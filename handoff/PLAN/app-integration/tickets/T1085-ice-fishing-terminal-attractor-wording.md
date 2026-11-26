@@ -1,10 +1,10 @@
 # T1085 — Ice fishing says "terminal attractor" where the Gear tab says "hook"; the page shows neither word consistently
 
-Status: IN REVIEW — owner: see ## Owner (built e78f64f41 on fix/T1085-ice-gear-hook-word; reaches anglers with the next data release).
+Status: IN REVIEW — owner: see ## Owner (built e78f64f41 on fix/T1085-ice-gear-hook-word; reaches anglers with the next data release; the mini release re-cut is left).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | IN REVIEW | e78f64f41 | owner: look at the before/after (pictures in chat); then the next data release carries the labels |
+| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | IN REVIEW | e78f64f41 | owner: look at the before/after (pictures in chat); mini release re-cut before merge; the next data release carries the labels |
 
 Source: the 0.9.1 chat, 2026-11-24, PR #130 (T1050): clause `zp:allowable_methods.r2b`.
 
@@ -43,6 +43,13 @@ water whose attachment count no zone or water rule beats (not counted: it needs 
 sentence and the emitted line. Mutation-proved: the label's noun table reverted fails two, the emitter's noun changed
 fails the third (and `emit --check` refuses a hand-edited file). Pictures (Vedder River, trout fixture release; after =
 the new labels in place of the release's): the Gear tab's Sources sheet and both rules' sheets, light and dark.
+
+## Left
+
+- The committed mini release must be re-cut before merge (`python -m pipeline.tools.mini_release --write`, then commit
+  `app/packages/data/dev/mini-release`): `answers/gear.py` moves the card check's `code_sha` stamp (and the labels may
+  move with the curated rules the mini chain reads), so pipeline-ci's "The committed mini release matches a rebuild"
+  fails until then. Not run here: it is a build (atlas + deliver on the invented world), outside this lane's limits.
 
 ## Owner
 
