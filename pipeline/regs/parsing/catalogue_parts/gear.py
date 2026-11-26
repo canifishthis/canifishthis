@@ -58,6 +58,19 @@ class Slot(str, Enum):
     light_to_hook_mm = "light_to_hook_mm"
 
 
+#: (T1085) WHAT ONE TERMINAL ATTACHMENT IS CALLED, member by member, singular and plural: p.8 "one hook, one artificial
+#: lure OR one artificial fly". ONE table for every place a `terminal_attachments_per_line` count is worded: the Gear
+#: tab's sentence (`answers.gear.summary_parts`, "one hook, lure or fly"), a rule's label (`labels.count_noun`) and the
+#: Methods tab's line (`ATTACHMENTS`, emitted to the app by `pipeline.tools.emit.gear_words`).
+ATTACHMENT_NOUNS: Dict[str, tuple] = {"hook": ("hook", "hooks"), "artificial_lure": ("lure", "lures"),
+                                      "artificial_fly": ("fly", "flies")}
+#: (T1085) the count's own noun, whatever the clause's members: "hook, lure or fly" / "hooks, lures or flies". The label
+#: said "terminal attachment" (the slot's name), the Gear tab "hook, lure or fly"; ice fishing's "one lure, artificial
+#: fly or other terminal attractor" (p.8) is said in the Gear tab's words too, the book's term staying in the rule's
+#: quoted words.
+ATTACHMENTS = tuple(", ".join(w[:-1]) + " or " + w[-1] for w in zip(*ATTACHMENT_NOUNS.values()))
+
+
 #: Which slots take a SET and which take a NUMBER. A slot cannot take both, and `_check` refuses
 #: the mixture — that is what stops a count being written where a whitelist belongs.
 _SET_SLOTS = frozenset({Slot.bait, Slot.lure, Slot.method, Slot.barb})

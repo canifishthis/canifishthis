@@ -41,6 +41,9 @@ from pipeline.deliver.calendar import month_day
 from pipeline.deliver import types as T
 from pipeline.deliver.bundle import read
 from pipeline.common import entry_id as EID
+#: a terminal attachment's noun (`terminal_attachments_per_line` members): (T1085) the catalogue's one table, which the
+#: rules' labels and the Methods tab's line read too
+from pipeline.regs.parsing.catalogue_parts.gear import ATTACHMENT_NOUNS
 
 GEAR_FAMILIES = ("gear_and_method", "conduct", "vessel")
 
@@ -317,9 +320,6 @@ def lines_says(main: dict, held: Sequence[dict]) -> str:
 #: treble hook is a hook having three points on a common shaft.)"
 HOOK_WORDS = {"single_barbless": "a single barbless hook, no trebles", "single": "a single hook, no trebles",
               "any_barbless": "barbless hooks", "trebles_and_barbs": "any hook"}
-#: a terminal attachment's noun (`terminal_attachments_per_line` members)
-ATTACH_NOUNS = {"hook": ("hook", "hooks"), "artificial_lure": ("lure", "lures"),
-                "artificial_fly": ("fly", "flies")}
 #: the fly modes (`resolve`'s `fly`): the sentence's lead, its glossary term
 FLY_MODES = {"fly_fishing_only": ("Fly fishing only", "fly_fishing"),
              "artificial_fly_only": ("Artificial fly only", "artificial_fly")}
@@ -410,7 +410,7 @@ def summary_parts(top, elems, circ_for, hook: str, fly: Optional[str]) -> List[d
         ["single_barbless_hook"] if hook != "trebles_and_barbs" else [])
     T = top("terminal_attachments_per_line")
     if T is not None and T["c"].get("members"):
-        ms = [m for m in T["c"]["members"] if m in ATTACH_NOUNS]
+        ms = [m for m in T["c"]["members"] if m in ATTACHMENT_NOUNS]
         if fly in FLY_MODES:
             # p.80: an artificial fly is "a single or double hook dressed with feathers, hair, thread, tinsel or any
             # similar material" — on a fly-only water the one attachment is a fly, never a bare hook (T789 G9: Pennask
@@ -420,8 +420,8 @@ def summary_parts(top, elems, circ_for, hook: str, fly: Optional[str]) -> List[d
         n = T["c"].get("max")
         if ms and n is not None:
             n = int(n) if float(n).is_integer() else n
-            says = ("one " + _or([ATTACH_NOUNS[m][0] for m in ms])) if n == 1 else \
-                f"up to {n} " + _or([ATTACH_NOUNS[m][1] for m in ms])
+            says = ("one " + _or([ATTACHMENT_NOUNS[m][0] for m in ms])) if n == 1 else \
+                f"up to {n} " + _or([ATTACHMENT_NOUNS[m][1] for m in ms])
             add("attach", says, [T])
     if fly == "fly_fishing_only":
         add("weight", FLY_ONLY_WEIGHT, [])

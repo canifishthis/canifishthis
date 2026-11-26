@@ -11,7 +11,7 @@ from typing import List, Optional
 
 from .vocab import Method, Period, PropulsionLevel, RuleType, VesselAspect, says_no_fishing
 from .species import BOOK_FAMILIES, OPEN_SUBJECTS, PROTECTED_FISH, SPECIES_GROUPS, expand_species
-from .gear import CAUGHT_HOW, CONDUCT_ACTS, GearClause, Slot, _ANGLER_WORDS
+from .gear import ATTACHMENTS, CAUGHT_HOW, CONDUCT_ACTS, GearClause, Slot, _ANGLER_WORDS
 from .checks import part_words, strip_list_marker
 from .licensing import slug
 from .rule import CatalogueRule, Exempts
@@ -202,12 +202,18 @@ def _lower_fish(sp: str) -> str:
 #: and keeps the bare word. ONE table: the labels here and the gear answers' `count_nouns` read it.
 COUNT_NOUNS = {"lines_per_angler": ("line (rod)", "lines (rods)")}
 
+#: (T1085) THE LABEL'S NOUNS: the line count's (`COUNT_NOUNS`) and a terminal-attachment count's, the Gear tab's
+#: "hook, lure or fly" (`gear.ATTACHMENTS`). The label said the slot's name ("at most 1 terminal attachment per line")
+#: where the Gear tab says "One hook, lure or fly" and the Methods tab "Hook, lure or fly per line"; the book's own
+#: term (p.8 ice fishing's "other terminal attractor") stays in the rule's quoted words.
+_LABEL_NOUNS = {**COUNT_NOUNS, Slot.terminal_attachments_per_line.value: ATTACHMENTS}
+
 
 def count_noun(slot: str, n, set_lining: bool = False) -> str | None:
-    """The noun a count of `slot` takes ("1 line (rod)", "2 lines (rods)"), or None (the slot's
-    own name); a set line keeps "line"."""
-    got = COUNT_NOUNS.get(slot)
-    if got is None or set_lining:
+    """The noun a count of `slot` takes ("1 line (rod)", "2 lines (rods)", "1 hook, lure or fly"), or None (the
+    slot's own name); a set line keeps "line"."""
+    got = _LABEL_NOUNS.get(slot)
+    if got is None or (set_lining and slot in COUNT_NOUNS):
         return None
     return got[0] if n == 1 else got[1]
 
