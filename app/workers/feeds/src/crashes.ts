@@ -181,6 +181,7 @@ const EXPECTED = [
   // All of our own scripts are served from our own origin, so such an error is by definition a foreign script (an extension, an
   // injected widget): no fix of ours reaches it. Only the bare message is matched, never a real message that merely contains it
   /^(Error|ErrorEvent): Script error\.?$/,
+  /Database deleted by request of the user/,       // (T1092, kind 790ae7cc172f9424) the browser cleared this site's saved data under an open tab: the reader's own act
   /Failed to initialize WebGL/,                     // (T1005) a browser with no WebGL: the app says the map cannot draw (MapUnavailable)
   // (T1016) a browser tab older than what the server serves: a file of a release the live pointer no longer names (404),
   // or a code chunk gone after a site deploy. The app tells these from a defect (a file the LIVE release names stays a
