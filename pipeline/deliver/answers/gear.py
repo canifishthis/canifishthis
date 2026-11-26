@@ -723,6 +723,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
                 wr = [r.key for r in while_rules if k in (r.x.get("while") or [])]
                 if wr:
                     w["while_rules"] = wr
+                dev_by: List = []
                 if k == "angling":
                     dev = {}
                     for d in ("downrigger", "light"):
@@ -730,11 +731,21 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
                             dev[d] = {"must_be": [m for e in specs[d]
                                                   for m in e["c"].get("must_be") or []],
                                       "by": [ref(e) for e in specs[d]]}
+                            dev_by += [e["r"].key for e in specs[d]]
                     lt = top("light_to_hook_mm")
                     if "light" in dev and lt:
                         dev["light"]["within_mm"] = lt["c"].get("max")
+                        dev_by.append(lt["r"].key)
                     if dev:
                         w["devices"] = dev
+                # (T1096) EVERY RULE BEHIND WHAT THE WAY PRINTS UNDER IT, `by`'s first (a count's `cites`): who it is
+                # (not) for, its `while` clauses, its duties, the rules it is allowed under, its devices, in the page's
+                # order. The ways' Source line cited `by` alone, so Dick Lake's "Remove your ice hut before breakup."
+                # (`zp:allowable_methods.r3`) opened nothing that says it.
+                said = [e["r"].key for e in tg] + [c["clause"][0] for c in info] + \
+                    [r.key for r in conduct_rules if k in (r.x.get("while") or [])] + wr + dev_by
+                if said:
+                    w["cites"] = list(dict.fromkeys([w["by"][0], *said]))
         ways.append(w)
     ans["ways"] = ways
 

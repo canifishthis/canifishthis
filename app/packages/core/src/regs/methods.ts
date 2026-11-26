@@ -22,8 +22,10 @@ import { yesNo } from "./yesno";
 
 /** One rule's gear clause (`export.fields.gear[i]`), as page v36 reads it. */
 export type GearClause = { slot?: string; max?: number; min?: number; unlimited?: boolean; must_be?: readonly string[]; members?: readonly string[]; unless?: readonly unknown[] };
-/** One way to fish as page v36's chips hold it: the method, allowed or not, its rule, its conditions. */
-export interface WayChip { readonly method: string; readonly allow: boolean; readonly rix: number | null; readonly info: string }
+/** One way to fish as page v36's chips hold it: the method, allowed or not, its rule, its conditions, and (T1096) every rule
+ *  its source line names: the frame's `cites` (`by`'s, then each printed condition's), else `by`'s alone (a release
+ *  before T1096 carries no `cites`; a way that prints no condition has none). */
+export interface WayChip { readonly method: string; readonly allow: boolean; readonly rix: number | null; readonly info: string; readonly cites: readonly number[] }
 
 const C = METHODS.COUNT;
 /** page v36 countTxt: a clause's count in words ("up to 1 kg", "Single point only (no trebles)", "no limit"). */
@@ -57,9 +59,9 @@ const mustWords = (xs: readonly string[]) => xs.map((m) => METHODS.MUST[m] ?? m.
 /** page v36 gearParts ways: per way in the frame's order, allowed or not and its conditions in words. */
 export function wayChips(g: GearAnswer, ctx: GearCtx & { readonly species: SpeciesBook; readonly exportConduct: Readonly<Record<string, string>> }): readonly WayChip[] {
   return g.ways.map((x): WayChip => {
-    const rix = x.by ? x.by[0] : null;
-    if (!x.allowed) return { method: x.method, allow: false, rix, info: (x.why && METHODS.WAYWHY[x.why]) || "" };
-    if (x.why === "fly_fishing_only") return { method: x.method, allow: true, rix, info: METHODS.WAYWHY.fly_fishing_only! };
+    const rix = x.by ? x.by[0] : null, cites = x.cites ?? (rix == null ? [] : [rix]);
+    if (!x.allowed) return { method: x.method, allow: false, rix, info: (x.why && METHODS.WAYWHY[x.why]) || "", cites };
+    if (x.why === "fly_fishing_only") return { method: x.method, allow: true, rix, info: METHODS.WAYWHY.fly_fishing_only!, cites };
     const bits: string[] = [];
     if (x.not_for) bits.push(METHODS.NOT_FOR(tgtTxt(x.not_for, ctx.species)));
     if (x.for) bits.push(METHODS.FOR(tgtTxt(x.for, ctx.species)));
@@ -74,7 +76,7 @@ export function wayChips(g: GearAnswer, ctx: GearCtx & { readonly species: Speci
       bits.push(METHODS_TEST.CRAYFISH.test(r2.export.label ?? "") ? METHODS.CRAYFISH_ONLY : clean(r2.export.label));
     for (const [d, v] of Object.entries(x.devices ?? {}))
       if (v) bits.push(METHODS.WITH_DEVICE(d, mustWords(v.must_be ?? [])) + (v.within_mm != null ? METHODS.LIST + countTxt("light_to_hook_mm", { max: v.within_mm }) : ""));
-    return { method: x.method, allow: true, rix, info: [...new Set(bits)].join(METHODS.SEP) };
+    return { method: x.method, allow: true, rix, info: [...new Set(bits)].join(METHODS.SEP), cites };
   });
 }
 
@@ -93,7 +95,8 @@ export function waysVM(chips: readonly WayChip[], ctx: GearCtx): MethodsVM["ways
     ok.map((c) => [name(c.method) + (METHODS_TEST.NOT_GAME.test(c.info) ? METHODS.NOT_GAME : ""), c.info ? c.info.split(METHODS.SEP) : [],
                                (WAY_TERMS[c.method] ?? []).filter((t) => ctx.glossary.has(t))] as const),
                 no.map((c) => [cap(lc(name(c.method))), ""] as const)),
-    src: sourceLine("srcs:ways", [...ok, ...no].flatMap((c) => (c.rix == null ? [] : [c.rix])), ctx),
+    // (T1096) each way's `cites`: its own rule and every rule behind a condition printed under it (Dick Lake's ice-hut duty)
+    src: sourceLine("srcs:ways", [...ok, ...no].flatMap((c) => c.cites), ctx),
   };
 }
 
