@@ -50,9 +50,10 @@ import { SharePortContext } from "./SharePortContext";
 import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
 import { ScreenBoundary } from "./ScreenBoundary";
-import { GaugeOnlyKey, MapLegend, mapFootInset, PairBanner, RunsKey, RunsLegend } from "./shell/MapLegend";
+import { mapFootInset, PairBanner } from "./shell/MapLegend";
+import { MapFoot } from "./shell/MapFoot";
+import { footCreditsInset } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
-import { creditsInset, keyFloats } from "./shell/mapCorner";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
 import { useSpotEdit } from "./shell/useSpotEdit";
@@ -187,6 +188,8 @@ export function Shell(p: ShellProps) {
    * it, not lifted over it. Elsewhere the foot is a bar across the window and they sit above it.
    */
   const footInset = mapFootInset(tabsRail, tab, footH);
+  // (T1189) the floating line's own height, told by the line: the © stands level with its last cell
+  const [lineH, setLineH] = useState(0);
   /**
    * The camera survives leaving the map.
    *
@@ -253,8 +256,9 @@ export function Shell(p: ShellProps) {
                                 initialHorizon: p.initialHorizon ?? 0,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info" });
-  // (T1212) the © takes the map's bottom-right corner beside the Map tab's floating key chip; over a bar, it stands above it
-  const insetCredits = creditsInset(keyFloats({ tab, tabsRail, statusOk: col.statusOk, waterDrawn: col.layers.water.drawn }), footInset);
+  // (T1189) ON A PHONE THE © IS THE FLOATING LINE'S LAST CELL: the map's own © stands level with it (`footCreditsInset`); with no line
+  // drawn, or on a desktop (the © keeps the map's corner), as before: over the foot, or at the corner
+  const insetCredits = tabsRail || lineH === 0 ? footInset : footCreditsInset(footH, lineH);
   /*
    * (T566) THE KEY FOLLOWS THE MAP (`useHeldUntilDrawn`): a Trout / Salmon / Runs press re-lays out every tile on screen,
    * and the map draws the previous colouring until it has (`MapProps.onLookDrawn`). So the key under the map — and which
@@ -617,7 +621,6 @@ export function Shell(p: ShellProps) {
                   onSaveSpot={onSaveSpot} onLayers={() => setLayersOpen(true)} onRegion={onRegion}
                   offline={background.scheduler ? background.status : null}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}
-                  fishImages={p.fishImages}
                   lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} tap={tapOpen}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
                   railOver={!pageOpen ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />)
@@ -668,17 +671,12 @@ export function Shell(p: ShellProps) {
     foot: screen("key", "foot", (
       <>
           {/* (T566) the key the map is drawn in (`look`): a tab or colouring the map has not drawn yet keeps the last one */}
-          <HeldKey store={lookStore}>{({ col: keyCol, tab: keyTab }) => <>
-          {showLegendFor(keyTab, keyCol) && (
-            <MapLegend col={keyCol} conditions={keyTab === "conditions"} palette={palette} theme={theme} mapDay={mapDay} />
-          )}
-          {/* (T681) the ring's key is a card on the map, above the foot, not a line in the bar */}
-          {showLegendFor(keyTab, keyCol) && keyTab === "conditions" && <GaugeOnlyKey col={keyCol} palette={palette} theme={theme} bottom={footInset} />}
-          {/* (T261) the Runs tab's foot: the date slider, the key, the run-size scale and the credit */}
-          {/* (T566) held like the key above: leaving Runs, the run key stays until the map has drawn the Map tab's colours */}
-          {route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching && <RunsKey theme={theme} palette={palette} bottom={footInset} />}
-          {route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching && <RunsLegend col={keyCol} palette={palette} theme={theme} fishImages={p.fishImages} />}
-          </>}</HeldKey>
+          <HeldKey store={lookStore}>{({ col: keyCol, tab: keyTab }) => (
+            <MapFoot col={keyCol} tab={keyTab} legend={showLegendFor(keyTab, keyCol)}
+                     info={route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching}
+                     palette={palette} theme={theme} mapDay={mapDay} look={lookStore as HeldLookStore<unknown>} fishImages={p.fishImages}
+                     bottom={footInset} onLine={setLineH} />
+          )}</HeldKey>
       </>
     ), undefined, "bottom"),
     tabs: bottomBarShown(route)

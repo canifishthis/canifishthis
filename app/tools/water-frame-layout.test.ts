@@ -54,7 +54,10 @@ const { Shell } = await import("../packages/ui-native/src/Shell");
 const { LIGHT } = await import("../packages/ui-native/src/theme");
 
 const SIZES = [[390, 844], [768, 1024], [1440, 900]] as const;
-const VIEWS = ["Regulations", "Conditions", "Map"] as const;
+// (T1189, owner 2026-11-28) the strip is Rules · Conditions · Info · Map: Info joins the guard (this file keeps "Regulations" as its own
+// name for the first view and maps the views to the strip's words)
+const VIEWS = ["Regulations", "Conditions", "Info", "Map"] as const;
+const TAB: Record<(typeof VIEWS)[number], string> = { Regulations: "Rules", Conditions: "Conditions", Info: "Info", Map: "Map" };
 const NAME = "Chilliwack River";
 
 /** The page as react-native-web drew it: its CSS rules (inserted through the CSSOM, so not in any textContent) + DOM. */
@@ -89,10 +92,10 @@ async function shoot(): Promise<Record<(typeof VIEWS)[number], string>> {
   const out = {} as Record<(typeof VIEWS)[number], string>;
   // what says each view has drawn its body (Conditions: the panel's first words, then a moment for the rest)
   const ready = { Regulations: () => screen.queryByTestId("keep-tab"), Conditions: () => screen.queryByTestId("chart-span"),
-                  Map: () => screen.queryByTestId("water-map-where") };
+                  Info: () => screen.queryByTestId("water-info"), Map: () => screen.queryByTestId("water-map-where") };
   for (const v of VIEWS) {
-    if (v !== "Regulations") act(() => { fireEvent.click(screen.getByRole("tab", { name: v })); });
-    await waitFor(() => expect([screen.getByRole("tab", { name: v }).getAttribute("aria-selected"), !!ready[v](),
+    if (v !== "Regulations") act(() => { fireEvent.click(screen.getByRole("tab", { name: TAB[v] })); });
+    await waitFor(() => expect([screen.getByRole("tab", { name: TAB[v] }).getAttribute("aria-selected"), !!ready[v](),
                                 screen.queryAllByText(NAME).length > 0]).toEqual(["true", true, true]), { timeout: 20_000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
     strips[v] = screen.getAllByRole("tablist", { name: "Views of this water" }).length;
@@ -135,10 +138,10 @@ function disagreements(m: Record<string, Record<string, Where>>): string[] {
 }
 
 describe("T44 the water frame: a view switch moves nothing the views share", () => {
-  it("back, strip, title row and content left are at equal whole-pixel positions on Regulations, Conditions and Map, at 390, 768 and 1440", async () => {
+  it("back, strip, title row and content left are at equal whole-pixel positions on Rules, Conditions, Info and Map, at 390, 768 and 1440", async () => {
     const m = measure(await shoot());
     expect(disagreements(m)).toEqual([]);
-    expect(strips).toEqual({ Regulations: 1, Conditions: 1, Map: 1 });
+    expect(strips).toEqual({ Regulations: 1, Conditions: 1, Info: 1, Map: 1 });
     // and where they are: the gutter on a phone and a tablet; centred in the 1280 measure on a desktop ((1440-1280)/2 + 16)
     expect(Object.fromEntries(Object.entries(m).map(([s, v]) => [s, v.Regulations]))).toEqual({
       "390x844": { back: [16, 12], strip: [16, 48], title: [0, 94], left: 16 },

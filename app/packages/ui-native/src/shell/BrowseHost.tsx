@@ -7,7 +7,7 @@ import { useCallback, useContext, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { mapPointTap, tabsAsRail, useLayoutClass, routeWhere, spotsMenu, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type Locate, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
+import { mapPointTap, routeWhere, spotsMenu, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type Locate, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -17,11 +17,9 @@ import { NAV_RAIL } from "../NavRail";
 import type { MenuInfo } from "../menu/MenuHost";
 import type { Palette, ThemeName } from "../theme";
 import { HANDOVER_Z, HOME, type MapColouring } from "./useMapColouring";
-import type { FishImages } from "../regs/types";
 import type { ShellNav } from "./useShellNav";
 import type { ShellSearch } from "./useShellSearch";
 import { part } from "../part";
-import { RegsLayerToggle, RegsLayerStrip } from "./RegsLayerToggle";
 
 // (T910) the map is the first screen of every start but a water's page, and maplibre-gl is in the first script anyway
 // (`@app/map`): MapScreen's own few KiB are too, so a start on the map no longer waits for the later chunk — that chunk
@@ -40,7 +38,7 @@ const NONE_PINS: readonly never[] = [];
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, insetTop, insetBottom, insetCredits,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, locate, me = null,
                              photos, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
-                             offline = null, onDay, onOpenDay, onObstacle, onNotFishing, fishImages, regsPrefetch = null,
+                             offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, tap }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>;
@@ -69,8 +67,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T166) A tap on tidal water (no water under it) on the Map tab: the Shell raises the tidal sheet. */
   /** (T292) A tap on a sewage lagoon / tailings pond / dump (no water under it): its kind, for the not-fishing sheet. */
   onNotFishing?: (kind: NotFishingKind | null) => void;
-  /** (T261) The fish art per species code (apps/mobile `FISH_IMAGES`): the Runs tab's species chips. */
-  fishImages?: FishImages;
   /** (T186) The region under the map's centre, for the web prefetch (`useReleasePrefetch`); absent on a phone. */
   onRegion?: (regionId: string | null) => void;
   /** (T286) The regulations of the waters on screen, read while the map is still (`useRegsPrefetch`); null: none. */
@@ -90,7 +86,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, setZoomedOut,
           horizonChipsShown, pickDay, vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
-  const onRail = tabsAsRail(useLayoutClass());
   /**
    * Tapping a map. A tile carries a `section_id`, and a section is not something a person asked about — they tapped a
    * river. `opener.tap` resolves it to the water and opens the water screen (`@app/ui` openWater.ts): with Regulations
@@ -154,24 +149,18 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   };
   const { onConditions, modes, activeGroups } = mm;
   /*
-   * (T213, owner 2026-10-28) THE MAP TAB'S OWN SWITCHES, on the map: the day in the corner Conditions keeps its horizons
-   * in, and (T425) Trout / Salmon on the rail — while the day's regulations are what the map draws, and not
-   * while search's sheet is over it.
+   * (T213, owner 2026-10-28) THE MAP TAB'S OWN SWITCH, on the map: the day in the corner Conditions keeps its horizons
+   * in, while the day's regulations are what the map draws, and not while search's sheet is over it. (T1189) Trout & char | Salmon
+   * is the floating line's picker at the foot (`RulesFoot`), no longer on the rail or in this row.
    */
   const regsDrawn = tab === "map" && !searching && col.statusOk && layers.water.drawn === "regulations";
-  // the day alone: Trout | Salmon is on the rail under locate + layers (T425, `railExtra`), the key at the foot (`MapLegend`)
+  // the day alone: Trout & char | Salmon is the picker of the floating line at the foot, with the key and the © (T1189, `RulesFoot`)
   const corner = regsDrawn
     ? <View testID="map-corner-row" pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
         <MapDayStrip palette={palette} day={mapDay} onDay={onDay} onOpen={onOpenDay} />
-        {/* (T856) desktop width: Trout | Salmon directly after the day, the same strip; narrower, it is on the map's rail */}
-        {col.salmonOffered && onRail && <RegsLayerStrip col={col} palette={palette} look={look} />}
       </View>
     // (T367) the Runs tab's species moved into its bar at the foot (`RunsLegend`), with the rest of run timing
     : undefined;
-
-  // (T856) on a desktop-width window the switch is in the top row after the day (above), so not also here
-  const railExtra = regsDrawn && col.salmonOffered && !onRail
-    ? <RegsLayerToggle col={col} palette={palette} fishImages={fishImages} look={look} /> : undefined;
 
   return tab === "spots"
     // (T48) THE SPOTS TAB: the list, open one, Show it on the map, add one — the long press on the maps stays
@@ -206,7 +195,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     onPick={(k) => (k === "report" ? menu.report(routeWhere(route, mapDay ? dayLabel(mapDay) : null), "more")
                                     : menu.show(k, "more"))} />
       : tab === "map" || tab === "conditions" || tab === "runs"
-        ? <MapScreen at={tiles} palette={palette} insetLeft={railOver ? NAV_RAIL.width : 0} theme={theme} me={me} railExtra={railExtra} lookKey={lookKey} onLookDrawn={look?.drawn}
+        ? <MapScreen at={tiles} palette={palette} insetLeft={railOver ? NAV_RAIL.width : 0} theme={theme} me={me} lookKey={lookKey} onLookDrawn={look?.drawn}
                      camera={camera.current}
                      // (T48) the top bar over the map: the corner's chips, the rail and the web map's controls go under it
                      insetTop={insetTop} insetBottom={insetBottom} insetCredits={insetCredits}

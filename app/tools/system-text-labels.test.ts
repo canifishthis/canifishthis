@@ -41,9 +41,10 @@ const { snapshot } = await import("./wide-snapshot");
 const { LIGHT } = await import("../packages/ui-native/src/theme");
 const { TabBar } = await import("../packages/ui-native/src/TabBar");
 const { MapRail } = await import("../packages/ui-native/src/MapRail");
-const { RegsLayerToggle } = await import("../packages/ui-native/src/shell/RegsLayerToggle");
+const { RegsLayerStrip } = await import("../packages/ui-native/src/shell/RegsLayerStrip");
+const { FootLine } = await import("../packages/ui-native/src/shell/FootLine");
 const { TABS } = await import("../packages/ui-native/src/TabBar");
-const { MapKey } = await import("../packages/ui-native/src/shell/MapKey");
+const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
 const { MAP_KEY, SALMON_WORDS } = await import("@app/core");
 
@@ -76,15 +77,18 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key"): Record<string, Labe
     SCALE.v = scale;
     const col = { regsLayer: "standard" as const, setRegsLayer() {} };
     render(which === "key"
-      // (T1211) the floating Map key's chip at the map's foot
-      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(MapKey, { palette: LIGHT, rows: [], samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] }))
+      // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] })))
       : which === "tabs"
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(TabBar, { active: "map", onChange() {}, palette: LIGHT }))
       : which === "rail"
-        // the whole rail as the map draws it (locate, layers, the switch under them), for the picture only
-        ? h(View, { style: { flex: 1 } }, h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } },
-                                           h(RegsLayerToggle, { col, palette: LIGHT })))
-        : h(View, { style: { flex: 1, alignItems: "flex-end", padding: 10 } }, h(RegsLayerToggle, { col, palette: LIGHT })));
+        // the whole map as it draws them (T1189: the rail's locate and layers, and the floating line at the foot: the switch and the key chip)
+        ? h(View, { style: { flex: 1 } }, h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } }),
+                                           h(View, { style: { flex: 1, justifyContent: "flex-end" } },
+                                             h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }),
+                                               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed] }))))
+        // the switch alone, as the floating line holds it
+        : h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }))));
     const file = join(dir, `${which}-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();
@@ -125,17 +129,17 @@ describe("T1201 fixed-size labels at a larger system text size, laid out in Chro
     expect(new Set(widths).size, `the tabs at 412, 1x: ${widths}`).toBe(1);
   }, 120_000);
 
-  it("the map rail's Trout / Salmon switch: both labels are one line and whole at 1, 1.15 and 1.3", () => {
+  // T1189 (owner 2026-11-28): the switch is the floating line's picker ("Trout & char | Salmon"), not the rail's two 44 px squares: the
+  // rule (one line, whole, at every scale) is unchanged; the rail's "exactly 44 wide at 1x" went with the squares
+  it("the Trout & char / Salmon switch in the floating line: both labels are one line and whole at 1, 1.15 and 1.3", () => {
     const m = laidOut("switch");
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     expect(faults(m, [SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon])).toEqual([]);
-    // 0.9.0's look at the default size: the cell is exactly the rail's 44 (it grows only for a larger text size)
-    for (const w of WIDTHS) expect(m[`${w} wide, text 1x`]!.map((l) => l.cellW), `${w} wide, 1x`).toEqual([44, 44]);
   }, 120_000);
 });
 
-describe("T1201 the switch in place: the whole map rail (T1201_SHOTS saves its pictures)", () => {
-  it("under locate and layers the switch's labels are still one line and whole at 1, 1.15 and 1.3", () => {
+describe("T1201 the switch in place: the rail and the floating line (T1201_SHOTS saves its pictures)", () => {
+  it("with locate and layers over the map, and the key chip beside it, the switch's labels are still one line and whole at 1, 1.15 and 1.3", () => {
     expect(faults(laidOut("rail"), [SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon])).toEqual([]);
   }, 120_000);
 });
@@ -160,7 +164,7 @@ function keyBesideRail(): Record<string, { card: number; rail: number; w: number
     WIN.w = w;
     render(h(View, { style: { flex: 1 } },
              h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } },
-               h(RegsLayerToggle, { col: col as never, palette: LIGHT })),
+               ),
              h(View, { style: { flex: 1, justifyContent: "flex-end" } },
                h(MapLegend, { col: col as never, conditions: false, palette: LIGHT, theme: "light", mapDay: null }))));
     fireEvent.click(screen.getByTestId("map-key-chip"));
@@ -199,8 +203,9 @@ function keyIsolated(): Record<string, { chip: Box; all: Box; chipWord: { text: 
   for (const scale of [1, 1.3]) for (const w of WIDTHS) {
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-             h(MapKey, { palette: LIGHT, rows: [], samples: [], onShowAll() {},
-                         isolated: { label: MAP_KEY.status.base, colour: LIGHT.waterStatus.base } })));
+             h(FootLine, { phone: true },
+               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [], onShowAll() {},
+                               isolated: { label: MAP_KEY.status.base, colour: LIGHT.waterStatus.base } }))));
     const file = join(dir, `iso-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();

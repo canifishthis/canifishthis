@@ -8,7 +8,8 @@ vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MAP_KEY, OBSTACLE_ICON_KINDS, syncVM, type DataInput } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
-import { MapLegend, RunsKey } from "./shell/MapLegend";
+import { MapLegend } from "./shell/MapLegend";
+import { RunsKey } from "./shell/InfoFoot";
 import { MiniMap } from "./MiniMap";
 import { MoreScreen } from "./menu/MoreScreen";
 import { LIGHT } from "./theme";

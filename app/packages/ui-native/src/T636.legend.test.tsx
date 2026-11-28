@@ -9,7 +9,8 @@ vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()
 import { cleanup, render, screen } from "@testing-library/react";
 import { OTHER_QUANTITY_WORDS } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
-import { GaugeOnlyKey, MapLegend } from "./shell/MapLegend";
+import { MapLegend } from "./shell/MapLegend";
+import { GaugeOnlyKey } from "./shell/ConditionsFoot";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
