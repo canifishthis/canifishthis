@@ -8,11 +8,11 @@
  * scroll) and `whole`; its angler is the session's profile, set as the web's start sets it (`setAnglerProfile`, D8); a
  * day gone by opens as today and says so with the web's own words.
  */
-import type { Horizon, Who } from "@app/core";
+import type { Horizon, WaterView, Who } from "@app/core";
 import { START_NOTICE_WORDS, type AppLinkOpen, type RegsStart } from "@app/ui";
 
 export interface OpenRequest {
-  item: string | null; n: number; view?: "regs" | "conditions" | "map"; part?: number | null;
+  item: string | null; n: number; view?: WaterView; part?: number | null;
   fit?: readonly [number, number, number, number];
   /** (T1194) a gauge's own page (`/?gauge=<station>`): the Conditions map with that page over it */
   gauge?: string;

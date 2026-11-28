@@ -226,3 +226,25 @@ describe("startSpent (T1049 review: a start is used once, by the page it was han
     expect([startSpent(a, a), startSpent(b, a), startSpent(null, a)]).toEqual([null, b, null]);
   });
 });
+
+describe("(T1189) the old link keys still land where they did, now under the new words", () => {
+  // the owner moved the WORDS (Rules, Info), never the keys: a saved `?browse=runs` or `view=regs` link must keep working
+  it("`?browse=runs` opens the tab the bar now calls Info; `?browse=map` the one it calls Rules; `?browse=conditions` as before", () => {
+    const tab = (s: string) => parseStartLink(s, NOW)!.route.mode === "browse" ? (parseStartLink(s, NOW)!.route as { tab: string }).tab : null;
+    expect([tab("?browse=runs"), tab("?browse=map"), tab("?browse=conditions"), tab("?browse=spots"), tab("?browse=more")])
+      .toEqual(["runs", "map", "conditions", "spots", "more"]);
+  });
+
+  it("`view=regs` is the card's Rules view, `view=info` its Info view; an unknown view is refused by name, listing the keys", () => {
+    const view = (s: string) => waterFrame(parseStartLink(s, NOW)!.route)!.view;
+    expect([view("?regs=gnis:3062&view=regs"), view("?regs=gnis:3062&view=info"), view("?regs=gnis:3062&view=conditions"), view("?regs=gnis:3062&view=map")])
+      .toEqual(["regs", "info", "conditions", "map"]);
+    expect(() => parseStartLink("?regs=gnis:3062&view=runs", NOW)).toThrow("regs|conditions|info|map");
+  });
+
+  it("the address of a card on Info says view=info, and reads back the same", () => {
+    const r = reduce(HOME, openWater({ item: "gnis:3062" as ItemId, part: null, view: "info" }));
+    expect(routeSearch(r)).toBe("?regs=gnis:3062&view=info");
+    expect(waterFrame(parseStartLink(routeSearch(r), NOW)!.route)!.view).toBe("info");
+  });
+});

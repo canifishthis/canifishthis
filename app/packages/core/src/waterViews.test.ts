@@ -6,9 +6,9 @@ import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, WATER_VIEWS_LABEL, WATER_VIEW_
          type WaterView } from "./waterViews";
 
 describe("the views and their words", () => {
-  it("Regulations · Conditions · Map, left to right (owner 2026-10-21)", () => {
+  it("Rules · Conditions · Info · Map, left to right (owner 2026-10-21; T1189, owner 2026-11-28: the Info view, and Rules for Regulations)", () => {
     expect(WATER_VIEWS.map((v) => [v, WATER_VIEW_LABEL[v]]))
-      .toEqual([["regs", "Regulations"], ["conditions", "Conditions"], ["map", "Map"]]);
+      .toEqual([["regs", "Rules"], ["conditions", "Conditions"], ["info", "Info"], ["map", "Map"]]);
     expect({ WATER_VIEWS_LABEL, TO_REGULATIONS }).toEqual({
       WATER_VIEWS_LABEL: "Views of this water",
       TO_REGULATIONS: { label: "Regulations", hint: "The fishing regulations for this water" },
@@ -46,8 +46,9 @@ describe("stepView", () => {
     const rows = WATER_VIEWS.flatMap((v) => (["next", "prev"] as const).map((d) => [v, d, stepView(v, d)]));
     expect(rows).toEqual([
       ["regs", "next", "conditions"], ["regs", "prev", null],
-      ["conditions", "next", "map"], ["conditions", "prev", "regs"],
-      ["map", "next", null], ["map", "prev", "conditions"],
+      ["conditions", "next", "info"], ["conditions", "prev", "regs"],
+      ["info", "next", "map"], ["info", "prev", "conditions"],
+      ["map", "next", null], ["map", "prev", "info"],
     ]);
   });
   it("within a narrower set keeps the one order (the Conditions tab's reach offers Regulations and Conditions)", () => {
@@ -55,5 +56,8 @@ describe("stepView", () => {
     expect([stepView("conditions", "prev", two), stepView("conditions", "next", two), stepView("regs", "next", two),
             stepView("map", "prev", two), stepView("regs", "next", ["regs", "map"])])
       .toEqual(["regs", null, "conditions", null, "map"]);
+    // (T1189) a nameless reach offers Rules · Conditions · Info: the swipe walks those three and no Map
+    expect([stepView("conditions", "next", ["regs", "conditions", "info"]), stepView("info", "next", ["regs", "conditions", "info"])])
+      .toEqual(["info", null]);
   });
 });

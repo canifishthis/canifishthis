@@ -435,7 +435,6 @@ export function countWords(n: number): string {
 }
 
 export const RUN_WORDS = {
-  tab: "Runs",
   mode: "Run timing",
   speciesLabel: "Species",
   /** (T367) the species row in the Runs bar: every species again; a chip's spoken name (a long press shows it alone) */

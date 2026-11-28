@@ -1,7 +1,7 @@
 /**
  * THE SHELL'S INPUTS: everything the app hands the Shell (T62 3.4: the props type, out of Shell.tsx unchanged).
  */
-import type { Horizon, UpdateEvent } from "@app/core";
+import type { Horizon, UpdateEvent, WaterView } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import type { LayerStore, Locate, PairingInput, RegsStart, Route, SpotPhotos, StatusSource, SystemBack } from "@app/ui";
@@ -92,7 +92,7 @@ export interface ShellProps {
    * (T234) Open a water's Conditions now — a notification's tap (a gauge alert): `item` its durable id, null an unnamed
    * reach's alert (the Conditions map); `n` counts taps, so the same water asked again opens again.
    */
-  openRequest?: { item: string | null; n: number; view?: "regs" | "conditions" | "map";
+  openRequest?: { item: string | null; n: number; view?: WaterView;
                   /** (T1034) a link's part of the water */
                   part?: number | null;
                   /** (T605) a region page's link on the phone: the map framed on this box (`item` null) */
