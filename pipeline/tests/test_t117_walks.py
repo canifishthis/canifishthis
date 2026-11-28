@@ -220,6 +220,8 @@ UP_ADJ_READERS = {
     ("pipeline/deliver/bundle/side_channels.py", "stem_marks"):
         "T1172: the junctions INTO a main line's lowest piece, one level, their FWA measures to check its drawn order",
     ("pipeline/atlas/graph/leaf_prune.py", "prunable"): "prune: leaf test",
+    ("pipeline/atlas/splits/border.py", "river_loops"):
+        "T1240: a loop's own pieces and the main-line pieces it leaves and rejoins, one level, for its unit lines",
     ("pipeline/atlas/graph/nests.py", "nest_ports"): "a nest's ports, one level",
     ("pipeline/atlas/graph/prune.py", "loop_nodes"): "mainstem loop detection",
     ("pipeline/atlas/graph/prune.py", "prune_mainstem_loops"): "rebuilds the adjacency",

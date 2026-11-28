@@ -27,7 +27,7 @@ any fixes we end up making including other region issues will go into a future b
 ### A river on a unit or region line is in both (Campbell River), 2026-11-25
 "campbell river is correct it straddles so is included in mu 1-10 and 1-6 so is in closure". He confirmed ("yes to
 this") that this covers unit and region LINES only, not an area rule (a WMA, a park) reaching far outside its area by
-a small overlap (T1149). Keep as built.
+a small overlap (T1149). Keep as built. Its channels too (T1240, "yes to all 3", 2026-11-26): RULINGS Z15.
 
 ### Rancheria River: tributaries only, by the row's title, 2026-11-26
 "rancheria is tribs only..." (with a picture of the row "RANCHERIA RIVER'S TRIBUTARIES 6-25"). The audit's finding
@@ -348,7 +348,8 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 ### Return batch 5b, naming
 - **Klinaklini / MacMillan DFO salmon side channels (Q-R1):** "why do tey not get reached? that seems like an issue not
   something that needs a tag". Reading: no tag; a defect: the DFO salmon stretch must reach the river's side channels
-  (the channels take the host's salmon chain). Goes to T1240.
+  (the channels take the host's salmon chain). Built in T1240: the Klinaklini's loops take their river's MU group (RULINGS
+  Z15); the MacMillan channel drains to the Kloiya and stays its own part (settled: not the Skeena row).
 - **Noons Creek / Turner Creek:** "Show me the map first" (then the next section).
 - **Indigenous chips, the reading:** "Yes, that is right". Reading: the chip replaces the banner; a chip when wholly on
   reserve land; a "crosses" chip on ANY touch (no 5% floor).
