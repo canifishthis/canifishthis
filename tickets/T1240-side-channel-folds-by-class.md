@@ -66,7 +66,7 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
 - **Class 4 as framed is not needed**: the braid sweep already sweeps every curated, gauge, tidal and length cut that
   licensing and DFO extents name. Peace (Site C): no defect (E18).
 - **Class 5**: Noons p4 and Seymour p3 left their waters in T1246 (#379).
-- **Snehumption** (reach, RULINGS T22, POLICY_VERSION 58; stacked branch `fix/T1240-snehumption-tributary`): a stream FWA
+- **Snehumption** (reach, RULINGS T22, POLICY_VERSION 57, the same bump as class 3: one PR from `fix/T1240-snehumption-tributary`): a stream FWA
   draws only to the border joins its parent at its code's place, ONLY for the rivers of the curated list
   `waters/border_tributary_calls.json` (by FWA code): the Similkameen. Built general first (build B), it reached 2,002
   sections on nine rivers; the owner, 2026-11-28 09:36, shown the map and four options, verbatim: "b but then have ticket

@@ -249,13 +249,12 @@ from __future__ import annotations
 #: 57: (T1240 class 3, the owner's canal pick 2026-11-26 "a canal piece of a river goes with its river") A CANAL PIECE OF
 #:     A RIVER GOES WITH ITS RIVER (`tributaries.A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER`): a side channel of a
 #:     collected water drawn partly as FWA 2300 is seeded like any other side channel (Stirling Creek's channel into
-#:     Acme Lake, Halfway River's into its pond); a pure ditch (2300 + 1450 only) never is. No classify.py outcome
-#:     changed; the bump marks the binding diff.
-#: 58: (T1240, Snehumption Creek, owner 2026-11-27 "The whole creek is a Similkameen tributary" and 2026-11-28 "b but
+#:     Acme Lake, Halfway River's into its pond); a pure ditch (2300 + 1450 only) never is. In the same bump, (T1240,
+#:     Snehumption Creek, owner 2026-11-27 "The whole creek is a Similkameen tributary" and 2026-11-28 "b but
 #:     then have ticket for next release to check all other examples"; RULINGS T22) A STREAM JOINING A LISTED RIVER PAST
 #:     THE BORDER IS ITS TRIBUTARY (`tributaries.A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`,
 #:     `tributaries.border_mouths`, the curated list `waters/border_tributary_calls.json`: the Similkameen): a stream FWA
 #:     draws only to the border flows, for the walk, into its parent's piece at the place its code gives. No classify.py
 #:     outcome changed; the bump marks the binding diff.
-POLICY_VERSION = "58"
+POLICY_VERSION = "57"
 
