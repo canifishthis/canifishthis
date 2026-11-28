@@ -141,7 +141,7 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
           if (family && salmonIn && familyApplies(keep)) {
             const lines = familyLines(family, { salmon: salmonIn, game: keep.strip!, trout, timed: !!timed });
             // the wait's face wears the salmon block's own key: the same place in the layout before and after the card lands
-            const salmonSlot = salmonWait && salmonIn.kind === "wait" ? <View key="salmon-block" testID="salmon-wait">{salmonWait.face}</View> : salmonBar;
+            const salmonSlot = salmonWait && salmonIn.kind === "wait" ? <View key="salmon-block" testID="salmon-wait" style={{ paddingHorizontal: GUTTER }}>{salmonWait.face}</View> : salmonBar;
             const block = (f: MapFamily) => (f === "salmon" ? [salmonSlot] : [gameBar, timedLines]);
             const open = foldChoice ?? lines[1].more !== null;
             return [
