@@ -139,4 +139,3 @@ def check_closed(status_index: Path, tiles: Path) -> int:
     if pieces:
         print(f"calm: {len(pieces):,} side-channel piece(s) hidden below z12, none closed on any day")
     return len(pieces)
-
