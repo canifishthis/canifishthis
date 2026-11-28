@@ -84,7 +84,6 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
     back. **Now enforced:** the tile build refuses any line left ending short by a hidden piece (`calm.short_ends`,
     `export._calm_short_ends`; `calm_creeks_short: 0` in `atlas.meta.json`, a data test). A drawn lake whose outlet
     is hidden is reported (`lakes_without_a_drawn_outlet` in `calm.json`), not refused.
-  - **Simulated on the real graph:** 0 creeks left short at every zoom, z4-z11.
   - **Pinned by tests** (`test_tiles_calm.py`): a creek-fed channel, the Liard pattern, the Taleomey pattern.
 - **Built** (side5, 11-28 baseline atlas + reach run, release r-a9b38fd42fde; simulated row for comparison). No answer
   changed (1,952,275 sections); 87 bundle tables, verdicts, status index identical; only the 730 listed lines moved:
@@ -98,13 +97,15 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
   | creeks left short, first build | 16 | 85 | 201 | 419 | 1,001 | 1,809 |
   | creeks left short, built | 0 | 0 | 0 | 0 | 0 | 0 |
 
-- **A new look the owner sees on staging:** the calm gain is smaller. 632 lines hide at z11 instead of 2,881; at the
+- **A new look the owner sees on staging:** the calm gain is smaller. 635 lines hide at z11 instead of 2,881; at the
   Skeena's z10 frame, 18 of 73 instead of 30.
 - **Known look: a braid piece can end or start on a hidden piece**, six in the build (`calm.json`, not refused):
   - z8-z11: Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece;
   - z10: a nameless channel 763685 (magnitude 25) and Tuchodi River 450442 (21) start off the river;
   - z11: Stikine River 764472 (magnitude 13) ends on a 750 m magnitude-1 piece; a nameless channel 759986 (12) and
-    Tucha Creek 450073 (11) start off the river. Also reported: 3 small lakes whose only outlet hides.
+    Tucha Creek 450073 (11) start off the river. Tuchodi and Tucha each start from an undrawn lake and a hidden piece.
+  - Lakes with no drawn outlet (reported): 1311741 via Liard 451016 (z10); 1635157 via Dease 448588 and 1902656 via
+    Kechika 448307 (z11).
 - **The 450 lines closed with their river:** 396 drawn at z11 anyway; the question is dropped, 54 remain.
 - **Open for later (not asked now):** hide named braids holding a nameless connector piece. 499 lines; 165 are drawn
   anyway by magnitude, so 334 would still hide.
@@ -115,10 +116,8 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
 - **Kept:** 756 calm lines carry their own closure; 58 calm lines' river is drawn only later (second review).
 - **By river** (hidden at z10 / z11): Skeena at the Exchamsiks 30 of 73 / 14 of 51; Squamish 0 of 12 / 6 of 6;
   Klinaklini 0 of 10 / none, 4 kept for their own closure.
-
-- **No answer changed** (`answers_diff`, release r-5e5e0369ce6d → r-2105de2dea7b, 1,952,275 sections).
-- **Identical to the baseline:** all 87 bundle tables, the verdicts and the status index. The binding diff is empty
-  (same reach run, same handles).
+- **No answer changed** (r-5e5e0369ce6d → r-2105de2dea7b, 1,952,275 sections); 87 bundle tables, verdicts, status
+  index identical; binding diff empty (same reach run, same handles).
 - **Tiles:** 197,633,184 → 197,354,009 bytes.
 - **Reported, not refused:** 450 hidden lines have a `closed` day in the status index, each closing together with its
   river under a region-wide closure (the owner's question).
