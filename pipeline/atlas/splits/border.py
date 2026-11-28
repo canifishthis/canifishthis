@@ -18,6 +18,7 @@ the same polygons the regions are dissolved from — see ``pipeline.atlas.splits
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 from typing import Optional
 
 from shapely.geometry import Point
@@ -324,6 +325,131 @@ def _membership_geoms(graph: StreamGraph, geoms: dict, extra: dict) -> tuple[lis
     return nids, gs, outline
 
 
+#: POLICY (T1240 class 1, owner 2026-11-26 "yes to all 3", on the 2026-11-25 ruling "campbell river is correct it
+#: straddles so is included in mu 1-10 and 1-6 so is in closure"; RULINGS Z15): A CHANNEL OF A RIVER TAKES ITS
+#: RIVER'S UNITS. A unit line is administrative geography drawn ON the river (the Campbell is the 1-6 / 1-10 line, the
+#: Cottonwood the 5 / 7A line, the West Road the 5 / 6 line), so the river is in both units; a loop of the same water
+#: (leaving its main line and rejoining it) lying wholly on one side is still that river, and is in every region and
+#: MU group that EVERY main-line piece it leaves or rejoins is in (`UNIT_LINE_LABELS`: both cut where a river crosses
+#: them). A park, a reserve or a WMA is a place on the ground and keeps its polygon's answer. A single management unit
+#: (`mus`, never cut, stamped by touch) is NOT taken: a PROPOSED default awaiting the owner (his words name single MUs,
+#: "in mu 1-10 and 1-6"), because a long main-line piece crosses MU lines anywhere along it (taking them reached 2,894
+#: loop pieces, 2,624 km, on the live atlas); no rule binds by a single MU today, so it changes no answer.
+#: A spur (flowing out only, or in only) is not a loop and keeps its own. False = the mutation pin: membership by
+#: polygon only (the 331 m Campbell channel below Ladore Dam reads open Jul 15-Aug 31).
+A_CHANNEL_TAKES_ITS_RIVERS_UNITS = True
+#: the `in_areas` labels that are administrative unit lines (the `regions` and `mu_group` defs of `areas.json`)
+UNIT_LINE_LABELS = ("area:region:", "area:mu_group:")
+
+
+def river_loops(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
+    """{loop piece: (the main-line pieces its loop leaves and rejoins, sorted)} for every LOOP of a water: a connected
+    group of stream pieces of one water off the water's main line (`common.main_line`, the one main line
+    the bundle's `off_stem` is measured against) that takes water from that main line AND gives water back to it. The
+    water is the registry's own grouping (`registry.build.item_id`, with `split_distinct_names` and `drop_ditches`: a
+    channel named otherwise and a ditch are not the river's). A water on one blue line has none. Sorted iteration."""
+    from pipeline.atlas.registry.build import _wsc_gnis_map, drop_ditches, item_id, split_distinct_names
+    from pipeline.common.main_line import main_line
+
+    wsc_gnis = _wsc_gnis_map(graph)
+    groups: dict[str, list] = {}
+    for nid in sorted(graph.nodes):
+        n = graph.nodes[nid]
+        if n.kind != NodeKind.stream or not n.blk:
+            continue
+        groups.setdefault(item_id(n, wsc_gnis), []).append(n)
+    by_water = {k: [n.node_id for n in ns] for k, ns in drop_ditches(split_distinct_names(groups)).items()
+                if k.startswith(("gnis:", "wsc:"))}
+    out: dict[str, tuple[str, ...]] = {}
+    for k in sorted(by_water):
+        nids = sorted(by_water[k])
+        if len({graph.nodes[n].blk for n in nids}) < 2:
+            continue
+        main = main_line((graph.nodes[n].blk, graph.nodes[n].length_m or 0.0) for n in nids)
+        off = {n for n in nids if graph.nodes[n].blk != main}
+        stem = set(nids) - off
+        seen: set[str] = set()
+        for s in sorted(off):
+            if s in seen:
+                continue
+            comp, todo = {s}, [s]
+            takes: set[str] = set()
+            gives: set[str] = set()
+            while todo:
+                x = todo.pop()
+                for i in graph.up_adj.get(x, ()):
+                    f = graph.edges[i].from_node
+                    if f in off and f not in comp:
+                        comp.add(f)
+                        todo.append(f)
+                    elif f in stem:
+                        takes.add(f)                # the main line flows into the loop
+                for i in graph.down_adj.get(x, ()):
+                    t = graph.edges[i].to_node
+                    if t in off and t not in comp:
+                        comp.add(t)
+                        todo.append(t)
+                    elif t in stem:
+                        gives.add(t)                # the loop flows back into the main line
+            seen |= comp
+            if takes and gives:
+                at = tuple(sorted(takes | gives))
+                for x in comp:
+                    out[x] = at
+    return out
+
+
+#: The graph attribute the class-1 record is held under (`river_units_record`): every (loop piece, label gained, the
+#: main-line pieces it came from), so the atlas says what the rule changed (AGENTS rule 12: the builder reports). It
+#: rides in graph.pkl; `python -m pipeline.atlas.splits.border river-units --atlas DIR` writes it as RIVER_UNITS_FILE.
+_RIVER_UNITS_ATTR = "_river_unit_gains"
+RIVER_UNITS_FILE = "river_units.json"
+
+
+def river_units_record(graph: StreamGraph) -> list[dict]:
+    """The class-1 record held on `graph` (`_river_units`), sorted by piece and label. RAISES when the graph carries
+    none: a graph built before T1240, or by code that did not run the membership pass, is no record of nothing."""
+    got = getattr(graph, _RIVER_UNITS_ATTR, None)
+    if got is None:
+        raise SystemExit("border: this graph carries no river-units record (built before T1240, or without the area "
+                         "membership pass): rebuild the atlas")
+    return sorted(got, key=lambda r: (r["piece"], r["label"]))
+
+
+def write_river_units(graph: StreamGraph, out_dir) -> Path:
+    """Write `river_units_record` as `RIVER_UNITS_FILE` in `out_dir` (sorted, no clock)."""
+    import json
+    p = Path(out_dir) / RIVER_UNITS_FILE
+    rows = river_units_record(graph)
+    p.write_text(json.dumps({"_about": "T1240 (RULINGS Z15): each loop piece that took a region or MU group from the "
+                             "main-line pieces it leaves and rejoins (`border.A_CHANNEL_TAKES_ITS_RIVERS_UNITS`). "
+                             "Written by `python -m pipeline.atlas.splits.border river-units`; read by people.",
+                             "pieces": len({r["piece"] for r in rows}), "rows": rows}, indent=1) + "\n",
+                 encoding="utf-8")
+    return p
+
+
+def _river_units(graph: StreamGraph, field: str, keep) -> int:
+    """`A_CHANNEL_TAKES_ITS_RIVERS_UNITS` on one node field (`in_areas`): every loop piece gains the values
+    `keep` admits that all of its main-line pieces hold. Returns the number of values added."""
+    if not A_CHANNEL_TAKES_ITS_RIVERS_UNITS:
+        return 0
+    n = 0
+    for nid, at in sorted(river_loops(graph).items()):
+        held = [set(v for v in getattr(graph.nodes[a], field) if keep(v)) for a in at]
+        common = set.intersection(*held) if held else set()
+        node = graph.nodes[nid]
+        more = tuple(sorted(common - set(getattr(node, field))))
+        if more:
+            graph.nodes[nid] = replace(node, **{field: getattr(node, field) + more})
+            n += len(more)
+            rec = graph.__dict__.setdefault(_RIVER_UNITS_ATTR, [])
+            rec.extend({"piece": nid, "label": lab, "from": list(at)} for lab in more)
+    if A_CHANNEL_TAKES_ITS_RIVERS_UNITS:
+        graph.__dict__.setdefault(_RIVER_UNITS_ATTR, [])
+    return n
+
+
 def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                       extra: dict | None = None, cutter: dict | None = None,
                       straddlers: list | None = None) -> int:
@@ -437,7 +563,8 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                     n += _flag(nids[i], name)
             elif _regions.holds(name, part.length, _AREA_MIN_OVERLAP_M) or part.area > 0:
                 n += _flag(nids[i], name)   # a REGION needs > SLIVER_M inside (T183)
-    return n
+    # T1240: a loop of a river on a unit line is in both units (`A_CHANNEL_TAKES_ITS_RIVERS_UNITS`)
+    return n + _river_units(graph, "in_areas", lambda v: str(v).startswith(UNIT_LINE_LABELS))
 
 
 def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
@@ -491,6 +618,9 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
                 continue
             graph.nodes[nid] = replace(node, mus=node.mus + (mu,))
             n += 1
+    # T1240: NOT the single management units (a PROPOSED default, `A_CHANNEL_TAKES_ITS_RIVERS_UNITS`): they are never
+    # cut, so a long main-line piece crossing an MU line holds both and its loops would take an MU they do not lie in
+    # (2,894 loop pieces, 2,624 km on the live atlas). A loop's MUs stay by touch.
     return n
 
 
@@ -541,3 +671,20 @@ def apply_border(fwa, graph: StreamGraph, geoms: dict, chains: list[BlkChain],
         flagged = mark_out_of_bc(graph, geoms, outline, blks={p.blk for p in pts})
     prof.report("border")
     return len(pts), flagged
+
+
+def main(argv: list[str] | None = None) -> None:
+    """`river-units --atlas DIR [--out DIR]`: write the class-1 record a built atlas's graph carries."""
+    import argparse
+
+    from pipeline.common.io.serialize import read_artifact
+    ap = argparse.ArgumentParser(description="T1240: the loops that took their river's unit lines, from graph.pkl")
+    ap.add_argument("what", choices=["river-units"])
+    ap.add_argument("--atlas", required=True, type=Path)
+    ap.add_argument("--out", type=Path, help="where to write river_units.json (default: --atlas)")
+    a = ap.parse_args(argv)
+    print(write_river_units(read_artifact(str(a.atlas / "graph.pkl")), a.out or a.atlas))
+
+
+if __name__ == "__main__":
+    main()
