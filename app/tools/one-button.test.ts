@@ -36,7 +36,7 @@ const ON_ACCENT = new Set(["Button.tsx", "Chip.tsx", "CornerStrip.tsx", "DayCale
   // (T909) the sync icon's error badge moved out of TopBar.tsx with the bar's parts
   "barParts.tsx"]);
 /** in flight in another lane when this landed (2026-10-29): its circles and track are to become round() / palette.r.* */
-const RADIUS_PENDING = new Set<string>([]);   // (T260) RunsControls / RunsSheet moved to round() / palette.r.*
+const RADIUS_PENDING = new Set<string>([]);   // (T260) RunsControls / RunsSheet (now RunsBody, T1189) moved to round() / palette.r.*
 
 describe("one button, one error line, square corners (T257)", () => {
   it("has sources", () => expect(files.length).toBeGreaterThan(50));

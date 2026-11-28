@@ -1,62 +1,50 @@
 /**
- * (T199, T261) A TAPPED SECTION ON THE RUNS MAP: which runs are here, how (spawning / passing / surveyed), their dates in
- * their source's terms, a YEAR CHART per run (the pentads it is in the water, in the map's colours, the day shown
- * marked), whether each is in the water on the slider's days, its SIZE where DFO counted it (a bar per year on the
- * legend's log scale, the latest count and the trend — "No counts" where there are none, never a guess), and whose data
- * it is. The words are `@app/core` `runSheet`'s, whole; this draws them. A bottom sheet at every width, like the tidal
- * and obstacle sheets. "Open this water" continues to the regulations for the same section.
+ * (T199, T261; T1189) THE RUNS OF A SECTION: which runs are here, how (spawning / passing / surveyed), their dates in their
+ * source's terms, a YEAR CHART per run (the pentads it is in the water, in the map's colours, the day shown marked), whether
+ * each is in the water on the slider's days, its SIZE where DFO counted it (a bar per year on the legend's log scale, the latest
+ * count and the trend: "No counts" where there are none, never a guess), and whose data it is. The words are `@app/core`
+ * `runSheet`'s, whole; this draws them. It was the Runs map's bottom sheet; since T1189 (owner 2026-11-28) it is the body of a
+ * water card's Info view (`WaterInfo`), the sheet is gone, and a tap on the Info map opens the card on Info.
  */
 import type { RunCountsVM, RunRowVM, RunSheetVM } from "@app/core";
 import { MONTH_PENTADS, RUN_WORDS } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useEffect, useState } from "react";
-import { Image, ScrollView, View } from "react-native";
+import { Image, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { Sheet } from "./Sheet";
 import type { FishImages } from "./regs/types";
 import { TYPE } from "./type";
 import type { Palette } from "./theme";
 
 const MONTH_LETTER = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
-export function RunsSheet({ vm, palette, theme = "light", fishImages, onClose, onOpenWater }: {
-  vm: RunSheetVM | null; palette: Palette; theme?: string; fishImages?: FishImages; onClose: () => void;
-  onOpenWater?: () => void;
+export function RunsBody({ vm, palette, theme = "light", fishImages }: {
+  vm: RunSheetVM; palette: Palette; theme?: string; fishImages?: FishImages;
 }) {
-  // the other species' runs fold away again for each new tap
+  // the other species' runs fold away again for each new section
   const [all, setAll] = useState(false);
-  const key = vm?.rows.map((r) => r.key).join("|") ?? "";
+  const key = vm.rows.map((r) => r.key).join("|");
   useEffect(() => { setAll(false); }, [key]);
   return (
-    <Sheet open={vm !== null} onClose={onClose} title={vm?.title ?? ""} sub={null} palette={palette}>
-      {vm && (
-        <ScrollView testID="runs-sheet" style={{ maxHeight: 520 }}
-                    contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 14 }}>
-          {vm.noneOfSpecies && <Text style={{ ...TYPE.body, color: palette.ink }}>{vm.noneOfSpecies}</Text>}
-          {/* the chosen species' runs; the other species' fold behind one line (a big river carries dozens) */}
-          {vm.rows.slice(0, all ? vm.rows.length : vm.mine).map((r) => (
-            <RunRow key={r.key} r={r} pentad={vm.pentad} palette={palette} theme={theme}
-                    art={r.code ? fishImages?.[r.code]?.[0]?.thumb : undefined} />
-          ))}
-          {vm.moreWords && (
-            <Pressable testID="runs-more" accessibilityRole="button" aria-expanded={all} onPress={() => setAll(!all)}
-                       style={{ minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{all ? RUN_WORDS.fewer : vm.moreWords}</Text>
-            </Pressable>
-          )}
-          {vm.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>
-            {vm.km ? `${vm.riverEntry} ${vm.km}` : vm.riverEntry}</Text>}
-          {vm.countsNote && <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub }}>{vm.countsNote}</Text>}
-          <Text testID="runs-credit" style={{ ...TYPE.caption, color: palette.sub }}>{vm.credit}</Text>
-          {onOpenWater && (
-            <Pressable accessibilityRole="button" onPress={onOpenWater} style={{ paddingVertical: 8, minHeight: 44 }}>
-              <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{RUN_WORDS.openWater}</Text>
-            </Pressable>
-          )}
-        </ScrollView>
+    <View testID="runs-body" style={{ gap: 14 }}>
+      {vm.noneOfSpecies && <Text style={{ ...TYPE.body, color: palette.ink }}>{vm.noneOfSpecies}</Text>}
+      {/* the chosen species' runs; the other species' fold behind one line (a big river carries dozens) */}
+      {vm.rows.slice(0, all ? vm.rows.length : vm.mine).map((r) => (
+        <RunRow key={r.key} r={r} pentad={vm.pentad} palette={palette} theme={theme}
+                art={r.code ? fishImages?.[r.code]?.[0]?.thumb : undefined} />
+      ))}
+      {vm.moreWords && (
+        <Pressable testID="runs-more" accessibilityRole="button" aria-expanded={all} onPress={() => setAll(!all)}
+                   style={{ minHeight: 44, justifyContent: "center" }}>
+          <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{all ? RUN_WORDS.fewer : vm.moreWords}</Text>
+        </Pressable>
       )}
-    </Sheet>
+      {vm.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>
+        {vm.km ? `${vm.riverEntry} ${vm.km}` : vm.riverEntry}</Text>}
+      {vm.countsNote && <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub }}>{vm.countsNote}</Text>}
+      <Text testID="runs-credit" style={{ ...TYPE.caption, color: palette.sub }}>{vm.credit}</Text>
+    </View>
   );
 }
 

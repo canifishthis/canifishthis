@@ -11,12 +11,11 @@
 export { SpotCapture } from "./SpotCapture";
 export { ObstacleSheet } from "./ObstacleSheet";
 export { NotFishingSheet } from "./NotFishingSheet";
-export { RunsSheet } from "./RunsSheet";
 export { SyncErrorSheet } from "./SyncErrorSheet";
 export { SpotHost } from "./shell/SpotHost";
 export { SpotsScreen } from "./SpotsScreen";
 export { MoreScreen } from "./menu/MoreScreen";
-export { WaterConditions, WaterMap } from "./WaterViews";
+export { WaterConditions, WaterInfo, WaterMap } from "./WaterViews";
 export { WaterMapView } from "./water/WaterMapView";
 export { MenuHost } from "./menu/MenuHost";
 // (T910) the water's Regulations page (shell/WaterModeHost): ~150 KiB of the first script

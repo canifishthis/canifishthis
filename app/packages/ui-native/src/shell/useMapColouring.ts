@@ -33,7 +33,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0 }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -57,6 +57,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   runTiming?: RunTimingSource | null;
   /** (T261) Where the Runs tab's species are kept between visits (`openRunSpeciesStore`). */
   runSpeciesStore?: RunSpeciesStore | null;
+  /**
+   * (T1189) a water card's Info view is in front: it asks the same run timing the Info map does (ONE hook, one load path), and
+   * nothing reads it before either is asked.
+   */
+  infoAsked?: boolean;
 }) {
   /**
    * The reaches the map currently has rendered — what the Conditions view asks the panel
@@ -186,7 +191,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * the date slider's pentad are what it paints (`useRunTiming`).
    */
   const runsOffered = !!runTiming;
-  const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs", paired, tiles: vintage.tiles,
+  const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs" || infoAsked, paired, tiles: vintage.tiles,
                               store: runSpeciesStore });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);

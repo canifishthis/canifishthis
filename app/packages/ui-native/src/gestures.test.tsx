@@ -198,7 +198,7 @@ describe("<EdgeBack> (iOS only)", () => {
 });
 
 const VEDDER = "gnis:3062" as ItemId;
-const on = (view: "regs" | "conditions" | "map"): Route =>
+const on = (view: "regs" | "conditions" | "info" | "map"): Route =>
   ({ mode: "water", from: HOME, stack: [{ item: VEDDER, part: 2, tapSid: null, at: null, view }] });
 
 function Views({ start, touch = true }: { start: Route; touch?: boolean }) {
@@ -235,12 +235,13 @@ describe("<ViewSwipe> (owner 2026-10-21: the swipe changes the VIEW, not the sec
     return text;
   };
 
-  it("finger left brings in the view to the right (Regulations · Conditions · Map), right the one to the left; no wrap", () => {
+  // T1189 (owner 2026-11-28 added the Info view between Conditions and Map): the order is Rules · Conditions · Info · Map
+  it("finger left brings in the view to the right (Rules · Conditions · Info · Map), right the one to the left; no wrap", () => {
     expect([
-      swipe(on("regs"), pan(200, -100)), swipe(on("conditions"), pan(200, -100)), swipe(on("map"), pan(200, -100)),
-      swipe(on("map"), pan(200, 100)), swipe(on("conditions"), pan(200, 100)), swipe(on("regs"), pan(200, 100)),
-    ]).toEqual(["conditions · part 2", "map · part 2", "map · part 2",
-                "conditions · part 2", "regs · part 2", "regs · part 2"]);
+      swipe(on("regs"), pan(200, -100)), swipe(on("conditions"), pan(200, -100)), swipe(on("info"), pan(200, -100)), swipe(on("map"), pan(200, -100)),
+      swipe(on("map"), pan(200, 100)), swipe(on("info"), pan(200, 100)), swipe(on("conditions"), pan(200, 100)), swipe(on("regs"), pan(200, 100)),
+    ]).toEqual(["conditions · part 2", "info · part 2", "map · part 2", "map · part 2",
+                "info · part 2", "conditions · part 2", "regs · part 2", "regs · part 2"]);
   });
 
   it("T214 item 2: on a desktop (no touch) the same drag moves nothing; touch moves it", () => {

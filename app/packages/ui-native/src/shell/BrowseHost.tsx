@@ -40,7 +40,7 @@ const NONE_PINS: readonly never[] = [];
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, insetTop, insetBottom, insetCredits,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, locate, me = null,
                              photos, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
-                             offline = null, onDay, onOpenDay, onObstacle, onNotFishing, onRuns, fishImages, regsPrefetch = null,
+                             offline = null, onDay, onOpenDay, onObstacle, onNotFishing, fishImages, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, tap }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>;
@@ -69,9 +69,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T166) A tap on tidal water (no water under it) on the Map tab: the Shell raises the tidal sheet. */
   /** (T292) A tap on a sewage lagoon / tailings pond / dump (no water under it): its kind, for the not-fishing sheet. */
   onNotFishing?: (kind: NotFishingKind | null) => void;
-  /** (T199, T261) A tap on the Runs map (at or above the handover): the Shell raises the runs sheet for that section. */
-  /** (T369 D15) and where on it: the water it opens from the sheet is that tap's, "you are here" and all */
-  onRuns?: (sid: number, at: { lat: number; lon: number } | null) => void;
   /** (T261) The fish art per species code (apps/mobile `FISH_IMAGES`): the Runs tab's species chips. */
   fishImages?: FishImages;
   /** (T186) The region under the map's centre, for the web prefetch (`useReleasePrefetch`); absent on a phone. */
@@ -111,8 +108,12 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * tap opens a water — not in pick mode, not on Runs, not below the handover on Conditions.
    */
   const tapLit = useCueLit(cue);
-  const opensWater = () => !picking && tab !== "runs"
-    && tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z });
+  // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
+  const opensWater = () => !picking && (tab === "runs"
+    ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
+    : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z }));
+  /** the view a tap on this map puts in front: the Info map's tap says Info, the Conditions map's Conditions, the Rules map's Rules */
+  const tapView = tab === "runs" ? "info" : tab === "conditions" ? "conditions" : "regs";
   const where = (lat?: number, lon?: number) => (lat !== undefined && lon !== undefined ? { lat, lon } : null);
   // (T1211) any tap on the map closes the open Map key (`noteMapTap`), then does what a tap does
   const pointTap = mapPointTap(rail, wideSearch ? closeSearch : null);
@@ -121,29 +122,24 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const onPressStart = useCallback((_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     if (!opensWater()) return;
     regsPrefetch?.stop();
-    tap.lift(featureId, where(lat, lon), tab === "conditions" ? "conditions" : "regs");
+    tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, picking, tap, regsPrefetch]);
+    [tab, flowParam, picking, tap, regsPrefetch, col.runsFeed]);
   const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // PICK ON THE MAP: a tap places the spot's pin (`onMapPoint`) and opens nothing — a water under it included
     if (picking) return;
-    // (T199, T261) on Runs a tap answers "which runs, when" for the section, not the regulations — and below the
-    // handover it is the watershed groups, where nothing is tapped (as on Conditions)
-    if (tab === "runs") {
-      if (col.runsFeed && onRuns && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z) onRuns(Number(featureId), where(lat, lon));
-      return;
-    }
-    const conditions = tab === "conditions";
-    if (!tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z })) return;
+    // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
+    // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
+    if (!opensWater()) return;
     // The tile's feature id IS the section handle — converted, not cast (see noteVisible).
     openProbe.start(`sid ${featureId}`);
     regsPrefetch?.stop();
     // (T716) the lift's open shown, or (no lift) opened now — through the one opener either way; nothing
     // opened (overtaken, stale) puts the cue out (`tapAhead`)
-    await tap.click(featureId, where(lat, lon), conditions ? "conditions" : "regs");
-  }, [tab, flowParam, picking, col.runsFeed, onRuns, regsPrefetch, tap]);
+    await tap.click(featureId, where(lat, lon), tapView);
+  }, [tab, flowParam, picking, col.runsFeed, regsPrefetch, tap]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {

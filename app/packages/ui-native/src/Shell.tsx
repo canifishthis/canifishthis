@@ -24,7 +24,7 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, placeholderFor, runSheet, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
@@ -78,7 +78,6 @@ import { LoadingState } from "./LoadingState";
 const SpotCapture = part(() => import("./later").then((m) => m.SpotCapture));
 const ObstacleSheet = part(() => import("./later").then((m) => m.ObstacleSheet), (p) => p.props !== null);
 const NotFishingSheet = part(() => import("./later").then((m) => m.NotFishingSheet), (p) => p.kind !== undefined);
-const RunsSheet = part(() => import("./later").then((m) => m.RunsSheet), (p) => p.vm !== null);
 const SyncErrorSheet = part(() => import("./later").then((m) => m.SyncErrorSheet), (p) => p.open);
 const SpotHost = part(() => import("./later").then((m) => m.SpotHost));
 
@@ -167,7 +166,6 @@ export function Shell(p: ShellProps) {
   /** (T166) Whether the tidal water sheet is up (a tap on tidal water, no water under it). */
   /** (T292) The tapped not-fishing water's kind (`undefined`: no sheet; null: a tile with no kind), while its sheet is up. */
   const [notFishing, setNotFishing] = useState<NotFishingKind | null | undefined>(undefined);
-  /** (T199) The section a tap asked about under Run timing (its runs sheet), else null. */
   // (T275) the foot block's height, for the credits and scale above it
   const [footH, setFootH] = useState(0);
   /** (T508) the tab bar's height, last measured: the row a held pane will grow into once shown (`heldStyle`) */
@@ -189,9 +187,6 @@ export function Shell(p: ShellProps) {
    * it, not lifted over it. Elsewhere the foot is a bar across the window and they sit above it.
    */
   const footInset = mapFootInset(tabsRail, tab, footH);
-  const [runsAt, setRunsAt] = useState<number | null>(null);
-  /** (T369 D15) where on that section the Runs tap landed: the water it opens is that tap's */
-  const [runsPoint, setRunsPoint] = useState<{ lat: number; lon: number } | null>(null);
   /**
    * The camera survives leaving the map.
    *
@@ -255,7 +250,9 @@ export function Shell(p: ShellProps) {
                                 epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader), dfoFeed: p.salmonFeed ?? null,
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0 });
+                                initialHorizon: p.initialHorizon ?? 0,
+                                // (T1189) the card's Info view asks the run timing the Info map asks: one load path
+                                infoAsked: frame?.view === "info" });
   // (T1212) the © takes the map's bottom-right corner beside the Map tab's floating key chip; over a bar, it stands above it
   const insetCredits = creditsInset(keyFloats({ tab, tabsRail, statusOk: col.statusOk, waterDrawn: col.layers.water.drawn }), footInset);
   /*
@@ -277,11 +274,6 @@ export function Shell(p: ShellProps) {
   const share = useShare(p.share ?? null, loader, route, { day: mapDay, horizon: col.pickedHorizon });
   const hasGaugePage = useGaugePageCheck(loader);
   const sharePorts = useMemo(() => ({ port: p.share ?? null, hasGaugePage }), [p.share, hasGaugePage]);
-  // (T199, T261) the runs sheet's words, for the tapped section, the species chosen and the slider's pentad
-  const runsVM = useMemo(() => {
-    const f = col.runs.facts, sp = col.runs.chosen;
-    return runsAt !== null && f && sp.length ? runSheet(f, runsAt, sp, col.runs.pentad) : null;
-  }, [runsAt, col.runs.facts, col.runs.chosen, col.runs.pentad]);
   /*
    * YOUR SPOTS ON EVERY MAP (owner 2026-10-22: "toggle our spots on and off in the layer menu"), while the Layers
    * sheet's Spots switch is on (default on); (T131) each a mark that opens its spot, drawn by the map (T316 `spot-marks`), the selected
@@ -452,7 +444,7 @@ export function Shell(p: ShellProps) {
    * (`bell`: opened from the new-version notification, say) answers that version: closing the bell pops nothing.
    */
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
-    || notFishing !== undefined || runsAt !== null || rail.drop !== null || rail.picking;
+    || notFishing !== undefined || rail.drop !== null || rail.picking;
   const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
                                  { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
@@ -552,7 +544,7 @@ export function Shell(p: ShellProps) {
     <ScreenBoundary screen={name} resetKey={key} palette={palette} goBack={goBack} placing={placing}>{node}</ScreenBoundary>);
   /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away */
   const closeSheets = () => {
-    setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined); setRunsAt(null);
+    setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined);
     setSyncErrorOpen(false); setBellOpen(false); inbox.close(); menu.closePage(); rail.cancelDrop();
   };
   useEffect(() => { browseShown.current = browseNow; });
@@ -624,7 +616,7 @@ export function Shell(p: ShellProps) {
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => setLayersOpen(true)} onRegion={onRegion}
                   offline={background.scheduler ? background.status : null}
-                  onObstacle={setObstacle} onNotFishing={setNotFishing} onRuns={(sid, at) => { setRunsAt(sid); setRunsPoint(at); }}
+                  onObstacle={setObstacle} onNotFishing={setNotFishing}
                   fishImages={p.fishImages}
                   lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} tap={tapOpen}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
@@ -804,14 +796,6 @@ export function Shell(p: ShellProps) {
       {/* (T292) a tap on a sewage lagoon / tailings pond / dump: what it is, and that it is not a fishing water */}
       <NotFishingSheet kind={route.mode === "browse" ? notFishing : undefined} palette={palette}
                        onClose={() => setNotFishing(undefined)} />
-      {/* (T199, T261) a tap on the Runs map: the runs on that section, and on to its regulations */}
-      <RunsSheet vm={route.mode === "browse" && tab === "runs" ? runsVM : null} palette={palette} theme={theme}
-                 fishImages={p.fishImages} onClose={() => setRunsAt(null)}
-                 onOpenWater={runsAt === null ? undefined : () => {
-                   const sid = runsAt;
-                   setRunsAt(null);
-                   void nav.opener.tap(sid as never, runsPoint, "regs");
-                 }} />
       <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source}
                    mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
                    // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up

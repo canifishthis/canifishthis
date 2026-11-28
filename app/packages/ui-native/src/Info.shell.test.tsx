@@ -1,8 +1,9 @@
 /**
- * (T261) THE RUNS TAB THROUGH THE REAL SHELL: its own bottom tab (Map · Conditions · Runs · Spots · More), the top bar
- * (search, sync, the bell) where it is on every map, the species chips (several at once, kept in the store), the date
- * slider (a key steps it, Today returns) painting the map by slot and pentad, and a tap raising the runs sheet with
- * the year chart and DFO's counts ("No counts" for a PSF run). The Map tab no longer offers Run timing.
+ * (T261; T1189) THE INFO TAB (key `runs`) THROUGH THE REAL SHELL: its own bottom tab (Rules · Conditions · Info · Spots · More), the
+ * top bar (search, sync, the bell) where it is on every map, the species chips (several at once, kept in the store), the date
+ * slider (a key steps it, Today returns) painting the map by slot and pentad, and a tap OPENING THE WATER'S CARD ON ITS INFO VIEW
+ * (the runs sheet is gone, T1189): the year chart and DFO's counts ("No counts" for a PSF run) are the card's Info body. The
+ * Rules tab does not offer Run timing.
  *
  * The map renderer is replaced by a line saying what it was handed (no WebGL in jsdom); the feed is a stub source
  * holding a two-run fixture bound to the tiles' atlas.
@@ -15,7 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { parseRunTimingIndex, RUN_WORDS, RunTimingFacts, type PaintDoc, type RunsDoc, type StatusIndex } from "@app/core";
 import { parseManifest, type RunTimingSource } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
-import { HOME, type PairingInput, type StatusSource } from "@app/ui";
+import { HOME, openWater, reduce, type PairingInput, type Route, type StatusSource } from "@app/ui";
 import { LIGHT } from "./theme";
 
 vi.mock("./MapScreen", async () => {
@@ -96,8 +97,8 @@ const slidOut = () => act(() => {
     for (const type of ["animationend", "webkitAnimationEnd"]) el.dispatchEvent(new Event(type, { bubbles: true }));
 });
 
-describe("(T261) the Runs tab", () => {
-  it("its own tab and top bar; species and the slider paint the map; a tap is the runs sheet with counts", async () => {
+describe("(T261, T1189) the Info tab", () => {
+  it("its own tab and top bar; species and the slider paint the map; a tap opens the card on Info, with counts", async () => {
     const kept: { text: string | null } = { text: null };
     const store = { read: () => kept.text, write: (t: string) => { kept.text = t; } };
     render(
@@ -113,7 +114,7 @@ describe("(T261) the Runs tab", () => {
     expect(screen.queryByRole("radio", { name: "Run timing" })).toBeNull();
     const topOnMap = [!!screen.queryByTestId("top-bar"), !!screen.queryByTestId("inseason-bell")];
 
-    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Runs" })); });
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Info" })); });
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("6:58"));
     // (T566) the Runs key follows the map's word that the runs look is drawn (the stub says so at once)
     await waitFor(() => expect(screen.getByTestId("run-species")).toBeTruthy());
@@ -138,10 +139,11 @@ describe("(T261) the Runs tab", () => {
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:58"));
     seen.push(screen.getByTestId("run-day").textContent!);
 
-    // a tap: the runs sheet, coho first (chosen), its counts; the PSF steelhead run says no counts
+    // a tap: the water's card opens ON INFO (one route, no second sheet); coho first (chosen), its counts; the PSF steelhead run says no counts
     await act(async () => { fireEvent.click(screen.getByLabelText("tap the map")); });
     slidOut();
-    const sheet = await screen.findByTestId("runs-sheet");
+    const sheet = await screen.findByTestId("water-info");
+    seen.push(`card on ${screen.getAllByRole("tab").filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.getAttribute("aria-label")).join()}`);
     // the other species' runs fold behind one line
     seen.push(`${within(sheet).getAllByTestId("runs-row").length} | ${within(sheet).getByTestId("runs-more").textContent}`);
     act(() => { fireEvent.click(within(sheet).getByTestId("runs-more")); });
@@ -150,7 +152,7 @@ describe("(T261) the Runs tab", () => {
 
     expect(topOnMap).toEqual([true, topOnMap[1]]);
     expect(seen).toEqual([
-      "Map Conditions Runs* Spots More",
+      "Rules Conditions Info* Spots More",
       `top true,${topOnMap[1]}`,                                  // the bell is where it is on the Map tab
       "runs runs",
       "Runs: Oct 18–22 (today)",
@@ -158,10 +160,42 @@ describe("(T261) the Runs tab", () => {
       "Steelhead and coho runs",
       "Runs: Oct 13–17",
       "Runs: Oct 18–22 (today)",
+      "card on Info",
       "1 | 1 run of another species here",
       "CohoIn the water Oct 18–22Chilliwack River · Seen in this stream (DFO spawner surveys)|months|"
         + "DFO surveys: 12 years, 2001–2024Total spawners2020–2022Latest count 2,900 (2022)Adult spawners2021–2022Latest count 800 (2022)",
       "Steelhead — winterIn the water Oct 18–22Chilliwack Winter · Passes through here|months|No counts",
     ]);
   }, 40_000);
+});
+
+describe("(T1189) run timing is read when asked, by the one hook, from either way in", () => {
+  const asks = { n: 0 };
+  const COUNTED: RunTimingSource = { latest: async () => { asks.n += 1; return FEED.latest(); } };
+  const mount = (route: Route = HOME) => render(
+    <GestureHandlerRootView>
+      <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={route as never} status={STATUS} pairing={PAIRING} runTiming={COUNTED} />
+    </GestureHandlerRootView>);
+
+  it("the Rules map asks nothing; the Info tab asks once", async () => {
+    asks.n = 0;
+    mount();
+    await waitFor(() => expect(screen.getByTestId("map-modes").textContent).toBe("profile plain"));
+    expect(asks.n).toBe(0);
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Info" })); });
+    await waitFor(() => expect(asks.n).toBe(1));
+  });
+
+  it("a card opened on Info (a link, a search) asks it too, and opened on Rules it asks nothing", async () => {
+    asks.n = 0;
+    const item = "gnis:8634";   // the fixture release's water, as NavRail.shell.test opens it
+    const rules = mount(reduce(HOME, openWater({ item: item as never, part: null, view: "regs" })));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(asks.n).toBe(0);
+    rules.unmount();
+    mount(reduce(HOME, openWater({ item: item as never, part: null, view: "info" })));
+    await waitFor(() => expect(asks.n).toBe(1));
+    await screen.findByTestId("water-info");
+  });
 });
