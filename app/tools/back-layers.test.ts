@@ -152,6 +152,7 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel": "SpotScreen's layer answers back while a confirm is shown (keep)",
   "packages/ui-native/src/SpotCapture.tsx#WhenScreen: takes onBack": "a capture step; SpotCapture's layer steps back from it",
   "packages/ui-native/src/SpotCapture.tsx#Coach: takes onCancel": "the capture's banner; SpotCapture's layer is its back",
+  "packages/ui-native/src/regs/KeepTab.tsx#KeepTab: opens otherOpen": "(T1189) an inline fold on the card's Rules tab (the other family's year bar shown or folded away), not an overlay: its own tap folds it; back is the route's",
   "packages/ui-native/src/SpotScreen.tsx#SpotScreen: opens recordOpen": "(T819 item 5) an inline disclosure on the draft (its record folded to one card), not an overlay: the card's own tap folds it; back is SpotCapture's step back",
   "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage": "a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
   "packages/ui-native/src/menu/InfoPages.tsx#SourcesPage: draws SourcesPage": "a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
@@ -298,6 +299,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // in its own Modal, registered (useBackLayer)
       "packages/ui-native/src/regs/DaySheet.native.tsx#DaySheet: draws DaySheet",
       "packages/ui-native/src/regs/DaySheet.web.tsx#DaySheet: a Modal",
+      "packages/ui-native/src/regs/KeepTab.tsx#KeepTab: opens otherOpen",
       // (T354) the rule book in the app, full screen (native); the web's draws nothing (COVERED)
       "packages/ui-native/src/regs/PdfViewer.native.tsx#PdfViewer: a Modal",
       "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer",

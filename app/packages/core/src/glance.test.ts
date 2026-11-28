@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SOURCE_WORDS, groupGlance, salmonGlance } from "./glance";
+import { SOURCE_WORDS, familyLines, groupGlance, salmonGlance } from "./glance";
 import type { GroupVM } from "./regs/model";
 import { SALMON_WORDS, type SalmonCardVM } from "./salmon";
 
@@ -44,5 +44,28 @@ describe("(T879) the whose-rule tags", () => {
   it("a row's tag is its source's word; a salmon bar's tag names the rule book where its days are the book's", () => {
     expect([SOURCE_WORDS.tag.dfo, SOURCE_WORDS.tag.bc]).toEqual(["DFO", "B.C."]);
     expect([SOURCE_WORDS.salmonTag.dfo, SOURCE_WORDS.salmonTag.both, SOURCE_WORDS.salmonTag.book]).toEqual(["DFO", "DFO + B.C. Synopsis", "B.C. Synopsis"]);
+  });
+});
+
+describe("(T1189, owner 2026-11-27 \"S1, slimmer\") the card's two family lines, the map's family first", () => {
+  const salmon = (status: string, word: string) => ({ status, word }) as never;
+  const game = (status: "open" | "closed") => ({ status }) as never;
+  const trout = (value: string) => ({ fold: { name: "Trout and char", value, tone: "keep", date: null }, boxes: [] }) as never;
+
+  it("the salmon map leads with Salmon, the trout map with Trout & char: same two lines, other order", () => {
+    const s = salmon("open", "Open"), g = game("open"), t = trout("Up to 2 or 5");
+    expect(familyLines("salmon", s, g, t).map((l) => l.family)).toEqual(["salmon", "standard"]);
+    expect(familyLines("standard", s, g, t).map((l) => l.family)).toEqual(["standard", "salmon"]);
+  });
+  it("each line is a name and a lower-case word; an open trout day adds what may be kept", () => {
+    const [a, b] = familyLines("salmon", salmon("release", "Release only"), game("open"), trout("Up to 2 or 5"));
+    expect([a!.name, a!.word, a!.tone]).toEqual(["Salmon", "release only", "release"]);
+    expect([b!.name, b!.word, b!.tone]).toEqual(["Trout & char", "open, keep up to 2 or 5", "open"]);
+  });
+  it("a closed trout day says closed alone; no trout table: just open; salmon 'Check DFO' is unsure, never open or closed", () => {
+    expect(familyLines("standard", salmon("open", "Open"), game("closed"), trout("Up to 2")).map((l) => [l.word, l.tone]))
+      .toEqual([["closed", "closed"], ["open", "open"]]);
+    expect(familyLines("standard", salmon("check", "Check DFO"), game("open"), null).map((l) => [l.word, l.tone]))
+      .toEqual([["open", "open"], ["check DFO", "unsure"]]);
   });
 });

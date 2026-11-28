@@ -25,7 +25,7 @@
 import { ErrorState } from "./ErrorState";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView } from "react-native";
-import { NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow } from "@app/core";
+import { NET_WORDS, type MapFamily, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { InSeasonContext, mapDayOf, regsDay, useAccessNotices, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
@@ -60,7 +60,7 @@ export function WaterScreen(p: Parameters<typeof WaterScreenBody>[0]) {
 
 function WaterScreenBody({ source, item, palette, onBack, onRetry,
                               loader = null, day = null, onDay, section = null, part = null, at = null, fishImages,
-                              start = null, onStarted, glance = false }: {
+                              start = null, onStarted, glance = false, family = null }: {
   /** The water; null for an unnamed reach (T53), which `section` then names — its regulations are that section's. */
   source: WaterSource; item: ItemId | null;
   /**
@@ -90,6 +90,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   onStarted?: (spent: RegsStart) => void;
   /** (T221, a try) the Keep tab's at-a-glance table: the quota groups and Salmon folded into the species list. */
   glance?: boolean;
+  /** (T1189) the family the map shows (the foot's Trout & char | Salmon): the card's Rules tab leads with it; null: both blocks */
+  family?: MapFamily | null;
   /** (T254) ask the whole page again (the wrapper remounts it) */
   onRetry?: () => void;
 }) {
@@ -303,7 +305,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                                      onRetry={() => setSalmonTry((x) => x + 1)} />
                       : undefined}
                   glance={glance ? { salmon: salmon.value ? salmonGlance(salmon.value) : null } : null}
-                  salmonStrip={salmonStrip}
+                  salmonStrip={salmonStrip} family={family}
                   // (T1031) the salmon species' sheets (Identification | Sources) are the card's
                   salmonCard={salmon.value ?? null}
                   actions={{

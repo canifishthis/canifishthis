@@ -7,9 +7,9 @@
  * (T227, owner 2026-10-28) A card that is one closed-all-year statement (Region 4's "no fishing for salmon … until
  * further notice") is a plain "closed" row with no Details: there is nothing more to see.
  */
-import type { GroupVM, TreeNodeVM, TroutVM } from "./regs/model";
+import type { GroupVM, StripVM, TreeNodeVM, TroutVM } from "./regs/model";
 import { RULE_BOOK } from "./sourceNames";
-import { SALMON_WORDS, type SalmonBookVM, type SalmonCardVM } from "./salmon";
+import { SALMON_WORDS, type SalmonBookVM, type SalmonCardVM, type SalmonStripVM } from "./salmon";
 
 export const GLANCE_WORDS = {
   /** the table's head once it holds more than the other fish */
@@ -121,4 +121,33 @@ export function salmonGlance(card: SalmonCardVM): GlanceRowVM {
 /** (T531) The status a DFO block says when it has no year bar (a salmon row with no DFO calendar): the row's word, capital first; null: none. */
 export function dfoBlockStatus(row: GlanceRowVM): string | null {
   return row.value ? row.value.charAt(0).toUpperCase() + row.value.slice(1) : null;
+}
+
+/**
+ * (T1189, owner 2026-11-27 23:35 "S1, slimmer") THE CARD'S TWO FAMILY LINES: the Rules tab says what each family of fish is
+ * today in one short line ("Salmon: open", "Trout & char: open, keep up to 2 or 5"), the family the map shows first; the
+ * other family's year bar sits behind a fold. The names are the map switch's own (`SALMON_WORDS.toggle.rail`).
+ */
+export type MapFamily = "standard" | "salmon";
+export const FAMILY_WORDS = {
+  open: "open", closed: "closed",
+  /** an open trout day's line: what may be kept, the trout table's own words */
+  keep: (said: string) => `keep ${said}`,
+} as const;
+export interface FamilyLineVM {
+  readonly family: MapFamily; readonly name: string; readonly word: string;
+  /** the colour class: open, release only, closed, or any other salmon answer (check DFO, varies, to be determined) */
+  readonly tone: "open" | "release" | "closed" | "unsure";
+}
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+export function familyLines(first: MapFamily, salmon: Pick<SalmonStripVM, "status" | "word">, game: Pick<StripVM, "status">,
+                            trout: TroutVM | null, troutFrom?: string): readonly [FamilyLineVM, FamilyLineVM] {
+  const N = SALMON_WORDS.toggle.rail;
+  const salmonLine: FamilyLineVM = { family: "salmon", name: N.salmon, word: lowerFirst(salmon.word),
+    tone: salmon.status === "open" || salmon.status === "release" || salmon.status === "closed" ? salmon.status : "unsure" };
+  const open = game.status === "open", kept = open && trout ? troutGlance(trout, troutFrom).value : null;
+  const troutLine: FamilyLineVM = { family: "standard", name: N.standard, tone: open ? "open" : "closed",
+    word: open ? (kept ? `${FAMILY_WORDS.open}, ${FAMILY_WORDS.keep(lowerFirst(kept))}` : FAMILY_WORDS.open) : FAMILY_WORDS.closed };
+  return first === "salmon" ? [salmonLine, troutLine] : [troutLine, salmonLine];
 }

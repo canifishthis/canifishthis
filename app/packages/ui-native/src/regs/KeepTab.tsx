@@ -23,9 +23,9 @@
  * no tag; the two block heads keep theirs (`TaggedTitle`, `SourceTag`). The salmon card's extras (hours, gear lead, Source (DFO) fold) stay in the Salmon row's
  * fold. A page with no DFO block draws no tags and keeps its "Game fish (B.C. rules)" title.
  */
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { daylightOffsets, groupGlance, troutGlance, dfoBlockStatus, SALMON_WORDS, SOURCE_WORDS, WORDS, type TabSourcesVM, type CaveatVM, type DaylightAt, type GlanceRowVM, type KeepVM, type SalmonStripVM } from "@app/core";
+import { daylightOffsets, groupGlance, troutGlance, familyLines, dfoBlockStatus, SALMON_WORDS, SOURCE_WORDS, WORDS, type TabSourcesVM, type CaveatVM, type DaylightAt, type GlanceRowVM, type KeepVM, type MapFamily, type SalmonStripVM } from "@app/core";
 import { GUTTER, type Palette } from "../theme";
 import { Text } from "../Text";
 import { TYPE } from "../type";
@@ -37,10 +37,11 @@ import { SalmonYearStrip, YearStrip } from "./YearStrip";
 import { InSeasonPointer } from "./InSeasonYear";
 import { CoachSpot } from "../CoachMarks";
 import { TaggedTitle } from "./SourceTag";
+import { FamilyFold, FamilyLines } from "./FamilyLines";
 import type { KeepActions } from "./LineText";
 import type { FishImages } from "./types";
 
-export function KeepTab({ keep, dateLabel, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources }: {
+export function KeepTab({ keep, dateLabel, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources, family = null }: {
   keep: KeepVM; dateLabel: string; palette: Palette; actions: KeepActions; images?: FishImages;
   salmonStrip?: SalmonStripVM | null;
   /** (T473, T898) the open and closed hours of a daylight-only closure on the day at the water, from the rule's own
@@ -50,7 +51,11 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
   /** (T1031 item 3) the trout table's Source line (core `troutSourcesOf(page)`), handed to the card; null where the page
    *  draws no trout table (a table with none is a programming error, thrown) */
   troutSources: TabSourcesVM | null;
+  /** (T1189, owner "S1, slimmer") the family the map shows: with both a DFO salmon bar and a game-fish bar on the page, its line and
+   *  block lead and the other family's block is folded; null (a screen mounted alone): both blocks, as before */
+  family?: MapFamily | null;
 }) {
+  const [otherOpen, setOtherOpen] = useState(false);
   // (T810 O, S) the trout and char table, as N built it (null: none drawn: no cell, a closed day, or a refused frame)
   const trout = keep.trout?.kind === "table" ? keep.trout : null;
   if (trout && !troutSources) throw new Error("KeepTab: the page draws a trout table but its host gave no troutSources");
@@ -121,8 +126,23 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
         const before = glance && !home && at < 0 && folds.length > 0 && i === tableAt ? table(-1) : null;
         const block = ((): ReactNode => {
         if (glance && (b === "otherFish" || b === "trout" || (typeof b === "object" && "group" in b))) return i === at && !home ? table(i) : null;
-        if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} dateLabel={dateLabel} palette={palette} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />,
-          timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />, oneList];
+        if (b === "strip") {
+          const gameBar = <YearStrip key={i} strip={keep.strip!} dateLabel={dateLabel} palette={palette} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />;
+          const timedLines = timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />;
+          // (T1189) both blocks drawn (not one status block for both, not a bare DFO status): the map's family leads, the other is folded
+          if (family && salmonBar && salmonStrip) {
+            const lines = familyLines(family, salmonStrip, keep.strip!, trout, keep.troutFrom);
+            const block = (f: MapFamily) => (f === "salmon" ? [salmonBar] : [gameBar, timedLines]);
+            return [
+              <FamilyLines key="family-lines" lines={lines} palette={palette} />,
+              ...block(lines[0].family),
+              <FamilyFold key="family-fold" line={lines[1]} open={otherOpen} onToggle={() => setOtherOpen(!otherOpen)} palette={palette} />,
+              ...(otherOpen ? block(lines[1].family) : []),
+              oneList,
+            ];
+          }
+          return [salmonBar, gameBar, timedLines, oneList];
+        }
         if (b === "inherited") return <InheritedLine key={i} inherited={keep.inherited!} palette={palette} actions={actions} />;
         if (b === "banner") return <ClosedBanner key={i} banner={keep.banner!} palette={palette} actions={actions} />;
         if (b === "otherFish") return <OtherFish key={i} rows={keep.otherFish!} keys={keep.otherFishKey} palette={palette} actions={actions} images={images} />;
