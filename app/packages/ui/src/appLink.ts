@@ -12,12 +12,12 @@
  * filter takes `/`, so the phone gets it; it was refused as unread and reported before), read by the web's own `fitOf`. Anything else on those hosts (a place `blk`+`m`, `show`, a browse tab…) is a link the phone does not read yet:
  * it throws, naming what it saw, and the caller reports it — it never opens some other page silently.
  */
-import { APP_LINK_HOSTS, bcNow, reportFailure, type Horizon, type Who } from "@app/core";
+import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, reportFailure, type Horizon, type Who } from "@app/core";
 import { isItemId, type ItemId, type StationId } from "@app/data";
 import type { View } from "./route";
 import { fitOf, linkDay, linkPage, linkWhole, pageStartOn, type FitBox, type LinkBad, type RegsStart } from "./startLink";
 
-const VIEWS: readonly View[] = ["regs", "conditions", "map"];
+const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
 const DAY_KEYS = ["date", "horizon"] as const;
 /** (T1038) the water page's keys: carried on a water's link (the web reads them on no other) */

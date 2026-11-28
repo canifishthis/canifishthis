@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { setFailureSink } from "@app/core";
+import { WATER_VIEWS, setFailureSink } from "@app/core";
 import { itemOfWaterPage, parseAppLink, resolveAppLink } from "./appLink";
 import { parseStartLink, startForFrame } from "./startLink";
 import { HOME, waterFrame } from "./route";
@@ -21,6 +21,14 @@ describe("(T625) a shared link opened by the installed app", () => {
         days: { day: new Date(2030, 6, 1, 12), past: false, horizon: 3 }, page: PN, problems: [] });
     expect(parseAppLink("https://canifishthis.ca/?regs=gnis:3062&view=map", NOW)).toEqual({ slug: null, item: "gnis:3062", view: "map", part: null, theme: null, days: D0, page: PN, problems: [] });
     expect(parseAppLink("https://canifishthis.ca/", NOW)).toEqual({ slug: null, item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [] });
+  });
+
+  it("(T1189) view=info is read, as the web's start link reads it; an unknown view is still refused, naming the views", () => {
+    const at = (q: string) => parseAppLink(`https://canifishthis.ca/?regs=gnis:3062&${q}`, NOW);
+    expect(at("view=info")?.view).toBe("info");
+    expect(parseStartLink(`?regs=gnis:3062&view=info`, NOW)).toBeTruthy();
+    for (const v of WATER_VIEWS) expect(at(`view=${v}`)?.view).toBe(v);
+    expect(() => at("view=bogus")).toThrow(`app link: view=bogus is not ${WATER_VIEWS.join("|")}`);
   });
 
   it("is not ours: another host or scheme is null; a link of ours it cannot read throws, naming it", () => {
