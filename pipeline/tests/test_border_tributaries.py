@@ -13,7 +13,7 @@ import pytest
 from pipeline.atlas.graph import tributaries as T
 from pipeline.tests.test_reach_tributaries import _g, _n
 
-SIM, SNEH = "300-432687", "300-432687-380566"
+SIM, SNEH = "300-432687-380566", "300-432687-380566-173428"
 
 
 def _p(nid, *, order, wsc, lo, hi, out=False):
@@ -21,7 +21,7 @@ def _p(nid, *, order, wsc, lo, hi, out=False):
 
 
 def _world(*, parent_code=SIM, stream_from=1553.9):
-    """The Similkameen P (code 300-432687): its lowest B.C. piece P:44751 and P:60000 above, five direct tributaries
+    """The Similkameen P (FWA code 300-432687-380566): its lowest B.C. piece P:44751 and P:60000 above, five direct tributaries
     on P:60000 for the line length (100 km). Snehumption S (380566 = 38.06 km from P's mouth, below P's drawn line):
     S:1553 outside B.C. flowing nowhere, S:1567 above it, a creek C into S:1567, and its side channel K from S:1567
     into P:44751 at the border."""
@@ -77,7 +77,9 @@ def test_a_stream_whose_mouth_fwa_draws_is_no_border_mouth():
 # The owner's pick, 2026-11-28: "b but then have ticket for next release to check all other examples": ONLY the rivers of
 # the curated list (`data/curated/waters/border_tributary_calls.json`, today the Similkameen) take their feeders past the
 # border. The same shape on the other rivers build B reached gains NOTHING (T1279 checks them). Codes are FWA's.
-OTHERS = [("Flathead River (Sage Creek, Montana)", "300-602565-854327-993941-902282-132363"),
+OTHERS = [("Okanagan River (the Similkameen's own receiving river; the list names the Similkameen, not the Okanagan)",
+           "300-432687"),
+          ("Flathead River (Sage Creek, Montana)", "300-602565-854327-993941-902282-132363"),
           ("Taku River (Wilms Creek, Alaska)", "700"),
           ("Skagit River (Lightning Creek, into Ross Lake, Washington)", "970-106243"),
           ("Stikine River's Katete (Whipple Creek)", "600-043770"),
@@ -103,12 +105,12 @@ def test_the_list_names_the_similkameen_by_its_code():
 
 def test_a_snehumption_feeder_of_a_similkameen_feeder_is_in_too():
     """A stream joining a Similkameen feeder past the border (Peeve Creek's): its parent lies below the listed code."""
-    g = _world(parent_code=SIM + "-380566")
+    g = _world(parent_code=SIM + "-801407")
     T._BORDER_MOUTHS[:] = [None, {}, frozenset()]
     for nid in list(g.nodes):
         n = g.nodes[nid]
         if nid.startswith("S:") or nid.startswith("C:") or nid.startswith("K:"):
-            g.nodes[nid] = dataclasses.replace(n, wsc=n.wsc.replace(SNEH, SIM + "-380566-801407", 1))
+            g.nodes[nid] = dataclasses.replace(n, wsc=n.wsc.replace(SNEH, SIM + "-801407-321001", 1))
     assert ("S:1553",) in T.border_mouths(g).values()
 
 
