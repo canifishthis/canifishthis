@@ -71,11 +71,11 @@ describe("T1212 the © rule and the key agree; the key chip is on the 14 px edge
   const col = (over: Record<string, unknown>) => ({
     flowParam: "discharge", horizon: 0, mm: { onConditions: false }, cond: { marks: [] }, gearMarked: true, regsLayer: "standard",
     salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: () => {}, isolated: null, isolate: () => {},
-    layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } }, ...over,
+    layers: { water: { drawn: "regulations", legend: [], keyWords: [] }, effective: { groups: { obstacles: false } } }, ...over,
   }) as never;
   it("MapLegend draws the floating key exactly where keyFloats says the © may take the corner (phone width)", () => {
     for (const [statusOk, drawn] of [[true, "regulations"], [false, "regulations"], [true, "lakes"]] as const) {
-      render(at(412, <MapLegend col={col({ statusOk, layers: { water: { drawn }, effective: { groups: { obstacles: false } } } })}
+      render(at(412, <MapLegend col={col({ statusOk, layers: { water: { drawn, legend: [], keyWords: [] }, effective: { groups: { obstacles: false } } } })}
                                 conditions={false} palette={LIGHT} theme="light" mapDay={null} />));
       const drawnChip = screen.queryByTestId("map-key-chip") !== null;
       expect([statusOk, drawn, drawnChip]).toEqual([statusOk, drawn, keyFloats({ tab: "map", tabsRail: false, statusOk, waterDrawn: drawn })]);
