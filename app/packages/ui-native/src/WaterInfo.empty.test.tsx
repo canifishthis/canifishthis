@@ -15,7 +15,7 @@ afterEach(cleanup);
 describe("(T1189) the Info body when there is no sheet to draw", () => {
   it("no species chosen: the heading is followed by the plain line, never by nothing", async () => {
     const runs = { facts: {} as never, problem: null, loading: false, chosen: [], pentad: 58 } as never;
-    render(<WaterInfo source={makeFixtureSource()} item={"gnis:8634" as ItemId} tapSid={"15" as SectionId} palette={LIGHT}
+    render(<WaterInfo source={makeFixtureSource()} item={"gnis:8634" as ItemId} tapSid={15 as SectionId} palette={LIGHT}
                       runs={runs} offered />);
     expect(await screen.findByText(RUN_WORDS.sheetTitle)).toBeTruthy();
     expect(screen.getByTestId("info-no-species").textContent).toBe(RUN_WORDS.noSpeciesChosen);
