@@ -5,7 +5,7 @@ T1241); the owner's magnitude rule (2026-11-28) built on top; its side build and
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — magnitude rule built; side build, second review | a355eb5dd, 2e0409c80, e4620d6c2, b6b004924 | the magnitude rule's side build and review, the PR, the re-cut's tiles after T1240; T1276 before the first data-only release |
+| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — magnitude rule built; side build, second review | a355eb5dd, 2e0409c80, e4620d6c2, b6b004924, 68819b3ec, b3a6e2981 | the magnitude rule's side build and review, the PR, the re-cut's tiles after T1240; T1276 before the first data-only release |
 
 Source: the owner's pick of 2026-11-26 (planning chat): "D: simplify the water itself" (which includes C's map
 calming), and "Hold the re-cut for all of them". The notes: `braids-design` (option A "map-only hide below z12"),
@@ -86,24 +86,25 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
     is hidden is reported (`lakes_without_a_drawn_outlet` in `calm.json`), not refused.
   - **Simulated on the real graph:** 0 creeks left short at every zoom, z4-z11.
   - **Pinned by tests** (`test_tiles_calm.py`): a creek-fed channel, the Liard pattern, the Taleomey pattern.
-- **Simulated counts** (11-28 baseline, the trunk `fill_zooms` on the real graph; the side build's numbers replace
-  these):
+- **Built** (side5, 11-28 baseline atlas + reach run, release r-a9b38fd42fde; simulated row for comparison). No answer
+  changed (1,952,275 sections); 87 bundle tables, verdicts, status index identical; only the 730 listed lines moved:
 
   | zoom | z6 | z7 | z8 | z9 | z10 | z11 |
   |---|---|---|---|---|---|---|
   | side lines drawn today | 109 | 434 | 1,027 | 1,794 | 3,518 | 5,643 |
   | hidden, whole runs (first build) | 37 | 158 | 403 | 798 | 1,731 | 2,881 |
-  | hidden by magnitude | 19 | 66 | 164 | 277 | 493 | 632 |
+  | hidden by magnitude, simulated | 19 | 66 | 164 | 277 | 493 | 632 |
+  | hidden by magnitude, built | 19 | 66 | 164 | 276 | 492 | 635 |
   | creeks left short, first build | 16 | 85 | 201 | 419 | 1,001 | 1,809 |
-  | creeks left short by magnitude | 0 | 0 | 0 | 0 | 0 | 0 |
+  | creeks left short, built | 0 | 0 | 0 | 0 | 0 | 0 |
 
 - **A new look the owner sees on staging:** the calm gain is smaller. 632 lines hide at z11 instead of 2,881; at the
   Skeena's z10 frame, 18 of 73 instead of 30.
-- **Known look: a braid piece can end or start on a hidden piece**, four pieces (reported in `calm.json`, not refused):
-  - z10 and z11: Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece;
-  - z10: a nameless channel 763685 (magnitude 25) starts 1.2 km off the river;
-  - z11: Stikine River 764472 (magnitude 13) ends on a 750 m magnitude-1 piece; a nameless channel 759986
-    (magnitude 12) starts 586 m off the river.
+- **Known look: a braid piece can end or start on a hidden piece**, six in the build (`calm.json`, not refused):
+  - z8-z11: Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece;
+  - z10: a nameless channel 763685 (magnitude 25) and Tuchodi River 450442 (21) start off the river;
+  - z11: Stikine River 764472 (magnitude 13) ends on a 750 m magnitude-1 piece; a nameless channel 759986 (12) and
+    Tucha Creek 450073 (11) start off the river. Also reported: 3 small lakes whose only outlet hides.
 - **The 450 lines closed with their river:** 396 drawn at z11 anyway; the question is dropped, 54 remain.
 - **Open for later (not asked now):** hide named braids holding a nameless connector piece. 499 lines; 165 are drawn
   anyway by magnitude, so 334 would still hide.
