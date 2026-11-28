@@ -1,7 +1,9 @@
 /**
- * (T1189, owner 2026-11-27 23:35 "S1, slimmer") THE CARD'S FAMILY LINES: with a DFO salmon bar and a game-fish bar both on the
- * page, the Rules tab opens with two short lines (the map's family first), that family's block, and the other family's
- * block behind a real fold. A page the map's family does not reach (no `family`, no salmon bar) is drawn as it was.
+ * (T1189, owner 2026-11-27 23:35 "S1, slimmer") THE CARD'S FAMILY LINES: with a game-fish bar on the page and a salmon side to it, the
+ * Rules tab opens with two short lines (the map's family first), that family's block, and the other family's block behind a
+ * real fold. The fold hides a block only when the block adds nothing but its year bar to its line (core `familyMore`): else it
+ * is open on arrival. A salmon card still coming or failed is a line and a place in the layout, never a reflow. Where there is
+ * no second block to order, the tab is as it was.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -15,32 +17,39 @@ import { TEST_TROUT_SOURCES } from "./testing/sources";
 
 afterEach(cleanup);
 
-const keep = (vedder1010 as unknown as RegsPage).keep as KeepVM;
-const STRIP = { title: "Salmon (DFO)", by: "dfo", status: "open", mark: "✓ ", word: "Open", when: "today", soon: null,
-  generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "open", label: "open" }], runs: [{ drawn: "open", days: 365 }] } as const;
+const vedder = (vedder1010 as unknown as RegsPage).keep as KeepVM;
+/** the Vedder page with nothing on its game-fish side but a plain open year and one quota: the plain case */
+const plain = { ...vedder, strip: { ...vedder.strip!, runs: [{ bits: 0, days: 365 }] },
+  trout: { ...vedder.trout!, fold: { ...(vedder.trout as { fold: object }).fold, value: "2 a day", tone: "keep", date: null } } } as unknown as KeepVM;
+const STRIP = (over: object = {}) => ({ title: "Salmon (DFO)", by: "dfo", status: "open", mark: "✓ ", word: "Open", when: "today", soon: null,
+  generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "open", label: "open" }], runs: [{ drawn: "open", days: 365, gear: 0 }], ...over }) as never;
 const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
 const salmon = { row: { source: "dfo", thumb: "CO", name: SALMON_WORDS.title, value: "open", tone: "keep" }, card: () => <span>salmon card</span> } as const;
 
-const mount = (over: { family?: "standard" | "salmon" | null; salmonStrip?: unknown } = {}) =>
-  render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Oct 10" palette={LIGHT} actions={actions}
-                  glance={{ salmon }} salmonStrip={("salmonStrip" in over ? over.salmonStrip : STRIP) as never} family={over.family} />);
+type Over = { keep?: KeepVM; family?: "standard" | "salmon" | null; salmonStrip?: unknown; glanceSalmon?: unknown; salmonWait?: { state: "loading" | "failed"; face: React.ReactNode } | null };
+const mount = (o: Over = {}) =>
+  render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={o.keep ?? plain} dateLabel="Oct 10" palette={LIGHT} actions={actions}
+                  glance={{ salmon: ("glanceSalmon" in o ? o.glanceSalmon : salmon) as never }} salmonStrip={("salmonStrip" in o ? o.salmonStrip : STRIP()) as never}
+                  family={o.family} salmonWait={o.salmonWait ?? null} />);
 const has = (id: string) => screen.queryByTestId(id) !== null;
+const order = (r: ReturnType<typeof render>) =>
+  [...r.container.querySelectorAll("[data-testid='family-lines'],[data-testid='salmon-block'],[data-testid='salmon-wait'],[data-testid='keep-strip'],[data-testid='family-fold']")]
+    .map((e) => e.getAttribute("data-testid")!.replace("salmon-wait", "salmon-block"));
 
 describe("(T1189) the family lines and the fold", () => {
-  it("the salmon map: Salmon line first, the salmon block shown, the trout & char block folded away", () => {
+  it("the salmon map: Salmon line first, the salmon block shown, the plain trout & char block folded away", () => {
     mount({ family: "salmon" });
-    const lines = screen.getByTestId("family-lines");
-    expect(lines.textContent).toMatch(/^Salmon: open.*Trout & char: open/);
+    expect(screen.getByTestId("family-lines").textContent).toBe("Salmon: openTrout & char: open, keep 2 a day");
     expect([has("salmon-block"), has("keep-strip")]).toEqual([true, false]);
     const fold = screen.getByTestId("family-fold");
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     expect(fold.getAttribute("aria-label")).toBe(fold.textContent);
-    expect(fold.textContent).toMatch(/^Trout & char: open/);
+    expect(fold.textContent).toBe("Trout & char: open, keep 2 a day");
   });
 
   it("the trout & char map: its line and block first, Salmon behind the fold", () => {
     mount({ family: "standard" });
-    expect(screen.getByTestId("family-lines").textContent).toMatch(/^Trout & char: open.*Salmon: open$/);
+    expect(screen.getByTestId("family-lines").textContent).toBe("Trout & char: open, keep 2 a daySalmon: open");
     expect([has("salmon-block"), has("keep-strip")]).toEqual([false, true]);
     expect(screen.getByTestId("family-fold").textContent).toBe("Salmon: open");
   });
@@ -66,9 +75,69 @@ describe("(T1189) the family lines and the fold", () => {
     mount({});
     expect([has("family-lines"), has("family-fold"), has("salmon-block"), has("keep-strip")]).toEqual([false, false, true, true]);
   });
+});
 
-  it("no salmon bar (not offered, still coming, failed, none): nothing to switch, the page as it was", () => {
-    mount({ family: "salmon", salmonStrip: null });
+describe("(T1189) the fold hides nothing a reader must see: open on arrival when the block holds more than its line", () => {
+  it("the Vedder trout block carries gear marks on its bar: open by default from the salmon map, and the reader can still shut it", () => {
+    mount({ keep: vedder, family: "salmon" });
+    expect([screen.getByTestId("family-fold").getAttribute("aria-expanded"), has("keep-strip")]).toEqual(["true", true]);
+    fireEvent.click(screen.getByTestId("family-fold"));
+    expect([screen.getByTestId("family-fold").getAttribute("aria-expanded"), has("keep-strip")]).toEqual(["false", false]);
+  });
+  it("a release-only salmon answer: open by default from the trout map; the line says release only", () => {
+    mount({ family: "standard", salmonStrip: STRIP({ status: "release", word: "Release only" }) });
+    expect(screen.getByTestId("family-fold").textContent).toBe("Salmon: release only");
+    expect([screen.getByTestId("family-fold").getAttribute("aria-expanded"), has("salmon-block")]).toEqual(["true", true]);
+  });
+  it("a salmon next change rides on both lines; a plain open year with a closing date stays folded", () => {
+    mount({ family: "standard", salmonStrip: STRIP({ soon: { kind: "soon", text: "Closes Dec 5" } }) });
+    expect(screen.getByTestId("family-fold").textContent).toBe("Salmon: open, closes Dec 5");
+    expect(screen.getByTestId("family-lines").textContent).toContain("Salmon: open, closes Dec 5");
+    expect(screen.getByTestId("family-fold").getAttribute("aria-expanded")).toBe("false");
+  });
+  it("a trout all-release table says release only on its line", () => {
+    const rel = { ...plain, trout: { ...plain.trout!, fold: { name: "Trout and char", value: "Release", tone: "release", date: null } } } as unknown as KeepVM;
+    mount({ keep: rel, family: "salmon" });
+    expect(screen.getByTestId("family-fold").textContent).toBe("Trout & char: open, release only");
+    expect(screen.getByTestId("family-fold").getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("(T1189) the salmon side still coming or failed: a line and a place, no reflow", () => {
+  const face = <span data-testid="pending-face">Salmon rules: still loading</span>;
+  it("coming: the salmon line says it is checking, and the elements stand where the loaded page puts them", () => {
+    const loaded = order(mount({ family: "salmon" }));
+    cleanup();
+    const r = mount({ family: "salmon", salmonStrip: null, glanceSalmon: null, salmonWait: { state: "loading", face } });
+    expect(screen.getByTestId("family-lines").textContent).toBe("Salmon: checking…Trout & char: open, keep 2 a day");
+    expect(order(r)).toEqual(loaded);
+    expect(has("pending-face")).toBe(true);
+  });
+  it("coming, from the trout map: same order as loaded, the wait in the open fold", () => {
+    const loaded = order(mount({ family: "standard" }));
+    cleanup();
+    const r = mount({ family: "standard", salmonStrip: null, glanceSalmon: null, salmonWait: { state: "loading", face } });
+    expect(screen.getByTestId("family-fold").textContent).toBe("Salmon: checking…");
+    expect(screen.getByTestId("family-fold").getAttribute("aria-expanded")).toBe("true");
+    expect(has("pending-face")).toBe(true);
+    expect(order(r).slice(0, 2)).toEqual(loaded.slice(0, 2));
+    expect(order(r)).toEqual(["family-lines", "keep-strip", "family-fold", "salmon-block"]);
+  });
+  it("failed is said on the line, and the face (its Try again) stays reachable", () => {
+    mount({ family: "salmon", salmonStrip: null, glanceSalmon: null, salmonWait: { state: "failed", face: <button data-testid="retry">Try again</button> } });
+    expect(screen.getByTestId("family-lines").textContent).toBe("Salmon: couldn’t loadTrout & char: open, keep 2 a day");
+    expect(has("retry")).toBe(true);
+  });
+});
+
+describe("(T1189) where there is no salmon block to order, the tab is as it was", () => {
+  it("no salmon strip, no DFO row, no wait (none, not offered, tidal): no lines, no fold", () => {
+    mount({ family: "salmon", salmonStrip: null, glanceSalmon: null });
     expect([has("family-lines"), has("family-fold"), has("keep-strip")]).toEqual([false, false, true]);
+  });
+  it("a bare DFO status without a year bar is a block to order: lines say its word", () => {
+    mount({ family: "salmon", salmonStrip: null, glanceSalmon: { ...salmon, row: { ...salmon.row, value: "closed", tone: "closed" } } });
+    expect(screen.getByTestId("family-lines").textContent).toBe("Salmon: closedTrout & char: open, keep 2 a day");
+    expect(has("salmon-bare")).toBe(true);
   });
 });

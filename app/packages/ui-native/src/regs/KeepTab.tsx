@@ -25,7 +25,7 @@
  */
 import { Fragment, useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { daylightOffsets, groupGlance, troutGlance, familyLines, dfoBlockStatus, SALMON_WORDS, SOURCE_WORDS, WORDS, type TabSourcesVM, type CaveatVM, type DaylightAt, type GlanceRowVM, type KeepVM, type MapFamily, type SalmonStripVM } from "@app/core";
+import { daylightOffsets, groupGlance, troutGlance, familyApplies, familyLines, dfoBlockStatus, SALMON_WORDS, SOURCE_WORDS, WORDS, type TabSourcesVM, type CaveatVM, type DaylightAt, type GlanceRowVM, type KeepVM, type MapFamily, type SalmonFamilyIn, type SalmonStripVM } from "@app/core";
 import { GUTTER, type Palette } from "../theme";
 import { Text } from "../Text";
 import { TYPE } from "../type";
@@ -41,7 +41,7 @@ import { FamilyFold, FamilyLines } from "./FamilyLines";
 import type { KeepActions } from "./LineText";
 import type { FishImages } from "./types";
 
-export function KeepTab({ keep, dateLabel, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources, family = null }: {
+export function KeepTab({ keep, dateLabel, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources, family = null, salmonWait = null }: {
   keep: KeepVM; dateLabel: string; palette: Palette; actions: KeepActions; images?: FishImages;
   salmonStrip?: SalmonStripVM | null;
   /** (T473, T898) the open and closed hours of a daylight-only closure on the day at the water, from the rule's own
@@ -54,8 +54,12 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
   /** (T1189, owner "S1, slimmer") the family the map shows: with both a DFO salmon bar and a game-fish bar on the page, its line and
    *  block lead and the other family's block is folded; null (a screen mounted alone): both blocks, as before */
   family?: MapFamily | null;
+  /** (T1189) the salmon card is still coming or failed (a release that ships salmon): its line says so and `face` (the pending face,
+   *  its Try again) stands in the salmon block's place, so the tab does not reflow when the card lands. Null: not waiting. */
+  salmonWait?: { readonly state: "loading" | "failed"; readonly face: ReactNode } | null;
 }) {
-  const [otherOpen, setOtherOpen] = useState(false);
+  // (T1189) the reader's own fold choice; null: the block's own default (open when it holds more than its line says)
+  const [foldChoice, setFoldChoice] = useState<boolean | null>(null);
   // (T810 O, S) the trout and char table, as N built it (null: none drawn: no cell, a closed day, or a refused frame)
   const trout = keep.trout?.kind === "table" ? keep.trout : null;
   if (trout && !troutSources) throw new Error("KeepTab: the page draws a trout table but its host gave no troutSources");
@@ -129,15 +133,22 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
         if (b === "strip") {
           const gameBar = <YearStrip key={i} strip={keep.strip!} dateLabel={dateLabel} palette={palette} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />;
           const timedLines = timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />;
-          // (T1189) both blocks drawn (not one status block for both, not a bare DFO status): the map's family leads, the other is folded
-          if (family && salmonBar && salmonStrip) {
-            const lines = familyLines(family, salmonStrip, keep.strip!, trout, keep.troutFrom);
-            const block = (f: MapFamily) => (f === "salmon" ? [salmonBar] : [gameBar, timedLines]);
+          // (T1189) the two lines, the map's family's block, the other behind a fold; where there is a salmon side to say (its bar, a bare
+          // DFO status, or the wait for its card): `familyApplies` says the page has a second block to order
+          const salmonIn: SalmonFamilyIn | null = salmonStrip && salmonBar ? { kind: "strip", strip: salmonStrip, issue: glance?.salmon?.row.issue === true }
+            : glance?.salmon && salmonBar ? { kind: "bare", row: glance.salmon.row }
+            : salmonWait ? { kind: "wait", state: salmonWait.state } : null;
+          if (family && salmonIn && familyApplies(keep)) {
+            const lines = familyLines(family, { salmon: salmonIn, game: keep.strip!, trout, timed: !!timed });
+            // the wait's face wears the salmon block's own key: the same place in the layout before and after the card lands
+            const salmonSlot = salmonWait && salmonIn.kind === "wait" ? <View key="salmon-block" testID="salmon-wait">{salmonWait.face}</View> : salmonBar;
+            const block = (f: MapFamily) => (f === "salmon" ? [salmonSlot] : [gameBar, timedLines]);
+            const open = foldChoice ?? lines[1].more !== null;
             return [
               <FamilyLines key="family-lines" lines={lines} palette={palette} />,
               ...block(lines[0].family),
-              <FamilyFold key="family-fold" line={lines[1]} open={otherOpen} onToggle={() => setOtherOpen(!otherOpen)} palette={palette} />,
-              ...(otherOpen ? block(lines[1].family) : []),
+              <FamilyFold key="family-fold" line={lines[1]} open={open} onToggle={() => setFoldChoice(!open)} palette={palette} />,
+              ...(open ? block(lines[1].family) : []),
               oneList,
             ];
           }
