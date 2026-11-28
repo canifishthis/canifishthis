@@ -59,20 +59,29 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 - **T1240 composes:** the flag reads whatever the reach run binds.
 - **Tiles, not style:** a feature absent below z12 cannot be tapped, outlined or labelled; no app change.
 
-## Measured (side build on the 11-28 baseline atlas + reach run; notes `night-notes-2026-11-28-finish-up/T1241`)
-- **B' (built):** 2,939 of 5,643 lines drawn below z12 now draw from z12 (2,636 of 4,181 named). 756 calm lines are
-  kept for their own closure.
-  - z10: 1,771 of 3,518 hidden.
-  - Skeena at the Exchamsiks, z10: 30 of 73.
-  - Klinaklini: 0 hidden; its 4 calm lines carry their own closure.
-  - Squamish z11: 6 of 6.
-- **Safety:** no answer changed (answers diff, 1,952,275 sections). All 87 bundle tables, the verdicts and the status
-  index are identical, so the binding diff is empty. Tiles 197,633,184 → 197,350,386 bytes.
-- **Status-index check (reported, not refused):** 457 hidden B' lines have a `closed` day. Each closes together with
-  its river under a region-wide closure.
+## Measured (final side build, 11-28 baseline atlas + reach run; notes `night-notes-2026-11-28-finish-up/T1241`)
+- **Built (e4620d6c2):** 2,881 of 5,643 lines drawn below z12 now draw from z12 (2,635 of 4,181 named). At z10: 1,731
+  of 3,518.
+- **Kept:**
+  - 756 calm lines carry their own closure;
+  - 58 calm lines' river is drawn only later (second review).
+- **By river:**
+
+  | place | z10 hidden | z11 hidden | kept, own closure |
+  |---|---|---|---|
+  | Skeena at the Exchamsiks | 30 of 73 | 14 of 51 | — |
+  | Squamish | 0 of 12 | 6 of 6 | — |
+  | Klinaklini | 0 of 10 | — | 4 |
+
+- **No answer changed** (`answers_diff`, release r-5e5e0369ce6d → r-2105de2dea7b, 1,952,275 sections).
+- **Identical to the baseline:** all 87 bundle tables, the verdicts and the status index. The binding diff is empty
+  (same reach run, same handles).
+- **Tiles:** 197,633,184 → 197,354,009 bytes.
+- **Reported, not refused:** 450 hidden lines have a `closed` day in the status index, each closing together with its
+  river under a region-wide closure (the owner's question).
 - **Measured alternatives:**
-  - A, closed channels hidden too: 3,693 lines.
-  - Status-index B, any closed day kept: needs a deliver output in the tiles, a cycle in the rebuild; withdrawn.
+  - A (closed channels hidden too): 3,693 lines.
+  - Status-index B: withdrawn, a cycle in the rebuild.
 
 ## Second review (main chat, 2026-11-28): merge, with these on the branch
 - Fixed (e4620d6c2):
@@ -89,6 +98,6 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 - **T1240 and this branch both touch `test_t117_walks.py` and `test_tiles.py`:** expect text conflicts at merge.
 
 ## Owner
-- [ ] 2026-11-28 — Also keep every channel closed on any day, region-wide closures included (+457 lines kept on the
+- [ ] 2026-11-28 — Also keep every channel closed on any day, region-wide closures included (+450 lines kept on the
   11-28 baseline; needs a second tiles pass in every build)? Default: no, as built.
 
