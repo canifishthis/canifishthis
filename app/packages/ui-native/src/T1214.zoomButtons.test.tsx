@@ -86,8 +86,22 @@ describe("the Zoom buttons switch", () => {
     const broken = { read: () => { throw new Error("no disk"); }, write: () => { throw new Error("full"); } };
     const s = createZoomButtonsSetting(broken);
     s.set(true);
-    expect(said.map((e) => (e as Error).message)).toEqual(["no disk", "full"]);
+    s.reportLoadFailure();
+    expect(said.map((e) => (e as Error).message)).toEqual(["full", "no disk"]);
     expect(s.get()).toBe(true);
+    undo();
+  });
+
+  it("a read that failed BEFORE the app's failure sink existed is still said, once the root mounts (the app builds the setting at module scope)", () => {
+    const broken = { read: () => { throw new Error("no disk"); }, write: () => {} };
+    const s = createZoomButtonsSetting(broken);          // no sink installed: nothing to hear it yet
+    const said: unknown[] = [];
+    const undo = setFailureSink((e) => said.push(e));     // the crash reporter installs it afterwards, as App.tsx does
+    expect(said).toEqual([]);
+    const r = render(<ZoomButtonsRoot setting={s}><span /></ZoomButtonsRoot>);
+    expect(said.map((e) => (e as Error).message)).toEqual(["no disk"]);
+    r.rerender(<ZoomButtonsRoot setting={s}><span /></ZoomButtonsRoot>);
+    expect(said).toHaveLength(1);                          // once
     undo();
   });
 });

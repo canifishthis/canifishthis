@@ -90,6 +90,15 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   /** (T1214 review) the level last asked for: MapLibre's getZoom is half-way mid-ease, so a quick second press steps from this */
   const asked = useRef(pendingZoom());
   const layer = useMapLayer();
+  // (T1214 review) a hand on the map (drag, wheel, touch, key) forgets the level last asked for, as the phone's `userInteraction` does
+  useEffect(() => {
+    const host = refs.host.current;
+    if (!host) return;
+    const forget = () => asked.current.reset();
+    const kinds = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
+    for (const k of kinds) host.addEventListener(k, forget, { passive: true });
+    return () => { for (const k of kinds) host.removeEventListener(k, forget); };
+  }, [refs]);
   // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, on the browse map under the press (a bare map is a sheet's)
   useEffect(() => bare ? undefined : onMapZoomRequest({
     rect: async () => { const r = refs.host.current?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; },

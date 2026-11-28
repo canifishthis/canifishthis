@@ -59,3 +59,16 @@ describe.each(["web", "android"] as const)("the switch (%s)", (os) => {
     expect(sw().textContent).toBe("Zoom buttonsOn");
   });
 });
+
+/** WCAG relative-luminance contrast (the same formula as theme.test.ts). */
+const lum = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!; };
+const contrast = (a: string, b: string) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi! + 0.05) / (lo! + 0.05); };
+
+describe("the switch's off state is seen against the card in every palette (WCAG 1.4.11: 3:1 for a control's edge)", () => {
+  it.each(["light", "dark", "cvd"] as const)("%s: the off track's edge and thumb (faint) against the card; the on thumb (onAccent) against the accent track", (t) => {
+    const p = THEMES[t];
+    expect(contrast(p.faint, p.card), `${t} faint on card`).toBeGreaterThanOrEqual(3);
+    expect(contrast(p.onAccent, p.accent), `${t} thumb on the on track`).toBeGreaterThanOrEqual(3);
+    expect(contrast(p.accent, p.card), `${t} on track on card`).toBeGreaterThanOrEqual(3);
+  });
+});

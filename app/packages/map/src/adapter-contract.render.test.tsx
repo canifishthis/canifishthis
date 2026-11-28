@@ -728,6 +728,17 @@ describe.each(["web", "native"] as const)("(T1214) the rail's + / − (Zoom butt
   });
 });
 
+it("(T1214 review) on the web, a hand on the map between two presses forgets the level asked for: the next press steps from where the map is", async () => {
+  const { container } = render(<WebMap {...base({ data: undefined, highlight: undefined })} />);
+  await waitFor(() => expect(web.map).toBeTruthy());
+  log.length = 0;
+  await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); });
+  container.querySelector("div")!.dispatchEvent(new Event("wheel", { bubbles: true }));
+  await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); });
+  // the mock's camera reads 9 throughout: both presses step from it (10, 10); without the reset the second would be 11
+  expect(log.filter((l) => l.startsWith("ease")).map((l) => /z(\d+)/.exec(l)![1])).toEqual(["10", "10"]);
+});
+
 describe.each(["web", "native"] as const)("T831 the route map's gauge dots and you-are-here pin: %s", (name) => {
   const HERE = { lat: 49.1, lon: -121.9, kind: "here" as const, tone: "tone-ink", label: "You are here", rank: 0 };
   const GAUGE = { lat: 49.2, lon: -122.1, kind: "gauge" as const, tone: "tone-blue", label: "62%", rank: 0 };
