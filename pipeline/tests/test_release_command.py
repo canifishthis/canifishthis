@@ -2370,11 +2370,14 @@ def test_final_refuses_an_open_record_and_staging_only_prints_it(world, capsys):
 
 def test_final_refuses_a_recorded_permission_missing_its_date_or_sender(world, capsys, monkeypatch, tmp_path):
     """(T1270, owner 2026-11-28: "An email or letter") the REAL check, on record files: `recorded` is valid only with its
-    kind, its sender AND its date; a record missing any, an empty one, or still `not-recorded`, makes `--final` refuse
+    kind, its sender AND its date; a record missing any, an empty one, the owner's interim word, or still `not-recorded`, makes `--final` refuse
     (exit 1, the check's words in the refusal); a complete one lets `--final` go past the record. Mutation: let the check
     pass a recorded record without a date or a sender: this fails."""
     good = {"state": "recorded", "kind": "letter", "from": "the Province", "date": "2026-11-20"}
+    interim = {"state": "owner-accepted-interim", "date": "2026-11-28",
+               "owner": "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)"}
     for name, rec, refused in (("not-recorded", {"state": "not-recorded"}, True),
+                               ("interim", interim, True),
                                ("no date", {k: v for k, v in good.items() if k != "date"}, True),
                                ("empty date", {**good, "date": ""}, True),
                                ("no sender", {k: v for k, v in good.items() if k != "from"}, True),

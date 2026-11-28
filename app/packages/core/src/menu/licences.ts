@@ -86,10 +86,13 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
 /**
  * (T1270, owner 2026-11-26: "we have the license permission for this all vector lake maps"; 2026-11-28: it exists as "An
  * email or letter") WHERE THE PERMISSION FOR THE PROVINCE'S VECTOR LAKE DEPTH MAPS IS WRITTEN: ONE data file,
- * `depthPermission.json`, read here. TWO states, no default; a malformed file throws, naming the file and the field (W46):
- *   not-recorded   today. The permission exists (the owner's word) but its date and sender are not written down: the credit
- *                  still says "used with the Province's written permission", the Sources row says the record is not cited
- *                  yet. BLOCKS a final release.
+ * `depthPermission.json`, read here. THREE states, no default; a malformed file throws, naming the file and the field (W46):
+ *   not-recorded           the permission's date and sender are not written down and the owner has said nothing: BLOCKS a
+ *                          final release (and every later step is told).
+ *   owner-accepted-interim today. The owner's words VERBATIM and the day HE said them (`owner`, `date`: his acceptance, never
+ *                          the letter's date); the letter's own date and sender are ABSENT (no `from`, no `kind`): not
+ *                          filled, not invented. Every step before the final one runs; the final release still REFUSES, naming
+ *                          the two facts to fill in. The credit and the Sources row read as for not-recorded.
  *   recorded       `kind` ("email" or "letter"), `from` (who gave it) and `date` (YYYY-MM-DD), all three required, none
  *                  invented; no address field exists (an email or a letter has no link).
  * The check `app/tools/check-open-records.mjs` (`pnpm records`) lists a record that is not `recorded`; with `--release` it
@@ -97,6 +100,7 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
  */
 export type PermissionRecord =
   | { readonly state: "not-recorded" }
+  | { readonly state: "owner-accepted-interim"; readonly owner: string; readonly date: string }
   | { readonly state: "recorded"; readonly kind: "email" | "letter"; readonly from: string; readonly date: string };
 
 const text = (o: Record<string, unknown>, k: string): string => {
@@ -114,6 +118,12 @@ export function readPermission(raw: unknown): PermissionRecord {
   };
   switch (o.state) {
     case "not-recorded": only(); return { state: "not-recorded" };
+    case "owner-accepted-interim": {
+      only("owner", "date");
+      const date = text(o, "date");
+      if (!isIsoDay(date)) throw new Error('depthPermission.json: "date" must be a real day, YYYY-MM-DD');
+      return { state: "owner-accepted-interim", owner: text(o, "owner"), date };
+    }
     case "recorded": {
       only("kind", "from", "date");
       if (o.kind !== "email" && o.kind !== "letter") throw new Error('depthPermission.json: "kind" is required: "email" or "letter"');
@@ -121,7 +131,7 @@ export function readPermission(raw: unknown): PermissionRecord {
       if (!isIsoDay(date)) throw new Error('depthPermission.json: "date" must be a real day, YYYY-MM-DD');
       return { state: "recorded", kind: o.kind, from: text(o, "from"), date };
     }
-    default: throw new Error(`depthPermission.json: "state" must be not-recorded or recorded, not ${String(o.state)}`);
+    default: throw new Error(`depthPermission.json: "state" must be not-recorded, owner-accepted-interim or recorded, not ${String(o.state)}`);
   }
 }
 export const DEPTH_PERMISSION: PermissionRecord = readPermission(depthPermissionFile);

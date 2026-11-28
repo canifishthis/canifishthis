@@ -13,14 +13,20 @@ import { check, openRecord } from "./check-open-records.mjs";
 
 const EMAIL = { state: "recorded", kind: "email", from: "the Province's Fish and Wildlife Branch", date: "2026-11-20" } as const;
 const LETTER = { ...EMAIL, kind: "letter" } as const;
+const SAID = "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)";
+const INTERIM = { state: "owner-accepted-interim", owner: SAID, date: "2026-11-28" } as const;
 
 /** every record the two readers (the app's, the check's) must judge the same way: [what, record, valid] */
 const CASES: [string, unknown, boolean][] = [
   ["not recorded", { state: "not-recorded" }, true],
+  ["the owner's interim word", INTERIM, true],
+  ["interim without his words", { state: "owner-accepted-interim", date: "2026-11-28" }, false],
+  ["interim without his day", { state: "owner-accepted-interim", owner: SAID }, false],
+  ["interim with an invented sender", { ...INTERIM, from: "the Province" }, false],
+  ["interim with an invented letter date", { ...INTERIM, kind: "letter" }, false],
   ["an email", EMAIL, true],
   ["a letter", LETTER, true],
   ["no state", {}, false],
-  ["the retired interim state", { state: "owner-accepted-interim", owner: "x", date: "2026-11-28" }, false],
   ["recorded without a date", { state: "recorded", kind: "email", from: "x" }, false],
   ["recorded with an empty date", { ...EMAIL, date: "" }, false],
   ["recorded with a blank date", { ...EMAIL, date: "  " }, false],
@@ -34,9 +40,10 @@ const CASES: [string, unknown, boolean][] = [
 ];
 
 describe("(T1270) the permission for the vector lake depth maps", () => {
-  it("is NOT RECORDED today: the sender and the date are not invented", () => {
-    expect(DEPTH_PERMISSION).toEqual({ state: "not-recorded" });
+  it("is the owner's INTERIM word today (his sentence, his day): the letter's sender and date are absent, never invented", () => {
+    expect(DEPTH_PERMISSION).toEqual(INTERIM);
     expect(permissionTerms(DEPTH_PERMISSION)).toEqual({ licence: "permissionUncited", wording: null, url: null });
+    expect(Object.keys(DEPTH_PERMISSION).sort()).toEqual(["date", "owner", "state"]);
     const row = licencesVM().rows.find((r) => r.k === "depth")!;
     expect([row.name, row.from, row.shows, row.licenceLabel, row.licenceUrl, row.wording, row.url]).toEqual([
       "Lake depth maps (vector)", "Province of British Columbia", "Depth lines, and their numbers in metres, on the lakes that have a chart.",
@@ -87,6 +94,16 @@ describe("(T1270) the open-records check", () => {
     expect(plain.text).toContain("OPEN RECORDS (1)");
     expect(rel.code).toBe(1);
     for (const w of ["depth-permission", "BLOCKS a final release", "app/packages/core/src/menu/depthPermission.json", '"kind": "email" or "letter"', "never guess them", "records --release: refused"])
+      expect(rel.text).toContain(w);
+  });
+
+  it("the owner's interim word passes every step before the final one (exit 0, listed) and REFUSES the final, naming the two facts", () => {
+    const plain = check(file(INTERIM), false), rel = check(file(INTERIM), true);
+    expect(plain.code).toBe(0);
+    expect(plain.text).toContain("only the FINAL release is refused");
+    expect(plain.text).toContain(SAID);
+    expect(rel.code).toBe(1);
+    for (const w of ["the letter's DATE and who it is FROM are not filled in", '"from": <who it is from>', "<the letter's date, YYYY-MM-DD>", "records --release: refused"])
       expect(rel.text).toContain(w);
   });
 

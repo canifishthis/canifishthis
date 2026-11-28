@@ -26,14 +26,22 @@ const nonEmpty = (o, k) => {
 /** The record's open item, or null when it is cited. Throws, naming what is wrong, on a record the app would refuse. */
 export function openRecord(raw) {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("must be an object");
-  const allowed = { "not-recorded": [], recorded: ["kind", "from", "date"] }[raw.state];
-  if (!allowed) throw new Error(`"state" must be not-recorded or recorded, not ${String(raw.state)}`);
+  const allowed = { "not-recorded": [], "owner-accepted-interim": ["owner", "date"], recorded: ["kind", "from", "date"] }[raw.state];
+  if (!allowed) throw new Error(`"state" must be not-recorded, owner-accepted-interim or recorded, not ${String(raw.state)}`);
   const extra = Object.keys(raw).filter((k) => k !== "state" && !allowed.includes(k));
   if (extra.length) throw new Error(`unknown field(s) ${extra.join(", ")} for state ${raw.state}`);
   const id = "depth-permission", what = "the permission for the Province's vector lake depth maps";
   if (raw.state === "not-recorded")
     return { id, blocking: true, say: `${what} is NOT RECORDED: who gave it and when are not written down (the credit says "used with the Province's written permission" on the owner's word)`,
              fix: 'set the file to { "state": "recorded", "kind": "email" or "letter", "from": <who gave it>, "date": "YYYY-MM-DD" }: the owner supplies the sender and the date; never guess them' };
+  if (raw.state === "owner-accepted-interim") {
+    nonEmpty(raw, "owner");
+    const d = nonEmpty(raw, "date");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) throw new Error('"date" must be a real day, YYYY-MM-DD');
+    return { id, blocking: true, finalOnly: true,
+             say: `${what} runs on the owner's interim word (${raw.date}: "${raw.owner}"): the letter's DATE and who it is FROM are not filled in`,
+             fix: 'to finish: set the file to { "state": "recorded", "kind": "email" or "letter", "from": <who it is from>, "date": <the letter\'s date, YYYY-MM-DD> }: both facts are the owner\'s to give; never guess them' };
+  }
   if (raw.kind !== "email" && raw.kind !== "letter") throw new Error('"kind" is required: "email" or "letter"');
   nonEmpty(raw, "from");
   const date = nonEmpty(raw, "date");
@@ -45,7 +53,7 @@ export function report(open) {
   if (!open.length) return "records: none open";
   const bar = "=".repeat(78);
   return [bar, `OPEN RECORDS (${open.length}): the app says something its record does not yet back`, bar,
-    ...open.map((r) => `  - ${r.id}${r.blocking ? " [BLOCKS a final release]" : " [accepted by the owner]"}: ${r.say}\n      file: ${RECORD_FILE}\n      fix: ${r.fix}`), bar].join("\n");
+    ...open.map((r) => `  - ${r.id}${r.finalOnly ? " [interim: only the FINAL release is refused]" : r.blocking ? " [BLOCKS a final release]" : ""}: ${r.say}\n      file: ${RECORD_FILE}\n      fix: ${r.fix}`), bar].join("\n");
 }
 
 /** The verdict for a record file: { code, text }. */
