@@ -103,3 +103,38 @@ export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
     stockedDay: (s) => stocked.get(s) ?? null,
   };
 }
+
+/**
+ * (T1189 lane ii, PROPOSAL for the owner's look) THE LAKE'S INFO VIEW, DEPTH BLOCK: what the release's `lake-facts` says of ONE lake and
+ * nothing it does not. The file carries a survey state per lake section and no more (no deepest contour, no units, no survey year), so the
+ * block says only that the lake's depth lines are drawn ("digitised"), or that a chart exists and no lines are (`sheet`; none today).
+ * A lake the file does not list, a release with no file, and any water that is not a lake show NO block: absence is the claim, never
+ * "unknown". The two states a block can have besides a fact are said: the file being read, and the file there and unreadable.
+ */
+export const LAKE_DEPTH_WORDS = {
+  title: "Depth",
+  digitised: "Depth lines drawn, numbered in metres",
+  sheet: "A depth chart exists for this lake, but no lines are drawn",
+  loading: "Checking this lake's depth data…",
+  failed: "This release's lake depth data could not be read. That is a fault, not missing data.",
+} as const;
+
+export type LakeDepthBlock =
+  | { readonly state: "fact"; readonly title: string; readonly line: string }
+  | { readonly state: "loading" | "failed"; readonly title: string; readonly line: string };
+
+/**
+ * The block a lake's Info view draws, or null for none. `file` is the lake file's state (`LakeFile`, @app/ui): only a LAKE can have a
+ * block, and `waterKind` null (the water is not known yet) draws none; "unpaired" and a release with no file draw none.
+ */
+export function lakeDepthBlock(i: { waterKind: string | null; sections: readonly number[]; file: string; facts: LakeFacts | null }):
+    LakeDepthBlock | null {
+  if (i.waterKind !== "lake") return null;
+  const title = LAKE_DEPTH_WORDS.title;
+  if (i.file === "loading" || i.file === "idle") return { state: "loading", title, line: LAKE_DEPTH_WORDS.loading };
+  if (i.file === "failed") return { state: "failed", title, line: LAKE_DEPTH_WORDS.failed };
+  if (i.file !== "ready" || !i.facts) return null;
+  const states = i.sections.map((s) => i.facts!.survey(s));
+  const line = states.includes("digitised") ? LAKE_DEPTH_WORDS.digitised : states.includes("sheet") ? LAKE_DEPTH_WORDS.sheet : null;
+  return line === null ? null : { state: "fact", title, line };
+}

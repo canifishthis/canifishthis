@@ -145,7 +145,13 @@ export function mapModes(i: MapModeInput): MapModesVM {
   // (T199, T261) RUN TIMING: the Runs tab's own channel (`runs`, labelled per tile with the section's state for the
   // species and pentad); every water by it, whatever the Map tab's water colouring — plain until the feed is in
   const onRuns = i.tab === "runs";
-  const runsOn = onRuns && !!i.runs && i.paired;
+  /*
+   * (T1189 lane ii) THE INFO MAP'S DEPTH SEGMENT is the Layers sheet's Depth colouring (`water`, ONE state, two controls): the lakes wear
+   * the depth tint, every other water draws plain (a measure covers lakes only), and the run colours are not drawn. Only Depth: a
+   * Stocked choice kept from the Rules map is no Info segment, and Info stays on the runs.
+   */
+  const infoDepth = onRuns && lakeMeasure === "surveyed";
+  const runsOn = onRuns && !infoDepth && !!i.runs && i.paired;
   const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : "plain";
   const river = !i.paired ? "plain"
     : onRuns ? (runsOn ? "runs" : "plain")
@@ -157,6 +163,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
     // Lakes answer the same question as the rivers, on both tabs (`lake_gauge` on Conditions, a station IN the lake);
     // under a lake measure the lakes wear it and the rivers go neutral
     lake: !i.paired ? "plain"
+      : infoDepth ? "surveyed"
       : onRuns ? river
       : onConditions ? (temperature ? "plain" : "standing")
       : lakeMeasure ?? regsMode,

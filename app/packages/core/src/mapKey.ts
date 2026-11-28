@@ -41,6 +41,8 @@ export const MAP_KEY = {
   depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" },
   /** (T1269) the depth lines' entries while they are drawn: the thin line with its number in metres, the heavier 10 m line */
   depthLine: { line: "Depth line, in metres", index: "Every 10 m" },
+  /** (T1189 lane ii) the depth credit under the Info map's Depth key: the map's own © credit (`DEPTH_CREDIT_PARTS`) said once in the foot, one source */
+  depthCredit: { label: "Lake depth", source: "Province of British Columbia (used with the Province's written permission)" },
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */

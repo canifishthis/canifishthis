@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayNumber, decodeLakeFacts, LakeFactsError, STOCK_RECENCY, stockRecency } from "./lakeFacts";
+import { dayNumber, decodeLakeFacts, LAKE_DEPTH_WORDS, lakeDepthBlock, LakeFactsError, STOCK_RECENCY, stockRecency } from "./lakeFacts";
 
 /** The bytes `pipeline/tests/test_lake_facts.py` pins for the same three sections — one layout, two languages. Synthetic:
  * no feed makes a lakes file yet (owner 2026-10-21, prepared not fed). */
@@ -48,5 +48,28 @@ describe("lake facts (lakes/1)", () => {
     expect([stockRecency(null, today), stockRecency(today + 3, today)]).toEqual([null, "season"]);
     expect(STOCK_RECENCY.map((b) => [b.band, b.days])).toEqual(
       [["season", 120], ["year", 365], ["recent", 1095], ["decade", 3650], ["old", Infinity]]);
+  });
+});
+
+describe("(T1189 lane ii) a lake's depth block: only what the file says, the whole line pinned", () => {
+  const facts = decodeLakeFacts(RAW, "d768d6e135e62b99");
+  const block = (over: Partial<Parameters<typeof lakeDepthBlock>[0]>) =>
+    lakeDepthBlock({ waterKind: "lake", sections: [300], file: "ready", facts, ...over });
+  it("lines drawn (digitised), a chart with no lines (sheet), and the states that are said", () => {
+    expect([block({}), block({ sections: [3] }), block({ sections: [3, 300] }), block({ file: "loading", facts: null }), block({ file: "idle", facts: null }),
+            block({ file: "failed", facts: null })]).toEqual([
+      { state: "fact", title: "Depth", line: "Depth lines drawn, numbered in metres" },
+      { state: "fact", title: "Depth", line: "A depth chart exists for this lake, but no lines are drawn" },
+      { state: "fact", title: "Depth", line: "Depth lines drawn, numbered in metres" },
+      { state: "loading", title: "Depth", line: "Checking this lake's depth data…" },
+      { state: "loading", title: "Depth", line: "Checking this lake's depth data…" },
+      { state: "failed", title: "Depth", line: "This release's lake depth data could not be read. That is a fault, not missing data." },
+    ]);
+    expect(LAKE_DEPTH_WORDS.digitised).toBe("Depth lines drawn, numbered in metres");
+  });
+  it("no block, never 'unknown': a lake the file does not list, no file, not paired, not a lake, the water not known yet", () => {
+    expect([block({ sections: [7] }), block({ sections: [999] }), block({ file: "none", facts: null }), block({ file: "unpaired", facts: null }),
+            block({ waterKind: "stream" }), block({ waterKind: null }), block({ file: "loading", waterKind: "stream", facts: null })])
+      .toEqual([null, null, null, null, null, null, null]);
   });
 });

@@ -20,7 +20,7 @@
  */
 import { useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { conditionsOpening, RUN_WORDS, runSheet, WATER_SCREEN_WORDS, waterReportWhere } from "@app/core";
+import { conditionsOpening, lakeDepthBlock, RUN_WORDS, runSheet, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import type { Horizon, PanelFeed } from "@app/ui";
 import type { TileEndpoints } from "@app/map";
@@ -174,7 +174,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
  * asked when this view is in front (the Shell passes `wanted`) or the Info map is; read nowhere at start. A failure and a stale
  * pair are SHOWN in words (PROPOSAL: the map's own `RUN_WORDS.stale` / `failed` lines), never an empty page: runs bound to another atlas would name the wrong river.
  */
-export function WaterInfo({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages }: {
+export function WaterInfo({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages, lakes }: {
   source: WaterSource; item: ItemId | null; tapSid: SectionId | null; part?: number | null;
   from?: { lat: number; lon: number } | null;
   palette: Palette; theme?: string; loader?: ReleaseLoader | null;
@@ -183,6 +183,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   /** a run-timing source exists in this build */
   offered: boolean;
   fishImages?: FishImages;
+  /** (T1189 lane ii) the release's lake file (its state and, once read, its facts): a lake's depth block is read from it; absent, no block */
+  lakes?: { file: string; facts: LakeFacts | null };
 }) {
   const store = useRegsStore(loader);
   const fv = useFrameView(store.value ?? null, { item, part, tapSid, at: from });
@@ -195,6 +197,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
   const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (water.state === "ready" ? water.value?.name ?? null : null) ?? (unnamed.value ?? null);
   const bodySwipe = useContext(WaterViewsContext)?.bodySwipe ?? null;
+  // (T1189 lane ii) A LAKE'S DEPTH BLOCK: from the one lake file, for the item's own sections; none for a water that is not a lake
+  const depth = lakes && sheet.state === "ready" && sheet.value
+    ? lakeDepthBlock({ waterKind: sheet.value.kind, sections: sheet.value.sections.map(Number), file: lakes.file, facts: lakes.facts }) : null;
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
     ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad) : null),
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad]);
@@ -218,6 +223,12 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
       <WaterInset style={{ paddingTop: 12, paddingBottom: 32, gap: 14 }}>
         {section !== null && <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{RUN_WORDS.sheetTitle}</Text>}
         {body}
+        {depth && (
+          <View testID="info-depth" style={{ gap: 4 }}>
+            <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{depth.title}</Text>
+            <Text testID={`info-depth-${depth.state}`} style={{ ...TYPE.body, color: palette.ink }}>{depth.line}</Text>
+          </View>
+        )}
       </WaterInset>
     </ScrollView>
   );

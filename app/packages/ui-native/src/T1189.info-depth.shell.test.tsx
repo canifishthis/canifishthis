@@ -1,0 +1,223 @@
+/**
+ * (T1189 lane ii; T1269) THE INFO PICKER'S DEPTH SEGMENT AND THE LAKE'S INFO VIEW, THROUGH THE REAL SHELL.
+ *   - a fresh start asks the release for no lake file; opening the Info map asks once (the picker has to know whether Depth exists);
+ *   - while it is read the picker says "Checking" on a greyed Depth cell; a file that is there and unreadable says "Could not load"
+ *     and a fault line; a release with no file draws no Depth segment (a Runs label only); Stocked is never drawn;
+ *   - with the file: Runs | Depth, a real two-segment radio group; Depth sets the SAME state as the Layers sheet's Depth colouring
+ *     (the kept layer choice: the Rules map wears it too), the map is handed the tint, the foot shows the depth key (no "Chart only"
+ *     row: no chart-only lake) and the depth credit; Runs puts the runs and their key back;
+ *   - a card's Info view for a lake: the depth block, in the states loading / failed / a fact / none.
+ * The map renderer is replaced by a line saying what it was handed (no WebGL in jsdom).
+ */
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { decodeLakeFacts, LakeFactsError, LAYER_DEFAULTS, restoreLayers, saveLayers, type LakeFacts, type PaintDoc, type RunsDoc, type StatusIndex,
+         parseRunTimingIndex, RunTimingFacts } from "@app/core";
+import { parseManifest, type RunTimingSource, type ItemId, type SectionId } from "@app/data";
+import { makeFixtureSource } from "@app/data/fixture";
+import { HOME, type PairingInput, type StatusSource } from "@app/ui";
+import { LIGHT } from "./theme";
+
+const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
+const H = "d768d6e135e62b99";
+/** lakes/1 as the pipeline's writer makes it: two digitised lakes (sections 12 and 3 + 0 = 12, 15), no stocking. */
+const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, 2, 12, 2, 0, 3, 2, 0]), H);
+
+type Stub = { modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts } | null; lookKey?: string; onLookDrawn?: (k: string) => void };
+vi.mock("./MapScreen", async () => {
+  // (T566) a map says the look it was handed is drawn (MapProps.onLookDrawn): the key under it follows that word
+  const { useEffect } = await import("react");
+  const Drawn = ({ k, on }: { k?: string; on?: (k: string) => void }) => { useEffect(() => { if (k !== undefined) on?.(k); }, [k, on]); return null; };
+  return {
+    MapScreen: (p: Stub) =>
+      <View>
+        <Drawn k={p.lookKey} on={p.onLookDrawn} />
+        <Text testID="map-modes">{`${p.modes?.stream} ${p.modes?.lake}`}</Text>
+        <Text testID="map-lakes">{p.lakes ? `lakes ${p.lakes.facts.surveyed} surveyed` : "no lakes"}</Text>
+      </View>,
+  };
+});
+vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
+const { Shell } = await import("./Shell");
+const { WaterInfo } = await import("./WaterViews");
+
+const SLOTS = ["Chinook", "Chum", "Coho", "Pink (even)", "Pink (odd)", "Sockeye", "Steelhead"];
+const hex = (ps: number[]) => ps.reduce((h, p) => h | (1n << BigInt(p)), 0n).toString(16).padStart(19, "0");
+const RUNS: RunsDoc = {
+  format: "runtiming-runs/1", slots: SLOTS, default: 6, relations: ["spawning", "passage", "observed"],
+  relation_words: { spawning: "s", passage: "p", observed: "o" },
+  sources: { psf: { credit: "PSF", title: "t", dataset: "d", updated: null, fetched: null, terms: "t", url: "u" } },
+  runs: [{ id: "psf:1", src: "psf", sp: "Steelhead", slot: 6, name: "Chilliwack Winter", label: "winter", months: 0, pentads: hex([56, 57, 58, 59]) }],
+};
+const PAINT: PaintDoc = { format: "runtiming-paint/1", section_handles: H, tile_version: `${H}.aaa`, runs_sha256: "s",
+  profiles: [{ r: [0], s: 0, m: [] }], sid: [15], p: [0], km: [0], basins: { ids: [], m: [] } };
+const RT_INDEX = parseRunTimingIndex({ format: "runtiming-index/1", built_at: "2026-10-29T00:00:00Z", section_handles: H,
+  tile_version: `${H}.aaa`, sources: {}, files: { runs: { url: "r", bytes: 1, sha256: "s" }, paint: { url: "p", bytes: 1, sha256: "q" } } })!;
+const FEED: RunTimingSource = { latest: async () => ({ facts: new RunTimingFacts(RT_INDEX, RUNS, PAINT), from: "live" }) };
+
+const INDEX = { handles: H, reachDigest: "", sections: 0, waters: 0, profiles: 0, codeOn: () => "base",
+                profileOf: () => null, profileCodeOn: () => "base", waterCodeOn: () => "base" } as unknown as StatusIndex;
+const STATUS: StatusSource = { key: "t1189-depth-status", load: async () => INDEX };
+const PAIRING: PairingInput = {
+  kind: "release",
+  manifest: parseManifest({
+    format: "app-manifest/2", data_release: "r-t1189d",
+    tiles: { compatible: [`${H}.*`], assets: null, mask: null,
+             current: { id: `${H}.aaa`, url: `tiles/${H}.aaa/atlas.pmtiles`, bytes: 1, sha256: "x" } },
+    basemap: null, files: {}, regulations: { valid_until: null, versions: null },
+  }),
+  held: { tiles: null, basemap: null, release: "r-1", files: {} },
+};
+
+beforeAll(() => {
+  Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
+  Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
+});
+afterEach(cleanup);
+afterAll(() => vi.restoreAllMocks());
+
+/** `answer` is the lake file's read (a promise the test settles, or a function), counted; `kept` is the saved layer choice. */
+function mount(answer: () => Promise<LakeFacts | null>, kept?: { text: string | null }) {
+  const asked = { n: 0 };
+  const source = { ...makeFixtureSource(), lakeFacts: () => { asked.n += 1; return answer(); } };
+  const store = kept ? { read: () => kept.text, write: (t: string) => { kept.text = t; } } : undefined;
+  render(
+    <GestureHandlerRootView>
+      <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} status={STATUS} pairing={PAIRING}
+             runTiming={FEED} layerStore={store} />
+    </GestureHandlerRootView>);
+  return asked;
+}
+const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
+const openInfo = () => act(() => { fireEvent.click(screen.getByRole("tab", { name: "Info" })); });
+const cell = (name: RegExp | string) => screen.getByRole("radio", { name });
+const modes = () => screen.getByTestId("map-modes").textContent;
+
+describe("the Info picker's Depth segment (T1189 lane ii)", () => {
+  it("a fresh start asks for nothing; opening Info asks once; with the file the picker is Runs | Depth, Runs chosen", async () => {
+    const asked = mount(async () => FILE);
+    await waitFor(() => expect(modes()).toBeTruthy());
+    await settle();
+    expect(asked.n).toBe(0);
+    openInfo();
+    await waitFor(() => expect(asked.n).toBe(1));
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    expect([cell("Runs: when fish are in the water").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
+            screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
+    // Runs is today's Info map: the runs key and the species row
+    expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
+  });
+
+  it("Depth chosen: the lakes are handed the tint and the rest plain; the foot shows the depth key and the credit; Runs puts the runs back", async () => {
+    mount(async () => FILE);
+    openInfo();
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    await waitFor(() => expect(modes()).toBe("runs runs"));
+    act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
+    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    const foot = screen.getByTestId("legend-strip").textContent!;
+    expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish are in the water").getAttribute("aria-checked")]).toEqual(["true", "false"]);
+    // the key's few words (B: no "Chart only" row, there being no chart-only lake), the lines' entries and the credit, whole
+    expect(foot).toContain("Depth lines");
+    expect(foot).toContain("No depth lines");
+    expect(foot).not.toContain("Chart only");
+    expect(foot).toContain("Depth line, in metres");
+    expect(screen.getByTestId("info-depth-credit").textContent).toBe("Lake depth: Province of British Columbia (used with the Province's written permission)");
+    expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);
+    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    await waitFor(() => expect(modes()).toBe("runs runs"));
+    expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
+  });
+
+  it("ONE state, two controls: the picker writes the kept layer choice the Layers sheet writes, and a kept Depth opens Info on Depth", async () => {
+    const kept: { text: string | null } = { text: saveLayers({ ...LAYER_DEFAULTS, water: "water.depth" }) };
+    mount(async () => FILE, kept);
+    openInfo();
+    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    expect(cell("Depth: lakes with a depth survey").getAttribute("aria-checked")).toBe("true");
+    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    await waitFor(() => expect(restoreLayers(kept.text).water).toBe("water.regulations"));
+    act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
+    await waitFor(() => expect(restoreLayers(kept.text).water).toBe("water.depth"));
+    // and the Rules map wears the same Depth colouring (the Layers sheet's own state)
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
+    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+  });
+
+  it("while the file is read the Depth cell says 'Checking' (greyed, busy), never absent and never 'No data yet'", async () => {
+    let done: (f: LakeFacts) => void = () => {};
+    mount(() => new Promise<LakeFacts>((r) => { done = r; }));
+    await settle();
+    openInfo();
+    await waitFor(() => expect(cell(/^Depth: lakes with a depth survey. Checking$/)).toBeTruthy());
+    const depth = cell(/^Depth/);
+    expect([depth.getAttribute("aria-disabled"), depth.getAttribute("aria-busy"), depth.textContent?.includes("Checking"), modes()]).toEqual(["true", "true", true, "runs runs"]);
+    await act(async () => { done(FILE); await Promise.resolve(); });
+    await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
+  });
+
+  it("a file that is there and cannot be read: 'Could not load' on the greyed cell and a fault line", async () => {
+    mount(async () => { throw new LakeFactsError(`lake facts: built for handles 0000000000000000, not ${H}`); });
+    await settle();
+    openInfo();
+    await waitFor(() => expect(screen.getByTestId("info-depth-fault")).toBeTruthy());
+    expect([screen.getByTestId("info-depth-fault").textContent, cell(/^Depth/).textContent?.includes("Could not load"), cell(/^Depth/).getAttribute("aria-disabled")]).toEqual(
+      ["The lake data in this release could not be read, so this is off. That is a fault, not missing data.", true, "true"]);
+  });
+
+  it("a release with no lake file: no Depth segment at all, the picker is the plain Runs label (the one legitimate no-data)", async () => {
+    const asked = mount(async () => null);
+    await settle();
+    openInfo();
+    await waitFor(() => expect(asked.n).toBe(1));
+    await waitFor(() => expect(screen.getByTestId("info-show").textContent).toBe("Runs"));
+    expect([screen.queryByRole("radio"), screen.queryByTestId("info-depth-fault")]).toEqual([null, null]);
+  });
+
+  it("a kept Depth choice with no lake file falls back to the runs, said by the picker still being Runs", async () => {
+    mount(async () => null, { text: saveLayers({ ...LAYER_DEFAULTS, water: "water.depth" }) });
+    openInfo();
+    await waitFor(() => expect(screen.getByTestId("info-show").textContent).toBe("Runs"));
+    expect(modes()).toBe("runs runs");
+  });
+});
+
+describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
+  const LAKE = "gnis:lake" as ItemId;
+  const asLake = (sections: number[]) => {
+    const base = makeFixtureSource();
+    return { ...base, water: async () => ({ item: LAKE, name: "Test Lake", kind: "lake", sections: sections as unknown as SectionId[] }) };
+  };
+  const runs = { facts: null, problem: null, loading: false, chosen: [], pentad: 58 } as never;
+  const view = async (source: ReturnType<typeof asLake>, file: string, facts: LakeFacts | null, sid = 12) => {
+    render(<WaterInfo source={source as never} item={LAKE} tapSid={sid as SectionId} palette={LIGHT} runs={runs} offered lakes={{ file, facts }} />);
+    await screen.findByTestId("water-info");
+  };
+  const block = () => [screen.queryByTestId("info-depth-fact")?.textContent, screen.queryByTestId("info-depth-loading")?.textContent,
+                       screen.queryByTestId("info-depth-failed")?.textContent, !!screen.queryByTestId("info-depth")];
+
+  it("a lake whose depth lines are drawn: the one fact the file carries, nothing invented", async () => {
+    await view(asLake([12]), "ready", FILE);
+    await waitFor(() => expect(block()).toEqual(["Depth lines drawn, numbered in metres", undefined, undefined, true]));
+  });
+  it("loading and failed are said; a lake the file does not list, no file, or a river: no block, not 'unknown'", async () => {
+    await view(asLake([12]), "loading", null);
+    await waitFor(() => expect(block()).toEqual([undefined, "Checking this lake's depth data…", undefined, true]));
+    cleanup();
+    await view(asLake([12]), "failed", null);
+    await waitFor(() => expect(block()).toEqual([undefined, undefined, "This release's lake depth data could not be read. That is a fault, not missing data.", true]));
+    cleanup();
+    await view(asLake([99]), "ready", FILE);
+    await waitFor(() => expect(block()).toEqual([undefined, undefined, undefined, false]));
+    cleanup();
+    await view(asLake([12]), "none", null);
+    expect(block()).toEqual([undefined, undefined, undefined, false]);
+    cleanup();
+    const river = { ...makeFixtureSource(), water: async () => ({ item: LAKE, name: "A River", kind: "stream", sections: [12 as unknown as SectionId] }) };
+    await view(river as never, "ready", FILE);
+    expect(block()).toEqual([undefined, undefined, undefined, false]);
+  });
+});

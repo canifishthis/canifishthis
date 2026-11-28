@@ -99,6 +99,20 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     });
   });
 
+  it("(T1189 lane ii) Info with the Depth segment: the lakes wear the survey tint, every other water plain, no runs, no field; Stocked is no Info segment", () => {
+    const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, ...over });
+    const depth = m({ water: "depth" });
+    expect([depth.modes, depth.fieldOn]).toEqual([
+      { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" }, false]);
+    // the same colouring state as the Layers sheet's: the Map tab's Depth is the same lake mode
+    expect(at({ water: "depth" }).modes.lake).toBe(depth.modes.lake);
+    // Runs (the regulations colouring) and a kept Stocked stay on the runs; off a proven pair nothing is tinted
+    expect([m({ water: "regulations" }).modes.stream, m({ water: "stocked" }).modes.lake, m({ water: "depth", paired: false }).modes.lake])
+      .toEqual(["runs", "runs", "plain"]);
+    // the field of watershed groups is the runs'; with Depth chosen it is not drawn, so it is nowhere to tap-block either
+    expect([m({ water: "regulations" }).fieldOn, m({ water: "regulations" }).modes.basin]).toEqual([true, "runs"]);
+  });
+
   it("(T261) Runs: every water by the runs, whatever the Map tab's colouring; the watershed groups zoomed out", () => {
     const out = at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, water: "stocked" });
     expect([out.modes, out.fieldOn, out.horizonsShown, out.asksVisible]).toEqual([

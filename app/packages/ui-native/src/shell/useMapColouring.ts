@@ -7,7 +7,7 @@ import { chooseLayer, chooseShow, IMAGERY, layersVM, rowHorizon, wantsLakeFacts,
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
-import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, lakeModesReady, lakeValuesCarried, usePairing,
+import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
@@ -130,12 +130,16 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
-  // (T1269) READ ONLY WHEN ASKED: the sheet open, or the kept choice a lake colouring: a fresh start asks nothing
-  const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, layersOpen) });
+  // (T1269) READ ONLY WHEN ASKED: the sheet open, or the kept choice a lake colouring: a fresh start asks nothing.
+  // (T1189 lane ii, PROPOSAL) AND THE INFO MAP OPEN: its picker has to know whether a Depth segment exists, and the release says so only by
+  // carrying the file, so opening Info (the map, or a card's Info view: its depth block reads the same file) is the ask (the picker says "Checking" until the answer; nothing is read at start-up)
+  const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, layersOpen || mapTab === "runs" || infoAsked) });
   const lakeFeed = lakeColour.feed;
   // PREPARED, NOT FED (owner 2026-10-21): a lake mode with no values in the release is greyed in Layers and drawn plain
   const lakeReady = useMemo(() => lakeModesReady(lakeFeed), [lakeFeed]);
   const lakeFile = lakeFileState(lakeColour.file);
+  /** (T1189 lane ii) the Info picker's Depth segment: drawn from the release carrying depth tint data; else its file's state, said */
+  const depthSegment = { has: releaseHasDepthTint(lakeColour), file: lakeColour.file };
   const sheets = lakeFeed?.facts.sheets ?? 0;
   /*
    * WHAT EACH LAYER IS COLOURED BY (P12): the quantity, the percentile asked of the panel, the field and every layer's
@@ -274,7 +278,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ source, paired, statusOk, mapTab: mapTab === "map", settled });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, imagery, layers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, imagery, layers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,

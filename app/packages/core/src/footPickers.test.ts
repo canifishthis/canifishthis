@@ -17,4 +17,10 @@ describe("the foot pickers", () => {
     expect([has(true, false, false), has(true, false, true), has(true, true, false), has(true, true, true), has(false, true, true), has(false, false, false)])
       .toEqual([["runs"], ["runs", "depth"], ["runs", "stocked"], ["runs", "stocked", "depth"], ["stocked", "depth"], []]);
   });
+
+  it("(lane ii) Depth appears with Runs only from the release carrying depth tint data; Stocked stays absent (no stocking in any release)", () => {
+    // the Info foot asks `infoSegments({ runs, stocked: false, depth: releaseHasDepthTint(..) })`
+    const info = (depth: boolean) => infoSegments({ runs: true, stocked: false, depth });
+    expect([info(false), info(true)]).toEqual([["runs"], ["runs", "depth"]]);
+  });
 });

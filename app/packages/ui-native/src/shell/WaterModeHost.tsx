@@ -81,7 +81,8 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
     // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
     : frame.view === "info"
       ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
-                   loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages} />
+                   loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages}
+                   lakes={{ file: col.depthSegment.file, facts: col.lakeFeed?.facts ?? null }} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
     : frame.view === "map" && item !== null
       ? <WaterMap source={source} item={item} palette={palette}>

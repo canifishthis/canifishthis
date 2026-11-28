@@ -4,7 +4,7 @@
  * and the runs bar are TODAY'S CODE MOVED HERE UNCHANGED out of `MapLegend.tsx` (T1189 lane (i)); lane (ii) (Stocked, Depth and their
  * one-line keys) edits this file and not the Shell, `BrowseHost` or `MapLegend`.
  */
-import { INFO_PICKER, infoSegments, MAP_KEY, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
+import { INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -14,7 +14,8 @@ import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { RunDayCaption, RunDaySlider, RunSpeciesChips } from "../RunsControls";
 import type { FishImages } from "../regs/types";
-import { legendCard } from "../Chrome";
+import { LegendCount, LegendStrip, legendCard } from "../Chrome";
+import { legendColour } from "../LayersSheet";
 import { useCoachTarget } from "../CoachMarks";
 import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { round, type Palette } from "../theme";
@@ -110,24 +111,56 @@ export function RunsLegend({ col, palette, theme, fishImages }: { col: MapColour
 }
 
 /**
- * The Info foot: the floating line (the picker), the run-size key down the right and the runs bar. `bottom` is the block the key
- * stands over (the foot's height, as `RunsKey` always had it).
+ * (T1189 lane ii) THE INFO MAP'S DEPTH FOOT: the Depth colouring's key (the Layers sheet's, in the strip's few words: lines drawn, a chart
+ * with no lines only where the release has one, none), the depth lines' own entries (they draw with it), and the depth credit: the
+ * source of what is drawn, in the words of the map's own © credit (`MAP_KEY.depthCredit`, one source).
+ */
+export function DepthKey({ col, palette, phone }: { col: MapColouring; palette: Palette; phone: boolean }) {
+  const { legend, keyWords } = col.layers.water;
+  const C = MAP_KEY.depthCredit;
+  return (
+    <LegendStrip palette={palette} wrap card={!phone}>
+      {legend.map((r, i) => (
+        <LegendCount key={r.label} palette={palette} colour={legendColour(palette, r.swatch)} label={keyWords[i] ?? r.label} />
+      ))}
+      <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
+        <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={MAP_KEY.depthLine.line} />
+        <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
+      </View>
+      <View style={{ width: "100%" }}>
+        <Text testID="info-depth-credit" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.sub }}>{`${C.label}: ${C.source}`}</Text>
+      </View>
+    </LegendStrip>
+  );
+}
+
+/**
+ * The Info foot: the floating line (the picker), the run-size key down the right and the runs bar; under the Depth segment the depth
+ * key and its credit in their place. `bottom` is the block the key stands over (the foot's height, as `RunsKey` always had it).
+ *
+ * (T1189 lane ii) THE DEPTH SEGMENT is the Layers sheet's Depth colouring: ONE state (`onChooseLayer`), two controls. It is drawn only from
+ * the release carrying depth tint data (`infoSegments`, `depthSegment.has`); while the lake file is being read it is a greyed cell that
+ * says "Checking", and when the file is there and unreadable one that says "Could not load" and a line says it is a fault: a segment is
+ * never absent for a reason the reader is not told. A release with no lake file draws no Depth segment (the one legitimate no-data).
+ * Stocked stays absent: no release carries stocking.
  */
 export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
   col: MapColouring; palette: Palette; theme: string; fishImages?: FishImages; bottom: number;
   onLine?: (h: number) => void;
 }) {
   const phone = !tabsAsRail(useLayoutClass());
-  // a segment is drawn from its data being present: only Runs is fed today (Stocked and Depth are lane (ii)'s). PROPOSAL: a picker of ONE
-  // segment is still drawn (it says what the map shows); the plan left this open
-  const segments = infoSegments({ runs: col.runsOffered, stocked: false, depth: false });
-  const picked: InfoSegment = "runs";
+  const { has, file } = col.depthSegment;
+  const segments = infoSegments({ runs: col.runsOffered, stocked: false, depth: has });
+  const picked: InfoSegment = has && col.layers.effective.water === "depth" ? "depth" : "runs";
+  // the Depth cell that is not (yet) a segment: asked and not answered, or answered with a fault
+  const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
+  const choose = (k: InfoSegment) => col.onChooseLayer(k === "depth" ? "water.depth" : "water.regulations");
   return (
     <>
-      <RunsKey theme={theme} palette={palette} bottom={bottom} />
+      {picked === "runs" && <RunsKey theme={theme} palette={palette} bottom={bottom} />}
       {segments.length > 0 && (
         <FootLine phone={phone} onHeight={onLine}>
-          {segments.length === 1
+          {segments.length === 1 && !wait
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
             // the picker (a radiogroup) is drawn once a second segment exists
             ? <View testID="info-show" accessibilityRole="text" accessibilityLabel={INFO_PICKER.segments[segments[0]!].said}
@@ -138,11 +171,21 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
                 </Text>
               </View>
             : <CornerStrip palette={palette} testID="info-show" label={INFO_PICKER.label} radio cellHeight={MAP_CELL}
-                           segments={segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
-                                                             on: k === picked, onPress: () => {} }))} />}
+                           segments={[
+                             ...segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
+                                                       on: k === picked, onPress: () => choose(k) })),
+                             ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: `${INFO_PICKER.segments.depth.said}. ${LAYER_WORDS.tags[wait]}`,
+                                           note: LAYER_WORDS.tags[wait], on: false, enabled: false, busy: wait === "loading", onPress: () => {} }] : []),
+                           ]} />}
         </FootLine>
       )}
-      <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />
+      {wait === "load-failed" && (
+        <View style={{ backgroundColor: palette.card, paddingHorizontal: 14, paddingVertical: 4 }}>
+          <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
+        </View>
+      )}
+      {picked === "depth" ? <DepthKey col={col} palette={palette} phone={phone} />
+        : <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
     </>
   );
 }
