@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: IN PROGRESS — built on `fix/T1240-side-channel-folds` (unit tests only); the measured side build waits for the main chat
+Status: IN REVIEW — classes 1 and 3 built and measured (build A); the owner said merge (2026-11-28 08:40); Snehumption on its own branch
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — built, not measured | — | the combined side build (atlas, tiles, reach, deliver) and its binding and answers diffs; the owner's yes on the openings Snehumption's rule brings to other waters |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN REVIEW — classes 1 and 3 measured; owner: merge | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: side channels, after the naming round 2: "yes to all
 3 but it begs the question why the side channel has different regs and is not combined with neighbours if it is not
@@ -73,6 +73,21 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
   (drains Boot Lagoon into Great Central Lake: Great Central water above the dam); MacMillan p2 (drains to the Kloiya:
   settled, not the Skeena row); Skeena p4 (real reserve geometry: the data chat's T1199 fix); the Fraser's 2.5 km spur
   (a spur is not a loop). Skeena 360216952:1017's missing distance is by design (GOTCHAS).
+
+## Measured: build A (2026-11-28, side build of classes 1 and 3 against the baseline of origin/main a18c6168b)
+Release r-8db3c32910b2 against r-5e5e0369ce6d, same section handles: **40 of 1,952,275 sections change**, every one a class-1
+loop or a class-3 section. The 29 loop pieces (17.7 km) take a region or MU group and now answer exactly like the river
+beside them (same answer key and salmon chain, 29 of 29). Seven parts fold: Campbell, Cottonwood, West Road, Klinaklini,
+Mahood, Stirling, Halfway.
+- Looser, each as the river beside it: Klinaklini's 3 loops (1.56 km) chinook and coho open Jul 1-Mar 31, 4/day (Region
+  5B, was Region 5A's "no fishing for salmon"); 4 Fraser loops lose the bait ban (fin fish and roe allowed: the Fraser's
+  Region 7 exemption); the Nechako loop (0.73 km) shows Region 6's pike 5, inconnu 1, hatchery steelhead 1 lines.
+- Stricter: the Campbell channel closed Jul 15-Aug 31; Region 5 / 7A / 6 tables on the Cottonwood, West Road, Fraser,
+  Ahbau and Nechako loops (37 closing groups).
+- The canal reach went further than planned: Halfway's canal piece (2.43 km) brought 2 Halfway pieces and 6 unnamed creeks
+  above them (about 11.3 km) into the Peace's grayling and whitefish release; Stirling's brought one unnamed feeder (1.64
+  km) into the Kettle tributaries' Jul 25-Sep 15 closure. Both are closings. Mahood: no answer change.
+- Owner, 2026-11-28 08:40, shown this list and the picture, verbatim: "Yes merge that".
 
 ## Snehumption (ruled)
 "The whole creek is a Similkameen tributary": the side channel folds into the main line, which opens the 17 km main line in spring. Built as a rule: a stream that leaves B.C. and joins a B.C. river downstream of the border is that river's tributary. The other waters the rule touches are listed and shown to him first. Province list entry 42 (the confluence is in the U.S.).
