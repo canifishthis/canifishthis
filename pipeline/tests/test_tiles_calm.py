@@ -226,7 +226,7 @@ def test_the_check_names_the_fix(tmp_path):
 
 def _built(request):
     from pipeline.tests import under_test
-    tiles = under_test.tiles(request)
+    tiles = under_test.tile_layers(request).parent         # the tile set whose layers are under test (UI_EXPORT_TILES)
     meta = json.loads((tiles / "atlas.meta.json").read_text(encoding="utf-8"))
     if "calm" not in meta:
         pytest.fail(f"the tiles under test ({tiles}) predate T1241 (no `calm` in atlas.meta.json) — rebuild them: "
