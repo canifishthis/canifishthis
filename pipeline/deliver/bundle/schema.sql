@@ -324,6 +324,24 @@ CREATE TABLE rule (entry_id TEXT NOT NULL, rule_id TEXT NOT NULL,
                           OR (type = 'retention_limit' AND take = 0 AND may_target = 0)),
                    PRIMARY KEY (entry_id, rule_id)) WITHOUT ROWID;
 
+-- (T679 #12, owner 2026-11-27 "derive from data but in 0.10") A RULE'S OWN TRIBUTARY SCOPE, as the catalogue states it:
+-- one row per rule that states any of it, none for a rule that says nothing. `includes_tributaries` is THREE-VALUED
+-- (AGENTS 9): 1 / 0 the rule's own flag, NULL inherits its row's (`entry.includes_tributaries`). `rule.conditions`
+-- cannot say it: it drops every false flag, so an explicit "not its tributaries" (Pitt River r2 under a ✱ row) read
+-- there as the row's yes. `tributaries_only` 1 walks the tributaries without the named water. `tributary_excludes`
+-- (JSON list of extents, NULL = none) the waters the walk must not enter, each `walk_past: true` when the walk goes
+-- on above it (the Squamish's excepted rivers, RULINGS T5). The reach builder has already applied all three; they
+-- are here so the export can say what they mean (`export.closures.tributary_scope_sets`) without an id list in code.
+-- No reader of the answer reads this table, and nothing in it leaves the pipeline.
+CREATE TABLE rule_tributary (entry_id TEXT NOT NULL, rule_id TEXT NOT NULL,
+                             includes_tributaries INTEGER CHECK (includes_tributaries IN (0, 1)),
+                             tributaries_only INTEGER NOT NULL DEFAULT 0 CHECK (tributaries_only IN (0, 1)),
+                             tributary_excludes TEXT,
+                             CHECK (includes_tributaries IS NOT NULL OR tributaries_only = 1
+                                    OR tributary_excludes IS NOT NULL),
+                             PRIMARY KEY (entry_id, rule_id),
+                             FOREIGN KEY (entry_id, rule_id) REFERENCES rule (entry_id, rule_id)) WITHOUT ROWID;
+
 -- THE RULE ORDER EVERY STAGE USES (DATAFLOW P2): a rule's index in the sorted
 -- `entry_id::rule_id` list — the export's `rules` array and every `RuleIx` of the verdicts and
 -- the answers. Written once (`derived.write`); `meta.rule_ids_sha256` names the order.
@@ -1292,6 +1310,15 @@ CREATE TABLE salmon_section (sid INTEGER PRIMARY KEY, chain INTEGER NOT NULL) WI
 -- straddles its edge ("<water> at <area>"). `share`: the lines' share. A part neither has no row. (T1172) `cut`: 1 for an
 -- area the atlas cuts streams at, 0 for a membership-only park, WMA, ecological reserve or national park; every such
 -- area is measured, reviewed or not (the answers step: the subtitle says it always, the name for a reviewed pair).
+-- (T1199 PR 2) THE CUT AREAS WHOSE RULE A PART CARRIES: its area's registry item holds every section of it
+-- (`side_channels.area_held_rows`; every cut area a part's ends can name, a region aside). Read by the answers step: a
+-- stretch between two crossings of an area's edge is said "Within <area>" only then, else "Outside <area> (between its
+-- boundaries)" (RULINGS E36).
+CREATE TABLE part_area_held (ord INTEGER NOT NULL, part_ix INTEGER NOT NULL, area TEXT NOT NULL,
+                             PRIMARY KEY (ord, part_ix, area)) WITHOUT ROWID;
+-- (T1199 PR 2, review) every cut area a part's end can name (a region aside), holding water or not: the vocabulary the
+-- answers step checks each `area:<name>` end token of a stretch between two crossings against (`part.area_key`)
+CREATE TABLE cut_area (area TEXT PRIMARY KEY) WITHOUT ROWID;
 CREATE TABLE part_inside (ord INTEGER NOT NULL, part_ix INTEGER NOT NULL, area TEXT NOT NULL, share REAL NOT NULL,
                           how TEXT NOT NULL CHECK (how IN ('inside', 'at')), cut INTEGER NOT NULL CHECK (cut IN (0, 1)),
                           PRIMARY KEY (ord, part_ix)) WITHOUT ROWID;
