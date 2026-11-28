@@ -15,13 +15,16 @@ groupings the bundle already made (it groups nothing itself, `test_dataflow_gate
 A piece that differs on any of them is a channel the map would hide while it answers otherwise: the build is REFUSED,
 naming it. The fix is a tile rebuild on this reach run (`REBUILD_TILES`), never a skip.
 
-ACCESS (T1241 second review). The map draws one access fact, MOSTLY inside no-access land (its fourth colour,
-`paint` `mostly`): in the key. The others (`section_access`: the no-access banner's areas and the gentle tiers permit,
-reserve, private, `paint.FILE_TIERS`) are read only by a section's OWN page, opened by a tap on that section; below z12
-a hidden piece cannot be tapped (it is not in the tile: the finger lands on its river, whose page says its own), and
-from z12 it is drawn and its page says its own. So a difference there cannot be hidden from an angler by this flag,
-and is not refused (measured on the 11-28 side build: 227 hidden pieces differ from their river there, 174 of them
-the river alone touching private land).
+ACCESS (T1241 second review, corrected on its re-review). The map draws one access fact, MOSTLY inside no-access land
+(its fourth colour, `paint` `mostly`): in the key. The others (`section_access`: the no-access banner's areas and the
+gentle tiers permit, reserve, private, `paint.FILE_TIERS`) are read only by a page. For a NAMED water that page is the
+PART's (`app/packages/core/src/access.ts`), its access summed over all the part's sections, the hidden channel
+included: its private or reserve share shows on the river's page at every zoom, hidden or not. Only a NAMELESS reach's
+page is its section's own; there the hidden piece cannot be tapped below z12 (the finger lands on its river) and from
+z12 it is drawn with its own page. So nothing an angler reads is hidden by this flag, and a difference there is not
+refused (measured on the 11-28 side build: 225 hidden pieces differ from their river on access, 26 rows held by the
+channel alone, 69 that flip a "mostly inside" share; every one on a named part, and the nameless differences are all
+the river's alone).
 
 TILES THAT RAISED NOTHING state no `calm` in `atlas.meta.json` (they predate T1241); a tile set whose sidecar says it
 raised pieces must carry the file."""
