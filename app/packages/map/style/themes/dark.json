@@ -59,7 +59,6 @@
     "color.noaccess.fill": "#4a2a2a",
     "color.mu.edge": "@color.region.edge",
     "color.label.place": "#D2D8E1",
-    "width.lake.edge": 0.8,
     "width.contour": 1,
     "width.contour.index": 1,
     "width.admin.edge": 1.2,
@@ -72,7 +71,7 @@
       4,
       3
     ],
-    "color.survey.digitised": "#2F4FD6",
+    "color.survey.digitised": "#6F7FFF",
     "color.survey.sheet": "@color.run.spawn",
     "color.ui.run-species.steelhead": "#56B4E9",
     "color.ui.run-species.chinook": "#0072B2",

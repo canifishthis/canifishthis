@@ -60,7 +60,6 @@
     "color.noaccess.fill": "#3B6568",
     "color.mu.edge": "@color.region.edge",
     "color.label.place": "#3a4043",
-    "width.lake.edge": 0.8,
     "width.contour": 1,
     "width.contour.index": 1,
     "width.admin.edge": 1.2,

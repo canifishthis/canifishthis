@@ -3247,7 +3247,6 @@
       "color.noaccess.fill": "#3B6568",
       "color.mu.edge": "#8B857F",
       "color.label.place": "#3a4043",
-      "width.lake.edge": 0.8,
       "width.contour": 1,
       "width.contour.index": 1,
       "width.admin.edge": 1.2,
@@ -3487,7 +3486,6 @@
       "color.noaccess.fill": "#4a2a2a",
       "color.mu.edge": "#B8B8B8",
       "color.label.place": "#D2D8E1",
-      "width.lake.edge": 0.8,
       "width.contour": 1,
       "width.contour.index": 1,
       "width.admin.edge": 1.2,
@@ -3500,7 +3498,7 @@
         4,
         3
       ],
-      "color.survey.digitised": "#2F4FD6",
+      "color.survey.digitised": "#6F7FFF",
       "color.survey.sheet": "#FF8A4C",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
@@ -3727,7 +3725,6 @@
       "color.noaccess.fill": "#d2a2a2",
       "color.mu.edge": "#7F7C79",
       "color.label.place": "#3a4043",
-      "width.lake.edge": 0.8,
       "width.contour": 1,
       "width.contour.index": 1,
       "width.admin.edge": 1.2,
@@ -4119,7 +4116,7 @@
     "width.contour": {
       "type": "number",
       "themeable": false,
-      "$comment": "(T1269) scales the depth line's zoom curve (`contour`: the lines between the 10 m ones, from z13)"
+      "$comment": "(T1269) scales the depth line's zoom curve (`contour`: the lines between the 10 m ones, from z12)"
     },
     "width.contour.index": {
       "type": "number",
@@ -4154,10 +4151,6 @@
       "type": "color",
       "themeable": true,
       "$comment": "A TOWN. The pin that marks one on the map and the places group's heading in search (`palette.place`). NEUTRAL, like the basemap's own city labels (Protomaps draws them #5c5c5c / #999999), and darkened to hold 4.5:1 as text. It was an orange (#A64B00 light, #F59E4B dark) — and under deuteranopia that orange sat ΔE2000 0.7 from `status.restricted`, the amber of the permit-only hatch drawn on the very map the town pin stands on (2.2 in the dark theme). No warm hue clears closed, restricted, own and the highlight at once for a dichromat (searched: only near-black and near-white do), so the town gave up hue; the warm `color.ui.place-band` behind its rows still says NOT WATER."
-    },
-    "width.lake.edge": {
-      "type": "number",
-      "themeable": false
     },
     "width.admin.edge": {
       "type": "number",

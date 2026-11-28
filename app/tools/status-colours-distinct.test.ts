@@ -644,6 +644,42 @@ describe("depth contours are seen on every lake (T158)", () => {
   });
 });
 
+/*
+ * THE DEPTH COLOURING'S THREE STATES ARE TOLD APART (T1269 review). Inside the `surveyed` mode a lake is "Contours traced"
+ * (`color.survey.digitised`), "Surveyed, sheet only" (`color.survey.sheet`) or "Not surveyed" (the mode's `missing`, the plain
+ * `color.lake.fill`): three fills of ONE colouring, seen together on one screen. They are measured as drawn (each fill at
+ * `opacity.lake` over the basemap's water), as the worst of normal vision and every dichromat, at the thresholds the contour
+ * test above uses for lines against these same fills. D2's dark navy was 11.9 from the plain dark lake (6.0 for the worst
+ * reader): "traced" and "not surveyed" read alike in the dark look.
+ */
+function surveyedFailures(th: Theme, t: Record<string, unknown>): string[] {
+  const src = JSON.parse(readFileSync(new URL("../packages/map/style/layers.source.json", import.meta.url), "utf8")) as
+    { layers: { id: string; colorModes?: Record<string, { categories: Record<string, { token: string }>; missing: { token: string } }> }[] };
+  const mode = src.layers.find((l) => l.id === "lake")!.colorModes!.surveyed!;
+  const states: [string, string][] = [...Object.entries(mode.categories).map(([k, v]): [string, string] => [k, v.token]), ["missing", mode.missing.token]];
+  const a = t["opacity.lake"] as number;
+  const drawn = states.map(([k, tok]) => [k, tok, over(t[tok] as string, LAKE_GROUND[th], a)] as const);
+  const out: string[] = [];
+  for (let i = 0; i < drawn.length; i++) for (let j = i + 1; j < drawn.length; j++) {
+    const [ka, ta, ca] = drawn[i]!, [kb, tb, cb] = drawn[j]!;
+    const normal = deltaE(ca, cb), w = worst(ca, cb);
+    if (normal < CONTOUR_NORMAL) out.push(`${th}: Depth "${ka}" (${ta}) and "${kb}" (${tb}) as drawn, normal vision ${normal.toFixed(1)} < ${CONTOUR_NORMAL}`);
+    if (w.dE < CONTOUR_WORST) out.push(`${th}: Depth "${ka}" (${ta}) and "${kb}" (${tb}) as drawn ${w.dE.toFixed(1)} < ${CONTOUR_WORST} (${w.under})`);
+  }
+  return out;
+}
+
+describe("the Depth colouring's three states are told apart, as drawn (T1269)", () => {
+  for (const th of THEMES)
+    it(`digitised, sheet and not surveyed, for every reader — ${th}`, () => {
+      expect(surveyedFailures(th, resolveTheme(th))).toEqual([]);
+    });
+
+  it("fails D2's dark navy against the plain dark lake (mutation pin)", () => {
+    expect(surveyedFailures("dark", resolveTheme("dark", de({ "color.survey.digitised": "~2F4FD6" }))).length).toBeGreaterThan(0);
+  });
+});
+
 /**
  * (T470 B, owner 2026-11-07: "Ok let's try that but should add a note that we could tune the parameters on the threshold
  * of magnitude of streams to zoom") SMALL WATERS RECEDE AT MID ZOOM: own and general-rules streams drawn at their line's

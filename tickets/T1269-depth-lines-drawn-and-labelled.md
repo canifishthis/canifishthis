@@ -15,14 +15,14 @@ phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work ite
    minzoom 11. The OLD source layer `contour` stays empty for ever: installed 0.9.0 apps draw it with no numbers and no
    credit, so nothing is ever written into it.
 2. **The style** (rule 28: only `layers.source.json`, then `pnpm style:build`). The `contour` layer is re-pointed to
-   `depth_contour` and split in two: `contour` (the lines between the 10 m ones, from z13) and `contour_index` (the 10 m
+   `depth_contour` and split in two: `contour` (the lines between the 10 m ones, from z12) and `contour_index` (the 10 m
    lines, heavier, from z11). Each carries a line-placed label of `depth_m` with the unit ("10 m"), numbered from z12
-   (index) and z14 (the rest). The style compiler gets a label `suffix` option. Tokens: `color.contour.line`,
+   (index) and z13 (the rest, the tiles' top zoom). The style compiler gets a label `suffix` option. Tokens: `color.contour.line`,
    `color.contour.label`, `width.contour`, `width.contour.index`.
 3. **Colours** start from the planning chat's proposal D2 (T1189 prototype, round 2: navy and burnt orange for the Depth
-   colouring's "contours traced" and "sheet only", chosen to stay apart from the Stocked colours). It is a proposal the
+   colouring's "contours traced" and "sheet only"). It is a proposal the
    owner judges on the staging site: tokens only, easy to change. The contrast tests hold on every basemap look and are
-   not loosened.
+   not loosened. TRUE ABOUT THE STOCKED COLOURS (measured, review): D2 was chosen apart from Stocked on the light map only; across modes (never on one screen) the colour-blind digitised navy is dE 3.3 from `color.stock.season` and, in dark, the sheet orange sits 0.7 from `stock.decade` for the worst reader. Inside the Depth colouring the three states are held apart (dark digitised `#6F7FFF`, 24.6 normal / 22.3 worst from the plain dark lake; test `status-colours-distinct.test.ts`).
 4. **The switch.** Today's: the layer switch "Depth contours" (`overlay.contours`, no data gate) draws the lines; the water
    colouring "Depth" (`water.depth`) stays grey ("Coming soon: no data yet") until a release carries `lakes/1` with
    `surveyed` > 0. The lines draw without `lakes/1`. T1189's restructure is NOT settled and not built here: the mode's
