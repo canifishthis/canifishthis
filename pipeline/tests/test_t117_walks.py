@@ -265,6 +265,9 @@ UP_ADJ_READERS = {
     ("pipeline/deliver/tiles/calm.py", "_neighbours"):
         "T1241: a side-channel piece's graph neighbours, one level (its run and the river it touches) — a drawing zoom, "
         "binds nothing",
+    ("pipeline/deliver/tiles/calm.py", "short_ends"):
+        "T1241: a draw-time check on the decided zooms: the pieces above a hidden piece or a starting side piece, one "
+        "level, to refuse a creek left short or report a side piece's broken end — a drawing zoom, binds nothing",
     ("pipeline/deliver/tiles/export.py", "fill_zooms"):
         "T493: a hidden piece's drawn water of its OWN item up and down — a drawing zoom, binds nothing",
     ("tools/curation-review/backend/reuse.py", "item_side_channels"): "leaves-and-rejoins test, one level",
