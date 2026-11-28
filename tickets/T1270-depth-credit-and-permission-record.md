@@ -14,11 +14,17 @@ W6), and 2026-11-26: "we have the license permission for this all vector lake ma
    or the Depth colouring are on screen; the "no bathymetry is drawn" comment is gone.
 2. `app/packages/core/src/menu/licences.ts`: a Sources row "Lake depth maps (vector)"; the stocking row no longer claims depth.
 3. **The permission is ONE data file, `app/packages/core/src/menu/depthPermission.json`**, THREE typed states, no default, a
-   malformed file throws: `not-recorded` (today; BLOCKS a final release), `owner-accepted-interim` (the owner's words verbatim
-   and the date; only his answer puts it there; ships the interim wording), `recorded` (licence name + wording required,
-   `url` optional: a letter has no link, and an absent url is plain text, never an empty link). Credit and row derive from
-   it. Interim words on the map: "Lake depth: Province of British Columbia (used with permission)"; on the row: "Used with
-   the publisher's permission (the written record is not cited here yet)". No licence is invented.
+   malformed file throws: `not-recorded`; `owner-accepted-interim` (TODAY: the owner's words verbatim and the day he said
+   them, 2026-11-28; the letter's own date and sender are ABSENT, not filled, not invented); `recorded` (owner 2026-11-28:
+   the permission is "An email or letter"): `kind` ("email" or "letter"), `from` (who gave it) and `date` (the letter's, YYYY-MM-DD),
+   ALL required, no address field. Every step before the final one runs on `owner-accepted-interim`; the FINAL release refuses
+   on it and on `not-recorded`, naming the two facts to fill in (the letter's date, who it is from); a `recorded` record missing
+   either is refused as malformed. The credit reads, in every state, "Lake depth: Province of British Columbia (used with the
+   Province's written permission)" (no licence name, no link); nothing of the record appears on a screen except, once
+   recorded, who and when on the Sources row.
+   The owner, 2026-11-28 08:25 MST (via the planning chat), verbatim: "Make this up for now (The date and sender of the depth
+   permission letter. The final release refuses without them.)". Decision (main chat): nothing is invented; the interim state
+   carries his sentence and the date of his acceptance, and the final stays refused until he gives the real two facts.
 4. **The check, and where it is wired:** `node app/tools/check-open-records.mjs` (`pnpm records`, in `check:fast`) lists an open
    record loudly; `--release` exits 1 on `not-recorded`. `pipeline/release.py` runs it: `--final` REFUSES (naming the record,
    `depthPermission.json` and the command); a staging ship (which tags the release candidate) and a rehearsal print it and go
@@ -34,4 +40,4 @@ Depends: T1269 (the group `depth` and the layers). Size: S. Owner: yes (where th
 
 ## Owner
 
-- [ ] 2026-11-28 — Where is the permission for the Province's vector lake depth maps written (a link, an email, a letter, a licence name)? Until it is cited the map credit reads "Lake depth: Province of British Columbia (used with permission)" and the Sources page says the written record is not cited yet. Options: A) you give the licence and, if there is one, the link: we fill `depthPermission.json` as `recorded` and the credit names the licence (linked only when there is an address); B) it is an email or a letter: `recorded` with its description as the licence name and no url, plain text; C) ship 0.10.0 on the interim words and cite it in the next data release: only YOUR words, quoted verbatim with the date, put the file in `owner-accepted-interim`; until then it stays `not-recorded` and `release --final` refuses. Recommended: A or B as soon as you find it; if not before the final tag, C (say it in your own words).
+- [ ] 2026-11-28 — The date of the depth permission letter and who it is from (you said: "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)"). Nothing is made up: the record holds your sentence and the day you said it, everything before the final release runs, and `release --final` refuses until you give the two real facts (and whether it was an email or a letter). Default: interim as built.

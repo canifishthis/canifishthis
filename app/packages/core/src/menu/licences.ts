@@ -7,6 +7,7 @@
  * Words only, no dates: each source's freshness is the More tab's (freshness.ts).
  */
 import { REPO, TRUNK } from "../repo";
+import { isIsoDay } from "../day";
 import { MENU_WORDS } from "./words";
 import depthPermissionFile from "./depthPermission.json" with { type: "json" };
 
@@ -58,8 +59,6 @@ export interface LicenceRow {
   /** what the app shows from it */
   readonly shows: string;
   readonly licence: LicenceKey;
-  /** (T1270) the licence's own name when it is not one of `LICENCES` (a cited permission); else the key's label is shown */
-  readonly licenceName?: string;
   /** the words the licence or the publisher asks for, verbatim; null: a credit by name is enough */
   readonly wording: string | null;
   /** the publisher's page for the dataset */
@@ -85,26 +84,28 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
 ];
 
 /**
- * (T1270, owner 2026-11-26: "we have the license permission for this all vector lake maps", and "I will find it later")
- * WHERE THE PERMISSION FOR THE PROVINCE'S VECTOR LAKE DEPTH MAPS IS WRITTEN: ONE data file, `depthPermission.json`, read
- * here. THREE states, no default, a malformed file throws (W46):
- *   not-recorded           today. The owner's word stands, the record is not cited: the credit and the Sources row say
- *                          "used with permission", name no licence, link nothing. BLOCKS a final release.
- *   owner-accepted-interim only the OWNER's answer puts it here: his words VERBATIM and the date. Ships the same interim
- *                          wording; a final release passes and the check still lists it.
- *   recorded               the licence's NAME and the words it asks for; `url` is optional (a letter or an email has no
- *                          link; an absent url is plain text on the map and on the page, never an empty link).
+ * (T1270, owner 2026-11-26: "we have the license permission for this all vector lake maps"; 2026-11-28: it exists as "An
+ * email or letter") WHERE THE PERMISSION FOR THE PROVINCE'S VECTOR LAKE DEPTH MAPS IS WRITTEN: ONE data file,
+ * `depthPermission.json`, read here. THREE states, no default; a malformed file throws, naming the file and the field (W46):
+ *   not-recorded           the permission's date and sender are not written down and the owner has said nothing: BLOCKS a
+ *                          final release (and every later step is told).
+ *   owner-accepted-interim today. The owner's words VERBATIM and the day HE said them (`owner`, `date`: his acceptance, never
+ *                          the letter's date); the letter's own date and sender are ABSENT (no `from`, no `kind`): not
+ *                          filled, not invented. Every step before the final one runs; the final release still REFUSES, naming
+ *                          the two facts to fill in. The credit and the Sources row read as for not-recorded.
+ *   recorded       `kind` ("email" or "letter"), `from` (who gave it) and `date` (YYYY-MM-DD), all three required, none
+ *                  invented; no address field exists (an email or a letter has no link).
  * The check `app/tools/check-open-records.mjs` (`pnpm records`) lists a record that is not `recorded`; with `--release` it
- * refuses a `not-recorded` one, and `pipeline/release.py --final` runs it (T1270).
+ * refuses one, and `pipeline/release.py --final` runs it (T1270).
  */
 export type PermissionRecord =
   | { readonly state: "not-recorded" }
   | { readonly state: "owner-accepted-interim"; readonly owner: string; readonly date: string }
-  | { readonly state: "recorded"; readonly licence: string; readonly wording: string; readonly url?: string };
+  | { readonly state: "recorded"; readonly kind: "email" | "letter"; readonly from: string; readonly date: string };
 
 const text = (o: Record<string, unknown>, k: string): string => {
   const v = o[k];
-  if (typeof v !== "string" || !v.trim()) throw new Error(`depthPermission.json: "${k}" must be a non-empty string`);
+  if (typeof v !== "string" || !v.trim()) throw new Error(`depthPermission.json: "${k}" is required: a non-empty string`);
   return v;
 };
 /** The one reader of the record file: whole, or it throws naming the file and what is wrong. */
@@ -120,16 +121,15 @@ export function readPermission(raw: unknown): PermissionRecord {
     case "owner-accepted-interim": {
       only("owner", "date");
       const date = text(o, "date");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('depthPermission.json: "date" must be YYYY-MM-DD');
-      return { state: o.state, owner: text(o, "owner"), date };
+      if (!isIsoDay(date)) throw new Error('depthPermission.json: "date" must be a real day, YYYY-MM-DD');
+      return { state: "owner-accepted-interim", owner: text(o, "owner"), date };
     }
     case "recorded": {
-      only("licence", "wording", "url");
-      const rec = { state: o.state, licence: text(o, "licence"), wording: text(o, "wording") } as const;
-      if (o.url === undefined) return rec;
-      const url = text(o, "url");
-      if (!/^https:\/\/\S+$/.test(url)) throw new Error('depthPermission.json: "url", when given, must be an https address');
-      return { ...rec, url };
+      only("kind", "from", "date");
+      if (o.kind !== "email" && o.kind !== "letter") throw new Error('depthPermission.json: "kind" is required: "email" or "letter"');
+      const date = text(o, "date");
+      if (!isIsoDay(date)) throw new Error('depthPermission.json: "date" must be a real day, YYYY-MM-DD');
+      return { state: "recorded", kind: o.kind, from: text(o, "from"), date };
     }
     default: throw new Error(`depthPermission.json: "state" must be not-recorded, owner-accepted-interim or recorded, not ${String(o.state)}`);
   }
@@ -137,10 +137,9 @@ export function readPermission(raw: unknown): PermissionRecord {
 export const DEPTH_PERMISSION: PermissionRecord = readPermission(depthPermissionFile);
 
 /** What a source's row says about its permission, from its record. */
-export function permissionTerms(r: PermissionRecord):
-    { licence: LicenceKey; licenceName?: string; wording: string | null; url: string | null } {
+export function permissionTerms(r: PermissionRecord): { licence: LicenceKey; wording: string | null; url: string | null } {
   return r.state === "recorded"
-    ? { licence: "permission", licenceName: r.licence, wording: r.wording, url: r.url ?? null }
+    ? { licence: "permission", wording: `Written permission from ${r.from} (${r.kind}, ${r.date}).`, url: null }
     : { licence: "permissionUncited", wording: null, url: null };
 }
 
@@ -267,6 +266,6 @@ export interface LicencesVM {
 export function licencesVM(): LicencesVM {
   return {
     title: LICENCE_WORDS.title, intro: LICENCE_WORDS.intro,
-    rows: LICENCE_ROWS.map((r) => ({ ...r, licenceLabel: r.licenceName ?? LICENCES[r.licence].label, licenceUrl: LICENCES[r.licence].url })),
+    rows: LICENCE_ROWS.map((r) => ({ ...r, licenceLabel: LICENCES[r.licence].label, licenceUrl: LICENCES[r.licence].url })),
   };
 }

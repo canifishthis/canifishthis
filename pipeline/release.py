@@ -2933,14 +2933,38 @@ OPEN_RECORDS_CMD = ("node", "app/tools/check-open-records.mjs")
 OPEN_RECORDS_FILE = "app/packages/core/src/menu/depthPermission.json"
 
 
-def open_records(release: bool) -> tuple[int, str]:
+def record_at(commit: str) -> str:
+    """The record file AS IT IS AT `commit` (`git show`): what a tag on that commit holds. Raises when it cannot be read."""
+    p = subprocess.run(["git", "show", f"{commit}:{OPEN_RECORDS_FILE}"], cwd=REPO_ROOT, capture_output=True, text=True)
+    if p.returncode:
+        raise RuntimeError(f"git show {commit[:12]}:{OPEN_RECORDS_FILE} failed ({p.stderr.strip() or p.returncode})")
+    return p.stdout
+
+
+def open_records(release: bool, commit: str | None = None) -> tuple[int, str]:
     """Run the app's open-records check — (exit code, what it said). `release`: refuse a record that blocks a final
-    release. A check that cannot run is an exit code of its own, never a pass (W46)."""
+    release. `commit`: check the record AS IT IS AT that commit (the one a final tag lands on), never the working tree;
+    unreadable there is exit 2, with no fallback to the working tree. A check that cannot run is an exit code of its own,
+    never a pass (W46)."""
     cmd = [*OPEN_RECORDS_CMD, *(["--release"] if release else [])]
+    tmp = None
     try:
+        if commit is not None:
+            import tempfile
+            try:
+                text = record_at(commit)
+            except (RuntimeError, OSError) as e:
+                return 2, f"the open-records check cannot read the record at {commit[:12]} ({e}): nothing is checked from the working tree"
+            fd, tmp = tempfile.mkstemp(suffix=".json")
+            with os.fdopen(fd, "w") as f:
+                f.write(text)
+            cmd += ["--file", tmp]
         p = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True)
     except OSError as e:
         return 2, f"the open-records check could not run ({e}): `{' '.join(cmd)}`"
+    finally:
+        if tmp:
+            Path(tmp).unlink(missing_ok=True)
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
@@ -2963,12 +2987,6 @@ def final(version: str) -> int:
         print(f"release --final: refused: {rb} is a data-only release: it tags only data/<r-id>, there is no app "
               "version to tag", file=sys.stderr)
         return 1
-    code, said = open_records(release=True)         # (T1270) a final release never ships with a record still open
-    if code:
-        print(f"release --final: refused: {'an open record blocks the final tag' if code == 1 else 'the open-records check failed'}:\n"
-              f"{said}\nfile to edit: {OPEN_RECORDS_FILE}; ask again with: node app/tools/check-open-records.mjs --release",
-              file=sys.stderr)
-        return 1
     tag = f"v{version}"
     try:
         on_origin, rc = remote_tag_commit(tag), newest_rc(version)
@@ -2986,6 +3004,13 @@ def final(version: str) -> int:
               "one (python -m pipeline release --staging --push)", file=sys.stderr)
         return 1
     name, c = rc
+    # (T1270) a final release never ships with a record still open, and the record is the one AT the commit the tag lands on
+    code, said = open_records(release=True, commit=c)
+    if code:
+        print(f"release --final: refused: {'an open record blocks the final tag' if code == 1 else 'the open-records check failed'}:\n"
+              f"{said}\nfile to edit: {OPEN_RECORDS_FILE} (commit it, tag a new rc, then --final); ask again with: "
+              "node app/tools/check-open-records.mjs --release", file=sys.stderr)
+        return 1
     try:
         off = {rev: beyond_build_numbers(c, rev) for rev in ("HEAD", f"{GH_REMOTE}/{rb}")}
     except (RuntimeError, subprocess.CalledProcessError) as e:

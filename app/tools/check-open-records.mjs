@@ -9,8 +9,9 @@
  *                                                 runs this, so a final release cannot ship with it open
  *   --file PATH                                   read this record file instead (the tests)
  *
- * Exit codes: 0 fine; 1 refused (--release, a blocking record); 2 the record file is missing or malformed (never a pass).
- * A record that is `owner-accepted-interim` passes --release and is still listed; `recorded` is not listed.
+ * Exit codes: 0 fine; 1 refused (--release: a `not-recorded` OR an `owner-accepted-interim` record, the letter's date and
+ * sender not filled in); 2 the record file is missing or malformed (never a pass).
+ * Only a `recorded` record (kind, from, date: all required) passes --release.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -18,30 +19,42 @@ import { fileURLToPath } from "node:url";
 export const RECORD_FILE = "app/packages/core/src/menu/depthPermission.json";
 const DEFAULT = fileURLToPath(new URL("../packages/core/src/menu/depthPermission.json", import.meta.url));
 
+/** A REAL day: the shape, and the parts round-trip (Date.parse alone rolls "2026-02-30" over to March 2). */
+export const realDay = (s) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const back = new Date(Date.UTC(y, m - 1, d));
+  return back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d;
+};
+
 const nonEmpty = (o, k) => {
-  if (typeof o[k] !== "string" || !o[k].trim()) throw new Error(`"${k}" must be a non-empty string`);
+  if (typeof o[k] !== "string" || !o[k].trim()) throw new Error(`"${k}" is required: a non-empty string`);
   return o[k];
 };
 
 /** The record's open item, or null when it is cited. Throws, naming what is wrong, on a record the app would refuse. */
 export function openRecord(raw) {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("must be an object");
-  const allowed = { "not-recorded": [], "owner-accepted-interim": ["owner", "date"], recorded: ["licence", "wording", "url"] }[raw.state];
+  const allowed = { "not-recorded": [], "owner-accepted-interim": ["owner", "date"], recorded: ["kind", "from", "date"] }[raw.state];
   if (!allowed) throw new Error(`"state" must be not-recorded, owner-accepted-interim or recorded, not ${String(raw.state)}`);
   const extra = Object.keys(raw).filter((k) => k !== "state" && !allowed.includes(k));
   if (extra.length) throw new Error(`unknown field(s) ${extra.join(", ")} for state ${raw.state}`);
   const id = "depth-permission", what = "the permission for the Province's vector lake depth maps";
   if (raw.state === "not-recorded")
-    return { id, blocking: true, say: `${what} is NOT RECORDED: the credit and the Sources row say "used with permission" and name no licence`,
-             fix: 'set the file to { "state": "recorded", "licence": <name>, "wording": <the words it asks for>, "url": <optional https address> }, or, only on the owner\'s own words, { "state": "owner-accepted-interim", "owner": <his words verbatim>, "date": "YYYY-MM-DD" }' };
+    return { id, blocking: true, say: `${what} is NOT RECORDED: who gave it and when are not written down (the credit says "used with the Province's written permission" on the owner's word)`,
+             fix: 'set the file to { "state": "recorded", "kind": "email" or "letter", "from": <who gave it>, "date": "YYYY-MM-DD" }: the owner supplies the sender and the date; never guess them' };
   if (raw.state === "owner-accepted-interim") {
     nonEmpty(raw, "owner");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(nonEmpty(raw, "date"))) throw new Error('"date" must be YYYY-MM-DD');
-    return { id, blocking: false, say: `${what} ships on interim words, accepted by the owner on ${raw.date}: "${raw.owner}"`,
-             fix: 'when the permission is found, set { "state": "recorded", ... }' };
+    const d = nonEmpty(raw, "date");
+    if (!realDay(d)) throw new Error('"date" must be a real day, YYYY-MM-DD');
+    return { id, blocking: true, finalOnly: true,
+             say: `${what} runs on the owner's interim word (${raw.date}: "${raw.owner}"): the letter's DATE and who it is FROM are not filled in`,
+             fix: 'to finish: set the file to { "state": "recorded", "kind": "email" or "letter", "from": <who it is from>, "date": <the letter\'s date, YYYY-MM-DD> }: both facts are the owner\'s to give; never guess them' };
   }
-  nonEmpty(raw, "licence"); nonEmpty(raw, "wording");
-  if (raw.url !== undefined && !/^https:\/\/\S+$/.test(nonEmpty(raw, "url"))) throw new Error('"url", when given, must be an https address');
+  if (raw.kind !== "email" && raw.kind !== "letter") throw new Error('"kind" is required: "email" or "letter"');
+  nonEmpty(raw, "from");
+  const date = nonEmpty(raw, "date");
+  if (!realDay(date)) throw new Error('"date" must be a real day, YYYY-MM-DD');
   return null;
 }
 
@@ -49,7 +62,7 @@ export function report(open) {
   if (!open.length) return "records: none open";
   const bar = "=".repeat(78);
   return [bar, `OPEN RECORDS (${open.length}): the app says something its record does not yet back`, bar,
-    ...open.map((r) => `  - ${r.id}${r.blocking ? " [BLOCKS a final release]" : " [accepted by the owner]"}: ${r.say}\n      file: ${RECORD_FILE}\n      fix: ${r.fix}`), bar].join("\n");
+    ...open.map((r) => `  - ${r.id}${r.finalOnly ? " [interim: only the FINAL release is refused]" : r.blocking ? " [BLOCKS a final release]" : ""}: ${r.say}\n      file: ${RECORD_FILE}\n      fix: ${r.fix}`), bar].join("\n");
 }
 
 /** The verdict for a record file: { code, text }. */

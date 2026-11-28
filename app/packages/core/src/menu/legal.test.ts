@@ -70,7 +70,7 @@ describe("Sources and licences (T235)", () => {
     expect(new Set(keys).size).toBe(keys.length);
     for (const k of ["synopsis", "dfo", "fwa", "osm", "obstacles", "hydat", "forecast", "runs", "weather", "imagery"])
       expect(keys).toContain(k);
-    for (const r of licencesVM().rows) expect(r.licenceLabel).toBe(r.licenceName ?? LICENCES[r.licence].label);
+    for (const r of licencesVM().rows) expect(r.licenceLabel).toBe(LICENCES[r.licence].label);
   });
   it("carries each licence's required words: OGL-BC, OGL-Canada, ODbL, DFO's non-endorsement", () => {
     const w = Object.fromEntries(LICENCE_ROWS.map((r) => [r.k, r.wording]));

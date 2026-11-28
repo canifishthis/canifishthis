@@ -68,7 +68,7 @@ describe("the map's credits (T235)", () => {
     expect(by.runs).toContain("Pacific Salmon Foundation");
     expect(by.obstacles).toMatch(/FISS, WRIS, PSCIS.*OGL-BC/);
     expect(by.stocking).toContain("OGL-BC");
-    // (T1270) no licence is named for the depth maps until the record is cited (`DEPTH_PERMISSION`)
-    expect(by.depth).toBe("Lake depth: Province of British Columbia (used with permission)");
+    // (T1270) the owner's ruling: the permission is an email or letter; no licence is named, nothing linked (`DEPTH_PERMISSION`)
+    expect(by.depth).toBe("Lake depth: Province of British Columbia (used with the Province's written permission)");
   });
 });

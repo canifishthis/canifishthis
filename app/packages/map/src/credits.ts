@@ -21,7 +21,7 @@
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.
  */
-import { DEPTH_PERMISSION, IMAGERY, type PermissionRecord } from "@app/core";
+import { IMAGERY } from "@app/core";
 import type { Look } from "./look";
 
 /** The licences, linked once. */
@@ -86,14 +86,11 @@ const credit = (id: string, label: string, parts: readonly CreditPart[], drawn: 
   ({ id, label, parts, drawn, html: `${esc(label)}: ${partsHtml(parts)}` });
 
 /**
- * (T1270) THE DEPTH CREDIT, from the one permission record (`DEPTH_PERMISSION`, @app/core licences.ts). Not recorded: the
- * source is named and the permission is said to be a permission, with no licence named and nothing linked. Owner-accepted
- * interim: the same words. Recorded: the licence's own name, linked when the record has an address. No licence is typed here.
+ * (T1270, owner 2026-11-28: the permission is "an email or letter") THE DEPTH CREDIT: the source, and that it is used with
+ * the Province's written permission: no licence named, nothing linked. The same words in every state of the record
+ * (`DEPTH_PERMISSION`, @app/core licences.ts): what the record adds (who, when) is on the Sources page.
  */
-export function depthCreditParts(r: PermissionRecord): CreditPart[] {
-  if (r.state !== "recorded") return ["Province of British Columbia (used with permission)"];
-  return ["Province of British Columbia (", r.url ? { text: r.licence, href: r.url } : r.licence, ")"];
-}
+export const DEPTH_CREDIT_PARTS: CreditPart[] = ["Province of British Columbia (used with the Province's written permission)"];
 
 export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
   credit("salmon", "Salmon", [{ text: "Fisheries and Oceans Canada", href: LICENCE_URLS.dfoSalmon }, " (not an official version)"],
@@ -103,7 +100,7 @@ export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
   credit("stocking", "Stocking", ["Province of British Columbia (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
          (l) => inMode(l, "stocked") || l.view === "stocked"),
   // (T1270) drawn whenever depth lines (the switch) or the Depth colouring are on screen
-  credit("depth", "Lake depth", depthCreditParts(DEPTH_PERMISSION), (l) => l.groups?.depth === true || inMode(l, "surveyed")),
+  credit("depth", "Lake depth", DEPTH_CREDIT_PARTS, (l) => l.groups?.depth === true || inMode(l, "surveyed")),
   credit("obstacles", "Fish obstacles", ["Province of British Columbia — FISS, WRIS, PSCIS (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
          (l) => l.groups?.obstacles === true),
 ];
