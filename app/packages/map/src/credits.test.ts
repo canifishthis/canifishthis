@@ -54,6 +54,12 @@ describe("the map's credits (T235)", () => {
     expect(credited(obstacles)).toContain("credit-obstacles");
     expect(obstacles.layers.find((l) => l.id === "credit-obstacles")!.layout!.visibility).toBe("visible");
     expect(credited(obstacles)).not.toContain("credit-salmon");
+
+    // (T1270) the depth lines on: Lake depth is credited, and only then
+    const depth = nativeStyle({ ...base, groups: { depth: true } }, maplibreDialect).style as unknown as S;
+    expect(credited(depth)).toContain("credit-depth");
+    expect(depth.layers.find((l) => l.id === "credit-depth")!.layout!.visibility).toBe("visible");
+    expect(credited(plain)).not.toContain("credit-depth");
   });
 
   it("names the publisher and the licence the data comes under", () => {
@@ -62,5 +68,7 @@ describe("the map's credits (T235)", () => {
     expect(by.runs).toContain("Pacific Salmon Foundation");
     expect(by.obstacles).toMatch(/FISS, WRIS, PSCIS.*OGL-BC/);
     expect(by.stocking).toContain("OGL-BC");
+    // (T1270) no licence is named for the depth maps until the record is cited (`DEPTH_PERMISSION`)
+    expect(by.depth).toBe("Lake depth: Province of British Columbia (used with permission)");
   });
 });

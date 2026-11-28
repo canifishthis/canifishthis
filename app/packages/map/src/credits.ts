@@ -21,7 +21,7 @@
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.
  */
-import { IMAGERY } from "@app/core";
+import { DEPTH_PERMISSION, IMAGERY, LICENCES, permissionTerms, type PermissionRecord } from "@app/core";
 import type { Look } from "./look";
 
 /** The licences, linked once. */
@@ -85,6 +85,18 @@ const inMode = (look: Look, mode: string) => Object.values(look.modes ?? {}).inc
 const credit = (id: string, label: string, parts: readonly CreditPart[], drawn: (l: Look) => boolean): MapCredit =>
   ({ id, label, parts, drawn, html: `${esc(label)}: ${partsHtml(parts)}` });
 
+/**
+ * (T1270) THE DEPTH CREDIT, from the one permission record (`DEPTH_PERMISSION`, @app/core licences.ts). Not recorded: the
+ * source is named and the permission is said to be a permission, with no licence named and nothing linked. Recorded: the
+ * licence's own name, linked to the record. No wording of a licence is typed here.
+ */
+export function depthCreditParts(r: PermissionRecord): CreditPart[] {
+  const t = permissionTerms(r);
+  return r.state === "recorded"
+    ? ["Province of British Columbia (", { text: LICENCES[t.licence].label, href: r.url }, ")"]
+    : ["Province of British Columbia (used with permission)"];
+}
+
 export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
   credit("salmon", "Salmon", [{ text: "Fisheries and Oceans Canada", href: LICENCE_URLS.dfoSalmon }, " (not an official version)"],
          (l) => inMode(l, "salmon")),
@@ -92,6 +104,8 @@ export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
          { text: "OGL-Canada", href: LICENCE_URLS.oglCanada }, ")"], (l) => inMode(l, "runs")),
   credit("stocking", "Stocking", ["Province of British Columbia (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
          (l) => inMode(l, "stocked") || l.view === "stocked"),
+  // (T1270) drawn whenever depth lines (the switch) or the Depth colouring are on screen
+  credit("depth", "Lake depth", depthCreditParts(DEPTH_PERMISSION), (l) => l.groups?.depth === true || inMode(l, "surveyed")),
   credit("obstacles", "Fish obstacles", ["Province of British Columbia — FISS, WRIS, PSCIS (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
          (l) => l.groups?.obstacles === true),
 ];
@@ -99,7 +113,7 @@ export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
 /**
  * THE CREDITS FOR WHAT THE LOOK DRAWS, in one order: the ground (the drawn basemap, or Esri's imagery), the Province's
  * atlas, the gauges, then each mode or overlay that is on. Only what is on screen: a source the look hides is not named.
- * (Bathymetry has no credit here: no bathymetry is drawn on the map.)
+ * (T1270) Lake depth is credited while its lines or the Depth colouring are drawn.
  */
 export function creditLines(look: Pick<Look, "view" | "modes" | "groups" | "basemap">): CreditLine[] {
   const l = { theme: "", ...look } as Look;

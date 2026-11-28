@@ -23,6 +23,8 @@ export const LICENCES = {
   esri: { label: "Esri Master Agreement / World Imagery terms of use",
           url: "https://www.esri.com/en-us/legal/terms/full-master-agreement" },
   permission: { label: "Used with the publisher's written permission", url: null },
+  /** (T1270) the owner's word that permission was granted, with where it is written NOT YET CITED: the page says so, in these words */
+  permissionUncited: { label: "Used with the publisher's permission (the written record is not cited here yet)", url: null },
   isc: { label: "ISC licence", url: "https://lucide.dev/license" },
   oglAbbotsford: { label: "City of Abbotsford Open Data Licence",
                    url: "https://opendata-abbotsford.hub.arcgis.com/pages/city-of-abbotsford-open-data-licence" },
@@ -78,6 +80,26 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
   repoFile("data/LICENSE-ODbL.md", "LICENSE-ODbL.md (which files and entries)"),
   repoFile("data/fetch_data.py", "fetch_data.py (how the layers are built)"),
 ];
+
+/**
+ * (T1270, owner 2026-11-26: "we have the license permission for this all vector lake maps", and "I will find it later")
+ * WHERE THE PERMISSION FOR THE PROVINCE'S VECTOR LAKE DEPTH MAPS IS WRITTEN: ONE record, `DEPTH_PERMISSION`. Two states,
+ * never a default: `not-recorded` (the owner's word stands, the record is not cited: the credit and the Sources row say
+ * "used with permission", name no licence and link nothing) or `recorded` (the licence, the words it asks for and the
+ * address of the record, all three required). Filling it in is the one edit that turns the wording over; the check
+ * `pnpm records` lists it as OPEN while it is `not-recorded`, and `pnpm records --release` refuses a release that still
+ * holds it (T1270: a step before `release --final`). No licence name is ever typed anywhere else.
+ */
+export type PermissionRecord =
+  | { readonly state: "not-recorded" }
+  | { readonly state: "recorded"; readonly licence: LicenceKey; readonly wording: string; readonly url: string };
+export const DEPTH_PERMISSION: PermissionRecord = { state: "not-recorded" };
+
+/** What a source's row and credit say about its permission, from its record (`DEPTH_PERMISSION`). */
+export function permissionTerms(r: PermissionRecord): { licence: LicenceKey; wording: string | null; url: string | null } {
+  return r.state === "recorded" ? { licence: r.licence, wording: r.wording, url: r.url }
+                                : { licence: "permissionUncited", wording: null, url: null };
+}
 
 const OGL_BC_WORDS = "Contains information licensed under the Open Government Licence – British Columbia.";
 const OGL_CA_WORDS = "Contains information licensed under the Open Government Licence – Canada.";
@@ -142,8 +164,10 @@ export const LICENCE_ROWS: readonly LicenceRow[] = [
     shows: "Falls, dams and culverts (the Fish obstacles layer).", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://catalogue.data.gov.bc.ca" },
   { k: "stocking", name: "Fish stocking and lake surveys", from: "Province of British Columbia (Fisheries Inventory)",
-    shows: "Stocked lakes and lake depth.", licence: "oglBc", wording: OGL_BC_WORDS,
+    shows: "Stocked lakes.", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information" },
+  { k: "depth", name: "Lake depth maps (vector)", from: "Province of British Columbia",
+    shows: "Depth lines, and their numbers in metres, on the lakes that have a chart.", ...permissionTerms(DEPTH_PERMISSION) },
   { k: "hydat", name: "Hydrometric data (HYDAT and real-time)", from: "Environment and Climate Change Canada",
     shows: "Gauge readings, flow history and the Conditions map.", licence: "oglCanada", wording: OGL_CA_WORDS,
     url: "https://wateroffice.ec.gc.ca" },
