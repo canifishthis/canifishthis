@@ -156,8 +156,9 @@ describe("the pinned walk fetches what the budget prices", () => {
   });
 
   // (T293) the web's Spots tab is the get-the-app notice: no spot to open there
-  it("the Change horizon and the Spots tab fetch no release file", () => {
-    for (const k of ["conditions | the Change horizon", "spot | the Spots tab"])
+  // (T1189: the Change chip is gone from the Conditions map, so its moment is a forecast day picked on the foot's tiles)
+  it("a forecast day and the Spots tab fetch no release file", () => {
+    for (const k of ["conditions | a forecast day", "spot | the Spots tab"])
       expect([k, PIN[k]]).toEqual([k, []]);
   });
 });
