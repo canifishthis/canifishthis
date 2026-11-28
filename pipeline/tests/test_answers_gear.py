@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -234,6 +235,58 @@ def test_t1050_repeats_main_count():
     boat = [{"circ": ["in_boat"], "targeting_codes": [], "note": None, "c": {"unlimited": True}}]
     assert not G.repeats_main_count({"max": 1.0}, main, boat)
     assert G.repeats_main_count({"max": 1.0}, main, [{**boat[0], "circ": ["alone_in_boat"]}])
+
+
+def test_t1096_a_way_cites_every_rule_behind_what_it_prints():
+    """T1096: the ways' Source line cited each way's `by` alone, so Dick Lake's "Remove your ice hut before breakup." and
+    "Warn others of your ice hole." under Ice fishing opened nothing that says them (`zp:ice_huts.r1` here; the bundle's
+    `zp:allowable_methods.r3`, p.8). A way that prints a condition carries `cites`: `by`'s rule, then each condition's.
+    Mutation: without `cites` (or with `by` alone) every assert on it fails."""
+    r2, r2b, hut = ("zp:allowable_methods::allowable_methods.r2", "zp:allowable_methods::allowable_methods.r2b",
+                    "zp:ice_huts::ice_huts.r1")
+    ice, a = _dick_lake()
+    assert ice["cites"] == [r2, hut]             # r2b's repeated counts are not printed (T1050), so not cited here
+    # a way that prints nothing cites nothing more than its `by`: no `cites`
+    assert [w["method"] for w in a["ways"] if "cites" in w] == ["ice_fishing"]
+    # Kootenay Lake's main body keeps the ice "Lines: 1." (T1050 review), so r2b is cited too
+    koot = G.Rule("w:kootenay_lake::kootenay_lake.r9", 0, {"family": "gear_and_method", "type": "tackle_restriction",
+                                                          "gear": [{"slot": "lines_per_angler", "unlimited": True,
+                                                                    "when": {"angler": "in_boat"}}]})
+    ice5, _ = _dick_lake(extra=(koot,))
+    assert ice5["cites"] == [r2, r2b, hut]
+    # angling's devices (p.8's downrigger) are printed under it, and cited
+    down = G.Rule("zp:allowable_methods::allowable_methods.r1", 4, {
+        "family": "gear_and_method", "type": "tackle_restriction",
+        "gear": [{"slot": "downrigger", "must_be": ["quick_release_to_line"]}]})
+    _, a6 = _dick_lake(extra=(down,))
+    angling = next(w for w in a6["ways"] if w["method"] == "angling")
+    assert angling["devices"]["downrigger"]["by"] == [["zp:allowable_methods::allowable_methods.r1", 0]]
+    assert angling["cites"] == [r2, "zp:allowable_methods::allowable_methods.r1"]
+
+
+def test_t1096_the_answers_model_refuses_an_uncited_condition():
+    """T1096: the build check the other printed rules have (`CountPick.cites`, `Allowance.by`: the answers model every
+    frame is validated against, as the wire holds it, `model.frames.validate_section`) now holds a way's conditions:
+    printed ⇔ `cites`, `cites` from `by`'s rule and holding every rule a `while` clause, a `while_rules` entry or a device
+    names, a duty one rule more than `by`. Mutation: without the validator every `bad` passes."""
+    from pydantic import ValidationError
+    from pipeline.deliver.answers.model import Way
+
+    def check(x):
+        return Way.model_validate_json(json.dumps(x))
+    ok = {"method": "ice_fishing", "allowed": True, "by": [3, 0], "conduct": ["remove_ice_hut_before_breakup"],
+          "cites": [3, 7]}
+    assert check(ok).cites == (3, 7)
+    assert check({"method": "angling", "allowed": True, "by": [3, 0]}).cites is None
+    for bad, why in [
+            ({**ok, "cites": None}, "set <=> the way prints a condition"),
+            ({**ok, "cites": [3]}, "duties (`conduct`) cite the rule"),
+            ({**ok, "cites": [7, 3]}, "begin with `by`'s rule"),
+            ({**ok, "while": [{"clause": [9, 1], "while": ["ice_fishing"]}]}, "leave out: [9]"),
+            ({**ok, "conduct": None, "while_rules": [5]}, "leave out: [5]"),
+            ({"method": "angling", "allowed": True, "by": [3, 0], "cites": [3]}, "set <=> the way prints a condition")]:
+        with pytest.raises(ValidationError, match=re.escape(why)):
+            check(bad)
 
 
 def test_hook_answer():

@@ -16,6 +16,8 @@ source, never typed twice.
                    on sample rows — the worker's T757 port reproduces it, T573)
     trout_vectors  app/fixtures/trout/trout-vectors.generated.json  (the trout table cells of the case waters, decoded from
                    the committed trout fixture release — the app's trout reader reproduces them, T810 V-py)
+    gear_words     app/packages/core/src/gearWords.generated.ts            (what a terminal-attachment count is called: the
+                   labels', the Gear tab's and the Methods tab's one noun, T1085)
 
 Each still runs alone: `python -m pipeline.tools.emit.<name> [--check]`.
 """
