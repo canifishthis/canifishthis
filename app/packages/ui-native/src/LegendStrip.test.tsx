@@ -61,7 +61,7 @@ describe("the Map tab's legend strip", () => {
   it("under Depth: the survey key, then what draws neutral and why — each swatch the map's own colour", () => {
     strip("depth", true);
     expect(screen.getByTestId("legend-strip").textContent).toBe(
-      "Contours tracedSurveyed, sheet onlyNot surveyed. Streams and wetlands draw plain: depth surveys cover lakes only.");
+      "Depth lines drawnChart only, no lines drawnNo depth lines. Streams and wetlands draw plain: depth lines are for lakes only.");
     expect(waterLegend("depth").map((r) => legendColour(LIGHT, r.swatch)))
       .toEqual([LIGHT.survey[0], LIGHT.survey[1], LIGHT.water[0]]);
   });

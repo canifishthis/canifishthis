@@ -793,7 +793,7 @@ export const PACK_FILES: Record<string, PackFile> = {
       ]
     }
   },
-  "lakes": {
+  "lake-facts": {
     "format": "lakes/1",
     "kind": "bin",
     "tables": {}
@@ -2772,7 +2772,7 @@ export const PACK_FILES: Record<string, PackFile> = {
 };
 
 /** (T403) The files a release may omit (contract OPTIONAL); every other file is in every published release. */
-export const PACK_OPTIONAL: readonly string[] = ["cw-through", "flow-own", "flow-small", "lakes"];
+export const PACK_OPTIONAL: readonly string[] = ["cw-through", "flow-own", "flow-small", "lake-facts"];
 
 /**
  * (T810 ticket I, trout table contract 2.1) THE OPTIONAL ANSWERS SECTIONS: per section, the `cell` columns and the tables
@@ -2889,7 +2889,7 @@ export const PACK_UNITS: Record<string, string> = {
   "geo.part_geo.n": "microdegrees",
   "geo.part_geo.s": "microdegrees",
   "geo.part_geo.w": "microdegrees",
-  "lakes": "lakes/1: 'BCLK', u8 1, 8 bytes section_handles, LEB128 asof+1, LEB128 count, then per section (sid ascending) LEB128 sid delta, u8 survey (0 none, 1 sheet, 2 digitised), LEB128 stocked day+1 (0 never); days since 1900-01-01 (pipeline/deliver/lake_facts.py)",
+  "lake-facts": "lakes/1: 'BCLK', u8 1, 8 bytes section_handles, LEB128 asof+1, LEB128 count, then per section (sid ascending) LEB128 sid delta, u8 survey (0 none, 1 sheet, 2 digitised), LEB128 stocked day+1 (0 never); days since 1900-01-01 (pipeline/deliver/lake_facts.py)",
   "method": "method/1: 'BCMT', u8 1, 8 bytes section_handles, LEB128 profile count, then per profile LEB128 run count + runs (length << 2 | code: 0 none or closed, 1 bait ban, 2 fly only; 366 days), then LEB128 run count and three columns sid gap[], count[], profile[] (pipeline/deliver/method.py)",
   "near.place_water.b": "near/2: LEB128 N, N x (ord - previous ord - 1, the first from -1), N ckm low bytes, N ckm high bytes; read sorted by (ckm, ord) (pipeline/deliver/release/packed.py)",
   "paint": "paint/6: see pipeline/deliver/release/paint.py",

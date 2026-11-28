@@ -112,9 +112,11 @@ export const LAYER_WORDS = {
   legend: {
     regulations: "Coloured by the day's regulations.",
     stockedNeutral: "Not stocked, or no record. Streams and wetlands draw plain: stocking is recorded for lakes only.",
-    depthNeutral: "Not surveyed. Streams and wetlands draw plain: depth surveys cover lakes only.",
-    surveyDigitised: "Contours traced",
-    surveySheet: "Surveyed, sheet only",
+    // (T1269, an honest default the owner judges) a plain lake may have a paper chart nobody has placed yet, so it is
+    // "No depth lines", never "Not surveyed"; "Chart only" is a lake with an accepted chart and no lines (none today)
+    depthNeutral: "No depth lines. Streams and wetlands draw plain: depth lines are for lakes only.",
+    surveyDigitised: "Depth lines drawn",
+    surveySheet: "Chart only, no lines drawn",
     stocked: {
       season: "Stocked this season", year: "Stocked this year", recent: "Stocked 1–3 years ago",
       decade: "Stocked 3–10 years ago", old: "Stocked over 10 years ago",
@@ -151,7 +153,7 @@ export const LAYERS: readonly LayerEntry[] = [
     sets: { water: "stocked" }, needs: { release: "stocked" }, label: "Stocked", note: "When a lake was last stocked" },
   { id: "water.depth", kind: "water", views: ["map", "water"], default: false,
     sets: { water: "depth", groups: ["depth"] }, needs: { release: "surveyed" },
-    label: "Depth", note: "Which lakes were surveyed" },
+    label: "Depth", note: "Which lakes have depth lines" },
   // ── On the map (switches) ──
   // YOUR SPOTS, on every map (owner 2026-10-22: "toggle our spots on and off in the layer menu"): on by default
   { id: "overlay.spots", kind: "overlay", views: ["map", "water", "conditions"], default: true,

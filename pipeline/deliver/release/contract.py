@@ -53,15 +53,17 @@ def region_tables(sections=()) -> dict:
     return out
 
 
-#: the files a release may omit. `lakes` is the lake modes' slot, prepared and not fed (owner 2026-10-21): no producer
-#: makes one, `deliver all` ships none, and the app greys Stocked / Depth until a release carries it.
+#: the files a release may omit. (T1269) `lake-facts`, the lake modes' values (lakes/1): `deliver all` builds it into
+#: every release from now; optional so an app built from this contract still reads a release cut before it (its absence
+#: greys Depth and Stocked, said by the manifest). It replaces the slot `lakes`, which apps up to 0.9.0 read: that name
+#: is retired so no release can light their Depth colouring (they carry no depth credit; `lake_facts.RETIRED_FILE`).
 #: (T823) `flow-small` is BUILT into every release from now, and optional only so an app built from this contract still
 #: reads a release cut before it (staging, 2026-11-16): the app reads its absence as "no warning bits", by the file's
 #: presence in the manifest, never by catching an error. Required once a release carrying it is live and the app reads it.
 #: (T679 #8) `flow-own` too: built only once `packed.SHIP_OWN_GAUGE_FLAG` is on; its absence is "decide as before".
 #: (T973) `cw-through` too: app 0.8.4 reads it; an older app's contract does not know it, so it reads nothing new and
 #: never shows a carried unit as a plain requirement. Absent: no "may need" note anywhere.
-OPTIONAL = frozenset({"lakes", "flow-small", "flow-own", "cw-through"})
+OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through"})
 
 #: {file: {"format", "kind": "sqlite" | "bin", "tables": {table: [columns]}}}
 FILES = {
@@ -84,7 +86,8 @@ FILES = {
         "cw_year": ["yx", "j"], "section_cw": ["sid", "ix", "yx"]}},
     # (T54) the gentler access tiers (permit / reserve / private) a Regulations page notes; paint carries the no-access rows
     "access": {"format": PAINT.ACCESS_FORMAT, "kind": "bin", "tables": {}},
-    "lakes": {"format": LF.FORMAT, "kind": "bin", "tables": {}},
+    # (T1269) the lake modes' values: per lake section, survey state and last stocked day (pipeline/deliver/lake_facts.py)
+    LF.RELEASE_FILE: {"format": LF.FORMAT, "kind": "bin", "tables": {}},
     # (T211) the DFO salmon: per chain of DFO locations and day, the species' verdicts, gear lines and map status; each
     # placed section's chain (a section in no run: the UNLISTED chain, closed). The Salmon card and the Salmon colouring.
     "salmon": {"format": SALMON.FORMAT, "kind": "bin", "tables": {}},
@@ -286,7 +289,7 @@ UNITS = {
                 "members by ord: bit i set where member i stands on the section's own water (along the water, across a "
                 "water_continue, a lake on the way ends it: the bundle's section_own)",
     "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",
-    "lakes": "lakes/1: 'BCLK', u8 1, 8 bytes section_handles, LEB128 asof+1, LEB128 count, then per section "
+    LF.RELEASE_FILE: "lakes/1: 'BCLK', u8 1, 8 bytes section_handles, LEB128 asof+1, LEB128 count, then per section "
              "(sid ascending) LEB128 sid delta, u8 survey (0 none, 1 sheet, 2 digitised), LEB128 stocked day+1 "
              "(0 never); days since 1900-01-01 (pipeline/deliver/lake_facts.py)",
     "salmon": "salmon/4: 'BCSA', u8 4, 8 bytes section_handles, u32le JSON length + UTF-8 JSON (credit, default, "

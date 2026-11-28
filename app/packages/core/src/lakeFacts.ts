@@ -1,5 +1,6 @@
 /**
- * LAKE FACTS: the release file `lakes` (format `lakes/1`, `pipeline/deliver/lake_facts.py`) — per lake SECTION, whether
+ * LAKE FACTS: the release file `lake-facts` (format `lakes/1`, `pipeline/deliver/lake_facts.py`; T1269: never the old name
+ * `lakes`, which apps up to 0.9.0 read and light their Depth colouring from with no depth credit) — per lake SECTION, whether
  * it was surveyed (a sheet, or a digitised chart) and the day it was last stocked. They are the values the map's Depth
  * and Stocked lake modes colour by, through the one colouring engine (owner 2026-10-21): nothing about a lake's survey
  * or stocking is in the tiles, so a new release alone recolours them.
@@ -8,8 +9,8 @@
  * per section (sid ascending) the sid delta, u8 survey (0 none, 1 sheet, 2 digitised), last stocked day + 1 (0 never).
  * Days count from 1900-01-01 (stocking records reach back past 1901). A section the file does not list has neither.
  *
- * PREPARED, NOT FED (owner 2026-10-21): no feed produces this file yet and no release carries it; the layers menu greys
- * Stocked and Depth until one does (`surveyed` / `stocked` below say whether a release carries values for each).
+ * (T1269) FED FOR SURVEYS: a release marks `digitised` every lake whose depth lines its tiles draw; no stocking yet (T200).
+ * The layers menu greys Stocked and Depth until a release carries values for each (`surveyed` / `stocked` below).
  */
 
 /** The style's `survey_state` enum, as the file codes it (1, 2). */

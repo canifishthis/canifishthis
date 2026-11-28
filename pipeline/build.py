@@ -197,9 +197,9 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       # the proposals only; the accepted bathymetry / stocking matches, which no stage reads yet; and
                       # the closed areas, which the reach run reads (deliver is covered through its reach dependency)
                       "review.owner_carries", "review.recheck", "bathymetry.matches", "bathymetry.contour_matches",
-                      # (T1267) the frozen depth placings and the charts' units: read by the tiles stage only (T1268
-                      # keys the tiles on them), never by deliver
-                      "bathymetry.placings", "bathymetry.sheet_units",
+                      # (T1267) the charts' units: read by `placings --freeze` only. (T1269) The frozen placings are a
+                      # deliver input now (the lake facts step asks them which lakes ship lines): in `curated_digest`
+                      "bathymetry.sheet_units",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
 
@@ -437,7 +437,8 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
                                       "`build` reads it",
               "bathymetry.sheet_units": "(T1268) named by `bathymetry.placings.load_units`, which only `--freeze` "
                                         "calls: the tiles read the frozen rows (`depth_placings`), whose units it fixed"},
-    "deliver": {},
+    "deliver": {"bathymetry.sheet_units": "(T1269) named by `bathymetry.placings.load_units`, which only `--freeze` "
+                                          "calls: the lake facts step reads the frozen rows (`curated`), whose units it fixed"},
 }
 
 
@@ -478,7 +479,11 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
                 "area_files": {name: hashlib.sha256(p.read_bytes()).hexdigest()[:16]
                                for name, p in sorted(area_files().items())}}
     if stage == "deliver":
-        return {"corpus": corpus, "curated": curated_digest()}
+        # (T1269) the accepted chart matches the lake facts step asks (`lake_facts.sheet_lakes`): absent until the first
+        # accept (so outside `curated_digest`, which refuses a missing file); a file appearing reruns deliver
+        m = Path(CURATED.bathymetry.matches)
+        return {"corpus": corpus, "curated": curated_digest(),
+                "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None}
     raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 

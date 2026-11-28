@@ -1,13 +1,29 @@
-"""LAKE FACTS — PREPARED, NOT FED. Per lake SECTION, a survey state and a last stocked day: what the map's Depth and
-Stocked lake modes colour by, through the one colouring engine, from DATA ALONE (the tiles' lake features carry only
+"""LAKE FACTS — per lake SECTION, a survey state and a last stocked day: what the map's Depth and Stocked lake modes
+colour by, through the one colouring engine, from DATA ALONE (the tiles' lake features carry only
 `section_id, name, water, area_m2`, so a new release recolours the lakes with no tile change).
 
-OWNER 2026-10-21 (docs/app-integration/decisions.md, "Map, colour and chrome"): "we dont have the stocking and bathy map data in a feed
-yet. but we just want it prepared for it when we do have the feed." So this module holds only what is source-agnostic:
-the file format (`lakes/1`), the binding rule a feed's identifiers must go through, and the per-section fold. NOTHING
-produces a lakes file today: there is no fetch, `deliver all` makes none, and the release ships no `lakes` unless
-`python -m pipeline.deliver.release --lake-facts FILE` is handed one. The app greys its Stocked and Depth toggles while
-the loaded release carries no lake values and enables them, with no app change, when one does.
+FED SINCE T1269 (the survey half; planning chat decision D5, a proposal the owner judges, switched by ONE constant,
+`SURVEY_TINT_SHIPS`). THE ONE WRITER of the file, both halves (`make`, `python -m pipeline.deliver lake_facts`, a step of
+`deliver all`):
+  * survey `digitised` = EXACTLY the lakes whose depth lines the tiles draw: the one producer's per-lake file
+    (`pipeline.bathymetry.placed_contours`, T1268: `lake_facts.json` beside the placed lines the tiles stage drew,
+    `tiles.__main__.placed_home`), read after `require_current` (made from the frozen placings as they are now), every
+    row with at least one drawn line. Nothing is recomputed here (AGENTS 56).
+  * survey `sheet` = only a lake with an ACCEPTED chart match (`CURATED.bathymetry.matches`, the owner's accept). None
+    is accepted today (the file does not exist), so no lake is `sheet`; the day the file appears this writer REFUSES
+    until it is taught the file's rows (`sheet_lakes`), never guessing from proposals (W46).
+  * stocked: `STOCKING_FEED` (T200). None in 0.10.0: every lake's stocked day is "none / not known" (0) and the file
+    names no as-of day. Never a value invented.
+
+WHY THE FILE IS `lake-facts`, NOT `lakes` (T1269, planning chat D4). Installed apps up to 0.9.0 read a release file named
+`lakes` (`lakes/1`) and light their Depth colouring when it reports `surveyed` > 0, but they carry no depth credit line.
+So the facts ship under a NAME no such app knows: an app's `readsRelease` passes a file its contract does not know (a
+newer release's), its loader never asks for it, and the release's app gate (`app_gate.needs`) asks nothing of any app
+for it, so `minAppVersion` does not move. `lakes` is gone from the contract (`RETIRED_FILE`): no release can carry it
+again. The bytes are unchanged (`lakes/1`, below): only the name moved.
+
+OWNER 2026-10-21 (docs/app-integration/decisions.md, "Map, colour and chrome"): prepared for the stocking and bathy
+feeds before they existed; the source-agnostic parts (the format, the binding rule, the fold) are kept for T200.
 
 WHAT A FUTURE FEED MUST PROVIDE (a first lane used the FFSBC stocking report and the BC Data Catalogue's survey-sheet
 rosters; both were dropped — the first has no open licence, the catalogue entries are "Access Only"):
@@ -29,7 +45,7 @@ Pigeon). When the FWA names none of the code's lakes, every lake under it binds.
 REFUSED: a migrated key landing on the wrong water tells somebody there are fish where there are none. A feed reports
 the count of every verdict; nothing is dropped silently.
 
-THE FILE (`lakes/1`), little-endian, varints LEB128:
+THE FILE (`lakes/1`, shipped as `lake-facts`), little-endian, varints LEB128:
     magic    b"BCLK"
     version  u8 = 1
     handles  8 bytes: the bundle's `meta.section_handles` (16 hex digits) as raw bytes
@@ -46,12 +62,24 @@ from __future__ import annotations
 import datetime as dt
 import re
 from collections import Counter
+from pathlib import Path
 from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence, Set, Tuple
 
 from pipeline.deliver.binary import read_varint, varint
 from pipeline.deliver.tiles.names import normalise
 
 FORMAT = "lakes/1"
+#: the release file's name (the contract's key, `release.contract.FILES`): see "WHY THE FILE IS `lake-facts`" above
+RELEASE_FILE = "lake-facts"
+#: the name apps up to 0.9.0 read (and light their Depth colouring from, with no depth credit): never in a release again
+RETIRED_FILE = "lakes"
+#: (T1269, planning D5: a proposal the owner judges) THE SWITCH. True: every lake whose depth lines the tiles draw ships
+#: `digitised`, and the app lights its Depth colouring. False: the file ships with no survey value, so every app greys the
+#: Depth colouring ("No data yet") again. Nothing else moves (the lines and their credit are T1268's / T1270's).
+SURVEY_TINT_SHIPS = True
+#: (T200) the stocking feed this writer folds in: NONE in 0.10.0 (T200 is the next version, its lake matching reviewed
+#: with the owner first). None: no lake carries a stocked day and the file names no as-of day.
+STOCKING_FEED = None
 MAGIC = b"BCLK"
 VERSION = 1
 NONE, SHEET, DIGITISED = 0, 1, 2
@@ -160,3 +188,95 @@ def handles_of(b: bytes) -> str:
     if b[:4] != MAGIC:
         raise ValueError("lake facts: not a lakes/1 file")
     return b[5:13].hex()
+
+
+# ---- the one writer (T1269) ------------------------------------------------------------------------------------------
+
+class LakeFactsInputError(RuntimeError):
+    """An input the writer cannot read honestly: named, with the command that fixes it."""
+
+
+def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
+                    placings: Optional[Path] = None) -> Tuple[List[int], dict]:
+    """(the WATERBODY_KEYs whose depth lines the tiles draw, sorted; a report) from the one producer's per-lake file
+    beside the placed lines (`placed_contours`, T1268), RAISING when that set is missing or was made from other inputs
+    than the frozen placings now (`require_current`). A lake counts when at least one of its lines is drawn
+    (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`."""
+    import json
+
+    from pipeline.bathymetry import placed_contours
+    from pipeline.bathymetry import placings as P
+    if not P.shipping(P.load(placings)):
+        # no shipping frozen placing: the tiles draw no depth line and make no placed set (`export_contours`), so no
+        # lake is digitised. Asked of the frozen file itself, as the tiles ask it, never of a missing folder.
+        return [], {"placed_lakes": 0, "drawn": 0, "no_line_drawn": []}
+    d = Path(placed)
+    placed_contours.require_current(d, inputs=inputs)
+    p = d / "lake_facts.json"
+    if not p.is_file():
+        raise LakeFactsInputError(f"{p}: the placed set has no per-lake file; remake it: {placed_contours.COMMAND}")
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    if doc.get("schema") != "bathy-lake-facts/1":
+        raise LakeFactsInputError(f"{p}: schema {doc.get('schema')!r} is not bathy-lake-facts/1")
+    rows = doc["lakes"]
+    drawn = sorted({int(r["wbk"]) for r in rows if r["contours"] > 0})
+    return drawn, {"placed_lakes": len(rows), "drawn": len(drawn),
+                   "no_line_drawn": sorted(r["item"] for r in rows if r["contours"] == 0)}
+
+
+def sheet_lakes(matches: Path) -> List[int]:
+    """The WATERBODY_KEYs with an ACCEPTED chart match (`sheet`): the owner's accept file. Absent (today): none. Present:
+    REFUSED until this is taught its rows — a lake is `sheet` only from an accepted match, never from a proposal (W46)."""
+    if not Path(matches).exists():
+        return []
+    raise LakeFactsInputError(f"{matches}: accepted chart matches exist, but the lake facts writer does not read them "
+                              "yet: teach pipeline/deliver/lake_facts.py `sheet_lakes` the accepted rows (a lake with "
+                              "an accepted chart and no drawn line is `sheet`), then rerun `deliver all`")
+
+
+def survey_facts(drawn: Sequence[int], sheets: Sequence[int], handles: Mapping[str, int]) -> Facts:
+    """{sid: (survey, None)}: `digitised` for every drawn lake, `sheet` for an accepted-chart lake that draws no line,
+    each through its section `lake:<WATERBODY_KEY>` of this atlas. A lake whose section this atlas does not hold is
+    REFUSED, naming it (a frozen placing on a gone lake is a curated fix, never a quiet drop). With
+    `SURVEY_TINT_SHIPS` off: no survey value at all. Stocking: `STOCKING_FEED` (none in 0.10.0)."""
+    if STOCKING_FEED is not None:
+        raise LakeFactsInputError("STOCKING_FEED is set, but the writer does not fold a stocking feed yet (T200)")
+    if not SURVEY_TINT_SHIPS:
+        return {}
+    want = {w: DIGITISED for w in drawn}
+    for w in sheets:
+        want.setdefault(w, SHEET)
+    missing = sorted(w for w in want if f"lake:{w}" not in handles)
+    if missing:
+        raise LakeFactsInputError(f"{len(missing)} lake(s) with a survey state have no section in this atlas: "
+                                  f"{', '.join(f'lake:{w}' for w in missing)}")
+    return {handles[f"lake:{w}"]: (s, None) for w, s in sorted(want.items())}
+
+
+def make(*, bundle: Path, placed: Path, build: Optional[Path] = None,
+         matches: Optional[Path] = None, inputs: Optional[dict] = None,
+         placings: Optional[Path] = None) -> Tuple[bytes, dict]:
+    """THE lake facts file for a release cut from `bundle` (its handles), its tiles' placed set `placed`, and the atlas the
+    bundle was made from (`build`, default `section_handles.build_of_bundle`; refused when its handle table is not the
+    bundle's). `inputs`: what the placed set must have been made from (default `placed_contours.inputs_now()`). Returns
+    (the bytes, a report)."""
+    import sqlite3
+    from pipeline.common import section_handles as SHD
+    meta = dict(sqlite3.connect(f"file:{bundle}?mode=ro", uri=True).execute("SELECT k, v FROM meta"))
+    want = meta["section_handles"]
+    b = Path(build) if build else SHD.build_of_bundle(meta)
+    if SHD.digest_for(b) != want:
+        raise LakeFactsInputError(f"{b}: its section handles ({SHD.digest_for(b)}) are not the bundle's ({want})")
+    if matches is None:
+        from pipeline.common.curated import CURATED
+        matches = Path(CURATED.bathymetry.matches)
+    drawn, rep = digitised_lakes(Path(placed), inputs=inputs, placings=placings)
+    sheets = sorted(set(sheet_lakes(matches)) - set(drawn))
+    f = survey_facts(drawn, sheets, SHD.read(b)[1])
+    raw = encode(f, handles=want, asof=None)
+    got = decode(raw)
+    rep = {**rep, "survey_tint_ships": SURVEY_TINT_SHIPS, "stocking_feed": STOCKING_FEED,
+           "digitised": sum(1 for s, _ in got["facts"].values() if s == DIGITISED),
+           "sheet": sum(1 for s, _ in got["facts"].values() if s == SHEET),
+           "stocked": sum(1 for _, d in got["facts"].values() if d is not None), "bytes": len(raw)}
+    return raw, rep

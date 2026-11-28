@@ -144,29 +144,35 @@ describe("releaseLoader", () => {
   it("the lake facts: decoded once on first ask against the release's handles; null when the release has none", async () => {
     const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0]);
     const asked: string[] = [];
-    const L = releaseLoader(manifest({ core: "c", lakes: "l" }), { bytes: async (n) => { asked.push(n); return lakes; } },
+    const L = releaseLoader(manifest({ core: "c", "lake-facts": "l" }), { bytes: async (n) => { asked.push(n); return lakes; } },
                             fakeOpen());
     const f = await L.lakes();
     expect([f?.survey(12), f?.survey(11), await L.lakes() === f, asked, L.opened()])
-      .toEqual(["digitised", null, true, ["lakes"], ["lakes"]]);
+      .toEqual(["digitised", null, true, ["lake-facts"], ["lake-facts"]]);
     expect(await releaseLoader(m, src, fakeOpen()).lakes()).toBeNull();
     // another atlas's file is refused
     const other = lakes.slice(); other[5] = 0;
-    const R = releaseLoader(manifest({ lakes: "l" }), { bytes: async () => other }, fakeOpen());
+    const R = releaseLoader(manifest({ "lake-facts": "l" }), { bytes: async () => other }, fakeOpen());
     await expect(R.lakes()).rejects.toThrow("lake facts: built for handles 0068d6e135e62b99, not d768d6e135e62b99");
+  });
+  it("(T1269) the facts are read from `lake-facts` only: a manifest naming the old `lakes` (what apps up to 0.9.0 read) is not asked", async () => {
+    const asked: string[] = [];
+    const L = releaseLoader(manifest({ core: "c", lakes: "l" }), { bytes: async (n) => { asked.push(n); return new Uint8Array(); } },
+                            fakeOpen());
+    expect([await L.lakes(), asked, L.opened()]).toEqual([null, [], []]);
   });
   it("(T287) an applied update takes over the decodes of the files it did not change — the same objects, nothing read", async () => {
     const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0]);
     const asked: string[] = [];
     const src = { bytes: async (n: string) => { asked.push(n); return lakes; } };
-    const prev = releaseLoader(manifest({ core: "c", lakes: "l" }, "r-1"), src, fakeOpen());
+    const prev = releaseLoader(manifest({ core: "c", "lake-facts": "l" }, "r-1"), src, fakeOpen());
     const f = await prev.lakes();
     // a new release id, the lakes file unchanged (same sha256, same handles); the booted loader is a wrapper (withLiveSalmon)
-    const next = releaseLoader(manifest({ core: "c2", lakes: "l" }, "r-2"), src, fakeOpen());
-    expect(adoptDecoded(Object.create(next) as typeof next, prev)).toEqual(["lakes"]);
-    expect([await next.lakes() === f, asked, next.opened()]).toEqual([true, ["lakes"], ["lakes"]]);
+    const next = releaseLoader(manifest({ core: "c2", "lake-facts": "l" }, "r-2"), src, fakeOpen());
+    expect(adoptDecoded(Object.create(next) as typeof next, prev)).toEqual(["lake-facts"]);
+    expect([await next.lakes() === f, asked, next.opened()]).toEqual([true, ["lake-facts"], ["lake-facts"]]);
     // a changed file is decoded anew; a file the old set never decoded is not taken
-    const changed = releaseLoader(manifest({ core: "c", lakes: "l2" }, "r-3"), src, fakeOpen());
+    const changed = releaseLoader(manifest({ core: "c", "lake-facts": "l2" }, "r-3"), src, fakeOpen());
     expect(adoptDecoded(changed, prev)).toEqual([]);
     expect(await changed.lakes() === f).toBe(false);
     // a fake loader (no decodes of its own) adopts nothing

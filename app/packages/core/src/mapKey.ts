@@ -35,7 +35,9 @@ export const MAP_KEY = {
   salmon: { open: "Keep salmon", release: "Release only", closed: "Closed", check: "Check DFO" } satisfies Record<SalmonMapStatus, string>,
   stocked: { season: "This season", year: "This year", recent: "1–3 years ago", decade: "3–10 years ago", old: "Over 10 years ago" } satisfies Record<StockRecency, string>,
   stockedNone: "Not stocked",
-  depth: { digitised: "Contours traced", sheet: "Sheet only", none: "Not surveyed" },
+  /** (T1269) the Depth colouring's states in few words: lines drawn, a chart with no lines, neither (never "Not surveyed":
+   *  a plain lake may have a paper chart nobody has placed) */
+  depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" },
   /** (T1269) the depth lines' entries while they are drawn: the thin line with its number in metres, the heavier 10 m line */
   depthLine: { line: "Depth line, in metres", index: "Every 10 m" },
   /** the fish obstacles' marks, by icon kind */

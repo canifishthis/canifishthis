@@ -9,8 +9,8 @@
  * thousand lakes, and switching the mode is then one paint change — no relabel, no clear of the other channels.
  * Only on a PROVEN PAIR (a handle means a section only with its own tiles); both renderers label per tile (T74).
  *
- * PREPARED, NOT FED (owner 2026-10-21): no feed makes the release's `lakes` yet, so no release carries values and the
- * layers menu greys Stocked and Depth (`lakeModesReady`, read by the layer registry's availability). When a release carries them, the modes enable themselves —
+ * (T1269) The release's `lake-facts` carries survey values (the lakes whose depth lines are drawn), no stocking yet (T200):
+ * the layers menu greys a mode with no values (`lakeModesReady`, read by the layer registry's availability). When a release carries them, the modes enable themselves —
  * no app change. Where the map is handed nothing (off a proven pair), they stay grey: a mode the map cannot colour is
  * not offered.
  */

@@ -645,8 +645,8 @@ describe("depth contours are seen on every lake (T158)", () => {
 });
 
 /*
- * THE DEPTH COLOURING'S THREE STATES ARE TOLD APART (T1269 review). Inside the `surveyed` mode a lake is "Contours traced"
- * (`color.survey.digitised`), "Surveyed, sheet only" (`color.survey.sheet`) or "Not surveyed" (the mode's `missing`, the plain
+ * THE DEPTH COLOURING'S THREE STATES ARE TOLD APART (T1269 review). Inside the `surveyed` mode a lake is "Depth lines drawn"
+ * (`color.survey.digitised`), "Chart only, no lines drawn" (`color.survey.sheet`) or "No depth lines" (the mode's `missing`, the plain
  * `color.lake.fill`): three fills of ONE colouring, seen together on one screen. They are measured as drawn (each fill at
  * `opacity.lake` over the basemap's water), as the worst of normal vision and every dichromat, at the thresholds the contour
  * test above uses for lines against these same fills. D2's dark navy was 11.9 from the plain dark lake (6.0 for the worst

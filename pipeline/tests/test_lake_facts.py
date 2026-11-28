@@ -1,7 +1,7 @@
-"""LAKE FACTS — PREPARED, NOT FED (owner 2026-10-21, docs/app-integration/decisions.md, "Map, colour and chrome": "we dont have the
-stocking and bathy map data in a feed yet. but we just want it prepared for it when we do have the feed"). The release's
-optional `lakes` slot (format `lakes/1`) carries, per lake SECTION, a survey state and a last stocked day; nothing
-produces one yet, and `deliver all` ships none.
+"""LAKE FACTS (owner 2026-10-21, docs/app-integration/decisions.md, "Map, colour and chrome": prepared for the stocking and
+bathy feeds). The release's optional `lake-facts` file (format `lakes/1`; T1269: never `lakes`) carries, per lake
+SECTION, a survey state and a last stocked day; `deliver all`'s lake_facts step writes it (its writer:
+test_lake_facts_t1269.py).
 
 Synthetic inputs only: the binding rule a future feed's identifiers go through, the folding of bound values per
 section, the byte layout, the release's refusals, and that the release ships the slot only when it is handed a file.
@@ -98,13 +98,14 @@ def test_a_file_from_another_atlas_is_refused_by_the_release():
 def test_the_contract_names_the_file_and_its_format():
     from pipeline.deliver.release import build as B
     from pipeline.deliver.release import contract as C
-    assert (B.FORMATS["lakes"], C.FILES["lakes"], "lakes" in C.OPTIONAL) == \
+    assert (B.FORMATS["lake-facts"], C.FILES["lake-facts"], "lake-facts" in C.OPTIONAL) == \
         ("lakes/1", {"format": "lakes/1", "kind": "bin", "tables": {}}, True)
-    assert C.UNITS["lakes"].startswith("lakes/1: 'BCLK'")
+    assert C.UNITS["lake-facts"].startswith("lakes/1: 'BCLK'")
 
 
 def test_the_release_ships_lakes_only_when_handed_a_file(monkeypatch, tmp_path):
-    # `deliver all` hands it none (test_deliver_atomic): the slot is prepared, and a release without it is the norm
+    # (T1269) `deliver all` hands it the lake_facts step's file (test_deliver_atomic); the release step alone ships it
+    # only when handed one
     from pipeline.deliver.release import __main__ as RM
     from pipeline.deliver.release import build as B
     from pipeline.deliver.release import manifest as M

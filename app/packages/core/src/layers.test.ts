@@ -115,7 +115,7 @@ describe("layersVM: the sheet, whole", () => {
     expect([...vm.ground.tiles, ...vm.water.tiles, ...vm.overlays.rows].map((t) => `${t.label} · ${t.note}`)).toEqual([
       "Map · Works offline", "Satellite · Photo map · needs internet", "Corridors · Close-up photos along rivers, download for offline",
       "Regulations · Open, closed or its own rules, on the day", "Stocked · When a lake was last stocked",
-      "Depth · Which lakes were surveyed",
+      "Depth · Which lakes have depth lines",
       "Spots · Your saved spots",
       "Depth contours · Depth lines in metres, on lakes with a chart. From zoom 11", "Private land · Title, not access. Off by default",
       "Fish obstacles · Falls, cascades, culverts and dams. From zoom 10",
@@ -295,8 +295,8 @@ describe("waterLegend: the key to the colouring drawn", () => {
       ["stock:season = Stocked this season", "stock:year = Stocked this year", "stock:recent = Stocked 1–3 years ago",
        "stock:decade = Stocked 3–10 years ago", "stock:old = Stocked over 10 years ago",
        "neutral = Not stocked, or no record. Streams and wetlands draw plain: stocking is recorded for lakes only."],
-      ["survey:digitised = Contours traced", "survey:sheet = Surveyed, sheet only",
-       "neutral = Not surveyed. Streams and wetlands draw plain: depth surveys cover lakes only."],
+      ["survey:digitised = Depth lines drawn", "survey:sheet = Chart only, no lines drawn",
+       "neutral = No depth lines. Streams and wetlands draw plain: depth lines are for lakes only."],
     ]);
   });
 });

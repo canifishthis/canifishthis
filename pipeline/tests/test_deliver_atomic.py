@@ -20,7 +20,7 @@ WRITES = {"bundle": ["bundle.sqlite", "continuations_held.json"],   # (8f69a2f4c
           "verdicts": ["verdicts.sqlite"], "status_index": ["status_index.bin"],
           "export": ["ui-rules-export.json", "ui-rules-guide.json"],
           "answers": ["ui-rules-answers.json"], "card_check": ["card-check.json"],
-          "store": ["regs.sqlite"], "release": []}
+          "store": ["regs.sqlite"], "lake_facts": ["lake-facts.bin"], "release": []}
 #: what a run keeps: everything but the regs store, which is the release's input only (P20, T61 2.4)
 KEPT = [f for fs in WRITES.values() for f in fs if f != "regs.sqlite"]
 
@@ -34,8 +34,8 @@ def _fake_steps(monkeypatch, fail_at=None, vintage_ok=True):
         if name == fail_at:
             raise subprocess.CalledProcessError(1, args)
         if name == "release":                       # a folder, under --out-root
-            # owner 2026-10-21 (lake modes prepared, not fed): no lake values ride in the chain, so the release ships none
-            assert "--lake-facts" not in args, args
+            # (T1269) the lake facts the chain's lake_facts step wrote ride into the release (shipped as `lake-facts`)
+            assert args[args.index("--lake-facts") + 1].endswith("lake-facts.bin"), args
             r = Path(args[args.index("--out-root") + 1]) / "r-test"
             r.mkdir(parents=True)
             (r / "manifest.json").write_text("new manifest")
@@ -68,7 +68,8 @@ def _state(dest: Path) -> dict:
     return {f.name: (f.read_text(), f.stat().st_mtime) for f in dest.iterdir() if f.is_file()}
 
 
-@pytest.mark.parametrize("fail_at", ["bundle", "export", "answers", "card_check", "store", "release"])
+@pytest.mark.parametrize("fail_at", ["bundle", "export", "answers", "card_check", "store", "lake_facts",
+                                     "release"])
 def test_a_failing_step_leaves_every_live_file_unchanged(monkeypatch, tmp_path, fail_at):
     dest = tmp_path / "out"
     before = _live(dest)
@@ -92,8 +93,8 @@ def test_a_passing_run_promotes_every_file_and_leaves_no_staging(monkeypatch, tm
     _live(dest)
     ran = _fake_steps(monkeypatch)
     assert D.main(["all", "--out-dir", str(dest)]) == 0
-    assert ran == ["bundle", "verdicts", "status_index", "export", "answers", "card_check", "store", "release",
-                   "runtiming"]
+    assert ran == ["bundle", "verdicts", "status_index", "export", "answers", "card_check", "store", "lake_facts",
+                   "release", "runtiming"]
     assert {n: t for n, (t, _m) in _state(dest).items() if n not in ("release", "runtiming")} == {f: f"new {f}" for f in KEPT}
     assert not (dest / "regs.sqlite").exists()                      # P20: the store is not kept
     assert (dest / "release" / "r-test" / "manifest.json").read_text() == "new manifest"

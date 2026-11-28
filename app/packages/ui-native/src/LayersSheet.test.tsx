@@ -119,7 +119,7 @@ describe("the Layers sheet, mounted", () => {
     expect([tile("Corridors"), tile("Stocked"), tile("Depth"), row("Pools and runs"), row("Relief")]).toEqual([
       "CorridorsClose-up photos along rivers, download for offlineCOMING SOON",
       "StockedWhen a lake was last stockedCOMING SOON",
-      "DepthWhich lakes were surveyedCOMING SOON",
+      "DepthWhich lakes have depth linesCOMING SOON",
       "Pools and runsSlow and fast water, read from lidarCOMING SOON",
       "ReliefLidar hillshadeCOMING SOON",
     ]);
