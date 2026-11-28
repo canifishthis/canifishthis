@@ -36,6 +36,8 @@ export const MAP_KEY = {
   stocked: { season: "This season", year: "This year", recent: "1–3 years ago", decade: "3–10 years ago", old: "Over 10 years ago" } satisfies Record<StockRecency, string>,
   stockedNone: "Not stocked",
   depth: { digitised: "Contours traced", sheet: "Sheet only", none: "Not surveyed" },
+  /** (T1269) the depth lines' entries while they are drawn: the thin line with its number in metres, the heavier 10 m line */
+  depthLine: { line: "Depth line, in metres", index: "Every 10 m" },
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
