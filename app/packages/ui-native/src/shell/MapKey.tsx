@@ -37,6 +37,8 @@ import type { Palette } from "../theme";
 export const RAIL_CLEAR = 76;
 /** the chip's least height and width: a thumb's target */
 export const KEY_TARGET = 44;
+/** (T1189) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
+const CHIP_SAMPLE = 8;
 /** (T1212, option A "Tidy") the chip's edge: 14 px in, the search field's, the rail's and the ©'s */
 const KEY_EDGE = 14;
 
@@ -99,9 +101,9 @@ export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, 
                  accessibilityHint={open ? MAP_KEY.chip.hintClose : MAP_KEY.chip.hintOpen} aria-expanded={open}
                  onPress={onToggle}
                  style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", columnGap: 6,
-                          paddingHorizontal: 12, borderRadius: palette.r.pill, borderWidth: 1, borderColor: palette.line,
+                          paddingHorizontal: 10, borderRadius: palette.r.pill, borderWidth: 1, borderColor: palette.line,
                           backgroundColor: palette.card, ...palette.lift }}>
-        {chipSamples.map((c, i) => <View key={`${c}-${i}`} style={{ width: 14, height: 4, backgroundColor: c }} />)}
+        {chipSamples.map((c, i) => <View key={`${c}-${i}`} style={{ width: CHIP_SAMPLE, height: 4, backgroundColor: c }} />)}
         <Text testID="map-key-word" {...LABEL_PROPS}
               style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: isolated ? palette.ink : palette.accent }}>
           {word}

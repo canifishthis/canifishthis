@@ -57,7 +57,7 @@ export function FootLine({ children, card, phone, onHeight, testID = "foot-line"
           style={{ paddingLeft: FOOT_EDGE, paddingRight: phone ? creditsRoom() : FOOT_EDGE, paddingBottom: FOOT_UNDER, rowGap: 8,
                    alignItems: "flex-start" }}>
       {card}
-      <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 8 }}>
+      <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>
         {children}
       </View>
     </View>
