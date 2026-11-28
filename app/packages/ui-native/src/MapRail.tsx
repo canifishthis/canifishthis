@@ -7,7 +7,8 @@
  * Under MapLibre's zoom stack on a wide web window (top-right, `@app/map` controls.css); at the top, level with the day
  * chip, on a phone, where the map has none (T1212). An icon alone is a guess, so every button says its name aloud; the words are `@app/core` `MAP_RAIL`.
  */
-import { LAYER_WORDS, MAP_RAIL, MY_LOCATION } from "@app/core";
+import { LAYER_WORDS, MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
+import { requestMapZoom } from "@app/map";
 import { Platform, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -16,7 +17,7 @@ import { TYPE } from "./type";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { useCoachRefs } from "./CoachMarks";
-import { useLayoutClass, type LayoutClass } from "@app/ui";
+import { useLayoutClass, useZoomButtonsSetting, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
 
 /** One button of the stack: 44 px square (T258, owner 2026-10-29: grown from 40 so the web reaches the 44 target as drawn). */
@@ -71,13 +72,31 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
                   icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} />, badge: layersChanged },
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
-  const underZoom = ZOOM_STACK_HERE && zoomButtonsShown(useLayoutClass());
-  if (buttons.length === 0) return null;
+  const wide = zoomButtonsShown(useLayoutClass());
+  const underZoom = ZOOM_STACK_HERE && wide;
+  // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
+  const zoomOn = !!useZoomButtonsSetting()?.on && !wide;
+  if (buttons.length === 0 && !zoomOn) return null;
   return (
     <View testID="map-rail-column" pointerEvents="box-none"
           style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
                    alignItems: "flex-end", gap: 8 }}>
-    <View accessibilityRole="toolbar" accessibilityLabel={MAP_RAIL.label}
+    {zoomOn && (
+      <View testID="map-rail-zoom" accessibilityRole="toolbar" accessibilityLabel={ZOOM_BUTTONS_WORDS.label}
+            style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
+                     overflow: "hidden", ...palette.lift }}>
+        {([[ZOOM_BUTTONS_WORDS.zoomIn, "+", 1], [ZOOM_BUTTONS_WORDS.zoomOut, "\u2212", -1]] as const).map(([label, glyph, dir]) => (
+          <Pressable {...hitProps({ w: SIZE, h: SIZE })} key={dir} testID={`zoom:${dir}`} onPress={() => requestMapZoom(dir)}
+                     accessibilityRole="button" accessibilityLabel={label}
+                     style={({ pressed }) => ({ width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center",
+                                                backgroundColor: pressed ? palette.tint : palette.card,
+                                                borderTopWidth: dir === -1 ? 1 : 0, borderTopColor: palette.line })}>
+            <Text importantForAccessibility="no-hide-descendants" aria-hidden style={{ ...TYPE.figure, fontSize: 22, lineHeight: 24, color: palette.ink }}>{glyph}</Text>
+          </Pressable>
+        ))}
+      </View>
+    )}
+    {buttons.length > 0 && <View accessibilityRole="toolbar" accessibilityLabel={MAP_RAIL.label}
           style={{ backgroundColor: palette.card,
                    borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, overflow: "hidden",
                    ...palette.lift }}>
@@ -99,7 +118,7 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
           )}
         </Pressable>
       ))}
-    </View>
+    </View>}
     {me?.offered && !me.on && !me.busy && !me.notice && (
       // (T982) the open's location ask was dismissed or refused: one line, a card, a tap asks again (refused for good, it says how)
       <Pressable testID="my-location-offer" onPress={me.press} accessibilityRole="button" accessibilityLabel={MY_LOCATION.offer}

@@ -56,6 +56,7 @@ import { baseAdapter } from "./adapters/contract";
 import { nativeRenderer } from "./adapters/native";
 import { mapChrome } from "./chrome";
 import { zoomStep } from "./zoom-step";
+import { onMapZoomRequest } from "./zoom-request";
 import { nativeStyle } from "./native-style";
 import { NativeLookTracker } from "./look-drawn";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
@@ -542,6 +543,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const copyStale = useRef(true);
   const copyTouched = useRef(false);
   const camNow = useRef({ lon: initial.lon, lat: initial.lat, zoom: initial.zoom });
+  // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, like the sheet map's own `zoomControls`; a bare map is a sheet's
+  useEffect(() => bare ? undefined : onMapZoomRequest((dir) => renderer.easeTo({ ...camNow.current, zoom: zoomStep(camNow.current.zoom, dir) }, { duration: 250 })), [bare, renderer]);
   const lineAt = useRef(waterLine?.at ?? null);
   lineAt.current = waterLine?.at ?? null;
   const lineIds = useRef<ReadonlySet<number>>(new Set());

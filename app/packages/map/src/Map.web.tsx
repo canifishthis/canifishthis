@@ -26,6 +26,8 @@ import { mapChrome } from "./chrome";
 import { MapCredits } from "./MapCredits";
 import { LAB_ON } from "./lab";
 import { setReducedMotion } from "./motion";
+import { onMapZoomRequest } from "./zoom-request";
+import { zoomStep } from "./zoom-step";
 import type { MapProps } from "./map-props";
 import { useMapInstance } from "./web/useMapInstance";
 import { useLabelsInBC, useOutsideMask } from "./web/outsideMask";
@@ -84,6 +86,11 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   // a site whose GL worker did not load, in its own words
   const [unavailable, setUnavailable] = useState<MapUnavailableReason | null>(null);
   useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError }, setUnavailable);
+  // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, on the browse map that is on screen (a bare map is a sheet's, a held pane's is hidden)
+  useEffect(() => bare ? undefined : onMapZoomRequest((dir) => {
+    const m = refs.map.current, h = refs.host.current;
+    if (m && h && h.offsetWidth > 0 && h.offsetHeight > 0) m.easeTo({ zoom: zoomStep(m.getZoom(), dir) }, { duration: 250 });
+  }), [bare, refs]);
   useLabelsInBC(refs.map, outsideData);
   useLook(refs, { view, theme, modes, groups, hide, show, basemap, focus }, { lookKey, onLookDrawn });
   usePushedData(refs, data);
