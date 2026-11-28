@@ -46,16 +46,21 @@ const KEY_EDGE = 14;
 const mapTapped = new Set<() => void>();
 export function noteMapTap(): void { for (const f of [...mapTapped]) f(); }
 
-/** The key's open state: a second press closes it, as do the one back and a tap on the map (`noteMapTap`). */
-export function useMapKey(): { open: boolean; toggle: () => void } {
-  const [open, setOpen] = useState(false);
+/**
+ * The key's open state: a second press closes it, as do the one back and a tap on the map (`noteMapTap`).
+ * (T1189 review, PROPOSAL "desktop keeps today's open key") ON A DESKTOP the key is OPEN by default, as main's always-visible key is
+ * (`desktop`: the chip may still close and reopen it); there it is no overlay, so the one back and a tap on the map leave it be. On a
+ * phone or a tablet it starts closed and is the transient card it was. The default is read when the foot mounts.
+ */
+export function useMapKey(desktop = false): { open: boolean; toggle: () => void } {
+  const [open, setOpen] = useState(desktop);
   const close = useCallback(() => setOpen(false), []);
-  useBackLayer(open, close);
+  useBackLayer(open && !desktop, close);
   useEffect(() => {
-    if (!open) return;
+    if (!open || desktop) return;
     mapTapped.add(close);
     return () => { mapTapped.delete(close); };
-  }, [open, close]);
+  }, [open, desktop, close]);
   return { open, toggle: () => setOpen((o) => !o) };
 }
 

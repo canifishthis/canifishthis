@@ -36,7 +36,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
   const edgeOf = (colour: string) => (sat ? satelliteKeyEdge(palette, colour) : undefined);
   const phone = !tabsAsRail(useLayoutClass());
-  const key = useMapKey();
+  const key = useMapKey(!phone);   // (T1189 PROPOSAL) a desktop's key is open by default, as main's is
   // (T396) the regulations key's entries, laid in two rows below (`LegendRows`)
   const gearRows = col.gearMarked ? GEAR_LEGEND.map((m) => (
     <LegendCount key={m} palette={palette} colour={gearEdgeColour(theme)} edge={m === "fly" ? "solid" : "dashed"} tight
