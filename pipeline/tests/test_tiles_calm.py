@@ -55,8 +55,11 @@ _CORPUS: dict = {}
 
 
 @pytest.fixture(autouse=True)
-def _tiny_corpus(monkeypatch):
-    """`own_closures` reads the corpus the reach run was cut from: here, the tiny world's (`_world` sets it)."""
+def _tiny_corpus(request, monkeypatch):
+    """`own_closures` reads the corpus the reach run was cut from: here, the tiny world's (`_world` sets it). Never for
+    a test over the built data, which reads the real one."""
+    if request.node.get_closest_marker("needs_tiles"):
+        return
     from pipeline.regs.parsing import io as corpus_io
     monkeypatch.setattr(corpus_io, "read_all_entries", lambda *a, **k: _CORPUS["c"])
 
