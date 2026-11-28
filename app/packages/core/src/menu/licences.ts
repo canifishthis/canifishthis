@@ -8,6 +8,7 @@
  */
 import { REPO, TRUNK } from "../repo";
 import { MENU_WORDS } from "./words";
+import depthPermissionFile from "./depthPermission.json" with { type: "json" };
 
 /** The licences, named and linked once. */
 export const LICENCES = {
@@ -57,6 +58,8 @@ export interface LicenceRow {
   /** what the app shows from it */
   readonly shows: string;
   readonly licence: LicenceKey;
+  /** (T1270) the licence's own name when it is not one of `LICENCES` (a cited permission); else the key's label is shown */
+  readonly licenceName?: string;
   /** the words the licence or the publisher asks for, verbatim; null: a credit by name is enough */
   readonly wording: string | null;
   /** the publisher's page for the dataset */
@@ -83,22 +86,62 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
 
 /**
  * (T1270, owner 2026-11-26: "we have the license permission for this all vector lake maps", and "I will find it later")
- * WHERE THE PERMISSION FOR THE PROVINCE'S VECTOR LAKE DEPTH MAPS IS WRITTEN: ONE record, `DEPTH_PERMISSION`. Two states,
- * never a default: `not-recorded` (the owner's word stands, the record is not cited: the credit and the Sources row say
- * "used with permission", name no licence and link nothing) or `recorded` (the licence, the words it asks for and the
- * address of the record, all three required). Filling it in is the one edit that turns the wording over; the check
- * `pnpm records` lists it as OPEN while it is `not-recorded`, and `pnpm records --release` refuses a release that still
- * holds it (T1270: a step before `release --final`). No licence name is ever typed anywhere else.
+ * WHERE THE PERMISSION FOR THE PROVINCE'S VECTOR LAKE DEPTH MAPS IS WRITTEN: ONE data file, `depthPermission.json`, read
+ * here. THREE states, no default, a malformed file throws (W46):
+ *   not-recorded           today. The owner's word stands, the record is not cited: the credit and the Sources row say
+ *                          "used with permission", name no licence, link nothing. BLOCKS a final release.
+ *   owner-accepted-interim only the OWNER's answer puts it here: his words VERBATIM and the date. Ships the same interim
+ *                          wording; a final release passes and the check still lists it.
+ *   recorded               the licence's NAME and the words it asks for; `url` is optional (a letter or an email has no
+ *                          link; an absent url is plain text on the map and on the page, never an empty link).
+ * The check `app/tools/check-open-records.mjs` (`pnpm records`) lists a record that is not `recorded`; with `--release` it
+ * refuses a `not-recorded` one, and `pipeline/release.py --final` runs it (T1270).
  */
 export type PermissionRecord =
   | { readonly state: "not-recorded" }
-  | { readonly state: "recorded"; readonly licence: LicenceKey; readonly wording: string; readonly url: string };
-export const DEPTH_PERMISSION: PermissionRecord = { state: "not-recorded" };
+  | { readonly state: "owner-accepted-interim"; readonly owner: string; readonly date: string }
+  | { readonly state: "recorded"; readonly licence: string; readonly wording: string; readonly url?: string };
 
-/** What a source's row and credit say about its permission, from its record (`DEPTH_PERMISSION`). */
-export function permissionTerms(r: PermissionRecord): { licence: LicenceKey; wording: string | null; url: string | null } {
-  return r.state === "recorded" ? { licence: r.licence, wording: r.wording, url: r.url }
-                                : { licence: "permissionUncited", wording: null, url: null };
+const text = (o: Record<string, unknown>, k: string): string => {
+  const v = o[k];
+  if (typeof v !== "string" || !v.trim()) throw new Error(`depthPermission.json: "${k}" must be a non-empty string`);
+  return v;
+};
+/** The one reader of the record file: whole, or it throws naming the file and what is wrong. */
+export function readPermission(raw: unknown): PermissionRecord {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("depthPermission.json: must be an object");
+  const o = raw as Record<string, unknown>;
+  const only = (...keys: string[]) => {
+    const extra = Object.keys(o).filter((k) => k !== "state" && !keys.includes(k));
+    if (extra.length) throw new Error(`depthPermission.json: unknown field(s) ${extra.join(", ")} for state ${String(o.state)}`);
+  };
+  switch (o.state) {
+    case "not-recorded": only(); return { state: "not-recorded" };
+    case "owner-accepted-interim": {
+      only("owner", "date");
+      const date = text(o, "date");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('depthPermission.json: "date" must be YYYY-MM-DD');
+      return { state: o.state, owner: text(o, "owner"), date };
+    }
+    case "recorded": {
+      only("licence", "wording", "url");
+      const rec = { state: o.state, licence: text(o, "licence"), wording: text(o, "wording") } as const;
+      if (o.url === undefined) return rec;
+      const url = text(o, "url");
+      if (!/^https:\/\/\S+$/.test(url)) throw new Error('depthPermission.json: "url", when given, must be an https address');
+      return { ...rec, url };
+    }
+    default: throw new Error(`depthPermission.json: "state" must be not-recorded, owner-accepted-interim or recorded, not ${String(o.state)}`);
+  }
+}
+export const DEPTH_PERMISSION: PermissionRecord = readPermission(depthPermissionFile);
+
+/** What a source's row says about its permission, from its record. */
+export function permissionTerms(r: PermissionRecord):
+    { licence: LicenceKey; licenceName?: string; wording: string | null; url: string | null } {
+  return r.state === "recorded"
+    ? { licence: "permission", licenceName: r.licence, wording: r.wording, url: r.url ?? null }
+    : { licence: "permissionUncited", wording: null, url: null };
 }
 
 const OGL_BC_WORDS = "Contains information licensed under the Open Government Licence – British Columbia.";
@@ -163,7 +206,7 @@ export const LICENCE_ROWS: readonly LicenceRow[] = [
   { k: "obstacles", name: "Fish obstacles: FISS, WRIS dams, PSCIS crossings", from: "Province of British Columbia",
     shows: "Falls, dams and culverts (the Fish obstacles layer).", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://catalogue.data.gov.bc.ca" },
-  { k: "stocking", name: "Fish stocking and lake surveys", from: "Province of British Columbia (Fisheries Inventory)",
+  { k: "stocking", name: "Fish stocking records", from: "Province of British Columbia (Fisheries Inventory)",
     shows: "Stocked lakes.", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information" },
   { k: "depth", name: "Lake depth maps (vector)", from: "Province of British Columbia",
@@ -224,6 +267,6 @@ export interface LicencesVM {
 export function licencesVM(): LicencesVM {
   return {
     title: LICENCE_WORDS.title, intro: LICENCE_WORDS.intro,
-    rows: LICENCE_ROWS.map((r) => ({ ...r, licenceLabel: LICENCES[r.licence].label, licenceUrl: LICENCES[r.licence].url })),
+    rows: LICENCE_ROWS.map((r) => ({ ...r, licenceLabel: r.licenceName ?? LICENCES[r.licence].label, licenceUrl: LICENCES[r.licence].url })),
   };
 }

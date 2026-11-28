@@ -2892,6 +2892,23 @@ def newest_rc(version: str) -> tuple[str, str] | None:
     return (rc_tag(version, max(rcs)), rcs[max(rcs)]) if rcs else None
 
 
+#: (T1270) the app's open-records check: a record the app states and the owner has not yet cited (the permission for the
+#: Province's vector lake depth maps). Exit 0 fine, 1 a blocking record under --release, 2 the record file unreadable.
+OPEN_RECORDS_CMD = ("node", "app/tools/check-open-records.mjs")
+OPEN_RECORDS_FILE = "app/packages/core/src/menu/depthPermission.json"
+
+
+def open_records(release: bool) -> tuple[int, str]:
+    """Run the app's open-records check — (exit code, what it said). `release`: refuse a record that blocks a final
+    release. A check that cannot run is an exit code of its own, never a pass (W46)."""
+    cmd = [*OPEN_RECORDS_CMD, *(["--release"] if release else [])]
+    try:
+        p = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True)
+    except OSError as e:
+        return 2, f"the open-records check could not run ({e}): `{' '.join(cmd)}`"
+    return p.returncode, (p.stdout + p.stderr).strip()
+
+
 def final(version: str) -> int:
     """(T1062) THE FINAL TAG: annotated `v<version>` on the SAME commit as the newest release candidate, pushed — run
     by Claude on the owner's word (after his look at staging and the chosen Internal build), before production data.
@@ -2910,6 +2927,12 @@ def final(version: str) -> int:
     if data_only_branch():
         print(f"release --final: refused: {rb} is a data-only release: it tags only data/<r-id>, there is no app "
               "version to tag", file=sys.stderr)
+        return 1
+    code, said = open_records(release=True)         # (T1270) a final release never ships with a record still open
+    if code:
+        print(f"release --final: refused: {'an open record blocks the final tag' if code == 1 else 'the open-records check failed'}:\n"
+              f"{said}\nfile to edit: {OPEN_RECORDS_FILE}; ask again with: node app/tools/check-open-records.mjs --release",
+              file=sys.stderr)
         return 1
     tag = f"v{version}"
     try:
@@ -3143,6 +3166,13 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--rehearse-follows is a rehearsal: give it with --dry-run (the real run re-cuts and checks anyway)")
     if a.build and not a.dry_run:
         ap.error("--build is the rehearsal's build step: give it with --dry-run (the real run builds anyway)")
+    # (T1270) a staging ship (it tags the release candidate) and a rehearsal print the open records loudly and go on; a
+    # check that cannot run stops them (the record file is broken)
+    code, said = open_records(release=False)
+    print(said, flush=True)
+    if code:
+        print("release: the open-records check failed: fix it first (above)", file=sys.stderr)
+        return 1
     ctx = Ctx(rehearse_follows=a.rehearse_follows, build=a.build, accept_diff=a.accept_diff, baseline=a.baseline, min_app=a.min_app_version, jobs=a.jobs,
               reupload=a.reupload, no_fast_fail=a.no_fast_fail, stale_atlas=a.ship_stale_atlas,
               no_ci_check=a.no_ci_check, accept_fixtures=a.accept_fixtures, push=a.push,

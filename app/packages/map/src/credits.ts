@@ -21,7 +21,7 @@
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.
  */
-import { DEPTH_PERMISSION, IMAGERY, LICENCES, permissionTerms, type PermissionRecord } from "@app/core";
+import { DEPTH_PERMISSION, IMAGERY, type PermissionRecord } from "@app/core";
 import type { Look } from "./look";
 
 /** The licences, linked once. */
@@ -87,14 +87,12 @@ const credit = (id: string, label: string, parts: readonly CreditPart[], drawn: 
 
 /**
  * (T1270) THE DEPTH CREDIT, from the one permission record (`DEPTH_PERMISSION`, @app/core licences.ts). Not recorded: the
- * source is named and the permission is said to be a permission, with no licence named and nothing linked. Recorded: the
- * licence's own name, linked to the record. No wording of a licence is typed here.
+ * source is named and the permission is said to be a permission, with no licence named and nothing linked. Owner-accepted
+ * interim: the same words. Recorded: the licence's own name, linked when the record has an address. No licence is typed here.
  */
 export function depthCreditParts(r: PermissionRecord): CreditPart[] {
-  const t = permissionTerms(r);
-  return r.state === "recorded"
-    ? ["Province of British Columbia (", { text: LICENCES[t.licence].label, href: r.url }, ")"]
-    : ["Province of British Columbia (used with permission)"];
+  if (r.state !== "recorded") return ["Province of British Columbia (used with permission)"];
+  return ["Province of British Columbia (", r.url ? { text: r.licence, href: r.url } : r.licence, ")"];
 }
 
 export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [

@@ -81,6 +81,9 @@ def world(tmp_path: Path, monkeypatch):
                 "unresolved_changed": 0, "licensing_changed": 0, "rules": {}, "unresolved": {}, "licensing": {}}
 
     monkeypatch.setattr(R, "release_root", lambda: root)
+    # (T1270) the app's open-records check: none open unless a test says so (`w["records"]`: release -> (code, said))
+    w["records"] = lambda release: (0, "records: none open")
+    monkeypatch.setattr(R, "open_records", lambda release: w["records"](release))
     monkeypatch.setattr(R, "reach_dir", lambda: reaches)
     monkeypatch.setattr(R, "HOME", tmp_path / "home")
     monkeypatch.setattr(R, "LEDGER", tmp_path / "home" / "ledger.json")
@@ -2267,6 +2270,32 @@ def test_the_shipping_branch_is_named_once():
 
 # ── (T1062) release candidates: the final tag, production's check, and the real git under them ──────────────────────
 
+def test_final_refuses_an_open_record_and_staging_only_prints_it(world, capsys):
+    """(T1270) a final release never ships with the app's open record (the permission for the vector lake depth maps) still
+    `not-recorded`: `--final` refuses, naming the record, the file to edit and the command; a staging ship prints it loudly
+    and goes on; a check that cannot run stops both; an owner-accepted interim passes `--final`. Mutation: drop the
+    `open_records` call in `final()`: this fails."""
+    seen = []
+    open_say = "OPEN RECORDS (1): depth-permission [BLOCKS a final release]"
+    world["records"] = lambda release: (seen.append(release), (1 if release else 0, open_say))[1]
+    assert _staging() == 0                                                     # staging: printed, never stopped
+    out = capsys.readouterr().out
+    assert open_say in out and seen[0] is False
+    assert R.main(["--final", "0.9.0"]) == 1
+    err = capsys.readouterr().err
+    assert seen[-1] is True and "release --final: refused: an open record blocks the final tag" in err
+    assert open_say in err and "file to edit: app/packages/core/src/menu/depthPermission.json" in err
+    assert "node app/tools/check-open-records.mjs --release" in err
+    assert not [t for t, _ in world["made_tags"] if t == "v0.9.0"]             # no final tag made
+    world["records"] = lambda release: (2, "records: the record file is unreadable")
+    assert R.main(["--final", "0.9.0"]) == 1 and "refused: the open-records check failed" in capsys.readouterr().err
+    assert R.main(["--staging"]) == 1                                          # an unreadable record stops a staging ship too
+    assert "the open-records check failed" in capsys.readouterr().err
+    world["records"] = lambda release: (0, "OPEN RECORDS (1): depth-permission [accepted by the owner]")
+    assert R.main(["--final", "0.9.0"]) in (0, 1)                              # past the record, the other rules decide
+    assert "open record blocks" not in capsys.readouterr().err
+
+
 def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):
     """(T1062) `--final X.Y.Z` puts v<x.y.z> on the newest rc's commit, pushed — refused, saying why, with no rc, a
     version other than app.json's, HEAD or origin's branch past the rc beyond the build numbers, a final tag already
@@ -2419,6 +2448,7 @@ def rc_repo(tmp_path, monkeypatch):
                  ("GIT_AUTHOR_EMAIL", "t@t")):
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(R, "REPO_ROOT", str(here))
+    monkeypatch.setattr(R, "open_records", lambda release: (0, "records: none open"))   # (T1270) a clone holds no app
     monkeypatch.setattr(R, "app_version", lambda: "0.10.0")
     monkeypatch.setattr(R, "save_ledger", lambda led: None)
     monkeypatch.setattr(R, "PUSH_ENV", {})
