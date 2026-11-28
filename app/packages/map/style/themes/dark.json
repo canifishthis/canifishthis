@@ -51,7 +51,8 @@
       3,
       2
     ],
-    "color.contour.line": "#2A0A14",
+    "color.contour.label": "@color.label.place",
+    "color.contour.line": "#C8F4FF",
     "color.park.fill": "#22371f",
     "color.park.edge": "#4e7a44",
     "color.reserve.fill": "#4d3320",
@@ -71,7 +72,7 @@
       4,
       3
     ],
-    "color.survey.digitised": "@color.flow.f7",
+    "color.survey.digitised": "#2F4FD6",
     "color.survey.sheet": "@color.run.spawn",
     "color.ui.run-species.steelhead": "#56B4E9",
     "color.ui.run-species.chinook": "#0072B2",

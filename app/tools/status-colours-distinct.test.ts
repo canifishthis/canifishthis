@@ -619,8 +619,7 @@ describe("depth contours are seen on every lake (T158)", () => {
     // (T165: no public access is a grey now; the pin keeps the ice cyan it was written against)
     expect(contourFailures("dark", resolveTheme("dark", de({ "color.contour.line": "~4FD0E8", "color.status.no_access": "~50E4FF" }))))
       .toEqual(de([
-      // (T1269) the Depth colouring's digitised fill is now D2's lavender in dark (`color.flow.f7`), not the old teal
-      "dark: depth contours ~4FD0E8 on a color.survey.digitised ~A8B8FF lake 2.3 < 12 (deutan (vienot))",
+      // (T1269) the Depth colouring's digitised fill in dark is now a navy blue, so this cyan no longer fails on it
       "dark: depth contours ~4FD0E8 on a color.status.no_access ~50E4FF lake, normal vision 1.0 < 15",
       "dark: depth contours ~4FD0E8 on a color.status.no_access ~50E4FF lake 1.0 < 12 (tritan (machado))",
       "dark: depth contours ~4FD0E8 on a color.water.unmapped ~93A0AB lake 10.7 < 12 (deutan (machado))"]));

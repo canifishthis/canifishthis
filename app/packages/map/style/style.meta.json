@@ -2125,7 +2125,7 @@
         "label": "contour label",
         "scale": "static",
         "color": {
-          "token": "color.label.water"
+          "token": "color.contour.label"
         }
       }
     },
@@ -2134,7 +2134,7 @@
         "label": "contour_index label",
         "scale": "static",
         "color": {
-          "token": "color.label.water"
+          "token": "color.contour.label"
         }
       }
     },
@@ -3239,6 +3239,7 @@
         3,
         2
       ],
+      "color.contour.label": "#0030B8",
       "color.contour.line": "#EFE6B0",
       "color.park.fill": "#cfe3b4",
       "color.park.edge": "#5F8A3C",
@@ -3478,7 +3479,8 @@
         3,
         2
       ],
-      "color.contour.line": "#2A0A14",
+      "color.contour.label": "#D2D8E1",
+      "color.contour.line": "#C8F4FF",
       "color.park.fill": "#22371f",
       "color.park.edge": "#4e7a44",
       "color.reserve.fill": "#4d3320",
@@ -3498,7 +3500,7 @@
         4,
         3
       ],
-      "color.survey.digitised": "#A8B8FF",
+      "color.survey.digitised": "#2F4FD6",
       "color.survey.sheet": "#FF8A4C",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
@@ -3717,6 +3719,7 @@
         3,
         2
       ],
+      "color.contour.label": "#0820A8",
       "color.contour.line": "#15181C",
       "color.park.fill": "#17604A",
       "color.park.edge": "#17604A",
@@ -4107,6 +4110,11 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T1269) depth lines drawn from the atlas layer `depth_contour`: the 1-5 m lines and the 10 m index lines; held off every lake fill by status-colours-distinct.test.ts"
+    },
+    "color.contour.label": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1269) the depth number along a depth line: a label ink (the same value as one of the four the label test allows), over the paper halo. Light and colour-blind: the water-label blue; dark: the place-label grey, because the blue sank into the dark lake"
     },
     "width.contour": {
       "type": "number",

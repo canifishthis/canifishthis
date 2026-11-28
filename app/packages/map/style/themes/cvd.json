@@ -52,6 +52,7 @@
       3,
       2
     ],
+    "color.contour.label": "@color.label.water",
     "color.contour.line": "#EFE6B0",
     "color.park.fill": "#cfe3b4",
     "color.park.edge": "#5F8A3C",
