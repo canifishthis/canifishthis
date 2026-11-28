@@ -110,6 +110,34 @@ Confidence `high` 277 / `high_stretched` 46 / `review` 189 (v2 284 / 49 / 179); 
 shore fits strict stretched). No lake changed; 12 placings moved more than 5 m. None of the owner's 23 marked charts
 moved. Tests: `test_bathymetry_t1188.py` (9 new). Outputs and pictures: night notes `T1188/v5/`.
 
+## The answers of 2026-11-28 (his words verbatim, with times; "Reading:" is the planning chat's)
+- 2026-11-28 ~01:22 (dialog), the 46 charts that fit only after a stretch of 5 % or less: "Ship them with the high ones". Reading: the accepted placings
+  are the 277 `high` + the 46 `high_stretched` (v5) + every chart he marks Right or Right after his adjustment; a chart marked wrong_lake / wrong_fit /
+  unsure is never accepted, even if `high`.
+- 2026-11-28 01:05: "what is current state what is everything left before 0.10 now (we want the vector maps in for it". The vector depth maps are in 0.10.0
+  (T201; build T1267-T1270).
+- 2026-11-28 01:14, which lakes ship with depth lines: "every high one plus all the ones i review. in the end it should be all of them ."
+- Review page (the depth chart artifact), 2026-11-28 01:07: "need to make the fwa lake more different too like red or something in artifsxt too"
+  (our lake in strong red, chart lines another colour, nearby lakes grey). 01:26: "the "gap closed with a straight line" is silly and should be toggled off by
+  default in the artifact." (the checkbox "Straight gap joins" shows them). 01:31: "still no satellite or osm in backgroun of the images by toggle. also the right
+  left up down buttons should be in a wasd shape." (backgrounds None / Map / Satellite from v14; the inverted-T and WASD buttons).
+- The artifact on his phone, 2026-11-28: 08:52, "Depth chart artifact on mobile features should move around map and only buttons change location of the map"
+  (the planning chat's first reading, v16: a finger drag moved the chart; wrong). After v16: "The map still moved the lake as an adjustment instead of moving
+  on the map like normal... And the map is tiny on phone still" (09:00). Correct reading: on a phone a drag pans and pinch zooms the map like normal; the
+  chart's placement changes ONLY by buttons and sliders; the map area much bigger (v17: stage 63 % of the screen). After v17: "The arrow buttons do not work
+  not. Also could they go back into wasd shape?" (09:16; v18: WASD cross, a starting step of at least 6 px). After v18: "Okay working now except it is a a
+  bit clunkey button wise with miss clicks and +/- 1 for rotation and scale is bad if far off. Also we shouldn't limit max scale/rotation" (09:16; v19: no
+  caps on scale or rotation, Turn / Scale step cycles, press-and-hold repeat, 44 px buttons with gaps, the verdict row apart; stage 59 % / 53 % with the
+  adjustment bar). First real save on the live page after the move to v5 (04:21 MST): 00119801 Rose Lake, unsure, adjusted, `pose_run` "v5"; 28 marks, 27 old ones intact.
+- 2026-11-28 08:25, on the planning chat's mention of marking one chart to test the first save: "Wait what?? (Marking one chart on the review page, so I can check
+  that the first real save works.) The chart labelling should be on the artifact only.... It should have just saved small box satellite and shipped with artifact
+  not putting into review curation...." Answer given: the review page IS the depth chart artifact; marks live only in the artifact's own store; nothing went into the
+  review curation tool. Say "the depth chart artifact" to him, never "review page".
+- Depth credit (2026-11-28 08:03, options a licence with a link / an email or letter / ship on interim words / I will find it later): "An email or letter".
+  Credit = "used with the Province's written permission", no link. 08:25: "Make this up for now (The date and sender of the depth permission letter. The final
+  release refuses without them.)". Planning chat's reading: marked placeholders, never on screen; `release --final` still refuses on a placeholder ("for now");
+  built as the record's `owner-accepted-interim` state (his sentence, 2026-11-28), no invented date or sender. Still needed from him: the date and who it is from.
+
 ## Acceptance
 The strict/loose/poor counts before and after; the flagged-stretch list with before / after pictures; nothing ships without his look at each placing.
 Severity: low (feature). Model: Opus. Size: M-L.
