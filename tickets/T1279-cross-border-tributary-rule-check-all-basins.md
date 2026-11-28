@@ -70,6 +70,7 @@ sections, "about 209 km".
 - Each PLAUSIBLE basin needs a map check; the Skagit doubt needs the owner and the check.
 - Every opening and every closing needs the owner's yes per basin.
 - The licence wording on the Rancheria / Swift feeders is T1280.
+- Cut ends: in a baseline bundle 433 of 965 cut ends show a harmless one-metre difference between the cut's metre (floored) and the section's end (rounded); about 13 differ by more because the cut sits on another line row or a lake edge (e.g. Duncan Dam 122 m, Kootenay at the Idaho border 2 m): not traced one by one, no answer checked (found with the T1177 Goat pin, 2026-11-28).
 
 ## Acceptance
 
