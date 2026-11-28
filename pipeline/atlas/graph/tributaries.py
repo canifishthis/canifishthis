@@ -729,6 +729,82 @@ def dead_end_outlets(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     return out
 
 
+#: T1240 (owner 2026-11-27, Snehumption Creek: "The whole creek is a Similkameen tributary", built as a rule; RULINGS
+#: T22): A STREAM JOINING ITS RIVER PAST THE BORDER IS ITS TRIBUTARY. FWA draws a stream that leaves B.C. only to the
+#: border: its lowest piece lies outside B.C., starts above measure 0 (its mouth is not drawn) and flows nowhere, so
+#: the walk, which climbs flow edges, never meets it, though its watershed code says it joins the river its code
+#: names (Snehumption joins the Similkameen in Washington; the Moyie joins the Kootenay in Idaho). Such a stream
+#: flows, for the walk, into its parent's piece at the measure its code gives (`border_mouths`; below the parent's
+#: drawn line: its lowest piece), and is entered as any inflow is (`may_enter`). False = the mutation pin.
+A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY = True
+
+#: ONE SLOT, keyed by the graph object itself (held): (graph, {parent piece: (border mouths flowing into it)})
+_BORDER_MOUTHS: list = [None, {}]
+#: a lowest piece starting at or under this measure has its mouth drawn (m)
+_DRAWN_MOUTH_M = 1.0
+
+
+def _parent_line_length(graph: StreamGraph, pieces: list[str], parent: str) -> float:
+    """The parent's FWA line length, read from the tributaries joining it directly (measure / group x 1e6, the median
+    of at least five), as `reach.extent._line_length` reads it; else its highest drawn measure."""
+    ratios = []
+    for nid in pieces:
+        for ei in graph.up_adj.get(nid, ()):
+            e = graph.edges[ei]
+            src = graph.nodes.get(e.from_node)
+            grp = wsc.group_after(wsc.trim_wsc(src.wsc), parent) if src is not None and src.wsc else None
+            if grp and grp.isdigit() and int(grp) >= 1000 and e.at_measure > 0:
+                ratios.append(e.at_measure * 1e6 / (int(grp) + 0.5))
+    if len(ratios) >= 5:
+        return sorted(ratios)[len(ratios) // 2]
+    return max((graph.nodes[n].up_m for n in pieces), default=0.0)
+
+
+def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
+    """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
+    (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is a stream piece outside B.C.,
+    the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the water its code
+    names one level up, when the graph holds a piece of that parent inside B.C. The parent's piece is the one on its
+    main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
+    if _BORDER_MOUTHS[0] is graph:
+        return _BORDER_MOUTHS[1]
+    lowest: dict[str, str] = {}
+    by_code: dict[str, list[str]] = {}
+    for nid in sorted(graph.nodes):
+        n = graph.nodes[nid]
+        if n.kind != NodeKind.stream or not n.blk:
+            continue
+        if n.blk not in lowest or n.down_m < graph.nodes[lowest[n.blk]].down_m:
+            lowest[n.blk] = nid
+        if n.wsc:
+            by_code.setdefault(wsc.trim_wsc(n.wsc), []).append(nid)
+    out: dict[str, list[str]] = {}
+    for blk in sorted(lowest):
+        nid = lowest[blk]
+        n = graph.nodes[nid]
+        if not n.out_of_bc or n.down_m <= _DRAWN_MOUTH_M or graph.down_adj.get(nid) or not n.wsc:
+            continue
+        code = wsc.trim_wsc(n.wsc)
+        parent = wsc.parent(code)
+        grp = wsc.group_after(code, parent)
+        pieces = by_code.get(parent, [])
+        if parent == code or not grp or not grp.isdigit() or not any(not graph.nodes[x].out_of_bc for x in pieces):
+            continue
+        total: dict[str, float] = {}
+        for x in pieces:
+            total[graph.nodes[x].blk] = total.get(graph.nodes[x].blk, 0.0) + graph.nodes[x].length_m
+        main = min(total.items(), key=lambda kv: (-round(kv[1], 3), kv[0]))[0]
+        line = sorted((x for x in pieces if graph.nodes[x].blk == main), key=lambda x: graph.nodes[x].down_m)
+        at = int(grp) / 1e6 * _parent_line_length(graph, line, parent)
+        hit = next((x for x in line if graph.nodes[x].down_m <= at <= graph.nodes[x].up_m), None)
+        if hit is None:
+            hit = min(line, key=lambda x: (min(abs(graph.nodes[x].down_m - at), abs(graph.nodes[x].up_m - at)), x))
+        out.setdefault(hit, []).append(nid)
+    got = {k: tuple(sorted(v)) for k, v in sorted(out.items())}
+    _BORDER_MOUTHS[:] = [graph, got]
+    return got
+
+
 def _dead_end_seeds(ctx: "Reach", seen: set[str], kept: set[str], refused: set[str], *, meet,
                     held_of) -> list[tuple[str, frozenset]]:
     """`A_DEAD_END_GOES_WITH_ITS_WATER`: the nodes of every unreached sink whose code(s) the walk otherwise
@@ -1182,6 +1258,16 @@ def tributaries_of_reach(
                 push(src, st, True)
             elif src not in seen:
                 refused.add(src)              # refused before anything reached it (the walk's books, as before T1177)
+        if A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY:
+            # a stream FWA draws only to the border flows into this piece by its code (T1240, RULINGS T22)
+            for src in border_mouths(graph).get(node, ()):
+                if walked(src, st):
+                    continue
+                why = may_enter(ctx, src, node, None, via=SEED)
+                if why is None:
+                    push(src, st, True)
+                elif src not in seen:
+                    refused.add(src)
 
     while True:
         while any(levels.values()):

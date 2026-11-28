@@ -251,5 +251,9 @@ from __future__ import annotations
 #:     collected water drawn partly as FWA 2300 is seeded like any other side channel (Stirling Creek's channel into
 #:     Acme Lake, Halfway River's into its pond); a pure ditch (2300 + 1450 only) never is. No classify.py outcome
 #:     changed; the bump marks the binding diff.
-POLICY_VERSION = "57"
+#: 58: (T1240, Snehumption Creek, owner 2026-11-27 "The whole creek is a Similkameen tributary"; RULINGS T22) A STREAM
+#:     JOINING ITS RIVER PAST THE BORDER IS ITS TRIBUTARY (`tributaries.A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_
+#:     TRIBUTARY`, `tributaries.border_mouths`): a stream FWA draws only to the border flows, for the walk, into its
+#:     parent's piece at the place its code gives. No classify.py outcome changed; the bump marks the binding diff.
+POLICY_VERSION = "58"
 
