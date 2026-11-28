@@ -16,7 +16,7 @@ _spec.loader.exec_module(CP)
 
 
 def test_docs_only_is_every_path_in_the_docs_area_and_no_other():
-    assert CP.docs_only(["tickets/T1281-x.md", "tickets/ids/T1281", "docs/agents/STATUS.md", "AGENTS.md",
+    assert CP.docs_only(["tickets/T1281-x.md", "tickets/ids/T99999", "docs/agents/STATUS.md", "AGENTS.md",
                          "docs/seo/outreach/tracker.csv"])[0]
     for mixed in (["tickets/T1.md", "app/tools/ledger.mjs"], ["docs/x.md", "pipeline/x.py"], ["docs/x.md", "scripts/a.sh"],
                   ["docs/x.md", ".github/workflows/docs-ci.yml"], ["docs/x.md", "data/curated/x.json"],
