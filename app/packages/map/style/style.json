@@ -410,10 +410,38 @@
       "id": "contour",
       "type": "line",
       "source": "atlas",
-      "source-layer": "contour",
+      "source-layer": "depth_contour",
+      "minzoom": 12,
       "layout": {
         "visibility": "none"
-      }
+      },
+      "filter": [
+        "!",
+        [
+          "to-boolean",
+          [
+            "get",
+            "index"
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "contour_index",
+      "type": "line",
+      "source": "atlas",
+      "source-layer": "depth_contour",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      },
+      "filter": [
+        "to-boolean",
+        [
+          "get",
+          "index"
+        ]
+      ]
     },
     {
       "id": "under_lake",
@@ -1486,6 +1514,121 @@
               "national",
               "historic"
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "contour__label",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "depth_contour",
+      "minzoom": 13,
+      "layout": {
+        "visibility": "none",
+        "symbol-placement": "line",
+        "text-field": [
+          "concat",
+          [
+            "to-string",
+            [
+              "get",
+              "depth_m"
+            ]
+          ],
+          " m"
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          9.5,
+          17,
+          11
+        ],
+        "text-max-angle": 30,
+        "symbol-spacing": 260,
+        "text-allow-overlap": false,
+        "text-padding": 6
+      },
+      "filter": [
+        "all",
+        [
+          "has",
+          "depth_m"
+        ],
+        [
+          "!",
+          [
+            "to-boolean",
+            [
+              "get",
+              "index"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "contour_index__label",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "depth_contour",
+      "minzoom": 12,
+      "layout": {
+        "visibility": "none",
+        "symbol-placement": "line",
+        "text-field": [
+          "concat",
+          [
+            "to-string",
+            [
+              "get",
+              "depth_m"
+            ]
+          ],
+          " m"
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          12,
+          10,
+          16,
+          12
+        ],
+        "text-max-angle": 30,
+        "symbol-spacing": 260,
+        "text-allow-overlap": false,
+        "text-padding": 6
+      },
+      "filter": [
+        "all",
+        [
+          "has",
+          "depth_m"
+        ],
+        [
+          "to-boolean",
+          [
+            "get",
+            "index"
           ]
         ]
       ]

@@ -64,6 +64,7 @@
         "lake": "standing",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -106,6 +107,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "standing"
@@ -133,6 +136,7 @@
         "lake": "plain",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -175,6 +179,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "plain"
@@ -190,6 +196,7 @@
         "lake": "stocked",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -232,6 +239,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "plain"
@@ -247,6 +256,7 @@
         "lake": "plain",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -289,6 +299,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "plain"
@@ -374,6 +386,7 @@
     "lake_flowing": "water",
     "not_fishing_water": "water",
     "contour": "depth",
+    "contour_index": "depth",
     "under_lake": "water",
     "region": "admin",
     "mu": "admin",
@@ -404,6 +417,8 @@
     "park_closed__label": "protected",
     "tidal_water__label": "water",
     "lake__label": "water",
+    "contour__label": "depth",
+    "contour_index__label": "depth",
     "mu__label": "admin",
     "stream__label": "water",
     "stream__arrows": "water",
@@ -1274,6 +1289,15 @@
         }
       }
     },
+    "contour_index": {
+      "plain": {
+        "label": "Depth",
+        "scale": "static",
+        "color": {
+          "token": "color.contour.line"
+        }
+      }
+    },
     "under_lake": {
       "plain": {
         "label": "Route through a lake",
@@ -2096,6 +2120,24 @@
         }
       }
     },
+    "contour__label": {
+      "plain": {
+        "label": "contour label",
+        "scale": "static",
+        "color": {
+          "token": "color.label.water"
+        }
+      }
+    },
+    "contour_index__label": {
+      "plain": {
+        "label": "contour_index label",
+        "scale": "static",
+        "color": {
+          "token": "color.label.water"
+        }
+      }
+    },
     "mu__label": {
       "plain": {
         "label": "mu label",
@@ -2313,6 +2355,7 @@
     "lake": "section_id",
     "lake_flowing": "section_id",
     "contour": "item",
+    "contour_index": "item",
     "region": "region_id",
     "mu": "mu_id",
     "sign_zone": "area_id",
@@ -2320,7 +2363,42 @@
     "obstacle": "obstacle_id"
   },
   "widths": {
-    "contour": "width.lake.edge",
+    "contour": {
+      "token": "width.contour",
+      "mode": "zoom",
+      "ramp": [
+        [
+          12,
+          0.5
+        ],
+        [
+          16,
+          0.9
+        ],
+        [
+          18,
+          1.2
+        ]
+      ]
+    },
+    "contour_index": {
+      "token": "width.contour.index",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          0.8
+        ],
+        [
+          14,
+          1.3
+        ],
+        [
+          18,
+          1.9
+        ]
+      ]
+    },
     "under_lake": {
       "token": "width.underlake",
       "mode": "zoom",
@@ -2894,7 +2972,8 @@
       "wetland": 0,
       "wetland_flowing": 0,
       "under_lake": 0,
-      "contour": 0,
+      "contour": 12,
+      "contour_index": 11,
       "indigenous_land": 0,
       "indigenous_land__edge": 11,
       "indigenous_land__label": 12,
@@ -3036,6 +3115,14 @@
       "color": "color.outside",
       "width": 1.4
     },
+    "contour__label": {
+      "color": "color.outside",
+      "width": 1.4
+    },
+    "contour_index__label": {
+      "color": "color.outside",
+      "width": 1.4
+    },
     "mu__label": {
       "color": "color.outside",
       "width": 1.8
@@ -3152,7 +3239,7 @@
         3,
         2
       ],
-      "color.contour.line": "#000040",
+      "color.contour.line": "#EFE6B0",
       "color.park.fill": "#cfe3b4",
       "color.park.edge": "#5F8A3C",
       "color.reserve.fill": "#AA7BF6",
@@ -3160,6 +3247,8 @@
       "color.mu.edge": "#8B857F",
       "color.label.place": "#3a4043",
       "width.lake.edge": 0.8,
+      "width.contour": 1,
+      "width.contour.index": 1,
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.3,
       "opacity.notfishing": 0.9,
@@ -3170,8 +3259,8 @@
         1,
         2.5
       ],
-      "color.survey.digitised": "#0E7C86",
-      "color.survey.sheet": "#7BA4B8",
+      "color.survey.digitised": "#101E4D",
+      "color.survey.sheet": "#7B3294",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -3389,7 +3478,7 @@
         3,
         2
       ],
-      "color.contour.line": "#000040",
+      "color.contour.line": "#2A0A14",
       "color.park.fill": "#22371f",
       "color.park.edge": "#4e7a44",
       "color.reserve.fill": "#4d3320",
@@ -3397,6 +3486,8 @@
       "color.mu.edge": "#B8B8B8",
       "color.label.place": "#D2D8E1",
       "width.lake.edge": 0.8,
+      "width.contour": 1,
+      "width.contour.index": 1,
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.28,
       "opacity.notfishing": 0.85,
@@ -3407,8 +3498,8 @@
         4,
         3
       ],
-      "color.survey.digitised": "#30D0D4",
-      "color.survey.sheet": "#617C8C",
+      "color.survey.digitised": "#A8B8FF",
+      "color.survey.sheet": "#FF8A4C",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -3626,7 +3717,7 @@
         3,
         2
       ],
-      "color.contour.line": "#000040",
+      "color.contour.line": "#15181C",
       "color.park.fill": "#17604A",
       "color.park.edge": "#17604A",
       "color.reserve.fill": "#e0b48c",
@@ -3634,6 +3725,8 @@
       "color.mu.edge": "#7F7C79",
       "color.label.place": "#3a4043",
       "width.lake.edge": 0.8,
+      "width.contour": 1,
+      "width.contour.index": 1,
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.45,
       "opacity.notfishing": 0.9,
@@ -3644,8 +3737,8 @@
         4,
         3
       ],
-      "color.survey.digitised": "#0E7C86",
-      "color.survey.sheet": "#7BA4B8",
+      "color.survey.digitised": "#122A8F",
+      "color.survey.sheet": "#C2410C",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -4013,7 +4106,17 @@
     "color.contour.line": {
       "type": "color",
       "themeable": true,
-      "$comment": "digitised depth contours"
+      "$comment": "(T1269) depth lines drawn from the atlas layer `depth_contour`: the 1-5 m lines and the 10 m index lines; held off every lake fill by status-colours-distinct.test.ts"
+    },
+    "width.contour": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1269) scales the depth line's zoom curve (`contour`: the lines between the 10 m ones, from z13)"
+    },
+    "width.contour.index": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1269) scales the 10 m index line's zoom curve (`contour_index`, from z11): heavier than `width.contour`"
     },
     "color.park.fill": {
       "type": "color",

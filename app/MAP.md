@@ -33,6 +33,7 @@ feeds (served by the feeds worker; read by packages/data/src/feed/): gauge index
 phone background check (notify.native.ts, expo-background-task) -> data notify/check.ts -> core alerts.ts -> local notification
 tiles (atlas.pmtiles + basemap) -> @app/map
 ```
+Depth lines (T1269): atlas source layer `depth_contour` (`item`, `depth_m` metres, `index`), drawn by style layers `contour` / `contour_index` with a "10 m" line label (compiler label `suffix`), one style for web and phone; switched by `overlay.contours`, apart from the `water.depth` colouring (grey until `lakes/1`); the old `contour` source layer stays empty (0.9.0 draws it uncredited).
 
 The app decides nothing about a regulation: every answer is looked up in the release (AGENTS 23, 32, 56). A page older
 than what is served is told so (`apps/mobile/src/replaced.web.ts`, ui `replaced.ts`) and refreshes itself once.

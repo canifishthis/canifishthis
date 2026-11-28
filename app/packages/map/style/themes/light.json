@@ -51,7 +51,7 @@
       3,
       2
     ],
-    "color.contour.line": "#000040",
+    "color.contour.line": "@color.ui.ink",
     "color.park.fill": "#17604A",
     "color.park.edge": "@color.park.fill",
     "color.reserve.fill": "#e0b48c",
@@ -59,6 +59,8 @@
     "color.mu.edge": "@color.region.edge",
     "color.label.place": "#3a4043",
     "width.lake.edge": 0.8,
+    "width.contour": 1,
+    "width.contour.index": 1,
     "width.admin.edge": 1.2,
     "opacity.wetland": 0.45,
     "opacity.notfishing": 0.9,
@@ -69,8 +71,8 @@
       4,
       3
     ],
-    "color.survey.digitised": "#0E7C86",
-    "color.survey.sheet": "#7BA4B8",
+    "color.survey.digitised": "@color.flow.f7",
+    "color.survey.sheet": "@color.run.spawn",
     "color.ui.run-species.steelhead": "#56B4E9",
     "color.ui.run-species.chinook": "#0072B2",
     "color.ui.run-species.chum": "#009E73",

@@ -619,17 +619,17 @@ describe("depth contours are seen on every lake (T158)", () => {
     // (T165: no public access is a grey now; the pin keeps the ice cyan it was written against)
     expect(contourFailures("dark", resolveTheme("dark", de({ "color.contour.line": "~4FD0E8", "color.status.no_access": "~50E4FF" }))))
       .toEqual(de([
-      "dark: depth contours ~4FD0E8 on a color.survey.digitised ~30D0D4 lake, normal vision 5.7 < 15",
-      "dark: depth contours ~4FD0E8 on a color.survey.digitised ~30D0D4 lake 4.0 < 12 (tritan (vienot))",
+      // (T1269) the Depth colouring's digitised fill is now D2's lavender in dark (`color.flow.f7`), not the old teal
+      "dark: depth contours ~4FD0E8 on a color.survey.digitised ~A8B8FF lake 2.3 < 12 (deutan (vienot))",
       "dark: depth contours ~4FD0E8 on a color.status.no_access ~50E4FF lake, normal vision 1.0 < 15",
       "dark: depth contours ~4FD0E8 on a color.status.no_access ~50E4FF lake 1.0 < 12 (tritan (machado))",
       "dark: depth contours ~4FD0E8 on a color.water.unmapped ~93A0AB lake 10.7 < 12 (deutan (machado))"]));
   });
 
-  it("fails the light contour cyan on the Depth colouring's own digitised fill (mutation pin)", () => {
-    expect(contourFailures("light", resolveTheme("light", de({ "color.contour.line": "~2FA9C9" })))
+  it("fails a light contour in the navy of the Depth colouring's own digitised fill (mutation pin, T1269)", () => {
+    expect(contourFailures("light", resolveTheme("light", de({ "color.contour.line": "~2A3FA0" })))
       .filter((x) => x.includes("digitised") && x.includes("normal"))).toEqual(de([
-      "light: depth contours ~2FA9C9 on a color.survey.digitised ~0E7C86 lake, normal vision 5.1 < 15"]));
+      "light: depth contours ~2A3FA0 on a color.survey.digitised ~122A8F lake, normal vision 8.9 < 15"]));
   });
 
   it("fails a contour painted in the lake fill it lies on (mutation pin)", () => {
