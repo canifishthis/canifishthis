@@ -1,4 +1,4 @@
-#!/bin/bash
+# shellcheck shell=bash
 # (T1271) Write `<name>.js.br` (brotli, quality 11) beside every app script of an assembled site folder: the site worker
 # (app/tools/seo/legacy.ts `script`) answers a browser that takes brotli with those stored bytes. Without it the edge
 # compresses the script itself (zstd for a modern browser: ~20% larger than brotli 11 on the 1.1 MB entry bundle).

@@ -133,4 +133,49 @@ describe("v1 redirects on the fixture release", () => {
       expect(t).toMatch(/run_worker_first = \[[^\]]*"\/_expo\/static\/js\/web\/\*"/);
     }
   });
+  it("(T1271) the client's own Accept-Encoding decides (request.cf.clientAcceptEncoding; the edge's header always says br, gzip): scripts and water pages", async () => {
+    const { brotliCompressSync, gzipSync, gunzipSync, brotliDecompressSync } = await import("node:zlib");
+    const js = "console.log('app');".repeat(50), html = "<!doctype html><title>Vedder</title>";
+    const path = "/_expo/static/js/web/index-0123456789abcdef.js";
+    const stored: Record<string, [Uint8Array, string]> = {
+      [path + ".br"]: [brotliCompressSync(js), "x"], [path]: [Buffer.from(js), "text/javascript"],
+      "/water/vedder-river/index.html.br": [brotliCompressSync(html), "x"], "/water/vedder-river/index.html.gz": [gzipSync(html), "x"] };
+    const env = { ASSETS: { fetch: async (r: Request) => {
+      const e = stored[new URL(r.url).pathname];
+      return e ? new Response(new Blob([Buffer.from(e[0])]), { status: 200, headers: { "content-type": e[1] } }) : new Response("404", { status: 404 });
+    } } };
+    const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(built.files.get("_worker.js")!).toString("base64")}`);
+    const ask = (p: string, cf: string | undefined, header = "br, gzip") => {
+      const r = new Request(`https://canifishthis.ca${p}`, { headers: { "accept-encoding": header } });
+      if (cf !== undefined) Object.defineProperty(r, "cf", { value: { clientAcceptEncoding: cf } });
+      return mod.default.fetch(r, env);
+    };
+    // what the client really sent, whatever the header: [cf value, script's coding, water page's coding]
+    for (const [cf, hdr, js_, page] of [["gzip", "br, gzip", null, "gzip"], ["br;q=0, gzip", "br, gzip", null, "gzip"], ["gzip, br", "gzip", "br", "br"],
+        ["identity", "br, gzip", null, null], ["", "br, gzip", null, null], ["*", "gzip", "br", "br"], [undefined, "gzip, br;q=0.5", "br", "br"], [undefined, "gzip", null, "gzip"]] as const) {
+      const sc = await ask(path, cf, hdr), wp = await ask("/water/vedder-river", cf, hdr);
+      expect([cf, sc.headers.get("content-encoding")]).toEqual([cf, js_]);
+      expect([cf, wp.headers.get("content-encoding")]).toEqual([cf, page]);
+      expect(sc.status).toBe(200);
+      // the bytes are the script / page whatever the coding
+      const body = Buffer.from(await sc.arrayBuffer());
+      expect((js_ === "br" ? brotliDecompressSync(body) : body).toString()).toBe(js);
+      const pb = Buffer.from(await wp.arrayBuffer());
+      expect((page === "br" ? brotliDecompressSync(pb) : page === "gzip" ? gunzipSync(pb) : pb).toString()).toBe(html);
+    }
+  });
+
+  it("(T1271) the assets binding throwing on the stored brotli is a logged error and the plain script, not a 1101", async () => {
+    const js = "console.log('app');".repeat(50), path = "/_expo/static/js/web/index-0123456789abcdef.js";
+    const env = { ASSETS: { fetch: async (r: Request) => {
+      if (new URL(r.url).pathname.endsWith(".br")) throw new Error("assets down");
+      return new Response(js, { status: 200, headers: { "content-type": "text/javascript" } });
+    } } };
+    const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(built.files.get("_worker.js")!).toString("base64")}`);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await mod.default.fetch(new Request(`https://canifishthis.ca${path}`, { headers: { "accept-encoding": "br" } }), env);
+    expect([res.status, res.headers.get("content-encoding"), await res.text(), err.mock.calls.length]).toEqual([200, null, js, 1]);
+    expect(String(err.mock.calls[0]![0])).toContain("assets down");
+    err.mockRestore();
+  });
 });

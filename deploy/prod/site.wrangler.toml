@@ -1,7 +1,8 @@
 # PRODUCTION site — the OWNER deploys it (deploy/prod/site.sh; never an agent). Same shape as deploy/staging/site.wrangler.toml:
 # the Expo web export (the app at /) + the SEO pages (tools/seo) in one static-assets worker. The worker runs first for the v1
 # paths (/waterbody/*: one 301 each), the water pages (/water/*: stored index.html.br / .gz by Accept-Encoding) and any path
-# ending in "/" (one 301 to the path without it). Everything else is a static file or the real 404.
+# ending in "/" (one 301 to the path without it), the gauge pages and cards (/gauge/*) and (T1271) the app's scripts
+# (/_expo/static/js/web/*: the stored .js.br to a browser that takes brotli). Everything else is a static file or the real 404.
 name = "bc-fishing-regulations"
 main = "../../app/dist/prod-site-worker/worker.js"
 compatibility_date = "2025-09-01"

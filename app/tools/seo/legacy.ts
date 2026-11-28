@@ -105,9 +105,23 @@ function gauge(request, env, ctx, url, p) {
   if (p !== want) return Response.redirect(url.origin + want + url.search, 301);
   return env.ASSETS.fetch(request);
 }
+// (T1271, T912) does the CLIENT take this coding? On Cloudflare's edge a worker always sees "Accept-Encoding: br, gzip" whatever the
+// client sent; the client's own value is request.cf.clientAcceptEncoding (the header is read only where cf does not carry it: tests,
+// wrangler dev). q=0 refuses; "*" counts for any coding; none sent takes none (the edge treats that as identity).
+function takes(request, coding) {
+  const ae = (request.cf && request.cf.clientAcceptEncoding) ?? request.headers.get("accept-encoding") ?? "";
+  let want = null, star = null;
+  for (const part of ae.split(",")) {
+    const [c, ...params] = part.trim().toLowerCase().split(";");
+    const qp = params.map((x) => x.trim()).find((x) => x.startsWith("q="));
+    const ok = !qp || Number(qp.slice(2)) > 0;
+    if (c === coding || (coding === "gzip" && c === "x-gzip")) want = ok;
+    else if (c === "*") star = ok;
+  }
+  return want ?? star ?? false;
+}
 async function water(request, env, url, p) {
-  const ae = request.headers.get("accept-encoding") || "";
-  const br = /\\bbr\\b/.test(ae), gz = /\\bgzip\\b/.test(ae);
+  const br = takes(request, "br"), gz = takes(request, "gzip");
   const stored = await env.ASSETS.fetch(new Request(url.origin + p + "/index.html." + (br ? "br" : "gz")));
   if (stored.status !== 200) return env.ASSETS.fetch(request);
   const headers = new Headers(stored.headers);
@@ -121,11 +135,17 @@ async function water(request, env, url, p) {
   headers.set("content-encoding", br ? "br" : "gzip");
   return new Response(request.method === "HEAD" ? null : stored.body, { status: 200, headers, encodeBody: "manual" });
 }
-// (T1271) a hashed app script as its stored brotli: no brotli, or no stored file (a build without it), is the assets' own answer
+// (T1271) a hashed app script as its stored brotli: a client that does not take brotli gets the assets' own answer. The stored file
+// is asked for whole (no If-None-Match / Range): the name carries the content hash, the answer is immutable, a script is never ranged.
+// Anything that stops the stored answer (no file, or the assets binding throwing) is said in the log and answered by the plain
+// script: those are the RIGHT bytes (the same script, compressed by the edge), so this is not a silent fallback to a wrong or
+// empty answer; and it keeps the worker from turning a script request into a 1101 and a blank app where it never ran before.
 async function script(request, env, url, p) {
-  if (!/\\bbr\\b/.test(request.headers.get("accept-encoding") || "")) return env.ASSETS.fetch(request);
-  const stored = await env.ASSETS.fetch(new Request(url.origin + p + ".br"));
-  // site.sh refuses a build with a script that has no .br; a deploy that slipped through is said in the log, and answered whole
+  if (!takes(request, "br")) return env.ASSETS.fetch(request);
+  let stored;
+  try { stored = await env.ASSETS.fetch(new Request(url.origin + p + ".br")); }
+  catch (e) { console.error("script: the stored brotli for " + p + " could not be read (" + e + "); answered by the assets"); return env.ASSETS.fetch(request); }
+  // site.sh refuses a build with a script that has no .br; a deploy that slipped through is said in the log
   if (stored.status !== 200) { console.error("script: no stored brotli for " + p + " (" + stored.status + "); answered by the assets"); return env.ASSETS.fetch(request); }
   const headers = new Headers(stored.headers);
   headers.set("content-type", "text/javascript; charset=utf-8");

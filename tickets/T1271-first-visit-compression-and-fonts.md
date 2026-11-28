@@ -1,10 +1,10 @@
 # T1271 — The other first-visit speed-ups: compression, fonts, the tap's reads together
 
-Status: IN PROGRESS — lane T1271 (worktree wt-T1271, branch perf/T1271-first-visit-compression-and-fonts): each item measured on a main build first; an item with no real gain is not built.
+Status: PARTIAL — item 1 built (b41e8cc45); items 4, 5, 6, 7 measured with no real gain, not built; item 2 (data files as brotli, slow-4G tap -2.8 s) is a design awaiting the owner / release chat. Numbers: lane report.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1271 | The other first-visit speed-ups: compression, fonts, the tap's reads together | IN PROGRESS | — | measure each item on main (slow 4G, good 4G, wifi), build only what gains; numbers in the lane report |
+| T1271 | The other first-visit speed-ups: compression, fonts, the tap's reads together | PARTIAL | b41e8cc45 | item 2 (br data files for web) needs the owner's pick of option A/B/C, then the data worker + upload step |
 
 Source: T737 follow-up measurements (owner asked "are there no other easy speedups?", 2026-11-27/28; planning notes
 `owner-questions/T737/NOTES.md`, ranking items 1, 2, 4, 5, 6, 7). Parent: T737. The notes measured the STAGING site (an older
