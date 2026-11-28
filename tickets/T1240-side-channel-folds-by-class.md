@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: OPEN — in the 0.10.0 re-cut; the owner chose to hold the re-cut for all of the folds
+Status: IN PROGRESS — built on `fix/T1240-side-channel-folds` (unit tests only); the measured side build waits for the main chat
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | OPEN — in the re-cut, which holds for the folds | — | five fix classes; Strathcona-Westmin ruled; Snehumption ruled |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — built, not measured | — | the combined side build (atlas, tiles, reach, deliver) and its binding and answers diffs; the owner's yes on the openings Snehumption's rule brings to other waters |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: side channels, after the naming round 2: "yes to all
 3 but it begs the question why the side channel has different regs and is not combined with neighbours if it is not
@@ -43,6 +43,30 @@ Each of the 17 either folds (its water's parts list loses the part) or is listed
 answer changes except the listed ones; the Campbell, Cottonwood and West Road answers are right on the new release.
 
 Severity: medium (3 wrong answers today). Model: Opus. Size: L over the classes. Built by the data and release chat.
+
+## Built (lane T1240, 2026-11-28; unit tests, not yet measured on a build)
+Scoped against the live 11-25 build and main's code (lane notes: the finish-up chat's `T1240/PLAN.md`).
+- **Class 1** (atlas, `border.A_CHANNEL_TAKES_ITS_RIVERS_UNITS`, RULINGS Z15): a loop of a water (off its main line,
+  leaving and rejoining it) is in every region and MU group every main-line piece it touches is in (a single MU, never cut, is not taken: a PROPOSED default, see Z15). Cottonwood p1,
+  West Road p3, Campbell p6 fold; so does **Klinaklini p1** (not a braid-sweep miss: its three loops lie in MU 5-12
+  beside a main section the 5-6..5-11 group holds, so the 5B DFO place did not reach them).
+- **Class 2** (atlas + curated): Strathcona Park and Strathcona - Westmin Park are one `areas.json` def cut clean
+  (T1199's rule), out of `provincial_parks`; the rule names both parks (RULINGS Z16); `lake_loops` reads a cut park as
+  cut (`A_CUT_AREA_IS_CUT_WHATEVER_ITS_KIND_SHARES`). Burman, Bedwell, Rees, Comox, Thelwood fold. On the
+  stacked branch `fix/T1240-strathcona-clean-cut`: its first build stopped at T1199's area-cut gate (G1, Darkis
+  Lake's 184 m outlet into Buttle Lake), a cut-rule case with the data chat.
+- **Class 3**: Mahood p1 is four pure ditches a gnis-scoped name variant kept in the item: they leave it (RULINGS E32,
+  no answer change). Stirling p1 and Halfway p2's canal piece fold (reach, RULINGS T21, POLICY_VERSION 57).
+- **Class 4 as framed is not needed**: the braid sweep already sweeps every curated, gauge, tidal and length cut that
+  licensing and DFO extents name. Peace (Site C): no defect (E18).
+- **Class 5**: Noons p4 and Seymour p3 left their waters in T1246 (#379).
+- **Snehumption** (reach, RULINGS T22, POLICY_VERSION 58; on the stacked branch `fix/T1240-snehumption-tributary`, the owner's look first): a stream FWA draws only to the border joins
+  its parent at its code's place. Snehumption is 131 km with its B.C. creeks. It also opens six Similkameen feeders in
+  Washington (128.5 km, the spring closure lifted) and four unverified (8.7 km): the owner's yes first.
+- **Stay separate, with the reason**: Halfway p2's two pond stubs (they end in ponds in no water); Robertson Creek p1
+  (drains Boot Lagoon into Great Central Lake: Great Central water above the dam); MacMillan p2 (drains to the Kloiya:
+  settled, not the Skeena row); Skeena p4 (real reserve geometry: the data chat's T1199 fix); the Fraser's 2.5 km spur
+  (a spur is not a loop). Skeena 360216952:1017's missing distance is by design (GOTCHAS).
 
 ## Snehumption (ruled)
 "The whole creek is a Similkameen tributary": the side channel folds into the main line, which opens the 17 km main line in spring. Built as a rule: a stream that leaves B.C. and joins a B.C. river downstream of the border is that river's tributary. The other waters the rule touches are listed and shown to him first. Province list entry 42 (the confluence is in the U.S.).
