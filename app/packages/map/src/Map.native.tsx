@@ -554,7 +554,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     rect: () => new Promise((res) => { const v = box.current as { measureInWindow?: (f: (x: number, y: number, w: number, h: number) => void) => void } | null;
                                       if (!v?.measureInWindow) res(null); else v.measureInWindow((x, y, w, h) => res({ x, y, w, h })); }),
     layer,
-    zoom: (dir) => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, Date.now()) }, { duration: ZOOM_EASE_MS }),
+    zoom: (dir) => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, clockNow()) }, { duration: ZOOM_EASE_MS }),
   }), [bare, renderer, layer]);
   const lineAt = useRef(waterLine?.at ?? null);
   lineAt.current = waterLine?.at ?? null;
@@ -1103,7 +1103,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
             <Pressable key={label} accessibilityRole="button" aria-label={label} testID={`zoom:${dir}`}
                        style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center",
                                 borderTopWidth: dir === -1 ? 1.5 : 0, borderColor: furniture.ink }}
-                       onPress={() => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, Date.now()) }, { duration: 250 })}>
+                       onPress={() => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, clockNow()) }, { duration: 250 })}>
               <Text style={{ color: furniture.ink, fontSize: 20, lineHeight: 22, fontFamily: "Archivo_600SemiBold" }}>{glyph}</Text>
             </Pressable>))}
         </View>) : null}

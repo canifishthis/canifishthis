@@ -19,7 +19,7 @@
  * anyway. The native renderer is a different file for exactly this reason.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { mapUnavailableWords, type MapUnavailableReason } from "@app/core";
+import { mapUnavailableWords, now, type MapUnavailableReason } from "@app/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./controls.css";
 import { mapChrome } from "./chrome";
@@ -94,7 +94,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useEffect(() => bare ? undefined : onMapZoomRequest({
     rect: async () => { const r = refs.host.current?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; },
     layer,
-    zoom: (dir) => { const m = refs.map.current; if (m) m.easeTo({ zoom: asked.current.next(m.getZoom(), dir, Date.now()) }, { duration: ZOOM_EASE_MS }); },
+    zoom: (dir) => { const m = refs.map.current; if (m) m.easeTo({ zoom: asked.current.next(m.getZoom(), dir, now()) }, { duration: ZOOM_EASE_MS }); },
   }), [bare, refs, layer]);
   useLabelsInBC(refs.map, outsideData);
   useLook(refs, { view, theme, modes, groups, hide, show, basemap, focus }, { lookKey, onLookDrawn });
