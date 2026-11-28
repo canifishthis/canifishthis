@@ -100,4 +100,7 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 ## Owner
 - [ ] 2026-11-28 — Also keep every channel closed on any day, region-wide closures included (+450 lines kept on the
   11-28 baseline; needs a second tiles pass in every build)? Default: no, as built.
-
+- [ ] 2026-11-28 — Creeks left short of the river below z12 (1,809 lines at z11 end on a hidden braid, median gap 295 m /
+  6.8 px): (A) accept, as built; (B) a hidden run carrying a creek mouth stays whole (+2,388 lines back of 2,881);
+  (C) only the pieces from the mouth to the river stay (+1,571 back); (E) C only where the gap is at least 6 px
+  (+931 back). Numbers and picture: lane notes `T1241/REPORT.md`, `T1241-connectors.png`.
