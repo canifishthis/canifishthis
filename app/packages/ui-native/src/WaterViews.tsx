@@ -40,7 +40,7 @@ import type { MapColouring } from "./shell/useMapColouring";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
 import { type Palette } from "./theme";
-import { SplitReportContext, useWaterMapSplit, WaterFrame, WaterTitle } from "./WaterFrame";
+import { SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
@@ -213,9 +213,12 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     : vm ? <RunsBody vm={vm} palette={palette} theme={theme} fishImages={fishImages} />
     : null;
   const page = (
-    <ScrollView testID="water-info" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 14, flexGrow: 1 }}>
-      {section !== null && <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{RUN_WORDS.sheetTitle}</Text>}
-      {body}
+    <ScrollView testID="water-info" contentContainerStyle={{ flexGrow: 1 }}>
+      {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
+      <WaterInset style={{ paddingTop: 12, paddingBottom: 32, gap: 14 }}>
+        {section !== null && <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{RUN_WORDS.sheetTitle}</Text>}
+        {body}
+      </WaterInset>
     </ScrollView>
   );
   return (

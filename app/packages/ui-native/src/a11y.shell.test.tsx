@@ -260,7 +260,7 @@ describe("(T839) the desktop rail is in the 44 × 44 gate", () => {
       await settle();
       expect(!!screen.queryByTestId("nav-rail")).toBe(rail);
       const tabs = screen.getAllByRole("tab");
-      expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual(["Map", "Conditions", "Runs", "Spots", "More"]);
+      expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual(["Rules", "Conditions", "Info", "Spots", "More"]);
       for (const t of tabs) {
         const [w, h, top, right, bottom, left] = (t.getAttribute("data-hitslop") ?? "").split(" ").map(Number) as [number, number, number, number, number, number];
         expect([w + left + right >= 44, h + top + bottom >= 44]).toEqual([true, true]);

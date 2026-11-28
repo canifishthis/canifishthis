@@ -191,7 +191,7 @@ const SPOTS = [{
   id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
   waterName: null, title: "Tamihi run", notes: "Two coho on a spinner, the water low and clear.", photos: [], reading: null, weather: null, trace: null, panel: null,
 }] as never;
-const WATER = (view: "regs" | "conditions" | "map", item = "gnis:8634"): Route =>
+const WATER = (view: "regs" | "conditions" | "info" | "map", item = "gnis:8634"): Route =>
   ({ mode: "water", stack: [{ item: item as never, part: null, tapSid: null, at: null, view }], from: HOME });
 
 const settle = (ms = 260) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -262,8 +262,9 @@ const SCREENS: Screen[] = [
   { id: "conditions", must: "legend-ramp", go: () => tab("Conditions") },
   // (T1194) a gauge's own page over the Conditions map (its release facts are mocked in the shell-map shard): Back, the name, the reading line, the waters it serves, the foot card
   { id: "gauge-page", must: /Fraser River at Mission/, start: reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge("08MH024" as StationId)) },
-  { id: "runs", must: "runs-legend", props: { runTiming: FEED }, go: async () => { tab("Runs"); await settle(600); } },
-  { id: "runs-sheet", must: /Done|Close/, props: { runTiming: FEED }, go: async () => { tab("Runs"); await settle(600); pressLabel("tap a stream"); await settle(600); } },
+  // T1189 (owner 2026-11-28): the bar says Info (key `runs`); a tap on its map opens the water's card on Info (the runs sheet is gone)
+  { id: "runs", must: "runs-legend", props: { runTiming: FEED }, go: async () => { tab("Info"); await settle(600); } },
+  { id: "info-card", must: "water-info", props: { runTiming: FEED }, go: async () => { tab("Info"); await settle(600); pressLabel("tap a stream"); await settle(1200); } },
   { id: "spots-empty", must: "spots-screen", go: () => tab("Spots") },
   { id: "spots", spots: true, must: /Tamihi/, go: () => tab("Spots") },
   { id: "spot-page", spots: true, must: /Tamihi/, start: { ...HOME, tab: "spots", spot: "s1" } },
@@ -302,6 +303,8 @@ const SCREENS: Screen[] = [
   { id: "card-developer", must: /./, node: () => h(DeveloperModal, { open: true, theme: "light", palette: LIGHT, info: { appBuild: null, contact: null } as never, release: "r-t1203", onClose() {} }) },
   { id: "water-regs", start: WATER("regs"), must: "regs-scroll", go: () => waitReg() },
   { id: "water-conditions", start: WATER("conditions"), must: "reading-figure", go: () => waitFor(() => { if (!screen.queryByTestId("reading-figure")) throw new Error("no reading yet"); }, { timeout: 15_000 }) },
+  // (T1189) the card's Info view: the runs, drawn for the walk's run-timing feed
+  { id: "water-info", start: WATER("info"), props: { runTiming: FEED }, must: "water-info", go: async () => { await settle(1200); } },
   { id: "water-map", start: WATER("map"), must: /./ },
 ];
 

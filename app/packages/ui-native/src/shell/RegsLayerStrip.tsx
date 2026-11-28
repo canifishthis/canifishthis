@@ -31,7 +31,7 @@ export function RegsLayerStrip({ col, palette, look }: {
     <CornerStrip palette={palette} testID="regs-paint" label={W.label} radio coach="modes" cellHeight={MAP_CELL}
                  segments={keys.map((k) => {
                    const on = col.regsLayer === k;
-                   return { key: k, chip: W.rail[k], icon: "fish" as const, label: W.said[k], on,
+                   return { key: k, testID: `regs-paint-${k}`, chip: W.rail[k], icon: "fish" as const, label: W.said[k], on,
                             busy: (k === "salmon" && col.salmonLoading === true) || (on && painting),
                             onPress: () => col.setRegsLayer(k) };
                  })} />

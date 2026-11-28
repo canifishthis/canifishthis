@@ -157,7 +157,7 @@ describe("<RegsScreen>", () => {
             screen.getByTestId("regs-view").contains(screen.getAllByRole("tablist")[0]!)]).toEqual([true, false]);
     const strip = screen.getAllByRole("tablist")[0]!;
     expect(within(strip).getAllByRole("tab").map((t) => [t.getAttribute("aria-label"), t.getAttribute("aria-selected")]))
-      .toEqual([["Regulations", "true"], ["Conditions", "false"]]);
+      .toEqual([["Rules", "true"], ["Conditions", "false"]]);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(back).toHaveBeenCalledTimes(1);
   });
@@ -200,9 +200,9 @@ describe("<RegsScreen>", () => {
       });
       const sel = () => screen.getAllByRole("tab").filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.textContent);
       act(() => { fireEvent.scroll(scrollEl(), { target: { scrollTop: 1488 } }); vi.advanceTimersByTime(200); });
-      expect(sel()).toEqual(["Regulations", "Gear"]);
+      expect(sel()).toEqual(["Rules", "Gear"]);
       act(() => { fireEvent.scroll(scrollEl(), { target: { scrollTop: 0 } }); vi.advanceTimersByTime(200); });
-      expect(sel()).toEqual(["Regulations", "What you can keep"]);
+      expect(sel()).toEqual(["Rules", "What you can keep"]);
     } finally { vi.useRealTimers(); }
   });
 

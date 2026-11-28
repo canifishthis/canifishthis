@@ -29,7 +29,7 @@ describe("<WaterScreen>", () => {
     await waitFor(() => expect(screen.getByText("Chilliwack River")).toBeTruthy());
     expect(screen.queryByLabelText("and the conditions: what the water is doing")).toBeNull();
     expect(screen.getAllByRole("tab").map((t) => [t.getAttribute("aria-label"), t.getAttribute("aria-selected")]))
-      .toEqual([["Regulations", "true"], ["Conditions", "false"]]);
+      .toEqual([["Rules", "true"], ["Conditions", "false"]]);
   });
 
   it("says so when the bundle has no such water", async () => {

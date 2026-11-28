@@ -302,7 +302,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/regs/PdfViewer.native.tsx#PdfViewer: a Modal",
       "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer",
       // (T1211) the floating Map key, open: a back layer (back closes the card; a tap on the map does too, `noteMapTap`)
-      "packages/ui-native/src/shell/MapKey.tsx#MapKey: opens keyOpen",
+      // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
+      // not a component's: the net lists components, so its line is gone
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",

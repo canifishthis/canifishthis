@@ -113,7 +113,8 @@ const flip = (name: string) => act(() => { fireEvent.click(screen.getByRole("swi
 /** The sheet's headings, its radios (chosen *) and switches (on +), whole. */
 const sheet = () => [
   screen.getAllByRole("heading").map((h) => h.textContent).filter((h) => h === h?.toUpperCase()).join(" · "),
-  screen.getAllByRole("radio").map((r) => `${r.getAttribute("aria-label")}${r.getAttribute("aria-checked") === "true" ? "*" : ""}`).join(" "),
+  // (T1189) the sheet's radios only: the foot's own picker (Flow | Level | Temp, `conditions-show`) is the same state, pinned in T1189.foot.test.tsx
+  screen.getAllByRole("radio").filter((r) => !r.closest('[data-testid="conditions-show"]')).map((r) => `${r.getAttribute("aria-label")}${r.getAttribute("aria-checked") === "true" ? "*" : ""}`).join(" "),
   screen.queryAllByRole("switch")
     .map((r) => `${r.getAttribute("aria-label")}${r.getAttribute("aria-checked") === "true" ? "+" : ""}`).join(" "),
 ].join(" | ");
@@ -179,7 +180,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     press("Choose layers");
     pick("Level");
     const condLook = map();
-    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Map" })); });
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
     expect([mapSheet, mapLook, condLook, map()]).toEqual([
       "MAP · COLOUR THE WATER BY · ON THE MAP | Map* Satellite Corridors Regulations* Stocked Depth"
         + " | Spots+ Depth contours Private land Fish obstacles Pools and runs Relief",

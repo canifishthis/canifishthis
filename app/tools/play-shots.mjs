@@ -100,7 +100,7 @@ const SCENES = {
   '02-regulations': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-title]')?.innerText.trim()`, 120000); await sleep(4000); },
   '03-conditions': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-title]')?.innerText.trim()`, 120000); await sleep(9000); },
   '04-salmon': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, `document.querySelector('[data-testid=regs-paint-salmon]')`); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
-  '05-runs': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, find('Runs', '[role=tab]')); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
+  '05-runs': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, find('Info', '[role=tab]')); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
   '06-search': async (b) => { await mapReady(b); await idle(b, 2000); await zoomOut(b); await idle(b, 1500); await clearBand(b); await dragDown(b, 70); await idle(b, 1500);   // (T1072) the map behind the results (the wide layouts show it beside the list) is zoomed out and band-free like the others (the extra drag: the wide layouts show the map's right side, which the band measure, taken on the left, does not see)
     await click(b, `document.querySelector('[data-testid=search-field]')`);
     await b.send('Input.insertText', { text: 'Vedder' });

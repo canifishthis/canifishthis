@@ -228,12 +228,12 @@ async function browser() {
       const left = await b.evaluate(`['map-credits-card','map-credits-scrim'].filter((i) => document.querySelector('[data-testid='+i+']'))`);
       must(left.length === 0, `the credits card is still in the page after Close: ${JSON.stringify(left)}`);
     });
-    for (const [label, id, file, re, tab] of [['Salmon', 'regs-paint-salmon', '02-salmon', /salmon/i, null], ['Run timing', null, '03-run-timing', /\/runtiming\/index\.json/, 'Runs']]) {
+    for (const [label, id, file, re, tab] of [['Salmon', 'regs-paint-salmon', '02-salmon', /salmon/i, null], ['Run timing', null, '03-run-timing', /\/runtiming\/index\.json/, 'Info']]) {
       await step(`phone: ${label} mode paints`, async () => {
         last = file;
         must(standard, 'no standard map to compare against');
         const before = b.requests.length;
-        if (tab) must(await press(b, tab), `no ${tab} tab`);   // T261: Run timing is the Runs bottom tab
+        if (tab) must(await press(b, tab), `no ${tab} tab`);   // T261: Run timing is the Info (key runs) bottom tab
         else {
           must(await b.evaluate(`(() => { const e = ${tidQ(id)}; if (!e) return false; e.click(); return true; })()`), `no ${id} control`);
           await until(b, `(() => { const e = ${tidQ(id)}; return e && (e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-pressed') === 'true'); })()`, 15000, `${label} selected`).catch(() => {});
@@ -250,9 +250,9 @@ async function browser() {
         return `${(p.diff * 100).toFixed(1)}% pixels changed, ${read.length} ${label.toLowerCase()} reads`;
       });
     }
-    must(await b.evaluate(`(() => { const e = [...document.querySelectorAll('[aria-label="Map"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > innerHeight * 0.8; }).pop();
-      if (!e) return false; e.click(); return true; })()`), 'no Map tab (bottom bar)');
-    await until(b, `!!${tidQ('map-day')}`, 15000, 'the Map tab (map-day)'); await sleep(1500);
+    must(await b.evaluate(`(() => { const e = [...document.querySelectorAll('[aria-label="Rules"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > innerHeight * 0.8; }).pop();
+      if (!e) return false; e.click(); return true; })()`), 'no Rules tab (bottom bar)');
+    await until(b, `!!${tidQ('map-day')}`, 15000, 'the Rules tab (map-day)'); await sleep(1500);
     await b.evaluate(`${tidQ('regs-paint-standard')}?.click()`); await sleep(2500);
 
     await step('phone: tap a named water → its regulations', async () => {
