@@ -165,7 +165,7 @@ describe("(T131) a spot's pin opens the spot", () => {
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Open spot Vedder River" })); });
     const open = where();
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Back" })); });
-    const name = tab === "map" ? "Map" : "Conditions";
+    const name = tab === "map" ? "Rules" : "Conditions";   // T1189: the Map tab's word is Rules
     expect([buttons, before, open, where()]).toEqual([
       ["Open spot Tamihi run", "Open spot Vedder River"],
       "map | selected - marker no",

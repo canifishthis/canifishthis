@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { donorBecause, donorFacts, donorLastReport, donorPinTitle, donorReads, donorReason,
          donorRowLabel, donorWeightLine, estimateHeadline, estimateRange, estimateSentence,
-         freshness, GAUGE_FEED_FORMAT, HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, bcNow, localStamp, noGaugeSentence,
+         freshness, GAUGE_FEED_FORMAT, ROW_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, bcNow, localStamp, noGaugeSentence,
          readingAgeLine, readingHeading,
          standingLong, stageLine, unplacedNote } from "@app/core";
 import { httpFeed, type Panel, type WaterSource, type SectionId } from "@app/data";
@@ -44,15 +44,14 @@ describe("donorView", () => {
   });
 
   it("keeps the horizons on a refusal that is about the chosen day, so the reader can step back", () => {
-    // +10 is past every run for these gauges. Without the chips the panel would strand the
+    // +7 is past every run for these gauges. Without the chips the panel would strand the
     // reader on a day nothing can answer, with no way back to Now from the panel itself.
     const vm = donorView({ answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
-                           routesReady: true }, { ...opts, horizon: 10 });
+                           routesReady: true }, { ...opts, horizon: 7 });
     expect(vm).toEqual({
       ok: false, heading: "NO ESTIMATE",
       reason: "No forecast for the gauges here reaches this far ahead.",
-      horizons: HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 10),
-                                       on: d === 10, note: null, needs: null })),
+      horizons: ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 7), on: d === 7 })),
       silent: null, map: null,
     });
   });
@@ -75,15 +74,13 @@ describe("donorView", () => {
     const vm = donorView(value(), opts);
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.headlineSuffix).toBeNull();
-    expect(vm.horizons).toEqual([
-      ...HORIZONS.filter((d) => d !== "change").map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()),
-        label: horizonChipLabel(d, d === 0), on: d === 0, note: null, needs: null })),
-      { day: "change", chip: "Change", label: horizonChipLabel("change", false), on: false, note: null, needs: null },
-    ]);
+    // (T1189) Now .. +7, the foot row's days; Change is dropped for now
+    expect(vm.horizons).toEqual(ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()),
+      label: horizonChipLabel(d, d === 0), on: d === 0 })));
   });
 
   it("builds the map's chips and the panel's from one function, so they cannot disagree", () => {
-    for (const h of [0, 1, 3, 5, 10] as const) {
+    for (const h of [0, 1, 3, 5, 7] as const) {
       const vm = donorView(value(), { ...opts, horizon: h });
       if (!vm.ok) throw new Error("expected an estimate");
       expect(horizonChips(h)).toEqual(vm.horizons);

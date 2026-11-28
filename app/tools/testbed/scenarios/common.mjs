@@ -81,11 +81,11 @@ export async function checkNow(ctx, re, ms = 60_000) {
   return ctx.waitText(re, ms);
 }
 
-/** Back to the map tab from wherever: system back until the tab bar shows (never past it), then the Map tab. */
+/** Back to the map tab from wherever: system back until the tab bar shows (never past it), then the Rules tab (the first tab; it was Map). */
 export async function toMap(ctx) {
   for (let i = 0; i < 5; i++) {
     const w = ctx.device.screenText();
-    if (w.includes('MORE') && w.includes('MAP')) break;
+    if (w.includes('MORE') && w.includes('RULES')) break;
     if (w.some((x) => /^(At a glance|Google search)$/.test(x))) {
       await appUp(ctx);                                        // left the app: back in
       break;
@@ -94,8 +94,8 @@ export async function toMap(ctx) {
     await ctx.device.sleep(800);
   }
   const w = ctx.device.screenText();
-  if (!(w.includes('MORE') && w.includes('MAP'))) await coldStart(ctx);       // lost: start over (data stays)
-  ctx.flow('tab', { TAB: 'Map' });
+  if (!(w.includes('MORE') && w.includes('RULES'))) await coldStart(ctx);       // lost: start over (data stays)
+  ctx.flow('tab', { TAB: 'Rules' });
 }
 
 /** (T360/T345) A water left open (its screen hides the tab bar) closed by its own ✕, up to three deep. */

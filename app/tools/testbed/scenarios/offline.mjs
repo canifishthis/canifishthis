@@ -21,7 +21,7 @@ export const offline = {
     });
     await ctx.step("a water's regulations open offline", async () => {
       ctx.flow('open-result', { LINE: 'Lake · Region 2 · MU 2-3 · near Lindell Beach.*' });
-      await ctx.waitText(/Regulations/, 20_000);
+      await ctx.waitText(/^Rules$/, 20_000);
       const words = ctx.device.screenText();
       const stuck = words.find((w) => /not available offline|Loading the regulations|this will load when/.test(w));
       if (stuck) throw new Error(`the installed set should answer offline: "${stuck}"`);
@@ -67,7 +67,7 @@ export const offline = {
       await toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       ctx.flow('open-result', { LINE: 'Lake · Region 2 · MU 2-3 · near Lindell Beach.*' });
-      await ctx.waitText(/Regulations/, 20_000);
+      await ctx.waitText(/^Rules$/, 20_000);
     });
     await ctx.step('Conditions offline: last captured readings or "not available offline", never a spinner', async () => {
       ctx.flow('tap-text', { TEXT: 'Conditions' });
@@ -109,7 +109,7 @@ export const offline = {
       await ctx.settle({ ms: 1500 });
       if (ctx.device.screenText().some((w) => /^Skip$/.test(w))) { ctx.flow('tap-text', { TEXT: 'Skip' }); await ctx.settle({ ms: 1000 }); }
       await ctx.settle({ ms: 1500 });
-      ctx.flow('tab', { TAB: 'Map' });
+      ctx.flow('tab', { TAB: 'Rules' });
       const bad = ctx.device.screenText().find((w) => /could not be loaded|Something went wrong/i.test(w));
       if (bad) throw new Error(bad);
     });

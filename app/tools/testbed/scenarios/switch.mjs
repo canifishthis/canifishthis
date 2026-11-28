@@ -15,8 +15,8 @@ import { cameraTo } from './perf.mjs';
 
 const AT = (process.env.SWITCH_AT ?? '-122.05,49.25,12.5').split(',').map(Number);
 const ROUNDS = Number(process.env.SWITCH_ROUNDS ?? 4);
-/** each round: to Conditions, to Map, to Runs, to Map, Conditions → Runs, Runs → Conditions, back to Map */
-const ORDER = ['Conditions', 'Map', 'Runs', 'Map', 'Conditions', 'Runs', 'Conditions', 'Map'];
+/** each round: to Conditions, to Rules, to Info, to Rules, Conditions → Info, Info → Conditions, back to Rules */
+const ORDER = ['Conditions', 'Rules', 'Info', 'Rules', 'Conditions', 'Info', 'Conditions', 'Rules'];
 const WAIT_MS = 2600;
 
 /** The bottom bar's tabs: label → centre (px), from the screen's own layout. */
@@ -37,7 +37,7 @@ const swapLines = (js) => js.split('\n').filter((l) => l.includes('[swap] '))
 
 export const tabSwitch = {
   id: 'switch',
-  title: `The tab switch: Map / Conditions / Runs × ${ROUNDS} rounds at ${AT.join(',')} — style swaps, frames drawn uncoloured, a recording's detour frames (T451)`,
+  title: `The tab switch: Rules / Conditions / Info × ${ROUNDS} rounds at ${AT.join(',')} — style swaps, frames drawn uncoloured, a recording's detour frames (T451)`,
   async run(ctx) {
     const d = ctx.device;
     let tabs = null;
@@ -51,7 +51,7 @@ export const tabSwitch = {
       for (const t of new Set(ORDER)) if (!tabs[t]) throw new Error(`no "${t}" tab on screen (${JSON.stringify(tabs)})`);
       // every tab visited once, so the run-timing feed and the Conditions files are in before anything is timed
       // (a first visit's coach marks, "Skip" / "Got it", are closed as a reader would: it sits over the tab bar)
-      for (const t of ['Runs', 'Conditions', 'Map', 'Runs', 'Map']) {
+      for (const t of ['Info', 'Conditions', 'Rules', 'Info', 'Rules']) {
         d.sh(`input tap ${tabs[t][0]} ${tabs[t][1]}`);
         await d.sleep(4000);
         for (let k = 0; k < 3; k++) {
@@ -70,7 +70,7 @@ export const tabSwitch = {
       const rec = spawn(process.env.ADB ?? 'adb', ['-s', d.serial(), 'shell', 'screenrecord', '--bit-rate', '20000000', '--time-limit', String(secs), '/sdcard/t451.mp4'], { stdio: 'ignore' });
       await d.sleep(1500);
       const t0 = Date.now();
-      let from = 'Map';
+      let from = 'Rules';
       for (let r = 0; r < ROUNDS; r++) for (const t of ORDER) {
         d.sh(`input tap ${tabs[t][0]} ${tabs[t][1]}`);
         out.switches.push({ from, to: t, ms: Date.now() - t0 });

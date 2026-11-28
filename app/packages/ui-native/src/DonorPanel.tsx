@@ -388,15 +388,15 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
 
 /**
  * The panel header's horizon chips — drawn from the VM's `horizons` (decided in @app/ui), as ONE compact segmented row
- * (the map's own day strip, `CornerStrip`), never a wrapping run of chips: on a phone "Now · +1d · +3d · +5d · +10d ·
- * Change" was two lines. (T367) Now · <day> ▾ · Change (`HorizonPicker`): the forecast days, named by date, open under it. Change (the delta view, not a date) is a trend glyph at the end, a mode toggle set off by a heavier divider, said aloud as its label.
+ * (the map's own day strip, `CornerStrip`), never a wrapping run of chips: on a phone "Now · +1d · +3d · +5d · +10d" was two lines.
+ * (T367) Now · <day> ▾ (`HorizonPicker`): the forecast days, named by date, open under it. (T1189: Change is dropped for now, and the days are the foot row's, Now .. +7.)
  */
 function HorizonHeader({ palette, chips, onPick }: {
   palette: Palette; chips: readonly HorizonChipVM[]; onPick: (d: Horizon) => void;
 }) {
   return (
     <View style={{ flexDirection: "row" }}>
-      <HorizonPicker palette={palette} testID="panel-horizons" coach="cond:horizons" chips={chips} onPick={onPick} changeIcon />
+      <HorizonPicker palette={palette} testID="panel-horizons" coach="cond:horizons" chips={chips} onPick={onPick} />
     </View>
   );
 }

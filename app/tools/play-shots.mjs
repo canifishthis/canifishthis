@@ -100,7 +100,7 @@ const SCENES = {
   '02-regulations': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-title]')?.innerText.trim()`, 120000); await sleep(4000); },
   '03-conditions': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-title]')?.innerText.trim()`, 120000); await sleep(9000); },
   '04-salmon': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, `document.querySelector('[data-testid=regs-paint-salmon]')`); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
-  '05-runs': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, find('Runs', '[role=tab]')); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
+  '05-runs': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, find('Info', '[role=tab]')); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
   '06-search': async (b) => { await mapReady(b); await idle(b, 2000); await zoomOut(b); await idle(b, 1500); await clearBand(b); await dragDown(b, 70); await idle(b, 1500);   // (T1072) the map behind the results (the wide layouts show it beside the list) is zoomed out and band-free like the others (the extra drag: the wide layouts show the map's right side, which the band measure, taken on the left, does not see)
     await click(b, `document.querySelector('[data-testid=search-field]')`);
     await b.send('Input.insertText', { text: 'Vedder' });
@@ -211,10 +211,12 @@ Object.assign(SCENES, {
       p.scrollTop += h.getBoundingClientRect().top - p.getBoundingClientRect().top - 4; return 'ok'; })()`);
     if (at !== 'ok') throw new Error('11-cond-chart: ' + at);
     await sleep(2000); },
-  '12-cond-change': async (b) => { await condMap(b); await frameWatershed(b); await click(b, `document.querySelector('[data-testid=map-horizons-change]')`); await sleep(7000); },
-  '13-cond-forecast': async (b) => { await condMap(b); await click(b, `document.querySelector('[data-testid=map-horizons-days]')`); await sleep(1500);
-    // the fourth day out: far enough that the forecast differs from today
-    await click(b, `[...document.querySelectorAll('[role=button],button')].filter((e) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d+$/.test(e.textContent.trim()) && e.getBoundingClientRect().width > 0)[3]`);
+  // RETIRED (T1189, owner 2026-11-28): the Change chips are dropped for now, so there is no Change map to shoot; the store listing's scene stays
+  // as it was until the owner decides the re-shoot (not re-shot here). Run loudly, never silently with another picture.
+  '12-cond-change': async () => { throw new Error('12-cond-change is RETIRED (T1189): the Change chips are gone from the Conditions map; the owner decides the re-shoot'); },
+  '13-cond-forecast': async (b) => { await condMap(b); await sleep(1500);
+    // (T1189) the foot's day tiles replaced the corner chips: the third day out is far enough that the forecast differs from today
+    await click(b, `document.querySelector('[data-testid=forecast-row-day-3]')`);
     await sleep(7000); },
   // a river split into its sections: the main map framed on the water (its pane closed), then one section's own rules
   '14-split-map': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-close]')`, 120000); await sleep(3000);

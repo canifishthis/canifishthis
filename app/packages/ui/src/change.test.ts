@@ -6,9 +6,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerFrom, buildStandingClasses, sectionStanding, type PanelMember, type SectionId, type StationId } from "@app/data";
-import { HORIZONS, codedChange, horizonDateChip, type RunChange, type SourceChange } from "@app/core";
+import { ROW_HORIZONS, basinDaysVM, codedChange, forecastRowVM, rowHorizon, type RunChange, type SourceChange } from "@app/core";
 import { classMarks, standingValues } from "./conditionsColour";
-import { changeChartModel, changeView, donorView, forecastDrawn, flowHorizon, horizonChips, NO_MODEL_PICK, pickHorizon, pickModel,
+import { changeChartModel, changeView, donorView, forecastDrawn, flowHorizon, horizonChips, NO_MODEL_PICK, pickModel,
          realtimeOnly } from "./panel";
 import { CHANGE_RAMP_BASE, rampPosition, routeLabels, routeValues, toRamp } from "./routeColour";
 
@@ -28,50 +28,44 @@ const QUIET = { stations: {
   B: { percentile: 0.6, discharge: 0.6, parameter: "discharge" as const },
 } } as never;
 
-describe("the Change chip", () => {
+describe("the day chips (T1189: Change is dropped for now; the days are the foot row's)", () => {
   // (T367) the day chips are dates: a fixed clock (Tuesday 2026-11-03)
   const NOW = new Date(2026, 10, 3, 9);
   beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it("is offered after +10, and live under Flow", () => {
-    const chips = horizonChips("change", "discharge");
-    expect(chips.slice(0, 2).concat(chips.slice(-2))).toEqual([
-      { day: 0, chip: "Now", label: "Conditions now", on: false, note: null, needs: null },
-      { day: 1, chip: "Wed 4", label: "Forecast 1 day ahead", on: false, note: null, needs: null },
-      { day: 10, chip: "Fri 13", label: "Forecast 10 days ahead", on: false, note: null, needs: null },
-      { day: "change", chip: "Change", label: "Expected change over the next 10 days, showing", on: true,
-        note: null, needs: null }]);
-    expect(chips.map((c) => c.day)).toEqual(HORIZONS);
+  it("are Now and the seven days of the row, and no Change: the one horizon state can never hold a day with no tile", () => {
+    const chips = horizonChips(3, "discharge");
+    expect(chips.map((c) => c.day)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(chips.map((c) => c.chip)).toEqual(["Now", "Wed 4", "Thu 5", "Fri 6", "Sat 7", "Sun 8", "Mon 9", "Tue 10"]);
+    expect(chips.filter((c) => c.on).map((c) => c.day)).toEqual([3]);
+    expect(chips[3]).toEqual({ day: 3, chip: "Fri 6", label: "Forecast 3 days ahead, showing", on: true });
   });
 
-  /*
-   * T130 (owner 2026-10-22: the Change chip "disappeared"): under Level or Temperature it was DROPPED, and the Show
-   * choice persists, so the chip was simply gone. Now it stays, greyed, saying "Flow only", and a tap moves to Flow.
-   */
-  it("stays under Level and Temperature, greyed: \"Flow only\", and a tap switches to Flow", () => {
+  it("Level and Temperature have no forecast: a held day answers as Now, so Now is the one lit; Flow returns the day", () => {
     for (const q of ["level", "temperature"] as const) {
-      const chips = horizonChips("change", q);
-      expect(chips.map((c) => c.chip)).toEqual(HORIZONS.map((d) => horizonDateChip(d, NOW)));
-      expect(chips.at(-1)).toEqual({
-        day: "change", chip: "Change", on: false, note: "Flow only", needs: "discharge",
-        label: "Expected change over the next 10 days. Flow only: a tap shows Flow" });
-      // the chosen day is answered as Now, so Now is the one lit
-      expect(chips.filter((c) => c.on).map((c) => c.day)).toEqual([0]);
+      expect([flowHorizon(5, q), horizonChips(5, q).filter((c) => c.on).map((c) => c.day)]).toEqual([0, [0]]);
     }
-    expect(horizonChips(3, "level").filter((c) => c.on).map((c) => c.day)).toEqual([3]);
+    expect([flowHorizon(5, "discharge"), horizonChips(5, "discharge").filter((c) => c.on).map((c) => c.day)]).toEqual([5, [5]]);
   });
 
-  it("picks: Change under Level moves to Flow and Change; anything else moves no quantity", () => {
-    expect([pickHorizon("change", "level"), pickHorizon("change", "temperature"), pickHorizon("change", "discharge"),
-            pickHorizon(3, "level"), pickHorizon(0, "temperature")]).toEqual([
-      { horizon: "change", show: "discharge" }, { horizon: "change", show: "discharge" },
-      { horizon: "change", show: null }, { horizon: 3, show: null }, { horizon: 0, show: null }]);
+  it("NO CONTROL offers a day outside the row: the panel header's chips, the water card's list and the foot's tiles are all within ROW_HORIZONS", () => {
+    const offered = new Set<unknown>([
+      ...horizonChips(0, "discharge").map((c) => c.day),
+      ...basinDaysVM("X", new Map(), 0, "discharge", NOW).days.map((d) => d.day),
+      ...basinDaysVM("X", new Map(), 0, "level", NOW).days.map((d) => d.day),
+      ...forecastRowVM("X", null, 0, "discharge", NOW).tiles.map((t) => t.day),
+      ...forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false }], 0, "discharge", NOW)
+        .tiles.map((t) => t.day)]);
+    expect([...offered].filter((d) => !ROW_HORIZONS.includes(d as never))).toEqual([]);
+    expect([...offered].length).toBeGreaterThan(0);
+    // and the one setter every control calls (`useHorizon`'s pick, through the Shell's `setHorizon`) is fed these alone: a day past the row
+    // is refused at the entries (a link, a kept state: `rowHorizon`), never snapped silently on a tap
   });
 
-  it("answers as Now outside Flow, the choice kept for when Flow returns", () => {
-    expect([flowHorizon("change", "discharge"), flowHorizon("change", "level"), flowHorizon(5, "level")])
-      .toEqual(["change", 0, 5]);
+  it("the row's horizons: Now .. +7; Change and +8 .. +10 become Now (a link or a kept state that names one opens on Now)", () => {
+    expect(ROW_HORIZONS).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(([0, 1, 7, 8, 10, "change"] as const).map((h) => rowHorizon(h))).toEqual([0, 1, 7, 0, 0, 0]);
   });
 });
 
@@ -227,9 +221,8 @@ describe("the donor panel under Change", () => {
       "At its highest, about 2× today's flow — fairly confident, forecast from 2 gauges nearby."]);
     expect(vm.rows.map((r) => r.reads)).toEqual([
       "Expects about 3× today's flow at its highest.", "Expects about 50% more than today's flow at its highest."]);
-    expect(vm.horizons.at(-1)).toEqual({ day: "change", chip: "Change",
-                                         label: "Expected change over the next 10 days, showing", on: true,
-                                         note: null, needs: null });
+    // (T1189) the panel header offers the row's days and no Change chip: nothing in the header is lit for it
+    expect(vm.horizons.map((c) => [c.day, c.on])).toEqual(ROW_HORIZONS.map((d) => [d, false]));
   });
 
   it("T380: carries each member's percentile at its extreme through the same pathway, beside today's answer", () => {

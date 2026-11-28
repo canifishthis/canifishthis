@@ -1,0 +1,72 @@
+/**
+ * (T1189) THE CONDITIONS FOOT'S FORECAST ROW, headless: for the watershed group the map shows (`col.viewBasin`, the same one
+ * `useBasinDays` asks for a water's rows), core's `forecastRowVM` over the group's gauges' days (`basinForecastDays`, @app/data):
+ * a sentence, a tile per day, a key. Read from the SAME gauge feed and standing classes the Conditions map already holds
+ * (`source.standingClasses()`, `feed.index()`: one load path, no second fetch). Core words it; a tap on a tile is the day pick
+ * (`col.pickDay`), handed in by the caller. Nothing here reads the clock but `bcNow()`, once, to name the days.
+ *
+ * States, ALL SHOWN: loading; failed (the classes or the feed could not be read: reported where it was caught, `useAsync`);
+ * none (the place is in no group: a fact, said); ready, whose `vm.offline` is true when the gauge feed is simply not here
+ * ("<name>: no gauge feed to read": said apart from "no reading now").
+ *
+ * (T417) NO FLICKER BETWEEN GROUPS: when the view moves to another group the last group's row STAYS up, under its own name,
+ * until the new group's days are in, then swaps in one render; only a first ask or another quantity draws `loading`.
+ */
+import { useMemo, useRef } from "react";
+import { BASIN_DAYS_WORDS, bcNow, forecastRowVM, FORECAST_ROW_DAYS, type ForecastRowVM, type GroupForecastDay,
+         type Horizon } from "@app/core";
+import { basinForecastDays, type Basin, type Parameter, type WaterSource } from "@app/data";
+import { useAsync, type Async } from "./async";
+import { sourceKey } from "./conditionsColour";
+import type { PanelFeed } from "./panel";
+
+export type ForecastRowState =
+  | { readonly state: "loading" }
+  | { readonly state: "failed"; readonly error: Error }
+  | { readonly state: "none"; readonly line: string }
+  | { readonly state: "ready"; readonly basin: Basin; readonly vm: ForecastRowVM };
+
+export function useForecastRow(i: {
+  source: WaterSource; feed: PanelFeed | undefined;
+  /** The group asked: the map's (`viewBasinAsk`). */
+  basin: Async<Basin | null>;
+  quantity: Parameter;
+  /** The horizon shown: its tile is lit. */
+  horizon: Horizon;
+  /** Off (another tab, no proven pair, temperature): nothing is asked. */
+  enabled: boolean;
+  /** The sync epoch: a refreshed feed re-asks. */
+  epoch?: number;
+  /** The day the tiles count from (default: B.C.'s now). */
+  now?: Date;
+}): ForecastRowState {
+  const { source, feed, basin, quantity, horizon, enabled } = i;
+  const group = basin.state === "ready" ? basin.value : null;
+  const id = group?.id ?? "";
+  const asks = enabled && group !== null;
+  const days = useAsync(async () => {
+    // no feed at all (offline, no pair): the row says so, apart from "no reading now"
+    if (!feed) return { id, quantity, days: null as GroupForecastDay[] | null };
+    const [classes, idx] = await Promise.all([source.standingClasses(), feed.index()]);
+    return { id, quantity, days: basinForecastDays(classes.basins.get(id) ?? [], idx, quantity, FORECAST_ROW_DAYS) };
+  }, `forecast-row:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}`, asks,
+     `forecast-row:${sourceKey(source)}:${id}:${quantity}`);
+  const now = i.now;
+  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; days: GroupForecastDay[] | null } | null>(null);
+  return useMemo((): ForecastRowState => {
+    if (basin.state === "failed") return { state: "failed", error: basin.error };
+    if (group === null && basin.state === "ready") {
+      shown.current = null;
+      return { state: "none", line: BASIN_DAYS_WORDS.noGroup.browse };
+    }
+    if (days.state === "failed" && group !== null && basin.state === "ready") return { state: "failed", error: days.error };
+    if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
+      shown.current = { src: sourceKey(source), basin: group, quantity, days: days.value.days };
+      return { state: "ready", basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? bcNow()) };
+    }
+    const held = shown.current;
+    if (held && held.quantity === quantity && held.src === sourceKey(source))
+      return { state: "ready", basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? bcNow()) };
+    return { state: "loading" };
+  }, [source, basin, group, days, horizon, quantity, now]);
+}

@@ -435,7 +435,6 @@ export function countWords(n: number): string {
 }
 
 export const RUN_WORDS = {
-  tab: "Runs",
   mode: "Run timing",
   speciesLabel: "Species",
   /** (T367) the species row in the Runs bar: every species again; a chip's spoken name (a long press shows it alone) */
@@ -475,7 +474,10 @@ export const RUN_WORDS = {
   captured: (built: string) => `Offline: the run timing saved on this device (built ${built.slice(0, 10)}).`,
   stale: "Run timing is out of date for this map, so it isn't drawn.",
   failed: "Run timing could not be loaded, so it isn't drawn.",
-  openWater: "Open this water",
+  /** (T1189 PROPOSAL) a card's Info view in a build that has no run-timing source at all */
+  notOffered: "Run timing is not available here.",
+  /** (T1189 PROPOSAL, plainest wording) a card's Info view with no species chosen on the Info map: a heading never stands over nothing */
+  noSpeciesChosen: "No species is chosen, so no runs are listed here. Choose a species on the Info map.",
   more: (n: number) => (n === 1 ? "1 run of another species here" : `${n} runs of other species here`),
   fewer: "Hide the other species",
   credit: (sources: readonly string[]) => `Run timing: ${sources.join(" ")}`,

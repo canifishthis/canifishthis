@@ -28,6 +28,10 @@ describe("the day tables", () => {
 
   it("say which strings are a day", () => {
     expect(["2026-10-23", "2024-02-29"].map(isIsoDay)).toEqual([true, true]);
+    // (T1270) a REAL day: the parts round-trip, so a day Date.parse would roll over is refused
+    expect(["2028-02-29", "2026-12-31"].map(isIsoDay)).toEqual([true, true]);
+    expect(["2026-02-30", "2026-04-31", "2026-02-29", "2026-06-31", "2026-00-10", "2026-01-00"].map(isIsoDay))
+      .toEqual([false, false, false, false, false, false]);
     expect(["2026-10-23T09:00:00Z", "2026-1-3", "", null, undefined, "2026-13-45"].map(isIsoDay))
       .toEqual([false, false, false, false, false, false]);
   });

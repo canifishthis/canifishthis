@@ -85,6 +85,13 @@ const inMode = (look: Look, mode: string) => Object.values(look.modes ?? {}).inc
 const credit = (id: string, label: string, parts: readonly CreditPart[], drawn: (l: Look) => boolean): MapCredit =>
   ({ id, label, parts, drawn, html: `${esc(label)}: ${partsHtml(parts)}` });
 
+/**
+ * (T1270, owner 2026-11-28: the permission is "an email or letter") THE DEPTH CREDIT: the source, and that it is used with
+ * the Province's written permission: no licence named, nothing linked. The same words in every state of the record
+ * (`DEPTH_PERMISSION`, @app/core licences.ts): what the record adds (who, when) is on the Sources page.
+ */
+export const DEPTH_CREDIT_PARTS: CreditPart[] = ["Province of British Columbia (used with the Province's written permission)"];
+
 export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
   credit("salmon", "Salmon", [{ text: "Fisheries and Oceans Canada", href: LICENCE_URLS.dfoSalmon }, " (not an official version)"],
          (l) => inMode(l, "salmon")),
@@ -92,6 +99,8 @@ export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
          { text: "OGL-Canada", href: LICENCE_URLS.oglCanada }, ")"], (l) => inMode(l, "runs")),
   credit("stocking", "Stocking", ["Province of British Columbia (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
          (l) => inMode(l, "stocked") || l.view === "stocked"),
+  // (T1270) drawn whenever depth lines (the switch) or the Depth colouring are on screen
+  credit("depth", "Lake depth", DEPTH_CREDIT_PARTS, (l) => l.groups?.depth === true || inMode(l, "surveyed")),
   credit("obstacles", "Fish obstacles", ["Province of British Columbia — FISS, WRIS, PSCIS (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
          (l) => l.groups?.obstacles === true),
 ];
@@ -99,7 +108,7 @@ export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
 /**
  * THE CREDITS FOR WHAT THE LOOK DRAWS, in one order: the ground (the drawn basemap, or Esri's imagery), the Province's
  * atlas, the gauges, then each mode or overlay that is on. Only what is on screen: a source the look hides is not named.
- * (Bathymetry has no credit here: no bathymetry is drawn on the map.)
+ * (T1270) Lake depth is credited while its lines or the Depth colouring are drawn.
  */
 export function creditLines(look: Pick<Look, "view" | "modes" | "groups" | "basemap">): CreditLine[] {
   const l = { theme: "", ...look } as Look;
