@@ -22,12 +22,11 @@ listed with its reason; no other answer changes. Severity: medium (3 wrong answe
   just boat rule etc so it is a non cutting park"; "Okay A works"; "Or actually B"; "Leave it how it is"; "Add as a future
   ticket to look into on a future release and leave as is". Burman, Bedwell, Rees, Comox, Thelwood p0 stay: T1277.
 - **Class 3** (RULINGS T21, E32): Mahood p1's four ditches leave the item; Stirling p1 and Halfway p2's canal piece fold.
-- **Class 4** not needed (the braid sweep already carries every cut; Peace: E18). **Class 5**: done in T1246 (#379).
+- **Class 4** not needed (the braid sweep carries every cut; Peace: E18). **Class 5**: T1246 (#379).
 - **Snehumption** (reach, RULINGS T22): a stream FWA draws only to the border joins its parent at its code's place, only
   for the rivers of `waters/border_tributary_calls.json`: the Similkameen. Built general first (build B: 2,002 sections on
   nine rivers); the rest of the border rivers: T1279.
-- **Stay separate**: Halfway p2's two pond stubs; Robertson Creek p1 (Great Central water above the dam); MacMillan p2
-  (drains to the Kloiya); Skeena p4 (reserve geometry, T1199); the Fraser's 2.5 km spur (a spur is not a loop).
+- **Stay separate**: Halfway p2's pond stubs; Robertson Creek p1; MacMillan p2; Skeena p4 (T1199); the Fraser's spur.
 - **Build A** (classes 1 and 3 against main a18c6168b): 40 sections change answers, 1 more metadata only; the 29 loop
   pieces (17.7 km) answer exactly like the river beside them. Opens: Klinaklini 3 loops chinook and coho (Region 5B); 4
   Fraser loops lose the bait ban; the Nechako loop gains Region 6's lines. Closes: the Campbell channel Jul 16-Aug 31;
@@ -38,8 +37,7 @@ listed with its reason; no other answer changes. Severity: medium (3 wrong answe
 - **Build C** (the Similkameen list against A): the three Similkameen rules each bind +220 -0 (264.4 km of creek); 218
   Region 8 sections open Apr 1-Jun 30 (rainbow and cutthroat release Jul 1-Mar 31, bait ban Apr 1-Oct 31); 2 Region 2
   sections tighten; Snehumption 3 parts -> 2; 0 licensing or DFO moves; no keep without a cap. Review: MERGE.
-- Data tests on A: 375 passed, 1 failed: the Goat pin (T1177 E29), right data and a pin off by a rounded metre; its fix
-  is merged into this branch.
+- Data tests on A: 375 passed, 1 failed: the Goat pin (T1177 E29, a rounded metre), fixed in this PR.
 
 ## Owner
 
