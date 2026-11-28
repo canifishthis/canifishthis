@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerFrom, buildStandingClasses, sectionStanding, type PanelMember, type SectionId, type StationId } from "@app/data";
-import { ROW_HORIZONS, codedChange, rowHorizon, type RunChange, type SourceChange } from "@app/core";
+import { ROW_HORIZONS, basinDaysVM, codedChange, forecastRowVM, rowHorizon, type RunChange, type SourceChange } from "@app/core";
 import { classMarks, standingValues } from "./conditionsColour";
 import { changeChartModel, changeView, donorView, forecastDrawn, flowHorizon, horizonChips, NO_MODEL_PICK, pickModel,
          realtimeOnly } from "./panel";
@@ -47,6 +47,20 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
       expect([flowHorizon(5, q), horizonChips(5, q).filter((c) => c.on).map((c) => c.day)]).toEqual([0, [0]]);
     }
     expect([flowHorizon(5, "discharge"), horizonChips(5, "discharge").filter((c) => c.on).map((c) => c.day)]).toEqual([5, [5]]);
+  });
+
+  it("NO CONTROL offers a day outside the row: the panel header's chips, the water card's list and the foot's tiles are all within ROW_HORIZONS", () => {
+    const offered = new Set<unknown>([
+      ...horizonChips(0, "discharge").map((c) => c.day),
+      ...basinDaysVM("X", new Map(), 0, "discharge", NOW).days.map((d) => d.day),
+      ...basinDaysVM("X", new Map(), 0, "level", NOW).days.map((d) => d.day),
+      ...forecastRowVM("X", null, 0, "discharge", NOW).tiles.map((t) => t.day),
+      ...forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false }], 0, "discharge", NOW)
+        .tiles.map((t) => t.day)]);
+    expect([...offered].filter((d) => !ROW_HORIZONS.includes(d as never))).toEqual([]);
+    expect([...offered].length).toBeGreaterThan(0);
+    // and the one setter every control calls (`useHorizon`'s pick, through the Shell's `setHorizon`) is fed these alone: a day past the row
+    // is refused at the entries (a link, a kept state: `rowHorizon`), never snapped silently on a tap
   });
 
   it("the row's horizons: Now .. +7; Change and +8 .. +10 become Now (a link or a kept state that names one opens on Now)", () => {

@@ -50,7 +50,7 @@ describe("BasinDays", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByTestId("basin-days-scale").textContent).toBe("Flow vs. past years, by day");
     expect(screen.queryByTestId("basin-days-summary")).toBeNull();
-    expect(screen.getAllByRole("button")).toHaveLength(12);
+    expect(screen.getAllByRole("button")).toHaveLength(9);
     expect(screen.getByText("— no gauge in this watershed reads that day")).toBeTruthy();
     // a day is still the horizon pick when open
     fireEvent.click(screen.getByRole("button", { name: "Forecast 2 days ahead: no gauge reading" }));

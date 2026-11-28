@@ -85,12 +85,14 @@ export interface BasinDaysVM {
 
 
 /**
- * THE LIST: one row per day horizon, in order. `standings` holds the group's value for each day it has one (a day
- * missing from it, or null, is a day no gauge in the group reads). `on` is the horizon shown: Change lights no day.
+ * THE LIST: one row per day the Conditions map can be asked for (`ROW_HORIZONS`: Now .. +7; T1189 second review: the one horizon
+ * state never holds a day with no tile, so no control offers one, this card's list included; PROPOSAL: it loses +8 .. +10), in order.
+ * Under LEVEL only Now (Level has no forecast: the map answers as Now). `standings` holds the group's value for each day it has one
+ * (a day missing from it, or null, is a day no gauge in the group reads). `on` is the horizon shown.
  */
 export function basinDaysVM(name: string, standings: ReadonlyMap<DayHorizon, number | null>, on: Horizon,
                             quantity: "discharge" | "level", now: Date): BasinDaysVM {
-  const days = DAY_HORIZONS.map((d): BasinDayVM => {
+  const days = (quantity === "level" ? ROW_HORIZONS.filter((d) => d === 0) : ROW_HORIZONS).map((d): BasinDayVM => {
     const p = standings.get(d);
     const has = typeof p === "number" && Number.isFinite(p);
     const s = has ? standing(p) : null;
@@ -197,6 +199,8 @@ export const FORECAST_ROW_WORDS = {
   tempTitle: "Water temperature now",
   /** what an empty tile (a day nobody forecasts, or no reading now) shows in place of an arrow */
   emptyTile: "–",
+  /** (PROPOSAL: wording) under the key: a tile wears the map's colour for its own percentile, so one band can read amber or blue; the swatches are each band's typical colour */
+  keyNote: "Colours as on the map; arrows show the band",
 } as const;
 
 export interface ForecastTile {

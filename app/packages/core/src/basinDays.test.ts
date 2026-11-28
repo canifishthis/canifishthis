@@ -3,8 +3,8 @@
  * name as sourced with core's word around it, and a day no gauge reads said — never blank.
  */
 import { describe, expect, it } from "vitest";
-import { BASIN_DAYS_WORDS, basinDaysSummary, basinDaysVM } from "./basinDays";
-import { DAY_HORIZONS, type DayHorizon } from "./conditions";
+import { BASIN_DAYS_WORDS, basinDaysSummary, basinDaysVM, ROW_HORIZONS } from "./basinDays";
+import { type DayHorizon } from "./conditions";
 
 const TUE = new Date(2026, 10, 3, 12);   // Tue 3 Nov 2026
 
@@ -21,8 +21,9 @@ describe("basinDaysVM", () => {
     expect(vm.list).toBe("Chilliwack River watershed, standing by day");
   });
 
-  it("one row per day the horizon chips offer (Now, +1 … +10), dated as the chips are", () => {
-    expect(vm.days.map((d) => d.day)).toEqual(DAY_HORIZONS);
+  it("one row per day the map can be asked for (Now .. +7, T1189: the foot row's days), dated as the chips are; Level lists Now alone", () => {
+    expect(vm.days.map((d) => d.day)).toEqual(ROW_HORIZONS);
+    expect(basinDaysVM("Chilliwack River", st, 3, "level", TUE).days.map((d) => [d.day, d.on])).toEqual([[0, false]]);
     expect(vm.days.map((d) => d.chip).slice(0, 4)).toEqual(["Now", "Wed 4", "Thu 5", "Fri 6"]);
   });
 
@@ -35,14 +36,14 @@ describe("basinDaysVM", () => {
   });
 
   it("a day no gauge reads (null, or not in the map at all) says so, and the key says what the dash means", () => {
-    for (const d of [vm.days[5]!, vm.days[9]!]) {
+    for (const d of [vm.days[5]!, vm.days[7]!]) {
       expect(d.standing).toBeNull();
       expect(d.percentile).toBeNull();
       expect(d.word).toBe("No gauge reading");
     }
     expect(vm.days[5]!.label).toBe("Forecast 5 days ahead: no gauge reading");
     expect(vm.noneKey).toBe(BASIN_DAYS_WORDS.noneKey);
-    const all = new Map(DAY_HORIZONS.map((d) => [d, 0.5] as const));
+    const all = new Map(ROW_HORIZONS.map((d) => [d, 0.5] as const));
     expect(basinDaysVM("X", all, 0, "discharge", TUE).noneKey).toBeNull();
   });
 
@@ -53,20 +54,19 @@ describe("basinDaysVM", () => {
   describe("(T872) the folded line: the first day, then only the days the standing changes", () => {
     const WED18 = new Date(2026, 10, 18, 20);   // Wed 18 Nov 2026: Now, Thu 19 … Sat 28
     const run = (ps: readonly (number | null)[]) =>
-      basinDaysVM("Squamish River", new Map(ps.map((p, i) => [DAY_HORIZONS[i]!, p] as const)), 0, "discharge", WED18);
+      basinDaysVM("Squamish River", new Map(ps.map((p, i) => [ROW_HORIZONS[i]!, p] as const)), 0, "discharge", WED18);
 
     it("the owner's Mamquam card: seven days Normal, three Far higher than normal, one with no reading", () => {
-      const vm = run([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.95, 0.95, 0.95, null]);
-      expect(vm.days.map((d) => d.chip)).toEqual(["Now", "Thu 19", "Fri 20", "Sat 21", "Sun 22", "Mon 23", "Tue 24",
-                                                   "Wed 25", "Thu 26", "Fri 27", "Sat 28"]);
-      expect(vm.summary).toBe("Now: Normal · Far higher than normal from Wed 25 · No gauge reading from Sat 28");
-      expect(vm.toggle)
-        .toBe("Squamish River watershed, by day: Now: Normal · Far higher than normal from Wed 25 · No gauge reading from Sat 28");
+      // (T1189) the list is Now .. +7: the owner's card read ten days; its tail (+8 .. +10) is no longer offered
+      const vm = run([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.95, 0.95]);
+      expect(vm.days.map((d) => d.chip)).toEqual(["Now", "Thu 19", "Fri 20", "Sat 21", "Sun 22", "Mon 23", "Tue 24", "Wed 25"]);
+      expect(vm.summary).toBe("Now: Normal · Far higher than normal from Tue 24");
+      expect(vm.toggle).toBe("Squamish River watershed, by day: Now: Normal · Far higher than normal from Tue 24");
     });
 
     it("one standing all the way says so, to the last day", () => {
-      expect(run(Array(11).fill(0.5)).summary).toBe("Now: Normal · the same through Sat 28");
-      expect(run(Array(11).fill(null)).summary).toBe("Now: No gauge reading · the same through Sat 28");
+      expect(run(Array(8).fill(0.5)).summary).toBe("Now: Normal · the same through Wed 25");
+      expect(run(Array(8).fill(null)).summary).toBe("Now: No gauge reading · the same through Wed 25");
     });
 
     it("no reading now is said first; a return to an earlier band is a change of its own", () => {
@@ -75,16 +75,16 @@ describe("basinDaysVM", () => {
     });
 
     it("past three changes the rest are counted, never listed", () => {
-      expect(run([0.5, 0.95, 0.5, 0.95, 0.5, 0.95, 0.5, 0.5, 0.5, 0.5, 0.5]).summary)
-        .toBe("Now: Normal · Far higher than normal from Thu 19 · Normal from Fri 20 · Far higher than normal from Sat 21 · 3 more changes");
-      expect(run([0.5, 0.95, 0.5, 0.95, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]).summary)
+      expect(run([0.5, 0.95, 0.5, 0.95, 0.5, 0.95, 0.5, 0.95]).summary)
+        .toBe("Now: Normal · Far higher than normal from Thu 19 · Normal from Fri 20 · Far higher than normal from Sat 21 · 4 more changes");
+      expect(run([0.5, 0.95, 0.5, 0.95, 0.5, 0.5, 0.5, 0.5]).summary)
         .toBe("Now: Normal · Far higher than normal from Thu 19 · Normal from Fri 20 · Far higher than normal from Sat 21 · 1 more change");
     });
 
     it("the folded line does not move with the day shown", () => {
-      const st = new Map(DAY_HORIZONS.map((d, i) => [d, i < 7 ? 0.5 : 0.95] as const));
+      const st = new Map(ROW_HORIZONS.map((d, i) => [d, i < 5 ? 0.5 : 0.95] as const));
       const a = basinDaysVM("X", st, 0, "discharge", WED18).summary;
-      expect(basinDaysVM("X", st, 8, "discharge", WED18).summary).toBe(a);
+      expect(basinDaysVM("X", st, 7, "discharge", WED18).summary).toBe(a);
       expect(basinDaysVM("X", st, "change", "discharge", WED18).summary).toBe(a);
       expect(basinDaysSummary([])).toBe("");
     });

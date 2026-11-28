@@ -78,6 +78,7 @@ describe("a sure week", () => {
   it("the key is the five bands in words, high to low, and no pale line when no day is pale", () => {
     show(ready(WEEK));
     expect(screen.getByTestId("forecast-key").textContent).toBe("Very highHighNormalLowVery low");
+    expect(screen.getByTestId("forecast-key-note").textContent).toBe("Colours as on the map; arrows show the band");
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
   });
 

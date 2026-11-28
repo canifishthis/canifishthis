@@ -156,10 +156,12 @@ describe("the pinned walk fetches what the budget prices", () => {
   });
 
   // (T293) the web's Spots tab is the get-the-app notice: no spot to open there
-  // (T1189: the Change chip is gone from the Conditions map, so its moment is a forecast day picked on the foot's tiles)
-  it("a forecast day and the Spots tab fetch no release file", () => {
-    for (const k of ["conditions | a forecast day", "spot | the Spots tab"])
-      expect([k, PIN[k]]).toEqual([k, []]);
+  // (T1189) the Change chip is gone from the Conditions map, so the walk's "conditions | the Change horizon" moment is retired and its pin
+  // removed. Its successor, "conditions | a forecast day" (a day tile pressed), is NOT pinned yet: the walk could not be run to observe it
+  // (request-walk.mjs timed out waiting for maplibre-gl-worker.mjs, a module-worker request its network tracker never sees finish), and a
+  // pin is observed, never asserted. The walk FAILs "not pinned (run with --pin)" on it until `request-walk.mjs --only conditions --pin` is run.
+  it("the Spots tab fetches no release file", () => {
+    expect(["spot | the Spots tab", PIN["spot | the Spots tab"]]).toEqual(["spot | the Spots tab", []]);
   });
 });
 

@@ -97,6 +97,7 @@ function Key({ vm, palette }: { vm: ForecastRowVM; palette: Palette }) {
           </View>
         ))}
       </View>
+      <Text testID="forecast-key-note" style={{ ...TYPE.caption, color: palette.sub }}>{FORECAST_ROW_WORDS.keyNote}</Text>
       {vm.paleKey !== null && (
         <View testID="forecast-pale-key" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <BandSwatch palette={palette} band="normal" pale />
