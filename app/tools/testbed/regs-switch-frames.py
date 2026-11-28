@@ -31,7 +31,7 @@ dtab, dbody = step(tab), step(body)
 # the recording's offset: a tab switch's tap is the first tab-bar change 0.5-2.5 s after its logged time
 offs = []
 for s in sw:
-    if s['to'] not in ('Runs', 'Map'): continue
+    if s['to'] not in ('Info', 'Rules'): continue
     t = s['ms'] / 1000
     c = [i for i in range(n) if t + 0.5 < ts[i] < t + 2.5 and dtab[i] > 1.0]
     if c: offs.append(ts[c[0]] - t)

@@ -1,5 +1,5 @@
 // (T903, owner 2026-11-19: "i feel like salmon painting is still slow") THE MODE SWITCH, TIMED TO THE PAINTED FRAME: at one
-// place, Trout → Salmon (the rail) → Conditions → Runs (the tabs) → Map (back on Salmon) → Trout, each switch timed from the
+// place, Trout → Salmon (the rail) → Conditions → Info (the tabs; T1189: was Runs) → Rules (back on Salmon; was Map) → Trout, each switch timed from the
 // tap to the first FULL frame after the new style's labels landed (the pan probe's `[swap]` line, `paintMs`: hand-over →
 // painted, `native/panProbe.ts`), then four flings in that mode with the map surface's frame times (SurfaceFlinger, as
 // `pan`). Arms are map-lab settings, each a cold start, so before / after run on the SAME build. A measurement, no budget.
@@ -25,11 +25,11 @@ const ROUNDS = Number(process.env.MS_ROUNDS ?? 3);
 const AT = (process.env.MS_AT ?? '-121.95,49.17,11').split(',').map(Number);
 const WAIT_MS = 5000;
 /** each leg: the control pressed, and what the map shows after it */
-const LEGS = [['Salmon', 'salmon'], ['Conditions', 'conditions'], ['Runs', 'runs'], ['Map', 'salmon'], ['Trout', 'trout']];
+const LEGS = [['Salmon', 'salmon'], ['Conditions', 'conditions'], ['Info', 'runs'], ['Rules', 'salmon'], ['Trout', 'trout']];
 /** what each control says aloud (the rail's radios: `SALMON_WORDS.toggle.said`; the tabs: their label) */
-const SAID = { Trout: "Colour by trout and other species' rules", Salmon: 'Colour by salmon openings', Map: 'MAP',
-               Conditions: 'CONDITIONS', Runs: 'RUNS' };
-const TABS = ['Map', 'Conditions', 'Runs'];
+const SAID = { Trout: "Colour by trout and other species' rules", Salmon: 'Colour by salmon openings', Rules: 'RULES',
+               Conditions: 'CONDITIONS', Info: 'INFO' };
+const TABS = ['Rules', 'Conditions', 'Info'];
 
 /** Each control's centre (px), from the screen's own layout. */
 function controls(d) {
@@ -86,7 +86,7 @@ export const modeSwitch = {
         at = controls(d);
         for (const k of Object.keys(SAID)) if (!at[k]) throw new Error(`no "${k}" control on screen (${JSON.stringify(at)})`);
         // each visited once: the salmon slices, the Conditions files and the run-timing feed in, coach marks closed
-        for (const k of ['Salmon', 'Conditions', 'Runs', 'Map', 'Trout']) {
+        for (const k of ['Salmon', 'Conditions', 'Info', 'Rules', 'Trout']) {
           d.sh(`input tap ${at[k][0]} ${at[k][1]}`);
           await d.sleep(4000);
           await closeCoach(ctx, d);
