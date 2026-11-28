@@ -71,11 +71,11 @@ ATTACHMENT_NOUNS: Dict[str, tuple] = {"hook": ("hook", "hooks"), "artificial_lur
 LABEL_NOUNS: Dict[str, tuple] = {**ATTACHMENT_NOUNS, "terminal_attractor": ("other attractor", "other attractors")}
 
 #: (T1085) THE WORDS OF A MEMBER SET THAT THE JOIN OF `LABEL_NOUNS` DOES NOT SAY: (singular, plural). The ICE rule
-#: (`zp:allowable_methods.r2b`, p.8: "one lure, artificial fly or other terminal attractor") has no hook: ONE LINE, the
-#: owner's pick (proposal B below; A is "hook, lure or fly" / "hooks, lures or flies").
+#: (`zp:allowable_methods.r2b`, p.8: "one lure, artificial fly or other terminal attractor"): the owner chose the plainer
+#: "hook, lure or fly" (2026-11-28: "We want simple text good for esl people too so A?"); the book's words stay in the
+#: rule's quoted text. ONE LINE: the book's own list would be "lure, fly or other attractor" / "lures, flies or other attractors".
 ATTACHMENT_LABELS: Dict[tuple, tuple] = {
-    ("artificial_lure", "artificial_fly", "terminal_attractor"):
-        ("lure, fly or other attractor", "lures, flies or other attractors"),
+    ("artificial_lure", "artificial_fly", "terminal_attractor"): ("hook, lure or fly", "hooks, lures or flies"),
 }
 #: a SET line's one attachment (p.8: "one line with one hook"), where its rule names no members
 SET_LINE_ATTACHMENT = ("hook", "hooks")

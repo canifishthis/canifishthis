@@ -110,11 +110,11 @@ describe("wordsIn: the fixed words of a Line, data left out", () => {
 });
 
 describe("(T1085) a terminal-attachment count's label says its clause's members", () => {
-  it("the province's rule keeps the default; the ice rule's members (no hook) name the book's list; other slots are unchanged", () => {
+  it("the province's rule keeps the default; the ice rule's members (the owner's plain words) say the same; other slots are unchanged", () => {
     expect(METHODS.SLOT_LABEL_OF("terminal_attachments_per_line")).toBe("Hook, lure or fly per line");
     expect(METHODS.SLOT_LABEL_OF("terminal_attachments_per_line", ["hook", "artificial_lure", "artificial_fly"])).toBe("Hook, lure or fly per line");
     expect(METHODS.SLOT_LABEL_OF("terminal_attachments_per_line", ["artificial_lure", "artificial_fly", "terminal_attractor"]))
-      .toBe("Lure, fly or other attractor per line");
+      .toBe("Hook, lure or fly per line");
     expect(METHODS.SLOT_LABEL_OF("lines_per_angler", ["x"])).toBe("Lines");
   });
 });

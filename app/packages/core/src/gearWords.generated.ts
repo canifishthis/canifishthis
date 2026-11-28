@@ -8,5 +8,5 @@ export const ATTACHMENTS_PER_LINE = "Hook, lure or fly per line";
 
 /** the same label for a clause whose members the default does not say (comma-joined, the clause's order) */
 export const ATTACHMENTS_PER_LINE_BY_MEMBERS: Readonly<Record<string, string>> = {
-  "artificial_lure,artificial_fly,terminal_attractor": "Lure, fly or other attractor per line"
+  "artificial_lure,artificial_fly,terminal_attractor": "Hook, lure or fly per line"
 };

@@ -37,9 +37,9 @@ def _label(x: dict) -> str:
 def test_t1085_the_attachment_rules_labels_say_hook_lure_or_fly():
     """Mutation: without the label's noun (`labels._LABEL_NOUNS`) both read "at most 1 terminal attachment per line"."""
     assert _label(R6) == "At most 1 hook, lure or fly per line"
-    # the ICE rule says its own members, the book's list (p.8 "one lure, artificial fly or other terminal attractor"): no hook
-    assert _label(R2B) == ("At most 1 line (rod) per angler; at most 1 lure, fly or other attractor per line, "
-                           "while ice fishing")
+    # the ICE rule: the book says "one lure, artificial fly or other terminal attractor"; the owner chose the plainer
+    # "hook, lure or fly" (2026-11-28, readers with English as a second language), one mapping line
+    assert _label(R2B) == "At most 1 line (rod) per angler; at most 1 hook, lure or fly per line, while ice fishing"
     # the book's term is the rule's quoted words, untouched
     assert CatalogueRule.model_validate(R2B).verbatim.endswith("or other terminal attractor")
     # more than one, and no limit: the plural
@@ -49,7 +49,7 @@ def test_t1085_the_attachment_rules_labels_say_hook_lure_or_fly():
                              "unlimited": True}]}
     assert _label(nolim) == "Unlimited hooks, lures or flies per line"
     ice2 = {**R2B, "gear": [{**R2B["gear"][1], "max": 2.0}]}
-    assert "At most 2 lures, flies or other attractors per line" in _label(ice2)
+    assert "At most 2 hooks, lures or flies per line" in _label(ice2)
 
 
 def test_t1085_a_set_line_keeps_its_bare_line_but_not_the_slot_name():
@@ -74,5 +74,5 @@ def test_t1085_the_gear_tab_and_the_methods_tab_say_the_same_noun():
     assert s["says"] == "1 line with one hook, lure or fly."
     out = gear_words.render()
     assert 'export const ATTACHMENTS_PER_LINE = "Hook, lure or fly per line";' in out
-    assert '"artificial_lure,artificial_fly,terminal_attractor": "Lure, fly or other attractor per line"' in out
+    assert '"artificial_lure,artificial_fly,terminal_attractor": "Hook, lure or fly per line"' in out
     assert gear_words.main(["--check"]) == 0
