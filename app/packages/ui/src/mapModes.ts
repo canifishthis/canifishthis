@@ -109,8 +109,10 @@ export const fieldAnswers = (tab: BrowseTab, flowParam: FlowParam): boolean =>
  * At and above it the rivers are back and they are what you tap (T130: the handover is a zoom, `zoom < handover` is
  * the field, exactly as the style's exclusive maxzoom draws it).
  */
-export function tapOpensWater(i: { tab: BrowseTab; flowParam: FlowParam; zoom: number; handover: number }): boolean {
-  return !(fieldAnswers(i.tab, i.flowParam) && i.zoom < i.handover);
+export function tapOpensWater(i: { tab: BrowseTab; flowParam: FlowParam; zoom: number; handover: number;
+                                   /** (T1189 lane ii) the Info map is on its Depth segment: no field is drawn, so a tap opens a water at any zoom, as on the Rules map */
+                                   infoDepth?: boolean }): boolean {
+  return !(fieldAnswers(i.tab, i.flowParam) && !i.infoDepth && i.zoom < i.handover);
 }
 
 export function mapModes(i: MapModeInput): MapModesVM {

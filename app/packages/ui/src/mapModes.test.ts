@@ -1,6 +1,6 @@
 /** P12 (c): which layer is coloured by what, decided once here and drawn by the Shell. */
 import { describe, expect, it } from "vitest";
-import { mapModes, statusFeed, type MapModeInput } from "./mapModes";
+import { mapModes, statusFeed, tapOpensWater, type MapModeInput } from "./mapModes";
 
 const base: MapModeInput = {
   tab: "map", flowParam: "discharge", horizon: 3, zoomedOut: false, paired: true, statusOk: true,
@@ -109,7 +109,10 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     // Runs (the regulations colouring) and a kept Stocked stay on the runs; off a proven pair nothing is tinted
     expect([m({ water: "regulations" }).modes.stream, m({ water: "stocked" }).modes.lake, m({ water: "depth", paired: false }).modes.lake])
       .toEqual(["runs", "runs", "plain"]);
-    // the field of watershed groups is the runs'; with Depth chosen it is not drawn, so it is nowhere to tap-block either
+    // the field of watershed groups is the runs'; with Depth chosen it is not drawn, so a tap opens a water at any zoom (`tapOpensWater` infoDepth), the Runs tap rule unchanged
+    const tap = (zoom: number, infoDepth?: boolean) => tapOpensWater({ tab: "runs", flowParam: "discharge", zoom, handover: 10, infoDepth });
+    expect([tap(6), tap(10), tap(6, true), tap(6, false)]).toEqual([false, true, true, false]);
+    expect(tapOpensWater({ tab: "map", flowParam: "discharge", zoom: 6, handover: 10, infoDepth: true })).toBe(true);
     expect([m({ water: "regulations" }).fieldOn, m({ water: "regulations" }).modes.basin]).toEqual([true, "runs"]);
   });
 
