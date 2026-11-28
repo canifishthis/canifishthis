@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: IN PROGRESS — classes 1 and 3 built and measured (build A), owner said merge; Snehumption ruled to the Similkameen only (09:36); left (Claude): before_pr and the PR once T1259 is on main; Snehumption's build C and its review
+Status: IN PROGRESS — classes 1 and 3 built and measured (build A), owner said merge; Snehumption ruled to the Similkameen only (09:36); left (Claude): before_pr and the PR once T1259 is on main; Snehumption built (build C matches the review's stop list)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — classes 1 and 3 measured, owner said merge; left (Claude): before_pr, the PR; Snehumption build C | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — classes 1 and 3 measured, owner said merge; left (Claude): before_pr, the PR; Snehumption built (C) | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: side channels, after the naming round 2: "yes to all
 3 but it begs the question why the side channel has different regs and is not combined with neighbours if it is not
@@ -72,7 +72,11 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
   sections on nine rivers; the owner, 2026-11-28 09:36, shown the map and four options, verbatim: "b but then have ticket
   for next release to check all other examples". B = the Similkameen feeders only (expected 219 sections, 268.7 km:
   Snehumption, Richter, Swartz, Lone Pine and unnamed); the Taku, Stikine, Flathead, Skagit (Ross Lake), Rancheria,
-  Swift, Pend d'Oreille and Chilliwack feeders: T1279. Built numbers: build C (pending).
+  Swift, Pend d'Oreille and Chilliwack feeders: T1279. Built numbers (build C, c128484b3, against A): the three Similkameen rules each bind +220 -0 sections, the same 220 as
+  build B's Similkameen group; 0 licensing records and 0 DFO places moved. 218 Region 8 sections open Apr 1-Jun 30
+  (rainbow and cutthroat release only Jul 1-Mar 31, bait ban Apr 1-Oct 31); 2 Region 2 sections on a Castle Creek feeder
+  go from 2 hatchery trout a day to release only; Snehumption Creek 3 parts -> 2. Day-by-day size-cap check: 2,204
+  looser rows, every one now release only.
 - **Stay separate, with the reason**: Halfway p2's two pond stubs (they end in ponds in no water); Robertson Creek p1
   (drains Boot Lagoon into Great Central Lake: Great Central water above the dam); MacMillan p2 (drains to the Kloiya:
   settled, not the Skeena row); Skeena p4 (real reserve geometry: the data chat's T1199 fix); the Fraser's 2.5 km spur
