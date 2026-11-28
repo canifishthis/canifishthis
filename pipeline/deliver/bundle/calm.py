@@ -3,13 +3,15 @@
 The tiles first draw a side channel bound like its river at z12 (`tiles/calm.py`) and list every piece they raised,
 with the river piece it answers like (`layers/calm.json`). The tiles are cut from the reach run's BINDINGS, before
 any bundle exists; this is where the claim meets the answers. `check` proves, on the bundle being built, from the rows
-just written, that every listed piece carries its river piece's whole ANSWER KEY (`answer_key`):
-  * the same part of the same water (`part_section`): the export's and the answers' one grouping of a water's sections
+just written, that every listed piece carries its river piece's whole ANSWER KEY (`answer_key`), read from the
+groupings the bundle already made (it groups nothing itself, `test_dataflow_gates` gate 3):
+  * the same PART of the same water (`part_section`): the export's and the answers' one grouping of a water's sections
     into runs of one rule set, licensing set, province exceptions, steelhead water and presence, home regions, tidal,
-    no-access and DFO salmon chain (`derived.part_rows`) — or, for a nameless piece, the same unnamed part;
-  * the same reader key (`section_ruleset.key_ix`, whose verdicts are stored once per key: every fish, origin, day and
-    hour, gear and requirement included) and rule set, licensing set, DFO chain, province exceptions, tidal owner,
-    outside B.C., MOSTLY in no-access land (the map's fourth colour) or not, home region and section note.
+    no-access and DFO salmon chain (`derived.part_rows`) — or, for a nameless piece, the same UNNAMED PART (`up`: the
+    same of all of those but the chain and no-access, compared on their own below);
+  * the same reader key and rule set (`section_ruleset`: the verdicts are stored once per key, every fish, origin, day
+    and hour, gear and requirement included), DFO salmon chain, MOSTLY in no-access land (the map's fourth colour) or
+    not, outside B.C. or not, and section note.
 A piece that differs on any of them is a channel the map would hide while it answers otherwise: the build is REFUSED,
 naming it. The fix is a tile rebuild on this reach run (`python -m pipeline build --force tiles`), never a skip.
 
@@ -24,8 +26,7 @@ from pathlib import Path
 from typing import Callable
 
 #: the fields of `answer_key`, in order: a refusal names the ones that differ
-KEY_FIELDS = ("part", "unnamed part", "reader key", "rule set", "licensing set", "DFO chain", "province exceptions",
-              "tidal owner", "outside B.C.", "no access", "note", "home region")
+KEY_FIELDS = ("part", "unnamed part", "reader key", "rule set", "DFO chain", "no access", "outside B.C.", "note")
 
 
 def load(tiles: Path) -> tuple[list[tuple[int, int, int]], str | None]:
@@ -57,21 +58,14 @@ def answer_key(db: sqlite3.Connection) -> Callable[[int], tuple]:
     for o, s, p in q("SELECT ord, sid, part_ix FROM part_section"):
         parts[s].add((o, p))
     rs = {s: (u, k, a) for s, a, k, u in q("SELECT sid, set_id, key_ix, up FROM section_ruleset")}
-    lic = dict(q("SELECT sid, set_id FROM section_licensing"))
     chain = dict(q("SELECT sid, chain FROM salmon_section"))
-    pexc = defaultdict(set)
-    for k, s in q("SELECT area_kind, sid FROM province_except"):
-        pexc[s].add(k)
-    tidal = dict(q("SELECT sid, entry_id FROM tidal"))
-    outside = {s for (s,) in q("SELECT sid FROM outside_bc")}
     noacc = {s for s, p in q("SELECT sid, permille FROM section_no_access") if p > MOSTLY_INSIDE_PERMILLE}
+    outside = {s for (s,) in q("SELECT sid FROM outside_bc")}
     note = dict(q("SELECT sid, note FROM section_note"))
-    home = dict(q("SELECT sid, region FROM section_home"))
 
     def key(s: int) -> tuple:
         u, k, a = rs.get(s, (None, None, None))
-        return (tuple(sorted(parts.get(s, ()))), u, k, a, lic.get(s), chain.get(s, 0), tuple(sorted(pexc.get(s, ()))),
-                tidal.get(s), s in outside, s in noacc, note.get(s), home.get(s))
+        return (tuple(sorted(parts.get(s, ()))), u, k, a, chain.get(s, 0), s in noacc, s in outside, note.get(s))
     return key
 
 
