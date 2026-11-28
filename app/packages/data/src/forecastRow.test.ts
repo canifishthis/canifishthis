@@ -46,8 +46,8 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     expect(said("DUNC")).toBe("Duncan Lake: normal now, forecast unsure");
     expect(said("COMX")).toBe("Comox: very high now, forecast unsure");
     expect(said("CAMB")).toBe("Campbell River: very high now, high from Sun, normal from Wed");
-    expect(said("TOBA")).toBe("Toba Inlet: high now, very high from Tue, high from Wed");
-    expect(said("COWN")).toBe("Cowichan: high now, then up and down, very high from Tue");   // its gauges flip between clamp values day to day (publisher side)
+    expect(said("TOBA")).toBe("Toba Inlet: high now, very high on Tue, high from Wed");
+    expect(said("COWN")).toBe("Cowichan: high now, then up and down between normal and very high");   // its gauges flip between clamp values day to day (publisher side)
     expect(said("GUIC")).toBe("Guichon Creek: low all week");
   });
   it("Toba Inlet: the group's Now (4 gauges) and the 2 that forecast fall in different bands; both are pinned", () => {

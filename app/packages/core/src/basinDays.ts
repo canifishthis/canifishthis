@@ -138,23 +138,23 @@ export function basinDaysSummary(days: readonly Pick<BasinDayVM, "chip" | "word"
 export const FORECAST_ROW_DAYS = 7;
 
 /**
- * (PROPOSAL: sentence rules) THE SENTENCE'S RULES, in the order they are tried. Bands are the five steps (very low .. very
- * high). It reads the GROUP'S Now (the tile the angler sees) and only the SURE RUN: the sure days from the first forecast day
- * up to the first day that is not sure (a pale or missing day ends the reading; nothing after it speaks).
- *   NO_NOW      no reading now                               "Cowichan: no reading now"
- *   NO_SURE     no sure day first: pale or other-gauge days "high now, forecast unsure", else "high now, no forecast"
- *   HOLDS       every sure day is in Now's band              "high all week" (the run reaches the row's last day),
- *                                                            else "high through Wed"
- *   UP_AND_DOWN the direction reverses at least twice        "high now, then up and down", and the PEAK when it is further
- *                                                            from normal than Now: "normal now, then up and down, very high from Tue"
- *   CHANGES     otherwise, in day order, at most three clauses: the FIRST CHANGE ("very high from Sun"); a PEAK, the most
- *               extreme band when further from normal than both Now's and the last band (a flood in the middle is never
- *               silent); and the END, the last band's first day, when it differs from what was named last
- *                                                            "normal now, very high from Sun, normal from Wed"
- *   BOUND       when the sure run ends before the row's last day, "through <day>" closes the sentence, so a pale tail is
- *               never read as the rest of the week: "normal now, high from Sun through Tue"
+ * (PROPOSAL: sentence rules) THE SENTENCE'S RULES, true by construction: it reads the GROUP'S Now (the tile the angler sees)
+ * and the SURE RUN (the sure days from day 1 up to the first day that is not sure; a pale or missing day ends the reading).
+ * Now plus the run are cut into RUNS of one band (a day 1 in Now's band continues Now's run) and every run is named, so no
+ * day is claimed wrongly and no extreme can hide.
+ *   NO_NOW      no reading now                                  "Cowichan: no reading now"
+ *   NO_SURE     no sure day first: pale or other-gauge days    "high now, forecast unsure", else "high now, no forecast"
+ *   HOLDS       one run (nothing changes)                       "high all week" (the run reaches day 7), else "high through Wed"
+ *   CHANGES     two to four runs (1-3 changes): every later run in order, "<band> from <day>"; a run of one day that is
+ *               not the last reads "<band> on <day>"
+ *                                                               "normal now, very high from Sun, normal from Wed"
+ *                                                               "very low now, low on Sun, very high on Mon, low from Tue"
+ *   UP_AND_DOWN five or more runs (4+ changes): no per-day claim, both ends of the range named, over the sure run's days
+ *                                                               "high now, then up and down between low and very high"
+ *   BOUND       a sure run that stops before day 7 closes the sentence: the last CHANGES clause "from Sun through Tue" (or
+ *               "on Tue" when its run is that one day), UP_AND_DOWN " through Tue"; so a pale tail is never read as the week
  * The arrows and tiles of the days after Now are read against the steady gauges' own Now (`forecastGroup`); day 1 has no
- * arrow when that Now is in another band than the group's.
+ * arrow when that Now is in another band than the group's. Pinned exhaustively in `forecastSentence.exhaustive.test.ts`.
  */
 
 /** (T1189) a day's arrow rule: SAME_BAND, a day is "same" as the one before when it is in the same band; else up or down by band. */
@@ -177,6 +177,7 @@ export const FORECAST_ROW_WORDS = {
   /** a last clause that starts on the run's last day: "normal on Sun", not "normal from Sun through Sun" */
   on: (word: string, day: string) => `${word} on ${day}`,
   upAndDown: "then up and down",
+  between: (lo: string, hi: string) => `between ${lo} and ${hi}`,
   /** a tile no gauge forecasts / only gauges that do not report now and tomorrow forecast */
   missingTile: "no gauge forecasts this day",
   missingElsewhereTile: "only other gauges forecast this day",
@@ -223,7 +224,6 @@ export interface ForecastRowVM {
 }
 
 const bandIndex = (s: Standing): number => BAND_SHORT_ORDER.indexOf(s as (typeof BAND_SHORT_ORDER)[number]);
-const NORMAL = bandIndex("normal");
 const dayChip = (today: Date, d: number): string => (d === 0 ? "Now" : weekdayAbbr(horizonDay(today, d).getDay()));
 const lower = (s: Standing): string => bandShort(s)!.toLowerCase();
 
@@ -288,39 +288,31 @@ export function forecastSentence(name: string, tiles: readonly ForecastTile[]): 
     const other = ahead.some((t) => t.state === "unsure" || t.elsewhere || t.unweighed);
     return `${name}: ${lower(now)} ${W.now}, ${other ? FORECAST_PALE_WORD : W.noForecast}`;
   }
-  const idx = (t: ForecastTile): number => bandIndex(t.standing!);
-  const b0 = bandIndex(now), last = run[run.length - 1]!;
+  const last = run[run.length - 1]!;
   const bounded = last.day < FORECAST_ROW_DAYS;
-  const bound = bounded ? ` ${W.through(last.chip)}` : "";
-  /** a closing clause: "very high from Tue through Wed", or "on <day>" when it starts on the run's last day */
-  const closing = (t: ForecastTile): string => bounded && t.day === last.day ? W.on(lower(t.standing!), t.chip) : `${W.from(lower(t.standing!), t.chip)}${bound}`;
-  if (run.every((t) => idx(t) === b0)) return `${name}: ${lower(now)} ${bound ? bound.trim() : W.allWeek}`;
-  const seq = [b0, ...run.map(idx)];
-  let flips = 0, dir = 0;
-  for (let i = 1; i < seq.length; i++) {
-    const d = Math.sign(seq[i]! - seq[i - 1]!);
-    if (d !== 0) { if (dir !== 0 && d !== dir) flips++; dir = d; }
+  // the runs after Now's own: Now's run takes every day from day 1 that is in Now's band
+  const runs: { band: Standing; from: ForecastTile; to: ForecastTile }[] = [];
+  for (const t of run) {
+    const cur = runs[runs.length - 1];
+    if (cur && cur.band === t.standing) cur.to = t;
+    else if (!cur && t.standing === now) continue;
+    else runs.push({ band: t.standing!, from: t, to: t });
   }
-  const dist = (i: number) => Math.abs(i - NORMAL);
-  const furthest = (above: number): ForecastTile | undefined =>
-    run.filter((t) => dist(idx(t)) > above).sort((a, c) => dist(idx(c)) - dist(idx(a)) || a.day - c.day)[0];
-  const head = `${name}: ${lower(now)} ${W.now}, `;
-  if (flips >= 2) {
-    const peak = furthest(dist(b0));
-    return `${head}${W.upAndDown}${peak ? `, ${closing(peak)}` : bound}`;
+  if (!runs.length) return `${name}: ${lower(now)} ${bounded ? W.through(last.chip) : W.allWeek}`;
+  const head = `${name}: ${lower(now)} ${W.now}`;
+  // 4+ changes (5+ runs counting Now's own): no per-day claim, only the range
+  if (runs.length >= 4) {
+    const ix = run.map((t) => bandIndex(t.standing!));
+    const lo = BAND_SHORT_ORDER[Math.min(...ix)]!, hi = BAND_SHORT_ORDER[Math.max(...ix)]!;
+    return `${head}, ${W.upAndDown} ${W.between(lower(lo), lower(hi))}${bounded ? ` ${W.through(last.chip)}` : ""}`;
   }
-  const first = run.find((t) => idx(t) !== b0)!;
-  const endBand = idx(last);
-  let endRun = last;
-  for (let i = run.length - 1; i >= 0 && idx(run[i]!) === endBand; i--) endRun = run[i]!;
-  const peak = furthest(Math.max(dist(b0), dist(endBand)));
-  const named: ForecastTile[] = [first];
-  if (peak && idx(peak) !== idx(first)) named.push(peak);
-  if (endBand !== idx(named[named.length - 1]!)) named.push(endRun);
-  named.sort((a, c) => a.day - c.day);
-  const said = named.filter((t, i) => i === 0 || t.day !== named[i - 1]!.day);
-  const clauses = said.map((t, i) => (i === said.length - 1 ? closing(t) : W.from(lower(t.standing!), t.chip)));
-  return `${head}${clauses.join(", ")}`;
+  const clauses = runs.map((r, i) => {
+    const w = lower(r.band);
+    if (i < runs.length - 1) return r.from === r.to ? W.on(w, r.from.chip) : W.from(w, r.from.chip);
+    if (r.from === r.to && bounded) return W.on(w, r.from.chip);
+    return `${W.from(w, r.from.chip)}${bounded ? ` ${W.through(r.to.chip)}` : ""}`;
+  });
+  return `${head}, ${clauses.join(", ")}`;
 }
 
 /** Temperature's foot: its three bands in words (the legend's), and that there is no forecast. No group sentence: the feed has none. */

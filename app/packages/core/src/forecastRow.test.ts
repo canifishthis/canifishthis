@@ -171,9 +171,9 @@ describe("the sentence", () => {
     it("a flood at the end", () => expect(said([NO, NO, NO, NO, NO, VH, VH, VH]))
       .toBe("Cowichan: normal now, very high from Thu"));
     it("a high week with a very high spell then back to normal", () => expect(said([HI, VH, VH, VH, HI, NO, NO, NO]))
-      .toBe("Cowichan: high now, very high from Sun, normal from Thu"));
+      .toBe("Cowichan: high now, very high from Sun, high on Wed, normal from Thu"));
     it("a steady fall is not up and down", () => expect(said([VH, HI, NO, LO, LO, LO, LO, LO]))
-      .toBe("Cowichan: very high now, high from Sun, low from Tue"));
+      .toBe("Cowichan: very high now, high on Sun, normal on Mon, low from Tue"));
     it("a week that ends very low is not 'then normal'", () => expect(said([LO, NO, NO, NO, NO, VL, VL, VL]))
       .toBe("Cowichan: low now, normal from Sun, very low from Thu"));
     it("a fall that holds reads from where it falls (very high now, high all week: not 'high to very high')", () =>
@@ -182,32 +182,32 @@ describe("the sentence", () => {
       expect(said([HI, VH, VH, VH, VH, VH, VH, VH])).toBe("Cowichan: high now, very high from Sun"));
   });
   it("UP_AND_DOWN only when the direction reverses at least twice", () => {
-    expect(said([HI, LO, HI, LO, HI, LO, HI, LO])).toBe("Cowichan: high now, then up and down");
-    expect(said([HI, NO, HI, HI, HI, HI, HI, HI])).toBe("Cowichan: high now, normal from Sun, high from Mon");
+    expect(said([HI, LO, HI, LO, HI, LO, HI, LO])).toBe("Cowichan: high now, then up and down between low and high");
+    expect(said([HI, NO, HI, HI, HI, HI, HI, HI])).toBe("Cowichan: high now, normal on Sun, high from Mon");
   });
   it("a flood in the middle is named, and the end after it", () => {
-    expect(said([NO, NO, VH, NO, NO, NO, NO, NO])).toBe("Cowichan: normal now, very high from Mon, normal from Tue");
-    expect(said([LO, NO, VH, VH, NO, NO, NO, NO])).toBe("Cowichan: low now, normal from Sun, very high from Mon, normal from Wed");
+    expect(said([NO, NO, VH, NO, NO, NO, NO, NO])).toBe("Cowichan: normal now, very high on Mon, normal from Tue");
+    expect(said([LO, NO, VH, VH, NO, NO, NO, NO])).toBe("Cowichan: low now, normal on Sun, very high from Mon, normal from Wed");
   });
   it("two Nows in different bands: the sentence reads the group's Now, never a phantom start clause", () => {
     expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { steady: VH })).toBe("Cowichan: high all week");
-    expect(said([NO, NO, LO, VL, LO, LO, LO, LO], { steady: HI })).toBe("Cowichan: normal now, low from Mon, very low from Tue, low from Wed");
+    expect(said([NO, NO, LO, VL, LO, LO, LO, LO], { steady: HI })).toBe("Cowichan: normal now, low on Mon, very low on Tue, low from Wed");
     expect(said([HI, VH, VH, VH, VH, VH, VH, VH], { steady: VH })).toBe("Cowichan: high now, very high from Sun");
   });
   it("BOUND: a sure run that ends before the last day closes the sentence with 'through'", () => {
     expect(said([NO, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 1, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high from Sun through Tue");
     expect(said([NO, NO, HI, LO, LO, LO, LO, LO], { cover: [1, 1, 0.2, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high on Mon");
-    expect(said([NO, HI, VH, VH, VH, NO, NO, NO], { cover: [1, 1, 1, 1, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high from Sun, very high from Mon through Wed");
+    expect(said([NO, HI, VH, VH, VH, NO, NO, NO], { cover: [1, 1, 1, 1, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high on Sun, very high from Mon through Wed");
   });
   it("a change on the run's only day reads 'on', not 'from … through' the same day", () => {
     expect(said([HI, NO, NO], { cover: [1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: high now, normal on Sun");
   });
-  it("UP_AND_DOWN names a peak or a trough further from normal than Now", () => {
-    expect(said([NO, LO, NO, VH, VH, NO, NO, NO])).toBe("Cowichan: normal now, then up and down, very high from Tue");
-    expect(said([NO, HI, NO, VL, VL, NO, NO, NO])).toBe("Cowichan: normal now, then up and down, very low from Tue");
+  it("UP_AND_DOWN names both ends of the range, so no extreme hides", () => {
+    expect(said([NO, LO, NO, VH, VH, NO, NO, NO])).toBe("Cowichan: normal now, then up and down between low and very high");
+    expect(said([NO, HI, NO, VL, VL, NO, NO, NO])).toBe("Cowichan: normal now, then up and down between very low and high");
     expect(said([NO, LO, NO, VH, VH, NO, NO, NO], { cover: [1, 1, 1, 1, 1, 0.2, 0.2] }))
-      .toBe("Cowichan: normal now, then up and down, very high from Tue through Thu");
-    expect(said([HI, LO, HI, LO, HI, LO, HI, LO])).toBe("Cowichan: high now, then up and down");   // nothing further out than Now: no peak
+      .toBe("Cowichan: normal now, then up and down between low and very high through Thu");
+    expect(said([HI, LO, HI, LO, HI, LO, HI, LO])).toBe("Cowichan: high now, then up and down between low and high");
   });
   it("at most three 'from' clauses in any week (every sure week, and every bounded one)", () => {
     const bands = [VL, LO, NO, HI, VH];
