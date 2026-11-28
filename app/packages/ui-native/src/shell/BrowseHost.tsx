@@ -43,7 +43,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>;
   insetTop: number; insetBottom: number;
-  /** (T1212) how far the © sits above the map's foot (`shell/mapCorner.ts`) */
+  /** (T1212) how far the © sits above the map's foot (`shell/FootLine.tsx` `footCreditsInset`) */
   insetCredits: number; spots: readonly Spot[]; spotsShown: boolean; spotLayer: MapSpots | undefined;
   spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
   locate: Locate | null;

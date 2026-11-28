@@ -26,7 +26,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
                             onLayers, layersChanged = 0, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint, horizons,
                             highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onError,
                             fit, basemap, onImageryError, water, waterLine, selection, focus, near, marks, onPressMark, spots,
-                            insetTop = 0, insetBottom = 0, insetCredits, insetLeft = 0, onRegion, corner, railExtra, me = null, developer, onDrawn, lookKey, onLookDrawn }: {
+                            insetTop = 0, insetBottom = 0, insetCredits, insetLeft = 0, onRegion, corner, me = null, developer, onDrawn, lookKey, onLookDrawn }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
   groups?: Record<string, boolean>;
   /** Layers this view does not draw — see `hiddenLayers`. Not a user toggle. */
@@ -97,8 +97,6 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   horizons?: { chips: readonly HorizonChipVM[]; onPick: (d: Horizon) => void };
   /** (T213) The Map tab's day strip, in the corner the horizons use on Conditions (`MapDayStrip`). */
   corner?: ReactNode;
-  /** (T425) further map switches under the rail, right-aligned with it: the Trout / Salmon colouring (`RegsLayerToggle`) */
-  railExtra?: ReactNode;
   onError?: (e: Error) => void;
   /** Send the camera to a chosen water — see MapProps.fit. */
   fit?: MapProps["fit"];
@@ -188,7 +186,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         THE RAIL (owner 2026-10-21): Layers moved here from a bottom-left pill — the map's own buttons in one stack on the
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
-      <MapRail palette={palette} me={me} onLayers={onLayers} layersChanged={layersChanged} top={insetTop}>{railExtra}</MapRail>
+      <MapRail palette={palette} me={me} onLayers={onLayers} layersChanged={layersChanged} top={insetTop} />
     </View>
   );
 }

@@ -4,7 +4,7 @@
  * (the day strip is alone there). Flipping it still changes the key. At desktop width the see-through nav rail floats
  * over the map (the web map takes its width as a left inset), the pick banner starts right of it, and while a water's
  * pane is held (T498) the screen keeps that layout — the held map neither shrinks nor loses its inset. Through the real
- * Shell on the fixture; the map renderer is a stub that draws the rail's extra (`railExtra`) and the inset it was given,
+ * Shell on the fixture; the map renderer is a stub that draws the corner and the inset it was given,
  * and a lift button (`onPressStart`, the T716 tap) that opens a water held until its click.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,9 +26,9 @@ vi.mock("./MapScreen", async () => {
   const { Pressable } = await import("react-native");
   const Drawn = ({ k, on }: { k?: string; on?: (k: string) => void }) => { useEffect(() => { if (k !== undefined) on?.(k); }, [k, on]); return null; };
   return {
-    MapScreen: (p: { railExtra?: ReactNode; corner?: ReactNode; insetLeft?: number; lookKey?: string; onLookDrawn?: (k: string) => void;
+    MapScreen: (p: { corner?: ReactNode; insetLeft?: number; lookKey?: string; onLookDrawn?: (k: string) => void;
                      onPressStart?: (l: string, id: number) => void }) =>
-      <View testID="map-stub"><Drawn k={p.lookKey} on={p.onLookDrawn} /><Text>map</Text><Text testID="stub-inset">{String(p.insetLeft)}</Text><View testID="stub-corner">{p.corner}</View><View testID="stub-rail">{p.railExtra}</View>
+      <View testID="map-stub"><Drawn k={p.lookKey} on={p.onLookDrawn} /><Text>map</Text><Text testID="stub-inset">{String(p.insetLeft)}</Text><View testID="stub-corner">{p.corner}</View>
         <Pressable accessibilityRole="button" accessibilityLabel="lift" onPress={() => { p.onPressStart?.("stream", TAP.sid); }}><Text>lift</Text></Pressable></View>,
   };
 });
@@ -83,7 +83,6 @@ describe("(T856, T1189) where the Trout & char / Salmon switch is", () => {
     expect(sw.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("map-foot").contains(line)).toBe(true);
     expect(screen.queryByTestId("nav-rail")?.contains(sw) ?? false).toBe(false);
-    expect(screen.getByTestId("stub-rail").contains(sw)).toBe(false);
     expect(screen.getByTestId("map-corner-row").contains(sw)).toBe(false);
     expect(screen.getAllByTestId("regs-paint")).toHaveLength(1);
   });
