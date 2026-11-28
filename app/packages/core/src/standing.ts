@@ -19,6 +19,7 @@
  *                                                                 turned round: lower than 8 days in 10 = 8 in 10 days higher.
  *   inTen      "lower than 8 days in 10 at this time of year"     the estimate's sentence
  *   place      "9+ in 10 days higher"                             a day whose value is on or past the envelope's edge
+ *   bandShort  "Very high"                                        (T1189) the forecast row's tile key: five words, `BAND_SHORT`
  *
  * THE ROUNDING RULE (T598, one, here): a percentile p (0-1) at or under the middle becomes
  * n = round((1 - p) x 10), above it n = round(p x 10), half UP, so a rank and its mirror give the same n (25th and 75th
@@ -42,6 +43,30 @@ const BAND_WORDS: Record<Standing, { band: string; headline: string }> = {
   "much-above": { band: "Far higher than normal", headline: "Far higher than normal for the time of year" },
   "no-record":  { band: "No record",         headline: "No record to compare against" },
 };
+
+/**
+ * (T1189, PROPOSAL: the sheet's words, owner picked "C: forecast row") THE SHORT BAND WORDS of the Conditions forecast row's
+ * tiles and key: Very low · Low · Normal · High · Very high. The same five bands as `BAND_WORDS`, said in one or two short
+ * words so eight tiles and a key fit a phone. "No record" has no tile word of its own: it never reaches a tile.
+ */
+const BAND_SHORT: Record<Exclude<Standing, "no-record">, string> = {
+  "much-below": "Very low", below: "Low", normal: "Normal", above: "High", "much-above": "Very high",
+};
+
+/** The forecast row's five tile words, low to high (the key line reads them in this order). */
+export const BAND_SHORT_ORDER: readonly Exclude<Standing, "no-record">[] =
+  ["much-below", "below", "normal", "above", "much-above"];
+
+/** "Very high" — a band as a tile's word (T1189). A band with no record has no tile word: it is `null`, never a guess. */
+export const bandShort = (s: Standing): string | null => (s === "no-record" ? null : BAND_SHORT[s]);
+
+/**
+ * (T1189, PROPOSAL: wording) THE LABEL OF A PALE DAY, the one place it is typed ("forecast unsure"; the owner may prefer
+ * "partial forecast"). ITS MEANING is NOT "the forecast is shaky": the feed carries no uncertainty at all. It means FEW OF
+ * THIS WATER'S GAUGES HAVE A FORECAST THAT DAY: the gauges that do carry under `FORECAST_SURE_COVER` of the group's weight
+ * (`trust.ts`). Every sentence and label that names a pale day uses this constant and says nothing stronger.
+ */
+export const FORECAST_PALE_WORD = "forecast unsure";
 
 /** "Below normal" — the band alone. */
 export const bandWord = (s: Standing): string => BAND_WORDS[s].band;
