@@ -245,7 +245,13 @@ from __future__ import annotations
 #:     known (source "Pacific stream"), so a rainbow over 50 cm there is a steelhead where steelhead rules apply. The
 #:     Arctic and Yukon drainage (basins 200, 800) stays "possible"; lakes stay out. Only the steelhead presence
 #:     table and its digest change; no rule binding, licensing placement or classify.py outcome changed. On top of
-#:     the DFO branch's 54. (56 is the data chat's walk rule, merging first.)
+#:     the DFO branch's 54.
+#: 56: (T1259, review M1; the owner's "a stream is not a tributary of itself") AN ASSIGNED LINE NEVER LEADS INTO ITS
+#:     OLD WATER (`tributaries.AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER`): a line `waters/line_owners.json` gives
+#:     to another water keeps its old water's code, which is never one of the reach's codes; the walk carries it and
+#:     at every step never enters a piece of that code or above (RECEIVING_RIVER); `reach.build.line_owner_gate` refuses a run where
+#:     the old water still takes the new water's rule or DFO place through the walk. A guard: no binding changed on
+#:     the T1259 atlas (the Kitsumkalum braids are below the Skeena's order there). On top of 55.
 #: 57: (T1240 class 3, the owner's canal pick 2026-11-26 "a canal piece of a river goes with its river") A CANAL PIECE OF
 #:     A RIVER GOES WITH ITS RIVER (`tributaries.A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER`): a side channel of a
 #:     collected water drawn partly as FWA 2300 is seeded like any other side channel (Stirling Creek's channel into
@@ -255,6 +261,6 @@ from __future__ import annotations
 #:     THE BORDER IS ITS TRIBUTARY (`tributaries.A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`,
 #:     `tributaries.border_mouths`, the curated list `waters/border_tributary_calls.json`: the Similkameen): a stream FWA
 #:     draws only to the border flows, for the walk, into its parent's piece at the place its code gives. No classify.py
-#:     outcome changed; the bump marks the binding diff.
+#:     outcome changed; the bump marks the binding diff. On top of 56.
 POLICY_VERSION = "57"
 

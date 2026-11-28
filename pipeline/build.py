@@ -417,7 +417,10 @@ REACH_FILES = {
     "steelhead_barriers": "waters.steelhead_barriers",
     # (T1240) the rivers whose out-of-province feeders are their tributaries (RULINGS T22): a river added or removed
     # changes what the walk collects, so editing the list must rerun the reach step
-    "border_tributaries": "waters.border_tributary_calls"}
+    "border_tributaries": "waters.border_tributary_calls",
+    # (T1259) the reach gate (`reach.build.line_owner_gate`) refuses on the owner's line assignments: an entry added
+    # or changed must rerun the step, or a build would pass on the old list
+    "line_owners": "waters.line_owners"}
 
 #: (T1229) CURATED FILES A STAGE READS WHOSE CONTENT NEEDS NO PART OF ITS KEY: {stage: {leaf: why}}. The guard
 #: (`test_stage_content_keys.py`) fails on a curated leaf a stage reads that is in none of its content parts
