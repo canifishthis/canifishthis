@@ -50,11 +50,13 @@ describe("the Info foot's line: a segment from its data", () => {
     runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
             toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
   }) as never;
-  it("only Runs is fed today: one chosen cell named from the table", () => {
+  it("only Runs is fed today: ONE segment is a label, not a radio that does nothing (PROPOSAL, until a second segment exists)", () => {
     render(at(390, <InfoFoot col={info(true)} palette={LIGHT} theme="light" bottom={0} />));
-    const cells = screen.getAllByRole("radio");
-    expect(cells.map((c) => [c.textContent, c.getAttribute("aria-checked"), c.getAttribute("aria-label")]))
-      .toEqual([["Runs", "true", INFO_PICKER.segments.runs.said]]);
+    expect(screen.queryAllByRole("radio")).toEqual([]);
+    expect(screen.queryAllByRole("button").filter((b) => b.getAttribute("data-testid")?.startsWith("info-show"))).toEqual([]);
+    const label = screen.getByTestId("info-show");
+    expect([label.textContent, label.getAttribute("aria-label")]).toEqual(["Runs", INFO_PICKER.segments.runs.said]);
+    expect(label.getAttribute("tabindex")).toBeNull();   // not focusable: nothing to press
   });
   it("with no run-timing source there is no segment, so no line at all", () => {
     render(at(390, <InfoFoot col={info(false)} palette={LIGHT} theme="light" bottom={0} />));

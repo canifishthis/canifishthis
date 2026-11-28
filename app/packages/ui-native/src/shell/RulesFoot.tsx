@@ -19,7 +19,7 @@ import { LEGEND_TEXT, TYPE } from "../type";
 import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
-import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 
 export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onLine }: {
@@ -36,7 +36,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
   const edgeOf = (colour: string) => (sat ? satelliteKeyEdge(palette, colour) : undefined);
   const phone = !tabsAsRail(useLayoutClass());
-  const key = useMapKey();
+  const key = useMapKey(!phone);   // (T1189 PROPOSAL) a desktop's key is open by default, as main's is
   // (T396) the regulations key's entries, laid in two rows below (`LegendRows`)
   const gearRows = col.gearMarked ? GEAR_LEGEND.map((m) => (
     <LegendCount key={m} palette={palette} colour={gearEdgeColour(theme)} edge={m === "fly" ? "solid" : "dashed"} tight
@@ -120,7 +120,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     : { label: cls === "closed" ? closedKey(mapDay) : MAP_KEY.status[cls as keyof typeof MAP_KEY.status] ?? cls,
         colour: palette.waterStatus[cls as WaterStatus] };
   return (
-    <FootLine phone={phone} onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined}>
+    <FootLine phone={phone} onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} lift={sat && phone ? BADGE_LIFT : 0} /> : undefined}>
       {strip}
       <MapKeyChip palette={palette} samples={samples} open={key.open} onToggle={key.toggle}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />

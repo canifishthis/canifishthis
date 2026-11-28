@@ -23,7 +23,7 @@ import { find, look, tap } from '../lib/screen.mjs';
 
 const FRAMES = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'pane-frames.py');
 const WATER = { q: 'Norrish Creek', row: 'Stream · Region 2 · MU 2-8 · near Dewdney.*' };
-const BASE = { dark: false, satellite: false, tab: 'Map', stay: 2.5, via: 'key' };
+const BASE = { dark: false, satellite: false, tab: 'Rules', stay: 2.5, via: 'key' };
 const CASES = [
   { id: 'base' },
   { id: 'button', via: 'button' },
@@ -76,7 +76,7 @@ export const backFlash = {
           if (kept) at = lastAt;                          // the camera never moved: the same water, the same point
           if (!at) throw new Error('the app named no tap target for the water (no [target] line)');
           lastAt = at;
-          if (c.tab !== 'Map') {
+          if (c.tab !== 'Rules') {
             ctx.flow('tab', { TAB: c.tab });
             await d.sleep(4000);
             for (let k = 0; k < 3; k++) {                  // a first visit's coach marks, closed as a reader would

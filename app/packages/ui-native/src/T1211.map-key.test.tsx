@@ -10,7 +10,7 @@ vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { closedKey, MAP_KEY, WATER_STATUS } from "@app/core";
 import { waterMapStatus } from "./shell/WaterModeHost";
-import { BackLayerContext, type BackLayers } from "@app/ui";
+import { BackLayerContext, LayoutWidthContext, type BackLayers } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
 import { KEY_TARGET, noteMapTap } from "./shell/MapKey";
 import { LIGHT } from "./theme";
@@ -133,6 +133,33 @@ describe("(T1211) the floating Map key", () => {
     expect(words().length).toBeGreaterThan(0);
     act(() => { noteMapTap(); });
     expect([words(), open.length]).toEqual([[], 0]);
+  });
+
+  // (T1189 PROPOSAL "desktop keeps today's open key") the default per width: open on a desktop (1280 up), closed on a phone and a tablet
+  it.each([[390, false], [768, false], [1279, false], [1280, true], [1440, true]] as const)(
+    "the key at %i px wide is %s by default; the chip closes and reopens it", (width, open) => {
+      render(<LayoutWidthContext.Provider value={width}>
+        <MapLegend col={col("standard")} conditions={false} palette={LIGHT} theme="light" mapDay={null} />
+      </LayoutWidthContext.Provider>);
+      expect([screen.queryByTestId("map-key-card") !== null, screen.getByTestId("map-key-chip").getAttribute("aria-expanded")])
+        .toEqual([open, String(open)]);
+      fireEvent.click(screen.getByTestId("map-key-chip"));
+      expect(screen.queryByTestId("map-key-card") !== null).toBe(!open);
+      fireEvent.click(screen.getByTestId("map-key-chip"));
+      expect(screen.queryByTestId("map-key-card") !== null).toBe(open);
+    });
+
+  it("a desktop's open key is no overlay: it registers no back layer and a tap on the map leaves it", () => {
+    const open: (() => void)[] = [];
+    const layers: BackLayers = { register: (c) => { open.push(c); return () => { open.splice(open.indexOf(c), 1); }; },
+                                 back: () => { const c = open.at(-1); if (!c) return false; c(); return true; } };
+    render(<BackLayerContext.Provider value={layers}><LayoutWidthContext.Provider value={1440}>
+      <MapLegend col={col("standard")} conditions={false} palette={LIGHT} theme="light" mapDay={null} />
+    </LayoutWidthContext.Provider></BackLayerContext.Provider>);
+    expect([words().length > 0, open.length]).toEqual([true, 0]);
+    expect(layers.back()).toBe(false);
+    act(() => { noteMapTap(); });
+    expect(words().length).toBeGreaterThan(0);
   });
 
   it("Salmon's key is the same chip, its own entries behind it", () => {

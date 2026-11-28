@@ -24,6 +24,8 @@ export const FOOT_CELL = 44;
 export const FOOT_EDGE = 14;
 /** the gap under the row, over the foot block or the tab bar */
 export const FOOT_UNDER = 10;
+/** the gap between the line's rows, and between the row and a card over it */
+export const FOOT_ROW_GAP = 8;
 
 /** what the line keeps free at its right for the map's © on a phone: its 44 px press and the edge it stands in from */
 export const creditsRoom = (): number => MAP_GEOMETRY.right + MAP_GEOMETRY.target;
@@ -54,7 +56,7 @@ export function FootLine({ children, card, phone, onHeight, testID = "foot-line"
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingLeft: FOOT_EDGE, paddingRight: phone ? creditsRoom() : FOOT_EDGE, paddingBottom: FOOT_UNDER, rowGap: 8,
+          style={{ paddingLeft: FOOT_EDGE, paddingRight: phone ? creditsRoom() : FOOT_EDGE, paddingBottom: FOOT_UNDER, rowGap: FOOT_ROW_GAP,
                    alignItems: "flex-start" }}>
       {card}
       <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>

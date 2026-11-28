@@ -9,7 +9,7 @@
 // A benchmark, not a pass/fail: the numbers go in the step lines and `T512-switch-pan.json` beside the report.
 //
 //   node app/tools/testbed/run.mjs switch-pan   (SP_AT=lon,lat,zoom, default Coquitlam z13; SP_STAGES=0,4,8,16 switches
-//                                                done before each pan, cumulative; SP_WATER=1; SP_TABS=Map,Conditions;
+//                                                done before each pan, cumulative; SP_WATER=1; SP_TABS=Rules,Conditions;
 //                                                SP_SWIPES=16; SP_MS=120)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,8 +22,8 @@ const STAGES = (process.env.SP_STAGES ?? '0,4,8,16').split(',').map(Number);
 const WATER = process.env.SP_WATER === '1';
 const SWIPES = Number(process.env.SP_SWIPES ?? 16);
 const SWIPE_MS = Number(process.env.SP_MS ?? 120);
-/** SP_TABS=Map,Conditions: the tabs panned at each stage (the Conditions pan, the owner's "very fast" one, is the control) */
-const TABS = (process.env.SP_TABS ?? 'Map,Conditions').split(',');
+/** SP_TABS=Rules,Conditions: the tabs panned at each stage (the Conditions pan, the owner's "very fast" one, is the control) */
+const TABS = (process.env.SP_TABS ?? 'Rules,Conditions').split(',');
 
 /** What is alive in the app now: MapLibre render threads, map workers, SurfaceView layers, PSS (MB). */
 export function alive(d) {
@@ -51,7 +51,7 @@ export const switchPan = {
       cameraTo(ctx, { lon: AT[0], lat: AT[1], zoom: AT[2] });
       await d.sleep(6000);
       // every tab once, so a first visit's coach marks and feeds are out of the way before anything is timed
-      for (const t of ['Conditions', 'Map']) {
+      for (const t of ['Conditions', 'Rules']) {
         ctx.flow('tab', { TAB: t }); await d.sleep(3500);
         for (let k = 0; k < 3; k++) {
           const w = d.screenText(), b = ['Skip', 'Got it'].find((x) => w.includes(x));
@@ -70,7 +70,7 @@ export const switchPan = {
         await ctx.step(`switches ${done + 1}–${n}: Map → Conditions → Map${WATER ? ' + the Fraser opened into its Map view and closed' : ''}`, async () => {
           for (; done < n; done++) {
             ctx.flow('tab', { TAB: 'Conditions' }); await d.sleep(2600);
-            ctx.flow('tab', { TAB: 'Map' }); await d.sleep(2600);
+            ctx.flow('tab', { TAB: 'Rules' }); await d.sleep(2600);
             if (WATER) {
               ctx.flow('search', { Q: 'Fraser River' });
               ctx.flow('open-result', { LINE: 'Stream · .*' });
@@ -98,7 +98,7 @@ export const switchPan = {
         const mf = mapFrames(times), after = alive(d);
         out.push({ switches: n, tab, frames: mf, after });
         fs.writeFileSync(path.join(ctx.dir, 'T512-switch-pan.json'), JSON.stringify({ at: AT, water: WATER, stages: out }, null, 1));
-        if (tab !== 'Map') { ctx.flow('tab', { TAB: 'Map' }); await d.sleep(2600); }
+        if (tab !== 'Rules') { ctx.flow('tab', { TAB: 'Rules' }); await d.sleep(2600); }
         return `MAP SURFACE ${layer ? `${mf.frames} frames, >50 ms ${mf.over50}, p50 ${mf.p50} / p95 ${mf.p95} / max ${mf.max} ms` : 'not found'}` +
           ` · alive: render threads ${after.renderThreads}, workers ${after.workers}, SurfaceViews ${after.surfaceViews}, threads ${after.threads}, PSS ${after.pssMb} MB`;
       });

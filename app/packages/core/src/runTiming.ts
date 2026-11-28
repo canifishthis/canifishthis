@@ -476,6 +476,8 @@ export const RUN_WORDS = {
   failed: "Run timing could not be loaded, so it isn't drawn.",
   /** (T1189 PROPOSAL) a card's Info view in a build that has no run-timing source at all */
   notOffered: "Run timing is not available here.",
+  /** (T1189 PROPOSAL, plainest wording) a card's Info view with no species chosen on the Info map: a heading never stands over nothing */
+  noSpeciesChosen: "No species is chosen, so no runs are listed here. Choose a species on the Info map.",
   more: (n: number) => (n === 1 ? "1 run of another species here" : `${n} runs of other species here`),
   fewer: "Hide the other species",
   credit: (sources: readonly string[]) => `Run timing: ${sources.join(" ")}`,

@@ -303,7 +303,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer",
       // (T1211) the floating Map key, open: a back layer (back closes the card; a tap on the map does too, `noteMapTap`)
       // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
-      // not a component's: the net lists components, so its line is gone
+      // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
@@ -355,6 +355,14 @@ export function AboutPage({ onBack }: { onBack: () => void }) { return <View />;
   return <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} />;
 }`, S)).toEqual([]);
     expect(unregistered("x.tsx", 'export function GlossarySheet() { return <Sheet open={open} onClose={onClose} title="Glossary" palette={palette}>x</Sheet>; }', S)).toEqual([]);
+  });
+
+  // (T1189 review P3-6) the net lists COMPONENTS, so a HOOK that owns an open state is outside it: each such hook is named here, and its
+  // declaration must hand that state to `useBackLayer(` (what back DOES on it is pinned in T1211.map-key.test.tsx)
+  it("the hooks that own an open state register it with the one back: useMapKey", () => {
+    const hook = declarations(read("packages/ui-native/src/shell/MapKey.tsx")).find((d) => d.name === "useMapKey");
+    expect(hook, "useMapKey is not declared in shell/MapKey.tsx").toBeTruthy();
+    expect(hook!.src).toMatch(/\buseBackLayer\s*\(\s*open\b/);
   });
 });
 

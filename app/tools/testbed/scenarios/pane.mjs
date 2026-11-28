@@ -161,7 +161,7 @@ export const paneOpen = {
         d.sh('input keyevent 4'); await d.sleep(2500);
         if (!opened) throw new Error(`the Conditions-map tap opened no ${c.q} pane (${out})`);
         samePid(d, pid);
-        ctx.flow('tab', { TAB: 'Map' });
+        ctx.flow('tab', { TAB: 'Rules' });
         await d.sleep(2000);
         return out;
       });
@@ -178,7 +178,7 @@ export const paneOpen = {
         // Maestro's tap lands a little after `tapAt`: the cut starts at the first change after it
         const out = await recordOpen(ctx, `pane-open-${c.id}-search`, async () => { ctx.flow('tap-text', { TEXT: 'Open .*' }); }, 6000);
         const w = d.screenText();
-        return `${out}\nview: ${w.includes('Show regulations for this part') ? 'Map' : 'Regulations/Conditions'}`;
+        return `${out}\nview: ${w.includes('Show regulations for this part') ? 'Map' : 'Rules/Conditions'}`;
       });
     }
     // (T508) THE MAP-VIEW HOLD, AGAIN AND AGAIN: search → Open on the case that lands on its Map view, closed, HOLD_RUNS

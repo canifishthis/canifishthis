@@ -16,7 +16,7 @@ import { RunDayCaption, RunDaySlider, RunSpeciesChips } from "../RunsControls";
 import type { FishImages } from "../regs/types";
 import { legendCard } from "../Chrome";
 import { useCoachTarget } from "../CoachMarks";
-import { LEGEND_TEXT, TYPE } from "../type";
+import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { round, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
@@ -127,9 +127,19 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
       <RunsKey theme={theme} palette={palette} bottom={bottom} />
       {segments.length > 0 && (
         <FootLine phone={phone} onHeight={onLine}>
-          <CornerStrip palette={palette} testID="info-show" label={INFO_PICKER.label} radio cellHeight={MAP_CELL}
-                       segments={segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
-                                                         on: k === picked, onPress: () => {} }))} />
+          {segments.length === 1
+            // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
+            // the picker (a radiogroup) is drawn once a second segment exists
+            ? <View testID="info-show" accessibilityRole="text" accessibilityLabel={INFO_PICKER.segments[segments[0]!].said}
+                    style={{ minHeight: MAP_CELL + 2, paddingHorizontal: 12, justifyContent: "center", backgroundColor: palette.card,
+                             borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.pill, ...palette.lift }}>
+                <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontSize: 13, lineHeight: 17, fontWeight: "600", color: palette.ink }}>
+                  {INFO_PICKER.segments[segments[0]!].chip}
+                </Text>
+              </View>
+            : <CornerStrip palette={palette} testID="info-show" label={INFO_PICKER.label} radio cellHeight={MAP_CELL}
+                           segments={segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
+                                                             on: k === picked, onPress: () => {} }))} />}
         </FootLine>
       )}
       <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />

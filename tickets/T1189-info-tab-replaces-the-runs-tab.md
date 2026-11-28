@@ -67,6 +67,11 @@ The owner has picked a layout and answered the questions; the build is a new tic
   the map so maybe in line with the option selector but have map behind them and no text in the line".
 - T634's lakes-only "Lake" tab (2026-11-11) is superseded by this Info tab ("Yes this structure ...", 2026-11-27).
 
+## Deploy order (fix lane, 2026-11-28)
+The feeds worker rejects a crash report whose `view` it does not know with HTTP 400 (`workers/feeds/src/crashes.ts` `VIEWS`). So the worker
+carrying `info` (staging first, then production: the owner's, A7) must be deployed BEFORE any app build carrying the Info view; an old app
+against the new worker is fine. Desktop keeps today's open Rules key by default (PROPOSAL, review): the chip may close and reopen it.
+
 ## Owner
 
 - [x] 2026-11-26 — Look at the Info tab layouts (pictures from the design lane) and pick one, with the open questions above. Default: nothing is built; the Runs tab stays as it is. → the structure: "Yes this structure except ..." (2026-11-27; the thread above)

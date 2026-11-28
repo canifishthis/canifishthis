@@ -25,10 +25,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { MAP_KEY } from "@app/core";
+import { MAP_GEOMETRY } from "@app/map";
 import { useBackLayer } from "@app/ui";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
+import { FOOT_ROW_GAP } from "./FootLine";
 import { Icon } from "../icons";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import type { Palette } from "../theme";
@@ -46,16 +48,21 @@ const KEY_EDGE = 14;
 const mapTapped = new Set<() => void>();
 export function noteMapTap(): void { for (const f of [...mapTapped]) f(); }
 
-/** The key's open state: a second press closes it, as do the one back and a tap on the map (`noteMapTap`). */
-export function useMapKey(): { open: boolean; toggle: () => void } {
-  const [open, setOpen] = useState(false);
+/**
+ * The key's open state: a second press closes it, as do the one back and a tap on the map (`noteMapTap`).
+ * (T1189 review, PROPOSAL "desktop keeps today's open key") ON A DESKTOP the key is OPEN by default, as main's always-visible key is
+ * (`desktop`: the chip may still close and reopen it); there it is no overlay, so the one back and a tap on the map leave it be. On a
+ * phone or a tablet it starts closed and is the transient card it was. The default is read when the foot mounts.
+ */
+export function useMapKey(desktop = false): { open: boolean; toggle: () => void } {
+  const [open, setOpen] = useState(desktop);
   const close = useCallback(() => setOpen(false), []);
-  useBackLayer(open, close);
+  useBackLayer(open && !desktop, close);
   useEffect(() => {
-    if (!open) return;
+    if (!open || desktop) return;
     mapTapped.add(close);
     return () => { mapTapped.delete(close); };
-  }, [open, close]);
+  }, [open, desktop, close]);
   return { open, toggle: () => setOpen((o) => !o) };
 }
 
@@ -63,18 +70,28 @@ export function useMapKey(): { open: boolean; toggle: () => void } {
 export type KeyIsolated = { label: string; colour: string } | null;
 
 /** The opened key: every entry, in a card over the line (never past the rail's room at the right). */
-export function MapKeyCard({ palette, rows, lines }: {
+/**
+ * (T1189 review P3-7) ON SATELLITE, ON A PHONE the card stands ABOVE Esri's "Powered by Esri" badge, which sits on the © at the line's
+ * right: the badge's height plus its gap over the cell, less the row gap the card already keeps. Attribution is never covered
+ * (measured at 390, 360 and 320 wide, `system-text-labels.test.ts`). CHOSEN over narrowing the card (a card cut to clear the
+ * badge is 230 px at 320 and grows taller, over more of the map); the lift costs 26 px of height only while satellite is on.
+ */
+export const BADGE_LIFT = MAP_GEOMETRY.chip + MAP_GEOMETRY.gap - FOOT_ROW_GAP;
+
+export function MapKeyCard({ palette, rows, lines, lift = 0 }: {
   palette: Palette;
   /** the opened key's rows (`LegendRows`): the colours a reader decides by first, then the rest, as the bar had them */
   rows: readonly (readonly ReactNode[])[];
   /** under the rows: the map's other marks (the region boundary, the fish obstacles while on), not regulations classes */
   lines?: ReactNode;
+  /** px to stand higher over the line (`BADGE_LIFT` over satellite's badge); 0: on the row's gap */
+  lift?: number;
 }) {
   const { width } = useWindowDimensions();
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label}
           style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: 10,
-                   rowGap: 6, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift }}>
+                   rowGap: 6, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), marginBottom: lift, ...palette.lift }}>
       <LegendRows rows={rows.filter((r) => r.length > 0)} />
       {lines != null && <View testID="map-key-lines" style={{ rowGap: 6 }}>{lines}</View>}
     </View>

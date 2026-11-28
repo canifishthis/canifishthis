@@ -272,7 +272,7 @@ try {
   // where the spot's row sits in the list, read off the record (then back to the map, the scene's start)
   tapAt(spotsTab);
   const spotRow = mid(node(await waitScreen((y) => y.some((n) => n.text === SPOT.title), 'the Spots list with the spot'), (n) => n.text === SPOT.title, 'the spot\'s row'));
-  ctx.flow('tab', { TAB: 'Map' });
+  ctx.flow('tab', { TAB: 'Rules' });
   ns = await waitScreen((x) => mapProblems(x).length === 0, 'the map');
   await ctx.settle({ ms: 6000, frame: true });
   shot('05-before');
