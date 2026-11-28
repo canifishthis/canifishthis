@@ -106,3 +106,37 @@ def check(db: sqlite3.Connection, tiles: Path, cov=None, reach_digest: str | Non
         print(f"     calm: {len(pieces):,} side-channel piece(s) first drawn at z12, each answering like its "
               f"river{stale}")
     return len(pieces)
+
+
+def closed_problems(status_index: bytes, pieces: list[tuple[int, int, int]]) -> list[str]:
+    """(T1241, `tiles.calm.KEEP_CLOSED_CHANNELS`) A hidden piece the reader closes on any day, one line each, from the
+    status index itself (its `closed` code: every game fish closed that day). Empty when the flag is off."""
+    from pipeline.deliver.status_index import CLOSED, Index
+    from pipeline.deliver.tiles.calm import KEEP_CLOSED_CHANNELS
+    if not KEEP_CLOSED_CHANNELS or not pieces:
+        return []
+    idx = Index(status_index)
+    out = []
+    for s, _r, _z in pieces:
+        pi = idx.sections.get(s)
+        if pi is not None and CLOSED in idx.profiles[pi]:
+            days = sum(1 for c in idx.profiles[pi] if c == CLOSED)
+            out.append(f"section {s} is closed on {days} day(s) of the year and the tiles hide it below z12")
+    return out
+
+
+def check_closed(status_index: Path, tiles: Path) -> int:
+    """Refuse a release whose tiles hide below z12 a side channel the status index closes on any day (the ticket's
+    acceptance: "No closed ... channel is ever hidden"); returns how many hidden pieces were checked. Run by the
+    release step, the first that holds both the status index and the tiles it names."""
+    pieces, cut_from = load(Path(tiles))
+    bad = closed_problems(Path(status_index).read_bytes(), pieces)
+    if bad:
+        raise SystemExit(f"calm: {len(bad)} side-channel piece(s) the tiles first draw at z12 are closed on some day "
+                         f"(T1241: a closed channel is drawn at every zoom; tiles cut from reach run {cut_from}):\n  "
+                         + "\n  ".join(bad[:20]) + "\n  cut the tiles again on this status index: "
+                         "python -m pipeline build --force tiles")
+    if pieces:
+        print(f"calm: {len(pieces):,} side-channel piece(s) hidden below z12, none closed on any day")
+    return len(pieces)
+

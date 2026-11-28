@@ -81,10 +81,24 @@ def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None):
     return build, reach, order
 
 
-def _export(tmp_path, build, reach):
+def _status(tmp_path, build, order, closed=(), handles=None):
+    """A status index of the tiny atlas (the real encoder): the pieces in `closed` closed Apr 1-Jun 30, the rest base."""
+    from pipeline.common.section_handles import digest_for
+    from pipeline.deliver.status_index import BASE, CLOSED, encode
+    shut = tuple(CLOSED if 91 <= d <= 181 else BASE for d in range(1, 367))
+    sections = {i + 1: 0 for i, s in enumerate(order) if s in closed}
+    p = tmp_path / "status_index.bin"
+    p.write_bytes(encode({"handles": handles or digest_for(build), "reach_digest": "0123456789abcdef",
+                          "profiles": [shut], "sections": sections, "items": {}}))
+    return p
+
+
+def _export(tmp_path, build, reach, closed=(), status="write"):
     out = tmp_path / "layers"
     out.mkdir()
-    export.export_streams(build, out, reaches=reach)
+    order = (build / FILENAME).read_text().split()
+    si = _status(tmp_path, build, order, closed) if status == "write" else status
+    export.export_streams(build, out, reaches=reach, status_index=si)
     zoom = {}
     for line in (out / "stream.geojsonl").read_text().splitlines():
         f = json.loads(line)
@@ -137,6 +151,49 @@ def test_an_area_only_the_channel_lies_in_keeps_it_when_it_reaches_the_answer_wi
     assert zoom[order.index("S") + 1] == (12 if calm else 10)
 
 
+def test_the_closed_rule_is_on():
+    """The ticket's acceptance ("No closed ... channel is ever hidden"); a mutation of the switch fails here."""
+    assert C.KEEP_CLOSED_CHANNELS is True
+
+
+def test_a_channel_closed_on_some_day_is_drawn_at_every_zoom(tmp_path):
+    """S is bound like its river, but the status index closes it Apr 1-Jun 30 (with its river): it keeps its zoom and is
+    listed as kept because closed."""
+    build, reach, order = _world(tmp_path)
+    out, zoom = _export(tmp_path, build, reach, closed={"S", "M1", "M2"})
+    got = json.loads((out / C.CALM_FILE).read_text())
+    h = {s: i + 1 for i, s in enumerate(order)}
+    assert got["pieces"] == [] and got["kept_closed"] == [[h["S"], 10]] and got["held"] is None
+    assert got["status_index"]["reach_digest"] == "0123456789abcdef"
+    assert zoom[h["S"]] == 10
+
+
+def test_with_the_switch_off_a_channel_closed_with_its_river_hides(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "KEEP_CLOSED_CHANNELS", False)
+    build, reach, order = _world(tmp_path)
+    out, zoom = _export(tmp_path, build, reach, closed={"S", "M1", "M2"})
+    assert [p[0] for p in json.loads((out / C.CALM_FILE).read_text())["pieces"]] == [order.index("S") + 1]
+
+
+@pytest.mark.parametrize("status", ["missing", "another atlas"])
+def test_with_no_status_index_of_this_atlas_nothing_is_hidden_and_it_says_why(tmp_path, status):
+    """A first build has no status index yet: no side channel is hidden (never a guess at what is closed), and the list
+    says why and how to cut the tiles again."""
+    build, reach, order = _world(tmp_path)
+    si = tmp_path / "none.bin" if status == "missing" else _status(tmp_path, build, order, handles="ffffffffffffffff")
+    out, zoom = _export(tmp_path, build, reach, status=si)
+    got = json.loads((out / C.CALM_FILE).read_text())
+    assert got["pieces"] == [] and "pipeline build --force tiles" in got["held"]
+    assert zoom[order.index("S") + 1] == 10
+
+
+def test_a_reach_run_needs_a_status_index(tmp_path):
+    build, reach, order = _world(tmp_path)
+    (tmp_path / "layers").mkdir()
+    with pytest.raises(ValueError, match="without a status index"):
+        export.export_streams(build, tmp_path / "layers", reaches=reach)
+
+
 def test_no_reach_run_raises_nothing_and_writes_no_list(tmp_path):
     build, reach, order = _world(tmp_path)
     out = tmp_path / "layers"
@@ -151,7 +208,7 @@ def test_a_reach_run_with_no_report_is_refused(tmp_path):
     out = tmp_path / "layers"
     out.mkdir()
     with pytest.raises(SystemExit, match="report.json is missing"):
-        export.export_streams(build, out, reaches=reach)
+        export.export_streams(build, out, reaches=reach, status_index=_status(tmp_path, build, order))
 
 
 # ----------------------------------------------------------------------------------------------------- the bundle side
@@ -212,6 +269,20 @@ def test_tiles_that_say_they_raised_pieces_must_carry_the_list(tmp_path):
     assert BC.load(tmp_path) == ([], None)                             # tiles from before T1241 raised nothing
 
 
+def test_the_release_refuses_tiles_hiding_a_channel_closed_on_some_day(tmp_path):
+    from pipeline.deliver.status_index import BASE, CLOSED, encode
+    shut = tuple(CLOSED if d == 200 else BASE for d in range(1, 367))
+    si = tmp_path / "status_index.bin"
+    si.write_bytes(encode({"handles": "0" * 16, "reach_digest": "0" * 16, "profiles": [shut], "sections": {1: 0},
+                           "items": {}}))
+    (tmp_path / "layers").mkdir()
+    (tmp_path / "atlas.meta.json").write_text(json.dumps({"calm": 2}))
+    (tmp_path / "layers" / C.CALM_FILE).write_text(json.dumps({"pieces": [[1, 5, 10], [2, 5, 10]]}))
+    assert BC.closed_problems(si.read_bytes(), [(2, 5, 10)]) == []
+    with pytest.raises(SystemExit, match="section 1 is closed on 1 day"):
+        BC.check_closed(si, tmp_path)
+
+
 def test_the_check_names_the_fix(tmp_path):
     db = _bundle(tmp_path)
     _two(db, chain_b=8)
@@ -250,14 +321,16 @@ def test_no_side_channel_the_tiles_hide_below_z12_answers_otherwise_than_its_riv
 
 @pytest.mark.needs_tiles
 @pytest.mark.needs_bundle
-def test_no_hidden_side_channel_is_closed_on_a_day_its_river_is_not(request):
+def test_no_hidden_side_channel_is_ever_closed_or_reads_otherwise_than_its_river(request):
     """THE SAME OVER THE VERDICTS' OWN PROJECTION (the status index the map colours by, every day of the year): a hidden
-    piece reads its river piece's status on every day — closed with it, open with it, never closed alone."""
-    from pipeline.deliver.status_index import Index
+    piece is closed on NO day (`KEEP_CLOSED_CHANNELS`), and reads its river piece's status on every day."""
+    from pipeline.deliver.status_index import CLOSED, Index
     from pipeline.tests import under_test
     _, pieces, _ = _built(request)
     idx = Index(under_test.status_index(request).read_bytes())
     prof = lambda s: idx.profiles[idx.sections[s]] if s in idx.sections else None     # noqa: E731 (None: base all year)
+    closed = [s for s, _r, _z in pieces if prof(s) is not None and CLOSED in prof(s)]
+    assert closed == [], f"{len(closed)} hidden piece(s) are closed on some day, e.g. {closed[:5]}"
     bad = [(s, r) for s, r, _z in pieces if prof(s) != prof(r)]
     assert bad == [], f"{len(bad)} hidden piece(s) answer otherwise than their river on some day, e.g. {bad[:5]}"
 

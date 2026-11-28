@@ -660,7 +660,7 @@ def commands(build_dir: Path) -> dict[str, list[str]]:
         + (["--reaches", str(h.reaches), "--tiles", str(h.tiles), "--out-dir", str(h.deliver)] if side else [])
         + (["--hold-latest"] if HOLD_LATEST else []) + (["--no-step-cache"] if FRESH_STEPS else []),
         "tiles": py + ["pipeline.deliver.tiles", "--build", str(build_dir), "--out", str(h.tiles),
-                       "--reaches", str(h.reaches)]
+                       "--reaches", str(h.reaches), "--status-index", str(h.bundle_dir() / "status_index.bin")]
         + (["--release-root", str(h.release)] if side else []),
         "inseason": inseason_cmd(build_dir, h),
     }

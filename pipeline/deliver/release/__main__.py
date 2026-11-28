@@ -80,6 +80,9 @@ def main(argv=None) -> int:
     import sqlite3
     handles = dict(sqlite3.connect(f"file:{a.bundle}?mode=ro", uri=True).execute("SELECT k, v FROM meta"))[
         "section_handles"]
+    # (T1241) NO CLOSED SIDE CHANNEL IS HIDDEN: the tiles this release names hide none the status index closes on any day
+    from pipeline.deliver.bundle.calm import check_closed
+    check_closed(a.status_index, a.tiles)
     d = B.build(bundle=a.bundle, store=a.store, status_index=a.status_index, export_dir=a.export_dir,
                 out_root=a.out_root, data_release=a.data_release, lakes=a.lake_facts,
                 synopsis=syn if syn is not None and syn.exists() else None, reports=a.reports, previous=a.previous,

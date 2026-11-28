@@ -150,7 +150,8 @@ class Owners:
         return display(self.name.get(sec) or node.display_name)
 
 
-def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limit: int | None = None,
+def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, status_index: Path | None = None,
+                   limit: int | None = None,
                    tidal: frozenset = frozenset(), tidal_geoms: list | None = None,
                    route_zooms: dict[str, int | None] | None = None) -> dict:
     """Flowing water, from the geometry sidecar: every stream LINE, and the route through a
@@ -168,7 +169,10 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
 
     (T1241) `reaches`: the reach run the bundle is built from; the side channels bound like their river are first drawn
     at z12 (`calm.py`) and listed in `layers/calm.json`. None (a test's tiny build) raises no piece and writes no list:
-    stated by the caller, never a default."""
+    stated by the caller, never a default. `status_index`: the status index of this atlas the closed channels are read
+    from (`calm.KEEP_CLOSED_CHANNELS`); required with `reaches`."""
+    if reaches is not None and status_index is None:
+        raise ValueError("export_streams: a reach run without a status index — the closed channels are read from it")
     from pipeline.common.section_handles import read as _read_handles
 
     _, sid = _read_handles(build_dir)
@@ -354,8 +358,9 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     # (T1241) A SIDE CHANNEL BOUND LIKE ITS RIVER IS FIRST DRAWN AT z12 (`calm.py`): raised here, BEFORE the holes are
     # filled, so a calm piece that is the only link between two drawn runs of its water still draws (`fill_zooms`).
     calm_was: dict[str, tuple[str, int]] = {}
+    calm_rec: dict = {}
     if reaches is not None:
-        calm_was = _calm(build_dir, Path(reaches), graph, owners, drawn_z, run_zoom)
+        calm_was, calm_rec = _calm(build_dir, Path(reaches), Path(status_index), graph, owners, drawn_z, run_zoom, sid)
     filled = fill_zooms(graph, drawn_z, owners.items, poly_z)
     # the pieces whose first zoom the calm raised AND the hole filling left raised: what `calm.json` lists
     calm_raised = {s: (p, z) for s, (p, z) in calm_was.items() if filled[s] > z}
@@ -382,7 +387,8 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     n, n_ul, n_link = close(), ul_close(), link_close()
     if reaches is not None:
         from pipeline.deliver.tiles import calm as _calm_mod
-        n_calm = _calm_mod.write(out_dir, calm_raised, sid, _calm_mod.reach_digest_of(Path(reaches)))
+        n_calm = _calm_mod.write(out_dir, calm_raised, sid, _calm_mod.reach_digest_of(Path(reaches)),
+                                 status=calm_rec["status"], kept_closed=calm_rec["kept_closed"], held=calm_rec["held"])
         print(f"  calm channels  {n_calm:>9,}  (side-channel pieces bound like their river, first drawn at "
               f"z{_calm_mod.CALM_FROM_ZOOM}, T1241; {len(calm_was) - n_calm:,} more drawn earlier to fill a hole)")
     print(f"  lake links     {n_link:>9,}  (a creek through a lake hidden at its zoom, T493)")
@@ -882,27 +888,38 @@ def side_channel_run_zooms(graph, drawn, zoom_of) -> dict[str, int]:
     return out
 
 
-def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict[str, int],
-          run_zoom: dict[str, int]) -> dict[str, tuple[str, int]]:
+def _calm(build_dir: Path, reaches: Path, status_index: Path, graph, owners: "Owners", drawn_z: dict[str, int],
+          run_zoom: dict[str, int], sid: dict[str, int]) -> tuple[dict[str, tuple[str, int]], dict]:
     """(T1241) Raise every CALM side-channel piece (`calm.calm_pieces`) drawn before `calm.CALM_FROM_ZOOM` to it, in
-    `drawn_z`; returns {piece: (the river piece it answers like, its zoom before)} for those it raised."""
+    `drawn_z`; returns ({piece: (the river piece it answers like, its zoom before)} for those it raised, what
+    `calm.write` records: the status index read, the pieces kept because closed, or why nothing was hidden)."""
+    from pipeline.common.section_handles import digest_for
     from pipeline.deliver.tiles import calm as C
+    closed, status = C.closed_on_some_day(status_index, digest_for(build_dir))
+    if C.KEEP_CLOSED_CHANNELS and closed is None:
+        held = (f"no status index of this atlas at {status_index} (a first build: no deliver yet), so no side channel "
+                "is hidden; cut the tiles again after the deliver (python -m pipeline build --force tiles)")
+        print(f"  calm pieces            0  (T1241: {held})")
+        return {}, {"status": None, "kept_closed": {}, "held": held}
     drawn = set(drawn_z)
     side = {s for s in run_zoom if s in drawn}
     river = {v for run in C.runs(graph, side)
              for v in C.river_of(graph, run, drawn, side, lambda v: owners.kind.get(v) == "stream")}
     sig = C.signatures(reaches, build_dir, graph, side | river)
+    kept: set[str] = set()
     pieces = C.calm_pieces(graph, drawn, side,
                            same_water=lambda s: (owners.items.get(s, frozenset()), owners.label(s, graph.nodes[s])),
-                           signature=sig.__getitem__, is_stream_polygon=lambda v: owners.kind.get(v) == "stream")
+                           signature=sig.__getitem__, is_stream_polygon=lambda v: owners.kind.get(v) == "stream",
+                           closed=lambda s: sid[s] in (closed or ()), kept_closed=kept)
+    kept_low = {s: drawn_z[s] for s in kept if drawn_z[s] < C.CALM_FROM_ZOOM}
     out = {}
     for s, partner in pieces.items():
         if drawn_z[s] < C.CALM_FROM_ZOOM:
             out[s] = (partner, drawn_z[s])
             drawn_z[s] = C.CALM_FROM_ZOOM
     print(f"  calm pieces    {len(pieces):>9,}  (side-channel pieces bound like their river; {len(out):,} were drawn "
-          f"before z{C.CALM_FROM_ZOOM}, T1241)")
-    return out
+          f"before z{C.CALM_FROM_ZOOM}, T1241; {len(kept_low):,} more kept there, closed on some day)")
+    return out, {"status": status, "kept_closed": kept_low, "held": None}
 
 
 def _require_membership(graph) -> None:
