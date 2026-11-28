@@ -177,6 +177,8 @@ def _lake_polys(wbks: set) -> dict:
     import sqlite3
     from shapely import wkb as _wkb
     from shapely.ops import unary_union
+    if not wbks:                # no lake on this map: nothing to read, so the geopackage is not asked for
+        return {}
     src = reuse.SOURCE.fwa_gpkg
     out: dict = defaultdict(list)
     if not src.exists():      # (T1232) the 503 that names it (`app.py`, T434): it was {}, every lake drawn as its line

@@ -18,6 +18,7 @@ from pathlib import Path
 from pipeline.common.curated import GENERATED
 
 import reuse
+from unreadable import InputUnreadable
 
 PATH = Path(GENERATED.review / "t89-awaiting-water.json")
 MAX_CANDIDATES = 8   # the nearest same-name waters are drawn; the full list stays in the panel
@@ -41,7 +42,7 @@ def _doc() -> dict:
     try:
         return _load(str(PATH), mt)
     except ValueError as ex:
-        raise ValueError(f"{PATH} cannot be read ({ex}). Re-make it: {REMAKE}") from ex
+        raise InputUnreadable(f"{PATH} cannot be read ({ex}). Re-make it: {REMAKE}") from ex
 
 
 def _find(entry_id: str) -> dict | None:
