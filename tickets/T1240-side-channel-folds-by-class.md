@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: IN PROGRESS — built on `fix/T1240-side-channel-folds` (unit tests only); the measured side build waits for the main chat
+Status: IN REVIEW — classes 1 and 3 built and measured (build A); the owner said merge (2026-11-28 08:40); owner: see ## Owner (Snehumption's other waters); classes 1 and 3: before_pr and the PR once T1259 is on main
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — built, not measured | — | the combined side build (atlas, tiles, reach, deliver) and its binding and answers diffs; the owner's yes on the openings Snehumption's rule brings to other waters |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN REVIEW — classes 1 and 3 measured, owner said merge; owner: see ## Owner | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: side channels, after the naming round 2: "yes to all
 3 but it begs the question why the side channel has different regs and is not combined with neighbours if it is not
@@ -50,11 +50,17 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
   leaving and rejoining it) is in every region and MU group every main-line piece it touches is in (a single MU, never cut, is not taken: a PROPOSED default, see Z15). Cottonwood p1,
   West Road p3, Campbell p6 fold; so does **Klinaklini p1** (not a braid-sweep miss: its three loops lie in MU 5-12
   beside a main section the 5-6..5-11 group holds, so the 5B DFO place did not reach them).
-- **Class 2** (atlas + curated): Strathcona Park and Strathcona - Westmin Park are one `areas.json` def cut clean
-  (T1199's rule), out of `provincial_parks`; the rule names both parks (RULINGS Z16); `lake_loops` reads a cut park as
-  cut (`A_CUT_AREA_IS_CUT_WHATEVER_ITS_KIND_SHARES`). Burman, Bedwell, Rees, Comox, Thelwood fold. On the
-  stacked branch `fix/T1240-strathcona-clean-cut`: its first build stopped at T1199's area-cut gate (G1, Darkis
-  Lake's 184 m outlet into Buttle Lake), a cut-rule case with the data chat.
+- **Class 2, Strathcona: CLOSED for 0.10.0, nothing built; everything stays as main reads today.** The clean cut (branch
+  `fix/T1240-strathcona-clean-cut`, dropped) stopped at T1199's area-cut gate on Darkis Lake's 184 m outlet (G1). The
+  owner, 2026-11-28, in order, verbatim: "Yes to whole strathcona is just boat rule etc so it is a non cutting park";
+  "Okay A works"; "Or actually B"; "Leave it how it is"; "Add as a future ticket to look into on a future release and
+  leave as is". Measured on the baseline: the park's one rule ("No powered boats ... except Gold, Upper Campbell and
+  Buttle lakes") reaches 448.7 km outside the park on 349 straddling sections; option A (channels take the river's park)
+  would have added it to 12.16 km of channels (inferred from bundle touches). Burman p0, Bedwell p0, Rees p0, Comox p0 and
+  Thelwood p0: **stays for 0.10.0: owner 2026-11-28, see T1277** (the only difference from the river beside each is that
+  boat line). Strathcona - Westmin is not added in 0.10.0. T1277 (the planning chat's) carries the channel rule, the five
+  parts, Westmin (+32 lakes, 4.71 km of creek), Bowron, Creston and the spur caveat; the lane's measures are in the
+  finish-up notes `T1240/STRATHCONA-NONCUT.md` and `T1240/STRATHCONA-noncut-burman.png`.
 - **Class 3**: Mahood p1 is four pure ditches a gnis-scoped name variant kept in the item: they leave it (RULINGS E32,
   no answer change). Stirling p1 and Halfway p2's canal piece fold (reach, RULINGS T21, POLICY_VERSION 57).
 - **Class 4 as framed is not needed**: the braid sweep already sweeps every curated, gauge, tidal and length cut that
@@ -68,6 +74,24 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
   settled, not the Skeena row); Skeena p4 (real reserve geometry: the data chat's T1199 fix); the Fraser's 2.5 km spur
   (a spur is not a loop). Skeena 360216952:1017's missing distance is by design (GOTCHAS).
 
+## Measured: build A (2026-11-28, side build of classes 1 and 3 against the baseline of origin/main a18c6168b)
+Release r-8db3c32910b2 against r-5e5e0369ce6d, same section handles: **40 sections change answers, 1 more changes metadata
+only** (the Cottonwood main piece's `home_region` gains 7a; nothing the app reads). The 29 loop pieces (17.7 km) take a
+region or MU group and answer exactly like the river beside them (same answer key and salmon chain, 29 of 29). Seven
+parts fold: Campbell, Cottonwood, West Road, Klinaklini, Mahood, Stirling, Halfway. Second review (independent): MERGE.
+- Opens, each as the river beside it: Klinaklini's 3 loops (1.56 km) chinook and coho Jul 1-Mar 31 open, 4/day (Region 5B;
+  was Region 5A's "no fishing for salmon"); 4 Fraser loops lose the bait ban (fin fish and roe allowed: the Fraser's Region
+  7 exemption); the Nechako loop (0.73 km) gains Region 6's pike 5, inconnu 1, hatchery steelhead 1 lines.
+- Closes: the Campbell channel Jul 16-Aug 31 (Jul 15 was already closed by John Hart Lake's tributaries rule); Region 5 /
+  7A tables on the Cottonwood, West Road, Fraser and Ahbau loops; the Nechako loop gains no fishing Apr 1-Jun 30
+  (`iskut_fraser_closure.r2`), steelhead closed May 15-Jun 15, trout 2 -> 1 a day Jul 1-Oct 31, rainbow 30-50 cm only;
+  Stirling's canal piece and one feeder (3.52 km) closed Jul 25-Sep 15; the 6 unnamed creeks above Halfway's canal piece
+  (11.33 km) release grayling and whitefish all year (were 2 / 15 a day). The canal climb is main's existing walk (T1146);
+  Halfway's own pieces gain the Peace binding with no answer change. Mahood: no answer change.
+- Owner, 2026-11-28 08:40, verbatim: "Yes merge that"; it stands with the corrected list (planning chat, 09:06). The first
+  list he saw had four errors, corrected here: the Nechako loop's extra closings were missing; Stirling is 3.52 km, not
+  1.64; at Halfway only the 6 creeks read differently; the Campbell channel's new closure starts Jul 16, not Jul 15.
+
 ## Snehumption (ruled)
 "The whole creek is a Similkameen tributary": the side channel folds into the main line, which opens the 17 km main line in spring. Built as a rule: a stream that leaves B.C. and joins a B.C. river downstream of the border is that river's tributary. The other waters the rule touches are listed and shown to him first. Province list entry 42 (the confluence is in the U.S.).
 
@@ -75,3 +99,9 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
 
 - [x] 2026-11-26 — Strathcona-Westmin: does "Strathcona - Westmin Park" count as the Strathcona Park the rule names? Thelwood's channel is 100% in it, its main line 18%. Default: yes, the rule applies in Westmin.
   ANSWERED 2026-11-27, verbatim: "Yes, treat it as Strathcona Park (Recommended)".
+- [x] 2026-11-28 — Strathcona: cut the park, or not? → "Yes to whole strathcona is just boat rule etc so it is a non cutting park" (08:04).
+- [x] 2026-11-28 — Non-cutting: give side channels the river's boat rule (A) or leave as today (B)? → "Okay A works", then "Or actually B", then "Leave it how it is" (planning chat, relayed 08:13 and after).
+- [x] 2026-11-28 — Strathcona as a whole, Westmin included → "Add as a future ticket to look into on a future release and leave as is" (08:17): nothing in 0.10.0, see T1277.
+- [ ] 2026-11-28 — Snehumption (stacked branch `fix/T1240-snehumption-tributary`, build B): his look at every other water the
+  border rule reaches (the Similkameen feeders in Washington that open in spring; the Moyie and kin that close for burbot)
+  before it merges.
