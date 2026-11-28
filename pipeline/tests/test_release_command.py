@@ -83,7 +83,7 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "release_root", lambda: root)
     # (T1270) the app's open-records check: none open unless a test says so (`w["records"]`: release -> (code, said))
     w["records"] = lambda release: (0, "records: none open")
-    monkeypatch.setattr(R, "open_records", lambda release: w["records"](release))
+    monkeypatch.setattr(R, "open_records", lambda release, commit=None: w["records"](release))
     monkeypatch.setattr(R, "reach_dir", lambda: reaches)
     monkeypatch.setattr(R, "HOME", tmp_path / "home")
     monkeypatch.setattr(R, "LEDGER", tmp_path / "home" / "ledger.json")
@@ -2345,7 +2345,7 @@ _REAL_OPEN_RECORDS = R.open_records      # (T1270) the real check, kept before t
 def test_final_refuses_an_open_record_and_staging_only_prints_it(world, capsys):
     """(T1270) a final release never ships with the app's open record (the permission for the vector lake depth maps) still
     `not-recorded`: `--final` refuses, naming the record, the file to edit and the command; a staging ship prints it loudly
-    and goes on; a check that cannot run stops both; an owner-accepted interim passes `--final`. Mutation: drop the
+    and goes on; a check that cannot run stops both. Mutation: drop the
     `open_records` call in `final()`: this fails."""
     seen = []
     open_say = "OPEN RECORDS (1): depth-permission [BLOCKS a final release]"
@@ -2374,6 +2374,8 @@ def test_final_refuses_a_recorded_permission_missing_its_date_or_sender(world, c
     (exit 1, the check's words in the refusal); a complete one lets `--final` go past the record. Mutation: let the check
     pass a recorded record without a date or a sender: this fails."""
     good = {"state": "recorded", "kind": "letter", "from": "the Province", "date": "2026-11-20"}
+    assert _staging() == 0                                                     # the staging ship tags the rc `--final` lands on
+    capsys.readouterr()
     interim = {"state": "owner-accepted-interim", "date": "2026-11-28",
                "owner": "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)"}
     for name, rec, refused in (("not-recorded", {"state": "not-recorded"}, True),
@@ -2383,15 +2385,51 @@ def test_final_refuses_a_recorded_permission_missing_its_date_or_sender(world, c
                                ("no sender", {k: v for k, v in good.items() if k != "from"}, True),
                                ("empty sender", {**good, "from": " "}, True),
                                ("complete", good, False)):
-        f = tmp_path / f"{name.replace(' ', '-')}.json"
-        f.write_text(json.dumps(rec))
-        monkeypatch.setattr(R, "OPEN_RECORDS_CMD", ("node", "app/tools/check-open-records.mjs", "--file", str(f)))
-        world["records"] = lambda release: _REAL_OPEN_RECORDS(release)
+        monkeypatch.setattr(R, "record_at", lambda commit, rec=rec: json.dumps(rec))      # the record AT the rc commit
+        monkeypatch.setattr(R, "open_records", lambda release, commit=None: _REAL_OPEN_RECORDS(release, commit))
         rc = R.main(["--final", "0.9.0"])
         err = capsys.readouterr().err
         assert (rc == 1 and ("open record blocks the final tag" in err or "the open-records check failed" in err)) == refused, name
         if refused:
             assert "release --final: refused: " in err and not [t for t, _ in world["made_tags"] if t == "v0.9.0"], name
+
+
+def test_final_checks_the_record_as_it_is_at_the_rc_commit_not_the_working_tree(world, capsys, monkeypatch):
+    """(T1270 re-review) `--final` tags the release candidate's commit, so the record it checks is THAT commit's file
+    (`git show <rc>:app/.../depthPermission.json`), never the working tree: filling the record locally without committing
+    must not let `--final` pass while the tagged release still holds the interim one. Unreadable at the rc: refused, no
+    fallback to the working tree. Mutation: read the working-tree file: the first case fails."""
+    interim = {"state": "owner-accepted-interim", "date": "2026-11-28", "owner": "Make this up for now"}
+    done = {"state": "recorded", "kind": "email", "from": "the Province", "date": "2026-11-20"}
+    at = {"abc123": json.dumps(interim)}
+    asked = []
+    monkeypatch.setattr(R, "record_at", lambda commit: asked.append(commit) or at[commit])
+    world["records"] = lambda release, commit=None: _REAL_OPEN_RECORDS(release, commit)
+    monkeypatch.setattr(R, "open_records", lambda release, commit=None: _REAL_OPEN_RECORDS(release, commit))
+    assert _staging() in (0, 1)
+    capsys.readouterr()
+    assert R.main(["--final", "0.9.0"]) == 1                                    # interim AT the rc: refused
+    err = capsys.readouterr().err
+    assert "an open record blocks the final tag" in err and asked[-1] == "abc123"
+    assert not [t for t, _ in world["made_tags"] if t == "v0.9.0"]
+    at["abc123"] = json.dumps(done)                                             # recorded AT the rc: passes the record
+    assert R.main(["--final", "0.9.0"]) in (0, 1)
+    assert "open record blocks" not in capsys.readouterr().err
+    def gone(commit):
+        raise RuntimeError(f"git show {commit}:{R.OPEN_RECORDS_FILE} failed")
+    monkeypatch.setattr(R, "record_at", gone)                                   # unreadable at the rc: refused
+    assert R.main(["--final", "0.9.0"]) == 1
+    assert "the open-records check failed" in capsys.readouterr().err
+
+
+def test_the_open_records_check_runs_unstubbed_on_the_repos_own_record():
+    """(T1270 re-review) the smallest real test of the staging path: the real check on the repo's own file. Today it is the
+    owner's interim word: listed and exit 0 before the final step, exit 1 at it. When the owner's two facts are filled in
+    and the file is `recorded`, this test is updated with it (that is the point)."""
+    code, said = _REAL_OPEN_RECORDS(False)
+    assert code == 0 and "only the FINAL release is refused" in said
+    code, said = _REAL_OPEN_RECORDS(True)
+    assert code == 1 and "records --release: refused" in said
 
 
 def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):
@@ -2546,7 +2584,7 @@ def rc_repo(tmp_path, monkeypatch):
                  ("GIT_AUTHOR_EMAIL", "t@t")):
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(R, "REPO_ROOT", str(here))
-    monkeypatch.setattr(R, "open_records", lambda release: (0, "records: none open"))   # (T1270) a clone holds no app
+    monkeypatch.setattr(R, "open_records", lambda release, commit=None: (0, "records: none open"))   # (T1270) a clone holds no app
     monkeypatch.setattr(R, "app_version", lambda: "0.10.0")
     monkeypatch.setattr(R, "save_ledger", lambda led: None)
     monkeypatch.setattr(R, "PUSH_ENV", {})

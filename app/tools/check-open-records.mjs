@@ -9,7 +9,8 @@
  *                                                 runs this, so a final release cannot ship with it open
  *   --file PATH                                   read this record file instead (the tests)
  *
- * Exit codes: 0 fine; 1 refused (--release, a blocking record); 2 the record file is missing or malformed (never a pass).
+ * Exit codes: 0 fine; 1 refused (--release: a `not-recorded` OR an `owner-accepted-interim` record, the letter's date and
+ * sender not filled in); 2 the record file is missing or malformed (never a pass).
  * Only a `recorded` record (kind, from, date: all required) passes --release.
  */
 import { readFileSync } from "node:fs";
@@ -17,6 +18,14 @@ import { fileURLToPath } from "node:url";
 
 export const RECORD_FILE = "app/packages/core/src/menu/depthPermission.json";
 const DEFAULT = fileURLToPath(new URL("../packages/core/src/menu/depthPermission.json", import.meta.url));
+
+/** A REAL day: the shape, and the parts round-trip (Date.parse alone rolls "2026-02-30" over to March 2). */
+export const realDay = (s) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const back = new Date(Date.UTC(y, m - 1, d));
+  return back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d;
+};
 
 const nonEmpty = (o, k) => {
   if (typeof o[k] !== "string" || !o[k].trim()) throw new Error(`"${k}" is required: a non-empty string`);
@@ -37,7 +46,7 @@ export function openRecord(raw) {
   if (raw.state === "owner-accepted-interim") {
     nonEmpty(raw, "owner");
     const d = nonEmpty(raw, "date");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) throw new Error('"date" must be a real day, YYYY-MM-DD');
+    if (!realDay(d)) throw new Error('"date" must be a real day, YYYY-MM-DD');
     return { id, blocking: true, finalOnly: true,
              say: `${what} runs on the owner's interim word (${raw.date}: "${raw.owner}"): the letter's DATE and who it is FROM are not filled in`,
              fix: 'to finish: set the file to { "state": "recorded", "kind": "email" or "letter", "from": <who it is from>, "date": <the letter\'s date, YYYY-MM-DD> }: both facts are the owner\'s to give; never guess them' };
@@ -45,7 +54,7 @@ export function openRecord(raw) {
   if (raw.kind !== "email" && raw.kind !== "letter") throw new Error('"kind" is required: "email" or "letter"');
   nonEmpty(raw, "from");
   const date = nonEmpty(raw, "date");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Error('"date" must be a real day, YYYY-MM-DD');
+  if (!realDay(date)) throw new Error('"date" must be a real day, YYYY-MM-DD');
   return null;
 }
 

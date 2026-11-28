@@ -38,6 +38,15 @@ export function footCreditsInset(footH: number, lineH: number): number {
   return Math.max(0, footH - lineH) + (FOOT_CELL - MAP_GEOMETRY.chip) / 2;
 }
 
+/**
+ * The map's `insetBottom`. A phone or tablet: the foot's inset as given. A desktop has no foot bar (inset 0) but the same floating line,
+ * which stands where the map's scale bar does (bottom-left, 14 px in): the map's bottom is at least the line's own height, so the scale
+ * bar stands above it; no line drawn (height 0): as before.
+ */
+export function mapBottomInset(tabsRail: boolean, footInset: number, lineH: number): number {
+  return tabsRail ? Math.max(footInset, lineH) : footInset;
+}
+
 export function FootLine({ children, card, phone, onHeight, testID = "foot-line" }: {
   /** the cells: the picker, then the key chip */
   children: ReactNode;
