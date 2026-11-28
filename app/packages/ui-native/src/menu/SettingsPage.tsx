@@ -21,6 +21,7 @@ import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
+import { SwitchControl } from "../Switch";
 
 /** (T298) The mobile-data setting as Settings shows it: the choice, and how to change it. */
 export interface MobileDataControl { value: MobileDataSetting; set: (s: MobileDataSetting) => void }
@@ -154,12 +155,8 @@ function CrashRow({ palette, crash }: { palette: Palette; crash: NonNullable<Ret
   const W = CRASH_WORDS;
   return (
     <View testID="data-crash" style={ROW(palette, true)}>
-      <Pressable {...hitProps({ w: 200, h: 40 })} testID="data-crash-switch" onPress={() => crash.set(!crash.on)}
-                 accessibilityRole="switch" aria-checked={crash.on} accessibilityLabel={W.label} accessibilityHint={W.hint}
-                 style={{ flexDirection: "row", alignItems: "center", minHeight: 40 }}>
-        <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink, flex: 1 }}>{W.label}</Text>
-        <Text style={{ ...TYPE.metaBold, color: crash.on ? palette.accent : palette.sub }}>{crash.on ? W.on : W.off}</Text>
-      </Pressable>
+      <SwitchControl palette={palette} testID="data-crash-switch" label={W.label} hint={W.hint} on={crash.on}
+                     onPress={() => crash.set(!crash.on)} words={W} />
       <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
     </View>
   );
@@ -170,12 +167,8 @@ function ZoomRow({ palette, zoom }: { palette: Palette; zoom: NonNullable<Return
   const W = ZOOM_BUTTONS_WORDS;
   return (
     <View testID="display-zoom" style={ROW(palette, false)}>
-      <Pressable {...hitProps({ w: 200, h: 44 })} testID="display-zoom-switch" onPress={() => zoom.set(!zoom.on)}
-                 accessibilityRole="switch" aria-checked={zoom.on} accessibilityLabel={W.label} accessibilityHint={W.hint}
-                 style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}>
-        <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink, flex: 1 }}>{W.label}</Text>
-        <Text style={{ ...TYPE.metaBold, color: zoom.on ? palette.accent : palette.sub }}>{zoom.on ? W.on : W.off}</Text>
-      </Pressable>
+      <SwitchControl palette={palette} testID="display-zoom-switch" label={W.label} hint={W.hint} on={zoom.on}
+                     onPress={() => zoom.set(!zoom.on)} words={W} />
       <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
     </View>
   );

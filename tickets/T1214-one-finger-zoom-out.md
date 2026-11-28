@@ -39,4 +39,5 @@ Depends: T1212. Size: S. Owner: pictures before merge.
 - [x] 2026-11-27 — how should someone who cannot pinch zoom out on a phone: 1 a "Zoom buttons" switch (More > Display, off
   by default), 2 small + / − always on phone-width web, or 3 a one-time hint for double-tap-then-drag? → "A switch under
   More > Display, off by default (Recommended)" (2026-11-27)
-- [ ] 2026-11-28 — look at the pictures (night-notes-2026-11-28-planning/T1214/); does Help need a zoom line?
+- [x] 2026-11-28 — saw the pictures: "Yeah that is good but should it be there or in settings in more? Also make button better looking to toggle it" → stays in Settings; real switch built
+- [ ] 2026-11-28 — does Help need a zoom line?
