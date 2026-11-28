@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: IN REVIEW — classes 1 and 3 built and measured (build A); the owner said merge (2026-11-28 08:40); Snehumption on its own branch
+Status: IN REVIEW — classes 1 and 3 built and measured (build A); the owner said merge (2026-11-28 08:40); owner: see ## Owner (Snehumption's other waters); classes 1 and 3: before_pr and the PR once T1259 is on main
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN REVIEW — classes 1 and 3 measured; owner: merge | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN REVIEW — classes 1 and 3 measured, owner said merge; owner: see ## Owner | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: side channels, after the naming round 2: "yes to all
 3 but it begs the question why the side channel has different regs and is not combined with neighbours if it is not
@@ -75,19 +75,22 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
   (a spur is not a loop). Skeena 360216952:1017's missing distance is by design (GOTCHAS).
 
 ## Measured: build A (2026-11-28, side build of classes 1 and 3 against the baseline of origin/main a18c6168b)
-Release r-8db3c32910b2 against r-5e5e0369ce6d, same section handles: **40 of 1,952,275 sections change**, every one a class-1
-loop or a class-3 section. The 29 loop pieces (17.7 km) take a region or MU group and now answer exactly like the river
-beside them (same answer key and salmon chain, 29 of 29). Seven parts fold: Campbell, Cottonwood, West Road, Klinaklini,
-Mahood, Stirling, Halfway.
-- Looser, each as the river beside it: Klinaklini's 3 loops (1.56 km) chinook and coho open Jul 1-Mar 31, 4/day (Region
-  5B, was Region 5A's "no fishing for salmon"); 4 Fraser loops lose the bait ban (fin fish and roe allowed: the Fraser's
-  Region 7 exemption); the Nechako loop (0.73 km) shows Region 6's pike 5, inconnu 1, hatchery steelhead 1 lines.
-- Stricter: the Campbell channel closed Jul 15-Aug 31; Region 5 / 7A / 6 tables on the Cottonwood, West Road, Fraser,
-  Ahbau and Nechako loops (37 closing groups).
-- The canal reach went further than planned: Halfway's canal piece (2.43 km) brought 2 Halfway pieces and 6 unnamed creeks
-  above them (about 11.3 km) into the Peace's grayling and whitefish release; Stirling's brought one unnamed feeder (1.64
-  km) into the Kettle tributaries' Jul 25-Sep 15 closure. Both are closings. Mahood: no answer change.
-- Owner, 2026-11-28 08:40, shown this list and the picture, verbatim: "Yes merge that".
+Release r-8db3c32910b2 against r-5e5e0369ce6d, same section handles: **40 sections change answers, 1 more changes metadata
+only** (the Cottonwood main piece's `home_region` gains 7a; nothing the app reads). The 29 loop pieces (17.7 km) take a
+region or MU group and answer exactly like the river beside them (same answer key and salmon chain, 29 of 29). Seven
+parts fold: Campbell, Cottonwood, West Road, Klinaklini, Mahood, Stirling, Halfway. Second review (independent): MERGE.
+- Opens, each as the river beside it: Klinaklini's 3 loops (1.56 km) chinook and coho Jul 1-Mar 31 open, 4/day (Region 5B;
+  was Region 5A's "no fishing for salmon"); 4 Fraser loops lose the bait ban (fin fish and roe allowed: the Fraser's Region
+  7 exemption); the Nechako loop (0.73 km) gains Region 6's pike 5, inconnu 1, hatchery steelhead 1 lines.
+- Closes: the Campbell channel Jul 16-Aug 31 (Jul 15 was already closed by John Hart Lake's tributaries rule); Region 5 /
+  7A tables on the Cottonwood, West Road, Fraser and Ahbau loops; the Nechako loop gains no fishing Apr 1-Jun 30
+  (`iskut_fraser_closure.r2`), steelhead closed May 15-Jun 15, trout 2 -> 1 a day Jul 1-Oct 31, rainbow 30-50 cm only;
+  Stirling's canal piece and one feeder (3.52 km) closed Jul 25-Sep 15; the 6 unnamed creeks above Halfway's canal piece
+  (11.33 km) release grayling and whitefish all year (were 2 / 15 a day). The canal climb is main's existing walk (T1146);
+  Halfway's own pieces gain the Peace binding with no answer change. Mahood: no answer change.
+- Owner, 2026-11-28 08:40, verbatim: "Yes merge that"; it stands with the corrected list (planning chat, 09:06). The first
+  list he saw had four errors, corrected here: the Nechako loop's extra closings were missing; Stirling is 3.52 km, not
+  1.64; at Halfway only the 6 creeks read differently; the Campbell channel's new closure starts Jul 16, not Jul 15.
 
 ## Snehumption (ruled)
 "The whole creek is a Similkameen tributary": the side channel folds into the main line, which opens the 17 km main line in spring. Built as a rule: a stream that leaves B.C. and joins a B.C. river downstream of the border is that river's tributary. The other waters the rule touches are listed and shown to him first. Province list entry 42 (the confluence is in the U.S.).
@@ -99,3 +102,6 @@ Mahood, Stirling, Halfway.
 - [x] 2026-11-28 — Strathcona: cut the park, or not? → "Yes to whole strathcona is just boat rule etc so it is a non cutting park" (08:04).
 - [x] 2026-11-28 — Non-cutting: give side channels the river's boat rule (A) or leave as today (B)? → "Okay A works", then "Or actually B", then "Leave it how it is" (planning chat, relayed 08:13 and after).
 - [x] 2026-11-28 — Strathcona as a whole, Westmin included → "Add as a future ticket to look into on a future release and leave as is" (08:17): nothing in 0.10.0, see T1277.
+- [ ] 2026-11-28 — Snehumption (stacked branch `fix/T1240-snehumption-tributary`, build B): his look at every other water the
+  border rule reaches (the Similkameen feeders in Washington that open in spring; the Moyie and kin that close for burbot)
+  before it merges.
