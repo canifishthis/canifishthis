@@ -218,7 +218,7 @@ function salmonLine(s: SalmonFamilyIn): Pick<FamilyLineVM, "word" | "tone"> {
   return { word: lowerFirst(s.strip.word) + soonOf(s.strip.soon), tone: st === "open" || st === "release" || st === "closed" ? st : "unsure" };
 }
 
-function troutLine(f: FamilyFacts): Pick<FamilyLineVM, "word" | "tone"> {
+function gameFishSaid(f: FamilyFacts): Pick<FamilyLineVM, "word" | "tone"> {
   const soon = soonOf(f.game.line.find((l) => l.kind === "soon" || l.kind === "soonOpen"));
   const closed = { word: FAMILY_WORDS.closed + soon, tone: "closed" as const };
   if (f.game.status === "closed") return closed;
@@ -234,6 +234,6 @@ function troutLine(f: FamilyFacts): Pick<FamilyLineVM, "word" | "tone"> {
 export function familyLines(first: MapFamily, f: FamilyFacts): readonly [FamilyLineVM, FamilyLineVM] {
   const N = SALMON_WORDS.toggle.rail;
   const salmon: FamilyLineVM = { family: "salmon", name: N.salmon, ...salmonLine(f.salmon), more: familyMore("salmon", f) };
-  const trout: FamilyLineVM = { family: "standard", name: N.standard, ...troutLine(f), more: familyMore("standard", f) };
+  const trout: FamilyLineVM = { family: "standard", name: N.standard, ...gameFishSaid(f), more: familyMore("standard", f) };
   return first === "salmon" ? [salmon, trout] : [trout, salmon];
 }
