@@ -10,7 +10,7 @@
  *   --file PATH                                   read this record file instead (the tests)
  *
  * Exit codes: 0 fine; 1 refused (--release, a blocking record); 2 the record file is missing or malformed (never a pass).
- * A record that is `owner-accepted-interim` passes --release and is still listed; `recorded` is not listed.
+ * Only a `recorded` record (kind, from, date: all required) passes --release.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -19,29 +19,25 @@ export const RECORD_FILE = "app/packages/core/src/menu/depthPermission.json";
 const DEFAULT = fileURLToPath(new URL("../packages/core/src/menu/depthPermission.json", import.meta.url));
 
 const nonEmpty = (o, k) => {
-  if (typeof o[k] !== "string" || !o[k].trim()) throw new Error(`"${k}" must be a non-empty string`);
+  if (typeof o[k] !== "string" || !o[k].trim()) throw new Error(`"${k}" is required: a non-empty string`);
   return o[k];
 };
 
 /** The record's open item, or null when it is cited. Throws, naming what is wrong, on a record the app would refuse. */
 export function openRecord(raw) {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("must be an object");
-  const allowed = { "not-recorded": [], "owner-accepted-interim": ["owner", "date"], recorded: ["licence", "wording", "url"] }[raw.state];
-  if (!allowed) throw new Error(`"state" must be not-recorded, owner-accepted-interim or recorded, not ${String(raw.state)}`);
+  const allowed = { "not-recorded": [], recorded: ["kind", "from", "date"] }[raw.state];
+  if (!allowed) throw new Error(`"state" must be not-recorded or recorded, not ${String(raw.state)}`);
   const extra = Object.keys(raw).filter((k) => k !== "state" && !allowed.includes(k));
   if (extra.length) throw new Error(`unknown field(s) ${extra.join(", ")} for state ${raw.state}`);
   const id = "depth-permission", what = "the permission for the Province's vector lake depth maps";
   if (raw.state === "not-recorded")
-    return { id, blocking: true, say: `${what} is NOT RECORDED: the credit and the Sources row say "used with permission" and name no licence`,
-             fix: 'set the file to { "state": "recorded", "licence": <name>, "wording": <the words it asks for>, "url": <optional https address> }, or, only on the owner\'s own words, { "state": "owner-accepted-interim", "owner": <his words verbatim>, "date": "YYYY-MM-DD" }' };
-  if (raw.state === "owner-accepted-interim") {
-    nonEmpty(raw, "owner");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(nonEmpty(raw, "date"))) throw new Error('"date" must be YYYY-MM-DD');
-    return { id, blocking: false, say: `${what} ships on interim words, accepted by the owner on ${raw.date}: "${raw.owner}"`,
-             fix: 'when the permission is found, set { "state": "recorded", ... }' };
-  }
-  nonEmpty(raw, "licence"); nonEmpty(raw, "wording");
-  if (raw.url !== undefined && !/^https:\/\/\S+$/.test(nonEmpty(raw, "url"))) throw new Error('"url", when given, must be an https address');
+    return { id, blocking: true, say: `${what} is NOT RECORDED: who gave it and when are not written down (the credit says "used with the Province's written permission" on the owner's word)`,
+             fix: 'set the file to { "state": "recorded", "kind": "email" or "letter", "from": <who gave it>, "date": "YYYY-MM-DD" }: the owner supplies the sender and the date; never guess them' };
+  if (raw.kind !== "email" && raw.kind !== "letter") throw new Error('"kind" is required: "email" or "letter"');
+  nonEmpty(raw, "from");
+  const date = nonEmpty(raw, "date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Error('"date" must be a real day, YYYY-MM-DD');
   return null;
 }
 

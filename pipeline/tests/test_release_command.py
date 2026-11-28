@@ -2339,6 +2339,9 @@ def test_the_shipping_branch_is_named_once():
 
 # ── (T1062) release candidates: the final tag, production's check, and the real git under them ──────────────────────
 
+_REAL_OPEN_RECORDS = R.open_records      # (T1270) the real check, kept before the `world` fixture stubs it
+
+
 def test_final_refuses_an_open_record_and_staging_only_prints_it(world, capsys):
     """(T1270) a final release never ships with the app's open record (the permission for the vector lake depth maps) still
     `not-recorded`: `--final` refuses, naming the record, the file to edit and the command; a staging ship prints it loudly
@@ -2360,9 +2363,32 @@ def test_final_refuses_an_open_record_and_staging_only_prints_it(world, capsys):
     assert R.main(["--final", "0.9.0"]) == 1 and "refused: the open-records check failed" in capsys.readouterr().err
     assert R.main(["--staging"]) == 1                                          # an unreadable record stops a staging ship too
     assert "the open-records check failed" in capsys.readouterr().err
-    world["records"] = lambda release: (0, "OPEN RECORDS (1): depth-permission [accepted by the owner]")
+    world["records"] = lambda release: (0, "records: none open")
     assert R.main(["--final", "0.9.0"]) in (0, 1)                              # past the record, the other rules decide
     assert "open record blocks" not in capsys.readouterr().err
+
+
+def test_final_refuses_a_recorded_permission_missing_its_date_or_sender(world, capsys, monkeypatch, tmp_path):
+    """(T1270, owner 2026-11-28: "An email or letter") the REAL check, on record files: `recorded` is valid only with its
+    kind, its sender AND its date; a record missing any, an empty one, or still `not-recorded`, makes `--final` refuse
+    (exit 1, the check's words in the refusal); a complete one lets `--final` go past the record. Mutation: let the check
+    pass a recorded record without a date or a sender: this fails."""
+    good = {"state": "recorded", "kind": "letter", "from": "the Province", "date": "2026-11-20"}
+    for name, rec, refused in (("not-recorded", {"state": "not-recorded"}, True),
+                               ("no date", {k: v for k, v in good.items() if k != "date"}, True),
+                               ("empty date", {**good, "date": ""}, True),
+                               ("no sender", {k: v for k, v in good.items() if k != "from"}, True),
+                               ("empty sender", {**good, "from": " "}, True),
+                               ("complete", good, False)):
+        f = tmp_path / f"{name.replace(' ', '-')}.json"
+        f.write_text(json.dumps(rec))
+        monkeypatch.setattr(R, "OPEN_RECORDS_CMD", ("node", "app/tools/check-open-records.mjs", "--file", str(f)))
+        world["records"] = lambda release: _REAL_OPEN_RECORDS(release)
+        rc = R.main(["--final", "0.9.0"])
+        err = capsys.readouterr().err
+        assert (rc == 1 and ("open record blocks the final tag" in err or "the open-records check failed" in err)) == refused, name
+        if refused:
+            assert "release --final: refused: " in err and not [t for t, _ in world["made_tags"] if t == "v0.9.0"], name
 
 
 def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):

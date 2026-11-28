@@ -13,12 +13,13 @@ W6), and 2026-11-26: "we have the license permission for this all vector lake ma
 1. `app/packages/map/src/credits.ts`: a `depth` credit ("Lake depth: ...") drawn whenever the depth lines (group `depth`)
    or the Depth colouring are on screen; the "no bathymetry is drawn" comment is gone.
 2. `app/packages/core/src/menu/licences.ts`: a Sources row "Lake depth maps (vector)"; the stocking row no longer claims depth.
-3. **The permission is ONE data file, `app/packages/core/src/menu/depthPermission.json`**, THREE typed states, no default, a
-   malformed file throws: `not-recorded` (today; BLOCKS a final release), `owner-accepted-interim` (the owner's words verbatim
-   and the date; only his answer puts it there; ships the interim wording), `recorded` (licence name + wording required,
-   `url` optional: a letter has no link, and an absent url is plain text, never an empty link). Credit and row derive from
-   it. Interim words on the map: "Lake depth: Province of British Columbia (used with permission)"; on the row: "Used with
-   the publisher's permission (the written record is not cited here yet)". No licence is invented.
+3. **The permission is ONE data file, `app/packages/core/src/menu/depthPermission.json`**, TWO typed states, no default, a
+   malformed file throws: `not-recorded` (today; BLOCKS a final release) and `recorded` (owner 2026-11-28: the permission is
+   "An email or letter"): `kind` ("email" or "letter"), `from` (who gave it) and `date` (YYYY-MM-DD), ALL required, no
+   address field. The sender and the date are not known yet and are not invented. The credit reads, in every state, "Lake
+   depth: Province of British Columbia (used with the Province's written permission)" (no licence name, no link); the
+   Sources row says who and when once recorded, "the written record is not cited here yet" until then. The earlier
+   `owner-accepted-interim` state is retired by the ruling (a final release waits for the sender and the date).
 4. **The check, and where it is wired:** `node app/tools/check-open-records.mjs` (`pnpm records`, in `check:fast`) lists an open
    record loudly; `--release` exits 1 on `not-recorded`. `pipeline/release.py` runs it: `--final` REFUSES (naming the record,
    `depthPermission.json` and the command); a staging ship (which tags the release candidate) and a rehearsal print it and go
@@ -34,4 +35,4 @@ Depends: T1269 (the group `depth` and the layers). Size: S. Owner: yes (where th
 
 ## Owner
 
-- [ ] 2026-11-28 — Where is the permission for the Province's vector lake depth maps written (a link, an email, a letter, a licence name)? Until it is cited the map credit reads "Lake depth: Province of British Columbia (used with permission)" and the Sources page says the written record is not cited yet. Options: A) you give the licence and, if there is one, the link: we fill `depthPermission.json` as `recorded` and the credit names the licence (linked only when there is an address); B) it is an email or a letter: `recorded` with its description as the licence name and no url, plain text; C) ship 0.10.0 on the interim words and cite it in the next data release: only YOUR words, quoted verbatim with the date, put the file in `owner-accepted-interim`; until then it stays `not-recorded` and `release --final` refuses. Recommended: A or B as soon as you find it; if not before the final tag, C (say it in your own words).
+- [ ] 2026-11-28 — Who gave the permission for the Province's vector lake depth maps, and on what date? You said it is "An email or letter". Give the sender and the day (and whether it was an email or a letter): the record is then `recorded` and `release --final` stops refusing. Nothing is guessed meanwhile; the map credit already reads "used with the Province's written permission".
