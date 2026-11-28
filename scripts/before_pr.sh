@@ -87,12 +87,16 @@ if (( docs_rc == 0 )); then
     if (( rc )); then echo "── $what FAILED (rc=$rc): the last lines of $log"; tail -40 "$log"; fi
   done
   secs=$((SECONDS - t0))
+  # W47 reads only the result line, so a stand-in that decided "docs-only" is named there too
+  standin=""
+  [[ -n ${BEFORE_PR_PATHS+x} ]] && standin+=", stand-in BEFORE_PR_PATHS"
+  [[ -n ${BEFORE_PR_BASE+x} ]] && standin+=", stand-in BEFORE_PR_BASE=$BEFORE_PR_BASE"
   if (( tick_rc == 0 && docs_tests_rc == 0 )); then
     rm -rf "$logs"
-    echo "before-pr: PASS (docs-only: title ${#title}/$title_max ok, tickets rc=0, docs tests rc=0, $secs s)"
+    echo "before-pr: PASS (docs-only: title ${#title}/$title_max ok, tickets rc=0, docs tests rc=0, $secs s$standin)"
     exit 0
   fi
-  echo "before-pr: FAIL (docs-only: tickets rc=$tick_rc, docs tests rc=$docs_tests_rc, $secs s) — logs: $logs" >&2
+  echo "before-pr: FAIL (docs-only: tickets rc=$tick_rc, docs tests rc=$docs_tests_rc, $secs s$standin) — logs: $logs" >&2
   exit 1
 fi
 echo "before-pr: full gate ($docs_why)"

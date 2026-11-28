@@ -120,6 +120,10 @@ def test_a_docs_only_diff_runs_the_title_tickets_and_docs_tests_not_the_suites()
         got = _run(codes, "ci: a title", "--number", "100", env=docs)
         assert got.returncode == 1 and f"before-pr: FAIL (docs-only: {said}, " in got.stderr, (codes, got.stderr)
         assert "FAILED (rc=" in got.stdout and "selftest" in got.stdout
+    # a stand-in that decided docs-only is named on the result line too (W47 reads only that line)
+    assert ", stand-in BEFORE_PR_PATHS)" in ok.stdout.rstrip().splitlines()[-1]
+    based = _run("0 0", "ci: a title", "--number", "100", env={**docs, "BEFORE_PR_BASE": "HEAD"})
+    assert ", stand-in BEFORE_PR_PATHS, stand-in BEFORE_PR_BASE=HEAD)" in based.stdout.rstrip().splitlines()[-1]
     # the title is still checked first: a bad one stops before either leg
     bad = _run("0 0", title_of(94), "--number", "100", env=docs)
     assert bad.returncode == 1 and "over the limit" in bad.stderr and "selftest" not in bad.stdout

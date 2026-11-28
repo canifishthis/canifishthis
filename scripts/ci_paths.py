@@ -181,12 +181,13 @@ def is_prose(path: str) -> bool:
     """(T1281) a file kind the docs-only gate takes on trust: markdown, and a ticket-number claim (tickets/ids/Tnnn).
     Everything else under docs/ or tickets/ (a .py, .json, .js, .sh, .yml, .csv, an image) can be read or run by a test
     (two pipeline tests rglob every *.py in the repo), so it takes the full gate."""
-    return path.endswith(".md") or path.startswith("tickets/ids/")
+    return path.endswith(".md") or re.fullmatch(r"tickets/ids/T\d+", path) is not None
 
 
 def docs_only(paths) -> tuple[bool, str]:
     """(T1281) (is this change docs-only, why). Docs-only is: at least one path, and every path is prose (`is_prose`)
-    in the docs area and in no other (the areas CI filters its jobs by, so the local gate and CI agree). A path no area
+    in the docs area and in no other (CI's areas, plus the prose rule: STRICTER than CI, which also calls docs/**/*.py,
+    tickets/ids/*.py and docs/seo/outreach/* docs-only; tightening CI's side is an open owner proposal). A path no area
     names (a new top-level file) is in none, and any other file kind is not prose: each takes the full gate, the reason
     naming the path."""
     paths = [p for p in paths if p]
