@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import dataclasses
 
+import pytest
+
 from pipeline.atlas.graph import tributaries as T
 from pipeline.tests.test_reach_tributaries import _g, _n
 
@@ -40,7 +42,7 @@ def _world(*, parent_code=SIM, stream_from=1553.9):
     if parent_code != SIM:
         for nid in ("P:44751", "P:60000"):
             g.nodes[nid] = dataclasses.replace(g.nodes[nid], wsc=parent_code)
-    T._BORDER_MOUTHS[:] = [None, {}]
+    T._BORDER_MOUTHS[:] = [None, {}, frozenset()]
     return g
 
 
@@ -70,3 +72,71 @@ def test_a_parent_the_graph_does_not_hold_takes_nothing():
 
 def test_a_stream_whose_mouth_fwa_draws_is_no_border_mouth():
     assert T.border_mouths(_world(stream_from=0.0)) == {}
+
+
+# The owner's pick, 2026-11-28: "b but then have ticket for next release to check all other examples": ONLY the rivers of
+# the curated list (`data/curated/waters/border_tributary_calls.json`, today the Similkameen) take their feeders past the
+# border. The same shape on the other rivers build B reached gains NOTHING (T1279 checks them). Codes are FWA's.
+OTHERS = [("Flathead River (Sage Creek, Montana)", "300-602565-854327-993941-902282-132363"),
+          ("Taku River (Wilms Creek, Alaska)", "700"),
+          ("Skagit River (Lightning Creek, into Ross Lake, Washington)", "970-106243"),
+          ("Stikine River's Katete (Whipple Creek)", "600-043770"),
+          ("Little Rancheria River (Big Creek, Yukon)", "200-692231-770914-177748"),
+          ("Swift River (Plate Creek, Yukon)", "800-901317-630554")]
+
+
+@pytest.mark.parametrize("name,code", OTHERS, ids=[n for n, _ in OTHERS])
+def test_a_river_not_on_the_list_takes_no_feeder_past_the_border(name, code):
+    g = _world()
+    for nid in list(g.nodes):
+        n = g.nodes[nid]
+        g.nodes[nid] = dataclasses.replace(n, wsc=n.wsc.replace(SIM, code, 1))
+    T._BORDER_MOUTHS[:] = [None, {}, frozenset()]
+    assert T.border_mouths(g) == {}
+    assert not {"S:1553", "S:1567", "C:0"} & T.tributaries_of_reach(g, {"P:44751", "P:60000"})
+
+
+def test_the_list_names_the_similkameen_by_its_code():
+    from pipeline.atlas.reach import border_rivers as BR
+    assert BR.load() == frozenset({SIM})
+
+
+def test_a_snehumption_feeder_of_a_similkameen_feeder_is_in_too():
+    """A stream joining a Similkameen feeder past the border (Peeve Creek's): its parent lies below the listed code."""
+    g = _world(parent_code=SIM + "-380566")
+    T._BORDER_MOUTHS[:] = [None, {}, frozenset()]
+    for nid in list(g.nodes):
+        n = g.nodes[nid]
+        if nid.startswith("S:") or nid.startswith("C:") or nid.startswith("K:"):
+            g.nodes[nid] = dataclasses.replace(n, wsc=n.wsc.replace(SNEH, SIM + "-380566-801407", 1))
+    assert ("S:1553",) in T.border_mouths(g).values()
+
+
+def test_mutation_an_empty_list_takes_nothing(monkeypatch, tmp_path):
+    import json
+    f = tmp_path / "b.json"
+    doc = json.loads(open(_curated_file()).read())
+    doc["rivers"] = []
+    f.write_text(json.dumps(doc))
+    from pipeline.atlas.reach import border_rivers as BR
+    monkeypatch.setattr(BR, "load", lambda path=None: BR._load(str(f), f.stat().st_mtime))
+    assert T.border_mouths(_world()) == {}
+
+
+def test_the_list_refuses_an_unknown_field_and_a_codeless_river(tmp_path):
+    import json
+    from pipeline.atlas.reach import border_rivers as BR
+    doc = json.loads(open(_curated_file()).read())
+    bad = dict(doc, rivers=[dict(doc["rivers"][0], colour="blue")])
+    (tmp_path / "a.json").write_text(json.dumps(bad))
+    with pytest.raises(Exception):
+        BR.load(tmp_path / "a.json")
+    bad = dict(doc, rivers=[dict(doc["rivers"][0], wsc="")])
+    (tmp_path / "b.json").write_text(json.dumps(bad))
+    with pytest.raises(ValueError):
+        BR.load(tmp_path / "b.json")
+
+
+def _curated_file():
+    from pipeline.common.curated import CURATED
+    return CURATED.waters.border_tributary_calls

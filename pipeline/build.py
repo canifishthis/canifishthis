@@ -412,7 +412,10 @@ REACH_FILES = {
     "cuts": "waters.cuts",
     # (T1250) the steelhead barrier list holds water out of the Pacific streams (RULINGS S14): a row added, moved or
     # removed changes the presence set, so editing the list must rerun the reach step
-    "steelhead_barriers": "waters.steelhead_barriers"}
+    "steelhead_barriers": "waters.steelhead_barriers",
+    # (T1240) the rivers whose out-of-province feeders are their tributaries (RULINGS T22): a river added or removed
+    # changes what the walk collects, so editing the list must rerun the reach step
+    "border_tributaries": "waters.border_tributary_calls"}
 
 #: (T1229) CURATED FILES A STAGE READS WHOSE CONTENT NEEDS NO PART OF ITS KEY: {stage: {leaf: why}}. The guard
 #: (`test_stage_content_keys.py`) fails on a curated leaf a stage reads that is in none of its content parts

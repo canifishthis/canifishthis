@@ -735,11 +735,16 @@ def dead_end_outlets(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
 #: the walk, which climbs flow edges, never meets it, though its watershed code says it joins the river its code
 #: names (Snehumption joins the Similkameen in Washington; the Moyie joins the Kootenay in Idaho). Such a stream
 #: flows, for the walk, into its parent's piece at the measure its code gives (`border_mouths`; below the parent's
-#: drawn line: its lowest piece), and is entered as any inflow is (`may_enter`). False = the mutation pin.
+#: drawn line: its lowest piece), and is entered as any inflow is (`may_enter`). ONLY FOR THE LISTED RIVERS (owner
+#: 2026-11-28, "b but then have ticket for next release to check all other examples"): the parent must lie at or below a
+#: river of `data/curated/waters/border_tributary_calls.json` (`reach.border_rivers.load`; today the Similkameen; T1279
+#: checks the others: the Taku, Stikine, Flathead, Skagit, Rancheria, Swift, Pend d'Oreille, Chilliwack feeders).
+#: False = the mutation pin.
 A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY = True
 
-#: ONE SLOT, keyed by the graph object itself (held): (graph, {parent piece: (border mouths flowing into it)})
-_BORDER_MOUTHS: list = [None, {}]
+#: ONE SLOT, keyed by the graph object itself (held): (graph, {parent piece: (border mouths)}, the listed codes it
+#: was made with)
+_BORDER_MOUTHS: list = [None, {}, frozenset()]
 #: a lowest piece starting at or under this measure has its mouth drawn (m)
 _DRAWN_MOUTH_M = 1.0
 
@@ -764,10 +769,13 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
     (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is a stream piece outside B.C.,
     the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the water its code
-    names one level up, when the graph holds a piece of that parent inside B.C. The parent's piece is the one on its
+    names one level up, when the graph holds a piece of that parent inside B.C. and the parent lies at or below a river of
+    the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
     main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
     if _BORDER_MOUTHS[0] is graph:
         return _BORDER_MOUTHS[1]
+    from pipeline.atlas.reach.border_rivers import load as _listed
+    listed = _listed()
     lowest: dict[str, str] = {}
     by_code: dict[str, list[str]] = {}
     for nid in sorted(graph.nodes):
@@ -790,6 +798,8 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
         pieces = by_code.get(parent, [])
         if parent == code or not grp or not grp.isdigit() or not any(not graph.nodes[x].out_of_bc for x in pieces):
             continue
+        if not any(wsc.is_at_or_below(parent, r) for r in listed):
+            continue                    # (owner 2026-11-28) only a river on the curated list, today the Similkameen
         total: dict[str, float] = {}
         for x in pieces:
             total[graph.nodes[x].blk] = total.get(graph.nodes[x].blk, 0.0) + graph.nodes[x].length_m
@@ -801,7 +811,7 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
             hit = min(line, key=lambda x: (min(abs(graph.nodes[x].down_m - at), abs(graph.nodes[x].up_m - at)), x))
         out.setdefault(hit, []).append(nid)
     got = {k: tuple(sorted(v)) for k, v in sorted(out.items())}
-    _BORDER_MOUTHS[:] = [graph, got]
+    _BORDER_MOUTHS[:] = [graph, got, listed]
     return got
 
 

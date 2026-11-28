@@ -66,9 +66,13 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
 - **Class 4 as framed is not needed**: the braid sweep already sweeps every curated, gauge, tidal and length cut that
   licensing and DFO extents name. Peace (Site C): no defect (E18).
 - **Class 5**: Noons p4 and Seymour p3 left their waters in T1246 (#379).
-- **Snehumption** (reach, RULINGS T22, POLICY_VERSION 58; on the stacked branch `fix/T1240-snehumption-tributary`, the owner's look first): a stream FWA draws only to the border joins
-  its parent at its code's place. Snehumption is 131 km with its B.C. creeks. It also opens six Similkameen feeders in
-  Washington (128.5 km, the spring closure lifted) and four unverified (8.7 km): the owner's yes first.
+- **Snehumption** (reach, RULINGS T22, POLICY_VERSION 58; stacked branch `fix/T1240-snehumption-tributary`): a stream FWA
+  draws only to the border joins its parent at its code's place, ONLY for the rivers of the curated list
+  `waters/border_tributary_calls.json` (by FWA code): the Similkameen. Built general first (build B), it reached 2,002
+  sections on nine rivers; the owner, 2026-11-28 09:36, shown the map and four options, verbatim: "b but then have ticket
+  for next release to check all other examples". B = the Similkameen feeders only (expected 219 sections, 268.7 km:
+  Snehumption, Richter, Swartz, Lone Pine and unnamed); the Taku, Stikine, Flathead, Skagit (Ross Lake), Rancheria,
+  Swift, Pend d'Oreille and Chilliwack feeders: T1279. Built numbers: build C (pending).
 - **Stay separate, with the reason**: Halfway p2's two pond stubs (they end in ponds in no water); Robertson Creek p1
   (drains Boot Lagoon into Great Central Lake: Great Central water above the dam); MacMillan p2 (drains to the Kloiya:
   settled, not the Skeena row); Skeena p4 (real reserve geometry: the data chat's T1199 fix); the Fraser's 2.5 km spur
