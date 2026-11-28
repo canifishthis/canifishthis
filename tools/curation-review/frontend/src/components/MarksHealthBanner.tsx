@@ -30,20 +30,22 @@ export function MarksHealthBanner() {
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
-  if (!h || (!h.n_orphans && !h.n_stale)) return null;
-  if (!h.n_orphans && /^#(dfo|checks)\//.test(hash)) return null;
-  const bad = h.n_orphans > 0;
-  const words = [bad ? `${h.n_orphans} orphaned (target gone — counted nowhere)` : "",
+  if (!h || (!h.n_orphans && !h.n_stale && !h.n_input_missing)) return null;
+  if (!h.n_orphans && !h.n_input_missing && /^#(dfo|checks)\//.test(hash)) return null;
+  const bad = h.n_orphans > 0 || h.n_input_missing > 0;
+  const words = [h.n_orphans > 0 ? `${h.n_orphans} orphaned (target gone — counted nowhere)` : "",
+                 h.n_input_missing > 0 ? `${h.n_input_missing} input missing (an input file is absent — the target is unread, not gone)` : "",
                  h.n_stale > 0 ? `${h.n_stale} stale (target moved — needs a re-check)` : ""].filter(Boolean).join(", ");
   // orphaned marks are critical (× shrinks to a pill); stale ones can be dismissed until the count changes
   return (
-    <Notice id="marks-health" contentKey={`${h.n_orphans}:${h.n_stale}`} tone={bad ? "error" : "warn"} critical={bad}
-      testid="marks-health" pill={`${h.n_orphans} orphaned mark${h.n_orphans === 1 ? "" : "s"}`}
+    <Notice id="marks-health" contentKey={`${h.n_orphans}:${h.n_stale}:${h.n_input_missing}`} tone={bad ? "error" : "warn"} critical={bad}
+      testid="marks-health" pill={h.n_input_missing > 0 && !h.n_orphans ? `${h.n_input_missing} input missing` : `${h.n_orphans} orphaned mark${h.n_orphans === 1 ? "" : "s"}`}
       summary={<><strong>Marks:</strong> {words}</>}>
       <details>
         <summary>which</summary>
         <ul>
           {h.orphans.map((r) => <Row key={`o:${r.scope}:${r.target}:${r.rule_id}`} r={r} />)}
+          {h.input_missing.map((r) => <Row key={`m:${r.scope}:${r.target}:${r.rule_id}`} r={r} />)}
           {h.stale_rows.map((r) => <Row key={`s:${r.scope}:${r.target}:${r.rule_id}`} r={r} />)}
         </ul>
       </details>
