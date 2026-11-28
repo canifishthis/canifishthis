@@ -69,7 +69,7 @@ export function wayChips(g: GearAnswer, ctx: GearCtx & { readonly species: Speci
       const c = clauseOf(ctx.rules, e.clause);
       if (!c) continue;
       bits.push(c.must_be ? METHODS.MUST_BE(mustWords(c.must_be))
-        : METHODS.SLOT_COUNT((METHODS.SLOT_LABEL[c.slot!] ?? c.slot ?? "").toLowerCase(), countTxt(c.slot!, c)));
+        : METHODS.SLOT_COUNT((METHODS.SLOT_LABEL_OF(c.slot!, c.members) ?? c.slot ?? "").toLowerCase(), countTxt(c.slot!, c)));
     }
     for (const a of x.conduct ?? []) bits.push(ctx.exportConduct[a] ?? a);
     for (const r2 of (x.while_rules ?? []).map((ix) => ctx.rules.get(ix)))

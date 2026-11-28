@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { MONTHS, WEEKDAYS } from "../calendar.generated";
-import { ALL_WORDS, MONTH1, WD3, WORDS, pageWaterNoun, waterNoun, wordsIn } from "./words";
+import { ALL_WORDS, METHODS, MONTH1, WD3, WORDS, pageWaterNoun, waterNoun, wordsIn } from "./words";
 
 describe("WORDS", () => {
   it("is frozen, and every value is a non-empty string, a function or a frozen list", () => {
@@ -106,5 +106,15 @@ describe("wordsIn: the fixed words of a Line, data left out", () => {
       { t: "term", ids: ["a", "b"] }, { t: "book", printed: 21, pdf: 23 }, { t: "book", printed: 80, pdf: 86, bare: true },
       { t: "link", s: "How to tell ›", open: "hatch" },
     ])).toEqual(["Only ", "ⓘ", "What these words mean", "B.C. Synopsis", "How to tell ›"]);
+  });
+});
+
+describe("(T1085) a terminal-attachment count's label says its clause's members", () => {
+  it("the province's rule keeps the default; the ice rule's members (no hook) name the book's list; other slots are unchanged", () => {
+    expect(METHODS.SLOT_LABEL_OF("terminal_attachments_per_line")).toBe("Hook, lure or fly per line");
+    expect(METHODS.SLOT_LABEL_OF("terminal_attachments_per_line", ["hook", "artificial_lure", "artificial_fly"])).toBe("Hook, lure or fly per line");
+    expect(METHODS.SLOT_LABEL_OF("terminal_attachments_per_line", ["artificial_lure", "artificial_fly", "terminal_attractor"]))
+      .toBe("Lure, fly or other attractor per line");
+    expect(METHODS.SLOT_LABEL_OF("lines_per_angler", ["x"])).toBe("Lines");
   });
 });

@@ -7,7 +7,7 @@
  * derived from them.
  */
 import { MONTHS, WEEKDAYS } from "../calendar.generated";
-import { ATTACHMENTS_PER_LINE } from "../gearWords.generated";
+import { ATTACHMENTS_PER_LINE, ATTACHMENTS_PER_LINE_BY_MEMBERS } from "../gearWords.generated";
 import type { PlaceNames } from "../answers.generated";
 import type { Line } from "./line";
 import { DECIDE } from "./decidedWords";
@@ -405,6 +405,10 @@ export const METHODS = Object.freeze({
     not_allowed_here: "not allowed here", not_lawful: "not a lawful way to sport fish", fly_fishing_only_here: "fly fishing only here" }) as Readonly<Record<string, string>>,
   /** (T1085) a terminal-attachment count is the pipeline's one noun ("Hook, lure or fly per line"), the labels' and the
    *  Gear tab's, generated: never typed here */
+  /** (T1085) a count's label: a terminal-attachment count over members the default does not say (the ice rule's) names them */
+  SLOT_LABEL_OF: (slot: string, members?: readonly string[]): string | undefined =>
+    (slot === "terminal_attachments_per_line" && members?.length ? ATTACHMENTS_PER_LINE_BY_MEMBERS[members.join(",")] : undefined)
+      ?? (METHODS.SLOT_LABEL as Readonly<Record<string, string>>)[slot],
   SLOT_LABEL: Object.freeze({ lines_per_angler: "Lines", terminal_attachments_per_line: ATTACHMENTS_PER_LINE, hooks_per_line: "Hooks per line",
     flies_per_line: "Flies per line", points_per_hook: "Hook points", hook_gap_mm: "Hook gap", weight_per_line_kg: "Weight on the line",
     bait_possession_kg: "Bait you can carry", light_to_hook_mm: "Light to hook" }) as Readonly<Record<string, string>>,

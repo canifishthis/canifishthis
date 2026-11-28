@@ -11,7 +11,7 @@ from typing import List, Optional
 
 from .vocab import Method, Period, PropulsionLevel, RuleType, VesselAspect, says_no_fishing
 from .species import BOOK_FAMILIES, OPEN_SUBJECTS, PROTECTED_FISH, SPECIES_GROUPS, expand_species
-from .gear import ATTACHMENTS, CAUGHT_HOW, CONDUCT_ACTS, GearClause, Slot, _ANGLER_WORDS
+from .gear import CAUGHT_HOW, SET_LINE_ATTACHMENT, attachment_words, CONDUCT_ACTS, GearClause, Slot, _ANGLER_WORDS
 from .checks import part_words, strip_list_marker
 from .licensing import slug
 from .rule import CatalogueRule, Exempts
@@ -202,20 +202,18 @@ def _lower_fish(sp: str) -> str:
 #: and keeps the bare word. ONE table: the labels here and the gear answers' `count_nouns` read it.
 COUNT_NOUNS = {"lines_per_angler": ("line (rod)", "lines (rods)")}
 
-#: (T1085) THE LABEL'S NOUNS: the line count's (`COUNT_NOUNS`) and a terminal-attachment count's, the Gear tab's
-#: "hook, lure or fly" (`gear.ATTACHMENTS`). The label said the slot's name ("at most 1 terminal attachment per line")
-#: where the Gear tab says "One hook, lure or fly" and the Methods tab "Hook, lure or fly per line"; the book's own
-#: term (p.8 ice fishing's "other terminal attractor") stays in the rule's quoted words.
-_LABEL_NOUNS = {**COUNT_NOUNS, Slot.terminal_attachments_per_line.value: ATTACHMENTS}
-
-
-def count_noun(slot: str, n, set_lining: bool = False) -> str | None:
-    """The noun a count of `slot` takes ("1 line (rod)", "2 lines (rods)", "1 hook, lure or fly"), or None (the
-    slot's own name); a set line keeps "line"."""
-    got = _LABEL_NOUNS.get(slot)
-    if got is None or (set_lining and slot in COUNT_NOUNS):
+def count_noun(slot: str, n, set_lining: bool = False, members=None) -> str | None:
+    """The noun a count of `slot` takes ("1 line (rod)", "2 lines (rods)", "1 lure, fly or other attractor"), or None
+    (the slot's own name); a set line keeps "line". (T1085) A terminal-attachment count says ITS CLAUSE'S MEMBERS
+    (`gear.attachment_words`), a set line's with none "hook" (p.8: "one line with one hook")."""
+    if slot == Slot.terminal_attachments_per_line.value:
+        words = attachment_words(members) or (SET_LINE_ATTACHMENT if set_lining and not members else None)
+    else:
+        got = COUNT_NOUNS.get(slot)
+        words = None if got is None or set_lining else got
+    if words is None:
         return None
-    return got[0] if n == 1 else got[1]
+    return words[0] if n == 1 else words[1]
 
 
 def _gear_words(r: CatalogueRule) -> str:
@@ -283,7 +281,7 @@ def _gear_words(r: CatalogueRule) -> str:
         elif c.must_be:
             bits.append(f"{name} must be {', '.join(c.must_be).replace('_', ' ')}")
         elif c.unlimited:
-            noun = count_noun(c.slot.value, 2, set_lining)
+            noun = count_noun(c.slot.value, 2, set_lining, c.members)
             bits.append(f"unlimited {noun} per {name.partition(' per ')[2]}" if noun
                         else f"unlimited {name}")
         else:
@@ -299,7 +297,7 @@ def _gear_words(r: CatalogueRule) -> str:
                     head, _, tail = name.partition(" per ")
                     one = ({"flies": "fly"}.get(head, head.removesuffix("s"))
                            if v == 1 else head)
-                    one = count_noun(c.slot.value, v, set_lining) or one
+                    one = count_noun(c.slot.value, v, set_lining, c.members) or one
                     bits.append(f"{kind} {v:g} {one}" + (f" per {tail}" if tail else ""))
         if c.when is not None and not c.when.is_empty():
             w = [x for x in (getattr(c.when.water, "value", None),
