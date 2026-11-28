@@ -85,7 +85,7 @@ the strategy and his words. In order:
 4. **The re-cut release** from main on the faster path, with the pre-cut owner pack; then the App Store submit
    (T1071) and the Play build. Its cut-to-production time is compared with 0.9.0's.
 5. After it: three trains (data any day, web often, native builds every three to four weeks); features: T1152 /
-   T1153, stocking and depth (T200, T201), the engine seam and the Mapbox trial (T1154, T1155), boat launches
+   T1153, stocking and depth (T200, T201), the engine seam and the Mapbox trial (T1154, T1155; owner 2026-11-28: "next release after 0.10 will have mapbox change probably or at least after 0.10 will decide it", none of it in 0.10.0), boat launches
    (T1119), T1162; launch (Play production: apply from 2026-12-07).
 
 ## Who is who (2026-11-24; `ListAgents` shows the live names)
