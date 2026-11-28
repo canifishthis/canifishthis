@@ -26,7 +26,8 @@
  * @app/ui) all ask it. `section_gauge` (`gaugeForSection`) is NOT a speaker: it stays the reach-to-station match record
  * (the trace), and the sheet once quoted its station for 54,386 sections the map left uncoloured.
  */
-import { basinStanding, donorCounted, recordYears, type BasinVote, type Horizon } from "@app/core";
+import { basinStanding, donorCounted, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
+         type Horizon } from "@app/core";
 import { answerFrom, panelStanding, reading, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
 
@@ -285,4 +286,19 @@ function at(ids: ArrayLike<number>, section: number): number {
     else return mid;
   }
   return -1;
+}
+
+/**
+ * (T1189) ONE GROUP'S FORECAST ROW INPUT: its gauges' percentiles for Now and days 1..`last` in the quantity shown, folded by
+ * core's `forecastGroup` (the steady set, the coverage). The feed carries no level forecast and no temperature forecast, so
+ * a level group's days come back with no percentile and the row says so.
+ */
+export function basinForecastDays(members: readonly BasinMember[], idx: FeedIndex, quantity: Quantity,
+                                  last: number): GroupForecastDay[] {
+  if (!idx) return forecastGroup([], last);
+  const gauges = members.map((m): ForecastGauge => ({
+    areaKm2: m.areaKm2, years: recordYears(m.years, quantity),
+    readings: Array.from({ length: last + 1 }, (_, d) => reading(idx.stations[m.station as string], quantity, d as Horizon)),
+  }));
+  return forecastGroup(gauges, last);
 }
