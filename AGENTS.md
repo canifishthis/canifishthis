@@ -80,7 +80,7 @@ W47. **`main` is the protected trunk; every change reaches it through a pull req
       an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push.
       Hooks queue on one machine lock; `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed.
     - **Once before opening a PR** (and before a push of substance to it) run `scripts/before_pr.sh --title "<the PR title>"`; open the PR
-      only on its `before-pr: PASS` line. Read the PR's mutation report (report-only) before asking for review.
+      only on its `before-pr: PASS` line (docs-only diff: check-tickets and docs tests, T1281). Read the PR's mutation report (report-only) before review.
     - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A
       fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**

@@ -5,6 +5,9 @@ runner (no venv), and `scripts/before_push.py --changed`, `scripts/ci_status.py`
     python3 scripts/ci_paths.py github <area>      # CI's `changes` job: run=true|false into $GITHUB_OUTPUT
     python3 scripts/ci_paths.py verdict            # CI's `ok` job: NEEDS (toJSON(needs)) all passed or skipped
     python3 scripts/ci_paths.py areas PATH...      # which areas these paths touch (a check by hand)
+    python3 scripts/ci_paths.py docs-only          # (T1281) is this checkout's change docs-only? exit 0 yes / 1 no (+ why) /
+                                                   # 3 the diff could not be computed (+ why); scripts/before_pr.sh reads it
+    python3 scripts/ci_paths.py docs-app-tests     # (T1281) the vitest files a docs-only before_pr.sh runs (DOCS_APP_TESTS)
     python3 scripts/ci_paths.py trunk              # `main`: the shell scripts read the name here
     python3 scripts/ci_paths.py repo               # owner/name on GitHub (deploy/staging/upload.sh)
     python3 scripts/ci_paths.py release-branch     # the branch a release ships from: release/<app.json's version>, or
@@ -45,6 +48,12 @@ DATA_BRANCH = re.compile(re.escape(RELEASE_PREFIX) + r"data-\d{4}-\d{2}-\d{2}")
 
 #: the shared setup every workflow's `changes` job uses: a change to it runs every workflow
 _SHARED = [".github/actions/changes/**", "scripts/ci_paths.py"]
+
+#: (T1281) the app tests that read a path only the docs area watches (so a docs-only change can break them and no other
+#: area's job runs them): docs-ci's four, and the outreach templates' (it reads docs/seo/outreach/**). A docs-only
+#: before_pr.sh runs these through vitest; test_workflow_pins.py fails when another app/tools test reads the docs area.
+DOCS_APP_TESTS = ["tools/check-tickets.test.ts", "tools/start-here.test.ts", "tools/ledger.test.ts",
+                  "tools/check-size.test.ts", "tools/seo/outreach.test.ts"]
 
 #: area -> the paths it watches, in GitHub's glob syntax (`*` stops at `/`, `**` crosses it)
 AREAS: dict[str, list[str]] = {
@@ -168,6 +177,35 @@ def areas_of(paths) -> set[str]:
     return {a for a, pats in AREAS.items() for p in paths if matches(p, pats)}
 
 
+def docs_only(paths) -> tuple[bool, str]:
+    """(T1281) (is this change docs-only, why). Docs-only is: at least one path, and every path in the docs area and in
+    no other (the areas CI already filters its jobs by, so the local gate and CI agree). A path no area names (a new
+    top-level file) is in none, so it is not docs-only: it takes the full gate."""
+    paths = [p for p in paths if p]
+    if not paths:
+        return False, "the diff is empty: nothing to classify, so the full gate runs"
+    for p in paths:
+        areas = areas_of([p])
+        if areas != {"docs"}:
+            what = "in no area" if not areas else "in " + ", ".join(sorted(areas))
+            return False, f"{p} is {what}, not docs alone: the full gate runs"
+    return True, f"all {len(paths)} changed path(s) are docs-only"
+
+
+def change_paths(base: str = f"{REMOTE}/{TRUNK}", root: Path = ROOT) -> list[str]:
+    """(T1281) every path this checkout changes against the merge base with `base`: its commits, the working tree and
+    the untracked files, `--no-renames` (a rename lists both paths). A git failure raises SystemExit naming it."""
+    def git(*args: str) -> str:
+        got = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+        if got.returncode:
+            raise SystemExit(f"ci-paths: git {' '.join(args)} failed (rc={got.returncode}): {got.stderr.strip()[-300:]}")
+        return got.stdout
+    mb = git("merge-base", base, "HEAD").strip()
+    tracked = git("diff", "--name-only", "--no-renames", mb).splitlines()
+    untracked = git("ls-files", "--others", "--exclude-standard").splitlines()
+    return sorted({x for x in [*tracked, *untracked] if x})
+
+
 def _git(*args: str) -> str:
     got = subprocess.run(["git", *args], capture_output=True, text=True)
     if got.returncode:
@@ -246,6 +284,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if argv == ["release-branch"]:
         print(shipping_branch(current_branch(), app_version()))
+        return 0
+    if argv == ["docs-only"]:
+        # (T1281) BEFORE_PR_PATHS (newline-separated) stands in for the diff: only pipeline/tests/test_before_pr.py sets it
+        try:
+            stand_in = os.environ.get("BEFORE_PR_PATHS")
+            paths = stand_in.split("\n") if stand_in is not None else change_paths(os.environ.get("BEFORE_PR_BASE", f"{REMOTE}/{TRUNK}"))
+        except SystemExit as e:
+            print(f"the diff against {os.environ.get('BEFORE_PR_BASE', f'{REMOTE}/{TRUNK}')} could not be computed ({e}): the full gate runs", file=sys.stderr)
+            return 3
+        ok, why = docs_only(paths)
+        print(why)
+        return 0 if ok else 1
+    if argv == ["docs-app-tests"]:
+        print(*DOCS_APP_TESTS)
         return 0
     if argv[:1] == ["areas"]:
         print(" ".join(sorted(areas_of(argv[1:]))) or "(none)")

@@ -21,7 +21,8 @@ def title_of(n: int) -> str:
 
 
 def _run(codes: str, title: str = "ci: a title", *extra: str, env: dict | None = None) -> subprocess.CompletedProcess:
-    env = {**os.environ, "BEFORE_PR_SELFTEST": codes, **(env or {})}
+    # (T1281) a code path stands in for the diff: these tests are about the full gate, whatever this checkout changed
+    env = {**os.environ, "BEFORE_PR_SELFTEST": codes, "BEFORE_PR_PATHS": "pipeline/x.py", **(env or {})}
     # the title check's node command is stood in for (pipeline CI has no app/node_modules): title_check_stand_in.py
     env["PATH"] = f"{title_check_stand_in.bin_dir()}{os.pathsep}{env['PATH']}"
     return subprocess.run(["bash", str(SCRIPT), "--title", title, *extra], cwd=REPO_ROOT, env=env,
@@ -104,3 +105,37 @@ def test_gh_cannot_answer_and_no_number_stops_saying_so(tmp_path):
     missing = subprocess.run(["bash", str(SCRIPT)], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60,
                              env={**os.environ, "BEFORE_PR_SELFTEST": "0 0"})
     assert missing.returncode == 2 and "--title" in missing.stderr and "required" in missing.stderr
+
+
+def test_a_docs_only_diff_runs_the_title_tickets_and_docs_tests_not_the_suites():
+    """(T1281) every changed path in the docs area alone: one PASS line saying what ran; either leg failing fails it, and
+    the failed leg's own output is shown. Mutation: drop either rc from the condition -> the matching FAIL case passes."""
+    docs = {"BEFORE_PR_PATHS": "tickets/T1.md\ndocs/agents/STATUS.md"}
+    ok = _run("0 0", "ci: a title", "--number", "100", env=docs)
+    assert ok.returncode == 0, ok.stderr
+    assert ok.stdout.rstrip().splitlines()[-1].startswith(
+        "before-pr: PASS (docs-only: title 11/93 ok, tickets rc=0, docs tests rc=0, ")
+    assert "app suite" not in ok.stdout and "pipeline tier" not in ok.stdout and "docs-only change" in ok.stdout
+    for codes, said in (("1 0", "tickets rc=1, docs tests rc=0"), ("0 4", "tickets rc=0, docs tests rc=4")):
+        got = _run(codes, "ci: a title", "--number", "100", env=docs)
+        assert got.returncode == 1 and f"before-pr: FAIL (docs-only: {said}, " in got.stderr, (codes, got.stderr)
+        assert "FAILED (rc=" in got.stdout and "selftest" in got.stdout
+    # the title is still checked first: a bad one stops before either leg
+    bad = _run("0 0", title_of(94), "--number", "100", env=docs)
+    assert bad.returncode == 1 and "over the limit" in bad.stderr and "selftest" not in bad.stdout
+
+
+def test_anything_else_takes_the_full_gate_and_says_why():
+    """(T1281) a mixed diff, an empty one and one that cannot be computed all run the two suites; the reason is printed
+    and the result line is the normal one."""
+    for paths, why in (("docs/x.md\nscripts/before_pr.sh", "scripts/before_pr.sh is in "), ("", "the diff is empty")):
+        got = _run("0 0", "ci: a title", "--number", "100", env={"BEFORE_PR_PATHS": paths})
+        assert got.returncode == 0 and "before-pr: full gate (" in got.stdout and why in got.stdout, got.stdout
+        assert got.stdout.rstrip().splitlines()[-1].startswith("before-pr: PASS (title 11/93 ok, app suite rc=0, ")
+    env = {**os.environ, "BEFORE_PR_SELFTEST": "0 0", "BEFORE_PR_BASE": "no-such-ref"}
+    env.pop("BEFORE_PR_PATHS", None)
+    env["PATH"] = f"{title_check_stand_in.bin_dir()}{os.pathsep}{env['PATH']}"
+    got = subprocess.run(["bash", str(SCRIPT), "--title", "ci: a title", "--number", "100"], cwd=REPO_ROOT, env=env,
+                         capture_output=True, text=True, timeout=60)
+    assert "could not be computed" in got.stdout and "no-such-ref" in got.stdout, got.stdout     # said, not silent
+    assert got.stdout.rstrip().splitlines()[-1].startswith("before-pr: PASS (title 11/93 ok, app suite rc=0, ")
