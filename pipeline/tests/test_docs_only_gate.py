@@ -17,7 +17,7 @@ _spec.loader.exec_module(CP)
 
 def test_docs_only_is_every_path_in_the_docs_area_and_no_other():
     assert CP.docs_only(["tickets/T1281-x.md", "tickets/ids/T99999", "docs/agents/STATUS.md", "AGENTS.md",
-                         "docs/seo/outreach/tracker.csv"])[0]
+                         "docs/agents/STATUS.md"])[0]
     for mixed in (["tickets/T1.md", "app/tools/ledger.mjs"], ["docs/x.md", "pipeline/x.py"], ["docs/x.md", "scripts/a.sh"],
                   ["docs/x.md", ".github/workflows/docs-ci.yml"], ["docs/x.md", "data/curated/x.json"],
                   ["docs/x.md", "config.yaml"], ["docs/runbooks/release.md"], ["README.md"], ["pipeline/regs/README.md"],
@@ -96,7 +96,53 @@ def test_the_command_line_says_which_of_the_three(repo, monkeypatch):
     run = lambda *env: subprocess.run(["python3", str(ROOT / "scripts" / "ci_paths.py"), "docs-only"], cwd=repo,
                                       capture_output=True, text=True, env={**__import__("os").environ, **dict(env)})
     got = run(("BEFORE_PR_PATHS", "docs/a.md"))
-    assert got.returncode == 0 and "docs-only" in got.stdout
+    assert got.returncode == 0 and "prose in the docs area alone" in got.stdout
     assert run(("BEFORE_PR_PATHS", "docs/a.md\nscripts/x.sh")).returncode == 1
     got = run(("BEFORE_PR_BASE", "no-such-ref"))
     assert got.returncode == 3 and "could not be computed" in got.stderr
+
+
+def test_a_file_that_is_not_prose_under_docs_or_tickets_takes_the_full_gate():
+    """Two pipeline tests rglob every *.py in the repo, so a docs/ .py is read by the tier although CI's areas call it
+    docs. Only *.md and tickets/ids/* are prose. Mutation: drop the kind check -> every case below is docs-only."""
+    for p in ("docs/curation-review/name-variants/mine.py", "docs/x.json", "docs/shots/a.png", "docs/t.js", "docs/a.sh",
+              "docs/seo/outreach/tracker.csv", "tickets/closed.tsv", "tickets/archive/closed-2026.tar.gz"):
+        ok, why = CP.docs_only(["docs/a.md", p])
+        assert not ok and p in why and "not prose" in why, (p, why)
+
+
+def test_a_planted_docs_py_change_makes_the_branch_full_gate(repo):
+    (repo / "docs/helper.py").write_text("print(1)\n")
+    (repo / "docs/a.md").write_text("y\n")
+    ok, why = _verdict(repo)
+    assert not ok and "docs/helper.py is in docs but is not prose" in why
+
+
+def test_a_committed_change_reverted_on_disk_still_counts(repo):
+    (repo / "pipeline/code.py").write_text("changed\n")
+    _git(repo, "commit", "-qam", "code")
+    _git(repo, "checkout", "-q", "origin/main", "--", "pipeline/code.py")     # the working tree and index back at base
+    assert "pipeline/code.py" in CP.change_paths("origin/main", repo)
+    assert not _verdict(repo)[0]
+
+
+def test_a_staged_change_with_the_working_copy_back_at_base_still_counts(repo):
+    (repo / "pipeline/code.py").write_text("staged\n")
+    _git(repo, "add", "pipeline/code.py")
+    (repo / "pipeline/code.py").write_text("x\n")                             # the disk is back at base
+    assert "pipeline/code.py" in CP.change_paths("origin/main", repo)
+
+
+def test_odd_file_names_are_not_quoted(repo):
+    (repo / "docs/caf\u00e9 \"q\".md").write_text("n\n")
+    assert "docs/caf\u00e9 \"q\".md" in CP.change_paths("origin/main", repo)
+
+
+def test_a_stand_in_is_named_in_the_reason(repo):
+    import os
+    run = lambda **env: subprocess.run(["python3", str(ROOT / "scripts" / "ci_paths.py"), "docs-only"], cwd=repo,
+                                       capture_output=True, text=True, env={**os.environ, **env})
+    got = run(BEFORE_PR_PATHS="docs/a.md")
+    assert got.returncode == 0 and "BEFORE_PR_PATHS stand-in" in got.stdout
+    got = run(BEFORE_PR_BASE="HEAD")
+    assert "base=HEAD" in got.stdout

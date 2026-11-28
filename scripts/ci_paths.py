@@ -177,10 +177,18 @@ def areas_of(paths) -> set[str]:
     return {a for a, pats in AREAS.items() for p in paths if matches(p, pats)}
 
 
+def is_prose(path: str) -> bool:
+    """(T1281) a file kind the docs-only gate takes on trust: markdown, and a ticket-number claim (tickets/ids/Tnnn).
+    Everything else under docs/ or tickets/ (a .py, .json, .js, .sh, .yml, .csv, an image) can be read or run by a test
+    (two pipeline tests rglob every *.py in the repo), so it takes the full gate."""
+    return path.endswith(".md") or path.startswith("tickets/ids/")
+
+
 def docs_only(paths) -> tuple[bool, str]:
-    """(T1281) (is this change docs-only, why). Docs-only is: at least one path, and every path in the docs area and in
-    no other (the areas CI already filters its jobs by, so the local gate and CI agree). A path no area names (a new
-    top-level file) is in none, so it is not docs-only: it takes the full gate."""
+    """(T1281) (is this change docs-only, why). Docs-only is: at least one path, and every path is prose (`is_prose`)
+    in the docs area and in no other (the areas CI filters its jobs by, so the local gate and CI agree). A path no area
+    names (a new top-level file) is in none, and any other file kind is not prose: each takes the full gate, the reason
+    naming the path."""
     paths = [p for p in paths if p]
     if not paths:
         return False, "the diff is empty: nothing to classify, so the full gate runs"
@@ -189,21 +197,29 @@ def docs_only(paths) -> tuple[bool, str]:
         if areas != {"docs"}:
             what = "in no area" if not areas else "in " + ", ".join(sorted(areas))
             return False, f"{p} is {what}, not docs alone: the full gate runs"
-    return True, f"all {len(paths)} changed path(s) are docs-only"
+        if not is_prose(p):
+            return False, f"{p} is in docs but is not prose (*.md or tickets/ids/): the full gate runs"
+    return True, f"all {len(paths)} changed path(s) are prose in the docs area alone"
 
 
 def change_paths(base: str = f"{REMOTE}/{TRUNK}", root: Path = ROOT) -> list[str]:
-    """(T1281) every path this checkout changes against the merge base with `base`: its commits, the working tree and
-    the untracked files, `--no-renames` (a rename lists both paths). A git failure raises SystemExit naming it."""
+    """(T1281) every path this checkout changes against the merge base with `base`: the UNION of its commits (merge
+    base to HEAD), the index (merge base to staged) and the working tree (merge base to disk), plus untracked files, so
+    a change committed or staged and then reverted on disk still counts. `--no-renames` (a rename lists both paths) and
+    `-z` (no quoted names). A git failure raises SystemExit naming it."""
     def git(*args: str) -> str:
         got = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
         if got.returncode:
             raise SystemExit(f"ci-paths: git {' '.join(args)} failed (rc={got.returncode}): {got.stderr.strip()[-300:]}")
         return got.stdout
     mb = git("merge-base", base, "HEAD").strip()
-    tracked = git("diff", "--name-only", "--no-renames", mb).splitlines()
-    untracked = git("ls-files", "--others", "--exclude-standard").splitlines()
-    return sorted({x for x in [*tracked, *untracked] if x})
+    found: set[str] = set()
+    for args in (("diff", "--name-only", "--no-renames", "-z", mb, "HEAD"),
+                 ("diff", "--cached", "--name-only", "--no-renames", "-z", mb),
+                 ("diff", "--name-only", "--no-renames", "-z", mb),
+                 ("ls-files", "--others", "--exclude-standard", "-z")):
+        found |= {x for x in git(*args).split("\0") if x}
+    return sorted(found)
 
 
 def _git(*args: str) -> str:
@@ -294,7 +310,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"the diff against {os.environ.get('BEFORE_PR_BASE', f'{REMOTE}/{TRUNK}')} could not be computed ({e}): the full gate runs", file=sys.stderr)
             return 3
         ok, why = docs_only(paths)
-        print(why)
+        said = [f"BEFORE_PR_PATHS stand-in ({len(paths)} path(s))"] if os.environ.get("BEFORE_PR_PATHS") is not None else []
+        if "BEFORE_PR_BASE" in os.environ:
+            said.append(f"base={os.environ['BEFORE_PR_BASE']}")
+        print(why + (f" [{'; '.join(said)}]" if said else ""))
         return 0 if ok else 1
     if argv == ["docs-app-tests"]:
         print(*DOCS_APP_TESTS)

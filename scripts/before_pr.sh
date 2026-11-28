@@ -18,8 +18,11 @@
 # the two suites are not run. It runs the title check, check-tickets and the vitest files that read docs and tickets
 # (ci_paths.py DOCS_APP_TESTS: docs-ci's four and the outreach templates'), and ends with
 #   before-pr: PASS|FAIL (docs-only: title <n>/<max> ok, tickets rc=<n>, docs tests rc=<n>, <s> s)
-# BEFORE_PR_PATHS="<paths, newline-separated>" stands in for the diff (the tests only); with BEFORE_PR_SELFTEST the
-# docs-only run takes "<tickets rc> <docs tests rc>".
+# "Docs-only" is strict by file kind: each path is *.md or tickets/ids/*; a .py, .json, image, ... under docs/ or tickets/
+# takes the full gate (tests rglob the repo's .py files). Two env stand-ins exist, and the reason line names either one
+# when it is set: BEFORE_PR_BASE="<ref>" (the merge-base ref, default origin/main) and BEFORE_PR_PATHS="<paths,
+# newline-separated>" (stands in for the diff; the tests only). With BEFORE_PR_SELFTEST the docs-only run takes
+# "<tickets rc> <docs tests rc>".
 #
 # Why: the hook (`.githooks/pre-push`) must stay short (git holds its connection to GitHub open while it runs; a ~10 min
 # tier outlived it, 2026-11-22), so it runs only the tests the change reaches (`before_push.py --changed`, T1041). The
@@ -70,7 +73,9 @@ if (( docs_rc == 0 )); then
     read -r tick_rc_in docs_rc_in <<<"$BEFORE_PR_SELFTEST"
     tick_cmd=(bash -c "echo selftest tickets; exit $tick_rc_in"); docs_cmd=(bash -c "echo selftest docs tests; exit $docs_rc_in")
   else
-    read -r -a docs_tests <<<"$(python3 scripts/ci_paths.py docs-app-tests)" || exit 2
+    docs_list=$(python3 scripts/ci_paths.py docs-app-tests) && [[ -n ${docs_list// /} ]] \
+      || { echo "before-pr: FAIL (docs-only: scripts/ci_paths.py docs-app-tests named no test files; vitest is never run without a list)" >&2; exit 2; }
+    read -r -a docs_tests <<<"$docs_list"
     tick_cmd=(node app/tools/check-tickets.mjs); docs_cmd=(pnpm -C app exec vitest run "${docs_tests[@]}")
   fi
   echo "before-pr: docs-only change ($docs_why): the title, check-tickets and the docs tests, not the two suites"

@@ -293,8 +293,14 @@ NOT_READ = {
     ("test_ci_status.py", "docs/STATUS.md"): "a made-up changed path (the --strict area rule)",
     ("test_workflow_pins.py", "docs/**"): "the docs filter's own entry, compared as text",
     ("test_workflow_pins.py", "tickets/**"): "the docs filter's own entry, compared as text",
+    ("test_workflow_pins.py", "docs/curation-review/name-variants/mine.py"): "a key of this table",
+    ("test_workflow_pins.py", "tickets/archive/closed-2026.tar.gz"): "a key of this table",
+    ("test_workflow_pins.py", "tickets/closed.tsv"): "a key of this table",
     ("test_workflow_pins.py", "AGENTS.md"): "a key of this table",
     ("test_workflow_pins.py", "docs/STATUS.md"): "a key of this table",
+    ("test_docs_only_gate.py", "docs/curation-review/name-variants/mine.py"): "a made-up changed path (the docs-only classifier)",
+    ("test_docs_only_gate.py", "tickets/archive/closed-2026.tar.gz"): "a made-up changed path (the docs-only classifier)",
+    ("test_docs_only_gate.py", "tickets/closed.tsv"): "a made-up changed path (the docs-only classifier)",
     ("test_docs_only_gate.py", "AGENTS.md"): "a made-up changed path (the docs-only classifier)",
     ("test_docs_only_gate.py", "docs/agents/STATUS.md"): "a made-up changed path (the docs-only classifier)",
     ("test_docs_only_gate.py", "docs/seo/outreach/tracker.csv"): "a made-up changed path (the docs-only classifier)",
@@ -373,9 +379,10 @@ def test_the_app_area_covers_what_the_app_tools_tests_read():
 
 # (T1281) THE DOCS-ONLY GATE RUNS THE TESTS THAT READ THE DOCS TREE. scripts/before_pr.sh skips the two suites for a change
 # that is in the docs area alone, so a test reading a docs-only path would go unrun by it. The pipeline side is already
-# pinned empty: test_the_pipeline_area_covers_what_the_pipeline_tests_read fails when a pipeline test reads a path
-# outside the pipeline area (a docs-only path is outside it). The app side is pinned here: every app/tools test that reads
-# a docs-only path is in ci_paths.DOCS_APP_TESTS, which is what the docs-only run hands to vitest.
+# pinned: a docs-only path is PROSE (*.md, tickets/ids/*) in the docs area alone, and no pipeline test reads one
+# (test_no_pipeline_test_reads_a_docs_only_path; a test that rglobs every *.py reads code, which is never docs-only). The
+# app side is pinned here: every app test, under every test root, that reads a docs-only path is in
+# ci_paths.DOCS_APP_TESTS, which is what the docs-only run hands to vitest.
 _REL_DOCS = re.compile(r"""["'](?:\.\./)+((?:docs|tickets)(?:/[\w./-]*)?)["']""")
 
 
@@ -386,22 +393,25 @@ def _docs_only_reads(files: list[Path]) -> set[tuple[str, str]]:
     for f in files:
         found |= {(f.name, m.group(1).rstrip("/")) for m in _REL_DOCS.finditer(f.read_text(encoding="utf-8"))}
     return {(n, x) for n, x in found if (n, x) not in NOT_READ
-            and CP.docs_only([x + "/x" if x in dirs else x])[0]}
+            and CP.docs_only([x + "/x.md" if x in dirs else x])[0]}
 
 
 def test_every_app_test_that_reads_a_docs_only_path_is_in_the_docs_only_run():
     root = WF.parents[1]
-    files = sorted((root / "app" / "tools").rglob("*.test.ts"))
+    files = sorted(f for ext in ("*.test.ts", "*.test.tsx", "*.test.mjs") for f in (root / "app").rglob(ext)
+                   if "node_modules" not in f.parts)
+    assert any("packages" in f.parts for f in files) and any("conformance" in f.parts for f in files)   # every root
     names = {f.relative_to(root / "app").as_posix() for f in files}
     assert set(CP.DOCS_APP_TESTS) <= names, sorted(set(CP.DOCS_APP_TESTS) - names)      # none renamed away
     reads = _docs_only_reads(files)
     assert ("outreach.test.ts", "docs/seo/outreach") in reads and ("ledger.test.ts", "tickets/ids/T1150") in reads
-    missing = sorted({f"{n} reads {x}" for n, x in reads if not any(t.endswith("/" + n) for t in CP.DOCS_APP_TESTS)})
+    missing = sorted({f"{n} reads {x}" for n, x in reads if not any(t.rsplit("/", 1)[-1] == n for t in CP.DOCS_APP_TESTS)})
     assert not missing, "add these tests to scripts/ci_paths.py DOCS_APP_TESTS (the docs-only before_pr run):\n" + "\n".join(missing)
 
 
 def test_no_pipeline_test_reads_a_docs_only_path():
-    """Mutation: a pipeline test reading tickets/x.md, which the docs-only run does not run -> named."""
+    """Mutation: a pipeline test reading a prose file only the docs area watches, which the docs-only run does not run
+    -> named. (Code files under docs/, which two tests rglob, are not docs-only: see test_docs_only_gate.py.)"""
     root = WF.parents[1]
     files = [*sorted((root / "pipeline" / "tests").rglob("*.py")),
              *sorted((root / "pipeline" / "atlas" / "waters" / "added_streams" / "tests").rglob("*.py"))]

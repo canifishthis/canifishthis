@@ -49,5 +49,5 @@ Each item has a test that fails without it. Severity: low each; item 1 medium. M
 
 ## Owner
 
-- [x] 2026-11-27 — MacMillan Creek channel into Diana Lake (item 2): on the evening of 11-27 he ruled it "settled": the
-  channel is not Skeena water and does not take the Skeena River's own row (the decision above stands; built after 0.10.0).
+- [x] 2026-11-28 — MacMillan Creek channel into Diana Lake (item 2), his words about 00:30: "so we jsut decided that
+  macmillan doesnt get skeena riles so this is mute". The planning chat reads this as settled.
