@@ -50,11 +50,17 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
   leaving and rejoining it) is in every region and MU group every main-line piece it touches is in (a single MU, never cut, is not taken: a PROPOSED default, see Z15). Cottonwood p1,
   West Road p3, Campbell p6 fold; so does **Klinaklini p1** (not a braid-sweep miss: its three loops lie in MU 5-12
   beside a main section the 5-6..5-11 group holds, so the 5B DFO place did not reach them).
-- **Class 2** (atlas + curated): Strathcona Park and Strathcona - Westmin Park are one `areas.json` def cut clean
-  (T1199's rule), out of `provincial_parks`; the rule names both parks (RULINGS Z16); `lake_loops` reads a cut park as
-  cut (`A_CUT_AREA_IS_CUT_WHATEVER_ITS_KIND_SHARES`). Burman, Bedwell, Rees, Comox, Thelwood fold. On the
-  stacked branch `fix/T1240-strathcona-clean-cut`: its first build stopped at T1199's area-cut gate (G1, Darkis
-  Lake's 184 m outlet into Buttle Lake), a cut-rule case with the data chat.
+- **Class 2, Strathcona: CLOSED for 0.10.0, nothing built; everything stays as main reads today.** The clean cut (branch
+  `fix/T1240-strathcona-clean-cut`, dropped) stopped at T1199's area-cut gate on Darkis Lake's 184 m outlet (G1). The
+  owner, 2026-11-28, in order, verbatim: "Yes to whole strathcona is just boat rule etc so it is a non cutting park";
+  "Okay A works"; "Or actually B"; "Leave it how it is"; "Add as a future ticket to look into on a future release and
+  leave as is". Measured on the baseline: the park's one rule ("No powered boats ... except Gold, Upper Campbell and
+  Buttle lakes") reaches 448.7 km outside the park on 349 straddling sections; option A (channels take the river's park)
+  would have added it to 12.16 km of channels (inferred from bundle touches). Burman p0, Bedwell p0, Rees p0, Comox p0 and
+  Thelwood p0: **stays for 0.10.0: owner 2026-11-28, see T1277** (the only difference from the river beside each is that
+  boat line). Strathcona - Westmin is not added in 0.10.0. T1277 (the planning chat's) carries the channel rule, the five
+  parts, Westmin (+32 lakes, 4.71 km of creek), Bowron, Creston and the spur caveat; the lane's measures are in the
+  finish-up notes `T1240/STRATHCONA-NONCUT.md` and `T1240/STRATHCONA-noncut-burman.png`.
 - **Class 3**: Mahood p1 is four pure ditches a gnis-scoped name variant kept in the item: they leave it (RULINGS E32,
   no answer change). Stirling p1 and Halfway p2's canal piece fold (reach, RULINGS T21, POLICY_VERSION 57).
 - **Class 4 as framed is not needed**: the braid sweep already sweeps every curated, gauge, tidal and length cut that
@@ -75,3 +81,6 @@ Scoped against the live 11-25 build and main's code (lane notes: the finish-up c
 
 - [x] 2026-11-26 — Strathcona-Westmin: does "Strathcona - Westmin Park" count as the Strathcona Park the rule names? Thelwood's channel is 100% in it, its main line 18%. Default: yes, the rule applies in Westmin.
   ANSWERED 2026-11-27, verbatim: "Yes, treat it as Strathcona Park (Recommended)".
+- [x] 2026-11-28 — Strathcona: cut the park, or not? → "Yes to whole strathcona is just boat rule etc so it is a non cutting park" (08:04).
+- [x] 2026-11-28 — Non-cutting: give side channels the river's boat rule (A) or leave as today (B)? → "Okay A works", then "Or actually B", then "Leave it how it is" (planning chat, relayed 08:13 and after).
+- [x] 2026-11-28 — Strathcona as a whole, Westmin included → "Add as a future ticket to look into on a future release and leave as is" (08:17): nothing in 0.10.0, see T1277.
