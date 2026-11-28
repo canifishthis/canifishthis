@@ -118,7 +118,8 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
   onLine?: (h: number) => void;
 }) {
   const phone = !tabsAsRail(useLayoutClass());
-  // a segment is drawn from its data being present: only Runs is fed today (Stocked and Depth are lane (ii)'s)
+  // a segment is drawn from its data being present: only Runs is fed today (Stocked and Depth are lane (ii)'s). PROPOSAL: a picker of ONE
+  // segment is still drawn (it says what the map shows); the plan left this open
   const segments = infoSegments({ runs: col.runsOffered, stocked: false, depth: false });
   const picked: InfoSegment = "runs";
   return (

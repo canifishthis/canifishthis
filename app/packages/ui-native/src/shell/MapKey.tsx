@@ -37,7 +37,7 @@ import type { Palette } from "../theme";
 export const RAIL_CLEAR = 76;
 /** the chip's least height and width: a thumb's target */
 export const KEY_TARGET = 44;
-/** (T1189) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
+/** (T1189, PROPOSAL) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
 const CHIP_SAMPLE = 8;
 /** (T1212, option A "Tidy") the chip's edge: 14 px in, the search field's, the rail's and the ©'s */
 const KEY_EDGE = 14;

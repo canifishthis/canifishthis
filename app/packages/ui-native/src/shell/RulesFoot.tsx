@@ -1,7 +1,8 @@
 /**
  * (T1189) THE RULES MAP'S FOOT: the floating line (the Trout & char | Salmon picker, the Map key chip, and on a phone the © last, see
  * `FootLine`) while the regulations are drawn; and, while another water colouring is chosen in the Layers sheet, that colouring's key bar.
- * The key chip's rows are the bar's own (T396), moved here unchanged out of `MapLegend.tsx` with the chip (T1211): the opened key
+ * PROPOSAL (desktop): the key is the same chip at every width (the desktop's centred key card is gone), and the line stacks with the legend
+ * bar over the map's foot. The key chip's rows are the bar's own (T396), moved here unchanged out of `MapLegend.tsx` with the chip (T1211): the opened key
  * stands over the line. The picker is the strip that was the desktop's top-row switch (T856): one switch for every width now.
  */
 import { closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, waterKeyWords, waterLegend, WATER_STATUS_LINE, WATER_STATUSES,

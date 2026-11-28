@@ -172,7 +172,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
  * (T1189) A WATER'S INFO VIEW: the runs for the section the card is about (the frame's tap, else the middle of its part: the one
  * reading, `useFrameView`, as Conditions makes). ONE LOAD PATH: the run timing is the map's own (`col.runs`, one `useRunTiming`),
  * asked when this view is in front (the Shell passes `wanted`) or the Info map is; read nowhere at start. A failure and a stale
- * pair are SHOWN in words, never an empty page: runs bound to another atlas would name the wrong river.
+ * pair are SHOWN in words (PROPOSAL: the map's own `RUN_WORDS.stale` / `failed` lines), never an empty page: runs bound to another atlas would name the wrong river.
  */
 export function WaterInfo({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages }: {
   source: WaterSource; item: ItemId | null; tapSid: SectionId | null; part?: number | null;
