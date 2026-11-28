@@ -28,11 +28,20 @@ def _load(path: str, _mtime: float) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+REMAKE = "git checkout -- data/generated/review/t89-awaiting-water.json (a hand-kept file: no generator makes it)"
+
+
 def _doc() -> dict:
+    """(T1232) NO CATCH. A missing file is the 503 that names it and its re-make command (`app.py`, T434); a file that
+    is not JSON raises naming it. It was `{}`: every awaiting-water entry then showed no flag and no proposal."""
     try:
-        return _load(str(PATH), PATH.stat().st_mtime)
-    except (OSError, ValueError):
-        return {}
+        mt = PATH.stat().st_mtime
+    except FileNotFoundError as ex:
+        raise FileNotFoundError(f"{PATH} is missing: the awaiting-water entries are read from it. Re-make it: {REMAKE}") from ex
+    try:
+        return _load(str(PATH), mt)
+    except ValueError as ex:
+        raise ValueError(f"{PATH} cannot be read ({ex}). Re-make it: {REMAKE}") from ex
 
 
 def _find(entry_id: str) -> dict | None:
