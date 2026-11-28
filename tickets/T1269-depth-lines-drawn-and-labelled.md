@@ -15,9 +15,7 @@ phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work ite
    minzoom 11. The OLD source layer `contour` stays empty for ever: installed 0.9.0 apps draw it with no numbers and no
    credit, so nothing is ever written into it.
 2. **The style** (rule 28: only `layers.source.json`, then `pnpm style:build`). The `contour` layer is re-pointed to
-   `depth_contour` and split in two: `contour` (the lines between the 10 m ones, from z12) and `contour_index` (the 10 m
-   lines, heavier, from z11). Each carries a line-placed label of `depth_m` with the unit ("10 m"), numbered from z12
-   (index) and z13 (the rest, the tiles' top zoom). The style compiler gets a label `suffix` option. Tokens: `color.contour.line`,
+   `depth_contour` and split in two: `contour` (the lines between the 10 m ones) and `contour_index` (the 10 m lines, heavier), both from z11: the TILES decide each line's minzoom and `index` on the chart's native unit (a feet chart's lines are 3.048 m, 15.24 m), so no style rule reads a depth value. Each carries a line-placed label of `depth_m` in metres with at most one decimal ("10 m", "15.2 m"), numbered from z12 (index) and z13 (the rest). The style compiler gets a label `suffix` option. Tokens: `color.contour.line`,
    `color.contour.label`, `width.contour`, `width.contour.index`.
 3. **Colours** start from the planning chat's proposal D2 (T1189 prototype, round 2: navy and burnt orange for the Depth
    colouring's "contours traced" and "sheet only"). It is a proposal the
