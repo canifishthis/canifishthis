@@ -82,7 +82,8 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
   - **Why no creek is left short anyway:** such a tributary meets the main stem (observed in the simulation, not
     assumed). Where a river's only way on is a magnitude-1 braid piece (the Taleomey River), the hole filling draws it
     back. **Now enforced:** the tile build refuses any line left ending short by a hidden piece (`calm.short_ends`,
-    `export._calm_short_ends`; `calm_creeks_short: 0` in `atlas.meta.json`, a data test).
+    `export._calm_short_ends`; `calm_creeks_short: 0` in `atlas.meta.json`, a data test). A drawn lake whose outlet
+    is hidden is reported (`lakes_without_a_drawn_outlet` in `calm.json`), not refused.
   - **Simulated on the real graph:** 0 creeks left short at every zoom, z4-z11.
   - **Pinned by tests** (`test_tiles_calm.py`): a creek-fed channel, the Liard pattern, the Taleomey pattern.
 - **Simulated counts** (11-28 baseline, the trunk `fill_zooms` on the real graph; the side build's numbers replace
@@ -99,8 +100,8 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
 - **A new look the owner sees on staging:** the calm gain is smaller. 632 lines hide at z11 instead of 2,881; at the
   Skeena's z10 frame, 18 of 73 instead of 30.
 - **Known look: a braid piece can end or start on a hidden piece**, four pieces (reported in `calm.json`, not refused):
-  - z10 and z11: Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece; a nameless channel 763685
-    (magnitude 25) starts 1.2 km off the river;
+  - z10 and z11: Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece;
+  - z10: a nameless channel 763685 (magnitude 25) starts 1.2 km off the river;
   - z11: Stikine River 764472 (magnitude 13) ends on a 750 m magnitude-1 piece; a nameless channel 759986
     (magnitude 12) starts 586 m off the river.
 - **The 450 lines closed with their river:** 396 drawn at z11 anyway; the question is dropped, 54 remain.

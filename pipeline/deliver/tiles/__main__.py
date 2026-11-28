@@ -226,6 +226,9 @@ def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str) -> None:
         got = json.loads(c.read_text(encoding="utf-8"))
         meta["calm"] = len(got["pieces"])
         # (T1241 second review) the guard's count: a build with any creek left short is refused, so always 0 here
+        if "creeks_short" not in got:
+            raise SystemExit(f"tiles: {c} has no `creeks_short`: it was cut by code from before the T1241 guard "
+                             "(no creek left short) — rebuild the tiles: python -m pipeline build --force tiles")
         meta["calm_creeks_short"] = got["creeks_short"]
     p = out_dir / "atlas.meta.json"
     p.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")

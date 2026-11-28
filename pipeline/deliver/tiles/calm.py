@@ -135,39 +135,51 @@ def calm_zoom(zoom: int, magnitude: int | None) -> int:
     return max(zoom, min(CALM_FROM_ZOOM, rung))
 
 
-def short_ends(graph, before: dict[str, int], drawn_at: Callable[[str], int | None], is_side: Callable[[str], bool]
-               ) -> tuple[list[tuple[str, str, int]], list[tuple[str, str, int, str]]]:
+def short_ends(graph, before: dict[str, int], line_at: Callable[[str], int | None],
+               water_at: Callable[[str], int | None], is_side: Callable[[str], bool]):
     """(T1241 second review) Where a raised calm piece leaves a line ending in mid-air. `before`: {raised piece: its
-    zoom before}; `drawn_at(sec)`: the first zoom `sec` is drawn as water (a stream line as written, a stream's polygon,
-    a lake or its link; None never). A piece is hidden at zoom k when before <= k < drawn_at.
-    Returns (short, breaks), each sorted and at its lowest zoom:
-      short   (line, hidden piece, k): a line that is not a side channel, drawn at k, every piece it flows into undrawn
-              at k and one of them hidden there: a creek left short of the water it joins. The tiles refuse these.
+    zoom before}; `line_at(sec)`: the first zoom of `sec`'s stream-layer line as written (hole fills included; None: no
+    line); `water_at(sec)`: the first zoom `sec` is drawn as WATER of any kind (its line, a stream's own polygon, a
+    lake, a lake's link, a wetland; None never). A raised piece is hidden at zoom k when before <= k < line_at.
+    Returns (short, breaks, lakes), each sorted and at its lowest zoom:
+      short   (line, hidden piece, k): a stream-layer line that is not a side channel, drawn at k, with no water drawn
+              at k below it and a hidden piece among what it flows into: a creek left short. The tiles refuse these.
       breaks  (side piece, hidden piece, k, "ends" | "starts"): a side piece ending on a hidden piece the same way, or
-              starting from one (every piece flowing into it undrawn at k). Reported only (a braid's look)."""
-    def on(s, k):
-        z = drawn_at(s)
+              starting from one (no water drawn at k above it). Reported only (a braid's look).
+      lakes   (waterbody, hidden piece, k): a drawn lake or wetland (no line of its own) whose outlets are all
+              undrawn at k, one of them hidden. Reported only."""
+    def line(s, k):
+        z = line_at(s)
+        return z is not None and z <= k
+
+    def water(s, k):
+        z = water_at(s)
         return z is not None and z <= k
     short: dict[tuple[str, str], int] = {}
     breaks: dict[tuple[str, str, str], int] = {}
+    lakes: dict[tuple[str, str], int] = {}
     for h, z0 in before.items():
-        z1 = drawn_at(h)
+        z1 = line_at(h)
         for k in range(z0, min(z1 if z1 is not None else CALM_FROM_ZOOM, CALM_FROM_ZOOM)):
             for i in graph.up_adj.get(h, ()):
                 n = graph.edges[i].from_node
-                if not on(n, k) or any(on(graph.edges[j].to_node, k) for j in graph.down_adj.get(n, ())):
+                if any(water(graph.edges[j].to_node, k) for j in graph.down_adj.get(n, ())):
                     continue
-                if is_side(n):
-                    breaks.setdefault((n, h, "ends"), k)
-                else:
-                    short.setdefault((n, h), k)
+                if line(n, k):
+                    if is_side(n):
+                        breaks.setdefault((n, h, "ends"), k)
+                    else:
+                        short.setdefault((n, h), k)
+                elif water(n, k):
+                    lakes.setdefault((n, h), k)
             for i in graph.down_adj.get(h, ()):
                 d = graph.edges[i].to_node
                 ups = graph.up_adj.get(d, ())
-                if is_side(d) and on(d, k) and not any(on(graph.edges[j].from_node, k) for j in ups):
+                if is_side(d) and line(d, k) and not any(water(graph.edges[j].from_node, k) for j in ups):
                     breaks.setdefault((d, h, "starts"), k)
     return (sorted((n, h, k) for (n, h), k in short.items()),
-            sorted((n, h, k, w) for (n, h, w), k in breaks.items()))
+            sorted((n, h, k, w) for (n, h, w), k in breaks.items()),
+            sorted((n, h, k) for (n, h), k in lakes.items()))
 
 
 def calm_pieces(graph, drawn: set[str], side: set[str], *, same_water: Callable[[str], object],
@@ -315,12 +327,13 @@ def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None) 
 
 
 def write(out_dir: Path, raised: dict[str, tuple[str, int]], sid: dict[str, int], reach_digest: str | None,
-          kept: dict[str, int] | None = None, filled_back: int = 0,
-          breaks: Iterable[tuple[str, str, int, str]] = ()) -> int:
+          kept: dict[str, int] | None = None, filled_back: int = 0, creeks_short: int = 0,
+          breaks: Iterable[tuple[str, str, int, str]] = (), lakes: Iterable[tuple[str, str, int]] = ()) -> int:
     """`layers/calm.json`: {"$about", "from_zoom", "by_magnitude", "reach_digest", "pieces": [[piece, river piece, its
-    zoom before]], "kept_own_closure": [[piece, its zoom]], "filled_back", "creeks_short" (always 0: the tiles refuse
-    any, `short_ends`), "braid_breaks": [[side piece, hidden piece, zoom, "ends" | "starts"]]} in handles, sorted.
-    Returns how many pieces."""
+    zoom before]], "kept_own_closure": [[piece, its zoom]], "filled_back", "creeks_short", "braid_breaks": [[side
+    piece, hidden piece, zoom, "ends" | "starts"]], "lakes_without_a_drawn_outlet": [[waterbody, hidden piece, zoom]]}
+    in handles, sorted. `creeks_short` is the guard's own count (`short_ends`; the build refuses any, so a written file
+    says 0): its presence proves the tiles were cut by code with the guard. Returns how many pieces."""
     rows = sorted([sid[s], sid[p], z] for s, (p, z) in raised.items())
     (Path(out_dir) / CALM_FILE).write_text(json.dumps({
         "$about": "T1241: side-channel pieces bound like their river, first drawn at the rung of their own magnitude, "
@@ -328,12 +341,15 @@ def write(out_dir: Path, raised: dict[str, tuple[str, int]], sid: dict[str, int]
                   "[piece handle, the river piece it answers like, the zoom it had before]. `kept_own_closure`: "
                   "pieces that would be hidden but carry their own closure, kept at their zoom. `filled_back`: calm "
                   "pieces raised, then drawn again by the hole filling. `braid_breaks`: side pieces ending or "
-                  "starting on a hidden piece (reported). The bundle proves each piece against its own answers "
+                  "starting on a hidden piece, `lakes_without_a_drawn_outlet`: drawn waterbodies whose outlets are "
+                  "all hidden (both reported). The bundle proves each piece against its own answers "
                   "(bundle/calm.py).",
         "from_zoom": CALM_FROM_ZOOM, "by_magnitude": HIDE_BY_OWN_MAGNITUDE, "reach_digest": reach_digest,
         "pieces": rows, "kept_own_closure": sorted([sid[s], z] for s, z in (kept or {}).items()),
-        "filled_back": filled_back, "creeks_short": 0,
-        "braid_breaks": sorted([sid[n], sid[h], k, w] for n, h, k, w in breaks)}, separators=(",", ":")) + "\n",
+        "filled_back": filled_back, "creeks_short": creeks_short,
+        "braid_breaks": sorted([sid[n], sid[h], k, w] for n, h, k, w in breaks),
+        "lakes_without_a_drawn_outlet": sorted([sid[n], sid[h], k] for n, h, k in lakes)},
+        separators=(",", ":")) + "\n",
         encoding="utf-8")
     return len(rows)
 

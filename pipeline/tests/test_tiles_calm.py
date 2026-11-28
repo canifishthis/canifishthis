@@ -175,7 +175,8 @@ def test_a_channel_bound_like_its_river_hides_below_its_own_rung_and_every_other
     assert _short(build, zoom, order) == []
     got = json.loads((out / C.CALM_FILE).read_text())
     assert got["from_zoom"] == 12 and got["reach_digest"] == "0123456789abcdef"
-    assert (got["by_magnitude"], got["creeks_short"], got["filled_back"], got["braid_breaks"]) == (True, 0, 0, [])
+    assert (got["by_magnitude"], got["creeks_short"], got["filled_back"], got["braid_breaks"],
+            got["lakes_without_a_drawn_outlet"]) == (True, 0, 0, [], [])
     assert got["pieces"] == [[h["S"], h["M1"], 10]]                    # S, the river piece it answers like, its zoom
 
 
@@ -264,21 +265,62 @@ def test_a_creek_whose_only_way_on_is_a_hidden_piece_fails_the_build(tmp_path):
         export.export_streams(build, out, reaches=reach)
 
 
-def test_the_short_ends_are_found_and_side_pieces_only_reported():
-    """`calm.short_ends`: a line (not a side piece) drawn at a zoom where every piece it flows into is undrawn and one
-    is a raised calm piece -> `short`; a SIDE piece ending, or starting, on a hidden calm piece -> `breaks` only."""
+def _flows(*pairs):
     g = StreamGraph()
-    for nid in ("C", "K", "H", "J", "R"):
+    for nid in {x for p in pairs for x in p}:
         g.nodes[nid] = StreamNode(node_id=nid, kind=NodeKind.stream, blk=nid)
-    for a, b in (("C", "H"), ("K", "H"), ("H", "J"), ("H", "R"), ("J", "R")):
+    for a, b in pairs:
         g.edges.append(FlowEdge(from_node=a, to_node=b, at_measure=0.0))
     for i, e in enumerate(g.edges):
         g.up_adj.setdefault(e.to_node, []).append(i)
         g.down_adj.setdefault(e.from_node, []).append(i)
-    zoom = {"C": 9, "K": 10, "H": 12, "J": 10, "R": 6}                # H raised from z8 to z12
-    short, breaks = C.short_ends(g, {"H": 8}, lambda s: zoom.get(s), {"K", "H", "J"}.__contains__)
-    assert short == [("C", "H", 9)]                                  # C (drawn from z9) meets nothing until z12
+    return g
+
+
+def test_the_short_ends_are_found_and_side_pieces_lakes_and_wetlands_handled():
+    """`calm.short_ends`, H a calm piece raised from z8 to z12:
+      C  a creek drawn from z9 flowing only into H                  -> short (the tiles refuse it)
+      K  a side piece drawn from z10 flowing only into H            -> a break, "ends" (reported)
+      J  a side piece drawn from z10 fed only by H                  -> a break, "starts" (reported)
+      L  a LAKE drawn from z7 (no line) draining only through H     -> reported as a lake without a drawn outlet
+      D  a creek flowing into H and into WETLAND W drawn from z9    -> not short (it ends in drawn water)
+      R  the river, drawn from z6, fed by H and J                   -> nothing"""
+    g = _flows(("C", "H"), ("K", "H"), ("L", "H"), ("D", "H"), ("D", "W"), ("H", "J"), ("H", "R"), ("J", "R"))
+    line = {"C": 9, "K": 10, "H": 12, "J": 10, "R": 6, "D": 9}
+    water = {**line, "L": 7, "W": 9}
+    short, breaks, lakes = C.short_ends(g, {"H": 8}, line.get, water.get, {"K", "H", "J"}.__contains__)
+    assert short == [("C", "H", 9)]
     assert breaks == [("J", "H", 10, "starts"), ("K", "H", 10, "ends")]
+    assert lakes == [("L", "H", 8)]
+
+
+@pytest.mark.parametrize("where, z", [("line", 9), ("poly", 8), ("lake", 7), ("link", 6), ("polygon", 10)])
+def test_water_at_counts_every_kind_of_drawn_water(where, z):
+    """`export.calm_water_at`: a piece below a creek is drawn water from its line, a stream's own polygon, a lake, the
+    lake's link or any other drawn waterbody (a wetland); each branch alone, and the earliest when several hold."""
+    maps = {k: {} for k in ("line", "poly", "lake", "link", "polygon")}
+    maps[where]["X"] = z
+    at = export.calm_water_at(maps["line"], maps["poly"], maps["lake"], maps["link"], maps["polygon"].get)
+    assert (at("X"), at("Y")) == (z, None)
+    both = export.calm_water_at({"X": 11}, {}, {"X": 7}, {"X": 9}, lambda s: 8)
+    assert both("X") == 7
+
+
+def test_the_sidecar_carries_the_guard_s_count_and_refuses_a_list_from_before_it(tmp_path, monkeypatch):
+    """`atlas.meta.json` says `calm_creeks_short` from `calm.json`; a list cut by code from before the guard (no
+    `creeks_short`) is refused by name, not a KeyError."""
+    from pipeline.common import section_handles
+    from pipeline.deliver.tiles import __main__ as T
+    monkeypatch.setattr(section_handles, "digest_for", lambda b: "0123456789abcdef")
+    monkeypatch.setattr(section_handles, "registry_digest_for", lambda b: "fedcba9876543210")
+    (tmp_path / "t" / "layers").mkdir(parents=True)
+    (tmp_path / "t" / "layers" / C.CALM_FILE).write_text(json.dumps({"pieces": [[1, 2, 10]], "creeks_short": 0}))
+    T._write_sidecar(tmp_path / "atlas", tmp_path / "t", None)
+    meta = json.loads((tmp_path / "t" / "atlas.meta.json").read_text())
+    assert (meta["calm"], meta["calm_creeks_short"]) == (1, 0)
+    (tmp_path / "t" / "layers" / C.CALM_FILE).write_text(json.dumps({"pieces": [[1, 2, 10]]}))
+    with pytest.raises(SystemExit, match="from before the T1241 guard"):
+        T._write_sidecar(tmp_path / "atlas", tmp_path / "t", None)
 
 
 def test_one_rule_more_on_the_river_keeps_the_channel(tmp_path):
@@ -505,11 +547,11 @@ def _built(request):
     if "calm" not in meta:
         pytest.fail(f"the tiles under test ({tiles}) predate T1241 (no `calm` in atlas.meta.json) — rebuild them: "
                     "python -m pipeline build --force tiles", pytrace=False)
+    pieces, cut_from = BC.load(tiles)
     calm = json.loads((tiles / "layers" / C.CALM_FILE).read_text(encoding="utf-8"))
     if calm.get("by_magnitude") is not True:
         pytest.fail(f"the tiles under test ({tiles}) predate the magnitude rule (no `by_magnitude` in "
                     f"layers/{C.CALM_FILE}) — rebuild them: python -m pipeline build --force tiles", pytrace=False)
-    pieces, cut_from = BC.load(tiles)
     return tiles, pieces, cut_from
 
 
