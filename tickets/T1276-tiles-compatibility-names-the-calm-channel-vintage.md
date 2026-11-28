@@ -17,13 +17,10 @@ that ANY tile build of the atlas pairs with ANY data release of it:
 - the app's `app/packages/data/src/manifest.ts:175` `pair()` takes the tiles a device holds when the manifest names
   none current, or when they match `compatible`.
 
-When the manifest names current tiles, `pair()` pairs the data with THOSE and the app fetches them
-(`manifest.ts:151,175`). So the gap is narrower than "a device keeping old tiles": it is the window before that
-download completes, and an offline pack kept from an older tile build. In that window, or with that pack, after a
-data-only release the device draws the NEW answers over the OLD hide flags. The build cannot see this: the bundle-side proof
-(`bundle/calm.check`) refuses a release whose OWN tiles hide a channel that now answers otherwise, but it cannot
-refuse what an older tile set on a device does. A channel that was calm when those tiles were cut, and since then
-gained its own closure or a different answer, is then invisible below z12 on that device.
+When the manifest names current tiles, `pair()` takes those and the app fetches them (`manifest.ts:151,175`). The gap
+is the window before that download completes, and an offline pack from an older tile build: there, after a data-only
+release, the device draws NEW answers over OLD hide flags, which the bundle-side proof (`bundle/calm.check`) cannot
+see. A channel that since gained its own closure or another answer is then hidden on that device zoomed out.
 
 ## Fix idea
 - When the calm list a release was proved against differs from the one an older tile build carries, `compatible`
