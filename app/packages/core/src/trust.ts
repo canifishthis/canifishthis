@@ -629,6 +629,8 @@ export interface GroupForecastDay {
   readonly steadyPercentile: number | null;
   /** a forecast day only: some gauge outside the steady set forecasts it */
   readonly elsewhere: boolean;
+  /** a forecast day only: steady gauges forecast it but none has a record long enough to weigh (`recordFactor` 0) */
+  readonly unweighed: boolean;
 }
 
 /**
@@ -656,11 +658,12 @@ export function forecastGroup(gauges: readonly ForecastGauge[], last: number): G
   const nowW = nowGauges.reduce((a, g) => a + weight(g), 0);
   const steady = nowGauges.filter((g) => reads(g, 1) !== null);
   const out: GroupForecastDay[] = [{ day: 0, percentile: vote(gauges, 0), cover: null,
-                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false }];
+                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false, unweighed: false }];
   for (let d = 1; d <= last; d++) {
     const present = steady.filter((g) => reads(g, d) !== null);
     const cover = nowW > 0 ? present.reduce((a, g) => a + weight(g), 0) / nowW : 0;
-    out.push({ day: d, percentile: present.length ? vote(present, d) : null, cover, steadyPercentile: null,
+    const p = present.length ? vote(present, d) : null;
+    out.push({ day: d, percentile: p, cover, steadyPercentile: null, unweighed: present.length > 0 && p === null,
                elsewhere: gauges.some((g) => !steady.includes(g) && reads(g, d) !== null) });
   }
   return out;

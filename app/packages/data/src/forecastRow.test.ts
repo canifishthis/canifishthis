@@ -46,8 +46,8 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     expect(said("DUNC")).toBe("Duncan Lake: normal now, forecast unsure");
     expect(said("COMX")).toBe("Comox: very high now, forecast unsure");
     expect(said("CAMB")).toBe("Campbell River: very high now, high from Sun, normal from Wed");
-    expect(said("TOBA")).toBe("Toba Inlet: high now, then up and down");
-    expect(said("COWN")).toBe("Cowichan: high now, then up and down");   // its gauges flip between clamp values day to day (publisher side)
+    expect(said("TOBA")).toBe("Toba Inlet: high now, very high from Tue, high from Wed");
+    expect(said("COWN")).toBe("Cowichan: high now, then up and down, very high from Tue");   // its gauges flip between clamp values day to day (publisher side)
     expect(said("GUIC")).toBe("Guichon Creek: low all week");
   });
   it("Toba Inlet: the group's Now (4 gauges) and the 2 that forecast fall in different bands; both are pinned", () => {
@@ -55,7 +55,7 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     expect(days[0]!.percentile).toBeCloseTo(0.855, 3);          // High
     expect(days[0]!.steadyPercentile).toBeCloseTo(0.916, 3);    // Very high
     expect(vm.tiles[0]!.word).toBe("High");                      // the Now tile keeps the group's full Now
-    expect(vm.tiles[1]!.trend).toBe("down");                     // day 1 is read against the steady Now (very high)
+    expect(vm.tiles[1]!.trend).toBeNull();                       // two Nows in different bands: no arrow on day 1
   });
   it("Level: the feed has no level forecast, so the row says no forecast for level", () => {
     const v = row("COWN", "level").vm;
