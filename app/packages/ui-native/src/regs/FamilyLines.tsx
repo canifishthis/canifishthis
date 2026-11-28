@@ -32,7 +32,15 @@ export function FamilyLines({ lines, palette }: { lines: readonly FamilyLineVM[]
 }
 
 /** the other family's line as a fold: a button, its spoken name its visible words (WCAG 2.5.3), open or shut by aria-expanded */
-export function FamilyFold({ line, open, onToggle, palette }: { line: FamilyLineVM; open: boolean; onToggle: () => void; palette: Palette }) {
+export function FamilyFold({ line, open, locked = false, onToggle, palette }: { line: FamilyLineVM; open: boolean; locked?: boolean; onToggle: () => void; palette: Palette }) {
+  // (T1189) the block under it holds the wait and its Try again: shown, not foldable: the same row, no control, no arrow
+  if (locked)
+    return (
+      <View testID="family-fold" style={{ minHeight: 44, flexDirection: "row", alignItems: "center", paddingHorizontal: GUTTER,
+                                          borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.line2 }}>
+        <Text style={[TYPE.regsBodyBold, { color: palette.ink, flexShrink: 1 }]}><Said line={line} palette={palette} /></Text>
+      </View>
+    );
   return (
     <RegsPress testID="family-fold" accessibilityRole="button" aria-expanded={open} accessibilityLabel={`${line.name}: ${line.word}`}
                onPress={onToggle} box={ROW}

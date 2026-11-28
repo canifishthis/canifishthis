@@ -113,15 +113,29 @@ describe("(T1189) the salmon side still coming or failed: a line and a place, no
     expect(order(r)).toEqual(loaded);
     expect(has("pending-face")).toBe(true);
   });
-  it("coming, from the trout map: same order as loaded, the wait in the open fold", () => {
+  it("coming, from the trout map: same order as loaded, the wait shown under a fold row that is not a control", () => {
     const loaded = order(mount({ family: "standard" }));
     cleanup();
     const r = mount({ family: "standard", salmonStrip: null, glanceSalmon: null, salmonWait: { state: "loading", face } });
-    expect(screen.getByTestId("family-fold").textContent).toBe("Salmon: checking…");
-    expect(screen.getByTestId("family-fold").getAttribute("aria-expanded")).toBe("true");
-    expect(has("pending-face")).toBe(true);
-    expect(order(r).slice(0, 2)).toEqual(loaded.slice(0, 2));
+    const fold = screen.getByTestId("family-fold");
+    expect(fold.textContent).toBe("Salmon: checking…");
+    expect([fold.getAttribute("role"), fold.getAttribute("aria-expanded"), has("pending-face")]).toEqual([null, null, true]);
+    fireEvent.click(fold);
+    expect(has("pending-face")).toBe(true);   // the Try again cannot be folded away
     expect(order(r)).toEqual(["family-lines", "keep-strip", "family-fold", "salmon-block"]);
+    expect(loaded.slice(0, 3)).toEqual(["family-lines", "keep-strip", "family-fold"]);
+  });
+  it("coming then landed (a plain salmon answer): what was open while it came stays open, the order is the same, and now the reader may shut it", () => {
+    const wait = { family: "standard" as const, salmonStrip: null, glanceSalmon: null, salmonWait: { state: "loading" as const, face } };
+    const r = mount(wait);
+    const coming = order(r);
+    r.rerender(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={plain} dateLabel="Oct 10" palette={LIGHT} actions={actions}
+                        glance={{ salmon: salmon as never }} salmonStrip={STRIP()} family="standard" salmonWait={null} />);
+    expect(order(r)).toEqual(coming);
+    const fold = screen.getByTestId("family-fold");
+    expect([fold.getAttribute("role"), fold.getAttribute("aria-expanded"), has("salmon-block")]).toEqual(["button", "true", true]);
+    fireEvent.click(fold);
+    expect([screen.getByTestId("family-fold").getAttribute("aria-expanded"), has("salmon-block")]).toEqual(["false", false]);
   });
   it("failed is said on the line, and the face (its Try again) stays reachable", () => {
     mount({ family: "salmon", salmonStrip: null, glanceSalmon: null, salmonWait: { state: "failed", face: <button data-testid="retry">Try again</button> } });

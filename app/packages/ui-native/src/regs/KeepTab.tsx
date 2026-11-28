@@ -23,7 +23,7 @@
  * no tag; the two block heads keep theirs (`TaggedTitle`, `SourceTag`). The salmon card's extras (hours, gear lead, Source (DFO) fold) stay in the Salmon row's
  * fold. A page with no DFO block draws no tags and keeps its "Game fish (B.C. rules)" title.
  */
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { daylightOffsets, groupGlance, troutGlance, familyApplies, familyLines, dfoBlockStatus, SALMON_WORDS, SOURCE_WORDS, WORDS, type TabSourcesVM, type CaveatVM, type DaylightAt, type GlanceRowVM, type KeepVM, type MapFamily, type SalmonFamilyIn, type SalmonStripVM } from "@app/core";
 import { GUTTER, type Palette } from "../theme";
@@ -58,8 +58,10 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
    *  its Try again) stands in the salmon block's place, so the tab does not reflow when the card lands. Null: not waiting. */
   salmonWait?: { readonly state: "loading" | "failed"; readonly face: ReactNode } | null;
 }) {
-  // (T1189) the reader's own fold choice; null: the block's own default (open when it holds more than its line says)
-  const [foldChoice, setFoldChoice] = useState<boolean | null>(null);
+  // (T1189) the reader's own fold choice; null: the block's own default (open when it holds more than its line says), decided
+  // ONCE from the first state drawn, so a salmon card landing never collapses what was open while it was coming
+  const [otherOpen, setOtherOpen] = useState<boolean | null>(null);
+  const firstOpen = useRef<boolean | null>(null);
   // (T810 O, S) the trout and char table, as N built it (null: none drawn: no cell, a closed day, or a refused frame)
   const trout = keep.trout?.kind === "table" ? keep.trout : null;
   if (trout && !troutSources) throw new Error("KeepTab: the page draws a trout table but its host gave no troutSources");
@@ -143,11 +145,13 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
             // the wait's face wears the salmon block's own key: the same place in the layout before and after the card lands
             const salmonSlot = salmonWait && salmonIn.kind === "wait" ? <View key="salmon-block" testID="salmon-wait" style={{ paddingHorizontal: GUTTER }}>{salmonWait.face}</View> : salmonBar;
             const block = (f: MapFamily) => (f === "salmon" ? [salmonSlot] : [gameBar, timedLines]);
-            const open = foldChoice ?? lines[1].more !== null;
+            if (firstOpen.current === null) firstOpen.current = lines[1].more !== null;
+            const waiting = lines[1].more === "salmon-wait";   // the Try again lives in that block: never foldable away
+            const open = waiting || (otherOpen ?? firstOpen.current);
             return [
               <FamilyLines key="family-lines" lines={lines} palette={palette} />,
               ...block(lines[0].family),
-              <FamilyFold key="family-fold" line={lines[1]} open={open} onToggle={() => setFoldChoice(!open)} palette={palette} />,
+              <FamilyFold key="family-fold" line={lines[1]} open={open} locked={waiting} onToggle={() => setOtherOpen(!open)} palette={palette} />,
               ...(open ? block(lines[1].family) : []),
               oneList,
             ];
