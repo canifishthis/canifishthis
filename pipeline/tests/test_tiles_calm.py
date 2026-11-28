@@ -174,6 +174,7 @@ def test_a_run_with_a_river_on_both_sides_is_kept_unless_every_river_piece_is_bo
     ("area:park:kitselas_canyon_park", True),                       # a park reaches the answer only by its rules
     ("area:restricted_land_access:dnd_range", False),               # no-access land: the map's fourth colour
     ("area:national_parks:pacific_rim", False),                     # a province-wide requirement stops there
+    ("area:permit_land_access:ten_mile_point", False),              # permit land: the page's banner
     ("Hamber Prov. Park boundary", False),                          # a split's own label: cannot be told apart
 ])
 def test_an_area_only_the_channel_lies_in_keeps_it_when_it_reaches_the_answer_without_a_rule(tmp_path, area, calm):
@@ -181,6 +182,40 @@ def test_an_area_only_the_channel_lies_in_keeps_it_when_it_reaches_the_answer_wi
     out, zoom = _export(tmp_path, build, reach)
     assert bool(json.loads((out / C.CALM_FILE).read_text())["pieces"]) is calm
     assert zoom[order.index("S") + 1] == (12 if calm else 10)
+
+
+def test_the_area_kinds_the_tiles_hold_are_pinned():
+    """Dropping one (permit land, no-access land, national parks) fails here: each is a kind a piece's answer or the map's
+    colour reads without a rule binding (`calm.ANSWER_AREA_KINDS`)."""
+    assert C.ANSWER_AREA_KINDS == ("national_parks", "restricted_land_access", "permit_land_access")
+
+
+def test_the_bundle_build_runs_the_proof():
+    """Removing the `bundle.calm.check` call from the bundle build (or moving it before the parts exist) fails here."""
+    import importlib
+    import inspect
+    src = inspect.getsource(importlib.import_module("pipeline.deliver.bundle.build").build)
+    assert "_calm.check(" in src and "reaches=_reaches" in src
+    assert src.index("_derived.write(") < src.index("_calm.check(")
+
+
+def test_the_refusal_names_the_command_for_each_path():
+    assert "--force tiles --hold-latest, then rerun the release" in BC.REBUILD_TILES
+    assert "in a plain build: python -m pipeline build --force tiles" in BC.REBUILD_TILES
+
+
+def test_a_channel_whose_river_is_drawn_only_later_keeps_its_zoom(tmp_path):
+    """(Second review) S's run draws from z10 but its river pieces only from z13: hidden, nothing would be drawn there
+    at z10-z12. S keeps z10; with a river drawn from z10 it hides (the first test)."""
+    build, reach, order = _world(tmp_path)
+    g = pickle.loads((build / "graph.pkl").read_bytes())
+    import dataclasses
+    for m in RIVER:
+        g.nodes[m] = dataclasses.replace(g.nodes[m], stream_magnitude=1)  # magnitude 1: first drawn at z13
+    (build / "graph.pkl").write_bytes(pickle.dumps(g))
+    out, zoom = _export(tmp_path, build, reach)
+    assert json.loads((out / C.CALM_FILE).read_text())["pieces"] == []
+    assert zoom[order.index("S") + 1] == 10
 
 
 def test_the_own_closure_rule_is_on():
@@ -355,7 +390,7 @@ def test_no_side_channel_the_tiles_hide_below_z12_answers_otherwise_than_its_riv
     tidal, outside, no access, note, home)."""
     from pipeline.tests import under_test
     _, pieces, _ = _built(request)
-    assert pieces, "the tiles raised no piece: the calm rule found nothing to hide (it hid 3,827 lines on 2026-11-25)"
+    assert pieces, "the tiles raised no piece: the calm rule found nothing to hide (2,939 lines on the 11-28 baseline)"
     db = sqlite3.connect(f"file:{under_test.bundle(request)}?mode=ro", uri=True)
     assert BC.problems(db, pieces) == []
 
@@ -396,3 +431,20 @@ def test_every_listed_piece_was_drawn_before_z12_and_now_is_not(request):
     _, pieces, _ = _built(request)
     assert all(z < C.CALM_FROM_ZOOM for _s, _r, z in pieces)
     assert len({s for s, _r, _z in pieces}) == len(pieces)
+
+
+def test_a_failed_release_build_quotes_the_failed_stage_s_last_lines(tmp_path, monkeypatch):
+    """(Second review) The release's Stop carries the refusal's own lines (its command), from the newest stage log."""
+    import os
+    import time
+    from pipeline import build as B
+    from pipeline import release as R
+    monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")
+    assert "no stage log" in R.failed_stage_tail()
+    run = tmp_path / "build-logs" / "2026-11-28T0500"
+    run.mkdir(parents=True)
+    (run / "tiles.log").write_text("tiles ok\n")
+    (run / "deliver.log").write_text("bundle\ncalm: 1 side-channel piece(s) ...\n" + BC.REBUILD_TILES + "\n")
+    os.utime(run / "tiles.log", (time.time() - 60, time.time() - 60))
+    got = R.failed_stage_tail()
+    assert "deliver.log" in got and "--force tiles --hold-latest, then rerun the release" in got

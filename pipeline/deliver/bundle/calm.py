@@ -13,7 +13,15 @@ groupings the bundle already made (it groups nothing itself, `test_dataflow_gate
     and hour, gear and requirement included), DFO salmon chain, MOSTLY in no-access land (the map's fourth colour) or
     not, outside B.C. or not, and section note.
 A piece that differs on any of them is a channel the map would hide while it answers otherwise: the build is REFUSED,
-naming it. The fix is a tile rebuild on this reach run (`python -m pipeline build --force tiles`), never a skip.
+naming it. The fix is a tile rebuild on this reach run (`REBUILD_TILES`), never a skip.
+
+ACCESS (T1241 second review). The map draws one access fact, MOSTLY inside no-access land (its fourth colour,
+`paint` `mostly`): in the key. The others (`section_access`: the no-access banner's areas and the gentle tiers permit,
+reserve, private, `paint.FILE_TIERS`) are read only by a section's OWN page, opened by a tap on that section; below z12
+a hidden piece cannot be tapped (it is not in the tile: the finger lands on its river, whose page says its own), and
+from z12 it is drawn and its page says its own. So a difference there cannot be hidden from an angler by this flag,
+and is not refused (measured on the 11-28 side build: 227 hidden pieces differ from their river there, 174 of them
+the river alone touching private land).
 
 TILES THAT RAISED NOTHING state no `calm` in `atlas.meta.json` (they predate T1241); a tile set whose sidecar says it
 raised pieces must carry the file."""
@@ -25,6 +33,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Callable
 
+#: WHAT THE OPERATOR DOES ON A REFUSAL, for the path he is on: inside a release the build runs with --hold-latest (a
+#: plain `--force tiles` would move LATEST), then the release is run again; a plain build just re-cuts the tiles.
+REBUILD_TILES = ("  cut the tiles again on this reach run:\n"
+                 "    in a release (`python -m pipeline release --staging`): python -m pipeline build --force tiles "
+                 "--hold-latest, then rerun the release\n"
+                 "    in a plain build: python -m pipeline build --force tiles")
 #: the fields of `answer_key`, in order: a refusal names the ones that differ
 KEY_FIELDS = ("part", "unnamed part", "reader key", "rule set", "DFO chain", "no access", "outside B.C.", "note")
 
@@ -115,8 +129,7 @@ def check(db: sqlite3.Connection, tiles: Path, cov=None, reach_digest: str | Non
         raise SystemExit(f"calm: {len(bad)} side-channel piece(s) the tiles first draw at z12 do not answer like "
                          f"their river or carry their own closure (T1241; tiles cut from reach run {cut_from}, "
                          f"bundle from {reach_digest}):\n  "
-                         + "\n  ".join(bad[:20]) + "\n  rebuild the tiles on this reach run: "
-                         "python -m pipeline build --force tiles")
+                         + "\n  ".join(bad[:20]) + "\n" + REBUILD_TILES)
     if cov is not None and pieces:
         stale = "" if cut_from == reach_digest else f" (cut from reach run {cut_from}, this bundle {reach_digest})"
         print(f"     calm: {len(pieces):,} side-channel piece(s) first drawn at z12, each answering like its "

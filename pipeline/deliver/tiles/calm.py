@@ -113,10 +113,14 @@ def river_of(graph, run: Iterable[str], drawn: set[str], side: set[str], is_stre
 
 def calm_pieces(graph, drawn: set[str], side: set[str], *, same_water: Callable[[str], object],
                 signature: Callable[[str], object], is_stream_polygon: Callable[[str], bool],
-                own_closure: Callable[[str], bool], kept: set[str] | None = None) -> dict[str, str]:
+                own_closure: Callable[[str], bool], kept: set[str] | None = None,
+                zoom: Callable[[str], int] | None = None, late: set[str] | None = None) -> dict[str, str]:
     """{side-channel piece: the river piece it answers like} for every piece of every CALM run (module doc).
     `same_water(sec)` is its water's identity (items + name), `signature(sec)` what binds it, `own_closure(sec)` whether
-    it carries its own closure. A run that would be calm but carries one is kept; its pieces go into `kept`."""
+    it carries its own closure. A run that would be calm but carries one is kept; its pieces go into `kept`.
+    (Second review) `zoom(sec)`, when given, is each piece's first zoom: a run is calm only where EVERY river piece it
+    touches is drawn from the run's own first zoom or earlier, so the river is drawn wherever the channel was; a run
+    whose river comes in later keeps its zoom (its pieces go into `late`)."""
     out: dict[str, str] = {}
     for run in runs(graph, side):
         river = river_of(graph, run, drawn, side, is_stream_polygon)
@@ -131,6 +135,10 @@ def calm_pieces(graph, drawn: set[str], side: set[str], *, same_water: Callable[
             if kept is not None:
                 kept.update(run)
             continue                                   # carries its own closure: drawn at every zoom
+        if zoom is not None and max(zoom(v) for v in river) > min(zoom(u) for u in run):
+            if late is not None:
+                late.update(run)
+            continue                                   # its river is drawn only later: the channel is the line there
         partner = min(river)
         for u in run:
             out[u] = partner

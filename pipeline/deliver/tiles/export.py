@@ -896,18 +896,21 @@ def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict
     sig = C.signatures(reaches, build_dir, graph, side | river)
     own = C.own_closures(reaches, side)
     kept: set[str] = set()
+    late: set[str] = set()
     pieces = C.calm_pieces(graph, drawn, side,
                            same_water=lambda s: (owners.items.get(s, frozenset()), owners.label(s, graph.nodes[s])),
                            signature=sig.__getitem__, is_stream_polygon=lambda v: owners.kind.get(v) == "stream",
-                           own_closure=own.__contains__, kept=kept)
+                           own_closure=own.__contains__, kept=kept, zoom=drawn_z.__getitem__, late=late)
     kept_low = {s: drawn_z[s] for s in kept if drawn_z[s] < C.CALM_FROM_ZOOM}
+    late_low = sum(1 for s in late if drawn_z[s] < C.CALM_FROM_ZOOM)
     out = {}
     for s, partner in pieces.items():
         if drawn_z[s] < C.CALM_FROM_ZOOM:
             out[s] = (partner, drawn_z[s])
             drawn_z[s] = C.CALM_FROM_ZOOM
     print(f"  calm pieces    {len(pieces):>9,}  (side-channel pieces bound like their river; {len(out):,} were drawn "
-          f"before z{C.CALM_FROM_ZOOM}, T1241; {len(kept_low):,} more kept there: they carry their own closure)")
+          f"before z{C.CALM_FROM_ZOOM}, T1241; {len(kept_low):,} more kept there: they carry their own closure; "
+          f"{late_low:,} kept: their river is drawn only later)")
     return out, kept_low
 
 
