@@ -1,6 +1,8 @@
-"""(T1241) A SIDE CHANNEL THAT ANSWERS LIKE ITS RIVER IS DRAWN FROM z12 — the braided river reads as one line zoomed
-out (owner 2026-11-26: "D: simplify the water itself", which includes C's map calming; notes `braids-design` option A,
-`water-options` C).
+"""(T1241) A SIDE CHANNEL THAT ANSWERS LIKE ITS RIVER IS DRAWN ONLY FROM THE ZOOM ITS OWN MAGNITUDE EARNS, AT MOST z12 —
+the braided river reads as one line zoomed out (owner 2026-11-26: "D: simplify the water itself", which includes C's
+map calming; notes `braids-design` option A, `water-options` C), and a creek joining a braid still meets drawn water
+(owner 2026-11-28: "This should be handled auto matically if you use magnitude to drop pieces since the braid will
+have the magnitude of the feeder stream too").
 
 WHAT IS CALM. A RUN of side-channel pieces (`export.is_side_channel_piece`, connected as `export.side_channel_run_zooms`
 connects them: a run is drawn whole or not at all) is calm when it has a RIVER — the drawn main-flow stream pieces it
@@ -18,12 +20,21 @@ A run with no river, a part that differs, or any one piece that differs, stays a
 piece that CARRIES ITS OWN CLOSURE (`KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE`, the ticket's Work: "a channel that carries
 ... a closure ... is kept at every zoom"): a full closure (`bundle.rules.closure_grade`, the one closure predicate)
 narrower than a region-wide zone rule (`own_closure`), or a closed DFO place. Read from the reach run and the corpus it
-was cut from (each entry held to the run's `entry_digests`): no deliver output, so one build pass. Calm pieces first
-draw at `CALM_FROM_ZOOM` (never earlier than the ladder already put them); `export.fill_zooms` still closes any hole
-inside one water after, so a calm piece that is the only link between two drawn runs of its water draws again.
+was cut from (each entry held to the run's `entry_digests`): no deliver output, so one build pass.
 
-WHY THE TILES AND NOT THE STYLE. A feature that is not in a tile below z12 cannot be drawn, tapped, highlighted,
-outlined, striped closed or labelled there (`stream_name` is merged from the written first zooms): one rule, on the
+WHEN A CALM PIECE IS DRAWN (`calm_zoom`, `HIDE_BY_OWN_MAGNITUDE`). A side channel is drawn today with its whole run, from
+the run's biggest piece's rung (`export.side_channel_run_zooms`); a calm piece is instead first drawn at the rung of its
+OWN magnitude on the one ladder (`ladder.zoom_for_magnitude`, as any creek), at most `CALM_FROM_ZOOM`, never earlier
+than before. FWA counts a channel's magnitude from the headwaters that flow into it, so the piece below a creek's
+mouth carries at least the creek's (25,651 of 25,909 mouths on the 2026-11-28 atlas) and is drawn wherever the creek
+is. The exceptions are big tributaries that also touch a magnitude-1 connector while their own line joins the main
+stem (the Fort Nelson River on the Liard). `export.fill_zooms` still closes any hole inside one water after: a calm
+piece that is the only link between two drawn runs of its water, or the only way on for its river, draws again.
+This runs ON TOP of the same-answer test, never instead of it: a channel under its rung that answers otherwise
+(999 lines at z11 on that atlas, 189 with their own closure) is drawn as before.
+
+WHY THE TILES AND NOT THE STYLE. A feature that is not in a tile below its first zoom cannot be drawn, tapped,
+highlighted, outlined, striped closed or labelled there (`stream_name` is merged from the written first zooms): one rule, on the
 web, the phone and an offline map alike, with no app change. A style rule would need a per-section fact pushed into
 some 25 paint expressions, a tap filter (a transparent feature is still under the finger) and the water copies.
 
@@ -45,6 +56,11 @@ from typing import Callable, Iterable
 
 #: THE ZOOM A SAME-ANSWER SIDE CHANNEL IS FIRST DRAWN AT (owner 2026-11-26, water option C: "not drawn until z12").
 CALM_FROM_ZOOM = 12
+#: (T1241, owner 2026-11-28: "This should be handled auto matically if you use magnitude to drop pieces since the braid
+#: will have the magnitude of the feeder stream too") A calm piece is hidden only below the rung of its OWN magnitude
+#: (`calm_zoom`), so a channel carrying a creek is drawn wherever the creek is. False hides every calm piece drawn
+#: before `CALM_FROM_ZOOM` (as first built: 1,809 creek lines ended short of the river at z11).
+HIDE_BY_OWN_MAGNITUDE = True
 #: the tile layer file listing the pieces it raised (beside `undrawn.json`)
 CALM_FILE = "calm.json"
 #: (T1241, the ticket's Work: a channel carrying "a closure" is kept at every zoom; the main chat 2026-11-28) A run with
@@ -109,6 +125,14 @@ def river_of(graph, run: Iterable[str], drawn: set[str], side: set[str], is_stre
             elif _kind(n) != "stream" and is_stream_polygon(v):
                 out.add(v)
     return out
+
+
+def calm_zoom(zoom: int, magnitude: int | None) -> int:
+    """A calm piece's first zoom: the rung of its own magnitude on the one ladder, at most `CALM_FROM_ZOOM`, never
+    earlier than `zoom` (where it was drawn before). `HIDE_BY_OWN_MAGNITUDE` off: `CALM_FROM_ZOOM`."""
+    from pipeline.deliver.tiles import ladder
+    rung = ladder.zoom_for_magnitude(magnitude) if HIDE_BY_OWN_MAGNITUDE else CALM_FROM_ZOOM
+    return max(zoom, min(CALM_FROM_ZOOM, rung))
 
 
 def calm_pieces(graph, drawn: set[str], side: set[str], *, same_water: Callable[[str], object],
@@ -261,7 +285,8 @@ def write(out_dir: Path, raised: dict[str, tuple[str, int]], sid: dict[str, int]
     "kept_own_closure": [[piece, its zoom]]} in handles, sorted. Returns how many pieces."""
     rows = sorted([sid[s], sid[p], z] for s, (p, z) in raised.items())
     (Path(out_dir) / CALM_FILE).write_text(json.dumps({
-        "$about": "T1241: side-channel pieces bound like their river, first drawn at from_zoom (tiles/calm.py); "
+        "$about": "T1241: side-channel pieces bound like their river, first drawn at the rung of their own magnitude, "
+                  "at most from_zoom (tiles/calm.py); "
                   "[piece handle, the river piece it answers like, the zoom it had before]. `kept_own_closure`: "
                   "pieces that would be calm but carry their own closure, kept at their zoom (drawn before from_zoom). "
                   "The bundle proves each against its own answers (bundle/calm.py).",

@@ -805,7 +805,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     if _reaches is not None:
         from pipeline.deliver.bundle import undrawn as _undrawn
         _undrawn.check(db, Path(tiles) if tiles else GENERATED.tiles, cov=cov)
-        # (T1241) WHAT THE TILES FIRST DRAW AT z12 (a side channel bound like its river) must answer like its river
+        # (T1241) WHAT THE TILES DRAW ONLY LATER (a side channel bound like its river) must answer like its river
         from pipeline.deliver.bundle import calm as _calm
         from pipeline.deliver.tiles.calm import reach_digest_of as _reach_digest_of
         from pipeline.common.section_handles import read as _read_handles_t1241

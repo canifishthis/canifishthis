@@ -1,10 +1,10 @@
-"""A SIDE CHANNEL THE MAP DRAWS ONLY FROM z12 MUST ANSWER EXACTLY LIKE ITS RIVER (T1241).
+"""A SIDE CHANNEL THE MAP HIDES ZOOMED OUT MUST ANSWER EXACTLY LIKE ITS RIVER (T1241).
 
-The tiles first draw a side channel bound like its river at z12 (`tiles/calm.py`) and list every piece they raised,
-with the river piece it answers like (`layers/calm.json`). The tiles are cut from the reach run's BINDINGS, before
-any bundle exists; this is where the claim meets the answers. `check` proves, on the bundle being built, from the rows
-just written, that every listed piece carries its river piece's whole ANSWER KEY (`answer_key`), read from the
-groupings the bundle already made (it groups nothing itself, `test_dataflow_gates` gate 3):
+The tiles first draw a side channel bound like its river at the rung of its own magnitude, at most z12
+(`tiles/calm.py`), and list every piece they raised, with the river piece it answers like (`layers/calm.json`). The
+tiles are cut from the reach run's BINDINGS, before any bundle exists; this is where the claim meets the answers. `check` proves, on the
+bundle being built, from the rows just written, that every listed piece carries its river piece's whole ANSWER KEY
+(`answer_key`), read from the groupings the bundle already made (it groups nothing itself, `test_dataflow_gates` gate 3):
   * the same PART of the same water (`part_section`): the export's and the answers' one grouping of a water's sections
     into runs of one rule set, licensing set, province exceptions, steelhead water and presence, home regions, tidal,
     no-access and DFO salmon chain (`derived.part_rows`) — or, for a nameless piece, the same UNNAMED PART (`up`: the
@@ -20,8 +20,8 @@ ACCESS (T1241 second review, corrected on its re-review). The map draws one acce
 gentle tiers permit, reserve, private, `paint.FILE_TIERS`) are read only by a page. For a NAMED water that page is the
 PART's (`app/packages/core/src/access.ts`), its access summed over all the part's sections, the hidden channel
 included: its private or reserve share shows on the river's page at every zoom, hidden or not. Only a NAMELESS reach's
-page is its section's own; there the hidden piece cannot be tapped below z12 (the finger lands on its river) and from
-z12 it is drawn with its own page. So nothing an angler reads is hidden by this flag, and a difference there is not
+page is its section's own; there the hidden piece cannot be tapped below its first zoom (the finger lands on its river)
+and from there it is drawn with its own page. So nothing an angler reads is hidden by this flag, and a difference there is not
 refused (measured on the 11-28 side build: 225 hidden pieces differ from their river on access, 26 rows held by the
 channel alone, 69 that flip a "mostly inside" share; every one on a named part, and the nameless differences are all
 the river's alone).
@@ -56,8 +56,8 @@ def load(tiles: Path) -> tuple[list[tuple[int, int, int]], str | None]:
     if "calm" not in meta:
         return [], None
     if not p.exists():
-        raise SystemExit(f"calm: {tiles}/atlas.meta.json says {meta['calm']} side-channel pieces are first drawn at "
-                         f"z12, and {p} is missing — copy the tile set's layers/{CALM_FILE} with it")
+        raise SystemExit(f"calm: {tiles}/atlas.meta.json says {meta['calm']} side-channel pieces are first drawn "
+                         f"later, and {p} is missing — copy the tile set's layers/{CALM_FILE} with it")
     got = json.loads(p.read_text(encoding="utf-8"))
     rows = [(int(a), int(b), int(z)) for a, b, z in got["pieces"]]
     if len(rows) != meta["calm"]:
@@ -87,7 +87,7 @@ def answer_key(db: sqlite3.Connection) -> Callable[[int], tuple]:
 
 
 def problems(db: sqlite3.Connection, pieces: list[tuple[int, int, int]]) -> list[str]:
-    """Why a piece the tiles first draw at z12 must not be hidden, one line each (empty: every one answers like its
+    """Why a piece the tiles draw only later must not be hidden, one line each (empty: every one answers like its
     river)."""
     if not pieces:
         return []
@@ -122,19 +122,19 @@ def own_closure_problems(pieces: list[tuple[int, int, int]], reaches: Path, hand
 
 def check(db: sqlite3.Connection, tiles: Path, cov=None, reach_digest: str | None = None,
           reaches: Path | None = None, handles_of: dict[int, str] | None = None) -> int:
-    """Refuse a bundle whose tiles first draw at z12 a side channel that answers otherwise than its river, or (with the
+    """Refuse a bundle whose tiles draw only later a side channel that answers otherwise than its river, or (with the
     reach run, `reaches`) one that carries its own closure; returns how many pieces the tiles raised."""
     pieces, cut_from = load(Path(tiles))
     bad = problems(db, pieces)
     if reaches is not None and handles_of is not None:
         bad += own_closure_problems(pieces, reaches, handles_of)
     if bad:
-        raise SystemExit(f"calm: {len(bad)} side-channel piece(s) the tiles first draw at z12 do not answer like "
+        raise SystemExit(f"calm: {len(bad)} side-channel piece(s) the tiles draw only later do not answer like "
                          f"their river or carry their own closure (T1241; tiles cut from reach run {cut_from}, "
                          f"bundle from {reach_digest}):\n  "
                          + "\n  ".join(bad[:20]) + "\n" + REBUILD_TILES)
     if cov is not None and pieces:
         stale = "" if cut_from == reach_digest else f" (cut from reach run {cut_from}, this bundle {reach_digest})"
-        print(f"     calm: {len(pieces):,} side-channel piece(s) first drawn at z12, each answering like its "
+        print(f"     calm: {len(pieces):,} side-channel piece(s) drawn only later, each answering like its "
               f"river{stale}")
     return len(pieces)

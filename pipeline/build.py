@@ -122,10 +122,10 @@ STAGE_GRAPH: tuple[Stage, ...] = (
           "every rule bound to its sections (deterministic)"),
     # P18: GEOMETRY ONLY. The tile code and the area cutter; names and registry changes are a data release, and the
     # tile labels catch up with `--labels` (MINIMAL-PACKAGING §6.1).
-    # (T1241) AFTER REACH, NOT KEYED ON IT: a side channel bound like its river is first drawn at z12, cut from the reach
-    # run on disk (`tiles/calm.py`); the bundle proves every one against its own answers and refuses tiles that hide a
-    # channel answering otherwise (`bundle/calm.py`, the fix a tile rebuild). So a data-only build still never rebuilds or
-    # re-ships the tiles; a reach rerun only re-cuts them when that proof says so.
+    # (T1241) AFTER REACH, NOT KEYED ON IT: a side channel bound like its river is first drawn at its own magnitude's
+    # rung (at most z12), cut from the reach run on disk (`tiles/calm.py`); the bundle proves every one against its own
+    # answers and refuses tiles that hide a channel answering otherwise (`bundle/calm.py`, the fix a tile rebuild). So a
+    # data-only build still never rebuilds or re-ships the tiles; a reach rerun only re-cuts them when that proof says so.
     Stage("tiles", (), (), ("pipeline/deliver/tiles", "pipeline/atlas/splits",
                             # T166: the tidal pieces the tiles leave off (`tiles/tidal.py`): T678, the atlas's
                             # record; an atlas cut before it, the reach's resolvers

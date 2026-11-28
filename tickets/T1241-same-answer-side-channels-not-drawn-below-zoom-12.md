@@ -1,11 +1,11 @@
 # T1241 — A side channel that answers like its river is not drawn below zoom 12
 
 Status: IN PROGRESS — built on branch `feat/T1241-same-answer-channels-hidden-below-z12` (0.10.0 finish-up chat, lane
-T1241); second review: merge, after the owner's answer on the 457 lines closed with their river (Owner).
+T1241); the owner's magnitude rule (2026-11-28) built on top; its side build and the second review to come.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — reviewed (merge), waits on the owner's answer | a355eb5dd, 2e0409c80, e4620d6c2 | the owner's answer, the PR, the re-cut's tiles after T1240; T1276 before the first data-only release |
+| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — magnitude rule built; side build, second review | a355eb5dd, 2e0409c80, e4620d6c2 | the magnitude rule's side build and review, the PR, the re-cut's tiles after T1240; T1276 before the first data-only release |
 
 Source: the owner's pick of 2026-11-26 (planning chat): "D: simplify the water itself" (which includes C's map
 calming), and "Hold the re-cut for all of them". The notes: `braids-design` (option A "map-only hide below z12"),
@@ -59,12 +59,55 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 - **T1240 composes:** the flag reads whatever the reach run binds.
 - **Tiles, not style:** a feature absent below z12 cannot be tapped, outlined or labelled; no app change.
 
-## Measured (final side build, 11-28 baseline atlas + reach run; notes `night-notes-2026-11-28-finish-up/T1241`)
+## By magnitude (owner 2026-11-28, built on top)
+The owner, on the creeks left short: "This should be handled auto matically if you use magnitude to drop pieces since
+the braid will have the magnitude of the feeder stream too". The planning chat confirmed the build at 08:30.
+
+- **The rule** (`calm.calm_zoom`, `HIDE_BY_OWN_MAGNITUDE`). A calm piece is first drawn at
+  min(12, max(its zoom, the rung of its OWN magnitude)). The rung comes from the one ladder
+  (`ladder.zoom_for_magnitude`), the rule that draws any creek. Before this, a side channel was drawn with its whole
+  run, from the run's biggest piece's rung. The hole filling (`fill_zooms`) runs after, as before. The own-closure keep
+  and the bundle's proofs are unchanged.
+- **On top of the same-answer test, not instead of it.** Measured on the 11-28 baseline at z11, hiding every side line
+  under its rung would hide:
+  - 999 lines the bundle has not proven to answer like their river, 189 of them with their own closure;
+  - 22 creeks left short.
+
+  On top, only proven pieces hide, as before.
+- **His premise holds at 25,651 of 25,909 creek mouths on side channels** (FWA: a channel's magnitude counts the
+  headwaters flowing into it).
+  - **The exceptions:** 258 mouths, 28 of them on lines drawn below z12. These are big tributaries that also touch a
+    magnitude-1 connector of the braid while their own line joins the main stem (the Fort Nelson River on a Liard
+    side piece: 76,575 against 1).
+  - **Why no creek is left short anyway:** such a tributary meets the main stem. And where a river's only way on is a
+    magnitude-1 braid piece (the Taleomey River), the hole filling draws it back.
+  - **Simulated on the real graph:** 0 creeks left short at every zoom, z4-z11.
+  - **Pinned by tests** (`test_tiles_calm.py`): a creek-fed channel, the Liard pattern, the Taleomey pattern.
+- **Simulated counts** (11-28 baseline, the trunk `fill_zooms` on the real graph; the side build's numbers replace
+  these):
+
+  | zoom | z6 | z7 | z8 | z9 | z10 | z11 |
+  |---|---|---|---|---|---|---|
+  | side lines drawn today | 109 | 434 | 1,027 | 1,794 | 3,518 | 5,643 |
+  | hidden, whole runs (first build) | 37 | 158 | 403 | 798 | 1,731 | 2,881 |
+  | hidden by magnitude | 19 | 66 | 164 | 277 | 493 | 632 |
+  | creeks left short, first build | 16 | 85 | 201 | 419 | 1,001 | 1,809 |
+  | creeks left short by magnitude | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- **A new look the owner sees on staging:** the calm gain is smaller. 632 lines hide at z11 instead of 2,881; at the
+  Skeena's z10 frame, 18 of 73 instead of 30.
+- **Known look: a braid piece can end or start on a hidden piece** (2 at z10, 3 at z11):
+  - Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece;
+  - a nameless channel, 763685 (magnitude 25), starts 1.2 km off the river;
+  - Stikine River 764472 (magnitude 13) ends on a 750 m magnitude-1 piece.
+- **The 450 lines closed with their river:** 396 drawn at z11 anyway; the question is dropped, 54 remain.
+- **Open for later (not asked now):** hide named braids holding a nameless connector piece. 499 lines; 165 are drawn
+  anyway by magnitude, so 334 would still hide.
+
+## Measured, first build, whole runs (final side build, 11-28 baseline; notes `night-notes-2026-11-28-finish-up/T1241`)
 - **Built (e4620d6c2):** 2,881 of 5,643 lines drawn below z12 now draw from z12 (2,635 of 4,181 named). At z10: 1,731
   of 3,518.
-- **Kept:**
-  - 756 calm lines carry their own closure;
-  - 58 calm lines' river is drawn only later (second review).
+- **Kept:** 756 calm lines carry their own closure; 58 calm lines' river is drawn only later (second review).
 - **By river:**
 
   | place | z10 hidden | z11 hidden | kept, own closure |
@@ -79,9 +122,7 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 - **Tiles:** 197,633,184 → 197,354,009 bytes.
 - **Reported, not refused:** 450 hidden lines have a `closed` day in the status index, each closing together with its
   river under a region-wide closure (the owner's question).
-- **Measured alternatives:**
-  - A (closed channels hidden too): 3,693 lines.
-  - Status-index B: withdrawn, a cycle in the rebuild.
+- **Measured alternatives:** A (closed channels hidden too): 3,693 lines; status-index B: withdrawn (a rebuild cycle).
 
 ## Second review (main chat, 2026-11-28): merge, with these on the branch
 - Fixed (e4620d6c2):
@@ -98,9 +139,12 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 - **T1240 and this branch both touch `test_t117_walks.py` and `test_tiles.py`:** expect text conflicts at merge.
 
 ## Owner
-- [ ] 2026-11-28 — Also keep every channel closed on any day, region-wide closures included (+450 lines kept on the
-  11-28 baseline; needs a second tiles pass in every build)? Default: no, as built.
-- [ ] 2026-11-28 — Creeks left short of the river below z12 (1,809 lines at z11 end on a hidden braid, median gap 295 m /
+- [x] 2026-11-28 — Also keep every channel closed on any day, region-wide closures included (+450 lines kept on the
+  11-28 baseline; needs a second tiles pass in every build)? Default: no, as built. → dropped by the magnitude rule
+  (planning chat, 08:30): 396 of the 450 are drawn at z11 anyway; 54 remain, hidden with their river.
+- [x] 2026-11-28 — Creeks left short of the river below z12 (1,809 lines at z11 end on a hidden braid, median gap 295 m /
   6.8 px): (A) accept, as built; (B) a hidden run carrying a creek mouth stays whole (+2,388 lines back of 2,881);
   (C) only the pieces from the mouth to the river stay (+1,571 back); (E) C only where the gap is at least 6 px
-  (+931 back). Numbers and picture: lane notes `T1241/REPORT.md`, `T1241-connectors.png`.
+  (+931 back). Numbers and picture: lane notes `T1241/REPORT.md`, `T1241-connectors.png`. → "This should be handled
+  auto matically if you use magnitude to drop pieces since the braid will have the magnitude of the feeder stream too"
+  (2026-11-28 morning; built: `## By magnitude`; lane notes `T1241/MAGNITUDE-REPORT.md`, `T1241-magnitude.png`).

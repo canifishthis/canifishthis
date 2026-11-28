@@ -218,7 +218,7 @@ def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str) -> None:
     if u.exists():
         got = json.loads(u.read_text(encoding="utf-8"))
         meta["undrawn"] = {k: len(v) for k, v in sorted(got.items()) if not k.startswith("$")}
-    # (T1241) how many side-channel pieces the tiles first draw at z12 (`layers/calm.json`); the bundle build requires
+    # (T1241) how many side-channel pieces the tiles first draw later (`layers/calm.json`); the bundle build requires
     # that file whenever this says any were, and proves each against its own answers (`bundle/calm.py`)
     from pipeline.deliver.tiles.calm import CALM_FILE
     c = out_dir / "layers" / CALM_FILE

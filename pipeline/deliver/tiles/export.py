@@ -167,8 +167,8 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     carries it as `lz` (``export_waterbodies``), so the selection rings it only where its line is not drawn.
 
     (T1241) `reaches`: the reach run the bundle is built from; the side channels bound like their river are first drawn
-    at z12 (`calm.py`) and listed in `layers/calm.json`. None (a test's tiny build) raises no piece and writes no list:
-    stated by the caller, never a default."""
+    at the rung of their own magnitude, at most z12 (`calm.py`), and listed in `layers/calm.json`. None (a test's tiny
+    build) raises no piece and writes no list: stated by the caller, never a default."""
     from pipeline.common.section_handles import read as _read_handles
 
     _, sid = _read_handles(build_dir)
@@ -351,8 +351,9 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
             # (T891) `sc: 1` on a braid's side channel, ABSENT on the main channel: the style draws it thinner.
             **side_channel_flag(node),
         }, run_zoom.get(sec) or ladder.zoom_for_magnitude(node.stream_magnitude, spec.minzoom), sec)
-    # (T1241) A SIDE CHANNEL BOUND LIKE ITS RIVER IS FIRST DRAWN AT z12 (`calm.py`): raised here, BEFORE the holes are
-    # filled, so a calm piece that is the only link between two drawn runs of its water still draws (`fill_zooms`).
+    # (T1241) A SIDE CHANNEL BOUND LIKE ITS RIVER IS FIRST DRAWN AT ITS OWN MAGNITUDE'S RUNG, AT MOST z12 (`calm.py`):
+    # raised here, BEFORE the holes are filled, so a calm piece that is the only link between two drawn runs of its
+    # water, or its river's only way on, still draws (`fill_zooms`).
     calm_was: dict[str, tuple[str, int]] = {}
     calm_kept: dict[str, int] = {}
     if reaches is not None:
@@ -384,8 +385,9 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     if reaches is not None:
         from pipeline.deliver.tiles import calm as _calm_mod
         n_calm = _calm_mod.write(out_dir, calm_raised, sid, _calm_mod.reach_digest_of(Path(reaches)), kept=calm_kept)
-        print(f"  calm channels  {n_calm:>9,}  (side-channel pieces bound like their river, first drawn at "
-              f"z{_calm_mod.CALM_FROM_ZOOM}, T1241; {len(calm_was) - n_calm:,} more drawn earlier to fill a hole)")
+        print(f"  calm channels  {n_calm:>9,}  (side-channel pieces bound like their river, first drawn at their own "
+              f"magnitude's rung, at most z{_calm_mod.CALM_FROM_ZOOM}, T1241; {len(calm_was) - n_calm:,} more drawn "
+              "earlier to fill a hole)")
     print(f"  lake links     {n_link:>9,}  (a creek through a lake hidden at its zoom, T493)")
     print(f"  stream         {n:>9,}"
           + (f"  ({dropped_outside:,} outside BC, not drawn)" if dropped_outside else "")
@@ -885,9 +887,10 @@ def side_channel_run_zooms(graph, drawn, zoom_of) -> dict[str, int]:
 
 def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict[str, int],
           run_zoom: dict[str, int]) -> tuple[dict[str, tuple[str, int]], dict[str, int]]:
-    """(T1241) Raise every CALM side-channel piece (`calm.calm_pieces`) drawn before `calm.CALM_FROM_ZOOM` to it, in
-    `drawn_z`; returns ({piece: (the river piece it answers like, its zoom before)} for those it raised, {piece: its
-    zoom} for those drawn before it that carry their own closure and stay)."""
+    """(T1241) Raise every CALM side-channel piece (`calm.calm_pieces`) drawn before its `calm.calm_zoom` (the rung of
+    its own magnitude, at most `calm.CALM_FROM_ZOOM`) to it, in `drawn_z`; returns ({piece: (the river piece it answers
+    like, its zoom before)} for those it raised, {piece: its zoom} for those drawn before `calm.CALM_FROM_ZOOM` that
+    carry their own closure and stay)."""
     from pipeline.deliver.tiles import calm as C
     drawn = set(drawn_z)
     side = {s for s in run_zoom if s in drawn}
@@ -905,11 +908,13 @@ def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict
     late_low = sum(1 for s in late if drawn_z[s] < C.CALM_FROM_ZOOM)
     out = {}
     for s, partner in pieces.items():
-        if drawn_z[s] < C.CALM_FROM_ZOOM:
+        to = C.calm_zoom(drawn_z[s], graph.nodes[s].stream_magnitude)
+        if to > drawn_z[s]:
             out[s] = (partner, drawn_z[s])
-            drawn_z[s] = C.CALM_FROM_ZOOM
+            drawn_z[s] = to
     print(f"  calm pieces    {len(pieces):>9,}  (side-channel pieces bound like their river; {len(out):,} were drawn "
-          f"before z{C.CALM_FROM_ZOOM}, T1241; {len(kept_low):,} more kept there: they carry their own closure; "
+          f"before their own magnitude's rung (at most z{C.CALM_FROM_ZOOM}), T1241; {len(kept_low):,} more kept there: "
+          "they carry their own closure; "
           f"{late_low:,} kept: their river is drawn only later)")
     return out, kept_low
 

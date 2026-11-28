@@ -1,5 +1,5 @@
-"""T1241: a side channel bound like its river is first drawn at z12 (`tiles/calm.py`), and the bundle proves each one
-answers like its river (`bundle/calm.py`).
+"""T1241: a side channel bound like its river is hidden only below the zoom its OWN magnitude is first drawn at (the
+ladder's rung), at most z12 (`tiles/calm.py`), and the bundle proves each one answers like its river (`bundle/calm.py`).
 
 Built data: a tiny atlas (graph, geometries, registry, handles, region homes) and a tiny reach run written by the reach
 run's own writer, through the real tile writer (`export.export_streams`); a bundle from the real schema."""
@@ -20,13 +20,15 @@ from pipeline.deliver.bundle.build import SCHEMA
 from pipeline.deliver.tiles import calm as C
 from pipeline.deliver.tiles import export
 
-#: the tiny world, mouth to source: M1 -> M2 -> M3 the river (main flow 1250); four side-channel loops beside it
-#:   S   1350, the river's own code and rules            -> calm
+#: the tiny world, mouth to source: M1 -> M2 -> M3 the river (main flow 1250); side-channel loops beside it
+#:   A + S  one run: A 1350 loops M1 -> M2 (magnitude 40, like the river), S a magnitude-1 connector A -> M2; the
+#:          river's own code and rules -> calm: S (drawn from z10 with its run) is hidden below its own rung (z12),
+#:          A (magnitude 40: z10) keeps its zoom
 #:   SX  1350, the river's code, one rule of its own     -> kept (bound otherwise)
 #:   N   1350, the river's code, its own named water     -> kept (its own name)
 #:   W   1350, ANOTHER code (no river of its own code)   -> kept (no river to answer like)
 #:   SD  1350 + SE 1100, one run; SE bound with its DFO place, SD without -> the whole run kept
-LOOPS = {"S": ("M1", "M2"), "SX": ("M2", "M3"), "N": ("M1", "M2"), "W": ("M2", "M3"), "SD": ("M1", "SE"),
+LOOPS = {"S": ("A", "M2"), "SX": ("M2", "M3"), "N": ("M1", "M2"), "W": ("M2", "M3"), "SD": ("M1", "SE"),
          "SE": ("SD", "M3")}
 RIVER = ("M1", "M2", "M3")
 
@@ -65,24 +67,30 @@ def _tiny_corpus(request, monkeypatch):
 
 
 def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None,
-           extra_rules: dict | None = None, dfo_closed: tuple = ()):
+           extra_rules: dict | None = None, dfo_closed: tuple = (), mags: dict | None = None,
+           more: tuple = (), more_edges: tuple = (), creeks: dict | None = None):
+    """`mags`: {node: FWA magnitude} over the defaults (40 everywhere, S 1). `more`: extra nodes (id, edge type, wsc),
+    `more_edges`: extra (from, to) flows. `creeks`: {node: item id} for a node that is ANOTHER water (a creek)."""
     build, reach = tmp_path / "atlas", tmp_path / "reach"
     build.mkdir()
     reach.mkdir()
 
+    mag = {"S": 1, **(mags or {})}
+
     def n(nid, et, wsc="100-1"):
         return StreamNode(node_id=nid, kind=NodeKind.stream, blk=nid, edge_types=(et,), stream_order=6,
-                          stream_magnitude=40, mus=("6-9",), wsc=wsc,       # magnitude 40: first drawn at z10
+                          stream_magnitude=mag.get(nid, 40), mus=("6-9",), wsc=wsc,   # 40: first drawn at z10
                           in_areas=(areas or {}).get(nid, ()))
 
     g = StreamGraph()
     nodes = [n(x, "1250") for x in RIVER] + [n("S", "1350"), n("SX", "1350"), n("N", "1350"), n("W", "1350", "200-2"),
-                                            n("SD", "1350"), n("SE", "1100")]
+                                            n("SD", "1350"), n("SE", "1100"), n("A", "1350")] + [n(*m) for m in more]
     for x in nodes:
         g.nodes[x.node_id] = x
-    pairs = [("M1", "M2"), ("M2", "M3")]
+    pairs = [("M1", "M2"), ("M2", "M3"), ("M1", "A"), ("A", "M2")]
     for c, (a, b) in LOOPS.items():
         pairs += [(a, c), (c, b)]
+    pairs += list(more_edges)
     for a, b in pairs:
         g.edges.append(FlowEdge(from_node=a, to_node=b, at_measure=0.0))
     for i, e in enumerate(g.edges):
@@ -97,10 +105,11 @@ def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None,
     (build / "waterbody_polys.pkl").write_bytes(pickle.dumps({}))
     (build / FILENAME).write_text("\n".join(order) + "\n", encoding="utf-8")
     (build / "region_home.json").write_text("{}\n", encoding="utf-8")
-    river = [x for x in order if x != "N"]
+    river = [x for x in order if x != "N" and x not in (creeks or {})]
     (build / "registry.json").write_text(json.dumps({"items": [
         {"id": "gnis:1", "kind": "stream", "name": "Skeena River", "section_ids": river},
-        {"id": "gnis:2", "kind": "stream", "name": "Lorne Channel", "section_ids": ["N"]}]}))
+        {"id": "gnis:2", "kind": "stream", "name": "Lorne Channel", "section_ids": ["N"]}] + [
+        {"id": i, "kind": "stream", "name": f"Creek {c}", "section_ids": [c]} for c, i in (creeks or {}).items()]}))
     rows = [("z6:streams", "r1", s, "reach") for s in order] + [("r6:skeena", "r1", s, "reach") for s in order]
     rows += [("r6:skeena", "r9", "SX", "reach")]
     for k, v in (extra or {}).items():
@@ -110,7 +119,7 @@ def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None,
         (reach / f"{t}.jsonl").write_text("", encoding="utf-8")
     with gzip.open(reach / "dfo_salmon.jsonl.gz", "wt", encoding="utf-8") as fh:
         fh.write(json.dumps({"location_id": "4:skeena:whole", "outcome": "bound",
-                             "sections": list(RIVER) + ["S", "SX", "N", "SE"]}) + "\n")
+                             "sections": list(RIVER) + ["S", "SX", "N", "SE", "A"]}) + "\n")
         if dfo_closed:
             fh.write(json.dumps({"location_id": "4:skeena#closed:abc", "outcome": "bound",
                                  "closure": {"key": "abc", "kind": "stretch", "state": "placed"},
@@ -138,20 +147,105 @@ def _export(tmp_path, build, reach):
     return out, zoom
 
 
+def _short(build, zoom, order) -> list[tuple[str, int]]:
+    """(line, zoom) for every line drawn at a zoom where none of the pieces it flows into is: a creek (or a channel)
+    left ending short of the water it joins. `zoom`: {handle: first zoom}; handles are line numbers of `order`."""
+    g = pickle.loads((build / "graph.pkl").read_bytes())
+    z = {s: zoom[i + 1] for i, s in enumerate(order)}
+    out = []
+    for s in order:
+        downs = [g.edges[i].to_node for i in g.down_adj.get(s, ())]
+        out += [(s, k) for k in range(4, 14) if downs and z[s] <= k and not any(z[d] <= k for d in downs)]
+    return out
+
+
 def test_the_constant_is_z12():
     """The owner's zoom (water option C: "not drawn until z12"); a mutation of it fails here."""
     assert C.CALM_FROM_ZOOM == 12
 
 
-def test_a_channel_bound_like_its_river_draws_from_z12_and_every_other_one_keeps_its_zoom(tmp_path):
+def test_a_channel_bound_like_its_river_hides_below_its_own_rung_and_every_other_one_keeps_its_zoom(tmp_path):
+    """S (magnitude 1) was drawn from z10 only because its run's A is (magnitude 40): it now draws from z12, the rung
+    of its own magnitude capped at z12; A, as big as the river, keeps z10."""
     build, reach, order = _world(tmp_path)
     out, zoom = _export(tmp_path, build, reach)
     h = {s: i + 1 for i, s in enumerate(order)}                      # handles: line numbers
     assert {s: zoom[h[s]] for s in order} == {"M1": 10, "M2": 10, "M3": 10, "S": 12, "SX": 10, "N": 10, "W": 10,
-                                               "SD": 10, "SE": 10}
+                                               "SD": 10, "SE": 10, "A": 10}
+    assert _short(build, zoom, order) == []
     got = json.loads((out / C.CALM_FILE).read_text())
     assert got["from_zoom"] == 12 and got["reach_digest"] == "0123456789abcdef"
     assert got["pieces"] == [[h["S"], h["M1"], 10]]                    # S, the river piece it answers like, its zoom
+
+
+def test_the_magnitude_rule_is_on_and_reads_the_one_ladder():
+    """(Owner 2026-11-28: "This should be handled auto matically if you use magnitude to drop pieces since the braid
+    will have the magnitude of the feeder stream too") A calm piece hides only below the rung of its OWN magnitude
+    (`ladder.zoom_for_magnitude`, the one ladder), at most `CALM_FROM_ZOOM`, never earlier than it was drawn. A
+    mutation of the switch or of the formula fails here."""
+    from pipeline.deliver.tiles import ladder
+    assert C.HIDE_BY_OWN_MAGNITUDE is True
+    for z in range(4, 14):
+        for m in (None, 0, 1, 4, 5, 9, 10, 19, 20, 49, 50, 99, 100, 249, 250, 999, 1000, 4999, 5000, 20000, 80000):
+            assert C.calm_zoom(z, m) == max(z, min(C.CALM_FROM_ZOOM, ladder.zoom_for_magnitude(m))), (z, m)
+
+
+def test_a_calm_run_as_big_as_its_river_keeps_its_zoom(tmp_path):
+    """S as big as A (magnitude 40, z10): nothing in the run is under its rung, nothing hides."""
+    build, reach, order = _world(tmp_path, mags={"S": 40})
+    out, zoom = _export(tmp_path, build, reach)
+    assert json.loads((out / C.CALM_FILE).read_text())["pieces"] == []
+    assert zoom[order.index("S") + 1] == 10
+
+
+def test_with_the_magnitude_switch_off_the_whole_calm_run_hides(tmp_path, monkeypatch):
+    """As first built (before the owner's magnitude rule): every calm piece drawn before z12 hides, A too."""
+    monkeypatch.setattr(C, "HIDE_BY_OWN_MAGNITUDE", False)
+    build, reach, order = _world(tmp_path)
+    out, zoom = _export(tmp_path, build, reach)
+    assert (zoom[order.index("S") + 1], zoom[order.index("A") + 1]) == (12, 12)
+
+
+@pytest.mark.parametrize("creek_mag, s_zoom", [(3, 12), (15, 11), (25, 10)])
+def test_a_creek_fed_channel_is_drawn_at_every_zoom_its_creek_is(tmp_path, creek_mag, s_zoom):
+    """The owner's premise: the braid below a creek's mouth carries the creek's magnitude (FWA: the creek's headwaters
+    plus the channel's own), so it is under no rung the creek is drawn at. Creek C (another water) flows into S:
+    S is drawn from its own rung (capped at z12) and no line ever ends short of drawn water."""
+    build, reach, order = _world(tmp_path, mags={"C": creek_mag, "S": creek_mag + 1}, more=(("C", "1000", "100-1-7"),),
+                                 more_edges=(("C", "S"),), creeks={"C": "gnis:3"})
+    out, zoom = _export(tmp_path, build, reach)
+    assert zoom[order.index("S") + 1] == s_zoom
+    assert zoom[order.index("C") + 1] >= s_zoom
+    assert _short(build, zoom, order) == []
+
+
+def test_a_big_river_joining_a_magnitude_1_connector_too_is_not_left_short(tmp_path):
+    """FWA's exception (258 of 25,909 mouths, 2026-11-28): a big tributary also touches a magnitude-1 connector of the
+    braid (the Fort Nelson River on a Liard side piece: 76,575 against 1). Its own line joins the main stem, so the
+    connector hides below z12 and the tributary still meets drawn water at every zoom."""
+    big = {"M1": 6000, "M2": 6000, "M3": 6000, "A": 6000, "F": 5000}
+    build, reach, order = _world(tmp_path, mags=big, more=(("F", "1000", "100-1-9"),),
+                                 more_edges=(("F", "M2"), ("F", "S")), creeks={"F": "gnis:4"})
+    out, zoom = _export(tmp_path, build, reach)
+    h = {s: i + 1 for i, s in enumerate(order)}
+    assert (zoom[h["F"]], zoom[h["A"]], zoom[h["S"]]) == (5, 5, 12)
+    assert [p[0] for p in json.loads((out / C.CALM_FILE).read_text())["pieces"]] == [h["S"]]
+    assert _short(build, zoom, order) == []
+
+
+def test_a_river_whose_only_way_on_is_a_magnitude_1_braid_piece_is_drawn_back_by_the_hole_filling(tmp_path):
+    """The Taleomey River (2026-11-28): its main line R0 flows on only through a magnitude-1 braid piece Y, then Z
+    (magnitude 100) into the river below. The rule raises Y to z12; the hole filling (`fill_zooms`, run after it, as
+    before) draws Y back at its run's zoom, so the river does not stop short; Y is not listed as hidden."""
+    river = {"M1": 200, "M2": 200, "M3": 200, "R0": 200, "Y": 1, "Z": 100}
+    build, reach, order = _world(tmp_path, mags=river,
+                                 more=(("R0", "1250"), ("Y", "1100"), ("Z", "1100")),
+                                 more_edges=(("R0", "Y"), ("Y", "Z"), ("Z", "M1")))
+    out, zoom = _export(tmp_path, build, reach)
+    h = {s: i + 1 for i, s in enumerate(order)}
+    assert (zoom[h["R0"]], zoom[h["Y"]], zoom[h["Z"]]) == (8, 8, 8)
+    assert h["Y"] not in [p[0] for p in json.loads((out / C.CALM_FILE).read_text())["pieces"]]
+    assert _short(build, zoom, order) == []
 
 
 def test_one_rule_more_on_the_river_keeps_the_channel(tmp_path):
@@ -235,13 +329,13 @@ def test_the_own_closure_rule_is_on():
 def test_a_channel_carrying_its_own_closure_is_drawn_at_every_zoom(tmp_path, closure, calm):
     """The river and its channel S are bound alike, by one full closure: a region-wide one singles nothing out (S
     hides); one of a water, a reserve or a park is S's own closure (S stays, listed as kept)."""
-    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE"]
+    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE", "A"]
     build, reach, order = _world(tmp_path, extra={("r6:skeena", "rc"): on}, extra_rules={("r6:skeena", "rc"): closure})
     out, zoom = _export(tmp_path, build, reach)
     got = json.loads((out / C.CALM_FILE).read_text())
     h = order.index("S") + 1
     assert ([p[0] for p in got["pieces"]] == [h]) is calm
-    assert (got["kept_own_closure"] == [[h, 10]]) is (not calm)
+    assert ([h, 10] in got["kept_own_closure"]) is (not calm)
     assert zoom[h] == (12 if calm else 10)
 
 
@@ -253,7 +347,7 @@ def test_a_closed_dfo_place_on_the_channel_keeps_it(tmp_path):
 
 def test_with_the_switch_off_a_channel_with_its_own_closure_hides(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE", False)
-    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE"]
+    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE", "A"]
     build, reach, order = _world(tmp_path, extra={("r6:skeena", "rc"): on},
                                  extra_rules={("r6:skeena", "rc"): WATER_CLOSURE})
     out, zoom = _export(tmp_path, build, reach)
@@ -272,7 +366,7 @@ def test_an_entry_the_reach_run_was_not_cut_from_is_refused(tmp_path):
 def test_the_bundle_refuses_a_hidden_piece_that_carries_its_own_closure_in_its_reach_run(tmp_path):
     """A data release gave a hidden channel its own closure after its tiles were cut: the bundle, built on the new reach
     run, refuses the old tiles (and names the fix, `test_the_check_names_the_fix`)."""
-    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE"]
+    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE", "A"]
     build, reach, order = _world(tmp_path, extra={("r6:skeena", "rc"): on},
                                  extra_rules={("r6:skeena", "rc"): WATER_CLOSURE})
     h = {i + 1: s for i, s in enumerate(order)}
@@ -385,12 +479,13 @@ def _built(request):
 @pytest.mark.needs_tiles
 @pytest.mark.needs_bundle
 def test_no_side_channel_the_tiles_hide_below_z12_answers_otherwise_than_its_river(request):
-    """THE ACCEPTANCE, OVER THE BUNDLE: every piece the tiles first draw at z12 carries its river piece's whole answer
+    """THE ACCEPTANCE, OVER THE BUNDLE: every piece the tiles draw only later carries its river piece's whole answer
     key in the bundle under test (`bundle.calm.problems`: part, reader key, licensing, DFO chain, province exceptions,
     tidal, outside, no access, note, home)."""
     from pipeline.tests import under_test
     _, pieces, _ = _built(request)
-    assert pieces, "the tiles raised no piece: the calm rule found nothing to hide (2,939 lines on the 11-28 baseline)"
+    assert pieces, ("the tiles raised no piece: the calm rule found nothing to hide (632 lines at z11 simulated on the "
+                    "11-28 baseline)")
     db = sqlite3.connect(f"file:{under_test.bundle(request)}?mode=ro", uri=True)
     assert BC.problems(db, pieces) == []
 
