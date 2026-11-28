@@ -900,8 +900,8 @@ def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict
         if drawn_z[s] < C.CALM_FROM_ZOOM:
             out[s] = (partner, drawn_z[s])
             drawn_z[s] = C.CALM_FROM_ZOOM
-    print(f"  calm runs      {len({p for p in pieces.values()}):>9,} river piece(s); {len(pieces):,} side-channel "
-          f"piece(s) bound like their river, {len(out):,} of them drawn before z{C.CALM_FROM_ZOOM}")
+    print(f"  calm pieces    {len(pieces):>9,}  (side-channel pieces bound like their river; {len(out):,} were drawn "
+          f"before z{C.CALM_FROM_ZOOM}, T1241)")
     return out
 
 
