@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: IN PROGRESS — classes 1 and 3 built and measured (build A), owner said merge; Snehumption ruled to the Similkameen only (09:36); left (Claude): before_pr and the PR once T1259 is on main; Snehumption built (build C matches the review's stop list)
+Status: IN PROGRESS — both parts owner-answered, built (A, C) and reviewed MERGE; one PR, one gate, POLICY 57, from `fix/T1240-snehumption-tributary` (the Goat pin fix, T1177, merged in); left (Claude): merge main once T1259 is on it, before_pr, the PR
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — classes 1 and 3 measured, owner said merge; left (Claude): before_pr, the PR; Snehumption built (C) | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — both parts built and reviewed MERGE; left (Claude): before_pr and one PR after T1259 | — | merge main after T1259, before_pr, then the one PR |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: side channels, after the naming round 2: "yes to all
 3 but it begs the question why the side channel has different regs and is not combined with neighbours if it is not
