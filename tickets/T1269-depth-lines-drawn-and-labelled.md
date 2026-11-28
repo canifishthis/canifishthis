@@ -1,0 +1,42 @@
+# T1269 — Depth lines drawn and labelled, and the map key, on web and phone
+
+Status: IN PROGRESS — lane `feat/T1269-depth-lines-drawn` (finish-up chat, depth app lane); parent T201.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1269 | Depth lines drawn and labelled, and the map key, on web and phone | IN PROGRESS | — | style layers on `depth_contour`, number labels, key rows, tests, pictures; then the second review and the PR |
+
+Source: the owner's ruling 2026-11-28 that the Province's vector lake depth lines go IN 0.10.0, drawn on web and on the
+phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work items W5 and W7. Parent: T201.
+
+## Work
+1. **The tile contract (fixed by the main chat; the data lane builds it).** Atlas source layer `depth_contour`: a line
+   layer, attributes `item` (the lake's item id), `depth_m` (a number, metres) and `index` (true on every 10 m line),
+   minzoom 11. The OLD source layer `contour` stays empty for ever: installed 0.9.0 apps draw it with no numbers and no
+   credit, so nothing is ever written into it.
+2. **The style** (rule 28: only `layers.source.json`, then `pnpm style:build`). The `contour` layer is re-pointed to
+   `depth_contour` and split in two: `contour` (the lines between the 10 m ones, from z13) and `contour_index` (the 10 m
+   lines, heavier, from z11). Each carries a line-placed label of `depth_m` with the unit ("10 m"), numbered from z12
+   (index) and z14 (the rest). The style compiler gets a label `suffix` option. Tokens: `color.contour.line`,
+   `color.contour.label`, `width.contour`, `width.contour.index`.
+3. **Colours** start from the planning chat's proposal D2 (T1189 prototype, round 2: navy and burnt orange for the Depth
+   colouring's "contours traced" and "sheet only", chosen to stay apart from the Stocked colours). It is a proposal the
+   owner judges on the staging site: tokens only, easy to change. The contrast tests hold on every basemap look and are
+   not loosened.
+4. **The switch.** Today's: the layer switch "Depth contours" (`overlay.contours`, no data gate) draws the lines; the water
+   colouring "Depth" (`water.depth`) stays grey ("Coming soon: no data yet") until a release carries `lakes/1` with
+   `surveyed` > 0. The lines draw without `lakes/1`. T1189's restructure is NOT settled and not built here: the mode's
+   data and layers are separate from where its switch sits.
+5. **The map key** rows for a depth line and for the heavier 10 m line (`core/src/mapKey.ts`, `MapLegend`), whole strings.
+6. **Native**: the same style, no platform code (rule 34a); verified through the native style path and the parity tests.
+7. **The lake card's depth facts** ("Deepest line: 42 m, surveyed 1974, chart 00153501") are NOT built: a proposal in
+   the lane report (T634's Lake tab is postponed; the bundle `chart` table has no writer).
+
+## Acceptance
+- `pnpm style:build` clean; `app/fixtures/map-style/composed.json` regenerated; the golden, valid, spec, parity,
+  layer-order, one-section-layers, tile-contract, colouring, layers, legend and contrast tests pass.
+- Pictures of the look (web, phone width and desktop, light and dark) from a synthetic tile.
+- Not verified until real tiles exist: the look on real lakes, a real phone.
+
+Depends: the data lane's `depth_contour` tiles (for real pictures only). Size: S. Owner: no (the colours are judged on
+the staging site; see the lane report). Default: D2 colours.
