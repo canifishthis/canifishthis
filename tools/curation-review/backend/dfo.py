@@ -19,7 +19,6 @@ changes (AGENTS 66/67). The rules are the re-scrape's (`<generated>/regs/dfo_sal
 from __future__ import annotations
 
 import json
-import os
 import re
 from collections import Counter
 from functools import lru_cache
@@ -32,15 +31,14 @@ import reuse
 from pipeline.atlas.reach import dfo_salmon as DS
 from pipeline.regs.review import dfo as D
 
-#: the typed feed the app reads (generated); `CURATION_DFO_TYPED` points it at a copy (tests). The DFO entry files are
-#: curated: `reuse._dfo_dir()` (`CURATED.dfo_salmon.places`, moved only with the whole tree by `CURATED_ROOT`, T422)
-DFO_TYPED = Path(os.environ["CURATION_DFO_TYPED"]) if os.environ.get("CURATION_DFO_TYPED") else None
+#: the typed feed the app reads (generated): None = `D.default_typed_dir()`. Every generated path here moves only with
+#: the whole tree (`GENERATED_ROOT`, T1192). The DFO entry files are curated: `reuse._dfo_dir()`
+#: (`CURATED.dfo_salmon.places`, moved only with the whole tree by `CURATED_ROOT`, T422)
+DFO_TYPED = None
 
 #: THE SUGGESTED EXTENTS (`pipeline.regs.dfo_salmon.suggest`, a frozen, reviewed file): shown on each
-#: location, never applied — "accept suggestion" only pre-fills the editor. `CURATION_DFO_SUGGESTIONS`
-#: points it at a copy (tests).
-SUGGESTIONS_PATH = (Path(os.environ["CURATION_DFO_SUGGESTIONS"]) if os.environ.get("CURATION_DFO_SUGGESTIONS")
-                    else GENERATED.review / "dfo-suggestions.json")
+#: location, never applied — "accept suggestion" only pre-fills the editor.
+SUGGESTIONS_PATH = GENERATED.review / "dfo-suggestions.json"
 
 #: how far (m) a map point may sit from the water it cuts — further is a click on another water
 SNAP_MAX_M = 500.0
@@ -145,11 +143,8 @@ def suggestion(location_id: str) -> dict | None:
 
 #: FIX PROPOSALS (owner 2026-11-02): Claude's proposal per unsure item, from the mark's note — shown on
 #: the item, never applied. Machine-written, so under `GENERATED.review` (T324: was beside the marks in curated);
-#: the owner's save is the decision. `CURATION_DFO_FIXES` points it at a copy (tests).
+#: the owner's save is the decision.
 def _fixes_path() -> Path:
-    if os.environ.get("CURATION_DFO_FIXES"):
-        return Path(os.environ["CURATION_DFO_FIXES"])
-    from pipeline.common.curated import GENERATED
     return Path(GENERATED.review) / "dfo_fix_proposals.json"
 
 
@@ -255,7 +250,7 @@ _TIDAL_MEMO = reuse._Memo()
 
 def _tidal_ctx() -> tuple[dict, dict]:
     from pipeline.common.curated import CURATED
-    return _TIDAL_MEMO.get((reuse._stamp((CURATED.waters.tidal, CURATED.waters.cuts)), D.tidal_context),
+    return _TIDAL_MEMO.get((reuse._stamp((CURATED.waters.tidal_limits, CURATED.waters.cuts)), D.tidal_context),
                            D.tidal_context)
 
 
@@ -586,7 +581,7 @@ def _rows_inputs() -> tuple:
     from pipeline.common.curated import CURATED
     return (reuse.marks_stamp(),
             reuse._stamp((SUGGESTIONS_PATH, preverify.FILES["dfo"], _fixes_path(),
-                          CURATED.review.proposal_overrides, CURATED.waters.tidal, CURATED.waters.cuts)),
+                          CURATED.review.proposal_overrides, CURATED.waters.tidal_limits, CURATED.waters.cuts)),
             D.regions(reuse._dfo_dir()), D.typed(DFO_TYPED), reuse._registry(), reuse.applied_keys(),
             _locations, _states, _row)
 
@@ -948,16 +943,11 @@ def _name_look(_registry_id: int):
 
 
 #: ENTRY B PER PLACE (T573): the closure entries derived from the stored rows (`dfo_salmon.closures`), proposals only.
-#: `CURATION_DFO_CLOSURES` points it at a copy (tests).
 def _closures_path() -> Path:
-    if os.environ.get("CURATION_DFO_CLOSURES"):
-        return Path(os.environ["CURATION_DFO_CLOSURES"])
     return Path(GENERATED.review) / "dfo_closure_entries.json"
 
 
 def _closed_geometry_path() -> Path:
-    if os.environ.get("CURATION_DFO_CLOSED_GEOMETRY"):
-        return Path(os.environ["CURATION_DFO_CLOSED_GEOMETRY"])
     return Path(GENERATED.review) / "dfo_closed_area_geometry.json"
 
 
@@ -1354,7 +1344,8 @@ def _walks_tributaries(entry: dict, rule: dict) -> bool:
 
 def as_the_run_binds(location_id: str, loc: dict | None = None) -> dict:
     """THE REACH RUN'S LIMITS FOR A DFO PLACE (`reach.dfo_salmon.resolve_all`), as `build_reach` keywords: no region
-    limit (`regional=False`: a DFO place is one water whichever region prints it) and the run's tidal water out
+    limit (`regional=False`: a DFO place is one water whichever region prints it), the lake rows' printed exceptions
+    (`reuse._lake_stops`, the run's `ReachResult.stops`, T1177) and the run's tidal water out
     (`reuse._tidal`, the CLI's `ReachResult.tidal`) unless `tidal_calls.json` `keep_tidal` names the place. Water
     outside B.C. `build_reach` takes out itself (`outside_bc`, the run's `outside`). Every save-time binding of a place
     (the preview, its size, the landing check, the dead pieces) passes these, so it binds what the build binds (T779).
@@ -1367,7 +1358,7 @@ def as_the_run_binds(location_id: str, loc: dict | None = None) -> dict:
     if lc and lc.get("duplicate_of") and lc.get("duplicate_confirmed") is not False \
             and not (lc.get("binding") or {}).get("extents"):     # `is_variant` and not `binding.resolved`
         ids.add(str(lc["duplicate_of"]))
-    return {"regional": False, "tidal": None if ids & set(keep) else reuse._tidal()}
+    return {"regional": False, "tidal": None if ids & set(keep) else reuse._tidal(), "stops": reuse._lake_stops()}
 
 
 def _bind(entry: dict, rule: dict, limit: int, walks: bool = False) -> dict:

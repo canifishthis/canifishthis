@@ -18,7 +18,12 @@ VALUES: `sha256:<hex>` of the file's bytes, except
   - `curated:waters.cuts` is `anchors:<hex>`, the digest of every cut's ANCHOR (`splits.anchor_digests`, the record
     `split_anchors.json` already keeps, T133): a label, note or confidence edit moves no cut and reaches the bundle
     through `splits.resolved.json` / the sidecars, so it is no reason to refuse;
-  - `source:fwa_gpkg` is `stamp:<size>:<mtime>` (9.5 GB; `pipeline.build.stamp` identifies it the same way);
+  - `source:fwa_gpkg` and `source:fwa_coast` are `sha256:<hex>` of the file's bytes too (T1223; 10.2 GB and 0.6 GB),
+    through the stage keys' cache (`pipeline.common.source_hash`: hashed once per size, mtime, ctime and inode). This
+    module only READS that cache (the live one, `source_hash.live_cache()`): `check`, `behind` and the atlas build
+    write nothing there. A miss is hashed in memory: the gpkg is in the cache once a `pipeline build` has keyed its
+    stages, so the warning every plan prints rehashes at most the coast file (0.6 GB, under a second). An atlas built
+    before T1223 records `stamp:<size>:<mtime>` here: it reads behind on both (`behind` says why) and is rebuilt;
   - `not read (<flag>)` when the build was told to skip the file (`--no-splits`, `--no-added-lakes`, …): an atlas
     built without a curated input is behind it.
 
@@ -63,48 +68,71 @@ ATLAS_INPUTS: dict[str, str] = {
     # T678 (recorded from the promotion of the first coast-cut atlas, full_t678b, 2026-11-12, by `--backfill`)
     "curated:waters.tidal_split_authority": "cut_shores (`splits.coast.load_authority`: which splits are DFO-written)",
     "curated:waters.shore_held": "cut_shores (`splits.coast_held.load`: the owner's rulings on single lines)",
+    # T1199 review: the owner's calls on edge water the closure cutter leaves open (cutter + area-cut gate G6)
+    "curated:waters.area_edge_calls": "cut_closure_areas + mark_membership (`splits.area_edge_calls.load`)",
     "source:fwa_coast": "cut_shores (`splits.coast.CoastGeometry`: FWA river polygons + land mass)",
+    # T1229: an override naming a waterbody key FWA leaves nameless makes that item, named by its `name_verbatim`
+    "curated:regulations.book_name_links": "build_registry (`registry.build.pinned_by_override`)",
+    # T1242 (ruling E31): the braid loops the map build keeps by name; every other creek-less loop is removed
+    "curated:waters.loop_exemptions": "prune_graph (`graph.prune.loop_keeps`, the creek-less braid loop pass)",
 }
+
+#: (T1229) inputs listed after atlases were recorded: an atlas recorded before one says so (`behind`), never "changed"
+LISTED_AFTER: dict[str, str] = {"curated:regulations.book_name_links": "T1229, 2026-11-27",
+                                "curated:waters.loop_exemptions": "T1242, 2026-11-27"}
 
 #: curated keys named in the atlas build's modules that are NOT recorded, and why
 NOT_ATLAS_INPUTS: dict[str, str] = {
-    "curated:gauges.matches": "guarded by its own record, `gauge_matches.json` (cut-set digest, T159): a row that is "
-                              "no cut does not change the graph (`gauges.matches.check_record`)",
+    "curated:gauges.matches": "guarded by its own record, `gauge_matches.json` (cut-set digest, T159; and the file's "
+                              "whole sha, which the creek-less loop pass's gauge keep also reads, T1242): a row that "
+                              "is no cut does not change the graph otherwise (`gauges.matches.check_record`)",
     "curated:gauges.match_calls": "read only for the printed trust mix of the gauge cuts; shapes nothing",
     "curated:waters.added_stream_calls": "(T679 #13) read only by the added-streams GENERATOR (`added_streams.clean."
                                          "calls`), never by the atlas build: its reviewed output, added_streams.json, "
                                          "is the atlas input",
 }
 
+#: (T1223) the two big source files, recorded by content through `pipeline.common.source_hash` (read-only here)
+SOURCE_KEYS = ("source:fwa_gpkg", "source:fwa_coast")
+#: (T1223) how an atlas built before T1223 recorded them (size + mtime): never compared, only named by `behind`
+OLD_STAMP = "stamp:"
+
 #: what catches a stale input up. Every input needs a rebuild (T678: there is no post-build tidal rewrite).
 REBUILD = "python -m pipeline build --atlas --promote"
 META = "graph.pkl.meta.json"
 
 
+#: A RECORD NAME IS FIXED ONCE WRITTEN: an atlas meta keeps the name its input was recorded under, so a `CURATED` key
+#: renamed since keeps its old record name, mapped here to the key it is now (the one place that says so). Without this
+#: a rename would leave every recorded atlas "records no digest" of a file whose bytes never moved.
+RECORD_NAME_OF: dict[str, str] = {"curated:waters.areas": "waters.area_closures",
+                                  "curated:waters.tidal": "waters.tidal_limits"}
+
+
 def curated_path(key: str) -> Path:
     """The file a `curated:a.b` key names in the tree now (sandbox-aware: `CURATED_ROOT`)."""
     v = CURATED
-    for part in key.split(":", 1)[1].split("."):
+    for part in RECORD_NAME_OF.get(key, key.split(":", 1)[1]).split("."):
         v = getattr(v, part)
     return Path(v)
 
 
 def default_path(key: str) -> Path:
     if key == "source:fwa_gpkg":
-        from project_config import get_config
-        return Path(get_config().fwa_data_gpkg)
+        from pipeline.common.curated import SOURCE
+        return SOURCE.fwa_gpkg
     if key == "source:fwa_coast":
-        from project_config import get_config
-        return Path(get_config().fwa_coast_gpkg)
+        from pipeline.common.curated import SOURCE
+        return SOURCE.coast_gpkg
     return curated_path(key)
 
 
 def digest(key: str, path: Path) -> str:
     """One input's digest (module docstring, VALUES). A missing file raises (AGENTS 37)."""
     path = Path(path)
-    if key in ("source:fwa_gpkg", "source:fwa_coast"):
-        st = path.stat()
-        return f"stamp:{st.st_size}:{int(st.st_mtime)}"
+    if key in SOURCE_KEYS:
+        from pipeline.common import source_hash
+        return "sha256:" + source_hash.sha256(path, cache=source_hash.live_cache(), root=REPO_ROOT, persist=False)
     data = path.read_bytes()
     if key == "curated:waters.cuts":
         from pipeline.atlas.splits.splits import anchor_digests
@@ -153,6 +181,11 @@ def build_paths(args) -> dict[str, Path | str | None]:
         out["curated:waters.added_streams"] = Path(args.added_streams)
     if not flowing.FOLD_CONFIRMED:
         out["curated:waters.slough_calls"] = not_read("flowing.FOLD_CONFIRMED off")
+    # (T1242) the creek-less loop pass reads the exemptions only when it runs; its other keeps read the files above as
+    # the build does (`build.loop_keep_inputs`: the cuts as placed, none under --no-splits; the slough calls only with
+    # FOLD_CONFIRMED)
+    if getattr(args, "drop_small_loops", float("inf")) is None:
+        out["curated:waters.loop_exemptions"] = not_read("--keep-small-loops")
     return out
 
 
@@ -194,13 +227,34 @@ def behind(build_dir: Path, now: dict[str, str] | None = None) -> list[str]:
             continue
         name = default_path(key).name
         how = REBUILD
-        if have is None:
+        if have is None and key in LISTED_AFTER:
+            out.append(f"{name} ({key}): the atlas was recorded before this input was listed ({LISTED_AFTER[key]}) — "
+                       f"rebuild: {how}")
+        elif have is None:
             out.append(f"{name} ({key}): the atlas records no digest of it — rebuild: {how}")
         elif have.startswith("not read"):
             out.append(f"{name} ({key}): the atlas was built without it, {have} — rebuild: {how}")
+        elif key in SOURCE_KEYS and have.startswith(OLD_STAMP):
+            out.append(f"{name} ({key}): recorded by size and mtime (an atlas built before T1223), not by content — "
+                       f"rebuild: {how}")
         else:
             out.append(f"{name} ({key}): changed since the atlas was built — rebuild: {how}")
-    return out + code_behind(build_dir)
+    return out + loop_pass_behind(build_dir) + code_behind(build_dir)
+
+
+def loop_pass_behind(build_dir: Path) -> list[str]:
+    """(T1242 review) An atlas whose record says the creek-less loop pass did not run, or ran with a limit, is behind a
+    default build (`build.small_loops_fact`: on, any size). An atlas recorded before the fact existed says nothing here:
+    its `loop_exemptions` digest is missing (LISTED_AFTER) and `behind` names that."""
+    fact = (read_meta(build_dir).get("build") or {}).get("small_loops")
+    if not fact:
+        return []
+    if not fact.get("ran"):
+        return [f"{build_dir.name}: built with every braid loop kept (--keep-small-loops) — rebuild: {REBUILD}"]
+    if fact.get("max_offset_m") != "inf":
+        return [f"{build_dir.name}: the creek-less loop pass ran up to {fact.get('max_offset_m')} m, not at any size "
+                f"(--drop-small-loops) — rebuild: {REBUILD}"]
+    return []
 
 
 # -------------------------------------------------------------------------------------------------------------- code
@@ -208,7 +262,8 @@ def behind(build_dir: Path, now: dict[str, str] | None = None) -> list[str]:
 #: (T1171) THE CODE AN ATLAS WAS BUILT FROM, beside its inputs in the meta (`CODE`):
 #:     {"modules": {file: sha256 AS IMPORTED}, "reads": {code file it read (`stepcache.is_code_read`): sha256},
 #:      "packages": {distribution: version} (only those owning a package it imported; one no distribution owns is
-#:      `module:<top>=<file>`: its bytes), "config": {config.yaml key it read: digest AS READ}, "python": sys.version,
+#:      `module:<top>=<place>`: its bytes, the place relative to the repo or sys.prefix, T1187), "config": {config.yaml
+#:      key it read: digest AS READ}, "python": sys.version,
 #:      "sqlite": the SQLite library, "git": {"commit": HEAD when the build started, "dirty": whether a recorded file
 #:      differed from that commit}}
 #: or {"unrecorded": why} when the build could not record it at all. The build-record machinery (`_trace`,
@@ -273,13 +328,24 @@ def code_stamp(trace_dir: Path | None, git: dict | None = None) -> dict:
     reads = {k: (MOVED if k in moved else v) for k, v in code["reads"].items()}     # hashed now: only if unmoved
     two = {x.split(" (")[0][len("config "):] for x in trace.moved if x.startswith("config ")}   # read as two values
     config = {k: (MOVED if k in two else v) for k, v in code["config"].items()}
-    out = {"modules": modules, "reads": reads, "packages": stepcache.package_versions(code["packages"]),
+    # (T1187) a module no distribution owns by its name and a portable place (`stepcache.portable_where`), never the
+    # absolute path it was loaded from: `code_behind` finds its file now by name
+    packages = {(_portable(d) if d.startswith(stepcache.UNOWNED) else d): v
+                for d, v in stepcache.package_versions(code["packages"]).items()}
+    out = {"modules": modules, "reads": reads, "packages": packages,
            "config": config, **stepcache.stage_env()}
     if git:
         files = sorted({*modules, *reads, stepcache.CONFIG_FILE})
         changed = _git_changed(git["commit"], files)
         out["git"] = {"commit": git["commit"], "dirty": True if changed is None else bool(changed)}
     return out
+
+
+def _portable(entry: str) -> str:
+    """(T1187) `module:<top>=<absolute where>` as the record keeps it: `module:<top>=<portable place>`."""
+    from pipeline.common import stepcache
+    top, where = stepcache.unowned_parts(entry)
+    return stepcache.unowned_entry(top, stepcache.portable_where(where))
 
 
 def record_code(build_dir: Path, trace_dir: Path | None, git: dict | None = None) -> dict:
@@ -322,7 +388,9 @@ def code_behind(build_dir: Path) -> list[str]:
     for f in files:                     # a MOVED one changed during the build: git cannot say against what
         out.append(f"{f} (code): {MOVED}" if was[f] == MOVED else
                    f"{f} (code): changed since the atlas was built{how.get(f, '')}")
-    pk = stepcache.package_versions(code["packages"])
+    # (T1187) an unowned module is found NOW by its name (`stepcache.unowned_identity_now`), never at the recorded path
+    pk = {d: (stepcache.unowned_identity_now(*stepcache.unowned_parts(d)) if d.startswith(stepcache.UNOWNED)
+              else stepcache.package_versions([d])[d]) for d in code["packages"]}
     for d in sorted(pk):
         if pk[d] != code["packages"][d]:
             if d.startswith(stepcache.UNOWNED):
@@ -332,10 +400,19 @@ def code_behind(build_dir: Path) -> list[str]:
             else:
                 out.append(f"package {d} {code['packages'][d]} -> {pk[d]} (code: packages): the atlas was built with "
                            f"{d} {code['packages'][d]} (owner pick A: a routine bump of a package it imports counts)")
+    # (T1192) per value read: a key the atlas never read is not here, and one renamed or deleted since says so
+    # a key is stated in config.yaml (the roots, the gpkg, `atlas_build`) or is a name the schema declares (`At`)
+    from pipeline._trace import CONFIG_MISSING
+    from pipeline.common.curated import declared_in
     cf = stepcache.config_now(code["config"])
     for k in sorted(cf):
-        if cf[k] != code["config"][k]:
-            out.append(f"config.yaml {k} (code: config): "
+        if cf[k] == code["config"][k]:
+            continue
+        if cf[k] == CONFIG_MISSING and code["config"][k] != MOVED:
+            out.append(f"config key {k} (code: config): no longer in config.yaml or pipeline/common/curated.py "
+                       "(renamed or deleted since the atlas was built)")
+        else:
+            out.append(f"{declared_in(k)} {k} (code: config): "
                        + (MOVED if code["config"][k] == MOVED else "changed since the atlas was built"))
     env = stepcache.stage_env()
     for k in sorted(env):
@@ -416,7 +493,7 @@ def backfill(build_dir: Path, *, log=print) -> tuple[dict[str, str], list[str]]:
     # coast inputs on the first coast-cut atlas) is proven and added
     for key in missing:
         path = default_path(key)
-        if key in ("source:fwa_gpkg", "source:fwa_coast"):
+        if key in SOURCE_KEYS:
             why = f"mtime {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))} before the build" \
                 if path.stat().st_mtime <= ts else None
         else:

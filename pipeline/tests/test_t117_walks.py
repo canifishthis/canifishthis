@@ -217,10 +217,14 @@ UP_ADJ_READERS = {
     ("pipeline/atlas/graph/prune.py", "dangling_ends"): "prune: did the water come in through this end (one level)",
     ("pipeline/atlas/graph/prune.py", "close_dangling_ends"): "prune: a stub's way back upstream, through dropped braid only",
     ("pipeline/deliver/tiles/export.py", "side_channel_run_zooms"): "tiles: a side channel's connected run, one zoom",
+    ("pipeline/deliver/bundle/side_channels.py", "stem_marks"):
+        "T1172: the junctions INTO a main line's lowest piece, one level, their FWA measures to check its drawn order",
     ("pipeline/atlas/graph/leaf_prune.py", "prunable"): "prune: leaf test",
     ("pipeline/atlas/graph/nests.py", "nest_ports"): "a nest's ports, one level",
     ("pipeline/atlas/graph/prune.py", "loop_nodes"): "mainstem loop detection",
     ("pipeline/atlas/graph/prune.py", "prune_mainstem_loops"): "rebuilds the adjacency",
+    ("pipeline/atlas/graph/prune.py", "drop_small_loops"): "T1242 creek-less loop pass: rebuilds the adjacency",
+    ("pipeline/atlas/graph/prune.py", "_tail_plan"): "T1242 trial variant (d), never shipped: a creek's way down a loop",
     ("pipeline/atlas/graph/windows.py", "polygon_window"): "a polygon's inlets, one level, for its window",
     ("pipeline/atlas/splits/sectionizer.py", "split_graph_at"): "rebuilds the adjacency",
     ("pipeline/atlas/splits/braid_sweep.py", "_rebuild_adj"): "rebuilds the adjacency after a re-home",
@@ -270,8 +274,16 @@ UP_ADJ_READERS = {
     ("pipeline/atlas/registry/lake_loops.py", "_neighbours"): "a piece's own up / down neighbours, one level",
     # the climbs: each asks `may_enter` (see WALKS above)
     ("pipeline/atlas/reach/build.py", "_stem_to_first_lake"): "may_enter",
-    ("pipeline/atlas/reach/build.py", "_through_river_with_the_lake"):
+    ("pipeline/atlas/reach/build.py", "_through_rivers"):
         "T772: a lake's inflows, one level, to name the through-river's side channels; climbs through `subtree`",
+    # T1177 (owner 2026-11-27): one-level selections handed to the walk as `inflows`; every step past them is
+    # `may_enter`'s (`tributaries_of_reach`), so a carve-out, a code divide, a canal and the order guard still decide
+    ("pipeline/atlas/reach/build.py", "_own_streams_into_its_lakes"):
+        "T1177 Whiteswan: a lake's inflow edges, one level, to find the row's own stream entering it; the walk climbs "
+        "past it (`inflows`, walked never collected), asking may_enter",
+    ("pipeline/atlas/reach/build.py", "_lake_upper_end_inlets"):
+        "T1177 Upper Arrow: the main-stem edges into a lake row's drawdown stretch, one level, to name the river above "
+        "its top; handed to the walk as `inflows`, which asks may_enter for it and everything above",
     ("pipeline/common/io/export_gpkg.py", "export_tributaries"): "may_enter",
     ("pipeline/gauges/consume/shed.py", "build_gauge_sheds"): "hands up_adj to `_walk`, which asks may_enter",
     ("pipeline/gauges/consume/shed.py", "section_lengths"): "T252: a lake's inflow edges, one level (its length inflow to outlet)",

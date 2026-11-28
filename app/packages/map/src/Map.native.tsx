@@ -69,6 +69,7 @@ import { colourProbe } from "./native/probe";
 import { panProbe } from "./native/panProbe";
 import { GoneViews } from "./native/goneView";
 import { nativeLabelAnchors } from "./native/labelAnchor";
+import { queryGauge, type GaugeFeature } from "./gauge-hit";
 import { MARK_BOX_IMAGE, MARK_LABEL, MARK_RING, markBox, markBoxImage, markHit, marksData,
          marksLayers, pinDotLayer, pinsData, titledPin, PIN_DOT } from "./point-marks";
 import type { MarkLabelAnchor } from "./marks";
@@ -116,11 +117,11 @@ type PressHit = { layer: string; id: number };
 /** (T348) How long a settled camera waits for a full render before it asks what is on screen itself. */
 const SETTLE_ASK_MS = 700;
 
-export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, chrome, onError,
+export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, pins, bare, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, zoomControls, trace, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).
@@ -155,8 +156,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
 
   // Callbacks through refs: the SDK handlers are registered once, and an inline arrow from a caller must not
   // re-register them (or, for the style, swap it).
-  const cb = useRef({ onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onVisible, onLongPress });
-  cb.current = { onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onVisible, onLongPress };
+  const cb = useRef({ onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onLongPress });
+  cb.current = { onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onLongPress };
   // (T445) a call that outlived its view (the map left, or a style load made the atlas source anew) is not a failure:
   // `goneView.ts`. Any other — a live view's included — is reported.
   const gone = useRef(new GoneViews());
@@ -766,6 +767,13 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     console.log(`[target] ${JSON.stringify({ none: true, win: winRect.current })}`);
   };
 
+  /** (T1194) The gauge under a press: its station, or null. A failed query is reported and says none (the host's tap goes on). */
+  const pressGaugeAt = useCallback(async (x: number, y: number, lon: number, lat: number): Promise<string | null> => {
+    const m = mapRef.current;
+    if (!m) return null;
+    return queryGauge((box, layer) => m.queryRenderedFeatures(box, { layers: [layer] })
+      .catch((e: unknown) => { report(e); return []; }) as Promise<readonly GaugeFeature[]>, x, y, [lon, lat]);
+  }, [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);
   /** A tap: the 24 px box, streams first, the section as a number (`MapRenderer.press`). */
@@ -799,6 +807,13 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         .catch((e: unknown) => { report(e); return []; }) ?? []);   // (T368, Q2) the tap falls through; the host reports it
       if (hit !== null) { pressMarkNow.current?.(hit); return; }
     }
+    // (T1194) a gauge dot's 44 px box (the shared `queryGauge`, as the web's), asked before the water and every
+    // other query below; the tap opens that gauge and nothing else. It is asked here, after the lift's answer: the lift
+    // (`onTapUp`) leaves a gauge tap undecided (`early` null), so the click is the one that opens it
+    if (!early && cb.current.onPressGauge && rendered.current) {
+      const g = await pressGaugeAt(x, y, lon, lat);
+      if (g !== null) { cb.current.onPressGauge(g); return; }
+    }
     // (T621, G19) a titled pin says its words on a tap, as the web's popup does; any other tap puts them away
     setCallout(null);
     if (pinsNow.current?.some((p) => p.title) && rendered.current) {
@@ -821,7 +836,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       const nf = notFishing ? await renderer.pressNotFishing(x, y) : null;
       if (nf) notFishing!(nf.kind);
     } catch (err) { report(err); }
-  }, [report, renderer]);
+  }, [report, renderer, pressGaugeAt]);
 
   /**
    * (T716) A TAP'S LIFT (the patched binding's `onTapUp`, Android; iOS T719): what the tap would open, said at once
@@ -844,16 +859,18 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
             .catch((err: unknown) => { report(err); return []; }) ?? []);
           if (mk !== null) return null;
         }
-        // the two asked together: the cue waits on one round trip, not two
-        const [ob, hit] = await Promise.all([cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, renderer.press(x, y)]);
-        if (ob) return null;
+        // the three asked together: the cue waits on one round trip, not two. (T1194) a gauge under the finger (its pill, or its dot's
+        // 44 px box) is the gauge's: no water is said, the click opens the gauge
+        const [g, ob, hit] = await Promise.all([cb.current.onPressGauge ? pressGaugeAt(x, y, lon, lat) : null,
+                                                cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, renderer.press(x, y)]);
+        if (g !== null || ob) return null;
         if (hit) start(hit.layer, hit.id, lat, lon);
         return { hit };
       } catch (err) { report(err); return null; }
     };
     // (T716) the click of this same tap reads this answer (`liftFor`) instead of asking again
     lift.current = { x, y, at: clockNow(), answer: ask() };
-  }, [report, renderer]);
+  }, [report, renderer, pressGaugeAt]);
 
   /**
    * A LONG PRESS (owner 2026-10-21): MapLibre Native's own, decided by its gesture detector beside its pan and pinch, so
@@ -1085,7 +1102,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         </View>) : null}
       {/* (T424) THE CREDITS: the web's own component, bottom-right (Esri's "Powered by Esri" beside it while its imagery is
           drawn, T275); the scale bar is bottom-LEFT, so the two never meet */}
-      {!bare && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetBottom} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
+      {!bare && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetCredits ?? insetBottom} footBottom={insetBottom} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
       {bare || !SHOW_SCALE ? null : (
         // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): bottom-left (T424), a RULER — a hairline with a tick at

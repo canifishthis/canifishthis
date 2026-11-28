@@ -35,7 +35,7 @@ from pipeline.atlas.reach.build import build_reach as _build_reach, resolve_carv
 from pipeline.atlas.reach.build import entry_scope as _entry_scope
 from pipeline.atlas.reach.classify import wants_tributaries as _wants_tributaries
 from pipeline.atlas.reach import extent as _resolve
-from pipeline.common.curated import CURATED, GENERATED, SOURCE
+from pipeline.common.curated import CURATED, GENERATED, ROOTS, SOURCE
 from pipeline.atlas.splits.sectionizer import minted_id as _auto_split
 from pipeline.common.models.registry import bare_split_id
 from pipeline.atlas.splits.splits import splits_on
@@ -46,8 +46,8 @@ _ROOT = Path(__file__).resolve().parents[3]
 #: a side rebuild moves them ALL at once with `CURATED_ROOT` (a whole copy, `pipeline.common.curated.make_root`,
 #: T422) — the old per-file overrides are refused (`curated.RETIRED_ENV`).
 ENTRIES_DIR = CURATED.regulations.synopsis
-# The build the app SERVES. `project_config.review_build_dir` is the one name for it — see
-# config.yaml `generated.atlas.default_build`. Hard-coding it here meant the app could serve a build months older than the pipeline and say nothing: every
+# The build the app SERVES. `GENERATED.build()` is the one name for it — see
+# config.yaml `atlas_build`. Hard-coding it here meant the app could serve a build months older than the pipeline and say nothing: every
 # reach still renders, just against a stale graph, so a reviewer signs off on the wrong water.
 # `CURATION_BUILD` points it at another atlas — a scratch rehearsal of the review (T136), whose printed
 # rebuild then writes that copy (`vintage.Target`), never the live one.
@@ -72,7 +72,7 @@ MARKS_PATH = CURATED.review.marks
 REACH_DIR = (Path(os.environ["CURATION_REACH_DIR"]) if os.environ.get("CURATION_REACH_DIR")
              else GENERATED.reaches / _BUILD.name)
 RELEASE_ROOT = (Path(os.environ["CURATION_RELEASE_ROOT"]) if os.environ.get("CURATION_RELEASE_ROOT")
-                else GENERATED.release)
+                else ROOTS.release)
 #: The tile set a rebuild of THIS target writes (T136): only the printed commands name it — the tool
 #: reads no tile. `CURATION_TILES` points it at a copy.
 TILES_DIR = (Path(os.environ["CURATION_TILES"]) if os.environ.get("CURATION_TILES")
@@ -294,6 +294,23 @@ def _rowed_waters() -> dict[str, tuple[str, ...]]:
     water goes with the cut, or stays out, exactly as it ships."""
     from pipeline.atlas.reach.outside import rowed_waters
     return rowed_waters([e for _, e in _all_entries()])
+
+
+def _lake_stops() -> tuple:
+    """Every lake tributaries row's printed exception (T1177, `build.lake_row_stops`), read from the corpus as it is NOW
+    — the same derivation the reach CLI makes, so a walk through a lake stops where it ships. Resolving them walks the
+    carve-outs (the Columbia above Kinbasket, the Kootenay above Kootenay Lake), so the answer is kept per what decides
+    it (`build.lake_row_stop_inputs`: the rows' rules with carve-outs and their `matched`, an edited row re-resolves),
+    and dropped with the build (`_BUILD_CACHES`: a promote reloads the graph and registry)."""
+    from pipeline.atlas.reach.build import lake_row_stop_inputs
+    ents = [e for _, e in _all_entries()]
+    return _lake_stops_for(json.dumps(lake_row_stop_inputs(ents), sort_keys=True, default=str))
+
+
+@lru_cache(maxsize=1)
+def _lake_stops_for(_key: str) -> tuple:
+    from pipeline.atlas.reach.build import lake_row_stops
+    return lake_row_stops([e for _, e in _all_entries()], _registry(), _graph())
 
 
 def _tidal() -> dict[str, str]:
@@ -750,6 +767,7 @@ def entry_reaches(entry_id: str) -> dict:
         shared = _shared_waters()
         tidal = _tidal()
         owned = _rowed_waters()
+        stops = _lake_stops()
 
         out: dict = {}
         per_rule: dict[str, list] = {}
@@ -763,7 +781,7 @@ def entry_reaches(entry_id: str) -> dict:
         verdict: dict = {}
         for r in e.get("rules") or []:
             binding, diags = _build_reach(e, r, _registry(), _graph(), covered=covered, clip=clip,
-                                          shared=shared, tidal=tidal, owned=owned)
+                                          shared=shared, tidal=tidal, owned=owned, stops=stops)
             verdict[r["rule_id"]] = {
                 "outcome": binding.outcome.value,
                 "reason": binding.reason.value if binding.reason else None,
@@ -1784,14 +1802,10 @@ def clear_marks(body: dict) -> dict:
 # to apply" list, and Claude's `apply_proposals` lands each one (binding check, side rebuild where
 # a cut changes, one commit each).
 
-#: where the proposals were written; `CURATION_PROPOSALS_DIR` points it at a copy (tests)
-PROPOSALS_DIR = (Path(os.environ["CURATION_PROPOSALS_DIR"])
-                 if os.environ.get("CURATION_PROPOSALS_DIR") else None)
-
-
 def _proposals_dir() -> Path:
+    """Where the proposals were written (`proposals.out_dir()`, moved only with the whole tree by `GENERATED_ROOT`)."""
     from pipeline.regs.review import proposals as P
-    return PROPOSALS_DIR or P.OUT_DIR
+    return P.out_dir()
 
 
 def entry_answer_context(entry_id: str) -> dict | None:
@@ -1936,7 +1950,7 @@ def rule_resolved_reach(entry_id: str, rule_id: str, limit: int = 6000) -> dict:
 
     binding, _diags = _build_reach(entry, rule, reg, graph, covered=covered, clip=clip,
                                    shared=_shared_waters(), tidal=_tidal(),
-                                   owned=_rowed_waters())
+                                   owned=_rowed_waters(), stops=_lake_stops())
     total = set(binding.sections)
     if any((ex or {}).get("op") == "rest" for ex in rule.get("extents") or []):
         # "OTHER PARTS" (op `rest`) resolves only against its siblings, so no extent alone says
@@ -2105,7 +2119,7 @@ def _fwa_lake_poly(wbk: str):
     from contextlib import closing
     from shapely import wkb as _wkb
     from shapely.ops import unary_union
-    src = SOURCE / "bc_fisheries_data.gpkg"
+    src = SOURCE.fwa_gpkg
     if not src.exists():
         raise FileNotFoundError(f"{src} is missing: the lake outlines on the verification map are read from it "
                                 "(fetch it with data/fetch_data.py)")
@@ -2894,7 +2908,8 @@ def extent_preview(entry_id: str, fix, limit: int = 6000) -> dict | None:
     outcomes = {}
     for r in targets:
         binding, _d = _build_reach(e, r, reg, graph, covered=covered, clip=clip,
-                                   shared=_shared_waters(), tidal=_tidal(), owned=_rowed_waters())
+                                   shared=_shared_waters(), tidal=_tidal(), owned=_rowed_waters(),
+                                   stops=_lake_stops())
         outcomes[r.get("rule_id")] = binding.outcome.value
         if fix.scope != "entry":
             total |= set(binding.sections)
@@ -2961,7 +2976,8 @@ def binding_change(entry_id: str, changes: list[dict]) -> dict | None:
         out = {}
         for r in e.get("rules") or []:
             b, _d = _build_reach(e, r, reg, graph, covered=covered, clip=clip,
-                                 shared=_shared_waters(), tidal=_tidal(), owned=_rowed_waters())
+                                 shared=_shared_waters(), tidal=_tidal(), owned=_rowed_waters(),
+                                 stops=_lake_stops())
             out[r.get("rule_id")] = (set(b.sections), b.outcome.value)
         return out
     return _json_safe(_binding_rows(bind(before), bind(after)))
@@ -3067,7 +3083,7 @@ def check_entry(entry_dict: dict) -> dict:
 
 
 #: Every cache read from the served build — what `invalidate_caches` drops.
-_BUILD_CACHES = (_registry, _place_namer_for, _splits_meta, _split_points_attrs, _tidal_pieces_for,
+_BUILD_CACHES = (_registry, _place_namer_for, _lake_stops_for, _splits_meta, _split_points_attrs, _tidal_pieces_for,
                  _blk_to_item, _section_owner, _region_rows, region_ends, _graph, _geoms, _wbk_polys,
                  _border_rows, border_end, border_ends,      # T755 follow-up: the BC-border cuts
                  _raw_registry_for,                          # T755 follow-up: registry.json for `applied_keys`

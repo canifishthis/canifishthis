@@ -3755,6 +3755,33 @@
    ]
   },
   {
+   "name": "TURNER CREEK",
+   "applies_to": {
+    "blk": "-2200000392"
+   },
+   "splits": [
+    {
+     "id": "turner_creek__railway_bridge",
+     "label": "railway bridge",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -122.84186,
+       49.28831
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "Ioco Spur (OSM basemap, protomaps 2026-03-05) crossing Turner Creek's city line (Port Moody, added stream -2200000392) 126 m above its mouth; the same railway as Noons Creek's railway bridge. OSM tags it no bridge (a culvert or an untagged bridge). T1246, owner 2026-11-27: \"tidal limit is rail bridge again I think. like noons\".",
+     "_coord": [
+      -122.84186,
+      49.28831
+     ]
+    }
+   ]
+  },
+  {
    "name": "PITT RIVER",
    "applies_to": {
     "gnis_id": "7551"
@@ -9318,6 +9345,52 @@
       -123.16404,
       55.26994
      ]
+    }
+   ]
+  },
+  {
+   "name": "GOAT RIVER",
+   "applies_to": {
+    "gnis_id": "11220"
+   },
+   "splits": [
+    {
+     "id": "goat_river__leadville_creek_into_goat_river",
+     "label": "Leadville Creek → Goat River",
+     "kind": "confluence",
+     "anchor": {
+      "type": "confluence",
+      "tributary_wsc": "300-625474-197491-428350-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
+      "_name": "Leadville Creek"
+     },
+     "note": "",
+     "_note": "Confluence = mouth of Leadville Creek (blk 356569557, gnis 9264) on the Goat River 4-6 main line (blk 356569573) at about km 33.1. The lower end of the Goat River's catch and release (mainstem only), read as \"between Leadville Creek and Cameron Creek\" (owner 2026-11-26, T1177 O10: \"between the 2 only with a gotcha added\").",
+     "_coord": [
+      -116.3351,
+      49.2272
+     ],
+     "applies_to": {
+      "wsc": "300-625474-197491"
+     }
+    },
+    {
+     "id": "goat_river__cameron_creek_into_goat_river",
+     "label": "Cameron Creek → Goat River",
+     "kind": "confluence",
+     "anchor": {
+      "type": "confluence",
+      "tributary_wsc": "300-625474-197491-551267-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
+      "_name": "Cameron Creek"
+     },
+     "note": "",
+     "_note": "Confluence = mouth of Cameron Creek (blk 356564175, gnis 17744) on the Goat River 4-6 main line (blk 356569573) at about km 42.6. The upper end of the Goat River's catch and release (mainstem only), read as \"between Leadville Creek and Cameron Creek\" (owner 2026-11-26, T1177 O10).",
+     "_coord": [
+      -116.3584,
+      49.3006
+     ],
+     "applies_to": {
+      "wsc": "300-625474-197491"
+     }
     }
    ]
   },

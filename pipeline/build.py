@@ -34,7 +34,7 @@ Every stage runs as its own process. `--jobs N` (default 2, at most 4: memory `h
 runs independent stages side by side — clim and reach start together, tiles as soon as a slot frees —
 each logging to `build-logs/<run>/<stage>.log` beside the manifest; `--jobs 1` is one after another, on
 the console. A stage is UP TO DATE when its key — a digest of everything it reads:
-the atlas's handles and registry, the corpus, the curated tree, the source stamps, its own code —
+the atlas's handles and registry, the corpus, the curated tree, the source files' sha256 (T1220), its own code —
 equals the key of its last successful run in the manifest and its outputs exist. Any stage that
 runs makes every later stage run. The atlas is never rebuilt to check it (it is deterministic for the same
 inputs — T65 / N12 — but a rebuild takes hours and a promoted atlas is immutable: every derivative is keyed
@@ -79,7 +79,8 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, SOURCE
+from pipeline.common import source_hash
+from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, ROOTS, SOURCE
 from pipeline.gauges.consume.bundle_tables import CLIM_PATH
 
 MANIFEST = GENERATED.bundle.parent / "build-manifest.json"
@@ -124,7 +125,9 @@ STAGE_GRAPH: tuple[Stage, ...] = (
     Stage("tiles", (), (), ("pipeline/deliver/tiles", "pipeline/atlas/splits",
                             # T166: the tidal pieces the tiles leave off (`tiles/tidal.py`): T678, the atlas's
                             # record; an atlas cut before it, the reach's resolvers
-                            "pipeline/atlas/reach/outside.py", "pipeline/atlas/reach/extent.py"),
+                            "pipeline/atlas/reach/outside.py", "pipeline/atlas/reach/extent.py",
+                            # (T1268) the tiles stage makes the placed depth lines itself (`placed_contours.make`)
+                            "pipeline/bathymetry"),
           "atlas.pmtiles + layers/ + the released tile folder"),
     # after reach: a FIRST BUILD resolves on the atlas + its reach run (`resolve --first-build`); a reach rerun does
     # not rerun it (`after`, not `depends`): an existing resolution belongs to the release that made it
@@ -186,10 +189,18 @@ def code_digest(roots) -> str:
 #: minus these, which no stage reads: review inputs and worklists (the slough page calls, the split confidence
 #: overrides, the owner's found-name calls — `tools.mined_names` turns those into `found_names.json`, which IS hashed —
 #: the closed-domains list) and the hand worklist with no build reader (`unmapped_waters`).
-NOT_DELIVER_INPUTS = ("base", "review.proposal_overrides", "review.closed",
+NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       "waters.slough_page_calls", "waters.found_name_calls", "waters.unmapped_waters",
                       # T679 #13: read by the added-streams generator only (its output, added_streams.json, is read)
-                      "waters.added_stream_calls")
+                      "waters.added_stream_calls",
+                      # declared by T1192 and kept out as they were before it: review state read by the review app and
+                      # the proposals only; the accepted bathymetry / stocking matches, which no stage reads yet; and
+                      # the closed areas, which the reach run reads (deliver is covered through its reach dependency)
+                      "review.owner_carries", "review.recheck", "bathymetry.matches", "bathymetry.contour_matches",
+                      # (T1267) the frozen depth placings and the charts' units: read by the tiles stage only (T1268
+                      # keys the tiles on them), never by deliver
+                      "bathymetry.placings", "bathymetry.sheet_units",
+                      "stocking.matches", "dfo_salmon.closed_areas")
 
 
 def curated_digest() -> str:
@@ -252,15 +263,32 @@ def not_build_inputs(dotted_keys: tuple[str, ...] | None = None) -> set[Path]:
     return out
 
 
-def stamp(path: Path) -> list:
-    """A big source file's identity without reading it: size and mtime. A missing one raises."""
-    st = Path(path).stat()
-    return [str(path), st.st_size, int(st.st_mtime)]
+#: (T1220) THE SOURCE HASHES CACHE, beside the manifest (so a `--side` run and a test keep their own); its format, hit
+#: rule and checks are `pipeline.common.source_hash` (T1223: shared with the atlas record, which only reads it)
+HASHES_NAME = source_hash.NAME
+HASHES_FORMAT = source_hash.FORMAT
+#: (T1220 review) `--dry-run` writes nothing: the plan hashes what the cache does not hold and keeps it in memory only
+PERSIST_HASHES = True
+
+
+def hashes_path() -> Path:
+    return MANIFEST.with_name(HASHES_NAME)
+
+
+def stamp(path: Path) -> str:
+    """(T1220) A big source file's identity: `sha256:<hex>` of its BYTES — no path and no time, so a moved checkout, a
+    fresh clone, a copy or a re-download of the same bytes keys the same, and a one-byte change moves the key. (Before
+    T1220 it was [absolute path, size, mtime]: moving the checkout reran clim, tiles and deliver.)
+
+    THE HIT RULE (`source_hash`): the cache in `hashes_path()` answers only when the file's size, mtime_ns, ctime_ns AND
+    inode all equal its entry; anything else rehashes once (a touch, a copy, a move, a re-download), and every new
+    `--side` directory pays the first hash again (about 11.5 GB read). A missing file raises (FileNotFoundError, naming
+    it); a damaged cache raises, naming it. On a `--dry-run` (`PERSIST_HASHES` off) nothing is written."""
+    return "sha256:" + source_hash.sha256(path, cache=hashes_path(), root=REPO_ROOT, persist=PERSIST_HASHES)
 
 
 def sources() -> dict:
-    from project_config import get_config
-    return {"gpkg": Path(get_config().fwa_data_gpkg),
+    return {"gpkg": SOURCE.fwa_gpkg,
             "stations": SOURCE / "bc_hydrometric_stations.json",
             "places": SOURCE / "bc_places.json",
             "hydat": SOURCE / "hydat.sqlite3"}
@@ -268,7 +296,8 @@ def sources() -> dict:
 
 def deliver_sources(missing_ok: bool = False) -> dict:
     """What the deliver step reads from OUTSIDE the atlas and the corpus (N7, F06): every source
-    stamp — the raw gpkg too (the bundle fits its catchment-area model and drainage groups from it)
+    file's sha256 (`stamp`, T1220) — the raw gpkg too (the bundle fits its catchment-area model and drainage groups
+    from it)
     — and the gauge envelope `clim.json` by CONTENT: the `clim` stage writes it, and a rewrite need
     not change its size or time. A missing one raises; only the PLAN passes `missing_ok` (the `clim`
     stage is about to make it, and deliver is keyed again after it runs — `READS_CONTENT`)."""
@@ -366,12 +395,91 @@ def clim_key(m: dict | None = None) -> dict:
     """N9: what the envelope is made from — the HYDAT archive (stamp) and its release marker, the station roster that
     restricts it, its code, (T1047) the owner's ACCEPTED datum changes by content (a proposed row reruns nothing) — and
     the YEAR: `climatology` keeps the record up to last year (`date.today()`), so a new year is a new envelope."""
-    from pipeline.gauges.feed import datum
     hydat = SOURCE / "hydat.sqlite3"
     marker = hydat.with_suffix(".release")
     return {"hydat": stamp(hydat), "release": marker.read_text().strip() if marker.exists() else None,
             "stations": stamp(SOURCE / "bc_hydrometric_stations.json"), "year": date.today().year,
-            "datum": datum.digest(datum.load()), "code": stage_code("clim", m)}
+            **curated_parts("clim"), "code": stage_code("clim", m)}
+
+
+#: (T1229) THE REACH RUN'S CURATED FILES KEYED BY THEIR BYTES: {key part: curated leaf} (`curated_parts`)
+REACH_FILES = {
+    # (T632) the run refuses a dead override id and an unplaced piece the owner did not accept: editing either file must
+    # rerun it, or a build would pass on the old answer
+    "overrides": "regulations.book_name_links", "unplaced": "waters.unplaced_piece_calls",
+    # (T679 D4) the accepted printed-word reads the run is guarded by: accepting a list reruns it
+    "word_reads": "regulations.word_reads",
+    # (T1229) a confirmed closed area's new end binds once it has LANDED as a cut in the curated cuts file
+    # (`dfo_salmon.landed_resolver` -> `review.proposals.landed_cut`, which reads the file itself)
+    "cuts": "waters.cuts",
+    # (T1250) the steelhead barrier list holds water out of the Pacific streams (RULINGS S14): a row added, moved or
+    # removed changes the presence set, so editing the list must rerun the reach step
+    "steelhead_barriers": "waters.steelhead_barriers"}
+
+#: (T1229) CURATED FILES A STAGE READS WHOSE CONTENT NEEDS NO PART OF ITS KEY: {stage: {leaf: why}}. The guard
+#: (`test_stage_content_keys.py`) fails on a curated leaf a stage reads that is in none of its content parts
+#: (`curated_parts`; a stage it depends on; the atlas's `atlas.inputs.ATLAS_INPUTS`) and not here (the atlas's own list
+#: is `NOT_ATLAS_INPUTS`), and on an entry here that names no leaf or one the key holds anyway.
+_MATCH_PATH = "a path constant at import (`gauges.matches.MATCH_FILE`, through `pipeline.gauges`): never opened here"
+_ATLAS_ONLY = "read by the atlas build only ({}; in `ATLAS_INPUTS`): this stage reads the atlas, never the file"
+NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
+    "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)"},
+    "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`"),
+              "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
+              "dfo_salmon.scope_places": "read only by the curation commands of `regs.dfo_salmon.entries` (`main`): the "
+                                         "run reads the places they write (`dfo_salmon.places`, the `dfo` part)",
+              "review.proposal_overrides": "loaded by `review.proposals.Sources.live` beside the cuts; `landed_cut` never "
+                                           "reads it (confidence calls only)",
+              "review.marks": "named only by `review.proposals.main` (the `--marks` default), never run by the stage"},
+    "tiles": {"gauges.matches": _MATCH_PATH + " (no tile holds a gauge, P18)",
+              "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
+              "regulations.synopsis": "imported with the `deliver.bundle` package (`place_names`): only the bundle's "
+                                      "`build` reads it",
+              "bathymetry.sheet_units": "(T1268) named by `bathymetry.placings.load_units`, which only `--freeze` "
+                                        "calls: the tiles read the frozen rows (`depth_placings`), whose units it fixed"},
+    "deliver": {},
+}
+
+
+def _bytes_digest(leaf: str) -> str:
+    """The sha256 (16 hex) of the file one curated leaf names; a missing file raises, naming it (AGENTS 37)."""
+    v = CURATED
+    for part in leaf.split("."):
+        v = getattr(v, part)
+    return hashlib.sha256(Path(v).read_bytes()).hexdigest()[:16]
+
+
+def curated_parts(stage: str, corpus: str | None = None) -> dict:
+    """(T1229) THE CURATED CONTENT A STAGE'S KEY HOLDS: {key part: digest}, the parts of `keys()` that say what is IN a
+    curated file (a stage's config record, T1192, says only where the file is). The one place per stage: the guard
+    (`test_stage_content_keys.py`) runs this under the recorder and takes the files it OPENS as the files the key holds
+    by content, so no second list can drift from it. The atlas's are `atlas.inputs.ATLAS_INPUTS`. `corpus`: the corpus
+    digest `keys()` read through the atlas's registry; else it is read here without one (the same files)."""
+    if stage == "clim":
+        from pipeline.gauges.feed import datum
+        # (T1047) the owner's ACCEPTED datum changes by content (a proposed row reruns nothing)
+        return {"datum": datum.digest(datum.load())}
+    if stage in ("reach", "deliver") and corpus is None:
+        from pipeline.regs.parsing.io import corpus_digest, read_all_entries
+        corpus = corpus_digest(read_all_entries())
+    if stage == "reach":
+        from pipeline.atlas.reach.dfo_salmon import entries_digest as dfo_entries_digest
+        from pipeline.atlas.reach.steelhead import fingerprint, load_list
+        # (T211) the DFO salmon locations the run places: a curator placing one reruns the reach step
+        return {"corpus": corpus, "steelhead": fingerprint(load_list()), "dfo": dfo_entries_digest(),
+                **{part: _bytes_digest(leaf) for part, leaf in REACH_FILES.items()}}
+    if stage == "tiles":
+        from pipeline.atlas.splits.area_splits import area_files
+        # the curated areas, and (T1229) every file a def of them names by `file` (the hand-drawn sign zones): a moved
+        # vertex redraws the `sign_zone` layer
+        # (T1268) the frozen depth placings: a new freeze redraws the `depth_contour` layer (the placed lines are
+        # refused when they were made from another freeze, `placed_contours.require_current`)
+        return {"areas": _bytes_digest("waters.area_closures"), "depth_placings": _bytes_digest("bathymetry.placings"),
+                "area_files": {name: hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+                               for name, p in sorted(area_files().items())}}
+    if stage == "deliver":
+        return {"corpus": corpus, "curated": curated_digest()}
+    raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 
 def stage_code(stage: str, m: dict | None = None) -> dict:
@@ -412,8 +520,6 @@ def keys(build_dir: Path, missing_ok: bool = False) -> dict[str, dict]:
     """Every stage's inputs, as digests (the key is `_sha` of these). `missing_ok`: the plan, before `clim`
     has made the envelope (`deliver_sources`)."""
     from pipeline.atlas.registry import load_registry
-    from pipeline.atlas.reach.steelhead import fingerprint, load_list
-    from pipeline.atlas.reach.dfo_salmon import entries_digest as dfo_entries_digest
     from pipeline.common.section_handles import digest_for, registry_digest_for
     from pipeline.regs.parsing.io import corpus_digest, read_all_entries
 
@@ -422,21 +528,13 @@ def keys(build_dir: Path, missing_ok: bool = False) -> dict[str, dict]:
     corpus = corpus_digest(read_all_entries(registry=load_registry(str(build_dir / "registry.json"))))
     return {
         "clim": clim_key(m),
-        "reach": dict(atlas, corpus=corpus, steelhead=fingerprint(load_list()),
-                      # (T211) the DFO salmon locations the run places: a curator placing one reruns the reach step
-                      dfo=dfo_entries_digest(),
+        "reach": dict(atlas, **curated_parts("reach", corpus),
                       # the tidal water the run takes out: T678, the atlas's one tidal record; before it, the
                       # atlas's tidal sidecars (T166/T326 limits, T212 whole waters, T665 inside lines), so an older
                       # atlas's stage keys stay what they were
                       **_tidal_key(build_dir),
-                      # (T632) the run refuses a dead override id and an unplaced piece the owner did not accept:
-                      # editing either file must rerun it, or a build would pass on the old answer
-                      overrides=hashlib.sha256(Path(CURATED.regulations.book_name_links).read_bytes()).hexdigest()[:16],
-                      unplaced=hashlib.sha256(Path(CURATED.waters.unplaced_piece_calls).read_bytes()).hexdigest()[:16],
-                      # (T679 D4) the accepted printed-word reads the run is guarded by: accepting a list reruns it
-                      word_reads=hashlib.sha256(Path(CURATED.regulations.word_reads).read_bytes()).hexdigest()[:16],
                       code=stage_code("reach", m)),
-        "deliver": dict(atlas, corpus=corpus, curated=curated_digest(),
+        "deliver": dict(atlas, **curated_parts("deliver", corpus),
                         sources=deliver_sources(missing_ok),
                         code=stage_code("deliver", m)),
         "tiles": tiles_key(build_dir, m),
@@ -458,16 +556,17 @@ def tiles_key(build_dir: Path, m: dict | None = None) -> dict:
     place names or anything a data release changes, so a data-only `pipeline build` never rebuilds (or re-ships) the
     tiles."""
     from pipeline.common.section_handles import digest_for
-    areas = Path(CURATED.waters.areas)
     # (T173) the fish obstacles' own fetched file; missing, the key says so and the stage runs (and names the fetch)
     ob = obstacles_source()
     return {"handles": digest_for(build_dir), "gpkg": stamp(sources()["gpkg"]),
             # T166 -> T678: the atlas's tidal water comes off the map (its one record; the pre-T678 sidecar keys
             # `tidal` / `tidal_waters` / `inside_tidal` are retired, 2026-11-20)
             **_tidal_key(build_dir),
-            "areas": hashlib.sha256(areas.read_bytes()).hexdigest()[:16], "code": stage_code("tiles", m),
+            **curated_parts("tiles"), "code": stage_code("tiles", m),
             "tools": tool_versions(),
-            "obstacles": stamp(ob) if ob.exists() else None}
+            "obstacles": stamp(ob) if ob.exists() else None,
+            # (T1268) the vector zips the depth lines are drawn from, by their committed hash list's bytes
+            "depth_vectors": stamp(depth_vectors_source())}
 
 
 #: (T1171) THE OUTSIDE PROGRAMS THE TILES STAGE RUNS (`tiles.tippe`: tippecanoe draws every pass, tile-join merges them;
@@ -507,6 +606,12 @@ def tool_versions() -> dict[str, str]:
     return out
 
 
+def depth_vectors_source() -> Path:
+    """(T1268) The committed sha256 list of the vector depth zips (`SOURCE.bathymetry_vectors_sha256`): the zips the
+    tiles' depth lines are drawn from, by content (`pipeline.bathymetry.vectors` proves each zip against it)."""
+    return Path(SOURCE.bathymetry_vectors_sha256)
+
+
 def obstacles_source() -> Path:
     """(T173) The fish obstacles the tiles stage reads (`pipeline.deliver.tiles.obstacles.GPKG`)."""
     from pipeline.deliver.tiles.obstacles import GPKG
@@ -526,7 +631,7 @@ class Homes:
     def of(cls, build_dir: Path, side: Path | None = None) -> "Homes":
         if side is None:
             return cls(Path(CLIM_PATH), GENERATED.reaches / build_dir.name, Path(GENERATED.tiles), None,
-                       Path(GENERATED.release))
+                       Path(ROOTS.release))
         side = Path(side)
         return cls(side / "clim.json", side / "reaches" / build_dir.name, side / "tiles", side / "deliver",
                    side / "deliver" / "release")
@@ -577,7 +682,7 @@ def prepare_side(build_dir: Path) -> None:
     live_meta = Path(GENERATED.tiles) / "basemap.meta.json"
     if live_meta.exists() and not (h.tiles / "basemap.meta.json").exists():
         (h.tiles / "basemap.meta.json").write_bytes(live_meta.read_bytes())
-    bm = Path(GENERATED.release) / "basemap"
+    bm = Path(ROOTS.release) / "basemap"
     if bm.is_dir() and not (h.release / "basemap").exists():
         (h.release / "basemap").symlink_to(bm.resolve(), target_is_directory=True)
 
@@ -978,8 +1083,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--status", action="store_true",
                     help="the last run: each stage's time, memory and status, and its logs (with --side: that run's)")
     a = ap.parse_args(argv)
-    global SIDE, MANIFEST, HOLD_LATEST, FRESH_STEPS
+    global SIDE, MANIFEST, HOLD_LATEST, FRESH_STEPS, PERSIST_HASHES
     HOLD_LATEST = a.hold_latest
+    PERSIST_HASHES = not a.dry_run              # (T1220 review) a dry run writes nothing, the hash cache included
     FRESH_STEPS = "deliver" in a.force
     if a.graph:
         print(graph_text())

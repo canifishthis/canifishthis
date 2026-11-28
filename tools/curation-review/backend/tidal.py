@@ -15,7 +15,6 @@ changes.
 from __future__ import annotations
 
 import json
-import os
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -25,9 +24,8 @@ import reuse
 from pipeline.common.curated import SOURCE
 from pipeline.regs.review import tidal as T
 
-#: the build gpkg the polygon's edge is drawn from (read only); `CURATION_TIDAL_GPKG` overrides
-GPKG = (Path(os.environ["CURATION_TIDAL_GPKG"]) if os.environ.get("CURATION_TIDAL_GPKG")
-        else SOURCE / "bc_fisheries_data.gpkg")
+#: the build gpkg the polygon's edge is drawn from (read only)
+GPKG = SOURCE.fwa_gpkg
 #: how far (m) an accepted point may sit from the stream it cuts
 SNAP_MAX_M = 500.0
 #: the polygon's edge is drawn within this box (m) around the candidate
@@ -80,7 +78,7 @@ def followups() -> tuple[dict[str, str], str | None]:
     error that stopped it (None). The writer takes the marks' decisions in memory (`review.export.load`, T408).
     Cached on the marks store's, tidal.json's and splits.json's mtimes (a build takes ~0.3 s)."""
     from pipeline.common.curated import CURATED
-    key = _mtimes([Path(reuse.MARKS_PATH), Path(CURATED.waters.tidal), Path(CURATED.waters.cuts)])
+    key = _mtimes([Path(reuse.MARKS_PATH), Path(CURATED.waters.tidal_limits), Path(CURATED.waters.cuts)])
     if _FOLLOWUPS["key"] != key:
         from pipeline.regs.review import export as E
         from pipeline.tools import tidal_limits as TL
@@ -108,7 +106,7 @@ def _owner_calls() -> dict[str, str]:
     file that does not parse RAISES (never read as "no owner calls")."""
     from pipeline.atlas.splits import tidal as TL
     from pipeline.common.curated import CURATED
-    key = _mtimes([Path(CURATED.waters.tidal)])
+    key = _mtimes([Path(CURATED.waters.tidal_limits)])
     if _OWNER_CALLS["key"] != key:
         _OWNER_CALLS.update(key=key, by_blk={r.blk: r.decided for r in TL.load() if r.mark is None})
     return _OWNER_CALLS["by_blk"]

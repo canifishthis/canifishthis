@@ -249,6 +249,13 @@ export interface MapProps {
    */
   onPressObstacle?: (props: Readonly<Record<string, unknown>>) => void;
   /**
+   * (T1194) A tapped GAUGE DOT (or its label pill; the `gauge-dot` / `gauge-label` layers, drawn only with `gauges`): its
+   * station. Asked FIRST of every tap, before the spot's neighbours, the obstacle and the water: a dot sits on its river and
+   * the finger means the dot. The hit is a 44 px box, the nearest dot taken (`gauge-hit.ts`, the one rule both engines read).
+   * Absent (the Map tab, pick mode, search open): a dot is not tappable and the tap goes to the water as before.
+   */
+  onPressGauge?: (station: string) => void;
+  /**
    * (T292) A tap that hit no water section but landed on NOT FISHING WATER (the `not_fishing_water` layer: a sewage
    * lagoon, tailings pond or dump): its `kind` (null on an older atlas), which `@app/core` `notFishingSheet` turns into
    * words. Asked after the water and before tidal water. Absent, the tap falls through to tidal water as before.
@@ -373,6 +380,19 @@ export interface MapProps {
    * scale are lifted above it. Only those two move: the map's size and camera never do. 0 when absent.
    */
   insetBottom?: number;
+  /**
+   * (T1212, owner 2026-11-26: "the attribution moved to botton corner") How far the credits chip (©) sits above the map's
+   * bottom, px, when that is not `insetBottom`: 0 where the block at the foot floats at the LEFT and leaves the right
+   * corner free (the Map tab's key chip), so the © takes the bottom-right corner itself; a bar across the whole foot
+   * (Conditions, Runs) passes its height. Absent: `insetBottom`. The scale bar always sits above `insetBottom`.
+   */
+  insetCredits?: number;
+  /**
+   * (T1212, owner 2026-11-26: "definitely drop +/-") The browse map's + / − (MapLibre's NavigationControl, top-right): false
+   * on a phone-wide window, which zooms by pinch and double tap; wide windows keep them. Web only (the phone app's map
+   * draws none). Absent: drawn. A `bare` map's `zoomControls` are its own and unaffected.
+   */
+  zoomButtons?: boolean;
   /**
    * (T856) How much of the map's left edge the desktop's floating nav rail covers, px: the web map's camera padding takes it
    * off (centre, fit and fly-to frame the visible area) and its scale bar sits right of it. Web only; 0 on a phone.

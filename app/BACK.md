@@ -24,14 +24,14 @@ A `<Sheet>`'s Modal `onRequestClose` (Android delivers back there while a Modal 
 | A water opened by a map tap beside the search sheet | back to search, query and selection kept (‹ says "Search") | route `from` keeps `search` | route.test, Search.shell |
 | A More page (Glossary, Data sources, …) | closes the page to the More tab; a glossary term first | MenuPage `useBackLayer` | back.test "More page", Menu.test |
 | Water screen, any view (Regulations · Conditions · Map) | leaves the water for the map it was tapped on (views are lateral: back never walks the strip) | route | back.test "water screen" |
-| A water flowed into (stack > 1) | back to the water it came from, at its part | route | back.test "flowed into" |
+| A water flowed into (stack > 1); a gauge page (T1194, `?gauge=`) | back to the water it came from, at its part; from a gauge page, to the Conditions map whole (a water opened off the page: back to the page) | route | back.test "flowed into"; back-layers.test "(T1194)" |
 | Moves inside one water (a part step, ▲ / ▼, a view, "Show regulations for this part", a split lake's other area) | none of them is a back step: they REPLACE the frame, so back still leaves the water; a water already held (A → B → A) is gone back to, not stacked | route (`enter`) | back-layers "back steps out one layer", back.test "N moves", "the same walks" |
 | ▲ / ▼ across a name change into the water this one continues as / from (`water_continue`: Vedder ↔ Chilliwack) | ONE system: the cross REPLACES the water on screen, so one back leaves the system for where it was opened from; "Flows into" from a tributary stays a layer | route `cross` (`crossAction`) | back-layers "cross", "system"; back.test "one system" (Android + browser); WaterMode "across waters" |
 | The water header's × (every water view) | leaves EVERY water at once, for where the first was opened from | route `close` | back.test "tributary chain", "the same walks" |
 | Water map: a boundary mark open | closes the mark (the map stays) | WaterMapView `MarkPop` `useBackLayer` | WaterMapView.test |
 | Water map: the fork chooser | closes it, no way taken | WaterMapView `Chooser` `useBackLayer` | WaterMapView.test |
 | Pick on the map (pick mode's banner) | leaves pick mode, nothing made (= its Cancel; Escape on the web); the next back is the tab rule | SpotPickBanner `useBackLayer` | MapRail.shell "pick mode is a back layer" |
-| Layers sheet (and every `<Sheet>`) | closes the sheet | Sheet `useBackLayer` | back.test "Layers", gestures.render |
+| Layers sheet (and every `<Sheet>`); the Map tab's open Map key (T1211) | closes the sheet; closes the key (so does a tap on the map: a class shown alone stays, named on the chip) | Sheet / MapKey `useBackLayer` | back.test "Layers", gestures.render, T1211.map-key |
 | Regulations page: "Which day?" (the date pill's DaySheet) | closes the sheet, the day kept; the next back leaves the water | DaySheet → `<Sheet>` | back.test "day sheet" |
 | A spot (viewed) | back to the tab it was opened over (the Spots tab, or a map) | route | back.test "a spot", MapRail.shell |
 | A spot being edited, nothing changed | ends the edit, stays on the spot (= Cancel) | SpotScreen `useBackLayer` | back.test |

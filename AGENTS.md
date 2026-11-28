@@ -103,7 +103,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     - An owner step is written into its ticket the same turn it comes up or he answers; a decision goes in the
       decisions page by subject; a ruling on how the book is read goes to `pipeline/docs/RULINGS.md`.
     - Each live chat keeps one short restart page, holding no release id or build number (state is the top entry of
-      `docs/STATUS.md`). Every path a start, restart or owner page cites must exist.
+      `docs/agents/STATUS.md`). Every path a start, restart or owner page cites must exist.
 
 ## Builds and tests
 
@@ -114,8 +114,10 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     - Tier 0 is the file you touched; Tier 1 `scripts/test-smoke.sh` (the smoke set is chosen by rule in
       `pipeline/tests/smoke.py`, no hand list); Tier 2 `scripts/test-full.sh` through `scripts/heavy.sh`, at
       milestones or before a merge. Test what changed while iterating; whole suites once at the end.
-    - `pytest.ini` deselects `slow` tests, where the determinism and full-build guards live: Tier 2 runs `-m slow`
-      explicitly. Runner scripts source `scripts/test-env.sh`.
+    - A plain `pytest` is CI's no-data tier; its NOT RUN line (hidden by rtk's filter: `rtk proxy` shows it) counts the
+      data tests left out. With builds, Tier 0 adds `--with-data` (T1193). `slow` tests, where the determinism and
+      full-build guards live, are left out either way: Tier 2 runs `-m slow` explicitly. Runner scripts source
+      `scripts/test-env.sh`.
     - **Heavy jobs** (atlas build, reach run, `pipeline.deliver`, tile builds, full pytest, emulators and simulators)
       run as `scripts/heavy.sh <label> <min free %> -- <cmd>`: one at a time per lane (three lane locks), waiting
       for free memory and killed when it runs out. Ask `scripts/heavy.sh --status` before deciding a job died or
@@ -147,10 +149,10 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 
     "Reviewed" is the one people get wrong: a machine produced it, a human checked it, and re-running the generator
     throws that review away.
-36. **Read curated paths through `pipeline.common.curated.CURATED`** (`CURATED.waters.cuts`), never as a literal. The
-    tree is validated at first access, so a bad key fails by name instead of returning an empty list builds later.
-    All paths come from `config.yaml` (`get_path` raises on an unknown key); CI refuses a literal `"data/..."` path
-    in pipeline code (tests exempt).
+36. **Read curated paths through `pipeline.common.curated.CURATED`** (`CURATED.waters.cuts`), never as a literal. The tree is
+    validated at first access, so a bad key fails by name instead of returning an empty list builds later. All paths come from
+    `pipeline.common.curated` (the roots, the FWA GeoPackage name and the atlas build come from `config.yaml`; every other file's
+    name is declared on its schema field); CI refuses a literal `"data/..."` path in pipeline code (tests exempt).
 36a. **Curated naming.** `*_calls.json` are the owner's per-item decisions, `*_waters.json` a list of waters,
     `*_stations.json` a list of gauges. Every dict-shaped curated JSON has an `_about` (what, who writes, who reads);
     every curated folder has a README. Machine output (proposals, the gauge review queue) lives in `data/generated/`.
@@ -227,10 +229,14 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 14. **Every rule ends bound, or unresolved with a typed reason**: never absent, bound-and-empty, or unexplained.
     Enforced in `RuleBinding.__post_init__`.
 15. **`tributaries_pending` means the tributary walk could not run, and a pending binding is never complete.**
-    "Tributaries" walks streams only (p.80); "watershed" keeps lakes. A rule bound to its WHOLE water climbs through
-    the lake that water flows out of, walking the lake but never covering it
-    (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, RULINGS T18); stretch rules, DFO places and licensing
-    records stop there.
+    "Tributaries" walks streams only (p.80); "watershed" keeps lakes. EVERY INFLOW of a lake a rule binds is its
+    tributary, the river on the lake's own line too (a row of its own or not), and the walk climbs through every
+    lake above, walking each but never covering it (`tributaries.EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY`,
+    RULINGS T19); only a printed exception keeps water out (a carve-out, the rule's words; a lake row's carve-out
+    also stops every walk through that lake, `build.A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`). A rule
+    bound to its WHOLE water climbs through the lake that water flows out of
+    (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, RULINGS T18); a stretch rule stops at the lake at its top
+    (a stream is not a tributary of itself), as does a licensing record; a DFO place walks as the rows do (T1177).
 16. **The review app and the builder share one implementation.** `entry_reaches` calls `pipeline.atlas.reach.classify`
     (pinned by `test_review_reaches.py`). Never give the review app its own resolver: it is where a human signs off,
     so divergence stays invisible until an angler hits it.
@@ -322,6 +328,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       own row's water (`LAKES_ONLY_BY_OWN_ROW`); no tributary walk. It carries the provincial set through the twins
       (extent op `steelhead_waters`). Never put an item or region extent on a base steelhead rule: it changes its
       competition key.
+    - A PACIFIC STREAM is known too (RULINGS S14, `PACIFIC_STREAMS_ARE_STEELHEAD_WATER`): every stream of those regions
+      whose FWA basin reaches the Pacific, less what `steelhead_barriers.json` holds out (stays "possible"); lakes out.
     - STEELHEAD RULES APPLY where every rule of the provincial set binds (`Presence.rules_apply`); elsewhere a known
       part carries `steelhead_rules: false` and its rainbow rules answer for every rainbow. An outright stamp waiver
       lifts the steelhead stamp; "unless fishing for steelhead" lifts only the classified-water stamp.
@@ -355,7 +363,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       blanket closures (G4). A row's dated bait ban replaces its zone's all-year one (G5). What a `row_closure`
       note claims is re-asked of the reader (`closures_combine_problems`, `test_lift_decisions.py`).
     - Reader steps (`test_competition.py`): RU-3 a same-row dated release or closure silences the row's undated
-      quota on its dates; RU-4 a zone release with no water kind empties its table's keepers; RU-5 a water's take-0
+      quota on its dates, its daily and its annual one (Q32); RU-4 a zone release with no water kind empties its table's keepers; RU-5 a water's take-0
       band displaces a zone size clause inside it; RU-6 "ST" with no steelhead rule is answered as "RB" (and S12: a
       size-free rainbow rule speaks for "ST"); RU-7 a full closure displaces the keepers it beats; RU-8 two regions'
       identical statements show once; 5b a zone size-only clause under a release of every origin it keeps is moot;
@@ -403,7 +411,9 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 63. **A tributary walk never enters the entry's own water**
     (`tributaries.THE_WALK_NEVER_ENTERS_THE_ENTRYS_OWN_WATER`): every non-area item the entry matches is governed by
     the rule's extents, even when FWA codes it as a tributary; a piece on the reach's own watershed code is a side
-    channel, not own water. **Before promoting any split or name change, diff the reach run's per-rule bindings
+    channel, not own water. A lake-only reach walks PAST the own stream flowing into its lake, never collecting it (what
+    joins it is the lake's: `build.WATER_JOINING_THE_ROWS_OWN_STREAM_ABOVE_ITS_LAKE_IS_THE_LAKES_TRIBUTARY`).
+    **Before promoting any split or name change, diff the reach run's per-rule bindings
     against live**; atlas parity cannot see this. A dead end of a water the walk collected wholly goes with that
     water (never on the reach's own code, never past a carve-out) and flows where its water flows, never read as
     the sea (`A_DEAD_END_GOES_WITH_ITS_WATER`, `A_DEAD_END_FLOWS_WHERE_ITS_WATER_FLOWS`).

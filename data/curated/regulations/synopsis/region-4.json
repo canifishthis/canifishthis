@@ -542,7 +542,7 @@
     35
    ],
    "matched": [
-    "gnis:14970"
+    "gnis:7335"
    ],
    "rules": [
     {
@@ -5269,7 +5269,7 @@
     {
      "rule_id": "goat_river.r1",
      "type": "retention_limit",
-     "verbatim": "Trout/char catch and release (mainstem only)",
+     "verbatim": "Trout/char catch and release (mainstem only) Leadville Creek Cameron Creek",
      "species": [
       "TROUT_CHAR"
      ],
@@ -5278,7 +5278,11 @@
      "includes_tributaries": false,
      "extents": [
       {
-       "op": "whole"
+       "op": "between",
+       "splits": [
+        "goat_river__leadville_creek_into_goat_river",
+        "goat_river__cameron_creek_into_goat_river"
+       ]
       }
      ]
     },
@@ -5570,7 +5574,8 @@
     37
    ],
    "matched": [
-    "wbk:329523986"
+    "wbk:329094665",
+    "wbk:329094669"
    ],
    "extents": [
     {
@@ -13502,8 +13507,8 @@
     "Stocked"
    ],
    "matched": [
-    "wbk:329524100",
-    "wbk:328989162"
+    "wbk:329094185",
+    "wbk:329094397"
    ],
    "rules": [
     {
@@ -14422,29 +14427,10 @@
         "whiteswan_lake_s_inlet_outlet_streams__whiteswan_outlet_falls"
        ],
        "item_id": "wsc:300-625474-814939-312002"
-      },
-      {
-       "op": "whole",
-       "item_ids": [
-        "gnis:10239",
-        "gnis:11699",
-        "wsc:300-625474-814939-312002-311267",
-        "wsc:300-625474-814939-312002-323030",
-        "wsc:300-625474-814939-312002-431565",
-        "wsc:300-625474-814939-312002-454095",
-        "wsc:300-625474-814939-312002-460285",
-        "wsc:300-625474-814939-312002-516126",
-        "wsc:300-625474-814939-312002-521868",
-        "wsc:300-625474-814939-312002-523969",
-        "wsc:300-625474-814939-312002-564682",
-        "wsc:300-625474-814939-312002-626721",
-        "wsc:300-625474-814939-312002-694181",
-        "wsc:300-625474-814939-312002-746382"
-       ]
       }
      ],
      "extent_text": "EXCEPT the outlet stream downstream of the falls 2.4 km downstream of Whiteswan Lake",
-     "review_reason": "T690 (owner 2026-11-12: \"Inlet is all no fishing (every inlet)\"): the outlet stream from the lake to the falls (upstream of the falls cut on the outlet item, which also holds blue line 356560775 above the lake, an inlet) and every other stream flowing straight into Whiteswan Lake, whole: Cave Creek, Inlet Creek and the 12 unnamed inlets named 'Whiteswan Lake inlet stream' in name_variants (their items exist from the next atlas build). The inlets' own tributaries are not inlet streams."
+     "review_reason": "T690 (owner 2026-11-12: \"Inlet is all no fishing (every inlet)\"): the outlet stream from the lake to the falls (upstream of the falls cut on the outlet item, which also holds blue line 356560775 above the lake, an inlet). Every other inlet is r5 (T1177)."
     },
     {
      "rule_id": "whiteswan_lakes_inlet_outlet_streams.r2",
@@ -14542,6 +14528,24 @@
       }
      ],
      "extent_text": "the outlet stream downstream of the falls"
+    },
+    {
+     "rule_id": "whiteswan_lakes_inlet_outlet_streams.r5",
+     "type": "retention_limit",
+     "verbatim": "No Fishing EXCEPT the outlet stream downstream of the falls 2.4 km downstream of Whiteswan Lake",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "tributaries_only": true,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329247790"
+      }
+     ],
+     "review_reason": "T1177 (owner 2026-11-26, O7: \"it needs to apply to all tributaries of the lake need to make sure this is true for all items like this\"): every inlet stream is every stream flowing into Whiteswan Lake, bound by the tributary walk from the lake (its feeders too; the lake itself is not covered) — replacing T690's hand list of 14 inlet items (Cave Creek, Inlet Creek, the 12 'Whiteswan Lake inlet stream' lines), which left their feeders out (RULINGS E26, Claude's reading)."
     }
    ]
   },
@@ -14707,7 +14711,25 @@
        "op": "whole"
       }
      ],
-     "review_reason": "placed on Whitetail Creek only (the one named stream at Whitetail Lake); unnamed inlet and outlet streams have no registry item and are not placed"
+     "review_reason": "the outlet stream: Whitetail Creek, the row's matched water. The inlet streams are r2 (T1177, O7)."
+    },
+    {
+     "rule_id": "whitetail_lakes_inlet_outlet_streams.r2",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "tributaries_only": true,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329093904"
+      }
+     ],
+     "review_reason": "T1177 (owner 2026-11-26, O7: \"it needs to apply to all tributaries of the lake need to make sure this is true for all items like this\"): the inlet streams are every stream flowing into Whitetail Lake, bound by the tributary walk from the lake (a lake's tributaries row's shape: the lake whole, tributaries only; the lake itself is not covered), never a hand list."
     }
    ]
   },

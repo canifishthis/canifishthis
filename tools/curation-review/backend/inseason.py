@@ -1,7 +1,7 @@
 """T230: THE IN-SEASON TAB — the provincial in-season feed's rows and WHERE each applies.
 
 The feed is the T225 worker's `inseason-feed/1` (`GENERATED.inseason / "feed" / "index.json"`, or
-`CURATION_INSEASON_FEED`); the matches are `data/curated/inseason/notice_waters.json` (`CURATED.inseason.notice_waters`)
+moved only with the whole tree by `GENERATED_ROOT`); the matches are `data/curated/inseason/notice_waters.json` (`CURATED.inseason.notice_waters`)
 and (T679 #11) their GENERATED resolution (`matches.resolved_path()`: ranges, ends, stamps, never committed), read and
 edited only through `pipeline.regs.inseason.matches`.
 
@@ -19,7 +19,6 @@ INFORMATIONAL ONLY: a match puts a banner on the water in the app; it is never a
 from __future__ import annotations
 
 import json
-import os
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -36,8 +35,7 @@ class Refused(ValueError):
 
 
 def feed_path() -> Path:
-    env = os.environ.get("CURATION_INSEASON_FEED")
-    return Path(env) if env else Path(GENERATED.inseason) / "feed" / "index.json"
+    return Path(GENERATED.inseason) / "feed" / "index.json"
 
 
 def matches_path() -> Path:
@@ -118,7 +116,9 @@ def _row_view(rid: str, row: dict | None, m: M.Match | None, history: list[dict]
               labels: dict[str, str], doc_words: dict[str, str] | None = None) -> dict:
     doc_words = doc_words or {}
     eff = m.effective if m else None
-    frm, to = M.span(row or {}, eff)
+    # (T1258) `span` gives (from, to, dated) since T1167: `dated` is what makes the app's "upcoming" banner, so the
+    # tab shows it and the app's own word for today (`M.on`, core's `inSeasonOn`), never drops it
+    frm, to, dated = M.span(row or {}, eff)
     base = row or {"id": rid, "region": m.region if m else "", "water": m.water if m else "",
                    "status": "gone", "removed": True}
     state = "stale" if row is None else ("matched" if m else "unmatched")
@@ -143,8 +143,11 @@ def _row_view(rid: str, row: dict | None, m: M.Match | None, history: list[dict]
                        for k, w in sorted(m.waters.items())},
             "words": {t: doc_words.get(t, t) for w in m.waters.values() for p in w.ends for t in p},
             "unresolved": m.unresolved},
-        "dates": {"from": frm, "to": to, "source": "curated" if eff else "feed"},
+        "dates": {"from": frm, "to": to, "source": "curated" if eff else "feed", "dated": dated},
         "in_effect": _in_effect(frm, to, today),
+        # what the app shows on the water today: "in force" | "upcoming" | None (a removed or stale row: the feed the
+        # app reads no longer holds it)
+        "banner": None if base.get("removed") else M.on(frm, to, dated, today),
         "history": history,
     }
 

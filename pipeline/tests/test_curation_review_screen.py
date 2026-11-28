@@ -88,14 +88,16 @@ def env(request, tmp_path_factory):
     (root / "generated" / "inseason" / "resolved.json").write_bytes(live_resolved.read_bytes())
     mp.setattr(_inseason, "resolved_path", lambda: root / "generated" / "inseason" / "resolved.json")
     cat = Path(under_test.curated().regulations.synopsis)
-    for k, v in {"CURATION_BACKUP_DIR": root / "backups", "CURATION_ROW_BOXES": sidecar}.items():
-        mp.setenv(k, str(v))
+    mp.setenv("CURATION_BACKUP_DIR", str(root / "backups"))
     mp.syspath_prepend(str(BACKEND))
     for mod in _MODS:
         sys.modules.pop(mod, None)
     import app as app_mod                                     # noqa: E402
+    import evidence                                           # noqa: E402
     import reports                                            # noqa: E402
     import reuse                                              # noqa: E402
+    # T1192: the reader's own accessor at this test's file (it serves the live atlas, which no whole generated copy can hold)
+    mp.setattr(evidence, "ROW_BOXES_PATH", sidecar)
     assert reuse.ENTRIES_DIR == cat
     # (T931 E) the Reports tab asks the STAGING feeds worker (`reports.fetch`, a network call with a 30 s timeout that
     # answered 503 under load); the route sweep gets a stand-in worker at the network edge, so the route's own reading
@@ -344,7 +346,13 @@ def test_re_resolve_writes_only_the_resolution_and_never_changes_a_match(env, re
         assert r.json()["sync"]["state"] == "off", r.json()["sync"]
         return r.json()
 
+    original = rs.read_bytes()                                # this machine's resolution, as copied in
     base = resolve()                                          # the copy, on the shipped release
+    # (T1258) when this machine's resolution names an older release than the one under test (a promote not yet
+    # re-resolved), this first Re-resolve rewrites the copy and takes the snapshot; the stale write below is then part
+    # of the same BURST (`writes.BURST_S`): it reuses that snapshot, which holds the file as it was before the burst
+    burst = sorted((env["root"] / "backups").glob("*-inseason-resolve"))
+    assert len(burst) <= 1, burst
     resolved = rs.read_bytes()
     assert json.loads(resolved)["release"] == base["release"]
     assert set(json.loads(resolved)["matches"]) == set(json.loads(matches_text)["matches"])
@@ -364,9 +372,20 @@ def test_re_resolve_writes_only_the_resolution_and_never_changes_a_match(env, re
     after = _snapshot(env["root"])
     changed = _changed(before, after)
     backups = [k for k in changed if k != key]
-    assert key in changed and len(backups) == 1, changed
-    assert re.fullmatch(r"backups/\d{8}T\d{6}\.\d{6}Z-inseason-resolve/(?:[^/]+/)*resolved\.json", backups[0]), changed
-    assert after[backups[0]] == before[key], "the backup is not the file as it was"
+    # the branch follows the backup folder, not the clock: a second Re-resolve more than BURST_S after the first
+    # takes a new snapshot, one inside the burst reuses the first's
+    fresh = [b for b in (env["root"] / "backups").glob("*-inseason-resolve") if b not in burst]
+    if not fresh:
+        # the burst's one snapshot, unchanged, still holds the resolution from before the first write
+        assert burst and key in changed and backups == [], changed
+        assert sorted((env["root"] / "backups").glob("*-inseason-resolve")) == burst
+        (snap,) = burst[0].rglob("resolved.json")
+        assert snap.read_bytes() == original, "the burst's backup is not the file as it was before the burst"
+    else:
+        assert key in changed and len(backups) == 1, changed
+        assert re.fullmatch(r"backups/\d{8}T\d{6}\.\d{6}Z-inseason-resolve/(?:[^/]+/)*resolved\.json", backups[0]), \
+            changed
+        assert after[backups[0]] == before[key], "the backup is not the file as it was"
     assert after[key] == resolved, f"{rid}: re-resolve did not put back the ranges the shipped release gives"
     assert nw.read_bytes() == matches_text, "re-resolve wrote the curated matches"
     assert _stamps(load_repo().base) == curated, "re-resolve wrote under the real data/curated"
