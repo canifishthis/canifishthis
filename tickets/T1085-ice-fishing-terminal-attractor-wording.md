@@ -1,10 +1,10 @@
 # T1085 — Ice fishing says "terminal attractor" where the Gear tab says "hook"; the page shows neither word consistently
 
-Status: IN REVIEW — owner: see ## Owner (built e78f64f41 on fix/T1085-ice-gear-hook-word; reaches anglers with the next data release; the mini release re-cut is left).
+Status: IN REVIEW — owner: see ## Owner (built e78f64f41; brought onto main 2026-11-28 as fix/T1085-ice-gear-hook-word-0100, mini release re-cut, PR open; reaches anglers with the next data release).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | IN REVIEW | e78f64f41 | owner: look at the before/after (pictures in chat); mini release re-cut before merge; the next data release carries the labels |
+| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | IN REVIEW | e78f64f41 | owner: look at the before/after (pictures in chat); the next data release carries the labels |
 
 Source: the 0.9.1 chat, 2026-11-24, PR #130 (T1050): clause `zp:allowable_methods.r2b`.
 
@@ -15,7 +15,7 @@ Source: the 0.9.1 chat, 2026-11-24, PR #130 (T1050): clause `zp:allowable_method
 ## Acceptance
 before/after picture; a wording test.
 
-Severity: low (wording). Release: 0.9.2. Model: Sonnet (Opus if the wording comes from the cascade). Size: S. Owner: no.
+Severity: low (wording). Release: 0.10.0 (owner 2026-11-28 10:28, about T1085, T1096, T1214, T1221: "All of these (Leftovers I am not doing today, and why:) will go into 0.10.0 I think"). Model: Sonnet (Opus if the wording comes from the cascade). Size: S. Owner: no.
 
 ## Done (hardening lane, 2026-11-26, e78f64f41)
 
@@ -44,7 +44,7 @@ sentence and the emitted line. Mutation-proved: the label's noun table reverted 
 fails the third (and `emit --check` refuses a hand-edited file). Pictures (Vedder River, trout fixture release; after =
 the new labels in place of the release's): the Gear tab's Sources sheet and both rules' sheets, light and dark.
 
-## Left
+## Left (2026-11-26; done 2026-11-28, below)
 
 - The committed mini release must be re-cut before merge (`python -m pipeline.tools.mini_release --write`, then commit
   `app/packages/data/dev/mini-release`): `answers/gear.py` moves the card check's `code_sha` stamp (and the labels may
@@ -59,3 +59,13 @@ owner's yes below), push, review.
 ## Owner
 - [ ] 2026-11-26 — Look at the before/after of the attachment rules' titles on the Sources sheet and the rule sheets ("At most 1 terminal attachment per line" → "At most 1 hook, lure or fly per line") (pictures in chat).
 - [x] 2026-11-26 — A build chat runs `python -m pipeline.tools.mini_release --write` (the fixture re-cut) once per branch, under the lock → "Yes" (2026-11-26; T1085, T1096, T1168)
+
+## 2026-11-28 (release 0.10.0 landing lane)
+Brought onto fresh main (`fix/T1085-ice-gear-hook-word-0100`, merge of origin/main, no conflicts); the mini release re-cut
+(`python -m pipeline.tools.mini_release --write` through `scripts/heavy.sh`, once, under the owner's 2026-11-26 yes);
+`test_gear_words.py` 3 passed; core `yesno`/`gear`/`words` tests 42 passed. Before -> after on a Sources sheet at 390 px
+(the real `SheetBody`, Vedder fixture sheet `srcs:gl|hook`; the ice clause's row is the same block with its title swapped,
+the after titles from the pipeline's own `label()`): "At most 1 line (rod) per angler; at most 1 terminal attachment per
+line, while ice fishing" -> "At most 1 line (rod) per angler; at most 1 hook, lure or fly per line, while ice fishing";
+"At most 1 terminal attachment per line" -> "At most 1 hook, lure or fly per line". Waters: as counted above (T1050, 590 gear
+frames, 7,549 named waters, 702,682 unnamed sections in r-0aec88ed3edb); not re-counted.
