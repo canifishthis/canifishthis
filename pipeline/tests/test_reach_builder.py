@@ -428,6 +428,8 @@ def test_policy_version_is_bumped_when_classify_changes():
         "licensing_climbs_head_lakes": reach_build.LICENSING_CLIMBS_HEAD_LAKES,
         # (T1146) pinned at 51
         "a_side_channel_goes_with_its_water": tributaries.A_SIDE_CHANNEL_GOES_WITH_ITS_WATER,
+        # (T1240) pinned at 57
+        "a_canal_piece_of_a_river_goes_with_its_river": tributaries.A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER,
     })
     expected.update({"confluence_cut_excludes_the_joining_water": True,
                      "confluence_water_without_a_row_goes_with_the_cut": True,
@@ -473,8 +475,9 @@ def test_policy_version_is_bumped_when_classify_changes():
                      "only_a_unit_on_its_tributaries_claims_them": True,
                      "a_whole_waters_walk_climbs_its_head_lake": True,
                      "licensing_climbs_head_lakes": False,
-                     "a_side_channel_goes_with_its_water": True})
-    assert cache.POLICY_VERSION == "55", "update this pin with the version it was taken at"
+                     "a_side_channel_goes_with_its_water": True,
+                     "a_canal_piece_of_a_river_goes_with_its_river": True})
+    assert cache.POLICY_VERSION == "57", "update this pin with the version it was taken at"
     assert policy == expected, (
         f"classify.py policy changed to {policy} — bump cache.POLICY_VERSION "
         f"(currently {cache.POLICY_VERSION!r}) and update this test together")

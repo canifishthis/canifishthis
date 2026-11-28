@@ -1215,6 +1215,13 @@ def tributaries_of_reach(
 #: any uncollected piece of its item stays out, and so does one another water flows into (an inflow whose watershed
 #: code is neither the channel's nor under it, or is missing). False = the mutation pin.
 A_SIDE_CHANNEL_GOES_WITH_ITS_WATER = True
+#: T1240 class 3 (the owner's canal pick 2026-11-26: "a canal piece of a river goes with its river"): A CANAL PIECE OF A
+#: RIVER GOES WITH ITS RIVER. A side channel of a collected water drawn partly as FWA 2300 (Stirling Creek's channel
+#: into Acme Lake, 67 m of 2300 among natural lines; Halfway River's into its pond, 1.13 km of 2300) is the river's
+#: channel, not a barrier, and is seeded like any other (`_side_channel_seeds`); a piece that is nothing but connectors
+#: and crossings (`fwa_edge_types.is_ditch_lines`: the Serpentine grid, the Baillie-Grohman canal) still never is
+#: (owner Q1: a ditch is not its river). Every other guard holds. False = the mutation pin (no 2300 piece seeds).
+A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER = True
 
 #: ONE SLOT, keyed by the registry object itself (held, so its id stays unique): {section: (stream items owning it)}
 _STREAM_OWNERS: list = [None, None]
@@ -1262,7 +1269,9 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
         side = {s for s in mine if s not in kept and s not in seen and s not in ctx.blocked and s not in held
                 and s not in ctx.own
                 and (n := g.nodes.get(s)) is not None and n.kind == NodeKind.stream
-                and not fwa_edge_types.is_main_flow(n) and not n.is_barrier}
+                and not fwa_edge_types.is_main_flow(n)
+                and (not n.is_barrier or (A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER
+                                          and not fwa_edge_types.is_ditch_lines(n.edge_types)))}
         done: set[str] = set()
         for s0 in sorted(side):
             if s0 in done:
