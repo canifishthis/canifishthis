@@ -161,5 +161,5 @@ def test_a_list_changed_within_a_process_gives_new_mouths(monkeypatch, tmp_path)
 
 
 def _curated_file():
-    from pipeline.common.curated import CURATED
-    return CURATED.waters.border_tributary_calls
+    from pipeline.tests import under_test
+    return under_test.curated().waters.border_tributary_calls
