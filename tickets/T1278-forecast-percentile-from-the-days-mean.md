@@ -27,5 +27,7 @@ forecast's last day, a morning) is now absent from `ahead`, as it already was fr
 the app reads an absent day as "no forecast". The one-step readers `forecast_at` / `forecastAt` (python, worker) had no
 caller left and are deleted.
 
+(2026-11-28) Test fix: `_publish_one` read the wall clock and failed by the hour; it and a 24-hour pin of the 75 % rule now run on a fixed clock.
+
 ## Owner
 - [ ] 2026-11-28 — For a LATER release (not built now): the genuine upstream pulses, 12 stations on days 4-10 where the Centre's CLEVER model is the only one and starts 6-8 times below the observed flow. Options: (A, recommended to decide after seeing the 12) mark such days low-confidence in the feed and the app; (B) scale CLEVER onto the gauge like COFFEE, so the day reads on the observed level; (C) leave as is (the day is the model's honest word, however odd).
