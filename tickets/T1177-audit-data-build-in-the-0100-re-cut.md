@@ -61,6 +61,7 @@ diff where a binding moves), listed for his look before the build ships. Related
     Reserve to \"Eco Reserve\"") are PR #312's words (T1172, round 4); the area in the app subtitle is T1181.
 14. **The release build (O10):** the two Goat cuts in `cuts.json` need the ATLAS build; a reach-only rerun leaves `goat_river.r1`
     unresolved (no catch and release on the Goat at all). The Goat answers diff is shown to the owner again after the from-nothing build.
+15. **The Goat pin (E29) read a rounded metre (2026-11-28):** it failed on main by one metre while the data was right. Leadville and Cameron are placed at 33122.23 and 42626.82 on the Goat blue line; `cut_place.m` floors (42626), `section_span.hi_m` rounds (42627), and the pin compared them, so the stretch came out empty. It now finds the sections from the one the Leadville cut ends (`section_span.lo`) to the one the Cameron cut ends (`section_span.hi`) by the cuts' own end tokens, no metres compared; goat_river.r1 binds exactly section 446777.
 
 ## Owner answers, 2026-11-26 evening (batch 1, verbatim in `docs/OWNER-RULINGS.md`)
 Routing: answers relayed word for word from the planning chat count as his yes for merges (irreversible deletes still need him).
