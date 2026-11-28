@@ -676,7 +676,9 @@ describe("the Depth colouring's three states are told apart, as drawn (T1269)", 
     });
 
   it("fails D2's dark navy against the plain dark lake (mutation pin)", () => {
-    expect(surveyedFailures("dark", resolveTheme("dark", de({ "color.survey.digitised": "~2F4FD6" }))).length).toBeGreaterThan(0);
+    expect(surveyedFailures("dark", resolveTheme("dark", de({ "color.survey.digitised": "~2F4FD6" })))).toEqual(de([
+      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.lake.fill) as drawn, normal vision 10.4 < 15',
+      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.lake.fill) as drawn 5.2 < 12 (tritan (vienot))']));
   });
 });
 
