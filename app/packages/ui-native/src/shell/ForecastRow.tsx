@@ -32,6 +32,8 @@ const BAND_ICON: Readonly<Record<StandingBand, IconName>> = {
 };
 const TILE_H = 34;
 const ARROW = 20;
+/** the normal band's dot is Lucide's `dot`, a 3.75 px mark on its grid: drawn larger than the chevrons so it reads at a glance */
+const arrowSize = (band: StandingBand, base: number): number => (band === "normal" ? Math.round(base * 1.6) : base);
 
 /** a band's swatch: its colour with its arrow in the ink that holds on it (the tile's own look, small, for the key) */
 function BandSwatch({ palette, band, pale = false }: { palette: Palette; band: StandingBand; pale?: boolean }) {
@@ -39,7 +41,7 @@ function BandSwatch({ palette, band, pale = false }: { palette: Palette; band: S
     <View style={{ width: 24, height: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
                    borderColor: palette.band[band], borderStyle: pale ? "dashed" : "solid",
                    backgroundColor: pale ? laid(palette.band[band], palette.card, FORECAST_PALE_ALPHA) : palette.band[band] }}>
-      <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : palette.onBand[band]} size={14} />
+      <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : palette.onBand[band]} size={arrowSize(band, 14)} />
     </View>
   );
 }
@@ -62,7 +64,7 @@ function DayTile({ tile, palette, onPick, testID }: { tile: ForecastTile; palett
                      borderStyle: pale || empty ? "dashed" : "solid", backgroundColor: fill }}>
         {band === null
           ? <Text style={{ ...TYPE.caption, color: palette.sub }}>–</Text>
-          : <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : palette.onBand[band]} size={ARROW} />}
+          : <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : palette.onBand[band]} size={arrowSize(band, ARROW)} />}
       </View>
     </Pressable>
   );
