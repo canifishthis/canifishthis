@@ -3348,11 +3348,6 @@
       "color.ui.quiet": "#8A9196",
       "color.ui.accent": "#5F26E0",
       "color.ui.on-accent": "#FFFFFF",
-      "color.ui.on-band.much-below": "#FFFFFF",
-      "color.ui.on-band.below": "#FFFFFF",
-      "color.ui.on-band.normal": "#15181C",
-      "color.ui.on-band.above": "#15181C",
-      "color.ui.on-band.much-above": "#FFFFFF",
       "color.ui.live": "#027486",
       "color.ui.coho.ink": "#1F2E3B",
       "color.ui.coho.red": "#CF5A3C",
@@ -3592,11 +3587,6 @@
       "color.ui.quiet": "#2F363D",
       "color.ui.accent": "#A97CFF",
       "color.ui.on-accent": "#100A22",
-      "color.ui.on-band.much-below": "#15181B",
-      "color.ui.on-band.below": "#15181B",
-      "color.ui.on-band.normal": "#15181B",
-      "color.ui.on-band.above": "#15181B",
-      "color.ui.on-band.much-above": "#15181B",
       "color.ui.live": "#37D6EA",
       "color.ui.coho.ink": "#F2E8D5",
       "color.ui.coho.red": "#CF5A3C",
@@ -3836,11 +3826,6 @@
       "color.ui.quiet": "#8A9196",
       "color.ui.accent": "#5F26E0",
       "color.ui.on-accent": "#FFFFFF",
-      "color.ui.on-band.much-below": "#FFFFFF",
-      "color.ui.on-band.below": "#15181C",
-      "color.ui.on-band.normal": "#FFFFFF",
-      "color.ui.on-band.above": "#15181C",
-      "color.ui.on-band.much-above": "#FFFFFF",
       "color.ui.live": "#027486",
       "color.ui.coho.ink": "#1F2E3B",
       "color.ui.coho.red": "#CF5A3C",
@@ -4557,31 +4542,6 @@
       "type": "color",
       "themeable": true,
       "$comment": "text and glyphs on a strong fill: the accent, and the closed red of a danger button or an error banner"
-    },
-    "color.ui.on-band.much-below": {
-      "type": "color",
-      "themeable": true,
-      "$comment": "(T1189) the arrow and words ON a Conditions forecast tile of the 'much-below' band: the band's colour is the flow ramp's at the middle of the band (theme.ts bandColours), so this is the ink (card or ink) that holds at least 3:1 on it in each theme (checked in theme.test.ts)"
-    },
-    "color.ui.on-band.below": {
-      "type": "color",
-      "themeable": true,
-      "$comment": "(T1189) the arrow and words ON a Conditions forecast tile of the 'below' band: the band's colour is the flow ramp's at the middle of the band (theme.ts bandColours), so this is the ink (card or ink) that holds at least 3:1 on it in each theme (checked in theme.test.ts)"
-    },
-    "color.ui.on-band.normal": {
-      "type": "color",
-      "themeable": true,
-      "$comment": "(T1189) the arrow and words ON a Conditions forecast tile of the 'normal' band: the band's colour is the flow ramp's at the middle of the band (theme.ts bandColours), so this is the ink (card or ink) that holds at least 3:1 on it in each theme (checked in theme.test.ts)"
-    },
-    "color.ui.on-band.above": {
-      "type": "color",
-      "themeable": true,
-      "$comment": "(T1189) the arrow and words ON a Conditions forecast tile of the 'above' band: the band's colour is the flow ramp's at the middle of the band (theme.ts bandColours), so this is the ink (card or ink) that holds at least 3:1 on it in each theme (checked in theme.test.ts)"
-    },
-    "color.ui.on-band.much-above": {
-      "type": "color",
-      "themeable": true,
-      "$comment": "(T1189) the arrow and words ON a Conditions forecast tile of the 'much-above' band: the band's colour is the flow ramp's at the middle of the band (theme.ts bandColours), so this is the ink (card or ink) that holds at least 3:1 on it in each theme (checked in theme.test.ts)"
     },
     "color.ui.live": {
       "type": "color",

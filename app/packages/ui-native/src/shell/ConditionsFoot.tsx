@@ -5,21 +5,21 @@
  * `col.pickDay`: the top-left Now | Forecast | Change chips are gone from this map (Change is dropped for now), so the tiles
  * are the one control for the day. The ring's key (`GaugeOnlyKey`) is today's code, unchanged.
  */
-import { CHANGE_LEGEND, changeMarkWords, CONDITIONS_PICKER, OTHER_QUANTITY_WORDS } from "@app/core";
+import { CONDITIONS_PICKER, OTHER_QUANTITY_WORDS } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { CornerStrip, MAP_CELL } from "../CornerStrip";
-import { LegendCount, LegendRamp, LegendStrip } from "../Chrome";
-import { changeRampStops, onSatellite, type Palette } from "../theme";
+import { LegendCount, LegendStrip } from "../Chrome";
+import { onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 
-/** the Conditions legend bar: for Flow and Level the forecast row, for Temp its bands; the change ramp when a link opened Change */
+/** the Conditions legend bar: for Flow and Level the forecast row, for Temp its bands */
 export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapColouring; palette: Palette; theme: string }) {
-  const { flowParam, horizon, mm, cond, forecastRow } = col;
+  const { flowParam, mm, forecastRow } = col;
   // (T940) over satellite the key's swatches are the satellite set the map paints there
   const sat = mm.basemap === "satellite";
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
@@ -33,17 +33,7 @@ export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapC
       {/* NO QUANTITY SWITCH HERE (owner 2026-10-22): the picker is the floating line above (T1189) */}
       {temperature
         ? <TemperatureRow palette={palette} />
-        : <ForecastRow state={forecastRow!} palette={palette} onPick={col.pickDay} />}
-      {/* THE EXPECTED CHANGE (T52), reachable only from a link now that the chips are gone: its ramp, its words from core */}
-      {!temperature && horizon === "change" && (
-        <View style={{ width: "100%", marginTop: 4 }}>
-          <LegendRamp palette={palette} title={CHANGE_LEGEND.title}
-                      low={CHANGE_LEGEND.low} mid={CHANGE_LEGEND.mid} high={CHANGE_LEGEND.high}
-                      band={CHANGE_LEGEND.steady} markWords={changeMarkWords}
-                      describe={CHANGE_LEGEND.describe}
-                      stops={changeRampStops(theme)} marks={cond.marks} />
-        </View>
-      )}
+        : <ForecastRow state={forecastRow!} palette={palette} theme={theme} onPick={col.pickDay} />}
     </LegendStrip>
   );
 }

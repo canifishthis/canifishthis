@@ -35,6 +35,13 @@ describe("parseStartLink (T41: the web test deep link)", () => {
     });
   });
 
+  it("(T1189, DELIBERATE) a link's horizon is read for Now .. +7; Change and a day past the row are good links that open on Now", () => {
+    const at = (h: string) => parseStartLink(`?regs=wbk:-22&horizon=${h}`, NOW)!.horizon;
+    expect(["0", "1", "5", "7"].map(at)).toEqual([0, 1, 5, 7]);
+    expect(["8", "10", "change"].map(at)).toEqual([null, null, null]);      // Now: the foot's tiles have no such day
+    expect(() => parseStartLink("?regs=wbk:-22&horizon=11", NOW)).toThrow(/horizon/);   // a typo is still refused, naming the key
+  });
+
   it("(T369) `part=` is not a link key (no older link form is read: owner 2026-11-03); the tools' `ix=` is a part; a place alone is a reach's", () => {
     expect(parseStartLink("?regs=gnis:19986&part=2&view=map", NOW)).toEqual(parseStartLink("?regs=gnis:19986&view=map", NOW));
     const tool = parseStartLink("?regs=gnis:3137&ix=2&view=map", NOW)!;

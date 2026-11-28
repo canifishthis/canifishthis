@@ -211,7 +211,9 @@ Object.assign(SCENES, {
       p.scrollTop += h.getBoundingClientRect().top - p.getBoundingClientRect().top - 4; return 'ok'; })()`);
     if (at !== 'ok') throw new Error('11-cond-chart: ' + at);
     await sleep(2000); },
-  '12-cond-change': async (b) => { await condMap(b); await frameWatershed(b); await click(b, `document.querySelector('[data-testid=map-horizons-change]')`); await sleep(7000); },
+  // RETIRED (T1189, owner 2026-11-28): the Change chips are dropped for now, so there is no Change map to shoot; the store listing's scene stays
+  // as it was until the owner decides the re-shoot (not re-shot here). Run loudly, never silently with another picture.
+  '12-cond-change': async () => { throw new Error('12-cond-change is RETIRED (T1189): the Change chips are gone from the Conditions map; the owner decides the re-shoot'); },
   '13-cond-forecast': async (b) => { await condMap(b); await sleep(1500);
     // (T1189) the foot's day tiles replaced the corner chips: the third day out is far enough that the forecast differs from today
     await click(b, `document.querySelector('[data-testid=forecast-row-day-3]')`);

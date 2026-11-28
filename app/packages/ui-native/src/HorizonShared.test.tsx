@@ -9,12 +9,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { forecastRowVM } from "@app/core";
-import { flowHorizon, horizonChips, useHorizon, useHorizonPick, useMapModes, type FlowParam,
-         type PanelAnswer } from "@app/ui";
+import { flowHorizon, useHorizon, useMapModes, type FlowParam, type PanelAnswer } from "@app/ui";
 import { DonorPanel } from "./DonorPanel";
-import { HorizonPicker } from "./HorizonPicker";
 import { ForecastRow } from "./shell/ForecastRow";
 import { LIGHT } from "./theme";
 
@@ -40,7 +38,7 @@ function Wired() {
   return (
     <View>
       <View testID="map">
-        <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} onPick={hz.pick} />
+        <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} theme="light" onPick={hz.pick} />
         {/* What the map is painted for: the horizon the standings are asked at. */}
         <Text testID="painted">{`painted at +${mm.standingHorizon}`}</Text>
       </View>
@@ -86,29 +84,30 @@ describe("the foot's day tiles and the panel's header share one state", () => {
   });
 });
 
-/** The Shell's wiring with the Show choice: one quantity state, the chips for it, `useHorizonPick`. */
+/** The Shell's wiring with the Show choice: one quantity state, the one day state, the row lit for the day the quantity answers. */
 function WiredShow({ start }: { start: FlowParam }) {
   const hz = useHorizon();
   const [q, setQ] = useState<FlowParam>(start);
-  const pick = useHorizonPick(hz.pick, q, setQ);
-  const chips = horizonChips(hz.horizon, q);
+  const lit = flowHorizon(hz.horizon, q);
+  const vm = forecastRowVM("Cowichan", DAYS, lit, q === "level" ? "level" : "discharge", SAT);
   return (
     <View testID="map">
-      <HorizonPicker palette={LIGHT} testID="picker" chips={chips} onPick={pick} />
-      <Text testID="shown">{`${q} at ${String(flowHorizon(hz.horizon, q))}`}</Text>
+      <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} theme="light" onPick={hz.pick} />
+      <Pressable accessibilityRole="button" accessibilityLabel="show Level" onPress={() => setQ("level")}><Text>Level</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="show Flow" onPress={() => setQ("discharge")}><Text>Flow</Text></Pressable>
+      <Text testID="shown">{`${q} at ${String(lit)}`}</Text>
     </View>
   );
 }
 
-describe("the Change chip under Level (T130)", () => {
-  it("is drawn greyed with \"Flow only\", and a tap moves the map to Flow and Change", () => {
-    render(<WiredShow start="level" />);
-    const chip = map().getByLabelText("Expected change over the next 10 days. Flow only: a tap shows Flow");
-    expect(within(chip).getAllByText(/./).map((t) => t.textContent)).toEqual(["Change", "Flow only"]);
-    expect(screen.getByTestId("shown").textContent).toBe("level at 0");
-    fireEvent.click(chip);
-    expect(screen.getByTestId("shown").textContent).toBe("discharge at change");
-    expect(map().getByLabelText("Expected change over the next 10 days, showing")).toBeTruthy();
-    expect(map().queryByText("Flow only")).toBeNull();
+describe("a held future day under Level (T1189)", () => {
+  it("Level has no forecast: the map and the row answer as Now (the Now tile lit); going back to Flow returns the held day", () => {
+    render(<WiredShow start="discharge" />);
+    fireEvent.click(screen.getByTestId("forecast-row-day-3"));
+    expect([lit(), screen.getByTestId("shown").textContent]).toEqual([["forecast-row-day-3"], "discharge at 3"]);
+    fireEvent.click(screen.getByLabelText("show Level"));
+    expect([lit(), screen.getByTestId("shown").textContent]).toEqual([["forecast-row-day-0"], "level at 0"]);
+    fireEvent.click(screen.getByLabelText("show Flow"));
+    expect([lit(), screen.getByTestId("shown").textContent]).toEqual([["forecast-row-day-3"], "discharge at 3"]);
   });
 });

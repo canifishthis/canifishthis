@@ -14,7 +14,7 @@ import { LAB_ON, Map, type Camera, type MapProps, type TileEndpoints } from "@ap
 import { DeveloperModal } from "./DeveloperModal";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
-import { mapError, useBackLayer, useLayoutClass, type Horizon, type HorizonChipVM, type MyLocation } from "@app/ui";
+import { mapError, useBackLayer, useLayoutClass, type MyLocation } from "@app/ui";
 import { openLink } from "./openLink";
 import { MapRail, zoomButtonsShown } from "./MapRail";
 import type { Palette } from "./theme";
@@ -88,12 +88,6 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   layersChanged?: number;
   /** A long press on the map, where (owner 2026-10-21: drops a provisional spot) — see MapProps.onLongPress. */
   onLongPress?: MapProps["onLongPress"];
-  /**
-   * (T1189) NO LONGER DRAWN: the Now | Forecast | Change chips left the Conditions map's top-left corner (owner 2026-11-28,
-   * "C: forecast row"); the day is picked on the foot's tiles (`ForecastRow`). The prop stays only until its one caller,
-   * `BrowseHost`, stops passing it (a follow-up: that file is not this lane's).
-   */
-  horizons?: { chips: readonly HorizonChipVM[]; onPick: (d: Horizon) => void };
   /** (T213) The Map tab's day strip, in the corner the horizons use on Conditions (`MapDayStrip`). */
   corner?: ReactNode;
   onError?: (e: Error) => void;

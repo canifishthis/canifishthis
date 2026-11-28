@@ -2,13 +2,13 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, IMAGERY, layersVM, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
+import { chooseLayer, chooseShow, IMAGERY, layersVM, rowHorizon, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
          type WaterStatus } from "@app/core";
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeModesReady, lakeValuesCarried, usePairing,
-         useStatusIndex, statusFeed, useHorizon, useHorizonPick, flowHorizon, horizonChips, useImageryReach,
+         useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
@@ -155,14 +155,15 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
     [layersView, layerChoice, carried.stocked, carried.surveyed, imagery.up]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   const flowParam: FlowParam = layers.effective.show;
-  // THE HORIZON THIS QUANTITY CAN ANSWER (T52): Change is flow only, so under Level it answers as Now while the choice is
-  // kept; its chip stays under Level greyed "Flow only", and a tap on it moves to Flow (T130, `pickDay`).
+  // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
+  // kept; going back to Flow returns to it
   const horizon = flowHorizon(hz.horizon, flowParam);
-  const horizonChipsShown = useMemo(() => horizonChips(hz.horizon, flowParam), [hz.horizon, flowParam]);
   // the panel's chart quantity control sets the same choice (a Level chart is the Level map)
   const setFlowParam = useCallback((q: FlowParam) => setLayerChoice((c) => chooseShow(c, q)), []);
-  // EVERY horizon control picks through this: Change under Level moves the map to Flow first (`pickHorizon`)
-  const pickDay = useHorizonPick(hz.pick, flowParam, setFlowParam);
+  // (T1189, DELIBERATE) a start / link / notification that names Change or a day past the row opens on Now: the one state never holds a day with no tile
+  const setHorizonInRow = useCallback((h: Horizon) => hz.pick(rowHorizon(h)), [hz.pick]);
+  // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
+  const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
     setLayerChoice((c) => chooseLayer(c, id, { carries: carried, online: imagery.up })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -267,8 +268,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ source, paired, statusOk, mapTab: mapTab === "map", settled });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: hz.pick, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, imagery, layers,
-           flowParam, horizon, horizonChipsShown, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, imagery, layers,
+           flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,
            setRegsLayer, salmonFacts: salmon.facts,

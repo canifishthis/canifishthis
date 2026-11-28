@@ -4,7 +4,7 @@
  * nowhere else (`tools/one-icon-set.test.ts` refuses a hand-drawn one beside it).
  *
  * The drawings are Lucide's, copied verbatim from lucide-static@0.460.0 (`ICON_SET` in `@app/core`, ISC licence; the
- * notice is on the menu's Data sources page and in `app/LICENSES/lucide.txt`). Copied, not installed: thirteen icons are
+ * notice is on the menu's Data sources page and in `app/LICENSES/lucide.txt`). Copied, not installed: a few dozen icons are
  * not worth a runtime dependency (deps.md, "minimal prod packages"). Drawn as Lucide draws them — a 24 px grid, round
  * caps and joins, no fill — at the owner's 1.75 stroke rather than Lucide's 2, which sits with the bar's 9.5 px labels.
  *

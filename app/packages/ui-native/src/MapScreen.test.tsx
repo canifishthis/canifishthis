@@ -7,7 +7,6 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { horizonChips, type Horizon } from "@app/ui";
 import { LIGHT } from "./theme";
 
 /*
@@ -33,9 +32,6 @@ const BASE = {
   camera: { lon: -122, lat: 49, zoom: 8 } as never,
 };
 
-const horizons = (on: Horizon, onPick: (d: Horizon) => void = () => {}) =>
-  ({ chips: horizonChips(on), onPick });
-
 describe("<MapScreen> corner", () => {
   it("shows nothing in the corner when there are no horizons", () => {
     render(<MapScreen {...BASE} />);
@@ -44,17 +40,17 @@ describe("<MapScreen> corner", () => {
     expect(screen.queryByLabelText("Change the date")).toBeNull();
   });
 
-  it("(T1189) draws no Now | Forecast | Change chips, even when it is handed them: the day is picked on the foot's tiles", () => {
-    render(<MapScreen {...BASE} horizons={horizons(0)} />);
+  it("(T1189) draws no Now | Forecast | Change chips: the day is picked on the foot's tiles", () => {
+    render(<MapScreen {...BASE} />);
     expect([screen.queryByTestId("map-horizons"), screen.queryByText("Now"), screen.queryByText("Change"),
             screen.queryByLabelText("Choose a forecast day")]).toEqual([null, null, null, null]);
     expect(screen.getByTestId("map-corner").children).toHaveLength(0);
   });
 
   it("(T48) the corner sits under the app's bar: its top is the bar's bottom edge plus 8; no menu, no way-back pill", () => {
-    const { rerender } = render(<MapScreen {...BASE} horizons={horizons(0)} />);
+    const { rerender } = render(<MapScreen {...BASE} />);
     const bare = screen.getByTestId("map-corner").style.top;
-    rerender(<MapScreen {...BASE} horizons={horizons(0)} insetTop={76} />);
+    rerender(<MapScreen {...BASE} insetTop={76} />);
     expect([bare, screen.getByTestId("map-corner").style.top, mapProps.last!.insetTop,
             screen.queryByTestId("menu-button"), screen.queryByRole("button", { name: "Back to search" })])
       .toEqual(["8px", "84px", 76, null, null]);
@@ -63,7 +59,7 @@ describe("<MapScreen> corner", () => {
   it("offers no layers button when the caller gives no handler", () => {
     // The Conditions tab overrides every choice that sheet would offer, so the button
     // would open a sheet whose answers the tab ignores.
-    render(<MapScreen {...BASE} horizons={horizons(0)} />);
+    render(<MapScreen {...BASE} />);
     expect(screen.queryByText("Layers")).toBeNull();
     expect(screen.queryByRole("button", { name: "Choose layers" })).toBeNull();
   });

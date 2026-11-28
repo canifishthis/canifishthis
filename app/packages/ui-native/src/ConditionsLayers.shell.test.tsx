@@ -23,7 +23,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
 import { CONDITIONS_PICKER } from "@app/core";
-import { HOME, type BrowseTab } from "@app/ui";
+import { HOME, type BrowseTab, type Horizon } from "@app/ui";
 import { LIGHT } from "./theme";
 /** (T405) the water's ‹: "Back" inside a water, "Back to <where it goes>" for the first one (`waterBackName`) */
 const BACK = /^Back( to .+)?$/;
@@ -55,7 +55,7 @@ const TAP = { sid: 0 };
 type Stub = { onLayers?: () => void; layersChanged?: number; modes?: object; groups?: Record<string, boolean>;
               hide?: readonly string[]; show?: readonly string[]; basemap?: string;
               onPressFeature?: (l: string, id: number, lat?: number, lon?: number) => void;
-              horizons?: { onPick: (h: 3) => void } };
+              };
 vi.mock("./MapScreen", () => ({
   MapScreen: (p: Stub) => {
     if (p.modes && !modesSeen.has(p.modes)) modesSeen.set(p.modes, modesSeen.size + 1);
@@ -65,8 +65,6 @@ vi.mock("./MapScreen", () => ({
                                   onPress={p.onLayers}><Text>layers</Text></Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel="tap the map"
                    onPress={() => { void p.onPressFeature?.("streams", TAP.sid, 49.1, -121.6); }}><Text>tap</Text></Pressable>
-        {p.horizons && <Pressable accessibilityRole="button" accessibilityLabel="map +3"
-                                  onPress={() => p.horizons!.onPick(3)}><Text>+3</Text></Pressable>}
         <Text testID="map-look">{`modes #${p.modes ? modesSeen.get(p.modes) : "none"}`
           + ` · groups ${JSON.stringify(p.groups ?? null)} · hide ${(p.hide ?? []).join(",") || "-"}`
           + ` · show ${(p.show ?? []).join(",") || "-"} · ground ${p.basemap} · changed ${p.layersChanged ?? 0}`}</Text>
@@ -99,13 +97,13 @@ beforeAll(() => {
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
 });
 
-async function mount(tab: BrowseTab) {
+async function mount(tab: BrowseTab, initialHorizon?: Horizon) {
   const source = makeFixtureSource();
   TAP.sid = (await source.water("gnis:8634" as ItemId))!.sections[1]!;
   render(
     <GestureHandlerRootView>
       <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab }} />
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab }} initialHorizon={initialHorizon} />
     </GestureHandlerRootView>);
 }
 const press = (name: string) => act(() => { fireEvent.click(screen.getByLabelText(name)); });
@@ -224,14 +222,26 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
  * pins the hand-over. Mutation: drop `mm.standingHorizon` from Shell's `useGaugeGeoJSON(...)` -> gauges stay at 0.
  */
 describe("the gauge dots follow the map's horizon (T126)", () => {
-  it("+3 on the map asks the rivers and the dots at +3; Temperature asks both at now", async () => {
+  // (T1189) the map's chips are gone: the day is the foot's tiles' pick (pinned in ForecastRow.test / HorizonShared.test); here the Shell is
+  // STARTED on a day, which is the same one horizon state
+  it("+3 asks the rivers and the dots at +3; Temperature and Level ask both at now; Change and +10 open on Now", async () => {
     await mount("conditions");
     const atNow = { ...horizonAsked };
-    press("map +3");
+    cleanup();
+    await mount("conditions", 3);
     const atThree = { ...horizonAsked };
     press("Choose layers");
     pick("Temperature");
-    expect([atNow, atThree, { ...horizonAsked }]).toEqual([
-      { standing: 0, gauges: 0 }, { standing: 3, gauges: 3 }, { standing: 0, gauges: 0 }]);
+    const temp = { ...horizonAsked };
+    pick("Level");
+    const level = { ...horizonAsked };
+    cleanup();
+    await mount("conditions", "change");
+    const change = { ...horizonAsked };
+    cleanup();
+    await mount("conditions", 10);
+    expect([atNow, atThree, temp, level, change, { ...horizonAsked }]).toEqual([
+      { standing: 0, gauges: 0 }, { standing: 3, gauges: 3 }, { standing: 0, gauges: 0 }, { standing: 0, gauges: 0 },
+      { standing: 0, gauges: 0 }, { standing: 0, gauges: 0 }]);
   });
 });

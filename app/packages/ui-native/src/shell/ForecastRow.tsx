@@ -11,60 +11,75 @@
  *     dashed edge; a day no gauge forecasts is an empty dashed tile with its dash. The three reasons a day is missing are
  *     core's three tile labels (the tile's spoken name).
  *   - Level has no forecast and Temperature none and no group: the row says so in words (`note`), in place of the tiles.
- *   - (PROPOSAL: eight tiles scroll sideways when the foot is narrower than 8 x 44 px: a phone at 360 px or at large text; the
- *     repo's own pattern for a day strip, as `BasinDays` did.)
+ *   - A TILE WEARS THE MAP'S OWN COLOUR for its percentile (`rampColour`, the map's linear ramp, once), so a river at the 30th
+ *     percentile is the same colour on the map and in its tile; the arrow and the word say the band. The key's five swatches are
+ *     each band's typical colour (`palette.band`). (PROPOSAL)
+ *   - EIGHT TILES FIT A 360 PX PHONE (8 x 44 = 352: the row bleeds into the foot's edges, `ROW_BLEED`). Narrower, or at large text,
+ *     the row scrolls sideways, and its tiles are sized so a next one is cut about in half by the edge: a visible cue, never a
+ *     hidden "Sat" (PROPOSAL).
  */
-import { BASIN_DAYS_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
+import { BASIN_DAYS_WORDS, FORECAST_ROW_DAYS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
 import type { ForecastRowState } from "@app/ui";
-import { ScrollView, View } from "react-native";
+import { useMemo } from "react";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
 import { hitProps, MIN_HIT } from "../regs/hit";
 import { Icon, type IconName } from "../icons";
 import { LegendCount } from "../Chrome";
-import { FORECAST_PALE_ALPHA, laid, SPACE, type Palette, type StandingBand } from "../theme";
+import { FORECAST_PALE_ALPHA, flowRampStops, inkOn, laid, rampColour, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 
 /** the band's arrow in the one icon table */
 const BAND_ICON: Readonly<Record<StandingBand, IconName>> = {
   "much-above": "bandVeryHigh", above: "bandHigh", normal: "bandNormal", below: "bandLow", "much-below": "bandVeryLow",
 };
+/** the foot bar's own side padding (`LegendStrip`, full) and how far the row bleeds into it, so 8 x 44 px fits a 360 px phone */
+const BAR_EDGE = 14;
+const ROW_BLEED = 12;
 const TILE_H = 34;
 const ARROW = 20;
 /** the normal band's dot is Lucide's `dot`, a 3.75 px mark on its grid: drawn larger than the chevrons so it reads at a glance */
 const arrowSize = (band: StandingBand, base: number): number => (band === "normal" ? Math.round(base * 1.6) : base);
 
-/** a band's swatch: its colour with its arrow in the ink that holds on it (the tile's own look, small, for the key) */
+/** a band's swatch: its typical colour with its arrow in the ink that holds on it (the tile's own look, small, for the key) */
 function BandSwatch({ palette, band, pale = false }: { palette: Palette; band: StandingBand; pale?: boolean }) {
+  const fill = pale ? laid(palette.band[band], palette.card, FORECAST_PALE_ALPHA) : palette.band[band];
   return (
     <View style={{ width: 24, height: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
-                   borderColor: palette.band[band], borderStyle: pale ? "dashed" : "solid",
-                   backgroundColor: pale ? laid(palette.band[band], palette.card, FORECAST_PALE_ALPHA) : palette.band[band] }}>
-      <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : palette.onBand[band]} size={arrowSize(band, 14)} />
+                   borderColor: palette.band[band], borderStyle: pale ? "dashed" : "solid", backgroundColor: fill }}>
+      <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : inkOn(fill, palette)} size={arrowSize(band, 14)} />
     </View>
   );
 }
 
-/** one day: its name over a tile in its band's colour; the lit day is ringed in ink */
-function DayTile({ tile, palette, onPick, testID }: { tile: ForecastTile; palette: Palette; onPick: (d: Horizon) => void; testID: string }) {
+/** one day: its name over a tile in the map's colour for its percentile; the lit day is ringed in ink */
+function DayTile({ tile, palette, stops, onPick, testID, width }: {
+  tile: ForecastTile; palette: Palette; stops: readonly { at: number; colour: string }[]; onPick: (d: Horizon) => void; testID: string;
+  /** a fixed width when the row scrolls (a next tile is cut by the edge); else the tile grows to share the row */
+  width: number | null;
+}) {
   const band = tile.standing === null || tile.standing === "no-record" ? null : tile.standing;
   const pale = tile.state === "unsure";
-  const empty = band === null;
-  const fill = empty ? "transparent" : pale ? laid(palette.band[band], palette.card, FORECAST_PALE_ALPHA) : palette.band[band];
-  const edge = empty ? palette.line2 : palette.band[band];
+  const empty = band === null || tile.percentile === null;
+  const ramp = empty ? null : rampColour(stops, tile.percentile!);
+  const fill = ramp === null ? "transparent" : pale ? laid(ramp, palette.card, FORECAST_PALE_ALPHA) : ramp;
+  const edge = ramp === null ? palette.line2 : ramp;
+  const ink = ramp === null ? palette.sub : pale ? palette.ink : inkOn(ramp, palette);
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={tile.label} aria-pressed={tile.on}
                onPress={() => onPick(tile.day)} {...hitProps({ w: MIN_HIT, h: MIN_HIT })}
-               style={{ flex: 1, minWidth: MIN_HIT, alignItems: "stretch", gap: 2, padding: 2, borderWidth: 2,
+               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 0, flexBasis: MIN_HIT } : { width, flexShrink: 0 }),
+                        minWidth: MIN_HIT, alignItems: "stretch", gap: 2, padding: 2, borderWidth: 2,
                         borderColor: tile.on ? palette.ink : "transparent", borderRadius: palette.r.box }}>
       <Text numberOfLines={1} style={{ ...TYPE.caption, fontSize: 11, lineHeight: 14, textAlign: "center",
                                        fontWeight: tile.on ? "700" : "400", color: tile.on ? palette.ink : palette.sub }}>{tile.chip}</Text>
       <View style={{ minHeight: TILE_H, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: edge,
                      borderStyle: pale || empty ? "dashed" : "solid", backgroundColor: fill }}>
-        {band === null
-          ? <Text style={{ ...TYPE.caption, color: palette.sub }}>–</Text>
-          : <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : palette.onBand[band]} size={arrowSize(band, ARROW)} />}
+        {empty
+          ? <Text style={{ ...TYPE.caption, color: ink }}>{FORECAST_ROW_WORDS.emptyTile}</Text>
+          : <Icon name={BAND_ICON[band]} colour={ink} size={arrowSize(band, ARROW)} />}
       </View>
     </Pressable>
   );
@@ -93,9 +108,14 @@ function Key({ vm, palette }: { vm: ForecastRowVM; palette: Palette }) {
 }
 
 /** The forecast row for Flow or Level: every state a shown one (loading, failed, in no group, offline, no reading now, no forecast). */
-export function ForecastRow({ state, palette, onPick, testID = "forecast-row" }: {
-  state: ForecastRowState; palette: Palette; onPick: (d: Horizon) => void; testID?: string;
+export function ForecastRow({ state, palette, theme, onPick, testID = "forecast-row" }: {
+  state: ForecastRowState; palette: Palette; theme: string; onPick: (d: Horizon) => void; testID?: string;
 }) {
+  const stops = useMemo(() => flowRampStops(theme), [theme]);
+  // the row's room: the window less the bar's edges plus the bleed. Eight press-floor tiles fit it, or it scrolls, with a next tile cut in half
+  const rowW = useWindowDimensions().width - 2 * (BAR_EDGE - ROW_BLEED);
+  const fits = rowW >= (FORECAST_ROW_DAYS + 1) * MIN_HIT;
+  const scrollTile = fits ? null : rowW / (Math.floor(rowW / (MIN_HIT + 4)) + 0.5);
   // the row's own box is there in every state (the states below are inside it), so the foot is findable while it waits or fails
   if (state.state === "loading" || state.state === "failed")
     return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} testID={`${testID}-${state.state}`} /></View>;
@@ -110,15 +130,14 @@ export function ForecastRow({ state, palette, onPick, testID = "forecast-row" }:
       <Text testID={`${testID}-sentence`} accessibilityRole="header"
             style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: 19, color: palette.ink }}>{vm.sentence}</Text>
       {!vm.offline && now && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} role="group" accessibilityLabel={vm.sentence}
-                    contentContainerStyle={{ flexGrow: 1, alignItems: "flex-start", gap: 2 }}>
+        <ScrollView testID={`${testID}-days`} horizontal showsHorizontalScrollIndicator={false} role="group"
+                    style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "flex-start" }}>
           {tiles.map((t) => (
-            <View key={t.day} style={{ flex: vm.note === null ? 1 : 0, minWidth: MIN_HIT }}>
-              <DayTile tile={t} palette={palette} onPick={onPick} testID={`${testID}-day-${t.day as DayHorizon}`} />
-            </View>
+            <DayTile key={t.day} tile={t} palette={palette} stops={stops} onPick={onPick} testID={`${testID}-day-${t.day as DayHorizon}`}
+                     width={vm.note !== null ? MIN_HIT : scrollTile} />
           ))}
           {vm.note !== null && (
-            <View style={{ flex: 1, minHeight: MIN_HIT, justifyContent: "flex-end" }}>
+            <View style={{ flex: 1, minHeight: MIN_HIT, justifyContent: "flex-end", paddingBottom: 2, paddingRight: SPACE.s2 }}>
               <View style={{ minHeight: TILE_H, justifyContent: "center", paddingHorizontal: SPACE.s2, borderWidth: 1.5,
                              borderStyle: "dashed", borderColor: palette.line2 }}>
                 <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>

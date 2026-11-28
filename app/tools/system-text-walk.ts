@@ -13,6 +13,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
+import { buildStandingClasses } from "@app/data";
 import { parseRunTimingIndex, RunTimingFacts, type PaintDoc, type RunsDoc, type SalmonFacts, type StatusIndex } from "@app/core";
 import { parseManifest, type RunTimingSource } from "@app/data";
 import { HOME, openGauge, reduce, type PairingInput, type Route, type StatusSource } from "@app/ui";
@@ -238,6 +239,11 @@ const PANEL = { areaKm2: 50, members: [
 ] };
 const WITH_GAUGES = {
   ...FIX,
+  // (T1189) the Conditions foot's forecast row needs the watershed group on the map and its gauges' days: one group, LEAD and DAM
+  basinIn: async () => ({ id: "CHWK", name: "Chilliwack River" }),
+  standingClasses: async () => buildStandingClasses("fixture", [], new Map(), new Map(), new Map([["CHWK", [
+    { station: LEAD as StationId, areaKm2: 500, years: { discharge: 40, level: 40 } },
+    { station: "DAM" as StationId, areaKm2: 200, years: { discharge: 40, level: 40 } }]]])),
   salmonFacts: async () => FACTS,
   // a reading as fresh as the clock (T1205 judges a reading's age by it: the fixture's fixed-date reading is old by now)
   gaugeNow: async (st: string) => st !== LEAD ? null : { fetchedAt: Date.now(), value: { discharge: 15.7, level: 1.49, at: new Date().toISOString(), percentile: 0.15, standing: "much-below", parameter: "discharge" } },
@@ -248,9 +254,11 @@ const WITH_GAUGES = {
     { station: "QUIET", name: "Quiet River", lat: 49.2, lon: -122.2, role: "up", path: SECS },
   ],
 } as never;
+/** (T1189) a week ahead for the forecast row: low, then a rise, then high */
+const AHEAD = Object.fromEntries([0.2, 0.3, 0.6, 0.8, 0.9, 0.95, 0.9].map((p, i) => [String(i + 1), { discharge: p }]));
 const GAUGE_FEED = { index: async () => ({ fetchedAt: new Date().toISOString(), stations: {
-  [LEAD]: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15 },
-  DAM: { percentile: 0.8, parameter: "discharge" as const, discharge: 0.8 },
+  [LEAD]: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15, ahead: AHEAD },
+  DAM: { percentile: 0.8, parameter: "discharge" as const, discharge: 0.8, ahead: AHEAD },
 } }) } as never;
 
 const SCREENS: Screen[] = [
@@ -259,7 +267,7 @@ const SCREENS: Screen[] = [
   { id: "map-layers", must: /Layers/, go: () => pressLabel("Choose layers") },
   { id: "map-search-open", must: "search-field", go: () => act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); }) },
   { id: "map-search-results", must: /Chilliwack/, go: async () => { await type("Search waters and towns", "chilliwack"); await settle(500); } },
-  { id: "conditions", must: "forecast-row", go: () => tab("Conditions") },
+  { id: "conditions", must: "forecast-row-day-0", go: () => tab("Conditions") },
   // (T1194) a gauge's own page over the Conditions map (its release facts are mocked in the shell-map shard): Back, the name, the reading line, the waters it serves, the foot card
   { id: "gauge-page", must: /Fraser River at Mission/, start: reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge("08MH024" as StationId)) },
   // T1189 (owner 2026-11-28): the bar says Info (key `runs`); a tap on its map opens the water's card on Info (the runs sheet is gone)

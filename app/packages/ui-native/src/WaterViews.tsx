@@ -160,7 +160,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
                            footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon}
-                                              layout="rows" testID="water-basin-days" />}
+                                              testID="water-basin-days" />}
                            holding={measured === null && measures.state !== "failed"} />
         </>
       )}

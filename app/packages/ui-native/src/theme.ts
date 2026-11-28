@@ -44,11 +44,10 @@ export interface Palette {
   /** A TEMPERATURE BAND's colour, as the map paints its gauge dot (`tempBandColour`): the Conditions legend's swatches. */
   temp: Readonly<Record<TempBand, string>>;
   /**
-   * (T1189) A STANDING BAND's colour on the Conditions forecast row's tiles and key (`bandColours`: the flow ramp's colour at the
-   * middle of the band), and `onBand`, the ink an arrow or word wears ON it (`color.ui.on-band.*`).
+   * (T1189) A STANDING BAND's TYPICAL colour, for the Conditions forecast row's key (`bandColours`: the flow ramp at the middle of
+   * the band). A TILE is not painted with this: it takes the map's own ramp at its own percentile (`rampColour`).
    */
   band: Readonly<Record<StandingBand, string>>;
-  onBand: Readonly<Record<StandingBand, string>>;
   /**
    * (T887) A SALMON STATUS's colour, as the Salmon map paints it (`salmonStatusColour`): the water page's salmon chips and
    * year bar wear the map line's colour. Light keep is its own green, not `open` (owner 2026-11-18); with option B's
@@ -366,7 +365,6 @@ export function paletteFor(theme: string): Palette {
     ink: c("color.ui.ink"), sub: c("color.ui.sub"), faint: c("color.ui.faint"),
     ...statusColours(theme),
     band: bandColours(theme),
-    onBand: Object.fromEntries(BAND_SHORT_ORDER.map((b) => [b, c(`color.ui.on-band.${b}`)])) as Record<StandingBand, string>,
     quiet: c("color.ui.quiet"), accent: c("color.ui.accent"), onAccent: c("color.ui.on-accent"),
     live: c("color.ui.live"), attention: c("color.ui.attention"),
     coho: { ink: c("color.ui.coho.ink"), red: c("color.ui.coho.red"), ground: c("color.ui.coho.ground") },
@@ -428,19 +426,47 @@ export function flowRampStops(theme: string): readonly { at: number; colour: str
 }
 
 /**
- * (T1189, PROPOSAL: one colour per band) EACH BAND'S COLOUR on the forecast row: the flow ramp at the MIDDLE of the band (the
- * band's own percentile range: p0-10, 10-25, 25-75, 75-90, 90-100 -> the knots `standing()` breaks at). A tile and its key swatch
- * wear the same colour. The map's own ramp has seven steps, so a reading between p25 and p50 draws the map's orange where the
- * band word says "Normal": the key's words, not the map's hues, say the band.
+ * (T1189) A VALUE'S COLOUR ON THE FLOW RAMP, AS THE MAP DRAWS IT: the map paints a percentile with a LINEAR `interpolate` over
+ * these stops (`style.ts`, the standing mode's `scale: "continuous"`), so this is the same interpolation, in sRGB, once: the
+ * forecast row's tiles and key read their colours here and nowhere else. A river at the 30th percentile is the map's colour a
+ * fifth of the way from the p25 stop to the p50 one, under a tile that is that colour. Off either end: the end colour.
+ */
+export function rampColour(stops: readonly { at: number; colour: string }[], at: number): string {
+  if (!stops.length) throw new Error("the flow ramp has no stops");
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const first = stops[0]!, last = stops[stops.length - 1]!;
+  if (at <= first.at) return first.colour;
+  if (at >= last.at) return last.colour;
+  const hi = stops.findIndex((s) => s.at >= at), lo = stops[hi - 1]!, up = stops[hi]!;
+  const k = (at - lo.at) / (up.at - lo.at);
+  const [a, b] = [rgb(lo.colour), rgb(up.colour)];
+  return `#${a.map((c, i) => Math.round(c + (b[i]! - c) * k).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * (T1189, PROPOSAL: one typical colour per band for the KEY) each band's swatch: the flow ramp at the MIDDLE of the band (the
+ * band's own percentile range: p0-10, 10-25, 25-75, 75-90, 90-100 -> the knots `standing()` breaks at). The tiles do NOT wear
+ * this: they wear the ramp at their own percentile (`rampColour`), so a tile and the map agree; the arrow and the word say the band.
  */
 export function bandColours(theme: string): Record<StandingBand, string> {
   const stops = flowRampStops(theme);
-  const at = (p: number): string => {
-    const hit = [...stops].reverse().find((s) => s.at <= p);
-    if (!hit) throw new Error(`theme ${theme}: the flow ramp has no stop at or under ${p}`);
-    return hit.colour;
+  return Object.fromEntries(BAND_SHORT_ORDER.map((b) => [b, rampColour(stops, BAND_MIDDLE[b])])) as Record<StandingBand, string>;
+}
+
+/** WCAG contrast ratio of two #rrggbb colours. */
+export function contrastRatio(a: string, b: string): number {
+  const lum = (h: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
   };
-  return Object.fromEntries(BAND_SHORT_ORDER.map((b) => [b, at(BAND_MIDDLE[b])])) as Record<StandingBand, string>;
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+}
+
+/** (T1189) THE INK AN ARROW WEARS ON a ramp colour: the palette's ink or its card, whichever holds more (never under 3:1: pinned for every percentile, every theme). */
+export function inkOn(fill: string, p: Pick<Palette, "ink" | "card">): string {
+  return contrastRatio(p.ink, fill) >= contrastRatio(p.card, fill) ? p.ink : p.card;
 }
 
 /** (T1189, PROPOSAL: how pale) how much of its band colour a "forecast unsure" tile keeps over the card. */

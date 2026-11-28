@@ -84,7 +84,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, setZoomedOut,
-          horizonChipsShown, pickDay, vintage } = col;
+          vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   /**
    * Tapping a map. A tile carries a `section_id`, and a section is not something a person asked about — they tapped a
@@ -265,10 +265,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // And the layers only that view draws (the flow arrows), while their switch is on
                      show={tab === "conditions"
                        ? shownLayers("conditions").filter((l) => layers.effective.layers[l] !== false) : []}
-                     // The forecast horizons, on the Conditions tab (owner 2026-10-20, after
-                     // P16 removed them). Temperature has no forecast, so it gets none. The
-                     // SAME state the panel header sets — `useHorizon` in useMapColouring.
-                     horizons={mm.horizonsShown ? { chips: horizonChipsShown, onPick: pickDay } : undefined}
                      corner={corner}
                      // LAYERS ON BOTH MAPS (owner 2026-10-22): on Conditions the sheet is that map's own —
                      // Show (Flow · Level · Temperature), the ground, gauges and arrows — never the Map tab's

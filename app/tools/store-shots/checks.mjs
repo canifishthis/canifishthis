@@ -42,6 +42,7 @@ export const CHECKS = {
     ...need(/Open|Closed/.test(s.text), 'no open/closed answer on the page')],
   '11-cond-chart': (s) => [...need(s.vis['gauge-card'], 'no gauge card'), ...need(!(s.modelsOff ?? []).length, `forecast models left off on the chart: ${(s.modelsOff ?? []).join(', ')}`), ...need(s.clever, 'the CLEVER forecast is not switched on the chart (no forecast series; off season or feed empty)'),
     ...need(/\d+(\.\d+)?\s*\n?\s*m³\/s/.test(s.text) || /m³\/s/.test(s.text), 'no flow reading on the card')],
+  // RETIRED (T1189): no Change control exists to shoot any more (`play-shots.mjs` refuses the scene); this judge stays until the owner re-shoots or drops the scene
   '12-cond-change': (s, facts = {}) => [...need(s.scale === '20 km', `map scale ${s.scale}, not 20 km`), ...need(/reaches coloured/.test(s.text), 'no coloured reaches (watershed days not loaded)'), ...need(s.ids.includes('map-horizons-change'), 'no Change control on the map'),
     // (T1072) the panel names the watershed of the river in the chart above it (Kanaka Creek: Lower Fraser; STORE_WATERSHED), not whatever else the map holds most of
     ...watershedProblems(s, facts)],

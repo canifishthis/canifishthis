@@ -138,6 +138,15 @@ export function basinDaysSummary(days: readonly Pick<BasinDayVM, "chip" | "word"
 export const FORECAST_ROW_DAYS = 7;
 
 /**
+ * (T1189, second review C; PROPOSAL) THE DAYS THE CONDITIONS MAP CAN BE ASKED FOR: Now and the row's seven (`FORECAST_ROW_DAYS`).
+ * The owner dropped the Change chips "for now" and the foot's tiles are the one control for the day, so the one horizon state
+ * must never hold a day with no tile: Change and +8..+10 are not offered by any control, and `rowHorizon` turns any other value
+ * (a link, a kept state) into Now.
+ */
+export const ROW_HORIZONS: readonly DayHorizon[] = DAY_HORIZONS.filter((d) => d <= FORECAST_ROW_DAYS);
+export const rowHorizon = (h: Horizon): Horizon => (typeof h === "number" && ROW_HORIZONS.includes(h) ? h : 0);
+
+/**
  * (PROPOSAL: sentence rules) THE SENTENCE'S RULES, true by construction: it reads the GROUP'S Now (the tile the angler sees)
  * and the SURE RUN (the sure days from day 1 up to the first day that is not sure; a pale or missing day ends the reading).
  * Now plus the run are cut into RUNS of one band (a day 1 in Now's band continues Now's run) and every run is named, so no
@@ -186,6 +195,8 @@ export const FORECAST_ROW_WORDS = {
   /** forecast, but only by gauges whose record is too short to weigh */
   missingShortRecordTile: "only gauges with too short a record forecast this day",
   tempTitle: "Water temperature now",
+  /** what an empty tile (a day nobody forecasts, or no reading now) shows in place of an arrow */
+  emptyTile: "–",
 } as const;
 
 export interface ForecastTile {

@@ -13,7 +13,7 @@ import { ConditionsFoot } from "./ConditionsFoot";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { hitArea } from "../regs/hit";
 import { SAY_AFTER_MS } from "../regs/NetWaiting";
-import { DARK, LIGHT } from "../theme";
+import { DARK, flowRampStops, inkOn, LIGHT, rampColour, type Palette } from "../theme";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -29,8 +29,9 @@ const ready = (days: GroupForecastDay[] | null, quantity: "discharge" | "level" 
   ({ state: "ready", basin: { ...BASIN, name }, vm: forecastRowVM(name, days, on, quantity, SAT) });
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+const THEME_OF = new Map<Palette, string>([[LIGHT, "light"], [DARK, "dark"]]);
 const show = (state: ForecastRowState, onPick: (d: Horizon) => void = () => {}, palette = LIGHT) =>
-  render(<ForecastRow state={state} palette={palette} onPick={onPick} />);
+  render(<ForecastRow state={state} palette={palette} theme={THEME_OF.get(palette)!} onPick={onPick} />);
 /** one tile's drawn box: the bordered block under the day's name */
 const box = (d: number) => screen.getByTestId(`forecast-row-day-${d}`).children[1] as HTMLElement;
 const arrow = (d: number) => within(box(d)).queryByTestId(/^icon-band/)?.getAttribute("data-testid") ?? null;
@@ -48,14 +49,25 @@ describe("a sure week", () => {
     expect(screen.getByTestId("forecast-row-day-1").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("every tile wears its BAND's colour and its band's arrow (very high ▲▲, high ▲, normal ●), not the day-to-day trend", () => {
+  it("every tile wears the MAP's colour for its percentile and its BAND's arrow (very high, high, normal), not the day-to-day trend", () => {
     show(ready(WEEK));
+    const stops = flowRampStops("light");
     expect([0, 1, 3, 7].map((d) => [arrow(d), getComputedStyle(box(d)).backgroundColor]))
-      .toEqual([["icon-bandVeryHigh", rgb(LIGHT.band["much-above"])], ["icon-bandHigh", rgb(LIGHT.band.above)],
-                ["icon-bandVeryHigh", rgb(LIGHT.band["much-above"])], ["icon-bandNormal", rgb(LIGHT.band.normal)]]);
+      .toEqual([["icon-bandVeryHigh", rgb(rampColour(stops, VH))], ["icon-bandHigh", rgb(rampColour(stops, HI))],
+                ["icon-bandVeryHigh", rgb(rampColour(stops, VH))], ["icon-bandNormal", rgb(rampColour(stops, NO))]]);
     // Fri is high after a very high Thu (a trend DOWN) and still wears the high arrow
     expect(arrow(5)).toBe("icon-bandVeryHigh");
     expect(arrow(4)).toBe("icon-bandHigh");
+  });
+
+  it("(second review A) a river at the 30th percentile: the tile is the map's colour there (between the p25 and p50 stops), not the Normal swatch", () => {
+    show(ready(week([0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3])));
+    const stops = flowRampStops("light");
+    const tile = getComputedStyle(box(1)).backgroundColor;
+    expect(tile).toBe(rgb(rampColour(stops, 0.3)));
+    expect(tile).not.toBe(rgb(LIGHT.band.normal));
+    expect(arrow(1)).toBe("icon-bandNormal");                  // the band is still Normal: the arrow and the key's word say so
+    expect(screen.getByTestId("forecast-row-day-1").getAttribute("aria-label")).toBe("Sun: normal, same as the day before");
   });
 
   it("a steady week reads as one plain sentence", () => {
@@ -69,13 +81,14 @@ describe("a sure week", () => {
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
   });
 
-  it("each band has its own arrow, in the ink that holds on its colour (the theme's), in the dark theme too", () => {
+  it("each band has its own arrow, in the ink that holds on the tile's colour (the theme's), in the dark theme too", () => {
     for (const palette of [LIGHT, DARK]) {
+      const stops = flowRampStops(THEME_OF.get(palette)!);
       show(ready(week([VL, LO, NO, HI, VH, VL, LO, NO])), () => {}, palette);
       const tiles = [0, 1, 2, 3, 4].map((d) => within(box(d)).getByTestId(/^icon-band/));
       expect(tiles.map((t) => t.getAttribute("data-testid"))).toEqual(["icon-bandVeryLow", "icon-bandLow", "icon-bandNormal", "icon-bandHigh", "icon-bandVeryHigh"]);
       expect(tiles.map((t) => t.querySelector("path, circle")!.getAttribute("stroke")))
-        .toEqual(["much-below", "below", "normal", "above", "much-above"].map((b) => palette.onBand[b as keyof typeof palette.onBand]));
+        .toEqual([VL, LO, NO, HI, VH].map((p) => inkOn(rampColour(stops, p), palette)));
       cleanup();
     }
   });
@@ -178,9 +191,11 @@ describe("a tap on a tile is the one day pick", () => {
       const t = screen.getByTestId(`forecast-row-day-${d}`);
       const area = hitArea(t.getAttribute("data-hitslop")!)!;
       expect([d, area.w >= 44, area.h >= 44, (t.getAttribute("aria-label") ?? "").length > 0]).toEqual([d, true, true, true]);
-      expect(getComputedStyle(t.parentElement!).minWidth).toBe("44px");
+      expect(getComputedStyle(t).minWidth).toBe("44px");
     }
-    const group = screen.getByRole("group");
+    const group = screen.getByTestId("forecast-row-days");
     expect(getComputedStyle(group).overflowX).toBe("auto");
+    // the sentence is read once: the header says it, the scrolling group carries no second label
+    expect(group.getAttribute("aria-label")).toBeNull();
   });
 });
