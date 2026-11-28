@@ -122,11 +122,18 @@ STAGE_GRAPH: tuple[Stage, ...] = (
           "every rule bound to its sections (deterministic)"),
     # P18: GEOMETRY ONLY. The tile code and the area cutter; names and registry changes are a data release, and the
     # tile labels catch up with `--labels` (MINIMAL-PACKAGING §6.1).
+    # (T1241) AFTER REACH, NOT KEYED ON IT: a side channel bound like its river is first drawn at z12, cut from the reach
+    # run on disk (`tiles/calm.py`); the bundle proves every one against its own answers and refuses tiles that hide a
+    # channel answering otherwise (`bundle/calm.py`, the fix a tile rebuild). So a data-only build still never rebuilds or
+    # re-ships the tiles; a reach rerun only re-cuts them when that proof says so.
     Stage("tiles", (), (), ("pipeline/deliver/tiles", "pipeline/atlas/splits",
                             # T166: the tidal pieces the tiles leave off (`tiles/tidal.py`): T678, the atlas's
                             # record; an atlas cut before it, the reach's resolvers
-                            "pipeline/atlas/reach/outside.py", "pipeline/atlas/reach/extent.py"),
-          "atlas.pmtiles + layers/ + the released tile folder"),
+                            "pipeline/atlas/reach/outside.py", "pipeline/atlas/reach/extent.py",
+                            # T1241: the reach run's readers the calm side channels are cut with
+                            "pipeline/atlas/reach/io.py", "pipeline/atlas/reach/dfo_salmon.py",
+                            "pipeline/atlas/registry/regions.py"),
+          "atlas.pmtiles + layers/ + the released tile folder", after=("reach",)),
     # after reach: a FIRST BUILD resolves on the atlas + its reach run (`resolve --first-build`); a reach rerun does
     # not rerun it (`after`, not `depends`): an existing resolution belongs to the release that made it
     Stage("inseason", (), (), ("pipeline/regs/inseason",),
@@ -429,7 +436,9 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
     "tiles": {"gauges.matches": _MATCH_PATH + " (no tile holds a gauge, P18)",
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
               "regulations.synopsis": "imported with the `deliver.bundle` package (`place_names`): only the bundle's "
-                                      "`build` reads it"},
+                                      "`build` reads it",
+              "dfo_salmon.tidal_calls": "(T1241) named by `atlas.reach.dfo_salmon` (`load_tidal_calls`, the reach run's): "
+                                        "the tiles call only its `read` of the run's placements"},
     "deliver": {},
 }
 
@@ -650,7 +659,8 @@ def commands(build_dir: Path) -> dict[str, list[str]]:
         "deliver": py + ["pipeline.deliver", "all", "--build", str(build_dir)]
         + (["--reaches", str(h.reaches), "--tiles", str(h.tiles), "--out-dir", str(h.deliver)] if side else [])
         + (["--hold-latest"] if HOLD_LATEST else []) + (["--no-step-cache"] if FRESH_STEPS else []),
-        "tiles": py + ["pipeline.deliver.tiles", "--build", str(build_dir), "--out", str(h.tiles)]
+        "tiles": py + ["pipeline.deliver.tiles", "--build", str(build_dir), "--out", str(h.tiles),
+                       "--reaches", str(h.reaches)]
         + (["--release-root", str(h.release)] if side else []),
         "inseason": inseason_cmd(build_dir, h),
     }
@@ -703,7 +713,8 @@ def preflight(want_tiles: bool) -> None:
 
 
 # What each stage READS from an earlier stage: a stage reruns when one of THESE reran, not every later
-# one. Tiles read only the atlas (no reach input), so a reach-only change no longer rebuilds them. Deliver reads the
+# one. Tiles are keyed on the atlas alone, so a reach-only change does not rebuild them; (T1241) they read the reach
+# run's bindings for the calm side channels only (`after`), proved by the bundle against its answers. Deliver reads the
 # tiles' polygons and section geometry for `section_access` (T54), so a tile rebuild re-runs it.
 DEPENDS = {st.name: st.depends for st in STAGE_GRAPH}
 #: What a stage reads from an earlier stage BY CONTENT, in its own key: after that stage runs, the key is taken again

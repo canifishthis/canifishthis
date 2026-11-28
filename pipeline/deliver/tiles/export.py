@@ -150,7 +150,7 @@ class Owners:
         return display(self.name.get(sec) or node.display_name)
 
 
-def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
+def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limit: int | None = None,
                    tidal: frozenset = frozenset(), tidal_geoms: list | None = None,
                    route_zooms: dict[str, int | None] | None = None) -> dict:
     """Flowing water, from the geometry sidecar: every stream LINE, and the route through a
@@ -164,7 +164,11 @@ def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
     (T1024) `route_zooms`, when given, is filled with EVERY stream's own polygon of the graph: the first zoom its route is
     drawn at in the `stream` layer, or None when it has none (no sidecar line: the Okanagan River Oxbows) or only a stub
     (`stream_polygon_lines.is_stub`: the route still draws, but does not stand for the polygon). The polygon
-    carries it as `lz` (``export_waterbodies``), so the selection rings it only where its line is not drawn."""
+    carries it as `lz` (``export_waterbodies``), so the selection rings it only where its line is not drawn.
+
+    (T1241) `reaches`: the reach run the bundle is built from; the side channels bound like their river are first drawn
+    at z12 (`calm.py`) and listed in `layers/calm.json`. None (a test's tiny build) raises no piece and writes no list:
+    stated by the caller, never a default."""
     from pipeline.common.section_handles import read as _read_handles
 
     _, sid = _read_handles(build_dir)
@@ -347,9 +351,14 @@ def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
             # (T891) `sc: 1` on a braid's side channel, ABSENT on the main channel: the style draws it thinner.
             **side_channel_flag(node),
         }, run_zoom.get(sec) or ladder.zoom_for_magnitude(node.stream_magnitude, spec.minzoom), sec)
-    # (T493 reopened) NO HOLE INSIDE ONE WATER: a piece hidden at a zoom its own water is drawn at on both sides of it
-    # is drawn from that zoom (Nicomen Slough z7-z10, Camp Slough z11). Then every stream feature is written.
+    # (T1241) A SIDE CHANNEL BOUND LIKE ITS RIVER IS FIRST DRAWN AT z12 (`calm.py`): raised here, BEFORE the holes are
+    # filled, so a calm piece that is the only link between two drawn runs of its water still draws (`fill_zooms`).
+    calm_was: dict[str, tuple[str, int]] = {}
+    if reaches is not None:
+        calm_was = _calm(build_dir, Path(reaches), graph, owners, drawn_z, run_zoom)
     filled = fill_zooms(graph, drawn_z, owners.items, poly_z)
+    # the pieces whose first zoom the calm raised AND the hole filling left raised: what `calm.json` lists
+    calm_raised = {s: (p, z) for s, (p, z) in calm_was.items() if filled[s] > z}
     print(f"  holes filled   {sum(1 for s in drawn_z if filled[s] < drawn_z[s]):>9,}  (a piece of a water drawn "
           "on both sides of it, T493)")
     drawn_z = filled
@@ -371,6 +380,11 @@ def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
         # the dotted thread through a lake is drawn only where the lake is (a link draws the route below it)
         ul_write(_to4326(g, tf), {}, max(z, lake_z[sec]) if sec in links else z)
     n, n_ul, n_link = close(), ul_close(), link_close()
+    if reaches is not None:
+        from pipeline.deliver.tiles import calm as _calm_mod
+        n_calm = _calm_mod.write(out_dir, calm_raised, sid, _calm_mod.reach_digest_of(Path(reaches)))
+        print(f"  calm channels  {n_calm:>9,}  (side-channel pieces bound like their river, first drawn at "
+              f"z{_calm_mod.CALM_FROM_ZOOM}, T1241; {len(calm_was) - n_calm:,} more drawn earlier to fill a hole)")
     print(f"  lake links     {n_link:>9,}  (a creek through a lake hidden at its zoom, T493)")
     print(f"  stream         {n:>9,}"
           + (f"  ({dropped_outside:,} outside BC, not drawn)" if dropped_outside else "")
@@ -865,6 +879,29 @@ def side_channel_run_zooms(graph, drawn, zoom_of) -> dict[str, int]:
         z = min(zoom_of(u) for u in run)
         for u in run:
             out[u] = z
+    return out
+
+
+def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict[str, int],
+          run_zoom: dict[str, int]) -> dict[str, tuple[str, int]]:
+    """(T1241) Raise every CALM side-channel piece (`calm.calm_pieces`) drawn before `calm.CALM_FROM_ZOOM` to it, in
+    `drawn_z`; returns {piece: (the river piece it answers like, its zoom before)} for those it raised."""
+    from pipeline.deliver.tiles import calm as C
+    drawn = set(drawn_z)
+    side = {s for s in run_zoom if s in drawn}
+    river = {v for run in C.runs(graph, side)
+             for v in C.river_of(graph, run, drawn, side, lambda v: owners.kind.get(v) == "stream")}
+    sig = C.signatures(reaches, build_dir, graph, side | river)
+    pieces = C.calm_pieces(graph, drawn, side,
+                           same_water=lambda s: (owners.items.get(s, frozenset()), owners.label(s, graph.nodes[s])),
+                           signature=sig.__getitem__, is_stream_polygon=lambda v: owners.kind.get(v) == "stream")
+    out = {}
+    for s, partner in pieces.items():
+        if drawn_z[s] < C.CALM_FROM_ZOOM:
+            out[s] = (partner, drawn_z[s])
+            drawn_z[s] = C.CALM_FROM_ZOOM
+    print(f"  calm runs      {len({p for p in pieces.values()}):>9,} river piece(s); {len(pieces):,} side-channel "
+          f"piece(s) bound like their river, {len(out):,} of them drawn before z{C.CALM_FROM_ZOOM}")
     return out
 
 

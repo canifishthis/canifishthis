@@ -824,7 +824,7 @@ def test_export_streams_writes_sc_on_the_side_channel_line_only(tmp_path):
         {"id": "gnis:1", "kind": "stream", "name": "Lillooet River", "section_ids": ["M", "S", "C"]}]}))
     out = tmp_path / "layers"
     out.mkdir()
-    export.export_streams(tmp_path, out)
+    export.export_streams(tmp_path, out, reaches=None)
     rows = [json.loads(l) for l in (out / "stream.geojsonl").read_text().splitlines()]
     sc = {r["properties"]["section_id"]: r["properties"].get("sc") for r in rows}
     assert sc == {1: None, 2: 1, 3: None}                                # M, S, C by handle

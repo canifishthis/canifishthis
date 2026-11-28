@@ -793,6 +793,10 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     if _reaches is not None:
         from pipeline.deliver.bundle import undrawn as _undrawn
         _undrawn.check(db, Path(tiles) if tiles else GENERATED.tiles, cov=cov)
+        # (T1241) WHAT THE TILES FIRST DRAW AT z12 (a side channel bound like its river) must answer like its river
+        from pipeline.deliver.bundle import calm as _calm
+        _rd = db.execute("SELECT v FROM meta WHERE k = 'reach_digest'").fetchone()
+        _calm.check(db, Path(tiles) if tiles else GENERATED.tiles, cov=cov, reach_digest=_rd[0] if _rd else None)
     # THE BOOK'S WORDS THE GLOSSARY QUOTES (plan 2.14): copied in, so the answers read them from here
     from pipeline.deliver.bundle import glossary_source as _glossary_source
     _glossary_source.write(db, cov)
