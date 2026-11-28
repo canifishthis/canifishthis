@@ -2,7 +2,7 @@
 /**
  * T1203 (owner 2026-11-26: "the regulations, conditions, map top tabs should be dynamic if they get too big with text increase
  * then regulations could become regs") — A WATER'S VIEW TABS NEVER CLIP OR WRAP: when the full words do not fit the row they
- * shorten ("Regulations" -> "Rules", core `WATER_VIEW_SHORT`), decided from the MEASURED widths, so it holds at any window
+ * shorten ("Conditions" -> "Cond." since T1189, core `WATER_VIEW_SHORT`; it was "Regulations" -> "Rules"), decided from the MEASURED widths, so it holds at any window
  * width and any text size; the full word stays the accessible name.
  *
  * The strip measures itself with onLayout, which a static jsdom render never runs, so this test plays both halves: pass 1
@@ -96,7 +96,7 @@ type Row = { tabs: { text: string; aria: string; lines: number; right: number; c
 async function strip(w: number, scale: number): Promise<Row> {
   SCALE.v = scale;
   const tree = () => h(View, { style: { flex: 1, paddingHorizontal: GUTTER, paddingTop: 20 } },
-                       h(ViewTabs, { palette: LIGHT, views: ["regs", "conditions", "map"], on: "regs", onView() {} }));
+                       h(ViewTabs, { palette: LIGHT, views: ["regs", "conditions", "info", "map"], on: "regs", onView() {} }));
   SIZES.room = 0; SIZES.need = 0;
   render(tree());
   const full = join(dir, `full-${w}-${scale}.html`);
@@ -115,8 +115,10 @@ async function strip(w: number, scale: number): Promise<Row> {
   return row;
 }
 const labels = (r: Row) => r.tabs.map((t) => t.text);
-const FULL = [WATER_VIEW_LABEL.regs, WATER_VIEW_LABEL.conditions, WATER_VIEW_LABEL.map];
-const SHORT = [WATER_VIEW_SHORT.regs, WATER_VIEW_LABEL.conditions, WATER_VIEW_LABEL.map];
+// (T1189, owner 2026-11-28) the strip is Rules · Conditions · Info · Map (four views): "Rules" is the full word now, so the word that shortens
+// is Conditions (core `WATER_VIEW_SHORT`, a PROPOSAL "Cond."); the no-clip rule and every width below are unchanged
+const FULL = [WATER_VIEW_LABEL.regs, WATER_VIEW_LABEL.conditions, WATER_VIEW_LABEL.info, WATER_VIEW_LABEL.map];
+const SHORT = [WATER_VIEW_SHORT.regs, WATER_VIEW_SHORT.conditions, WATER_VIEW_SHORT.info, WATER_VIEW_SHORT.map];
 
 describe("T1203 a water's view tabs, laid out in Chrome", () => {
   it("full words wherever they fit (decided by width): 320 and 412 at the default size, 412 at 1.3, 360 at 2.0 (the label is capped at 1.3, so it still fits)", async () => {
@@ -132,7 +134,7 @@ describe("T1203 a water's view tabs, laid out in Chrome", () => {
         expect(t.cut, `${w} @ ${s}: ${t.text} cut`).toBe(false);
         expect(t.right, `${w} @ ${s}: ${t.text} past the edge`).toBeLessThanOrEqual(r.edge - GUTTER + 1);
       }
-      expect(r.tabs[0]!.aria, "the full word stays the accessible name").toBe(WATER_VIEW_LABEL.regs);
+      expect(r.tabs[1]!.aria, "the full word stays the accessible name").toBe(WATER_VIEW_LABEL.conditions);
     }
   }, 180_000);
 });
@@ -154,7 +156,7 @@ describe("T1203 the first paint and the measure", () => {
         await new Promise((r) => setTimeout(r, 80));   // react-native-web reads the new window size a moment after the event
         SIZES.room = 0; SIZES.need = 0;
         if (process.env.T1203_DEBUG) console.log("window", Dimensions.get("window").width, "scale", PixelRatio.getFontScale());
-        render(h(View, { style: { paddingHorizontal: GUTTER } }, h(ViewTabs, { palette: LIGHT, views: ["regs", "conditions", "map"], on: "regs", onView() {} })));
+        render(h(View, { style: { paddingHorizontal: GUTTER } }, h(ViewTabs, { palette: LIGHT, views: ["regs", "conditions", "info", "map"], on: "regs", onView() {} })));
         const drawn = [...document.querySelectorAll("[role=tab]")].map((t) => t.textContent);
         cleanup();
         expect(drawn, `${w} @ ${s}`).toEqual(want);
@@ -169,8 +171,8 @@ describe("T1203 the first paint and the measure", () => {
     const { labelMinWidth, TYPE } = await import("../packages/ui-native/src/type");
     for (const s of [1, 1.15, 1.3]) {
       await strip(412, s);
-      const est = [WATER_VIEW_LABEL.regs, WATER_VIEW_LABEL.conditions, WATER_VIEW_LABEL.map]
-        .reduce((a, t) => a + labelMinWidth(t, { fontSize: 14, letterSpacing: TYPE.regsTab.letterSpacing }, s, 0, 0.56), 44);
+      const est = [WATER_VIEW_LABEL.regs, WATER_VIEW_LABEL.conditions, WATER_VIEW_LABEL.info, WATER_VIEW_LABEL.map]
+        .reduce((a, t) => a + labelMinWidth(t, { fontSize: 14, letterSpacing: TYPE.regsTab.letterSpacing }, s, 0, 0.56), 66);
       const real = NEEDS[`412@${s}`]!;
       expect(Math.abs(est - real) / real, `${s}x: estimate ${est} vs measured ${real}`).toBeLessThan(0.15);
     }
@@ -189,7 +191,7 @@ describe("T1203 the rule: full words unless a real size says they do not fit", (
       SCALE.v = 1.3; OBSERVED.length = 0;
       // 1. nothing measured (no event delivered: the stub's sizes are 0), the window unknown: whole words
       SIZES.room = 0; SIZES.need = 0;
-      render(h(View, { style: { paddingHorizontal: GUTTER } }, h(ViewTabs, { palette: LIGHT, views: ["regs", "conditions", "map"], on: "regs", onView() {} })));
+      render(h(View, { style: { paddingHorizontal: GUTTER } }, h(ViewTabs, { palette: LIGHT, views: ["regs", "conditions", "info", "map"], on: "regs", onView() {} })));
       await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
       expect(tabs(), "nothing measured").toEqual(FULL);
       // 2. a real narrow room and the words' real width: Rules

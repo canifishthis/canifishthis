@@ -66,7 +66,7 @@ export const modalBackIos = {
       await home(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       ctx.flow('open-result', { LINE: '.*Lindell Beach.*' });
-      await ctx.waitText(/Regulations/, 30_000);
+      await ctx.waitText(/^Map$/, 30_000);
       ctx.flow('scroll-to', { TEXT: 'B.C. Synopsis p\\.[0-9]+ ↗.*' });
       ctx.flow('tap-text', { TEXT: 'B.C. Synopsis p\\.[0-9]+ ↗.*' });
       for (let i = 0; i < 20 && !words().some((x) => /^Page \d+ of \d+$/.test(x)); i++) await d.sleep(3000);

@@ -82,6 +82,8 @@ ALLOWED = {
     ("pipeline/regs/dfo_salmon/splitwork.py", 'x.startswith("wsc:")'),
     # T637: registry item ids keyed by code or blue line ("wsc:…" / "blk:…"), the id's prefix, not a code
     ("pipeline/atlas/registry/build.py", 'iid.startswith(("wsc:", "blk:"))'),
+    # T1240: registry item ids ("gnis:…" / "wsc:…"), the id's prefix, not a code
+    ("pipeline/atlas/splits/border.py", 'if k.startswith(("gnis:", "wsc:"))}'),
     # registry ref ids ("wsc:100-1"), split to get the code that is then handed to `wsc`
     ("pipeline/regs/dfo_salmon/suggest.py", 'r.startswith("wsc:")'),
     # a name source's prefix ("municipal:<city>") and a precheck message, not codes

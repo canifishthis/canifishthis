@@ -37,8 +37,8 @@ export const CRASH_FORMATS = ["crash/1", "crash/2"] as const;
 export const TEST_CRASHES_PREFIX = "private/crashes-test/";
 export const CRASH_KINDS = ["js", "promise", "render", "native"] as const;
 export const ROUTE_KINDS = ["map", "conditions", "runs", "spots", "menu", "water", "other"] as const;
-/** (T352) crash/2's pane facts */
-export const VIEWS = ["regs", "conditions", "map"] as const;
+/** (T352) crash/2's pane facts. (T1189) `info`: a card's Info view (the app reports the view key it is on); a worker without it would refuse that crash's report */
+export const VIEWS = ["regs", "conditions", "info", "map"] as const;
 export const SHEETS = ["search", "spot", "adding"] as const;
 /** at most this many distinct install ids kept per kind (enough to count testers; the rest only move `count`) */
 export const KIND_INSTALLS = 100;

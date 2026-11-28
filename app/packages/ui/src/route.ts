@@ -12,7 +12,7 @@
  *            restores the tab (the Conditions map or the Map tab) and the open spot exactly. The camera is not here (it would
  *            re-render on every pan): the Shell keeps it in a ref and restores it on the last back.
  *
- * THE VIEWS ARE ONE STRIP (owner 2026-10-21): Regulations · Conditions · Map (`@app/core` `WATER_VIEWS`), moved between by
+ * THE VIEWS ARE ONE STRIP (owner 2026-10-21; T1189 2026-11-28): Rules · Conditions · Info · Map (`@app/core` `WATER_VIEWS`), moved between by
  * the strip and the sideways swipe (`viewSwipeAction`). A frame keeps the point the reader tapped (`tapSid`, `at`), so
  * every view of a water opened by a tap is about that point — the Conditions view is that reach, "you are here" and all.
  *
@@ -201,7 +201,8 @@ export const HOME: BrowseRoute = { mode: "browse", tab: "map", spot: null, addin
  * sees WHAT the rules cover: the part lit with its ends marked, the water above and below it drawn quiet. This is the
  * one gate; no frame carries a "solo" flag any more.
  */
-export const REACH_ONLY: readonly WaterView[] = ["regs", "conditions"];
+/** (T1189) an unnamed reach also offers Info: runs are per section (PROPOSAL: the notes leave a nameless reach open). */
+export const REACH_ONLY: readonly WaterView[] = ["regs", "conditions", "info"];
 export function frameViews(f: Pick<WaterFrame, "item">): readonly WaterView[] {
   return f.item === null ? REACH_ONLY : WATER_VIEWS;
 }

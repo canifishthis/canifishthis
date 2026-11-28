@@ -106,6 +106,7 @@ export * from "./gaugePage";
 export * from "./spotPins";
 export * from "./layers";
 export * from "./mapKey";
+export * from "./footPickers";
 export * from "./obstacles";
 export * from "./obstacleIcons";
 export * from "./tidal";

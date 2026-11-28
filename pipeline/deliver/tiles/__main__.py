@@ -38,6 +38,9 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--build", default=str(GENERATED.build()),
                     help="a completed build dir (graph.pkl, geometries.pkl, registry.json)")
     ap.add_argument("--gpkg", default=str(SOURCE.fwa_gpkg))
+    ap.add_argument("--reaches", type=Path, default=None,
+                    help="(T1241) the reach run the side channels bound like their river are cut from "
+                         "(`tiles/calm.py`; default: generated.reaches/<the build's name>, the run the build makes)")
     ap.add_argument("--out", default=str(GENERATED.tiles))
     ap.add_argument("--minzoom", type=int, default=4)
     ap.add_argument("--maxzoom", type=int, default=ladder.MAX_ZOOM,
@@ -141,7 +144,8 @@ def main() -> None:
         print(f"  tidal pieces   {len(pieces):>9,}  (below the atlas's tidal boundaries, not drawn)")
         tgeoms: list = []
         route_zooms: dict[str, int | None] = {}
-        counts |= export.export_streams(build_dir, layer_dir, limit=a.limit, tidal=pieces,
+        reaches = a.reaches if a.reaches is not None else Path(GENERATED.reaches) / build_dir.name
+        counts |= export.export_streams(build_dir, layer_dir, reaches=reaches, limit=a.limit, tidal=pieces,
                                         tidal_geoms=tgeoms, route_zooms=route_zooms)
         counts |= export.export_stream_names(layer_dir)
         counts |= export.export_waterbodies(build_dir, a.gpkg, layer_dir, route_zooms=route_zooms, tidal=pieces,
@@ -227,6 +231,18 @@ def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str) -> None:
     if u.exists():
         got = json.loads(u.read_text(encoding="utf-8"))
         meta["undrawn"] = {k: len(v) for k, v in sorted(got.items()) if not k.startswith("$")}
+    # (T1241) how many side-channel pieces the tiles first draw later (`layers/calm.json`); the bundle build requires
+    # that file whenever this says any were, and proves each against its own answers (`bundle/calm.py`)
+    from pipeline.deliver.tiles.calm import CALM_FILE
+    c = out_dir / "layers" / CALM_FILE
+    if c.exists():
+        got = json.loads(c.read_text(encoding="utf-8"))
+        meta["calm"] = len(got["pieces"])
+        # (T1241 second review) the guard's count: a build with any creek left short is refused, so always 0 here
+        if "creeks_short" not in got:
+            raise SystemExit(f"tiles: {c} has no `creeks_short`: it was cut by code from before the T1241 guard "
+                             "(no creek left short) — rebuild the tiles: python -m pipeline build --force tiles")
+        meta["calm_creeks_short"] = got["creeks_short"]
     p = out_dir / "atlas.meta.json"
     p.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"{p}  {meta}")

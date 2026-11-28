@@ -14,7 +14,7 @@ import { RegsScreen } from "./RegsScreen";
 import { SalmonCard } from "./SalmonCard";
 import { SpeciesRows } from "./KeepBlocks";
 import { NO_ACTIONS } from "./LineText";
-import { RegsLayerToggle } from "../shell/RegsLayerToggle";
+import { RegsLayerStrip } from "../shell/RegsLayerStrip";
 import type { MapColouring } from "../shell/useMapColouring";
 import vedder1010 from "./fixtures/vedder_1010.json";
 import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./testing/sources";
@@ -184,43 +184,34 @@ describe("the Salmon card", () => {
   });
 });
 
-describe("(T425) the Trout / Salmon switch (the map rail, under locate + layers)", () => {
-  it("a radio pair of fish over small-caps words; a press sets the choice and nothing else; no Bait & fly (marks on Standard)", () => {
+// T1189 (owner 2026-11-28): the switch is the floating line's picker "Trout & char | Salmon", one strip at every width (it was the rail's two
+// stacked buttons, T425, "Trout" | "Salmon"; the rail's fish art went with them)
+describe("(T425, T1189) the Trout & char / Salmon switch (the floating line's picker)", () => {
+  it("a radio pair of fish and words; a press sets the choice and nothing else; no Bait & fly (marks on Standard)", () => {
     const set: string[] = [];
     const col = { regsLayer: "standard", setRegsLayer: (p: string) => set.push(p) } as unknown as MapColouring;
-    render(<RegsLayerToggle col={col} palette={LIGHT} />);
+    render(<RegsLayerStrip col={col} palette={LIGHT} />);
     const [std, sal] = [screen.getByTestId("regs-paint-standard"), screen.getByTestId("regs-paint-salmon")];
     expect([std, sal].map((e) => [e!.getAttribute("aria-checked"), e!.textContent]))
-      .toEqual([["true", "Trout"], ["false", "Salmon"]]);
-    expect(getComputedStyle(within(std).getByText("Trout")).textTransform).toBe("uppercase");
+      .toEqual([["true", "Trout & char"], ["false", "Salmon"]]);
     expect(screen.getByTestId("regs-paint").getAttribute("role")).toBe("radiogroup");
     expect([std, sal].map((e) => e!.getAttribute("role"))).toEqual(["radio", "radio"]);
-    // named and hinted aloud; the chosen one is filled (T986)
+    // named aloud (unchanged words)
     expect([std, sal].map((e) => e!.getAttribute("aria-label")))
       .toEqual(["Colour by trout and other species' rules", "Colour by salmon openings"]);
-    // 44 x 44 to the touch
-    expect([std, sal].map((e) => hitArea(e!.getAttribute("data-hitslop")!))).toEqual([{ w: 44, h: 44 }, { w: 44, h: 44 }]);
+    // 44 tall (the strip cell is 44, MAP_CELL) and 46 wide to the touch
+    expect([std, sal].map((e) => hitArea(e!.getAttribute("data-hitslop")!))).toEqual([{ w: 46, h: 44 }, { w: 46, h: 44 }]);
     expect(screen.queryByTestId("regs-paint-method")).toBeNull();
+    expect(screen.getAllByTestId("icon-fish")).toHaveLength(2);
     fireEvent.click(sal!);
     expect(set).toEqual(["salmon"]);
-  });
-
-  it("wears the app's fish art when it is handed down (rainbow trout, chinook), the fish icon when it is not", () => {
-    const col = { regsLayer: "standard", setRegsLayer: () => {} } as unknown as MapColouring;
-    const art = { RB: [{ thumb: "rb.png", full: "rb-full.png" }], CH: [{ thumb: "ch.png", full: "ch-full.png" }] };
-    render(<RegsLayerToggle col={col} palette={LIGHT} fishImages={art as never} />);
-    const src = (k: string) => screen.getByTestId(`regs-paint-${k}`).querySelector("img")?.getAttribute("src");
-    expect([src("standard"), src("salmon")].map((x) => x?.split("/").pop())).toEqual(["rb.png", "ch.png"]);
-    cleanup();
-    render(<RegsLayerToggle col={col} palette={LIGHT} />);
-    expect(screen.getAllByTestId("icon-fish")).toHaveLength(2);
   });
 
   it("T182 (web): while the first press's salmon file loads, Salmon is the choice and busy; (T257) the fish turns in its icon's place", () => {
     vi.useFakeTimers();
     try {
       const col = { regsLayer: "salmon", salmonLoading: true, setRegsLayer: () => {} } as unknown as MapColouring;
-      render(<RegsLayerToggle col={col} palette={LIGHT} />);
+      render(<RegsLayerStrip col={col} palette={LIGHT} />);
       const sal = screen.getByTestId("regs-paint-salmon");
       expect([sal.getAttribute("aria-checked"), sal.getAttribute("aria-busy"), sal.textContent])
         .toEqual(["true", "true", "Salmon"]);

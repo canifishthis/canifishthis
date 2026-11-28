@@ -11,7 +11,7 @@ The one current map of `app/`. Why the layers are shaped this way: [`README.md`]
 | `packages/core` | every answer and sentence: status, regs presenters (`src/regs/`), conditions, search, menu words, freshness, the generated vocabularies (`*.generated.ts`) | nothing platform, no React |
 | `packages/data` | the data seam: release loader and install (`src/release/`), regs store (`src/regs/`), `WaterSource` over the release (`release/source.ts`), SQL drivers (`src/sql/`), spots, gauge/in-season/salmon feeds (`src/feed/`), phone notifications check (`src/notify/`) | core |
 | `packages/ui` | headless React hooks (data, never elements): boot, search, water/regs/route, layout class | core, data, react |
-| `packages/ui-native` | every component and layout (RN primitives, drawn on the web by react-native-web): `Shell.tsx`, `shell/`, water, regs, sheets, panels | core, data, ui |
+| `packages/ui-native` | every component and layout (RN primitives, drawn on the web by react-native-web): `Shell.tsx`, `shell/`, water, regs, sheets, panels. The bar is Rules · Conditions · Info · Spots · More and a water card Rules · Conditions · Info · Map (keys `map` `conditions` `runs`, `regs` `conditions` `info` `map` unchanged). A map tab's foot is its own file, drawn by `shell/MapFoot.tsx` under one floating line (`FootLine.tsx`: picker, key chip, the phone's © cell): `RulesFoot.tsx`, `ConditionsFoot.tsx`, `InfoFoot.tsx` (`MapLegend.tsx` only dispatches); a card's Info view is `WaterInfo` (`WaterViews.tsx`, body `RunsBody.tsx`) | core, data, ui |
 | `packages/map` | the ONE `<Map/>` (`Map.web.tsx` / `Map.native.tsx`, the phone's an engine-neutral shell over `src/native/maplibre/`, reached through `src/native/engine.ts`), the generated style (`style/`), the colouring engine | core, ui, the two map SDKs |
 | `apps/mobile` | the one shell for native and web: `src/App.tsx`, config (`config.ts`, `env.ts`: data environment local / staging / production), platform glue, local Expo module `modules/bg-download` | all |
 | `conformance` | suites every `WaterSource` and regs store must pass: fixture releases, the live release, oracle parities | all |
@@ -31,7 +31,7 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
 feeds (served by the feeds worker; read by packages/data/src/feed/): gauge index + per-station files, in-season, salmon,
   run timing. Every index carries `minAppVersion`; core `feedGate.ts` refuses an index meant for a newer app.
 phone background check (notify.native.ts, expo-background-task) -> data notify/check.ts -> core alerts.ts -> local notification
-tiles (atlas.pmtiles + basemap) -> @app/map
+tiles (atlas.pmtiles + basemap) -> @app/map  (depth lines, T1269: source layer `depth_contour`, style layers `contour` / `contour_index`, a "10 m" line label via the compiler's label `suffix`, one style for web and phone; switched by `overlay.contours`, apart from `water.depth`; 0.9.0 draws the empty old `contour` uncredited)
 ```
 
 The app decides nothing about a regulation: every answer is looked up in the release (AGENTS 23, 32, 56). A page older

@@ -39,7 +39,7 @@ tryFlow('dismiss-first-run'); await d.sleep(1500); save('after-dismiss');
 tryFlow('open-updates-log'); await d.sleep(2000); save('updates-log');
 tryFlow('updates-log-action', { ACTION: 'check' }); await d.sleep(6000); save('updates-log-checked');
 d.sh('input keyevent 4'); await d.sleep(800); d.sh('input keyevent 4'); await d.sleep(800);
-tapText('Map'); await d.sleep(1500);
+tapText('Rules'); await d.sleep(1500);
 tryFlow('tap-text', { TEXT: 'Choose layers' }); await d.sleep(1500); save('layers');
 d.sh('input keyevent 4'); await d.sleep(800);
 tryFlow('report-open'); await d.sleep(1500); save('report');

@@ -483,6 +483,7 @@ def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[st
                                 str(atlas / "registry.json")]),
         ("reach", py + ["pipeline.atlas.reach.cli", "--build", str(atlas), "--out", str(reaches)]),
         ("tiles", py + ["pipeline.deliver.tiles", "--build", str(atlas), "--gpkg", str(fwa), "--out", str(tiles),
+                        "--reaches", str(reaches),
                         "--no-archive", "--no-release", "--obstacles", str(fwa.parent / "obstacles.gpkg")]),
         ("bundle", dlv + ["bundle", "--build", str(atlas), "--reaches", str(reaches), "--tiles", str(tiles),
                           "--out", b, "--source", str(fed / "source"), "--clim", str(fed / "feeds" / "clim.json"),

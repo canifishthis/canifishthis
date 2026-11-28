@@ -15,7 +15,7 @@
  * the session's profile (D8), the sheet a `SheetKey` the page opens like any press would. A bad value throws, naming it,
  * so a typo in a test never opens some other page silently.
  */
-import { HORIZONS, parseSheetKey, type Horizon, type SheetKey, type Tab, type Who, bcNow, reportFailure, reportOnce } from "@app/core";
+import { HORIZONS, WATER_VIEWS, parseSheetKey, rowHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, reportFailure, reportOnce } from "@app/core";
 import { isItemId, type ItemId, type StationId } from "@app/data";
 import { openGauge, openWater } from "./openWater";
 import type { StreamPlace } from "@app/data/regs/place";
@@ -71,7 +71,7 @@ export const addressKept = (a: AddressState): AddressState => ({ day: a.day, hor
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** A point as the address writes it: 5 decimals (about a metre). */
 const pt = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
-const VIEWS: readonly View[] = ["regs", "conditions", "map"];
+const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list: the keys are the view keys, `info` included
 
 /**
  * (T221, owner 2026-10-28; T369) THE ADDRESS OF WHAT IS ON SCREEN: the water in front as a start link (`?regs=<item>&blk=
@@ -333,8 +333,11 @@ export function linkDay(q: URLSearchParams, bad: LinkBad, now: Date = bcNow()): 
     if (day !== null && at < new Date(now.getFullYear(), now.getMonth(), now.getDate())) { day = null; past = true; }
   }
   const horizonS = q.get("horizon");
-  const horizon: Horizon | null = horizonS === null ? null
+  const named: Horizon | null = horizonS === null ? null
     : HORIZONS.find((h) => String(h) === horizonS) ?? bad("horizon", HORIZONS.join("|"));
+  // (T1189, DELIBERATE) the Conditions map asks only for Now .. +7 (the foot's tiles; Change is dropped for now), so a link that
+  // names Change or a later day is still a good link, and opens on Now: the one horizon state never holds a day with no tile
+  const horizon = named === null ? null : rowHorizon(named) === named ? named : null;
   return { day, past, horizon };
 }
 /**

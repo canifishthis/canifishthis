@@ -263,7 +263,7 @@ describe("an unnamed reach (no registry item) offers Regulations and Conditions,
   it("opened on Conditions it is a frame with no item; Regulations is a view of it, Map is not; back is the Conditions map", () => {
     const r = reduce(condMap, { type: "openWater", item: null, tapSid: 501 as SectionId, at: AT, view: "conditions" });
     expect(waterFrame(r)).toEqual({ item: null, part: null, tapSid: 501, at: AT, view: "conditions" });
-    expect(frameViews(waterFrame(r)!)).toEqual(["regs", "conditions"]);
+    expect(frameViews(waterFrame(r)!)).toEqual(["regs", "conditions", "info"]);
     const regs = reduce(r, { type: "view", view: "regs" });
     expect([waterFrame(regs), reduce(r, { type: "view", view: "map" })]).toEqual([
       { item: null, part: null, tapSid: 501, at: AT, view: "regs" }, r]);
@@ -284,7 +284,7 @@ describe("an unnamed reach (no registry item) offers Regulations and Conditions,
   });
 
   it("a named water offers all three views", () => {
-    expect(frameViews({ item: VEDDER })).toEqual(["regs", "conditions", "map"]);
+    expect(frameViews({ item: VEDDER })).toEqual(["regs", "conditions", "info", "map"]);
   });
 });
 
@@ -390,13 +390,13 @@ describe("(T925) EVERY named water offers its Map view — a water of one part t
   const W = "gnis:4688" as ItemId;
   const open = (view: "regs" | "map") => reduce(HOME, { type: "openWater", item: W, view });
   it("the frame offers Regulations · Conditions · Map, the Map opens and is moved to, and no frame carries a solo flag", () => {
-    expect(frameViews(waterFrame(open("regs"))!)).toEqual(["regs", "conditions", "map"]);
+    expect(frameViews(waterFrame(open("regs"))!)).toEqual(["regs", "conditions", "info", "map"]);
     expect(waterFrame(open("map"))).toEqual({ item: W, part: null, tapSid: null, at: null, view: "map" });
     expect(waterFrame(reduce(open("regs"), { type: "view", view: "map" }))?.view).toBe("map");
     expect(backDepth(open("map"))).toBe(backDepth(open("regs")));
   });
   it("the gate is the item alone: named → three views, unnamed reach → two", () => {
-    expect([frameViews({ item: W }), frameViews({ item: null })]).toEqual([["regs", "conditions", "map"], ["regs", "conditions"]]);
+    expect([frameViews({ item: W }), frameViews({ item: null })]).toEqual([["regs", "conditions", "info", "map"], ["regs", "conditions", "info"]]);
   });
 });
 

@@ -138,7 +138,7 @@ async function withLake() {
 function where(): string {
   const parts: string[] = [];
   const bar = screen.queryByRole("tab", { name: "Spots" });   // only the bottom bar has a Spots tab (a water's view strip has Conditions too)
-  const tab = bar ? ["Map", "Conditions", "Runs", "Spots", "More"]
+  const tab = bar ? ["Rules", "Conditions", "Info", "Spots", "More"]
     .find((k) => screen.getByRole("tab", { name: k }).getAttribute("aria-selected") === "true") : null;
   const strip = screen.queryByRole("tablist", { name: "Views of this water" });
   if (strip) {
@@ -234,7 +234,7 @@ async function movesInsideChilliwack(extra: () => string = () => ""): Promise<st
   await press("Upstream"); note(`${where()} · ${mapWhere()}`);
   await press("Upstream"); note(`${where()} · ${mapWhere()}`);
   await press("Downstream"); note(`${where()} · ${mapWhere()}`);
-  await view("Regulations"); note(where());
+  await view("Rules"); note(where());
   await view("Map"); await onWaterMap(); note(`${where()} · ${mapWhere()}`);
   return out;
 }
@@ -246,14 +246,14 @@ const VEDDER_GROUP = await loadWaterGroup(FIXTURE_STORE, "gnis:3062");
 const CHW_AT = (i: number) => partName(CHW_GROUP, i);
 const VEDDER_TOP = partName(VEDDER_GROUP, VEDDER_GROUP.parts.length - 1);
 const MOVES_SEEN = [
-  "tab Map",
-  "water Chilliwack River on Regulations · no bar",
+  "tab Rules",
+  "water Chilliwack River on Rules · no bar",
   "water Chilliwack River on Conditions · no bar",
   `water Chilliwack River on Map · no bar · ${CHW_AT(0)}`,
   `water Chilliwack River on Map · no bar · ${CHW_AT(1)}`,
   `water Chilliwack River on Map · no bar · ${CHW_AT(2)}`,
   `water Chilliwack River on Map · no bar · ${CHW_AT(1)}`,
-  "water Chilliwack River on Regulations · no bar",
+  "water Chilliwack River on Rules · no bar",
   // the stepped part is the frame's: the map comes back on it
   `water Chilliwack River on Map · no bar · ${CHW_AT(1)}`,
 ];
@@ -320,7 +320,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
   it("the Map tab's root: not handled — Android leaves the app (no trap)", async () => {
     await mount(HOME);
     expect([...backs(1), `exits ${android.exits.length}`])
-      .toEqual(["tab Map", "ANDROID -> tab Map", "exits 1"]);
+      .toEqual(["tab Rules", "ANDROID -> tab Rules", "exits 1"]);
   });
 
   it("another tab's root goes to the Map tab first, then Android leaves", async () => {
@@ -331,16 +331,16 @@ describe("Android's back, surface by surface (BACK.md)", () => {
       cleanup();
     }
     expect(seen).toEqual([
-      "tab Conditions | handled -> tab Map | ANDROID -> tab Map",
-      "tab Spots | handled -> tab Map | ANDROID -> tab Map",
-      "tab More | handled -> tab Map | ANDROID -> tab Map",
+      "tab Conditions | handled -> tab Rules | ANDROID -> tab Rules",
+      "tab Spots | handled -> tab Rules | ANDROID -> tab Rules",
+      "tab More | handled -> tab Rules | ANDROID -> tab Rules",
     ]);
   });
 
   it("the Layers sheet closes first; then the map is the root again", async () => {
     await mount(HOME);
     await click("Layers");
-    expect(backs(2)).toEqual(["Layers sheet · tab Map", "handled -> tab Map", "ANDROID -> tab Map"]);
+    expect(backs(2)).toEqual(["Layers sheet · tab Rules", "handled -> tab Rules", "ANDROID -> tab Rules"]);
   });
 
   it("the water screen, whichever view is in front, leaves for the map it was tapped on (views are lateral)", async () => {
@@ -353,9 +353,9 @@ describe("Android's back, surface by surface (BACK.md)", () => {
       cleanup();
     }
     expect(seen).toEqual([
-      "water Chilliwack River on Regulations · no bar | handled -> tab Map",
+      "water Chilliwack River on Rules · no bar | handled -> tab Rules",
       "water Chilliwack River on Conditions · no bar | handled -> tab Conditions",
-      "water Chilliwack River on Map · no bar | handled -> tab Map",
+      "water Chilliwack River on Map · no bar | handled -> tab Rules",
     ]);
   });
 
@@ -366,9 +366,9 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await until(() => screen.queryByTestId("regs-date") !== null);
     await act(async () => { fireEvent.click(screen.getByTestId("regs-date")); });
     expect(backs(2)).toEqual([
-      "water Chilliwack River on Regulations · Which day? sheet · no bar",
-      "handled -> water Chilliwack River on Regulations · no bar",
-      "handled -> tab Map",
+      "water Chilliwack River on Rules · Which day? sheet · no bar",
+      "handled -> water Chilliwack River on Rules · no bar",
+      "handled -> tab Rules",
     ]);
   }, 60_000);
 
@@ -382,9 +382,9 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await until(() => screen.queryByText("Jeperson Side Channel") !== null);
     expect([first, `${h ? "handled" : "ANDROID"} -> ${where()}`, `${hardwareBack() ? "handled" : "ANDROID"} -> ${where()}`])
       .toEqual([
-        "water Chilliwack River on Regulations · no bar",
-        "handled -> water Jeperson Side Channel on Regulations · no bar",
-        "handled -> tab Map",
+        "water Chilliwack River on Rules · no bar",
+        "handled -> water Jeperson Side Channel on Rules · no bar",
+        "handled -> tab Rules",
       ]);
   });
 
@@ -392,14 +392,14 @@ describe("Android's back, surface by surface (BACK.md)", () => {
      "map it was opened from, and the next is Android's", async () => {
     await mount(HOME, nativeBack, openRegsFixture());
     const seen = [where(), ...(await movesInsideChilliwack())];
-    expect([...seen, ...backs(2).slice(1)]).toEqual([...MOVES_SEEN, "handled -> tab Map", "ANDROID -> tab Map"]);
+    expect([...seen, ...backs(2).slice(1)]).toEqual([...MOVES_SEEN, "handled -> tab Rules", "ANDROID -> tab Rules"]);
   }, 60_000);
 
   it("(owner 2026-10-22 late) one system: ▼ / ▲ across the Chilliwack ↔ Vedder name change replaces the water, so " +
      "ONE back from either side is the map it was opened from, and the next is Android's", async () => {
     await mount(HOME, nativeBack, openRegsFixture(), { source: withVedder() });
     const seen = await acrossChilliwackVedder();
-    expect([...seen, ...backs(2).slice(1)]).toEqual([...ACROSS_SEEN, "handled -> tab Map", "ANDROID -> tab Map"]);
+    expect([...seen, ...backs(2).slice(1)]).toEqual([...ACROSS_SEEN, "handled -> tab Rules", "ANDROID -> tab Rules"]);
   }, 60_000);
 
   it("(owner 2026-10-22 late) a tributary chain A -> B: back is A, back is the map; × from B is the map at once", async () => {
@@ -413,11 +413,11 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await mount(HOME, nativeBack, openRegsFixture());
     await openTributary();
     const before = where();
-    await click("Close, back to Map");
+    await click("Close, back to Rules");
     expect({ chain, close: [before, where(), ...backs(1).slice(1)] }).toEqual({
-      chain: ["water Jeperson Side Channel on Regulations · no bar",
-              "handled -> water Chilliwack River on Map · no bar", "handled -> tab Map"],
-      close: ["water Jeperson Side Channel on Regulations · no bar", "tab Map", "ANDROID -> tab Map"],
+      chain: ["water Jeperson Side Channel on Rules · no bar",
+              "handled -> water Chilliwack River on Map · no bar", "handled -> tab Rules"],
+      close: ["water Jeperson Side Channel on Rules · no bar", "tab Rules", "ANDROID -> tab Rules"],
     });
   }, 60_000);
 
@@ -435,7 +435,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await until(() => screen.queryByText(KLWA["wbk:-22"]!) !== null && paneShown());
     expect([...seen, ...backs(2)]).toEqual([
       "water Chilliwack River on Map · no bar",
-      "water Kootenay Lake — Lower West Arm on Regulations · no bar", "handled -> tab Map", "ANDROID -> tab Map"]);
+      "water Kootenay Lake — Lower West Arm on Rules · no bar", "handled -> tab Rules", "ANDROID -> tab Rules"]);
   }, 60_000);
 
   it("(T58) a slow tap on a water's map: back pressed before its lookup finishes — the late answer opens nothing", async () => {
@@ -448,7 +448,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     const seen = backs(1);
     await lake.release();
     seen.push(`answered -> ${where()}`);
-    expect(seen).toEqual(["water Chilliwack River on Map · no bar", "handled -> tab Map", "answered -> tab Map"]);
+    expect(seen).toEqual(["water Chilliwack River on Map · no bar", "handled -> tab Rules", "answered -> tab Rules"]);
   }, 60_000);
 
   it("(T58 review) \"Flows into\" goes through the opener: it opens the receiving water once its areas are read, and " +
@@ -481,7 +481,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect([...opened, `pressed then back -> ${where()}`]).toEqual([
       "water Vedder River on Map · no bar", "back -> water Chilliwack River on Map · no bar",
-      "pressed then back -> tab Map"]);
+      "pressed then back -> tab Rules"]);
   }, 60_000);
 
   it("(owner 2026-10-22 late) a water opened from a search RESULT: back is the map, search closed; then Android's", async () => {
@@ -491,7 +491,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await openFromSearch();
     expect([searching, ...backs(2)]).toEqual([
       // T203: a search result lands on Map (owner decision)
-      "search · tab Map", "water Chilliwack River on Map · no bar", "handled -> tab Map", "ANDROID -> tab Map"]);
+      "search · tab Rules", "water Chilliwack River on Map · no bar", "handled -> tab Rules", "ANDROID -> tab Rules"]);
   });
 
   it("(T48, T730) search over the Conditions map: back from a town's list closes search (owner 2026-11-16: one back " +
@@ -504,13 +504,13 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await until(() => screen.queryByLabelText("Back to all results") !== null);
     // (T730) it used to step to all results first; the on-screen "← All results" row still does (Search.shell.test.tsx)
     expect(backs(3)).toEqual(["water near a town · search · tab Conditions", "handled -> tab Conditions",
-                              "handled -> tab Map", "ANDROID -> tab Map"]);
+                              "handled -> tab Rules", "ANDROID -> tab Rules"]);
   });
 
   it("(T48) a More page closes first, then the More tab goes to the Map tab", async () => {
     await mount({ ...HOME, tab: "more" });
     await click("About");
-    expect(backs(3)).toEqual(["About page · tab More", "handled -> tab More", "handled -> tab Map", "ANDROID -> tab Map"]);
+    expect(backs(3)).toEqual(["About page · tab More", "handled -> tab More", "handled -> tab Rules", "ANDROID -> tab Rules"]);
   });
 
   // (T897, owner 2026-11-19: "should just be back") the ‹ reads plain "Back", and still returns to the tab it came from
@@ -519,22 +519,22 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await mount({ ...HOME, tab: "more", prev: "conditions" });
     expect(screen.getByLabelText("Back")).toBeTruthy();
     expect(screen.queryByLabelText("Back to Conditions")).toBeNull();
-    expect(backs(3)).toEqual(["tab More", "handled -> tab Conditions", "handled -> tab Map", "ANDROID -> tab Map"]);
+    expect(backs(3)).toEqual(["tab More", "handled -> tab Conditions", "handled -> tab Rules", "ANDROID -> tab Rules"]);
     cleanup();
     await mount({ ...HOME, tab: "more", prev: "conditions" });
     await click("Back");
-    expect(backs(2)).toEqual(["tab Conditions", "handled -> tab Map", "ANDROID -> tab Map"]);
+    expect(backs(2)).toEqual(["tab Conditions", "handled -> tab Rules", "ANDROID -> tab Rules"]);
   });
 
   it("a spot (opened over the map it was picked on): back returns to that map, then Android leaves", async () => {
     await mount({ ...HOME, spot: "s1" });
-    expect(backs(2)).toEqual(["spot · tab Map", "handled -> tab Map", "ANDROID -> tab Map"]);
+    expect(backs(2)).toEqual(["spot · tab Rules", "handled -> tab Rules", "ANDROID -> tab Rules"]);
   });
 
   it("a spot being edited, nothing changed: back ends the edit and stays on the spot", async () => {
     await mount({ ...HOME, spot: "s1" });
     await click("Edit spot");
-    expect(backs(2)).toEqual(["spot, editing · tab Map", "handled -> spot · tab Map", "handled -> tab Map"]);
+    expect(backs(2)).toEqual(["spot, editing · tab Rules", "handled -> spot · tab Rules", "handled -> tab Rules"]);
   });
 
   it("a spot being edited with changes: back ASKS (nothing dropped); back again keeps editing", async () => {
@@ -543,9 +543,9 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     fireEvent.change(screen.getByPlaceholderText("Name this spot"), { target: { value: "Tamihi run, low" } });
     const out = backs(2);
     expect([...out, (screen.getByPlaceholderText("Name this spot") as HTMLInputElement).value]).toEqual([
-      "spot, editing · tab Map",
-      "handled -> spot, editing · asking: Unsaved changes · tab Map",
-      "handled -> spot, editing · tab Map",
+      "spot, editing · tab Rules",
+      "handled -> spot, editing · asking: Unsaved changes · tab Rules",
+      "handled -> spot, editing · tab Rules",
       "Tamihi run, low",
     ]);
   });
@@ -561,7 +561,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
       </GestureHandlerRootView>);
     await click("Delete spot");
     expect([...backs(1), `deleted ${onDelete.mock.calls.length}`])
-      .toEqual(["spot · asking: Confirm delete · tab Map", "handled -> spot · tab Map", "deleted 0"]);
+      .toEqual(["spot · asking: Confirm delete · tab Rules", "handled -> spot · tab Rules", "deleted 0"]);
   });
 
   it("adding a spot: each back is one step back, the first step's back leaves", async () => {
@@ -575,8 +575,8 @@ describe("Android's back, surface by surface (BACK.md)", () => {
       "adding: When were you there? · no bar",
       "handled -> adding: Now the exact spot · no bar",
       "handled -> adding: Pick the water · no bar",
-      "handled -> tab Map",
-      "ANDROID -> tab Map",
+      "handled -> tab Rules",
+      "ANDROID -> tab Rules",
     ]);
   });
 
@@ -635,7 +635,7 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     const seen = [where()];
     // leaving a tab's root steps the history back; jsdom delivers that popstate later, as a browser does — let it land
     // before the next press (a person is never faster than a few milliseconds)
-    await popstateAfter(() => click("Map")); seen.push(where());
+    await popstateAfter(() => click("Rules")); seen.push(where());
     await click("Layers"); seen.push(where());
     await browserBack(); seen.push(where());
     await click("tap the map");
@@ -645,9 +645,9 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     await click("Spots"); seen.push(where());
     await browserBack(); seen.push(where());
     expect(seen).toEqual([
-      "tab Spots", "tab Map", "Layers sheet · tab Map", "tab Map",
-      "water Chilliwack River on Regulations · no bar", "tab Map",
-      "tab Spots", "tab Map",
+      "tab Spots", "tab Rules", "Layers sheet · tab Rules", "tab Rules",
+      "water Chilliwack River on Rules · no bar", "tab Rules",
+      "tab Spots", "tab Rules",
     ]);
   });
 
@@ -668,13 +668,13 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     await browserBack(); chain.push(`${where()}${entry()}`);
 
     await openTributary(); const close = [`${where()}${entry()}`];
-    await popstateAfter(() => click("Close, back to Map")); close.push(`${where()}${entry()}`);
+    await popstateAfter(() => click("Close, back to Rules")); close.push(`${where()}${entry()}`);
     const e = (n: number) => ` [entry ${n}]`;
     expect({ moves, chain, close }).toEqual({
-      moves: [...MOVES_SEEN.map((s, i) => `${s}${e(i === 0 ? 0 : 1)}`), `tab Map${e(0)}`],
-      chain: [`water Jeperson Side Channel on Regulations · no bar${e(2)}`, `water Chilliwack River on Map · no bar${e(1)}`,
-              `tab Map${e(0)}`],
-      close: [`water Jeperson Side Channel on Regulations · no bar${e(2)}`, `tab Map${e(0)}`],
+      moves: [...MOVES_SEEN.map((s, i) => `${s}${e(i === 0 ? 0 : 1)}`), `tab Rules${e(0)}`],
+      chain: [`water Jeperson Side Channel on Rules · no bar${e(2)}`, `water Chilliwack River on Map · no bar${e(1)}`,
+              `tab Rules${e(0)}`],
+      close: [`water Jeperson Side Channel on Rules · no bar${e(2)}`, `tab Rules${e(0)}`],
     });
   }, 60_000);
 
@@ -687,7 +687,7 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     await mount(HOME, webBack, openRegsFixture(), { source: withVedder() });
     const seen = await acrossChilliwackVedder(entry);
     await browserBack(); seen.push(`${where()}${entry()}`);
-    expect(seen).toEqual([...ACROSS_SEEN.map((s) => `${s} [entry 1]`), "tab Map [entry 0]"]);
+    expect(seen).toEqual([...ACROSS_SEEN.map((s) => `${s} [entry 1]`), "tab Rules [entry 0]"]);
   }, 60_000);
 
   it("(owner 2026-10-22 late) a water opened from a search result holds the SAME one entry search held (no orphan " +
@@ -709,9 +709,9 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
       return out;
     };
     const viaBack = await walk(async () => { window.history.back(); });
-    const viaClose = await walk(() => click("Close, back to Map"));
-    const seen = ["tab Map [entry 0]", "search · tab Map [entry 1]",
-                  "water Chilliwack River on Map · no bar [entry 1]", "tab Map [entry 0]"];
+    const viaClose = await walk(() => click("Close, back to Rules"));
+    const seen = ["tab Rules [entry 0]", "search · tab Rules [entry 1]",
+                  "water Chilliwack River on Map · no bar [entry 1]", "tab Rules [entry 0]"];
     expect({ viaBack, viaClose }).toEqual({ viaBack: seen, viaClose: seen });
   }, 60_000);
 });

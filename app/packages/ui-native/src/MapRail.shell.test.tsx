@@ -106,8 +106,8 @@ const look = () => {
     : screen.queryByText("Tamihi run") ? "spot screen" : "nothing";
   return `${bar}${on ? ` (${on})` : ""} | ${map} | ${up}`;
 };
-const BAR = "Map Conditions Runs Spots More";
-const ROOT = `${BAR} (Map) | pin none · fit none · camera 49.15,-121.85,10 | nothing`;
+const BAR = "Rules Conditions Info Spots More";
+const ROOT = `${BAR} (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing`;
 const tab = (name: string) => act(() => { fireEvent.click(screen.getByRole("tab", { name })); });
 
 describe("spots and the rail, through the Shell (T48)", () => {
@@ -126,7 +126,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
     const asked = look();
     press("Cancel");
     expect([asked, look(), saved]).toEqual([
-      `${BAR} (Map) | pin 49.0974,-121.9675 · fit none · camera 49.15,-121.85,10 | drop sheet`, ROOT, []]);
+      `${BAR} (Rules) | pin 49.0974,-121.9675 · fit none · camera 49.15,-121.85,10 | drop sheet`, ROOT, []]);
   });
 
   it("Android's back closes the drop sheet (and its pin) first, then at the root leaves the app", () => {
@@ -171,7 +171,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
       `${BAR} (Spots) | no map | spots tab`,
       `${BAR} (Spots) | no map | spot screen`,
       `${BAR} (Spots) | no map | spots tab`,
-      `${BAR} (Map) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`,
+      `${BAR} (Rules) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`,
       true, ROOT, false,
     ]);
   });
@@ -179,7 +179,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
   it("a spot's own Show is the same Show: the Map tab, framed on it with its pin", () => {
     mount({ start: { ...HOME, tab: "conditions", spot: "s1" } });
     press("Show on map");
-    expect(look()).toBe(`${BAR} (Map) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.0974,-121.9675,14 | nothing`);
+    expect(look()).toBe(`${BAR} (Rules) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.0974,-121.9675,14 | nothing`);
   });
 
   it("Show's pin and framing belong to that map: a spot opened, or another tab, forgets them (no re-framing on return)", () => {
@@ -190,13 +190,13 @@ describe("spots and the rail, through the Shell (T48)", () => {
     tab("Spots");
     press("Tamihi run");
     act(() => { androidBack(); });
-    tab("Map");
+    tab("Rules");
     const returned = look();
     tab("Spots");
     press("Show Tamihi run on the map");
     tab("Conditions");
     expect([shown, returned, look()]).toEqual([
-      `${BAR} (Map) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`, ROOT,
+      `${BAR} (Rules) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`, ROOT,
       `${BAR} (Conditions) | pin none · fit none · camera 49.15,-121.85,10 | nothing`,
     ]);
   });
@@ -256,8 +256,8 @@ describe("spots and the rail, through the Shell (T48)", () => {
     const capture = look();
     act(() => { androidBack(); });
     expect([picking, tapped, capture, look(), saved]).toEqual([
-      [`${BAR} (Map) | pin none · fit none · camera 49.15,-121.85,10 | pick banner`, "Tap where your spot isCancel"],
-      `${BAR} (Map) | pin 49.2,-122.1 · fit none · camera 49.15,-121.85,10 | drop sheet`,
+      [`${BAR} (Rules) | pin none · fit none · camera 49.15,-121.85,10 | pick banner`, "Tap where your spot isCancel"],
+      `${BAR} (Rules) | pin 49.2,-122.1 · fit none · camera 49.15,-121.85,10 | drop sheet`,
       "no bar | pin 49.2,-122.1 · fit none · camera 49.2,-122.1,14 | capture: near the pin",
       ROOT, []]);
   });
@@ -268,7 +268,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
     await waitFor(() => expect(screen.queryByText("Chilliwack River")).not.toBeNull());
     // the water's own views strip, not the bottom bar: the water screen is up; (T717) the map it was opened over is kept
     // under it, hidden (TapCue.shell.test.tsx), as it was left: no pin, no fit
-    expect(look()).toBe("Regulations Conditions Map (Regulations) | pin none · fit none · camera 49.15,-121.85,10 | nothing");
+    expect(look()).toBe("Rules Conditions Info Map (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing");
   });
 
   it("pick mode is a back layer: Android's back leaves it one step (the Map tab as it was), the next leaves the app; " +
