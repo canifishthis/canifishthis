@@ -28,7 +28,9 @@ export type IconName =
   // (T878) the day's sunrise and sunset under the date (the rise / set look)
   | "sunrise" | "sunset"
   // (T982) the photo buttons: the library and the camera
-  | "image" | "camera";
+  | "image" | "camera"
+  // (T1189) the Conditions forecast row's band arrows: very high, high, normal, low, very low (by BAND, not by trend)
+  | "bandVeryHigh" | "bandHigh" | "bandNormal" | "bandLow" | "bandVeryLow";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -59,6 +61,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   cloudSnow: "cloud-snow", cloudFog: "cloud-fog", cloudStorm: "cloud-lightning",
   sunrise: "sunrise", sunset: "sunset",
   image: "image", camera: "camera",
+  bandVeryHigh: "chevrons-up", bandHigh: "chevron-up", bandNormal: "dot", bandLow: "chevron-down", bandVeryLow: "chevrons-down",
 };
 
 /** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
@@ -204,6 +207,12 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     { path: "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" },
     { circle: [12, 13, 3] },
   ],
+  // (T1189) Lucide's chevrons-up, chevron-up, dot, chevron-down, chevrons-down: the forecast row's band arrows
+  bandVeryHigh: [{ path: "m17 11-5-5-5 5" }, { path: "m17 18-5-5-5 5" }],
+  bandHigh: [{ path: "m18 15-6-6-6 6" }],
+  bandNormal: [{ circle: [12.1, 12.1, 1] }],
+  bandLow: [{ path: "m6 9 6 6 6-6" }],
+  bandVeryLow: [{ path: "m7 6 5 5 5-5" }, { path: "m7 13 5 5 5-5" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */

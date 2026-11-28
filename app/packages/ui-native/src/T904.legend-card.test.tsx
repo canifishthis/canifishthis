@@ -1,6 +1,6 @@
 /**
  * T904 (owner 2026-11-19: "map in background and remove big white bars on desktop") — the Conditions key and the
- * watershed day strip are a CARD floating over the map at the desktop class (window ≥ 1280 px), not a full-width bar
+ * forecast row (T1189: it replaced the ramp and the watershed day strip) are a CARD floating over the map at the desktop class (window ≥ 1280 px), not a full-width bar
  * under it; at 1279 px and below (tablet, phone) the bar is as it was.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 const col = {
   flowParam: "discharge", horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, gearMarked: false, regsLayer: "standard",
-  salmonOffered: false, statusOk: true, salmonFacts: null, isolated: null, isolate: () => {}, basinDays: null, pickDay: () => {},
+  salmonOffered: false, statusOk: true, salmonFacts: null, isolated: null, isolate: () => {}, forecastRow: { state: "none", line: "in no watershed" }, pickDay: () => {},
   layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } },
 } as never;
 const at = (w: number) => render(

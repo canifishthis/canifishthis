@@ -1,6 +1,12 @@
 import { colour, salmonStatusColour, tempBandColour, translucent, waterStatusColour, STYLE_META } from "@app/map/colours";
-import { FORECAST_MODELS, SALMON_MAP_STATUSES, TEMP_BANDS, WATER_STATUSES, type ForecastModel, type SalmonMapStatus, type TempBand,
-         type WaterStatus } from "@app/core";
+import { BAND_SHORT_ORDER, FORECAST_MODELS, SALMON_MAP_STATUSES, TEMP_BANDS, WATER_STATUSES, type ForecastModel, type SalmonMapStatus,
+         type TempBand, type WaterStatus } from "@app/core";
+
+/** (T1189) the five bands a forecast tile can wear (a band with no record has no tile) */
+export type StandingBand = (typeof BAND_SHORT_ORDER)[number];
+/** the middle of each band's percentile range (read off the flow ramp: `bandColours`) */
+const BAND_MIDDLE: Readonly<Record<StandingBand, number>> =
+  { "much-below": 0.05, below: 0.175, normal: 0.5, above: 0.825, "much-above": 0.95 };
 /**
  * The palette the phone components paint with.
  *
@@ -37,6 +43,12 @@ export interface Palette {
   waterStatus: Readonly<Record<WaterStatus, string>>;
   /** A TEMPERATURE BAND's colour, as the map paints its gauge dot (`tempBandColour`): the Conditions legend's swatches. */
   temp: Readonly<Record<TempBand, string>>;
+  /**
+   * (T1189) A STANDING BAND's colour on the Conditions forecast row's tiles and key (`bandColours`: the flow ramp's colour at the
+   * middle of the band), and `onBand`, the ink an arrow or word wears ON it (`color.ui.on-band.*`).
+   */
+  band: Readonly<Record<StandingBand, string>>;
+  onBand: Readonly<Record<StandingBand, string>>;
   /**
    * (T887) A SALMON STATUS's colour, as the Salmon map paints it (`salmonStatusColour`): the water page's salmon chips and
    * year bar wear the map line's colour. Light keep is its own green, not `open` (owner 2026-11-18); with option B's
@@ -353,6 +365,8 @@ export function paletteFor(theme: string): Palette {
     tint: c("color.ui.tint"), line: c("color.ui.line"), line2: c("color.ui.line2"), rule: c("color.ui.rule"),
     ink: c("color.ui.ink"), sub: c("color.ui.sub"), faint: c("color.ui.faint"),
     ...statusColours(theme),
+    band: bandColours(theme),
+    onBand: Object.fromEntries(BAND_SHORT_ORDER.map((b) => [b, c(`color.ui.on-band.${b}`)])) as Record<StandingBand, string>,
     quiet: c("color.ui.quiet"), accent: c("color.ui.accent"), onAccent: c("color.ui.on-accent"),
     live: c("color.ui.live"), attention: c("color.ui.attention"),
     coho: { ink: c("color.ui.coho.ink"), red: c("color.ui.coho.red"), ground: c("color.ui.coho.ground") },
@@ -412,6 +426,25 @@ export function flowRampStops(theme: string): readonly { at: number; colour: str
   return (mode?.stops ?? []).filter(([at]) => at >= 0 && at <= 100)
     .map(([at, ref]) => ({ at: at / 100, colour: colour(theme, ref.token) }));
 }
+
+/**
+ * (T1189, PROPOSAL: one colour per band) EACH BAND'S COLOUR on the forecast row: the flow ramp at the MIDDLE of the band (the
+ * band's own percentile range: p0-10, 10-25, 25-75, 75-90, 90-100 -> the knots `standing()` breaks at). A tile and its key swatch
+ * wear the same colour. The map's own ramp has seven steps, so a reading between p25 and p50 draws the map's orange where the
+ * band word says "Normal": the key's words, not the map's hues, say the band.
+ */
+export function bandColours(theme: string): Record<StandingBand, string> {
+  const stops = flowRampStops(theme);
+  const at = (p: number): string => {
+    const hit = [...stops].reverse().find((s) => s.at <= p);
+    if (!hit) throw new Error(`theme ${theme}: the flow ramp has no stop at or under ${p}`);
+    return hit.colour;
+  };
+  return Object.fromEntries(BAND_SHORT_ORDER.map((b) => [b, at(BAND_MIDDLE[b])])) as Record<StandingBand, string>;
+}
+
+/** (T1189, PROPOSAL: how pale) how much of its band colour a "forecast unsure" tile keeps over the card. */
+export const FORECAST_PALE_ALPHA = 0.3;
 
 /** (T377) the colour the map gives water no gauge speaks for (`color.water.ungauged`, the standing mode's `missing`). */
 export function ungaugedColour(theme: string): string {

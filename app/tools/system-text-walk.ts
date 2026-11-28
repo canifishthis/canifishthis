@@ -259,7 +259,7 @@ const SCREENS: Screen[] = [
   { id: "map-layers", must: /Layers/, go: () => pressLabel("Choose layers") },
   { id: "map-search-open", must: "search-field", go: () => act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); }) },
   { id: "map-search-results", must: /Chilliwack/, go: async () => { await type("Search waters and towns", "chilliwack"); await settle(500); } },
-  { id: "conditions", must: "legend-ramp", go: () => tab("Conditions") },
+  { id: "conditions", must: "forecast-row", go: () => tab("Conditions") },
   // (T1194) a gauge's own page over the Conditions map (its release facts are mocked in the shell-map shard): Back, the name, the reading line, the waters it serves, the foot card
   { id: "gauge-page", must: /Fraser River at Mission/, start: reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge("08MH024" as StationId)) },
   // T1189 (owner 2026-11-28): the bar says Info (key `runs`); a tap on its map opens the water's card on Info (the runs sheet is gone)

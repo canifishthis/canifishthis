@@ -212,9 +212,9 @@ Object.assign(SCENES, {
     if (at !== 'ok') throw new Error('11-cond-chart: ' + at);
     await sleep(2000); },
   '12-cond-change': async (b) => { await condMap(b); await frameWatershed(b); await click(b, `document.querySelector('[data-testid=map-horizons-change]')`); await sleep(7000); },
-  '13-cond-forecast': async (b) => { await condMap(b); await click(b, `document.querySelector('[data-testid=map-horizons-days]')`); await sleep(1500);
-    // the fourth day out: far enough that the forecast differs from today
-    await click(b, `[...document.querySelectorAll('[role=button],button')].filter((e) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d+$/.test(e.textContent.trim()) && e.getBoundingClientRect().width > 0)[3]`);
+  '13-cond-forecast': async (b) => { await condMap(b); await sleep(1500);
+    // (T1189) the foot's day tiles replaced the corner chips: the third day out is far enough that the forecast differs from today
+    await click(b, `document.querySelector('[data-testid=forecast-row-day-3]')`);
     await sleep(7000); },
   // a river split into its sections: the main map framed on the water (its pane closed), then one section's own rules
   '14-split-map': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-close]')`, 120000); await sleep(3000);

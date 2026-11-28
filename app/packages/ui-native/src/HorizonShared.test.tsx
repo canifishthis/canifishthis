@@ -1,27 +1,22 @@
 /**
- * ONE HORIZON, TWO CONTROLS (owner 2026-10-20).
+ * ONE HORIZON, TWO CONTROLS (owner 2026-10-20; T1189, owner 2026-11-28: the map's own chips went, the foot's day tiles took
+ * their place as the Conditions map's control for the day).
  *
- * The map's corner control is back on the Conditions map beside the panel header's. P16
- * removed it because two copies could disagree; what stops that now is that there is one
- * state (`useHorizon`, held by the Shell) and both controls draw its chips and call its
- * `pick`. This mounts the two controls the way the Shell wires them and drives each:
- * choosing +10 on the map moves the panel and the map's colouring; choosing Now in the
- * panel moves the map's control back.
+ * What stops the two controls disagreeing is that there is one state (`useHorizon`, held by the Shell) and both draw
+ * from it and call its `pick`. This mounts the foot's forecast row and the panel header the way the Shell wires them and drives
+ * each: tapping a day's tile moves the panel and the map's colouring; choosing Now in the panel lights the Now tile again.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { forecastRowVM } from "@app/core";
 import { flowHorizon, horizonChips, useHorizon, useHorizonPick, useMapModes, type FlowParam,
          type PanelAnswer } from "@app/ui";
 import { DonorPanel } from "./DonorPanel";
+import { HorizonPicker } from "./HorizonPicker";
+import { ForecastRow } from "./shell/ForecastRow";
 import { LIGHT } from "./theme";
-
-vi.mock("@app/map", async (orig) => ({
-  ...(await orig<Record<string, unknown>>()),
-  Map: () => null,
-}));
-const { MapScreen } = await import("./MapScreen");
 
 afterEach(cleanup);
 
@@ -31,6 +26,9 @@ const ANSWER: PanelAnswer = {
   rows: [], areaKm2: 50, routesReady: false,
 };
 const GROUPS = {};
+const SAT = new Date(2026, 10, 28, 12);
+const DAYS = Array.from({ length: 8 }, (_, d) => ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1,
+                                                   steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false }));
 
 /** The Shell's wiring, and nothing else: one `useHorizon`, two controls, the map modes. */
 function Wired() {
@@ -38,12 +36,11 @@ function Wired() {
   const mm = useMapModes({ tab: "conditions", flowParam: "discharge", horizon: hz.horizon,
                            zoomedOut: false, paired: true, statusOk: true, water: "regulations",
                            groups: GROUPS, basemap: "map", imageryUp: true });
+  const vm = forecastRowVM("Cowichan", DAYS, hz.horizon, "discharge", SAT);
   return (
     <View>
       <View testID="map">
-        <MapScreen at={{ atlas: "a", basemap: "b" } as never} palette={LIGHT} theme="light"
-                   view="plain" camera={{ lon: -122, lat: 49, zoom: 8 } as never}
-                   horizons={mm.horizonsShown ? { chips: hz.chips, onPick: hz.pick } : undefined} />
+        <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} onPick={hz.pick} />
         {/* What the map is painted for: the horizon the standings are asked at. */}
         <Text testID="painted">{`painted at +${mm.standingHorizon}`}</Text>
       </View>
@@ -57,35 +54,34 @@ function Wired() {
 
 const map = () => within(screen.getByTestId("map"));
 const panel = () => within(screen.getByTestId("panel"));
+const lit = () => screen.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true" && b.getAttribute("data-testid")?.startsWith("forecast-row-day-"))
+  .map((b) => b.getAttribute("data-testid"));
 
-describe("the map's horizon control and the panel's share one state", () => {
+describe("the foot's day tiles and the panel's header share one state", () => {
   it("opens on now, both controls saying so", () => {
     render(<Wired />);
-    expect(map().getByLabelText("Conditions now, showing")).toBeTruthy();
+    expect(lit()).toEqual(["forecast-row-day-0"]);
     expect(panel().getByLabelText("Conditions now, showing")).toBeTruthy();
     expect(screen.getByText("painted at +0")).toBeTruthy();
     expect(panel().getByText("ESTIMATE FOR THIS SPOT")).toBeTruthy();
   });
 
-  it("choosing +10 on the map repaints the map and moves the panel with it", () => {
+  it("tapping the +5 tile repaints the map and moves the panel with it", () => {
     render(<Wired />);
-    fireEvent.click(map().getByLabelText("Choose a forecast day"));
-    fireEvent.click(map().getByLabelText("Forecast 10 days ahead"));
-    // the strip's middle and the open list's day both say it (T367: the list stays open)
-    expect(map().getAllByLabelText("Forecast 10 days ahead, showing")).toHaveLength(2);
-    expect(panel().getByLabelText("Forecast 10 days ahead, showing")).toBeTruthy();
-    expect(screen.getByText("painted at +10")).toBeTruthy();
-    expect(panel().getByText("FORECAST · 10 DAYS AHEAD")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("forecast-row-day-5"));
+    expect(lit()).toEqual(["forecast-row-day-5"]);
+    expect(panel().getByLabelText("Forecast 5 days ahead, showing")).toBeTruthy();
+    expect(screen.getByText("painted at +5")).toBeTruthy();
+    expect(panel().getByText("FORECAST · 5 DAYS AHEAD")).toBeTruthy();
   });
 
-  it("choosing Now in the panel moves the map's control back", () => {
+  it("choosing Now in the panel lights the Now tile again", () => {
     render(<Wired />);
-    fireEvent.click(map().getByLabelText("Choose a forecast day"));
-    fireEvent.click(map().getByLabelText("Forecast 3 days ahead"));
+    fireEvent.click(screen.getByTestId("forecast-row-day-3"));
     expect(panel().getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();
     fireEvent.click(panel().getByLabelText("Conditions now"));
-    expect(map().getByLabelText("Conditions now, showing")).toBeTruthy();
-    expect(map().getByLabelText("Choose a forecast day")).toBeTruthy();
+    expect(lit()).toEqual(["forecast-row-day-0"]);
+    expect(map().getByTestId("forecast-row-day-0").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("painted at +0")).toBeTruthy();
   });
 });
@@ -98,9 +94,7 @@ function WiredShow({ start }: { start: FlowParam }) {
   const chips = horizonChips(hz.horizon, q);
   return (
     <View testID="map">
-      <MapScreen at={{ atlas: "a", basemap: "b" } as never} palette={LIGHT} theme="light"
-                 view="plain" camera={{ lon: -122, lat: 49, zoom: 8 } as never}
-                 horizons={{ chips, onPick: pick }} />
+      <HorizonPicker palette={LIGHT} testID="picker" chips={chips} onPick={pick} />
       <Text testID="shown">{`${q} at ${String(flowHorizon(hz.horizon, q))}`}</Text>
     </View>
   );

@@ -47,6 +47,7 @@ export * from "./conditionsColour";
 export * from "./basin";
 // (T377) one watershed group's standing per forecast day
 export * from "./basinDays";
+export * from "./forecastRow";
 export * from "./lakeColour";
 export * from "./salmonColour";
 export * from "./runTiming";

@@ -7,7 +7,7 @@ import { chooseLayer, chooseShow, IMAGERY, layersVM, withImageryCredit, type Hor
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
-import { viewBasinAsk, useBasinDays, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeModesReady, lakeValuesCarried, usePairing,
+import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusIndex, statusFeed, useHorizon, useHorizonPick, flowHorizon, horizonChips, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
@@ -228,14 +228,15 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const view = useViewBasin(source, mm.onConditions && paired, HOME);
   /*
-   * (T377) THE MAP GROUP'S DAYS: its standing on each day the horizon chips offer, for the legend's day list (a tap is
-   * `pickDay`, the chips' own pick). The MAP's group only — a water's view asks its own (`WaterConditions`). Asked
-   * where the horizon chips are offered (Conditions, Flow or Level) on a proven pair.
+   * (T1189) THE MAP GROUP'S FORECAST ROW, for the Conditions foot (the sentence, a tile per day, the key): its standing on Now and
+   * each forecast day, from the gauge feed the map already holds (no second fetch). A tap on a tile is `pickDay`, the day
+   * pick. The MAP's group only: a water's view asks its own (`WaterConditions`, `useBasinDays`). Asked where a day can be
+   * picked (Conditions, Flow or Level) on a proven pair.
    */
   const viewAsk = useMemo(() => viewBasinAsk(view.viewBasin, view.viewBasinError),
                           [view.viewBasin, view.viewBasinError]);
-  const basinDays = useBasinDays({ source, feed, basin: viewAsk, for: "browse", quantity: mm.standingParam, horizon,
-                                   enabled: mm.horizonsShown && paired, epoch });
+  const forecastRow = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
+                                       enabled: mm.horizonsShown && paired, epoch });
   /*
    * THE DAY'S STATUS, ONLY on a proven pair with an index that matched (`statusOk`) (`statusFeed`): the map is handed
    * the index and the day and labels each tile as it arrives (colour-latency AP — no `idle`, no round trip through
@@ -278,8 +279,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`)
            runsProblem: mapTab === "runs" ? runs.problem : null,
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView,
-           // (T377) the map group's days, while the horizon chips are offered (else null: nothing drawn)
-           basinDays: mm.horizonsShown && paired ? basinDays : null };
+           // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
+           forecastRow: mm.horizonsShown && paired ? forecastRow : null };
 }
 
 export type MapColouring = ReturnType<typeof useMapColouring>;

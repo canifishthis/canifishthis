@@ -8,7 +8,7 @@
  *   - ONE choice: Level recolours through the colouring engine's standing channel and the gauge roster — the map's look
  *     (modes, groups, hidden and shown layers, ground) is handed unchanged, so the map makes no paint call (the map side
  *     of that is `@app/map` one-engine.render.test "A HORIZON CHANGE");
- *   - the legend strip carries no second Flow / Level switch; its ramp names the quantity shown;
+ *   - the legend strip carries no second Flow / Level switch; the foot's one picker names the quantity shown (T1189: the ramp is gone);
  *   - the Conditions panel's own chart quantity is the same choice, both ways;
  *   - the rail's badge counts the Conditions map's changes there, and the Map tab's on the Map tab.
  *
@@ -22,6 +22,7 @@ import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
+import { CONDITIONS_PICKER } from "@app/core";
 import { HOME, type BrowseTab } from "@app/ui";
 import { LIGHT } from "./theme";
 /** (T405) the water's ‹: "Back" inside a water, "Back to <where it goes>" for the first one (`waterBackName`) */
@@ -119,8 +120,8 @@ const sheet = () => [
     .map((r) => `${r.getAttribute("aria-label")}${r.getAttribute("aria-checked") === "true" ? "+" : ""}`).join(" "),
 ].join(" | ");
 const map = () => screen.getByTestId("map-look").textContent;
-// the ramp names the quantity in its title (refinement pass: "Flow vs. past years, this date")
-const ramp = () => (["Flow vs. past years, this date", "Water level vs. past years, this date"].find((t) => screen.queryByText(t)) ?? "no ramp");
+// (T1189 lane iii) the flow ramp and its title are gone with the owner's "C: forecast row"; the quantity shown is the foot's picker, chosen
+const ramp = () => CONDITIONS_PICKER.options.find((o) => screen.getByTestId(`conditions-show-${o.key}`).getAttribute("aria-checked") === "true")?.chip ?? "none";
 
 const CONDITIONS_GROUPS = '{"depth":false,"ownership":false,"obstacles":false}';
 
@@ -132,7 +133,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     expect([legendSwitch, sheet(), ramp(), asked, map()]).toEqual([
       false,
       "SHOW · MAP · ON THE MAP | Flow* Level Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
-      "Flow vs. past years, this date",
+      "Flow",
       { standing: "discharge", gauges: "flow" },
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show stream__arrows · ground map · changed 0`,
     ]);
@@ -145,7 +146,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     pick("Level");
     expect([sheet(), ramp(), asked, map(), before]).toEqual([
       "SHOW · MAP · ON THE MAP | Flow Level* Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
-      "Water level vs. past years, this date",
+      "Level",
       { standing: "level", gauges: "level" },
       // the SAME modes object (#1), the same groups, hidden and shown layers and ground: nothing for the map to repaint
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show stream__arrows · ground map · changed 1`,

@@ -19,6 +19,7 @@ const at = (width: number, el: React.ReactElement) => <LayoutWidthContext.Provid
 
 const cond = (flowParam: string, set: (q: string) => void = () => {}) => ({
   flowParam, horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: set,
+  forecastRow: { state: "none", line: "in no watershed" }, pickDay: () => {},
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true } } },
 }) as never;
 
@@ -34,10 +35,12 @@ describe("the Conditions foot's line: Flow | Level | Temp", () => {
     expect(set).toEqual(["temperature", "discharge"]);
   });
 
-  it("the legend bar is today's, under the line: the flow ramp is still there", () => {
+  // (T1189 lane iii, owner 2026-11-28 "C: forecast row") the owner's pick replaced the flow ramp with the forecast row: it stands under the line
+  it("the forecast row stands under the line (the flow ramp it replaced is gone)", () => {
     render(at(390, <ConditionsFoot col={cond("discharge")} palette={LIGHT} theme="light" />));
-    const line = screen.getByTestId("foot-line"), bar = screen.getByTestId("legend-ramp");
-    expect(line.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const line = screen.getByTestId("foot-line"), row = screen.getByTestId("forecast-row-none");
+    expect(line.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("legend-ramp")).toBeNull();
   });
 });
 

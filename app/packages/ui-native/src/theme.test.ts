@@ -173,3 +173,14 @@ describe("(T243) every text tone reads on every ground, in every theme", () => {
       expect(bad).toEqual([]);
     });
 });
+
+describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)(
+  "%s theme: the forecast row's band colours (T1189)", (_name, p: Palette) => {
+  it("every band's arrow ink holds at least 3:1 on its colour (a graphic, WCAG 1.4.11)", () => {
+    for (const b of ["much-below", "below", "normal", "above", "much-above"] as const)
+      expect(contrast(p.onBand[b], p.band[b]), b).toBeGreaterThanOrEqual(3);
+  });
+  it("the five bands are five different colours", () => {
+    expect(new Set(Object.values(p.band)).size).toBe(5);
+  });
+});

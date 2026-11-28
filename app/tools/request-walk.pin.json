@@ -62,7 +62,7 @@
   "flow-area",
   "flow-small"
  ],
- "conditions | the Change horizon": [],
+ "conditions | a forecast day": [],
  "spot | first paint": [
   "feed:index",
   "feed:obs",
