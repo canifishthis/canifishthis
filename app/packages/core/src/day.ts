@@ -19,7 +19,11 @@ const DAY_MS = 86_400_000;
  * a date the platform can read.
  */
 export function isIsoDay(s: unknown): s is string {
-  return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s));
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s) || !Number.isFinite(Date.parse(s))) return false;
+  // a REAL day: Date.parse rolls "2026-02-30" over to March 2, so the parts must round-trip
+  const [y, m, d] = s.split("-").map(Number) as [number, number, number];
+  const back = new Date(Date.UTC(y, m - 1, d));
+  return back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d;
 }
 /** "07": a clock or calendar field, two digits. */
 export const pad2 = (n: number): string => String(n).padStart(2, "0");
