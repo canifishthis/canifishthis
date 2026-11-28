@@ -5,7 +5,7 @@ T1241); the owner's magnitude rule (2026-11-28) built on top; its side build and
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — magnitude rule built; side build, second review | a355eb5dd, 2e0409c80, e4620d6c2 | the magnitude rule's side build and review, the PR, the re-cut's tiles after T1240; T1276 before the first data-only release |
+| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — magnitude rule built; side build, second review | a355eb5dd, 2e0409c80, e4620d6c2, b6b004924 | the magnitude rule's side build and review, the PR, the re-cut's tiles after T1240; T1276 before the first data-only release |
 
 Source: the owner's pick of 2026-11-26 (planning chat): "D: simplify the water itself" (which includes C's map
 calming), and "Hold the re-cut for all of them". The notes: `braids-design` (option A "map-only hide below z12"),
@@ -79,8 +79,10 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
   - **The exceptions:** 258 mouths, 28 of them on lines drawn below z12. These are big tributaries that also touch a
     magnitude-1 connector of the braid while their own line joins the main stem (the Fort Nelson River on a Liard
     side piece: 76,575 against 1).
-  - **Why no creek is left short anyway:** such a tributary meets the main stem. And where a river's only way on is a
-    magnitude-1 braid piece (the Taleomey River), the hole filling draws it back.
+  - **Why no creek is left short anyway:** such a tributary meets the main stem (observed in the simulation, not
+    assumed). Where a river's only way on is a magnitude-1 braid piece (the Taleomey River), the hole filling draws it
+    back. **Now enforced:** the tile build refuses any line left ending short by a hidden piece (`calm.short_ends`,
+    `export._calm_short_ends`; `calm_creeks_short: 0` in `atlas.meta.json`, a data test).
   - **Simulated on the real graph:** 0 creeks left short at every zoom, z4-z11.
   - **Pinned by tests** (`test_tiles_calm.py`): a creek-fed channel, the Liard pattern, the Taleomey pattern.
 - **Simulated counts** (11-28 baseline, the trunk `fill_zooms` on the real graph; the side build's numbers replace
@@ -96,10 +98,11 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
 
 - **A new look the owner sees on staging:** the calm gain is smaller. 632 lines hide at z11 instead of 2,881; at the
   Skeena's z10 frame, 18 of 73 instead of 30.
-- **Known look: a braid piece can end or start on a hidden piece** (2 at z10, 3 at z11):
-  - Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece;
-  - a nameless channel, 763685 (magnitude 25), starts 1.2 km off the river;
-  - Stikine River 764472 (magnitude 13) ends on a 750 m magnitude-1 piece.
+- **Known look: a braid piece can end or start on a hidden piece**, four pieces (reported in `calm.json`, not refused):
+  - z10 and z11: Kshwan River 763501 (magnitude 137) ends on a 396 m magnitude-1 piece; a nameless channel 763685
+    (magnitude 25) starts 1.2 km off the river;
+  - z11: Stikine River 764472 (magnitude 13) ends on a 750 m magnitude-1 piece; a nameless channel 759986
+    (magnitude 12) starts 586 m off the river.
 - **The 450 lines closed with their river:** 396 drawn at z11 anyway; the question is dropped, 54 remain.
 - **Open for later (not asked now):** hide named braids holding a nameless connector piece. 499 lines; 165 are drawn
   anyway by magnitude, so 334 would still hide.
@@ -108,13 +111,8 @@ the braid will have the magnitude of the feeder stream too". The planning chat c
 - **Built (e4620d6c2):** 2,881 of 5,643 lines drawn below z12 now draw from z12 (2,635 of 4,181 named). At z10: 1,731
   of 3,518.
 - **Kept:** 756 calm lines carry their own closure; 58 calm lines' river is drawn only later (second review).
-- **By river:**
-
-  | place | z10 hidden | z11 hidden | kept, own closure |
-  |---|---|---|---|
-  | Skeena at the Exchamsiks | 30 of 73 | 14 of 51 | — |
-  | Squamish | 0 of 12 | 6 of 6 | — |
-  | Klinaklini | 0 of 10 | — | 4 |
+- **By river** (hidden at z10 / z11): Skeena at the Exchamsiks 30 of 73 / 14 of 51; Squamish 0 of 12 / 6 of 6;
+  Klinaklini 0 of 10 / none, 4 kept for their own closure.
 
 - **No answer changed** (`answers_diff`, release r-5e5e0369ce6d → r-2105de2dea7b, 1,952,275 sections).
 - **Identical to the baseline:** all 87 bundle tables, the verdicts and the status index. The binding diff is empty

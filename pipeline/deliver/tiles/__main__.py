@@ -223,7 +223,10 @@ def _write_sidecar(build_dir: Path, out_dir: Path, tile_version: str) -> None:
     from pipeline.deliver.tiles.calm import CALM_FILE
     c = out_dir / "layers" / CALM_FILE
     if c.exists():
-        meta["calm"] = len(json.loads(c.read_text(encoding="utf-8"))["pieces"])
+        got = json.loads(c.read_text(encoding="utf-8"))
+        meta["calm"] = len(got["pieces"])
+        # (T1241 second review) the guard's count: a build with any creek left short is refused, so always 0 here
+        meta["calm_creeks_short"] = got["creeks_short"]
     p = out_dir / "atlas.meta.json"
     p.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"{p}  {meta}")

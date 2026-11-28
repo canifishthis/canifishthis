@@ -374,6 +374,9 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     # (T493) THE CREEK THROUGH A HIDDEN LAKE: below the lake's first zoom its route is drawn in the STREAM layer under
     # the LAKE's section id, so the creek has no gap, the stretch wears the lake's status and a tap opens the lake.
     links = lake_link_zooms(graph, lake_z, drawn_z)
+    calm_breaks: list = []
+    if reaches is not None:
+        calm_breaks = _calm_short_ends(graph, sid, drawn_z, poly_z, lake_z, links, calm_raised)
     geom_of = {sec: g for sec, g, _ in routes}
     for sec in sorted(links, key=lambda s: sid[s]):                     # DETERMINISM
         link_write(_to4326(geom_of[sec], tf), {"section_id": sid[sec], "ord": neighbour_weight(sec)[0]},
@@ -384,7 +387,8 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
     n, n_ul, n_link = close(), ul_close(), link_close()
     if reaches is not None:
         from pipeline.deliver.tiles import calm as _calm_mod
-        n_calm = _calm_mod.write(out_dir, calm_raised, sid, _calm_mod.reach_digest_of(Path(reaches)), kept=calm_kept)
+        n_calm = _calm_mod.write(out_dir, calm_raised, sid, _calm_mod.reach_digest_of(Path(reaches)), kept=calm_kept,
+                                 filled_back=len(calm_was) - len(calm_raised), breaks=calm_breaks)
         print(f"  calm channels  {n_calm:>9,}  (side-channel pieces bound like their river, first drawn at their own "
               f"magnitude's rung, at most z{_calm_mod.CALM_FROM_ZOOM}, T1241; {len(calm_was) - n_calm:,} more drawn "
               "earlier to fill a hole)")
@@ -904,7 +908,10 @@ def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict
                            same_water=lambda s: (owners.items.get(s, frozenset()), owners.label(s, graph.nodes[s])),
                            signature=sig.__getitem__, is_stream_polygon=lambda v: owners.kind.get(v) == "stream",
                            own_closure=own.__contains__, kept=kept, zoom=drawn_z.__getitem__, late=late)
-    kept_low = {s: drawn_z[s] for s in kept if drawn_z[s] < C.CALM_FROM_ZOOM}
+    # the pieces the own-closure keep holds back: those the rule would have raised
+    kept_low = {s: drawn_z[s] for s in kept
+                if C.calm_zoom(drawn_z[s], graph.nodes[s].stream_magnitude) > drawn_z[s]}
+    no_mag = sum(1 for s in pieces if not graph.nodes[s].stream_magnitude)
     late_low = sum(1 for s in late if drawn_z[s] < C.CALM_FROM_ZOOM)
     out = {}
     for s, partner in pieces.items():
@@ -915,8 +922,31 @@ def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict
     print(f"  calm pieces    {len(pieces):>9,}  (side-channel pieces bound like their river; {len(out):,} were drawn "
           f"before their own magnitude's rung (at most z{C.CALM_FROM_ZOOM}), T1241; {len(kept_low):,} more kept there: "
           "they carry their own closure; "
-          f"{late_low:,} kept: their river is drawn only later)")
+          f"{late_low:,} kept: their river is drawn only later; {no_mag:,} with no magnitude (0 / None: rung z13))")
     return out, kept_low
+
+
+def _calm_short_ends(graph, sid: dict[str, int], drawn_z: dict[str, int], poly_z: dict[str, int],
+                     lake_z: dict[str, int], links: dict[str, int], raised: dict[str, tuple[str, int]]) -> list:
+    """(T1241 second review) THE GUARD: no line is left ending short of the water it joins because a calm piece is
+    hidden (`calm.short_ends`; a line counts as joined where any piece it flows into is drawn: a stream line as written,
+    hole fills included, a stream's own polygon, a lake or its link). The owner's premise (a braid carries its creek's
+    magnitude) fails at some FWA mouths, so this is checked on every build, never assumed. Returns the side pieces
+    that end or start on a hidden piece (reported in `calm.json`, a braid's look, not refused)."""
+    from pipeline.deliver.tiles import calm as C
+
+    def drawn_at(s: str) -> int | None:
+        z = [v for v in (drawn_z.get(s), poly_z.get(s), lake_z.get(s), links.get(s)) if v is not None]
+        return min(z) if z else None
+    short, breaks = C.short_ends(graph, {s: z for s, (_p, z) in raised.items()}, drawn_at,
+                                 lambda s: s in graph.nodes and is_side_channel_piece(graph.nodes[s]))
+    if short:
+        raise SystemExit(f"calm: {len(short)} line(s) left ending short of the water they join below z12 by a hidden "
+                         "side channel (T1241: a piece carrying a creek must be drawn wherever the creek is): "
+                         + "; ".join(f"{n} ({sid[n]}) on {h} ({sid[h]}) at z{k}" for n, h, k in short[:20]))
+    print(f"  calm breaks    {len(breaks):>9,}  (side pieces ending or starting on a hidden calm piece: reported, "
+          "layers/calm.json)")
+    return breaks
 
 
 def _require_membership(graph) -> None:

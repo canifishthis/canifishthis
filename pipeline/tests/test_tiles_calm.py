@@ -119,7 +119,7 @@ def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None,
         (reach / f"{t}.jsonl").write_text("", encoding="utf-8")
     with gzip.open(reach / "dfo_salmon.jsonl.gz", "wt", encoding="utf-8") as fh:
         fh.write(json.dumps({"location_id": "4:skeena:whole", "outcome": "bound",
-                             "sections": list(RIVER) + ["S", "SX", "N", "SE", "A"]}) + "\n")
+                             "sections": list(RIVER) + ["S", "SX", "N", "SE", "A"] + [m[0] for m in more]}) + "\n")
         if dfo_closed:
             fh.write(json.dumps({"location_id": "4:skeena#closed:abc", "outcome": "bound",
                                  "closure": {"key": "abc", "kind": "stretch", "state": "placed"},
@@ -175,6 +175,7 @@ def test_a_channel_bound_like_its_river_hides_below_its_own_rung_and_every_other
     assert _short(build, zoom, order) == []
     got = json.loads((out / C.CALM_FILE).read_text())
     assert got["from_zoom"] == 12 and got["reach_digest"] == "0123456789abcdef"
+    assert (got["by_magnitude"], got["creeks_short"], got["filled_back"], got["braid_breaks"]) == (True, 0, 0, [])
     assert got["pieces"] == [[h["S"], h["M1"], 10]]                    # S, the river piece it answers like, its zoom
 
 
@@ -244,8 +245,40 @@ def test_a_river_whose_only_way_on_is_a_magnitude_1_braid_piece_is_drawn_back_by
     out, zoom = _export(tmp_path, build, reach)
     h = {s: i + 1 for i, s in enumerate(order)}
     assert (zoom[h["R0"]], zoom[h["Y"]], zoom[h["Z"]]) == (8, 8, 8)
-    assert h["Y"] not in [p[0] for p in json.loads((out / C.CALM_FILE).read_text())["pieces"]]
+    got = json.loads((out / C.CALM_FILE).read_text())
+    assert h["Y"] not in [p[0] for p in got["pieces"]]
+    assert got["filled_back"] == 1                                  # Y WAS raised (calm), then the filling drew it back
     assert _short(build, zoom, order) == []
+
+
+def test_a_creek_whose_only_way_on_is_a_hidden_piece_fails_the_build(tmp_path):
+    """THE BUILD GUARD (second review of the magnitude rule): the owner's premise fails at 258 FWA mouths, so "no creek
+    left short" is enforced, not assumed. F (another water, magnitude 5000) flows ONLY into S (magnitude 1, raised to
+    z12): F would end in mid-air at z5-z11, and the tiles refuse, naming F, S and the zoom."""
+    big = {"M1": 6000, "M2": 6000, "M3": 6000, "A": 6000, "F": 5000}
+    build, reach, order = _world(tmp_path, mags=big, more=(("F", "1000", "100-1-9"),), more_edges=(("F", "S"),),
+                                 creeks={"F": "gnis:4"})
+    out = tmp_path / "layers"
+    out.mkdir()
+    with pytest.raises(SystemExit, match=r"1 line\(s\) left ending short .*: F \(\d+\) on S \(\d+\) at z5"):
+        export.export_streams(build, out, reaches=reach)
+
+
+def test_the_short_ends_are_found_and_side_pieces_only_reported():
+    """`calm.short_ends`: a line (not a side piece) drawn at a zoom where every piece it flows into is undrawn and one
+    is a raised calm piece -> `short`; a SIDE piece ending, or starting, on a hidden calm piece -> `breaks` only."""
+    g = StreamGraph()
+    for nid in ("C", "K", "H", "J", "R"):
+        g.nodes[nid] = StreamNode(node_id=nid, kind=NodeKind.stream, blk=nid)
+    for a, b in (("C", "H"), ("K", "H"), ("H", "J"), ("H", "R"), ("J", "R")):
+        g.edges.append(FlowEdge(from_node=a, to_node=b, at_measure=0.0))
+    for i, e in enumerate(g.edges):
+        g.up_adj.setdefault(e.to_node, []).append(i)
+        g.down_adj.setdefault(e.from_node, []).append(i)
+    zoom = {"C": 9, "K": 10, "H": 12, "J": 10, "R": 6}                # H raised from z8 to z12
+    short, breaks = C.short_ends(g, {"H": 8}, lambda s: zoom.get(s), {"K", "H", "J"}.__contains__)
+    assert short == [("C", "H", 9)]                                  # C (drawn from z9) meets nothing until z12
+    assert breaks == [("J", "H", 10, "starts"), ("K", "H", 10, "ends")]
 
 
 def test_one_rule_more_on_the_river_keeps_the_channel(tmp_path):
@@ -335,7 +368,7 @@ def test_a_channel_carrying_its_own_closure_is_drawn_at_every_zoom(tmp_path, clo
     got = json.loads((out / C.CALM_FILE).read_text())
     h = order.index("S") + 1
     assert ([p[0] for p in got["pieces"]] == [h]) is calm
-    assert ([h, 10] in got["kept_own_closure"]) is (not calm)
+    assert got["kept_own_closure"] == ([] if calm else [[h, 10]])   # A (magnitude 40, z10) the keep does not change
     assert zoom[h] == (12 if calm else 10)
 
 
@@ -472,6 +505,10 @@ def _built(request):
     if "calm" not in meta:
         pytest.fail(f"the tiles under test ({tiles}) predate T1241 (no `calm` in atlas.meta.json) — rebuild them: "
                     "python -m pipeline build --force tiles", pytrace=False)
+    calm = json.loads((tiles / "layers" / C.CALM_FILE).read_text(encoding="utf-8"))
+    if calm.get("by_magnitude") is not True:
+        pytest.fail(f"the tiles under test ({tiles}) predate the magnitude rule (no `by_magnitude` in "
+                    f"layers/{C.CALM_FILE}) — rebuild them: python -m pipeline build --force tiles", pytrace=False)
     pieces, cut_from = BC.load(tiles)
     return tiles, pieces, cut_from
 
@@ -518,6 +555,16 @@ def test_no_hidden_side_channel_carries_its_own_closure(request):
     run = dict(db.execute("SELECT k, v FROM meta"))["reach_run"]
     handles_of = {h: s for s, h in read_handles(under_test.atlas(request))[1].items()}
     assert BC.own_closure_problems(pieces, under_test.reach_run_named(run, request), handles_of) == []
+
+
+@pytest.mark.needs_tiles
+def test_the_tiles_left_no_creek_short_of_the_water_it_joins(request):
+    """THE GUARD'S COUNT, OVER THE DATA: the tile build refuses any line left ending short by a hidden piece
+    (`export._calm_short_ends`); the tiles under test say so in their sidecar and their list."""
+    tiles, _pieces, _ = _built(request)
+    meta = json.loads((tiles / "atlas.meta.json").read_text(encoding="utf-8"))
+    assert meta["calm_creeks_short"] == 0
+    assert json.loads((tiles / "layers" / C.CALM_FILE).read_text(encoding="utf-8"))["creeks_short"] == 0
 
 
 @pytest.mark.needs_tiles
