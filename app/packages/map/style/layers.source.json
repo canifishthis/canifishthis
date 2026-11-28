@@ -1984,14 +1984,14 @@
       "source": "atlas",
       "sourceLayer": "depth_contour",
       "geometry": "line",
-      "minzoom": 12,
+      "minzoom": 11,
       "filter": ["!", ["to-boolean", ["get", "index"]]],
       "featureIdProperty": "item",
       "highlightable": false,
       "width": {
         "token": "width.contour",
         "mode": "zoom",
-        "ramp": [[12, 0.5], [16, 0.9], [18, 1.2]]
+        "ramp": [[11, 0.4], [16, 0.9], [18, 1.2]]
       },
       "colorModes": {
         "plain": {
@@ -2022,7 +2022,7 @@
         },
         "haloWidth": 1.4
       },
-      "$comment": "(T1269, T201) DEPTH LINES from the atlas source layer `depth_contour` (attrs `item`, `depth_m` metres, `index` true on every 10 m line; tile minzoom 11; pipeline/deliver/tiles/layers.py). The OLD source layer `contour` stays empty for ever: installed 0.9.0 apps draw it with no numbers and no credit, so nothing may ever be written into it. Two layers so the 10 m lines are the heavier skeleton seen from z11 (numbered from z12) and the lines in between come from z12 (numbered from z13, the tiles' top zoom), each labelled along the line in metres (`label.suffix`). The tiles' own ladder thins what is carried per zoom (10 m z11, 5 m z12, the rest z13); `index` is split with `to-boolean`, so true, 1 and absent all read right. Colours: `color.contour.line` (held off every lake fill by status-colours-distinct.test.ts: near-black on light, the light ink on dark, a pale cream on the colour-blind look) and the numbers in `color.contour.label` over the paper halo."
+      "$comment": "(T1269, T201) DEPTH LINES from the atlas source layer `depth_contour` (attrs `item`, `depth_m` metres, `index` true on every 10 m line; tile minzoom 11; pipeline/deliver/tiles/layers.py). The OLD source layer `contour` stays empty for ever: installed 0.9.0 apps draw it with no numbers and no credit, so nothing may ever be written into it. Two layers so the 10 m lines are the heavier skeleton seen from z11 (numbered from z12) and the lines in between too (both layers from z11; numbered from z12 and z13, the tiles' top zoom), each labelled along the line in metres, at most one decimal (`label.suffix`). NO depth value decides what is drawn: the TILES decide each line's minzoom and `index` on the chart's native unit (a feet chart's lines are 3.048 m, 15.24 m...), so a layer only splits on `index` (`to-boolean`: true, 1 and absent all read right) and draws whatever the tiles carry. Colours: `color.contour.line` (held off every lake fill by status-colours-distinct.test.ts: near-black on light, the light ink on dark, a pale cream on the colour-blind look) and the numbers in `color.contour.label` over the paper halo."
     },
     {
       "id": "contour_index",

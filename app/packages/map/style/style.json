@@ -411,7 +411,7 @@
       "type": "line",
       "source": "atlas",
       "source-layer": "depth_contour",
-      "minzoom": 12,
+      "minzoom": 11,
       "layout": {
         "visibility": "none"
       },
@@ -1530,11 +1530,14 @@
         "text-field": [
           "concat",
           [
-            "to-string",
+            "number-format",
             [
               "get",
               "depth_m"
-            ]
+            ],
+            {
+              "max-fraction-digits": 1
+            }
           ],
           " m"
         ],
@@ -1589,11 +1592,14 @@
         "text-field": [
           "concat",
           [
-            "to-string",
+            "number-format",
             [
               "get",
               "depth_m"
-            ]
+            ],
+            {
+              "max-fraction-digits": 1
+            }
           ],
           " m"
         ],

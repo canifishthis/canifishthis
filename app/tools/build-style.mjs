@@ -792,7 +792,10 @@ for (const l of src.layers ?? []) {
          */
         // `suffix` (T1269): the number as text with its unit after it, so a depth reads "10 m" from the one attribute `depth_m`.
         "text-field": lab.trimId ? trimmedName(lab.field)
-          : lab.suffix !== undefined ? ["concat", ["to-string", ["get", lab.field]], lab.suffix] : ["get", lab.field],
+          : lab.suffix !== undefined
+            // a number: at most ONE decimal and no trailing ".0" ("15.24" -> "15.2", "3.048" -> "3", "10" -> "10"), then the unit.
+            // `number-format` is supported by maplibre-gl 6 (0.54.0) and by MapLibre Native (android 8.4.0, iOS), minus only its `unit` option, which is not used.
+            ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix] : ["get", lab.field],
         "text-font": lab.font ?? ["Noto Sans Regular"],
         "text-size": size,
         ...(lab.letterSpacing !== undefined ? { "text-letter-spacing": lab.letterSpacing } : {}),

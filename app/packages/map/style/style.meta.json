@@ -2368,8 +2368,8 @@
       "mode": "zoom",
       "ramp": [
         [
-          12,
-          0.5
+          11,
+          0.4
         ],
         [
           16,
@@ -2972,7 +2972,7 @@
       "wetland": 0,
       "wetland_flowing": 0,
       "under_lake": 0,
-      "contour": 12,
+      "contour": 11,
       "contour_index": 11,
       "indigenous_land": 0,
       "indigenous_land__edge": 11,

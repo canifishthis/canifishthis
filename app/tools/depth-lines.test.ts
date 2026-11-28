@@ -28,9 +28,19 @@ describe("(T1269) depth lines in the style", () => {
     expect(style.layers.filter((l) => l["source-layer"] === "contour")).toEqual([]);
   });
 
-  it("the ladder: the 10 m lines from z11 numbered from z12; the lines between from z12 numbered from z13 (the tiles' own top)", () => {
-    expect([L("contour_index").minzoom, L("contour_index__label").minzoom]).toEqual([11, 12]);
-    expect([L("contour").minzoom, L("contour__label").minzoom]).toEqual([12, 13]);
+  it("both line layers start at z11 (the tiles thin by zoom); the numbers start at z12 (10 m lines) and z13 (the rest)", () => {
+    expect([L("contour_index").minzoom, L("contour").minzoom]).toEqual([11, 11]);
+    expect([L("contour_index__label").minzoom, L("contour__label").minzoom]).toEqual([12, 13]);
+  });
+
+  it("no filter or zoom rule reads a depth value: the tiles decide what a zoom carries (a feet chart's lines are 3.048 m, 15.24 m)", () => {
+    for (const id of ["contour", "contour_index", "contour__label", "contour_index__label"]) {
+      const f = JSON.stringify(L(id).filter);
+      expect(f, id).not.toMatch(/"%"|mod|floor|round/);
+      // the only property a line or its label is filtered on besides `depth_m` being there is `index`
+      expect([...f.matchAll(/\["get","([a-z_]+)"\]/g)].map((m) => m[1]).filter((k) => k !== "index" && k !== "depth_m"), id).toEqual([]);
+      expect(f.includes('"depth_m"') ? f.match(/\["has","depth_m"\]/) : true, id).not.toBeNull();
+    }
   });
 
   it("an index line is `index` true or 1; every other line is the one with none (absent, false or 0)", () => {
@@ -43,12 +53,14 @@ describe("(T1269) depth lines in the style", () => {
     expect(featureFilter(L("contour__label").filter as never, "layers.contour__label.filter").filter({ zoom: 14 }, { type: 2, properties: { index: 0 }, geometry: [] } as never)).toBe(false);
   });
 
-  it("the number reads as metres along the line: 10 -> \"10 m\", 7.5 -> \"7.5 m\"", () => {
-    const e = createExpression(L("contour_index__label").layout["text-field"] as never, "layers.contour_index__label.layout.text-field");
-    if (e.result !== "success") throw new Error("text-field does not parse");
-    const at = (depth_m: number) => e.value.evaluate({ zoom: 14 }, { type: 2, properties: { depth_m }, geometry: [] } as never);
-    expect([at(10), at(7.5)]).toEqual(["10 m", "7.5 m"]);
-    expect(L("contour_index__label").layout["symbol-placement"]).toBe("line");
+  it("the number reads as metres with at most ONE decimal and no trailing .0: 3.048 -> \"3 m\", 15.24 -> \"15.2 m\", 10 -> \"10 m\", 12.5 -> \"12.5 m\"", () => {
+    for (const id of ["contour_index__label", "contour__label"]) {
+      const e = createExpression(L(id).layout["text-field"] as never, `layers.${id}.layout.text-field`);
+      if (e.result !== "success") throw new Error("text-field does not parse");
+      const at = (depth_m: number) => e.value.evaluate({ zoom: 14 }, { type: 2, properties: { depth_m }, geometry: [] } as never);
+      expect([3.048, 15.24, 10, 12.5].map(at), id).toEqual(["3 m", "15.2 m", "10 m", "12.5 m"]);
+      expect(L(id).layout["symbol-placement"]).toBe("line");
+    }
   });
 
   it("the composed web style carries the four from the atlas (the phone's is held by style-golden.test.ts, every view and theme)", () => {
