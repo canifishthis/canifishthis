@@ -15,7 +15,7 @@
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { LAYER_WORDS, OBSTACLE_ICON_KINDS, OBSTACLE_WORDS, STOCK_RECENCY, waterLegend, type LayerTileVM, type LayersVM, type LegendSwatch }
+import { LAYER_WORDS, OBSTACLE_ICON_KINDS, OBSTACLE_WORDS, STOCK_RECENCY, type LayerTileVM, type LayersVM, type LegendSwatch }
   from "@app/core";
 import { Icon, ObstacleIcon, type IconName } from "./icons";
 import { Sheet } from "./Sheet";
@@ -97,7 +97,7 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
               the measure does not reach */}
           <View testID="water-legend" style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 6,
                                                paddingTop: 10 }}>
-            {waterLegend(vm.water.drawn).map((r) => (
+            {vm.water.legend.map((r) => (
               <View key={r.label} style={{ flexDirection: "row", alignItems: "center", gap: 6,
                                            maxWidth: r.swatch.kind === "neutral" ? "100%" : undefined }}>
                 <View style={{ width: 9, height: 9, backgroundColor: legendColour(palette, r.swatch) }} />

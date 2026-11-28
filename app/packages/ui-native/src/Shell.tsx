@@ -255,7 +255,7 @@ export function Shell(p: ShellProps) {
                                 epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader), dfoFeed: p.salmonFeed ?? null,
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0 });
+                                initialHorizon: p.initialHorizon ?? 0, layersOpen });
   // (T1212) the © takes the map's bottom-right corner beside the Map tab's floating key chip; over a bar, it stands above it
   const insetCredits = creditsInset(keyFloats({ tab, tabsRail, statusOk: col.statusOk, waterDrawn: col.layers.water.drawn }), footInset);
   /*

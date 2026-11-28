@@ -39,6 +39,8 @@ export interface LakeFacts {
   readonly sections: number;
   /** How many sections carry a survey (sheet or digitised): 0 means the Depth mode has nothing to colour. */
   readonly surveyed: number;
+  /** (T1269) How many of those are `sheet` (an accepted chart, no lines drawn): the Depth key shows its "Chart only" row only when > 0. */
+  readonly sheets: number;
   /** How many sections carry a last stocked day: 0 means the Stocked mode has nothing to colour. */
   readonly stocked: number;
   survey(sid: number): SurveyState | null;
@@ -95,7 +97,8 @@ export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
   }
   if (i !== b.length) throw new LakeFactsError(`lake facts: ${b.length - i} trailing bytes`);
   return {
-    handles: digest, asof: asof ? asof - 1 : null, sections: n, surveyed: survey.size, stocked: stocked.size,
+    handles: digest, asof: asof ? asof - 1 : null, sections: n, surveyed: survey.size,
+    sheets: [...survey.values()].filter((v) => v === "sheet").length, stocked: stocked.size,
     survey: (s) => survey.get(s) ?? null,
     stockedDay: (s) => stocked.get(s) ?? null,
   };

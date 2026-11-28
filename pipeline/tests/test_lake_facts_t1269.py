@@ -18,6 +18,7 @@ from pipeline.deliver import lake_facts as LF
 from pipeline.deliver.release import app_gate
 from pipeline.deliver.release import build as RB
 from pipeline.deliver.release import contract as C
+from pipeline.deliver.release import manifest as MF
 from pipeline.common import section_handles as SHD
 
 INPUTS = {"placings_sha256": "p", "vectors_sha256": "v", "outlines": "o", "policy": "x", "version": PC.VERSION}
@@ -118,6 +119,16 @@ def test_the_facts_ship_as_lake_facts_never_as_lakes():
     assert C.FILES[LF.RELEASE_FILE]["format"] == LF.FORMAT == "lakes/1"
     assert LF.RELEASE_FILE in C.OPTIONAL and RB.SIZE_GATES[LF.RELEASE_FILE] == 100_000
     assert RB.built_formats()[LF.RELEASE_FILE] == "lakes/1"
+
+
+def test_a_manifest_refuses_a_file_named_lakes_at_run_time():
+    """Not only a test over the contract: the one place every release's `files` pass through (`manifest.manifest`) raises
+    on the retired name, naming the file and why, so a release can never carry `lakes` again (the apps up to 0.9.0 would
+    light their Depth colouring from it with no credit)."""
+    ok = {LF.RELEASE_FILE: {"format": LF.FORMAT}}
+    assert MF.manifest("r-x", ok, "d768d6e135e62b99")["files"] == ok
+    with pytest.raises(ValueError, match=r"`lakes`.*retired.*lake-facts"):
+        MF.manifest("r-x", {**ok, LF.RETIRED_FILE: {"format": LF.FORMAT}}, "d768d6e135e62b99")
 
 
 def test_the_app_gate_asks_no_app_for_lake_facts():

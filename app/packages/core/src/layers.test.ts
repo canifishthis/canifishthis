@@ -5,11 +5,11 @@
  * ignored makes a case here fail — memory "checks seeded from input launder").
  */
 import { describe, expect, it } from "vitest";
-import { LAYER_DEFAULTS, LAYERS, availability, chooseLayer, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend,
+import { LAYER_DEFAULTS, LAYERS, availability, chooseLayer, chooseShow, layersVM, restoreLayers, saveLayers, wantsLakeFacts, waterLegend,
          type LayerFacts } from "./layers";
 
-const NONE: LayerFacts = { carries: { stocked: false, surveyed: false }, online: true };
-const FED: LayerFacts = { carries: { stocked: true, surveyed: true }, online: true };
+const NONE: LayerFacts = { carries: { stocked: false, surveyed: false }, sheets: 0, online: true };
+const FED: LayerFacts = { carries: { stocked: true, surveyed: true }, sheets: 1, online: true };
 const OFFLINE: LayerFacts = { ...NONE, online: false };
 const tiles = (ts: readonly { id: string; chosen: boolean; enabled: boolean; tag: string | null }[]) =>
   ts.map((t) => `${t.id}${t.chosen ? " *" : ""}${t.enabled ? "" : " (off)"}${t.tag ? ` [${t.tag}]` : ""}`);
@@ -89,7 +89,7 @@ describe("layersVM: the sheet, whole", () => {
   it("the default sheet on the Map tab, with no lake values in the release", () => {
     const vm = layersVM("map", LAYER_DEFAULTS, NONE);
     expect({ ...vm, ground: { ...vm.ground, tiles: tiles(vm.ground.tiles) },
-             water: { ...vm.water, tiles: tiles(vm.water.tiles) }, overlays: { ...vm.overlays, rows: tiles(vm.overlays.rows) } })
+             water: { ...vm.water, legend: undefined, keyWords: undefined, tiles: tiles(vm.water.tiles) }, overlays: { ...vm.overlays, rows: tiles(vm.overlays.rows) } })
       .toEqual({
         title: "Layers",
         show: { title: "Show", tiles: [] },
@@ -286,7 +286,7 @@ describe("the choice, kept (owner 2026-10-22: a switch stays as it was left)", (
 
 describe("waterLegend: the key to the colouring drawn", () => {
   const rows = (w: "regulations" | "stocked" | "depth") =>
-    waterLegend(w).map((r) => `${Object.values(r.swatch).join(":")} = ${r.label}`);
+    waterLegend(w, 1).map((r) => `${Object.values(r.swatch).join(":")} = ${r.label}`);
   it("each colouring, whole; a lake measure ends with what draws neutral and why", () => {
     expect([rows("regulations"), rows("stocked"), rows("depth")]).toEqual([
       // (T54) the fourth: access, not regulation — in the regulations key only
@@ -298,5 +298,42 @@ describe("waterLegend: the key to the colouring drawn", () => {
       ["survey:digitised = Depth lines drawn", "survey:sheet = Chart only, no lines drawn",
        "neutral = No depth lines. Streams and wetlands draw plain: depth lines are for lakes only."],
     ]);
+  });
+});
+
+describe("(T1269) the lake file's own states are said, never 'No data yet' for a fault or a wait", () => {
+  const e = (id: string) => LAYERS.find((x) => x.id === id)!;
+  const WORDS = {
+    loading: { state: "loading", reason: "Checking what this release carries for the lakes…" },
+    failed: { state: "load-failed", reason: "The lake data in this release could not be read, so this is off. That is a fault, not missing data." },
+  };
+  it("loading and failed beat no-data for a mode that needs values; a ready file with none is still no-data", () => {
+    expect([availability(e("water.depth"), { ...NONE, lakeFile: "loading" }), availability(e("water.depth"), { ...NONE, lakeFile: "failed" }),
+            availability(e("water.depth"), NONE), availability(e("water.depth"), { ...FED, lakeFile: "failed" }).state,
+            availability(e("ground.satellite"), { ...NONE, lakeFile: "failed" }).state])
+      .toEqual([WORDS.loading, WORDS.failed, { state: "no-data", reason: expect.stringContaining("No data yet") }, "ok", "ok"]);
+  });
+
+  it("the sheet: tags and the line under the water tiles, in each of the three cases", () => {
+    const vm = (f: LayerFacts) => layersVM("map", LAYER_DEFAULTS, f).water;
+    const line = (f: LayerFacts) => [vm(f).tiles.map((t) => t.availability === "ok" ? "ok" : t.availability).join(","), vm(f).note];
+    expect([line({ ...NONE, lakeFile: "loading" }), line({ ...NONE, lakeFile: "failed" }), line(NONE)]).toEqual([
+      ["ok,loading,loading", "Checking which lakes have data for these colourings…"],
+      ["ok,load-failed,load-failed", "Stocked and Depth are off: the lake data in this release could not be read. That is a fault, not missing data."],
+      ["ok,no-data,no-data", "Stocked and Depth have no data yet. They turn on by themselves when a release carries their values."],
+    ]);
+    expect(vm({ ...NONE, lakeFile: "failed" }).tiles.map((t) => t.tag)).toEqual([null, "Could not load", "Could not load"]);
+    expect(vm({ ...NONE, lakeFile: "loading" }).tiles.map((t) => t.tag)).toEqual([null, "Checking", "Checking"]);
+  });
+
+  it("a mode that is not ready cannot be chosen, whatever the reason", () => {
+    expect([chooseLayer(LAYER_DEFAULTS, "water.depth", { ...NONE, lakeFile: "loading" }).water,
+            chooseLayer(LAYER_DEFAULTS, "water.depth", { ...NONE, lakeFile: "failed" }).water]).toEqual(["water.regulations", "water.regulations"]);
+  });
+
+  it("WHEN IT IS READ: the sheet open, or the kept choice is a lake colouring; a fresh start with neither asks nothing", () => {
+    expect([wantsLakeFacts(LAYER_DEFAULTS, false), wantsLakeFacts(LAYER_DEFAULTS, true),
+            wantsLakeFacts({ ...LAYER_DEFAULTS, water: "water.depth" }, false), wantsLakeFacts({ ...LAYER_DEFAULTS, water: "water.stocked" }, false),
+            wantsLakeFacts({ ...LAYER_DEFAULTS, ground: "ground.satellite" }, false)]).toEqual([false, true, true, true, false]);
   });
 });

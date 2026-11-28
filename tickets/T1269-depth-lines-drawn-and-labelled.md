@@ -49,6 +49,17 @@ phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work ite
    "No depth lines"; the switch's note "Which lakes have depth lines". The credit is T1270's (drawn on the
    `surveyed` mode: pinned). Colours are the reviewed T1269 tokens, unchanged.
 
+   **Review follow-ups (11-28, PROPOSALS for the owner's look).** (a) The file is read ONLY when asked: the Layers sheet
+   open, or a kept lake colouring (`wantsLakeFacts`); a fresh start asks the release for nothing; until it answers the
+   Depth tile says "Checking", never "No data yet". (b) Four states, four words: no file in the release = "Coming soon"
+   + the waiting line (the one legitimate no-data); a file that is there and cannot be read (malformed, other handles) =
+   "Could not load" + "... could not be read. That is a fault, not missing data." (and reported); no silent fallback.
+   (c) Web and phone are ONE Shell (`apps/mobile` exports the web build): one load path, `useLakeColour`, handed to both
+   map renderers (`MapProps.lakes`). (d) The Depth key hides "Chart only, no lines drawn" until the loaded release has a
+   `sheet` lake (`LakeFacts.sheets`, none today; the row comes from the DATA); `releaseHasDepthTint` is the one selector
+   the Info picker's Depth segment will read. (e) A manifest naming a file `lakes` is refused at run time
+   (`manifest.manifest`).
+
 ## Acceptance
 - `pnpm style:build` clean; `app/fixtures/map-style/composed.json` regenerated; the golden, valid, spec, parity,
   layer-order, one-section-layers, tile-contract, colouring, layers, legend and contrast tests pass.

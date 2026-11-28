@@ -2,12 +2,12 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, IMAGERY, layersVM, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
+import { chooseLayer, chooseShow, IMAGERY, layersVM, wantsLakeFacts, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
          type WaterStatus } from "@app/core";
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
-import { viewBasinAsk, useBasinDays, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeModesReady, lakeValuesCarried, usePairing,
+import { viewBasinAsk, useBasinDays, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusIndex, statusFeed, useHorizon, useHorizonPick, flowHorizon, horizonChips, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
@@ -33,7 +33,9 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0 }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, layersOpen = false }: {
+  /** (T1269) The Layers sheet is open: the lake file is read only once someone could look at it (`wantsLakeFacts`). */
+  layersOpen?: boolean;
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -123,9 +125,13 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
-  const lakeFeed = useLakeColour({ source, paired, today });
+  // (T1269) READ ONLY WHEN ASKED: the sheet open, or the kept choice a lake colouring: a fresh start asks nothing
+  const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, layersOpen) });
+  const lakeFeed = lakeColour.feed;
   // PREPARED, NOT FED (owner 2026-10-21): a lake mode with no values in the release is greyed in Layers and drawn plain
   const lakeReady = useMemo(() => lakeModesReady(lakeFeed), [lakeFeed]);
+  const lakeFile = lakeFileState(lakeColour.file);
+  const sheets = lakeFeed?.facts.sheets ?? 0;
   /*
    * WHAT EACH LAYER IS COLOURED BY (P12): the quantity, the percentile asked of the panel, the field and every layer's
    * mode, decided in `@app/ui` (`useMapModes`) and only drawn here.
@@ -145,9 +151,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const carried = lakeValuesCarried(lakeReady);
   const layersView = mapTab === "conditions" ? "conditions" : "map";
-  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, online: imagery.up }),
+  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, sheets, lakeFile, online: imagery.up }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
-    [layersView, layerChoice, carried.stocked, carried.surveyed, imagery.up]);
+    [layersView, layerChoice, carried.stocked, carried.surveyed, sheets, lakeFile, imagery.up]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T52): Change is flow only, so under Level it answers as Now while the choice is
@@ -159,9 +165,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // EVERY horizon control picks through this: Change under Level moves the map to Flow first (`pickHorizon`)
   const pickDay = useHorizonPick(hz.pick, flowParam, setFlowParam);
   const onChooseLayer = useCallback((id: string) =>
-    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, online: imagery.up })),
+    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, sheets, lakeFile, online: imagery.up })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [carried.stocked, carried.surveyed, imagery.up]);
+    [carried.stocked, carried.surveyed, sheets, lakeFile, imagery.up]);
   /*
    * (T211) STANDARD / SALMON: the Map tab's regulations, painted from the province's day or from DFO's salmon. The
    * release's salmon is read and handed to the map whatever the toggle says (`useSalmonColour`), so the toggle is a mode

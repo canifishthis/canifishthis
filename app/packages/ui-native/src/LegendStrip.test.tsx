@@ -20,7 +20,7 @@ const rgb = (hex: string) => {
 const strip = (w: "regulations" | "stocked" | "depth", wrap: boolean) =>
   render(
     <LegendStrip palette={LIGHT} wrap={wrap}>
-      {waterLegend(w).map((r) => (
+      {waterLegend(w, 1).map((r) => (
         <LegendCount key={r.label} palette={LIGHT} colour={legendColour(LIGHT, r.swatch)} label={r.label} />
       ))}
     </LegendStrip>);
@@ -62,7 +62,7 @@ describe("the Map tab's legend strip", () => {
     strip("depth", true);
     expect(screen.getByTestId("legend-strip").textContent).toBe(
       "Depth lines drawnChart only, no lines drawnNo depth lines. Streams and wetlands draw plain: depth lines are for lakes only.");
-    expect(waterLegend("depth").map((r) => legendColour(LIGHT, r.swatch)))
+    expect(waterLegend("depth", 1).map((r) => legendColour(LIGHT, r.swatch)))
       .toEqual([LIGHT.survey[0], LIGHT.survey[1], LIGHT.water[0]]);
   });
 });

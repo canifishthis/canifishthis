@@ -12,7 +12,7 @@ import { spotPins, useLayerChoice, type LayerStore } from "./layerChoice";
 
 afterEach(cleanup);
 
-const NONE = { carries: { stocked: false, surveyed: false }, online: true } as const;
+const NONE = { carries: { stocked: false, surveyed: false }, sheets: 0, online: true } as const;
 
 /** A store that is a string in memory: what a phone's file and a browser's key both are. */
 function memory(text: string | null = null): LayerStore & { text: string | null; writes: number } {

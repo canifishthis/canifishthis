@@ -7,8 +7,8 @@
  * colouring. Plain water needs no key. Whether it is shown is the Shell's call; what it says is here.
  */
 import { CHANGE_LEGEND, changeMarkWords, FLOW_LEGEND, OTHER_QUANTITY_WORDS, TEMP_LEGEND, unprovenLine,
-         WATER_STATUS_LINE, WATER_STATUSES, type WaterStatus, waterLegend, salmonLegend, GEAR_LEGEND,
-         RUN_WORDS, slotsFor, MAP_KEY, closedKey, waterKeyWords, OBSTACLE_ICON_KINDS }
+         WATER_STATUS_LINE, WATER_STATUSES, type WaterStatus, salmonLegend, GEAR_LEGEND,
+         RUN_WORDS, slotsFor, MAP_KEY, closedKey, OBSTACLE_ICON_KINDS }
   from "@app/core";
 import { closedCueColour, regionEdgeStyle, gaugeOnlyColours, issueStripeColours, gearEdgeColour, notFishingColours, runStateColour, salmonCasingColour, salmonStatusColour } from "@app/map/colours";
 import { ObstacleIcon } from "../icons";
@@ -177,9 +177,9 @@ export function MapLegend({ col, conditions, palette: drawnPalette, theme, mapDa
         )
       ) : layers.water.drawn !== "regulations" ? (
         // ONE COLOURING FOR ALL WATER: the measure's key, ending with what draws neutral and why
-        waterLegend(layers.water.drawn).map((r, i) => (
+        layers.water.legend.map((r, i) => (
           <LegendCount key={r.label} palette={palette} colour={legendColour(palette, r.swatch)}
-                       label={waterKeyWords(layers.water.drawn)[i] ?? r.label} />
+                       label={layers.water.keyWords[i] ?? r.label} />
         ))
       ) : col.regsLayer === "salmon" ? (
         // (T211) DFO's salmon: the salmon key in the salmon colours, and whose rules they are. The switch is under the
