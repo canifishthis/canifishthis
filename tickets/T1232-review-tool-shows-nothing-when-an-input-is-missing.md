@@ -1,10 +1,10 @@
 # T1232 — The review tool shows nothing when an input file is missing
 
-Status: OPEN.
+Status: PARTIAL — items 1 and 2 built on branch `fix/T1232-missing-review-input-is-loud`, in review; left (Claude): item 3, what a closed domain keeps, is T1233's (review evidence folder); the PR waits for a second agent's review.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1232 | The review tool shows nothing when an input file is missing | OPEN | — | a missing input is a 503 naming the file and its command; marks health says "input missing"; what a closed domain keeps is T1233's |
+| T1232 | The review tool shows nothing when an input file is missing | PARTIAL | this branch | items 1 and 2 built (a missing input is a 503 naming the file and its command; marks health says "input missing"); item 3, what a closed domain keeps, is T1233's |
 
 Source: repo clean chat, 2026-11-27 (scoping note of 2026-11-26 and the review of PR #366). The backend swallows a
 missing generated input and renders an empty list, e.g. `tools/curation-review/backend/awaiting_water.py:36` and

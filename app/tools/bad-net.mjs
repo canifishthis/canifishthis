@@ -84,7 +84,7 @@ const droppable = (url, site) => !['app'].includes(kindOf(url, site)) && /^https
 
 const TAPS = TARGETS;   // map-tap.mjs: real vertices, projected at tap time (a fixed pixel broke with T275)
 const LINK = { item: 'gnis:3062', name: 'Vedder River' };
-const WATCH = ['map-day', 'regs-header', 'water-title', 'map-horizons', 'synopsis-loading', 'synopsis-retry', 'boot-slow',
+const WATCH = ['map-day', 'regs-header', 'water-title', 'forecast-row', 'synopsis-loading', 'synopsis-retry', 'boot-slow',
                'synopsis-offer', 'net-status', 'regs-slow', 'salmon-pending'];
 
 /** (T256) the "Before you fish" notice, the coach-mark tour and the in-season notice seen, as the request walk seeds
@@ -272,7 +272,7 @@ const STEP = {
     await s.closeSheets();
     const at = Date.now(), pageAt = await s.pageNow();
     if (!await s.press('Conditions')) return { conditions: { status: 'no-button' } };
-    const shown = await s.until(`!!document.querySelector('[data-testid=map-horizons]')`, s.P.cap);
+    const shown = await s.until(`!!document.querySelector('[data-testid=forecast-row]')`, s.P.cap);
     // the data the press started: feed + release files sent after it, all finished (or failed); 3 s of nothing new
     const mine = () => s.b.requests.filter((r) => r.at >= at && ['feed', 'release'].includes(kindOf(r.url, site)));
     let quietSince = Date.now(), n = -1;
@@ -287,7 +287,7 @@ const STEP = {
     await s.shot('conditions');
     const last = rs.reduce((a, r) => Math.max(a, r.doneAt ?? Infinity), at);
     return { conditions: { status: !shown ? 'timeout' : rs.some((r) => r.doneAt === null) ? 'timeout' : 'ok',
-      ms: shown ? Math.round(seen['map-horizons'] - pageAt) : null, dataMs: Number.isFinite(last) ? last - at : null,
+      ms: shown ? Math.round(seen['forecast-row'] - pageAt) : null, dataMs: Number.isFinite(last) ? last - at : null,
       files: rs.length, failed: rs.filter((r) => r.failed).length } };
   }),
   async chart(site, profile, o) {

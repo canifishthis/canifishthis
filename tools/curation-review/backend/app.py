@@ -240,10 +240,11 @@ def _warm_at_startup():
             except Exception:
                 logging.getLogger("curation").exception("marks health failed")
                 return
-            if h["n_orphans"] or h["n_stale"]:
+            if h["n_orphans"] or h["n_stale"] or h["n_input_missing"]:
                 logging.getLogger("uvicorn.error").warning(
-                    "MARKS: %d orphaned, %d stale — %s", h["n_orphans"], h["n_stale"],
-                    "; ".join(f"{r['scope']} {r['target']}" for r in (h["orphans"] + h["stale_rows"])[:20]))
+                    "MARKS: %d orphaned, %d stale, %d input missing — %s", h["n_orphans"], h["n_stale"],
+                    h["n_input_missing"], "; ".join(f"{r['scope']} {r['target']}" for r in
+                                                    (h["orphans"] + h["stale_rows"] + h["input_missing"])[:20]))
             import dfo                    # T366: typed rows older than the saved DFO page, said at startup
             for w in dfo.vintage():
                 logging.getLogger("uvicorn.error").warning("DFO VINTAGE: %s", w["text"])

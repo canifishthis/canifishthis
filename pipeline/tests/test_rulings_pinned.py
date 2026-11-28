@@ -674,13 +674,26 @@ def test_e29_goat_river_catch_and_release_between_leadville_and_cameron_creeks(d
     missing = sorted(c for c, at in placed.items() if at is None)
     assert not missing, (f"the Goat cuts {missing} are not in this atlas: run the atlas build "
                          f"(python -m pipeline build --atlas), never a reach-only rerun (T1177 O10)")
-    (blk, lo), (blk2, hi) = (placed[c] for c in GOAT_CUTS)
-    assert blk == blk2 and lo < hi
+    (blk, _lo), (blk2, _hi) = (placed[c] for c in GOAT_CUTS)
+    assert blk == blk2 and _lo < _hi
+    (leadville,), (cameron,) = ([e for (e,) in db.execute("SELECT eid FROM span_end WHERE token = ?", (c,))]
+                                for c in GOAT_CUTS)
+
+    def between() -> set:
+        """The sections from the one the Leadville cut ENDS downstream to the one the Cameron cut ENDS upstream, by the
+        cut's own end token (`section_span.lo` / `.hi`) along the blue line's order: never by comparing metres,
+        `cut_place.m` is the whole metre BELOW the position (42626.82 -> 42626) and `section_span.hi_m` rounds it (42627)."""
+        line = [s for s in _sections(db, GOAT)
+                if db.execute("SELECT blk FROM section_measure WHERE sid = ?", (s,)).fetchone() == (blk,)]
+        line.sort(key=lambda s: db.execute("SELECT from_m FROM section_measure WHERE sid = ?", (s,)).fetchone())
+        ends = {s: db.execute("SELECT lo, hi FROM section_span WHERE sid = ?", (s,)).fetchone() for s in line}
+        first = [i for i, s in enumerate(line) if ends[s][0] == leadville]
+        last = [i for i, s in enumerate(line) if ends[s][1] == cameron]
+        assert len(first) == 1 and len(last) == 1 and first[0] <= last[0], (first, last)
+        return set(line[first[0]:last[0] + 1])
 
     def goat(reach, trib):
-        inside = {s for s in _sections(db, GOAT)
-                  if db.execute("SELECT blk FROM section_measure WHERE sid = ?", (s,)).fetchone() == (blk,)
-                  and lo <= _span(db, s)[0] and _span(db, s)[1] <= hi}
+        inside = between()
         return {"between_the_creeks": bool(inside) and reach == inside, "tributaries": sorted(trib)}
     reach, trib = _bound_to(db, *GOAT_ROW, "reach"), _bound_to(db, *GOAT_ROW, "trib")
     assert goat(reach, trib) == {"between_the_creeks": True, "tributaries": []}

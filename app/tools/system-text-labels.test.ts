@@ -41,11 +41,17 @@ const { snapshot } = await import("./wide-snapshot");
 const { LIGHT } = await import("../packages/ui-native/src/theme");
 const { TabBar } = await import("../packages/ui-native/src/TabBar");
 const { MapRail } = await import("../packages/ui-native/src/MapRail");
-const { RegsLayerToggle } = await import("../packages/ui-native/src/shell/RegsLayerToggle");
+const { RegsLayerStrip } = await import("../packages/ui-native/src/shell/RegsLayerStrip");
+const { FootLine } = await import("../packages/ui-native/src/shell/FootLine");
 const { TABS } = await import("../packages/ui-native/src/TabBar");
-const { MapKey } = await import("../packages/ui-native/src/shell/MapKey");
+const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
 const { MAP_KEY, SALMON_WORDS } = await import("@app/core");
+const { MapCredits, resetStartupCredit } = await import("../packages/map/src/MapCredits");
+const { mapChrome, MAP_GEOMETRY } = await import("../packages/map/src/index");
+const { footCreditsInset } = await import("../packages/ui-native/src/shell/FootLine");
+const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
+const { creditsRoom } = await import("../packages/ui-native/src/shell/FootLine");
 
 /** every text-holding leaf: its words, how many lines it drew, whether it is cut (ellipsis or hidden overflow), its width and its cell's */
 const MEASURE = `(() => {
@@ -76,15 +82,18 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key"): Record<string, Labe
     SCALE.v = scale;
     const col = { regsLayer: "standard" as const, setRegsLayer() {} };
     render(which === "key"
-      // (T1211) the floating Map key's chip at the map's foot
-      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(MapKey, { palette: LIGHT, rows: [], samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] }))
+      // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] })))
       : which === "tabs"
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(TabBar, { active: "map", onChange() {}, palette: LIGHT }))
       : which === "rail"
-        // the whole rail as the map draws it (locate, layers, the switch under them), for the picture only
-        ? h(View, { style: { flex: 1 } }, h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } },
-                                           h(RegsLayerToggle, { col, palette: LIGHT })))
-        : h(View, { style: { flex: 1, alignItems: "flex-end", padding: 10 } }, h(RegsLayerToggle, { col, palette: LIGHT })));
+        // the whole map as it draws them (T1189: the rail's locate and layers, and the floating line at the foot: the switch and the key chip)
+        ? h(View, { style: { flex: 1 } }, h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } }),
+                                           h(View, { style: { flex: 1, justifyContent: "flex-end" } },
+                                             h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }),
+                                               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed] }))))
+        // the switch alone, as the floating line holds it
+        : h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }))));
     const file = join(dir, `${which}-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();
@@ -125,17 +134,17 @@ describe("T1201 fixed-size labels at a larger system text size, laid out in Chro
     expect(new Set(widths).size, `the tabs at 412, 1x: ${widths}`).toBe(1);
   }, 120_000);
 
-  it("the map rail's Trout / Salmon switch: both labels are one line and whole at 1, 1.15 and 1.3", () => {
+  // T1189 (owner 2026-11-28): the switch is the floating line's picker ("Trout & char | Salmon"), not the rail's two 44 px squares: the
+  // rule (one line, whole, at every scale) is unchanged; the rail's "exactly 44 wide at 1x" went with the squares
+  it("the Trout & char / Salmon switch in the floating line: both labels are one line and whole at 1, 1.15 and 1.3", () => {
     const m = laidOut("switch");
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     expect(faults(m, [SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon])).toEqual([]);
-    // 0.9.0's look at the default size: the cell is exactly the rail's 44 (it grows only for a larger text size)
-    for (const w of WIDTHS) expect(m[`${w} wide, text 1x`]!.map((l) => l.cellW), `${w} wide, 1x`).toEqual([44, 44]);
   }, 120_000);
 });
 
-describe("T1201 the switch in place: the whole map rail (T1201_SHOTS saves its pictures)", () => {
-  it("under locate and layers the switch's labels are still one line and whole at 1, 1.15 and 1.3", () => {
+describe("T1201 the switch in place: the rail and the floating line (T1201_SHOTS saves its pictures)", () => {
+  it("with locate and layers over the map, and the key chip beside it, the switch's labels are still one line and whole at 1, 1.15 and 1.3", () => {
     expect(faults(laidOut("rail"), [SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon])).toEqual([]);
   }, 120_000);
 });
@@ -160,7 +169,7 @@ function keyBesideRail(): Record<string, { card: number; rail: number; w: number
     WIN.w = w;
     render(h(View, { style: { flex: 1 } },
              h(MapRail, { palette: LIGHT, onLayers() {}, me: { on: false, following: false, busy: false, notice: null, press() {}, dismiss() {} } },
-               h(RegsLayerToggle, { col: col as never, palette: LIGHT })),
+               ),
              h(View, { style: { flex: 1, justifyContent: "flex-end" } },
                h(MapLegend, { col: col as never, conditions: false, palette: LIGHT, theme: "light", mapDay: null }))));
     fireEvent.click(screen.getByTestId("map-key-chip"));
@@ -176,6 +185,78 @@ function keyBesideRail(): Record<string, { card: number; rail: number; w: number
                            { encoding: "utf8", timeout: 120_000 });
   const res = JSON.parse(out) as { card: number; rail: number; w: number }[];
   return Object.fromEntries(keys.map((k, i) => [k, res[i]!]));
+}
+
+/**
+ * (T1189 review P3-5) THE FLOATING LINE, AS LAID OUT: the Trout & char | Salmon switch and the key chip on one line, at 320, 360 and
+ * 412 wide, text 1x and 1.3x (the window that wide, `WIN`). The touch targets (the repo's `MIN_HIT`): each switch cell at least that wide
+ * and the strip that tall AT 1x (the old rail check, "exactly 44 wide at 1x", restated for the new switch: a cell grows with its label
+ * at a larger text size, never below); the chip that tall; the two never on each other (side by side or wrapped), both whole inside
+ * the window and the strip and chip stopping short of the © cell's room at the line's right.
+ */
+const LINE = `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]');
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  return { strip: box(q("regs-paint")), standard: box(q("regs-paint-standard")), salmon: box(q("regs-paint-salmon")), chip: box(q("map-key-chip")), w: innerWidth }; })())`;
+writeFileSync(join(dir, "line.js"), LINE);
+function floatingLine(): Record<string, { strip: Box; standard: Box; salmon: Box; chip: Box; w: number }> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  const col = { regsLayer: "standard" as const, setRegsLayer() {} };
+  for (const scale of [1, 1.3]) for (const w of WIDTHS) {
+    SCALE.v = scale; WIN.w = w;
+    render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
+             h(FootLine, { phone: true }, h(RegsLayerStrip, { col, palette: LIGHT }),
+               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] }))));
+    const file = join(dir, `line-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 200], measure: join(dir, "line.js") });
+    keys.push(`${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out);
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]]));
+}
+
+/**
+ * (T1189 review P3-7) ATTRIBUTION IS NEVER COVERED: on satellite the open key card must not reach Esri's "Powered by Esri" badge or the
+ * ©'s chip, at 390 and 360 wide (and 320), text 1x and 1.3x. The page holds the real Rules foot (MapLegend, the key opened) and the map's
+ * own credits (`MapCredits`, the badge on) placed as the Shell places them (`footCreditsInset`).
+ */
+const CREDITS = `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]');
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  return { card: box(q("map-key-card")), badge: box(q("esri-badge")), face: box(q("map-credits-face")), w: innerWidth }; })())`;
+writeFileSync(join(dir, "credits.js"), CREDITS);
+function keyOverCredits(): Record<string, { card: Box; badge: Box; face: Box; w: number }> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  const look = { view: "regs", modes: {}, groups: {}, basemap: "satellite" } as never;
+  // both lines: the switch and the chip on two rows (the card stands higher) and on ONE row (a release with no salmon: the chip alone)
+  for (const salmonOffered of [true, false]) for (const scale of [1, 1.3]) for (const w of [320, 360, 390]) {
+    const col = { flowParam: "discharge", horizon: 0, mm: { onConditions: false, basemap: "satellite" }, cond: { marks: [] }, gearMarked: true,
+                  regsLayer: "standard", salmonOffered, statusOk: true, salmonFacts: null, setRegsLayer() {}, isolated: null,
+                  isolate() {}, layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: true } } } };
+    SCALE.v = scale; WIN.w = w;
+    resetStartupCredit();
+    // the opening credit line is its own five seconds; this page is the settled map
+    const first = render(h(MapCredits, { look, chrome: mapChrome("light") })); first.unmount();
+    render(h(View, { style: { height: 915, width: w, justifyContent: "flex-end", overflow: "hidden" } },
+             h(MapLegend, { col: col as never, conditions: false, palette: LIGHT, theme: "light", mapDay: null }),
+             h(MapCredits, { look, chrome: mapChrome("light"), insetBottom: footCreditsInset(44 + 10, 44 + 10) })));
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    const file = join(dir, `credits-${w}-${scale}-${salmonOffered}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 915], measure: join(dir, "credits.js") });
+    keys.push(`${w} wide, text ${scale}x, ${salmonOffered ? "switch and chip" : "chip alone"}`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out);
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]]));
 }
 
 /**
@@ -199,8 +280,9 @@ function keyIsolated(): Record<string, { chip: Box; all: Box; chipWord: { text: 
   for (const scale of [1, 1.3]) for (const w of WIDTHS) {
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-             h(MapKey, { palette: LIGHT, rows: [], samples: [], onShowAll() {},
-                         isolated: { label: MAP_KEY.status.base, colour: LIGHT.waterStatus.base } })));
+             h(FootLine, { phone: true },
+               h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [], onShowAll() {},
+                               isolated: { label: MAP_KEY.status.base, colour: LIGHT.waterStatus.base } }))));
     const file = join(dir, `iso-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();
@@ -233,6 +315,37 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
         if (b.l < 0 || b.r > r.w) bad.push(`${k}: ${n} outside the window (${b.l}-${b.r} of ${r.w})`);
       }
       if (r.chip.l < r.all.r && r.chip.r > r.all.l && r.chip.t < r.all.b && r.chip.b > r.all.t) bad.push(`${k}: chip and Show all overlap`);
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+
+  it("the floating line (the switch and the key chip): touch targets at least MIN_HIT at 1x, never on each other, whole in the window and clear of the © cell", () => {
+    const m = floatingLine();
+    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+    const bad: string[] = [];
+    const over = (a: Box, b: Box) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+    for (const [k, r] of Object.entries(m)) {
+      if (k.endsWith("text 1x")) {
+        for (const [n, c] of [["Trout & char", r.standard], ["Salmon", r.salmon]] as const) if (c.w < MIN_HIT - 0.5) bad.push(`${k}: the ${n} cell is ${c.w} wide`);
+        if (r.strip.h < MIN_HIT - 0.5) bad.push(`${k}: the strip is ${r.strip.h} tall`);
+      }
+      if (r.chip.h < MIN_HIT - 0.5) bad.push(`${k}: the key chip is ${r.chip.h} tall`);
+      if (over(r.strip, r.chip)) bad.push(`${k}: the switch and the key chip overlap`);
+      for (const [n, b] of [["the switch", r.strip], ["the key chip", r.chip]] as const)
+        if (b.l < 0 || b.r > r.w - creditsRoom() + 0.5) bad.push(`${k}: ${n} is not whole inside the line (${b.l}-${b.r} of ${r.w}, © room ${creditsRoom()})`);
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+
+  it("on satellite the open key card never covers Esri's badge or the © (390, 360 and 320 wide, text 1x and 1.3x; measured)", () => {
+    const m = keyOverCredits();
+    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+    const over = (a: Box, b: Box) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+    const bad: string[] = [];
+    for (const [k, r] of Object.entries(m)) {
+      if (!(r.card.w > 0 && r.badge.w > 0)) { bad.push(`${k}: card or badge not drawn`); continue; }
+      if (over(r.card, r.badge)) bad.push(`${k}: the card reaches the Esri badge (card ${r.card.l}-${r.card.r} x ${r.card.t}-${r.card.b}, badge ${r.badge.l}-${r.badge.r} x ${r.badge.t}-${r.badge.b})`);
+      if (over(r.card, r.face)) bad.push(`${k}: the card reaches the © chip`);
     }
     expect(bad).toEqual([]);
   }, 120_000);

@@ -3,7 +3,7 @@
  * header's view strip draws left to right and the sideways swipe walks — so a finger moving left always brings in the
  * view written to the right of the one on screen.
  *
- *   Regulations · Conditions · Map
+ *   Rules · Conditions · Info · Map   (T1189, owner 2026-11-28: was Regulations · Conditions · Map; `info` holds a water's runs)
  *
  * The order is the owner's ("a sideways swipe moves between a water's views: Regs <-> Conditions <-> Map",
  * G1-gestures.md 2026-10-21). APP-PREP §0 drew the header's two actions as "[Map] [Conditions here]"; with the views
@@ -13,24 +13,27 @@
  */
 import type { SwipeStep } from "./gestures";
 
-export const WATER_VIEWS = ["regs", "conditions", "map"] as const;
+export const WATER_VIEWS = ["regs", "conditions", "info", "map"] as const;
 export type WaterView = (typeof WATER_VIEWS)[number];
 
 /** Each view's name, as the strip prints it and a screen reader says it. */
 export const WATER_VIEW_LABEL: { readonly [V in WaterView]: string } = {
-  regs: "Regulations",
+  regs: "Rules",
   conditions: "Conditions",
+  info: "Info",
   map: "Map",
 };
 
 /**
  * (T1203, owner 2026-11-26: "regulations could become regs or rules") The strip's SHORT names, drawn only when the full words do
  * not fit the row at the reader's text size (measured, `Faces.tsx` `ViewTabs`); a screen reader always says the full name.
- * Only Regulations has a shorter form: "Conditions" and "Map" are kept whole.
+ * T1189: "Rules" is the full word now, so the one word with a shorter form is Conditions. PROPOSAL: "Cond." (the owner has not
+ * ruled the short word; the tab bar and a screen reader keep "Conditions").
  */
 export const WATER_VIEW_SHORT: { readonly [V in WaterView]: string } = {
   regs: "Rules",
-  conditions: "Conditions",
+  conditions: "Cond.",
+  info: "Info",
   map: "Map",
 };
 

@@ -4,7 +4,7 @@
  * nowhere else (`tools/one-icon-set.test.ts` refuses a hand-drawn one beside it).
  *
  * The drawings are Lucide's, copied verbatim from lucide-static@0.460.0 (`ICON_SET` in `@app/core`, ISC licence; the
- * notice is on the menu's Data sources page and in `app/LICENSES/lucide.txt`). Copied, not installed: thirteen icons are
+ * notice is on the menu's Data sources page and in `app/LICENSES/lucide.txt`). Copied, not installed: a few dozen icons are
  * not worth a runtime dependency (deps.md, "minimal prod packages"). Drawn as Lucide draws them — a 24 px grid, round
  * caps and joins, no fill — at the owner's 1.75 stroke rather than Lucide's 2, which sits with the bar's 9.5 px labels.
  *
@@ -21,14 +21,16 @@ import { OBSTACLE_ICON_GRID, OBSTACLE_ICON_HALO, OBSTACLE_ICON_SHAPES, obstacleI
 
 export type IconName =
   | "map" | "conditions" | "spots" | "more" | "layers" | "locate"
-  | "search" | "back" | "next" | "close" | "calendar" | "parts" | "expand" | "collapse" | "sync" | "bell" | "check" | "fish" | "delta"
+  | "search" | "back" | "next" | "close" | "calendar" | "parts" | "expand" | "collapse" | "sync" | "bell" | "check" | "fish"
   | "runs" | "play" | "pause" | "share"
   // (T284) the sky, for a day of weather
   | "sun" | "cloud" | "cloudSun" | "cloudRain" | "cloudDrizzle" | "cloudSnow" | "cloudFog" | "cloudStorm"
   // (T878) the day's sunrise and sunset under the date (the rise / set look)
   | "sunrise" | "sunset"
   // (T982) the photo buttons: the library and the camera
-  | "image" | "camera";
+  | "image" | "camera"
+  // (T1189) the Conditions forecast row's band arrows: very high, high, normal, low, very low (by BAND, not by trend)
+  | "bandVeryHigh" | "bandHigh" | "bandNormal" | "bandLow" | "bandVeryLow";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -50,7 +52,6 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   bell: "bell",
   check: "check",
   fish: "fish",
-  delta: "trending-up-down",
   runs: "fish-symbol",
   play: "play",
   share: "share-2",
@@ -59,6 +60,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   cloudSnow: "cloud-snow", cloudFog: "cloud-fog", cloudStorm: "cloud-lightning",
   sunrise: "sunrise", sunset: "sunset",
   image: "image", camera: "camera",
+  bandVeryHigh: "chevrons-up", bandHigh: "chevron-up", bandNormal: "dot", bandLow: "chevron-down", bandVeryLow: "chevrons-down",
 };
 
 /** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
@@ -122,12 +124,6 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     { path: "M16 2v4" },
     { rect: [3, 4, 18, 18, 2] },
     { path: "M3 10h18" },
-  ],
-  delta: [
-    { path: "M14.828 14.828 21 21" },
-    { path: "M21 16v5h-5" },
-    { path: "m21 3-9 9-4-4-6 6" },
-    { path: "M21 8V3h-5" },
   ],
   parts: [
     { path: "M3 12h.01" },
@@ -204,6 +200,12 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     { path: "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" },
     { circle: [12, 13, 3] },
   ],
+  // (T1189) Lucide's chevrons-up, chevron-up, dot, chevron-down, chevrons-down: the forecast row's band arrows
+  bandVeryHigh: [{ path: "m17 11-5-5-5 5" }, { path: "m17 18-5-5-5 5" }],
+  bandHigh: [{ path: "m18 15-6-6-6 6" }],
+  bandNormal: [{ circle: [12.1, 12.1, 1] }],
+  bandLow: [{ path: "m6 9 6 6 6-6" }],
+  bandVeryLow: [{ path: "m7 6 5 5 5-5" }, { path: "m7 13 5 5 5-5" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */

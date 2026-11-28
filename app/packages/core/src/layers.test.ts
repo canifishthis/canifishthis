@@ -117,7 +117,7 @@ describe("layersVM: the sheet, whole", () => {
       "Regulations · Open, closed or its own rules, on the day", "Stocked · When a lake was last stocked",
       "Depth · Which lakes were surveyed",
       "Spots · Your saved spots",
-      "Depth contours · Traced lines on surveyed lakes", "Private land · Title, not access. Off by default",
+      "Depth contours · Depth lines in metres, on lakes with a chart. From zoom 11", "Private land · Title, not access. Off by default",
       "Fish obstacles · Falls, cascades, culverts and dams. From zoom 10",
       "Pools and runs · Slow and fast water, read from lidar", "Relief · Lidar hillshade",
     ]);

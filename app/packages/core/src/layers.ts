@@ -157,7 +157,7 @@ export const LAYERS: readonly LayerEntry[] = [
   { id: "overlay.spots", kind: "overlay", views: ["map", "water", "conditions"], default: true,
     sets: { pins: ["spots"] }, label: "Spots", note: "Your saved spots" },
   { id: "overlay.contours", kind: "overlay", views: ["map", "water"], default: false,
-    sets: { groups: ["depth"] }, label: "Depth contours", note: "Traced lines on surveyed lakes" },
+    sets: { groups: ["depth"] }, label: "Depth contours", note: "Depth lines in metres, on lakes with a chart. From zoom 11" },
   { id: "overlay.private", kind: "overlay", views: ["map", "water"], default: false,
     sets: { groups: ["ownership"] }, label: "Private land", note: "Title, not access. Off by default" },
   // (T173) FISH OBSTACLES: falls, cascades, canyons, velocity barriers, culverts and dams (FISS + WRIS), off by default;

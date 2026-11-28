@@ -757,8 +757,9 @@ export const SALMON_WORDS = {
   toggle: {
     standard: "Trout & more", salmon: "Salmon",
     label: "Colour the regulations by",
-    /** (T425, owner 2026-11-05) the map rail's two buttons: a fish and one word each, the rest said aloud */
-    rail: { standard: "Trout", salmon: "Salmon" },
+    /** (T425, owner 2026-11-05) the switch's two cells: a fish and one word each, the rest said aloud. T1189 (owner 2026-11-28): the
+     *  switch is the floating line's picker, "Trout & char | Salmon" (it was "Trout | Salmon" on the right rail) */
+    rail: { standard: "Trout & char", salmon: "Salmon" },
     said: { standard: "Colour by trout and other species' rules", salmon: "Colour by salmon openings" },
     hint: "Changes the colours and the key on the map",
     /** the fish art each button wears (`FISH` codes: rainbow trout, chinook) */

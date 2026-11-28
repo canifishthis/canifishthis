@@ -79,7 +79,7 @@ const ways = {
   },
   async "search, Open, Regulations, then the Map tab"() {
     await ways["search, the result's Open"]();
-    fireEvent.click(screen.getAllByRole("tab").find((t) => /Regulations/.test(t.textContent ?? ""))!);
+    fireEvent.click(screen.getAllByRole("tab").find((t) => /Rules/.test(t.textContent ?? ""))!);
     await settle();
     fireEvent.click(screen.getAllByRole("tab").find((t) => /^Map$/.test(t.textContent ?? ""))!);
     return drawn();

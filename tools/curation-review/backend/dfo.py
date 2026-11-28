@@ -39,6 +39,7 @@ DFO_TYPED = None
 #: THE SUGGESTED EXTENTS (`pipeline.regs.dfo_salmon.suggest`, a frozen, reviewed file): shown on each
 #: location, never applied — "accept suggestion" only pre-fills the editor.
 SUGGESTIONS_PATH = GENERATED.review / "dfo-suggestions.json"
+SUGGESTIONS_REMAKE = ".venv/bin/python -m pipeline.regs.dfo_salmon.suggest"
 
 #: how far (m) a map point may sit from the water it cuts — further is a click on another water
 SNAP_MAX_M = 500.0
@@ -123,8 +124,8 @@ def proposed_on(items: list[str]) -> list[dict]:
 def _suggestions_at(path: str, _mtime: float) -> dict:
     try:
         return json.loads(Path(path).read_text()).get("suggestions") or {}
-    except (OSError, ValueError):
-        return {}
+    except ValueError as ex:      # (T1232) a file that is not JSON is said, not read as "no suggestions"
+        raise ValueError(f"{path} cannot be read ({ex}). Re-make it: {SUGGESTIONS_REMAKE}") from ex
 
 
 def suggestion(location_id: str) -> dict | None:
@@ -135,8 +136,9 @@ def suggestion(location_id: str) -> dict | None:
     p = SUGGESTIONS_PATH
     try:
         mt = p.stat().st_mtime
-    except OSError:
-        return None
+    except FileNotFoundError as ex:      # (T1232) the 503 that names it (`app.py`, T434): it was None, "no suggestion"
+        raise FileNotFoundError(f"{p} is missing: the suggested extents are read from it. Re-make it: "
+                                f"{SUGGESTIONS_REMAKE}") from ex
     row = _suggestions_at(str(p), mt).get(location_id)
     return row if row and (row.get("suggestion") or row.get("hunt")) else None
 
@@ -1064,8 +1066,9 @@ def closure_view(location_id: str) -> dict | None:
     from pipeline.regs.dfo_salmon import closures as K
     from pipeline.regs.review import marks as M
     p = _closures_path()
-    if not p.exists():
-        return None
+    if not p.exists():        # (T1232) the 503 that names it (`app.py`, T434): it was None, "no closure entry here"
+        raise FileNotFoundError(f"{p} is missing: the closure entries are read from it. Re-make it: "
+                                ".venv/bin/python -m pipeline.regs.dfo_salmon.closures")
     try:
         entries = json.loads(p.read_text(encoding="utf-8")).get("entries") or {}
         entry = entries.get(location_id + "#closed")

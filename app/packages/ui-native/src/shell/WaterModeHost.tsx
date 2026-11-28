@@ -1,5 +1,5 @@
 /**
- * ONE WATER SCREEN (water mode): the view the frame has in front — Regulations, Conditions or the water's Map — for the
+ * ONE WATER SCREEN (water mode): the view the frame has in front — Rules, Conditions, Info or the water's Map — for the
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
@@ -19,6 +19,7 @@ import { part } from "../part";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
 const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions));
+const WaterInfo = part(() => import("../later").then((m) => m.WaterInfo));
 const WaterMap = part(() => import("../later").then((m) => m.WaterMap));
 const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
 /**
@@ -77,6 +78,10 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                        // (T582) the regulations day: Conditions names its own day and links to this one
                        regsDay={mapDay}
                        onHorizon={pickDay} />
+    // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
+    : frame.view === "info"
+      ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
+                   loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
     : frame.view === "map" && item !== null
       ? <WaterMap source={source} item={item} palette={palette}>

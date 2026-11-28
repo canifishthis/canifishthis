@@ -3,7 +3,7 @@
  *
  *   ‹ Back-to-where-you-came-from                              share  ×   (× leaves every water: owner 2026-10-22 late;
  *                                                                          share sends its web link: T385)
- *   Regulations   Conditions   Map         (the selected view underscored in ink: the regs header's tabs, v11)
+ *   Rules   Conditions   Info   Map         (the selected view underscored in ink: the regs header's tabs, v11; T1189 added Info)
  *
  * ONE ORDER, LEFT TO RIGHT, and it is the swipe's (`@app/core` `WATER_VIEWS`): a finger moving left brings in the
  * view written to the right. The strip and the swipe can never disagree because they read the same list.
@@ -35,9 +35,9 @@ import { useScaleUpTo } from "./textScale";
 const VIEWS_GUTTER = 16;
 import { SPACE, type Palette } from "./theme";
 
-export type Face = "conditions" | "regulations";
+export type Face = "conditions" | "regulations" | "info";
 
-const toView = (f: Face): WaterView => (f === "regulations" ? "regs" : "conditions");
+const toView = (f: Face): WaterView => (f === "regulations" ? "regs" : f);
 
 export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
   palette: Palette; face: Face; onFace: (f: Face) => void;
@@ -48,7 +48,7 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
   const ctx = useContext(WaterViewsContext);
   const views = ctx?.views ?? (["regs", "conditions"] as const);
   const on = ctx?.on ?? toView(face);
-  const pick = ctx?.onView ?? ((v: WaterView) => { if (v !== "map") onFace(v === "regs" ? "regulations" : "conditions"); });
+  const pick = ctx?.onView ?? ((v: WaterView) => { if (v !== "map") onFace(v === "regs" ? "regulations" : v); });
   const back = ctx?.onBack ?? onBack;
   const label = ctx?.backLabel ?? backLabel ?? WATER_BACK;
   const close = ctx?.close ?? null;

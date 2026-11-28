@@ -61,7 +61,7 @@ export const heapprof = {
       await toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       ctx.flow('open-result', { LINE: 'Lake · .*Lindell Beach.*' });
-      await ctx.waitText(/Regulations/, 30_000);
+      await ctx.waitText(/^Rules$/, 30_000);
       const LINK = 'B.C. Synopsis p\\.[2-9][0-9] ↗.*';
       ctx.flow('scroll-to', { TEXT: LINK });
       ctx.device.adb(['logcat', '-c']);

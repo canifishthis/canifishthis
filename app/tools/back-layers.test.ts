@@ -260,7 +260,6 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T173) a tapped fish obstacle mark's sheet, drawn by the Shell over the map: a <Sheet>, so it registers
       "packages/ui-native/src/ObstacleSheet.tsx#ObstacleSheet: takes onClose",
       // (T199) a tapped run-timing mark's sheet: a <Sheet>, so it registers
-      "packages/ui-native/src/RunsSheet.tsx#RunsSheet: takes onClose",
       "packages/ui-native/src/SearchSheet.tsx#SearchSheet: takes onClose",
       "packages/ui-native/src/Sheet.tsx#Sheet: a Modal",
       // (T62 3.4) the route layer's `onBack: back` moved into shell/useShellNav (a hook); the Shell is now found by the
@@ -303,7 +302,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/regs/PdfViewer.native.tsx#PdfViewer: a Modal",
       "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer",
       // (T1211) the floating Map key, open: a back layer (back closes the card; a tap on the map does too, `noteMapTap`)
-      "packages/ui-native/src/shell/MapKey.tsx#MapKey: opens keyOpen",
+      // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
+      // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
@@ -356,6 +356,14 @@ export function AboutPage({ onBack }: { onBack: () => void }) { return <View />;
 }`, S)).toEqual([]);
     expect(unregistered("x.tsx", 'export function GlossarySheet() { return <Sheet open={open} onClose={onClose} title="Glossary" palette={palette}>x</Sheet>; }', S)).toEqual([]);
   });
+
+  // (T1189 review P3-6) the net lists COMPONENTS, so a HOOK that owns an open state is outside it: each such hook is named here, and its
+  // declaration must hand that state to `useBackLayer(` (what back DOES on it is pinned in T1211.map-key.test.tsx)
+  it("the hooks that own an open state register it with the one back: useMapKey", () => {
+    const hook = declarations(read("packages/ui-native/src/shell/MapKey.tsx")).find((d) => d.name === "useMapKey");
+    expect(hook, "useMapKey is not declared in shell/MapKey.tsx").toBeTruthy();
+    expect(hook!.src).toMatch(/\buseBackLayer\s*\(\s*open\b/);
+  });
 });
 
 /**
@@ -399,7 +407,8 @@ export function layerWalks(reduce: Reduce) {
 
   const inside = walk(a, [
     (r) => partAction(onScreen(r), VEDDER, 1), { type: "view", view: "regs" },
-    (r) => viewSwipeAction(r, "next"), (r) => viewSwipeAction(r, "next"),
+    // (T1189: the Info view sits between Conditions and Map, so a third swipe reaches the Map the walk used to reach in two)
+    (r) => viewSwipeAction(r, "next"), (r) => viewSwipeAction(r, "next"), (r) => viewSwipeAction(r, "next"),
     (r) => partAction(onScreen(r), VEDDER, 2), (r) => showRegsActions(onScreen(r), VEDDER, 0),
     openWater({ item: VEDDER, tapSid: 6 as SectionId, view: "map" }),
   ]);
@@ -434,7 +443,7 @@ export function layerWalks(reduce: Reduce) {
 const EXPECTED_WALKS = {
   inside: [
     "gnis:3062@-/conditions", "gnis:3062@1/conditions", "gnis:3062@1/regs",
-    "gnis:3062@1/conditions", "gnis:3062@1/map", "gnis:3062@2/map", "gnis:3062@0/regs", "gnis:3062@-/map",
+    "gnis:3062@1/conditions", "gnis:3062@1/info", "gnis:3062@1/map", "gnis:3062@2/map", "gnis:3062@0/regs", "gnis:3062@-/map",
     "one back: main conditions +search"],
   lake: ["wbk:-21@0/map", "wbk:-22@0/map", "wbk:-21@1/regs", "one back: main conditions +search"],
   cross: ["gnis:3062@-/conditions", "gnis:8634@0/map", "gnis:3062@0/map", "gnis:8634@0/map",

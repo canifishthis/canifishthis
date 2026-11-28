@@ -6,42 +6,8 @@ Status: OPEN — design settled 2026-11-28 (structure 2026-11-27; Conditions foo
 |---|---|---|---|---|
 | T1189 | An Info tab in place of the Runs tab: runs, stocked lakes, depth charts and more (design) | OPEN — design settled (foot C); in the build; 0.10.0 waits for it; owner: see ## Owner | — | the build (web, then native), his look at the proposals marked below |
 
-Source: the owner, 2026-11-26 ~17:50 (planning chat), verbatim: "another idea i have we shoudl ticket is changing the runs tab to be info tab where runs will
-be part of it but it will also be where the stocked lakes, bathy maps/charts etc etc live. i think that would make more sense as a division of info maybe?"
-
-## What the app holds or plans, and where each lives today (2026-11-26, main)
-The bottom bar is `BrowseTab = "map" | "conditions" | "runs" | "spots" | "more"` (`app/packages/ui/src/route.ts:50`).
-| kind | state | where it lives today |
-|---|---|---|
-| Run timing (salmon / steelhead by pentad) | shipped | the Runs tab (T199, T261): species chips and date slider in its foot bar (`RunsSheet.tsx`, `RunsControls.tsx`, `MapLegend.tsx`); the map paints waters by runs |
-| Stocked lakes | prepared, not fed | the Map tab's water colouring "Stocked" (`app/packages/core/src/layers.ts:38, 114-120, 150`: offered only when the release carries it); data T200, T634 |
-| Depth charts / bathymetry | prepared, not fed | the Map tab's water colouring "Depth" (same file); charts and PDFs planned in the water page's Lake tab (T634 item 6, T201, T218, T219, T1188) |
-| Gauges, flows, levels, water temperature | shipped | the Conditions tab (`ConditionsPanel.tsx`, `GaugeTrace.tsx`, `DayCalendar.tsx`) and the water page's lead gauge |
-| Weather at a spot | shipped | the spot page (`SpotScreen.tsx`, Open-Meteo) |
-| Regulations, licences, gear, keep | shipped | the water page's tabs (`app/packages/ui-native/src/regs/`) and the Map tab's Regulations colouring |
-| In-season notices (BC Fish and Wildlife) | shipped | a banner on the water page (`regs/InSeasonBanner.tsx`); alerts and the Notifications page (`menu/NotificationsPage.tsx`, `AlertMe.tsx`) |
-| DFO salmon openings | shipped | the water page's salmon card (`regs/SalmonCard.tsx`) and the Map tab's Salmon toggle |
-| Access (no-access or restricted land) | shipped | the water page (`regs/AccessNoticeBlock.tsx`) and a map colour; data `pipeline/deliver/bundle/access.py` (T54) |
-| Saved spots | shipped | the Spots tab |
-| About, sources, glossary, help, licences | shipped | the More tab (`menu/MoreScreen.tsx`, `InfoPages.tsx`, `GlossaryPage.tsx`) |
-| Lake zones (Babine circles, sign zones) | design | T1180 |
-| Photo fish ID | research | the night note `photo-fish-id.md` |
-
-## Open questions (for the design lane to put to the owner, with pictures)
-1. What the tab holds: runs + stocked lakes + depth charts only, or also gauges (today a tab of their own), in-season notices and access?
-2. One map with a picker (Runs / Stocked / Depth), like the Map tab's water colouring, or a list of things to read (a lake's depth chart, this year's stocking)?
-3. Do the Map tab's "Stocked" and "Depth" colourings move into Info, or stay on the Map tab with Info as their reading page?
-4. The name: "Info" beside the More tab's About / Sources pages (`InfoPages.tsx` already uses the word): does More keep those?
-5. Order with T200 / T201 / T634: the tab arrives with the first of them, or before as Runs alone under the new name?
-
-## Work
-1. Check the table against the app (the rows above are from a code search, not a device).
-2. Two or three layouts as pictures (phone and tablet), each answering the questions above; send them with the questions.
-
-## Acceptance
-The owner has picked a layout and answered the questions; the build is a new ticket. Model: Opus (design). Size: S (the design).
-
 ## The thread of 2026-11-27/28 (his words verbatim, in order; "Reading:" is the planning chat's)
+- Source (2026-11-26 ~17:50): "changing the runs tab to be info tab where runs will be part of it but it will also be where the stocked lakes, bathy maps/charts etc etc live".
 - Opening idea (2026-11-27): "We also should have an agent scope out changing runs into the info map where the stocking layer and bathy/chart layer
   also live alongside runs? Then kap could be turned into rules or similar. Can we think about that would it make sense? We want to figure out the best
   place to display all our info items that might open different cards. Then info could become a new tab in the card between conditions and map? Where
@@ -67,6 +33,7 @@ The owner has picked a layout and answered the questions; the build is a new tic
   the map so maybe in line with the option selector but have map behind them and no text in the line".
 - T634's lakes-only "Lake" tab (2026-11-11) is superseded by this Info tab ("Yes this structure ...", 2026-11-27).
 
+
 ## The answers of 2026-11-28 (his words verbatim; "Reading:" and "Planning chat's call:" are the planning chat's, not his)
 - 2026-11-28 ~01:22 (dialog): Q "The Info / Conditions restructure (new bar: Rules, Conditions, Info, Spots, More) is not designed to the end yet.
   Does 0.10.0 wait for it?" → "0.10.0 waits for it". Reading: a 0.10.0 release blocker (design rounds, then web and phone build, his look).
@@ -91,8 +58,15 @@ mean coverage, and the word may mislead); the short band words; the sentence rul
 (2026-11-27 23:35) goes in as S1 lines + fold. Deploy order: the feeds worker must be on production (the owner's `deploy/prod/feeds.sh`) before any app build
 with the Info tab ships; a worker that does not know view `info` refuses crash reports (HTTP 400).
 
-## Owner
+### The Conditions foot as built (lane iii, second review): proposals for his look, none asked
+A tile is the map's own colour at its percentile (so a Normal tile can be amber or blue; a key note says so), arrows are chevrons and a dot (not the sheet's
+solid triangles), the lit day is ringed in ink (not purple), a pale tile is 30% of its colour over the card with a dashed edge, the sentence wording as built.
+The panel header's day picker and the water card's day list now offer Now to +7 like the row (the card loses +8 to +10; under Level it lists Now alone);
+Change is dropped everywhere a day is picked, and a link naming Change or a day past +7 opens on Now. 8 tiles fit 360 px (the row bleeds into the foot's edges);
+narrower, the row scrolls with a tile cut in half as the cue. Store shot 12-cond-change is retired in the drivers (the owner decides its re-shoot). Left for a
+later cleanup: the Change code that nothing can reach now (core conditions.ts, ui panel/change.ts and donor.ts, data panel.ts, ConditionsPanel, DonorPanel, the
+`change` colour domain). Owed: the request-walk pin for "conditions | a forecast day" (the walk could not run: its tracker never sees the maplibre worker finish).
 
-- [x] 2026-11-26 — Look at the Info tab layouts (pictures from the design lane) and pick one, with the open questions above. Default: nothing is built; the Runs tab stays as it is. → the structure: "Yes this structure except ..." (2026-11-27; the thread above)
+## Owner
 - [x] 2026-11-28 — Prototype round 4 (held at his word, 01:31) then round 5: the Conditions foot → "C: forecast row (Recommended)" (2026-11-28 08:03). The design is settled; the build runs.
 - [ ] 2026-11-28 — His look at the planning chat's build calls listed above, on staging pictures. Default: they ship as built.

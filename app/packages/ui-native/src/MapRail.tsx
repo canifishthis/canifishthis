@@ -7,7 +7,6 @@
  * Under MapLibre's zoom stack on a wide web window (top-right, `@app/map` controls.css); at the top, level with the day
  * chip, on a phone, where the map has none (T1212). An icon alone is a guess, so every button says its name aloud; the words are `@app/core` `MAP_RAIL`.
  */
-import type { ReactNode } from "react";
 import { LAYER_WORDS, MAP_RAIL, MY_LOCATION } from "@app/core";
 import { Platform, View } from "react-native";
 import { Text } from "./Text";
@@ -45,7 +44,7 @@ export const RAIL_RIGHT_ZOOM = 10;
 /** is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown` */
 const ZOOM_STACK_HERE = Platform.select({ web: true, default: false });
 
-export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me, children }: {
+export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
   palette: Palette;
   /** (T48) the bottom edge of the bar over the map (the search field), in px: the rail starts `RAIL_BELOW` under it */
   top?: number;
@@ -61,11 +60,6 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me, chi
    * it could not be shown. Absent: no button (no location on this platform).
    */
   me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void; dismiss: () => void } | null;
-  /**
-   * any further map switch, stacked under the rail, right-aligned with it: the Trout / Salmon colouring on the regulations
-   * map (T425, owner 2026-11-05: back from the legend bar; `shell/RegsLayerToggle`).
-   */
-  children?: ReactNode;
 }) {
   const buttons = [
     me && { k: "locate",
@@ -126,7 +120,6 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me, chi
       </Pressable>
     )}
     <OpenSettings palette={palette} line={me?.notice} inset={0} />
-    {children}
     </View>
   );
 }

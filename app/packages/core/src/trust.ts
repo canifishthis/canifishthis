@@ -593,3 +593,78 @@ export function basinStanding(votes: readonly BasinVote[]): number | null {
   if (sumW <= 0) return null;
   return normCdf(sumWZ / sumW);
 }
+
+/**
+ * (T1189, PROPOSAL: the owner has seen 0.5 only on a sheet, "C: forecast row") WHEN A FORECAST DAY IS PALE. A forecast day is
+ * SURE (drawn in full colour, read by the sentence) when the gauges that carry a forecast for it speak for at least this
+ * share of what Now's gauges speak for (`forecastGroup`'s `cover`); under it the day is PALE and the sentence does not
+ * read it. Measured on 2026-11-28's feed: 4 of 139 groups all pale (Harrison 0.05, Okanagan River 0.08, Duncan Lake 0.42,
+ * Comox 0.43-0.47), 2 partly (Campbell River, Toba Inlet), all within 0.08 of the line.
+ *
+ * THE FEED HAS NO UNCERTAINTY MEASURE (no spread, no ensemble). This is COVERAGE, "how much of the water's gauges have a
+ * forecast that day", not forecast skill: never word a pale day as a shaky forecast. Mutation pin in `forecastRow.test.ts`.
+ */
+export const FORECAST_SURE_COVER = 0.5;
+
+/** One gauge of a group as the forecast reads it: its weight inputs and its percentile per day (index 0 Now, null: none). */
+export interface ForecastGauge {
+  readonly areaKm2: number | null;
+  /** its record in the quantity shown (`recordYears`) */
+  readonly years: number;
+  readonly readings: readonly (number | null)[];
+}
+
+/**
+ * One day of a group's forecast. Now: `percentile` is the group's full Now vote, `steadyPercentile` the Now of the STEADY set
+ * alone (the gauges that also forecast: what the forecast days are compared with). A forecast day: `percentile` is the
+ * steady set's vote (null: none of it forecasts), `cover` its coverage, `elsewhere` true when gauges OUTSIDE the steady set
+ * forecast it (so "nothing forecasts this day" would be false).
+ */
+export interface GroupForecastDay {
+  readonly day: number;
+  readonly percentile: number | null;
+  /** share (0-1) of Now's vote weight carried by the steady gauges forecasting this day; null for Now itself */
+  readonly cover: number | null;
+  /** Now only: the steady set's own Now percentile (null: no steady set); null on a forecast day */
+  readonly steadyPercentile: number | null;
+  /** a forecast day only: some gauge outside the steady set forecasts it */
+  readonly elsewhere: boolean;
+  /** a forecast day only: steady gauges forecast it but none has a record long enough to weigh (`recordFactor` 0) */
+  readonly unweighed: boolean;
+}
+
+/**
+ * THE GROUP'S DAYS, from ONE STEADY SET OF GAUGES: the gauges that report Now AND forecast day 1. Now is shown from every
+ * gauge reporting now (`basinStanding`'s own vote, `percentile`); each forecast day 1..`last` is voted by the steady set
+ * gauges that also forecast THAT day, the SAME set every day, so the group does not see-saw because a different creek
+ * gauge dropped in and out (Harrison, 2026-11-28). The forecast is read against the steady set's OWN Now
+ * (`steadyPercentile`), so Now's gauges and the forecast's are the same gauges; the two Nows can differ.
+ *
+ * COVERAGE of a day = the weight (catchment x record, the vote's own) of the steady gauges forecasting it / the weight of
+ * every gauge reporting Now. The steady set is inside Now's gauges, so it never passes 1.
+ */
+export function forecastGroup(gauges: readonly ForecastGauge[], last: number): GroupForecastDay[] {
+  const reads = (g: ForecastGauge, d: number): number | null => {
+    const v = g.readings[d];
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
+  const vote = (gs: readonly ForecastGauge[], d: number): number | null =>
+    basinStanding(gs.flatMap((g) => { const p = reads(g, d); return p === null ? [] : [{ percentile: p, areaKm2: g.areaKm2, years: g.years }]; }));
+  const nowGauges = gauges.filter((g) => reads(g, 0) !== null);
+  const area = nowGauges.reduce((a, g) => a + Math.max(0, g.areaKm2 ?? 0), 0);
+  // the vote's own weights, up to the common area total (a group that reports no catchment splits equally)
+  const weight = (g: ForecastGauge): number =>
+    (area > 0 ? Math.max(0, g.areaKm2 ?? 0) : 1) * recordFactor(g.years);
+  const nowW = nowGauges.reduce((a, g) => a + weight(g), 0);
+  const steady = nowGauges.filter((g) => reads(g, 1) !== null);
+  const out: GroupForecastDay[] = [{ day: 0, percentile: vote(gauges, 0), cover: null,
+                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false, unweighed: false }];
+  for (let d = 1; d <= last; d++) {
+    const present = steady.filter((g) => reads(g, d) !== null);
+    const cover = nowW > 0 ? present.reduce((a, g) => a + weight(g), 0) / nowW : 0;
+    const p = present.length ? vote(present, d) : null;
+    out.push({ day: d, percentile: p, cover, steadyPercentile: null, unweighed: present.length > 0 && p === null,
+               elsewhere: gauges.some((g) => !steady.includes(g) && reads(g, d) !== null) });
+  }
+  return out;
+}

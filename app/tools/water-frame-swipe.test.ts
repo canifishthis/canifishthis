@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * T44 — A SWIPE MOVES NOTHING THE VIEWS SHARE. A sideways drag between the water's views (Regulations · Conditions ·
+ * T44 — A SWIPE MOVES NOTHING THE VIEWS SHARE. A sideways drag between the water's views (Rules · Conditions · Info ·
  * Map) is heard in three places — the frame's header (back and strip), the regs header (the name row, place and
  * section tabs), and the view's body — and wherever it starts, only the view's own content follows the finger. The
  * back, the strip and the name row hold still; so does the regs header (it is one page with them: a drag on it must
@@ -44,7 +44,10 @@ const { Shell } = await import("../packages/ui-native/src/Shell");
 const { LIGHT } = await import("../packages/ui-native/src/theme");
 
 const NAME = "Chilliwack River";
-type View3 = "Regulations" | "Conditions" | "Map";
+// (T1189, owner 2026-11-28) the strip is Rules · Conditions · Info · Map: the Info view joins the guard; this file keeps its own
+// names for the views and maps them to the strip's words (Regulations is the tab "Rules" now)
+type View3 = "Regulations" | "Conditions" | "Info" | "Map";
+const TAB: Record<View3, string> = { Regulations: "Rules", Conditions: "Conditions", Info: "Info", Map: "Map" };
 
 // a phone-wide window (jsdom's is 0 x 0, which no swipe can start in); the spring home held (see above)
 const spring = vi.spyOn(Animated, "spring").mockImplementation(() => ({ start: () => {}, stop: () => {}, reset: () => {} }) as never);
@@ -84,15 +87,16 @@ function where(view: View3): Record<string, number | string> {
     out.place = carried(screen.queryByTestId("regs-place"));
     out.content = carried(screen.queryByTestId("keep-tab"));
   } else if (view === "Conditions") out.content = carried(screen.queryAllByRole("radiogroup")[0] ?? null);
+  else if (view === "Info") out.content = carried(screen.queryByTestId("water-info"));
   else out.content = carried(screen.queryByTestId("map-canvas"));
   return out;
 }
 
 const READY: Record<View3, () => unknown> = {
   Regulations: () => screen.queryByTestId("keep-tab"), Conditions: () => screen.queryAllByRole("radiogroup")[0],
-  Map: () => screen.queryByTestId("water-map-where"),
+  Info: () => screen.queryByTestId("water-info"), Map: () => screen.queryByTestId("water-map-where"),
 };
-const VIEW_KEY: Record<View3, string> = { Regulations: "regs", Conditions: "conditions", Map: "map" };
+const VIEW_KEY: Record<View3, string> = { Regulations: "regs", Conditions: "conditions", Info: "info", Map: "map" };
 
 /** Open the water on `view`, drag on the detector `id`, and say where everything was carried. */
 async function dragOn(view: View3, id: string): Promise<Record<string, number | string>> {
@@ -118,7 +122,7 @@ async function dragOn(view: View3, id: string): Promise<Record<string, number | 
     .toEqual([true, true, true]), { timeout: 20_000 });
   try {
     act(() => { fireGestureHandler(getByGestureTestId(id), drag); });
-    const selected = screen.getByRole("tab", { name: view }).getAttribute("aria-selected");
+    const selected = screen.getByRole("tab", { name: TAB[view] }).getAttribute("aria-selected");
     return { ...where(view), still: selected === "true" ? view : "moved" };
   } finally {
     cleanup();   // a failed drag must not leave its screen for the next one ("multiple elements with the role 'tab'")
@@ -133,6 +137,8 @@ async function drags() {
       "Regulations, body": await dragOn("Regulations", "view-swipe-body"),
       "Conditions, frame header": await dragOn("Conditions", "view-swipe-header"),
       "Conditions, body": await dragOn("Conditions", "view-swipe-conditions"),
+      "Info, frame header": await dragOn("Info", "view-swipe-header"),
+      "Info, body": await dragOn("Info", "view-swipe-info"),
       "Map, frame header": await dragOn("Map", "view-swipe-header"),
   };
   const followed = (c: number | string) => typeof c === "number" && c < 0 ? "followed" : c;
@@ -148,6 +154,8 @@ describe("T44 a swipe moves nothing the views share", () => {
       "Regulations, body": { ...fixed, place: 0, content: "followed", still: "Regulations" },
       "Conditions, frame header": { ...fixed, content: "followed", still: "Conditions" },
       "Conditions, body": { ...fixed, content: "followed", still: "Conditions" },
+      "Info, frame header": { ...fixed, content: "followed", still: "Info" },
+      "Info, body": { ...fixed, content: "followed", still: "Info" },
       "Map, frame header": { ...fixed, content: "followed", still: "Map" },
     });
   }, 120_000);
@@ -163,7 +171,8 @@ describe("T44 a swipe moves nothing the views share", () => {
       const regs = ["back", "strip", "name", "place"], shared = ["back", "strip", "name"];
       expect(moved).toEqual([
         ...all("Regulations, frame header", regs), ...all("Regulations, regs header", regs), ...all("Regulations, body", regs),
-        ...all("Conditions, frame header", shared), ...all("Conditions, body", shared), ...all("Map, frame header", shared),
+        ...all("Conditions, frame header", shared), ...all("Conditions, body", shared),
+        ...all("Info, frame header", shared), ...all("Info, body", shared), ...all("Map, frame header", shared),
       ]);
     } finally { MUTANT.on = false; }
   }, 120_000);

@@ -67,7 +67,7 @@ def _features(path) -> dict[str, dict]:
 def test_the_exporters_write_lz_from_the_route_as_written(tmp_path):
     out = _atlas(tmp_path)
     route_zooms: dict = {}
-    export_streams(tmp_path, out, route_zooms=route_zooms)
+    export_streams(tmp_path, out, reaches=None, route_zooms=route_zooms)
     export_waterbodies(tmp_path, "", out, route_zooms=route_zooms)
     lake, stream = (_features(out / f"{n}.geojsonl") for n in ("lake", "stream"))
     assert route_zooms == {"lake:1": stream["lake:1"]["tippecanoe"]["minzoom"], "lake:2": None, "lake:4": None,

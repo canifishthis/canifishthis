@@ -17,8 +17,11 @@ from and the stem the spans measured were not on one line. No module of `deliver
 """
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import Callable, Dict, Iterable, Mapping, Optional, Sequence, Tuple
+
+# THE decision itself lives in `pipeline.common.main_line`, so the atlas asks the same one (T1240: a loop takes its
+# river's unit lines, `splits.border.river_loops`) without importing the bundle package.
+from pipeline.common.main_line import main_line  # noqa: F401  (re-exported: this module's readers ask it here)
 
 
 def piece(node) -> Optional[Tuple[str, float]]:
@@ -29,15 +32,6 @@ def piece(node) -> Optional[Tuple[str, float]]:
     return str(node.blk), float(node.length_m)
 
 
-def main_line(pieces: Iterable[Tuple[str, float]]) -> Optional[str]:
-    """THE water's main line from its pieces `(blue line, length_m)`: the line carrying the most length (to the
-    millimetre); a tie goes to the lowest line key. None for no pieces."""
-    total: dict[str, float] = defaultdict(float)
-    for blk, length in pieces:
-        total[str(blk)] += float(length)
-    if not total:
-        return None
-    return min(total.items(), key=lambda kv: (-round(kv[1], 3), kv[0]))[0]
 
 
 def main_line_of(nodes: Mapping[str, object], node_ids: Iterable[str]) -> Optional[str]:

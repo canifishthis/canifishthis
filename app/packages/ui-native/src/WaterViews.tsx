@@ -1,5 +1,5 @@
 /**
- * The Conditions and Map views of a water in water mode (the Regulations view is `WaterScreen`). Each is drawn inside
+ * The Conditions, Info and Map views of a water in water mode (the Regulations view is `WaterScreen`). Each is drawn inside
  * the water frame (T44 `WaterFrame`: the back row, the view strip and the name row are the frame's, at the same place
  * on all three views, and a swipe on them moves between the views); a view sets no gutter, width or header of its own.
  *
@@ -13,12 +13,14 @@
  *               whichever way the frame was reached (a search, a step, a list pick, a reload). An
  *               unnamed reach (no registry item) is a frame with `item: null` offering this view and its Regulations
  *               (T53); titled here with the store's name for it, as its Regulations page is.
+ *   Info        (T1189, owner 2026-11-28) the water's runs: the body of the Runs map's old bottom sheet (`RunsBody`), for the
+ *               section this card is about. A lake's depth and stocking facts are lane (ii)'s, into this same view.
  *   Map         the water framed and lit on the map (`focusFor`, the search's framing); the parts and their steps
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
-import { useContext, useRef, useState } from "react";
-import { View } from "react-native";
-import { conditionsOpening, WATER_SCREEN_WORDS, waterReportWhere } from "@app/core";
+import { useContext, useMemo, useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
+import { conditionsOpening, RUN_WORDS, runSheet, WATER_SCREEN_WORDS, waterReportWhere } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import type { Horizon, PanelFeed } from "@app/ui";
 import type { TileEndpoints } from "@app/map";
@@ -29,11 +31,16 @@ import { ConditionsPanel } from "./ConditionsPanel";
 import { Selectable } from "./Text";
 import { AccessNoticeBlock } from "./regs/AccessNoticeBlock";
 import { PartsOthers, Place } from "./regs/RegsHeader";
-import { WaterViewsContext } from "./ViewSwipe";
+import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
+import { RunsBody } from "./RunsBody";
+import { Text } from "./Text";
+import { TYPE } from "./type";
+import type { FishImages } from "./regs/types";
+import type { MapColouring } from "./shell/useMapColouring";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
 import { type Palette } from "./theme";
-import { SplitReportContext, useWaterMapSplit, WaterFrame, WaterTitle } from "./WaterFrame";
+import { SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
@@ -153,10 +160,70 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
                            footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon}
-                                              layout="rows" testID="water-basin-days" />}
+                                              testID="water-basin-days" />}
                            holding={measured === null && measures.state !== "failed"} />
         </>
       )}
+    </WaterFrame>
+  );
+}
+
+/**
+ * (T1189) A WATER'S INFO VIEW: the runs for the section the card is about (the frame's tap, else the middle of its part: the one
+ * reading, `useFrameView`, as Conditions makes). ONE LOAD PATH: the run timing is the map's own (`col.runs`, one `useRunTiming`),
+ * asked when this view is in front (the Shell passes `wanted`) or the Info map is; read nowhere at start. A failure and a stale
+ * pair are SHOWN in words (PROPOSAL: the map's own `RUN_WORDS.stale` / `failed` lines), never an empty page: runs bound to another atlas would name the wrong river.
+ */
+export function WaterInfo({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages }: {
+  source: WaterSource; item: ItemId | null; tapSid: SectionId | null; part?: number | null;
+  from?: { lat: number; lon: number } | null;
+  palette: Palette; theme?: string; loader?: ReleaseLoader | null;
+  /** the shell's one run-timing state (`useRunTiming`) */
+  runs: MapColouring["runs"];
+  /** a run-timing source exists in this build */
+  offered: boolean;
+  fishImages?: FishImages;
+}) {
+  const store = useRegsStore(loader);
+  const fv = useFrameView(store.value ?? null, { item, part, tapSid, at: from });
+  const sheet = useWater(source, item);
+  const section = loader ? fv.value?.section ?? null
+    : tapSid ?? (sheet.state === "ready" ? sheet.value?.sections[0] ?? null : null);
+  const waiting = loader ? fv.state === "loading" || store.state === "loading" : sheet.state === "loading";
+  const failed = loader ? store.error ?? fv.error : null;
+  const water = useWaterName(source, item === null ? null : section);
+  const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
+  const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (water.state === "ready" ? water.value?.name ?? null : null) ?? (unnamed.value ?? null);
+  const bodySwipe = useContext(WaterViewsContext)?.bodySwipe ?? null;
+  const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
+    ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad) : null),
+    [runs.facts, runs.problem, section, runs.chosen, runs.pentad]);
+  // DRAWN WHOLE (T508): the pane is held until the section is known and the run timing in, or why not
+  usePaneReady(section === null ? !waiting : !runs.loading);
+  const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
+  const body = section === null
+    ? failed ? <ErrorState palette={palette} size="body" message={failed.message} />
+      : waiting ? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
+                                style={{ flex: 1, alignItems: "center", justifyContent: "center" }} /> : null
+    : !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
+    : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
+    : runs.problem === "failed" ? <ErrorState palette={palette} size="body" message={RUN_WORDS.failed} />
+    : runs.loading || !runs.facts ? <LoadingState palette={palette} size={110} label={RUN_WORDS.loading}
+                                                  style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />
+    : vm ? <RunsBody vm={vm} palette={palette} theme={theme} fishImages={fishImages} />
+    : line(RUN_WORDS.noSpeciesChosen, "info-no-species");   // (T1189 PROPOSAL) never a heading over nothing
+  const page = (
+    <ScrollView testID="water-info" contentContainerStyle={{ flexGrow: 1 }}>
+      {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
+      <WaterInset style={{ paddingTop: 12, paddingBottom: 32, gap: 14 }}>
+        {section !== null && <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{RUN_WORDS.sheetTitle}</Text>}
+        {body}
+      </WaterInset>
+    </ScrollView>
+  );
+  return (
+    <WaterFrame palette={palette} face="info" title={<WaterTitle name={name} palette={palette} />}>
+      {bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
     </WaterFrame>
   );
 }

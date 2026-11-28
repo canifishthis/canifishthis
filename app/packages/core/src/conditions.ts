@@ -81,15 +81,6 @@ function horizonLabel(d: Horizon): HorizonLabel {
 export const HORIZON_LABELS: Readonly<Record<Horizon, HorizonLabel>> =
   Object.fromEntries(HORIZONS.map((d) => [d, horizonLabel(d)])) as Record<Horizon, HorizonLabel>;
 
-/**
- * THE CHANGE CHIP OUTSIDE FLOW (T130): kept, greyed, with this note under it — Change is flow only (the publisher writes
- * no change in level), and a tap moves the map to Flow. Its screen-reader name says both.
- */
-export const CHANGE_NEEDS_FLOW = {
-  note: "Flow only",
-  accessible: `${HORIZON_LABELS.change.accessible}. Flow only: a tap shows Flow`,
-} as const;
-
 /** The chip's screen-reader name, saying which one is on. */
 export function horizonChipLabel(d: Horizon, on: boolean): string {
   return HORIZON_LABELS[d].accessible + (on ? ", showing" : "");
@@ -108,6 +99,9 @@ export const HORIZON_PICK = {
   list: "Forecast days",
 } as const;
 
+/** (T1189) The local date `d` days after `now` (noon, so a clock change never moves the day): the one date maths of the chips. */
+export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+
 /**
  * (T367, owner 2026-11-03: "more control … to show more days") A DAY'S CHIP BY ITS DATE: "Wed 5", never "+1d" — the
  * reader plans by the day, and the strip can grow to every day the publisher forecasts without its words changing.
@@ -115,7 +109,7 @@ export const HORIZON_PICK = {
  */
 export function horizonDateChip(d: Horizon, now: Date): string {
   if (typeof d !== "number" || d === 0) return HORIZON_LABELS[d].chip;
-  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+  const at = horizonDay(now, d);
   return `${weekdayAbbr(at.getDay())} ${at.getDate()}`;
 }
 
@@ -132,7 +126,7 @@ export const FORECAST_DAY_WORDS = {
 /** The day asked, by its date: "Wed 12 Nov" (the chip's day and month; local, as `horizonDateChip`). Null for Now and Change. */
 export function forecastDayName(now: Date, d: Horizon): string | null {
   if (typeof d !== "number" || d === 0) return null;
-  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+  const at = horizonDay(now, d);
   return `${weekdayAbbr(at.getDay())} ${at.getDate()} ${monthAbbr(at.getMonth())}`;
 }
 

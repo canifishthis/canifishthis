@@ -199,14 +199,14 @@ def _publish_one(tmp_path, monkeypatch, runs):
     """`publish` for one station with the network stubbed: the readings, the temperature
     service and the 30-day backfill. The forecast runs are passed in, as `main` does."""
     from pipeline.gauges.feed import publish as pub
-    now = datetime.now(timezone.utc)
+    now = NOW                                   # (T1278) the fixed clock, handed to `publish(now=)`: never the wall
     monkeypatch.setattr(pub, "fetch_station", lambda st: {
         "station": st, "at": now.isoformat(), "level": None, "discharge": 11.0,
         "recent": [[now.isoformat(), None, 11.0]]})
     monkeypatch.setattr(pub, "fetch_temperatures", lambda stations, hours=24: {})
     monkeypatch.setattr(pub, "_get", lambda url: None)
     clim = {"release": "test", "stations": {"08TEST": {"discharge": FLAT}}}
-    pub.publish(tmp_path, ["08TEST"], clim=clim, forecast={"08TEST": runs(now)})
+    pub.publish(tmp_path, ["08TEST"], clim=clim, forecast={"08TEST": runs(now)}, now=now)
     return json.loads((tmp_path / "index.json").read_text())["stations"]["08TEST"]
 
 
@@ -219,7 +219,26 @@ def test_the_index_carries_ten_days_ahead_beside_the_others(tmp_path, monkeypatc
 def test_the_index_leaves_ten_days_out_when_no_run_reaches(tmp_path, monkeypatch):
     got = _publish_one(tmp_path, monkeypatch,
                        lambda now: {"CLEVER": {"series": hourly(now, 144, lambda h: 11.0)}})
+    # NOW is 12:00 UTC = 04:00 PST on 09-04; the series is 4 steps a day from then to +144 h = 04:00 PST on 09-10.
+    # Day N counts with >= 75 % of its steps (3 of 4): 09-05..09-09 have all 4, 09-10 only the 04:00 step, so +6 is out.
     assert sorted(got["ahead"], key=int) == ["1", "2", "3", "4", "5"]
+
+
+@pytest.mark.parametrize("hour", range(24))
+@pytest.mark.parametrize("day", [4, 5])
+def test_a_run_that_stops_short_leaves_the_later_days_out_at_every_hour_of_the_day(hour, day):
+    """(T1278) The 75 % rule at all 24 starting hours, across the UTC and the PST (08:00 UTC) day boundaries: a 144 h
+    run of 6-hourly steps from `start` answers Centre day N (PST) after today only where >= 3 of that day's 4 steps exist.
+    The expected days are counted here from the step times alone, not from the production code."""
+    start = datetime(2026, 9, day, hour, 0, tzinfo=timezone.utc)
+    runs = {"CLEVER": {"series": hourly(start, 144, lambda h: 11.0)}}
+    got = forecast_percentiles(runs, {"discharge": FLAT}, start)
+    pst = timezone(timedelta(hours=-8))
+    steps = [(start + timedelta(hours=h)).astimezone(pst).date() for h in range(0, 145, 6)]
+    today = start.astimezone(pst).date()
+    expect = [str(n) for n in range(1, 11) if steps.count(today + timedelta(days=n)) >= 3]
+    assert sorted(got, key=int) == expect
+    assert len(expect) in (5, 6)          # 6 when the run starts in the PST evening or night, else 5 (a morning start)
 
 
 def test_a_day_is_its_mean_not_the_step_at_the_clock_hour_and_is_the_ranked_days_value():
