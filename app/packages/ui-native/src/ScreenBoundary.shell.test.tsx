@@ -56,10 +56,10 @@ describe("(T1164) a screen's fault in the real Shell", () => {
     expect(screen.getByRole("alert").textContent).toBe("Spots hit a problem and could not be drawn.");
     expect(reports).toHaveLength(1);
     expect((reports[0] as Error).message).toBe("the spots list fell over");
-    act(() => { fireEvent.click(screen.getByLabelText("Map")); });
+    act(() => { fireEvent.click(screen.getByLabelText("Rules")); });
     await settle();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByLabelText("Map").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByLabelText("Rules").getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("map-stub").textContent).toBe("map");
     expect(reports).toHaveLength(1);
   });
@@ -77,7 +77,7 @@ describe("(T1164) a screen's fault in the real Shell", () => {
     press("Go back");
     await settle();
     expect(screen.queryByRole("alert")).toBeNull();
-    press("Map");
+    press("Rules");
     await settle();
     expect(screen.getByTestId("map-stub").textContent).toBe("map");
     expect(reports).toHaveLength(1);

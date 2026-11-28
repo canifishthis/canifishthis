@@ -422,21 +422,43 @@ def _with_ditch():
     g.nodes["q2"] = replace(_node("q2", blk="Q2", wsc="300"), edge_types=("1000",))
     # a canal that IS its water (every piece 2300, gazetted) keeps its item
     g.nodes["c1"] = replace(_node("c1", blk="C", wsc="200", gnis="5", name="Y Canal"), edge_types=("2300",))
+    # (T1240) Mahood's shape: a variant scoped to the river's gnis ("Bear Creek", source regulation) reached the ditch
+    # through the gnis it inherited -> the river's name, still a ditch
+    g.nodes["d3"] = replace(_node("d3", blk="D3", wsc="100", name="River X",
+                                  tuples=(NameTuple("River X", NameSource.side_channel, gnis_id="1"),
+                                          NameTuple("Bear Creek", NameSource.regulation, gnis_id="1"))),
+                            edge_types=("1450", "2300"))
+    g.nodes["m1"] = replace(g.nodes["m1"], name_tuples=g.nodes["m1"].name_tuples
+                            + (NameTuple("Bear Creek", NameSource.regulation, gnis_id="1"),))
+    # ...but a name given to the ditch alone, carrying the river's gnis, is the ditch's own: it stays a water
+    g.nodes["d4"] = replace(_node("d4", blk="D4", wsc="100", name="River X",
+                                  tuples=(NameTuple("River X", NameSource.side_channel, gnis_id="1"),
+                                          NameTuple("Ditch Four", NameSource.override, gnis_id="1"))),
+                            edge_types=("1450", "2300"))
     return build_registry(g)
 
 
 def test_a_2300_only_ditch_leaves_its_rivers_item():
     reg = _with_ditch()
-    assert set(reg["gnis:1"].section_ids) == {"m1", "s1", "x1", "k1"}
-    assert not any(d in it.section_ids for it in reg.values() if it.kind == "stream" for d in ("d1", "d2"))
+    assert set(reg["gnis:1"].section_ids) == {"m1", "s1", "x1", "k1", "d4"}
+    assert not any(d in it.section_ids for it in reg.values() if it.kind == "stream" for d in ("d1", "d2", "d3"))
     assert set(reg["gnis:5"].section_ids) == {"c1"}
     assert "q1" in reg["wsc:300"].section_ids               # a named diversion is not a ditch
+    assert "d4" in reg["gnis:1"].section_ids                # (T1240) a name only the ditch carries keeps it
 
 
 def test_mutation_ditches_kept_puts_the_ditch_back_in_the_river(monkeypatch):
     from pipeline.atlas.registry import build as B
     monkeypatch.setattr(B, "DITCHES_LEAVE_RIVER_ITEMS", False)
     assert {"d1", "d2"} <= set(_with_ditch()["gnis:1"].section_ids)
+
+
+def test_mutation_t1240_a_rivers_name_on_its_ditch_makes_it_the_river_again(monkeypatch):
+    """T1240: with the river's gnis-scoped variant read as the ditch's own name, Mahood's ditches stay in Mahood."""
+    from pipeline.atlas.registry import build as B
+    monkeypatch.setattr(B, "A_RIVERS_NAME_ON_ITS_DITCH_IS_INHERITED", False)
+    reg = _with_ditch()
+    assert "d3" in reg["gnis:1"].section_ids and "d2" not in reg["gnis:1"].section_ids
 
 
 def test_mutation_a_crossing_makes_a_ditch_a_river_again(monkeypatch):

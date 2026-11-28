@@ -19,7 +19,6 @@ changes (AGENTS 66/67). The rules are the re-scrape's (`<generated>/regs/dfo_sal
 from __future__ import annotations
 
 import json
-import os
 import re
 from collections import Counter
 from functools import lru_cache
@@ -32,15 +31,15 @@ import reuse
 from pipeline.atlas.reach import dfo_salmon as DS
 from pipeline.regs.review import dfo as D
 
-#: the typed feed the app reads (generated); `CURATION_DFO_TYPED` points it at a copy (tests). The DFO entry files are
-#: curated: `reuse._dfo_dir()` (`CURATED.dfo_salmon.places`, moved only with the whole tree by `CURATED_ROOT`, T422)
-DFO_TYPED = Path(os.environ["CURATION_DFO_TYPED"]) if os.environ.get("CURATION_DFO_TYPED") else None
+#: the typed feed the app reads (generated): None = `D.default_typed_dir()`. Every generated path here moves only with
+#: the whole tree (`GENERATED_ROOT`, T1192). The DFO entry files are curated: `reuse._dfo_dir()`
+#: (`CURATED.dfo_salmon.places`, moved only with the whole tree by `CURATED_ROOT`, T422)
+DFO_TYPED = None
 
 #: THE SUGGESTED EXTENTS (`pipeline.regs.dfo_salmon.suggest`, a frozen, reviewed file): shown on each
-#: location, never applied — "accept suggestion" only pre-fills the editor. `CURATION_DFO_SUGGESTIONS`
-#: points it at a copy (tests).
-SUGGESTIONS_PATH = (Path(os.environ["CURATION_DFO_SUGGESTIONS"]) if os.environ.get("CURATION_DFO_SUGGESTIONS")
-                    else GENERATED.review / "dfo-suggestions.json")
+#: location, never applied — "accept suggestion" only pre-fills the editor.
+SUGGESTIONS_PATH = GENERATED.review / "dfo-suggestions.json"
+SUGGESTIONS_REMAKE = ".venv/bin/python -m pipeline.regs.dfo_salmon.suggest"
 
 #: how far (m) a map point may sit from the water it cuts — further is a click on another water
 SNAP_MAX_M = 500.0
@@ -125,8 +124,8 @@ def proposed_on(items: list[str]) -> list[dict]:
 def _suggestions_at(path: str, _mtime: float) -> dict:
     try:
         return json.loads(Path(path).read_text()).get("suggestions") or {}
-    except (OSError, ValueError):
-        return {}
+    except ValueError as ex:      # (T1232) a file that is not JSON is said, not read as "no suggestions"
+        raise ValueError(f"{path} cannot be read ({ex}). Re-make it: {SUGGESTIONS_REMAKE}") from ex
 
 
 def suggestion(location_id: str) -> dict | None:
@@ -137,19 +136,17 @@ def suggestion(location_id: str) -> dict | None:
     p = SUGGESTIONS_PATH
     try:
         mt = p.stat().st_mtime
-    except OSError:
-        return None
+    except FileNotFoundError as ex:      # (T1232) the 503 that names it (`app.py`, T434): it was None, "no suggestion"
+        raise FileNotFoundError(f"{p} is missing: the suggested extents are read from it. Re-make it: "
+                                f"{SUGGESTIONS_REMAKE}") from ex
     row = _suggestions_at(str(p), mt).get(location_id)
     return row if row and (row.get("suggestion") or row.get("hunt")) else None
 
 
 #: FIX PROPOSALS (owner 2026-11-02): Claude's proposal per unsure item, from the mark's note — shown on
 #: the item, never applied. Machine-written, so under `GENERATED.review` (T324: was beside the marks in curated);
-#: the owner's save is the decision. `CURATION_DFO_FIXES` points it at a copy (tests).
+#: the owner's save is the decision.
 def _fixes_path() -> Path:
-    if os.environ.get("CURATION_DFO_FIXES"):
-        return Path(os.environ["CURATION_DFO_FIXES"])
-    from pipeline.common.curated import GENERATED
     return Path(GENERATED.review) / "dfo_fix_proposals.json"
 
 
@@ -948,16 +945,11 @@ def _name_look(_registry_id: int):
 
 
 #: ENTRY B PER PLACE (T573): the closure entries derived from the stored rows (`dfo_salmon.closures`), proposals only.
-#: `CURATION_DFO_CLOSURES` points it at a copy (tests).
 def _closures_path() -> Path:
-    if os.environ.get("CURATION_DFO_CLOSURES"):
-        return Path(os.environ["CURATION_DFO_CLOSURES"])
     return Path(GENERATED.review) / "dfo_closure_entries.json"
 
 
 def _closed_geometry_path() -> Path:
-    if os.environ.get("CURATION_DFO_CLOSED_GEOMETRY"):
-        return Path(os.environ["CURATION_DFO_CLOSED_GEOMETRY"])
     return Path(GENERATED.review) / "dfo_closed_area_geometry.json"
 
 
@@ -1074,8 +1066,9 @@ def closure_view(location_id: str) -> dict | None:
     from pipeline.regs.dfo_salmon import closures as K
     from pipeline.regs.review import marks as M
     p = _closures_path()
-    if not p.exists():
-        return None
+    if not p.exists():        # (T1232) the 503 that names it (`app.py`, T434): it was None, "no closure entry here"
+        raise FileNotFoundError(f"{p} is missing: the closure entries are read from it. Re-make it: "
+                                ".venv/bin/python -m pipeline.regs.dfo_salmon.closures")
     try:
         entries = json.loads(p.read_text(encoding="utf-8")).get("entries") or {}
         entry = entries.get(location_id + "#closed")

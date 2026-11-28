@@ -1,11 +1,10 @@
 /**
- * (T367, owner 2026-11-04: "a drop down is better for the days with now and change outside the dropdown") THE HORIZON
- * CONTROL, for the Conditions map's corner and the panel's header alike: one joined strip (`CornerStrip`) of
- * Now · <the forecast day> ▾ · Change. Ten dated chips in a row outgrew the width and pushed Change out of sight; now
- * the middle segment says "Forecast" (or the day chosen, filled) and opens the forecast days under the strip, two rows of
- * dated chips. (owner 2026-11-04: closing on a pick made stepping through the days clunky) The list STAYS OPEN after a
- * pick — the day lights, the map repaints — and closes on the middle segment again, or on Now or Change. The chips are `horizonChips` (@app/ui), so both controls list the same days and set
- * ONE horizon state.
+ * (T367, owner 2026-11-04: "a drop down is better for the days") THE HORIZON CONTROL of the panel's header: one joined strip
+ * (`CornerStrip`) of Now · <the forecast day> ▾. Ten dated chips in a row outgrew the width; the middle segment says "Forecast" (or
+ * the day chosen, filled) and opens the forecast days under the strip, in one scrolling row. (owner 2026-11-04: closing on a pick
+ * made stepping through the days clunky) The list STAYS OPEN after a pick — the day lights, the map repaints — and closes on the
+ * middle segment again, or on Now. The chips are `horizonChips` (@app/ui): Now .. +7, the days the foot's tiles have (T1189: Change
+ * is dropped for now), so every control lists the same days and sets ONE horizon state.
  */
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -21,26 +20,23 @@ import type { Palette } from "./theme";
 
 const DAY_HIT = hitProps({ w: 52, h: 34 });
 
-export function HorizonPicker({ palette, chips, onPick, testID, coach, changeIcon = false, cellHeight }: {
+export function HorizonPicker({ palette, chips, onPick, testID, coach, cellHeight }: {
   palette: Palette; chips: readonly HorizonChipVM[]; onPick: (d: Horizon) => void; testID: string; coach?: string;
   /** (T1212) on the map's top row: `MAP_CELL`, 44 px like the rail (the panel's header keeps its 33 px strip) */
   cellHeight?: number;
-  /** (T367) the panel's header draws Change with the trend glyph beside its word (no heavier divider: it read as a break) */
-  changeIcon?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // (T456) a walkthrough's ring goes round the strip AND the days it opens, so the card beside it never covers the days
   const ring = useCoachTarget(coach);
   // the open day list is a layer: back closes it first
   useBackLayer(open, () => setOpen(false));
-  const days = chips.filter((c) => typeof c.day === "number" && c.day > 0);
+  const days = chips.filter((c) => c.day !== 0);
   const lit = days.find((c) => c.on) ?? null;
   const seg = (h: HorizonChipVM): CornerSegment => ({
     key: String(h.day), chip: h.chip, label: h.label, on: h.on,
-    ...(h.note ? { note: h.note } : {}), ...(changeIcon && h.day === "change" ? { icon: "delta" as const } : {}),
     onPress: () => { setOpen(false); onPick(h.day); },
   });
-  const now = chips.find((c) => c.day === 0), change = chips.find((c) => c.day === "change");
+  const now = chips.find((c) => c.day === 0);
   const segments: CornerSegment[] = [
     ...(now ? [seg(now)] : []),
     ...(days.length ? [{
@@ -48,7 +44,6 @@ export function HorizonPicker({ palette, chips, onPick, testID, coach, changeIco
       label: lit ? lit.label : HORIZON_PICK.open,
       trail: open ? "collapse" as const : "expand" as const, onPress: () => setOpen((o) => !o),
     }] : []),
-    ...(change ? [seg(change)] : []),
   ];
   return (
     <View ref={ring} collapsable={false} style={{ alignItems: "flex-start", gap: 6, maxWidth: "100%" }} pointerEvents="box-none">

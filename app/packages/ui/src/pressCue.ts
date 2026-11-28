@@ -96,7 +96,7 @@ export interface TapAhead {
   awaiting(): boolean;
   subscribe(f: () => void): () => void;
 }
-type TapView = "regs" | "conditions";
+type TapView = "regs" | "conditions" | "info";   // (T1189) a tap on the Info map opens the card on Info
 
 export interface TapAheadDeps {
   cue: PressCue;

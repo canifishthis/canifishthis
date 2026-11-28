@@ -43,9 +43,9 @@ export const tapStalls = {
       return watch(ctx, 'Salmon', async () => { ctx.flow('tap-id', { ID: 'regs-paint-salmon' }); }, 8000);
     });
     await ctx.step('the Run timing tab', async () =>
-      watch(ctx, 'Run timing', async () => { ctx.flow('tab', { TAB: 'Runs' }); }, 8000));
+      watch(ctx, 'Run timing', async () => { ctx.flow('tab', { TAB: 'Info' }); }, 8000));
     await ctx.step('back on the map, the bell opened (the in-season inbox)', async () => {
-      ctx.flow('tab', { TAB: 'Map' });
+      ctx.flow('tab', { TAB: 'Rules' });
       await ctx.device.sleep(3000);
       const note = await watch(ctx, 'bell', async () => { ctx.flow('open-bell'); }, 4000);
       ctx.device.sh('input keyevent 4');

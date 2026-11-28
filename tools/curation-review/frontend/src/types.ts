@@ -1769,8 +1769,9 @@ export interface MarkHealthRow {
   reasons?: string[]; error?: string;
 }
 export interface MarksHealth {
-  scopes: Record<string, { held: number; landed: number; stale: number; orphan: number }>;
-  orphans: MarkHealthRow[]; stale_rows: MarkHealthRow[]; n_orphans: number; n_stale: number;
+  scopes: Record<string, { held: number; landed: number; stale: number; orphan: number; input_missing: number }>;
+  orphans: MarkHealthRow[]; stale_rows: MarkHealthRow[]; input_missing: MarkHealthRow[];
+  n_orphans: number; n_stale: number; n_input_missing: number;
 }
 
 // --- T230: the In-season tab (`tools/curation-review/backend/inseason.py`) ---

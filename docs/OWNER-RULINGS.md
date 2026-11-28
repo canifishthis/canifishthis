@@ -27,7 +27,7 @@ any fixes we end up making including other region issues will go into a future b
 ### A river on a unit or region line is in both (Campbell River), 2026-11-25
 "campbell river is correct it straddles so is included in mu 1-10 and 1-6 so is in closure". He confirmed ("yes to
 this") that this covers unit and region LINES only, not an area rule (a WMA, a park) reaching far outside its area by
-a small overlap (T1149). Keep as built.
+a small overlap (T1149). Keep as built. Its channels too (T1240, "yes to all 3", 2026-11-26): RULINGS Z15.
 
 ### Rancheria River: tributaries only, by the row's title, 2026-11-26
 "rancheria is tribs only..." (with a picture of the row "RANCHERIA RIVER'S TRIBUTARIES 6-25"). The audit's finding
@@ -138,6 +138,9 @@ hand, the planning chat audits; Little Qualicum River and Lizard Lake are droppe
 
 ### DFO tributaries at head lakes
 See the principle above (one tributary logic). Build: T1177.
+
+### The Kitsumkalum mouth (T1259, 2026-11-27)
+"the signsd for th emouth are really just saying that the mouth makes kitsumkalum include the braiding next to it on the skeena if that makes sense. it doesnt mean the mainstem of the skeeen is included in kitsumkalum only the sidechannel braiding there."; (Asked whether the Kitsumkalum's salmon bait line on the braids and the Skeena's new 23rd part, the braids as "Side channel, 121.3 km from the mouth" under option A as first built, were fine): "thos e braids should be added as name variants of the stream and be moved to the stream instead of being part of the skeena all the way dopwn to the build step? "; with the A/B picture: "B: the braids become Kitsumkalum water" (the four stricter book rules shown). The creek and its feeder that join the braids (2.57 km), asked 2026-11-28 ("Stay a Skeena tributary (Recommended)" / "Kitsumkalum tributary" / "Wait for the size answer"): "Kitsumkalum tributary". RULINGS E34.
 
 ### T1084: creeks with no bank in the data
 "Record the method, build nothing (Recommended)". The 98 %-accurate geometry method is kept for the day a case appears. A one-bank place's creek whose side cannot be read (T1029, 2026-11-27): "keep it closed (for trib rules i assume) but one thing to note we should add a thing that warns us if this is ever a thing".
@@ -261,7 +264,7 @@ His words, verbatim. Answers given in the planning chat and relayed verbatim to 
 - **Hatton Creek and the Caycuse River (replaces O4's fly-only dates):** "it is all year and make sure this is also to the mainstem and other tribs that they all get all year". Final rulings: fly fishing only ALL YEAR (not Sep 1-Jul 14) on Hatton Creek and on the Caycuse main stem above the Hatton confluence. Other tributaries: "Only Hatton Creek and the main stem, as the book prints (Recommended)". The Caycuse Jul 15-Aug 31 closure scope: "Keep as now" (the closure stays on the whole Caycuse, not on Hatton Creek).
 
 ### Rulings made after the first draft of this batch (2026-11-26, evening; planning chat, relayed)
-- **Snehumption Creek:** "The whole creek is a Similkameen tributary". The fold opens the 17 km main line in spring (the channel carries the Similkameen tributary rows). Built as a rule: a stream that leaves B.C. and joins a B.C. river downstream of the border is that river's tributary; the other waters the rule touches are shown to him first (T1240). The confluence with the Similkameen is in the U.S. (Province list entry 42).
+- **Snehumption Creek:** "The whole creek is a Similkameen tributary". The fold opens the 17 km main line in spring (the channel carries the Similkameen tributary rows). Built as a rule: a stream that leaves B.C. and joins a B.C. river downstream of the border is that river's tributary; the other waters the rule touches are shown to him first (T1240). The confluence with the Similkameen is in the U.S. (Province list entry 42). Built in T1240 (RULINGS T22) for the Similkameen only, his pick 2026-11-28: "b but then have ticket for next release to check all other examples" (the other rivers: T1279).
 - **Stellako:** "Yes, open May 15 as built (Recommended)" (P7a stands as built).
 - **Little River:** "yes we want the strictest here." (O1 stands as built).
 - **The lower Quesnel River, below the Cariboo:** "Yes, close it too (Recommended)": about 100 km more spring closure (99.9 km measured); Region 5 total about 431 km (430.8 km) (T1177 item 8, Province list entry 19).
@@ -348,7 +351,8 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 ### Return batch 5b, naming
 - **Klinaklini / MacMillan DFO salmon side channels (Q-R1):** "why do tey not get reached? that seems like an issue not
   something that needs a tag". Reading: no tag; a defect: the DFO salmon stretch must reach the river's side channels
-  (the channels take the host's salmon chain). Goes to T1240.
+  (the channels take the host's salmon chain). Built in T1240: the Klinaklini's loops take their river's MU group (RULINGS
+  Z15); the MacMillan channel drains to the Kloiya and stays its own part (settled: not the Skeena row).
 - **Noons Creek / Turner Creek:** "Show me the map first" (then the next section).
 - **Indigenous chips, the reading:** "Yes, that is right". Reading: the chip replaces the banner; a chip when wholly on
   reserve land; a "crosses" chip on ANY touch (no 5% floor).
@@ -390,6 +394,9 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 - **Turner Creek's tidal limit (T1246):** "tidal limit is rail bridge again I think. like noons". Built: the lowest
   126 m, below the Ioco Spur crossing, is tidal (OSM shows no bridge there: it may be a culvert).
 - **Tunnel Creek's Seymour leave-out row (T1246):** "(a) Remove the row too (Recommended)". Removed.
+- **The export's two tributary id lists (T679 #12, 2026-11-27):** "derive from data but in 0.10" (earlier: "what lists?
+  i generally would say to derive from data but i dont understand what must carry tributary scope implies"). Reading:
+  the bundle carries each rule's own tributary scope and carve-outs; the export derives both lists (was: lists in code).
 - **MacMillan Creek's channel to Diana Lake (360244113:889, 2026-11-27/28):** "not into skeena ..."; "so we jsut decided that macmillan doesnt get skeena riles so this is mute ..."; "i thought we went over this??". It is not Skeena water and does not take the Skeena River's own row; built after 0.10.0 with the outflow guard (T1164 item 2; words in full: OWNER-UNFILED).
 
 ## Known, not new (the audit's finds he had already ruled on)

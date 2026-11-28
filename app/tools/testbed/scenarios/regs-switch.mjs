@@ -18,11 +18,11 @@ import { cameraTo } from './perf.mjs';
 const AT = (process.env.REGS_SWITCH_AT ?? '-122.05,49.25,12.5').split(',').map(Number);
 const ROUNDS = Number(process.env.REGS_SWITCH_ROUNDS ?? 6);
 /** the two orders, alternated: Trout → Salmon → Runs → Map(salmon) → Trout, and Trout → Runs → Map(trout) → Salmon → Trout */
-const FORWARD = ['Salmon', 'Runs', 'Map', 'Trout'];
-const BACKWARD = ['Runs', 'Map', 'Salmon', 'Trout'];
+const FORWARD = ['Salmon', 'Info', 'Rules', 'Trout'];
+const BACKWARD = ['Info', 'Rules', 'Salmon', 'Trout'];
 const WAIT_MS = 2200;
 /** what each control says aloud (the rail's radios: `SALMON_WORDS.toggle.said`; the tabs: their label) */
-const SAID = { Trout: "Colour by trout and other species' rules", Salmon: 'Colour by salmon openings', Map: 'MAP', Runs: 'RUNS' };
+const SAID = { Trout: "Colour by trout and other species' rules", Salmon: 'Colour by salmon openings', Rules: 'RULES', Info: 'INFO' };
 
 /** Each control's centre (px), from the screen's own layout. */
 function controls(d) {
@@ -33,7 +33,7 @@ function controls(d) {
     const label = m[1].replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&').trim(), [x0, y0, x1, y1] = m.slice(2).map(Number);
     for (const [k, said] of Object.entries(SAID)) {
       if (out[k] || label.toUpperCase() !== said.toUpperCase()) continue;
-      if ((k === 'Map' || k === 'Runs') && y0 < 1200) continue;   // the bottom bar's tabs, not a heading
+      if ((k === 'Rules' || k === 'Info') && y0 < 1200) continue;   // the bottom bar's tabs, not a heading
       out[k] = [(x0 + x1) >> 1, (y0 + y1) >> 1];
     }
   }
@@ -55,7 +55,7 @@ export const regsSwitch = {
       at = controls(d);
       for (const k of Object.keys(SAID)) if (!at[k]) throw new Error(`no "${k}" control on screen (${JSON.stringify(at)})`);
       // each visited once (the run-timing feed read, a first visit's coach marks closed as a reader would)
-      for (const k of ['Salmon', 'Runs', 'Map', 'Trout']) {
+      for (const k of ['Salmon', 'Info', 'Rules', 'Trout']) {
         d.sh(`input tap ${at[k][0]} ${at[k][1]}`);
         await d.sleep(4000);
         for (let i = 0; i < 3; i++) {

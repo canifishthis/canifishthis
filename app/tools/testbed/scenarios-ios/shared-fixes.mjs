@@ -81,7 +81,7 @@ export const sharedFixesIos = {
           if (!esri) throw new Error(`no Esri line on the card with satellite on (saw: ${w.filter((x) => /©|credit|Map/i.test(x)).slice(0, 6).join(' | ')})`);
           return esri;
         });
-        for (const tab of ['Conditions', 'Runs']) {
+        for (const tab of ['Conditions', 'Info']) {
           await ctx.step(`${look} T729: the credits card on ${tab}`, async () => {
             await toMap(ctx);
             ctx.flow('tab', { TAB: tab }); await sleep(2500);
@@ -101,7 +101,7 @@ export const sharedFixesIos = {
             const reached = taps(ctx) - n0;
             shot('t729-after-tab-change');
             const note = `after the tab change: card/scrim ${left ? 'STILL THERE' : 'gone'}; a map tap reached the map's press handler: ${reached ? 'yes' : 'NO'} ([tap] lines ${reached})`;
-            if (d.screenText().includes('Regulations') && has(ctx, 'water-back')) await pageBack(ctx);
+            if (d.screenText().includes('Map') && has(ctx, 'water-back')) await pageBack(ctx);
             if (left || !reached) throw new Error(note);
             return note;
           });

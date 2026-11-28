@@ -22,6 +22,8 @@ const SEGMENT_HIT = hitProps({ w: 46, h: 33 });
 
 export interface CornerSegment {
   readonly key: string;
+  /** (T1189) the segment's own test id, spelt whole where a driver (the test bed) looks it up by id: absent, `<strip id>-<key>` */
+  readonly testID?: string;
   readonly chip: string;
   /** said aloud */
   readonly label: string;
@@ -63,7 +65,7 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
         const enabled = h.enabled !== false;
         const ink = h.on ? palette.onAccent : h.note || !enabled ? palette.sub : palette.ink;
         return (
-          <Pressable key={h.key} testID={`${testID}-${h.key}`} onPress={h.onPress} disabled={!enabled}
+          <Pressable key={h.key} testID={h.testID ?? `${testID}-${h.key}`} onPress={h.onPress} disabled={!enabled}
                      accessibilityRole={radio ? "radio" : "button"} accessibilityLabel={h.label} aria-disabled={!enabled}
                      aria-busy={h.busy} {...(h.expanded !== undefined ? { "aria-expanded": h.expanded } : {})}
                      {...(radio ? { "aria-checked": h.on } : { "aria-pressed": h.on })} {...SEGMENT_HIT}>

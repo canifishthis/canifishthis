@@ -209,7 +209,7 @@ describe("(T925) every named water opens with its Map view, however it is opened
     // an unnamed reach still has no water Map
     await opener.tap(5 as SectionId, AT, "regs");
     expect(sent.map((a) => frameViews(waterFrame(reduce(mapTab, a))!))).toEqual(
-      [["regs", "conditions", "map"], ["regs", "conditions", "map"], ["regs", "conditions", "map"], ["regs", "conditions"]]);
+      [["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"], ["regs", "conditions", "info", "map"], ["regs", "conditions", "info"]]);
     expect(sent.map((a) => waterFrame(reduce(mapTab, a))!.view)).toEqual(["map", "regs", "map", "regs"]);
     expect(sent.some((a) => "solo" in a)).toBe(false);
   });

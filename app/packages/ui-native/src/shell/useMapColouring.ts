@@ -2,13 +2,13 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, IMAGERY, layersVM, wantsLakeFacts, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
+import { chooseLayer, chooseShow, IMAGERY, layersVM, rowHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
          type WaterStatus } from "@app/core";
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
-import { viewBasinAsk, useBasinDays, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, lakeModesReady, lakeValuesCarried, usePairing,
-         useStatusIndex, statusFeed, useHorizon, useHorizonPick, flowHorizon, horizonChips, useImageryReach,
+import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, lakeModesReady, lakeValuesCarried, usePairing,
+         useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
@@ -33,7 +33,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, layersOpen = false }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, layersOpen = false }: {
   /** (T1269) The Layers sheet is open: the lake file is read only once someone could look at it (`wantsLakeFacts`). */
   layersOpen?: boolean;
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
@@ -59,6 +59,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   runTiming?: RunTimingSource | null;
   /** (T261) Where the Runs tab's species are kept between visits (`openRunSpeciesStore`). */
   runSpeciesStore?: RunSpeciesStore | null;
+  /**
+   * (T1189) a water card's Info view is in front: it asks the same run timing the Info map does (ONE hook, one load path), and
+   * nothing reads it before either is asked.
+   */
+  infoAsked?: boolean;
 }) {
   /**
    * The reaches the map currently has rendered — what the Conditions view asks the panel
@@ -156,14 +161,15 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
     [layersView, layerChoice, carried.stocked, carried.surveyed, sheets, lakeFile, imagery.up]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   const flowParam: FlowParam = layers.effective.show;
-  // THE HORIZON THIS QUANTITY CAN ANSWER (T52): Change is flow only, so under Level it answers as Now while the choice is
-  // kept; its chip stays under Level greyed "Flow only", and a tap on it moves to Flow (T130, `pickDay`).
+  // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
+  // kept; going back to Flow returns to it
   const horizon = flowHorizon(hz.horizon, flowParam);
-  const horizonChipsShown = useMemo(() => horizonChips(hz.horizon, flowParam), [hz.horizon, flowParam]);
   // the panel's chart quantity control sets the same choice (a Level chart is the Level map)
   const setFlowParam = useCallback((q: FlowParam) => setLayerChoice((c) => chooseShow(c, q)), []);
-  // EVERY horizon control picks through this: Change under Level moves the map to Flow first (`pickHorizon`)
-  const pickDay = useHorizonPick(hz.pick, flowParam, setFlowParam);
+  // (T1189, DELIBERATE) a start / link / notification that names Change or a day past the row opens on Now: the one state never holds a day with no tile
+  const setHorizonInRow = useCallback((h: Horizon) => hz.pick(rowHorizon(h)), [hz.pick]);
+  // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
+  const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
     setLayerChoice((c) => chooseLayer(c, id, { carries: carried, sheets, lakeFile, online: imagery.up })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -192,7 +198,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * the date slider's pentad are what it paints (`useRunTiming`).
    */
   const runsOffered = !!runTiming;
-  const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs", paired, tiles: vintage.tiles,
+  const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs" || infoAsked, paired, tiles: vintage.tiles,
                               store: runSpeciesStore });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);
@@ -229,14 +235,15 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const view = useViewBasin(source, mm.onConditions && paired, HOME);
   /*
-   * (T377) THE MAP GROUP'S DAYS: its standing on each day the horizon chips offer, for the legend's day list (a tap is
-   * `pickDay`, the chips' own pick). The MAP's group only — a water's view asks its own (`WaterConditions`). Asked
-   * where the horizon chips are offered (Conditions, Flow or Level) on a proven pair.
+   * (T1189) THE MAP GROUP'S FORECAST ROW, for the Conditions foot (the sentence, a tile per day, the key): its standing on Now and
+   * each forecast day, from the gauge feed the map already holds (no second fetch). A tap on a tile is `pickDay`, the day
+   * pick. The MAP's group only: a water's view asks its own (`WaterConditions`, `useBasinDays`). Asked where a day can be
+   * picked (Conditions, Flow or Level) on a proven pair.
    */
   const viewAsk = useMemo(() => viewBasinAsk(view.viewBasin, view.viewBasinError),
                           [view.viewBasin, view.viewBasinError]);
-  const basinDays = useBasinDays({ source, feed, basin: viewAsk, for: "browse", quantity: mm.standingParam, horizon,
-                                   enabled: mm.horizonsShown && paired, epoch });
+  const forecastRow = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
+                                       enabled: mm.horizonsShown && paired, epoch });
   /*
    * THE DAY'S STATUS, ONLY on a proven pair with an index that matched (`statusOk`) (`statusFeed`): the map is handed
    * the index and the day and labels each tile as it arrives (colour-latency AP — no `idle`, no round trip through
@@ -267,8 +274,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ source, paired, statusOk, mapTab: mapTab === "map", settled });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: hz.pick, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, imagery, layers,
-           flowParam, horizon, horizonChipsShown, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, imagery, layers,
+           flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,
            setRegsLayer, salmonFacts: salmon.facts,
@@ -279,8 +286,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`)
            runsProblem: mapTab === "runs" ? runs.problem : null,
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView,
-           // (T377) the map group's days, while the horizon chips are offered (else null: nothing drawn)
-           basinDays: mm.horizonsShown && paired ? basinDays : null };
+           // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
+           forecastRow: mm.horizonsShown && paired ? forecastRow : null };
 }
 
 export type MapColouring = ReturnType<typeof useMapColouring>;

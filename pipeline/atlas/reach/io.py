@@ -289,13 +289,21 @@ def read_table(run_dir: str | Path, name: str) -> list[dict]:
     """One of the run's JSONL tables, as rows. RAISES when the file is absent — a run that
     predates the table is not a run with none of it (a missing `tidal` would read as "nothing is
     tidal", and Nitinat Lake would be open under the general rules)."""
+    return list(iter_table(run_dir, name))
+
+
+def iter_table(run_dir: str | Path, name: str) -> Iterator[dict]:
+    """`read_table`, one row at a time (T1241: the tiles read the big per-section tables of the run
+    for the side channels only, and never hold a whole one). The same refusal of an absent file."""
     p = Path(run_dir) / f"{name}.jsonl"
     if not p.exists():
         raise SystemExit(f"{p} is missing — the reach run predates the `{name}` table. Re-run the "
                          f"reach builder:\n    python -m pipeline.atlas.reach.cli --build <atlas> "
                          f"--out {run_dir}")
     with p.open(encoding="utf-8") as fh:
-        return [json.loads(line) for line in fh if line.strip()]
+        for line in fh:
+            if line.strip():
+                yield json.loads(line)
 
 
 def digest(result) -> str:

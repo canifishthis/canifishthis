@@ -6,7 +6,7 @@
  * "you are here" marker, on a map whose whole job is to say which of five pins is you.
  */
 import { describe, expect, it } from "vitest";
-import { CVD, DARK, LIGHT, NO_ACCESS_BAND, type Palette } from "./theme";
+import { CVD, DARK, FORECAST_PALE_ALPHA, flowRampStops, inkOn, laid, LIGHT, NO_ACCESS_BAND, rampColour, type Palette } from "./theme";
 
 /** `fill` laid over `under` at `a`, as one opaque colour (what the block's tint is). */
 const laidOver = (fill: string, under: string, a: number) => {
@@ -172,4 +172,33 @@ describe("(T243) every text tone reads on every ground, in every theme", () => {
       if (contrast(p.onAccent, p.accent) < 4.5) bad.push(`onAccent on accent: ${contrast(p.onAccent, p.accent).toFixed(2)}`);
       expect(bad).toEqual([]);
     });
+});
+
+describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)(
+  "%s theme: the forecast row's tile colours (T1189)", (name, p: Palette) => {
+  const stops = flowRampStops(name);
+  it("a tile is coloured by the map's own ramp at its percentile: the stops' colours AT their percentiles, linear between", () => {
+    for (const s of stops) expect(rampColour(stops, s.at).toLowerCase()).toBe(s.colour.toLowerCase());
+    const [a, b] = [stops[2]!, stops[3]!];                   // p25 -> p50: p30 is a fifth of the way from a to b
+    const mid = rampColour(stops, a.at + (b.at - a.at) * 0.2);
+    const ch = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    expect(ch(mid)).toEqual(ch(a.colour).map((c, i) => Math.round(c + (ch(b.colour)[i]! - c) * 0.2)));
+    expect(rampColour(stops, 0)).toBe(rampColour(stops, -0.2));   // off the ends: the end colour, never undefined
+    expect(rampColour(stops, 1)).toBe(rampColour(stops, 1.4));
+  });
+  it("the arrow ink holds at least 3:1 on the ramp at every percentile (WCAG 1.4.11), sampled each 0.5 percent", () => {
+    for (let i = 0; i <= 200; i++) {
+      const fill = rampColour(stops, i / 200);
+      expect(contrast(inkOn(fill, p), fill), `p${i / 2} ${fill}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("and on the PALE wash of it over the card, in the palette's ink, at every percentile", () => {
+    for (let i = 0; i <= 200; i++) {
+      const wash = laid(rampColour(stops, i / 200), p.card, FORECAST_PALE_ALPHA);
+      expect(contrast(p.ink, wash), `p${i / 2} ${wash}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("the key's five swatches are the band's typical colour, five different ones", () => {
+    expect(new Set(Object.values(p.band)).size).toBe(5);
+  });
 });

@@ -43,18 +43,18 @@ const [LON, LAT] = (process.env.LOCATE_AT ?? '-121.95,49.1').split(',').map(Numb
 const sleep = device.sleep;
 
 // ---------- shared steps ----------
-const hasTabs = (w) => w.some((x) => /^MORE$|^More$/.test(x)) && w.some((x) => /^MAP$|^Map$/.test(x));
+const hasTabs = (w) => w.some((x) => /^MORE$|^More$/.test(x)) && w.some((x) => /^RULES$|^Rules$/.test(x));
 /** The first-install screen (App.tsx's boot: "N of M MB downloaded", `boot-close-ok`): the app is not up while it shows. */
 const installing = (w) => w.some((x) => / MB downloaded$|^Downloading the map and regulations/.test(x)) || (w.ids ?? []).includes('boot-close-ok');
 // (iPhone 17 layout) the search bar's "‹" and a water page's "‹ Map": neither has words Maestro can match on iOS
 const SEARCH_BACK = '9%,11%', PAGE_BACK = '10%,10%';
-// the Map tab, by place: the text "Map" is also a water page's back link and a Layers tile, and Maestro took the first
+// the Rules tab (the first tab; T1189 renamed it from Map), by place: the text "Map" is a water page's own view and a Layers tile, and Maestro took the first
 // one it found (ios-t313g: the page reopened and every later scenario started on it)
 const MAP_TAB = '10%,92%';
 /** the walkthrough card's count line ("FIND A WATER · 1 OF 5") */
 const GUIDE = /\d+ of \d+$/i;
 /** a water's page is up: its back link by id (iOS reads "‹ Map" as the label "Back"; the tab bar can stay in the tree) */
-const onPage = (w) => (w.ids ?? []).includes('water-back') || (w.includes('Regulations') && w.includes('Conditions') && !hasTabs(w));
+const onPage = (w) => (w.ids ?? []).includes('water-back') || (w.includes('Map') && w.includes('Conditions') && !hasTabs(w));
 
 /** The app in front with the map drawn: the first-run notice, the tour and system prompts closed as a reader would. */
 async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}) {
@@ -106,7 +106,7 @@ async function coldStart(ctx, opts) { device.stop(); await sleep(1000); return a
  * map root with nothing over it (Back there does nothing: Android's would leave the app, which no scenario wants).
  */
 async function back(ctx, w = device.screenText()) {
-  // a water's page ("‹ Map" over Regulations · Conditions): its own back link, by id (the tab bar may still be in the tree)
+  // a water's page ("‹ Rules" over Rules · Conditions · Info · Map): its own back link, by id (the tab bar may still be in the tree)
   if (onPage(w)) { await pageBack(ctx); await sleep(1500); return 'page'; }
   // (T706) the notification inbox sheet, or any sheet: its Done
   // (T718) a card with its own Close (the Developer card, the credits pop-up): a Modal, no edge swipe
@@ -200,7 +200,7 @@ const SCENARIOS = [
         await toMap(ctx);
         ctx.flow('search', { Q: 'Cultus' });
         ctx.flow('open-result', { LINE: '.*Lindell Beach.*' });
-        await ctx.waitText(/Regulations/, 30_000);
+        await ctx.waitText(/^Map$/, 30_000);
         const w = device.screenText();
         shot(ctx, 'regs-search');
         if (!w.some((x) => /Cultus Lake/.test(x))) throw new Error('the page does not name Cultus Lake');
@@ -258,7 +258,7 @@ const SCENARIOS = [
         await toMap(ctx);
         ctx.flow('search', { Q: 'Cultus' });
         ctx.flow('open-result', { LINE: '.*Lindell Beach.*' });
-        await ctx.waitText(/Regulations/, 30_000);
+        await ctx.waitText(/^Map$/, 30_000);
         const w = device.screenText();
         shot(ctx, 'offline-regs');
         const stuck = w.find((x) => /not available offline|Loading the regulations|this will load when/.test(x));
@@ -415,7 +415,7 @@ const SCENARIOS = [
         await toMap(ctx);
         ctx.flow('search', { Q: 'Cultus' });
         ctx.flow('open-result', { LINE: '.*Lindell Beach.*' });
-        await ctx.waitText(/Regulations/, 30_000);
+        await ctx.waitText(/^Map$/, 30_000);
         ctx.flow('scroll-to', { TEXT: 'B.C. Synopsis p\\.[0-9]+ ↗.*' });
         ctx.flow('tap-text', { TEXT: 'B.C. Synopsis p\\.[0-9]+ ↗.*' });
         let w = [];
@@ -508,7 +508,7 @@ const SCENARIOS = [
         await toMap(ctx);
         ctx.flow('search', { Q: 'Cultus' });
         ctx.flow('open-result', { LINE: '.*Lindell Beach.*' });
-        await ctx.waitText(/Regulations/, 30_000);
+        await ctx.waitText(/^Map$/, 30_000);
         return measure('water page');
       });
       // (T718) a rule-book link on the water's page: a rule's own "B.C. Synopsis p.N ↗" (T991 round 3: the page-foot "This water in

@@ -249,8 +249,9 @@ describe("at the stack cap the history does not grow", () => {
   });
 });
 
-describe("a view swipe moves between a water's views, Regulations · Conditions · Map", () => {
-  const water = (view: "regs" | "map" | "conditions"): Route =>
+// T1189 (owner 2026-11-28): the views are Rules · Conditions · Info · Map
+describe("a view swipe moves between a water's views, Rules · Conditions · Info · Map", () => {
+  const water = (view: "regs" | "info" | "map" | "conditions"): Route =>
     ({ mode: "water", from: HOME, stack: [{ item: VEDDER, part: 2, tapSid: null, at: null, view }] });
   const AT = { lat: 49.1, lon: -121.9 };
   const reach: Route = { mode: "water", from: { ...HOME, tab: "conditions" },
@@ -260,16 +261,18 @@ describe("a view swipe moves between a water's views, Regulations · Conditions 
     const rows: [string, Route, "next" | "prev"][] = [
       ["regs next", water("regs"), "next"], ["regs prev", water("regs"), "prev"],
       ["conditions next", water("conditions"), "next"], ["conditions prev", water("conditions"), "prev"],
+      ["info next", water("info"), "next"], ["info prev", water("info"), "prev"],
       ["map next", water("map"), "next"], ["map prev", water("map"), "prev"],
     ];
     expect(rows.map(([k, r, s]) => [k, viewSwipeAction(r, s)])).toEqual([
       ["regs next", { type: "view", view: "conditions" }], ["regs prev", null],
-      ["conditions next", { type: "view", view: "map" }], ["conditions prev", { type: "view", view: "regs" }],
-      ["map next", null], ["map prev", { type: "view", view: "conditions" }],
+      ["conditions next", { type: "view", view: "info" }], ["conditions prev", { type: "view", view: "regs" }],
+      ["info next", { type: "view", view: "map" }], ["info prev", { type: "view", view: "conditions" }],
+      ["map next", null], ["map prev", { type: "view", view: "info" }],
     ]);
   });
 
-  it("an unnamed reach offers Regulations · Conditions (T53): no Map past Conditions; nothing anywhere in browse", () => {
+  it("an unnamed reach offers Rules · Conditions · Info (T53, T1189): no Map past Info; nothing anywhere in browse", () => {
     const regsReach: Route = { ...reach, stack: [{ ...reach.stack[0]!, view: "regs" }] } as Route;
     const rows: [string, Route, "next" | "prev"][] = [
       ["reach prev", reach, "prev"], ["reach next", reach, "next"],
@@ -277,7 +280,7 @@ describe("a view swipe moves between a water's views, Regulations · Conditions 
       ["conditions map", { ...HOME, tab: "conditions" }, "prev"], ["browse map", HOME, "prev"],
     ];
     expect(rows.map(([k, r, s]) => [k, viewSwipeAction(r, s)])).toEqual([
-      ["reach prev", { type: "view", view: "regs" }], ["reach next", null],
+      ["reach prev", { type: "view", view: "regs" }], ["reach next", { type: "view", view: "info" }],
       ["regs prev", null], ["regs next", { type: "view", view: "conditions" }],
       ["conditions map", null], ["browse map", null],
     ]);

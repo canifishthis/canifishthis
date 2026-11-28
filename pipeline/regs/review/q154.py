@@ -14,19 +14,18 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 from pipeline.common.curated import GENERATED
 
-SAMPLE = GENERATED.review / "q154/sample.json"
 MEANING = ("ha", "avg_width_m", "river_width_m", "ratio", "man_made", "caught")
 
 
 def _path() -> Path:
-    return Path(os.environ.get("CURATION_Q154_SAMPLE") or SAMPLE)
+    """The sample, per call (moved only with the whole tree by `GENERATED_ROOT`)."""
+    return Path(GENERATED.review / "q154/sample.json")
 
 
 def _mtime(p: Path) -> float:
@@ -40,8 +39,9 @@ def _mtime(p: Path) -> float:
 def _load(p: str, _m: float) -> dict:
     try:
         doc = json.loads(Path(p).read_text())
-    except OSError:
-        return {"cutoff": {}, "rows": [], "by_id": {}}
+    except FileNotFoundError as ex:   # (T1232) was an empty sample: every q154 mark then read as an orphan (80 of them)
+        raise FileNotFoundError(f"{p} is missing: the Q154 sample ponds are read from it (its generator is gone, so restore "
+                                f"it: git checkout -- data/generated/review/q154/sample.json)") from ex
     rows = doc.get("rows") or []
     return {"cutoff": doc.get("cutoff") or {}, "rows": rows, "by_id": {r["id"]: r for r in rows}}
 

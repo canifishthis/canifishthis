@@ -122,13 +122,20 @@ STAGE_GRAPH: tuple[Stage, ...] = (
           "every rule bound to its sections (deterministic)"),
     # P18: GEOMETRY ONLY. The tile code and the area cutter; names and registry changes are a data release, and the
     # tile labels catch up with `--labels` (MINIMAL-PACKAGING §6.1).
+    # (T1241) AFTER REACH, NOT KEYED ON IT: a side channel bound like its river is first drawn at its own magnitude's
+    # rung (at most z12), cut from the reach run on disk (`tiles/calm.py`); the bundle proves every one against its own
+    # answers and refuses tiles that hide a channel answering otherwise (`bundle/calm.py`, the fix a tile rebuild). So a
+    # data-only build still never rebuilds or re-ships the tiles; a reach rerun only re-cuts them when that proof says so.
     Stage("tiles", (), (), ("pipeline/deliver/tiles", "pipeline/atlas/splits",
                             # T166: the tidal pieces the tiles leave off (`tiles/tidal.py`): T678, the atlas's
                             # record; an atlas cut before it, the reach's resolvers
                             "pipeline/atlas/reach/outside.py", "pipeline/atlas/reach/extent.py",
+                            # T1241: the reach run's readers the calm side channels are cut with
+                            "pipeline/atlas/reach/io.py", "pipeline/atlas/reach/dfo_salmon.py",
+                            "pipeline/atlas/registry/regions.py",
                             # (T1268) the tiles stage makes the placed depth lines itself (`placed_contours.make`)
                             "pipeline/bathymetry"),
-          "atlas.pmtiles + layers/ + the released tile folder"),
+          "atlas.pmtiles + layers/ + the released tile folder", after=("reach",)),
     # after reach: a FIRST BUILD resolves on the atlas + its reach run (`resolve --first-build`); a reach rerun does
     # not rerun it (`after`, not `depends`): an existing resolution belongs to the release that made it
     Stage("inseason", (), (), ("pipeline/regs/inseason",),
@@ -414,7 +421,13 @@ REACH_FILES = {
     "cuts": "waters.cuts",
     # (T1250) the steelhead barrier list holds water out of the Pacific streams (RULINGS S14): a row added, moved or
     # removed changes the presence set, so editing the list must rerun the reach step
-    "steelhead_barriers": "waters.steelhead_barriers"}
+    "steelhead_barriers": "waters.steelhead_barriers",
+    # (T1240) the rivers whose out-of-province feeders are their tributaries (RULINGS T22): a river added or removed
+    # changes what the walk collects, so editing the list must rerun the reach step
+    "border_tributaries": "waters.border_tributary_calls",
+    # (T1259) the reach gate (`reach.build.line_owner_gate`) refuses on the owner's line assignments: an entry added
+    # or changed must rerun the step, or a build would pass on the old list
+    "line_owners": "waters.line_owners"}
 
 #: (T1229) CURATED FILES A STAGE READS WHOSE CONTENT NEEDS NO PART OF ITS KEY: {stage: {leaf: why}}. The guard
 #: (`test_stage_content_keys.py`) fails on a curated leaf a stage reads that is in none of its content parts
@@ -434,7 +447,15 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
     "tiles": {"gauges.matches": _MATCH_PATH + " (no tile holds a gauge, P18)",
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
               "regulations.synopsis": "imported with the `deliver.bundle` package (`place_names`): only the bundle's "
-                                      "`build` reads it",
+                                      "`build` reads it; and (T1241) read by `tiles.calm.own_closures` only for the "
+                                      "rules the reach run binds to side channels, each entry refused unless it is the "
+                                      "one the run was cut from (its `entry_digests`): the reach run is its vintage, "
+                                      "and the bundle asks the same of its own run (`bundle.calm.own_closure_problems`)",
+              "regulations.local_closures": "(T1241) read by `regs.parsing.io.read_all_entries` to check the entries "
+                                            "(`local_closures.check_source`); the entries `tiles.calm.own_closures` "
+                                            "uses are held to the reach run's `entry_digests`",
+              "dfo_salmon.tidal_calls": "(T1241) named by `atlas.reach.dfo_salmon` (`load_tidal_calls`, the reach run's): "
+                                        "the tiles call only its `read` of the run's placements",
               "bathymetry.sheet_units": "(T1268) named by `bathymetry.placings.load_units`, which only `--freeze` "
                                         "calls: the tiles read the frozen rows (`depth_placings`), whose units it fixed"},
     "deliver": {"bathymetry.sheet_units": "(T1269) named by `bathymetry.placings.load_units`, which only `--freeze` "
@@ -672,7 +693,8 @@ def commands(build_dir: Path) -> dict[str, list[str]]:
         "deliver": py + ["pipeline.deliver", "all", "--build", str(build_dir)]
         + (["--reaches", str(h.reaches), "--tiles", str(h.tiles), "--out-dir", str(h.deliver)] if side else [])
         + (["--hold-latest"] if HOLD_LATEST else []) + (["--no-step-cache"] if FRESH_STEPS else []),
-        "tiles": py + ["pipeline.deliver.tiles", "--build", str(build_dir), "--out", str(h.tiles)]
+        "tiles": py + ["pipeline.deliver.tiles", "--build", str(build_dir), "--out", str(h.tiles),
+                       "--reaches", str(h.reaches)]
         + (["--release-root", str(h.release)] if side else []),
         "inseason": inseason_cmd(build_dir, h),
     }
@@ -725,7 +747,8 @@ def preflight(want_tiles: bool) -> None:
 
 
 # What each stage READS from an earlier stage: a stage reruns when one of THESE reran, not every later
-# one. Tiles read only the atlas (no reach input), so a reach-only change no longer rebuilds them. Deliver reads the
+# one. Tiles are keyed on the atlas alone, so a reach-only change does not rebuild them; (T1241) they read the reach
+# run's bindings for the calm side channels only (`after`), proved by the bundle against its answers. Deliver reads the
 # tiles' polygons and section geometry for `section_access` (T54), so a tile rebuild re-runs it.
 DEPENDS = {st.name: st.depends for st in STAGE_GRAPH}
 #: What a stage reads from an earlier stage BY CONTENT, in its own key: after that stage runs, the key is taken again

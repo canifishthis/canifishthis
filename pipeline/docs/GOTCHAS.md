@@ -221,3 +221,10 @@ and his word.
   crossing near the sea (53.14746 N 131.76003 W), with the tidal limit a `cut` at that bridge
   (`waters/tidal_limits.json`, low confidence). Which marsh channel carries it is a reading of imagery. The literal Spur
   19 crossing, 3.4 km up, keeps the unbound cut `sheldens_creek__spur_19_bridge_site` should DFO place the signs there.
+
+## A side-channel part whose name says no distance is not unmeasured (the Skeena at the Exchamsiks)
+
+The Skeena's one side-channel-only part (section 360216952:1017, T1240) reads with no km, yet the bundle measures its
+join (`section_join`, 67,917 m, "nearest") and the export's run carries 67.92 km. The words leave a distance out on
+purpose when a water has ONE such part (`builders.py` SIDE_APART; the owner: "most seperate ruled side channel shouldnt
+need addition differentiation"). A water with two side-only parts and no join measured is the case that stops the build.

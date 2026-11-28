@@ -16,8 +16,9 @@ import type { RunState } from "./runTiming";
 export const MAP_KEY = {
   // (T1211, owner 2026-11-26: "Its own rules / Region rules only") the same words as the status's own label (`WATER_STATUS`)
   status: { own: "Its own rules", base: "Region rules only", no_access: "No access" } satisfies Record<Exclude<WaterStatus, "closed">, string>,
-  /** (T1211) the key floating over the map: its chip's word, what it says aloud, and what a press does */
-  chip: { word: "Map key", label: "Map key", hintOpen: "Shows what the colours and lines mean", hintClose: "Hides the map key",
+  /** (T1211) the key floating over the map: its chip's word, what it says aloud, and what a press does. T1189 (prototype S1a: "Key"): the chip's
+ *  printed word is "Key" (PROPOSAL: the owner has not ruled the word) so the picker, the chip and the © fit one line at 390 px; it is still named "Map key" aloud */
+  chip: { word: "Key", label: "Map key", hintOpen: "Shows what the colours and lines mean", hintClose: "Hides the map key",
           /** (T1211) a class shown alone (T377) is said ON the chip, open or closed, so a grey map is never unexplained.
            *  A PREFIX, never a suffix: "Region rules only only", "Closed Oct 10 only" (closed ONLY on Oct 10) misstated the rules */
           showing: (label: string) => `Showing: ${label}`,

@@ -73,4 +73,4 @@ vi.mock("@app/map", async (importOriginal) => {
 vi.mock("../packages/ui-native/src/FishSpinner", () => ({ FishSpinner: () => null }));
 
 const { walk } = await import("./system-text-walk");
-walk("shell-map", ["gauge-page", "map", "map-day-picker", "map-layers", "map-search-open", "map-search-results", "conditions", "runs", "runs-sheet"]);
+walk("shell-map", ["gauge-page", "map", "map-day-picker", "map-layers", "map-search-open", "map-search-results", "conditions", "runs", "info-card"]);
