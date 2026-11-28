@@ -17,7 +17,7 @@ const idx = { stations: fx.stations } as unknown as Parameters<typeof basinForec
 const TODAY = new Date(2026, 10, 28, 12);
 const row = (id: string, q: "discharge" | "level" = "discharge") => {
   const g = fx.groups[id]!;
-  const days = basinForecastDays(g.members, idx, q, FORECAST_ROW_DAYS);
+  const days = basinForecastDays(g.members, idx, q, FORECAST_ROW_DAYS)!;
   return { days, vm: forecastRowVM(g.name, days, 0 as Horizon, q, TODAY) };
 };
 const covers = (id: string) => row(id).days.slice(1).map((d) => Math.round(d.cover! * 100) / 100);
@@ -45,19 +45,26 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     expect(said("OKAN")).toBe("Okanagan River: very low now, forecast unsure");
     expect(said("DUNC")).toBe("Duncan Lake: normal now, forecast unsure");
     expect(said("COMX")).toBe("Comox: very high now, forecast unsure");
-    expect(said("CAMB")).toBe("Campbell River: very high now, then normal");
-    expect(said("TOBA")).toBe("Toba Inlet: high to very high all week");
-    expect(said("COWN")).toBe("Cowichan: high all week");
+    expect(said("CAMB")).toBe("Campbell River: very high now, high from Sun, normal from Wed");
+    expect(said("TOBA")).toBe("Toba Inlet: high now, then up and down");
+    expect(said("COWN")).toBe("Cowichan: high now, then up and down");   // its gauges flip between clamp values day to day (publisher side)
     expect(said("GUIC")).toBe("Guichon Creek: low all week");
+  });
+  it("Toba Inlet: the group's Now (4 gauges) and the 2 that forecast fall in different bands; both are pinned", () => {
+    const { days, vm } = row("TOBA");
+    expect(days[0]!.percentile).toBeCloseTo(0.855, 3);          // High
+    expect(days[0]!.steadyPercentile).toBeCloseTo(0.916, 3);    // Very high
+    expect(vm.tiles[0]!.word).toBe("High");                      // the Now tile keeps the group's full Now
+    expect(vm.tiles[1]!.trend).toBe("down");                     // day 1 is read against the steady Now (very high)
   });
   it("Level: the feed has no level forecast, so the row says no forecast for level", () => {
     const v = row("COWN", "level").vm;
     expect(v.note).toBe("No forecast for level");
     expect(v.tiles.slice(1).every((t) => t.state === "missing")).toBe(true);
   });
-  it("an offline feed gives no days, said as no reading", () => {
-    const v = forecastRowVM("X", basinForecastDays(fx.groups.COWN!.members, null as never, "discharge", FORECAST_ROW_DAYS),
-                            0, "discharge", TODAY);
-    expect(v.sentence).toBe("X: no reading now");
+  it("an absent feed is offline, not 'no reading'", () => {
+    const none = basinForecastDays(fx.groups.COWN!.members, null as never, "discharge", FORECAST_ROW_DAYS);
+    expect(none).toBeNull();
+    expect(forecastRowVM("X", none, 0, "discharge", TODAY)).toMatchObject({ offline: true, sentence: "X: no gauge feed to read" });
   });
 });

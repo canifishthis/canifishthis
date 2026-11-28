@@ -291,11 +291,11 @@ function at(ids: ArrayLike<number>, section: number): number {
 /**
  * (T1189) ONE GROUP'S FORECAST ROW INPUT: its gauges' percentiles for Now and days 1..`last` in the quantity shown, folded by
  * core's `forecastGroup` (the steady set, the coverage). The feed carries no level forecast and no temperature forecast, so
- * a level group's days come back with no percentile and the row says so.
+ * a level group's days come back with no percentile and the row says so. Null: no feed at all.
  */
 export function basinForecastDays(members: readonly BasinMember[], idx: FeedIndex, quantity: Quantity,
-                                  last: number): GroupForecastDay[] {
-  if (!idx) return forecastGroup([], last);
+                                  last: number): GroupForecastDay[] | null {
+  if (!idx) return null;                         // the feed is not here: the row says so (`offline`), never an empty group
   const gauges = members.map((m): ForecastGauge => ({
     areaKm2: m.areaKm2, years: recordYears(m.years, quantity),
     readings: Array.from({ length: last + 1 }, (_, d) => reading(idx.stations[m.station as string], quantity, d as Horizon)),

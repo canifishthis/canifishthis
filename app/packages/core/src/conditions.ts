@@ -108,6 +108,9 @@ export const HORIZON_PICK = {
   list: "Forecast days",
 } as const;
 
+/** (T1189) The local date `d` days after `now` (noon, so a clock change never moves the day): the one date maths of the chips. */
+export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+
 /**
  * (T367, owner 2026-11-03: "more control … to show more days") A DAY'S CHIP BY ITS DATE: "Wed 5", never "+1d" — the
  * reader plans by the day, and the strip can grow to every day the publisher forecasts without its words changing.
@@ -115,7 +118,7 @@ export const HORIZON_PICK = {
  */
 export function horizonDateChip(d: Horizon, now: Date): string {
   if (typeof d !== "number" || d === 0) return HORIZON_LABELS[d].chip;
-  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+  const at = horizonDay(now, d);
   return `${weekdayAbbr(at.getDay())} ${at.getDate()}`;
 }
 
@@ -132,7 +135,7 @@ export const FORECAST_DAY_WORDS = {
 /** The day asked, by its date: "Wed 12 Nov" (the chip's day and month; local, as `horizonDateChip`). Null for Now and Change. */
 export function forecastDayName(now: Date, d: Horizon): string | null {
   if (typeof d !== "number" || d === 0) return null;
-  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+  const at = horizonDay(now, d);
   return `${weekdayAbbr(at.getDay())} ${at.getDate()} ${monthAbbr(at.getMonth())}`;
 }
 

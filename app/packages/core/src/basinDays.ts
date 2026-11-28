@@ -9,7 +9,7 @@
  */
 import { standing, type Standing } from "./flow";
 import { BAND_SHORT_ORDER, FORECAST_PALE_WORD, bandShort, bandWord } from "./standing";
-import { DAY_HORIZONS, HORIZON_LABELS, horizonDateChip, type DayHorizon, type Horizon } from "./conditions";
+import { DAY_HORIZONS, HORIZON_LABELS, horizonDateChip, horizonDay, type DayHorizon, type Horizon } from "./conditions";
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
 import { TEMP_LEGEND, type TempLegendRow } from "./temperature";
@@ -138,34 +138,44 @@ export function basinDaysSummary(days: readonly Pick<BasinDayVM, "chip" | "word"
 export const FORECAST_ROW_DAYS = 7;
 
 /**
- * (PROPOSAL: sentence rules) THE SENTENCE'S RULES, by name, in the order they are tried. Only SURE days are read (a pale
- * day, `FORECAST_PALE_WORD`, never speaks). "Band" is the five-step standing (very low .. very high).
- *   NO_NOW      no reading now                          "Harrison River: no reading now"
- *   NO_FORECAST no day ahead has a gauge forecast        "Cowichan: very high now, no forecast"
- *   ALL_PALE    days ahead exist, none is sure           "Harrison River: high now, forecast unsure"
- *   HOLDS       Now and every sure day in one band        "Cowichan: high all week" / "high through Thu"
- *   TWO_BANDS   two neighbouring bands, one side of normal  "Cowichan: high to very high all week"
- *   UP_AND_DOWN sure days both above and below normal    "Quamichan: high now, then up and down"
- *   THEN        else the middle sure day's band vs Now    "Chilliwack River: normal now, then low"
- * The span words: `ALL_WEEK_FROM` or later as the last sure day says "all week", an earlier one "through <day>".
+ * (PROPOSAL: sentence rules) THE SENTENCE'S RULES, in the order they are tried. Bands are the five steps (very low .. very
+ * high). Only the SURE RUN is read: the sure days from the first forecast day up to the first day that is not sure (a pale or
+ * missing day ends the reading; nothing after it speaks). The FORECAST'S START band is the steady gauges' own Now (they are
+ * the gauges that forecast); it is the group's Now unless the two sets of gauges fall in different bands.
+ *   NO_NOW      no reading now                               "Cowichan: no reading now"
+ *   NO_SURE     no sure day first: pale or other-gauge days "high now, forecast unsure", else "high now, no forecast"
+ *   HOLDS       every sure day is in the start band          "high all week" (the run reaches the row's last day),
+ *                                                            else "high through Wed"
+ *   UP_AND_DOWN the direction reverses at least twice        "high now, then up and down"
+ *   CHANGES     otherwise name, in day order: the FIRST CHANGE ("very high from Sun"); a PEAK, the most extreme band when
+ *               it is further from normal than both Now's and the last band (a flood or drought in the middle is never
+ *               silent); and the END, the last band's first day, when it differs from what was named last
+ *                                                            "normal now, very high from Sun, normal from Wed"
+ * When the two Nows differ in band, the sentence says the group's Now, then the forecast from its own start:
+ * "high now, very high all week" (Toba Inlet, 2026-11-28).
  */
-export const ALL_WEEK_FROM = 6;
 
-/** (T1189) a day's arrow rule: SAME_BAND, a day is "same" as the day before when it is in the same band; else up or down by band. */
+/** (T1189) a day's arrow rule: SAME_BAND, a day is "same" as the one before when it is in the same band; else up or down by band. */
 export type Trend = "up" | "down" | "same";
 
-/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it); "missing": no gauge forecasts it. */
+/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it); "missing": the steady gauges have none. */
 export type TileState = "now" | "sure" | "unsure" | "missing";
 
 export const FORECAST_ROW_WORDS = {
   noNow: (name: string) => `${name}: no reading now`,
   noNowTile: "no reading now",
+  /** the gauge feed itself is not here (offline): said apart from "no reading now" */
+  offline: (name: string) => `${name}: no gauge feed to read`,
   noForecast: "no forecast",
-  /** the explicit line over days with no forecast, by quantity (Level has none in the feed, Temp none and no group) */
+  /** the explicit line over days with no forecast anywhere, by quantity (Level has none in the feed, Temp none and no group) */
   noForecastFor: { discharge: "No forecast for flow", level: "No forecast for level", temperature: "No forecast for temperature" },
-  now: "now", allWeek: "all week", through: (day: string) => `through ${day}`, to: "to",
-  then: (word: string) => `then ${word}`, upAndDown: "then up and down",
+  /** the line when gauges forecast, but none of the ones that report now and tomorrow */
+  noSteadyFor: { discharge: "Too few gauges forecast flow here", level: "Too few gauges forecast level here" },
+  now: "now", allWeek: "all week", through: (day: string) => `through ${day}`, from: (word: string, day: string) => `${word} from ${day}`,
+  upAndDown: "then up and down",
+  /** a tile no gauge forecasts / only gauges that do not report now and tomorrow forecast */
   missingTile: "no gauge forecasts this day",
+  missingElsewhereTile: "only other gauges forecast this day",
   tempTitle: "Water temperature now",
 } as const;
 
@@ -174,13 +184,15 @@ export interface ForecastTile {
   /** "Now", "Sun" (the weekday of `today` + day) */
   readonly chip: string;
   readonly state: TileState;
-  /** band; null when `state` is "missing" (or the band has no record) */
+  /** band; null when `state` is "missing" (or Now has no reading) */
   readonly standing: Standing | null;
   readonly percentile: number | null;
   /** the band's short word ("Very high"), null with `standing` */
   readonly word: string | null;
-  /** against the day before (null: Now, or the day before has no band) */
+  /** against the day before, only when that day is Now or sure (day 1: the steady gauges' own Now); else null */
   readonly trend: Trend | null;
+  /** a missing day: gauges outside the steady set do forecast it */
+  readonly elsewhere: boolean;
   /** the tile aloud: "Sun: high, up from the day before, forecast unsure, showing" */
   readonly label: string;
   readonly on: boolean;
@@ -188,74 +200,110 @@ export interface ForecastTile {
 
 export interface ForecastRowVM {
   readonly quantity: "discharge" | "level";
+  /** the gauge feed is not here at all (nothing to say, said apart from "no reading now") */
+  readonly offline: boolean;
   readonly sentence: string;
   readonly tiles: readonly ForecastTile[];
   /** the key line, low to high, in words */
   readonly key: readonly { readonly standing: Standing; readonly word: string }[];
-  /** the explicit line when no day ahead has a forecast at all; else null */
+  /** the explicit line when no tile ahead can be read at all; else null */
   readonly note: string | null;
-  /** the explicit line when some day is pale: what a pale tile is; null otherwise */
+  /** the line when some day is pale: what a pale tile is; null otherwise */
   readonly paleKey: string | null;
 }
 
 const bandIndex = (s: Standing): number => BAND_SHORT_ORDER.indexOf(s as (typeof BAND_SHORT_ORDER)[number]);
-const dayChip = (today: Date, d: number): string =>
-  d === 0 ? "Now" : weekdayAbbr(new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, 12).getDay());
+const NORMAL = bandIndex("normal");
+const dayChip = (today: Date, d: number): string => (d === 0 ? "Now" : weekdayAbbr(horizonDay(today, d).getDay()));
+const lower = (s: Standing): string => bandShort(s)!.toLowerCase();
 
-/** The row's days and sentence for one group. `days` is `forecastGroup`'s (Now first); a day missing from it is missing. */
-export function forecastRowVM(name: string, days: readonly GroupForecastDay[], on: Horizon,
+/** The row's tiles and sentence for one group. `days` is `forecastGroup`'s (Now first), or null when the feed is not here. */
+export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | null, on: Horizon,
                               quantity: "discharge" | "level", today: Date): ForecastRowVM {
   const W = FORECAST_ROW_WORDS;
+  const key = BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! }));
+  if (days === null)
+    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null };
+  const num = (p: number | null | undefined): number | null => (typeof p === "number" && Number.isFinite(p) ? p : null);
+  const start = num(days.find((x) => x.day === 0)?.steadyPercentile);
+  const baseline = start === null ? null : standing(start);
   const tiles: ForecastTile[] = [];
   for (let d = 0; d <= FORECAST_ROW_DAYS; d++) {
     const g = days.find((x) => x.day === d);
-    const p = g && typeof g.percentile === "number" && Number.isFinite(g.percentile) ? g.percentile : null;
+    const p = num(g?.percentile);
     const band = p === null ? null : standing(p);
     const word = band === null ? null : bandShort(band);
-    const state: TileState = d === 0 ? "now" : p === null ? "missing" : (g?.cover ?? 0) >= FORECAST_SURE_COVER ? "sure" : "unsure";
-    const prev = tiles[d - 1]?.standing ?? null;
-    const trend: Trend | null = d === 0 || band === null || prev === null || bandIndex(band) < 0 || bandIndex(prev) < 0 ? null
-      : bandIndex(band) === bandIndex(prev) ? "same" : bandIndex(band) > bandIndex(prev) ? "up" : "down";
+    let state: TileState = "now";
+    if (d > 0) {
+      if (p === null) state = "missing";
+      else {
+        if (typeof g?.cover !== "number") throw new Error(`forecast row: day ${d} has a value but no coverage`);
+        state = g.cover >= FORECAST_SURE_COVER ? "sure" : "unsure";
+      }
+    }
+    // the arrow: against the day before, only when that day is Now / sure (a pale or missing day never sets one)
+    const before = d === 0 ? null : d === 1 ? baseline : tiles[d - 1]!.state === "sure" ? tiles[d - 1]!.standing : null;
+    const trend: Trend | null = band === null || before === null ? null
+      : bandIndex(band) === bandIndex(before) ? "same" : bandIndex(band) > bandIndex(before) ? "up" : "down";
+    const elsewhere = d > 0 && state === "missing" && g?.elsewhere === true;
     const chip = dayChip(today, d);
     const lit = d === on;
-    const said = word === null ? (d === 0 ? W.noNowTile : W.missingTile)
+    const said = word === null ? (d === 0 ? W.noNowTile : elsewhere ? W.missingElsewhereTile : W.missingTile)
       : [word.toLowerCase(), trend ? `${trend === "same" ? "same as" : trend === "up" ? "up from" : "down from"} the day before` : null,
          state === "unsure" ? FORECAST_PALE_WORD : null].filter(Boolean).join(", ");
-    tiles.push({ day: d as DayHorizon, chip, state, standing: band, percentile: p, word, trend,
+    tiles.push({ day: d as DayHorizon, chip, state, standing: band, percentile: p, word, trend, elsewhere,
                  label: `${chip}: ${said}${lit ? ", showing" : ""}`, on: lit });
   }
   const ahead = tiles.slice(1);
-  const note = ahead.every((t) => t.state === "missing") ? W.noForecastFor[quantity] : null;
-  return { quantity, sentence: forecastSentence(name, tiles), tiles, note,
-           key: BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! })),
+  const readable = ahead.some((t) => t.state !== "missing");
+  const outside = ahead.some((t) => t.elsewhere);
+  const note = readable ? null : outside ? W.noSteadyFor[quantity] : W.noForecastFor[quantity];
+  return { quantity, offline: false, sentence: forecastSentence(name, tiles, baseline), tiles, note, key,
            paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days: ${FORECAST_PALE_WORD}` : null };
 }
 
-/** THE SENTENCE, by the rules named at `ALL_WEEK_FROM`. Whole strings are pinned in `basinDays.test.ts`. */
-export function forecastSentence(name: string, tiles: readonly Pick<ForecastTile, "day" | "chip" | "state" | "standing" | "percentile">[]): string {
+/** THE SENTENCE, by the rules above. `start` is the steady gauges' own Now band. Whole strings are pinned in `forecastRow.test.ts`. */
+export function forecastSentence(name: string, tiles: readonly ForecastTile[], start: Standing | null): string {
   const W = FORECAST_ROW_WORDS;
   const now = tiles[0]?.standing ?? null;
   if (now === null || now === "no-record") return W.noNow(name);
-  const nowWord = bandShort(now)!.toLowerCase();
   const ahead = tiles.slice(1);
-  const sure = ahead.filter((t) => t.state === "sure" && t.standing !== null && t.percentile !== null);
-  if (!sure.length) {
-    const any = ahead.some((t) => t.state === "unsure");
-    return `${name}: ${nowWord} ${W.now}, ${any ? FORECAST_PALE_WORD : W.noForecast}`;
+  const run: ForecastTile[] = [];
+  for (const t of ahead) { if (t.state !== "sure") break; run.push(t); }
+  if (!run.length || start === null) {
+    const other = ahead.some((t) => t.state === "unsure" || t.elsewhere);
+    return `${name}: ${lower(now)} ${W.now}, ${other ? FORECAST_PALE_WORD : W.noForecast}`;
   }
-  const last = sure[sure.length - 1]!;
-  const span = last.day >= ALL_WEEK_FROM ? W.allWeek : W.through(last.chip);
-  const idx = [now, ...sure.map((t) => t.standing!)].map(bandIndex);
-  const lo = Math.min(...idx), hi = Math.max(...idx);
-  const word = (i: number) => bandShort(BAND_SHORT_ORDER[i]!)!.toLowerCase();
-  if (lo === hi) return `${name}: ${nowWord} ${span}`;
-  const side = (i: number) => Math.sign(i - 2);
-  if (side(lo) === side(hi) && side(lo) !== 0 && hi - lo === 1)
-    return side(lo) > 0 ? `${name}: ${word(lo)} ${W.to} ${word(hi)} ${span}` : `${name}: ${word(hi)} ${W.to} ${word(lo)} ${span}`;
-  const ah = sure.map((t) => bandIndex(t.standing!));
-  if (ah.some((i) => side(i) > 0) && ah.some((i) => side(i) < 0)) return `${name}: ${nowWord} ${W.now}, ${W.upAndDown}`;
-  const mid = [...sure].sort((a, b) => a.percentile! - b.percentile!)[Math.floor(sure.length / 2)]!;
-  return mid.standing === now ? `${name}: ${nowWord} ${span}` : `${name}: ${nowWord} ${W.now}, ${W.then(bandShort(mid.standing!)!.toLowerCase())}`;
+  const idx = (t: ForecastTile): number => bandIndex(t.standing!);
+  const b0 = bandIndex(start), last = run[run.length - 1]!;
+  const lead = now === start ? `${name}: ` : `${name}: ${lower(now)} ${W.now}, `;
+  if (run.every((t) => idx(t) === b0)) {
+    const span = last.day === FORECAST_ROW_DAYS ? W.allWeek : W.through(last.chip);
+    return `${lead}${lower(start)} ${span}`;
+  }
+  const seq = [b0, ...run.map(idx)];
+  let flips = 0, dir = 0;
+  for (let i = 1; i < seq.length; i++) {
+    const d = Math.sign(seq[i]! - seq[i - 1]!);
+    if (d !== 0) { if (dir !== 0 && d !== dir) flips++; dir = d; }
+  }
+  const head = `${name}: ${lower(now)} ${W.now}, `;
+  if (flips >= 2) return `${head}${W.upAndDown}`;
+  const dist = (i: number) => Math.abs(i - NORMAL);
+  const first = run.find((t) => idx(t) !== b0)!;
+  const endBand = idx(last);
+  let endRun = last;
+  for (let i = run.length - 1; i >= 0 && idx(run[i]!) === endBand; i--) endRun = run[i]!;
+  const peak = run.filter((t) => dist(idx(t)) > Math.max(dist(b0), dist(endBand)))
+                  .sort((a, b) => dist(idx(b)) - dist(idx(a)) || a.day - b.day)[0];
+  const named: ForecastTile[] = [first];
+  if (peak && idx(peak) !== idx(first)) named.push(peak);
+  if (endBand !== idx(named[named.length - 1]!)) named.push(endRun);
+  named.sort((a, b) => a.day - b.day);
+  const clauses = named.filter((t, i) => i === 0 || t.day !== named[i - 1]!.day).map((t) => W.from(lower(t.standing!), t.chip));
+  // the forecast starts in another band than the group's Now: say where it starts before it moves
+  if (now !== start) clauses.unshift(W.from(lower(start), run[0]!.chip));
+  return `${head}${clauses.join(", ")}`;
 }
 
 /** Temperature's foot: its three bands in words (the legend's), and that there is no forecast. No group sentence: the feed has none. */
