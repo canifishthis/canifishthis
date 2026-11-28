@@ -283,7 +283,7 @@ async function browser() {
     await step('phone: Conditions tab', async () => {
       last = '06-conditions-map';
       must(await press(b, 'Conditions'), 'no Conditions tab');
-      await until(b, `!!${tidQ('map-horizons')}`, 30000, 'the Conditions map (map-horizons)');
+      await until(b, `!!${tidQ('forecast-row')}`, 30000, 'the Conditions map (forecast-row)');
       await sleep(3000);
       await shot(b, '06-conditions-map');
     });

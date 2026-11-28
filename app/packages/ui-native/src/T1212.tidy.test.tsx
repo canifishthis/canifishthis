@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { horizonChips, LayoutWidthContext } from "@app/ui";
+import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "./theme";
 
 const mapProps: { last: Record<string, unknown> | null } = { last: null };
@@ -43,12 +43,6 @@ describe("T1212 the rail on the grid, and + / − for wide windows only", () => 
       expect([w, mapProps.last?.zoomButtons, ...rail()]).toEqual([w, true, "144px", "10px"]);
       cleanup();
     }
-  });
-
-  it("the Conditions horizons are 44 px, the rail's height (42 inside the strip's 1 px edge)", () => {
-    render(at(412, <MapScreen {...BASE} horizons={{ chips: horizonChips(0), onPick: () => {} }} />));
-    const cells = [...screen.getByTestId("map-horizons").children].map((s) => getComputedStyle(s.firstElementChild as Element).minHeight);
-    expect(cells).toEqual(["42px", "42px", "42px"]);
   });
 
   it("the © inset reaches the map as given (MapProps.insetCredits), apart from the foot's", () => {

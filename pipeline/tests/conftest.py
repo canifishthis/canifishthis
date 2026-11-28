@@ -121,6 +121,17 @@ def generated_root(mp: pytest.MonkeyPatch, dst: Path, *names: str) -> Path:
     return root
 
 
+def tidal_pass2_empty() -> Path:
+    """(T1232) A test's generated copy holds a tidal pass-2 file with NO proposals. A missing file is loud now (it was "no
+    pass 2"); a test that reads tidal candidates but is not about pass 2 says so by holding the empty file. Call AFTER
+    `generated_root`. Returns the file."""
+    from pipeline.regs.review import tidal as T
+    p = T.pass2_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text('{"proposals": []}\n')
+    return p
+
+
 def no_served_build(mp: pytest.MonkeyPatch, dst: Path) -> Path:
     """(T777) THE REVIEW APP WITH NO ATLAS TO SERVE, as CI runs it: `CURATION_BUILD` named to a folder under `dst` that
     does not exist, set through `mp` BEFORE the backend is imported (`reuse._BUILD` is read at import). A no-data test

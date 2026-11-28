@@ -171,12 +171,12 @@ describe("the donor panel", () => {
     expect(screen.getByText(donorReason(why))).toBeTruthy();
   });
 
-  it("at +10 past every run, says so and keeps the chips so the reader can step back", () => {
+  it("at +7 past every run, says so and keeps the chips so the reader can step back", () => {
     const onHorizon = vi.fn();
     draw({ value: { answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
-                    routesReady: true }, horizon: 10, onHorizon });
+                    routesReady: true }, horizon: 7, onHorizon });
     expect(screen.getByText("No forecast for the gauges here reaches this far ahead.")).toBeTruthy();
-    expect(screen.getByLabelText("Forecast 10 days ahead, showing")).toBeTruthy();
+    expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
   });
@@ -375,10 +375,10 @@ describe("the donor panel", () => {
 
   it("offers every horizon, above the number they change", () => {
     draw({ value: answer(), horizon: 3, onHorizon: () => {} });
-    // (T367) Now · the chosen day ▾ · Change; the drop-down holds each day by its date, every day the publisher forecasts
+    // (T367) Now · the chosen day ▾; the drop-down holds each day by its date: the foot row's days, +1 .. +7 (T1189: no Change)
     expect(screen.getByLabelText("Forecast 3 days ahead, showing").textContent).toBe(horizonDateChip(3, bcNow()));
     fireEvent.click(screen.getByLabelText("Forecast 3 days ahead, showing"));
-    for (const t of ["Now", ...[1, 2, 4, 5, 6, 7, 8, 9, 10].map((d) => horizonDateChip(d as Horizon, bcNow()))])
+    for (const t of ["Now", ...[1, 2, 4, 5, 6, 7].map((d) => horizonDateChip(d as Horizon, bcNow()))])
       expect(screen.getByText(t)).toBeTruthy();
   });
 

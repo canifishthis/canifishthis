@@ -58,6 +58,15 @@ mean coverage, and the word may mislead); the short band words; the sentence rul
 (2026-11-27 23:35) goes in as S1 lines + fold. Deploy order: the feeds worker must be on production (the owner's `deploy/prod/feeds.sh`) before any app build
 with the Info tab ships; a worker that does not know view `info` refuses crash reports (HTTP 400).
 
+### The Conditions foot as built (lane iii, second review): proposals for his look, none asked
+A tile is the map's own colour at its percentile (so a Normal tile can be amber or blue; a key note says so), arrows are chevrons and a dot (not the sheet's
+solid triangles), the lit day is ringed in ink (not purple), a pale tile is 30% of its colour over the card with a dashed edge, the sentence wording as built.
+The panel header's day picker and the water card's day list now offer Now to +7 like the row (the card loses +8 to +10; under Level it lists Now alone);
+Change is dropped everywhere a day is picked, and a link naming Change or a day past +7 opens on Now. 8 tiles fit 360 px (the row bleeds into the foot's edges);
+narrower, the row scrolls with a tile cut in half as the cue. Store shot 12-cond-change is retired in the drivers (the owner decides its re-shoot). Left for a
+later cleanup: the Change code that nothing can reach now (core conditions.ts, ui panel/change.ts and donor.ts, data panel.ts, ConditionsPanel, DonorPanel, the
+`change` colour domain). Owed: the request-walk pin for "conditions | a forecast day" (the walk could not run: its tracker never sees the maplibre worker finish).
+
 ## Owner
 - [x] 2026-11-28 — Prototype round 4 (held at his word, 01:31) then round 5: the Conditions foot → "C: forecast row (Recommended)" (2026-11-28 08:03). The design is settled; the build runs.
 - [ ] 2026-11-28 — His look at the planning chat's build calls listed above, on staging pictures. Default: they ship as built.

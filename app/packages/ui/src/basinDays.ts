@@ -13,7 +13,7 @@
  * first ask (nothing shown yet) or another quantity (the old days would answer a different question) draws `loading`.
  */
 import { useMemo, useRef } from "react";
-import { basinDaysVM, bcNow, BASIN_DAYS_WORDS, DAY_HORIZONS, environmentError, type BasinDaysVM, type DayHorizon,
+import { basinDaysVM, bcNow, BASIN_DAYS_WORDS, ROW_HORIZONS, environmentError, type BasinDaysVM, type DayHorizon,
          type Horizon } from "@app/core";
 import { basinStandings, type Basin, type BasinMember, type Parameter, type WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
@@ -43,7 +43,7 @@ export function viewBasinAsk(group: Basin | null | undefined, error: Error | nul
 export function basinDayStandings(members: readonly BasinMember[], idx: Parameters<typeof basinStandings>[1],
                                   quantity: Parameter): Map<DayHorizon, number | null> {
   const one = new Map([["g", members]]);
-  return new Map(DAY_HORIZONS.map((d) => [d, basinStandings(one, idx, quantity, d).get("g") ?? null] as const));
+  return new Map(ROW_HORIZONS.map((d) => [d, basinStandings(one, idx, quantity, d).get("g") ?? null] as const));
 }
 
 export function useBasinDays(i: {
@@ -61,7 +61,9 @@ export function useBasinDays(i: {
   /** The day the chips count from (default: B.C.'s now). */
   now?: Date;
 }): BasinDaysState {
-  const { source, feed, basin, quantity, horizon, enabled } = i;
+  const { source, feed, basin, quantity, enabled } = i;
+  // (T1189) Level has no forecast: its list is Now alone and Now is the day lit, whatever day the map holds for Flow
+  const answered: Horizon = quantity === "level" ? 0 : i.horizon;
   const group = basin.state === "ready" ? basin.value : null;
   const id = group?.id ?? "";
   const asks = enabled && group !== null;
@@ -87,14 +89,14 @@ export function useBasinDays(i: {
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
       shown.current = { src: sourceKey(source), basin: group, quantity, standings: days.value.standings };
       return { state: "ready", basin: group,
-               vm: basinDaysVM(group.name, days.value.standings, horizon, quantity, now ?? bcNow()) };
+               vm: basinDaysVM(group.name, days.value.standings, answered, quantity, now ?? bcNow()) };
     }
     // the next group (or the group itself) still loading: the last group's days stay up, as that group's — never
     // shown as the new one's — unless they answer another quantity, or come from another release
     const held = shown.current;
     if (held && held.quantity === quantity && held.src === sourceKey(source))
       return { state: "ready", basin: held.basin,
-               vm: basinDaysVM(held.basin.name, held.standings, horizon, quantity, now ?? bcNow()) };
+               vm: basinDaysVM(held.basin.name, held.standings, answered, quantity, now ?? bcNow()) };
     return { state: "loading" };
-  }, [source, basin, group, days, horizon, quantity, now, i.for]);
+  }, [source, basin, group, days, answered, quantity, now, i.for]);
 }

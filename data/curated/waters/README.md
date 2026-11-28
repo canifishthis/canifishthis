@@ -9,6 +9,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `name_variants.json` | authored | hand | atlas registry (names on FWA waters) |
 | `found_names.json` | promoted | `pipeline.tools.mined_names` / write-through (Names marks) | atlas registry |
 | `found_name_calls.json` | authored | hand (owner calls on single found-name candidates) | `pipeline.tools.mined_names` |
+| `line_owners.json` | authored (T1259: blue lines given to another water, each with its source words) | hand (like `name_variants.json`) | atlas (`graph.names.apply_line_owners`, the name-variant mechanism with validation; `check_line_owners` after the registry) |
 | `area_closures.json` | authored | hand | atlas (cuts streams at area edges); tiles |
 | `added_areas.geojson` | authored | hand-drawn polygons | an `area_closures.json` def with `file` |
 | `added_lakes.geojson` | authored | hand-drawn polygons | atlas |
@@ -23,6 +24,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `slough_page_calls.json` | frozen | the retired slough page (2026-10-28) | review app (old notes) |
 | `steelhead_waters.json` | accepted | `python -m pipeline.regs.steelhead.accept --write` | reach run |
 | `steelhead_barriers.json` | authored (the owner's rulings, T1250 S14; T1257 adds dams and falls): `basin` and `upstream_of` rows, each with its reason, source, who and when | hand, from a recorded owner answer | reach run (`steelhead.load_barriers`: held out of the Pacific-stream presence) |
+| `border_tributary_calls.json` | authored (the owner's pick 2026-11-28, RULINGS T22; T1279 checks the other rivers): the rivers whose out-of-province feeders are their tributaries, by FWA code, each with its reason, source, who and when | hand, from a recorded owner answer | reach run (`reach.border_rivers.load`: the tributary walk's border mouths) |
 | `unmapped_waters.json` | authored | hand (worklist for added lakes) | `check_curated --waters` only |
 | `unplaced_piece_calls.json` | authored | the owner (`accepted`); Claude adds `proposed` rows, read by nothing | reach run (`build.unplaced_gate`, T632: any other unplaced piece stops it) |
 | `area_edge_calls.json` | authored | the owner (`accepted`: `closed` / `open`); Claude adds `proposed` rows, read by nothing | atlas (closure cutter; area-cut gate G6 stops on an uncalled stretch or a stale row, T1199) |

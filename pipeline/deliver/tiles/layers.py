@@ -13,7 +13,10 @@ Three rules, and all three are corrections of v1:
 
 3. **No regulation data, ever.** Tiles carry geometry, identity and administrative
    geography. What a rule *says* lives in the bundle and joins on `id`/`item`. A colour
-   comes from feature-state, so switching view or date refetches no tiles.
+   comes from feature-state, so switching view or date refetches no tiles. (T1241) The one
+   place a binding reaches a tile is a FIRST ZOOM: a side channel bound like its river is
+   drawn from z12 (`calm.py`); no property says so, and the bundle proves each one answers
+   like its river.
 
    Which polygons a water lies inside (parks, reserves, MUs) is geography too, but it is
    the bundle's (`area:` items, `item_section`): the tile carried it as `mus` / `areas`
@@ -104,6 +107,11 @@ WATER: tuple[LayerSpec, ...] = (
             "`sc` (T891) is `1` on a braid's SIDE CHANNEL only (`export.is_side_channel_piece`: FWA secondary "
             "flow, not a canal, never a river's own line) and ABSENT on the main channel, so it costs nothing "
             "where it says nothing; the style draws a side channel thinner, in the same colour (one water). "
+            "(T1241) A side channel bound like its river is FIRST DRAWN AT THE RUNG OF ITS OWN MAGNITUDE, at most z12 "
+            "(`calm.py`, listed in `layers/calm.json`), as a creek is: below it the braided river is one line, and a "
+            "channel carrying a creek is drawn wherever the creek is. Only its first zoom moves, never a property, "
+            "and the bundle proves every such line answers like its river (`bundle/calm.py`), so no answer rides on "
+            "the tile. "
             "`pz` (T1024) is on a stream polygon's STUB route only (`stream_polygon_lines.is_stub`: the polygon "
             "carries no `lz` and is always ringed), and only one lying inside that polygon (`INSIDE_M`): the first "
             "zoom that polygon is drawn at. From it the app draws no "

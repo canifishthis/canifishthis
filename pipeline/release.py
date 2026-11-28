@@ -1727,6 +1727,20 @@ def built_by_this_release(ctx: Ctx) -> tuple[str, str] | None:
     return cand, f"built {r['built_at']} at {c[:12]}"
 
 
+def failed_stage_tail(n: int = 12) -> str:
+    """(T1241 review) THE FAILED STAGE'S OWN LAST LINES, for the Stop: the build runs its stages with logs of their own
+    (`build-logs/<run>/<stage>.log`, `--jobs` > 1), so a refusal's command (the calm side channels' `REBUILD_TILES`)
+    would otherwise sit in a log the operator is only pointed at. The newest log of the newest run; none: said so."""
+    from pipeline import build as B
+    root = B.MANIFEST.parent / "build-logs"
+    runs = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+    logs = sorted(runs[-1].glob("*.log"), key=lambda p: p.stat().st_mtime) if runs else []
+    if not logs:
+        return f"; no stage log under {root} to quote"
+    tail = logs[-1].read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
+    return f"; the last lines of {logs[-1]}:\n      " + "\n      ".join(tail)
+
+
 def stage_build(ctx: Ctx) -> str:
     done = built_by_this_release(ctx)
     if done:
@@ -1735,9 +1749,10 @@ def stage_build(ctx: Ctx) -> str:
                 "`python -m pipeline build --hold-latest` rebuilds by hand)")
     rc = run_cmd(build_cmd(jobs=ctx.jobs))
     if rc:
-        raise Stop("build", f"`pipeline build` failed (rc={rc})",
+        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(),
                    "read the build output above (`python -m pipeline build --status` lists each stage and its log), "
-                   "fix it, commit, rerun: finished stages are skipped")
+                   "do what its last lines say (a refusal names its command), commit, rerun: finished stages are "
+                   "skipped")
     ctx.rid = read_pointer("CANDIDATE") or read_pointer("LATEST")
     if not ctx.rid or not (release_root() / ctx.rid / "manifest.json").exists():
         raise Stop("build", "the build finished but names no release (CANDIDATE / LATEST)",

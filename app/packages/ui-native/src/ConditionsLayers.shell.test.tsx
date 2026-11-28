@@ -8,7 +8,7 @@
  *   - ONE choice: Level recolours through the colouring engine's standing channel and the gauge roster — the map's look
  *     (modes, groups, hidden and shown layers, ground) is handed unchanged, so the map makes no paint call (the map side
  *     of that is `@app/map` one-engine.render.test "A HORIZON CHANGE");
- *   - the legend strip carries no second Flow / Level switch; its ramp names the quantity shown;
+ *   - the legend strip carries no second Flow / Level switch; the foot's one picker names the quantity shown (T1189: the ramp is gone);
  *   - the Conditions panel's own chart quantity is the same choice, both ways;
  *   - the rail's badge counts the Conditions map's changes there, and the Map tab's on the Map tab.
  *
@@ -22,7 +22,8 @@ import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import { HOME, type BrowseTab } from "@app/ui";
+import { CONDITIONS_PICKER } from "@app/core";
+import { HOME, type BrowseTab, type Horizon } from "@app/ui";
 import { LIGHT } from "./theme";
 /** (T405) the water's ‹: "Back" inside a water, "Back to <where it goes>" for the first one (`waterBackName`) */
 const BACK = /^Back( to .+)?$/;
@@ -54,7 +55,7 @@ const TAP = { sid: 0 };
 type Stub = { onLayers?: () => void; layersChanged?: number; modes?: object; groups?: Record<string, boolean>;
               hide?: readonly string[]; show?: readonly string[]; basemap?: string;
               onPressFeature?: (l: string, id: number, lat?: number, lon?: number) => void;
-              horizons?: { onPick: (h: 3) => void } };
+              };
 vi.mock("./MapScreen", () => ({
   MapScreen: (p: Stub) => {
     if (p.modes && !modesSeen.has(p.modes)) modesSeen.set(p.modes, modesSeen.size + 1);
@@ -64,8 +65,6 @@ vi.mock("./MapScreen", () => ({
                                   onPress={p.onLayers}><Text>layers</Text></Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel="tap the map"
                    onPress={() => { void p.onPressFeature?.("streams", TAP.sid, 49.1, -121.6); }}><Text>tap</Text></Pressable>
-        {p.horizons && <Pressable accessibilityRole="button" accessibilityLabel="map +3"
-                                  onPress={() => p.horizons!.onPick(3)}><Text>+3</Text></Pressable>}
         <Text testID="map-look">{`modes #${p.modes ? modesSeen.get(p.modes) : "none"}`
           + ` · groups ${JSON.stringify(p.groups ?? null)} · hide ${(p.hide ?? []).join(",") || "-"}`
           + ` · show ${(p.show ?? []).join(",") || "-"} · ground ${p.basemap} · changed ${p.layersChanged ?? 0}`}</Text>
@@ -98,13 +97,13 @@ beforeAll(() => {
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
 });
 
-async function mount(tab: BrowseTab) {
+async function mount(tab: BrowseTab, initialHorizon?: Horizon) {
   const source = makeFixtureSource();
   TAP.sid = (await source.water("gnis:8634" as ItemId))!.sections[1]!;
   render(
     <GestureHandlerRootView>
       <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab }} />
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab }} initialHorizon={initialHorizon} />
     </GestureHandlerRootView>);
 }
 const press = (name: string) => act(() => { fireEvent.click(screen.getByLabelText(name)); });
@@ -119,8 +118,8 @@ const sheet = () => [
     .map((r) => `${r.getAttribute("aria-label")}${r.getAttribute("aria-checked") === "true" ? "+" : ""}`).join(" "),
 ].join(" | ");
 const map = () => screen.getByTestId("map-look").textContent;
-// the ramp names the quantity in its title (refinement pass: "Flow vs. past years, this date")
-const ramp = () => (["Flow vs. past years, this date", "Water level vs. past years, this date"].find((t) => screen.queryByText(t)) ?? "no ramp");
+// (T1189 lane iii) the flow ramp and its title are gone with the owner's "C: forecast row"; the quantity shown is the foot's picker, chosen
+const ramp = () => CONDITIONS_PICKER.options.find((o) => screen.getByTestId(`conditions-show-${o.key}`).getAttribute("aria-checked") === "true")?.chip ?? "none";
 
 const CONDITIONS_GROUPS = '{"depth":false,"ownership":false,"obstacles":false}';
 
@@ -132,7 +131,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     expect([legendSwitch, sheet(), ramp(), asked, map()]).toEqual([
       false,
       "SHOW · MAP · ON THE MAP | Flow* Level Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
-      "Flow vs. past years, this date",
+      "Flow",
       { standing: "discharge", gauges: "flow" },
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show stream__arrows · ground map · changed 0`,
     ]);
@@ -145,7 +144,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     pick("Level");
     expect([sheet(), ramp(), asked, map(), before]).toEqual([
       "SHOW · MAP · ON THE MAP | Flow Level* Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
-      "Water level vs. past years, this date",
+      "Level",
       { standing: "level", gauges: "level" },
       // the SAME modes object (#1), the same groups, hidden and shown layers and ground: nothing for the map to repaint
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show stream__arrows · ground map · changed 1`,
@@ -223,14 +222,26 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
  * pins the hand-over. Mutation: drop `mm.standingHorizon` from Shell's `useGaugeGeoJSON(...)` -> gauges stay at 0.
  */
 describe("the gauge dots follow the map's horizon (T126)", () => {
-  it("+3 on the map asks the rivers and the dots at +3; Temperature asks both at now", async () => {
+  // (T1189) the map's chips are gone: the day is the foot's tiles' pick (pinned in ForecastRow.test / HorizonShared.test); here the Shell is
+  // STARTED on a day, which is the same one horizon state
+  it("+3 asks the rivers and the dots at +3; Temperature and Level ask both at now; Change and +10 open on Now", async () => {
     await mount("conditions");
     const atNow = { ...horizonAsked };
-    press("map +3");
+    cleanup();
+    await mount("conditions", 3);
     const atThree = { ...horizonAsked };
     press("Choose layers");
     pick("Temperature");
-    expect([atNow, atThree, { ...horizonAsked }]).toEqual([
-      { standing: 0, gauges: 0 }, { standing: 3, gauges: 3 }, { standing: 0, gauges: 0 }]);
+    const temp = { ...horizonAsked };
+    pick("Level");
+    const level = { ...horizonAsked };
+    cleanup();
+    await mount("conditions", "change");
+    const change = { ...horizonAsked };
+    cleanup();
+    await mount("conditions", 10);
+    expect([atNow, atThree, temp, level, change, { ...horizonAsked }]).toEqual([
+      { standing: 0, gauges: 0 }, { standing: 3, gauges: 3 }, { standing: 0, gauges: 0 }, { standing: 0, gauges: 0 },
+      { standing: 0, gauges: 0 }, { standing: 0, gauges: 0 }]);
   });
 });

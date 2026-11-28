@@ -115,7 +115,9 @@ describe("(T1038) the web start link's other keys, carried by the phone as the w
     ["date (gone by: today, said)", "date=2026-10-01", { past: true }],
     ["date (today: null)", "date=2026-10-22", {}],
     ["horizon", "horizon=3", { horizon: 3 }],
-    ["horizon change", "horizon=change", { horizon: "change" }],
+    // (T1189, deliberate) Change is dropped for now, and a day past the row has no tile: both open on Now (the link still works)
+    ["horizon change", "horizon=change", { horizon: null }],
+    ["horizon past the row", "horizon=10", { horizon: null }],
     ["tab", "tab=gear", { regs: { tab: "gear", sheet: null, scroll: 0 } }],
     ["sheet", "sheet=pos:pos", { regs: { tab: "keep", sheet: "pos:pos", scroll: 0 } }],
     ["scroll", "tab=licence&scroll=900", { regs: { tab: "licence", sheet: null, scroll: 900 } }],

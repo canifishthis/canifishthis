@@ -16,7 +16,7 @@ import { LIGHT } from "./theme";
 afterEach(cleanup);
 
 const col = (flowParam: string, gauges: boolean) => ({
-  flowParam, horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard",
+  flowParam, horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", forecastRow: null,
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges } } },
 }) as never;
 const legend = (flowParam: string, gauges: boolean) => render(

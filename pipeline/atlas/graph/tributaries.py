@@ -34,6 +34,7 @@ import functools
 from dataclasses import dataclass, field
 from typing import Iterable
 
+from pipeline.atlas.graph.names import is_assigned_line
 from pipeline.common.models import NodeKind, StreamGraph
 from pipeline.common.names import key as name_key
 from pipeline.common import fwa_edge_types
@@ -729,6 +730,92 @@ def dead_end_outlets(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     return out
 
 
+#: T1240 (owner 2026-11-27, Snehumption Creek: "The whole creek is a Similkameen tributary", built as a rule; RULINGS
+#: T22): A STREAM JOINING ITS RIVER PAST THE BORDER IS ITS TRIBUTARY. FWA draws a stream that leaves B.C. only to the
+#: border: its lowest piece lies outside B.C., starts above measure 0 (its mouth is not drawn) and flows nowhere, so
+#: the walk, which climbs flow edges, never meets it, though its watershed code says it joins the river its code
+#: names (Snehumption joins the Similkameen in Washington; the Moyie joins the Kootenay in Idaho). Such a stream
+#: flows, for the walk, into its parent's piece at the measure its code gives (`border_mouths`; below the parent's
+#: drawn line: its lowest piece), and is entered as any inflow is (`may_enter`). ONLY FOR THE LISTED RIVERS (owner
+#: 2026-11-28, "b but then have ticket for next release to check all other examples"): the parent must lie at or below a
+#: river of `data/curated/waters/border_tributary_calls.json` (`reach.border_rivers.load`; today the Similkameen; T1279
+#: checks the others: the Taku, Stikine, Flathead, Skagit, Rancheria, Swift, Pend d'Oreille, Chilliwack feeders).
+#: False = the mutation pin.
+A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY = True
+
+#: ONE SLOT, keyed by the graph object itself (held): (graph, {parent piece: (border mouths)}, the listed codes it
+#: was made with)
+_BORDER_MOUTHS: list = [None, {}, frozenset()]
+#: a lowest piece starting at or under this measure has its mouth drawn (m)
+_DRAWN_MOUTH_M = 1.0
+
+
+def _parent_line_length(graph: StreamGraph, pieces: list[str], parent: str) -> float:
+    """The parent's FWA line length, read from the tributaries joining it directly (measure / group x 1e6, the median
+    of at least five), as `reach.extent._line_length` reads it; else its highest drawn measure."""
+    ratios = []
+    for nid in pieces:
+        for ei in graph.up_adj.get(nid, ()):
+            e = graph.edges[ei]
+            src = graph.nodes.get(e.from_node)
+            grp = wsc.group_after(wsc.trim_wsc(src.wsc), parent) if src is not None and src.wsc else None
+            if grp and grp.isdigit() and int(grp) >= 1000 and e.at_measure > 0:
+                ratios.append(e.at_measure * 1e6 / (int(grp) + 0.5))
+    if len(ratios) >= 5:
+        return sorted(ratios)[len(ratios) // 2]
+    return max((graph.nodes[n].up_m for n in pieces), default=0.0)
+
+
+def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
+    """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
+    (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is a stream piece outside B.C.,
+    the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the water its code
+    names one level up, when the graph holds a piece of that parent inside B.C. and the parent lies at or below a river of
+    the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
+    main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
+    from pipeline.atlas.reach.border_rivers import load as _listed
+    listed = _listed()                  # cached by the file's path and mtime (`border_rivers.load`)
+    if _BORDER_MOUTHS[0] is graph and _BORDER_MOUTHS[2] == listed:
+        return _BORDER_MOUTHS[1]
+    lowest: dict[str, str] = {}
+    by_code: dict[str, list[str]] = {}
+    for nid in sorted(graph.nodes):
+        n = graph.nodes[nid]
+        if n.kind != NodeKind.stream or not n.blk:
+            continue
+        if n.blk not in lowest or n.down_m < graph.nodes[lowest[n.blk]].down_m:
+            lowest[n.blk] = nid
+        if n.wsc:
+            by_code.setdefault(wsc.trim_wsc(n.wsc), []).append(nid)
+    out: dict[str, list[str]] = {}
+    for blk in sorted(lowest):
+        nid = lowest[blk]
+        n = graph.nodes[nid]
+        if not n.out_of_bc or n.down_m <= _DRAWN_MOUTH_M or graph.down_adj.get(nid) or not n.wsc:
+            continue
+        code = wsc.trim_wsc(n.wsc)
+        parent = wsc.parent(code)
+        grp = wsc.group_after(code, parent)
+        pieces = by_code.get(parent, [])
+        if parent == code or not grp or not grp.isdigit() or not any(not graph.nodes[x].out_of_bc for x in pieces):
+            continue
+        if not any(wsc.is_at_or_below(parent, r) for r in listed):
+            continue                    # (owner 2026-11-28) only a river on the curated list, today the Similkameen
+        total: dict[str, float] = {}
+        for x in pieces:
+            total[graph.nodes[x].blk] = total.get(graph.nodes[x].blk, 0.0) + graph.nodes[x].length_m
+        main = min(total.items(), key=lambda kv: (-round(kv[1], 3), kv[0]))[0]
+        line = sorted((x for x in pieces if graph.nodes[x].blk == main), key=lambda x: graph.nodes[x].down_m)
+        at = int(grp) / 1e6 * _parent_line_length(graph, line, parent)
+        hit = next((x for x in line if graph.nodes[x].down_m <= at <= graph.nodes[x].up_m), None)
+        if hit is None:
+            hit = min(line, key=lambda x: (min(abs(graph.nodes[x].down_m - at), abs(graph.nodes[x].up_m - at)), x))
+        out.setdefault(hit, []).append(nid)
+    got = {k: tuple(sorted(v)) for k, v in sorted(out.items())}
+    _BORDER_MOUTHS[:] = [graph, got, listed]
+    return got
+
+
 def _dead_end_seeds(ctx: "Reach", seen: set[str], kept: set[str], refused: set[str], *, meet,
                     held_of) -> list[tuple[str, frozenset]]:
     """`A_DEAD_END_GOES_WITH_ITS_WATER`: the nodes of every unreached sink whose code(s) the walk otherwise
@@ -833,6 +920,9 @@ class Reach:
     #: (T1177) what the lake rows' printed exceptions hold out WHERE THE WALK IS NOW (the state of the section it climbs
     #: from, `tributaries_of_reach` `stops`, `A_STOP_HOLDS_THROUGH_ITS_LAKE`): refused like `blocked`
     held: frozenset = frozenset()
+    #: (T1259) the OLD waters' codes of the reach's assigned lines (`_old_codes`): refused, with every code above them,
+    #: at every step (`AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER`); empty for a reach with no assigned line
+    old: frozenset = frozenset()
 
     def at_boundary(self, node: str) -> bool:
         return node in self.reach or node in self.online
@@ -872,7 +962,7 @@ def reach_context(graph: StreamGraph, reach, *, blocked=frozenset(), own=frozens
                            and n.kind == NodeKind.stream and n.blk)
     return Reach(graph=graph, reach=reach, codes=codes, blocked=frozenset(blocked), own=own,
                  guarded=guarded, cuts=cuts, reach_blks=reach_blks, heads=heads, water=water,
-                 inflows=frozenset(inflows))
+                 inflows=frozenset(inflows), old=_old_codes(graph, reach))
 
 
 def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> str | None:
@@ -909,7 +999,7 @@ def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> 
         return NOT_IN_GRAPH
     if ctx.guarded and n.is_barrier:
         return BARRIER                          # the canal, and everything above it
-    return _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN)
+    return _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN, old=ctx.old)
 
 
 def _continuing(ctx: Reach, src: str, dst: str, edge) -> str | None:
@@ -1182,6 +1272,16 @@ def tributaries_of_reach(
                 push(src, st, True)
             elif src not in seen:
                 refused.add(src)              # refused before anything reached it (the walk's books, as before T1177)
+        if A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY:
+            # a stream FWA draws only to the border flows into this piece by its code (T1240, RULINGS T22)
+            for src in border_mouths(graph).get(node, ()):
+                if walked(src, st):
+                    continue
+                why = may_enter(ctx, src, node, None, via=SEED)
+                if why is None:
+                    push(src, st, True)
+                elif src not in seen:
+                    refused.add(src)
 
     while True:
         while any(levels.values()):
@@ -1215,6 +1315,13 @@ def tributaries_of_reach(
 #: any uncollected piece of its item stays out, and so does one another water flows into (an inflow whose watershed
 #: code is neither the channel's nor under it, or is missing). False = the mutation pin.
 A_SIDE_CHANNEL_GOES_WITH_ITS_WATER = True
+#: T1240 class 3 (the owner's canal pick 2026-11-26: "a canal piece of a river goes with its river"): A CANAL PIECE OF A
+#: RIVER GOES WITH ITS RIVER. A side channel of a collected water drawn partly as FWA 2300 (Stirling Creek's channel
+#: into Acme Lake, 67 m of 2300 among natural lines; Halfway River's into its pond, 1.13 km of 2300) is the river's
+#: channel, not a barrier, and is seeded like any other (`_side_channel_seeds`); a piece that is nothing but connectors
+#: and crossings (`fwa_edge_types.is_ditch_lines`: the Serpentine grid, the Baillie-Grohman canal) still never is
+#: (owner Q1: a ditch is not its river). Every other guard holds. False = the mutation pin (no 2300 piece seeds).
+A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER = True
 
 #: ONE SLOT, keyed by the registry object itself (held, so its id stays unique): {section: (stream items owning it)}
 _STREAM_OWNERS: list = [None, None]
@@ -1262,7 +1369,9 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
         side = {s for s in mine if s not in kept and s not in seen and s not in ctx.blocked and s not in held
                 and s not in ctx.own
                 and (n := g.nodes.get(s)) is not None and n.kind == NodeKind.stream
-                and not fwa_edge_types.is_main_flow(n) and not n.is_barrier}
+                and not fwa_edge_types.is_main_flow(n)
+                and (not n.is_barrier or (A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER
+                                          and not fwa_edge_types.is_ditch_lines(n.edge_types)))}
         done: set[str] = set()
         for s0 in sorted(side):
             if s0 in done:
@@ -1419,9 +1528,38 @@ MOUTH_SEEDS_ONLY_AT_THE_CUT = True
 THE_WALK_NEVER_ENTERS_A_PARENT = True
 
 
+#: AN ASSIGNED LINE NEVER LEADS INTO ITS OLD WATER (T1259, review M1; the owner's "a stream is not a tributary of
+#: itself"). A line `waters/line_owners.json` gives to another water (the Kitsumkalum's mouth braids, FWA's Skeena side
+#: channels) still carries its OLD water's watershed code. Read as one of the reach's codes, that code would switch off
+#: `THE_WALK_NEVER_ENTERS_A_PARENT` for the old river, and only the order guard would stand between a whole-water
+#: "including tributaries" walk and the whole old river (FWA draws some side channels at their river's order). So:
+#:  - an assigned piece's code is never one of the reach's codes (`_reach_codes`): the old river is the parent again;
+#:  - the walk carries those codes (`Reach.old`, `_old_codes`) and, at EVERY step (not only from an assigned piece:
+#:    a slough with its own code can touch the old river above the braid), never steps into a piece carrying one of
+#:    them or a code above it (the old water, at any order: `_refusal`, `RECEIVING_RIVER`). Water whose code EXTENDS
+#:    it (a creek flowing into the assigned line) is a genuine tributary and is climbed: it becomes the new water's
+#:    tributary. A walk whose reach holds no assigned line carries none: the rule is inert for it.
+#: A piece is "assigned" by its name tuple (`names.is_assigned_line`), so the graph alone says it.
+AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER = True
+
+
+def _assigned(node) -> bool:
+    return node is not None and is_assigned_line(node)
+
+
 def _reach_codes(graph: StreamGraph, reach) -> frozenset[str]:
-    """The watershed codes the reach's own pieces carry."""
-    return frozenset(n.wsc for r in reach if (n := graph.nodes.get(r)) is not None and n.wsc)
+    """The watershed codes the reach's own pieces carry (never an assigned piece's: its code is its OLD water's,
+    `AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER`)."""
+    return frozenset(n.wsc for r in reach if (n := graph.nodes.get(r)) is not None and n.wsc
+                     and not (AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER and _assigned(n)))
+
+
+def _old_codes(graph: StreamGraph, reach) -> frozenset[str]:
+    """(T1259) The codes the reach's assigned pieces carry: their OLD water's (`AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_
+    OLD_WATER`). Empty when the policy is off or the reach holds no assigned piece."""
+    if not AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER:
+        return frozenset()
+    return frozenset(n.wsc for r in reach if (n := graph.nodes.get(r)) is not None and n.wsc and _assigned(n))
 
 
 @functools.lru_cache(maxsize=1024)
@@ -1438,7 +1576,7 @@ def _receives(src, codes: frozenset[str]) -> bool:
 
 
 def _refusal(graph: StreamGraph, src: str, dst: str, codes: frozenset[str], *,
-             guarded: bool = True, by_order: bool = True) -> str | None:
+             guarded: bool = True, by_order: bool = True, old: frozenset[str] = frozenset()) -> str | None:
     """The CODE-AND-ORDER half of `may_enter` (which asks it last): why a walk may not step from
     `dst` up into `src` (which flows into it) — or None. Called by `may_enter` only.
 
@@ -1453,6 +1591,9 @@ def _refusal(graph: StreamGraph, src: str, dst: str, codes: frozenset[str], *,
     s, d = graph.nodes.get(src), graph.nodes.get(dst)
     if THE_WALK_NEVER_ENTERS_A_PARENT and _receives(s, codes):
         return RECEIVING_RIVER
+    if (AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER and old and s is not None and s.wsc and not _assigned(s)
+            and (s.wsc in old or s.wsc in _strict_ancestors(frozenset(old)))):
+        return RECEIVING_RIVER                 # an assigned line's old water (or above it), at any order, at any step
     if not by_order or _code_says_tributary(s, d):
         return None
     if guarded and _order_breaks(s, d) and not _is_main_outlet(graph, src, dst):

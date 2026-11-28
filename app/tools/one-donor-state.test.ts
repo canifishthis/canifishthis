@@ -100,6 +100,8 @@ const NOT_DONORS: Record<string, number> = {
   "packages/ui-native/src/spot/Record.tsx: percentile": 1,
   // (T367) the gauge card's reading: the station's own figure; its percentile places the dot on the ramp, no state
   "packages/ui-native/src/ConditionsPanel.tsx: percentile": 1,
+  // (T1189) the Conditions forecast row's tile: a WATERSHED group's vote for a day (core's `forecastRowVM`), coloured on the map's ramp; no donor, no state
+  "packages/ui-native/src/shell/ForecastRow.tsx: percentile": 1,
 };
 
 const REF = Date.parse("2026-10-21T05:00:00Z");

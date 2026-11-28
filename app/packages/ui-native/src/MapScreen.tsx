@@ -14,16 +14,14 @@ import { LAB_ON, Map, type Camera, type MapProps, type TileEndpoints } from "@ap
 import { DeveloperModal } from "./DeveloperModal";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
-import { mapError, useBackLayer, useLayoutClass, type Horizon, type HorizonChipVM, type MyLocation } from "@app/ui";
-import { HorizonPicker } from "./HorizonPicker";
+import { mapError, useBackLayer, useLayoutClass, type MyLocation } from "@app/ui";
 import { openLink } from "./openLink";
 import { MapRail, zoomButtonsShown } from "./MapRail";
-import { MAP_CELL } from "./CornerStrip";
 import type { Palette } from "./theme";
 
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
-                            onLayers, layersChanged = 0, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint, horizons,
+                            onLayers, layersChanged = 0, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
                             highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onError,
                             fit, basemap, onImageryError, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, insetCredits, insetLeft = 0, onRegion, corner, me = null, developer, onDrawn, lookKey, onLookDrawn }: {
@@ -90,11 +88,6 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   layersChanged?: number;
   /** A long press on the map, where (owner 2026-10-21: drops a provisional spot) — see MapProps.onLongPress. */
   onLongPress?: MapProps["onLongPress"];
-  /**
-   * The forecast horizons, on the Conditions tab only: `horizonChips` from @app/ui (core's
-   * days and words) and the Shell's one `pick`, the same pair the panel header draws.
-   */
-  horizons?: { chips: readonly HorizonChipVM[]; onPick: (d: Horizon) => void };
   /** (T213) The Map tab's day strip, in the corner the horizons use on Conditions (`MapDayStrip`). */
   corner?: ReactNode;
   onError?: (e: Error) => void;
@@ -157,13 +150,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         here is the chrome that is genuinely ours: the forecast horizons and the layers —
         neither of which MapLibre has an opinion about.
 
-        The horizons have the top-left corner to themselves, on the Conditions tab only:
-        conditions are NOW, and what a person wants there is where the water is heading.
-        P16 removed them as a second copy of the panel header's control; the owner put them
-        back (2026-10-20) with +10. They are no longer a copy: the chips are `horizonChips`
-        (core's words, the panel header's too) and `onPick` is the Shell's one horizon state,
-        so the map and the panel cannot disagree. (T213, owner 2026-10-28: the Map tab's day lives
-        in the same corner, drawn with the same strip — `MapDayStrip` — so both maps choose a day alike.)
+        (T1189) The horizons' top-left corner now holds only what a tab puts there (`corner`): on Conditions the day is picked on the
+        foot's tiles (`ForecastRow`), the Map tab's day lives in the same corner (`MapDayStrip`).
       */}
       {/*
         THE TOP-LEFT CORNER, under the app's bar (T48: the search field across the top). The hamburger that sat here moved
@@ -173,11 +161,6 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       */}
       <View testID="map-corner" style={{ position: "absolute", top: insetTop + 8, left: 14 + insetLeft, right: 72, flexDirection: "column",
                                           gap: 8, alignItems: "flex-start" }} pointerEvents="box-none">
-      {horizons && (
-        // (T367) Now · <day> ▾ · Change: the forecast days open under the strip
-        <HorizonPicker palette={palette} testID="map-horizons" coach="horizons" chips={horizons.chips}
-                       onPick={horizons.onPick} cellHeight={MAP_CELL} />
-      )}
       {/* (T213) the Map tab's day, the same strip in the same corner (`MapDayStrip`) */}
       {corner}
       </View>
