@@ -16,7 +16,7 @@ vi.mock("@app/map", async (orig) => ({
   Map: (p: Record<string, unknown>) => { mapProps.last = p; return null; },
 }));
 const { MapScreen } = await import("./MapScreen");
-const { footCreditsInset, FOOT_CELL } = await import("./shell/FootLine");
+const { footCreditsInset, mapBottomInset, FOOT_CELL } = await import("./shell/FootLine");
 const { MapLegend } = await import("./shell/MapLegend");
 
 afterEach(cleanup);
@@ -61,6 +61,13 @@ describe("T1189 the © is the floating line's last cell (shell/FootLine.tsx)", (
   it("level with the line's 44 px cell: the block under the line, plus half the room the 28 px chip leaves in it", () => {
     // a foot of 182 with a 54 px line over a 128 px bar: the chip stands 128 + 8 up; a line alone (54 of 54): 8 up
     expect([footCreditsInset(182, 54), footCreditsInset(54, 54), footCreditsInset(40, 54), FOOT_CELL]).toEqual([136, 8, 8, 44]);
+  });
+});
+
+describe("T1189 the map's bottom inset stands its scale bar above the floating line", () => {
+  it("desktop (no foot bar, inset 0): at least the line's own height, so the scale bar clears the picker; a phone keeps the foot's inset", () => {
+    expect([mapBottomInset(true, 0, 54), mapBottomInset(true, 0, 0), mapBottomInset(true, 40, 54)]).toEqual([54, 0, 54]);
+    expect([mapBottomInset(false, 182, 54), mapBottomInset(false, 0, 54), mapBottomInset(false, 54, 0)]).toEqual([182, 0, 54]);
   });
 });
 

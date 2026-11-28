@@ -52,7 +52,7 @@ import { BrowseHost } from "./shell/BrowseHost";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { mapFootInset, PairBanner } from "./shell/MapLegend";
 import { MapFoot } from "./shell/MapFoot";
-import { footCreditsInset } from "./shell/FootLine";
+import { footCreditsInset, mapBottomInset } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
@@ -613,7 +613,7 @@ export function Shell(p: ShellProps) {
   const look = !pageOpen ? { col, lookKey } : browseLook.current ?? { col, lookKey };
   const browseLive = !pageOpen || (landed && warm) || browseKept
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
-                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={footInset} insetCredits={insetCredits}
+                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} insetCredits={insetCredits}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} locate={locate} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
