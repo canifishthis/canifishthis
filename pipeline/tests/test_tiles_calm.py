@@ -31,7 +31,38 @@ LOOPS = {"S": ("M1", "M2"), "SX": ("M2", "M3"), "N": ("M1", "M2"), "W": ("M2", "
 RIVER = ("M1", "M2", "M3")
 
 
-def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None):
+#: the tiny world's corpus: every rule the reach run binds, as the corpus prints it (`own_closures` reads the rules)
+def _corpus(extra_rules: dict | None = None) -> dict:
+    def rule(rid, **kw):
+        return {"rule_id": rid, "type": "retention_limit", "take": 2, "may_target": True, "species": ["RB"], **kw}
+    z = {"entry_id": "z6:streams", "rules": [rule("r1")]}
+    w = {"entry_id": "r6:skeena", "rules": [rule("r1"), rule("r9"), rule("r4"), rule("r5")]}
+    out = {"z6:streams": z, "r6:skeena": w}
+    for (eid, rid), r in (extra_rules or {}).items():
+        out.setdefault(eid, {"entry_id": eid, "rules": []})["rules"] = \
+            [x for x in out[eid]["rules"] if x["rule_id"] != rid] + [{"rule_id": rid, **r}]
+    return out
+
+
+#: a full closure ("No fishing", every game fish) over a whole region, and the same over one water
+REGION_CLOSURE = {"type": "retention_limit", "take": 0, "may_target": False, "species": ["ALL_GAME_FISH"],
+                  "extents": [{"op": "within", "area_id": "area:region:6", "feature_types": ["stream"]}]}
+WATER_CLOSURE = {"type": "retention_limit", "take": 0, "may_target": False, "species": ["ALL_GAME_FISH"],
+                 "extents": [{"op": "whole", "item_id": "gnis:1"}]}
+
+
+_CORPUS: dict = {}
+
+
+@pytest.fixture(autouse=True)
+def _tiny_corpus(monkeypatch):
+    """`own_closures` reads the corpus the reach run was cut from: here, the tiny world's (`_world` sets it)."""
+    from pipeline.regs.parsing import io as corpus_io
+    monkeypatch.setattr(corpus_io, "read_all_entries", lambda *a, **k: _CORPUS["c"])
+
+
+def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None,
+           extra_rules: dict | None = None, dfo_closed: tuple = ()):
     build, reach = tmp_path / "atlas", tmp_path / "reach"
     build.mkdir()
     reach.mkdir()
@@ -77,28 +108,26 @@ def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None):
     with gzip.open(reach / "dfo_salmon.jsonl.gz", "wt", encoding="utf-8") as fh:
         fh.write(json.dumps({"location_id": "4:skeena:whole", "outcome": "bound",
                              "sections": list(RIVER) + ["S", "SX", "N", "SE"]}) + "\n")
-    (reach / "report.json").write_text(json.dumps({"digest": "0123456789abcdef"}), encoding="utf-8")
+        if dfo_closed:
+            fh.write(json.dumps({"location_id": "4:skeena#closed:abc", "outcome": "bound",
+                                 "closure": {"key": "abc", "kind": "stretch", "state": "placed"},
+                                 "sections": list(dfo_closed)}) + "\n")
+    from pipeline.regs.parsing import io as corpus_io
+    corpus = _corpus(extra_rules)
+    for k in (extra or {}):
+        corpus.setdefault(k[0], {"entry_id": k[0], "rules": []})
+        if not any(r["rule_id"] == k[1] for r in corpus[k[0]]["rules"]):
+            corpus[k[0]]["rules"].append({"rule_id": k[1], "type": "retention_limit", "take": 1, "species": ["RB"]})
+    _CORPUS["c"] = corpus
+    (reach / "report.json").write_text(json.dumps({"digest": "0123456789abcdef", "entry_digests": {
+        e: corpus_io.entry_digest(v) for e, v in corpus.items()}}), encoding="utf-8")
     return build, reach, order
 
 
-def _status(tmp_path, build, order, closed=(), handles=None):
-    """A status index of the tiny atlas (the real encoder): the pieces in `closed` closed Apr 1-Jun 30, the rest base."""
-    from pipeline.common.section_handles import digest_for
-    from pipeline.deliver.status_index import BASE, CLOSED, encode
-    shut = tuple(CLOSED if 91 <= d <= 181 else BASE for d in range(1, 367))
-    sections = {i + 1: 0 for i, s in enumerate(order) if s in closed}
-    p = tmp_path / "status_index.bin"
-    p.write_bytes(encode({"handles": handles or digest_for(build), "reach_digest": "0123456789abcdef",
-                          "profiles": [shut], "sections": sections, "items": {}}))
-    return p
-
-
-def _export(tmp_path, build, reach, closed=(), status="write"):
+def _export(tmp_path, build, reach):
     out = tmp_path / "layers"
     out.mkdir()
-    order = (build / FILENAME).read_text().split()
-    si = _status(tmp_path, build, order, closed) if status == "write" else status
-    export.export_streams(build, out, reaches=reach, status_index=si)
+    export.export_streams(build, out, reaches=reach)
     zoom = {}
     for line in (out / "stream.geojsonl").read_text().splitlines():
         f = json.loads(line)
@@ -151,47 +180,70 @@ def test_an_area_only_the_channel_lies_in_keeps_it_when_it_reaches_the_answer_wi
     assert zoom[order.index("S") + 1] == (12 if calm else 10)
 
 
-def test_the_closed_rule_is_on():
-    """The ticket's acceptance ("No closed ... channel is ever hidden"); a mutation of the switch fails here."""
-    assert C.KEEP_CLOSED_CHANNELS is True
+def test_the_own_closure_rule_is_on():
+    """The ticket's Work ("a channel that carries ... a closure ... is kept at every zoom"); a mutation fails here."""
+    assert C.KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE is True
+    assert C.REGION_WIDE_AREA_KINDS == ("region", "mu_group", "basin")
 
 
-def test_a_channel_closed_on_some_day_is_drawn_at_every_zoom(tmp_path):
-    """S is bound like its river, but the status index closes it Apr 1-Jun 30 (with its river): it keeps its zoom and is
-    listed as kept because closed."""
-    build, reach, order = _world(tmp_path)
-    out, zoom = _export(tmp_path, build, reach, closed={"S", "M1", "M2"})
+@pytest.mark.parametrize("closure, calm", [
+    (REGION_CLOSURE, True),                    # a region's spring stream closure: every stream carries it, S hides
+    (WATER_CLOSURE, False),                    # the Skeena's own closure: S is drawn at every zoom
+    ({**REGION_CLOSURE, "extents": [{"op": "within", "area_kind": "ecological_reserves"}]}, False),   # a reserve's
+    ({**REGION_CLOSURE, "extents": [{"op": "within", "area_id": "area:park:kitselas"}]}, False),      # a park's
+    ({**WATER_CLOSURE, "may_target": True}, True),                     # catch and release: no closure
+    ({**WATER_CLOSURE, "within": "100 m of the falls"}, True),         # a partial closure is not a full one
+])
+def test_a_channel_carrying_its_own_closure_is_drawn_at_every_zoom(tmp_path, closure, calm):
+    """The river and its channel S are bound alike, by one full closure: a region-wide one singles nothing out (S
+    hides); one of a water, a reserve or a park is S's own closure (S stays, listed as kept)."""
+    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE"]
+    build, reach, order = _world(tmp_path, extra={("r6:skeena", "rc"): on}, extra_rules={("r6:skeena", "rc"): closure})
+    out, zoom = _export(tmp_path, build, reach)
     got = json.loads((out / C.CALM_FILE).read_text())
-    h = {s: i + 1 for i, s in enumerate(order)}
-    assert got["pieces"] == [] and got["kept_closed"] == [[h["S"], 10]] and got["held"] is None
-    assert got["status_index"]["reach_digest"] == "0123456789abcdef"
-    assert zoom[h["S"]] == 10
+    h = order.index("S") + 1
+    assert ([p[0] for p in got["pieces"]] == [h]) is calm
+    assert (got["kept_own_closure"] == [[h, 10]]) is (not calm)
+    assert zoom[h] == (12 if calm else 10)
 
 
-def test_with_the_switch_off_a_channel_closed_with_its_river_hides(tmp_path, monkeypatch):
-    monkeypatch.setattr(C, "KEEP_CLOSED_CHANNELS", False)
-    build, reach, order = _world(tmp_path)
-    out, zoom = _export(tmp_path, build, reach, closed={"S", "M1", "M2"})
+def test_a_closed_dfo_place_on_the_channel_keeps_it(tmp_path):
+    build, reach, order = _world(tmp_path, dfo_closed=("S", "M1", "M2", "M3"))
+    out, zoom = _export(tmp_path, build, reach)
+    assert json.loads((out / C.CALM_FILE).read_text())["pieces"] == []
+
+
+def test_with_the_switch_off_a_channel_with_its_own_closure_hides(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE", False)
+    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE"]
+    build, reach, order = _world(tmp_path, extra={("r6:skeena", "rc"): on},
+                                 extra_rules={("r6:skeena", "rc"): WATER_CLOSURE})
+    out, zoom = _export(tmp_path, build, reach)
     assert [p[0] for p in json.loads((out / C.CALM_FILE).read_text())["pieces"]] == [order.index("S") + 1]
 
 
-@pytest.mark.parametrize("status", ["missing", "another atlas"])
-def test_with_no_status_index_of_this_atlas_nothing_is_hidden_and_it_says_why(tmp_path, status):
-    """A first build has no status index yet: no side channel is hidden (never a guess at what is closed), and the list
-    says why and how to cut the tiles again."""
+def test_an_entry_the_reach_run_was_not_cut_from_is_refused(tmp_path):
     build, reach, order = _world(tmp_path)
-    si = tmp_path / "none.bin" if status == "missing" else _status(tmp_path, build, order, handles="ffffffffffffffff")
-    out, zoom = _export(tmp_path, build, reach, status=si)
-    got = json.loads((out / C.CALM_FILE).read_text())
-    assert got["pieces"] == [] and "pipeline build --force tiles" in got["held"]
-    assert zoom[order.index("S") + 1] == 10
+    _CORPUS["c"]["r6:skeena"]["rules"][0]["take"] = 1                 # the corpus moved after the run
+    out = tmp_path / "layers"
+    out.mkdir()
+    with pytest.raises(SystemExit, match="not the entry the reach run"):
+        export.export_streams(build, out, reaches=reach)
 
 
-def test_a_reach_run_needs_a_status_index(tmp_path):
-    build, reach, order = _world(tmp_path)
-    (tmp_path / "layers").mkdir()
-    with pytest.raises(ValueError, match="without a status index"):
-        export.export_streams(build, tmp_path / "layers", reaches=reach)
+def test_the_bundle_refuses_a_hidden_piece_that_carries_its_own_closure_in_its_reach_run(tmp_path):
+    """A data release gave a hidden channel its own closure after its tiles were cut: the bundle, built on the new reach
+    run, refuses the old tiles (and names the fix, `test_the_check_names_the_fix`)."""
+    on = ["M1", "M2", "M3", "S", "SX", "N", "W", "SD", "SE"]
+    build, reach, order = _world(tmp_path, extra={("r6:skeena", "rc"): on},
+                                 extra_rules={("r6:skeena", "rc"): WATER_CLOSURE})
+    h = {i + 1: s for i, s in enumerate(order)}
+    bad = BC.own_closure_problems([(order.index("S") + 1, 1, 10)], reach, h)
+    assert len(bad) == 1 and "own closure" in bad[0]
+    (tmp_path / "b").mkdir()
+    build, reach, order = _world(tmp_path / "b", extra={("r6:skeena", "rc"): on},
+                                 extra_rules={("r6:skeena", "rc"): REGION_CLOSURE})
+    assert BC.own_closure_problems([(order.index("S") + 1, 1, 10)], reach, h) == []
 
 
 def test_no_reach_run_raises_nothing_and_writes_no_list(tmp_path):
@@ -208,7 +260,7 @@ def test_a_reach_run_with_no_report_is_refused(tmp_path):
     out = tmp_path / "layers"
     out.mkdir()
     with pytest.raises(SystemExit, match="report.json is missing"):
-        export.export_streams(build, out, reaches=reach, status_index=_status(tmp_path, build, order))
+        export.export_streams(build, out, reaches=reach)
 
 
 # ----------------------------------------------------------------------------------------------------- the bundle side
@@ -269,20 +321,6 @@ def test_tiles_that_say_they_raised_pieces_must_carry_the_list(tmp_path):
     assert BC.load(tmp_path) == ([], None)                             # tiles from before T1241 raised nothing
 
 
-def test_the_release_refuses_tiles_hiding_a_channel_closed_on_some_day(tmp_path):
-    from pipeline.deliver.status_index import BASE, CLOSED, encode
-    shut = tuple(CLOSED if d == 200 else BASE for d in range(1, 367))
-    si = tmp_path / "status_index.bin"
-    si.write_bytes(encode({"handles": "0" * 16, "reach_digest": "0" * 16, "profiles": [shut], "sections": {1: 0},
-                           "items": {}}))
-    (tmp_path / "layers").mkdir()
-    (tmp_path / "atlas.meta.json").write_text(json.dumps({"calm": 2}))
-    (tmp_path / "layers" / C.CALM_FILE).write_text(json.dumps({"pieces": [[1, 5, 10], [2, 5, 10]]}))
-    assert BC.closed_problems(si.read_bytes(), [(2, 5, 10)]) == []
-    with pytest.raises(SystemExit, match="section 1 is closed on 1 day"):
-        BC.check_closed(si, tmp_path)
-
-
 def test_the_check_names_the_fix(tmp_path):
     db = _bundle(tmp_path)
     _two(db, chain_b=8)
@@ -321,18 +359,32 @@ def test_no_side_channel_the_tiles_hide_below_z12_answers_otherwise_than_its_riv
 
 @pytest.mark.needs_tiles
 @pytest.mark.needs_bundle
-def test_no_hidden_side_channel_is_ever_closed_or_reads_otherwise_than_its_river(request):
+def test_no_hidden_side_channel_is_closed_on_a_day_its_river_is_not(request):
     """THE SAME OVER THE VERDICTS' OWN PROJECTION (the status index the map colours by, every day of the year): a hidden
-    piece is closed on NO day (`KEEP_CLOSED_CHANNELS`), and reads its river piece's status on every day."""
-    from pipeline.deliver.status_index import CLOSED, Index
+    piece reads its river piece's status on every day — closed with it, open with it, never closed alone."""
+    from pipeline.deliver.status_index import Index
     from pipeline.tests import under_test
     _, pieces, _ = _built(request)
     idx = Index(under_test.status_index(request).read_bytes())
     prof = lambda s: idx.profiles[idx.sections[s]] if s in idx.sections else None     # noqa: E731 (None: base all year)
-    closed = [s for s, _r, _z in pieces if prof(s) is not None and CLOSED in prof(s)]
-    assert closed == [], f"{len(closed)} hidden piece(s) are closed on some day, e.g. {closed[:5]}"
     bad = [(s, r) for s, r, _z in pieces if prof(s) != prof(r)]
     assert bad == [], f"{len(bad)} hidden piece(s) answer otherwise than their river on some day, e.g. {bad[:5]}"
+
+
+@pytest.mark.needs_tiles
+@pytest.mark.needs_bundle
+@pytest.mark.needs_reach_run
+@pytest.mark.needs_atlas
+def test_no_hidden_side_channel_carries_its_own_closure(request):
+    """THE TICKET'S WORK LINE, OVER THE DATA: no piece the tiles hide is bound by its own full closure (a water's, an
+    area's) or a closed DFO place in the reach run the bundle under test was built from."""
+    from pipeline.common.section_handles import read as read_handles
+    from pipeline.tests import under_test
+    _, pieces, _ = _built(request)
+    db = sqlite3.connect(f"file:{under_test.bundle(request)}?mode=ro", uri=True)
+    run = dict(db.execute("SELECT k, v FROM meta"))["reach_run"]
+    handles_of = {h: s for s, h in read_handles(under_test.atlas(request))[1].items()}
+    assert BC.own_closure_problems(pieces, under_test.reach_run_named(run, request), handles_of) == []
 
 
 @pytest.mark.needs_tiles

@@ -15,9 +15,10 @@ polygon route (`Owners.kind`: a stream) — and every piece of the run and every
     Every fact the bundle builds a section's answer from comes from these, so a run bound like its river is answered
     like it on every fish, day, gear and licence.
 A run with no river, a part that differs, or any one piece that differs, stays at its own zoom; so does a run with a
-piece the reader closes on any day (`KEEP_CLOSED_CHANNELS`, read from the status index of this atlas: the tiles are cut
-before the bundle, so on a first build there is none and NOTHING is hidden, said in `calm.json` `held` and on the log;
-the tiles are cut again once a deliver has written one). Calm pieces first
+piece that CARRIES ITS OWN CLOSURE (`KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE`, the ticket's Work: "a channel that carries
+... a closure ... is kept at every zoom"): a full closure (`bundle.rules.closure_grade`, the one closure predicate)
+narrower than a region-wide zone rule (`own_closure`), or a closed DFO place. Read from the reach run and the corpus it
+was cut from (each entry held to the run's `entry_digests`): no deliver output, so one build pass. Calm pieces first
 draw at `CALM_FROM_ZOOM` (never earlier than the ladder already put them); `export.fill_zooms` still closes any hole
 inside one water after, so a calm piece that is the only link between two drawn runs of its water draws again.
 
@@ -46,14 +47,15 @@ from typing import Callable, Iterable
 CALM_FROM_ZOOM = 12
 #: the tile layer file listing the pieces it raised (beside `undrawn.json`)
 CALM_FILE = "calm.json"
-#: (T1241, the ticket's own words, the main chat 2026-11-28) A CHANNEL THAT IS EVER CLOSED IS DRAWN AT EVERY ZOOM: Work
-#: says a channel carrying "a closure" is kept, Acceptance "No closed ... channel is ever hidden". CLOSED is the reader's
-#: own word for a closed water, the status index's `closed` code (`status_index.closes`: on that day EVERY game fish's
-#: answer is an unconditional closure that speaks; hours, weekdays, one bank or one species never close a day), on ANY
-#: of the 366 days. The widest honest reading: a species closure is not one (every one of the 3,693 side channels the
-#: rule would hide carries some species' closure, its river's too: that reading would hide nothing). False hides a
-#: channel closed together with its river too (the owner's question: +1,149 lines on 2026-11-28).
-KEEP_CLOSED_CHANNELS = True
+#: (T1241, the ticket's Work: a channel carrying "a closure" is kept at every zoom; the main chat 2026-11-28) A run with
+#: a piece bound by its OWN full closure is drawn at every zoom (`own_closure`). False hides it with its river too.
+KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE = True
+#: THE AREA KINDS A REGION-WIDE TABLE RULE IS WRITTEN OVER: a region (or zone), a group of management units, a basin cut
+#: by a region (`area:basin:100-` within region 5: the Fraser's streams of Region 5). A closure written over one of these
+#: (or over no area: the province) covers every stream of the region alike and singles no channel out (the spring stream
+#: closures, the steelhead stream closure of Region 6); a closure naming a water, a park, a reserve, a WMA, a national
+#: park, a permit land or a stretch does.
+REGION_WIDE_AREA_KINDS = ("region", "mu_group", "basin")
 #: THE AREA KINDS (`area:<kind>:<slug>`, `StreamNode.in_areas`) A PIECE'S ANSWER OR COLOUR READS WITHOUT A RULE BINDING:
 #: national parks (a province-wide requirement stops there, `bundle.licensing.PROVINCE_EXCEPT_KINDS`) and land the
 #: public may not enter or enters by permit (the `no_access` layer's two kinds: the map's fourth colour, the page's
@@ -111,11 +113,10 @@ def river_of(graph, run: Iterable[str], drawn: set[str], side: set[str], is_stre
 
 def calm_pieces(graph, drawn: set[str], side: set[str], *, same_water: Callable[[str], object],
                 signature: Callable[[str], object], is_stream_polygon: Callable[[str], bool],
-                closed: Callable[[str], bool], kept_closed: set[str] | None = None) -> dict[str, str]:
+                own_closure: Callable[[str], bool], kept: set[str] | None = None) -> dict[str, str]:
     """{side-channel piece: the river piece it answers like} for every piece of every CALM run (module doc).
-    `same_water(sec)` is its water's identity (items + name), `signature(sec)` what binds it, `closed(sec)` whether the
-    reader closes it on some day (`closed_on_some_day`). A run that would be calm but holds a closed piece is kept
-    (`KEEP_CLOSED_CHANNELS`); its pieces go into `kept_closed` when one is given."""
+    `same_water(sec)` is its water's identity (items + name), `signature(sec)` what binds it, `own_closure(sec)` whether
+    it carries its own closure. A run that would be calm but carries one is kept; its pieces go into `kept`."""
     out: dict[str, str] = {}
     for run in runs(graph, side):
         river = river_of(graph, run, drawn, side, is_stream_polygon)
@@ -126,10 +127,10 @@ def calm_pieces(graph, drawn: set[str], side: set[str], *, same_water: Callable[
             continue                                   # its own name, or a nameless channel by a named river
         if len({signature(s) for s in both}) != 1:
             continue                                   # bound otherwise somewhere: kept at every zoom
-        if KEEP_CLOSED_CHANNELS and any(closed(u) for u in run):
-            if kept_closed is not None:
-                kept_closed.update(run)
-            continue                                   # closed on some day: drawn at every zoom
+        if KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE and any(own_closure(u) for u in run):
+            if kept is not None:
+                kept.update(run)
+            continue                                   # carries its own closure: drawn at every zoom
         partner = min(river)
         for u in run:
             out[u] = partner
@@ -184,43 +185,94 @@ def answers_without_a_rule(area: str) -> bool:
     return True
 
 
-def closed_on_some_day(status_index: Path, handles: str) -> tuple[frozenset[int] | None, dict | None]:
-    """(the section handles the status index closes on at least one day, {handles, reach_digest} of that index), or
-    (None, None) when there is no status index of THIS atlas (`handles`, the section-handles digest) at `status_index`:
-    a first build, before any deliver. The caller then hides nothing (`export._calm`), loudly; never a guess."""
-    from pipeline.deliver.status_index import CLOSED, Index
-    p = Path(status_index)
-    if not p.exists():
-        return None, None
-    idx = Index(p.read_bytes())
-    if idx.handles != handles:
-        return None, None
-    closed = frozenset(s for s, pi in idx.sections.items() if CLOSED in idx.profiles[pi])
-    return closed, {"handles": idx.handles, "reach_digest": idx.reach_digest}
+def region_wide(rule: dict) -> bool:
+    """Is this rule written over a whole region (or the province), never narrower: every extent of its own is `within`
+    an area of `REGION_WIDE_AREA_KINDS` (by id, `area:<kind>:<slug>`, or by family, `area_kind`) or within nothing, and
+    names no water. A rule with no extents of its own is not (it names nothing it could be region-wide by)."""
+    ext = rule.get("extents") or []
+    if not ext:
+        return False
+    for x in ext:
+        if x.get("op") != "within" or x.get("item_id") or x.get("item_ids") or x.get("splits"):
+            return False
+        aid, kind = x.get("area_id"), x.get("area_kind")
+        if aid:
+            parts = str(aid).split(":")
+            if len(parts) < 3 or parts[0] != "area" or parts[1] not in REGION_WIDE_AREA_KINDS:
+                return False
+        if kind and kind not in REGION_WIDE_AREA_KINDS:
+            return False
+    return True
+
+
+def is_own_closure(rule: dict) -> bool:
+    """A FULL closure (`bundle.rules.closure_grade`, the one closure predicate: take 0, may not fish for it, no
+    condition; any fish, any dates) narrower than a region-wide rule (`region_wide`): a water row's, a park's, a
+    reserve's, a stretch's."""
+    from pipeline.deliver.bundle.rules.predicates import closure_grade
+    return closure_grade(rule) == "full" and not region_wide(rule)
+
+
+def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None) -> frozenset[str]:
+    """The pieces of `wanted` that carry their own closure: bound by a rule `is_own_closure` says is one (the rule as the
+    corpus prints it; every entry used is held to the reach run's `entry_digests`, so it is the rule the run bound), or
+    by a closed DFO place (a row the run types with a `closure`, AGENTS 68)."""
+    from pipeline.atlas.reach import dfo_salmon
+    from pipeline.atlas.reach.io import iter_rule_sections, rule_section_file
+    from pipeline.regs.parsing.io import entry_digest, read_all_entries
+    entries = corpus if corpus is not None else read_all_entries()
+    pinned = _report(reach_dir).get("entry_digests") or {}
+    rule_of = {}
+    for eid, e in entries.items():
+        for r in e.get("rules") or []:
+            rule_of[(eid, r["rule_id"])] = r
+    out, checked = set(), set()
+    for eid, rid, s, _scope in iter_rule_sections(rule_section_file(reach_dir)):
+        if s not in wanted:
+            continue
+        r = rule_of.get((eid, rid))
+        if r is None:
+            raise SystemExit(f"calm: the reach run at {reach_dir} binds {eid}#{rid}, which the corpus does not print — "
+                             "the corpus moved since the run: rerun the reach builder")
+        if eid not in checked:
+            if pinned.get(eid) != entry_digest(entries[eid]):
+                raise SystemExit(f"calm: {eid} is not the entry the reach run at {reach_dir} was cut from (its "
+                                 "`entry_digests`) — rerun the reach builder before the tiles")
+            checked.add(eid)
+        if is_own_closure(r):
+            out.add(s)
+    for row in dfo_salmon.read(reach_dir):
+        if row.get("closure"):
+            out.update(wanted.intersection(row.get("sections") or ()))
+    return frozenset(out)
 
 
 def write(out_dir: Path, raised: dict[str, tuple[str, int]], sid: dict[str, int], reach_digest: str | None,
-          status: dict | None = None, kept_closed: dict[str, int] | None = None, held: str | None = None) -> int:
-    """`layers/calm.json`: {"$about", "from_zoom", "reach_digest", "status_index", "held", "pieces": [[piece, river
-    piece, its zoom before]], "kept_closed": [[piece, its zoom]]} in handles, sorted. `held`: why nothing was hidden.
-    Returns how many pieces."""
+          kept: dict[str, int] | None = None) -> int:
+    """`layers/calm.json`: {"$about", "from_zoom", "reach_digest", "pieces": [[piece, river piece, its zoom before]],
+    "kept_own_closure": [[piece, its zoom]]} in handles, sorted. Returns how many pieces."""
     rows = sorted([sid[s], sid[p], z] for s, (p, z) in raised.items())
     (Path(out_dir) / CALM_FILE).write_text(json.dumps({
         "$about": "T1241: side-channel pieces bound like their river, first drawn at from_zoom (tiles/calm.py); "
-                  "[piece handle, the river piece it answers like, the zoom it had before]. `kept_closed`: calm "
-                  "pieces drawn before from_zoom kept there because the status index closes them on some day. "
+                  "[piece handle, the river piece it answers like, the zoom it had before]. `kept_own_closure`: "
+                  "pieces that would be calm but carry their own closure, kept at their zoom (drawn before from_zoom). "
                   "The bundle proves each against its own answers (bundle/calm.py).",
-        "from_zoom": CALM_FROM_ZOOM, "reach_digest": reach_digest, "status_index": status, "held": held,
-        "pieces": rows, "kept_closed": sorted([sid[s], z] for s, z in (kept_closed or {}).items())},
-        separators=(",", ":")) + "\n", encoding="utf-8")
+        "from_zoom": CALM_FROM_ZOOM, "reach_digest": reach_digest, "pieces": rows,
+        "kept_own_closure": sorted([sid[s], z] for s, z in (kept or {}).items())}, separators=(",", ":")) + "\n",
+        encoding="utf-8")
     return len(rows)
 
 
-def reach_digest_of(reach_dir: Path) -> str:
-    """The bindings digest of the reach run the flag was cut from (its `report.json` `digest`, the bundle's
-    `meta.reach_digest`). RAISES when the run has no report: a run with no report is not a run."""
+def _report(reach_dir: Path) -> dict:
+    """The reach run's `report.json`. RAISES when the run has none: a run with no report is not a run."""
     p = Path(reach_dir) / "report.json"
     if not p.exists():
         raise SystemExit(f"{p} is missing — the tiles cut the calm side channels from a finished reach run:\n"
                          f"    python -m pipeline.atlas.reach.cli --build <atlas> --out {reach_dir}")
-    return json.loads(p.read_text(encoding="utf-8"))["digest"]
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def reach_digest_of(reach_dir: Path) -> str:
+    """The bindings digest of the reach run the flag was cut from (its `report.json` `digest`, the bundle's
+    `meta.reach_digest`)."""
+    return _report(reach_dir)["digest"]

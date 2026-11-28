@@ -91,51 +91,34 @@ def problems(db: sqlite3.Connection, pieces: list[tuple[int, int, int]]) -> list
     return out
 
 
-def check(db: sqlite3.Connection, tiles: Path, cov=None, reach_digest: str | None = None) -> int:
-    """Refuse a bundle whose tiles first draw at z12 a side channel that answers otherwise than its river; returns how
-    many pieces the tiles raised."""
+def own_closure_problems(pieces: list[tuple[int, int, int]], reaches: Path, handles_of: dict[int, str]) -> list[str]:
+    """(T1241, `tiles.calm.KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE`) A hidden piece that carries its own closure IN THE
+    REACH RUN THIS BUNDLE IS BUILT FROM (`tiles.calm.own_closures`, the tiles' own test asked again of this run): a
+    data release that gave a hidden channel its own closure after its tiles were cut. One line each."""
+    from pipeline.deliver.tiles.calm import KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE, own_closures
+    if not KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE or not pieces:
+        return []
+    want = {handles_of[s]: s for s, _r, _z in pieces if s in handles_of}
+    own = own_closures(Path(reaches), set(want))
+    return [f"section {want[k]} carries its own closure (a water, area or DFO place's full closure)" for k in sorted(own)]
+
+
+def check(db: sqlite3.Connection, tiles: Path, cov=None, reach_digest: str | None = None,
+          reaches: Path | None = None, handles_of: dict[int, str] | None = None) -> int:
+    """Refuse a bundle whose tiles first draw at z12 a side channel that answers otherwise than its river, or (with the
+    reach run, `reaches`) one that carries its own closure; returns how many pieces the tiles raised."""
     pieces, cut_from = load(Path(tiles))
     bad = problems(db, pieces)
+    if reaches is not None and handles_of is not None:
+        bad += own_closure_problems(pieces, reaches, handles_of)
     if bad:
         raise SystemExit(f"calm: {len(bad)} side-channel piece(s) the tiles first draw at z12 do not answer like "
-                         f"their river (T1241; tiles cut from reach run {cut_from}, bundle from {reach_digest}):\n  "
+                         f"their river or carry their own closure (T1241; tiles cut from reach run {cut_from}, "
+                         f"bundle from {reach_digest}):\n  "
                          + "\n  ".join(bad[:20]) + "\n  rebuild the tiles on this reach run: "
                          "python -m pipeline build --force tiles")
     if cov is not None and pieces:
         stale = "" if cut_from == reach_digest else f" (cut from reach run {cut_from}, this bundle {reach_digest})"
         print(f"     calm: {len(pieces):,} side-channel piece(s) first drawn at z12, each answering like its "
               f"river{stale}")
-    return len(pieces)
-
-
-def closed_problems(status_index: bytes, pieces: list[tuple[int, int, int]]) -> list[str]:
-    """(T1241, `tiles.calm.KEEP_CLOSED_CHANNELS`) A hidden piece the reader closes on any day, one line each, from the
-    status index itself (its `closed` code: every game fish closed that day). Empty when the flag is off."""
-    from pipeline.deliver.status_index import CLOSED, Index
-    from pipeline.deliver.tiles.calm import KEEP_CLOSED_CHANNELS
-    if not KEEP_CLOSED_CHANNELS or not pieces:
-        return []
-    idx = Index(status_index)
-    out = []
-    for s, _r, _z in pieces:
-        pi = idx.sections.get(s)
-        if pi is not None and CLOSED in idx.profiles[pi]:
-            days = sum(1 for c in idx.profiles[pi] if c == CLOSED)
-            out.append(f"section {s} is closed on {days} day(s) of the year and the tiles hide it below z12")
-    return out
-
-
-def check_closed(status_index: Path, tiles: Path) -> int:
-    """Refuse a release whose tiles hide below z12 a side channel the status index closes on any day (the ticket's
-    acceptance: "No closed ... channel is ever hidden"); returns how many hidden pieces were checked. Run by the
-    release step, the first that holds both the status index and the tiles it names."""
-    pieces, cut_from = load(Path(tiles))
-    bad = closed_problems(Path(status_index).read_bytes(), pieces)
-    if bad:
-        raise SystemExit(f"calm: {len(bad)} side-channel piece(s) the tiles first draw at z12 are closed on some day "
-                         f"(T1241: a closed channel is drawn at every zoom; tiles cut from reach run {cut_from}):\n  "
-                         + "\n  ".join(bad[:20]) + "\n  cut the tiles again on this status index: "
-                         "python -m pipeline build --force tiles")
-    if pieces:
-        print(f"calm: {len(pieces):,} side-channel piece(s) hidden below z12, none closed on any day")
     return len(pieces)

@@ -803,7 +803,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         # (T1241) WHAT THE TILES FIRST DRAW AT z12 (a side channel bound like its river) must answer like its river
         from pipeline.deliver.bundle import calm as _calm
         from pipeline.deliver.tiles.calm import reach_digest_of as _reach_digest_of
-        _calm.check(db, Path(tiles) if tiles else GENERATED.tiles, cov=cov, reach_digest=_reach_digest_of(_reaches))
+        from pipeline.common.section_handles import read as _read_handles_t1241
+        _calm.check(db, Path(tiles) if tiles else GENERATED.tiles, cov=cov, reach_digest=_reach_digest_of(_reaches),
+                    reaches=_reaches, handles_of={h: s for s, h in _read_handles_t1241(build_dir)[1].items()})
     # THE BOOK'S WORDS THE GLOSSARY QUOTES (plan 2.14): copied in, so the answers read them from here
     from pipeline.deliver.bundle import glossary_source as _glossary_source
     _glossary_source.write(db, cov)

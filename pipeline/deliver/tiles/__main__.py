@@ -31,9 +31,6 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--reaches", type=Path, default=None,
                     help="(T1241) the reach run the side channels bound like their river are cut from "
                          "(`tiles/calm.py`; default: generated.reaches/<the build's name>, the run the build makes)")
-    ap.add_argument("--status-index", type=Path, default=GENERATED.bundle / "status_index.bin",
-                    help="(T1241) the status index of this atlas whose closed channels are never hidden (`calm.py`); "
-                         "none of this atlas there (a first build): no side channel is hidden, said on the log")
     ap.add_argument("--out", default=str(GENERATED.tiles))
     ap.add_argument("--minzoom", type=int, default=4)
     ap.add_argument("--maxzoom", type=int, default=ladder.MAX_ZOOM,
@@ -137,8 +134,7 @@ def main() -> None:
         tgeoms: list = []
         route_zooms: dict[str, int | None] = {}
         reaches = a.reaches if a.reaches is not None else Path(GENERATED.reaches) / build_dir.name
-        counts |= export.export_streams(build_dir, layer_dir, reaches=reaches, status_index=a.status_index,
-                                        limit=a.limit, tidal=pieces,
+        counts |= export.export_streams(build_dir, layer_dir, reaches=reaches, limit=a.limit, tidal=pieces,
                                         tidal_geoms=tgeoms, route_zooms=route_zooms)
         counts |= export.export_stream_names(layer_dir)
         counts |= export.export_waterbodies(build_dir, a.gpkg, layer_dir, route_zooms=route_zooms, tidal=pieces,

@@ -435,8 +435,13 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
               "review.marks": "named only by `review.proposals.main` (the `--marks` default), never run by the stage"},
     "tiles": {"gauges.matches": _MATCH_PATH + " (no tile holds a gauge, P18)",
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
-              "regulations.synopsis": "imported with the `deliver.bundle` package (`place_names`): only the bundle's "
-                                      "`build` reads it",
+              "regulations.synopsis": "(T1241) read by `tiles.calm.own_closures` only for the rules the reach run "
+                                      "binds to side channels, each entry refused unless it is the one the run was cut "
+                                      "from (its `entry_digests`): the reach run is its vintage, and the bundle asks "
+                                      "the same of its own run (`bundle.calm.own_closure_problems`)",
+              "regulations.local_closures": "(T1241) read by `regs.parsing.io.read_all_entries` to check the entries "
+                                            "(`local_closures.check_source`); the entries `tiles.calm.own_closures` "
+                                            "uses are held to the reach run's `entry_digests`",
               "dfo_salmon.tidal_calls": "(T1241) named by `atlas.reach.dfo_salmon` (`load_tidal_calls`, the reach run's): "
                                         "the tiles call only its `read` of the run's placements"},
     "deliver": {},
@@ -660,7 +665,7 @@ def commands(build_dir: Path) -> dict[str, list[str]]:
         + (["--reaches", str(h.reaches), "--tiles", str(h.tiles), "--out-dir", str(h.deliver)] if side else [])
         + (["--hold-latest"] if HOLD_LATEST else []) + (["--no-step-cache"] if FRESH_STEPS else []),
         "tiles": py + ["pipeline.deliver.tiles", "--build", str(build_dir), "--out", str(h.tiles),
-                       "--reaches", str(h.reaches), "--status-index", str(h.bundle_dir() / "status_index.bin")]
+                       "--reaches", str(h.reaches)]
         + (["--release-root", str(h.release)] if side else []),
         "inseason": inseason_cmd(build_dir, h),
     }
