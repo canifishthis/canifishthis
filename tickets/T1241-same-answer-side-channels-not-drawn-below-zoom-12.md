@@ -1,11 +1,11 @@
 # T1241 — A side channel that answers like its river is not drawn below zoom 12
 
 Status: IN PROGRESS — built on branch `feat/T1241-same-answer-channels-hidden-below-z12` (0.10.0 finish-up chat, lane
-T1241); the main chat's second review and PR next.
+T1241); second review: merge, after the owner's answer on the 457 lines closed with their river (Owner).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — built, side build measured | — | second review, PR, then the re-cut's tile rebuild |
+| T1241 | A side channel that answers like its river is not drawn below zoom 12 | IN PROGRESS — reviewed (merge), waits on the owner's answer | a355eb5dd, 2e0409c80, e4620d6c2 | the owner's answer, the PR, the re-cut's tiles after T1240; T1276 before the first data-only release |
 
 Source: the owner's pick of 2026-11-26 (planning chat): "D: simplify the water itself" (which includes C's map
 calming), and "Hold the re-cut for all of them". The notes: `braids-design` (option A "map-only hide below z12"),
@@ -73,4 +73,22 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 - **Measured alternatives:**
   - A, closed channels hidden too: 3,693 lines.
   - Status-index B, any closed day kept: needs a deliver output in the tiles, a cycle in the rebuild; withdrawn.
+
+## Second review (main chat, 2026-11-28): merge, with these on the branch
+- Fixed (e4620d6c2):
+  - a run hides only where its river is drawn from the run's own first zoom or earlier;
+  - the refusal names the release path (`--force tiles --hold-latest`, then rerun the release) and the plain build's,
+    and the release's Stop quotes the failed stage's last lines;
+  - access beyond the map's colour is page-only (stated in `bundle/calm.py`); the area kinds and the proof's place in
+    the bundle build are pinned by tests.
+- **Medium finding, follow-up T1276:** the manifest's `tiles.compatible` (`deliver/release/manifest.py:27,52`) still
+  pairs any tile build of the atlas with any data release. After a data-only release, a device holding older tiles (an
+  offline pack) would draw new answers with old hide flags. This must be fixed before the first data-only release
+  after 0.10.0.
+- **The re-cut builds the tiles after T1240 is in.** They rebuild anyway: `regions.py` is in the tiles key.
+- **T1240 and this branch both touch `test_t117_walks.py` and `test_tiles.py`:** expect text conflicts at merge.
+
+## Owner
+- [ ] 2026-11-28 — Also keep every channel closed on any day, region-wide closures included (+457 lines kept on the
+  11-28 baseline; needs a second tiles pass in every build)? Default: no, as built.
 
