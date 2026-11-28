@@ -65,6 +65,8 @@ def src(tmp_path, monkeypatch) -> P.Sources:
     generated_root(monkeypatch, tmp_path / "generated")  # T1192: this test's inputs, in a whole generated copy
     T.path().parent.mkdir(parents=True)
     T.path().write_text(json.dumps({"candidates": CANDS}))
+    from pipeline.tests.conftest import tidal_pass2_empty
+    tidal_pass2_empty()
     (tmp_path / "cat").mkdir()
     (tmp_path / "dfo").mkdir()
     sp = tmp_path / "curated" / "splits.json"

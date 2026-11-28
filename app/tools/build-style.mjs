@@ -731,6 +731,8 @@ for (const l of src.layers ?? []) {
     if (!lab.field) err(`${lw}: needs "field" — the tile property holding the name`);
     if (!["line", "point"].includes(lab.placement))
       err(`${lw}: placement must be "line" or "point"`);
+    if (lab.suffix !== undefined && (typeof lab.suffix !== "string" || !lab.suffix || lab.trimId))
+      err(`${lw}: suffix is a non-empty string written after the value ("m" after a depth), and cannot be combined with trimId`);
     if (lab.showAbove && !lab.sortBy)
       err(`${lw}: showAbove filters on a magnitude, so it must be the same property ` +
           `sortBy ranks — otherwise the layer shows one set and prioritises another`);
@@ -758,7 +760,8 @@ for (const l of src.layers ?? []) {
      * gets labelled as a closure. A label that does not name the same features as the shape
      * it belongs to is worse than no label.
      */
-    const filter = ["all", ["has", lab.field], ["!=", ["get", lab.field], ""],
+    // (T1269) A label with a `suffix` reads a NUMBER ("10" + " m"): the empty-string test is for names, and a number is never "".
+    const filter = ["all", ["has", lab.field], ...(lab.suffix !== undefined ? [] : [["!=", ["get", lab.field], ""]]),
                     ...(l.filter ? [l.filter] : []),
                     ...(ladder ? [ladder] : [])];
 
@@ -787,7 +790,12 @@ for (const l of src.layers ?? []) {
          * on is dropped when the name ends in "]"; a name with no bracket is drawn as it is. In the style rather than
          * the tiles so it needs no rebuild; the pipeline can stop writing the id into `name` and this stays harmless.
          */
-        "text-field": lab.trimId ? trimmedName(lab.field) : ["get", lab.field],
+        // `suffix` (T1269): the number as text with its unit after it, so a depth reads "10 m" from the one attribute `depth_m`.
+        "text-field": lab.trimId ? trimmedName(lab.field)
+          : lab.suffix !== undefined
+            // a number: at most ONE decimal and no trailing ".0" ("15.24" -> "15.2", "3.048" -> "3", "10" -> "10"), then the unit.
+            // `number-format` is supported by maplibre-gl 6 (0.54.0) and by MapLibre Native (android 8.4.0, iOS), minus only its `unit` option, which is not used.
+            ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix] : ["get", lab.field],
         "text-font": lab.font ?? ["Noto Sans Regular"],
         "text-size": size,
         ...(lab.letterSpacing !== undefined ? { "text-letter-spacing": lab.letterSpacing } : {}),

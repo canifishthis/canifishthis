@@ -94,6 +94,13 @@ export function MapLegend({ col, conditions, palette: drawnPalette, theme, mapDa
       ))}
     </View>
   ) : null;
+  // (T1269) DEPTH LINES ON: the thin line (numbered in metres) and the heavier 10 m line join the key, in the line's own colour
+  const depthLines = !conditions && layers.effective.groups.depth === true ? (
+    <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
+      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={MAP_KEY.depthLine.line} />
+      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
+    </View>
+  ) : null;
   // (T1211) THE MAP TAB'S REGULATIONS KEY FLOATS OVER THE MAP (`MapKey`): a chip near the bottom, the whole key behind one
   // press; no bar under the map. Trout and Salmon alike, the same entries as the bar's two rows, then (T1208) the region
   // boundary the map draws in both, and the fish obstacles while they are on. A desktop keeps its card.
@@ -109,6 +116,7 @@ export function MapLegend({ col, conditions, palette: drawnPalette, theme, mapDa
     const lines = <>
       <LegendCount palette={palette} colour={region.colour} line boundary={region.dash} entryId="legend-region" tight label={MAP_KEY.region} />
       {obstacles}
+      {depthLines}
     </>;
     const samples = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
                            : (["closed", "own", "base"] as const).map((s) => palette.waterStatus[s]);
@@ -202,6 +210,7 @@ export function MapLegend({ col, conditions, palette: drawnPalette, theme, mapDa
       )}
       {/* (T300) FISH OBSTACLES ON: their marks join the key (`obstacles`, above) */}
       {obstacles}
+      {depthLines}
     </LegendStrip>
   );
   if (!fishery) return strip;

@@ -1159,16 +1159,22 @@ def health(marks: Iterable[Mark], *, entries: Mapping[str, Mapping], ctx,
     to "not done"). Per scope: `held` (the mark holds), `landed` (holds over its own fix landing),
     `stale` (its target moved: a re-check, with reasons) and `orphan` (its target is GONE — a
     renamed / regenerated id: the mark counts nowhere). `orphans` and `stale_rows` list them with
-    what the mark said, so the review app can put them on a banner instead of hiding them."""
+    what the mark said, so the review app can put them on a banner instead of hiding them.
+    (T1232) `input_missing`: the mark's target could not be READ because an input FILE is absent (the reader raised
+    FileNotFoundError, which names the file and its re-make command). That says nothing about the target: it is NOT an
+    orphan (and is listed in `input_missing`, with the file in `error`), so a deleted input never reads as every mark gone."""
     applied = set(applied)
     by: dict[str, dict] = {}
-    orphans, stale_rows = [], []
+    orphans, stale_rows, input_missing = [], [], []
     for m in latest(marks).values():
         if m.scope in RETIRED_SCOPES:
             continue
-        c = by.setdefault(m.scope, {"held": 0, "landed": 0, "stale": 0, "orphan": 0})
+        c = by.setdefault(m.scope, {"held": 0, "landed": 0, "stale": 0, "orphan": 0, "input_missing": 0})
+        missing = False
         try:
             now = target_prints(m, entries, ctx)
+        except FileNotFoundError as ex:          # (T1232) an input file is absent: the target is unread, not gone
+            now, err, missing = None, str(ex), True
         except Exception as ex:                  # a reader that cannot answer is an orphan, said
             now, err = None, f"{type(ex).__name__}: {ex}"
         else:
@@ -1177,6 +1183,10 @@ def health(marks: Iterable[Mark], *, entries: Mapping[str, Mapping], ctx,
                 "date": m.date, "reviewer": m.reviewer, "note": m.note,
                 "new_splits": [n.name or n.ref for n in m.new_splits],
                 "text": (m.prints.text or "")[:160]}
+        if missing:
+            c["input_missing"] += 1
+            input_missing.append({**said, "error": err})
+            continue
         if now is None:
             c["orphan"] += 1
             orphans.append({**said, **({"error": err} if err else {})})
@@ -1189,8 +1199,8 @@ def health(marks: Iterable[Mark], *, entries: Mapping[str, Mapping], ctx,
             stale_rows.append({**said, "reasons": st["reasons"]})
         else:
             c["held"] += 1
-    return {"scopes": by, "orphans": orphans, "stale_rows": stale_rows,
-            "n_orphans": len(orphans), "n_stale": len(stale_rows)}
+    return {"scopes": by, "orphans": orphans, "stale_rows": stale_rows, "input_missing": input_missing,
+            "n_orphans": len(orphans), "n_stale": len(stale_rows), "n_input_missing": len(input_missing)}
 
 
 # --------------------------------------------------------------------------------------------

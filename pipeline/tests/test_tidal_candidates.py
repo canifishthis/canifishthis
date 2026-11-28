@@ -33,6 +33,8 @@ def cands(tmp_path, monkeypatch):
     generated_root(monkeypatch, tmp_path / "generated")  # T1192: this test's inputs, in a whole generated copy
     p = T.path()
     p.parent.mkdir(parents=True)
+    from pipeline.tests.conftest import tidal_pass2_empty
+    tidal_pass2_empty()
 
     def write(*rows):
         p.write_text(json.dumps({"coverage": {}, "candidates": list(rows)}))

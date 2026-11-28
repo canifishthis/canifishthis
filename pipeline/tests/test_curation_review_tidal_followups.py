@@ -24,6 +24,8 @@ def app(tmp_path, monkeypatch):
     generated_root(monkeypatch, tmp_path / "generated")  # T1192: this test's inputs, in a whole generated copy
     cands = T.path()
     cands.parent.mkdir(parents=True)
+    from pipeline.tests.conftest import tidal_pass2_empty
+    tidal_pass2_empty()
     cands.write_text(json.dumps({"coverage": {}, "candidates": [{"enters": "ocean", "agreement": "-", **c}
                                                                 for c in TT.CANDS]}))
     curated_root(monkeypatch, tmp_path / "curated")           # T422: the whole curated tree, its marks store empty

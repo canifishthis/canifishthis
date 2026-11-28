@@ -1057,6 +1057,7 @@
             "wetland_flowing",
             "under_lake",
             "contour",
+            "contour_index",
             "indigenous_land",
             "indigenous_land__edge",
             "indigenous_land__label",
@@ -1983,10 +1984,14 @@
       "source": "atlas",
       "sourceLayer": "depth_contour",
       "geometry": "line",
+      "minzoom": 11,
+      "filter": ["!", ["to-boolean", ["get", "index"]]],
       "featureIdProperty": "item",
       "highlightable": false,
       "width": {
-        "token": "width.lake.edge"
+        "token": "width.contour",
+        "mode": "zoom",
+        "ramp": [[11, 0.4], [16, 0.9], [18, 1.2]]
       },
       "colorModes": {
         "plain": {
@@ -1996,7 +2001,74 @@
             "token": "color.contour.line"
           }
         }
-      }
+      },
+      "label": {
+        "field": "depth_m",
+        "suffix": " m",
+        "placement": "line",
+        "minzoom": 13,
+        "priority": 4,
+        "font": [
+          "Noto Sans Regular"
+        ],
+        "size": [[13, 9.5], [17, 11]],
+        "spacing": 260,
+        "maxAngle": 30,
+        "color": {
+          "token": "color.contour.label"
+        },
+        "halo": {
+          "token": "color.outside"
+        },
+        "haloWidth": 1.4
+      },
+      "$comment": "(T1269, T201) DEPTH LINES from the atlas source layer `depth_contour` (attrs `item`, `depth_m` metres, `index` true on every 10 m line; tile minzoom 11; pipeline/deliver/tiles/layers.py). The OLD source layer `contour` stays empty for ever: installed 0.9.0 apps draw it with no numbers and no credit, so nothing may ever be written into it. Two layers so the 10 m lines are the heavier skeleton seen from z11 (numbered from z12) and the lines in between too (both layers from z11; numbered from z12 and z13, the tiles' top zoom), each labelled along the line in metres, at most one decimal (`label.suffix`). NO depth value decides what is drawn: the TILES decide each line's minzoom and `index` on the chart's native unit (a feet chart's lines are 3.048 m, 15.24 m...), so a layer only splits on `index` (`to-boolean`: true, 1 and absent all read right) and draws whatever the tiles carry. Colours: `color.contour.line` (held off every lake fill by status-colours-distinct.test.ts: near-black on light, the light ink on dark, a pale cream on the colour-blind look) and the numbers in `color.contour.label` over the paper halo."
+    },
+    {
+      "id": "contour_index",
+      "group": "depth",
+      "source": "atlas",
+      "sourceLayer": "depth_contour",
+      "geometry": "line",
+      "minzoom": 11,
+      "filter": ["to-boolean", ["get", "index"]],
+      "featureIdProperty": "item",
+      "highlightable": false,
+      "width": {
+        "token": "width.contour.index",
+        "mode": "zoom",
+        "ramp": [[11, 0.8], [14, 1.3], [18, 1.9]]
+      },
+      "colorModes": {
+        "plain": {
+          "label": "Depth",
+          "scale": "static",
+          "color": {
+            "token": "color.contour.line"
+          }
+        }
+      },
+      "label": {
+        "field": "depth_m",
+        "suffix": " m",
+        "placement": "line",
+        "minzoom": 12,
+        "priority": 4,
+        "font": [
+          "Noto Sans Regular"
+        ],
+        "size": [[12, 10], [16, 12]],
+        "spacing": 260,
+        "maxAngle": 30,
+        "color": {
+          "token": "color.contour.label"
+        },
+        "halo": {
+          "token": "color.outside"
+        },
+        "haloWidth": 1.4
+      },
+      "$comment": "(T1269) The 10 m INDEX lines (`index` true): heavier, from z11, numbered from z12. The lines between are `contour`."
     },
     {
       "id": "under_lake",
@@ -2804,6 +2876,7 @@
         "lake": "standing",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -2841,6 +2914,7 @@
         "lake": "plain",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -2871,6 +2945,7 @@
         "lake": "stocked",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -2901,6 +2976,7 @@
         "lake": "plain",
         "wetland": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",

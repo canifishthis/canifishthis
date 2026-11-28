@@ -363,7 +363,7 @@ def test_a_grouped_mark_whose_member_vanished_is_an_orphan(tmp_path, monkeypatch
     m = M.Mark.model_validate({**_mark(D.prints_of(LOC, ent, typed)).model_dump(), "group": "grp:x"})
     gone = M.Mark.model_validate({**m.model_dump(), "target": "1:test-river:old-wording"})
     h = M.health([m, gone], entries={}, ctx=None)
-    assert h["scopes"]["dfo"] == {"held": 1, "landed": 0, "stale": 0, "orphan": 1}
+    assert h["scopes"]["dfo"] == {"held": 1, "landed": 0, "stale": 0, "orphan": 1, "input_missing": 0}
     assert h["orphans"][0]["target"] == "1:test-river:old-wording"
 
 

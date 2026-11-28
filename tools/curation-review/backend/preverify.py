@@ -39,12 +39,26 @@ def _load(path: str, _mtime: float) -> dict:
     return json.loads(Path(path).read_text()).get("items") or {}
 
 
+#: how each file is re-made (T1232: said in the 503 when it is missing)
+REMAKE = {
+    "dfo": ".venv/bin/python -m pipeline.regs.dfo_salmon.preverify",
+    "tidal": ".venv/bin/python -m pipeline.tools.audit.tidal_preverify",
+    "entry": ".venv/bin/python -m pipeline.regs.review.split_suggest",
+}
+
+
 def _items(which: str) -> dict:
+    """(T1232) NO CATCH. A missing file is the 503 naming it and its command (`app.py`, T434); a file that is not JSON
+    raises naming it. Both were `{}`: every proposal then showed no pre-verify badge, as if none had been run."""
     p = FILES[which]
     try:
-        return _load(str(p), p.stat().st_mtime)
-    except (OSError, ValueError):
-        return {}
+        mt = p.stat().st_mtime
+    except FileNotFoundError as ex:
+        raise FileNotFoundError(f"{p} is missing: the pre-verify badges are read from it. Re-make it: {REMAKE[which]}") from ex
+    try:
+        return _load(str(p), mt)
+    except ValueError as ex:
+        raise ValueError(f"{p} cannot be read ({ex}). Re-make it: {REMAKE[which]}") from ex
 
 
 def _compact(v: dict | None) -> dict | None:
