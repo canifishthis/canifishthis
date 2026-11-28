@@ -6,10 +6,15 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 from pathlib import Path
 from typing import List
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+#: an FWA watershed code, trimmed: three digits, then groups of six (`300-432687-380566`)
+CODE = re.compile(r"\d{3}(-\d{6})*")
 
 
 class River(BaseModel):
@@ -41,6 +46,9 @@ def _load(path: str, mtime: float) -> frozenset[str]:
         c = W.trim_wsc(r.wsc.strip())
         if not c or W.is_unknown(c):
             raise ValueError(f"{path}: river {r.id!r} names no FWA watershed code ({r.wsc!r})")
+        if not CODE.fullmatch(c):
+            raise ValueError(f"{path}: river {r.id!r}: {r.wsc!r} is not an FWA watershed code (three digits, then "
+                             f"groups of six: it would match nothing)")
         codes.append(c)
     return frozenset(codes)
 

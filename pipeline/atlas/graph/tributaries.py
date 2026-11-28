@@ -772,10 +772,10 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     names one level up, when the graph holds a piece of that parent inside B.C. and the parent lies at or below a river of
     the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
     main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
-    if _BORDER_MOUTHS[0] is graph:
-        return _BORDER_MOUTHS[1]
     from pipeline.atlas.reach.border_rivers import load as _listed
-    listed = _listed()
+    listed = _listed()                  # cached by the file's path and mtime (`border_rivers.load`)
+    if _BORDER_MOUTHS[0] is graph and _BORDER_MOUTHS[2] == listed:
+        return _BORDER_MOUTHS[1]
     lowest: dict[str, str] = {}
     by_code: dict[str, list[str]] = {}
     for nid in sorted(graph.nodes):

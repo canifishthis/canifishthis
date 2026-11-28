@@ -22,7 +22,8 @@ def _p(nid, *, order, wsc, lo, hi, out=False):
 
 def _world(*, parent_code=SIM, stream_from=1553.9):
     """The Similkameen P (FWA code 300-432687-380566): its lowest B.C. piece P:44751 and P:60000 above, five direct tributaries
-    on P:60000 for the line length (100 km). Snehumption S (380566 = 38.06 km from P's mouth, below P's drawn line):
+    on P:60000 for the line length (100 km). Snehumption S (its code's group 173428: 17.3 km from P's mouth, below P's
+    drawn line):
     S:1553 outside B.C. flowing nowhere, S:1567 above it, a creek C into S:1567, and its side channel K from S:1567
     into P:44751 at the border."""
     nodes = [_p("P:44751", order=6, wsc=SIM, lo=44751.0, hi=60000.0),
@@ -103,8 +104,9 @@ def test_the_list_names_the_similkameen_by_its_code():
     assert BR.load() == frozenset({SIM})
 
 
-def test_a_snehumption_feeder_of_a_similkameen_feeder_is_in_too():
-    """A stream joining a Similkameen feeder past the border (Peeve Creek's): its parent lies below the listed code."""
+def test_a_stream_joining_a_similkameen_feeder_past_the_border_is_in_too():
+    """A stream joining a Similkameen feeder past the border (Peeve Creek's feeder, its parent the Pasayten side): the
+    parent lies below the listed code."""
     g = _world(parent_code=SIM + "-801407")
     T._BORDER_MOUTHS[:] = [None, {}, frozenset()]
     for nid in list(g.nodes):
@@ -131,12 +133,31 @@ def test_the_list_refuses_an_unknown_field_and_a_codeless_river(tmp_path):
     doc = json.loads(open(_curated_file()).read())
     bad = dict(doc, rivers=[dict(doc["rivers"][0], colour="blue")])
     (tmp_path / "a.json").write_text(json.dumps(bad))
-    with pytest.raises(Exception):
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
         BR.load(tmp_path / "a.json")
     bad = dict(doc, rivers=[dict(doc["rivers"][0], wsc="")])
     (tmp_path / "b.json").write_text(json.dumps(bad))
     with pytest.raises(ValueError):
         BR.load(tmp_path / "b.json")
+    bad = dict(doc, rivers=[dict(doc["rivers"][0], wsc="300-4326870-38")])     # not FWA's form: would match nothing
+    (tmp_path / "c.json").write_text(json.dumps(bad))
+    with pytest.raises(ValueError, match="not an FWA watershed code"):
+        BR.load(tmp_path / "c.json")
+
+
+def test_a_list_changed_within_a_process_gives_new_mouths(monkeypatch, tmp_path):
+    """The mouths are cached per graph AND per list: a list changed in the same process is read again."""
+    import json
+    from pipeline.atlas.reach import border_rivers as BR
+    g = _world()
+    assert T.border_mouths(g) == {"P:44751": ("S:1553",)}
+    f = tmp_path / "e.json"
+    doc = json.loads(open(_curated_file()).read())
+    doc["rivers"] = []
+    f.write_text(json.dumps(doc))
+    monkeypatch.setattr(BR, "load", lambda path=None: BR._load(str(f), f.stat().st_mtime))
+    assert T.border_mouths(g) == {}
 
 
 def _curated_file():

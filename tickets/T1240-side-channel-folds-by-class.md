@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: IN REVIEW — classes 1 and 3 built and measured (build A); the owner said merge (2026-11-28 08:40); owner: see ## Owner (Snehumption's other waters); classes 1 and 3: before_pr and the PR once T1259 is on main
+Status: IN PROGRESS — classes 1 and 3 built and measured (build A), owner said merge; Snehumption ruled to the Similkameen only (09:36); left (Claude): before_pr and the PR once T1259 is on main; Snehumption's build C and its review
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN REVIEW — classes 1 and 3 measured, owner said merge; owner: see ## Owner | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — classes 1 and 3 measured, owner said merge; left (Claude): before_pr, the PR; Snehumption build C | — | the second review and before_pr, then the PR; Snehumption (stacked branch) measured in build B for the owner's look |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: side channels, after the naming round 2: "yes to all
 3 but it begs the question why the side channel has different regs and is not combined with neighbours if it is not
@@ -106,6 +106,8 @@ parts fold: Campbell, Cottonwood, West Road, Klinaklini, Mahood, Stirling, Halfw
 - [x] 2026-11-28 — Strathcona: cut the park, or not? → "Yes to whole strathcona is just boat rule etc so it is a non cutting park" (08:04).
 - [x] 2026-11-28 — Non-cutting: give side channels the river's boat rule (A) or leave as today (B)? → "Okay A works", then "Or actually B", then "Leave it how it is" (planning chat, relayed 08:13 and after).
 - [x] 2026-11-28 — Strathcona as a whole, Westmin included → "Add as a future ticket to look into on a future release and leave as is" (08:17): nothing in 0.10.0, see T1277.
-- [ ] 2026-11-28 — Snehumption (stacked branch `fix/T1240-snehumption-tributary`, build B): his look at every other water the
-  border rule reaches (the Similkameen feeders in Washington that open in spring; the Moyie and kin that close for burbot)
-  before it merges.
+- [x] 2026-11-28 — Snehumption (stacked branch `fix/T1240-snehumption-tributary`, build B): his look at every other water the
+  border rule reaches (the Similkameen feeders in Washington that open in spring; the Taku, Stikine, Flathead, Skagit,
+  Rancheria, Swift, Pend d'Oreille and Chilliwack feeders) → "b but then have ticket for next release to check all other
+  examples" (09:36): the Similkameen only, by a curated list; the rest T1279. (The scoping's Moyie burbot prediction was
+  wrong: the Moyie joins the Kootenay in Idaho above the stretch that rule covers.)
