@@ -1,27 +1,24 @@
 # T1085 — Ice fishing says "terminal attractor" where the Gear tab says "hook"; the page shows neither word consistently
 
-Status: OPEN.
+Status: IN PROGRESS — PR #415 with T1096; wording picked (A); left (Claude): merge main, one re-cut, gate, push.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | OPEN — 0.10.1 | | 0.9.1 chat 2026-11-24 |
+| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | IN PROGRESS — 0.10.0 | #415 | merge main, one re-cut, one gate, push |
 
 Source: the 0.9.1 chat, 2026-11-24, PR #130 (T1050): clause `zp:allowable_methods.r2b`.
 
-## Work
-1. Say what the printed rule calls it and what the app's Gear tab calls it; pick one plain word for the page, with the book's term in the source line.
-2. Apply it wherever the clause is drawn; state the count of waters.
+## Work and acceptance
+A rule's label (Sources sheet, the rule's sheet) and the Methods tab's line say its clause's own members, in the book's
+order (`gear.ATTACHMENT_LABELS`, one line each); the book's words stay in the rule's quoted text. A wording test.
+- Province rule `r6` ("only one hook, one artificial lure OR one artificial fly"): "At most 1 terminal attachment per
+  line" -> "At most 1 hook, lure or fly per line".
+- Ice rule `r2b`: "...at most 1 terminal attachment per line, while ice fishing" -> "...at most 1 hook, lure or fly per line, while ice fishing" (option A, the owner's pick). The book's ice wording is "one lure, artificial fly or other terminal attractor"; he chose the plainer words for readers with English as a second language (the mapping `gear.ATTACHMENT_LABELS`).
+- Waters: as T1050 counted in r-0aec88ed3edb: 590 gear frames, 7,549 named waters, 702,682 unnamed sections.
 
-## Acceptance
-before/after picture; a wording test.
-
-Severity: low (wording). Release: 0.9.2. Model: Sonnet (Opus if the wording comes from the cascade). Size: S. Owner: no.
-
-## 2026-11-26
-Built by the hardening chat on a local branch of the main checkout, not pushed: the pre-push hook refused it because
-`pipeline/deliver/answers/gear.py` changed and the mini release was not re-cut. Next: the re-cut under the lock (the
-owner's yes below), push, review.
+Severity: low (wording). Release: 0.10.0 (owner 2026-11-28 10:28, about T1085, T1096, T1214, T1221: "All of these
+(Leftovers I am not doing today, and why:) will go into 0.10.0 I think"). Size: S. Owner: no (the wording is picked).
 
 ## Owner
-
+- [x] 2026-11-28 — Ice rule wording, A ("hook, lure or fly") or B ("lure, fly or other attractor") → "We want simple text good for esl people too so A?" (2026-11-28, about 14:45)
 - [x] 2026-11-26 — A build chat runs `python -m pipeline.tools.mini_release --write` (the fixture re-cut) once per branch, under the lock → "Yes" (2026-11-26; T1085, T1096, T1168)

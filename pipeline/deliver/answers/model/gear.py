@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Dict, Literal, Optional, Tuple, Union
-from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr
+from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 from pipeline.deliver import types as T
 from pipeline.deliver.answers.model.base import ClauseRef, Count, Model, RuleIx, _enum
 
@@ -75,6 +75,30 @@ class Way(Model):
     conduct: Optional[Tuple[StrictStr, ...]] = None
     while_rules: Optional[Tuple[RuleIx, ...]] = None
     devices: Optional[Dict[Literal["downrigger", "light"], Device]] = None
+    #: (T1096) every rule behind what the way prints under it (`by`'s first, then who it is (not) for, its `while`
+    #: clauses, its duties, its `while_rules`, its devices), each cited on the ways' Source line; set <=> the way prints
+    #: a condition. Optional within gear 12: absent on a release before it, where the Source line cites `by` alone.
+    cites: Optional[Tuple[RuleIx, ...]] = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _what_it_prints_is_cited(self):
+        """(T1096) A way's printed condition names its rule: the build refuses one the Source line could not open."""
+        prints = bool(self.not_for or self.for_ or self.while_ or self.conduct or self.while_rules or self.devices)
+        if prints != (self.cites is not None):
+            raise ValueError("`cites` is set <=> the way prints a condition (not_for, for, while, conduct, "
+                             "while_rules, devices)")
+        if self.cites is not None:
+            named = [c.clause[0] for c in self.while_ or ()] + list(self.while_rules or ()) + \
+                [b[0] for d in (self.devices or {}).values() for b in d.by]
+            if not set(named) <= set(self.cites):
+                raise ValueError(f"a way's condition names a rule its `cites` leave out: "
+                                 f"{sorted(set(named) - set(self.cites))}")
+            if self.by is not None and self.cites[0] != self.by[0]:
+                raise ValueError("a way's `cites` begin with `by`'s rule")
+            # a duty's rule holds `while` the way, so it is never `by`'s (a main clause): it is one more rule
+            if self.conduct and len(self.cites) < 2:
+                raise ValueError("a way's duties (`conduct`) cite the rule that says them")
+        return self
 
 
 class Vessel(Model):

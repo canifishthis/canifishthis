@@ -58,6 +58,45 @@ class Slot(str, Enum):
     light_to_hook_mm = "light_to_hook_mm"
 
 
+#: (T1085) WHAT ONE TERMINAL ATTACHMENT IS CALLED, member by member, singular and plural: p.8 "one hook, one artificial
+#: lure OR one artificial fly". ONE table for every place a `terminal_attachments_per_line` count is worded: the Gear
+#: tab's sentence (`answers.gear.summary_parts`, "one hook, lure or fly"), a rule's label (`labels.count_noun`) and the
+#: Methods tab's line (`ATTACHMENTS`, emitted to the app by `pipeline.tools.emit.gear_words`).
+ATTACHMENT_NOUNS: Dict[str, tuple] = {"hook": ("hook", "hooks"), "artificial_lure": ("lure", "lures"),
+                                      "artificial_fly": ("fly", "flies")}
+#: (T1085) ONE ATTACHMENT'S NOUN IN A RULE'S LABEL, member by member: `ATTACHMENT_NOUNS` and the book's catch-all, p.8 ice
+#: fishing's "other terminal attractor". The label says ITS CLAUSE'S OWN MEMBERS, in the clause's (the book's) order: the
+#: province's one-attachment rule (hook, lure, fly) "hook, lure or fly"; a member this table lacks has no noun, so the
+#: label keeps the slot's own name rather than say less (or more) than the clause does.
+LABEL_NOUNS: Dict[str, tuple] = {**ATTACHMENT_NOUNS, "terminal_attractor": ("other attractor", "other attractors")}
+
+#: (T1085) THE WORDS OF A MEMBER SET THAT THE JOIN OF `LABEL_NOUNS` DOES NOT SAY: (singular, plural). The ICE rule
+#: (`zp:allowable_methods.r2b`, p.8: "one lure, artificial fly or other terminal attractor"): the owner chose the plainer
+#: "hook, lure or fly" (2026-11-28: "We want simple text good for esl people too so A?"); the book's words stay in the
+#: rule's quoted text. ONE LINE: the book's own list would be "lure, fly or other attractor" / "lures, flies or other attractors".
+ATTACHMENT_LABELS: Dict[tuple, tuple] = {
+    ("artificial_lure", "artificial_fly", "terminal_attractor"): ("hook, lure or fly", "hooks, lures or flies"),
+}
+#: a SET line's one attachment (p.8: "one line with one hook"), where its rule names no members
+SET_LINE_ATTACHMENT = ("hook", "hooks")
+
+
+def attachment_words(members) -> tuple | None:
+    """(singular, plural) of what a count of terminal attachments over `members` is called, or None (no members, or a
+    member without a noun: the label keeps the slot's name)."""
+    ms = tuple(members or ())
+    if ms in ATTACHMENT_LABELS:
+        return ATTACHMENT_LABELS[ms]
+    if not ms or any(m not in LABEL_NOUNS for m in ms):
+        return None
+    return tuple(", ".join(LABEL_NOUNS[m][i] for m in ms[:-1]) + (" or " if len(ms) > 1 else "") + LABEL_NOUNS[ms[-1]][i]
+                 for i in (0, 1))
+
+
+#: the Methods tab's default for the slot, the province rule's members: "hook, lure or fly" / "hooks, lures or flies"
+ATTACHMENTS = attachment_words(tuple(ATTACHMENT_NOUNS))
+
+
 #: Which slots take a SET and which take a NUMBER. A slot cannot take both, and `_check` refuses
 #: the mixture — that is what stops a count being written where a whitelist belongs.
 _SET_SLOTS = frozenset({Slot.bait, Slot.lure, Slot.method, Slot.barb})
