@@ -51,3 +51,11 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
 - Tests: `pipeline/tests/test_tiles_calm.py` (a tiny atlas + reach run through the real writer; the bundle proof on the
   real schema; three `needs_tiles`/`needs_bundle` tests over the data under test, the acceptance).
 
+## Measured (side build on the 11-28 baseline atlas + reach run; lane notes `night-notes-2026-11-28-finish-up/T1241`)
+- Lines drawn below z12 that now draw from z12: 3,693 of 5,643 (3,324 of 4,181 on named waters); z10: 2,214 of 3,518.
+  Skeena at the Exchamsiks, z10: 30 of 73. The estimate (4,005 named) matched by name only. The rule also keeps a run
+  with no drawn river of its own code beside it (1,066 lines), a run mixing a nameless connector into a named braid
+  (499), and a run bound otherwise (53).
+- No answer changed: the answers diff found none in 1,952,275 sections; all 87 bundle tables, the verdicts and the
+  status index are identical; the bundle's proof passed all 3,693; tiles 197.6 MB -> 197.3 MB.
+
