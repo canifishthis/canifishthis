@@ -9,7 +9,8 @@
  */
 import { LAYER_WORDS, MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
 import { requestMapZoom } from "@app/map";
-import { Platform, View } from "react-native";
+import { useRef } from "react";
+import { Platform, View, type HostInstance } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { Icon } from "./icons";
@@ -75,10 +76,13 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
   const wide = zoomButtonsShown(useLayoutClass());
   const underZoom = ZOOM_STACK_HERE && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
+  const column = useRef<HostInstance>(null);
+  /** where the press is in the window: the map under it is the one that zooms (`@app/map` `requestMapZoom`) */
+  const zoomBy = (dir: 1 | -1) => column.current?.measureInWindow((x, y, w, h) => { void requestMapZoom(dir, { x: x + w / 2, y: y + h / 2 }); });
   const zoomOn = !!useZoomButtonsSetting()?.on && !wide;
   if (buttons.length === 0 && !zoomOn) return null;
   return (
-    <View testID="map-rail-column" pointerEvents="box-none"
+    <View ref={column} testID="map-rail-column" pointerEvents="box-none"
           style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
                    alignItems: "flex-end", gap: 8 }}>
     {zoomOn && (
@@ -86,7 +90,7 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
             style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
                      overflow: "hidden", ...palette.lift }}>
         {([[ZOOM_BUTTONS_WORDS.zoomIn, "+", 1], [ZOOM_BUTTONS_WORDS.zoomOut, "\u2212", -1]] as const).map(([label, glyph, dir]) => (
-          <Pressable {...hitProps({ w: SIZE, h: SIZE })} key={dir} testID={`zoom:${dir}`} onPress={() => requestMapZoom(dir)}
+          <Pressable {...hitProps({ w: SIZE, h: SIZE })} key={dir} testID={`zoom:${dir}`} onPress={() => zoomBy(dir)}
                      accessibilityRole="button" accessibilityLabel={label}
                      style={({ pressed }) => ({ width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center",
                                                 backgroundColor: pressed ? palette.tint : palette.card,

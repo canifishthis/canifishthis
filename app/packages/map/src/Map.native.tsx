@@ -142,6 +142,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const copy = useRef(new WaterCopy());
   /** The map's size, for the fit padding (the web reads its container). */
   const size = useRef({ width: 0, height: 0 });
+  /** (T1214) the map's view, kept from its layout: the rail's + / − ask which map is under them (`zoom-request.ts`) */
+  const box = useRef<unknown>(null);
   /** A style has finished loading at least once. */
   const [styled, setStyled] = useState(false);
   /**
@@ -544,7 +546,11 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const copyTouched = useRef(false);
   const camNow = useRef({ lon: initial.lon, lat: initial.lat, zoom: initial.zoom });
   // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, like the sheet map's own `zoomControls`; a bare map is a sheet's
-  useEffect(() => bare ? undefined : onMapZoomRequest((dir) => renderer.easeTo({ ...camNow.current, zoom: zoomStep(camNow.current.zoom, dir) }, { duration: 250 })), [bare, renderer]);
+  useEffect(() => bare ? undefined : onMapZoomRequest({
+    rect: () => new Promise((res) => { const v = box.current as { measureInWindow?: (f: (x: number, y: number, w: number, h: number) => void) => void } | null;
+                                      if (!v?.measureInWindow) res(null); else v.measureInWindow((x, y, w, h) => res({ x, y, w, h })); }),
+    zoom: (dir) => renderer.easeTo({ ...camNow.current, zoom: zoomStep(camNow.current.zoom, dir) }, { duration: 250 }),
+  }), [bare, renderer]);
   const lineAt = useRef(waterLine?.at ?? null);
   lineAt.current = waterLine?.at ?? null;
   const lineIds = useRef<ReadonlySet<number>>(new Set());
@@ -974,6 +980,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }, [renderer, colouringSwapped]);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const was = size.current;
+    box.current = e.currentTarget;
     size.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height };
     const { width, height } = size.current;
     setSeenAt((s) => (s.width === width && s.height === height ? s : { ...s, width, height }));

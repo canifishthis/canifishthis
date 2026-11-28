@@ -86,10 +86,10 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   // a site whose GL worker did not load, in its own words
   const [unavailable, setUnavailable] = useState<MapUnavailableReason | null>(null);
   useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError }, setUnavailable);
-  // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, on the browse map that is on screen (a bare map is a sheet's, a held pane's is hidden)
-  useEffect(() => bare ? undefined : onMapZoomRequest((dir) => {
-    const m = refs.map.current, h = refs.host.current;
-    if (m && h && h.offsetWidth > 0 && h.offsetHeight > 0) m.easeTo({ zoom: zoomStep(m.getZoom(), dir) }, { duration: 250 });
+  // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, on the browse map under the press (a bare map is a sheet's)
+  useEffect(() => bare ? undefined : onMapZoomRequest({
+    rect: async () => { const r = refs.host.current?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; },
+    zoom: (dir) => { const m = refs.map.current; if (m) m.easeTo({ zoom: zoomStep(m.getZoom(), dir) }, { duration: 250 }); },
   }), [bare, refs]);
   useLabelsInBC(refs.map, outsideData);
   useLook(refs, { view, theme, modes, groups, hide, show, basemap, focus }, { lookKey, onLookDrawn });
