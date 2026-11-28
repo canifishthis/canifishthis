@@ -54,6 +54,9 @@ export function legacyRedirect(map: Readonly<Record<string, string>>, pathname: 
  *     binding CARDS) — no drawing here; a card that is not there → the site's fixed card (`/share/gauge.png`, `x-card: site`)
  *     AND a marker under `private/cards-missing/` the feeds worker reports. `/gauge/<station>` or a stale slug → one 301 to
  *     the gauge's page.
+ *   - (T1271) `/_expo/static/js/web/<name>.js` → the file's STORED BROTLI (`<name>.js.br`, quality 11, written beside it by
+ *     deploy/lib/precompress-js.sh) for a browser that takes brotli, as the water pages are; any other client gets the
+ *     assets' own answer (the edge compresses it, zstd for a browser that takes it: ~20% larger than brotli 11).
  *   - any other path ending in `/` (the host runs the worker first for every path that ends in a slash too) → ONE 301 to the path without it: the
  *     assets' `drop-trailing-slash` would answer 307, a temporary redirect search engines do not consolidate.
  * Everything else is the assets' own answer.
@@ -65,6 +68,7 @@ export function legacyWorker(map: Readonly<Record<string, string>>, htmlCache = 
 const MAP = ${JSON.stringify(map)};
 const WATER = /^\\/water\\/[a-z0-9-]+$/;
 const GAUGE = ${JSON.stringify(gauges)};
+const JS = /^\\/_expo\\/static\\/js\\/web\\/[\\w.-]+\\.js$/;
 const GAUGE_PATH = /^\\/gauge\\/([A-Za-z0-9]+)(\\/[^/]*)?$/;
 const CARD_CACHE = "public, max-age=900";
 // (T487) a missing card: one marker per station under private/cards-missing/ (refreshed at most hourly), read back into the
@@ -117,6 +121,19 @@ async function water(request, env, url, p) {
   headers.set("content-encoding", br ? "br" : "gzip");
   return new Response(request.method === "HEAD" ? null : stored.body, { status: 200, headers, encodeBody: "manual" });
 }
+// (T1271) a hashed app script as its stored brotli: no brotli, or no stored file (a build without it), is the assets' own answer
+async function script(request, env, url, p) {
+  if (!/\\bbr\\b/.test(request.headers.get("accept-encoding") || "")) return env.ASSETS.fetch(request);
+  const stored = await env.ASSETS.fetch(new Request(url.origin + p + ".br"));
+  // site.sh refuses a build with a script that has no .br; a deploy that slipped through is said in the log, and answered whole
+  if (stored.status !== 200) { console.error("script: no stored brotli for " + p + " (" + stored.status + "); answered by the assets"); return env.ASSETS.fetch(request); }
+  const headers = new Headers(stored.headers);
+  headers.set("content-type", "text/javascript; charset=utf-8");
+  headers.set("cache-control", "public, max-age=31536000, immutable");
+  headers.set("content-encoding", "br");
+  headers.set("vary", "Accept-Encoding");
+  return new Response(request.method === "HEAD" ? null : stored.body, { status: 200, headers, encodeBody: "manual" });
+}
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -127,6 +144,7 @@ export default {
     // one URL form, no trailing slash: a PERMANENT redirect (the assets' own drop-trailing-slash answers 307)
     if (url.pathname.length > 1 && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\\/+$/, "") + url.search, 301);
     if (WATER.test(p)) return water(request, env, url, p);
+    if (JS.test(p)) return script(request, env, url, p);
     if (p.startsWith("/gauge/")) return gauge(request, env, ctx, url, p);
     return env.ASSETS.fetch(request);
   },

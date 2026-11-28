@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { openRegsFixture } from "@app/data/release/node";
 import { buildAll, type Built } from "./build";
 import { TODAY } from "./fixture";
@@ -100,5 +100,37 @@ describe("v1 redirects on the fixture release", () => {
     expect([hub.status, hub.headers.get("location")]).toEqual([301, "https://canifishthis.ca/region/2?x=1"]);
     expect((await get("/water/no-such-water", "br")).status).toBe(404);
     expect(asked).not.toContain("/water/vedder-river/index.html");   // the raw page is never asked for: it is not uploaded
+  });
+  it("(T1271) an app script goes out as its stored brotli to a browser that takes brotli, and as the assets' own file to any other", async () => {
+    const { brotliCompressSync, brotliDecompressSync } = await import("node:zlib");
+    const js = "console.log('app');".repeat(50);
+    const path = "/_expo/static/js/web/index-0123456789abcdef.js";
+    const asked: string[] = [];
+    const env = { ASSETS: { fetch: async (r: Request) => {
+      const p = new URL(r.url).pathname; asked.push(p);
+      if (p === path + ".br") return new Response(new Blob([Buffer.from(brotliCompressSync(js))]), { status: 200, headers: { "content-type": "application/x-br" } });
+      if (p === path) return new Response(js, { status: 200, headers: { "content-type": "text/javascript" } });
+      return new Response("404 page", { status: 404 });
+    } } };
+    const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(built.files.get("_worker.js")!).toString("base64")}`);
+    const get = (p: string, ae: string | null) => mod.default.fetch(new Request(`https://canifishthis.ca${p}`, { headers: ae ? { "accept-encoding": ae } : {} }), env);
+    const br = await get(path, "gzip, deflate, br, zstd");
+    expect([br.status, br.headers.get("content-encoding"), br.headers.get("content-type"), br.headers.get("cache-control"), br.headers.get("vary")])
+      .toEqual([200, "br", "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "Accept-Encoding"]);
+    expect(brotliDecompressSync(Buffer.from(await br.arrayBuffer())).toString()).toBe(js);
+    // no brotli: the assets' own answer (the stored .br is not asked for); another script's path with no stored file: said, answered whole
+    asked.length = 0;
+    const gz = await get(path, "gzip");
+    expect([gz.headers.get("content-encoding"), await gz.text(), asked]).toEqual([null, js, [path]]);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const none = await get("/_expo/static/js/web/later-ffff.js", "br");
+    expect([none.status, err.mock.calls.length]).toEqual([404, 1]);
+    err.mockRestore();
+    // only the scripts folder: another path is untouched; both wrangler files name the folder, so the worker runs first for it
+    expect((await get("/_expo/static/css/app.css", "br")).status).toBe(404);
+    for (const toml of ["staging", "prod"]) {
+      const t = readFileSync(new URL(`../../../deploy/${toml}/site.wrangler.toml`, import.meta.url), "utf8");
+      expect(t).toMatch(/run_worker_first = \[[^\]]*"\/_expo\/static\/js\/web\/\*"/);
+    }
   });
 });
