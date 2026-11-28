@@ -211,7 +211,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     : runs.loading || !runs.facts ? <LoadingState palette={palette} size={110} label={RUN_WORDS.loading}
                                                   style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />
     : vm ? <RunsBody vm={vm} palette={palette} theme={theme} fishImages={fishImages} />
-    : null;
+    : line(RUN_WORDS.noSpeciesChosen, "info-no-species");   // (T1189 PROPOSAL) never a heading over nothing
   const page = (
     <ScrollView testID="water-info" contentContainerStyle={{ flexGrow: 1 }}>
       {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
