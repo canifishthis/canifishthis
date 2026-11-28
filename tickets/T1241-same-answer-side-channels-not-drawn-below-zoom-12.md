@@ -25,37 +25,52 @@ estimate; pictures sent to the owner.
 
 Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat.
 
-## Built (2026-11-28, lane T1241)
-- **Where the flag is cut: the tiles step, from the reach run** (`pipeline/deliver/tiles/calm.py`). A run of side-channel
-  pieces is CALM when it touches its river (drawn main flow of its own FWA watershed code, or that river's own polygon
-  route), is one water with it (same registry items and name: a channel with its own name is kept), and every piece of
-  the run and of that river is bound alike: the same rules (entry, rule, reach or tributary), licensing placements and
-  carried units, steelhead presence rows, DFO salmon places, tidal owner, outside B.C., region home, and the same areas
-  of the three kinds that reach an answer or the map's colour without a rule (national parks, no-access and permit land,
-  `ANSWER_AREA_KINDS`). Calm pieces drawn before z12 are first drawn at z12 (`CALM_FROM_ZOOM`), before `fill_zooms`, so
-  a calm piece that is the only link in its water still draws. Listed in `layers/calm.json`; `atlas.meta.json` `calm`.
-- **Why not the verdicts directly:** the tiles are built before the bundle (the bundle reads their polygons). The flag
-  is the identity of the INPUTS the bundle answers from, and **the bundle proves it** (`pipeline/deliver/bundle/calm.py`,
-  in the build): every listed piece must carry its river piece's whole answer key, read from the groupings the bundle
-  already made (the same part of the water, or the same unnamed part; the same reader key and rule set, DFO chain,
-  mostly-no-access, outside B.C. and note), else the build is refused naming the piece and the fix
-  (`pipeline build --force tiles`). Tiles stay keyed on the atlas
-  (P18: a data-only build never re-ships them); they run after reach (`after`), not keyed on it.
-- **Why the tiles and not the style:** a feature absent below z12 cannot be drawn, tapped, highlighted, outlined, striped
-  closed or labelled (`stream_name` is merged from the written first zooms) on the web, the phone or an offline map; no
-  app change. A style hide needs a per-section release fact in ~25 paint expressions, a tap filter (a transparent
-  feature is still under a finger) and the water copies.
-- **T1240 composes:** the flag reads whatever bindings the reach run has; it does not depend on which parts exist. A fold
-  that makes a channel bound like its river makes it calm at the next tile build; one that makes it differ is caught by
-  the bundle's proof until the tiles are rebuilt.
-- Tests: `pipeline/tests/test_tiles_calm.py` (a tiny atlas + reach run through the real writer; the bundle proof on the
-  real schema; three `needs_tiles`/`needs_bundle` tests over the data under test, the acceptance).
+## Built (2026-11-28, lane T1241; B' as the main chat set it)
+- **Tiles step, from the reach run** (`pipeline/deliver/tiles/calm.py`). A side-channel run is CALM and first drawn at
+  z12 (`CALM_FROM_ZOOM`) when all of these hold:
+  - it touches its river (main flow of its own FWA code, or the river's own polygon route);
+  - it is one water with it;
+  - every piece is bound alike: rules, licensing, steelhead, DFO places, tidal, outside B.C., home region, and
+    national-park / no-access / permit areas.
 
-## Measured (side build on the 11-28 baseline atlas + reach run; lane notes `night-notes-2026-11-28-finish-up/T1241`)
-- Lines drawn below z12 that now draw from z12: 3,693 of 5,643 (3,324 of 4,181 on named waters); z10: 2,214 of 3,518.
-  Skeena at the Exchamsiks, z10: 30 of 73. The estimate (4,005 named) matched by name only. The rule also keeps a run
-  with no drawn river of its own code beside it (1,066 lines), a run mixing a nameless connector into a named braid
-  (499), and a run bound otherwise (53).
-- No answer changed: the answers diff found none in 1,952,275 sections; all 87 bundle tables, the verdicts and the
-  status index are identical; the bundle's proof passed all 3,693; tiles 197.6 MB -> 197.3 MB.
+  The pieces are listed in `layers/calm.json`, with a count in `atlas.meta.json`.
+- **A channel carrying its own closure is kept at every zoom** (`KEEP_CHANNELS_WITH_THEIR_OWN_CLOSURE`, the Work line).
+  "Its own closure" means one of:
+  - a full closure (`bundle.rules.closure_grade`, the one closure predicate: take 0, may not fish for it, no
+    condition; any fish, any dates) narrower than a region-wide rule. Region-wide means every extent is `within` a
+    region, MU group or basin (`REGION_WIDE_AREA_KINDS`) or within the province, with no water named. The spring
+    stream closures and the Region 6 steelhead closure are region-wide; a water row's, a park's, a reserve's or a
+    stretch's closure is not;
+  - a closed DFO place (a reach row with a `closure`, AGENTS 68).
+
+  No single function said "narrower than region-wide" before: `region_wide` is new in `calm.py`. Its proper home is
+  beside `closure_grade`, as a typing the reach run writes once per rule (proposed, not built). The corpus rules are
+  held to the reach run's `entry_digests`; the tiles refuse any other corpus.
+- **Proofs, in the bundle build** (`bundle/calm.py`):
+  - every listed piece is in its river's part with the same reader key, rule set, DFO chain, no-access, outside and
+    note;
+  - no listed piece carries its own closure in the reach run this bundle is built from.
+
+  Either failure refuses the build with "rebuild the tiles on this reach run: python -m pipeline build --force tiles".
+- **Tiles stage key: the atlas alone (P18).** Tiles run after reach, not keyed on it, so a data-only build never
+  re-ships them. Suppose a data release gives a hidden channel its own closure or a different answer: the tiles keep
+  their old list, and the bundle build on the new reach run refuses it, naming the piece and the command. A channel
+  that becomes calm stays drawn until the next tile cut, which is harmless.
+- **T1240 composes:** the flag reads whatever the reach run binds.
+- **Tiles, not style:** a feature absent below z12 cannot be tapped, outlined or labelled; no app change.
+
+## Measured (side build on the 11-28 baseline atlas + reach run; notes `night-notes-2026-11-28-finish-up/T1241`)
+- **B' (built):** 2,939 of 5,643 lines drawn below z12 now draw from z12 (2,636 of 4,181 named). 756 calm lines are
+  kept for their own closure.
+  - z10: 1,771 of 3,518 hidden.
+  - Skeena at the Exchamsiks, z10: 30 of 73.
+  - Klinaklini: 0 hidden; its 4 calm lines carry their own closure.
+  - Squamish z11: 6 of 6.
+- **Safety:** no answer changed (answers diff, 1,952,275 sections). All 87 bundle tables, the verdicts and the status
+  index are identical, so the binding diff is empty. Tiles 197,633,184 → 197,350,386 bytes.
+- **Status-index check (reported, not refused):** 457 hidden B' lines have a `closed` day. Each closes together with
+  its river under a region-wide closure.
+- **Measured alternatives:**
+  - A, closed channels hidden too: 3,693 lines.
+  - Status-index B, any closed day kept: needs a deliver output in the tiles, a cycle in the rebuild; withdrawn.
 
