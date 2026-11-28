@@ -74,7 +74,9 @@ def test_the_review_app_serves_entry_b_and_says_when_it_is_not_placed(tmp_path, 
     f = BD._closures_path()
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps({"entries": K.derive(_stored())}))
-    assert not BD._closed_geometry_path().exists()           # no geometry on file yet
+    # no placement on file yet: the file is there and holds no pieces (a MISSING file is the 503, T1232 follow-up (c))
+    BD._closed_geometry_path().parent.mkdir(parents=True, exist_ok=True)
+    BD._closed_geometry_path().write_text(json.dumps({"pieces": []}))
     got = BD.closure_view(LIVE)
     assert got["id"] == LIVE + "#closed" and got["proposed"] is False and got["rule"]["verbatim"] == "No fishing, year-round"
     assert [(a["name"], a["state"], a["ends"], a["metres"]) for a in got["areas"]] == [
