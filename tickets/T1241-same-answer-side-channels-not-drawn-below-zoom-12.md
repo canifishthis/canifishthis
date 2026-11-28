@@ -36,9 +36,10 @@ Severity: low (a look). Model: Opus. Size: M. Built by the data and release chat
   a calm piece that is the only link in its water still draws. Listed in `layers/calm.json`; `atlas.meta.json` `calm`.
 - **Why not the verdicts directly:** the tiles are built before the bundle (the bundle reads their polygons). The flag
   is the identity of the INPUTS the bundle answers from, and **the bundle proves it** (`pipeline/deliver/bundle/calm.py`,
-  in the build): every listed piece must carry its river piece's whole answer key (same part of the water, reader key,
-  rule set, licensing set, DFO chain, province exceptions, tidal owner, outside, mostly-no-access, note, home region),
-  else the build is refused naming the piece and the fix (`pipeline build --force tiles`). Tiles stay keyed on the atlas
+  in the build): every listed piece must carry its river piece's whole answer key, read from the groupings the bundle
+  already made (the same part of the water, or the same unnamed part; the same reader key and rule set, DFO chain,
+  mostly-no-access, outside B.C. and note), else the build is refused naming the piece and the fix
+  (`pipeline build --force tiles`). Tiles stay keyed on the atlas
   (P18: a data-only build never re-ships them); they run after reach (`after`), not keyed on it.
 - **Why the tiles and not the style:** a feature absent below z12 cannot be drawn, tapped, highlighted, outlined, striped
   closed or labelled (`stream_name` is merged from the written first zooms) on the web, the phone or an offline map; no
