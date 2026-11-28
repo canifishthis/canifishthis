@@ -716,15 +716,15 @@ describe("native only (T317)", () => {
  */
 describe.each(["web", "native"] as const)("(T1214) the rail's + / − (Zoom buttons) step this map one level: %s", (name) => {
   const P = PLATFORMS[name];
-  it("a press over the map steps it one level in, one out", async () => {
+  it("a press over the map steps it one level; presses inside the ease add up (in, in, out: +1, +2, +1 from where it started)", async () => {
     render(<P.Map {...base({ data: undefined, highlight: undefined })} />);
     await waitFor(() => expect(name === "web" ? web.map : native.props).toBeTruthy());
     // the native map's box is measured from its layout (jsdom has none to give: the engine view reports it as the host does)
     if (name === "native") act(() => { (native.props!.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 390, height: 700 } },
       currentTarget: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } }); });
     log.length = 0;
-    await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); await requestMapZoom(-1, { x: 0, y: 0 }); });
-    expect(log.filter((l) => l.startsWith("ease")).map((l) => /z(\d+)/.exec(l)![1])).toEqual([String(INITIAL.zoom + 1), String(INITIAL.zoom - 1)]);
+    await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); await requestMapZoom(1, { x: 0, y: 0 }); await requestMapZoom(-1, { x: 0, y: 0 }); });
+    expect(log.filter((l) => l.startsWith("ease")).map((l) => /z(\d+)/.exec(l)![1])).toEqual([String(INITIAL.zoom + 1), String(INITIAL.zoom + 2), String(INITIAL.zoom + 1)]);
   });
 });
 
@@ -949,7 +949,8 @@ it("(T621, G15) zoomControls puts + / − on a bare phone map, one level a press
   log.length = 0;
   fireEvent.click(await screen.findByLabelText("Zoom in"));
   fireEvent.click(screen.getByLabelText("Zoom out"));
-  expect(log).toEqual(["ease [-122,49] z10 250ms", "ease [-122,49] z8 250ms"]);
+  // (T1214 review) the out press, inside the in press's ease, steps from the level asked for (10), not the camera (9)
+  expect(log).toEqual(["ease [-122,49] z10 250ms", "ease [-122,49] z9 250ms"]);
 });
 
 it("(T621, G19) a tap on a titled pin shows its words, as the web's popup does; another tap puts them away", async () => {

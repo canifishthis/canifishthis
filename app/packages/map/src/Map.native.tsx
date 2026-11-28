@@ -55,7 +55,8 @@ import { salmonCircleLayers, salmonCirclesData } from "./salmon-circles";
 import { baseAdapter } from "./adapters/contract";
 import { nativeRenderer } from "./adapters/native";
 import { mapChrome } from "./chrome";
-import { zoomStep } from "./zoom-step";
+import { pendingZoom, ZOOM_EASE_MS } from "./zoom-step";
+import { useMapLayer } from "./map-layer";
 import { onMapZoomRequest } from "./zoom-request";
 import { nativeStyle } from "./native-style";
 import { NativeLookTracker } from "./look-drawn";
@@ -545,12 +546,16 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const copyStale = useRef(true);
   const copyTouched = useRef(false);
   const camNow = useRef({ lon: initial.lon, lat: initial.lat, zoom: initial.zoom });
+  /** (T1214 review) the level last asked for: a second press inside the ease steps from it, not from the settled camera */
+  const asked = useRef(pendingZoom());
+  const layer = useMapLayer();
   // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, like the sheet map's own `zoomControls`; a bare map is a sheet's
   useEffect(() => bare ? undefined : onMapZoomRequest({
     rect: () => new Promise((res) => { const v = box.current as { measureInWindow?: (f: (x: number, y: number, w: number, h: number) => void) => void } | null;
                                       if (!v?.measureInWindow) res(null); else v.measureInWindow((x, y, w, h) => res({ x, y, w, h })); }),
-    zoom: (dir) => renderer.easeTo({ ...camNow.current, zoom: zoomStep(camNow.current.zoom, dir) }, { duration: 250 }),
-  }), [bare, renderer]);
+    layer,
+    zoom: (dir) => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, Date.now()) }, { duration: ZOOM_EASE_MS }),
+  }), [bare, renderer, layer]);
   const lineAt = useRef(waterLine?.at ?? null);
   lineAt.current = waterLine?.at ?? null;
   const lineIds = useRef<ReadonlySet<number>>(new Set());
@@ -931,7 +936,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     probe?.settled();
     panProbe.settled();
     const ne = e.nativeEvent;          // before anything async, as with a press
-    if (ne?.userInteraction) setCallout(null);      // (T621, G19) a pan puts a pin's words away
+    if (ne?.userInteraction) { setCallout(null); asked.current.reset(); }      // (T621, G19) a pan puts a pin's words away
     if (ne?.center && ne.zoom !== undefined) {
       const b = ne.bounds;
       cb.current.onMoved?.({ lon: ne.center[0], lat: ne.center[1], zoom: ne.zoom,
@@ -1098,7 +1103,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
             <Pressable key={label} accessibilityRole="button" aria-label={label} testID={`zoom:${dir}`}
                        style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center",
                                 borderTopWidth: dir === -1 ? 1.5 : 0, borderColor: furniture.ink }}
-                       onPress={() => renderer.easeTo({ ...camNow.current, zoom: zoomStep(camNow.current.zoom, dir) }, { duration: 250 })}>
+                       onPress={() => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, Date.now()) }, { duration: 250 })}>
               <Text style={{ color: furniture.ink, fontSize: 20, lineHeight: 22, fontFamily: "Archivo_600SemiBold" }}>{glyph}</Text>
             </Pressable>))}
         </View>) : null}

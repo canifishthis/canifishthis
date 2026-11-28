@@ -26,6 +26,7 @@ export { colour } from "./chrome";
 export { type TraceProp } from "./trace-overlay";
 export { pressSpot } from "./spots";
 export { requestMapZoom } from "./zoom-request";
+export { MapLayerContext } from "./map-layer";
 export { MapLab } from "./MapLab";
 export { LAB_ON } from "./lab";
 export { mapChrome, GEOMETRY as MAP_GEOMETRY } from "./chrome";
