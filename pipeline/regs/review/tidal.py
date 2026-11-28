@@ -397,8 +397,10 @@ def load(p: Path | None = None) -> dict:
     p2 = pass2_path()
     try:
         mt2 = p2.stat().st_mtime if p2 is not None else None
-    except OSError:
-        p2, mt2 = None, None
+    except FileNotFoundError as ex:   # (T1232) was "no pass 2": the evidence and the reworded-words stale marks vanished
+        raise FileNotFoundError(f"{p2} is missing: the tidal pass-2 evidence is read from it (5 tidal marks point at rows "
+                                "that exist only there). Re-make it: .venv/bin/python -m pipeline.tools.audit.tidal_pass2 "
+                                "propose --basemap data/source/bc.pmtiles") from ex
     return _load(str(p), mt, str(p2) if p2 else None, mt2)
 
 

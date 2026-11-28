@@ -39,8 +39,9 @@ def _mtime(p: Path) -> float:
 def _load(p: str, _m: float) -> dict:
     try:
         doc = json.loads(Path(p).read_text())
-    except OSError:
-        return {"cutoff": {}, "rows": [], "by_id": {}}
+    except FileNotFoundError as ex:   # (T1232) was an empty sample: every q154 mark then read as an orphan (80 of them)
+        raise FileNotFoundError(f"{p} is missing: the Q154 sample ponds are read from it (its generator is gone, so restore "
+                                f"it: git checkout -- data/generated/review/q154/sample.json)") from ex
     rows = doc.get("rows") or []
     return {"cutoff": doc.get("cutoff") or {}, "rows": rows, "by_id": {r["id"]: r for r in rows}}
 
