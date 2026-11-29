@@ -1,5 +1,5 @@
 """LAKE FACTS (owner 2026-10-21, docs/app-integration/decisions.md, "Map, colour and chrome": prepared for the stocking and
-bathy feeds). The release's optional `lake-facts` file (format `lakes/1`; T1269: never `lakes`) carries, per lake
+bathy feeds). The release's optional `lake-facts` file (format `lakes/2`; T1269: never `lakes`) carries, per lake
 SECTION, a survey state and a last stocked day; `deliver all`'s lake_facts step writes it (its writer:
 test_lake_facts_t1269.py).
 
@@ -76,15 +76,17 @@ def test_facts_by_section_join_the_bound_waters_to_their_handles():
 
 def test_the_file_is_header_then_delta_coded_sections_and_round_trips():
     raw = LF.encode({3: (LF.SHEET, 7425), 7: (LF.NONE, 20381), 300: (LF.DIGITISED, None)},
-                    handles="d768d6e135e62b99", asof=20382)
-    assert raw == (b"BCLK" + bytes([1]) + bytes.fromhex("d768d6e135e62b99")
+                    handles="d768d6e135e62b99", asof=20382, charts={300: LF.Chart(6096, 1971, LF.UNIT_FEET)})
+    assert raw == (b"BCLK" + bytes([2]) + bytes.fromhex("d768d6e135e62b99")
                    + bytes([0x9f, 0x9f, 0x01])          # asof + 1 = 20383, LEB128
                    + bytes([3])                          # three sections
-                   + bytes([3, 1, 0x82, 0x3a])           # sid 3: sheet, stocked day 7425 + 1
-                   + bytes([4, 0, 0x9e, 0x9f, 0x01])     # sid 7 (+4): no survey, stocked 20381 + 1
-                   + bytes([0xa5, 0x02, 2, 0]))          # sid 300 (+293): digitised, never stocked
+                   + bytes([3, 1, 0x82, 0x3a, 0, 0, 0])  # sid 3: sheet, stocked day 7425 + 1, no chart value
+                   + bytes([4, 0, 0x9e, 0x9f, 0x01, 0, 0, 0])   # sid 7 (+4): no survey, stocked 20381 + 1
+                   # sid 300 (+293): digitised, never stocked; deepest line 6096 cm, survey year 1971, units feet
+                   + bytes([0xa5, 0x02, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2]))
     assert LF.decode(raw) == {"handles": "d768d6e135e62b99", "asof": 20382,
-                              "facts": {3: (LF.SHEET, 7425), 7: (LF.NONE, 20381), 300: (LF.DIGITISED, None)}}
+                              "facts": {3: (LF.SHEET, 7425), 7: (LF.NONE, 20381), 300: (LF.DIGITISED, None)},
+                              "charts": {300: LF.Chart(6096, 1971, LF.UNIT_FEET)}}
 
 
 def test_a_file_from_another_atlas_is_refused_by_the_release():
@@ -99,8 +101,8 @@ def test_the_contract_names_the_file_and_its_format():
     from pipeline.deliver.release import build as B
     from pipeline.deliver.release import contract as C
     assert (B.FORMATS["lake-facts"], C.FILES["lake-facts"], "lake-facts" in C.OPTIONAL) == \
-        ("lakes/1", {"format": "lakes/1", "kind": "bin", "tables": {}}, True)
-    assert C.UNITS["lake-facts"].startswith("lakes/1: 'BCLK'")
+        ("lakes/2", {"format": "lakes/2", "kind": "bin", "tables": {}}, True)
+    assert C.UNITS["lake-facts"].startswith("lakes/2: 'BCLK'")
 
 
 def test_the_release_ships_lakes_only_when_handed_a_file(monkeypatch, tmp_path):

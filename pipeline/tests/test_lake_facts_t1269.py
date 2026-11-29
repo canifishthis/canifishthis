@@ -28,7 +28,9 @@ def _placed(d: Path, rows, inputs=INPUTS) -> Path:
     d.mkdir(parents=True, exist_ok=True)
     (d / "contours.geojsonl").write_text("")
     (d / "lake_facts.json").write_text(json.dumps({"schema": "bathy-lake-facts/1", "lakes": [
-        {"item": f"wbk:{w}", "wbk": w, "contours": n} for w, n in rows]}))
+        {"item": f"wbk:{w}", "wbk": w, "contours": n, "deepest_m": 60.96 if w == 10 else None,
+         "survey_year": 1971 if w == 10 else None, "units": "feet" if w == 10 else "metres"}
+        for w, n in rows]}))
     (d / "report.json").write_text(json.dumps({"inputs": inputs}))
     return d
 
@@ -51,7 +53,9 @@ def _bundle(p: Path, handles: str) -> Path:
 def test_digitised_is_exactly_the_lakes_that_draw_a_line(tmp_path):
     d = _placed(tmp_path / "placed", [(30, 4), (10, 2), (20, 0)])
     drawn, rep = LF.digitised_lakes(d, inputs=INPUTS)
-    assert drawn == [10, 30]
+    assert list(drawn) == [10, 30]
+    # a lake's chart as the producer wrote it: the deepest line in cm, the year, the units; a value the row lacks stays 0
+    assert drawn == {10: LF.Chart(6096, 1971, LF.UNIT_FEET), 30: LF.Chart(0, 0, LF.UNIT_METRES)}
     assert rep == {"placed_lakes": 3, "drawn": 2, "no_line_drawn": ["wbk:20"]}
 
 
@@ -78,6 +82,15 @@ def test_each_lake_through_its_own_section_and_a_gone_lake_refused():
         LF.survey_facts([10, 99], [], handles)
 
 
+def test_units_the_file_cannot_name_are_refused(tmp_path):
+    d = _placed(tmp_path / "placed", [(10, 2)])
+    doc = json.loads((d / "lake_facts.json").read_text())
+    doc["lakes"][0]["units"] = "fathoms"
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    with pytest.raises(LF.LakeFactsInputError, match="neither 'metres' nor 'feet'"):
+        LF.digitised_lakes(d, inputs=INPUTS)
+
+
 def test_the_switch_off_ships_no_survey_value(monkeypatch):
     """MUTATION PIN of `SURVEY_TINT_SHIPS` (planning D5: the tint can be switched off by one constant)."""
     assert LF.SURVEY_TINT_SHIPS is True
@@ -93,14 +106,15 @@ def test_no_stocking_is_invented(monkeypatch):
         LF.survey_facts([10], [], {"lake:10": 7})
 
 
-def test_make_writes_lakes_1_against_the_bundles_atlas(tmp_path):
+def test_make_writes_lakes_2_against_the_bundles_atlas(tmp_path):
     atlas = _atlas(tmp_path / "atlas", ["1:0", "lake:10", "lake:30", "2:0"])
     want = SHD.digest_for(atlas)
     raw, rep = LF.make(bundle=_bundle(tmp_path / "b.sqlite", want), placed=_placed(tmp_path / "placed", [(30, 1), (10, 3)]),
                        build=atlas, matches=tmp_path / "absent.json", inputs=INPUTS)
     got = LF.decode(raw)
     h = SHD.read(atlas)[1]
-    assert got == {"handles": want, "asof": None, "facts": {h["lake:10"]: (2, None), h["lake:30"]: (2, None)}}
+    assert got == {"handles": want, "asof": None, "facts": {h["lake:10"]: (2, None), h["lake:30"]: (2, None)},
+                   "charts": {h["lake:10"]: LF.Chart(6096, 1971, LF.UNIT_FEET), h["lake:30"]: LF.Chart(0, 0, LF.UNIT_METRES)}}
     assert {k: rep[k] for k in ("digitised", "sheet", "stocked", "survey_tint_ships")} == \
         {"digitised": 2, "sheet": 0, "stocked": 0, "survey_tint_ships": True}
     # another atlas's handle table is refused
@@ -116,9 +130,9 @@ def test_the_facts_ship_as_lake_facts_never_as_lakes():
     from the contract, so no release can carry it (the release writes only the contract's files)."""
     assert (LF.RELEASE_FILE, LF.RETIRED_FILE) == ("lake-facts", "lakes")
     assert LF.RETIRED_FILE not in C.FILES and LF.RETIRED_FILE not in C.OPTIONAL and LF.RETIRED_FILE not in RB.SIZE_GATES
-    assert C.FILES[LF.RELEASE_FILE]["format"] == LF.FORMAT == "lakes/1"
+    assert C.FILES[LF.RELEASE_FILE]["format"] == LF.FORMAT == "lakes/2"
     assert LF.RELEASE_FILE in C.OPTIONAL and RB.SIZE_GATES[LF.RELEASE_FILE] == 100_000
-    assert RB.built_formats()[LF.RELEASE_FILE] == "lakes/1"
+    assert RB.built_formats()[LF.RELEASE_FILE] == "lakes/2"
 
 
 def test_a_manifest_refuses_a_file_named_lakes_at_run_time():
@@ -140,4 +154,4 @@ def test_the_app_gate_asks_no_app_for_lake_facts():
     assert apps["0.9.0"]["lakes"] == ["lakes/1"] and LF.RELEASE_FILE not in apps["0.9.0"]
     m = {"files": {LF.RELEASE_FILE: {"format": LF.FORMAT}}}
     row = {**{k: v for k, v in apps["0.9.0"].items() if k != "lakes"}, LF.RELEASE_FILE: [LF.FORMAT]}
-    assert [app_gate.needs(m, apps), app_gate.needs(m, {**apps, "0.10.0": row})] == [{"lakes/1": oldest}] * 2
+    assert [app_gate.needs(m, apps), app_gate.needs(m, {**apps, "0.10.0": row})] == [{"lakes/2": oldest}] * 2

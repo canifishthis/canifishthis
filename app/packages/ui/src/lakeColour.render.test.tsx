@@ -10,7 +10,7 @@ import type { WaterSource } from "@app/data";
 import { lakeFileState, releaseHasDepthTint, useLakeColour } from "./lakeColour";
 
 const facts = (tag: string, surveyed = 0): LakeFacts => ({
-  handles: tag, asof: 46314, sections: 1, surveyed, sheets: 0, stocked: 0, survey: () => null, stockedDay: () => null,
+  handles: tag, asof: 46314, sections: 1, surveyed, sheets: 0, stocked: 0, survey: () => null, stockedDay: () => null, chart: () => null,
 });
 const source = (f: LakeFacts | null | Error, asked: string[] = []) =>
   ({ lakeFacts: async () => { asked.push("lakeFacts"); if (f instanceof Error) throw f; return f; } } as unknown as WaterSource);

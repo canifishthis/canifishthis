@@ -37,7 +37,7 @@ def main(argv=None) -> int:
     ap.add_argument("--tiles-release-root", type=Path, default=ROOTS.release,
                     help="where that tile set's released folder (tiles/<version>/) is (default: data/release)")
     ap.add_argument("--lake-facts", type=Path, default=None,
-                    help="(T1269) the lakes/1 file `deliver all`'s lake_facts step wrote (pipeline/deliver/lake_facts.py), "
+                    help="(T1269) the lakes/2 file `deliver all`'s lake_facts step wrote (pipeline/deliver/lake_facts.py), "
                          "shipped as `lake-facts`; none given: the release ships none")
     ap.add_argument("--synopsis", type=Path, default=None,
                     help="the synopsis PDF this release ships for the highlighted 'open the PDF' (T215; default: the repo copy)")

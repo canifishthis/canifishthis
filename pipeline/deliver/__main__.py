@@ -388,7 +388,7 @@ def main(argv=None) -> int:
     cc.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
     cc.add_argument("--export-dir", type=Path, default=None,
                     help="the answers' directory (default: the canonical export's)")
-    lf = sub.add_parser("lake_facts", help="(T1269) the release's lake-facts file (lakes/1): the Depth colouring's "
+    lf = sub.add_parser("lake_facts", help="(T1269) the release's lake-facts file (lakes/2): the Depth colouring's "
                                            "survey values from the tiles' placed depth lines")
     lf.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
     lf.add_argument("--tiles", type=Path, default=GENERATED.tiles,

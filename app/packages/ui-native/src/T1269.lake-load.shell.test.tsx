@@ -24,7 +24,7 @@ import { LIGHT } from "./theme";
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
 const H = "d768d6e135e62b99";
 /** lakes/1 as the pipeline's writer makes it: two digitised lakes, no stocking. */
-const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, 2, 12, 2, 0, 3, 2, 0]), H);
+const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 2, 12, 2, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0]), H);
 
 type Stub = { onLayers?: () => void; lakes?: { facts: LakeFacts } | null };
 vi.mock("./MapScreen", () => ({

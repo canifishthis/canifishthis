@@ -20,7 +20,7 @@ WHY THE FILE IS `lake-facts`, NOT `lakes` (T1269, planning chat D4). Installed a
 So the facts ship under a NAME no such app knows: an app's `readsRelease` passes a file its contract does not know (a
 newer release's), its loader never asks for it, and the release's app gate (`app_gate.needs`) asks nothing of any app
 for it, so `minAppVersion` does not move. `lakes` is gone from the contract (`RETIRED_FILE`): no release can carry it
-again. The bytes are unchanged (`lakes/1`, below): only the name moved.
+again. The name moved; the layout is `lakes/2` below.
 
 OWNER 2026-10-21 (docs/app-integration/decisions.md, "Map, colour and chrome"): prepared for the stocking and bathy
 feeds before they existed; the source-agnostic parts (the format, the binding rule, the fold) are kept for T200.
@@ -45,7 +45,7 @@ Pigeon). When the FWA names none of the code's lakes, every lake under it binds.
 REFUSED: a migrated key landing on the wrong water tells somebody there are fish where there are none. A feed reports
 the count of every verdict; nothing is dropped silently.
 
-THE FILE (`lakes/1`, shipped as `lake-facts`), little-endian, varints LEB128:
+THE FILE (`lakes/2`, shipped as `lake-facts`; T1297 added the chart half to the never-shipped `lakes/1`), little-endian, varints LEB128:
     magic    b"BCLK"
     version  u8 = 1
     handles  8 bytes: the bundle's `meta.section_handles` (16 hex digits) as raw bytes
@@ -55,6 +55,9 @@ THE FILE (`lakes/1`, shipped as `lake-facts`), little-endian, varints LEB128:
       sid delta  varint (from the previous sid; the first from 0)
       survey     u8: 0 none, 1 sheet, 2 digitised
       stocked    varint: last release day + 1, 0 = never stocked (or not known)
+      deepest    varint: the deepest CHARTED LINE in centimetres (the producer's `deepest_m` x 100, rounded), 0 = none
+      year       varint: the chart's survey year, 0 = not known
+      units      u8: the units the chart's own lines are numbered in: 0 none, 1 metres, 2 feet
 A section the file does not list has no survey and no stocking: absence is the claim.
 """
 from __future__ import annotations
@@ -68,7 +71,7 @@ from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence, Set, Tup
 from pipeline.deliver.binary import read_varint, varint
 from pipeline.deliver.tiles.names import normalise
 
-FORMAT = "lakes/1"
+FORMAT = "lakes/2"
 #: the release file's name (the contract's key, `release.contract.FILES`): see "WHY THE FILE IS `lake-facts`" above
 RELEASE_FILE = "lake-facts"
 #: the name apps up to 0.9.0 read (and light their Depth colouring from, with no depth credit): never in a release again
@@ -81,7 +84,7 @@ SURVEY_TINT_SHIPS = True
 #: with the owner first). None: no lake carries a stocked day and the file names no as-of day.
 STOCKING_FEED = None
 MAGIC = b"BCLK"
-VERSION = 1
+VERSION = 2
 NONE, SHEET, DIGITISED = 0, 1, 2
 #: day numbers count from here: stocking records reach back past 1901, so 1970 would make the oldest negative
 EPOCH = dt.date(1900, 1, 1)
@@ -97,6 +100,16 @@ class FwaLake(NamedTuple):
 
 
 Facts = Dict[int, Tuple[int, Optional[int]]]
+UNIT_NONE, UNIT_METRES, UNIT_FEET = 0, 1, 2
+_UNITS = {"metres": UNIT_METRES, "feet": UNIT_FEET}
+
+
+class Chart(NamedTuple):
+    """What the lake's chart says of itself (T1297): the deepest drawn LINE (not a sounded maximum), the survey year, and
+    the units the chart's lines are numbered in. 0 / 0 / UNIT_NONE is never stored: a lake with no value has no entry."""
+    deepest_cm: int
+    year: int
+    units: int
 
 
 def core(name: str) -> str:
@@ -151,25 +164,32 @@ def _varint(n: int) -> bytes:
     return varint(n, "lake facts")
 
 
-def encode(f: Facts, *, handles: str, asof: Optional[int]) -> bytes:
+def encode(f: Facts, *, handles: str, asof: Optional[int], charts: Optional[Mapping[int, Chart]] = None) -> bytes:
     out = bytearray(MAGIC + bytes([VERSION]) + bytes.fromhex(handles))
     out += _varint(0 if asof is None else asof + 1)
     out += _varint(len(f))
+    charts = charts or {}
+    stray = sorted(set(charts) - set(f))
+    if stray:
+        raise ValueError(f"lake facts: a chart for section(s) {stray} that the file does not list")
     prev = 0
     for sid in sorted(f):
         s, d = f[sid]
-        out += _varint(sid - prev) + bytes([s]) + _varint(0 if d is None else d + 1)
+        c = charts.get(sid, Chart(0, 0, UNIT_NONE))
+        out += (_varint(sid - prev) + bytes([s]) + _varint(0 if d is None else d + 1)
+                + _varint(c.deepest_cm) + _varint(c.year) + bytes([c.units]))
         prev = sid
     return bytes(out)
 
 
 def decode(b: bytes) -> dict:
     if b[:4] != MAGIC or b[4] != VERSION:
-        raise ValueError("lake facts: not a lakes/1 file")
+        raise ValueError("lake facts: not a lakes/2 file")
     handles = b[5:13].hex()
     a, i = read_varint(b, 13)
     n, i = read_varint(b, i)
     out: Facts = {}
+    charts: Dict[int, Chart] = {}
     sid = 0
     for _ in range(n):
         d, i = read_varint(b, i)
@@ -178,15 +198,21 @@ def decode(b: bytes) -> dict:
         i += 1
         st, i = read_varint(b, i)
         out[sid] = (s, None if st == 0 else st - 1)
+        cm, i = read_varint(b, i)
+        yr, i = read_varint(b, i)
+        u = b[i]
+        i += 1
+        if cm or yr or u:
+            charts[sid] = Chart(cm, yr, u)
     if i != len(b):
         raise ValueError(f"lake facts: {len(b) - i} trailing bytes")
-    return {"handles": handles, "asof": None if a == 0 else a - 1, "facts": out}
+    return {"handles": handles, "asof": None if a == 0 else a - 1, "facts": out, "charts": charts}
 
 
 def handles_of(b: bytes) -> str:
     """The handle digest a lakes file was built against."""
     if b[:4] != MAGIC:
-        raise ValueError("lake facts: not a lakes/1 file")
+        raise ValueError("lake facts: not a lakes/2 file")
     return b[5:13].hex()
 
 
@@ -197,8 +223,8 @@ class LakeFactsInputError(RuntimeError):
 
 
 def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
-                    placings: Optional[Path] = None) -> Tuple[List[int], dict]:
-    """(the WATERBODY_KEYs whose depth lines the tiles draw, sorted; a report) from the one producer's per-lake file
+                    placings: Optional[Path] = None) -> Tuple[Dict[int, Chart], dict]:
+    """({the WATERBODY_KEY of each lake whose depth lines the tiles draw: its `Chart`}, in key order; a report) from the one producer's per-lake file
     beside the placed lines (`placed_contours`, T1268), RAISING when that set is missing or was made from other inputs
     than the frozen placings now (`require_current`). A lake counts when at least one of its lines is drawn
     (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`."""
@@ -209,7 +235,7 @@ def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
     if not P.shipping(P.load(placings)):
         # no shipping frozen placing: the tiles draw no depth line and make no placed set (`export_contours`), so no
         # lake is digitised. Asked of the frozen file itself, as the tiles ask it, never of a missing folder.
-        return [], {"placed_lakes": 0, "drawn": 0, "no_line_drawn": []}
+        return {}, {"placed_lakes": 0, "drawn": 0, "no_line_drawn": []}
     d = Path(placed)
     placed_contours.require_current(d, inputs=inputs)
     p = d / "lake_facts.json"
@@ -219,9 +245,26 @@ def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
     if doc.get("schema") != "bathy-lake-facts/1":
         raise LakeFactsInputError(f"{p}: schema {doc.get('schema')!r} is not bathy-lake-facts/1")
     rows = doc["lakes"]
-    drawn = sorted({int(r["wbk"]) for r in rows if r["contours"] > 0})
+    drawn: Dict[int, Chart] = {}
+    for r in sorted(rows, key=lambda r: int(r["wbk"])):
+        if r["contours"] > 0:
+            w = int(r["wbk"])
+            if w in drawn:
+                raise LakeFactsInputError(f"{p}: lake {w} has two rows; a lake has one chart in the file")
+            drawn[w] = _chart(r, p)
     return drawn, {"placed_lakes": len(rows), "drawn": len(drawn),
                    "no_line_drawn": sorted(r["item"] for r in rows if r["contours"] == 0)}
+
+
+def _chart(r: Mapping, p: Path) -> Chart:
+    """The producer's row as the file holds it. A missing value stays missing (0): never guessed (W46); units the file
+    cannot name are REFUSED."""
+    u = r.get("units")
+    if u not in _UNITS:
+        raise LakeFactsInputError(f"{p}: lake {r['wbk']}: units {u!r} is neither 'metres' nor 'feet'")
+    m = r.get("deepest_m")
+    y = r.get("survey_year")
+    return Chart(0 if m is None else round(float(m) * 100), 0 if y is None else int(y), _UNITS[u])
 
 
 def sheet_lakes(matches: Path) -> List[int]:
@@ -270,13 +313,16 @@ def make(*, bundle: Path, placed: Path, build: Optional[Path] = None,
     if matches is None:
         from pipeline.common.curated import CURATED
         matches = Path(CURATED.bathymetry.matches)
-    drawn, rep = digitised_lakes(Path(placed), inputs=inputs, placings=placings)
-    sheets = sorted(set(sheet_lakes(matches)) - set(drawn))
-    f = survey_facts(drawn, sheets, SHD.read(b)[1])
-    raw = encode(f, handles=want, asof=None)
+    charts, rep = digitised_lakes(Path(placed), inputs=inputs, placings=placings)
+    sheets = sorted(set(sheet_lakes(matches)) - set(charts))
+    hd = SHD.read(b)[1]
+    f = survey_facts(sorted(charts), sheets, hd)
+    sid_chart = {hd[f"lake:{w}"]: c for w, c in charts.items() if hd[f"lake:{w}"] in f}
+    raw = encode(f, handles=want, asof=None, charts=sid_chart)
     got = decode(raw)
     rep = {**rep, "survey_tint_ships": SURVEY_TINT_SHIPS, "stocking_feed": STOCKING_FEED,
            "digitised": sum(1 for s, _ in got["facts"].values() if s == DIGITISED),
            "sheet": sum(1 for s, _ in got["facts"].values() if s == SHEET),
-           "stocked": sum(1 for _, d in got["facts"].values() if d is not None), "bytes": len(raw)}
+           "stocked": sum(1 for _, d in got["facts"].values() if d is not None),
+           "with_deepest": sum(1 for c in got["charts"].values() if c.deepest_cm), "bytes": len(raw)}
     return raw, rep

@@ -142,7 +142,7 @@ describe("releaseLoader", () => {
     expect([o.closed.filter((n) => n === "regs-2").length, late.map(String)]).toEqual([0, ["Error: regs-2: close failed", "Error: regs-2: close failed"]]);
   });
   it("the lake facts: decoded once on first ask against the release's handles; null when the release has none", async () => {
-    const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0]);
+    const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0, 0, 0, 0]);
     const asked: string[] = [];
     const L = releaseLoader(manifest({ core: "c", "lake-facts": "l" }), { bytes: async (n) => { asked.push(n); return lakes; } },
                             fakeOpen());
@@ -162,7 +162,7 @@ describe("releaseLoader", () => {
     expect([await L.lakes(), asked, L.opened()]).toEqual([null, [], []]);
   });
   it("(T287) an applied update takes over the decodes of the files it did not change — the same objects, nothing read", async () => {
-    const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0]);
+    const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0, 0, 0, 0]);
     const asked: string[] = [];
     const src = { bytes: async (n: string) => { asked.push(n); return lakes; } };
     const prev = releaseLoader(manifest({ core: "c", "lake-facts": "l" }, "r-1"), src, fakeOpen());

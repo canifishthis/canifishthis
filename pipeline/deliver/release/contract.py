@@ -53,7 +53,7 @@ def region_tables(sections=()) -> dict:
     return out
 
 
-#: the files a release may omit. (T1269) `lake-facts`, the lake modes' values (lakes/1): `deliver all` builds it into
+#: the files a release may omit. (T1269) `lake-facts`, the lake modes' values (lakes/2): `deliver all` builds it into
 #: every release from now; optional so an app built from this contract still reads a release cut before it (its absence
 #: greys Depth and Stocked, said by the manifest). It replaces the slot `lakes`, which apps up to 0.9.0 read: that name
 #: is retired so no release can light their Depth colouring (they carry no depth credit; `lake_facts.RETIRED_FILE`).
@@ -289,9 +289,10 @@ UNITS = {
                 "members by ord: bit i set where member i stands on the section's own water (along the water, across a "
                 "water_continue, a lake on the way ends it: the bundle's section_own)",
     "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",
-    LF.RELEASE_FILE: "lakes/1: 'BCLK', u8 1, 8 bytes section_handles, LEB128 asof+1, LEB128 count, then per section "
+    LF.RELEASE_FILE: "lakes/2: 'BCLK', u8 2, 8 bytes section_handles, LEB128 asof+1, LEB128 count, then per section "
              "(sid ascending) LEB128 sid delta, u8 survey (0 none, 1 sheet, 2 digitised), LEB128 stocked day+1 "
-             "(0 never); days since 1900-01-01 (pipeline/deliver/lake_facts.py)",
+             "(0 never), LEB128 deepest charted line in cm (0 none), LEB128 survey year (0 unknown), u8 chart units "
+             "(0 none, 1 metres, 2 feet); days since 1900-01-01 (pipeline/deliver/lake_facts.py)",
     "salmon": "salmon/4: 'BCSA', u8 4, 8 bytes section_handles, u32le JSON length + UTF-8 JSON (credit, default, "
               "regions (+ the header notes, the bucket's quota tree, T356 shared + sizes), verdicts (+ T332 an open day's "
               "quota tree, T356 c a header closure; u 1: both regions' words, no number; T796 f 1 on a closed verdict from "

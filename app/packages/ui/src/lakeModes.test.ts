@@ -8,9 +8,9 @@ import { decodeLakeFacts } from "@app/core";
 import { lakeModesReady, lakeValuesCarried } from "./lakeColour";
 
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
-/** A lakes/1 file: header, then (sid delta, survey code, stocked day + 1, each under 128: one varint byte) per section. */
+/** A lakes/2 file: header, then (sid delta, survey code, stocked day + 1, each under 128: one varint byte) per section. */
 const file = (...rows: (readonly [number, number, number])[]) => decodeLakeFacts(Uint8Array.from([
-  0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, rows.length, ...rows.flat(),
+  0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, rows.length, ...rows.flatMap((r) => [...r, 0, 0, 0]),
 ]), "d768d6e135e62b99");
 const DAY = 46314;
 

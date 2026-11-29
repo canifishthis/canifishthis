@@ -31,8 +31,8 @@ writes paint, derives three per-water flags for search, converts the climatology
   geo            part_geo (T182: "show on the map" without the whole water file), bundle
   flow-area      the panel target areas, one varint per paint section (paint.py)  bundle
   flow-small     (T823) per paint section, the panel members much bigger than it  bundle
-  lake-facts     per lake section, surveyed / last stocked — the Depth and        lakes/1, from `deliver all`'s
-                 Stocked modes' values (lakes/1; T1269: not `lakes`, which        lake_facts step (lake_facts.py:
+  lake-facts     per lake section, survey / chart / stocked — the Depth and        lakes/2, from `deliver all`'s
+                 Stocked modes' values (lakes/2; T1269: not `lakes`, which        lake_facts step (lake_facts.py:
                  apps up to 0.9.0 read)                                           the tiles' placed depth lines)
 
 Every SQLite file carries a `meta` table: format, section_handles, reach_digest (+ rule_ids_sha256 and the card-gate
@@ -680,7 +680,7 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
           lakes: Optional[Path] = None, sources: Optional[dict] = None, synopsis: Optional[Path] = None,
           reports: Optional[Path] = None, previous: Optional[Path] = None) -> Path:
     """Write the release; return its directory (only the shipped files + manifest.json). `tiles`/`basemap`/`sources`
-    are the manifest's blocks (manifest.py); `lakes` the lakes/1 file (pipeline/deliver/lake_facts.py, `deliver all`'s
+    are the manifest's blocks (manifest.py); `lakes` the lakes/2 file (pipeline/deliver/lake_facts.py, `deliver all`'s
     lake_facts step), shipped as the file `lake-facts` (T1269; never `lakes`); None ships none. Reads nothing past the bundle: the continuation
     links are the bundle's own `water_continue`. `reports` (T936): the build reports' root — the release's own lists are
     written to `<reports>/<release id>/` (never shipped); None writes none (the warnings are still printed).

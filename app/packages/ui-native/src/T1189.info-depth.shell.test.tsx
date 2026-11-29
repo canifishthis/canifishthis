@@ -25,7 +25,7 @@ import { LIGHT } from "./theme";
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
 const H = "d768d6e135e62b99";
 /** lakes/1 as the pipeline's writer makes it: two digitised lakes (sections 12 and 3 + 0 = 12, 15), no stocking. */
-const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, 2, 12, 2, 0, 3, 2, 0]), H);
+const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 2, 12, 2, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0]), H);
 
 type Stub = { view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts } | null; lookKey?: string; onLookDrawn?: (k: string) => void };
 vi.mock("./MapScreen", async () => {
@@ -255,9 +255,16 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
   const block = () => [screen.queryByTestId("info-depth-fact")?.textContent, screen.queryByTestId("info-depth-loading")?.textContent,
                        screen.queryByTestId("info-depth-failed")?.textContent, !!screen.queryByTestId("info-depth")];
 
-  it("a lake whose depth lines are drawn: the one fact the file carries, nothing invented", async () => {
-    await view(asLake([12]), "ready", FILE);
-    await waitFor(() => expect(block()).toEqual(["Depth lines drawn, numbered in metres", undefined, undefined, true]));
+  it("(T1297) a lake whose depth lines are drawn: its Depth chart section says what the file carries (metres AND feet), a value it lacks is no row", async () => {
+    const CHARTED = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 1, 12, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2]), H);
+    await view(asLake([12]), "ready", CHARTED);
+    await waitFor(() => expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft"));
+    expect([screen.getByTestId("info-depth-year").textContent, screen.getByTestId("info-depth-units").textContent])
+      .toEqual(["Chart surveyed1971", "Chart lines numbered inFeet"]);
+    cleanup();
+    await view(asLake([12]), "ready", FILE);    // digitised, the chart says nothing of its depth, year or units: no rows, never "unknown"
+    await waitFor(() => expect(screen.getByTestId("info-depth")).toBeTruthy());
+    expect([screen.queryByTestId("info-depth-deepest"), screen.queryByTestId("info-depth-year"), screen.queryByTestId("info-depth-units")]).toEqual([null, null, null]);
   });
   it("loading and failed are said; a lake the file does not list, no file, or a river: no block, not 'unknown'", async () => {
     await view(asLake([12]), "loading", null);

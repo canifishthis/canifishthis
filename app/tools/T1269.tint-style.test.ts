@@ -21,7 +21,7 @@ const base = { at: AT, theme: "light", view: "plain", modes: {}, hide: [], group
 describe("the Depth colouring tints and untints in the style a map is handed (T1269)", () => {
   const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
   /** lakes/1: sids 12 and 15 digitised, 20 a sheet (chart only). */
-  const facts = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, 3, 12, 2, 0, 3, 2, 0, 5, 1, 0]), "d768d6e135e62b99");
+  const facts = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 3, 12, 2, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0, 5, 1, 0, 0, 0, 0]), "d768d6e135e62b99");
   type L = { id: string; type: string; "source-layer"?: string; paint?: Record<string, unknown> };
   const spec = (latest as unknown as Record<string, Record<string, unknown>>)["paint_fill"]!["fill-color"];
   const fill = (theme: string): L => {
@@ -50,7 +50,7 @@ describe("the Depth colouring tints and untints in the style a map is handed (T1
   });
 
   it("the switch off (a file with no survey value): every lake wears the neutral colour again", () => {
-    const off = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, 0]), "d768d6e135e62b99");
+    const off = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 0]), "d768d6e135e62b99");
     const l = fill("light");
     const wornOff = [12, 15, 20].map((sid) => {
       const e = createPropertyExpression(l.paint!["fill-color"], "fill-color" as never, spec as never);

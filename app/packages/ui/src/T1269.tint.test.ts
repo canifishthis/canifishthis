@@ -1,5 +1,5 @@
 /**
- * (T1269, the survey tint) THE DEPTH COLOURING LIGHTS FROM THE RELEASE'S `lake-facts` (lakes/1). A 0.10.0 release ships
+ * (T1269, the survey tint) THE DEPTH COLOURING LIGHTS FROM THE RELEASE'S `lake-facts` (lakes/2). A 0.10.0 release ships
  * `digitised` for every lake whose depth lines the tiles draw, nothing `sheet` (no accepted chart match) and no stocking
  * (T200 is the next version): Depth is offered, Stocked stays grey. The words are whole strings (AGENTS 33): a plain lake
  * may have a paper chart nobody has placed, so it reads "No depth lines", never "Not surveyed".
@@ -9,9 +9,9 @@ import { availability, decodeLakeFacts, depthKeyWords, depthLegend, LAYER_DEFAUL
 import { lakeModesReady, lakeValuesCarried, releaseHasDepthTint } from "./lakeColour";
 
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
-/** lakes/1 as the pipeline's one writer makes it: no as-of day, each row (sid delta, survey, stocked + 1). */
+/** lakes/2 as the pipeline's one writer makes it: no as-of day, each row (sid delta, survey, stocked + 1). */
 const release = (...rows: (readonly [number, number, number])[]) => decodeLakeFacts(Uint8Array.from([
-  0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, rows.length, ...rows.flat(),
+  0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, rows.length, ...rows.flatMap((r) => [...r, 0, 0, 0]),
 ]), "d768d6e135e62b99");
 const entry = (id: string) => LAYERS.find((e) => e.id === id)!;
 
