@@ -188,18 +188,19 @@ describe("a tap on a tile is the one day pick", () => {
     expect(pick.mock.calls).toEqual([[3], [0]]);
   });
 
-  it("every cell reaches a 44 x 44 press (hitSlop) and has a spoken name; the nine share the row's width, never scroll", () => {
+  it("every cell reaches a 44 x 44 press (hitSlop) and has a spoken name; each is as wide as its word and the rest is shared equally", () => {
     show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])));
     const cells = [...[0, 1, 2, 3, 4, 5, 6, 7].map((d) => screen.getByTestId(`forecast-row-day-${d}`)), cellOf()];
     for (const [i, t] of cells.entries()) {
       const area = hitArea(t.getAttribute("data-hitslop")!)!;
       expect([i, area.w >= 44, area.h >= 44, (t.getAttribute("aria-label") ?? "").length > 0]).toEqual([i, true, true, true]);
-      // equal shares: grow 1 from a zero basis, so 9 cells fit 356 px (360 phone) and 386 px (390) alike
+      // every cell is as wide as its word (basis auto, never cut) and shares the room left equally (grow 1)
       const st = getComputedStyle(t);
-      expect([i, st.flexGrow, st.flexBasis]).toEqual([i, "1", "0px"]);
+      expect([i, st.flexGrow, st.flexBasis]).toEqual([i, "1", "auto"]);
     }
     const group = screen.getByTestId("forecast-row-days");
-    expect([group.children.length, getComputedStyle(group).flexDirection, getComputedStyle(group).overflowX]).toEqual([9, "row", "visible"]);
+    // the row scrolls only when large text needs more than it has (pinned in tools/forecast-row-layout.test.ts at normal text: it does not)
+    expect([group.children[0]!.children.length, getComputedStyle(group).overflowX]).toEqual([9, "auto"]);
     // the sentence is read once: the header says it, the group carries no second label
     expect(group.getAttribute("aria-label")).toBeNull();
     // the whole word "Change" is in its cell, on one line
