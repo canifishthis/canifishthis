@@ -45,9 +45,9 @@ describe("nativeImages", () => {
     const imgs = nativeImages("dark");
     const ids = generatedImages("dark").map((g) => g.id);
     expect(Object.keys(imgs).sort()).toEqual(ids.map((id) => nativeImageName(id, "dark")).sort());
-    // the five hatch layers, the pill and the route's pin
+    // the six hatch layers (T1289: the uncharted water of a charted lake), the pill and the route's pin
     expect(ids.filter((id) => id.endsWith("-hatch")).sort())
-      .toEqual(["eco_reserve-hatch", "no_access-hatch", "no_access_permit-hatch", "park_closed-hatch", "wetland-hatch"]);
+      .toEqual(["eco_reserve-hatch", "lake_uncharted-hatch", "no_access-hatch", "no_access_permit-hatch", "park_closed-hatch", "wetland-hatch"]);
     const pill = imgs[nativeImageName("gauge-pill", "dark")]!;
     expect(pill.source.scale).toBe(2);
     expect(pill.stretchX?.length).toBe(1);

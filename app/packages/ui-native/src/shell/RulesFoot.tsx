@@ -21,6 +21,7 @@ import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { RegsLayerStrip } from "./RegsLayerStrip";
+import { DepthBandKey } from "./DepthBandKey";
 
 export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onLine }: {
   col: MapColouring; palette: Palette; theme: string;
@@ -79,6 +80,8 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
       <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={MAP_KEY.depthLine.line} />
       <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
+      {/* (T1289) the colour bands under the lines: their 13 steps, metres and feet */}
+      <DepthBandKey palette={palette} />
     </View>
   ) : null;
   // ONE COLOURING FOR ALL WATER (Stocked, Depth: the Layers sheet's choice): the measure's key bar, ending with what draws neutral and why

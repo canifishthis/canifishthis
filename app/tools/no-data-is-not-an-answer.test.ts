@@ -20,7 +20,7 @@ const themes = ["light", "dark"].map((n) => JSON.parse(readFileSync(
   fileURLToPath(new URL(`../packages/map/style/themes/${n}.json`, import.meta.url)), "utf8")));
 
 /** Tokens that assert something about the world rather than reporting an absence. */
-const ANSWERS = /^color\.(status|flow|stock)\./;
+const ANSWERS = /^color\.(status|flow|stock|depth)\./;
 
 describe("no data is not an answer", () => {
   it("no colour mode falls back to a token that states an outcome", () => {

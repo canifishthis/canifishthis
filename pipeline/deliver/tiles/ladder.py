@@ -137,6 +137,12 @@ def sheet_ladder(levels) -> tuple[float, float | None]:
         n = count(step)
         if 1 <= n <= INDEX_LINES_MAX:
             return step, middle(i, n)
+    # every step that has a line has more than MAX (20, 40, 60, 80, 120, 140: 20 has six, 50 and 100 have none): the
+    # step with the FEWEST index lines, the coarser on a tie. Only a sheet that raised before reaches here (T1295).
+    many = [(count(step), -step, i) for i, step in enumerate(NICE_STEPS) if count(step) >= 1]
+    if many:
+        n, _neg, i = min(many)
+        return NICE_STEPS[i], middle(i, n)
     raise ValueError(f"levels {lv[:8]}...: no nice step leaves an index line")
 
 

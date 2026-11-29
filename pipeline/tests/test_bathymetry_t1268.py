@@ -1,7 +1,7 @@
 """T1268: the placed depth contours and the tiles' `depth_contour` layer.
 
-What must never happen: a line drawn where its frozen pose does not put it; feet shipped as metres; a line on land; a
-two-lake sheet's lines on the wrong lake; an adjustment lost; old lines shipped after a new freeze; the map shipping
+What must never happen: a line drawn where its frozen pose does not put it; feet shipped as metres; a line cut at the
+FWA shoreline (T1289, owner 2026-11-28: the whole chart is drawn); a line given to no lake, or to the wrong one; an adjustment lost; old lines shipped after a new freeze; the map shipping
 without depth while saying nothing. Synthetic sheets only.
 """
 from __future__ import annotations
@@ -18,6 +18,15 @@ from pipeline.bathymetry import placings as P
 from pipeline.bathymetry.refit import Pose, apply
 from pipeline.deliver.tiles import export, ladder
 from pipeline.deliver.tiles.layers import BY_NAME, contract
+
+
+@pytest.fixture(autouse=True)
+def _lines_only_sheets(monkeypatch):
+    """These synthetic sheets are lines with no shore (no `GA2711` arcs): their bands are refused `no_shore_ring`, and
+    since T1289 a refusal off the curated list fails the producer. Here they are that list (the lines are the test)."""
+    from pipeline.bathymetry import depth_bands
+    monkeypatch.setattr(depth_bands, "EXPECTED_REFUSALS",
+                        tuple((f"0000000{k}", "no_shore_ring") for k in range(1, 10)))
 
 
 def _row(sheet="00000001", units="metres", lakes=(("wbk:1", 1),), pose=None):
@@ -62,40 +71,51 @@ def test_feet_are_converted_exactly_and_a_short_sheet_s_lines_are_all_index_line
         PC.depth_m(3.0, "not stated")
 
 
-def test_a_line_on_land_is_cut_at_the_shoreline_and_its_share_recorded():
+def test_a_line_crossing_the_shore_is_drawn_whole_and_its_outside_share_recorded():
+    """T1289: no clip. The whole line is one piece of its lake; the metres off the FWA outline are only reported."""
     line = [(0, 50), (200, 50)]                       # 200 m; the lake holds x < 100
     pieces, st = PC.place_sheet(_row(), [(-2.0, "HA", line)], {1: box(-10, 0, 100, 100)})
-    assert len(pieces) == 1 and pieces[0]["coords"][0] == (0.0, 50.0) and pieces[0]["coords"][-1] == (100.0, 50.0)
+    assert [(p["item"], p["coords"]) for p in pieces] == [("wbk:1", [(0.0, 50.0), (200.0, 50.0)])]
     s = st["wbk:1"]
-    assert s["total_m"] == pytest.approx(200) and s["kept_m"] == pytest.approx(100)
+    assert (s["total_m"], s["kept_m"], s["outside_m"]) == (pytest.approx(200), pytest.approx(200), pytest.approx(100))
 
 
-def test_a_piece_under_the_minimum_is_dropped_and_counted():
-    line = [(10, 50), (200, 50)]
-    # the lake is two shores: a 90 m piece in the first, a piece of half the minimum in the second
-    lake = box(0, 0, 100, 100).union(box(105, 0, 105 + PC.MIN_PIECE_M / 2, 100))
-    pieces, st = PC.place_sheet(_row(), [(-2.0, "HA", line)], {1: lake})
-    assert len(pieces) == 1 and pieces[0]["coords"][-1] == (100.0, 50.0)
+def test_a_line_wholly_off_the_outline_is_drawn_on_the_chart_s_lake():
+    """Og Lake (00194701): the owner placed the chart on the satellite shore, larger than and off the FWA outline. A
+    line in no outline is still drawn, on the row's lake."""
+    pieces, st = PC.place_sheet(_row(), [(-2.0, "HA", [(500, 500), (600, 500)])], {1: box(0, 0, 100, 100)})
+    assert [(p["item"], p["wbk"], len(p["coords"])) for p in pieces] == [("wbk:1", "wbk:1", 2)]
+    assert st["wbk:1"]["outside_m"] == pytest.approx(100)
+
+
+def test_a_line_under_the_minimum_is_dropped_and_counted():
+    line = [(10, 50), (10 + PC.MIN_PIECE_M / 2, 50)]
+    pieces, st = PC.place_sheet(_row(), [(-2.0, "HA", line), (-3.0, "HA", SQUARE)], {1: box(0, 0, 100, 100)})
+    assert [p["native"] for p in pieces] == [3.0]
     assert st["wbk:1"]["stubs"] == 1 and st["wbk:1"]["stub_m"] == pytest.approx(PC.MIN_PIECE_M / 2)
 
 
-def test_a_two_lake_sheet_s_lines_go_to_the_lake_each_piece_lies_in():
+def test_a_several_lake_sheet_gives_each_whole_line_to_the_lake_holding_most_of_it():
     rows = _row(lakes=(("wbk:1", 1), ("wbk:2", 2)))
-    line = [(10, 50), (190, 50)]
     outlines = {1: box(0, 0, 90, 100), 2: box(110, 0, 200, 100)}
-    pieces, st = PC.place_sheet(rows, [(-3.0, "HA", line)], outlines)
-    assert sorted((p["item"], p["coords"][0], p["coords"][-1]) for p in pieces) == [
-        ("wbk:1", (10.0, 50.0), (90.0, 50.0)), ("wbk:2", (110.0, 50.0), (190.0, 50.0))]
-    assert sum(s["total_m"] for s in st.values()) == pytest.approx(180)
+    lines = [(-3.0, "HA", [(10, 50), (190, 50)]),       # 80 m in each: a tie goes to the row's first lake (its own)
+             (-4.0, "HA", [(80, 60), (190, 60)]),       # 10 m in lake 1, 80 m in lake 2: all of it to lake 2
+             (-5.0, "HA", [(300, 50), (400, 50)])]      # in no outline: the nearest lake, 2
+    pieces, st = PC.place_sheet(rows, lines, outlines)
+    assert sorted((p["native"], p["item"], p["coords"][0], p["coords"][-1]) for p in pieces) == [
+        (3.0, "wbk:1", (10.0, 50.0), (190.0, 50.0)), (4.0, "wbk:2", (80.0, 60.0), (190.0, 60.0)),
+        (5.0, "wbk:2", (300.0, 50.0), (400.0, 50.0))]
+    assert st["wbk:1"]["total_m"] == pytest.approx(180) and st["wbk:2"]["total_m"] == pytest.approx(210)
+    assert st["wbk:2"]["outside_m"] == pytest.approx(20 + 100)
 
 
-def test_a_two_lake_stub_counts_for_the_lake_it_lies_in():
-    rows = _row(lakes=(("wbk:1", 1), ("wbk:2", 2)))
-    line = [(10, 50), (100 + PC.MIN_PIECE_M / 2, 50)]          # 90 m in lake 1, a stub in lake 2
-    outlines = {1: box(0, 0, 90, 100), 2: box(100, 0, 200, 100)}
-    _pieces, st = PC.place_sheet(rows, [(-3.0, "HA", line)], outlines)
-    assert st["wbk:2"]["stubs"] == 1 and st["wbk:2"]["total_m"] == pytest.approx(PC.MIN_PIECE_M / 2)
-    assert st["wbk:1"]["total_m"] == pytest.approx(100 + PC.MIN_PIECE_M / 2 - 10 - PC.MIN_PIECE_M / 2)
+def test_mutation_a_line_given_by_its_first_point_would_pick_the_wrong_lake():
+    """The rule is the length inside, not where the line starts (it starts in lake 1, lies mostly in lake 2)."""
+    line = LineString([(80, 60), (190, 60)])
+    lakes = [("wbk:1", 1), ("wbk:2", 2)]
+    outlines = {1: box(0, 0, 90, 100), 2: box(110, 0, 200, 100)}
+    assert PC.lake_of(line, lakes, outlines) == "wbk:2"
+    assert outlines[1].contains(LineString(line.coords[:1] * 2).centroid)
 
 
 def test_a_lake_with_no_outline_raises():
@@ -131,16 +151,17 @@ def test_mutation_the_size_gate_refuses_before_anything_is_written(monkeypatch):
         _build([_row()], {1: box(-1e3, -1e3, 1e3, 1e3)})
 
 
-def test_a_lake_clipped_over_the_line_is_listed():
-    pieces, facts, rep = PC.build(_frozen([_row()]), read_contours=lambda r: [(-2.0, "HA", [(0, 50), (200, 50)])],
-                                  outlines={1: box(-10, 0, 100, 100)}, inputs={"placings_sha256": "p"})
-    assert rep["clipped_over_pct"] == [{"item": "wbk:1", "clipped_pct": 50.0, "sheet": "00000001", "title": "TEST LAKE"}]
+def test_a_lake_drawn_off_its_outline_over_the_line_is_listed():
+    pieces, facts, rep, _bands = PC.build(_frozen([_row()]), read_contours=lambda r: [(-2.0, "HA", [(0, 50), (200, 50)])],
+                                          outlines={1: box(-10, 0, 100, 100)}, inputs={"placings_sha256": "p"})
+    assert rep["outside_over_pct"] == [{"item": "wbk:1", "outside_pct": 50.0, "sheet": "00000001", "title": "TEST LAKE"}]
+    assert (rep["pieces"], rep["metres"], rep["outside_m"]) == (1, 200.0, 100.0)
 
 
 def test_a_withdrawn_row_draws_nothing(tmp_path):
     keep, gone = _row("00000001"), dict(_row("00000002", lakes=(("wbk:2", 2),)), status="withdrawn",
                                         withdrawn={"reason": "owner_marked_wrong_fit"})
-    pieces, facts, rep = _build([keep, gone], {1: box(-1e3, -1e3, 1e3, 1e3), 2: box(-1e3, -1e3, 1e3, 1e3)})
+    pieces, facts, rep, _bands = _build([keep, gone], {1: box(-1e3, -1e3, 1e3, 1e3), 2: box(-1e3, -1e3, 1e3, 1e3)})
     assert {p["sheet"] for p in pieces} == {"00000001"} and [f["item"] for f in facts["lakes"]] == ["wbk:1"]
     assert rep["rows"] == 1 and rep["withdrawn_not_drawn"] == 1
 
@@ -150,7 +171,7 @@ def test_only_withdrawn_rows_draw_an_empty_layer_without_a_placed_set(tmp_path):
     out.mkdir()
     gone = dict(_row(), status="withdrawn", withdrawn={"reason": "owner_marked_unsure"})
     assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, [gone]), placed=tmp_path / "nowhere") == \
-        {"depth_contour": 0}
+        {"depth_contour": 0, "depth_band": 0}
 
 
 def test_old_lines_are_refused_after_a_new_freeze(tmp_path):
@@ -203,7 +224,7 @@ def test_no_frozen_row_draws_an_empty_layer(tmp_path):
     out = tmp_path / "layers"
     out.mkdir()
     assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, []), placed=tmp_path / "nowhere") == \
-        {"depth_contour": 0}
+        {"depth_contour": 0, "depth_band": 0}
 
 
 def _fake_make(tmp_path, calls):
@@ -224,7 +245,8 @@ def test_the_tiles_make_a_missing_placed_set_through_the_one_producer(tmp_path, 
     out.mkdir()
     got = export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, [_row()]),
                                  placed=tmp_path / "placed")
-    assert calls == [["00000001"]] and got == {"depth_contour": 1}
+    # (T1289) the synthetic sheet has no shore: its bands are refused by reason (the report), its line drawn
+    assert calls == [["00000001"]] and got == {"depth_contour": 1, "depth_band": 0}
 
 
 def test_a_producer_that_fails_stops_the_tiles(tmp_path, monkeypatch):
@@ -308,7 +330,7 @@ def test_the_layer_carries_item_depth_and_index_and_the_ladder(tmp_path, monkeyp
     monkeypatch.setattr(PC, "inputs_now", lambda *a, **k: inputs)
     out = tmp_path / "layers"
     out.mkdir()
-    assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, rows), placed=placed) == {"depth_contour": 2}
+    assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, rows), placed=placed) == {"depth_contour": 2, "depth_band": 0}
     feats = [json.loads(l) for l in (out / "depth_contour.geojsonl").read_text().splitlines()]
     got = sorted((f["properties"].get("depth_m"), f["properties"].get("index"), f["tippecanoe"]["minzoom"],
                   f["properties"]["item"]) for f in feats)
@@ -349,6 +371,8 @@ def test_the_ladder_is_per_sheet_on_its_own_levels():
     for few in ([5, 10, 15], [20, 40, 60], [1, 2, 3, 4]):                          # Chief, Heffley: every line labelled
         steps = ladder.sheet_ladder(few)
         assert all(ladder.depth_line_zoom(v, steps) == (11, True) for v in few)
+    # no 100 on the sheet, so 20 is the only step with a line and it has six: it is the index all the same (T1295)
+    assert ladder.sheet_ladder([6, 20, 40, 60, 80, 120, 140]) == (20, 10)
     assert ladder.sheet_ladder([7]) == (7.0, None) and ladder.depth_line_zoom(7, (7.0, None)) == (11, True)
     assert ladder.depth_line_zoom(48, (5, None)) == (13, False)
     with pytest.raises(ValueError, match="no depth level"):
@@ -379,7 +403,7 @@ def test_a_feet_depth_reads_back_as_printed():
 def test_the_contract_names_depth_contour_and_no_longer_contour():
     c = contract()["layers"]
     assert "contour" not in c
-    assert c["depth_contour"]["attrs"] == ["item", "depth_m", "index"] and c["depth_contour"]["featureId"] == "item"
+    assert c["depth_contour"]["attrs"] == ["item", "depth_m", "index", "banded"] and c["depth_contour"]["featureId"] == "item"
     assert c["depth_contour"]["minzoom"] == 11 and c["depth_contour"]["geometry"] == "line"
 
 
@@ -401,27 +425,24 @@ def test_a_side_tiles_build_keeps_its_placed_set_under_its_own_folder(tmp_path, 
 ON_LAND = [(500, 500), (600, 500)]                  # outside the 0..100 test lake
 
 
-def test_a_lake_whose_index_levels_the_cut_removed_numbers_its_deepest_drawn_line():
-    """Re-review (b): the ladder picks the index step from the whole sheet BEFORE the shoreline cut. Levels 10-50 m:
-    index 20 / 40, middle 10; both index lines on land -> the lake's deepest drawn line, 50 m, becomes its index."""
+def test_lines_off_the_outline_keep_the_sheet_s_index_lines():
+    """T1289: with no cut, a lake keeps every index level its sheet's ladder picked, on land or not."""
     assert ladder.sheet_ladder([10, 20, 30, 40, 50]) == (20, 10)
     lines = [(-10.0, "HA", SQUARE), (-20.0, "HA", ON_LAND), (-30.0, "HA", SQUARE), (-40.0, "HA", ON_LAND),
              (-50.0, "HA", SQUARE)]
     pieces, st = PC.place_sheet(_row(), lines, {1: box(0, 0, 100, 100)})
     assert sorted((p["native"], p["index"], p["minzoom"]) for p in pieces) == [
-        (10.0, False, 12), (30.0, False, 12), (50.0, True, 11)]
-    assert st["wbk:1"]["index_from_deepest"] == 50.0
-    # a lake that kept an index line is left as the ladder drew it
-    kept, st2 = PC.place_sheet(_row(), [(-v, "HA", SQUARE) for v in (10.0, 20.0, 30.0, 40.0, 50.0)], {1: box(0, 0, 100, 100)})
-    assert {p["native"] for p in kept if p["index"]} == {20.0, 40.0} and st2["wbk:1"]["index_from_deepest"] is None
+        (10.0, False, 12), (20.0, True, 11), (30.0, False, 12), (40.0, True, 11), (50.0, False, 12)]
+    assert st["wbk:1"]["index_from_deepest"] is None
 
 
-def test_mutation_without_the_rule_a_clipped_lake_draws_no_numbered_line(monkeypatch):
+def test_mutation_without_the_rule_a_lake_whose_index_lines_went_to_another_draws_no_numbered_line(monkeypatch):
     monkeypatch.setattr(PC, "EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE", False)
-    lines = [(-10.0, "HA", SQUARE), (-20.0, "HA", ON_LAND), (-30.0, "HA", SQUARE), (-40.0, "HA", ON_LAND),
-             (-50.0, "HA", SQUARE)]
-    pieces, _ = PC.place_sheet(_row(), lines, {1: box(0, 0, 100, 100)})
-    assert pieces and not any(p["index"] for p in pieces)
+    rows = _row(lakes=(("wbk:1", 1), ("wbk:2", 2)))
+    far = [(1010, 1010), (1090, 1010), (1090, 1090), (1010, 1090), (1010, 1010)]
+    lines = [(-20.0, "HA", SQUARE), (-40.0, "HA", SQUARE), (-10.0, "HA", far), (-30.0, "HA", far), (-50.0, "HA", far)]
+    pieces, _ = PC.place_sheet(rows, lines, {1: box(0, 0, 100, 100), 2: box(1000, 1000, 1100, 1100)})
+    assert not any(p["index"] for p in pieces if p["item"] == "wbk:2")
 
 
 def test_a_two_lake_sheet_numbers_each_lake_on_its_own_lines():
@@ -449,9 +470,37 @@ def test_every_shipping_frozen_lake_draws_a_numbered_line(request):
     rows = P.shipping(frozen)
     assert rows, "no shipping frozen placings: nothing to check"
     outlines = PC.lake_outlines(gpkg, [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]])
-    pieces, facts, _report = PC.build(frozen, read_contours=PC.read_sheet, outlines=outlines,
+    pieces, facts, _report, _bands = PC.build(frozen, read_contours=PC.read_sheet, outlines=outlines,
                                       inputs={"placings_sha256": "under test"})
     shipping = {lk["item"] for r in rows for lk in r["lakes"]}
     numbered = {p["item"] for p in pieces if p["index"]}
     assert {f["item"] for f in facts["lakes"]} == shipping
     assert sorted(shipping - numbered) == []
+
+
+# ---------------------------------------------------------------------------------------------- T1289 / T1295
+
+FIXTURE = Path(__file__).parent / "fixtures" / "bathymetry" / "placed-export-t1295.json"
+
+
+def test_a_placed_export_s_row_draws_where_the_page_put_it_warp_and_all():
+    """A row frozen from the page's absolute placing (`placement`: the affine after the warp) draws its lines exactly
+    where the page computed its check points (Aeroplane Lake 00227001, bent by a degree-3 warp)."""
+    c = json.loads(FIXTURE.read_text(encoding="utf-8"))["charts"]["00227001"]
+    row = _row(lakes=(("wbk:329306452", 329306452),))
+    row.pop("pose")
+    row["placement"] = {"affine": c["affine"], "warp": c["warp"]}
+    pts = [tuple(p["native"]) for p in c["check"]]
+    pieces, _st = PC.place_sheet(row, [(-3.0, "HA", pts)], {329306452: box(-1e8, -1e8, 1e8, 1e8)})
+    assert np.allclose(pieces[0]["coords"], [p["albers"] for p in c["check"]], atol=0.06)
+
+
+def test_a_contour_split_into_arcs_is_joined_before_the_minimum():
+    """The zips break a contour at every node; short arcs of one long line are joined, never dropped as stubs."""
+    row = {"sheet": "00000001", "lakes": [{"wbk": "wbk:1", "item": "wbk:1"}], "units": "metres",
+           "pose": {"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0}}
+    step = PC.MIN_PIECE_M / 2
+    arcs = [(-2.0, "HA", [(k * step, 0.0), ((k + 1) * step, 0.0)]) for k in range(6)]
+    pieces, st = PC.place_sheet(row, arcs, {1: box(-10, -10, 100, 10)})
+    assert len(pieces) == 1 and pieces[0]["coords"][0] == (0.0, 0.0) and pieces[0]["coords"][-1] == (6 * step, 0.0)
+    assert st["wbk:1"]["stubs"] == 0

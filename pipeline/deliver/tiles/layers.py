@@ -207,14 +207,31 @@ WATER: tuple[LayerSpec, ...] = (
     ),
     LayerSpec(
         name="depth_contour", geometry="line", ladder="contour", minzoom=11,
-        attrs=("item", "depth_m", "index"),
+        attrs=("item", "depth_m", "index", "banded"),
         why="(T1268) The lake depth lines of the Province's 2001 vector depth sheets, ONLY those whose placing is "
             "frozen in data/curated/bathymetry/placings.json (`pipeline.bathymetry.placed_contours`): placed by "
-            "the frozen pose, cut at the FWA shoreline. `item` is the lake's item id, `depth_m` metres (feet sheets "
+            "the frozen placing, each line WHOLE (no cut at the FWA shoreline, T1289) and carried by one lake of its "
+            "sheet. `item` is that lake's item id, `depth_m` metres (feet sheets "
             "converted, exact), `index` 1 on the sheet's index lines (absent otherwise), chosen per sheet from its own levels "
-            "in its native unit (`ladder.sheet_ladder`); each line's minzoom likewise. A NEW name on purpose: the 0.9.0 apps draw "
+            "in its native unit (`ladder.sheet_ladder`); each line's minzoom likewise. `banded` (T1289) 1 on a line "
+            "whose chart's colour bands are drawn (absent otherwise): the map draws its number, not its stroke "
+            "(owner 2026-11-28: \"maybe we should go no lines between bands it will look cleaner\"). A NEW name on purpose: the 0.9.0 apps draw "
             "source layer `contour` with no depth numbers and no credit, so it stays absent from the tiles "
             "(retired, T1268) and those apps draw no depth lines.",
+    ),
+    LayerSpec(
+        name="depth_band", geometry="polygon", ladder="none", minzoom=11, decorative=True,
+        attrs=("colour_m",),
+        why="(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum "
+            "showing depth\"; option A, a blue ramp, darker = deeper) THE DEPTH COLOUR BANDS: each placed chart's own "
+            "water cut between its depth lines (`pipeline.bathymetry.depth_bands`, written beside the lines by "
+            "`placed_contours`): the chart's shore is the outer edge, never the FWA outline (no clip). `colour_m` is the "
+            "ONE number the fill's colour steps on, a depth that is true for the band (the release chat 2026-11-29): "
+            "an ordinary band's middle, the band inside a chart's deepest line ('at least this deep') its shallow "
+            "edge, the deepest line; metres, feet charts converted as the lines are (`depth_bands.colour_m`). Only "
+            "charted water: the FWA lake beside a chart is the style's (no rim, owner 2026-11-29). Drawn from the "
+            "depth lines' first zoom, under them. DECORATIVE: a tap on a band means the lake under it, so no "
+            "identity, no tap, no highlight.",
     ),
 )
 
