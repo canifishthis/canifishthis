@@ -124,6 +124,7 @@ describe("v1 redirects on the fixture release", () => {
     expect([gz.headers.get("content-encoding"), await gz.text(), asked]).toEqual([null, js, [path]]);
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const none = await get("/_expo/static/js/web/later-ffff.js", "br");
+    // 404 is the HTTP status "not found" and 1 the single report: fixed by the worker's code, not by a release
     expect([none.status, err.mock.calls.length]).toEqual([404, 1]);
     err.mockRestore();
     // only the scripts folder: another path is untouched; both wrangler files name the folder, so the worker runs first for it

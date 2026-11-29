@@ -13,10 +13,7 @@ build); main already has the low-bandwidth mode, so every item is re-measured on
 ## Work
 1. JS bundle as brotli (today zstd from the CDN): where the web build is hosted and who picks the encoding; repo-side only.
 2. Release data files as brotli for the web: a design with numbers only if it needs a manifest / contract change.
-4. Only the fonts the first screen draws are waited for.
-5. The tap's five reads (geo, water-N, cw-through, regs-N, access) started together, if independent.
-6. Start-up feed calls deduped.
-7. `bc_outside.geojson` served compressed (it is octet-stream today).
+4-7. Fonts the first screen draws; the tap's five reads together; start-up feed calls deduped; `bc_outside.geojson` compressed.
 
 ## Acceptance
 One before / after table per item (map usable, first tap card / name / answer; slow 4G, good 4G, wifi; 3+ runs, medians).
@@ -31,17 +28,9 @@ tap reads bandwidth-bound; feed duplicates <= 0.25 s; mask <= 0.2 s), not built.
 (upload.sh `--include "*.geojson"` with Content-Type application/json) if it is ever wanted.
 
 ## Owner
-- [ ] 2026-11-28 — Item 1 (JS as brotli, -0.9 s map usable on slow 4G, nothing on good 4G / wifi): it needs `run_worker_first` on
-  `/_expo/static/js/web/*`, which puts the entry bundle behind the worker. On the Workers FREE plan a request that matches `run_worker_first`
-  gets a 429 once the daily request limit is passed, while plain static assets are free and unlimited: hitting the cap would blank the whole
-  app for everyone until the reset (today only water pages, gauges, trailing-slash redirects and v1 paths run the worker). Each cold visit adds
-  2 worker calls (index + later script). WHAT THE REPO KNOWS: nothing: no file names the account's Workers plan or the daily worker request
-  volume (searched wrangler tomls, deploy/, docs, runbooks, tickets; only R2's free tier (T1089) and the GitHub org's free plan are
-  named). UNKNOWN; no live account was queried. Options: A) do not ship item 1 (recommended until the plan and headroom are known);
-  B) ship it once the owner confirms the Workers Paid plan (or daily headroom well over 2 calls x cold visits); C) NO worker in the script
-  path: a Cloudflare zone Compression Rule preferring brotli over zstd for JS (a dashboard / API setting, outside the repo: an owner step). C is an
-  ESTIMATE only: the edge compresses on the fly below quality 11; a local brotli of the same bundle gives q4 1,178,559 B (larger than the
-  edge's zstd 1,154,918), q5 1,085,335 B (-6%, about 0.35 s on slow 4G), q6 1,071,040 B, vs q11 957,092 B stored. The edge's real level is not known.
+- [x] 2026-11-28 — Item 1 (JS as brotli, -0.9 s map usable on slow 4G): it needs `run_worker_first` on `/_expo/static/js/web/*`; on the Workers
+  FREE plan a worker-first request gets a 429 past the daily limit, which would blank the app. Options were A) leave out, B) ship once the plan
+  is Paid, C) a zone Compression Rule (estimate only; full text in git history, b9052f6df). → "I looked: it is Workers Paid" (2026-11-28)
 - [ ] 2026-11-28 — Item 2 (release data files as brotli for the web, slow-line first tap 17.3 -> 14.5 s): A) web-only worker change + upload step
   (recommended; built in the release chat); B) every client that sends br (iOS URLSession does); C) leave.
 - [ ] 2026-11-28 — Fonts: A) leave (recommended); B) system-face first paint then swap (-1.3 s map usable on slow 4G, changes the look: needs shots).
