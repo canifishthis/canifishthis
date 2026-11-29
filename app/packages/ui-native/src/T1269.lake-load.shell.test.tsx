@@ -2,12 +2,13 @@
  * (T1269) THE LAKE FILE IS READ ONLY WHEN ASKED, AND EVERY STATE OF IT IS SAID, THROUGH THE REAL SHELL (web and phone run
  * this one Shell, so this is both). On a proven pair:
  *   - a fresh start, the Layers sheet closed, asks the release for no `lake-facts` at all;
- *   - opening the sheet asks once, and until it answers the Depth tile says "Checking" and the note says it is being
- *     read — never the "No data yet" a release with no file earns;
+ *   - opening the sheet asks once, and until it answers the Stocked tile says "Checking" and the note says it is being
+ *     read — never the "No data yet" a release with no file earns (T1288: Depth is no Layers tile: it is the Info map's);
  *   - a file the release does not ship: "Coming soon" and the waiting line (the one legitimate no-data);
  *   - a file that is there and cannot be read (malformed, or built for other handles): "Could not load" and a line saying
  *     it is a fault, not missing data — a broken file is never the same as "none shipped";
- *   - a kept Depth choice reads it at start (someone could be looking at the colouring), and Depth then draws.
+ *   - a kept lake colouring (Stocked) reads it at start (someone could be looking at the colouring); an old saved Depth is Regulations
+ *     and asks for nothing at start.
  * The map renderer is replaced by a line saying what it was handed (no WebGL in jsdom).
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -72,9 +73,9 @@ function mount(answer: () => Promise<LakeFacts | null>, kept?: string) {
 }
 const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
 const openLayers = () => act(() => { fireEvent.click(screen.getByLabelText("Choose layers")); });
-const depthTile = () => screen.getByRole("radio", { name: "Depth" });
+const stockedTile = () => screen.getByRole("radio", { name: "Stocked" });
 const note = () => screen.queryByTestId("lake-modes-note")?.textContent ?? null;
-const NO_DATA = "Stocked and Depth have no data yet. They turn on by themselves when a release carries their values.";
+const NO_DATA = "Stocked has no data yet. It turns on by itself when a release carries its values.";
 
 describe("the lake file is read only when asked (T1269)", () => {
   it("a fresh start with the sheet closed asks for nothing; opening the sheet asks once", async () => {
@@ -85,7 +86,7 @@ describe("the lake file is read only when asked (T1269)", () => {
     openLayers();
     await waitFor(() => expect(asked.n).toBe(1));
     await waitFor(() => expect(screen.getByTestId("map-lakes").textContent).toBe("lakes 2 surveyed"));
-    expect(depthTile().getAttribute("aria-disabled")).not.toBe("true");
+    expect([stockedTile().getAttribute("aria-disabled"), screen.queryByRole("radio", { name: "Depth" })]).toEqual(["true", null]);
   });
 
   it("while it loads the sheet says so: 'Checking', never 'No data yet'", async () => {
@@ -94,7 +95,7 @@ describe("the lake file is read only when asked (T1269)", () => {
     await settle();
     openLayers();
     await waitFor(() => expect(asked.n).toBe(1));
-    expect([depthTile().textContent?.toLowerCase().endsWith("checking"), note()]).toEqual(
+    expect([stockedTile().textContent?.toLowerCase().endsWith("checking"), note()]).toEqual(
       [true, "Checking which lakes have data for these colourings…"]);
     expect(document.body.textContent).not.toContain("No data yet");
     await act(async () => { done(FILE); await Promise.resolve(); });
@@ -106,7 +107,7 @@ describe("the lake file is read only when asked (T1269)", () => {
     await settle();
     openLayers();
     await waitFor(() => expect(note()).toBe(NO_DATA));
-    expect([asked.n, depthTile().textContent?.toLowerCase().endsWith("coming soon")]).toEqual([1, true]);
+    expect([asked.n, stockedTile().textContent?.toLowerCase().endsWith("coming soon")]).toEqual([1, true]);
   });
 
   it("a file that is there and cannot be read: 'Could not load' and a fault line, not the no-data line", async () => {
@@ -114,13 +115,20 @@ describe("the lake file is read only when asked (T1269)", () => {
     await settle();
     openLayers();
     await waitFor(() => expect(note()).toBe(
-      "Stocked and Depth are off: the lake data in this release could not be read. That is a fault, not missing data."));
-    expect([asked.n, depthTile().textContent?.toLowerCase().endsWith("could not load"), note() === NO_DATA]).toEqual([1, true, false]);
+      "Stocked is off: the lake data in this release could not be read. That is a fault, not missing data."));
+    expect([asked.n, stockedTile().textContent?.toLowerCase().endsWith("could not load"), note() === NO_DATA]).toEqual([1, true, false]);
   });
 
-  it("a kept Depth choice reads the file at start, with the sheet closed, and Depth draws", async () => {
-    const asked = mount(async () => FILE, saveLayers({ ...LAYER_DEFAULTS, water: "water.depth" }));
+  it("a kept Stocked choice reads the file at start, with the sheet closed", async () => {
+    const asked = mount(async () => FILE, saveLayers({ ...LAYER_DEFAULTS, water: "water.stocked" }));
     await waitFor(() => expect(asked.n).toBe(1));
     await waitFor(() => expect(screen.getByTestId("map-lakes").textContent).toBe("lakes 2 surveyed"));
+  });
+
+  it("(T1288) an old saved Depth choice is Regulations: a fresh start with the sheet closed asks for nothing", async () => {
+    const asked = mount(async () => FILE, JSON.stringify({ water: "water.depth", on: { "overlay.contours": true } }));
+    await waitFor(() => expect(screen.getByLabelText("Choose layers")).toBeTruthy());
+    await settle();
+    expect([asked.n, screen.getByTestId("map-lakes").textContent]).toEqual([0, "no lakes"]);
   });
 });
