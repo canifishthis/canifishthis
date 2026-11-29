@@ -1,5 +1,4 @@
 # T1302 — Layers sheet holds only what every map tab shares; Stocked moves to Info
-
 Status: OPEN
 
 | id | title | status | commits | what's left |
@@ -9,7 +8,6 @@ Status: OPEN
 Owner 2026-11-29 (for a future release): "for the main map the later menu should have stocked layer removed and that
 will become part of the info tab instead. The layer menu will then become only stuff shared between all the map
 tabs. Like spots, obstacles, etc etc. satellite or corridor etc."
-
 ## Work
 - The Stocked layer comes off the Layers sheet and the Rules map; stocking is shown on the Info tab (map and card).
 - The Layers sheet keeps only what is the same on every map tab: spots, obstacles and the like, satellite, corridor.
@@ -17,9 +15,7 @@ tabs. Like spots, obstacles, etc etc. satellite or corridor etc."
   list to the owner before building.
 - An old saved choice of Stocked is read as the default on restore, explicitly, pinned by a test (as T1288 did for
   Depth).
-
 ## Acceptance
 The sheet shows the same rows on Rules, Conditions and Info; no row changes one tab only. Stocking is reachable on
 Info. No saved choice breaks a restore.
-
 Depends: T1297; goes with T1298 (stocking records on Info). Size: M. Owner: confirms the row list. Default: n/a.

@@ -1,5 +1,4 @@
 # T1300 — Fix the flaky tests seen at the 0.10.0 cut
-
 Status: OPEN
 
 | id | title | status | commits | what's left |
@@ -8,13 +7,11 @@ Status: OPEN
 
 Source: owner, 2026-11-29, after a CI rerun at the 0.10.0 release run: "Add ticket to fix flaky tests like that".
 Each one stopped the release run once; A and C passed untouched on a rerun, B needed a setting. See also T1274 (B: WaterScreen timeouts).
-
 ## A. `T1189.info-depth.shell.test.tsx`: "while the file is read the Depth cell says 'Checking'"
 - Seen: app-ci run 46290364370 on 109f31f05 (a fixtures-only commit), vitest shard 2/4: expected
   `[..., 'runs runs']`, got `[..., 'plain plain']`. Passed on the job's rerun and 3 of 3 locally.
 - Likely: the test reads the busy state after the file read has already finished on a fast or loaded runner. Hold
   the read open in the test (a promise the test resolves) so "Checking" is asserted while it is truly pending.
-
 ## B. `test_review_closed_areas.py`: the two `needs_atlas` tests crash in their set-up on macOS
 - Seen: release follows, data tier, 2026-11-29: `git init` in the `wt` fixture
   (`pipeline/tests/test_review_write_through.py`) died with SIGSEGV, 2 of 2 runs. Crash report: "crashed on child
@@ -22,13 +19,10 @@ Each one stopped the release run once; A and C passed untouched on a rerun, B ne
 - With `OS_ACTIVITY_MODE=disable` the file passes 10 of 10; the release run used that. Not release content.
 - Fix to find: start the child without fork (`posix_spawn`), or close PROJ's database before the fixture forks, or
   set the variable in the test runner for macOS and say why. Not checked: whether CI (Linux, no atlas) can ever hit it.
-
 ## C. `scripts/heavy.sh` timing step in fast-fail
 - Seen: one fast-fail step failed on timing in the release rehearsal of 2026-11-28 and passed on rerun (log lost
   with the chat's scratchpad if not copied). Reproduce first; drop this item if it cannot be reproduced.
-
 ## Acceptance
 A and B pass 20 runs in a row beside a CPU hog, with no timeout raised and no retry added. A lane never just raises
 a timeout or adds a retry to get green.
-
 Depends: none. Size: S. Owner: no. Default: n/a.
