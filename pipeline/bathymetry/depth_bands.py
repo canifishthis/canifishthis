@@ -500,20 +500,20 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
     # where a lake's FWA outline reaches past its chart's own shore, that strip of the lake's own fill drew a second
     # edge beside the bands. Each lake's FWA water outside the chart and within RIM_M of it is a feature of its own,
     # `rim`, drawn in the palest step (deep_m 0: no depth is known there, it is the lake's water by the shore); farther
-    # than RIM_M the lake is not this chart's and keeps its own fill. Parts under MIN_PART_M2 are left out (counted).
+    # than RIM_M the lake is not this chart's and keeps its own fill. Every part is kept (those under MIN_PART_M2 counted).
     water = shapely.coverage_union_all(np.asarray(placed, dtype=object))
     near = water.buffer(RIM_M)
     rim_m2, rim_small = 0.0, 0
     for item, w in lakes:
-        # the outline is first grown by SIMPLIFY_M and the rim then simplified by half that: the simplified rim still
-        # covers every point of the FWA water (no sliver of the lake's own fill peeks out at its shore, as it did on
-        # North Star and Little Charlotte), reaching at most SIMPLIFY_M past the FWA shore
-        grown = shapely.buffer(outlines[w], SIMPLIFY_M, join_style="mitre")
+        # the outline is grown by SIMPLIFY_M and simplified by half that BEFORE the chart's water is taken out: the rim
+        # still covers every point of the FWA water (no sliver of the lake's own fill peeks out at the FWA shore, as on
+        # North Star and Little Charlotte), reaches at most SIMPLIFY_M past it, and meets the bands on their own edge
+        grown = shapely.simplify(shapely.buffer(outlines[w], SIMPLIFY_M, join_style="mitre"), SIMPLIFY_M / 2)
         r = shapely.intersection(shapely.difference(grown, water, grid_size=10 ** -ROUND), near,
                                  grid_size=10 ** -ROUND)
-        r = shapely.simplify(r, SIMPLIFY_M / 2, preserve_topology=True)
-        parts = [p for p in _parts(r) if p.area >= MIN_PART_M2]
-        rim_small += len(_parts(r)) - len(parts)
+        # EVERY part, the smallest too: a rim sliver left out is a sliver of the lake's own fill showing (North Star)
+        parts = [p for p in _parts(r) if p.area > 0]
+        rim_small += sum(1 for p in parts if p.area < MIN_PART_M2)
         if parts:
             g = shapely.orient_polygons(shapely.MultiPolygon(sorted(parts, key=lambda p: p.bounds)))
             rim_m2 += g.area
@@ -521,7 +521,7 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
                         "deep_m": 0.0, "open": False, "rim": True, "geom": g})
     info["densified_for_warp"] = warped
     info["rim_m2"] = round(rim_m2, 1)
-    info["rim_parts_under_min"] = rim_small
+    info["rim_small_parts"] = rim_small
     info["rim_vertices"] = int(sum(shapely.get_num_coordinates(f["geom"]) for f in out if f["rim"]))
     info["vertices"] = int(sum(shapely.get_num_coordinates(g) for g in placed)) + info["rim_vertices"]
     return out, info
