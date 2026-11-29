@@ -830,8 +830,10 @@ T1059	`scripts/ci_status.py --strict` says "no finished run" when the green run 
 T1076	The release runbook's "reshoot store pictures" step cannot be followed: the tool needs a store-shots build of the site	DONE	9df3a6922	0.9.0	0.9.0 chat 2026-11-24	closed-2026	
 T1080	A new owner to-do page: markdown only, short, open items only (the artifact page is retired)	DONE	2b2221278		—	closed-2026	
 T1083	The web start link refuses `wsc:` item ids, yet the app writes them into its own URL (reload and share fail)	DONE — HIGH, on production 0.9.0; fixed for 0.10.0 (lane L24)	e65bc413c, 887e21735	0.9.0	0.9.1 chat 2026-11-24	closed-2026	
+T1085	Ice fishing says "terminal attractor" where the Gear tab says "hook"	DONE	1cb808909	0.10.0	nothing; real-data check at the 0.10.0 re-cut (see Status)	closed-2026	
 T1086	RULINGS RU-14 (the Meziadin's row stops at Meziadin Lake) is outdated by T1053's head-lake walk	DONE — rewritten in T1053's PR (lane L21)	506132e69	0.9.1	0.9.1 chat 2026-11-24	closed-2026	T1053-walk-climbs-head-lakes
 T1087	`brunette_river.r1` "No Fishing upstream of Burnaby Lake" is curated as `whole` on the Brunette itself: is the river wrongly closed?	DONE — verdict RIGHT (printed p.22), closes with T1053's PR #166	355d2cc9c	0.9.1	0.9.1 chat 2026-11-24	closed-2026	T1053-walk-climbs-head-lakes
+T1096	Methods: the page's ice-fishing clause carries no citation	DONE	1cb808909	0.10.0	nothing; real-data check at the 0.10.0 re-cut; reaches anglers with the next data release (`cites`)	closed-2026	
 T1099	iPhone: the privacy manifest does not match the App Privacy labels the owner decided	DONE	4f703f6a2 16dd21220		manifest = labels (Product Interaction, Analytics on Device ID, strict linked); test tools/privacy-manifest.test.ts; ships with the next iPhone build	closed-2026	
 T1101	iPhone: About and the version headers show the Android build number	DONE	59f7aa831 2865b2af4		the stamp carries both numbers, config picks with Platform.select; ships with the next iPhone build; not checked on a device	closed-2026	
 T1116	A push token is registered only while the phone's notification permission is on; the worker drops tokens not re-registered for ~30 days	DONE — 0.10.0 (owner 2026-11-25); needs the app build + feeds worker deploy	f4ef89f4c	0.10.0	owner via the 0.9.1 chat, T1098 item g	closed-2026	
@@ -848,3 +850,11 @@ T1209	Towns to find your way: three tiers of towns from our own file (province, 
 T1210	Lake and river names zoomed out: a label layer in our tiles (one point per lake, one smoothed line per river)	DONE	2c007fcda, 6bdff675d, 1f991e377, a7249b62a, 00d2d0906		—	closed-2026	T1210-tile-label-layers
 T1211	A floating "Map key" over the map, and the words "Its own rules / Region rules only"	DONE	284b425c6, 1e0c1d490, 9a6f2cbe5		—	closed-2026	
 T1213	two chart render tests off the wall clock	DONE	bda55c4, 89a38ad, 16b61b7f1		—	closed-2026	
+T1214	A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint)	DONE	aae28d6d7, e57dbbe04		—; never on a phone	closed-2026	
+T1281	A docs-only PR runs the docs tests, not the whole gate	DONE	3b32a66e8		nothing; CI areas looser than the local rule: owner proposal open	closed-2026	
+T1283	The Conditions row: plain words, a quiet gauge note, one fixed height	DONE	966d19ed8, 809569b50, 2017d14f1		—; owner's look at the words is on the pictures sent 2026-11-28 and on staging; not seen on a real map or phone	closed-2026	
+T1284	Change colouring is back: one Change cell ends the forecast row	DONE	119bd0f36, 809569b50, 854ba35a9		—; the request walk's Change moment not restored; Change on with no forecast lights no cell; the key is on the map (owner: "when change is toggled the legend for what the colors means should be on the map like the run colors")	closed-2026	
+T1285	The Rules tab: the two family lines and the fold are removed	DONE	5f63f5375		—	closed-2026	
+T1290	The Layers button shows no "1" badge after Conditions Level / Temp	DONE	ae5b88f26		—	closed-2026	
+T1291	CI paths: outreach pages, loose Python files and three app-test inputs	DONE	6cde4c0cb		—; CI is still looser for docs / tickets files that are not .md, .py or a claim: the note in scripts/ci_paths.py says exactly that	closed-2026	
+T1293	A depth label shows metres and feet	DONE	ff42fa6fd		—; a label expression ("3 m / 10 ft"), no new tile field	closed-2026	
