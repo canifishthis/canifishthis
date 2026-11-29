@@ -1,61 +1,55 @@
 /**
- * (T636, owner 2026-11-11) THE RING, NAMED ONCE in the Conditions key: one line, a grey dot in the ring's colour, in the
- * words of the quantity NOT shown ("Gauge reports level only" under Flow, "… flow only" under Level), only while the
- * gauge dots are drawn, never under Temperature.
+ * (T636, owner 2026-11-11; T1283, owner 2026-11-28) THE RING, NAMED ONCE in the Conditions foot: a grey dot in the ring's colour, in the
+ * words of the quantity NOT shown ("Gauge reports level only" under Flow, "… flow only" under Level), in the row's key-line slot (not a
+ * card on the map: the map cannot keep its labels out from under one), only while the gauge dots are drawn, never under Temperature.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, render, screen } from "@testing-library/react";
-import { OTHER_QUANTITY_WORDS } from "@app/core";
+import { forecastRowVM, OTHER_QUANTITY_WORDS, type GroupForecastDay } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
-import { MapLegend } from "./shell/MapLegend";
-import { GaugeOnlyKey } from "./shell/ConditionsFoot";
+import { LayoutWidthContext } from "@app/ui";
+import { ConditionsFoot } from "./shell/ConditionsFoot";
+import { MapFoot } from "./shell/MapFoot";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
 
+const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
+  ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false }));
 const col = (flowParam: string, gauges: boolean) => ({
-  flowParam, horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", forecastRow: null,
+  flowParam, horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {}, pickDay: () => {},
+  forecastRow: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, flowParam === "level" ? "level" : "discharge", new Date(2026, 10, 28, 12)) },
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges } } },
 }) as never;
-const legend = (flowParam: string, gauges: boolean) => render(
-  <GaugeOnlyKey col={col(flowParam, gauges)} palette={LIGHT} theme="light" bottom={40} />);
+const foot = (flowParam: string, gauges: boolean) => render(
+  <LayoutWidthContext.Provider value={390}><ConditionsFoot col={col(flowParam, gauges)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
 
-describe("the Conditions key names the ring once (T636), on the map (T681)", () => {
-  it("is a square-cornered card over the map above the foot, and no longer a line in the bottom bar", () => {
-    legend("discharge", true);
-    const card = getComputedStyle(screen.getByTestId("gauge-only-key"));
-    expect([card.position, card.bottom, card.borderTopLeftRadius]).toEqual(["absolute", "76px", "0px"]);
-    cleanup();
-    render(<MapLegend col={col("discharge", true)} conditions palette={LIGHT} theme="light" mapDay={null} />);
-    expect(screen.queryByTestId("legend-ring")).toBeNull();
-  });
-  it("is a quiet one-line caption (T1283): no border, 11 px words on a faint card, on the map's 14 px grid line", () => {
-    legend("discharge", true);
-    const card = getComputedStyle(screen.getByTestId("gauge-only-key"));
-    expect([card.borderTopWidth, card.left, card.opacity]).toEqual(["0px", "14px", "0.8"]);
-    const words = screen.getByText(OTHER_QUANTITY_WORDS.level.key);
-    expect(getComputedStyle(words).fontSize).toBe("11px");
-  });
-  it("under Flow: 'Gauge reports level only', the swatch a grey dot in the ring's colour", () => {
-    legend("discharge", true);
-    const ring = screen.getByTestId("legend-ring");
-    expect(ring.parentElement!.textContent).toBe(OTHER_QUANTITY_WORDS.level.key);
-    const { fill, ring: edge } = gaugeOnlyColours("light");
-    const st = getComputedStyle(ring);
+describe("the Conditions foot names the ring once (T636), in its key line (T1283)", () => {
+  it("under Flow: 'Gauge reports level only', in the key slot, the swatch a grey dot in the ring's colour", () => {
+    foot("discharge", true);
+    const note = screen.getByTestId("gauge-only-key");
+    expect(note.textContent).toBe(OTHER_QUANTITY_WORDS.level.key);
+    expect(screen.getByTestId("forecast-pale-slot").contains(note)).toBe(true);
+    const { fill, ring } = gaugeOnlyColours("light");
+    const st = getComputedStyle(screen.getByTestId("legend-ring"));
     expect([st.backgroundColor, st.borderTopColor].map((c) => c.replace(/\s/g, "")))
-      .toEqual([fill, edge].map((h) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",")})`));
+      .toEqual([fill, ring].map((h) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",")})`));
   });
   it("under Level: 'Gauge reports flow only'", () => {
-    legend("level", true);
-    expect(screen.getByTestId("legend-ring").parentElement!.textContent).toBe(OTHER_QUANTITY_WORDS.discharge.key);
+    foot("level", true);
+    expect(screen.getByTestId("gauge-only-key").textContent).toBe(OTHER_QUANTITY_WORDS.discharge.key);
   });
   it("not while the gauge dots are off, and not under Temperature", () => {
-    legend("discharge", false);
-    expect(screen.queryByTestId("legend-ring")).toBeNull();
+    foot("discharge", false);
+    expect(screen.queryByTestId("gauge-only-key")).toBeNull();
     cleanup();
-    legend("temperature", true);
-    expect(screen.queryByTestId("legend-ring")).toBeNull();
+    foot("temperature", true);
+    expect(screen.queryByTestId("gauge-only-key")).toBeNull();
+  });
+  it("the map's bottom-left corner holds no card: the map foot draws none of its own", () => {
+    render(<MapFoot col={col("discharge", true)} tab="conditions" legend={false} info={false} palette={LIGHT} theme="light" mapDay={null} bottom={40} />);
+    expect(screen.queryByTestId("gauge-only-key")).toBeNull();
   });
 });
