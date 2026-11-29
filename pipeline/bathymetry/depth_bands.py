@@ -41,8 +41,10 @@ import numpy as np
 #: 2: a warped placing's band edges cut to PLACE_SEGMENT_M before placing; the placed coverage checked, never repaired;
 #: (the rim of 1994d9cc8, dropped in 3). 3: `colour_m` (middle / the open band's
 #: shallow edge), the open band's deep edge None; the rim dropped (owner 2026-11-29), nothing with a made-up depth.
-#: 4: thin gaps (under THIN_GAP_M) between the chart's shore and the FWA shore join the band they touch
-VERSION = 4
+#: 4: thin gaps (under THIN_GAP_M) between the chart's shore and the FWA shore join the band they touch. 5 (review): the
+#: chart's own islands never filled, the growth never eats an FWA island, a thin part filled only within THIN_GAP_M of
+#: the chart, the opening counts the growth, two lakes' common thin water counted once
+VERSION = 5
 #: (sheet metres) every shore and depth line is densified to this spacing before it is triangulated, so the
 #: triangulation's edges follow the lines (a longer spacing lets triangles cut across close lines)
 DENSIFY_M = 10.0
@@ -54,8 +56,10 @@ MIN_TRIANGLE_M2 = 1e-6
 #: (m) on a WARPED placing every band edge is cut to at most this before it is placed, so it bends with the warp (the
 #: triangulation's own spacing, `DENSIFY_M`; a chord this short is within a millimetre of the bent edge)
 PLACE_SEGMENT_M = 10.0
-#: (m) the FWA water beside a chart narrower than this (a morphological opening by half of it) is a THIN GAP and joins
-#: the band it touches (owner 2026-11-29: "Fill thin gaps (Recommended)"); wider uncharted water is hatched by the style
+#: (m) the FWA water beside a chart narrower than this (a morphological opening; the outline's SIMPLIFY_M growth counted)
+#: and within this of the chart's water is a THIN GAP and joins the band it touches (owner 2026-11-29: "Fill thin gaps
+#: (Recommended)"); wider uncharted water, and the rest of a narrow arm, is hatched by the style. A chart's own island
+#: is never filled
 THIN_GAP_M = 15.0
 #: (percent of a lake's band area) a lake whose filled thin gaps exceed this is LISTED in the report (`thin_over_pct`)
 THIN_REPORT_PCT = 5.0
@@ -232,6 +236,12 @@ def _densify(g, step: float):
 
     polys = [shapely.Polygon(ring(p.exterior.coords), [ring(r.coords) for r in p.interiors]) for p in _parts(g)]
     return shapely.MultiPolygon(polys)
+
+
+def _polys(g):
+    """g's polygons as one MultiPolygon (what an overlay leaves on an edge, a line or a point, has no area)."""
+    import shapely
+    return shapely.MultiPolygon(_parts(g))
 
 
 def _parts(g) -> List:
@@ -464,28 +474,47 @@ def _fill_thin_gaps(bands: Sequence[dict], placed: List, lakes: Sequence[Tuple[s
     import shapely
     grid = 10 ** -ROUND
     water = shapely.coverage_union_all(np.asarray(placed, dtype=object))
+    # (review 2) the chart's OWN islands are never uncharted water: the uncharted part is measured against the chart's
+    # outer shells (its holes filled), so an islet the chart draws stays a hole in the bands
+    shells = shapely.union_all([shapely.Polygon(p.exterior) for p in _parts(water)])
+    # a thin part is filled only within THIN_GAP_M of the chart's water: a narrow arm touching the chart at its mouth is
+    # not painted end to end with the mouth's band (its depth is unknown); the rest of it stays uncharted (hatched)
+    reach = shapely.buffer(water, THIN_GAP_M)
     add: Dict[int, list] = defaultdict(list)
     m2, n, unattached = 0.0, 0, 0
+    thins = []
     for _item, w in lakes:
-        grown = shapely.simplify(shapely.buffer(outlines[w], SIMPLIFY_M, join_style="mitre"), SIMPLIFY_M / 2)
-        unc = shapely.difference(grown, water, grid_size=grid)
+        # the outline's OUTER shells grown by SIMPLIFY_M and simplified by half that, then its own islands taken out
+        # again: the growth reaches past the FWA shore, never into an FWA island
+        outer = shapely.union_all([shapely.Polygon(p.exterior) for p in _parts(outlines[w])])
+        holes = shapely.union_all([shapely.Polygon(r) for p in _parts(outlines[w]) for r in p.interiors])
+        grown = shapely.simplify(shapely.buffer(outer, SIMPLIFY_M, join_style="mitre"), SIMPLIFY_M / 2)
+        # every overlay kept to its polygons: one can leave a line or a point on an edge, and the next overlay refuses
+        # mixed dimensions (Tasse, Kitwanga)
+        grown = _polys(shapely.difference(grown, holes, grid_size=grid))
+        unc = _polys(shapely.difference(grown, shells, grid_size=grid))
         if unc.is_empty:
             continue
-        r = THIN_GAP_M / 2
-        wide = shapely.buffer(shapely.buffer(unc, -r, join_style="mitre"), r, join_style="mitre")
-        thin = shapely.difference(unc, wide, grid_size=grid)
-        for p in sorted(_parts(thin), key=lambda p: p.bounds):
-            if p.area <= 0:
-                continue
-            edge = p.boundary
-            shared = [(edge.intersection(g.buffer(grid)).length, -i) for i, g in enumerate(placed)]
-            best = max(shared)
-            if best[0] <= 0:
-                unattached += 1
-                continue
-            add[-best[1]].append(p)
-            m2 += p.area
-            n += 1
+        # the opening's radius counts the SIMPLIFY_M the outline grew by, so the FWA water filled is truly narrower than
+        # THIN_GAP_M (the uncharted strip measured is the FWA gap plus that growth)
+        r = (THIN_GAP_M + SIMPLIFY_M) / 2
+        wide = _polys(shapely.buffer(shapely.buffer(unc, -r, join_style="mitre"), r, join_style="mitre"))
+        thins.append(_polys(shapely.intersection(_polys(shapely.difference(unc, wide, grid_size=grid)), reach,
+                                                 grid_size=grid)))
+    # two lakes of one row whose grown outlines overlap count their common thin water once
+    thin = _polys(shapely.union_all(thins, grid_size=grid)) if thins else shapely.MultiPolygon()
+    for p in sorted(_parts(thin), key=lambda p: p.bounds):
+        if p.area <= 0:
+            continue
+        edge = p.boundary
+        shared = [(edge.intersection(g.buffer(grid)).length, -i) for i, g in enumerate(placed)]
+        best = max(shared)
+        if best[0] <= 0:
+            unattached += 1
+            continue
+        add[-best[1]].append(p)
+        m2 += p.area
+        n += 1
     out = list(placed)
     for i, parts in sorted(add.items()):
         g = shapely.union_all([out[i], *parts], grid_size=grid)

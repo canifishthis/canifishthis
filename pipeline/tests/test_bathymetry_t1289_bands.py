@@ -353,3 +353,32 @@ def test_a_thin_gap_joins_its_shore_band_and_a_wide_arm_stays_uncharted():
     assert all(not f["geom"].intersects(arm) for f in feats)           # the 40 m arm is not filled
     assert info["thin_filled_m2"] > 10 * 1000 and info["thin_filled_parts"] >= 1
     assert shapely.coverage_is_valid([f["geom"] for f in feats])
+
+
+def _flat_row():
+    return dict(_row(), pose={"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0})
+
+
+def test_a_charted_islet_under_the_gap_width_stays_an_island_and_an_fwa_island_is_not_grown_over():
+    """Review 2026-11-29: the chart's own 12 m islet was counted as uncharted water and painted over; the outline's 2 m
+    growth shrank the FWA islands. An island the chart draws stays a hole; an FWA island in a filled sliver stays out."""
+    import shapely
+    from shapely.geometry import Polygon
+    islet = [(0, SHORE, ring(600, 600, 612, 612))]                    # a 12 m islet, on the chart only
+    fwa = Polygon([(-12, 0), (1000, 0), (1000, 1000), (-12, 1000)], [[(-11, 400), (-1, 400), (-1, 410), (-11, 410)]])
+    feats, _ = DB.place_bands(_flat_row(), sheet() + islet, (), {1: fwa}, PC.depth_m)
+    u = shapely.union_all([f["geom"] for f in feats])
+    assert not u.intersects(box(601, 601, 611, 611))                  # the chart's islet: still a hole
+    assert not u.intersects(box(-10, 401, -2, 409))                    # the FWA island in the sliver: not grown over
+    assert u.covers(box(-10, 1, -1, 399))                              # the sliver round it: filled
+
+
+def test_a_long_narrow_arm_is_filled_only_near_the_chart():
+    """Review 2026-11-29: an 11 m wide, 2 km FWA arm touching the chart at its mouth was painted end to end with the
+    mouth's band. Only its first THIN_GAP_M from the chart's water is filled; the rest stays uncharted (hatched)."""
+    import shapely
+    fwa = shapely.union_all([box(0, 0, 1000, 1000), box(1000, 400, 3000, 411)])
+    feats, _ = DB.place_bands(_flat_row(), sheet(), (), {1: fwa}, PC.depth_m)
+    u = shapely.union_all([f["geom"] for f in feats])
+    assert u.covers(box(1000.5, 402, 1010, 409))                       # its mouth, within 15 m: filled
+    assert not u.intersects(box(1000 + DB.THIN_GAP_M + 1, 401, 2999, 410))   # beyond: uncharted
