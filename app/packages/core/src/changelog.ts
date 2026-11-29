@@ -39,6 +39,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     // (T998) opened by `python -m pipeline release --cut`: write 3-5 plain bullets for anglers (never commit
     // subjects); check-changelog refuses the entry until it has one, and the owner clears `draft`
     version: "0.10.0", date: "2026-11-29", draft: true, notes: [
+      "Lake depth: the Info map draws depth charts for hundreds of lakes as colour bands, with depth lines in metres and feet, and a water's Info tab shows its chart",
+      "Regulations: a river's rule now reaches the lakes at its head, and a closure on one bank of a river is drawn on that bank only",
+      "Gear: a water says when treble or barbed hooks are allowed, and ice fishing lists only what differs",
+      "Rules: one calendar shows salmon and game fish seasons together, and tapping a trout or char row shows every rule behind it",
+      "Conditions: the forecast row uses simpler words and keeps one height as the map moves",
     ],
   },
   {
