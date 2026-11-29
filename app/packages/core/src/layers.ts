@@ -19,7 +19,7 @@
  *
  * WHAT A VIEW LISTS IS WHAT IT DRAWS: each entry names the views it belongs to, the sheet on a view lists only those,
  * and a switch from another view is never drawn on it (private land does not follow a reader onto the Conditions map
- * with no way to turn it off there). The rail's badge counts the choices that view lists.
+ * with no way to turn it off there). The rail's Layers button carries no badge (T1290: it read "1" for Satellite alone).
  *
  * AVAILABILITY IS DERIVED, never set by hand (`availability`): an entry not built yet is "coming-soon"; one whose
  * values the loaded release does not carry is "no-data" (Stocked, Depth: prepared, not fed — owner 2026-10-21); one
@@ -27,7 +27,6 @@
  */
 import { IMAGERY, type Basemap } from "./imagery";
 import { STOCK_RECENCY, type StockRecency } from "./lakeFacts";
-import { MAP_RAIL } from "./mapRail";
 import { WATER_STATUS, WATER_STATUSES, type WaterStatus } from "./status";
 
 /** The map views a layer can belong to: the sheet opens from the Map tab ("map") and the Conditions map ("conditions"); "water"
@@ -89,8 +88,6 @@ export interface LayerEntry {
 export const LAYER_WORDS = {
   title: "Layers",
   sections: { show: "Show", ground: "Map", water: "Colour the water by", overlay: "On the map" },
-  /** The rail button's spoken name, with how many choices differ from the defaults. */
-  railLabel: (changed: number) => (changed > 0 ? `${MAP_RAIL.layersLabel}, ${changed} changed` : MAP_RAIL.layersLabel),
   tags: {
     showing: "Showing",
     "no-data": "Coming soon",
@@ -149,15 +146,11 @@ export const LAYERS: readonly LayerEntry[] = [
     sets: { water: "regulations" }, label: "Regulations", note: "Open, closed or its own rules, on the day" },
   { id: "water.stocked", kind: "water", views: ["map", "water"], default: false,
     sets: { water: "stocked" }, needs: { release: "stocked" }, label: "Stocked", note: "When a lake was last stocked" },
-  { id: "water.depth", kind: "water", views: ["map", "water"], default: false,
-    sets: { water: "depth", groups: ["depth"] }, needs: { release: "surveyed" },
-    label: "Depth", note: "Which lakes were surveyed" },
+  // (T1288) Depth is not a Layers-sheet choice any more: it lives on the Info map only (`RETIRED_LAYER_IDS` reads an old saved one)
   // ── On the map (switches) ──
   // YOUR SPOTS, on every map (owner 2026-10-22: "toggle our spots on and off in the layer menu"): on by default
   { id: "overlay.spots", kind: "overlay", views: ["map", "water", "conditions"], default: true,
     sets: { pins: ["spots"] }, label: "Spots", note: "Your saved spots" },
-  { id: "overlay.contours", kind: "overlay", views: ["map", "water"], default: false,
-    sets: { groups: ["depth"] }, label: "Depth contours", note: "Depth lines in metres, on lakes with a chart. From zoom 11" },
   { id: "overlay.private", kind: "overlay", views: ["map", "water"], default: false,
     sets: { groups: ["ownership"] }, label: "Private land", note: "Title, not access. Off by default" },
   // (T173) FISH OBSTACLES: falls, cascades, canyons, velocity barriers, culverts and dams (FISS + WRIS), off by default;
@@ -261,8 +254,6 @@ export interface LayersVM {
   readonly overlays: { readonly title: string; readonly rows: readonly LayerTileVM[] };
   /** "Always shown: …. They are never switched off." */
   readonly always: string;
-  /** How many choices THIS VIEW LISTS differ from the defaults (the rail's badge). */
-  readonly changed: number;
   readonly effective: LayerEffective;
 }
 
@@ -321,10 +312,6 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   }
   if (waterOk && waterChosen.views.includes(view)) for (const g of waterChosen.sets?.groups ?? []) groups[g] = true;
   const always = here("always").map((e) => e.label);
-  const changed = (choice.ground !== LAYER_DEFAULTS.ground ? 1 : 0)
-    + (showTiles.length > 0 && showChosen.id !== LAYER_DEFAULTS.show ? 1 : 0)
-    + (waterTiles.length > 0 && choice.water !== LAYER_DEFAULTS.water && waterOk ? 1 : 0)
-    + overlayRows.filter((r) => r.enabled && r.chosen !== (byId(r.id)!.default)).length;
   return {
     title: LAYER_WORDS.title,
     show: { title: LAYER_WORDS.sections.show, tiles: showTiles },
@@ -335,7 +322,6 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
                : null },
     overlays: { title: LAYER_WORDS.sections.overlay, rows: overlayRows },
     always: `${LAYER_WORDS.always.lead} ${listWords(always)}. ${LAYER_WORDS.always.tail}`,
-    changed,
     effective: { basemap: groundChosen.sets?.basemap ?? "map", water: drawn,
                  show: showChosen.sets?.show ?? DEFAULT_SHOW, groups, layers, pins },
   };
@@ -368,6 +354,13 @@ export function saveLayers(c: LayerChoice): string {
   return JSON.stringify({ show: c.show, ground: c.ground, water: c.water, on: c.on });
 }
 
+/**
+ * (T1288, owner 2026-11-28: "Depth will only be on the info map") THE CHOICES THE SHEET NO LONGER OFFERS: the Depth
+ * colouring and the Depth contours switch. A choice saved by 0.9.x / 0.10.0-rc (`water: "water.depth"`, `on["overlay.contours"]`)
+ * is read as the default — Regulations, no depth lines — BY NAME below, never by the catch-all that drops an unknown id.
+ */
+export const RETIRED_LAYER_IDS: readonly string[] = ["water.depth", "overlay.contours"];
+
 export function restoreLayers(text: string | null): LayerChoice {
   let v: unknown = null;
   try { v = text === null ? null : JSON.parse(text); } catch { v = null; }
@@ -375,10 +368,13 @@ export function restoreLayers(text: string | null): LayerChoice {
   const o = v as Record<string, unknown>;
   const pick = (k: "show" | "ground" | "water"): string => {
     const id = o[k];
+    // a retired choice (Depth, T1288): the default, named here so the next reader sees it is on purpose
+    if (typeof id === "string" && RETIRED_LAYER_IDS.includes(id)) return LAYER_DEFAULTS[k];
     return typeof id === "string" && byId(id)?.kind === k ? id : LAYER_DEFAULTS[k];
   };
   const on: Record<string, boolean> = { ...LAYER_DEFAULTS.on };
   const stored = typeof o.on === "object" && o.on !== null ? o.on as Record<string, unknown> : {};
+  // (T1288) a stored switch for a retired id (Depth contours) is not in `on`'s keys, so it is never read: it cannot switch the depth group on
   for (const id of Object.keys(on)) if (typeof stored[id] === "boolean") on[id] = stored[id] as boolean;
   return { show: pick("show"), ground: pick("ground"), water: pick("water"), on };
 }

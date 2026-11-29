@@ -21,7 +21,7 @@ import type { Palette } from "./theme";
 
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
-                            onLayers, layersChanged = 0, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
+                            onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
                             highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onError,
                             fit, basemap, onImageryError, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, insetCredits, insetLeft = 0, onRegion, corner, me = null, developer, onDrawn, lookKey, onLookDrawn }: {
@@ -84,8 +84,6 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   marker?: { lat: number; lon: number } | null;
   camera: Camera;
   onLayers?: () => void;
-  /** How many layer choices differ from the defaults (`layersVM().changed`): the Layers button's badge. */
-  layersChanged?: number;
   /** A long press on the map, where (owner 2026-10-21: drops a provisional spot) — see MapProps.onLongPress. */
   onLongPress?: MapProps["onLongPress"];
   /** (T213) The Map tab's day strip, in the corner the horizons use on Conditions (`MapDayStrip`). */
@@ -169,7 +167,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         THE RAIL (owner 2026-10-21): Layers moved here from a bottom-left pill — the map's own buttons in one stack on the
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
-      <MapRail palette={palette} me={me} onLayers={onLayers} layersChanged={layersChanged} top={insetTop} />
+      <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} />
     </View>
   );
 }
