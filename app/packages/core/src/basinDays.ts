@@ -9,7 +9,7 @@
  */
 import { standing, type Standing } from "./flow";
 import { BAND_SHORT_ORDER, FORECAST_PALE_WORD, bandShort, bandWord } from "./standing";
-import { DAY_HORIZONS, HORIZON_LABELS, horizonDateChip, horizonDay, type DayHorizon, type Horizon } from "./conditions";
+import { DAY_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, horizonDay, type DayHorizon, type Horizon } from "./conditions";
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
 import { TEMP_LEGEND, type TempLegendRow } from "./temperature";
@@ -85,7 +85,7 @@ export interface BasinDaysVM {
 
 
 /**
- * THE LIST: one row per day the Conditions map can be asked for (`ROW_HORIZONS`: Now .. +7; T1189 second review: the one horizon
+ * THE LIST: one row per day the water card lists (`ROW_HORIZONS`: Now .. +7, never Change; T1189 second review: the one horizon
  * state never holds a day with no tile, so no control offers one, this card's list included; PROPOSAL: it loses +8 .. +10), in order.
  * Under LEVEL only Now (Level has no forecast: the map answers as Now). `standings` holds the group's value for each day it has one
  * (a day missing from it, or null, is a day no gauge in the group reads). `on` is the horizon shown.
@@ -140,13 +140,17 @@ export function basinDaysSummary(days: readonly Pick<BasinDayVM, "chip" | "word"
 export const FORECAST_ROW_DAYS = 7;
 
 /**
- * (T1189, second review C; PROPOSAL) THE DAYS THE CONDITIONS MAP CAN BE ASKED FOR: Now and the row's seven (`FORECAST_ROW_DAYS`).
- * The owner dropped the Change chips "for now" and the foot's tiles are the one control for the day, so the one horizon state
- * must never hold a day with no tile: Change and +8..+10 are not offered by any control, and `rowHorizon` turns any other value
- * (a link, a kept state) into Now.
+ * (T1189, second review C; PROPOSAL) THE DAYS A WATER'S LIST AND THE PANEL'S CHIPS OFFER: Now and the row's seven (`FORECAST_ROW_DAYS`).
+ * Change is not a day: the water card's day list never has it (T1284, owner 2026-11-28).
  */
 export const ROW_HORIZONS: readonly DayHorizon[] = DAY_HORIZONS.filter((d) => d <= FORECAST_ROW_DAYS);
-export const rowHorizon = (h: Horizon): Horizon => (typeof h === "number" && ROW_HORIZONS.includes(h) ? h : 0);
+/**
+ * (T1284, owner 2026-11-28: "we still have a way to see the change visually with the delta colouring of streams") THE HORIZONS THE
+ * CONDITIONS MAP CAN BE ASKED FOR: the row's days, then Change (the foot's last cell). The one horizon state must never hold a
+ * value with no control, so `mapHorizon` turns any other value (a link, a kept state: +8..+10) into Now.
+ */
+export const MAP_HORIZONS: readonly Horizon[] = [...ROW_HORIZONS, "change"];
+export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h : 0);
 
 /**
  * (PROPOSAL: sentence rules) THE SENTENCE'S RULES, true by construction: it reads the GROUP'S Now (the tile the angler sees)
@@ -154,16 +158,16 @@ export const rowHorizon = (h: Horizon): Horizon => (typeof h === "number" && ROW
  * Now plus the run are cut into RUNS of one band (a day 1 in Now's band continues Now's run) and every run is named, so no
  * day is claimed wrongly and no extreme can hide.
  *   NO_NOW      no reading now                                  "Cowichan: no reading now"
- *   NO_SURE     no sure day first: pale or other-gauge days    "high now, forecast unsure", else "high now, no forecast"
- *   HOLDS       one run (nothing changes)                       "high all week" (the run reaches day 7), else "high through Wed"
+ *   NO_SURE     no sure day first: pale or other-gauge days    "high now, forecast from few gauges", else "high now, no forecast"
+ *   HOLDS       one run (nothing changes)                       "high all week" (the run reaches day 7), else "high until the end of Wed"
  *   CHANGES     two to four runs (1-3 changes): every later run in order, "<band> from <day>"; a run of one day that is
  *               not the last reads "<band> on <day>"
  *                                                               "normal now, very high from Sun, normal from Wed"
  *                                                               "very low now, low on Sun, very high on Mon, low from Tue"
  *   UP_AND_DOWN five or more runs (4+ changes): no per-day claim, both ends of the range named, over the sure run's days
- *                                                               "high now, then up and down between low and very high"
- *   BOUND       a sure run that stops before day 7 closes the sentence: the last CHANGES clause "from Sun through Tue" (or
- *               "on Tue" when its run is that one day), UP_AND_DOWN " through Tue"; so a pale tail is never read as the week
+ *                                                               "high now, then goes up and down between low and very high"
+ *   BOUND       a sure run that stops before day 7 closes the sentence: the last CHANGES clause "from Sun until the end of Tue" (or
+ *               "on Tue" when its run is that one day), UP_AND_DOWN " until the end of Tue"; so a pale tail is never read as the week
  * The arrows and tiles of the days after Now are read against the steady gauges' own Now (`forecastGroup`); day 1 has no
  * arrow when that Now is in another band than the group's. Pinned exhaustively in `forecastSentence.exhaustive.test.ts`.
  */
@@ -184,10 +188,11 @@ export const FORECAST_ROW_WORDS = {
   noForecastFor: { discharge: "No forecast for flow", level: "No forecast for level", temperature: "No forecast for temperature" },
   /** the line when gauges forecast, but none of the ones that report now and tomorrow */
   noSteadyFor: { discharge: "Too few gauges forecast flow here", level: "Too few gauges forecast level here" },
-  now: "now", allWeek: "all week", through: (day: string) => `through ${day}`, from: (word: string, day: string) => `${word} from ${day}`,
-  /** a last clause that starts on the run's last day: "normal on Sun", not "normal from Sun through Sun" */
+  /** (T1283, PROPOSAL: plain words for a reader with English as a second language: "until the end of Wed" for "through Wed", "goes up and down") */
+  now: "now", allWeek: "all week", through: (day: string) => `until the end of ${day}`, from: (word: string, day: string) => `${word} from ${day}`,
+  /** a last clause that starts on the run's last day: "normal on Sun", not "normal from Sun until the end of Sun" */
   on: (word: string, day: string) => `${word} on ${day}`,
-  upAndDown: "then up and down",
+  upAndDown: "then goes up and down",
   between: (lo: string, hi: string) => `between ${lo} and ${hi}`,
   /** a tile no gauge forecasts / only gauges that do not report now and tomorrow forecast */
   missingTile: "no gauge forecasts this day",
@@ -199,8 +204,8 @@ export const FORECAST_ROW_WORDS = {
   tempTitle: "Water temperature now",
   /** what an empty tile (a day nobody forecasts, or no reading now) shows in place of an arrow */
   emptyTile: "–",
-  /** (PROPOSAL: wording) under the key: a tile wears the map's colour for its own percentile, so one band can read amber or blue; the swatches are each band's typical colour */
-  keyNote: "Colours as on the map; arrows show the band",
+  /** (PROPOSAL: wording; T1283 plain words) under the key: a tile wears the map's colour for its own percentile, so one band can read amber or blue; the swatches are each band's typical colour */
+  keyNote: "Same colours as the map. Arrows show the band.",
 } as const;
 
 export interface ForecastTile {
@@ -219,7 +224,7 @@ export interface ForecastTile {
   readonly elsewhere: boolean;
   /** a missing day: steady gauges forecast it but none has a record long enough to count */
   readonly unweighed: boolean;
-  /** the tile aloud: "Sun: high, up from the day before, forecast unsure, showing" */
+  /** the tile aloud: "Sun: high, up from the day before, forecast from few gauges, showing" */
   readonly label: string;
   readonly on: boolean;
 }
@@ -236,6 +241,8 @@ export interface ForecastRowVM {
   readonly note: string | null;
   /** the line when some day is pale: what a pale tile is; null otherwise */
   readonly paleKey: string | null;
+  /** (T1284) the row's last cell, Change: only where a forecast can be read (Flow, with a day ahead); else null */
+  readonly change: { readonly chip: string; readonly label: string; readonly on: boolean } | null;
 }
 
 const bandIndex = (s: Standing): number => BAND_SHORT_ORDER.indexOf(s as (typeof BAND_SHORT_ORDER)[number]);
@@ -248,7 +255,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const W = FORECAST_ROW_WORDS;
   const key = BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! }));
   if (days === null)
-    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null };
+    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, change: null };
   const num = (p: number | null | undefined): number | null => (typeof p === "number" && Number.isFinite(p) ? p : null);
   const start = num(days.find((x) => x.day === 0)?.steadyPercentile);
   const baseline = start === null ? null : standing(start);
@@ -288,7 +295,10 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const outside = ahead.some((t) => t.elsewhere || t.unweighed);
   const note = readable ? null : outside ? W.noSteadyFor[quantity] : W.noForecastFor[quantity];
   return { quantity, offline: false, sentence: forecastSentence(name, tiles), tiles, note, key,
-           paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days: ${FORECAST_PALE_WORD}` : null };
+           paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days: ${FORECAST_PALE_WORD}` : null,
+           // Change is a Flow forecast: under Level (answers as Now) or with no forecast to read it would do nothing
+           change: quantity === "discharge" && note === null
+             ? { chip: HORIZON_LABELS.change.chip, label: horizonChipLabel("change", on === "change"), on: on === "change" } : null };
 }
 
 /** THE SENTENCE, by the rules above. Whole strings are pinned in `forecastRow.test.ts`. */
