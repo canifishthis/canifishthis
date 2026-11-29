@@ -318,9 +318,12 @@ def test_shuswap_lake_trout_are_released_oct_15_to_jan_31():
     need(None, "bundle", BUNDLE, BUNDLE_HINT)
     db = sqlite3.connect(f"file:{BUNDLE}?mode=ro", uri=True)
     eid = "r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak@3-26"
+    # the LAKE's first section (T1177 O1, 7c20b3e26, owner 2026-11-26 "Row dates replace the spring closure": map A's
+    # rules bind the whole Little River, whose dated char release answers there; the row's lowest section is Little River's)
     sid = db.execute("select min(sr.sid) from ruleset r join section_ruleset sr on "
-                     "sr.set_id = r.set_id where r.entry_id = ? and r.rule_id = ? and "
-                     "r.via = 'reach'", (eid, "shuswap_lake.r9")).fetchone()[0]
+                     "sr.set_id = r.set_id join item_section s on s.sid = sr.sid join item i on i.ord = s.ord "
+                     "where r.entry_id = ? and r.rule_id = ? and r.via = 'reach' and i.item_id = ?",
+                     (eid, "shuswap_lake.r9", "wbk:329518145")).fetchone()[0]
     got = {f"{x['entry']}::{x['rule']}": x["state"]
            for x in R.effective_rules(sid, (11, 1), "LT", BUNDLE)}
     assert got.get("z3:daily_quotas::trout_char_quota.r7") == "speaks"
