@@ -1,14 +1,11 @@
 # T1269 — Depth lines drawn and labelled, and the map key, on web and phone
 
 Status: IN PROGRESS — lane `feat/T1269-depth-lines-drawn` (finish-up chat, depth app lane); parent T201.
-
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1269 | Depth lines drawn and labelled, and the map key, on web and phone | IN PROGRESS | — | style layers on `depth_contour`, number labels, key rows, tests, pictures; the survey tint (item 8, `feat/T1269-depth-tint`): the app_reads row; second reviews and the PRs |
-
 Source: the owner's ruling 2026-11-28 that the Province's vector lake depth lines go IN 0.10.0, drawn on web and on the
 phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work items W5 and W7. Parent: T201.
-
 ## Work
 1. **The tile contract (fixed by the main chat; the data lane builds it).** Atlas source layer `depth_contour`: a line
    layer, attributes `item` (the lake's item id), `depth_m` (a number, metres) and `index` (true on every 10 m line),
@@ -29,14 +26,11 @@ phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work ite
 6. **Native**: the same style, no platform code (rule 34a); verified through the native style path and the parity tests.
 7. **The lake card's depth facts** ("Deepest line: 42 m, surveyed 1974, chart 00153501") are NOT built: a proposal in
    the lane report (T634's Lake tab is postponed; the bundle `chart` table has no writer).
-
 8. **The survey tint (lane `feat/T1269-depth-tint`, merged at the 0.10.0 cut).** The release file `lake-facts` (`lakes/1`), ONE writer (`pipeline/deliver/lake_facts.py`): `digitised` = exactly the lakes whose depth lines the tiles draw; `sheet` only from an accepted chart match (none today); off by one constant, `SURVEY_TINT_SHIPS`. The name `lakes` is retired (apps up to 0.9.0 read it and would tint with no credit); a manifest naming it is refused; `minAppVersion` does not move. The file is read only when asked; "Checking", "Could not load" (a fault, reported) and "Coming soon" (no file) are different words. Since T1288 the tint and lines draw on the Info map only (the Info picker's Depth segment, its own state, never saved); the credit is the map's © entry. Full text: fdb0ab486.
-
 ## Acceptance
 - `pnpm style:build` clean; `app/fixtures/map-style/composed.json` regenerated; the golden, valid, spec, parity,
   layer-order, one-section-layers, tile-contract, colouring, layers, legend and contrast tests pass.
 - Pictures of the look (web, phone width and desktop, light and dark) from a synthetic tile.
 - Not verified until real tiles exist: the look on real lakes, a real phone.
-
 Depends: the data lane's `depth_contour` tiles (for real pictures only). Size: S. Owner: no (the colours are judged on
 the staging site; see the lane report). Default: D2 colours.

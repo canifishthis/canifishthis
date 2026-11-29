@@ -1,0 +1,101 @@
+/**
+ * (T1297, owner 2026-11-29: "The map should maybe be pinned to top for lakes? Also for streams I don't think we need the map in info ...
+ * it is only needed for lakes with charts right now") THE WATER CARD'S INFO TAB AS A PAGE.
+ *   - a lake whose depth lines are drawn: the gauge page's `MiniMap` pinned ABOVE the scroll (handed the shared style's Depth colouring
+ *     through `modes` / `groups` / the lake feed, the lake's own line kept), then the key strip and the folding sections;
+ *   - a lake with no chart, and a stream: NO map and no Depth section; the facts start the tab;
+ *   - a section folds (`aria-expanded`); a failed run load is one quiet line inside Fish runs; "Show on map" hands the water's box over.
+ * The map renderer is replaced by a line saying what it was handed (no WebGL in jsdom).
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Text, View } from "react-native";
+import { decodeLakeFacts, type LakeFacts } from "@app/core";
+import type { ItemId, SectionId } from "@app/data";
+import { makeFixtureSource } from "@app/data/fixture";
+import { LIGHT } from "./theme";
+
+type Stub = { waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean };
+vi.mock("./MiniMap", () => ({
+  MiniMap: (p: Stub) => (
+    <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare })}</Text></View>
+  ),
+}));
+const { WaterInfo } = await import("./WaterViews");
+afterEach(cleanup);
+
+const H = "d768d6e135e62b99";
+const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
+/** section 12: digitised, deepest line 6096 cm, survey 1971, numbered in feet; section 13: a chart exists, no lines (sheet) */
+const FACTS: LakeFacts = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 2, 12, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2, 1, 1, 0, 0, 0, 0]), H);
+const LAKE = "gnis:lake" as ItemId;
+const BOX = [-122.5, 49.3, -122.3, 49.4] as const;
+const source = (kind: string, sections: number[], areaHa: number | null = 1234) => ({
+  ...makeFixtureSource(),
+  water: async () => ({ item: LAKE, name: "Test Lake", kind, sections: sections as unknown as SectionId[], areaHa }),
+  waterBox: async () => BOX,
+});
+const runs = { facts: null, problem: "failed", loading: false, chosen: [], pentad: 58 } as never;
+const mount = (src: ReturnType<typeof source>, over: Record<string, unknown> = {}) =>
+  render(<WaterInfo source={src as never} item={LAKE} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered
+                    lakes={{ file: "ready", facts: FACTS }} tiles={{} as never} lakeFeed={{ facts: FACTS } as never}
+                    onView={() => undefined} {...over} />);
+
+describe("(T1297) a charted lake: the map pinned, then the facts", () => {
+  it("hands the pinned map the shared style's Depth colouring and keeps the lake's own line; the key strip and Depth chart say metres AND feet", async () => {
+    mount(source("lake", [12]));
+    const map = JSON.parse((await screen.findByTestId("mini-map")).textContent!);
+    expect(map).toEqual({ modes: { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" },
+                          depth: true, water: [12], lakes: true, bare: true });
+    expect(screen.getByTestId("info-key-strip").textContent).toContain("61 m");
+    expect(screen.getByTestId("info-key-strip").textContent).toContain("200 ft");
+    expect(screen.getByTestId("info-key-strip").textContent).toContain("1971");
+    expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft");
+    expect(screen.getByTestId("info-depth-units").textContent).toBe("Chart lines numbered inFeet");
+  });
+  it("a failed run load is one quiet line inside Fish runs, never the page; a section folds", async () => {
+    mount(source("lake", [12]));
+    await screen.findByTestId("info-runs-failed");
+    expect(screen.getByTestId("info-runs").contains(screen.getByTestId("info-runs-failed"))).toBe(true);
+    const toggle = screen.getByTestId("info-runs-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect([screen.getByTestId("info-runs-toggle").getAttribute("aria-expanded"), screen.queryByTestId("info-runs-failed")]).toEqual(["false", null]);
+  });
+  it("About this water starts shut on a charted lake (its summary line says what is in it) and open on a water with no chart", async () => {
+    mount(source("lake", [12]));
+    await waitFor(() => expect(screen.getByTestId("info-about-toggle").getAttribute("aria-expanded")).toBe("false"));
+    cleanup();
+    mount(source("stream", [12], null));
+    expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
+  });
+  it("Show on map hands over the water's box", async () => {
+    const seen: unknown[] = [];
+    mount(source("lake", [12]), { onShowOnMap: (b: unknown) => seen.push(b) });
+    fireEvent.click(await screen.findByTestId("info-show-on-map"));
+    expect(seen).toEqual([BOX]);
+  });
+  it("the links across to Rules and Conditions", async () => {
+    const seen: string[] = [];
+    mount(source("stream", [12], null), { onView: (v: string) => seen.push(v) });
+    fireEvent.click(await screen.findByTestId("info-to-rules"));
+    fireEvent.click(screen.getByTestId("info-to-conditions"));
+    expect(seen).toEqual(["regs", "conditions"]);
+  });
+});
+
+describe("(T1297) no map without a chart: a lake with no depth lines, and a stream", () => {
+  it("a lake with only a chart sheet: no map, no key strip, its Depth line said, its size and kind in About", async () => {
+    mount(source("lake", [13]));
+    await screen.findByTestId("info-about");
+    expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-key-strip"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null, null]);
+    expect(screen.getByTestId("info-depth-fact").textContent).toBe("A depth chart exists for this lake, but no lines are drawn");
+    expect(screen.getByTestId("info-area").textContent).toBe("Surface area1,234 ha · 3,049 acres");
+  });
+  it("a stream: no map, no Depth section at all, no area row; kind and the links", async () => {
+    mount(source("stream", [12], null));
+    await screen.findByTestId("info-about");
+    expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-depth"), screen.queryByTestId("info-area")]).toEqual([null, null, null]);
+    expect(screen.getByTestId("info-kind").textContent).toBe("Kind of waterStream");
+  });
+});

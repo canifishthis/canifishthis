@@ -170,6 +170,8 @@ export function lakeDepthBlock(i: { waterKind: string | null; sections: readonly
  */
 export const LAKE_INFO_WORDS = {
   deepest: "Deepest charted line",
+  /** the key strip's cell label (the cell is narrow) */
+  deepestShort: "Deepest line",
   year: "Chart surveyed",
   units: "Chart lines numbered in",
   metres: "Metres",

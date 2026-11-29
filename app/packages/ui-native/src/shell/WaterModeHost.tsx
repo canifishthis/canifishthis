@@ -8,6 +8,7 @@ import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, waterFrame, type MapRail,
          mapError, type RegsStart } from "@app/ui";
+import { fitCamera } from "@app/core";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { WaterPageLoading } from "../WaterPageLoading";
@@ -82,7 +83,17 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
     : frame.view === "info"
       ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
                    loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages}
-                   lakes={{ file: col.depthSegment.file, facts: col.lakeFeed?.facts ?? null }} />
+                   lakes={{ file: col.depthSegment.file, facts: col.lakeFeed?.facts ?? null }}
+                   // (T1297) the pinned depth map of a charted lake: the main map's own tiles, ground and lake feed
+                   tiles={tiles} basemap={mm.basemap} lakeFeed={col.lakeFeed}
+                   onView={(view) => go({ type: "view", view })}
+                   // (T1297) "Show on map": the browse map mounts already framed on the water (the camera is a ref, as a spot's
+                   // Show sets it), the Info tab's Depth chosen (its own state, never the saved Layers choice); a tab move leaves the water
+                   onShowOnMap={(box) => {
+                     camera.current = fitCamera(box, 15, 360, 640, 40);
+                     col.chooseInfo("depth");
+                     go({ type: "tab", tab: "runs" });
+                   }} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
     : frame.view === "map" && item !== null
       ? <WaterMap source={source} item={item} palette={palette}>
