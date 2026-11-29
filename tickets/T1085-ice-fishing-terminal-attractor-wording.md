@@ -1,10 +1,10 @@
 # T1085 — Ice fishing says "terminal attractor" where the Gear tab says "hook"; the page shows neither word consistently
 
-Status: IN PROGRESS — PR #415 with T1096; wording picked (A); left (Claude): merge main, one re-cut, gate, push.
+Status: DONE — merged to main in PR #415 (1cb808909) on 2026-11-28, with T1096; wording picked (A). NOT verified: the 7 `--with-data` tests of test_answers_gear and the `_what_it_prints_is_cited` build check have not run on real province data; the first real run is the 0.10.0 re-cut.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | IN PROGRESS — 0.10.0 | #415 | merge main, one re-cut, one gate, push |
+| T1085 | Ice fishing says "terminal attractor" where the Gear tab says "hook" | DONE | 1cb808909 | nothing; real-data check at the 0.10.0 re-cut (see Status) |
 
 Source: the 0.9.1 chat, 2026-11-24, PR #130 (T1050): clause `zp:allowable_methods.r2b`.
 

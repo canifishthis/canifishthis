@@ -1,10 +1,10 @@
 # T1281 — A docs-only PR runs the docs tests, not the whole gate
 
-Status: OPEN — built on `build/T1281-docs-only-gate`, PR in review.
+Status: DONE — merged to main in PR #416 (3b32a66e8) on 2026-11-28. Note: CI's areas are looser than the local rule (an open owner proposal).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1281 | A docs-only PR runs the docs tests, not the whole gate | OPEN — in review | — | merge; then fill the commit hashes |
+| T1281 | A docs-only PR runs the docs tests, not the whole gate | DONE | 3b32a66e8 | nothing; CI areas looser than the local rule: owner proposal open |
 
 Source: #410 (a ticket-text PR) took 2342 s in `scripts/before_pr.sh`, with five runs queued behind it.
 
