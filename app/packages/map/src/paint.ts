@@ -963,12 +963,22 @@ export function paintFor(layerId: string, mode: string, tokens: Tokens,
   const off = (STYLE_META.strokeOff ?? {})[layerId];
   if (off !== undefined && type === "line")
     out["line-opacity"] = withinZoomCurve(out["line-opacity"] ?? 1, (v) => ["case", ["to-boolean", ["get", off]], 0, v]);
-  // (T1289, owner: "the fwa lake outline leaves weird boarders") under the Depth colouring a charted lake's FWA shoreline
-  // is not drawn: the chart's own bands are the water's edge there
+  // (T1289, owner 2026-11-29: "no fill of original fwa lake shape maybe only a dotted line for the fwa lake outline") under
+  // the Depth colouring a charted lake's FWA fill and solid shore are not drawn WHERE ITS BANDS DRAW (from their first
+  // zoom: below it a charted lake is drawn as before); its shore is the dotted `lake_chart_shore`
+  // The zoom curve is there in EVERY mode (flat outside `clear.mode`): a paint value keeps its kind across a mode swap (T494)
   const clear = (STYLE_META.edgeClears ?? {})[layerId];
-  if (clear !== undefined && clear.mode === mode && type === "line")
-    out["line-opacity"] = withinZoomCurve(out["line-opacity"] ?? 1, (v) =>
-      ["case", ["in", ["coalesce", ["feature-state", clear.property], ""], ["literal", clear.values]], 0, v]);
+  if (clear !== undefined && (type === "line" || type === "fill")) {
+    const key = `${type}-opacity`;
+    out[key] = fromZoom(out[key] ?? 1, clear.from, (v) => (clear.mode === mode
+      ? ["match", ["coalesce", ["feature-state", clear.property], ""], clear.values, 0, v] : v));
+  }
+  const only = (STYLE_META.onlyWhere ?? {})[layerId];
+  if (only !== undefined && (type === "line" || type === "fill")) {
+    const key = `${type}-opacity`;
+    out[key] = withinZoomCurve(out[key] ?? 1, (v) =>
+      ["match", ["coalesce", ["feature-state", only.state], ""], only.values, v, 0]);
+  }
 
   // (T165) a no-access stream section is drawn by its dots (`NOACCESS_LAYER`), never as a solid line under them
   if (layerId === "stream" && type === "line") {
@@ -1113,6 +1123,18 @@ export function fadeByOrder(opacity: unknown, fade: OrderFade, faded: unknown): 
   const ord = ["coalesce", ["to-number", ["get", fade.by]], 1];
   return ["interpolate", ["linear"], ["zoom"], ...fade.stops.flatMap(([z, ks]) => [z, ks.every((k) => k === 1) ? opacity
     : ["*", opacity, ["case", faded, ["step", ord, ks[0], ...fade.orders.flatMap((o, i) => [o, ks[i + 1]])], 1]]])];
+}
+
+/**
+ * (T1289) `f` applied to an opacity from zoom `from` up, the opacity as it was below: a zoom step outside (MapLibre's one
+ * zoom expression, outermost), or, over an opacity that is already a zoom curve, `f` on its stops at `from` and above.
+ */
+function fromZoom(expr: unknown, from: number, f: (value: unknown) => unknown): unknown {
+  const isZoomCurve = Array.isArray(expr) && (expr[0] === "interpolate" || expr[0] === "step")
+    && JSON.stringify(expr[expr[0] === "step" ? 1 : 2]) === '["zoom"]';
+  // an interpolate, not a step, so the curve's later handlers (`withinZoomCurve`) read it; the 0.001 ramp is a step
+  if (!isZoomCurve) return ["interpolate", ["linear"], ["zoom"], from - 0.001, expr, from, f(expr)];
+  return withinZoomCurve(expr, (v, z) => (z >= from ? f(v) : v));
 }
 
 /**

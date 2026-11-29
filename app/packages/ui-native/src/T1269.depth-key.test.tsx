@@ -49,7 +49,8 @@ describe("(T1289) the depth colours in the Map key", () => {
       "Depth colours, pale to dark: 0 to 2 m, 0 to 7 ft; 2 to 5 m, 7 to 16 ft; 5 to 10 m, 16 to 33 ft; 10 to 15 m, 33 to 49 ft; "
       + "15 to 20 m, 49 to 66 ft; 20 to 30 m, 66 to 98 ft; 30 to 45 m, 98 to 148 ft; 45 to 60 m, 148 to 197 ft; "
       + "60 to 90 m, 197 to 295 ft; 90 to 120 m, 295 to 394 ft; 120 to 150 m, 394 to 492 ft; 150 to 200 m, 492 to 656 ft; "
-      + "deeper than 200 m, 656 ft");
+      + "deeper than 200 m, 656 ft. Hatched: not charted");
+    expect(screen.getByTestId("legend-depth-uncharted").textContent).toBe("Not charted");
     cleanup();
     open(false);
     expect(screen.queryByTestId("legend-depth-bands")).toBeNull();

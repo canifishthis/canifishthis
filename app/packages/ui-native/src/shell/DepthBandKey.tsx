@@ -5,7 +5,7 @@
  * the foot by more than three short lines; read aloud whole (`depthBandKeyAloud`). The words and steps are core's
  * (`depthBandTicks`, `depthBandKeyAloud`); the colours the theme's (`palette.depthBands`).
  */
-import { depthBandKeyAloud, depthBandTicks } from "@app/core";
+import { DEPTH_UNCHARTED, depthBandKeyAloud, depthBandTicks } from "@app/core";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { LEGEND_TEXT, TYPE } from "../type";
@@ -31,6 +31,12 @@ export function DepthBandKey({ palette }: { palette: Palette }) {
       </View>
       {row("m")}
       {row("ft")}
+      {/* (T1289) the hatch of a charted lake's water the chart does not cover, in its dotted shore's ink */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
+        <View testID="legend-depth-uncharted-swatch"
+              style={{ width: 14, height: 10, borderWidth: 1, borderStyle: "dotted", borderColor: palette.chartShore }} />
+        <Text testID="legend-depth-uncharted" style={small}>{DEPTH_UNCHARTED}</Text>
+      </View>
     </View>
   );
 }

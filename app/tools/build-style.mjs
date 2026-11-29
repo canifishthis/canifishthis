@@ -1173,12 +1173,24 @@ for (const l of src.layers ?? []) {
     if (!tileContract.layers[l.sourceLayer]?.attrs.includes(l.strokeOffWhere))
       err(`layer "${l.id}": strokeOffWhere "${l.strokeOffWhere}" is not an attribute of tile layer "${l.sourceLayer}"`);
   }
-  const c = l.outline?.clearIn;
-  if (c !== undefined) {
+  for (const [what, c] of [["clearIn", l.clearIn], ["outline.clearIn", l.outline?.clearIn]]) {
+    if (c === undefined) continue;
     const m = l.colorModes?.[c.mode];
-    if (!m || !m.property) err(`layer "${l.id}": outline.clearIn names mode "${c.mode}", not a data mode of it`);
-    if (!Array.isArray(c.values) || !c.values.length) err(`layer "${l.id}": outline.clearIn needs its categories ("values")`);
-    for (const v of c.values ?? []) if (!m?.categories?.[v]) err(`layer "${l.id}": outline.clearIn value "${v}" is no category of "${c.mode}"`);
+    if (!m || !m.property) err(`layer "${l.id}": ${what} names mode "${c.mode}", not a data mode of it`);
+    if (!Array.isArray(c.values) || !c.values.length) err(`layer "${l.id}": ${what} needs its categories ("values")`);
+    for (const v of c.values ?? []) if (!m?.categories?.[v]) err(`layer "${l.id}": ${what} value "${v}" is no category of "${c.mode}"`);
+    // (T1289 review) cleared only WHERE the layer that replaces it draws: from that layer's own first zoom
+    const by = (src.layers ?? []).find((x) => x.id === c.whereDrawn);
+    if (!by || typeof by.minzoom !== "number") err(`layer "${l.id}": ${what}.whereDrawn "${c.whereDrawn}" is not a layer with a minzoom`);
+  }
+  // (T1289) a layer drawn only on the features whose feature-state `state` is one of `values`: a category some data mode
+  // of a layer on the same source-layer sets
+  const o = l.onlyWhere;
+  if (o !== undefined) {
+    const setters = (src.layers ?? []).filter((x) => x.sourceLayer === l.sourceLayer).flatMap((x) => Object.values(x.colorModes ?? {}))
+      .filter((m) => m.property === o.state);
+    if (!setters.length) err(`layer "${l.id}": onlyWhere state "${o.state}" is set by no data mode on "${l.sourceLayer}"`);
+    for (const v of o.values ?? []) if (!setters.some((m) => m.categories?.[v])) err(`layer "${l.id}": onlyWhere value "${v}" is no category of "${o.state}"`);
   }
 }
 
@@ -1301,8 +1313,15 @@ const meta = {
    * and categories in which that edge is not drawn: a charted lake's FWA shoreline under the Depth colouring, where the
    * chart's own bands draw the water's edge (`outline.clearIn`).
    */
-  edgeClears: Object.fromEntries([...edges].filter(([, l]) => l.outline.clearIn).map(([id, l]) =>
-    [id, { mode: l.outline.clearIn.mode, property: l.colorModes[l.outline.clearIn.mode].property, values: l.outline.clearIn.values }])),
+  edgeClears: Object.fromEntries([
+    ...[...edges].filter(([, l]) => l.outline.clearIn).map(([id, l]) => [id, l.outline.clearIn, l]),
+    // (T1289) and a FILL cleared the same way (`clearIn` on the layer itself): the paint is opacity 0, the layer stays
+    ...(src.layers ?? []).filter((l) => l.clearIn).map((l) => [l.id, l.clearIn, l]),
+  ].map(([id, c, l]) => [id, { mode: c.mode, property: l.colorModes[c.mode].property, values: c.values,
+    from: (src.layers ?? []).find((x) => x.id === c.whereDrawn).minzoom }])),
+  /** (T1289) layer id -> the feature-state and values it is drawn on (opacity 0 elsewhere): `onlyWhere` */
+  onlyWhere: Object.fromEntries((src.layers ?? []).filter((l) => l.onlyWhere)
+    .flatMap((l) => [[l.id, l.onlyWhere], ...(l.outline ? [[`${l.id}__edge`, l.onlyWhere]] : [])])),
   edgeOpacities: Object.fromEntries([...edges].filter(([, l]) => l.outline.opacity)
     .map(([id, l]) => [id, l.outline.opacity.token])),
   /** (T470) edge id -> [[zoom, factor]]: its outline opacity token times a zoom curve (`outline.opacity.ramp`). */

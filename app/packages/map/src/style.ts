@@ -207,8 +207,10 @@ export const STYLE_META = meta as unknown as {
   edgeOpacities: Record<string, string>;
   /** (T1289) line layer id -> the tile attribute on which its stroke is not drawn (labels stay) */
   strokeOff?: Record<string, string>;
-  /** (T1289) edge layer id -> the mode and feature-state categories in which the edge is not drawn */
-  edgeClears?: Record<string, { mode: string; property: string; values: string[] }>;
+  /** (T1289) edge or fill layer id -> the mode and feature-state categories in which it is not drawn, from zoom `from` */
+  edgeClears?: Record<string, { mode: string; property: string; values: string[]; from: number }>;
+  /** (T1289) layer id -> the feature-state and values it is drawn on (opacity 0 on every other feature) */
+  onlyWhere?: Record<string, { state: string; values: string[] }>;
   /** (T470) edge id -> [[zoom, factor]]: its outline opacity token times a zoom curve. */
   edgeOpacityRamps: Record<string, [number, number][]>;
   /** (T923) edge layer id -> tokens of its paint over satellite imagery (`outline.satellite`) */

@@ -47,17 +47,33 @@ function evaluate(expr: unknown, group: string, prop: string) {
   return (props: Record<string, unknown>, state: Record<string, unknown> = {}) =>
     e.value.evaluate({ zoom: 13 } as never, { type: 2, properties: props } as never, state as never) as unknown;
 }
+/** the same at a zoom of choice */
+function evaluateAt(expr: unknown, group: string, prop: string, zoom: number) {
+  const spec = (latest as unknown as Record<string, Record<string, unknown>>)[group]![prop];
+  const e = createPropertyExpression(expr as never, prop as never, spec as never);
+  if (e.result !== "success") throw new Error(`does not parse: ${JSON.stringify(e.value)}`);
+  return (state: Record<string, unknown>) =>
+    e.value.evaluate({ zoom } as never, { type: 3, properties: {} } as never, state as never) as unknown;
+}
 
 describe("(T1289) the depth colour bands in the style", () => {
-  it("a band wears the fixed step its deep edge is in, in every theme: 13 steps in metres, an edge on a step in the step below", () => {
+  it("a band wears the fixed step its colour depth (`colour_m`) is in, in every theme: 13 steps in metres, exact edges", () => {
     for (const t of THEMES) {
       const at = wears(t), ramp = STEPS.map((_s, i) => String(theme(t).values[`color.depth.${i}`]).toUpperCase());
       expect(new Set(ramp).size, t).toBe(13);
-      // just inside each step, and exactly on its deep edge (inclusive): the step's own colour
-      expect(STEPS.map((s) => at({ deep_m: s + 0.01 })), t).toEqual(ramp);
-      expect(STEPS.slice(1).map((s) => at({ deep_m: s })), t).toEqual(ramp.slice(0, 12));
-      expect(at({ deep_m: 400 }), t).toBe(ramp[12]);
+      // on a step's shallow edge: that step; a hair below it: the step before (MapLibre's step, no fudge)
+      expect(STEPS.map((s) => at({ colour_m: s })), t).toEqual(ramp);
+      expect(STEPS.slice(1).map((s) => at({ colour_m: s - 0.0001 })), t).toEqual(ramp.slice(0, 12));
+      expect(at({ colour_m: 400 }), t).toBe(ramp[12]);
     }
+  });
+
+  it("(the release chat 2026-11-29) the deepest water wears the step of its deepest line, never a deeper one", () => {
+    const at = wears("light"), c = (i: number) => String(theme("light").values[`color.depth.${i}`]).toUpperCase();
+    // an open band stands for its deepest line: 85 m is 60-90, 18 m (Prairie) 15-20 (not 20-30), 141.7 m 120-150
+    expect([at({ colour_m: 85 }), at({ colour_m: 18 }), at({ colour_m: 141.7 })]).toEqual([c(8), c(4), c(10)]);
+    // a 0-3 m shore band's middle (1.5) is 0-2 water, never "2-5"
+    expect(at({ colour_m: 1.5 })).toBe(c(0));
   });
 
   it("the key's steps are the style's stops (one list of depths for the map and its key)", () => {
@@ -68,15 +84,15 @@ describe("(T1289) the depth colour bands in the style", () => {
     expect(STEPS).toEqual([...DEPTH_BAND_STEPS_M]);
   });
 
-  it("a feet chart's bands land on the same steps (10 ft = 3.048 m, 20 ft = 6.096 m, 50 ft = 15.24 m, 500 ft = 152.4 m, 700 ft)", () => {
+  it("a feet chart's bands land on the same steps: 0-10 ft (middle 1.524 m), 10-20 ft (4.572), 40-50 ft (13.716), 500 ft+ (152.4)", () => {
     const at = wears("light"), c = (i: number) => String(theme("light").values[`color.depth.${i}`]).toUpperCase();
-    expect([3.048, 6.096, 15.24, 152.4, 213.36].map((deep_m) => at({ deep_m }))).toEqual([c(1), c(2), c(4), c(11), c(12)]);
+    expect([1.524, 4.572, 13.716, 152.4].map((colour_m) => at({ colour_m }))).toEqual([c(0), c(1), c(3), c(11)]);
   });
 
   it("a band without its number is no depth: the no-data grey, never the shallowest step", () => {
     for (const t of THEMES) {
       const missing = String(theme(t).values["color.water.ungauged"]).toUpperCase();
-      expect([wears(t)({}), wears(t)({ deep_m: "12" })], t).toEqual([missing, missing]);
+      expect([wears(t)({}), wears(t)({ colour_m: "12" }), wears(t)({ deep_m: 12 })], t).toEqual([missing, missing, missing]);
     }
   });
 
@@ -87,7 +103,7 @@ describe("(T1289) the depth colour bands in the style", () => {
     expect(ids.indexOf("depth_band")).toBeLessThan(ids.indexOf("contour"));
     expect(ids.indexOf("depth_band")).toBeLessThan(ids.indexOf("contour_index"));
     expect(ids.indexOf("depth_band")).toBeGreaterThan(ids.indexOf("lake"));
-    expect(contract.layers.depth_band).toMatchObject({ geometry: "polygon", attrs: ["deep_m"], decorative: true, featureId: null, minzoom: 11 });
+    expect(contract.layers.depth_band).toMatchObject({ geometry: "polygon", attrs: ["colour_m"], decorative: true, featureId: null, minzoom: 11 });
   });
 
   it("(owner: \"maybe we should go no lines between bands it will look cleaner\") a banded chart's depth lines are not stroked; "
@@ -104,16 +120,31 @@ describe("(T1289) the depth colour bands in the style", () => {
     }
   });
 
-  it("(owner: \"the fwa lake outline leaves weird boarders\") under the Depth colouring a charted lake draws no FWA shoreline "
-     + "and the rim beside its bands is the palest step; every other lake, and every other colouring, keeps its shoreline", () => {
+  it("(owner 2026-11-29: \"no fill of original fwa lake shape maybe only a dotted line\"; \"a hatched fill in the uncharted "
+     + "part\") under the Depth colouring, where bands draw, a charted lake's plain fill and solid shore give way to a "
+     + "quiet hatch under the bands and a dotted shore over them; every other lake, zoom and colouring keeps its own", () => {
     for (const t of THEMES) {
       const tk = resolveTheme(t);
-      // the strip of FWA water beside the chart is the chart's rim, a band feature with deep_m 0: the palest step
-      expect(wears(t)({ deep_m: 0 }), t).toBe(String(tk["color.depth.0"]).toUpperCase());
-      const at = evaluate(paintFor("lake__edge", "surveyed", tk)["line-opacity"] ?? 1, "paint_line", "line-opacity");
-      expect([at({}, { survey: "digitised" }), at({}, { survey: "sheet" }), at({}, {})], t).toEqual([0, 1, 1]);
-      expect(JSON.stringify(paintFor("lake__edge", "plain", tk)["line-opacity"] ?? 1), t).not.toContain("survey");
+      for (const [id, group, prop] of [["lake", "paint_fill", "fill-opacity"], ["lake__edge", "paint_line", "line-opacity"]] as const) {
+        const base = Number(evaluateAt(paintFor(id, "plain", tk)[prop] ?? 1, group, prop, 13)({}));
+        const z13 = evaluateAt(paintFor(id, "surveyed", tk)[prop] ?? 1, group, prop, 13);
+        const z10 = evaluateAt(paintFor(id, "surveyed", tk)[prop] ?? 1, group, prop, 10);
+        expect([z13({ survey: "digitised" }), z13({ survey: "sheet" }), z13({}), z10({ survey: "digitised" })], `${t} ${id}`)
+          .toEqual([0, base, base, base]);
+        // another colouring: the charted lake keeps its fill and shore
+        expect(evaluateAt(paintFor(id, "plain", tk)[prop] ?? 1, group, prop, 13)({ survey: "digitised" }), `${t} ${id}`).toBe(base);
+      }
+      // the hatch (under the bands) and its dotted edge (over them) are drawn on charted lakes only
+      for (const [id, group, prop] of [["lake_uncharted", "paint_fill", "fill-opacity"], ["lake_uncharted__edge", "paint_line", "line-opacity"]] as const) {
+        const at = evaluateAt(paintFor(id, "plain", tk)[prop] ?? 1, group, prop, 13);
+        expect([Number(at({ survey: "digitised" })) > 0, at({ survey: "sheet" }), at({})], `${t} ${id}`).toEqual([true, 0, 0]);
+      }
+      expect(paintFor("lake_uncharted", "plain", tk)["fill-pattern"], t).toBe("lake_uncharted-hatch");
+      expect(Array.isArray(paintFor("lake_uncharted__edge", "plain", tk)["line-dasharray"]), t).toBe(true);
     }
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf("lake_uncharted")).toBeLessThan(ids.indexOf("depth_band"));          // the bands cover it
+    expect(ids.indexOf("lake_uncharted__edge")).toBeGreaterThan(ids.indexOf("contour_index")); // the dotted shore on top
   });
 
   it("the composed web style carries the bands from the atlas", () => {

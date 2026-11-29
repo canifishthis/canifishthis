@@ -76,7 +76,7 @@ describe("the native style", () => {
       const given = new Set(Object.keys(nativeImages(theme)));
       const patterns = s.layers.filter((l) => l.paint?.["fill-pattern"] !== undefined);
       expect(patterns.map((l) => l.id).sort())
-        .toEqual(["eco_reserve", "no_access", "no_access_permit", "park_closed", "wetland"]);
+        .toEqual(["eco_reserve", "lake_uncharted", "no_access", "no_access_permit", "park_closed", "wetland"]);
       for (const l of patterns) expect([theme, l.paint!["fill-pattern"]]).toEqual([theme, nativeImageName(`${l.id}-hatch`, theme)]);
       const pill = layer(s, "gauge-label").layout!["icon-image"];
       expect(pill).toBe(nativeImageName("gauge-pill", theme));

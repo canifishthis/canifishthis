@@ -63,6 +63,7 @@
         "under_lake": "plain",
         "lake": "standing",
         "wetland": "plain",
+        "lake_uncharted": "plain",
         "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
@@ -97,6 +98,7 @@
         "basin__edge": "standing",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -136,6 +138,7 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
+        "lake_uncharted": "plain",
         "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
@@ -170,6 +173,7 @@
         "basin__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -197,6 +201,7 @@
         "under_lake": "plain",
         "lake": "stocked",
         "wetland": "plain",
+        "lake_uncharted": "plain",
         "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
@@ -231,6 +236,7 @@
         "basin__edge": "plain",
         "lake__edge": "stocked",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -258,6 +264,7 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
+        "lake_uncharted": "plain",
         "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
@@ -292,6 +299,7 @@
         "basin__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -389,6 +397,7 @@
     "lake": "water",
     "lake_flowing": "water",
     "not_fishing_water": "water",
+    "lake_uncharted": "depth",
     "depth_band": "depth",
     "contour": "depth",
     "contour_index": "depth",
@@ -411,6 +420,7 @@
     "basin__edge": "water",
     "lake__edge": "water",
     "not_fishing_water__edge": "water",
+    "lake_uncharted__edge": "depth",
     "region__edge": "admin",
     "mu__edge": "admin",
     "sign_zone__edge": "access",
@@ -1285,12 +1295,20 @@
         }
       }
     },
+    "lake_uncharted": {
+      "plain": {
+        "label": "Not charted",
+        "scale": "static",
+        "color": {
+          "token": "color.uncharted"
+        }
+      }
+    },
     "depth_band": {
       "plain": {
         "label": "Depth",
         "scale": "steps",
-        "field": "deep_m",
-        "upper": "inclusive",
+        "field": "colour_m",
         "missing": {
           "token": "color.water.ungauged"
         },
@@ -2114,6 +2132,15 @@
         }
       }
     },
+    "lake_uncharted__edge": {
+      "plain": {
+        "label": "lake_uncharted outline",
+        "scale": "static",
+        "color": {
+          "token": "color.chartshore"
+        }
+      }
+    },
     "region__edge": {
       "plain": {
         "label": "region outline",
@@ -2447,6 +2474,7 @@
     "wetland_flowing": "section_id",
     "lake": "section_id",
     "lake_flowing": "section_id",
+    "lake_uncharted": "section_id",
     "contour": "item",
     "contour_index": "item",
     "region": "region_id",
@@ -2797,6 +2825,24 @@
         ]
       ]
     },
+    "lake_uncharted__edge": {
+      "token": "width.chartshore",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          0.6
+        ],
+        [
+          14,
+          0.9
+        ],
+        [
+          18,
+          1.2
+        ]
+      ]
+    },
     "region__edge": {
       "token": "width.region.edge",
       "mode": "zoom",
@@ -3033,6 +3079,7 @@
     "lake": "opacity.lake",
     "lake_flowing": "opacity.lake",
     "not_fishing_water": "opacity.notfishing",
+    "lake_uncharted": "opacity.uncharted",
     "contour": "opacity.contour",
     "contour_index": "opacity.contour",
     "under_lake": "opacity.route",
@@ -3043,6 +3090,7 @@
   "dashes": {
     "under_lake": "dash.route",
     "not_fishing_water__edge": "dash.notfishing",
+    "lake_uncharted__edge": "dash.chartshore",
     "region__edge": "dash.region",
     "mu__edge": "dash.mu",
     "sign_zone__edge": "dash.sign_zone"
@@ -3106,6 +3154,29 @@
     "lake__edge": {
       "mode": "surveyed",
       "property": "survey",
+      "values": [
+        "digitised"
+      ],
+      "from": 11
+    },
+    "lake": {
+      "mode": "surveyed",
+      "property": "survey",
+      "values": [
+        "digitised"
+      ],
+      "from": 11
+    }
+  },
+  "onlyWhere": {
+    "lake_uncharted": {
+      "state": "survey",
+      "values": [
+        "digitised"
+      ]
+    },
+    "lake_uncharted__edge": {
+      "state": "survey",
       "values": [
         "digitised"
       ]
@@ -3290,6 +3361,15 @@
       "spacing": 4,
       "weight": 1.2,
       "cross": false
+    },
+    "lake_uncharted": {
+      "token": "color.uncharted",
+      "ground": 0,
+      "stripe": 0.35,
+      "darken": 0,
+      "spacing": 7,
+      "weight": 0.8,
+      "cross": false
     }
   },
   "themes": {
@@ -3358,6 +3438,14 @@
       "color.label.place": "#3a4043",
       "width.contour": 1,
       "width.contour.index": 1,
+      "color.chartshore": "#002823",
+      "width.chartshore": 1,
+      "color.uncharted": "#002823",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
       "opacity.contour": 0.6,
       "color.depth.0": "#DCEDF8",
       "color.depth.1": "#CADDEC",
@@ -3611,6 +3699,14 @@
       "color.label.place": "#D2D8E1",
       "width.contour": 1,
       "width.contour.index": 1,
+      "color.chartshore": "#D2C8FA",
+      "width.chartshore": 1,
+      "color.uncharted": "#D2C8FA",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
       "opacity.contour": 0.65,
       "color.depth.0": "#8DD2D6",
       "color.depth.1": "#77C8D3",
@@ -3864,6 +3960,14 @@
       "color.label.place": "#3a4043",
       "width.contour": 1,
       "width.contour.index": 1,
+      "color.chartshore": "#002823",
+      "width.chartshore": 1,
+      "color.uncharted": "#002823",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
       "opacity.contour": 0.5,
       "color.depth.0": "#DCEDF8",
       "color.depth.1": "#CADDEC",
@@ -4273,6 +4377,31 @@
       "type": "number",
       "themeable": false,
       "$comment": "(T1269) scales the 10 m index line's zoom curve (`contour_index`, from z11): heavier than `width.contour`"
+    },
+    "color.chartshore": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner 2026-11-29: \"maybe only a dotted line for the fwa lake outline?\") a charted lake's FWA shore over its depth bands (`lake_chart_shore`): quiet, dotted, read on the bands and on the ground"
+    },
+    "color.uncharted": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner 2026-11-29 01:24: \"We should have partial maps showing a hatched fill in the uncharted part like if only half a lake has chart\") the hatch of a charted lake's water the chart does not cover (`lake_uncharted`, under the bands): the shore's own ink, so it reads as part of the map's outline and never as a depth step"
+    },
+    "opacity.uncharted": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1289) the uncharted hatch's opacity (the hatch image carries its own stripe alpha)"
+    },
+    "width.chartshore": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1289) scales the charted lake's dotted FWA shore (`lake_chart_shore`): a hairline"
+    },
+    "dash.chartshore": {
+      "type": "dash",
+      "themeable": false,
+      "$comment": "(T1289) the charted lake's FWA shore: dotted (short dashes), so it reads as an outline and never as a depth line"
     },
     "opacity.contour": {
       "type": "number",

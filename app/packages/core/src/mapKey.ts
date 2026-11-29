@@ -81,9 +81,13 @@ export function depthBandTicks(): { readonly m: readonly string[]; readonly ft: 
   return { m: DEPTH_BAND_STEPS_M.map((v, i) => tick(v, i)), ft: DEPTH_BAND_STEPS_M.map((v, i) => tick(Math.round(v * FT_PER_M), i)) };
 }
 
+/** (T1289, owner 2026-11-29: "a hatched fill in the uncharted part") the key's entry for a charted lake's water the chart
+ *  does not cover: the hatch with its dotted shore */
+export const DEPTH_UNCHARTED = "Not charted";
+
 /** (T1289) What the whole depth-colour strip says aloud. */
 export function depthBandKeyAloud(): string {
-  return `Depth colours, pale to dark: ${depthBandKey().map((e) => e.said).join("; ")}`;
+  return `Depth colours, pale to dark: ${depthBandKey().map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
 }
 
 /** The Closed row: "Closed" for today, "Closed Oct 10" for another day. */

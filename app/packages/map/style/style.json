@@ -407,6 +407,16 @@
       }
     },
     {
+      "id": "lake_uncharted",
+      "type": "fill",
+      "source": "atlas",
+      "source-layer": "lake",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    {
       "id": "depth_band",
       "type": "fill",
       "source": "atlas",
@@ -452,6 +462,16 @@
           "index"
         ]
       ]
+    },
+    {
+      "id": "lake_uncharted__edge",
+      "type": "line",
+      "source": "atlas",
+      "source-layer": "lake",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      }
     },
     {
       "id": "under_lake",
