@@ -69,11 +69,11 @@ describe("T1212 the © rule and the key agree; the key chip is on the 14 px edge
   const col = (over: Record<string, unknown>) => ({
     flowParam: "discharge", horizon: 0, mm: { onConditions: false }, cond: { marks: [] }, gearMarked: true, regsLayer: "standard",
     salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: () => {}, isolated: null, isolate: () => {},
-    layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } }, ...over,
+    layers: { water: { drawn: "regulations", legend: [], keyWords: [] }, effective: { groups: { obstacles: false } } }, ...over,
   }) as never;
   it("the floating line is drawn exactly while the regulations are drawn and the index is in (the © then is its last cell, phone width)", () => {
     for (const [statusOk, drawn, line] of [[true, "regulations", true], [false, "regulations", false], [true, "lakes", false]] as const) {
-      render(at(412, <MapLegend col={col({ statusOk, layers: { water: { drawn }, effective: { groups: { obstacles: false } } } })}
+      render(at(412, <MapLegend col={col({ statusOk, layers: { water: { drawn, legend: [], keyWords: [] }, effective: { groups: { obstacles: false } } } })}
                                 conditions={false} palette={LIGHT} theme="light" mapDay={null} />));
       expect([statusOk, drawn, screen.queryByTestId("map-key-chip") !== null]).toEqual([statusOk, drawn, line]);
       if (line) {

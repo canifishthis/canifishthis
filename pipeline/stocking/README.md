@@ -15,5 +15,5 @@ name confirms, `wbk:` stored, to `GENERATED.stocking/proposals.json`, accepted w
 - Licence: the Province's stocking records are "Access Only", GoFishBC's pages "All Rights Reserved". Nothing ships until the owner decides (T634).
 - To be fed it needs a fetch (no `data/fetch_data.py` step yet), an accepted match into `data/curated/stocking/` (`config.yaml`
   `curated.stocking.matches` is null), a bundle writer for `stock_water` / `stock_code` (`pipeline/deliver/bundle/schema.sql`; keep them: the app's
-  prepared query reads `stock_water`) and lake values in `lakes/1` (`deliver/lake_facts.py`).
+  prepared query reads `stock_water`) and lake values in `lakes/2` (`deliver/lake_facts.py`).
 - Tests: `pipeline/tests/test_stocking_match.py` (synthetic rows); `test_doc_drift.py` keeps the `generate/` rows above real.

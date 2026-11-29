@@ -27,7 +27,7 @@ const OWN_TOUCHES = (Platform.OS === "web" ? { touchAction: "none" } : {}) as ob
 
 export function MiniMap({ at, palette, theme, camera, height = 190, view = "plain",
                           hint, standing, highlight, marker, pins, bare, groups,
-                          basemap, style, trace, zoomControls, waterLine }: {
+                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip }: {
   at: TileEndpoints; palette: Palette; theme: string; camera: Camera;
   height?: number; view?: string; hint?: string;
   /** Standings through the colouring engine's channel (the route map) — see MapProps.standing. */
@@ -47,6 +47,12 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   zoomControls?: boolean;
   /** (T175) The water's own line at every zoom — see MapProps.waterLine. */
   waterLine?: MapProps["waterLine"];
+  /** (T1297) Per-layer colouring over the view, as the main map is handed it (the Info card's Depth: `lake: "surveyed"`). */
+  modes?: MapProps["modes"];
+  /** (T1297) The lake modes' values (the release's lake facts), as the main map is handed them. */
+  lakes?: MapProps["lakes"];
+  /** (T1297) the (c) credits button on a bare map — see MapProps.creditsChip. */
+  creditsChip?: boolean;
   /** Replaces the fixed height — e.g. `{ flexGrow: 1 }` to take what the list leaves. */
   style?: object;
 }) {
@@ -59,7 +65,8 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
                   { backgroundColor: palette.tint, overflow: "hidden" }, OWN_TOUCHES, style]}>
       <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
-           basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} onDrawn={onDrawn} />
+           basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip}
+           onDrawn={onDrawn} />
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,
                        paddingVertical: 7, paddingHorizontal: 13,

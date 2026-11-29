@@ -8,6 +8,7 @@
     python -m pipeline.deliver card_check [--bundle FILE] [--export-dir DIR]
     python -m pipeline.deliver store [--bundle FILE] [--export-dir DIR] [--out FILE] [--blobs CODEC]
     python -m pipeline.deliver export [--bundle FILE] [--out FILE]
+    python -m pipeline.deliver lake_facts [--bundle FILE] [--tiles DIR] [--build DIR] [--out FILE]
     python -m pipeline.deliver all --out-dir DIR [--build DIR] [--reaches DIR] [--entries DIR] [--tiles DIR] [--debug-json]
                                             [--hold-latest]   (T408: the new release waits in CANDIDATE)
                                             [--no-step-cache] (T522: run every step; default reuses unchanged ones)
@@ -172,6 +173,8 @@ def canonical_homes(debug: bool = False) -> dict:
     b, r = GENERATED.bundle, _EXPORT_OUT.parent
     return {"bundle.sqlite": b / "bundle.sqlite", "verdicts.sqlite": b / "verdicts.sqlite",
             "status_index.bin": b / "status_index.bin",
+            # (T1269) the release's `lake-facts` (the Depth colouring's survey values), beside the bundle it was cut against
+            "lake-facts.bin": b / "lake-facts.bin",
             # (owner 2026-10-29) the continuation links the gate held, beside the bundle that listed them
             "continuations_held.json": b / "continuations_held.json",
             "ui-rules-export.json": _EXPORT_OUT, "ui-rules-guide.json": r / "ui-rules-guide.json",
@@ -248,6 +251,10 @@ def _all(a) -> int:
         # against the bundle's rules; a problem stops the chain here, before anything is packaged
         _step(["card_check", "--bundle", str(bundle), "--export-dir", str(d)], steps)
         _step(["store", "--bundle", str(bundle), "--export-dir", str(d), "--out", str(d / "regs.sqlite")], steps)
+        # (T1269) THE LAKE FACTS (`lake_facts.make`, the one writer): the Depth colouring's survey values, read off the
+        # placed depth lines THESE tiles drew (their placed set, `tiles.__main__.placed_home`), cut against this bundle
+        _step(["lake_facts", "--bundle", str(bundle), "--tiles", str(a.tiles or GENERATED.tiles),
+               *(["--build", str(a.build)] if a.build else []), "--out", str(d / "lake-facts.bin")])
         # THE SHIPPED SET (P08): data/release/<data_release>/, from the files just made
         rel_root = (dest / "release") if dest else ROOTS.release
         tiles = ["--tiles", str(a.tiles), "--tiles-release-root", str(rel_root)] if a.tiles else []
@@ -256,7 +263,7 @@ def _all(a) -> int:
         prev = previous_args(rel_root)
         _step(["release", "--bundle", str(bundle), "--store", str(d / "regs.sqlite"), "--status-index",
                str(d / "status_index.bin"), "--export-dir", str(d), "--out-root", str(d / "release"),
-               "--reports", str(reports), *tiles, *prev])
+               "--reports", str(reports), "--lake-facts", str(d / "lake-facts.bin"), *tiles, *prev])
         # (T202) THE BASEMAP THE RELEASE NAMES LIVES BESIDE THE RELEASES (data/release/basemap/<id>/, T75), not in this
         # staging folder, which holds only the new r-* folder. The vintage check resolves the manifest's basemap url
         # under the staging release, so it is shown the released basemaps there; only r-* folders are promoted below.
@@ -381,6 +388,14 @@ def main(argv=None) -> int:
     cc.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
     cc.add_argument("--export-dir", type=Path, default=None,
                     help="the answers' directory (default: the canonical export's)")
+    lf = sub.add_parser("lake_facts", help="(T1269) the release's lake-facts file (lakes/2): the Depth colouring's "
+                                           "survey values from the tiles' placed depth lines")
+    lf.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
+    lf.add_argument("--tiles", type=Path, default=GENERATED.tiles,
+                    help="the tile set whose placed depth lines say which lakes draw them (default: the live tiles)")
+    lf.add_argument("--build", type=Path, default=None,
+                    help="the atlas whose handle table the bundle carries (default: the bundle's own, meta.build)")
+    lf.add_argument("--out", type=Path, default=GENERATED.bundle / "lake-facts.bin")
     sub.add_parser("release", help="the shipped set: data/release/<data_release>/ (P08); its own flags: "
                                    "python -m pipeline.deliver.release --help")
     st = sub.add_parser("store", help="the regs store (regs.sqlite) from the answers + export pair — a debug copy: "
@@ -467,6 +482,14 @@ def main(argv=None) -> int:
     elif a.step == "export":
         from pipeline.deliver.export.contract import OUT as _EXPORT_OUT
         _export(a.bundle, a.out or _EXPORT_OUT, a.claims)
+    elif a.step == "lake_facts":
+        import json
+        from pipeline.deliver import lake_facts as LF
+        from pipeline.deliver.tiles.__main__ import placed_home
+        raw, rep = LF.make(bundle=a.bundle, placed=placed_home(a.tiles), build=a.build)
+        a.out.parent.mkdir(parents=True, exist_ok=True)
+        a.out.write_bytes(raw)
+        print(f"pipeline.deliver lake_facts: {json.dumps(rep, sort_keys=True)} -> {a.out}")
     return 0
 
 

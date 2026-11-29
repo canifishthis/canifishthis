@@ -421,7 +421,8 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       id = found[0] as ItemId;
       const src = (await nameSourcesOf([str(item.item_id)])).find((r) => str(r.name) === str(item.name));
       return { item: str(item.item_id) as ItemId, name: str(item.name), kind: str(item.kind),
-               sections: await sectionsOf(id), nameSource: src ? str(src.label) : null };
+               sections: await sectionsOf(id), nameSource: src ? str(src.label) : null,
+               areaHa: typeof item.area_ha === "number" ? item.area_ha : null };
     },
 
     async searchNames(q, limit): Promise<readonly NameHit[]> {

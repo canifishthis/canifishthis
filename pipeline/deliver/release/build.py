@@ -31,9 +31,9 @@ writes paint, derives three per-water flags for search, converts the climatology
   geo            part_geo (T182: "show on the map" without the whole water file), bundle
   flow-area      the panel target areas, one varint per paint section (paint.py)  bundle
   flow-small     (T823) per paint section, the panel members much bigger than it  bundle
-  lakes          OPTIONAL, absent today: per lake section, surveyed / last        a lakes/1 file, only when
-                 stocked — the Depth and Stocked modes' values (lakes/1)          handed one (`lakes=`); no feed
-                                                                                  makes one yet (lake_facts.py)
+  lake-facts     per lake section, survey / chart / stocked — the Depth and        lakes/2, from `deliver all`'s
+                 Stocked modes' values (lakes/2; T1269: not `lakes`, which        lake_facts step (lake_facts.py:
+                 apps up to 0.9.0 read)                                           the tiles' placed depth lines)
 
 Every SQLite file carries a `meta` table: format, section_handles, reach_digest (+ rule_ids_sha256 and the card-gate
 stamp where they apply). Each file ships as `<name>-<sha12>.<ext>.gz` (gzip -9, no timestamp); the manifest
@@ -69,11 +69,11 @@ FORMATS: Dict[str, str] = {name: spec["format"] for name, spec in C.FILES.items(
 
 def built_formats() -> Dict[str, str]:
     """(T993 item 2) {file: format} for every file a release built from THIS code writes — the contract's formats, less
-    the optional files no producer makes today (`lakes`: no feed) or that a switch holds back (`flow-own` behind
+    the optional files that a switch holds back (`flow-own` behind
     `packed.SHIP_OWN_GAUGE_FLAG`). What the release asks the app gate BEFORE a candidate exists (`release.code_manifest`):
     0.8.5's minimum app was a flag someone had to remember (stop 3). Held to a built release's file set by
     `test_release_min_app.py` (the committed mini release), so a new switch-held file cannot slip past it."""
-    held = {"lakes"} | (set() if PACKED.SHIP_OWN_GAUGE_FLAG else {"flow-own"})
+    held = set() if PACKED.SHIP_OWN_GAUGE_FLAG else {"flow-own"}
     return {k: v for k, v in FORMATS.items() if k not in held}
 #: the gzip size gates (MINIMAL-PACKAGING §2; P08 test 7)
 #: (T211) `salmon`: a provisional gate, set before any release carried the file (the owner's build measures it)
@@ -115,7 +115,9 @@ def built_formats() -> Dict[str, str]:
 #: (owner 2026-11-24, 0.9.0 release, question dialog: "Raise to 110,000 (Recommended)"; RULINGS O5 "raise now, shrink
 #: later") `salmon` 100,000 → 110,000: the 0.9.0 side build measured the head 101,480 B gz (live r-741815c6090d: 97,723,
 #: +3.8 %; T754 one-bank places / T812 Babine circles likely, not measured). The shrink is T905.
-SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, "lakes": 100_000, "salmon": 110_000,
+#: (T1269) `lake-facts` keeps the 100,000 the `lakes` slot was given (the same bytes, a new name); measured on the
+#: baseline r-5e5e0369ce6d's atlas with the 322 frozen lakes (the T1269 ticket)
+SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEASE_FILE: 100_000, "salmon": 110_000,
               **{f"salmon-{r}": 320_000 for r in (*SH.REGIONS, "x")}, "salmon-6": 460_000, "method": 600_000,
               # (T388) water + `part_line` (79,253 B gz measured alone on the 2026-11-04 bundle; water was 2,409,579 in
               # r-b86b60ca533b → ~2.49 MB, too close to 2.5 MB) → 2,650,000
@@ -678,8 +680,8 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
           lakes: Optional[Path] = None, sources: Optional[dict] = None, synopsis: Optional[Path] = None,
           reports: Optional[Path] = None, previous: Optional[Path] = None) -> Path:
     """Write the release; return its directory (only the shipped files + manifest.json). `tiles`/`basemap`/`sources`
-    are the manifest's blocks (manifest.py); `lakes` an optional lakes/1 file (pipeline/deliver/lake_facts.py), shipped
-    as the file `lakes`; None (the default, and `deliver all`) ships none. Reads nothing past the bundle: the continuation
+    are the manifest's blocks (manifest.py); `lakes` the lakes/2 file (pipeline/deliver/lake_facts.py, `deliver all`'s
+    lake_facts step), shipped as the file `lake-facts` (T1269; never `lakes`); None ships none. Reads nothing past the bundle: the continuation
     links are the bundle's own `water_continue`. `reports` (T936): the build reports' root — the release's own lists are
     written to `<reports>/<release id>/` (never shipped); None writes none (the warnings are still printed).
     `previous` (T1030): the release this one replaces (`deliver all`: the one LATEST names) — its per-water digest list
@@ -715,7 +717,7 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
         if lakes is not None:
             p = work / "lakes.bin"
             p.write_bytes(lakes_bytes(lakes.read_bytes(), base["section_handles"]))
-            files["lakes"] = p
+            files[LF.RELEASE_FILE] = p
         regions = SH.akey_regions(st)
         # (T211) the DFO salmon, from the bundle's salmon tables (pipeline/deliver/salmon.py): a head and one file per
         # bundle region (owner 2026-10-28: a water page's card fetches its own region's slice), cut by the store's places

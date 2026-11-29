@@ -46,7 +46,10 @@ describe("regs-web states", () => {
     // (T794 items 1 and 3, declared 8391ff0ca; the 0.8.0 re-cut) 118: and 3 more in `gone` — x22p6_1010 (the Peace's
     // Dinosaur Lake part, closed all year now: dinosaur_lake.r1b) and bc1_501 + bc1_1010 (Atnarko r12 ends at its mouth,
     // so the Bella Coola's side-channel part merged into part 0: one part now)
-    expect({ n: IDS.length, protos: protos.size, apps: apps.size, wrong }).toEqual({ n: 118, protos: 118, apps: 118, wrong: [] });
+    // (the 0.10.0 re-cut, r-2b369cc1459e) 116: and 2 more in `gone` — x16p2_1010 (the Campbell's 16.9 km side channel folds
+    // into John Hart Lake -> Ladore Dam, T1240) and x16p1_1010 (the Campbell above Upper Campbell Lake takes the lakes'
+    // tributary rules and is two parts, T1177 / RULINGS T19)
+    expect({ n: IDS.length, protos: protos.size, apps: apps.size, wrong }).toEqual({ n: 116, protos: 116, apps: 116, wrong: [] });
     expect([...IDS, ...GONE].sort()).toEqual(Object.keys(G.states).sort());
     // (T183) the Fraser's gone states' reasons are T183's now (a straddling piece carries both regions' rules again)
     expect(() => stateOf("x15p14_1010")).toThrow(/has no part in the store: T183/);

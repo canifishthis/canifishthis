@@ -504,6 +504,10 @@ def test_mutation_j_fails_a_top_line_number_the_engine_does_not_keep(chain):
 
 
 # --- the live waters (the owner's pictures): Kathie, Canuck, Similkameen; the Fraser at Mission -----------------------
+#: (T1177 D6, 42964684a, owner 2026-11-26 "bind to thwe new one only") the Twin Lakes 4-34 row (brook trout 20, the
+#: picture's "Canuck Lake") binds the gazetted Twin Lakes beside Botts Lake, no longer Yankee and Canuck lakes by Premier
+#: Lake: its lakes are asked by id (many waters are named Twin Lakes)
+TWIN_4_34 = "wbk:329094185"
 
 def _live_tables(request, names, md=(7, 15)):
     from pipeline.deliver import calendar as K
@@ -511,6 +515,8 @@ def _live_tables(request, names, md=(7, 15)):
     bundle, export_dir = under_test.bundle(request), under_test.export_dir(request)
     data, guide = C.load_export(export_dir)
     items = {w["name"]: i for i, w in data["waters"].items() if w.get("name") in names}
+    # a water whose name many waters share (the Twin Lakes 4-34) is asked by its item id
+    items.update({n: n for n in names if n in data["waters"]})
     m = A.build(str(bundle), export_dir, workers=1, items=sorted(items.values()), export=(data, guide),
                 log=lambda *_: None)
     out = {}
@@ -524,13 +530,13 @@ def _live_tables(request, names, md=(7, 15)):
 
 @pytest.mark.needs_bundle
 def test_kathie_canuck_and_similkameen_name_each_subject(request):
-    got, m, bundle, data = _live_tables(request, ("Kathie Lake", "Canuck Lake", "Similkameen River"))
+    got, m, bundle, data = _live_tables(request, ("Kathie Lake", TWIN_4_34, "Similkameen River"))
     assert list(got["Kathie Lake"]["table"]["elsewhere"]) == [
         "Trout and char: Your own limit, counted across every water in Zone A you fish, lakes and streams alike.",
         "Brook trout: This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. These "
         "fish are counted apart from the region’s total: they don’t use it up. They also count toward Zone A’s 5 trout "
         "and char a day."]
-    assert list(got["Canuck Lake"]["table"]["elsewhere"]) == [
+    assert list(got[TWIN_4_34]["table"]["elsewhere"]) == [
         "Trout and char: Your own limit, counted across every water in Region 4 you fish, lakes and streams alike.",
         "Brook trout: This lake’s rule: 20 a day here. Brook trout you kept anywhere else count toward those 20. These "
         "fish are counted apart from the region’s total: they don’t use it up. They also count toward Region 4’s 5 "
@@ -870,12 +876,12 @@ def test_chilliwack_lake_drops_only_4_wild(request, monkeypatch):
 @pytest.mark.parametrize("flag", ["A_STOP_LINE_SAYS_THE_CAP", "A_SIZE_BAND_IN_A_RAISED_BOX"])
 def test_the_sweeps_r1_r2_forms(request, monkeypatch, flag):
     """The implied-limit sweep, approved: Aveling Creek's hatchery steelhead "counts toward the 5" (its "after keeping 2,
-    stop fishing this creek today" says the 2); Canuck Lake's raised box ("Keep 5, brook trout up to 20") draws the
+    stop fishing this creek today" says the 2); the Twin Lakes 4-34's raised box (Canuck Lake's before T1177 D6) ("Keep 5, brook trout up to 20") draws the
     Region 4 size band over its cutthroat and rainbow ("counts toward the 5 · only 1 over 50 cm (20 in) between them",
     as Beaver Creek's "Keep 2, brook trout up to 8" does). J proves both; each pin off
     brings the old form back."""
     from pipeline.deliver.answers.trout import table as TT
-    names = ("Aveling Creek", "Canuck Lake")
+    names = ("Aveling Creek", TWIN_4_34)
 
     def forms(got, m):
         raised = [x for cells in m.sections["trout"] for c in cells if c for b in c["table"]["boxes"]

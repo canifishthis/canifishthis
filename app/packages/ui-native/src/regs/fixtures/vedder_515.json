@@ -756,20 +756,20 @@
          }
         ],
         "src": [
-         3083,
-         3084,
-         3092,
-         3096
+         3085,
+         3086,
+         3094,
+         3098
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3084,
-        3092,
-        3096,
-        3089,
-        3086
+        3085,
+        3086,
+        3094,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -810,20 +810,20 @@
          }
         ],
         "src": [
-         3083,
-         3084,
-         3092,
-         3096
+         3085,
+         3086,
+         3094,
+         3098
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3084,
-        3092,
-        3096,
-        3089,
-        3086
+        3085,
+        3086,
+        3094,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -878,23 +878,23 @@
          }
         ],
         "src": [
-         3083,
          3085,
-         3378,
-         3094
+         3087,
+         3380,
+         3096
         ]
        },
        "split": false,
        "src": [
-        3083,
         3085,
-        3378,
-        3094,
-        3382,
+        3087,
+        3380,
         3096,
-        3089,
-        3086,
-        3084
+        3384,
+        3098,
+        3091,
+        3088,
+        3086
        ],
        "sub": "a rainbow over 50 cm (20 in)",
        "tag": null
@@ -939,21 +939,21 @@
          }
         ],
         "src": [
-         3083,
-         3087,
-         3084,
-         3088
+         3085,
+         3089,
+         3086,
+         3090
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3087,
-        3084,
-        3088,
-        3096,
+        3085,
         3089,
-        3086
+        3086,
+        3090,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -998,21 +998,21 @@
          }
         ],
         "src": [
-         3083,
-         3087,
-         3084,
-         3088
+         3085,
+         3089,
+         3086,
+         3090
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3087,
-        3084,
-        3088,
-        3096,
+        3085,
         3089,
-        3086
+        3086,
+        3090,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -1048,15 +1048,15 @@
         "here": [],
         "src": [
          527,
-         3096,
-         3089
+         3098,
+         3091
         ]
        },
        "split": false,
        "src": [
         527,
-        3096,
-        3089
+        3098,
+        3091
        ],
        "sub": null,
        "tag": null
@@ -1079,15 +1079,15 @@
         "here": [],
         "src": [
          528,
-         3096,
-         3089
+         3098,
+         3091
         ]
        },
        "split": false,
        "src": [
         528,
-        3096,
-        3089
+        3098,
+        3091
        ],
        "sub": null,
        "tag": null
@@ -1117,18 +1117,18 @@
    "hatchLink": "How to tell a hatchery fish ›",
    "kind": "table",
    "src": [
-    3083,
-    3084,
-    3092,
-    3096,
-    3089,
-    3086,
     3085,
-    3378,
+    3086,
     3094,
-    3382,
-    3087,
+    3098,
+    3091,
     3088,
+    3087,
+    3380,
+    3096,
+    3384,
+    3089,
+    3090,
     527,
     528
    ],
@@ -8034,7 +8034,7 @@
    "blocks": [
     {
      "applies": [
-      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River.",
+      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River. Covers the part of Chilliwack River it names and the tributary streams joining that part (✱, p.4).",
       "Inherited from Chilliwack River: its row covers its tributaries."
      ],
      "book": [
@@ -8113,7 +8113,7 @@
      "k": "rule",
      "level": "B.C.",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r6",
-     "title": "At most 1 terminal attachment per line"
+     "title": "At most 1 hook, lure or fly per line"
     },
     {
      "applies": [
@@ -8193,7 +8193,7 @@
    "blocks": [
     {
      "applies": [
-      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River.",
+      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River. Covers the part of Chilliwack River it names and the tributary streams joining that part (✱, p.4).",
       "Inherited from Chilliwack River: its row covers its tributaries."
      ],
      "book": [
@@ -8265,7 +8265,7 @@
      "k": "rule",
      "level": "B.C.",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r6",
-     "title": "At most 1 terminal attachment per line"
+     "title": "At most 1 hook, lure or fly per line"
     },
     {
      "applies": [
@@ -8307,7 +8307,7 @@
    "blocks": [
     {
      "applies": [
-      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River.",
+      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River. Covers the part of Chilliwack River it names and the tributary streams joining that part (✱, p.4).",
       "Inherited from Chilliwack River: its row covers its tributaries."
      ],
      "book": [
@@ -8415,6 +8415,7 @@
   "steelhead": "Steelhead",
   "steelhead_stamp": "Steelhead Stamp",
   "stream": "Stream (from streams)",
+  "treble_and_barbed_hooks": "Treble and barbed hooks",
   "tributaries": "Tributaries (Incl. Tribs, ✱)",
   "under_16": "Anglers under 16"
  },

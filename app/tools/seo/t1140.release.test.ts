@@ -5,7 +5,7 @@
  *   1. the Squamish's and the Gordon's side-channel parts are named by the area they lie wholly inside ("Squamish River
  *      inside Baynes Island Ecological Reserve", "Gordon River inside Pacific Rim National Park Reserve"), on the head and
  *      on the map alike (one name function) — a release cut before this deliver change fails here: re-cut it;
- *      and a side channel in no one area by the release's own words for it ("Side channel, joining 12 km from the mouth");
+ *      and a side channel in no one area by the release's own words for it ("Side channel": T1172, a side part says its distance only when its water has two or more);
  *   2. province-wide, no plain link's head numbers a part, and every water the map lists as several says the line to
  *      the other parts wherever another part has other rules;
  *   3. the prerendered pages of the Squamish and the Capilano draw the name and the line, and their title and description
@@ -50,15 +50,15 @@ describe.skipIf(!at.dir)("(T1140) a part of a water of several is named, never n
     const [sq, go] = [await lead(SQUAMISH), await lead(GORDON)];
     // the map lists the full name; the head, under the water's name, its words alone (owner: "Drop the repeat"), the full
     // name for a screen reader
-    expect([sq.map, sq.h.place?.short, sq.h.place?.aria, sq.h.others]).toEqual(["Squamish River inside Baynes Island Ecological Reserve",
-      "Inside Baynes Island Ecological Reserve", "Squamish River inside Baynes Island Ecological Reserve", WATER_MAP_WORDS.partsOthers]);
+    expect([sq.map, sq.h.place?.short, sq.h.place?.aria, sq.h.others]).toEqual(["Squamish River inside Baynes Island Eco Reserve",
+      "Inside Baynes Island Eco Reserve", "Squamish River inside Baynes Island Eco Reserve", WATER_MAP_WORDS.partsOthers]);
     expect([go.map, go.h.place?.short]).toEqual(["Gordon River inside Pacific Rim National Park Reserve",
       "Inside Pacific Rim National Park Reserve"]);
   }, 60_000);
 
   it("a side channel in no one area is said by the release's own words for it (owner 17:31: \"The data's own label\")", async () => {
     const co = await lead(COMOX);
-    expect([co.map, co.h.place?.short]).toEqual(["Side channel, joining 12 km from the mouth", "Side channel, joining 12 km from the mouth"]);
+    expect([co.map, co.h.place?.short]).toEqual(["Side channel", "Side channel"]);
   }, 60_000);
 
   it("a TAP on a tidal stretch or a part outside B.C. draws its head: no throw, no line (the PR audit)", async () => {
@@ -109,7 +109,7 @@ describe.skipIf(!at.dir)("(T1140) a part of a water of several is named, never n
     const built = await buildAll({ loader: openReleaseDir(at.dir!), on: DAY, only: new Set([SQUAMISH, CAPILANO]), gauges: null });
     const text = (html: string) => html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
-    for (const [item, name] of [[SQUAMISH, "Inside Baynes Island Ecological Reserve"],
+    for (const [item, name] of [[SQUAMISH, "Inside Baynes Island Eco Reserve"],
                                 [CAPILANO, "From the CN Railway Bridge (tidal boundary) up to the Cable Pool Bridge footbridge"]] as const) {
       const page = built.build.pages.find((p) => p.path === `/water/${built.build.slugMap.waters[item]!.slug}`)!;
       const body = text(page.html);

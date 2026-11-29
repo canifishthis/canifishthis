@@ -21,7 +21,7 @@
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.
  */
-import { IMAGERY } from "@app/core";
+import { IMAGERY, MAP_KEY } from "@app/core";
 import type { Look } from "./look";
 
 /** The licences, linked once. */
@@ -90,7 +90,7 @@ const credit = (id: string, label: string, parts: readonly CreditPart[], drawn: 
  * the Province's written permission: no licence named, nothing linked. The same words in every state of the record
  * (`DEPTH_PERMISSION`, @app/core licences.ts): what the record adds (who, when) is on the Sources page.
  */
-export const DEPTH_CREDIT_PARTS: CreditPart[] = ["Province of British Columbia (used with the Province's written permission)"];
+export const DEPTH_CREDIT_PARTS: CreditPart[] = [MAP_KEY.depthCredit.source];
 
 export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
   credit("salmon", "Salmon", [{ text: "Fisheries and Oceans Canada", href: LICENCE_URLS.dfoSalmon }, " (not an official version)"],

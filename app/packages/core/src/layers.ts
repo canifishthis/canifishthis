@@ -22,11 +22,12 @@
  * with no way to turn it off there). The rail's Layers button carries no badge (T1290: it read "1" for Satellite alone).
  *
  * AVAILABILITY IS DERIVED, never set by hand (`availability`): an entry not built yet is "coming-soon"; one whose
- * values the loaded release does not carry is "no-data" (Stocked, Depth: prepared, not fed — owner 2026-10-21); one
+ * values the loaded release does not carry is "no-data" (Stocked: prepared, not fed — owner 2026-10-21); one
  * that streams and cannot be reached is "online-only" (Satellite). Each says why in the reader's words.
  */
 import { IMAGERY, type Basemap } from "./imagery";
 import { STOCK_RECENCY, type StockRecency } from "./lakeFacts";
+import { waterKeyWords } from "./mapKey";
 import { WATER_STATUS, WATER_STATUSES, type WaterStatus } from "./status";
 
 /** The map views a layer can belong to: the sheet opens from the Map tab ("map") and the Conditions map ("conditions"); "water"
@@ -34,7 +35,7 @@ import { WATER_STATUS, WATER_STATUSES, type WaterStatus } from "./status";
 export type LayerView = "map" | "water" | "conditions";
 
 /** How the water is coloured: ONE choice, for every water feature at once. */
-export type WaterColour = "regulations" | "stocked" | "depth";
+export type WaterColour = "regulations" | "stocked";
 
 /**
  * What the Conditions map shows: ONE quantity at a time (owner 2026-10-22, NEVER MIX QUANTITIES). The names are the
@@ -54,8 +55,8 @@ export type LayerKind = "show" | "ground" | "water" | "overlay" | "always";
 /** The marker sets an entry can switch: the reader's saved spots, drawn as pins on every map (owner 2026-10-22). */
 export type PinSet = "spots";
 
-/** What the release must carry for an entry to be offered (`LakeFacts.surveyed` / `.stocked` > 0). */
-export type ReleaseValues = "stocked" | "surveyed";
+/** What the release must carry for an entry to be offered (`LakeFacts.stocked` > 0). */
+export type ReleaseValues = "stocked";
 
 export interface LayerEntry {
   readonly id: string;
@@ -93,11 +94,17 @@ export const LAYER_WORDS = {
     "no-data": "Coming soon",
     "online-only": "Needs a connection",
     "coming-soon": "Coming soon",
+    // (T1269, PROPOSAL for the owner's look) the lake file is being read / could not be read: said, never "Coming soon"
+    loading: "Checking",
+    "load-failed": "Could not load",
   },
   reasons: {
     "no-data": "No data yet: the release carries no values for it. It turns on by itself when one does.",
     "online-only": IMAGERY.words.offline,
     "coming-soon": "Coming soon.",
+    // (T1269, PROPOSAL for the owner's look) not "No data yet": the lake file is read only when the Layers sheet opens
+    loading: "Checking what this release carries for the lakes…",
+    "load-failed": "The lake data in this release could not be read, so this is off. That is a fault, not missing data.",
   },
   always: { lead: "Always shown:", tail: "They are never switched off." },
   /** The line under the water tiles naming the colourings that wait for data (one sentence, whole). */
@@ -105,13 +112,19 @@ export const LAYER_WORDS = {
     ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} have no data yet. They turn on by themselves `
       + "when a release carries their values."
     : `${names[0]} has no data yet. It turns on by itself when a release carries its values.`,
+  /** (T1269, PROPOSAL) the line under the water tiles while the lake file is being read, and when it could not be read. */
+  loadingLine: "Checking which lakes have data for these colourings…",
+  failedLine: (names: readonly string[]) => `${names.join(" and ")} ${names.length > 1 ? "are" : "is"} off: the lake data `
+    + "in this release could not be read. That is a fault, not missing data.",
   /** The legend under the chosen water colouring: what a feature it does not cover looks like, said once. */
   legend: {
     regulations: "Coloured by the day's regulations.",
     stockedNeutral: "Not stocked, or no record. Streams and wetlands draw plain: stocking is recorded for lakes only.",
-    depthNeutral: "Not surveyed. Streams and wetlands draw plain: depth surveys cover lakes only.",
-    surveyDigitised: "Contours traced",
-    surveySheet: "Surveyed, sheet only",
+    // (T1269, an honest default the owner judges) a plain lake may have a paper chart nobody has placed yet, so it is
+    // "No depth lines", never "Not surveyed"; "Chart only" is a lake with an accepted chart and no lines (none today)
+    depthNeutral: "No depth lines. Streams and wetlands draw plain: depth lines are for lakes only.",
+    surveyDigitised: "Depth lines drawn",
+    surveySheet: "Chart only, no lines drawn",
     stocked: {
       season: "Stocked this season", year: "Stocked this year", recent: "Stocked 1–3 years ago",
       decade: "Stocked 3–10 years ago", old: "Stocked over 10 years ago",
@@ -181,6 +194,11 @@ export const LAYERS: readonly LayerEntry[] = [
 export interface LayerFacts {
   /** Does the loaded release carry values of this kind (`lakeModesReady`)? */
   readonly carries: Readonly<Record<ReleaseValues, boolean>>;
+  /**
+   * (T1269) The lake file is being read (`loading`) or could not be (`failed`): a mode that needs release values says so,
+   * instead of the "No data yet" a release with no such file earns. Absent: the file was read, or there is none.
+   */
+  readonly lakeFile?: "loading" | "failed";
   /** Can streamed imagery be reached (`useImageryReach().up`)? */
   readonly online: boolean;
 }
@@ -190,9 +208,20 @@ export function availability(e: LayerEntry, f: LayerFacts): Availability {
   const n = e.needs;
   const no = (state: LayerReason): Availability => ({ state, reason: LAYER_WORDS.reasons[state] });
   if (n?.built === false) return no("coming-soon");
-  if (n?.release && !f.carries[n.release]) return no("no-data");
+  if (n?.release && !f.carries[n.release])
+    return no(f.lakeFile === "failed" ? "load-failed" : f.lakeFile === "loading" ? "loading" : "no-data");
   if (n?.network && !f.online) return no("online-only");
   return { state: "ok" };
+}
+
+/**
+ * (T1269) WHEN THE LAKE FILE IS READ — only when someone could look at it: the Layers sheet is open, or the reader's own
+ * choice (kept from last time) is a colouring that needs it. A fresh start with the sheet closed asks for nothing.
+ */
+export function wantsLakeFacts(choice: LayerChoice, menuOpen: boolean): boolean {
+  if (menuOpen) return true;
+  const e = byId(choice.water);
+  return e?.kind === "water" && e.needs?.release !== undefined;
 }
 
 /** The reader's choice: one ground, one water colouring, and the switches. The only layer state the Shell keeps. */
@@ -250,7 +279,9 @@ export interface LayersVM {
   readonly ground: { readonly title: string; readonly tiles: readonly LayerTileVM[]; readonly note: string | null };
   readonly water: { readonly title: string; readonly tiles: readonly LayerTileVM[]; readonly note: string | null;
                     /** The colouring the map draws (an unavailable choice falls back to Regulations). */
-                    readonly drawn: WaterColour };
+                    readonly drawn: WaterColour;
+                    /** The key under the chosen colouring (`waterLegend`), and the strip's fewer words for the same rows. */
+                    readonly legend: readonly LegendRowVM[]; readonly keyWords: readonly string[] };
   readonly overlays: { readonly title: string; readonly rows: readonly LayerTileVM[] };
   /** "Always shown: …. They are never switched off." */
   readonly always: string;
@@ -293,6 +324,8 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   const showChosen = byId(choice.show)?.kind === "show" ? byId(choice.show)! : byId(LAYER_DEFAULTS.show)!;
   const showTiles = here("show").map((e) => tile(e, e.id === showChosen.id));
   const waiting = here("water").filter((e) => avail(e).state === "no-data");
+  const failed = here("water").filter((e) => avail(e).state === "load-failed");
+  const checking = here("water").some((e) => avail(e).state === "loading");
   const overlayRows = here("overlay").map((e) => {
     const a = avail(e);
     return tile(e, a.state === "ok" && (choice.on[e.id] ?? e.default), a.state === "ok" ? null : LAYER_WORDS.tags[a.state]);
@@ -318,7 +351,10 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
     ground: { title: LAYER_WORDS.sections.ground, tiles: groundTiles,
               note: groundA.state === "ok" ? null : groundA.reason },
     water: { title: LAYER_WORDS.sections.water, tiles: waterTiles, drawn,
-             note: waiting.length ? LAYER_WORDS.waiting(waiting.map((e) => e.label))
+             legend: waterLegend(drawn), keyWords: waterKeyWords(drawn),
+             note: failed.length ? LAYER_WORDS.failedLine(failed.map((e) => e.label))
+               : checking ? LAYER_WORDS.loadingLine
+               : waiting.length ? LAYER_WORDS.waiting(waiting.map((e) => e.label))
                : null },
     overlays: { title: LAYER_WORDS.sections.overlay, rows: overlayRows },
     always: `${LAYER_WORDS.always.lead} ${listWords(always)}. ${LAYER_WORDS.always.tail}`,
@@ -408,9 +444,17 @@ export function waterLegend(drawn: WaterColour): readonly LegendRowVM[] {
   if (drawn === "stocked")
     return [...STOCK_RECENCY.map((b) => ({ swatch: { kind: "stock", band: b.band } as const, label: L.stocked[b.band] })),
             { swatch: { kind: "neutral" }, label: L.stockedNeutral }];
-  if (drawn === "depth")
-    return [{ swatch: { kind: "survey", state: "digitised" }, label: L.surveyDigitised },
-            { swatch: { kind: "survey", state: "sheet" }, label: L.surveySheet },
-            { swatch: { kind: "neutral" }, label: L.depthNeutral }];
   return WATER_STATUSES.map((st) => ({ swatch: { kind: "status", status: st } as const, label: WATER_STATUS[st].label }));
+}
+
+/**
+ * (T1288) THE KEY TO THE INFO MAP'S DEPTH SEGMENT: lines drawn, a chart with no lines only where the loaded release HAS such a lake
+ * (`LakeFacts.sheets`; none today: "Chart only" is drawn from THIS number, never from a flag), and what draws plain. Depth is no
+ * Layers-sheet colouring, so it is no `WaterColour`: the Info foot asks for it by name.
+ */
+export function depthLegend(sheets: number): readonly LegendRowVM[] {
+  const L = LAYER_WORDS.legend;
+  return [{ swatch: { kind: "survey", state: "digitised" }, label: L.surveyDigitised },
+          ...(sheets > 0 ? [{ swatch: { kind: "survey", state: "sheet" } as const, label: L.surveySheet }] : []),
+          { swatch: { kind: "neutral" }, label: L.depthNeutral }];
 }

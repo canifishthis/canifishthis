@@ -25,11 +25,11 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
 type BinName = "salmon" | SalmonSlice | "method";
 
-export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lakes" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
+export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
   | BinName
   | "conditions" | "down" | "climate" | "geo" | "lines";
-export type DbName = Exclude<FileName, "paint" | "flow-area" | "flow-small" | "flow-own" | "lakes" | "access" | BinName>;
+export type DbName = Exclude<FileName, "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | BinName>;
 
 export interface ReleaseSource {
   /**
@@ -328,9 +328,10 @@ const WATER_SHARED: DbName = "water-shared";
     },
     lakes() {
       if (!lakes) {
-        if (!m.files.lakes) return Promise.resolve(null);
-        touch("lakes");
-        lakes = source.bytes("lakes").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles)));
+        // (T1269) the file is `lake-facts`, never `lakes`: apps up to 0.9.0 read `lakes` and carry no depth credit
+        if (!m.files["lake-facts"]) return Promise.resolve(null);
+        touch("lake-facts");
+        lakes = source.bytes("lake-facts").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles)));
         lakes.catch(() => { lakes = null; });
       }
       return lakes;
@@ -492,7 +493,7 @@ const WATER_SHARED: DbName = "water-shared";
       if (p.paint && same("paint")) { paint = p.paint; took.push("paint"); }
       if (p.area && same("flow-area") && took.includes("paint")) { area = p.area; took.push("flow-area"); }
       if (p.small && same("flow-small") && took.includes("paint")) { small = p.small; took.push("flow-small"); }
-      if (p.lakes && same("lakes")) { lakes = p.lakes; took.push("lakes"); }
+      if (p.lakes && same("lake-facts")) { lakes = p.lakes; took.push("lake-facts"); }
       if (p.method && same("method")) { method = p.method; took.push("method"); }
       if (p.access && same("access")) { access = p.access; took.push("access"); }
       if (p.salmonHead && same("salmon")) {
@@ -554,7 +555,7 @@ export async function warmLike(next: ReleaseLoader, prev: ReleaseLoader): Promis
   const steps: (() => Promise<unknown>)[] = [() => next.paint()];
   if (had.has("method")) steps.push(() => next.method());
   if (had.has("salmon")) steps.push(() => next.salmon(regions));
-  if (had.has("lakes")) steps.push(() => next.lakes());
+  if (had.has("lake-facts")) steps.push(() => next.lakes());
   if (had.has("access")) steps.push(() => next.access());
   if (had.has("flow-area")) steps.push(() => next.flowArea());
   if (had.has("flow-small")) steps.push(() => next.flowSmall());

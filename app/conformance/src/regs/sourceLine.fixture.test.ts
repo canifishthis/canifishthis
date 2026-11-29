@@ -88,7 +88,9 @@ const PINNED: Record<string, Record<string, number[]>> = {
   vedder_615: { "banner:0": [22] },
   x15p2_1010: { "gear": [8, 21, 23], "ways": [8], "boats": [23], "reference": [8, 10], "sheet:pos:pos#6": [21], "trout": [] },
   x31p_1010: {  },
-  x35p_1010: { "gear": [8], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [49], "trout": [] },
+  // (T1096, c0de1fa52) a way's Source line cites every rule behind what it prints: Bennett Lake's "Set lines" way prints
+  // Region 6's set-lining lines (z6:set_lining r1-r3, printed p.49) beside the province's (p.8)
+  x35p_1010: { "gear": [8], "ways": [8, 49], "reference": [8, 10], "sheet:pos:pos#6": [49], "trout": [] },
 };
 
 /**

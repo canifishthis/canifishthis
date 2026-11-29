@@ -2,7 +2,7 @@
   "expo": {
     "name": "Can I Fish?",
     "slug": "canifishthis",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "icon": "./assets/icon/icon-1024.png",
     "orientation": "portrait",
     "scheme": "canifishthis",
@@ -39,7 +39,7 @@
       "bundleIdentifier": "ca.canifishthis.app",
       "associatedDomains": ["applinks:canifishthis.ca", "applinks:staging.canifishthis.ca"],
       "supportsTablet": false,
-      "buildNumber": "44",
+      "buildNumber": "46",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -143,7 +143,7 @@
     },
     "android": {
       "package": "ca.canifishthis.app",
-      "versionCode": 44,
+      "versionCode": 46,
       "intentFilters": [
         {
           "action": "VIEW",

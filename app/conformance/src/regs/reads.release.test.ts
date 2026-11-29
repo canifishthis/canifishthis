@@ -182,9 +182,13 @@ describe.skipIf(!LIVE)(`T04 reads on the live release (${LIVE ?? "absent"})`, ()
   // (T115, T67, T183, 2026-10-27 x18p3, T220 x13p2 x9p2) 124: the 10 golden states taps.json lists `gone` are not tapped
   // (T794 items 1 and 3, declared 8391ff0ca; the 0.8.0 re-cut) 118 + 14 gone: x22p6_1010 (the Peace's Dinosaur Lake part,
   // closed all year: dinosaur_lake.r1b), bc1_501 + bc1_1010 (the Bella Coola's side-channel part merged into part 0)
-  it("15. cell parity: all 118 golden taps read their cell (and their key, segments, part) from the release", async () => {
+  // (the 0.10.0 re-cut, r-2b369cc1459e) 116 + 16 gone: x16p1_1010 and x16p2_1010 (the Campbell, T1177 / T1240); the live
+  // cut's 118 + 14 holds until the release command re-cuts taps.json
+  it("15. cell parity: all 116 golden taps read their cell (and their key, segments, part) from the release", async () => {
     const states = Object.entries(T.states);
-    expect([states.length, Object.keys(T.gone).length]).toEqual([118, 14]);   // (T278) x15p3 + x37p1 tidal now (taps.json `tidal`): the tidal cuts took their whole parts   // (T228) x37p0 gone
+    const cut0100 = ["x16p1_1010", "x16p2_1010"].filter((s) => s in T.gone).length;
+    expect([0, 2]).toContain(cut0100);
+    expect([states.length, Object.keys(T.gone).length]).toEqual(cut0100 ? [116, 16] : [118, 14]);   // (T278) x15p3 + x37p1 tidal now (taps.json `tidal`): the tidal cuts took their whole parts   // (T228) x37p0 gone
     const bad: string[] = [];
     for (const [id, t] of states) {
       const k = await st.akey(t.akey), part = (await st.parts(t.item_ord))[t.partIx]!;

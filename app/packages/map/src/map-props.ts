@@ -109,6 +109,11 @@ export interface MapProps {
    */
   bare?: boolean;
   /**
+   * (T1297) The (c) credits button, even on a `bare` map: a bare map that draws the Province's depth lines and the basemap
+   * (the Info card's pinned lake map) credits them behind the same button as every other map, never in a written line.
+   */
+  creditsChip?: boolean;
+  /**
    * The zoom buttons, even on a `bare` map. For a small map a reader is invited to EXPLORE
    * — the Conditions route map (owner 2026-10-21: "the gauge map should have the ability to
    * zoom and look at data better") — where pinch and wheel alone are undiscoverable on a

@@ -211,10 +211,14 @@
      ],
      "who": "Province ›"
     },
-    "terms": [],
+    "terms": [
+     "treble_and_barbed_hooks"
+    ],
     "valueTerms": [
      [],
-     []
+     [
+      "treble_and_barbed_hooks"
+     ]
     ],
     "values": [
      "One hook, lure or fly",
@@ -671,14 +675,14 @@
          }
         ],
         "src": [
-         1364,
-         3145
+         1367,
+         3147
         ]
        },
        "split": false,
        "src": [
-        1364,
-        3145
+        1367,
+        3147
        ],
        "sub": null,
        "tag": null
@@ -707,14 +711,14 @@
          }
         ],
         "src": [
-         1364,
-         3145
+         1367,
+         3147
         ]
        },
        "split": false,
        "src": [
-        1364,
-        3145
+        1367,
+        3147
        ],
        "sub": null,
        "tag": null
@@ -743,14 +747,14 @@
          }
         ],
         "src": [
-         1364,
-         3145
+         1367,
+         3147
         ]
        },
        "split": false,
        "src": [
-        1364,
-        3145
+        1367,
+        3147
        ],
        "sub": null,
        "tag": null
@@ -783,16 +787,16 @@
          }
         ],
         "src": [
-         1364,
-         1365,
-         3145
+         1367,
+         1368,
+         3147
         ]
        },
        "split": false,
        "src": [
-        1364,
-        1365,
-        3145
+        1367,
+        1368,
+        3147
        ],
        "sub": null,
        "tag": null
@@ -825,16 +829,16 @@
          }
         ],
         "src": [
-         1364,
-         3137,
-         3145
+         1367,
+         3139,
+         3147
         ]
        },
        "split": false,
        "src": [
-        1364,
-        3137,
-        3145
+        1367,
+        3139,
+        3147
        ],
        "sub": null,
        "tag": null
@@ -867,16 +871,16 @@
          }
         ],
         "src": [
-         1364,
-         3137,
-         3145
+         1367,
+         3139,
+         3147
         ]
        },
        "split": false,
        "src": [
-        1364,
-        3137,
-        3145
+        1367,
+        3139,
+        3147
        ],
        "sub": null,
        "tag": null
@@ -903,10 +907,10 @@
    "hatchLink": null,
    "kind": "table",
    "src": [
-    1364,
-    3145,
-    1365,
-    3137
+    1367,
+    3147,
+    1368,
+    3139
    ],
    "together": null,
    "top": {
@@ -1533,8 +1537,6 @@
        "mark": "✓",
        "name": "Ice fishing",
        "notes": [
-        "Lines: 1.",
-        "Hook, lure or fly per line: 1.",
         "Remove your ice hut before breakup.",
         "Warn others of your ice hole."
        ],
@@ -1592,8 +1594,12 @@
     "aria": "Sources: Province",
     "keys": [
      "zp:terminal_tackle::terminal_tackle.r7",
+     "zp:allowable_methods::allowable_methods.r1",
+     "zp:terminal_tackle::terminal_tackle.r5",
      "zp:allowable_methods::allowable_methods.r2",
+     "zp:allowable_methods::allowable_methods.r3",
      "zp:crayfish_trapping::crayfish_trapping.r1",
+     "zp:crayfish_trapping::crayfish_trapping.r2",
      "zp:set_lining::set_lining.r1b",
      "zp:spear_fishing::spear_fishing.r3",
      "zp:prohibited_methods::prohibited_methods.r1",
@@ -1620,9 +1626,61 @@
        {
         "box": [
          43,
+         140.23,
+         190.73,
+         175.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         184.23,
+         369.98,
+         219.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
          178.99,
          197.19,
          203.49
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         147.68,
+         189.99,
+         181.55,
+         203.49
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
+         200.99,
+         197.69,
+         236.49
         ],
         "pdf": 10,
         "size": [
@@ -1636,6 +1694,32 @@
          578.31,
          185.23,
          602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         156.79,
+         589.31,
+         192.81,
+         602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
+         600.31,
+         178.77,
+         613.81
         ],
         "pdf": 10,
         "size": [
@@ -8528,7 +8612,7 @@
      "k": "rule",
      "level": "B.C.",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r6",
-     "title": "At most 1 terminal attachment per line"
+     "title": "At most 1 hook, lure or fly per line"
     }
    ],
    "key": "srcs:gl|hook",
@@ -8654,6 +8738,68 @@
         {
          "box": [
           43,
+          140.23,
+          190.73,
+          175.73
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:allowable_methods::allowable_methods.r1",
+     "title": "Downrigger must be quick release to line"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          215,
+          184.23,
+          369.98,
+          219.73
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:terminal_tackle::terminal_tackle.r5",
+     "title": "Light must be submerged, attached to line; light within 1 m of the hook"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          43,
           178.99,
           197.19,
           203.49
@@ -8674,6 +8820,50 @@
      "level": "B.C.",
      "open": "rule:zp:allowable_methods::allowable_methods.r2",
      "title": "Ice fishing may be used"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          147.68,
+          189.99,
+          181.55,
+          203.49
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        },
+        {
+         "box": [
+          43,
+          200.99,
+          197.69,
+          236.49
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:allowable_methods::allowable_methods.r3",
+     "title": "Remove your ice hut before breakup; Warn others of your ice hole, while ice fishing"
     },
     {
      "applies": [
@@ -8705,6 +8895,50 @@
      "level": "B.C.",
      "open": "rule:zp:crayfish_trapping::crayfish_trapping.r1",
      "title": "Crayfish trapping may be used"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          156.79,
+          589.31,
+          192.81,
+          602.81
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        },
+        {
+         "box": [
+          43,
+          600.31,
+          178.77,
+          613.81
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:crayfish_trapping::crayfish_trapping.r2",
+     "title": "All fish other than crayfish — release all, taken by crayfish trapping"
     },
     {
      "applies": [
@@ -8965,6 +9199,7 @@
   "steelhead": "Steelhead",
   "steelhead_stamp": "Steelhead Stamp",
   "stream": "Stream (from streams)",
+  "treble_and_barbed_hooks": "Treble and barbed hooks",
   "tributaries": "Tributaries (Incl. Tribs, ✱)",
   "under_16": "Anglers under 16"
  },

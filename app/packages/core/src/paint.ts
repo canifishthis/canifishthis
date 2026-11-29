@@ -196,7 +196,7 @@ export function* paintSteps(bytes: Uint8Array, expectHandles: string | null, exp
 
 /**
  * `access/1` (T54): the gentler access tiers — permit-only land, reserves, private land — a Regulations page notes.
- * Held to the release's section handles, like `lakes/1`.
+ * Held to the release's section handles, like `lakes/2`.
  */
 export function decodeAccessFile(bytes: Uint8Array, expectHandles: string | null): SectionAccess {
   if (bytes[0] !== 0x42 || bytes[1] !== 0x43 || bytes[2] !== 0x41 || bytes[3] !== 0x58 || bytes[4] !== 1)

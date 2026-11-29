@@ -904,8 +904,8 @@ def test_every_segment_of_the_named_waters_is_proved(request):
 
 
 #: each fix the proof's full side build found in F's builder -> (a water it shows on, its part, what the proof says with
-#: the fix off). The book: Sheldens Creek, a stream that is not a steelhead water (a steelhead kept under 50 cm uses no
-#: "1 over 50 cm"); Inkaneep Creek (Region 8: "2 from streams" inside the 5; the brook trout's own 20 counted apart);
+#: the fix off). The book: Sheldens Creek, a stream that was not a steelhead water (a steelhead kept under 50 cm uses no
+#: "1 over 50 cm"; unpinned below, T1250); Inkaneep Creek (Region 8: "2 from streams" inside the 5; the brook trout's own 20 counted apart);
 #: Humphrys Creek (Kitimat: wild rainbow trout 1 a day, its own row); Shamrock Creek (the kind's 2 held together);
 #: Fraser River in Region 3 (one "1 over 50 cm" over every trout); the Kitimat River (Region 6's "1 trout from
 #: streams Jul 1-Oct 31" holds brown, cutthroat and WILD rainbow trout together: its hatchery rainbow quota lifts hatchery
@@ -914,13 +914,18 @@ def test_every_segment_of_the_named_waters_is_proved(request):
 #: daily quota = 2" lifted nothing, and T834 (RULINGS T17) now lifts it (`bundle.rules.lifts._share_lifts`). Measured on
 #: the T834 side build over the live atlas and reach: the flag off leaves every answer byte-identical (5,950 tables, 0
 #: problems), so no live water shows the fault; the flag stays in the builder for a row the rule does not lift.
+#: `A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE` is no longer pinned here: its case was Sheldens Creek (wsc:950-016367, part 0),
+#: a stream that was not steelhead water, and T1250 (#384, RULINGS S14, owner 2026-11-27 "Pacific streams now, barriers
+#: in 0.11.0") makes it a Pacific stream, steelhead-known (its water file's steelhead value 2 -> 1). Measured on the 0.10.0
+#: candidate r-2b369cc1459e's shipped trout tables (1,388 tables, 1,752 answer keys, 79 steelhead keep rows): no keep
+#: box's size strip without an extra holds a steelhead row kept under its size, so no live water shows the fault (on
+#: r-0aec88ed3edb: 1 table, drawn on 96 parts of 94 waters, Sheldens Creek among them, every one steelhead value 2 there
+#: and 1 now); the flag stays in the builder, and the mini world's side release still holds it
+#: (`test_each_fix_the_proof_found_turned_off_fails_the_side_release`).
 FOUND = {
     # T810 L: Ape Creek (Bella Coola, "all cutthroat trout catch and release" inside the 1 trout/char a day): cutthroat
     # trout under Release, never a Keep row "catch and release" with "only 0" (79 tables, 35 waters)
     "A_ZERO_COUNT_IS_RELEASE": ("gnis:10549", 0, J.ZERO_MARK),
-    # RE-PINNED (T931 A): Sheldens Creek is ONE item since T806 (df08a776a, the FWA line + the hand-drawn estuary channel
-    # share code 950-016367), so its id is wsc:950-016367, no longer the FWA line's blk:360846083
-    "A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE": ("wsc:950-016367", 0, "ST hatchery at"),
     "A_APART_SAYS_THE_BOX_MOST": ("blk:356370187", 0, "the top line says"),
     "A_WILD_QUOTA_FROM_EVERY_ROW": ("gnis:2046", 0, "RB wild at"),
     "A_KIND_NUMBER_IS_SHARED": ("blk:356196726", 0, "the engine refuses it"),
@@ -975,8 +980,6 @@ def test_each_fault_the_full_side_build_found_is_fixed_and_pinned(found, monkeyp
     item, part, mark = FOUND[flag]
     assert not any(mark in p for p in _found_problems(found, item, part))
     monkeypatch.setattr(T, flag, False)
-    if flag == "A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE":
-        monkeypatch.setattr(T, "USES_THE_LINE", True)      # the fault is a steelhead's "uses the 1" line (off by default)
     if flag == "A_WILD_QUOTA_JOINS_ITS_COUNT":
         # (round 4, R2) a lone row's own cap now sits in its band, which also holds the law here: the fault shows
         # through the row's own line, as it was found

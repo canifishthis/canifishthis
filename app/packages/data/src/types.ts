@@ -438,6 +438,8 @@ export interface Water {
    * the `name_source` table.
    */
   nameSource?: string | null;
+  /** (T1297) A lake's size in whole hectares (`item.area_ha`); null for a stream, or where the release holds none. */
+  areaHa?: number | null;
 }
 
 export interface NameHit {

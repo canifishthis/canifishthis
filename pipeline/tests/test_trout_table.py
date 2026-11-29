@@ -369,6 +369,9 @@ def live(request):
 
 
 #: each named case's table, whole (the words are G's; the owner reads them in G2's catalogue)
+#: (T1250, #384, RULINGS S14, owner 2026-11-27 "Pacific streams now, barriers in 0.11.0") the Adams River and Shamrock
+#: Creek are Pacific streams: steelhead are known there, and on the Adams a rainbow over 50 cm is a steelhead, so its row
+#: reads 30-50 cm where it read "30 cm or longer" (the steelhead row is released)
 EXPECTED: dict = {}
 EXPECTED.update({
     'adams-jul15': (
@@ -376,28 +379,28 @@ EXPECTED.update({
         'fold: 4 a day (keep)\n'
         'card: Until Dec 31, then closed to all fishing\n'
         '[Keep 4 in all · only 1 over 50 cm (20 in)]\n'
-        '  Rainbow trout: 30 cm (12 in) or longer  <counts toward the 4 · only 2>\n'
+        '  Rainbow trout: 30–50 cm (12–20 in)  <counts toward the 4 · only 2>\n'
         '  Brook trout:   <counts toward the 4>\n'
         '  Brown trout:   <counts toward the 4>\n'
         '  Cutthroat trout:   <counts toward the 4>\n'
         '  Dolly Varden/bull trout: 80 cm (31 in) or longer  <counts toward the 4 · only 1 between them>  (rule changes Jul 31)\n'
         '  Lake trout: 60 cm (24 in) or longer  <counts toward the 4 · only 1 between them>  (until Oct 14, then release)\n'
         '[Release]\n'
-        '  Steelhead: ~Steelhead rules apply here; steelhead may not be present in this water.'
+        '  Steelhead: ~Steelhead are known to be in this water.'
     ),
     'adams-jul31': (
         'top: Keep 4 trout and char {day}\n'
         'fold: 4 a day (keep)\n'
         'card: Until Dec 31, then closed to all fishing\n'
         '[Keep 4 in all · only 1 over 50 cm (20 in)]\n'
-        '  Rainbow trout: 30 cm (12 in) or longer  <counts toward the 4 · only 2>\n'
+        '  Rainbow trout: 30–50 cm (12–20 in)  <counts toward the 4 · only 2>\n'
         '  Brook trout:   <counts toward the 4>\n'
         '  Brown trout:   <counts toward the 4>\n'
         '  Cutthroat trout:   <counts toward the 4>\n'
         '  Dolly Varden/bull trout: 80 cm (31 in) or longer  <counts toward the 4 · only 1 between them>  (until Jul 31, then release)\n'
         '  Lake trout: 60 cm (24 in) or longer  <counts toward the 4 · only 1 between them>  (until Oct 14, then release)\n'
         '[Release]\n'
-        '  Steelhead: ~Steelhead rules apply here; steelhead may not be present in this water.'
+        '  Steelhead: ~Steelhead are known to be in this water.'
     ),
     'bish-may20': (
         'top: Keep no trout and char {day}\n'
@@ -623,7 +626,7 @@ EXPECTED.update({
         '  Cutthroat trout: 20–30 cm (8–12 in)  <counts toward the 2>\n'
         '  Rainbow trout: 20–30 cm (8–12 in)  <counts toward the 2>\n'
         '[Release]\n'
-        '  Steelhead: ~Steelhead rules apply here; steelhead may not be present in this water.\n'
+        '  Steelhead: ~Steelhead are known to be in this water.\n'
         '  Dolly Varden/bull trout: \n'
         '  Lake trout: '
     ),

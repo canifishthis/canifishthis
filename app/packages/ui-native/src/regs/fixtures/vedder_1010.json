@@ -822,20 +822,20 @@
          }
         ],
         "src": [
-         3083,
-         3084,
-         3092,
-         3096
+         3085,
+         3086,
+         3094,
+         3098
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3084,
-        3092,
-        3096,
-        3089,
-        3086
+        3085,
+        3086,
+        3094,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -880,20 +880,20 @@
          }
         ],
         "src": [
-         3083,
-         3084,
-         3092,
-         3096
+         3085,
+         3086,
+         3094,
+         3098
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3084,
-        3092,
-        3096,
-        3089,
-        3086
+        3085,
+        3086,
+        3094,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -938,20 +938,20 @@
          }
         ],
         "src": [
-         3083,
-         3084,
-         3092,
-         3096
+         3085,
+         3086,
+         3094,
+         3098
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3084,
-        3092,
-        3096,
-        3089,
-        3086
+        3085,
+        3086,
+        3094,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -1010,23 +1010,23 @@
          }
         ],
         "src": [
-         3083,
          3085,
-         3378,
-         3094
+         3087,
+         3380,
+         3096
         ]
        },
        "split": false,
        "src": [
-        3083,
         3085,
-        3378,
-        3094,
-        3382,
+        3087,
+        3380,
         3096,
-        3089,
-        3086,
-        3084
+        3384,
+        3098,
+        3091,
+        3088,
+        3086
        ],
        "sub": "a rainbow over 50 cm (20 in)",
        "tag": null
@@ -1075,21 +1075,21 @@
          }
         ],
         "src": [
-         3083,
-         3087,
-         3084,
-         3088
+         3085,
+         3089,
+         3086,
+         3090
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3087,
-        3084,
-        3088,
-        3096,
+        3085,
         3089,
-        3086
+        3086,
+        3090,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -1138,21 +1138,21 @@
          }
         ],
         "src": [
-         3083,
-         3087,
-         3084,
-         3088
+         3085,
+         3089,
+         3086,
+         3090
         ]
        },
        "split": false,
        "src": [
-        3083,
-        3087,
-        3084,
-        3088,
-        3096,
+        3085,
         3089,
-        3086
+        3086,
+        3090,
+        3098,
+        3091,
+        3088
        ],
        "sub": null,
        "tag": null
@@ -1190,17 +1190,17 @@
         ],
         "src": [
          530,
-         3083,
-         3096,
-         3089
+         3085,
+         3098,
+         3091
         ]
        },
        "split": false,
        "src": [
         530,
-        3083,
-        3096,
-        3089
+        3085,
+        3098,
+        3091
        ],
        "sub": null,
        "tag": null
@@ -1231,18 +1231,18 @@
    "hatchLink": "How to tell a hatchery fish ›",
    "kind": "table",
    "src": [
-    3083,
-    3084,
-    3092,
-    3096,
-    3089,
-    3086,
     3085,
-    3378,
+    3086,
     3094,
-    3382,
-    3087,
+    3098,
+    3091,
     3088,
+    3087,
+    3380,
+    3096,
+    3384,
+    3089,
+    3090,
     530
    ],
    "together": null,
@@ -1934,7 +1934,10 @@
     "aria": "Sources: Province",
     "keys": [
      "zp:terminal_tackle::terminal_tackle.r7",
+     "zp:allowable_methods::allowable_methods.r1",
+     "zp:terminal_tackle::terminal_tackle.r5",
      "zp:crayfish_trapping::crayfish_trapping.r1",
+     "zp:crayfish_trapping::crayfish_trapping.r2",
      "zp:set_lining::set_lining.r1b",
      "zp:spear_fishing::spear_fishing.r3",
      "zp:prohibited_methods::prohibited_methods.r1",
@@ -1961,9 +1964,61 @@
        {
         "box": [
          43,
+         140.23,
+         190.73,
+         175.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         184.23,
+         369.98,
+         219.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
          578.31,
          185.23,
          602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         156.79,
+         589.31,
+         192.81,
+         602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
+         600.31,
+         178.77,
+         613.81
         ],
         "pdf": 10,
         "size": [
@@ -8359,7 +8414,7 @@
      "k": "rule",
      "level": "B.C.",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r6",
-     "title": "At most 1 terminal attachment per line"
+     "title": "At most 1 hook, lure or fly per line"
     },
     {
      "applies": [
@@ -8394,7 +8449,7 @@
     },
     {
      "applies": [
-      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River.",
+      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River. Covers the part of Chilliwack River it names and the tributary streams joining that part (✱, p.4).",
       "Inherited from Chilliwack River: its row covers its tributaries."
      ],
      "book": [
@@ -8548,6 +8603,68 @@
         {
          "box": [
           43,
+          140.23,
+          190.73,
+          175.73
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:allowable_methods::allowable_methods.r1",
+     "title": "Downrigger must be quick release to line"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          215,
+          184.23,
+          369.98,
+          219.73
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:terminal_tackle::terminal_tackle.r5",
+     "title": "Light must be submerged, attached to line; light within 1 m of the hook"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          43,
           578.31,
           185.23,
           602.81
@@ -8568,6 +8685,50 @@
      "level": "B.C.",
      "open": "rule:zp:crayfish_trapping::crayfish_trapping.r1",
      "title": "Crayfish trapping may be used"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          156.79,
+          589.31,
+          192.81,
+          602.81
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        },
+        {
+         "box": [
+          43,
+          600.31,
+          178.77,
+          613.81
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:crayfish_trapping::crayfish_trapping.r2",
+     "title": "All fish other than crayfish — release all, taken by crayfish trapping"
     },
     {
      "applies": [
@@ -8828,6 +8989,7 @@
   "steelhead": "Steelhead",
   "steelhead_stamp": "Steelhead Stamp",
   "stream": "Stream (from streams)",
+  "treble_and_barbed_hooks": "Treble and barbed hooks",
   "tributaries": "Tributaries (Incl. Tribs, ✱)",
   "under_16": "Anglers under 16"
  },

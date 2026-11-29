@@ -101,8 +101,15 @@ def test_province_wide_no_part_ends_at_a_lake_or_a_count(request):
     # build). The drop is 93a481b71 (2026-11-15, `tributaries.A_DEAD_END_GOES_WITH_ITS_WATER`, AGENTS 63), measured on
     # the bundles before / after the 11-15 rebuild (reach 4f1bdab9 -> 6ca9a300): 86 waters left the several-parts set,
     # 83 of them because their side part (a dead end) now carries the walk's rules and joined the main part, 2 re-cut,
-    # 1 gone; 7 joined. A floor just under today's count, not a count; the checks below are what this test pins
-    assert waters > 475
+    # 1 gone; 7 joined. A floor just under today's count, not a count; the checks below are what this test pins.
+    # (0.10.0 re-cut, r-2b369cc1459e) 479 -> 469 (live r-0aec88ed3edb's water file -> the candidate's), measured water
+    # by water: 12 left, 2 joined. Left: Dove Creek (T1117, the Anderson Lake row rebound); Koksilah, Shelagyote,
+    # Omineca, Manson (T1146: the side part takes the walk's rules); Stirling (T1240 class 3), Snehumption (T1240, RULINGS
+    # T22); Clachnacudainn, Maunder, Shaft, Gladys and Ice River (T1199 #372, no piece under 100 m: the 25-100 m mouth
+    # piece below each park or reserve boundary is the park's now). Joined: the Takia (T1177 #365, Tanya Lakes'
+    # tributaries reach the river above the lakes) and the South Englishman (Healy Lake's outlet-stream row binds below
+    # the lake only)
+    assert waters > 465
     assert bad == []
     # the last resort: used by NO end but the open one, which must still be there (resolve it, then empty `OPEN`)
     assert {i: len(v) for i, v in last_resort.items()} == {i: 1 for i in OPEN}, last_resort

@@ -506,7 +506,15 @@ def test_keep_named_reads_the_1_based_handle_and_the_lake_polygons(tmp_path):
 #: leaves its river at no named place, so neither side has an end the other shares. Pinned as a KNOWN COUNT on the
 #: side build (2026-11-08, r-… T517 fix lane); a change moves this number and must say why. The assert in
 #: `topology.mark_words` (a mark's words are the parts' end words) is not weakened: it holds wherever two main stems meet.
-UNLABELLED_MARKS = 22                  # 112 before two parts meeting across a lake were said by the lake (5)
+UNLABELLED_MARKS = 9                   # 112 before two parts meeting across a lake were said by the lake (5)
+# (0.10.0 re-cut, r-2b369cc1459e) 22 -> 9, MEASURED mark by mark between the bundles of 2026-11-25 (reach 9db14e7a, 22),
+#   2026-11-27 (laneC2 base, reach 2c42e22c, 17) and the candidate (reach f4891ddf, 9); no water gained one:
+#   5 by T1146 (the side part takes the walk's rules and joins the main part; T1244's list): Forsyth Creek, Koksilah
+#     River, the Old Kootenay River Channel's second pair, Shelagyote River, Omineca River;
+#   8 by T1240 (#417): class 1 (a loop on a unit line is in both units, RULINGS Z15) folds the side parts of the
+#     Cottonwood, the West Road (two marks), the Klinaklini, the Campbell (its 16.9 km channel) and the Fraser at the
+#     Region 5 / 7A line; class 3 (RULINGS T21, E32): Mahood Creek's four ditches leave the item, Stirling Creek's canal
+#     piece folds
 # (T931 review, 2026-11-22) 25 -> 22, MEASURED mark by mark between the side bundles of 2026-11-20 (t926-t927,
 # l9-strictest: registry 636ffa91, 25 pairs) and the live one of r-741815c6090d (registry 7caa748d, 22): Harmer Creek
 #   (gnis:15289), Shea Creek (gnis:22080) and Brownie Creek (gnis:39245) each lose their one mark, by T944 d23bbc9b6

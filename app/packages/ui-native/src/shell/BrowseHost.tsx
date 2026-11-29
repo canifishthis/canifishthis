@@ -104,9 +104,11 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    */
   const tapLit = useCueLit(cue);
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
-  const opensWater = () => !picking && (tab === "runs"
+  // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
+  const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
+  const opensWater = () => !picking && (tab === "runs" && !infoDepth
     ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
-    : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z }));
+    : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
   /** the view a tap on this map puts in front: the Info map's tap says Info, the Conditions map's Conditions, the Rules map's Rules */
   const tapView = tab === "runs" ? "info" : tab === "conditions" ? "conditions" : "regs";
   const where = (lat?: number, lon?: number) => (lat !== undefined && lon !== undefined ? { lat, lon } : null);
@@ -120,7 +122,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, picking, tap, regsPrefetch, col.runsFeed]);
+    [tab, flowParam, picking, tap, regsPrefetch, col.runsFeed, infoDepth]);
   const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // PICK ON THE MAP: a tap places the spot's pin (`onMapPoint`) and opens nothing — a water under it included
