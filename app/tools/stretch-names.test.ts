@@ -48,9 +48,9 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
 
   it("formerly bare or counted stretches are parts with their own ends: the Fort Nelson, Kanaka Creek", async () => {
     const [fn, kanaka] = await Promise.all(["gnis:11819", "gnis:11318"].map(async (id) => loadWaterGroup(await open(), id)));
-    expect(names(fn!)).toEqual(["Mouth → Fort Nelson River Ecological Reserve boundary (km 155.2)",
-      "Fort Nelson River Ecological Reserve boundary (km 155.2) → Fort Nelson River Ecological Reserve boundary (km 158)",
-      "Fort Nelson River Ecological Reserve boundary (km 158) → Source"]);
+    expect(names(fn!)).toEqual(["Mouth → Fort Nelson River Eco Reserve boundary (km 155.2)",
+      "Fort Nelson River Eco Reserve boundary (km 155.2) → Fort Nelson River Eco Reserve boundary (km 158)",
+      "Fort Nelson River Eco Reserve boundary (km 158) → Source"]);
     expect(names(kanaka!)).toEqual(["CPR Bridge (tidal boundary) → 112 Avenue bridge", "112 Avenue bridge → Cliff Park Falls",
       "Cliff Park Falls → Source"]);
   }, 60_000);

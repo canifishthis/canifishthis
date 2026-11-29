@@ -32,11 +32,11 @@ describe("the water map's group from the fixture release", () => {
       `Vedder Crossing Bridge → ${ORANGE}`,
       `${ORANGE} → Tamihi Rapids Bridge`,
       "Tamihi Rapids Bridge → 100 m below the Slesse Creek confluence",
-      "100 m below the Slesse Creek confluence → Chilliwack River Ecological Reserve boundary",
-      "Chilliwack River Ecological Reserve boundary → Source"]);
+      "100 m below the Slesse Creek confluence → Chilliwack River Eco Reserve boundary",
+      "Chilliwack River Eco Reserve boundary → Source"]);
     expect(marks(g)).toEqual([
       `${ORANGE}: 0 → 1`, "Tamihi Rapids Bridge: 1 → 2", "100 m below the Slesse Creek confluence: 2 → 3",
-      "Chilliwack River Ecological Reserve boundary: 3 → 4"]);
+      "Chilliwack River Eco Reserve boundary: 3 → 4"]);
     expect(steps(g)).toEqual(["-|1", "0|2", "1|3", "2|4", "3|-"]);
     // the two pieces are one run of one rule set (`grp`, `run`); the whole run's name is the one name function's over
     // the first piece's lower end and the last piece's upper end (T517, owner 2026-11-09)
