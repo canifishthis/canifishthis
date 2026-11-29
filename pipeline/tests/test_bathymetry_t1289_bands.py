@@ -125,8 +125,10 @@ def test_a_two_lake_sheet_gives_each_part_to_the_lake_holding_most_of_it():
                pose={"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0})
     feats, _ = DB.place_bands(row, two, (), {1: box(0, 0, 420, 420), 2: box(580, 0, 1000, 420)}, PC.depth_m)
     got = sorted((f["item"], f["band"], round(f["geom"].area)) for f in feats)
-    assert got == [("wbk:1", 0, 400**2 - 200**2), ("wbk:1", 1, 200**2),
-                   ("wbk:2", 0, 400**2 - 200**2), ("wbk:2", 1, 200**2)]       # no rim: only the charts' own water
+    # the 20 m of FWA water on two sides is wide (hatched, not filled); the outline's SIMPLIFY_M margin on the other two
+    # sides is a thin gap, filled into the shore band: 2 m x 402 m twice
+    assert got == [("wbk:1", 0, 400**2 - 200**2 + 1604), ("wbk:1", 1, 200**2),
+                   ("wbk:2", 0, 400**2 - 200**2 + 1604), ("wbk:2", 1, 200**2)]
 
 
 def test_a_sheet_that_cannot_be_banded_is_refused_by_reason():
@@ -293,7 +295,9 @@ def test_nothing_beside_the_chart_is_written_no_rim():
     row = dict(_row(), pose={"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0})
     feats, info = DB.place_bands(row, sheet(), (), {1: box(-20, 0, 2000, 1000)}, PC.depth_m)
     import shapely
-    assert shapely.union_all([f["geom"] for f in feats]).area == pytest.approx(1000**2)
+    # the chart's water and the outline's 2 m margin along its north and south shore (a thin gap): never the 20 m strip
+    # west or the 1 km east (wide: the style's hatch)
+    assert shapely.union_all([f["geom"] for f in feats]).area == pytest.approx(1000**2 + 2 * 2 * 1000)
     assert not any(k.startswith("rim") for f in feats for k in f) and not any(k.startswith("rim") for k in info)
 
 
@@ -332,3 +336,20 @@ def test_a_failed_band_run_writes_its_report_naming_every_sheet_then_fails_and_i
         ("00000002", "no_shore_ring", "the shore arcs do not close into a ring (inlet gaps joined up to 1000 m)")]
     with pytest.raises(PC.StalePlacedContours, match="FAILED on 2 sheet"):
         PC.require_current(out, inputs=inputs)
+
+
+def test_a_thin_gap_joins_its_shore_band_and_a_wide_arm_stays_uncharted():
+    """Owner 2026-11-29, his pick: "Fill thin gaps (Recommended)". The FWA lake here reaches 10 m past the chart on the
+    west (a sliver: filled, wearing the shore band's own colour) and has a 40 m wide, 300 m long arm on the east (stays
+    out: hatched as uncharted)."""
+    import shapely
+    row = dict(_row(), pose={"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0})
+    fwa = shapely.union_all([box(-10, 0, 1000, 1000), box(1000, 400, 1300, 440)])
+    feats, info = DB.place_bands(row, sheet(), (), {1: fwa}, PC.depth_m)
+    shore = [f for f in feats if f["band"] == 0][0]
+    assert shore["colour_m"] == 2.5                                     # the 0-5 band's own colour, no new depth
+    assert shore["geom"].covers(box(-10, 1, -0.01, 999))                # the sliver is the shore band's now
+    arm = box(1001, 401, 1299, 439)
+    assert all(not f["geom"].intersects(arm) for f in feats)           # the 40 m arm is not filled
+    assert info["thin_filled_m2"] > 10 * 1000 and info["thin_filled_parts"] >= 1
+    assert shapely.coverage_is_valid([f["geom"] for f in feats])

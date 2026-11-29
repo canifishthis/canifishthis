@@ -40,8 +40,9 @@ import numpy as np
 #: bump when the bands change for the same inputs
 #: 2: a warped placing's band edges cut to PLACE_SEGMENT_M before placing; the placed coverage checked, never repaired;
 #: (the rim of 1994d9cc8, dropped in 3). 3: `colour_m` (middle / the open band's
-#: shallow edge), the open band's deep edge None; the rim dropped (owner 2026-11-29), nothing with a made-up depth
-VERSION = 3
+#: shallow edge), the open band's deep edge None; the rim dropped (owner 2026-11-29), nothing with a made-up depth.
+#: 4: thin gaps (under THIN_GAP_M) between the chart's shore and the FWA shore join the band they touch
+VERSION = 4
 #: (sheet metres) every shore and depth line is densified to this spacing before it is triangulated, so the
 #: triangulation's edges follow the lines (a longer spacing lets triangles cut across close lines)
 DENSIFY_M = 10.0
@@ -53,6 +54,11 @@ MIN_TRIANGLE_M2 = 1e-6
 #: (m) on a WARPED placing every band edge is cut to at most this before it is placed, so it bends with the warp (the
 #: triangulation's own spacing, `DENSIFY_M`; a chord this short is within a millimetre of the bent edge)
 PLACE_SEGMENT_M = 10.0
+#: (m) the FWA water beside a chart narrower than this (a morphological opening by half of it) is a THIN GAP and joins
+#: the band it touches (owner 2026-11-29: "Fill thin gaps (Recommended)"); wider uncharted water is hatched by the style
+THIN_GAP_M = 15.0
+#: (percent of a lake's band area) a lake whose filled thin gaps exceed this is LISTED in the report (`thin_over_pct`)
+THIN_REPORT_PCT = 5.0
 #: (m2) a band part smaller than this is given to the neighbour band it shares the most edge with: the wedges a gap or
 #: a flat triangle leaves (about 14 m x 14 m; at z15 a few pixels)
 MIN_PART_M2 = 200.0
@@ -76,7 +82,7 @@ REFUSE_UNDECIDED_PCT = 0.5
 
 def policy() -> dict:
     return {"VERSION": VERSION, "DENSIFY_M": DENSIFY_M, "CONFORM_ROUNDS": CONFORM_ROUNDS,
-            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "PLACE_SEGMENT_M": PLACE_SEGMENT_M,
+            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "THIN_GAP_M": THIN_GAP_M, "THIN_REPORT_PCT": THIN_REPORT_PCT,
             "EXPECTED_REFUSALS": [list(e) for e in EXPECTED_REFUSALS], "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
             "ROUND": ROUND, "REFUSE_OUTSIDE_PCT": REFUSE_OUTSIDE_PCT, "REFUSE_COVER_PCT": REFUSE_COVER_PCT,
             "REFUSE_UNDECIDED_PCT": REFUSE_UNDECIDED_PCT}
@@ -447,6 +453,49 @@ def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
     return out, info
 
 
+def _fill_thin_gaps(bands: Sequence[dict], placed: List, lakes: Sequence[Tuple[str, int]],
+                    outlines: Mapping[int, object]) -> Tuple[List, dict]:
+    """THE THIN GAPS (owner 2026-11-29, his pick: "Fill thin gaps (Recommended)"): each lake's FWA water the chart does not
+    cover, less what an opening by THIN_GAP_M / 2 keeps (anything narrower than THIN_GAP_M), joins the band it shares
+    the most edge with, wearing that band's own `colour_m` (no new depth). The wide uncharted water stays out of the
+    bands and is the style's hatch. The FWA outline is grown by SIMPLIFY_M and simplified by half that first, so the
+    filled gap reaches the FWA shore whole (no hatch sliver at it) and at most SIMPLIFY_M past it. A thin part that
+    touches no band stays uncharted (counted). Returns (bands, {m2, parts, unattached})."""
+    import shapely
+    grid = 10 ** -ROUND
+    water = shapely.coverage_union_all(np.asarray(placed, dtype=object))
+    add: Dict[int, list] = defaultdict(list)
+    m2, n, unattached = 0.0, 0, 0
+    for _item, w in lakes:
+        grown = shapely.simplify(shapely.buffer(outlines[w], SIMPLIFY_M, join_style="mitre"), SIMPLIFY_M / 2)
+        unc = shapely.difference(grown, water, grid_size=grid)
+        if unc.is_empty:
+            continue
+        r = THIN_GAP_M / 2
+        wide = shapely.buffer(shapely.buffer(unc, -r, join_style="mitre"), r, join_style="mitre")
+        thin = shapely.difference(unc, wide, grid_size=grid)
+        for p in sorted(_parts(thin), key=lambda p: p.bounds):
+            if p.area <= 0:
+                continue
+            edge = p.boundary
+            shared = [(edge.intersection(g.buffer(grid)).length, -i) for i, g in enumerate(placed)]
+            best = max(shared)
+            if best[0] <= 0:
+                unattached += 1
+                continue
+            add[-best[1]].append(p)
+            m2 += p.area
+            n += 1
+    out = list(placed)
+    for i, parts in sorted(add.items()):
+        g = shapely.union_all([out[i], *parts], grid_size=grid)
+        out[i] = shapely.orient_polygons(shapely.MultiPolygon(_parts(g)))
+    bad = [f"band {bands[i]['k']}: {shapely.is_valid_reason(out[i])}" for i in sorted(add) if not out[i].is_valid]
+    if bad or (add and not shapely.coverage_is_valid(np.asarray(out, dtype=object))):
+        raise Refused("invalid_after_thin_fill", "; ".join(bad) or "the bands no longer meet edge to edge")
+    return out, {"m2": m2, "parts": n, "unattached": unattached}
+
+
 def colour_m(shallow_m: float, deep_m: Optional[float]) -> float:
     """The depth a band's colour stands for (metres, the map's step value): the middle of its two edges, or for the
     open band (no deep edge) its shallow edge, the deepest line. Rounded as the lines' depths are (0.1 mm)."""
@@ -502,6 +551,7 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
         bad = [f"band {b['k']}: {shapely.is_valid_reason(g)}" for b, g in zip(bands, placed) if not g.is_valid]
         if bad or not shapely.coverage_is_valid(np.asarray(placed, dtype=object)):
             raise Refused("invalid_after_simplifying", "; ".join(bad) or "the bands no longer meet edge to edge")
+    placed, thin = _fill_thin_gaps(bands, placed, lakes, outlines)
     out = []
     for b, g in zip(bands, placed):
         mine: Dict[str, list] = defaultdict(list)
@@ -516,7 +566,11 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
     # NO RIM (owner 2026-11-29 01:21: "The uncharted water thing does that risk making it have the gradient bands then
     # back to another color behind? I feel like this later should have no fill of original fwa lake shape maybe only a
     # dotted line for the fwa lake outline?"): nothing with a made-up depth is written. The FWA lake beside the chart
-    # is the style's (no fill under a charted lake on the Depth layer, its shore a dotted line).
+    # is the style's hatch, but for its THIN gaps, which join the band they touch (`_fill_thin_gaps`).
     info["densified_for_warp"] = warped
+    info["thin_filled_m2"] = round(thin["m2"], 1)
+    info["thin_filled_parts"] = thin["parts"]
+    info["thin_unattached_parts"] = thin["unattached"]
+    info["band_m2"] = round(sum(g.area for g in placed), 1)
     info["vertices"] = int(sum(shapely.get_num_coordinates(g) for g in placed))
     return out, info

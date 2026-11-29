@@ -313,6 +313,7 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
     pieces: List[dict] = []
     bands: List[dict] = []
     refused, band_info = [], {}
+    titles = {r["sheet"]: r.get("title") for r in rows}
     facts, per_lake = [], {}
     for row in sorted(rows, key=lambda r: r["sheet"]):
         contours = list(read_contours(row))
@@ -374,6 +375,17 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                         # today) and every error: the producer fails on any, and a set holding any is never current
                         "failed": bands_failed(refused),
                         "errors": sorted(r["sheet"] for r in refused if r["reason"] == "error"), "features": len(bands),
+                        # (T1289) the thin gaps filled: total, share of all band area, the five largest, and every
+                        # sheet over depth_bands.THIN_REPORT_PCT of its own band area (listed, never widened)
+                        "thin_filled_m2": round(sum(i["thin_filled_m2"] for i in band_info.values()), 1),
+                        "thin_filled_pct": (round(100 * sum(i["thin_filled_m2"] for i in band_info.values())
+                                                  / max(1.0, sum(i["band_m2"] for i in band_info.values())), 3)),
+                        "thin_largest": [{"sheet": s, "title": t, "m2": a, "pct": p} for a, s, t, p in sorted(
+                            ((i["thin_filled_m2"], s, titles.get(s), round(100 * i["thin_filled_m2"] / max(1.0, i["band_m2"]), 2))
+                             for s, i in band_info.items()), key=lambda x: (-x[0], x[1]))[:5]],
+                        "thin_over_pct": sorted(s for s, i in band_info.items()
+                                                if 100 * i["thin_filled_m2"] / max(1.0, i["band_m2"])
+                                                > depth_bands.THIN_REPORT_PCT),
                         "polygons": sum(i["polygons"] for i in band_info.values()), "vertices": band_vertices,
                         "small_parts_moved": sum(i["small_parts_moved"] for i in band_info.values()),
                         "small_parts_left": sum(i["small_parts_left"] for i in band_info.values()),
