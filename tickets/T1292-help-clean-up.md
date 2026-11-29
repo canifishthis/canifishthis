@@ -1,5 +1,4 @@
 # T1292 — Help clean-up
-
 Status: OPEN — after 0.10.0
 
 | id | title | status | commits | what's left |

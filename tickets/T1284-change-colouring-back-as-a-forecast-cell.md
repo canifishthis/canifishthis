@@ -1,5 +1,4 @@
 # T1284 — Change colouring is back: one Change cell ends the forecast row
-
 Status: DONE (119bd0f36, 809569b50, 854ba35a9) — the cell shows a symbol (owner: "use a symbol for change instead of color bands in icon. make it look good please")
 
 | id | title | status | commits | what's left |

@@ -1,5 +1,4 @@
 # T1294 — A depth chart bigger than its lake outline is shown well
-
 Status: OPEN
 
 | id | title | status | commits | what's left |

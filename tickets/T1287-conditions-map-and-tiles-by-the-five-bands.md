@@ -1,5 +1,4 @@
 # T1287 — The Conditions map and forecast tiles are coloured by the five bands
-
 Status: OPEN — tier 3, only on the owner's word on credits
 
 | id | title | status | commits | what's left |

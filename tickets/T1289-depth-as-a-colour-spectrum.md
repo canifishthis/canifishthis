@@ -1,5 +1,4 @@
 # T1289 — Depth as a colour spectrum, charts shown in full
-
 Status: OPEN — tier 3, only on the owner's word on credits
 
 | id | title | status | commits | what's left |
