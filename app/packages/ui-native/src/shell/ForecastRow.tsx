@@ -1,12 +1,12 @@
 /**
  * (T1189, owner 2026-11-28: "C: forecast row"; "we want really easy to read ui for knowing what it is saying") THE CONDITIONS
  * FOOT'S FORECAST ROW, drawn: for the watershed in view ONE plain sentence, ONE tile per day (Now + 7) in its band's colour with
- * the band's arrow, pale tiles for the days few of the water's gauges forecast, and a key in words. It decides nothing:
+ * no arrow (T1299: arrows come back meaning rising or falling), pale tiles for the days few of the water's gauges forecast, and a key in words. It decides nothing:
  * `forecastRowVM` (@app/core) words it, `useForecastRow` (@app/ui) reads it, a tap on a tile is the one day pick (`col.pickDay`).
  *
- *   - THE ARROW IS THE BAND's (double up very high, up high, dot normal, down low, double down very low), never the day-to-day
- *     trend: the colour is not the only thing that says it (`bandArrow`, icons.tsx); the tile's spoken label carries the
- *     trend and the word (core's `label`).
+ *   - NO ARROW (T1299, owner 2026-11-29): the tile was band-arrowed; those marks went so they do not mislead once arrows mean
+ *     rising or falling (see tickets/T1299). The band's word and the day-to-day move are the tile's spoken label (core's `label`)
+ *     and the key's words.
  *   - A PALE tile (few gauges forecast the day: `FORECAST_PALE_WORD`) wears its band's colour washed toward the card with a
  *     dashed edge; a day no gauge forecasts is an empty dashed tile with its dash. The three reasons a day is missing are
  *     core's three tile labels (the tile's spoken name).
@@ -29,15 +29,11 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
 import { hitProps, MIN_HIT } from "../regs/hit";
-import { Icon, type IconName } from "../icons";
+import { Icon } from "../icons";
 import { LegendCount } from "../Chrome";
 import { FORECAST_PALE_ALPHA, flowRampStops, inkOn, laid, rampColour, round, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 
-/** the band's arrow in the one icon table */
-const BAND_ICON: Readonly<Record<StandingBand, IconName>> = {
-  "much-above": "bandVeryHigh", above: "bandHigh", normal: "bandNormal", below: "bandLow", "much-below": "bandVeryLow",
-};
 /** how far the row bleeds into the foot bar's side padding (`LegendStrip`, full: 14 px), so nine cells share 356 px of a 360 px phone */
 const ROW_BLEED = 12;
 const TILE_H = 34;
@@ -54,20 +50,16 @@ const KEY_SLOT_H = 40;
 /** a cell's share is never less than this (a 360 px phone gives 39.5 px; the press reaches 44 through `hitSlop`) */
 const CELL_MIN = 32;
 const ARROW = 20;
-/** the normal band's dot is Lucide's `dot`, a 3.75 px mark on its grid: drawn larger than the chevrons so it reads at a glance */
-const arrowSize = (band: StandingBand, base: number): number => (band === "normal" ? Math.round(base * 1.6) : base);
 
 /** the key's swatch, small so the five bands and their words stand on ONE line from 360 px up (owner 2026-11-28: "legend stays one line generally for forecast") */
 const SWATCH_W = 18;
 const SWATCH_H = 16;
-/** a band's swatch: its typical colour with its arrow in the ink that holds on it (the tile's own look, small, for the key) */
+/** a band's swatch: its typical colour, no mark (the tile's own look, small, for the key; the word beside it names the band) */
 function BandSwatch({ palette, band, pale = false }: { palette: Palette; band: StandingBand; pale?: boolean }) {
   const fill = pale ? laid(palette.band[band], palette.card, FORECAST_PALE_ALPHA) : palette.band[band];
   return (
-    <View style={{ width: SWATCH_W, height: SWATCH_H, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
-                   borderColor: palette.band[band], borderStyle: pale ? "dashed" : "solid", backgroundColor: fill }}>
-      <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : inkOn(fill, palette)} size={arrowSize(band, 11)} />
-    </View>
+    <View style={{ width: SWATCH_W, height: SWATCH_H, borderWidth: 1.5,
+                   borderColor: palette.band[band], borderStyle: pale ? "dashed" : "solid", backgroundColor: fill }} />
   );
 }
 
@@ -96,7 +88,7 @@ function DayTile({ tile, palette, stops, onPick, testID, width }: {
                      borderStyle: pale || empty ? "dashed" : "solid", backgroundColor: fill }}>
         {empty
           ? <Text style={{ ...TYPE.caption, color: ink }}>{FORECAST_ROW_WORDS.emptyTile}</Text>
-          : <Icon name={BAND_ICON[band]} colour={ink} size={arrowSize(band, ARROW)} />}
+          : null}
       </View>
     </Pressable>
   );
