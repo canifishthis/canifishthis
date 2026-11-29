@@ -1,0 +1,27 @@
+# T1282 — The crash-reports setting swallows an unreadable store
+
+Status: OPEN — not started; release: after 0.10.0 unless small.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1282 | The crash-reports setting swallows an unreadable store | OPEN — after 0.10.0 | — | the held-failure fix, its test and failures.test.ts entry |
+
+Source: second review of PR #418 (T1214), 2026-11-28. There the same pattern in the Zoom buttons setting was fixed: the
+read failure is held and reported once the root mounts (`reportLoadFailure`, `app/packages/ui/src/zoomButtons.ts` on
+`feat/T1214-zoom-buttons`; not on main until #418 merges).
+
+## Problem
+`createCrashSetting` (`app/packages/ui/src/crashReport.ts`, line 189) reads its store in a bare `catch { /* unreadable: the
+default */ }` and falls back to "on", with no report: a silent fallback (W46). It is built at module scope in
+`app/apps/mobile/src/App.tsx` (line 115), before the failure sink exists (`installCrashHandlers` installs it with
+`setFailureSink`). The write has the same shape (`catch { /* kept for this run */ }`).
+
+## Work
+Hold the read failure and report it once the root mounts (as `reportLoadFailure` does); the write failure likewise. A test
+that builds the setting with no sink at construction and sees the report later; its entry in `app/tools/failures.test.ts`.
+
+## Open point
+Falling back to "on" when the choice cannot be read may send reports for someone who chose "off". The fix decides the safe
+default (likely "off" for the run, shown) and says why in the code and here.
+
+Depends: none. Size: S. Owner: no, unless the default flips to "off" (a privacy call for him).

@@ -1,10 +1,10 @@
 # T1096 — Methods: the page's ice-fishing clause carries no citation (the source is known to the pipeline only)
 
-Status: IN PROGRESS — PR #415 with T1085; his look is done; left (Claude): gate, push.
+Status: DONE — merged to main in PR #415 (1cb808909) on 2026-11-28, with T1085; his look is done. NOT verified: the 7 `--with-data` tests of test_answers_gear and the `_what_it_prints_is_cited` build check have not run on real province data; the first real run is the 0.10.0 re-cut.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1096 | Methods: the page's ice-fishing clause carries no citation | IN PROGRESS — 0.10.0 | #415 | gate, push; reaches anglers with the next data release (`cites`) |
+| T1096 | Methods: the page's ice-fishing clause carries no citation | DONE | 1cb808909 | nothing; real-data check at the 0.10.0 re-cut; reaches anglers with the next data release (`cites`) |
 
 Source: 0.9.1 chat 2026-11-24, a "left" line of T1050 (PR #130): the ice clause's rule was known to the pipeline only.
 
