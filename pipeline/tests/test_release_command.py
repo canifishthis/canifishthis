@@ -2378,8 +2378,16 @@ def test_final_refuses_a_recorded_permission_missing_its_date_or_sender(world, c
     capsys.readouterr()
     interim = {"state": "owner-accepted-interim", "date": "2026-11-28",
                "owner": "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)"}
+    words = "We want to let it ship then will put info in later."
+    ruled = {**interim, "shipRuling": {"words": words, "date": "2026-11-28"}}
     for name, rec, refused in (("not-recorded", {"state": "not-recorded"}, True),
                                ("interim", interim, True),
+                               ("interim, ruling with one changed character", {**interim, "shipRuling": {"words": words.replace("let", "lat"), "date": "2026-11-28"}}, True),
+                               ("interim, ruling with another day", {**interim, "shipRuling": {"words": words, "date": "2026-11-27"}}, True),
+                               ("interim, ruling without a day", {**interim, "shipRuling": {"words": words}}, True),
+                               ("interim, ruling without words", {**interim, "shipRuling": {"date": "2026-11-28"}}, True),
+                               ("interim, ruling by another sentence", {**interim, "shipRuling": {"words": "ship it", "date": "2026-11-28"}}, True),
+                               ("interim, the owner's ship ruling", ruled, False),
                                ("no date", {k: v for k, v in good.items() if k != "date"}, True),
                                ("empty date", {**good, "date": ""}, True),
                                ("no sender", {k: v for k, v in good.items() if k != "from"}, True),
@@ -2399,7 +2407,7 @@ def test_final_checks_the_record_as_it_is_at_the_rc_commit_not_the_working_tree(
     (`git show <rc>:app/.../depthPermission.json`), never the working tree: filling the record locally without committing
     must not let `--final` pass while the tagged release still holds the interim one. Unreadable at the rc: refused, no
     fallback to the working tree. Mutation: read the working-tree file: the first case fails."""
-    interim = {"state": "owner-accepted-interim", "date": "2026-11-28", "owner": "Make this up for now"}
+    interim = {"state": "owner-accepted-interim", "date": "2026-11-28", "owner": "Make this up for now"}   # no ship ruling
     done = {"state": "recorded", "kind": "email", "from": "the Province", "date": "2026-11-20"}
     at = {"abc123": json.dumps(interim)}
     asked = []
@@ -2424,12 +2432,12 @@ def test_final_checks_the_record_as_it_is_at_the_rc_commit_not_the_working_tree(
 
 def test_the_open_records_check_runs_unstubbed_on_the_repos_own_record():
     """(T1270 re-review) the smallest real test of the staging path: the real check on the repo's own file. Today it is the
-    owner's interim word: listed and exit 0 before the final step, exit 1 at it. When the owner's two facts are filled in
-    and the file is `recorded`, this test is updated with it (that is the point)."""
-    code, said = _REAL_OPEN_RECORDS(False)
-    assert code == 0 and "only the FINAL release is refused" in said
-    code, said = _REAL_OPEN_RECORDS(True)
-    assert code == 1 and "records --release: refused" in said
+    owner's interim word WITH his 2026-11-28 ship ruling ("We want to let it ship then will put info in later."): listed
+    with its open item (the letter's date and sender) and exit 0 both before the final step and at it. When the owner's two
+    facts are filled in and the file is `recorded`, this test is updated with it (that is the point)."""
+    for release in (False, True):
+        code, said = _REAL_OPEN_RECORDS(release)
+        assert code == 0 and "STILL OWED" in said and "We want to let it ship then will put info in later." in said
 
 
 def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):

@@ -14,7 +14,11 @@ import { check, openRecord } from "./check-open-records.mjs";
 const EMAIL = { state: "recorded", kind: "email", from: "the Province's Fish and Wildlife Branch", date: "2026-11-20" } as const;
 const LETTER = { ...EMAIL, kind: "letter" } as const;
 const SAID = "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)";
-const INTERIM = { state: "owner-accepted-interim", owner: SAID, date: "2026-11-28" } as const;
+const WORDS = "We want to let it ship then will put info in later.";
+/** the interim record as the owner left it before the ship ruling (the final REFUSES it) */
+const BARE = { state: "owner-accepted-interim", owner: SAID, date: "2026-11-28" } as const;
+/** the interim record today: plus the owner's ship ruling (2026-11-28), which lets the final pass */
+const INTERIM = { ...BARE, shipRuling: { words: WORDS, date: "2026-11-28" } } as const;
 
 /** every record the two readers (the app's, the check's) must judge the same way: [what, record, valid] */
 const CASES: [string, unknown, boolean][] = [
@@ -22,6 +26,13 @@ const CASES: [string, unknown, boolean][] = [
   ["the owner's interim word", INTERIM, true],
   ["interim without his words", { state: "owner-accepted-interim", date: "2026-11-28" }, false],
   ["interim without his day", { state: "owner-accepted-interim", owner: SAID }, false],
+  ["interim without a ship ruling (valid; the release check refuses it)", BARE, true],
+  ["interim with a ship ruling that has no words", { ...BARE, shipRuling: { date: "2026-11-28" } }, false],
+  ["interim with a ship ruling that has no date", { ...BARE, shipRuling: { words: WORDS } }, false],
+  ["interim with a ship ruling dated Feb 30", { ...BARE, shipRuling: { words: WORDS, date: "2026-02-30" } }, false],
+  ["interim with a ship ruling that is a string", { ...BARE, shipRuling: WORDS }, false],
+  ["interim with a stray field in its ship ruling", { ...BARE, shipRuling: { words: WORDS, date: "2026-11-28", by: "x" } }, false],
+  ["recorded with a ship ruling", { ...EMAIL, shipRuling: INTERIM.shipRuling }, false],
   ["interim with an invented sender", { ...INTERIM, from: "the Province" }, false],
   ["interim with an invented letter date", { ...INTERIM, kind: "letter" }, false],
   ["an email", EMAIL, true],
@@ -48,7 +59,7 @@ describe("(T1270) the permission for the vector lake depth maps", () => {
   it("is the owner's INTERIM word today (his sentence, his day): the letter's sender and date are absent, never invented", () => {
     expect(DEPTH_PERMISSION).toEqual(INTERIM);
     expect(permissionTerms(DEPTH_PERMISSION)).toEqual({ licence: "permissionUncited", wording: null, url: null });
-    expect(Object.keys(DEPTH_PERMISSION).sort()).toEqual(["date", "owner", "state"]);
+    expect(Object.keys(DEPTH_PERMISSION).sort()).toEqual(["date", "owner", "shipRuling", "state"]);
     const row = licencesVM().rows.find((r) => r.k === "depth")!;
     expect([row.name, row.from, row.shows, row.licenceLabel, row.licenceUrl, row.wording, row.url]).toEqual([
       "Lake depth maps (vector)", "Province of British Columbia", "Depth lines, and their numbers in metres, on the lakes that have a chart.",
@@ -102,14 +113,51 @@ describe("(T1270) the open-records check", () => {
       expect(rel.text).toContain(w);
   });
 
-  it("the owner's interim word passes every step before the final one (exit 0, listed) and REFUSES the final, naming the two facts", () => {
-    const plain = check(file(INTERIM), false), rel = check(file(INTERIM), true);
-    expect(plain.code).toBe(0);
-    expect(plain.text).toContain("only the FINAL release is refused");
-    expect(plain.text).toContain(SAID);
-    expect(rel.code).toBe(1);
-    for (const w of ["the letter's DATE and who it is FROM are not filled in", '"from": <who it is from>', "<the letter's date, YYYY-MM-DD>", "records --release: refused"])
-      expect(rel.text).toContain(w);
+  it("the owner's interim word WITH his ship ruling passes the final too (exit 0) and PRINTS the open item still owed", () => {
+    for (const release of [false, true]) {
+      const r = check(file(INTERIM), release);
+      expect(r.code).toBe(0);
+      for (const w of ["OPEN RECORDS (1)", "OPEN ITEM, ship ruled: the final release passes", WORDS, "2026-11-28", "STILL OWED", "the permission letter's DATE and who it is FROM"])
+        expect(r.text).toContain(w);
+      expect(r.text).not.toContain("refused");
+    }
+  });
+
+  it("the interim word WITHOUT the exact ship ruling is listed (exit 0) and REFUSES the final, naming the two facts", () => {
+    const refusals: [string, unknown][] = [
+      ["no ship ruling", BARE],
+      ["one changed character", { ...INTERIM, shipRuling: { words: WORDS.replace("let", "lat"), date: "2026-11-28" } }],
+      ["a different case", { ...INTERIM, shipRuling: { words: WORDS.replace("We", "we"), date: "2026-11-28" } }],
+      ["the full stop dropped", { ...INTERIM, shipRuling: { words: WORDS.slice(0, -1), date: "2026-11-28" } }],
+      ["a trailing space", { ...INTERIM, shipRuling: { words: `${WORDS} `, date: "2026-11-28" } }],
+      ["another sentence", { ...INTERIM, shipRuling: { words: "Make this up for now", date: "2026-11-28" } }],
+      ["the right sentence, another day", { ...INTERIM, shipRuling: { words: WORDS, date: "2026-11-27" } }],
+      ["the right sentence, a real but later day", { ...INTERIM, shipRuling: { words: WORDS, date: "2026-11-29" } }],
+    ];
+    for (const [what, rec] of refusals) {
+      const plain = check(file(rec), false), rel = check(file(rec), true);
+      expect([what, plain.code]).toEqual([what, 0]);
+      expect(plain.text).toContain("only the FINAL release is refused");
+      expect([what, rel.code]).toEqual([what, 1]);
+      for (const w of ["the letter's DATE and who it is FROM are not filled in", '"from": <who it is from>', "<the letter's date, YYYY-MM-DD>", "records --release: refused"])
+        expect(rel.text).toContain(w);
+    }
+  });
+
+  it("a ship ruling alone never passes the final: only on an interim record; elsewhere it is exit 2", () => {
+    for (const rec of [{ state: "not-recorded", shipRuling: INTERIM.shipRuling }, { ...EMAIL, shipRuling: INTERIM.shipRuling }]) {
+      expect(check(file(rec), true).code).toBe(2);
+    }
+    expect(check(file({ state: "not-recorded" }), true).code).toBe(1);
+    expect(check(file({ ...BARE, shipRuling: { words: WORDS } }), true).code).toBe(2);   // malformed ruling: unreadable, never a pass
+  });
+
+  it("an unreadable record file is exit 2 naming the file, never a pass", () => {
+    const f = join(mkdtempSync(join(tmpdir(), "rec-")), "bad.json");
+    writeFileSync(f, "{ not json");
+    const r = check(f, true);
+    expect(r.code).toBe(2);
+    expect(r.text).toContain("app/packages/core/src/menu/depthPermission.json is unreadable");
   });
 
   it("a complete record (email or letter) passes `--release` and is not listed", () => {

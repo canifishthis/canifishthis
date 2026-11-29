@@ -1,5 +1,9 @@
 {
   "state": "owner-accepted-interim",
   "owner": "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)",
-  "date": "2026-11-28"
+  "date": "2026-11-28",
+  "shipRuling": {
+    "words": "We want to let it ship then will put info in later.",
+    "date": "2026-11-28"
+  }
 }
