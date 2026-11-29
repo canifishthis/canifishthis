@@ -1,10 +1,10 @@
 # T1214 — A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint)
 
-Status: IN REVIEW — built on feat/T1214-zoom-buttons; owner: see ## Owner
+Status: DONE — merged (#418); the Help line is in (e57dbbe04)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1214 | A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint) | IN REVIEW | aae28d6d7 | owner's look at the pictures, then merge; Help line open |
+| T1214 | A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint) | DONE | aae28d6d7, e57dbbe04 | —; never on a phone |
 
 Source: T1212's independent review (2026-11-27): dropping + / − on a phone-wide web window (T1212, owner 2026-11-26:
 "definitely drop +/-") is a step back for anyone who cannot pinch. WCAG 2.2 SC 2.5.1 Pointer Gestures (Level A): a

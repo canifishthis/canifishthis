@@ -1,10 +1,10 @@
 # T1270 — The credits line for the depth source, and the one record for its permission
 
-Status: IN PROGRESS — lane `feat/T1270-depth-credit`, stacked on `feat/T1269-depth-lines-drawn` (finish-up chat, depth app lane); parent T201; owner: see ## Owner
+Status: IN PROGRESS — built and on main; the release check passes on his ship sentence (b520ea8f4); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1270 | The credits line for the depth source, and the one record for its permission | IN PROGRESS | — | credit, Sources row, the permission record and its release check built; owner cites the permission; the check joins the release steps |
+| T1270 | The credits line for the depth source, and the one record for its permission | IN PROGRESS | b520ea8f4 | the permission letter's date and sender (owner, later); `release --final` passes on the interim record with his sentence of 2026-11-28 and prints the open item |
 
 Source: the owner's ruling 2026-11-28 that the Province's vector lake depth lines go in 0.10.0 (plan `DEPTH-IN-0100-SCOPE.md`,
 W6), and 2026-11-26: "we have the license permission for this all vector lake maps" / "I will find it later". Parent: T201.

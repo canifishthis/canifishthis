@@ -1,10 +1,10 @@
 # T1271 — The other first-visit speed-ups: compression, fonts, the tap's reads together
 
-Status: PARTIAL — item 1 built on the branch (b41e8cc45, fix commit after it) but HELD; left: owner: see ## Owner (item 1 worker-first risk, item 2 br data files, fonts); items 4, 5, 6, 7 measured, no real gain, not built.
+Status: PARTIAL — item 1 (scripts through the Worker) ships in 0.10.0: staging first with the eight checks; item 2 and fonts after 0.10.0; items 4-7 no real gain, not built.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1271 | The other first-visit speed-ups: compression, fonts, the tap's reads together | PARTIAL — item 1 held for the owner | b41e8cc45 | owner: see ## Owner: item 1 worker-first on the script path, item 2 option A/B/C, fonts; then deploy checks |
+| T1271 | The other first-visit speed-ups: compression, fonts, the tap's reads together | PARTIAL — item 1 ships in 0.10.0 | b41e8cc45 | staging site deploy and the eight checks (a to h); item 2 and fonts after 0.10.0; the web animation sheet stays (owner 2026-11-28: "we want the animation") |
 
 Source: T737 follow-up measurements (owner asked "are there no other easy speedups?", 2026-11-27/28; planning notes
 `owner-questions/T737/NOTES.md`, ranking items 1, 2, 4, 5, 6, 7). Parent: T737. The notes measured the STAGING site (an older
