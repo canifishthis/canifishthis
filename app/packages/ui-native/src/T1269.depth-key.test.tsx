@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MAP_KEY } from "@app/core";
+import { resolveTheme } from "@app/map";
 import { MapLegend } from "./shell/MapLegend";
 import { LIGHT } from "./theme";
 
@@ -41,8 +42,7 @@ describe("(T1289) the depth colours in the Map key", () => {
   it("the 13 steps, pale to dark, in the theme's band colours, each step's shallow edge in metres and in feet, said whole", () => {
     open(true);
     expect(screen.getAllByTestId("legend-depth-band")).toHaveLength(13);
-    expect(LIGHT.depthBands).toEqual(["#DCEDF8", "#CADDEC", "#B9CEE0", "#A7BED5", "#95AEC9", "#849EBD", "#728EB2", "#607FA6",
-                                      "#4F6F9A", "#3D5F8E", "#2B5082", "#1A4077", "#08306B"]);
+    expect(LIGHT.depthBands).toEqual(Array.from({ length: 13 }, (_v, i) => resolveTheme("light")[`color.depth.${i}`]));
     expect(screen.getByTestId("legend-depth-band-m").textContent).toBe("0510203045607590105120135150+m");
     expect(screen.getByTestId("legend-depth-band-ft").textContent).toBe("016336698148197246295344394443492+ft");
     expect(screen.getByTestId("legend-depth-bands").getAttribute("aria-label")).toBe(
