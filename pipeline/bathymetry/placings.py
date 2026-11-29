@@ -523,6 +523,11 @@ POSE_RUN = "pose_run"
 MARK_FIELDS = frozenset({"verdict", "note", "saved_at", "chart_title", "lake_after", "adjusted", "adjust", POSE_RUN})
 ADJUST_FIELDS = frozenset({"turn_deg", "scale", "mirror", "dx_m", "dy_m", "on_lake", "overlap", "turn_total_deg",
                            "scale_total_pct"})
+_WBK = re.compile(r"^wbk:\d+$")
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def unknown_mark_fields(marks: Mapping[str, Mapping]) -> List[str]:
@@ -569,6 +574,48 @@ def _rows_by_sheet(rows: Sequence[Mapping]) -> Dict[str, Mapping]:
             raise ValueError(f"sheet {k}: {len(v)} rows in one run; a sheet is one row")
         out[k] = v[0]
     return out
+
+
+def sheet_facts(sheet: str, zname: str, cov: str, lakes: Sequence[str], *, zip_of, units: Mapping[str, dict],
+                items: Mapping[str, List[str]], hold) -> Optional[dict]:
+    """A sheet's zip (proved), units (with their evidence), depth codes and lake items, or None after `hold`ing it by
+    reason (units stated twice / unread, a no-data depth code, a lake with no single registry item). One rule set for
+    both freezes (the marks freeze and the placed export, T1295)."""
+    zpath, zsha = zip_of(zname)
+    # --- units
+    unit, words = e00_units(zpath, cov)
+    if unit == "both":
+        hold("units_both_stated", sheet, words=words)
+        return None
+    if unit:
+        ev = {"from": "vector file", "words": words}
+    else:
+        row = units.get(sheet)
+        if UNITS_UNSTATED == "hold":
+            hold("units_unstated", sheet)
+            return None
+        if UNITS_UNSTATED == "feet":
+            unit, ev = "feet", {"from": "policy UNITS_UNSTATED=feet (not read)"}
+        elif row is None:
+            hold("units_not_read", sheet)
+            return None
+        else:
+            unit = row["unit"]
+            ev = {"from": "printed chart", "words": row["words"], "where": row["where"], "page": row["page"],
+                  "pdf": row["pdf"]}
+    values = contour_values(zpath, cov)
+    bad = [v for v in values if v in NO_DATA_DEPTHS]
+    if bad:
+        hold("depth_code_unproven", sheet, codes=bad, levels=values)
+        return None
+    lake_rows = []
+    for w in lakes:
+        ids = items.get(w, [])
+        if len(ids) != 1:
+            hold("no_single_registry_item", sheet, lake=w, items=ids)
+            return None
+        lake_rows.append({"wbk": w, "item": ids[0]})
+    return {"zip_sha256": zsha, "units": unit, "units_evidence": ev, "lakes": lake_rows, "zpath": zpath}
 
 
 def freeze(frozen: dict, *, run_rows: Sequence[Mapping], run_label: str, run_sha256: str,
@@ -690,45 +737,10 @@ def freeze(frozen: dict, *, run_rows: Sequence[Mapping], run_label: str, run_sha
             pose = dict(base)
             accepted_as = conf
         zname, cov = base_row["zip"], base_row["coverage"]
-        zpath, zsha = zip_of(zname)
-        # --- units
-        unit, words = e00_units(zpath, cov)
-        if unit == "both":
-            hold("units_both_stated", sheet, words=words)
+        facts = sheet_facts(sheet, zname, cov, target.split("+"), zip_of=zip_of, units=units, items=items, hold=hold)
+        if facts is None:
             continue
-        if unit:
-            ev = {"from": "vector file", "words": words}
-        else:
-            row = units.get(sheet)
-            if UNITS_UNSTATED == "hold":
-                hold("units_unstated", sheet)
-                continue
-            if UNITS_UNSTATED == "feet":
-                unit, ev = "feet", {"from": "policy UNITS_UNSTATED=feet (not read)"}
-            elif row is None:
-                hold("units_not_read", sheet)
-                continue
-            else:
-                unit = row["unit"]
-                ev = {"from": "printed chart", "words": row["words"], "where": row["where"], "page": row["page"],
-                      "pdf": row["pdf"]}
-        values = contour_values(zpath, cov)
-        bad = [v for v in values if v in NO_DATA_DEPTHS]
-        if bad:
-            hold("depth_code_unproven", sheet, codes=bad, levels=values)
-            continue
-        lakes = target.split("+")
-        lake_rows = []
-        ok = True
-        for w in lakes:
-            ids = items.get(w, [])
-            if len(ids) != 1:
-                hold("no_single_registry_item", sheet, lake=w, items=ids)
-                ok = False
-                break
-            lake_rows.append({"wbk": w, "item": ids[0]})
-        if not ok:
-            continue
+        zsha, unit, ev, lake_rows, zpath = (facts[k] for k in ("zip_sha256", "units", "units_evidence", "lakes", "zpath"))
         meta = sheets_meta.get(sheet) or {}
         cand = {
             "sheet": sheet, "zip": zname, "zip_sha256": zsha, "coverage": cov,
@@ -758,30 +770,7 @@ def freeze(frozen: dict, *, run_rows: Sequence[Mapping], run_label: str, run_sha
                                       "run_confidence": r.get("confidence")})
         cands.append(cand)
 
-    # --- D9: one survey per lake. A lake is drawn by ONE shipping row (a two-lake sheet's two lakes are two lakes)
-    if SURVEYS_PER_LAKE == "newest":
-        by_lake: Dict[str, List[dict]] = defaultdict(list)
-        cand_sheets = {c["sheet"] for c in cands}
-        for c in cands + [h for h in have.values() if is_shipping(h) and h["sheet"] not in cand_sheets]:
-            for lk in c["lakes"]:
-                by_lake[lk["wbk"]].append(c)
-        drop = set()
-        for w, cs in sorted(by_lake.items()):
-            if len({c["sheet"] for c in cs}) < 2:
-                continue
-            keep = max(cs, key=lambda c: (c.get("draft_date") or "", c["sheet"]))
-            for c in cs:
-                if c["sheet"] == keep["sheet"] or c["sheet"] in drop:
-                    continue
-                old = have.get(c["sheet"])
-                if old is not None and is_shipping(old):
-                    withdraw(old, "superseded_by_newer_survey", lake=w, draft_date=c.get("draft_date"),
-                             kept=keep["sheet"], kept_draft_date=keep.get("draft_date"))
-                else:
-                    hold("older_survey", c["sheet"], lake=w, draft_date=c.get("draft_date"),
-                         kept=keep["sheet"], kept_draft_date=keep.get("draft_date"))
-                drop.add(c["sheet"])
-        cands = [c for c in cands if c["sheet"] not in drop]
+    cands = one_survey_per_lake(cands, have, withdraw, hold)
 
     added, re_accepted = [], []
     for c in cands:
@@ -820,6 +809,360 @@ def freeze(frozen: dict, *, run_rows: Sequence[Mapping], run_label: str, run_sha
                        "POSE_AGREE_M": POSE_AGREE_M}}
 
 
+# ------------------------------------------------------------------ the placed export (T1295): one absolute placing per chart
+
+#: Owner 2026-11-28: "convert all charts into perfect orientation etc in a single layer ... then app doesnt do anything
+#: with that real time and it is locked in". The review page computes, with the same maths that drew what he approved,
+#: ONE ABSOLUTE placing per accepted chart (`placed-export/1`); this freeze only VALIDATES and APPLIES it: nothing here
+#: composes an adjustment, reads the page's data files or knows which run the page showed.
+PLACED_FORMAT = "placed-export/1"
+#: the export's top fields: `marks` read on the page, `accepted` = the charts carried, `removed` charts that leave the
+#: frozen file (withdrawn), `problems` the export's own notes on charts it CARRIES [{id, problem}] (recorded, never a
+#: hold: those charts are frozen like the rest; T1289 review, the owner: "any i accepted already where a bend improves
+#: even more is still aproved."); `frame`,
+#: `frame_proof`, `affine`, `verified`, `prior_exports` its own words (recorded, never read as rules). The file is
+#: COMPLETE, not a delta. Any other field is refused.
+PLACED_TOP = frozenset({"format", "asof", "marks", "accepted", "frame", "frame_proof", "removed", "prior_exports",
+                        "affine", "problems", "verified", "charts"})
+PLACED_CHART = frozenset({"verdict", "by", "saved_at", "note", "title", "on_lakes", "lake_names", "target", "source",
+                          "affine", "warp", "check"})
+#: a check point's `native` must be a vertex of the chart's LINES coverage as `e00.read_zip_all` reads it (`Arc.points`):
+#: the frame proof, per chart, in the pipeline (within this, native units)
+FRAME_VERTEX_TOLERANCE = 1e-6
+#: `target`: which lake the chart is the chart OF ("main": the first of `on_lakes` is the chart's own lake). Another
+#: value is refused by name until it is understood.
+PLACED_TARGETS = ("main",)
+PLACED_BY = ("owner", "claude-on-owner-word")
+#: the three check points the page computed must land within this of where this module puts them (metres)
+CHECK_TOLERANCE_M = 0.05
+CHECK_POINTS = 3
+#: the warp (the page's bent chart): native (x, y) -> native (x', y') BEFORE the affine, x' = sum coeffs_x[k] * term k,
+#: term k = xn^p * yn^q over (p, q) with p = 0..degree outer and q = 0..degree-p inner, xn = (x - centre[0]) / spread,
+#: yn = (y - centre[1]) / spread. The export spells that order in `terms`; this module applies the warp only when the
+#: words are EXACTLY `warp_terms(degree)` and `applied` is WARP_APPLIED (anything else: that chart is held, by name).
+WARP_APPLIED = "to native x,y BEFORE the affine; the result is in the same native frame"
+WARP_FIELDS = frozenset({"degree", "coeffs_x", "coeffs_y", "terms", "applied", "centre", "spread"})
+WARP_MAX_DEGREE = 5
+
+
+def warp_pairs(degree: int) -> List[Tuple[int, int]]:
+    return [(p, q) for p in range(degree + 1) for q in range(degree - p + 1)]
+
+
+def warp_terms(degree: int) -> str:
+    return (f"term k = xn^p * yn^q for (p,q) in {warp_pairs(degree)}, xn = (x - centre[0]) / spread, "
+            "yn = (y - centre[1]) / spread; x_warped = sum(coeffs_x[k] * term k), y_warped likewise")
+
+
+def warp_problems(w) -> List[str]:
+    """Every reason this module cannot apply a warp exactly as stated. [] = it can (`apply_warp`)."""
+    if not isinstance(w, Mapping):
+        return [f"warp is {type(w).__name__}"]
+    out = [f"warp: unknown field {k}" for k in sorted(set(w) - WARP_FIELDS)]
+    out += [f"warp: lacks {k}" for k in sorted(WARP_FIELDS - set(w))]
+    if out:
+        return out
+    deg = w["degree"]
+    if not (isinstance(deg, int) and not isinstance(deg, bool) and 1 <= deg <= WARP_MAX_DEGREE):
+        return [f"warp: degree {deg!r}"]
+    n = (deg + 1) * (deg + 2) // 2
+    for k in ("coeffs_x", "coeffs_y"):
+        if not (isinstance(w[k], list) and len(w[k]) == n and all(map(_num, w[k]))):
+            out.append(f"warp: {k} is not {n} numbers (degree {deg})")
+    if w["terms"] != warp_terms(deg):
+        out.append(f"warp: terms {w['terms']!r} is not {warp_terms(deg)!r}")
+    if w["applied"] != WARP_APPLIED:
+        out.append(f"warp: applied {w['applied']!r} is not {WARP_APPLIED!r}")
+    if not (isinstance(w["centre"], list) and len(w["centre"]) == 2 and all(map(_num, w["centre"]))):
+        out.append(f"warp: centre {w['centre']!r} is not two numbers")
+    if not (_num(w["spread"]) and w["spread"] > 0):
+        out.append(f"warp: spread {w['spread']!r} is not a positive number")
+    return out
+
+
+def apply_warp(points: np.ndarray, w: Mapping) -> np.ndarray:
+    P = np.asarray(points, float)
+    xn = (P[:, 0] - float(w["centre"][0])) / float(w["spread"])
+    yn = (P[:, 1] - float(w["centre"][1])) / float(w["spread"])
+    cx, cy = np.asarray(w["coeffs_x"], float), np.asarray(w["coeffs_y"], float)
+    X, Y = np.zeros(len(P)), np.zeros(len(P))
+    for k, (p, q) in enumerate(warp_pairs(int(w["degree"]))):
+        t = xn ** p * yn ** q
+        X += cx[k] * t
+        Y += cy[k] * t
+    return np.column_stack([X, Y])
+
+
+def check_points_off_vertices(zpath: Path, coverage: str, natives: Sequence[Sequence[float]]) -> List[float]:
+    """The check points that are no vertex of the coverage's arcs (`Arc.points`, as `e00.read_zip_all` reads them),
+    with their distance to the nearest one. [] = every point is a vertex (the export's frame is the zip's)."""
+    from pipeline.bathymetry import e00
+    sh = [s for s in e00.read_zip_all(zpath) if s.lines.name == coverage]
+    if len(sh) != 1:
+        raise ValueError(f"{zpath}: {len(sh)} coverages named {coverage}")
+    V = np.array([p for a in sh[0].lines.arcs for p in a.points], float)
+    d = [float(np.min(np.hypot(*(V - np.asarray(n, float)).T))) for n in natives]
+    return [round(x, 6) for x in d] if max(d) > FRAME_VERTEX_TOLERANCE else []
+
+
+def apply_placement(points, placement: Mapping) -> np.ndarray:
+    """Native chart points (n x 2) -> EPSG:3005 by a frozen `placement` {affine [a, b, c, d, tx, ty], warp}:
+    the warp (if any) first, then X = a x + b y + tx, Y = c x + d y + ty."""
+    P = np.asarray(points, float).reshape(-1, 2)
+    if placement.get("warp") is not None:
+        P = apply_warp(P, placement["warp"])
+    a, b, c, d, tx, ty = (float(v) for v in placement["affine"])
+    return np.column_stack([a * P[:, 0] + b * P[:, 1] + tx, c * P[:, 0] + d * P[:, 1] + ty])
+
+
+def place_row(points, row: Mapping) -> np.ndarray:
+    """A frozen row's points placed: its `placement` (a placed export's) or its `pose` (the marks freeze's)."""
+    if row.get("placement") is not None:
+        return apply_placement(points, row["placement"])
+    return place(points, row["pose"])
+
+
+def wbk_of(v) -> Optional[str]:
+    """`wbk:<key>` from an int key or a `wbk:<key>` string; None for anything else."""
+    if isinstance(v, int) and not isinstance(v, bool) and v > 0:
+        return f"wbk:{v}"
+    if isinstance(v, str) and _WBK.match(v):
+        return v
+    return None
+
+
+def placed_chart_problems(c) -> List[str]:
+    """Every way one chart of a placed export is not whole (fields, verdict, by, lakes, affine, check). [] = fine.
+    The warp is judged apart (`warp_problems`): a warp this module cannot apply holds that chart only."""
+    if not isinstance(c, Mapping):
+        return [f"is {type(c).__name__}"]
+    out = [f"unknown field {k}" for k in sorted(set(c) - PLACED_CHART)]
+    out += [f"lacks {k}" for k in sorted(PLACED_CHART - {"note", "title", "lake_names"} - set(c))]
+    src = c.get("source")
+    if not (isinstance(src, Mapping) and set(src) <= {"zip", "lines_e00", "points_e00"}
+            and isinstance(src.get("zip"), str) and isinstance(src.get("lines_e00"), list)
+            and len(src["lines_e00"]) == 1 and isinstance(src["lines_e00"][0], str)):
+        out.append(f"source {src!r} is not {{zip, lines_e00: [one coverage], points_e00}}")
+    names = c.get("lake_names")
+    if names is not None and not (isinstance(names, list) and isinstance(c.get("on_lakes"), list)
+                                  and len(names) == len(c["on_lakes"]) and all(isinstance(n, str) for n in names)):
+        out.append("lake_names is not a list of names parallel to on_lakes")
+    if c.get("target") not in PLACED_TARGETS:
+        out.append(f"target {c.get('target')!r} is not one of {PLACED_TARGETS}")
+    if c.get("by") not in PLACED_BY:
+        out.append(f"by {c.get('by')!r} is not one of {PLACED_BY}")
+    on = c.get("on_lakes")
+    if not (isinstance(on, list) and on and all(wbk_of(w) for w in on) and len({wbk_of(w) for w in on}) == len(on)):
+        out.append(f"on_lakes {on!r} is not a non-empty list of distinct wbk keys")
+    af = c.get("affine")
+    if not (isinstance(af, list) and len(af) == 6 and all(map(_num, af))):
+        out.append(f"affine {af!r} is not six numbers")
+    elif abs(af[0] * af[3] - af[1] * af[2]) < 1e-12:
+        out.append("affine is singular")
+    ck = c.get("check")
+    if not (isinstance(ck, list) and len(ck) == CHECK_POINTS and all(
+            isinstance(p, Mapping) and set(p) == {"native", "albers"}
+            and all(isinstance(p[k], list) and len(p[k]) == 2 and all(map(_num, p[k])) for k in ("native", "albers"))
+            for p in ck)):
+        out.append(f"check is not {CHECK_POINTS} points {{native: [x, y], albers: [X, Y]}}")
+    if "saved_at" in c:
+        try:
+            parse_time(str(c["saved_at"]))
+        except ValueError:
+            out.append(f"saved_at {c['saved_at']!r} has no readable time")
+    return out
+
+
+def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: Mapping[str, dict],
+                  sheets_meta: Mapping[str, Mapping], items: Mapping[str, List[str]], zip_of, today: str,
+                  by: str) -> dict:
+    """Every chart of a placed export (`placed-export/1`) frozen with its absolute placing (in place). A malformed
+    export (top fields, an unknown per-chart field, a chart id) is REFUSED WHOLE; a chart that fails its own check is
+    HELD by reason and the rest freeze: a verdict that does not accept, check points this module does not reproduce
+    within `CHECK_TOLERANCE_M`, a check point that is no vertex of the chart's lines coverage (the frame), a warp it
+    cannot apply, a lake with no single registry item (no lake), the units, a depth code, an older survey (D9). The zip
+    and its one lines coverage are the chart's `source` (proved against the committed hash list by `zip_of`).
+    A chart in `removed` leaves the frozen file: its row is WITHDRAWN (kept as a record, never drawn).
+
+    Rows the export does not carry are KEPT AS THEY ARE (accepted earlier from the 04:25 marks export: their pose stays).
+    A carried chart already shipping is kept when its placing agrees (no corner of the sheet's box moves more than
+    `POSE_AGREE_M` and the lakes are the same); otherwise the export is the owner's later decision and REPLACES the
+    row (the old one kept under `previous`). A withdrawn row comes back only by a placing saved after the mark that
+    withdrew it."""
+    top = sorted(set(export) - PLACED_TOP) + [f"lacks {k}" for k in sorted(PLACED_TOP - set(export))]
+    if export.get("format") != PLACED_FORMAT:
+        top.append(f"format {export.get('format')!r} is not {PLACED_FORMAT}")
+    charts = export.get("charts")
+    if not isinstance(charts, Mapping):
+        top.append("charts is not an object")
+        charts = {}
+    elif export.get("accepted") != len(charts):
+        top.append(f"accepted {export.get('accepted')!r} but {len(charts)} charts")
+    probs, removed = export.get("problems"), export.get("removed")
+    if not (isinstance(probs, list) and all(isinstance(p, Mapping) and {"id", "problem"} <= set(p) for p in probs)):
+        top.append(f"problems {probs!r} is not a list of {{id, problem}}")
+    if not (isinstance(removed, list) and all(isinstance(r, Mapping) and set(r) == {"id", "last_in", "reason"}
+                                              for r in removed)):
+        top.append(f"removed {removed!r} is not a list of {{id, last_in, reason}}")
+        removed = []
+    both = sorted({r["id"] for r in removed} & set(charts))
+    if both:
+        top.append(f"charts both carried and removed: {both}")
+    bad = {cid: placed_chart_problems(c) for cid, c in sorted(charts.items())}
+    bad = {cid: v for cid, v in bad.items() if v}
+    ids = [cid for cid in charts if not (isinstance(cid, str) and len(cid) == 8 and cid.isdigit())]
+    if top or bad or ids:
+        raise ValueError("placed export refused whole (nothing frozen): " + "; ".join(
+            [str(t) for t in top] + [f"chart id {i!r}" for i in ids]
+            + [f"{cid}: {p}" for cid, ps in bad.items() for p in ps]))
+    have = {r["sheet"]: r for r in frozen["placings"]}
+    held: Dict[str, List[dict]] = defaultdict(list)
+    withdrawn: Dict[str, List[dict]] = defaultdict(list)
+    cands, removed_absent = [], []
+
+    def hold(reason, sheet, **kw):
+        held[reason].append(dict(sheet=sheet, **kw))
+
+    def withdraw(row, reason, **kw):
+        row["status"] = "withdrawn"
+        row["withdrawn"] = dict(reason=reason, on=today, by=by, **kw)
+        withdrawn[reason].append(dict(sheet=row["sheet"], title=row.get("title"),
+                                      lakes=[lk["wbk"] for lk in row["lakes"]], **kw))
+
+    for r in sorted(removed, key=lambda r: str(r["id"])):
+        old = have.get(r["id"])
+        if old is not None and is_shipping(old):
+            withdraw(old, "removed_from_placed_export", last_in=r["last_in"], why=r["reason"],
+                     export_asof=export.get("asof"))
+        else:
+            removed_absent.append(r["id"])
+
+    for sheet, c in sorted(charts.items()):
+        if c["verdict"] not in ACCEPT_MARKS:
+            hold("verdict_not_accepting", sheet, verdict=c["verdict"])
+            continue
+        old = have.get(sheet)
+        if old is not None and not is_shipping(old):
+            wm = (old["withdrawn"].get("mark") or {}).get("saved_at")
+            if not (old["withdrawn"]["reason"].startswith("owner_marked_") and wm and c.get("saved_at")
+                    and parse_time(c["saved_at"]) > parse_time(wm)):
+                hold("withdrawn_stays_withdrawn", sheet, why=old["withdrawn"]["reason"])
+                continue
+        w = c.get("warp")
+        if w is not None:
+            wp = warp_problems(w)
+            if wp:
+                hold("warp_not_applicable", sheet, problems=wp)
+                continue
+        placement = {"affine": [float(v) for v in c["affine"]], "warp": w}
+        got = apply_placement([p["native"] for p in c["check"]], placement)
+        err = [round(float(math.hypot(*(g - np.asarray(p["albers"], float)))), 4) for g, p in zip(got, c["check"])]
+        if max(err) > CHECK_TOLERANCE_M:
+            hold("check_not_reproduced", sheet, errors_m=err, tolerance_m=CHECK_TOLERANCE_M)
+            continue
+        zname, cov = c["source"]["zip"], c["source"]["lines_e00"][0]
+        if not zname.startswith(sheet):
+            hold("source_zip_not_this_chart", sheet, zip=zname)
+            continue
+        on = [wbk_of(x) for x in c["on_lakes"]]
+        facts = sheet_facts(sheet, zname, cov, on, zip_of=zip_of, units=units, items=items, hold=hold)
+        if facts is None:
+            continue
+        far = check_points_off_vertices(facts["zpath"], cov, [p["native"] for p in c["check"]])
+        if far:
+            hold("check_point_not_a_zip_vertex", sheet, coverage=cov, distances=far,
+                 tolerance=FRAME_VERTEX_TOLERANCE)
+            continue
+        meta = sheets_meta.get(sheet) or {}
+        cands.append({
+            "sheet": sheet, "zip": zname, "zip_sha256": facts["zip_sha256"], "coverage": cov,
+            "title": c.get("title") or meta.get("map_title"),
+            "lakes": facts["lakes"],
+            "placement": placement,
+            "units": facts["units"], "units_evidence": facts["units_evidence"],
+            "accepted_as": c["verdict"],
+            "placed_from": {"format": PLACED_FORMAT, "asof": export.get("asof"), "sha256": export_sha256,
+                            "frame": export.get("frame"), "check_errors_m": err,
+                            "lake_names": c.get("lake_names")},
+            "mark": {"verdict": c["verdict"], "by": c["by"], "saved_at": c.get("saved_at"), "note": c.get("note", "")},
+            "status": "accepted",
+            "draft_date": (meta.get("draft_date") or "").rstrip("Z") or None,
+            "accepted_on": today, "accepted_by": by,
+            "_zpath": facts["zpath"],
+        })
+    cands = one_survey_per_lake(cands, have, withdraw, hold)
+    added, replaced, agrees, re_accepted = [], [], [], []
+    for cand in cands:
+        zpath = cand.pop("_zpath")
+        old = have.get(cand["sheet"])
+        if old is None:
+            frozen["placings"].append(cand)
+            added.append(cand["sheet"])
+            continue
+        if is_shipping(old):
+            box = sheet_box(zpath, cand["coverage"])
+            pts = np.array([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]], float)
+            shift = float(np.max(np.hypot(*(place_row(pts, cand) - place_row(pts, old)).T)))
+            if shift <= POSE_AGREE_M and cand["lakes"] == old["lakes"]:
+                agrees.append({"sheet": cand["sheet"], "max_shift_m": round(shift, 3)})
+                continue
+            replaced.append({"sheet": cand["sheet"], "max_shift_m": round(shift, 1),
+                             "lakes_before": [lk["wbk"] for lk in old["lakes"]],
+                             "lakes_after": [lk["wbk"] for lk in cand["lakes"]]})
+        else:
+            re_accepted.append(cand["sheet"])
+        cand["previous"] = (old.get("previous") or []) + [{k: v for k, v in old.items() if k != "previous"}]
+        frozen["placings"][frozen["placings"].index(old)] = cand
+    frozen["placings"].sort(key=lambda r: r["sheet"])
+    ship = shipping(frozen)
+    return {"added": added, "replaced": replaced, "re_accepted": re_accepted, "agrees": agrees,
+            "kept_not_in_export": sorted(k for k, v in have.items() if is_shipping(v) and k not in charts),
+            # rows a mark accepted that the (complete) export neither carries nor removes: kept, listed to be asked
+            "marked_rows_not_in_export": sorted(k for k, v in have.items() if is_shipping(v) and k not in charts
+                                                and v.get("accepted_as") in ACCEPT_MARKS),
+            "removed_absent": removed_absent, "export_problems": probs,
+            "WITHDRAWN": {k: sorted(v, key=lambda x: x["sheet"]) for k, v in sorted(withdrawn.items())},
+            "held_out": {k: sorted(v, key=lambda x: x["sheet"]) for k, v in sorted(held.items())},
+            "counts": {"charts": len(charts), "rows": len(frozen["placings"]), "shipping": len(ship),
+                       "added": len(added), "replaced": len(replaced), "agrees": len(agrees),
+                       "re_accepted": len(re_accepted),
+                       "held_out": {k: len(v) for k, v in sorted(held.items())},
+                       "accepted_as": dict(Counter(r["accepted_as"] for r in ship)),
+                       "lakes": len({lk["item"] for r in ship for lk in r["lakes"]})},
+            "policy": {"CHECK_TOLERANCE_M": CHECK_TOLERANCE_M, "POSE_AGREE_M": POSE_AGREE_M,
+                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED}}
+
+
+def one_survey_per_lake(cands: List[dict], have: Mapping[str, dict], withdraw, hold) -> List[dict]:
+    """D9 (`SURVEYS_PER_LAKE`): the candidates left after an older survey of a lake another candidate or shipping row
+    covers is held out (or, already frozen, withdrawn). Both freezes."""
+    if SURVEYS_PER_LAKE != "newest":
+        return cands
+    # one survey per lake. A lake is drawn by ONE shipping row (a two-lake sheet's two lakes are two lakes)
+    by_lake: Dict[str, List[dict]] = defaultdict(list)
+    cand_sheets = {c["sheet"] for c in cands}
+    for c in cands + [h for h in have.values() if is_shipping(h) and h["sheet"] not in cand_sheets]:
+        for lk in c["lakes"]:
+            by_lake[lk["wbk"]].append(c)
+    drop = set()
+    for w, cs in sorted(by_lake.items()):
+        if len({c["sheet"] for c in cs}) < 2:
+            continue
+        keep = max(cs, key=lambda c: (c.get("draft_date") or "", c["sheet"]))
+        for c in cs:
+            if c["sheet"] == keep["sheet"] or c["sheet"] in drop:
+                continue
+            old = have.get(c["sheet"])
+            if old is not None and is_shipping(old):
+                withdraw(old, "superseded_by_newer_survey", lake=w, draft_date=c.get("draft_date"),
+                         kept=keep["sheet"], kept_draft_date=keep.get("draft_date"))
+            else:
+                hold("older_survey", c["sheet"], lake=w, draft_date=c.get("draft_date"),
+                     kept=keep["sheet"], kept_draft_date=keep.get("draft_date"))
+            drop.add(c["sheet"])
+    return [c for c in cands if c["sheet"] not in drop]
+
+
 def check(frozen: dict) -> List[str]:
     """Every row's zip proved against the committed list and its sha256 as frozen; the rows whole. [] = fine."""
     from pipeline.bathymetry import vectors
@@ -836,9 +1179,17 @@ def check(frozen: dict) -> List[str]:
             bad.append(f"{r['sheet']}: {e}")
         if r["units"] not in ("feet", "metres"):
             bad.append(f"{r['sheet']}: units {r['units']!r}")
-        for k in ("origin", "mirror", "scale", "angle_deg", "dx", "dy"):
-            if k not in r["pose"]:
-                bad.append(f"{r['sheet']}: pose lacks {k}")
+        pl = r.get("placement")
+        if pl is not None:                      # a placed export's row (T1295): the affine and the warp it froze
+            af = pl.get("affine")
+            if not (isinstance(af, list) and len(af) == 6 and all(map(_num, af))):
+                bad.append(f"{r['sheet']}: placement affine {af!r}")
+            if pl.get("warp") is not None:
+                bad += [f"{r['sheet']}: {w}" for w in warp_problems(pl["warp"])]
+        else:
+            for k in ("origin", "mirror", "scale", "angle_deg", "dx", "dy"):
+                if k not in (r.get("pose") or {}):
+                    bad.append(f"{r['sheet']}: pose lacks {k}")
         if not r["lakes"] or any(not lk.get("item") for lk in r["lakes"]):
             bad.append(f"{r['sheet']}: no lake item")
     return bad
@@ -846,6 +1197,33 @@ def check(frozen: dict) -> List[str]:
 
 def _dump(d: dict) -> str:
     return json.dumps(d, indent=1, ensure_ascii=False) + "\n"
+
+
+def _freeze_placed_cli(a, path: Path, frozen: dict) -> int:
+    from pipeline.common.curated import GENERATED, SOURCE
+    from pipeline.common import curated_write
+    from pipeline.bathymetry import vectors
+    export = json.loads(a.placed.read_text(encoding="utf-8"))
+    sheets_meta = {s["map_image_filename"][:8]: s
+                   for s in json.loads((SOURCE / "bc_bathymetry_sheets.json").read_text(encoding="utf-8"))}
+    reg = json.loads(GENERATED.registry().read_text(encoding="utf-8"))["items"]
+    report = freeze_placed(frozen, export, export_sha256=file_sha256(a.placed),
+                           units=load_units(), sheets_meta=sheets_meta, items=lake_items(reg),
+                           zip_of=lambda n: (vectors.zip_path(n), vectors.zip_sha256(n)),
+                           today=a.today or dt.date.today().isoformat(), by=a.by)
+    report["placed"] = str(a.placed)
+    out = GENERATED.mkdir("bathymetry") / "placings_report.json"
+    out.write_text(_dump(report), encoding="utf-8")
+    print(json.dumps(report["counts"], indent=1))
+    print(f"report: {out}")
+    if a.dry_run:
+        print("dry run: the frozen file is unchanged")
+        return 0
+    curated_write.write(path, _dump(frozen), tool="pipeline.bathymetry.placings", by=a.by,
+                        source=f"--freeze --placed {a.placed.name}: +{len(report['added'])} "
+                               f"~{len(report['replaced'])}")
+    print(f"wrote {path} ({len(frozen['placings'])} rows)")
+    return 0
 
 
 def main(argv=None) -> int:
@@ -857,6 +1235,8 @@ def main(argv=None) -> int:
     ap.add_argument("--run-label", help="the run of record's name (e.g. v5)")
     ap.add_argument("--run-commit", help="the commit whose fitter made the run of record (recorded on its rows)")
     ap.add_argument("--marks", type=Path, help="the owner's marks export (marks-<date>.json)")
+    ap.add_argument("--placed", type=Path, help="(T1295) a placed export (placed-export/1: one absolute placing per "
+                                                "accepted chart); takes the place of --marks / --page")
     ap.add_argument("--page", action="append", default=[],
                     help="LABEL,PAGE_DATA_DIR,REFIT_JSON[,FROM_TIME,UNTIL_TIME|showing@TIME]: a run the review page "
                          "showed and its window; without the two times the window is read from the marks export's "
@@ -875,8 +1255,12 @@ def main(argv=None) -> int:
             print(b)
         print(f"{len(frozen['placings'])} rows, {len(bad)} problems")
         return 1 if bad else 0
-    if not a.run_label or not a.by:
-        raise SystemExit("--freeze needs --run-label and --by")
+    if not a.by or not (a.run_label or a.placed):
+        raise SystemExit("--freeze needs --by and --run-label (or --placed)")
+    if a.placed:
+        if a.marks or a.page or a.run:
+            raise SystemExit("--placed takes the place of --run / --marks / --page: give one or the other")
+        return _freeze_placed_cli(a, path, frozen)
     run_path = a.run or Path(GENERATED.bathymetry) / "refit.json"
     if not run_path.is_file():
         raise SystemExit(f"{run_path}: no run of record; run `python -m pipeline.bathymetry.refit_all` (heavy.sh) first")

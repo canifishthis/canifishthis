@@ -1,0 +1,282 @@
+"""T1295: the freeze takes the review page's ABSOLUTE placings (`placed-export/1`), validates them and applies them.
+
+Owner 2026-11-28: "convert all charts into perfect orientation etc in a single layer ... then app doesnt do anything with
+that real time and it is locked in". What must never happen: a placing applied differently from the way the page computed
+it (its check points), a chart whose frame is not the zip's, a warp guessed, a chain chart drawn on one lake only, an
+unknown field read past, a chart the export removed still shipping, an earlier accepted row lost or silently changed.
+Data: four charts copied from the page's 2026-11-28 22:13 export (`fixtures/bathymetry/placed-export-t1295.json`: a plain
+chart, the Main + Mine + Village Bay chain, Og Lake on its satellite shore, the warped Aeroplane Lake) on zips made here.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from pipeline.bathymetry import placings as P
+from pipeline.tests.test_bathymetry_t634 import _f, _info
+
+FIXTURE = Path(__file__).parent / "fixtures" / "bathymetry" / "placed-export-t1295.json"
+PLAIN, CHAIN, OG, WARPED = "00026601", "00182001", "00194701", "00227001"
+
+
+def _export():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def _e00(shore, depths=(2.0, 4.0), words="lake contours, depths in metres"):
+    """One line coverage: a shore arc through `shore` (the check points are its vertices) and a square per depth."""
+    arcs = [(1, [tuple(p) for p in shore])]
+    for k, v in enumerate(depths):
+        a = 10 + 5 * k
+        arcs.append((k + 2, [(a, a), (100 - a, a), (100 - a, 100 - a), (a, 100 - a), (a, a)]))
+    L = ["EXP  0 /X/TEST.E00", "ARC  2"]
+    for aid, pts in arcs:
+        L.append(f"{aid:10d}{aid:10d}{1:10d}{1:10d}{1:10d}{2:10d}{len(pts):10d}")
+        for i in range(0, len(pts), 2):
+            L.append("".join(_f(c) for p in pts[i:i + 2] for c in p))
+    L.append(f"{-1:10d}{0:10d}{0:10d}{0:10d}{0:10d}{0:10d}{0:10d}")
+    L.append("IFO  2")
+    rows = [(str(1), _f(400.0), "GA27110000", _f(0.0))]
+    rows += [(str(k + 2), _f(100.0), "HA06200000", _f(-v)) for k, v in enumerate(depths)]
+    L += _info("TEST.AAT", [("FNODE#", 4, 50), ("LENGTH", 4, 60), ("FCODE", 10, 20), ("CONTOUR", 10, 40)], rows)
+    L += _info("TEST.META", [("KEY", 16, 20), ("VALUE", 100, 20)], [("DESCRIPTION", words)])
+    L += ["EOI", "EOS"]
+    return "\n".join(L)
+
+
+class _Env:
+    """Zips made for the export's charts: each holds its chart's check points as vertices of its lines coverage."""
+
+    def __init__(self, tmp_path, export, words="lake contours, depths in metres"):
+        self.dir = tmp_path / "z"
+        self.dir.mkdir(exist_ok=True)
+        for cid, c in export["charts"].items():
+            with zipfile.ZipFile(self.dir / c["source"]["zip"], "w") as z:
+                z.writestr(c["source"]["lines_e00"][0], _e00([p["native"] for p in c["check"]], words=words))
+
+    def zip_of(self, name):
+        p = self.dir / name
+        return p, hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def _items(export):
+    return {f"wbk:{w}": [f"wbk:{w}"] for c in export["charts"].values() for w in c["on_lakes"]}
+
+
+def _freeze(env, export, frozen=None, items=None):
+    frozen = frozen if frozen is not None else P.empty_file()
+    rep = P.freeze_placed(frozen, export, export_sha256="e", units={}, sheets_meta={},
+                          items=items if items is not None else _items(export), zip_of=env.zip_of,
+                          today="2026-11-28", by="test")
+    return frozen, rep
+
+
+# ---------------------------------------------------------------------------------------------- accepted as given
+
+def test_the_four_charts_freeze_with_their_placing_and_every_lake(tmp_path):
+    ex = _export()
+    frozen, rep = _freeze(_Env(tmp_path, ex), ex)
+    assert rep["added"] == [PLAIN, CHAIN, OG, WARPED] and rep["held_out"] == {}
+    by = {r["sheet"]: r for r in frozen["placings"]}
+    # a chain chart is placed on EVERY lake it was fitted to, its own lake first
+    assert [lk["wbk"] for lk in by[CHAIN]["lakes"]] == ["wbk:329095502", "wbk:329095512", "wbk:329095506"]
+    for cid, r in by.items():
+        assert r["placement"]["affine"] == ex["charts"][cid]["affine"] and r["accepted_as"] == ex["charts"][cid]["verdict"]
+        assert max(r["placed_from"]["check_errors_m"]) <= P.CHECK_TOLERANCE_M
+        assert r["mark"]["by"] == ex["charts"][cid]["by"] and r["coverage"] == ex["charts"][cid]["source"]["lines_e00"][0]
+    assert by[WARPED]["placement"]["warp"] == ex["charts"][WARPED]["warp"]
+
+
+def test_the_placement_is_applied_the_way_the_page_computed_it():
+    ex = _export()
+    for cid, c in ex["charts"].items():
+        got = P.apply_placement([p["native"] for p in c["check"]], {"affine": c["affine"], "warp": c["warp"]})
+        assert np.allclose(got, [p["albers"] for p in c["check"]], atol=P.CHECK_TOLERANCE_M), cid
+
+
+def test_og_lake_off_its_fwa_outline_is_accepted_as_the_owner_placed_it(tmp_path):
+    """Og Lake was placed on the satellite shoreline, larger than and offset from the FWA outline. Nothing in the freeze
+    measures the fit to the FWA polygon: the only tolerance is the page's arithmetic (the check points)."""
+    ex = _export()
+    frozen, rep = _freeze(_Env(tmp_path, ex), ex)
+    assert OG in rep["added"]
+    og = next(r for r in frozen["placings"] if r["sheet"] == OG)
+    assert og["accepted_as"] == "right_adjusted" and [lk["wbk"] for lk in og["lakes"]] == ["wbk:328974352"]
+
+
+def test_the_warp_is_applied_before_the_affine_and_without_it_the_check_fails(tmp_path):
+    ex = _export()
+    c = ex["charts"][WARPED]
+    flat = P.apply_placement([p["native"] for p in c["check"]], {"affine": c["affine"], "warp": None})
+    assert max(np.hypot(*(flat - np.array([p["albers"] for p in c["check"]])).T)) > 100      # the bend is real
+    ex["charts"][WARPED]["warp"] = None
+    _frozen, rep = _freeze(_Env(tmp_path, ex), ex)
+    assert [h["sheet"] for h in rep["held_out"]["check_not_reproduced"]] == [WARPED]
+
+
+def test_the_frozen_rows_pass_check(tmp_path, monkeypatch):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    frozen, _rep = _freeze(env, ex)
+    from pipeline.bathymetry import vectors
+    monkeypatch.setattr(vectors, "zip_sha256", lambda n: env.zip_of(n)[1])
+    assert P.check(frozen) == []
+    frozen["placings"][0]["placement"]["affine"] = [1, 0, 0]
+    assert P.check(frozen) == [f"{frozen['placings'][0]['sheet']}: placement affine [1, 0, 0]"]
+
+
+# ---------------------------------------------------------------------------------------------- refused whole
+
+@pytest.mark.parametrize("change, words", [
+    (lambda e: e.update(format="placed-export/2"), "format"),
+    (lambda e: e.update(colour="blue"), "colour"),
+    (lambda e: e["charts"][PLAIN].update(colour="blue"), "unknown field colour"),
+    (lambda e: e.update(accepted=5), "accepted 5 but 4 charts"),
+    (lambda e: e["charts"][PLAIN].update(by="someone"), "by 'someone'"),
+    (lambda e: e["charts"][PLAIN].update(target="other"), "target 'other'"),
+    (lambda e: e["charts"][PLAIN].update(affine=[1, 0, 0, 1, 0]), "affine"),
+    (lambda e: e["charts"][PLAIN].update(on_lakes=[]), "on_lakes"),
+    (lambda e: e["charts"][PLAIN].update(check=e["charts"][PLAIN]["check"][:2]), "check is not 3 points"),
+    (lambda e: e["charts"][PLAIN]["source"].update(lines_e00=["a.e00", "b.e00"]), "source"),
+    (lambda e: e["charts"][CHAIN].update(lake_names=["Main Lake"]), "lake_names"),
+    (lambda e: e.update(removed=[{"id": PLAIN, "last_in": "x", "reason": "y"}]), "both carried and removed"),
+    (lambda e: e.update(problems="none"), "problems"),
+])
+def test_a_malformed_export_is_refused_whole_by_name(tmp_path, change, words):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    change(ex)
+    frozen = P.empty_file()
+    with pytest.raises(ValueError, match="refused whole") as e:
+        _freeze(env, ex, frozen=frozen)
+    assert words in str(e.value) and frozen["placings"] == []
+
+
+def test_the_informational_fields_are_recorded_never_refused(tmp_path):
+    ex = _export()
+    ex["problems"] = [{"id": "00119801", "problem": "marked unsure"}]
+    ex["verified"] = {"anything": [1, 2]}
+    ex["frame_proof"] = {"worst_distance_in_grid_steps": 0.0, "limit": 1.0, "zips": 4}
+    _frozen, rep = _freeze(_Env(tmp_path, ex), ex)
+    assert len(rep["added"]) == 4 and rep["export_problems"] == ex["problems"]
+
+
+# ---------------------------------------------------------------------------------------------- held, by chart
+
+def test_a_check_point_off_by_ten_centimetres_holds_that_chart_only(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    ex["charts"][OG]["check"][1]["albers"][0] += 0.10
+    _frozen, rep = _freeze(env, ex)
+    assert [h["sheet"] for h in rep["held_out"]["check_not_reproduced"]] == [OG] and OG not in rep["added"]
+    assert len(rep["added"]) == 3
+
+
+def test_a_check_point_that_is_no_vertex_of_the_zip_holds_the_chart(tmp_path):
+    """The frame proof: the export's native frame must be the zip's own (a shifted frame lands its points off every
+    vertex even when the arithmetic is right)."""
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    c = ex["charts"][PLAIN]
+    for p in c["check"]:                                     # shift the frame by 1 unit, arithmetic kept consistent
+        p["native"] = [p["native"][0] + 1.0, p["native"][1]]
+    c["affine"][4] -= c["affine"][0]
+    c["affine"][5] -= c["affine"][2]
+    _frozen, rep = _freeze(env, ex)
+    held = rep["held_out"]["check_point_not_a_zip_vertex"]
+    assert [h["sheet"] for h in held] == [PLAIN] and min(held[0]["distances"]) > 0.5
+
+
+def test_a_warp_it_cannot_apply_holds_the_chart_by_name(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    ex["charts"][WARPED]["warp"]["terms"] = "term k = some other order"
+    _frozen, rep = _freeze(env, ex)
+    held = rep["held_out"]["warp_not_applicable"]
+    assert [h["sheet"] for h in held] == [WARPED] and "terms" in held[0]["problems"][0]
+
+
+def test_a_verdict_that_does_not_accept_and_a_lake_with_no_item_are_held(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    ex["charts"][PLAIN]["verdict"] = "wrong_fit"
+    items = _items(ex)
+    del items["wbk:329095506"]                               # Village Bay: no lake item
+    _frozen, rep = _freeze(env, ex, items=items)
+    assert rep["held_out"]["verdict_not_accepting"] == [{"sheet": PLAIN, "verdict": "wrong_fit"}]
+    assert rep["held_out"]["no_single_registry_item"][0] == {"sheet": CHAIN, "lake": "wbk:329095506", "items": []}
+
+
+def test_a_sheet_whose_units_are_unread_is_held(tmp_path):
+    ex = _export()
+    _frozen, rep = _freeze(_Env(tmp_path, ex, words="lake contours"), ex)
+    assert sorted(h["sheet"] for h in rep["held_out"]["units_not_read"]) == sorted(ex["charts"])
+
+
+# ---------------------------------------------------------------------------------------------- earlier rows
+
+def _old_row(cid, ex, env, **kw):
+    """A row of the committed shape (the marks freeze's `pose`) at the export's placing, or moved by `kw`."""
+    c = ex["charts"][cid]
+    a, b, cc, d, tx, ty = c["affine"]
+    mirror, scale, angle = P.decompose(np.array([[a, b], [cc, d]]))
+    pose = {"origin": [0.0, 0.0], "mirror": mirror, "scale": scale, "angle_deg": angle, "dx": tx, "dy": ty}
+    pose.update(kw)
+    zp, zsha = env.zip_of(c["source"]["zip"])
+    return {"sheet": cid, "zip": c["source"]["zip"], "zip_sha256": zsha, "coverage": c["source"]["lines_e00"][0],
+            "title": c["title"], "lakes": [{"wbk": f"wbk:{w}", "item": f"wbk:{w}"} for w in c["on_lakes"]],
+            "pose": pose, "units": "metres", "units_evidence": {}, "accepted_as": "right", "status": "accepted",
+            "mark": {"verdict": "right", "saved_at": "2026-11-28T06:25:00Z"}, "draft_date": "1977-01-01"}
+
+
+def test_a_carried_row_that_agrees_is_kept_one_that_moved_is_replaced_one_not_carried_stays(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    frozen = P.empty_file()
+    same = _old_row(PLAIN, ex, env)
+    moved = _old_row(OG, ex, env, dx=ex["charts"][OG]["affine"][4] + 40.0)
+    other = dict(_old_row(PLAIN, ex, env), sheet="00000009", lakes=[{"wbk": "wbk:9", "item": "wbk:9"}])
+    frozen["placings"] = [copy.deepcopy(same), copy.deepcopy(moved), other]
+    frozen, rep = _freeze(env, ex, frozen=frozen)
+    by = {r["sheet"]: r for r in frozen["placings"]}
+    assert [a["sheet"] for a in rep["agrees"]] == [PLAIN] and by[PLAIN] == same          # untouched, its pose kept
+    assert [r["sheet"] for r in rep["replaced"]] == [OG] and rep["replaced"][0]["max_shift_m"] == 40.0
+    assert by[OG]["placement"]["affine"] == ex["charts"][OG]["affine"] and by[OG]["previous"][0]["pose"] == moved["pose"]
+    assert by["00000009"] == other and rep["kept_not_in_export"] == ["00000009"]
+    assert rep["marked_rows_not_in_export"] == ["00000009"]
+
+
+def test_a_chart_the_export_removed_leaves_the_frozen_file(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    gone = _old_row(PLAIN, ex, env)
+    del ex["charts"][PLAIN]
+    ex["accepted"] = 3
+    ex["removed"] = [{"id": PLAIN, "last_in": "placed-2026-11-28-2213.json", "reason": "owner re-marked it wrong_fit"}]
+    frozen = P.empty_file()
+    frozen["placings"] = [gone]
+    frozen, rep = _freeze(env, ex, frozen=frozen)
+    row = next(r for r in frozen["placings"] if r["sheet"] == PLAIN)
+    assert row["status"] == "withdrawn" and row["withdrawn"]["reason"] == "removed_from_placed_export"
+    assert PLAIN not in {r["sheet"] for r in P.shipping(frozen)}
+
+
+def test_a_withdrawn_row_comes_back_only_by_a_later_placing(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    old = _old_row(PLAIN, ex, env)
+    old.update(status="withdrawn", withdrawn={"reason": "owner_marked_wrong_fit",
+                                              "mark": {"saved_at": "2030-01-01T00:00:00Z"}})
+    frozen = P.empty_file()
+    frozen["placings"] = [old]
+    frozen, rep = _freeze(env, ex, frozen=frozen)
+    assert rep["held_out"]["withdrawn_stays_withdrawn"][0]["sheet"] == PLAIN
+    old["withdrawn"]["mark"]["saved_at"] = "2026-11-28T00:00:00Z"            # his wrong mark came BEFORE the placing
+    frozen, rep = _freeze(env, ex, frozen=frozen)
+    assert rep["re_accepted"] == [PLAIN]
