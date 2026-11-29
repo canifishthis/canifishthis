@@ -30,35 +30,7 @@ phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work ite
 7. **The lake card's depth facts** ("Deepest line: 42 m, surveyed 1974, chart 00153501") are NOT built: a proposal in
    the lane report (T634's Lake tab is postponed; the bundle `chart` table has no writer).
 
-8. **The survey tint (second half; planning D5, a proposal the owner judges, lane `feat/T1269-depth-tint`).** The
-   Depth colouring lights from the release file `lake-facts` (`lakes/1`), written by ONE writer
-   (`pipeline/deliver/lake_facts.py` `make`, the `lake_facts` step of `deliver all`, before the release; also the mini
-   chain): `digitised` = exactly the lakes whose depth lines the tiles draw (T1268's `lake_facts.json` beside the
-   tiles' placed set, `placed_home`, after `require_current`; a lake with no drawn line is not digitised); `sheet` only
-   from an accepted chart match (`CURATED.bathymetry.matches`: absent, so none; the day it appears the writer refuses
-   until taught its rows); stocking none (`STOCKING_FEED` None: T200 is the next version; no as-of day). Off by one
-   constant: `SURVEY_TINT_SHIPS` (mutation pin). Size gate 100,000 B gz (the old slot's).
-   **0.9.0 (D4):** apps up to 0.9.0 read a file named `lakes` and would light their Depth colouring with no depth
-   credit, so the name is retired from the contract and the facts ship as `lake-facts`: 0.9.0's `readsRelease` passes
-   a file it does not know, its loader never asks for it, `app_gate.needs` asks nothing of any app, so `minAppVersion`
-   does not move (proved on tag v0.9.0's code; `test_lake_facts_t1269.py` on ours). OPEN: `app_reads --check` fails
-   (the 0.9.0 row no longer equals what the code reads); the main chat chooses how the row moves (lane report).
-   **Words (honest default; a look question):** a plain lake may have a paper chart nobody has placed, so it reads
-   "No depth lines", never "Not surveyed": legend "Depth lines drawn" / "Chart only, no lines drawn" / "No depth
-   lines. Streams and wetlands draw plain: depth lines are for lakes only."; key "Depth lines" / "Chart only" /
-   "No depth lines"; the switch's note "Which lakes have depth lines". The credit is T1270's (drawn on the
-   `surveyed` mode: pinned). Colours are the reviewed T1269 tokens, unchanged.
-
-   **Review follow-ups (11-28, PROPOSALS for the owner's look).** (a) The file is read ONLY when asked: the Layers sheet
-   open, or a kept lake colouring (`wantsLakeFacts`); a fresh start asks the release for nothing; until it answers the
-   Depth tile says "Checking", never "No data yet". (b) Four states, four words: no file in the release = "Coming soon"
-   + the waiting line (the one legitimate no-data); a file that is there and cannot be read (malformed, other handles) =
-   "Could not load" + "... could not be read. That is a fault, not missing data." (and reported); no silent fallback.
-   (c) Web and phone are ONE Shell (`apps/mobile` exports the web build): one load path, `useLakeColour`, handed to both
-   map renderers (`MapProps.lakes`). (d) The Depth key hides "Chart only, no lines drawn" until the loaded release has a
-   `sheet` lake (`LakeFacts.sheets`, none today; the row comes from the DATA); `releaseHasDepthTint` is the one selector
-   the Info picker's Depth segment will read. (e) A manifest naming a file `lakes` is refused at run time
-   (`manifest.manifest`).
+8. **The survey tint (lane `feat/T1269-depth-tint`, merged at the 0.10.0 cut).** The release file `lake-facts` (`lakes/1`), ONE writer (`pipeline/deliver/lake_facts.py`): `digitised` = exactly the lakes whose depth lines the tiles draw; `sheet` only from an accepted chart match (none today); off by one constant, `SURVEY_TINT_SHIPS`. The name `lakes` is retired (apps up to 0.9.0 read it and would tint with no credit); a manifest naming it is refused; `minAppVersion` does not move. The file is read only when asked; "Checking", "Could not load" (a fault, reported) and "Coming soon" (no file) are different words. Since T1288 the tint and lines draw on the Info map only (the Info picker's Depth segment, its own state, never saved); the credit is the map's © entry. Full text: fdb0ab486.
 
 ## Acceptance
 - `pnpm style:build` clean; `app/fixtures/map-style/composed.json` regenerated; the golden, valid, spec, parity,
