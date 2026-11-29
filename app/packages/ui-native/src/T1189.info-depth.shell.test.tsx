@@ -142,6 +142,8 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect(foot).toContain("No depth lines");
     expect(foot).not.toContain("Chart only");
     expect(foot).toContain("Depth line, in metres");
+    // (T1289 joined, T1297) the colour bands' own key under the lines: 13 steps and the "Not charted" hatch
+    expect([screen.getAllByTestId("legend-depth-band").length, !!screen.queryByTestId("legend-depth-uncharted")]).toEqual([13, true]);
     // "© only" (owner 2026-11-28): the foot carries no second copy of the credit; the map's © list does, while depth is drawn
     expect([!!screen.queryByTestId("info-depth-credit"), foot.includes("Province of British Columbia"), depthLines(), creditsDepth()]).toEqual([false, false, true, true]);
     expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);

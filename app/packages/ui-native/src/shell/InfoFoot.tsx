@@ -4,6 +4,7 @@
  * and the runs bar are TODAY'S CODE MOVED HERE UNCHANGED out of `MapLegend.tsx` (T1189 lane (i)); lane (ii) (Stocked, Depth and their
  * one-line keys) edits this file and not the Shell, `BrowseHost` or `MapLegend`.
  */
+import { DepthBandKey } from "./DepthBandKey";
 import { depthKeyWords, depthLegend, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useMemo, useState } from "react";
@@ -126,6 +127,8 @@ export function DepthKey({ col, palette, phone }: { col: MapColouring; palette: 
       <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
         <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={MAP_KEY.depthLine.line} />
         <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
+        {/* (T1289) the colour bands under the lines: their 13 steps, metres and feet, and the "Not charted" hatch */}
+        <DepthBandKey palette={palette} />
       </View>
     </LegendStrip>
   );
