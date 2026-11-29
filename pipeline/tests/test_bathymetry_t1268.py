@@ -362,6 +362,8 @@ def test_the_ladder_is_per_sheet_on_its_own_levels():
     for few in ([5, 10, 15], [20, 40, 60], [1, 2, 3, 4]):                          # Chief, Heffley: every line labelled
         steps = ladder.sheet_ladder(few)
         assert all(ladder.depth_line_zoom(v, steps) == (11, True) for v in few)
+    # no 100 on the sheet, so 20 is the only step with a line and it has six: it is the index all the same (T1295)
+    assert ladder.sheet_ladder([6, 20, 40, 60, 80, 120, 140]) == (20, 10)
     assert ladder.sheet_ladder([7]) == (7.0, None) and ladder.depth_line_zoom(7, (7.0, None)) == (11, True)
     assert ladder.depth_line_zoom(48, (5, None)) == (13, False)
     with pytest.raises(ValueError, match="no depth level"):
