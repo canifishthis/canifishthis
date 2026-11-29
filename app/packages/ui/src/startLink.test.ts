@@ -35,10 +35,10 @@ describe("parseStartLink (T41: the web test deep link)", () => {
     });
   });
 
-  it("(T1189, DELIBERATE) a link's horizon is read for Now .. +7; Change and a day past the row are good links that open on Now", () => {
+  it("(T1189, T1284, DELIBERATE) a link's horizon is read for Now .. +7 and Change; a day past the row is a good link that opens on Now", () => {
     const at = (h: string) => parseStartLink(`?regs=wbk:-22&horizon=${h}`, NOW)!.horizon;
-    expect(["0", "1", "5", "7"].map(at)).toEqual([0, 1, 5, 7]);
-    expect(["8", "10", "change"].map(at)).toEqual([null, null, null]);      // Now: the foot's tiles have no such day
+    expect(["0", "1", "5", "7", "change"].map(at)).toEqual([0, 1, 5, 7, "change"]);
+    expect(["8", "10"].map(at)).toEqual([null, null]);      // Now: the foot has no such day
     expect(() => parseStartLink("?regs=wbk:-22&horizon=11", NOW)).toThrow(/horizon/);   // a typo is still refused, naming the key
   });
 
