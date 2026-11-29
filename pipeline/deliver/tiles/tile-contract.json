@@ -115,6 +115,19 @@
       "ladder": "contour",
       "flows": null
     },
+    "depth_band": {
+      "geometry": "polygon",
+      "attrs": [
+        "deep_m"
+      ],
+      "featureId": null,
+      "decorative": true,
+      "mvtId": false,
+      "minzoom": 11,
+      "maxzoom": 13,
+      "ladder": "none",
+      "flows": null
+    },
     "park": {
       "geometry": "polygon",
       "attrs": [

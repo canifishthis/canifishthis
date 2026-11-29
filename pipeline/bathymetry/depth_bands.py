@@ -14,8 +14,9 @@ WHY A FIELD AND NOT RINGS. The 2001 sheets' depth lines do not close: Isaac Lake
   3. a triangle whose corners span one interval lies wholly in that band; one spanning several is cut by linear
      interpolation along its edges (a gap in a line closes as a straight run between the line's two ends); a FLAT
      triangle (every corner on one level, e.g. inside the deepest ring or across a gap of one line) takes the side
-     its neighbours say: across a free edge the neighbour's side, across a stretch of the line itself the other side
-     (`_flat_sides`); a flat triangle whose edges disagree is split at its centre so each edge keeps its own side;
+     its neighbours say: flat triangles joined by free edges are one region, weighted by edge length; across a free
+     edge a neighbour's side counts as is, across a stretch of the line itself as the other side (`_flat_sides`), so
+     a gap closes along the straight edge between the line's two ends (a centre split drew a spike there: Isaac);
   4. each band is the union of its pieces, cut to the water, parts under `MIN_PART_M2` given to the neighbour band
      they share the most edge with (the wedges), the whole sheet simplified as one coverage (`SIMPLIFY_M`: shared
      edges move together, no slivers or gaps between bands), then placed by the row's placing like the lines.
@@ -104,11 +105,11 @@ def _cut_point(p, q, zp: float, zq: float, c: float) -> Tuple[float, float]:
 def _flat_sides(simp, nb, lv, flat, cons, P):
     """The side of every flat triangle (-1: the band above its level, +1: the band below), from its neighbours.
 
-    Direct evidence on edge j of flat triangle t (level L): a non-flat neighbour u says sign(depth of u's far corner -
-    L); through a FREE edge the flat triangle is on that side, through a stretch of a depth line (`cons`) on the other.
-    Flat triangles joined by free edges are one region (one side, weighted by edge length); two regions meeting across
-    a line take opposite sides. Returns (side per flat triangle, per-edge direct evidence (n, 3) in {-1, 0, +1},
-    undecided mask)."""
+    Evidence on edge j of flat triangle t (level L): a non-flat neighbour u says sign(depth of u's far corner - L);
+    through a FREE edge the flat triangle is on that side, through a stretch of a depth line (`cons`) on the other.
+    Flat triangles joined by free edges are one region (one side, the evidence weighted by edge length); two regions
+    meeting across a line take opposite sides; a region nothing reaches is undecided (reported, never guessed).
+    Returns (side per flat triangle, per-edge evidence (n, 3) in {-1, 0, +1}, undecided mask)."""
     n = len(simp)
     parent = np.arange(n)
 

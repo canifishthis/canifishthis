@@ -1155,7 +1155,8 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
 
 
 def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: Path | None = None) -> dict:
-    """(T1268) The placed lake depth lines, `depth_contour`: ONLY the frozen placings' lines
+    """(T1268) The placed lake depth lines, `depth_contour`, and (T1289) their colour bands, `depth_band` (the same
+    placed set's `bands.geojsonl`, `deep_m` only): ONLY the frozen placings' lines
     (`pipeline.bathymetry.placed_contours`), the SHIPPING view only, and the WHOLE layer file written each run (never
     appended; an empty set writes it empty). The placed set missing or made from other inputs is made here through the
     one producer (logged); a lake item this atlas does not hold, a zip that fails its hash, the size gate: RAISE (W46;
@@ -1167,14 +1168,15 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
     from shapely.geometry import LineString
     from pipeline.bathymetry import placed_contours, placings as _placings
     frozen = _placings.load(placings)
-    spec = BY_NAME["depth_contour"]
+    spec, band_spec = BY_NAME["depth_contour"], BY_NAME["depth_band"]
     rows = _placings.shipping(frozen)
     if not rows:                                # withdrawn rows are a record, never drawn
-        # THE EXPORT OWNS THE LAYER FILE: the tiles read any non-empty layer file left in out/layers, so an empty set
-        # writes it EMPTY (old lines never survive a withdrawal or an emptied file)
+        # THE EXPORT OWNS THE LAYER FILES: the tiles read any non-empty layer file left in out/layers, so an empty set
+        # writes them EMPTY (old lines and bands never survive a withdrawal or an emptied file)
         _writer(out_dir, spec)[1]()
+        _writer(out_dir, band_spec)[1]()
         print(f"  {'depth_contour':<16} <- no shipping frozen placings (bathymetry/placings.json): empty")
-        return {"depth_contour": 0}
+        return {"depth_contour": 0, "depth_band": 0}
     # every lake item the lines carry must be an item of THIS atlas (a re-cut builds a new one): refused, never dropped
     placed_contours.require_items(rows, placed_contours.registry_ids(build_dir), build_dir)
     inputs = placed_contours.inputs_now(placings)
@@ -1200,7 +1202,18 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
                   max(int(p["minzoom"]), spec.minzoom))
     n = close()
     print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
-    return {"depth_contour": n}
+    # (T1289) the bands: every feature drawn from the lines' first zoom, carrying its deep edge only (the colour)
+    from shapely.geometry import shape
+    write, close = _writer(out_dir, band_spec)
+    nbytes = 0
+    with (lines.parent / "bands.geojsonl").open("rb") as fh:
+        for raw in fh:
+            nbytes += len(raw)
+            f = orjson.loads(raw)
+            write(_to4326(shape(f["geometry"]), tf), {"deep_m": f["properties"]["deep_m"]}, band_spec.minzoom)
+    nb = close()
+    print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
+    return {"depth_contour": n, "depth_band": nb}
 
 
 # NO RANK TABLE HERE. `data/fetch_data.py` assigns the rank when it fetches the gazetteer
