@@ -36,18 +36,20 @@ const DAYS: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
 const col = {
   flowParam: "discharge", horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, pickDay: () => {},
   forecastRow: { state: "ready", basin: { id: "COW", name: "Cowichan" }, vm: forecastRowVM("Cowichan", DAYS, 0, "discharge", SAT) },
+  layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: false } } },
 } as never;
 
 const MEASURE = `(() => {
   const tiles = [...document.querySelectorAll('[data-testid^=forecast-row-day-]')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left * 10) / 10, Math.round(r.right * 10) / 10, Math.round(r.width * 10) / 10]; });
   const scroller = document.querySelector('[data-testid=forecast-row-days]');
-  return JSON.stringify({ tiles, win: document.documentElement.clientWidth, scrolls: scroller ? scroller.scrollWidth > scroller.clientWidth + 1 : null });
+  const c = document.querySelector('[data-testid=forecast-row-change]'); const w = c.children[0]; const cr = c.getBoundingClientRect();
+  return JSON.stringify({ tiles, win: document.documentElement.clientWidth, scrolls: scroller ? scroller.scrollWidth > scroller.clientWidth + 1 : null, changeRight: cr.right, changeCut: w.scrollWidth > w.clientWidth });
 })()`;
 const dir = mkdtempSync(join(tmpdir(), "t1189-row-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, "measure.js"), MEASURE);
 
-type M = { tiles: [number, number, number][]; win: number; scrolls: boolean | null; cue: boolean };
+type M = { tiles: [number, number, number][]; win: number; scrolls: boolean | null; changeRight: number; changeCut: boolean };
 const WIDTHS = [320, 360, 390];
 function measure(): Record<number, M> {
   const jobs: { page: string; size: [number, number]; measure: string }[] = [];
@@ -66,26 +68,20 @@ function measure(): Record<number, M> {
   return Object.fromEntries(WIDTHS.map((w, i) => [w, res[i]!]));
 }
 
-describe("T1189 the forecast row's tiles, laid out in Chrome at 1x", () => {
+describe("T1189, T1284 the forecast row's cells, laid out in Chrome at 1x", () => {
   const m = measure();
-  it("every one of the eight tiles is at least 44 px wide at 320, 360 and 390", () => {
+  it("at 320, 360 and 390 all eight day cells and Change are on screen, the last fully visible, no sideways scroll", () => {
     for (const w of WIDTHS) {
       expect(m[w]!.tiles.length, `${w}: tiles`).toBe(8);
-      expect(m[w]!.tiles.filter((t) => t[2] < 44).map((t) => `${w}: ${t[2]} px`)).toEqual([]);
-    }
-  });
-  it("at 360 and 390 all eight are on screen, the last fully visible, no sideways scroll", () => {
-    for (const w of [360, 390]) {
       const last = m[w]!.tiles[7]!;
-      expect([w, last[0] >= 0, last[1] <= m[w]!.win, m[w]!.scrolls]).toEqual([w, true, true, false]);
+      expect([w, m[w]!.tiles[0]![0] >= 0, last[1] <= m[w]!.win, m[w]!.scrolls]).toEqual([w, true, true, false]);
+      expect([w, m[w]!.changeRight <= m[w]!.win, m[w]!.changeCut]).toEqual([w, true, false]);
     }
   });
-  it("at 320 the row scrolls sideways and shows it: a next tile is cut by the window's edge, about half of it in view (never a hidden Sat)", () => {
-    expect(m[320]!.scrolls).toBe(true);
-    const cut = m[320]!.tiles.filter((t) => t[0] < m[320]!.win && t[1] > m[320]!.win);
-    expect(cut.length).toBe(1);
-    const shown = (m[320]!.win - cut[0]![0]) / cut[0]![2];
-    expect(shown, "the share of the cut tile in view").toBeGreaterThan(0.25);
-    expect(shown).toBeLessThan(0.75);
+  it("the day cells are near-equal (within 16 px: a cell is as wide as its day name), each at least 30 px (a press reaches 44 through hitSlop)", () => {
+    for (const w of WIDTHS) {
+      const widths = m[w]!.tiles.map((t) => t[2]);
+      expect([w, Math.max(...widths) - Math.min(...widths) < 16, Math.min(...widths) >= 30]).toEqual([w, true, true]);
+    }
   });
 });

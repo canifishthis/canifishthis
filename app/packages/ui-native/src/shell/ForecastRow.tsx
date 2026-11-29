@@ -14,14 +14,15 @@
  *   - A TILE WEARS THE MAP'S OWN COLOUR for its percentile (`rampColour`, the map's linear ramp, once), so a river at the 30th
  *     percentile is the same colour on the map and in its tile; the arrow and the word say the band. The key's five swatches are
  *     each band's typical colour (`palette.band`). (PROPOSAL)
- *   - NINE CELLS SHARE THE WIDTH (T1284 review: no sideways scroll at phone widths): Now, seven days and Change split the row equally
- *     (39.5 px each at 360), the caption small enough for the whole word "Change"; each press reaches 44 px through `hitSlop`.
+ *   - NINE CELLS, ROOM TO SPARE (T1284 review): each cell is as wide as its word needs (`flexBasis: auto`, never cut: the Change cell's word is
+ *     the widest) and the room left is shared equally, so nine fit a 320 px phone at normal text with no sideways scroll. At a large
+ *     system text size the words need more than the row has, and then, and only then, the row scrolls (the sweep's 2.0x).
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and the "Pale days" slot are reserved.
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
 import type { ForecastRowState } from "@app/ui";
 import { useMemo } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
@@ -81,7 +82,7 @@ function DayTile({ tile, palette, stops, onPick, testID, width }: {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={tile.label} aria-pressed={tile.on}
                onPress={() => onPick(tile.day)} {...hitProps({ w: CELL_MIN, h: MIN_HIT })}
-               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : { width, flexShrink: 0 }),
+               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 0, flexBasis: "auto" } : { width, flexShrink: 0 }),
                         minWidth: width === null ? CELL_MIN : MIN_HIT, alignItems: "stretch", gap: 2, padding: 0, borderWidth: 2,
                         borderColor: tile.on ? palette.ink : "transparent", borderRadius: palette.r.box }}>
       <Text numberOfLines={1} style={{ ...TYPE.caption, fontSize: 11, lineHeight: 14, textAlign: "center",
@@ -107,7 +108,7 @@ function ChangeCell({ change, palette, onPick, testID, width }: {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={change.label} aria-pressed={change.on}
                onPress={() => onPick("change")} {...hitProps({ w: CELL_MIN, h: MIN_HIT })}
-               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : { width, flexShrink: 0 }),
+               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 0, flexBasis: "auto" } : { width, flexShrink: 0 }),
                         minWidth: width === null ? CELL_MIN : MIN_HIT, alignItems: "stretch", gap: 2, padding: 0, borderWidth: 2,
                         borderColor: change.on ? palette.ink : "transparent", borderRadius: palette.r.box }}>
       <Text numberOfLines={1} style={{ ...TYPE.caption, fontSize: 10, lineHeight: 14, textAlign: "center",
@@ -179,7 +180,8 @@ export function ForecastRow({ state, palette, theme, onPick, gaugeNote = null, t
             style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: SENTENCE_LINE, minHeight: SENTENCE_LINE * SENTENCE_LINES,
                       color: palette.ink }}>{vm.sentence}</Text>
       {!vm.offline && now && (
-        <View testID={`${testID}-days`} role="group" style={{ marginHorizontal: -ROW_BLEED, flexDirection: "row", alignItems: "flex-start" }}>
+        <ScrollView testID={`${testID}-days`} horizontal showsHorizontalScrollIndicator={false} role="group"
+                    style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "flex-start" }}>
           {tiles.map((t) => (
             <DayTile key={t.day} tile={t} palette={palette} stops={stops} onPick={onPick} testID={`${testID}-day-${t.day as DayHorizon}`}
                      width={vm.note !== null ? MIN_HIT : null} />
@@ -195,7 +197,7 @@ export function ForecastRow({ state, palette, theme, onPick, gaugeNote = null, t
               </View>
             </View>
           )}
-        </View>
+        </ScrollView>
       )}
       {!vm.offline && <Key vm={vm} palette={palette} gaugeNote={gaugeNote} />}
     </View>
