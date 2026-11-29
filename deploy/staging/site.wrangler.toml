@@ -2,7 +2,8 @@
 # The site = the Expo web export (the app at /) + the SEO pages (tools/seo) in one static-assets worker. The worker runs
 # first for the v1 paths (/waterbody/*: one 301 each, legacy.ts) and (T279) the water pages (/water/*: the stored
 # index.html.br / .gz by Accept-Encoding) and any path ending in "/" (one 301 to the path without it; the assets' own
-# drop-trailing-slash answers 307); everything else is a static file or the real 404.
+# drop-trailing-slash answers 307), the gauge pages and cards (/gauge/*, T487) and (T1271) the app's scripts
+# (/_expo/static/js/web/*: the stored .js.br to a browser that takes brotli); everything else is a static file or the real 404.
 name = "bc-fishing-regulations-staging"
 main = "../../app/dist/staging-site-worker/worker.js"
 compatibility_date = "2025-09-01"
@@ -14,7 +15,7 @@ directory = "../../app/dist/staging-site"
 binding = "ASSETS"
 not_found_handling = "404-page"
 html_handling = "drop-trailing-slash"
-run_worker_first = ["/waterbody/*", "/water/*", "/gauge/*", "/*/"]
+run_worker_first = ["/waterbody/*", "/water/*", "/gauge/*", "/_expo/static/js/web/*", "/*/"]
 
 # (T487) the gauge share cards the feeds worker draws (feeds/cards/<station>.png): the worker maps /gauge/<station>/card.png to
 # one, and marks a missing one under private/cards-missing/ (read back by the feeds worker's gauge run)
