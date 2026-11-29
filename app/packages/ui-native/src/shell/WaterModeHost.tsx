@@ -88,10 +88,11 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                    tiles={tiles} basemap={mm.basemap} lakeFeed={col.lakeFeed}
                    onView={(view) => go({ type: "view", view })}
                    // (T1297) "Show on map": the browse map mounts already framed on the water (the camera is a ref, as a spot's
-                   // Show sets it), the Info tab's Depth chosen (its own state, never the saved Layers choice); a tab move leaves the water
+                   // Show sets it), the Info tab's Depth chosen (its own state, never the saved Layers choice)
                    onShowOnMap={(box) => {
                      camera.current = fitCamera(box, 15, 360, 640, 40);
                      col.chooseInfo("depth");
+                     go({ type: "close" });                 // a water has no tab bar: leave it, then the browse map's Info tab
                      go({ type: "tab", tab: "runs" });
                    }} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)

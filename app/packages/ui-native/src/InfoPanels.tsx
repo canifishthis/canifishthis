@@ -19,24 +19,26 @@ import type { SectionKey } from "@app/core";
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
 
-/** A section that folds: the title and one line of what is inside it, shut or open. `open` is its first state. */
+/**
+ * A section that folds: its title sits ON THE FRAME'S GUTTER (the water frame's one left edge, `tools/water-frame-layout.test.ts`), the
+ * body in a card under it. Shut, it shows one line of what is inside. `open` is its first state.
+ */
 export function InfoSection({ title, summary, open: first = true, palette, testID, children }: {
   title: string; summary?: string | null; open?: boolean; palette: Palette; testID: string; children: ReactNode;
 }) {
   const [open, setOpen] = useState(first);
   return (
-    <View testID={testID} style={card(palette)}>
+    <View testID={testID} style={{ gap: SPACE.s1 }}>
       <Pressable testID={`${testID}-toggle`} accessibilityRole="button" accessibilityLabel={title} aria-expanded={open}
                  onPress={() => setOpen(!open)} {...hitProps({ w: 200, h: MIN_HIT })}
-                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT,
-                          paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s2 }}>
+                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT }}>
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
           {!open && summary ? <Text numberOfLines={2} style={{ ...TYPE.caption, color: palette.sub }}>{summary}</Text> : null}
         </View>
         <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
       </Pressable>
-      {open && <View style={{ paddingHorizontal: SPACE.s3, paddingBottom: SPACE.s3, gap: SPACE.s2 }}>{children}</View>}
+      {open && <View style={{ ...card(palette), padding: SPACE.s3, gap: SPACE.s2 }}>{children}</View>}
     </View>
   );
 }
