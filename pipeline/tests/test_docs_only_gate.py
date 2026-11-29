@@ -1,7 +1,7 @@
 """(T1281) THE DOCS-ONLY GATE'S CLASSIFIER (scripts/ci_paths.py `docs_only`, `change_paths`): a branch whose every changed
 path is in the docs area alone skips the two suites in scripts/before_pr.sh; anything else, an empty diff and a diff
-that cannot be computed take the full gate. The areas are CI's, and the local gate is STRICTER than CI here (CI's docs area also takes docs/**/*.py,
-tickets/ids/*.py and docs/seo/outreach/*; changing CI's side is an open owner proposal)."""
+that cannot be computed take the full gate. The areas are CI's (T1291: docs/**/*.py and tickets/**/*.py are pipeline's, docs/seo/outreach/** is the app's), and the
+local gate is still STRICTER than CI for a docs/ or tickets/ file that is neither prose nor a .py (a .json, .csv, .sh, an image)."""
 from __future__ import annotations
 
 import importlib.util
@@ -106,10 +106,15 @@ def test_the_command_line_says_which_of_the_three(repo, monkeypatch):
 def test_a_file_that_is_not_prose_under_docs_or_tickets_takes_the_full_gate():
     """Two pipeline tests rglob every *.py in the repo, so a docs/ .py is read by the tier although CI's areas call it
     docs. Only *.md and tickets/ids/* are prose. Mutation: drop the kind check -> every case below is docs-only."""
-    for p in ("docs/curation-review/name-variants/mine.py", "docs/x.json", "docs/shots/a.png", "docs/t.js", "docs/a.sh",
-              "docs/seo/outreach/tracker.csv", "tickets/ids/T9999.py", "tickets/ids/sub/run.sh", "tickets/ids/T12x", "tickets/closed.tsv", "tickets/archive/closed-2026.tar.gz"):
+    for p in ("docs/x.json", "docs/shots/a.png", "docs/t.js", "docs/a.sh",
+              "tickets/ids/sub/run.sh", "tickets/ids/T12x", "tickets/closed.tsv", "tickets/archive/closed-2026.tar.gz"):
         ok, why = CP.docs_only(["docs/a.md", p])
         assert not ok and p in why and "not prose" in why, (p, why)
+    # (T1291) code under docs/ and tickets/, and the outreach pages, are in another area too: named so, not "not prose"
+    for p, area in (("docs/curation-review/name-variants/mine.py", "pipeline"), ("tickets/ids/T9999.py", "pipeline"),
+                    ("docs/seo/outreach/tracker.csv", "app"), ("docs/seo/outreach/forum-post.md", "app")):
+        ok, why = CP.docs_only(["docs/a.md", p])
+        assert not ok and p in why and area in why and "not docs alone" in why, (p, why)
 
 
 def test_a_planted_docs_py_change_makes_the_branch_full_gate(repo):

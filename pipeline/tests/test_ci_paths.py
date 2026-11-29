@@ -39,7 +39,13 @@ def test_the_match_is_githubs_glob(path, pattern, hit):
 def test_areas_of_a_change():
     assert CP.areas_of(["docs/STATUS.md"]) == {"docs"}
     assert CP.areas_of(["NOTICE.txt"]) == set()
-    assert CP.areas_of(["README.md"]) == {"docs", "pipeline"}            # (T995 review) test_doc_drift reads it; (T1081) its size budget
+    assert CP.areas_of(["README.md"]) == {"docs", "app", "pipeline"}     # (T995 review) test_doc_drift reads it; (T1081) its size budget; (T1291) an app test reads it
+    # (T1291) the loose inputs: outreach pages and the store creative are app inputs, code under docs/ and tickets/ is pipeline's
+    assert CP.areas_of(["docs/seo/outreach/tracker.csv"]) == {"docs", "app"}
+    assert CP.areas_of(["docs/app-integration/store/graphics/store/light/appstore-creative/header.png"]) == {"docs", "app", "pipeline"}
+    assert CP.areas_of(["docs/curation-review/name-variants/mine.py"]) == {"docs", "pipeline"}
+    assert CP.areas_of(["tickets/ids/T9999.py"]) == {"docs", "pipeline"}
+    assert CP.areas_of(["pipeline/tests/test_answers_26.py"]) >= {"app", "pipeline"}
     assert CP.areas_of(["pipeline/regs/README.md"]) >= {"docs"}          # (T1081) any markdown file's length is budgeted
     assert CP.areas_of(["pipeline/newstage/__init__.py"]) >= {"docs"}    # (T1081) a new package needs its README
     assert CP.areas_of([".github/workflows/feeds-hydat.yml"]) == {"pipeline"}   # test_workflow_pins reads it
