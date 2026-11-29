@@ -311,7 +311,7 @@ describe("<WaterMapView>", () => {
       "Skeena River Eco Reserve boundary near the Exchamsiks River confluence → Exchamsiks River confluence", stem.where]);
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
     // (T1140, owner 2026-11-25 17:31) the side channel, with no ends of its own, by the release's own words for it; since
-    // T1199 (#391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named by that area, and the bar under the
+    // T1199 (PR 391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named by that area, and the bar under the
     // water's name drops the repeat (T1140 "Drop the repeat"), its full name the label
     expect([screen.queryByRole("dialog"), name(), where(), screen.getByTestId("water-map-name").getAttribute("aria-label")])
       .toEqual([null, "Inside Skeena River Eco Reserve", side.where, side.name]);

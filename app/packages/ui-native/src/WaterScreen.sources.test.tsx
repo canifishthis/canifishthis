@@ -113,7 +113,7 @@ const CASES: Case[] = [
   { item: "gnis:2936", part: 11, day: [7, 15] },
   { item: "gnis:2936", part: 11, day: [10, 22] },
   { item: "gnis:2936", part: 5, day: [4, 1] },
-  // (the 0.10.0 re-cut) the Peace's open stretch below Site C: T1199 (#372, no piece under 100 m) gave its 10 m piece at the
+  // (the 0.10.0 re-cut) the Peace's open stretch below Site C: T1199 (PR 372, no piece under 100 m) gave its 10 m piece at the
   // B.C. border (part 1 before) to the closed Clayhurst reserve part, so the same rules are part 2's now
   { item: "gnis:14619", part: 2, day: [8, 1] },
   { item: "gnis:12227", part: 2, day: [5, 20] },

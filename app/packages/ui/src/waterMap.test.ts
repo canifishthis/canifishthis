@@ -225,7 +225,7 @@ describe("(T750) no fork: the Skeena's Ecological Reserve steps up one line", ()
     expect(ups.map((s) => view(g, s).current.name)).toEqual([
       "Skeena River Eco Reserve boundary near the Exchamsiks River confluence → Exchamsiks River confluence",
       // (T1140, owner 2026-11-25 17:31: "The data's own label") the side channel, which has no ends of its own, by the
-      // release's own words for it — since T1199 (#391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named
+      // release's own words for it — since T1199 (PR 391, the 0.10.0 cut) the cut puts it inside the Reserve, so it is named
       // by the area it lies inside; (T768) the third is the run above the Exchamsiks, whatever part end it runs up to
       "Skeena River inside Skeena River Eco Reserve",
       partName(g, ix(SK_EXCHAMSIKS_UP))]);

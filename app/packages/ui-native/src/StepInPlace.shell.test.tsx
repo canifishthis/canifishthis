@@ -126,7 +126,7 @@ describe("(T731) a step on a water's map changes the bar in place", () => {
     // the Exchamsiks at the Lakelse; the next cut moves them again): the walk is the water's own group, from its lowest
     // part four entries up and back. What makes it THE FORK is held by the ends: the second entry is the Ecological
     // Reserve, the fourth the km-less side channel (no ends: T1140, owner 2026-11-25 17:31, said by the release's own
-    // words for it, "Side channel (…)"; since T1199 (#391, the 0.10.0 cut) the cut puts it inside the Reserve: its low end
+    // words for it, "Side channel (…)"; since T1199 (PR 391, the 0.10.0 cut) the cut puts it inside the Reserve: its low end
     // is the Reserve's "inside" token and it is named by the area it lies inside)
     const g = await loadWaterGroup(await openRegsStore(openRegsFixtureWithLines()), "gnis:2936");
     expect([g.parts[1]!.lo, g.parts[3]!.lo, partName(g, 3), g.parts.length > 5])
