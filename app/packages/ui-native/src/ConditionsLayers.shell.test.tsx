@@ -224,7 +224,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
 describe("the gauge dots follow the map's horizon (T126)", () => {
   // (T1189) the map's chips are gone: the day is the foot's tiles' pick (pinned in ForecastRow.test / HorizonShared.test); here the Shell is
   // STARTED on a day, which is the same one horizon state
-  it("+3 asks the rivers and the dots at +3; Temperature and Level ask both at now; Change and +10 open on Now", async () => {
+  it("+3 asks the rivers and the dots at +3; Temperature and Level ask both at now; Change asks Change; +10 opens on Now", async () => {
     await mount("conditions");
     const atNow = { ...horizonAsked };
     cleanup();
@@ -242,6 +242,6 @@ describe("the gauge dots follow the map's horizon (T126)", () => {
     await mount("conditions", 10);
     expect([atNow, atThree, temp, level, change, { ...horizonAsked }]).toEqual([
       { standing: 0, gauges: 0 }, { standing: 3, gauges: 3 }, { standing: 0, gauges: 0 }, { standing: 0, gauges: 0 },
-      { standing: 0, gauges: 0 }, { standing: 0, gauges: 0 }]);
+      { standing: "change", gauges: "change" }, { standing: 0, gauges: 0 }]);
   });
 });

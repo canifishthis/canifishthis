@@ -182,8 +182,11 @@ function Outlined({ outline, children }: { outline?: string; children: ReactNode
   return outline ? <View testID="legend-outline" style={{ borderWidth: 1, borderColor: outline, padding: 1 }}>{children}</View> : <>{children}</>;
 }
 
+/** (T1283) the size of a quiet entry's words (the map's scale bar reads 11) */
+const QUIET_TEXT = 11;
+
 /** One "29 closed" entry. The count is the point — it says how much map is that colour. */
-export function LegendCount({ palette, colour, n, label, line, dotted, boundary, entryId = "legend-entry", striped, issue, edge, cased, rim, ring, outline, tight, onPress, alone, faded }:
+export function LegendCount({ palette, colour, n, label, line, dotted, boundary, entryId = "legend-entry", striped, issue, edge, cased, rim, ring, outline, tight, quiet, onPress, alone, faded }:
   { palette: Palette; colour: string; n?: number; label: string;
     /**
      * Draw the swatch as a LINE instead of a square — for a key to lines. Every line swatch is
@@ -215,6 +218,8 @@ export function LegendCount({ palette, colour, n, label, line, dotted, boundary,
     outline?: string;
     /** (T396) the regulations key's narrower swatches and closer label (`LEGEND_ROWS`), so its rows fit a phone */
     tight?: boolean;
+    /** (T1283) a QUIET entry: its words in the small caption size, for a note that must not compete with the map (the ring's note) */
+    quiet?: boolean;
     /** (T377) a TAPPABLE class: a tap shows it alone on the map (`isolate`), again shows every class */
     onPress?: () => void;
     /** (T377) this class is the one shown alone (its label in ink, the same width); `faded`: another one is (the entry dimmed, as its water) */
@@ -239,7 +244,7 @@ export function LegendCount({ palette, colour, n, label, line, dotted, boundary,
       {n !== undefined && (
         <Text style={{ ...TYPE.figure, fontSize: LEGEND_TEXT, color: palette.ink }}>{n}</Text>
       )}
-      <Text style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: alone ? palette.ink : palette.sub }}>{label}</Text>
+      <Text style={{ ...TYPE.small, fontSize: quiet ? QUIET_TEXT : LEGEND_TEXT, lineHeight: quiet ? 14 : 20, color: alone ? palette.ink : palette.sub }}>{label}</Text>
   </>);
   if (!onPress) return <View testID={entryId} style={row}>{body}</View>;
   return (

@@ -20,7 +20,7 @@ function check(now: number, seq: readonly number[], n: number): string | null {
   const s = forecastSentence("N", tiles).replace(/^N: /, "");
   const bounded = n < FORECAST_ROW_DAYS;
   const bad = (why: string) => `${why}: now=${now} seq=${seq.join("")} n=${n} -> ${s}`;
-  let m = new RegExp(`^${B} (all week|through ${D})$`).exec(s);
+  let m = new RegExp(`^${B} (all week|until the end of ${D})$`).exec(s);
   if (m) {                                                           // HOLDS
     if (bandOf(m[1]!) !== now || seq.some((b) => b !== now)) return bad("HOLDS over a different band");
     if ((m[2] === "all week") === bounded) return bad("all week / through mismatch");
@@ -30,7 +30,7 @@ function check(now: number, seq: readonly number[], n: number): string | null {
   m = new RegExp(`^${B} now, (.*)$`).exec(s);
   if (!m || bandOf(m[1]!) !== now) return bad("unparsed");
   const rest = m[2]!;
-  const range = new RegExp(`^then up and down between ${B} and ${B}( through ${D})?$`).exec(rest);
+  const range = new RegExp(`^then goes up and down between ${B} and ${B}( until the end of ${D})?$`).exec(rest);
   if (range) {                                                       // UP_AND_DOWN
     const lo = Math.min(...seq.slice(0, n)), hi = Math.max(...seq.slice(0, n));
     if (bandOf(range[1]!) !== lo || bandOf(range[2]!) !== hi || lo === hi) return bad("range is not min and max");
@@ -41,14 +41,14 @@ function check(now: number, seq: readonly number[], n: number): string | null {
   if (clauses.length > 3) return bad("more than three clauses");
   const covered = new Array<number>(n + 1).fill(0);
   let prevBand = now, firstDay = -1;
-  const parsed = clauses.map((c) => new RegExp(`^${B} (from ${D}|on ${D})( through ${D})?$`).exec(c));
+  const parsed = clauses.map((c) => new RegExp(`^${B} (from ${D}|on ${D})( until the end of ${D})?$`).exec(c));
   if (parsed.some((x) => !x)) return bad("unparsed clause");
   parsed.forEach((x, i) => {
     const band = bandOf(x![1]!), start = dayOf((x![3] ?? x![4])!);
     const last = i === parsed.length - 1;
     const nextStart = last ? n + 1 : dayOf((parsed[i + 1]![3] ?? parsed[i + 1]![4])!);
     const on = !!x![4];
-    const end = on ? start + 1 : x![5] ? dayOf(x![5]!.replace(" through ", "")) + 1 : nextStart;
+    const end = on ? start + 1 : x![5] ? dayOf(x![5]!.replace(" until the end of ", "")) + 1 : nextStart;
     if (on && !last && nextStart !== start + 1) firstDay = -2;
     if (band === prevBand) firstDay = -3;
     prevBand = band;

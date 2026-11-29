@@ -31,6 +31,13 @@ describe("the Conditions key names the ring once (T636), on the map (T681)", () 
     render(<MapLegend col={col("discharge", true)} conditions palette={LIGHT} theme="light" mapDay={null} />);
     expect(screen.queryByTestId("legend-ring")).toBeNull();
   });
+  it("is a quiet one-line caption (T1283): no border, 11 px words on a faint card, on the map's 14 px grid line", () => {
+    legend("discharge", true);
+    const card = getComputedStyle(screen.getByTestId("gauge-only-key"));
+    expect([card.borderTopWidth, card.left, card.opacity]).toEqual(["0px", "14px", "0.8"]);
+    const words = screen.getByText(OTHER_QUANTITY_WORDS.level.key);
+    expect(getComputedStyle(words).fontSize).toBe("11px");
+  });
   it("under Flow: 'Gauge reports level only', the swatch a grey dot in the ring's colour", () => {
     legend("discharge", true);
     const ring = screen.getByTestId("legend-ring");

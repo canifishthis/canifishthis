@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerFrom, buildStandingClasses, sectionStanding, type PanelMember, type SectionId, type StationId } from "@app/data";
-import { ROW_HORIZONS, basinDaysVM, codedChange, forecastRowVM, rowHorizon, type RunChange, type SourceChange } from "@app/core";
+import { ROW_HORIZONS, basinDaysVM, codedChange, forecastRowVM, MAP_HORIZONS, mapHorizon, type RunChange, type SourceChange } from "@app/core";
 import { classMarks, standingValues } from "./conditionsColour";
 import { changeChartModel, changeView, donorView, forecastDrawn, flowHorizon, horizonChips, NO_MODEL_PICK, pickModel,
          realtimeOnly } from "./panel";
@@ -49,7 +49,7 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
     expect([flowHorizon(5, "discharge"), horizonChips(5, "discharge").filter((c) => c.on).map((c) => c.day)]).toEqual([5, [5]]);
   });
 
-  it("NO CONTROL offers a day outside the row: the panel header's chips, the water card's list and the foot's tiles are all within ROW_HORIZONS", () => {
+  it("NO CONTROL offers a day outside Now..+7 but the foot's Change cell: the panel header's chips, the water card's list and the foot's tiles are all within ROW_HORIZONS (the water card never lists Change)", () => {
     const offered = new Set<unknown>([
       ...horizonChips(0, "discharge").map((c) => c.day),
       ...basinDaysVM("X", new Map(), 0, "discharge", NOW).days.map((d) => d.day),
@@ -60,12 +60,19 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
     expect([...offered].filter((d) => !ROW_HORIZONS.includes(d as never))).toEqual([]);
     expect([...offered].length).toBeGreaterThan(0);
     // and the one setter every control calls (`useHorizon`'s pick, through the Shell's `setHorizon`) is fed these alone: a day past the row
-    // is refused at the entries (a link, a kept state: `rowHorizon`), never snapped silently on a tap
+    // is refused at the entries (a link, a kept state: `mapHorizon`), never snapped silently on a tap
+    // (T1284) the one extra control is the foot's last cell, Change, which sets the existing "change" horizon
+    const cells = (q: "discharge" | "level") => forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false },
+      { day: 1, percentile: 0.5, cover: 1, steadyPercentile: null, elsewhere: false, unweighed: false }], "change", q, NOW).change;
+    expect(cells("discharge")).toEqual({ chip: "Change", label: "Expected change over the next 10 days, showing", on: true });
+    expect(cells("level")).toBeNull();                                                  // Level has no forecast: Change would do nothing
+    expect(forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false }], 0, "discharge", NOW).change).toBeNull();
   });
 
-  it("the row's horizons: Now .. +7; Change and +8 .. +10 become Now (a link or a kept state that names one opens on Now)", () => {
+  it("the map's horizons: Now .. +7 and Change; +8 .. +10 become Now (a link or a kept state that names one opens on Now)", () => {
     expect(ROW_HORIZONS).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(([0, 1, 7, 8, 10, "change"] as const).map((h) => rowHorizon(h))).toEqual([0, 1, 7, 0, 0, 0]);
+    expect(MAP_HORIZONS).toEqual([0, 1, 2, 3, 4, 5, 6, 7, "change"]);
+    expect(([0, 1, 7, 8, 10, "change"] as const).map((h) => mapHorizon(h))).toEqual([0, 1, 7, 0, 0, "change"]);
   });
 });
 
