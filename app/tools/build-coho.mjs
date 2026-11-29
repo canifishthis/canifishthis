@@ -2,7 +2,8 @@
 /**
  * (T814, owner 2026-11-17) THE COHO LOADER'S SPRITE SHEETS, baked from the owner's generator.
  *
- *   node tools/build-coho.mjs           -> `pnpm coho:build`: renders the sheets + writes coho.generated.ts
+ *   node tools/build-coho.mjs           -> `pnpm coho:build`: renders the sheets + writes coho.generated.ts (and, T844,
+ *                                          the web's sheets + cohoWeb.generated.ts)
  *   node tools/build-coho.mjs --check   -> `pnpm coho` (in `pnpm check`): writes nothing, fails on any drift
  *
  * THE SOURCE OF TRUTH is `tools/fish-loader/fish_loader.py`, the owner's script, as he sent it: a two-block linocut
@@ -22,9 +23,14 @@
  *     sheet per distinct ink + red pair, named after the first theme that wears it; the module maps every theme to its
  *     sheet. The ground behind the loader (`color.ui.coho.ground`) is drawn by the component, never baked.
  *
- * (T1271 i, owner 2026-11-28: "Drop the file") THE WEB HAS NO SHEET. Its loader (`CohoLoader.web.tsx`) draws one still, frame 0
- * (`coho/coho-<theme>-still.png`, 384 x 160 px: 2 px per CSS px of the 192 px loader, the same picture the export's HTML
- * shell paints first, `tools/web-shell.mjs`): the 146 KB swimming sheet (T844, T852) and its generator step are gone.
+ * (T844, owner 2026-11-17: "make way smaller for web") THE WEB'S SHEETS, `coho-<theme>-web.webp`, read only by the web
+ * loader (`CohoLoader.web.tsx`, through `cohoWeb.generated.ts`, which nothing a phone bundles imports): the same drawing at
+ * its own frame size (`WEB_FRAME_PX`, below), `WEB_FRAMES` frames over the same loop (10 fps, not 20) and each pixel put back on the line
+ * between its two inks (`fish-loader/web_sheet.py`, `WEB_MIX` x `WEB_ALPHA` steps), so the lossless WebP packs it as a
+ * palette: ~105 KB, not 908 KB. On Fast 3G the phones' sheet came in after the map, so the web's coho never swam.
+ * (T852) `WEB_FRAME_PX` 384 x 160: 2 px per CSS px of the 192 px loader (it was the phones' 288, 1.5 px), ~146 KB a
+ * sheet (from ~105 KB), 9.8 MB decoded; the phones' 480 would be ~188 KB, past the 150 KB the web's budget holds
+ * (tools/web-shell.test.ts). Same aspect as the phones' frame, so `cohoHeight` and frame 0 (`pnpm splash`) still agree.
  *
  * WHY --check DOES NOT RE-DRAW. Re-rendering is byte-stable on one machine, but the drawing is floating point and the
  * Mac and CI's Linux were never compared (the T80 lesson: zlib's bytes already differed by CPU). So the check reads the
@@ -43,6 +49,8 @@ const GENERATOR = here("./fish-loader/fish_loader.py");
 const FACTS = here("./fish-loader/sheet_facts.py");
 const SHEET_DIR = here("../packages/ui-native/src/coho/");
 const MODULE = here("../packages/ui-native/src/coho.generated.ts");
+const WEB_MODULE = here("../packages/ui-native/src/cohoWeb.generated.ts");
+const WEB_SHEET = here("./fish-loader/web_sheet.py");
 const META = here("../packages/map/style/style.meta.json");
 
 /** The app's options for the generator (see the header). */
@@ -53,13 +61,23 @@ const FRAMES = 80, FPS = 20;
 /** The design canvas's aspect (fish_loader.py VW x VH): the frame height follows the width. */
 const VW = 732, VH = 305;
 const FRAME_H = Math.round((FRAME_PX * VH) / VW);
+/** (T852) The web's frame: 2 px per CSS px of the 192 px loader (see the header). Its aspect must be the phones'. */
+const WEB_FRAME_PX = 384;
+const WEB_FRAME_H = Math.round((WEB_FRAME_PX * VH) / VW);
+if (WEB_FRAME_PX * FRAME_H !== FRAME_PX * WEB_FRAME_H) throw new Error("build-coho: the web's frame must have the phones' aspect");
 const ROWS = Math.ceil(FRAMES / COLUMNS);
 const LOOP_MS = Math.round((1000 * FRAMES) / FPS);
-/** (T852) Every sheet fits a phone's 4096 px texture limit, and fills its grid. */
+/** (T844) The web's sheets: half the frames over the same loop, the colours stepped (see the header). */
+const WEB_FRAMES = 40, WEB_FPS = 10, WEB_MIX = 4, WEB_ALPHA = 16;
+const WEB_ROWS = Math.ceil(WEB_FRAMES / COLUMNS);
+if (Math.round((1000 * WEB_FRAMES) / WEB_FPS) !== LOOP_MS) throw new Error("build-coho: the web's loop must be the phones' loop");
+/** (T852) Every sheet fits a phone's 4096 px texture limit, and fills its grid (the web's CSS steps show every cell). */
 const TEXTURE_PX = 4096;
-if (FRAMES % COLUMNS) throw new Error(`build-coho: the ${FRAMES} frames leave the last of ${COLUMNS} columns part-filled`);
-if (FRAME_PX * COLUMNS > TEXTURE_PX || FRAME_H * ROWS > TEXTURE_PX)
-  throw new Error(`build-coho: the sheet is ${FRAME_PX * COLUMNS} x ${FRAME_H * ROWS} px, past ${TEXTURE_PX}`);
+for (const [what, frames, rows, fw, fh] of [["phones'", FRAMES, ROWS, FRAME_PX, FRAME_H], ["web's", WEB_FRAMES, WEB_ROWS, WEB_FRAME_PX, WEB_FRAME_H]]) {
+  if (frames % COLUMNS) throw new Error(`build-coho: the ${what} ${frames} frames leave the last of ${COLUMNS} columns part-filled`);
+  if (fw * COLUMNS > TEXTURE_PX || fh * rows > TEXTURE_PX)
+    throw new Error(`build-coho: the ${what} sheet is ${fw * COLUMNS} x ${fh * rows} px, past ${TEXTURE_PX}`);
+}
 
 const check = process.argv.includes("--check");
 if (!existsSync(PY)) throw new Error(`build-coho: no Python at ${PY} — make the repo's .venv (pip install -r requirements.txt -c constraints.txt)`);
@@ -112,19 +130,47 @@ ${[...names].sort().map((t) => `    ${t}: ${ident(sheetOf[t])},`).join("\n")}
 } as const;
 `;
 
+const webModuleText = `/// <reference path="./assets.d.ts" />
+/**
+ * GENERATED by \`pnpm coho:build\` (tools/build-coho.mjs) from the owner's tools/fish-loader/fish_loader.py. Do not edit.
+ *
+ * (T844) The WEB's coho loader (owner 2026-11-17: "make way smaller for web"): ${WEB_FRAMES} frames of ${WEB_FRAME_PX}x${WEB_FRAME_H} px in a
+ * ${COLUMNS} x ${WEB_ROWS} sheet, ${LOOP_MS} ms a loop (${WEB_FPS} fps), each pixel on ${WEB_MIX} steps between its two inks and ${WEB_ALPHA} of
+ * alpha (\`fish-loader/web_sheet.py\`). Imported by \`CohoLoader.web.tsx\` only: a phone bundles \`coho.generated.ts\`'s.
+ */
+${[...sheets.keys()].map((n) => `import ${ident(n)}Web from "./coho/${n}-web.webp";`).join("\n")}
+
+export const COHO_WEB = {
+  /** Frames in a loop. */
+  frames: ${WEB_FRAMES},
+  /** The sheet's grid. */
+  columns: ${COLUMNS},
+  rows: ${WEB_ROWS},
+  /** One frame, in sheet px (T852: 2 px per CSS px of the loader; the phones' frame's aspect). */
+  frame: { width: ${WEB_FRAME_PX}, height: ${WEB_FRAME_H} },
+  /** One loop (${WEB_FRAMES} frames at ${WEB_FPS} fps): the phones' loop. */
+  loopMs: ${LOOP_MS},
+  /** Each theme's sheet. */
+  sheets: {
+${[...names].sort().map((t) => `    ${t}: ${ident(sheetOf[t])}Web,`).join("\n")}
+  },
+} as const;
+`;
+
 const facts = (files) => execFileSync(PY, ["-I", FACTS, ...files], { encoding: "utf8" })
   .trim().split("\n").map((l) => JSON.parse(l));
 
 if (check) {
   const bad = [];
   if (!existsSync(MODULE) || readFileSync(MODULE, "utf8") !== moduleText) bad.push(`${MODULE} differs from what the tokens make`);
-  // each sheet: [file, its pair, its rows, its frame]
-  const all = [...sheets].map(([n, p]) => [join(SHEET_DIR, `${n}.webp`), p, ROWS, [FRAME_PX, FRAME_H]]);
+  if (!existsSync(WEB_MODULE) || readFileSync(WEB_MODULE, "utf8") !== webModuleText) bad.push(`${WEB_MODULE} differs from what the tokens make`);
+  // each sheet: [file, its pair, its rows, its frame]; the web's (T844) beside the phones'
+  const all = [...sheets].flatMap(([n, p]) => [[join(SHEET_DIR, `${n}.webp`), p, ROWS, [FRAME_PX, FRAME_H]],
+    [join(SHEET_DIR, `${n}-web.webp`), p, WEB_ROWS, [WEB_FRAME_PX, WEB_FRAME_H]]]);
   const missing = all.filter(([f]) => !existsSync(f));
   for (const [f] of missing) bad.push(`no sheet ${f}`);
   const known = new Set(all.map(([f]) => f.split("/").pop()));
-  // the web's two stills (`coho-<theme>-still.png`, T1271) are pictures, not sheets: `CohoLoader.web.tsx` and the HTML shell draw them
-  const stray = readdirSync(SHEET_DIR).filter((f) => !known.has(f) && !f.endsWith("-still.png"));
+  const stray = readdirSync(SHEET_DIR).filter((f) => !known.has(f));
   for (const f of stray) bad.push(`a sheet no theme wears: ${f}`);
   if (!missing.length) {
     for (const [i, got] of facts(all.map(([f]) => f)).entries()) {
@@ -138,7 +184,7 @@ if (check) {
     console.error(`coho: ${bad.length} problem(s) — run \`pnpm coho:build\`\n  ${bad.join("\n  ")}`);
     process.exit(1);
   }
-  console.log(`coho: ${sheets.size} sheet(s) match the tokens (${names.map((t) => `${t} -> ${sheetOf[t]}`).join(", ")})`);
+  console.log(`coho: ${sheets.size} sheet(s) and their web sheets match the tokens (${names.map((t) => `${t} -> ${sheetOf[t]}`).join(", ")})`);
 } else {
   mkdirSync(SHEET_DIR, { recursive: true });
   const tmp = mkdtempSync(join(tmpdir(), "coho-"));
@@ -152,13 +198,25 @@ if (check) {
           meta.rows !== ROWS || meta.loop_ms !== LOOP_MS)
         throw new Error(`build-coho: the generator made ${JSON.stringify(meta)}, not the grid this tool states`);
       copyFileSync(join(tmp, `${name}_sheet.webp`), join(SHEET_DIR, `${name}.webp`));
+      // (T844) the web's: the same drawing, WEB_FRAMES frames over the same loop, then its colours stepped
+      const web = `${name}-web-${WEB_FRAMES}`;
+      execFileSync(PY, ["-I", GENERATOR, "--sheet-only", "--format", "webp", "--width", String(WEB_FRAME_PX),
+        "--cols", String(COLUMNS), "--frames", String(WEB_FRAMES), "--fps", String(WEB_FPS),
+        "--ink", ink, "--accent", red, "--name", web, "--out", tmp], { stdio: "inherit" });
+      const wm = JSON.parse(readFileSync(join(tmp, `${web}.json`), "utf8"));
+      if (wm.frame_width !== WEB_FRAME_PX || wm.frame_height !== WEB_FRAME_H || wm.columns !== COLUMNS || wm.rows !== WEB_ROWS ||
+          wm.loop_ms !== LOOP_MS)
+        throw new Error(`build-coho: the generator made ${JSON.stringify(wm)}, not the web grid this tool states`);
+      execFileSync(PY, ["-I", WEB_SHEET, join(tmp, `${web}_sheet.webp`), join(SHEET_DIR, `${name}-web.webp`),
+        "--ink", ink, "--red", red, "--mix", String(WEB_MIX), "--alpha", String(WEB_ALPHA)], { stdio: "inherit" });
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
-  for (const f of readdirSync(SHEET_DIR)) if (f.endsWith(".webp") && !sheets.has(f.replace(/\.webp$/, ""))) unlinkSync(join(SHEET_DIR, f));
+  for (const f of readdirSync(SHEET_DIR)) if (!sheets.has(f.replace(/(-web)?\.webp$/, ""))) unlinkSync(join(SHEET_DIR, f));
   writeFileSync(MODULE, moduleText);
-  const kb = [...sheets.keys()].map((n) => `${n}.webp`)
+  writeFileSync(WEB_MODULE, webModuleText);
+  const kb = [...sheets.keys()].flatMap((n) => [`${n}.webp`, `${n}-web.webp`])
     .map((f) => `${f} ${(readFileSync(join(SHEET_DIR, f)).length / 1024).toFixed(0)} KB`);
   console.log(`coho: ${FRAMES} frames ${FRAME_PX}x${FRAME_H}, ${COLUMNS}x${ROWS}; ${kb.join(", ")}; decoded ` +
     `${((FRAMES * FRAME_PX * FRAME_H * 4) / 1e6).toFixed(1)} MB each`);

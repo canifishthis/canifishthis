@@ -2,12 +2,9 @@
 /**
  * THE NATIVE SPLASH, DRAWN FROM THE LOADER (T244, owner 2026-10-29; T843, owner 2026-11-17: the coho, not the circling fish).
  *
- *   node tools/build-splash.mjs            -> writes apps/mobile/assets/splash/splash-{light,dark}.png
+ *   node tools/build-splash.mjs            -> writes apps/mobile/assets/splash/splash-{light,dark}.png and (T844) the web's
+ *                                             opening picture, web-frame0-{light,dark}.png (the web sheet's frame 0)
  *   node tools/build-splash.mjs --check    -> exits 1 when either committed file differs (`pnpm splash`)
- *
- * (T1271 i) The web's opening picture is no longer drawn here: the web has no sheet (its 146 KB swimming sheet was dropped, owner
- * 2026-11-28), so `packages/ui-native/src/coho/coho-{light,dark}-still.png` (384 x 160 px, the old sheet's frame 0 byte for byte)
- * are the web's source pictures, held by tools/web-shell.test.ts, not generated.
  *
  * The native splash (expo-splash-screen) must hand off to the boot screen's loader with no jump, so it is not new art:
  * it is the loader's own frame 0. Since T814 the boot screen's loader is the coho (`CohoLoader`, `COHO_WIDTH` = 192 dp
@@ -73,7 +70,7 @@ function pngRGBA(w, h, rgba) {
   return Buffer.concat([SIG, chunk("IHDR", ihdr), chunk("IDAT", Buffer.from(zlibSync(raw, { level: 9 }))), chunk("IEND", Buffer.alloc(0))]);
 }
 
-/** The coho module's facts: the frame size and each theme's sheet file. */
+/** The coho module's facts: the frame size and each theme's sheet file; (T844) `web`: the web's sheets' module. */
 function coho(module = "coho.generated.ts") {
   const src = readFileSync(here(`../packages/ui-native/src/${module}`), "utf8");
   const fw = Number(/frame:\s*\{\s*width:\s*(\d+)/.exec(src)?.[1]);
@@ -124,8 +121,14 @@ function draw(px, fw, fh) {
 }
 
 const { fw, fh, sheetOf } = coho();
+const web = coho("cohoWeb.generated.ts");
+// (T852) the web's frame is its own size (2 px per CSS px; the phones' 2.5 px per dp), at the phones' aspect
+if (web.fw * fh !== fw * web.fh) throw new Error("build-splash: the web's coho frame is not the phones' aspect");
 const files = ["light", "dark"].flatMap((name) => [
   { path: here(`../apps/mobile/assets/splash/splash-${name}.png`), ...draw(frameZero(sheetOf(name), fw, fh), fw, fh) },
+  // (T844) the web's opening picture: the WEB sheet's frame 0 at its own pixels (the web draws it at 2 px per CSS px
+  // too, T852), shown by the export's HTML shell (`tools/web-shell.mjs`) until that sheet has arrived: the same picture
+  { path: here(`../apps/mobile/assets/splash/web-frame0-${name}.png`), bytes: pngRGBA(web.fw, web.fh, frameZero(web.sheetOf(name), web.fw, web.fh)), far: 0 },
 ]);
 
 if (process.argv.includes("--check")) {

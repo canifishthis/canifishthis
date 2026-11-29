@@ -18,8 +18,8 @@ export const COHO_GROUND_PAD = 10;
 
 /**
  * The sheet printed in this palette's coho ink and red: the theme whose tokens those are. A palette no theme wears has
- * no sheet, and says so (a sheet in other colours would be a guess). `sheets`: the web passes its stills
- * (`COHO_STILL.stills`, cohoStill.ts: it has no sheet, T1271); a phone takes the default.
+ * no sheet, and says so (a sheet in other colours would be a guess). (T844) `sheets`: the web passes its own
+ * (`COHO_WEB.sheets`, cohoWeb.generated.ts); a phone takes the default.
  */
 export function cohoSheet<S extends Record<ThemeName, unknown> = typeof COHO.sheets>(palette: Palette, sheets?: S): S[ThemeName] {
   const name = (Object.keys(THEMES) as ThemeName[])
