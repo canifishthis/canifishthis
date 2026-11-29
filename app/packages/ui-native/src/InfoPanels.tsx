@@ -13,6 +13,7 @@ import { hitProps, MIN_HIT } from "./regs/hit";
 import { SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { MiniMap } from "./MiniMap";
+import { mapModes } from "@app/ui";
 import type { Camera, MapProps, TileEndpoints } from "@app/map";
 import type { SectionKey } from "@app/core";
 
@@ -91,13 +92,14 @@ export function KeyStrip({ cells, palette, testID }: {
 
 /**
  * THE PINNED MAP of a charted lake: the gauge page's mini map (`MiniMap`: the same component, tiles, theme and lifecycle,
- * bare), the lake fitted, lit as the water, the Depth colouring on through the shared style (`lake: "surveyed"` and the
- * release's lake facts, as the main Info map is handed them; the depth layers on in the style's own `depth` group). It writes no
+ * bare), the lake fitted, lit as the water, the Depth colouring on through the shared style (the Info map's own `mapModes` with Depth chosen, never a second list). It writes no
  * saved layer choice and moves no other map.
  */
-export const DEPTH_CARD_MODES = { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain",
-                                  gauges: "standing", basin: "plain" } as const;
-export const DEPTH_CARD_GROUPS = { water: true, admin: false, protected: false, access: false, ownership: false, depth: true } as const;
+const DEPTH_CARD_LOOK = mapModes({ tab: "runs", flowParam: "discharge", horizon: 0, zoomedOut: false, paired: true, statusOk: false,
+                                  water: "regulations", basemap: "map", imageryUp: true, infoDepth: true,
+                                  groups: { water: true, admin: false, protected: false, access: false, ownership: false } });
+export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
+export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
 
 export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID }: {

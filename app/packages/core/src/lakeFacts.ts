@@ -188,7 +188,6 @@ export const LAKE_INFO_WORDS = {
   toConditions: "Flow, level and gauge",
   map: "Depth chart map of this lake",
   note: "The depth lines on the map come from a survey chart of the lake. The deepest line drawn is not always the deepest spot.",
-  kinds: { lake: "Lake", stream: "Stream", wetland: "Wetland" } as Readonly<Record<string, string>>,
 } as const;
 
 const FT_PER_M = 1 / 0.3048;

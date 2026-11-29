@@ -20,7 +20,7 @@
  */
 import { useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { areaWords, conditionsOpening, fitCamera, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, RUN_WORDS, runSheet, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
+import { waterNoun, areaWords, conditionsOpening, fitCamera, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, RUN_WORDS, runSheet, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import type { Horizon, PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -242,7 +242,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     ...(chart.year ? [{ label: W.year, value: chart.year }] : []),
     ...(areaHaWords ? [{ label: W.area, value: areaHaWords, sub: areaAc }] : []),
   ] : [];
-  const kindWord = waterKind ? W.kinds[waterKind] ?? null : null;
+  const noun = waterKind ? waterNoun(waterKind, "page") : null;      // the one noun (T116), a value in a row: capitalised
+  const kindWord = noun ? noun.charAt(0).toUpperCase() + noun.slice(1) : null;
   const pinned = chart && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
   const page = (
     <View style={{ flex: 1 }}>

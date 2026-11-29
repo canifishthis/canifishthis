@@ -98,6 +98,6 @@ describe("(T1297) no map without a chart: a lake with no depth lines, and a stre
     mount(source("stream", [12], null));
     await screen.findByTestId("info-about");
     expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-depth"), screen.queryByTestId("info-area")]).toEqual([null, null, null]);
-    expect(screen.getByTestId("info-kind").textContent).toBe("Kind of waterStream");
+    expect(screen.getByTestId("info-kind").textContent).toBe("Kind of waterRiver");
   });
 });
