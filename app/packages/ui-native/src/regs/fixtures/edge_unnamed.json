@@ -626,19 +626,19 @@
          }
         ],
         "src": [
-         3053,
-         3054,
-         3073,
-         3059
+         3055,
+         3056,
+         3075,
+         3061
         ]
        },
        "split": false,
        "src": [
-        3053,
-        3054,
-        3073,
-        3059,
-        3056
+        3055,
+        3056,
+        3075,
+        3061,
+        3058
        ],
        "sub": null,
        "tag": null
@@ -675,31 +675,33 @@
          }
         ],
         "src": [
-         3053,
-         3054,
-         3073,
-         3059
+         3055,
+         3056,
+         3075,
+         3061
         ]
        },
        "split": false,
        "src": [
-        3053,
-        3054,
-        3073,
-        3059,
-        3056
+        3055,
+        3056,
+        3075,
+        3061,
+        3058
        ],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Rainbow trout. counts toward the 2",
+       "a11y": "Rainbow trout. 50 cm (20 in) or less. counts toward the 2",
        "coming": [],
        "date": null,
        "fish": "RB",
        "key": "RB",
        "label": null,
-       "lines": [],
+       "lines": [
+        "50 cm (20 in) or less"
+       ],
        "name": "Rainbow trout",
        "origin": null,
        "quiet": [],
@@ -708,7 +710,7 @@
         "here": [
          {
           "bold": false,
-          "t": "Any size."
+          "t": "Size: 50 cm (20 in) or less."
          },
          {
           "bold": false,
@@ -717,32 +719,27 @@
          {
           "bold": false,
           "t": "Counts toward the 2 in all, together with brown trout, cutthroat trout and steelhead."
-         },
-         {
-          "bold": false,
-          "t": "Only 1 over 50 cm (20 in), 2 if one is a hatchery steelhead."
          }
         ],
         "src": [
-         3053,
-         3054,
-         3073,
-         3059
+         3055,
+         3075,
+         3061,
+         3058
         ]
        },
        "split": false,
        "src": [
-        3053,
-        3054,
-        3073,
-        3059,
-        3056
+        3055,
+        3075,
+        3061,
+        3058
        ],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Steelhead. Steelhead rules apply here; steelhead may not be present in this water. counts toward the 2",
+       "a11y": "Steelhead. a rainbow over 50 cm (20 in). Steelhead are known to be in this water. counts toward the 2",
        "coming": [],
        "date": null,
        "fish": "ST",
@@ -752,14 +749,14 @@
        "name": "Steelhead",
        "origin": null,
        "quiet": [
-        "Steelhead rules apply here; steelhead may not be present in this water."
+        "Steelhead are known to be in this water."
        ],
        "sheet": {
         "head": "Keep · counts toward the 2",
         "here": [
          {
           "bold": false,
-          "t": "Any size."
+          "t": "Here a steelhead is a rainbow over 50 cm (20 in)."
          },
          {
           "bold": false,
@@ -775,7 +772,7 @@
          },
          {
           "bold": false,
-          "t": "Steelhead rules apply here; steelhead may not be present in this water."
+          "t": "Steelhead are known to be in this water."
          },
          {
           "bold": false,
@@ -783,24 +780,24 @@
          }
         ],
         "src": [
-         3053,
          3055,
-         3378,
-         3382
+         3057,
+         3380,
+         3384
         ]
        },
        "split": false,
        "src": [
-        3053,
         3055,
-        3378,
-        3382,
-        3073,
         3057,
-        3056,
-        3054
+        3380,
+        3384,
+        3075,
+        3059,
+        3058,
+        3056
        ],
-       "sub": null,
+       "sub": "a rainbow over 50 cm (20 in)",
        "tag": null
       }
      ],
@@ -831,14 +828,14 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         3060,
-         3073
+         3062,
+         3075
         ]
        },
        "split": false,
        "src": [
-        3060,
-        3073
+        3062,
+        3075
        ],
        "sub": null,
        "tag": null
@@ -858,14 +855,14 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         3060,
-         3073
+         3062,
+         3075
         ]
        },
        "split": false,
        "src": [
-        3060,
-        3073
+        3062,
+        3075
        ],
        "sub": null,
        "tag": null
@@ -885,14 +882,14 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         3060,
-         3073
+         3062,
+         3075
         ]
        },
        "split": false,
        "src": [
-        3060,
-        3073
+        3062,
+        3075
        ],
        "sub": null,
        "tag": null
@@ -911,7 +908,7 @@
     "Your own limit, counted across every stream in Region 1 (excluding Haida Gwaii) you fish.",
     "Kept 2 on another stream? None more here.",
     "Kept 1 at a lake? Keep 2 more here. Fish from lakes count toward the 4 a day, not toward the 2 from streams.",
-    "Kept trout over 50 cm (20 in) elsewhere? It counts here too: at most 2 over 50 cm (20 in) a day in all — only 1 of them may be anything other than a steelhead."
+    "Kept trout over 50 cm (20 in) elsewhere? It counts here too: at most 2 over 50 cm (20 in) a day in all — only 1 of them may be anything other than a hatchery steelhead."
    ],
    "elsewhereLink": "Fished elsewhere today? ›",
    "fold": {
@@ -923,16 +920,16 @@
    "hatchLink": "How to tell a hatchery fish ›",
    "kind": "table",
    "src": [
-    3053,
-    3054,
-    3073,
-    3059,
-    3056,
     3055,
-    3378,
-    3382,
+    3056,
+    3075,
+    3061,
+    3058,
     3057,
-    3060
+    3380,
+    3384,
+    3059,
+    3062
    ],
    "together": null,
    "top": {
@@ -1629,7 +1626,10 @@
     "aria": "Sources: Province",
     "keys": [
      "zp:terminal_tackle::terminal_tackle.r7",
+     "zp:allowable_methods::allowable_methods.r1",
+     "zp:terminal_tackle::terminal_tackle.r5",
      "zp:crayfish_trapping::crayfish_trapping.r1",
+     "zp:crayfish_trapping::crayfish_trapping.r2",
      "zp:set_lining::set_lining.r1b",
      "zp:spear_fishing::spear_fishing.r3",
      "zp:prohibited_methods::prohibited_methods.r1",
@@ -1656,9 +1656,61 @@
        {
         "box": [
          43,
+         140.23,
+         190.73,
+         175.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         184.23,
+         369.98,
+         219.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
          578.31,
          185.23,
          602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         156.79,
+         589.31,
+         192.81,
+         602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
+         600.31,
+         178.77,
+         613.81
         ],
         "pdf": 10,
         "size": [
@@ -1769,7 +1821,7 @@
  "sheets": {},
  "status": "open",
  "target": {
-  "handle": 917553,
+  "handle": 932757,
   "kind": "section"
  },
  "terms": {
@@ -1838,6 +1890,7 @@
   "steelhead": "Steelhead",
   "steelhead_stamp": "Steelhead Stamp",
   "stream": "Stream (from streams)",
+  "treble_and_barbed_hooks": "Treble and barbed hooks",
   "tributaries": "Tributaries (Incl. Tribs, ✱)",
   "under_16": "Anglers under 16"
  },

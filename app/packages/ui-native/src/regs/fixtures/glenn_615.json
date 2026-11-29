@@ -585,7 +585,7 @@
        "to": 4
       }
      ],
-     "date": "until Oct 31, then release",
+     "date": null,
      "head": "Keep 5 in all",
      "inner": [],
      "kind": "keep",
@@ -594,9 +594,7 @@
      "rows": [
       {
        "a11y": "Brook trout. 2 total from these 4",
-       "coming": [
-        "From Nov 1 every one goes back."
-       ],
+       "coming": [],
        "date": null,
        "fish": "EB",
        "key": "EB",
@@ -622,25 +620,23 @@
          }
         ],
         "src": [
-         3136,
-         3145,
-         3138
+         3138,
+         3147,
+         3140
         ]
        },
        "split": false,
        "src": [
-        3136,
-        3145,
-        3138
+        3138,
+        3147,
+        3140
        ],
        "sub": null,
        "tag": null
       },
       {
        "a11y": "Brown trout. 2 total from these 4",
-       "coming": [
-        "From Nov 1 every one goes back."
-       ],
+       "coming": [],
        "date": null,
        "fish": "GB",
        "key": "GB",
@@ -666,25 +662,23 @@
          }
         ],
         "src": [
-         3136,
-         3145,
-         3138
+         3138,
+         3147,
+         3140
         ]
        },
        "split": false,
        "src": [
-        3136,
-        3145,
-        3138
+        3138,
+        3147,
+        3140
        ],
        "sub": null,
        "tag": null
       },
       {
        "a11y": "Lake trout. 2 total from these 4",
-       "coming": [
-        "From Nov 1 every one goes back."
-       ],
+       "coming": [],
        "date": null,
        "fish": "LT",
        "key": "LT",
@@ -710,25 +704,23 @@
          }
         ],
         "src": [
-         3136,
-         3145,
-         3138
+         3138,
+         3147,
+         3140
         ]
        },
        "split": false,
        "src": [
-        3136,
-        3145,
-        3138
+        3138,
+        3147,
+        3140
        ],
        "sub": null,
        "tag": null
       },
       {
        "a11y": "Cutthroat trout. only 1 over 50 cm (20 in). 2 total from these 4",
-       "coming": [
-        "From Nov 1 every one goes back."
-       ],
+       "coming": [],
        "date": null,
        "fish": "CT",
        "key": "CT",
@@ -760,27 +752,25 @@
          }
         ],
         "src": [
-         3136,
-         3137,
-         3145,
-         3138
+         3138,
+         3139,
+         3147,
+         3140
         ]
        },
        "split": false,
        "src": [
-        3136,
-        3137,
-        3145,
-        3138
+        3138,
+        3139,
+        3147,
+        3140
        ],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Rainbow trout. Duncan River’s tributaries. counts toward the 5",
-       "coming": [
-        "From Nov 1 every one goes back."
-       ],
+       "a11y": "Rainbow trout. Lardeau River’s tributaries. counts toward the 5",
+       "coming": [],
        "date": null,
        "fish": "RB",
        "key": "RB",
@@ -802,19 +792,21 @@
          }
         ],
         "src": [
-         1272,
-         3136,
-         3145
+         1412,
+         3138,
+         3147,
+         1275
         ]
        },
        "split": false,
        "src": [
-        1272,
-        3136,
-        3145
+        1412,
+        3138,
+        3147,
+        1275
        ],
        "sub": null,
-       "tag": "Duncan River’s tributaries"
+       "tag": "Lardeau River’s tributaries"
       }
      ],
      "strip": null,
@@ -844,14 +836,14 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         1570,
-         3145
+         1573,
+         3147
         ]
        },
        "split": false,
        "src": [
-        1570,
-        3145
+        1573,
+        3147
        ],
        "sub": null,
        "tag": "Trout Lake’s tributaries"
@@ -870,7 +862,7 @@
     "Trout and char: Your own limit, counted across every Region 4 stream you fish.",
     "Trout and char: Kept 1 at a lake? Keep 4 more here. Fish from lakes count toward the 5 a day, not toward the 2 from streams.",
     "Trout and char: Kept cutthroat trout over 50 cm (20 in) elsewhere? It counts here too: at most 1 over 50 cm (20 in) a day in all.",
-    "Rainbow trout: The Duncan River’s rule: 5 a day here. Rainbow trout you kept anywhere else count toward those 5. They also count toward Region 4’s 5 trout and char a day."
+    "Rainbow trout: The Lardeau River’s rule: 5 a day here. Rainbow trout you kept anywhere else count toward those 5. They also count toward Region 4’s 5 trout and char a day."
    ],
    "elsewhereLink": "Fished elsewhere today? ›",
    "fold": {
@@ -882,12 +874,13 @@
    "hatchLink": null,
    "kind": "table",
    "src": [
-    3136,
-    3145,
     3138,
-    3137,
-    1272,
-    1570
+    3147,
+    3140,
+    3139,
+    1412,
+    1275,
+    1573
    ],
    "together": null,
    "top": {
@@ -1562,7 +1555,10 @@
     "aria": "Sources: Province",
     "keys": [
      "zp:terminal_tackle::terminal_tackle.r7",
+     "zp:allowable_methods::allowable_methods.r1",
+     "zp:terminal_tackle::terminal_tackle.r5",
      "zp:crayfish_trapping::crayfish_trapping.r1",
+     "zp:crayfish_trapping::crayfish_trapping.r2",
      "zp:set_lining::set_lining.r1b",
      "zp:spear_fishing::spear_fishing.r3",
      "zp:prohibited_methods::prohibited_methods.r1",
@@ -1589,9 +1585,61 @@
        {
         "box": [
          43,
+         140.23,
+         190.73,
+         175.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         184.23,
+         369.98,
+         219.73
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
          578.31,
          185.23,
          602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         156.79,
+         589.31,
+         192.81,
+         602.81
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         43,
+         600.31,
+         178.77,
+         613.81
         ],
         "pdf": 10,
         "size": [
@@ -7569,7 +7617,7 @@
    "blocks": [
     {
      "applies": [
-      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Duncan River.",
+      "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Duncan River. Covers the part of Duncan River it names and the tributary streams joining that part (✱, p.4).",
       "Inherited from Duncan River: its row covers its tributaries."
      ],
      "book": [
@@ -7648,7 +7696,7 @@
      "k": "rule",
      "level": "B.C.",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r6",
-     "title": "At most 1 terminal attachment per line"
+     "title": "At most 1 hook, lure or fly per line"
     },
     {
      "applies": [
@@ -7805,6 +7853,68 @@
         {
          "box": [
           43,
+          140.23,
+          190.73,
+          175.73
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:allowable_methods::allowable_methods.r1",
+     "title": "Downrigger must be quick release to line"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          215,
+          184.23,
+          369.98,
+          219.73
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:terminal_tackle::terminal_tackle.r5",
+     "title": "Light must be submerged, attached to line; light within 1 m of the hook"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          43,
           578.31,
           185.23,
           602.81
@@ -7825,6 +7935,50 @@
      "level": "B.C.",
      "open": "rule:zp:crayfish_trapping::crayfish_trapping.r1",
      "title": "Crayfish trapping may be used"
+    },
+    {
+     "applies": [
+      "A B.C.-wide rule — everywhere in B.C."
+     ],
+     "book": [
+      {
+       "box": [
+        {
+         "box": [
+          156.79,
+          589.31,
+          192.81,
+          602.81
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        },
+        {
+         "box": [
+          43,
+          600.31,
+          178.77,
+          613.81
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      }
+     ],
+     "k": "rule",
+     "level": "B.C.",
+     "open": "rule:zp:crayfish_trapping::crayfish_trapping.r2",
+     "title": "All fish other than crayfish — release all, taken by crayfish trapping"
     },
     {
      "applies": [
@@ -8085,6 +8239,7 @@
   "steelhead": "Steelhead",
   "steelhead_stamp": "Steelhead Stamp",
   "stream": "Stream (from streams)",
+  "treble_and_barbed_hooks": "Treble and barbed hooks",
   "tributaries": "Tributaries (Incl. Tribs, ✱)",
   "under_16": "Anglers under 16"
  },
