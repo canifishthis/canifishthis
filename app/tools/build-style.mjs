@@ -180,6 +180,36 @@ const together = (a0, b0) => {
   return viewSets.some((s) => s.has(a) && s.has(b));
 };
 
+/*
+ * (T1289) THE DEPTH BANDS ARE AREAS, READ BY THEIR ORDER, NOT LINES: a 13-step blue ramp sits within the line rule's 12 of
+ * every blue on the map, and a band is never a line beside one. Held instead by what makes a band readable:
+ *   each step apart from the next (`DEPTH_STEP_DELTA_E`), so neighbouring bands are two colours;
+ *   the depth line drawn ON them apart from every step (`DEPTH_LINE_DELTA_E`), so a line never sinks into its band;
+ *   the deepest step apart from the land around the lake (`DEPTH_GROUND_DELTA_E`, the basemap's ground).
+ */
+const DEPTH_STEP_DELTA_E = 5.5, DEPTH_LINE_DELTA_E = 15, DEPTH_GROUND_DELTA_E = 40;
+for (const t of themes) {
+  const v = (n) => t.values[n];
+  const steps = Object.keys(tokens).filter((n) => /^color\.depth\.\d+$/.test(n))
+    .sort((a, b) => Number(a.split(".")[2]) - Number(b.split(".")[2]));
+  for (let i = 1; i < steps.length; i++) {
+    const d = deltaE(v(steps[i - 1]), v(steps[i]));
+    if (d < DEPTH_STEP_DELTA_E) err(`theme "${t.name}": ${steps[i - 1]} and ${steps[i]} are ΔE ${d.toFixed(1)} apart — under ` +
+                                    `${DEPTH_STEP_DELTA_E}, two neighbouring depth bands read as one`);
+  }
+  for (const s of steps) {
+    const d = deltaE(v("color.contour.line"), v(s));
+    if (d < DEPTH_LINE_DELTA_E) err(`theme "${t.name}": color.contour.line and ${s} are ΔE ${d.toFixed(1)} apart — under ` +
+                                    `${DEPTH_LINE_DELTA_E}, the depth line sinks into its band`);
+  }
+  const last = steps[steps.length - 1];
+  if (last) {
+    const d = deltaE(v(last), v("color.ui.basemap.ground"));
+    if (d < DEPTH_GROUND_DELTA_E) err(`theme "${t.name}": ${last} is ΔE ${d.toFixed(1)} from the ground — under ` +
+                                      `${DEPTH_GROUND_DELTA_E}, the deepest water reads as land`);
+  }
+}
+
 for (const t of themes) {
   const cols = Object.entries(t.values)
     .filter(([n, v]) => typeof v === "string" && v.startsWith("#") && !isUi(n)
@@ -188,6 +218,7 @@ for (const t of themes) {
     for (let j = i + 1; j < cols.length; j++) {
       const [n1, v1] = cols[i], [n2, v2] = cols[j];
       if (family(n1) === family(n2) && family(n1) === "flow") continue;   // sequential ramp
+      if (family(n1) === "depth" || family(n2) === "depth") continue;     // (T1289) the band fills: held below
       if (!together(n1, n2)) continue;                 // never drawn in the same picture
       // (T940) the satellite status set is paler than the drawn map's, so it sits near the paper (`color.outside`, which satellite
       // replaces with the photograph), the place names (over satellite: `color.ui.imagery.label`) and the gauge dot (a round
@@ -400,7 +431,8 @@ for (const l of src.layers ?? []) {
     const w = `${where} mode "${mode}"`;
 
     // A non-static colouring is driven by data that is NOT in the tiles. Say where from.
-    if (m.scale !== "static") {
+    // (T1289) a `steps` mode reads a number the tiles carry (`field`, checked against the tile contract below): no data
+    if (m.scale !== "static" && m.scale !== "steps") {
       if (!m.data) {
         err(`${w}: needs a "data" binding — "${m.property}" is not a tile property, so the app ` +
             `cannot know what to fetch or how to join it`);
@@ -462,6 +494,29 @@ for (const l of src.layers ?? []) {
       if (!m.missing)
         err(`${w}: continuous modes must define "missing" — a feature with no reading must ` +
             `never inherit a colour implying one`);
+      else tokenValue(m.missing, `${w} missing`);
+    } else if (m.scale === "steps") {
+      /*
+       * (T1289) A STEP OVER A TILE ATTRIBUTE: the colour is fixed by a number the TILE carries (`field`, read with `get`, never
+       * feature-state: nothing at run time changes it), `color` below the first stop and each stop's colour from its value up.
+       * `upper: "inclusive"` counts a value exactly on a stop in the step BELOW it (a band whose deep edge is 5 m is a 0-5 m
+       * band). The field must be one the source layer carries (the tile contract's attrs); a feature without a number
+       * would be a defect of the tiles, and it paints `missing`, never a step (rule 29: no data is not an answer).
+       */
+      if (typeof m.field !== "string" || !m.field) err(`${w}: a steps mode names the tile attribute it steps on ("field")`);
+      else if (tileContract.layers[l.sourceLayer] && !tileContract.layers[l.sourceLayer].attrs.includes(m.field))
+        err(`${w}: field "${m.field}" is not an attribute of tile layer "${l.sourceLayer}" (tile-contract.json)`);
+      if (m.upper !== undefined && m.upper !== "inclusive") err(`${w}: upper is "inclusive" or absent`);
+      tokenValue(m.color, `${w} colour below the first stop`);
+      if (!Array.isArray(m.stops) || m.stops.length < 1) err(`${w}: needs >= 1 stop`);
+      let prev = -Infinity;
+      for (const [at, ref] of m.stops ?? []) {
+        if (typeof at !== "number") err(`${w}: stop position must be a number`);
+        else if (at <= prev) err(`${w}: stops must ascend (got ${at} after ${prev})`);
+        prev = at;
+        tokenValue(ref, `${w} stop ${at}`);
+      }
+      if (!m.missing) err(`${w}: a steps mode must define "missing" — a feature without its number is no depth`);
       else tokenValue(m.missing, `${w} missing`);
     } else {
       err(`${w}: unknown scale "${m.scale}"`);

@@ -407,6 +407,16 @@
       }
     },
     {
+      "id": "depth_band",
+      "type": "fill",
+      "source": "atlas",
+      "source-layer": "depth_band",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    {
       "id": "contour",
       "type": "line",
       "source": "atlas",

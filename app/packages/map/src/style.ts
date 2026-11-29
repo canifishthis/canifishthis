@@ -42,6 +42,10 @@ export type ColorMode =
       categories: Record<string, TokenRef>; missing?: TokenRef }
   | { label: string; scale: "continuous"; property: string;
       stops: [number, TokenRef][]; missing: TokenRef }
+  /** (T1289) A step over a number the TILE carries (`field`, read with `get`): `color` below the first stop, each stop's
+   *  colour from its value up; `upper: "inclusive"`, a value exactly on a stop takes the step below it. */
+  | { label: string; scale: "steps"; field: string; upper?: "inclusive";
+      color: TokenRef; stops: [number, TokenRef][]; missing: TokenRef }
   /** Categorical one step removed: feature-state holds a profile LABEL, the day says which labels are which member. */
   | { label: string; scale: "profile"; property: string; enum: string;
       categories: Record<string, TokenRef>; missing: TokenRef;
@@ -316,6 +320,9 @@ export function shadeHex(hex: string, k: number): string {
     .toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
+/** (T1289) How far below itself an inclusive `steps` mode reads its value: under the data's own precision (0.1 mm). */
+export const STEP_INCLUSIVE_M = 0.001;
+
 /**
  * The MapLibre paint expression for one layer under one colour mode, with tokens
  * resolved. Categorical and continuous modes read from FEATURE-STATE, so switching
@@ -329,6 +336,20 @@ export function colorExpression(layerId: string, modeName: string, t: Tokens,
   const day = profileDay(mode, values);
 
   if (mode.scale === "static") return val(mode.color);
+
+  if (mode.scale === "steps") {
+    /*
+     * (T1289) THE DEPTH BANDS' COLOUR: fixed by the tile's own number, so it is in the style and never in feature-state
+     * (no channel, no relabel, the same on both renderers). MapLibre's `step` takes a stop's colour from the stop up; an
+     * inclusive upper edge reads the value a hair below itself (depths are kept to 0.1 mm, `placed_contours.DEPTH_DECIMALS`,
+     * so 0.001 m moves no real value across a stop and moves 5.0 into 0-5).
+     */
+    const get = ["get", mode.field];
+    const step: unknown[] = ["step", mode.upper === "inclusive" ? ["-", get, STEP_INCLUSIVE_M] : get, val(mode.color)];
+    for (const [at, ref] of mode.stops) step.push(at, val(ref));
+    // a feature without its number (a defect of the tiles) is no depth: `missing`, never the shallowest step
+    return ["case", ["!=", ["typeof", get], "number"], val(mode.missing), step];
+  }
 
   if (mode.scale === "profile") {
     /*
