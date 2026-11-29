@@ -17,9 +17,9 @@
  *   gone   the app's sheet is in, or the app drew anything else: the picture is removed and the watching stops.
  * Frame 0 only, never the sheet: the shell asks for nothing the app would not. Measured on Fast 3G: the shell asking for
  * the then 0.9 MB sheet itself (to step it before the app was up) put the map ~0.7 s later, the sheet taking the line
- * from the release files. Frame 0 (`web-frame0-<theme>.png`, ~10 KB, `pnpm splash`) is the web's own sheet's
- * (`cohoWeb.generated.ts`, ~105 KB since the owner's "make way smaller for web", ~146 KB at T852's sharper frame), so
- * the hand-over is the same picture. Light or dark by the system's scheme, as the start screen reads it. Without script
+ * from the release files. (T1271 i, owner 2026-11-28: "Drop the file") The web has NO sheet now: frame 0
+ * (`coho-<theme>-still.png`, ~10 KB, in `packages/ui-native/src/coho/`) is the web loader's whole picture (`cohoStill.ts`), so the
+ * hand-over from the page's coho to the app's own is the same still. Light or dark by the system's scheme, as the start screen reads it. Without script
  * the page says it needs one, uncovered (`<noscript>`).
  * The water pages (tools/seo `appDocument`) take it out: their prerendered pane is the first paint there.
  *
@@ -112,10 +112,10 @@ export function withBootCoho(html, shell) {
   return t.replace(/<\/head>/, `${shell.head}</head>`).replace(/<div id="root"><\/div>/, `<div id="root"></div>${shell.body}`);
 }
 
-/** (T910) frame 0 as a data: URI: the first paint asks for nothing (`pnpm splash`'s file, byte for byte). */
+/** (T910) the coho's still as a data: URI: the first paint asks for nothing (the web loader's own picture, `CohoLoader.web.tsx`, byte for byte). */
 export function frame0Uri(t) {
-  const src = here(`../apps/mobile/assets/splash/web-frame0-${t}.png`);
-  if (!existsSync(src)) throw new Error(`web-shell: no ${src} (pnpm splash)`);
+  const src = here(`../packages/ui-native/src/coho/coho-${t}-still.png`);
+  if (!existsSync(src)) throw new Error(`web-shell: no ${src}`);
   return `data:image/png;base64,${readFileSync(src).toString("base64")}`;
 }
 

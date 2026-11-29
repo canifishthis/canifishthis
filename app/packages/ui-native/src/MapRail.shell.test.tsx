@@ -34,7 +34,8 @@ type Stub = { lookKey?: string; onLookDrawn?: (k: string) => void; onLongPress?:
               onMapPoint?: (lat: number, lon: number) => void;
               onPressFeature?: (layer: string, id: number, lat?: number, lon?: number) => void;
               marker?: { lat: number; lon: number } | null; fit?: { key: string } | null; spots?: MapSpots;
-              camera: { lat: number; lon: number; zoom: number } };
+              camera: { lat: number; lon: number; zoom: number };
+              onMoved?: (at: { lat: number; lon: number; zoom: number }) => void };
 vi.mock("./MapScreen", async () => {
   // (T566) a map says the look it was handed is drawn (MapProps.onLookDrawn): the key under it follows that word
   const { useEffect } = await import("react");
@@ -51,6 +52,9 @@ vi.mock("./MapScreen", async () => {
         <Text>tap</Text></Pressable>
       {p.onLayers && <Pressable accessibilityRole="button" accessibilityLabel="Choose layers"
                                 onPress={p.onLayers}><Text>layers</Text></Pressable>}
+      {/* the reader pans and zooms: what both renderers report at rest (`onMoved`) */}
+      <Pressable accessibilityRole="button" accessibilityLabel="move the map"
+                 onPress={() => p.onMoved?.({ lat: 50.25, lon: -122.5, zoom: 8.5 })}><Text>move</Text></Pressable>
       <Text testID="map-state">{`pin ${pinOf(p)} · fit ${p.fit?.key ?? "none"}` +
                                 ` · camera ${p.camera.lat},${p.camera.lon},${p.camera.zoom}`}</Text>
     </View>,
@@ -298,20 +302,23 @@ describe("spots and the rail, through the Shell (T48)", () => {
   });
 });
 
-describe("the rail's Layers badge (layers menu B)", () => {
-  it("counts the choices that differ from the defaults, on the button and aloud; none draws no badge", async () => {
+describe("the three maps are one map (T1288, owner 2026-11-28: switching Rules, Info and Conditions keeps the same location)", () => {
+  it("a pan and zoom made on one tab is the camera every other map tab is handed, and it is still there after a round trip", () => {
+    mount();
+    press("move the map");
+    const seen: string[] = [];
+    for (const name of ["Conditions", "Info", "Rules", "Info", "Conditions"]) { tab(name); seen.push(look()); }
+    expect(seen).toEqual(["Conditions", "Info", "Rules", "Info", "Conditions"].map((name) =>
+      `${BAR} (${name}) | pin none · fit none · camera 50.25,-122.5,8.5 | nothing`));
+  });
+});
+
+describe("the rail's Layers button (T1290: no badge)", () => {
+  it("is named \"Choose layers\" and draws no badge, whatever the reader has changed", async () => {
     const { MapRail } = await import("./MapRail");
-    const seen = (n: number) => {
-      render(<MapRail palette={LIGHT} onLayers={() => {}} layersChanged={n} />);
-      const out = [screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
-                   screen.queryByTestId("rail-badge-layers")?.textContent ?? null];
-      cleanup();
-      return out;
-    };
-    expect([seen(0), seen(2)]).toEqual([
-      [["Choose layers"], null],
-      [["Choose layers, 2 changed"], "2"],
-    ]);
+    render(<MapRail palette={LIGHT} onLayers={() => {}} />);
+    expect([screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")), screen.queryByTestId("rail-badge-layers")])
+      .toEqual([["Choose layers"], null]);
   });
 });
 

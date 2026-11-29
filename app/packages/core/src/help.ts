@@ -193,6 +193,9 @@ export interface HelpSection {
 /** (T873) the sections that are the MAP's key: drawn first, then the facts and buttons, then the app's own symbols */
 export const HELP_MAP_KEY: readonly HelpSection["key"][] = ["colours", "lines", "salmon", "runs"];
 
+/** (T1214, owner 2026-11-28) how to zoom out without pinching: the switch's place, said once for both platforms */
+const ZOOM_LINE = "Turn on Zoom buttons in More > Settings > Display";
+
 /**
  * (T873, owner 2026-11-18: "This help page is way way to verbose it is not helpful...") A PAGE READ IN TEN SECONDS: the
  * map's key first, each swatch with the legend's own name and a note only where the name alone would mislead; then two
@@ -211,10 +214,12 @@ export const HELP_WORDS = {
       "Regulations, the map and your spots work with no signal.",
       "Gauges and weather need a connection.",
       "Big updates wait for Wi-Fi.",
+      ZOOM_LINE,
     ],
     web: [
       "This page needs a signal; the phone app works without one.",
       "Spots are saved in the phone app only.",
+      ZOOM_LINE,
     ],
     /** the button to the Offline maps page (the app only) */
     offlineMaps: "Offline maps",

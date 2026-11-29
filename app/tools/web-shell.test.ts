@@ -17,7 +17,7 @@ import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_DESCRIPTION, H
          withHomeHead } from "./web-shell.mjs";
 import { ICON_LINKS } from "./web-icons.mjs";
 import { COHO } from "../packages/ui-native/src/coho.generated";
-import { COHO_WEB } from "../packages/ui-native/src/cohoWeb.generated";
+import { COHO_STILL } from "../packages/ui-native/src/cohoStill";
 import { COHO_GROUND_PAD, COHO_WIDTH, cohoHeight } from "../packages/ui-native/src/coho";
 import { THEMES } from "../packages/ui-native/src/theme";
 import { BARE_APP } from "./seo/build";
@@ -175,13 +175,13 @@ describe("the web's opening is the coho (T844)", () => {
       if (worker) { mkdirSync(join(dir, GL_DIR), { recursive: true }); for (const f of GL_FILES) writeFileSync(join(dir, GL_DIR, f), readFileSync(join(GL_DIST, f))); }
       return dir;
     };
-    it("(T910) carries frame 0 in the page: `pnpm splash`'s files byte for byte, no request", () => {
+    it("(T910) carries frame 0 in the page: the web loader's own stills byte for byte, no request", () => {
       const { frame0 } = shellExport(exported());
       const html = readFileSync(join(dir, "index.html"), "utf8");
       expect(html).toContain(HOME_DESCRIPTION_TAG);
       expect(html).toContain(ICON_LINKS);   // (T1042) the home page names the PNG icons Google Search reads
       for (const t of ["light", "dark"] as const) {
-        const png = readFileSync(at(`apps/mobile/assets/splash/web-frame0-${t}.png`));
+        const png = readFileSync(at(`packages/ui-native/src/coho/coho-${t}-still.png`));
         expect(frame0[t]).toBe(`data:image/png;base64,${png.toString("base64")}`);
         expect(html).toContain(`url(${frame0[t]})`);
       }
@@ -209,15 +209,15 @@ describe("the web's opening is the coho (T844)", () => {
     });
   });
 
-  it("frame 0 is the web sheet's own frame size (the web draws the sheet at that density too)", () => {
+  it("the still is the web's picture at its own frame size (the web draws it at that density too)", () => {
     for (const t of ["light", "dark"]) {
-      const b = readFileSync(at(`apps/mobile/assets/splash/web-frame0-${t}.png`));
-      expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([COHO_WEB.frame.width, COHO_WEB.frame.height]);
+      const b = readFileSync(at(`packages/ui-native/src/coho/coho-${t}-still.png`));
+      expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([COHO_STILL.frame.width, COHO_STILL.frame.height]);
     }
   });
 });
 
-describe("the web's own coho sheet, the phones' unchanged (T844, owner 2026-11-17: \"make way smaller for web\")", () => {
+describe("the web has no coho sheet, the phones' unchanged (T1271 i, owner 2026-11-28: \"Drop the file\")", () => {
   const ROOT = at("");
   const files: [string, string][] = [];
   const walk = (d: string) => {
@@ -230,21 +230,19 @@ describe("the web's own coho sheet, the phones' unchanged (T844, owner 2026-11-1
   for (const d of ["packages/ui-native/src", "packages/ui/src", "packages/core/src", "apps/mobile/src"]) walk(at(d));
   const imports = (s: string, m: string) => new RegExp(`from "\\./(?:[\\w/]*/)?${m}"`).test(s);
 
-  it("only the web's halves import it (a phone never bundles it); the phones' loader draws the phones' sheet", () => {
+  it("only the web's half imports the stills (a phone never bundles them); the phones' loader draws the phones' sheet", () => {
     expect(files.length).toBeGreaterThan(50);
-    expect(files.filter(([, s]) => imports(s, "cohoWeb\\.generated")).map(([f]) => f)).toEqual(["packages/ui-native/src/CohoLoader.web.tsx"]);
+    expect(files.filter(([, s]) => imports(s, "cohoStill")).map(([f]) => f)).toEqual(["packages/ui-native/src/CohoLoader.web.tsx"]);
     const native = files.find(([f]) => f === "packages/ui-native/src/CohoLoader.native.tsx")![1];
-    expect([imports(native, "coho\\.generated"), imports(native, "cohoWeb\\.generated"), /cohoSheet\(palette\)/.test(native)]).toEqual([true, false, true]);
+    expect([imports(native, "coho\\.generated"), imports(native, "cohoStill"), /cohoSheet\(palette\)/.test(native)]).toEqual([true, false, true]);
   });
 
-  it("is way smaller: each theme's web sheet at most 150 KB (the phones' are 1.4 to 1.8 MB), same loop and aspect", () => {
-    const gen = readFileSync(at("packages/ui-native/src/cohoWeb.generated.ts"), "utf8");
-    const sheets = [...gen.matchAll(/from "\.\/(coho\/[\w-]+\.webp)"/g)].map((m) => m[1]!);
-    expect(sheets.sort()).toEqual(["coho/coho-dark-web.webp", "coho/coho-light-web.webp"]);
-    for (const f of sheets) expect([f, statSync(at(`packages/ui-native/src/${f}`)).size <= 150 * 1024]).toEqual([f, true]);
-    // (T852) its own frame (2 px per CSS px; the phones' 2.5 px per dp), at the phones' aspect
-    expect([COHO_WEB.frame.width * COHO.frame.height, COHO_WEB.loopMs, COHO_WEB.columns * COHO_WEB.rows >= COHO_WEB.frames])
-      .toEqual([COHO.frame.width * COHO_WEB.frame.height, COHO.loopMs, true]);
+  it("is way smaller: no web sheet file or module is left, and each still is at most 20 KB (the phones' sheets are 1.4 to 1.8 MB)", () => {
+    const dir = at("packages/ui-native/src/coho");
+    expect(readdirSync(dir).sort()).toEqual(["coho-dark-still.png", "coho-dark.webp", "coho-light-still.png", "coho-light.webp"]);
+    expect(existsSync(at("packages/ui-native/src/cohoWeb.generated.ts"))).toBe(false);
+    for (const t of ["light", "dark"]) expect([t, statSync(join(dir, `coho-${t}-still.png`)).size <= 20 * 1024]).toEqual([t, true]);
+    // its own frame (2 px per CSS px; the phones' 2.5 px per dp), at the phones' aspect
+    expect(COHO_STILL.frame.width * COHO.frame.height).toBe(COHO.frame.width * COHO_STILL.frame.height);
   });
 });
-

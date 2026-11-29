@@ -31,7 +31,7 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
 feeds (served by the feeds worker; read by packages/data/src/feed/): gauge index + per-station files, in-season, salmon,
   run timing. Every index carries `minAppVersion`; core `feedGate.ts` refuses an index meant for a newer app.
 phone background check (notify.native.ts, expo-background-task) -> data notify/check.ts -> core alerts.ts -> local notification
-tiles (atlas.pmtiles + basemap) -> @app/map  (depth lines, T1269: source layer `depth_contour`, style layers `contour` / `contour_index`, a "10 m" line label via the compiler's label `suffix`, one style for web and phone; switched by `overlay.contours`, apart from `water.depth`; 0.9.0 draws the empty old `contour` uncredited)
+tiles (atlas.pmtiles + basemap) -> @app/map  (depth lines, T1269: source layer `depth_contour`, style layers `contour` / `contour_index`, a "12 m / 39 ft" line label via the compiler's label `suffix` + `feetSuffix`, one style for web and phone; on the Info map only (T1288: no Layers-sheet entry; a saved `water.depth` / `overlay.contours` restores as the default); 0.9.0 draws the empty old `contour` uncredited)
 ```
 
 The app decides nothing about a regulation: every answer is looked up in the release (AGENTS 23, 32, 56). A page older

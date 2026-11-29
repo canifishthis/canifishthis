@@ -2005,6 +2005,7 @@
       "label": {
         "field": "depth_m",
         "suffix": " m",
+        "feetSuffix": " ft",
         "placement": "line",
         "minzoom": 13,
         "priority": 4,
@@ -2051,6 +2052,7 @@
       "label": {
         "field": "depth_m",
         "suffix": " m",
+        "feetSuffix": " ft",
         "placement": "line",
         "minzoom": 12,
         "priority": 4,

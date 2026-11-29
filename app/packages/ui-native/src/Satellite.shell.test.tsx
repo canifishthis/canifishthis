@@ -18,8 +18,7 @@ import { LIGHT } from "./theme";
 // the sheet's credit block is gone: no credit line is drawn anywhere in the Shell's Layers sheet, satellite or not
 const ESRI = "Satellite imagery: Powered by Esri";
 
-type Stub = { onLayers?: () => void; basemap?: string; onImageryError?: (status: number | undefined) => void;
-              layersChanged?: number };
+type Stub = { onLayers?: () => void; basemap?: string; onImageryError?: (status: number | undefined) => void };
 const map: { imageryError?: (status: number | undefined) => void } = {};
 vi.mock("./MapScreen", () => ({
   MapScreen: (p: Stub) => {
@@ -29,7 +28,6 @@ vi.mock("./MapScreen", () => ({
         {p.onLayers && <Pressable accessibilityRole="button" accessibilityLabel="Choose layers"
                                   onPress={p.onLayers}><Text>layers</Text></Pressable>}
         <Text testID="ground">{`ground ${p.basemap ?? "unset"}`}</Text>
-        <Text testID="changed">{`changed ${p.layersChanged ?? "unset"}`}</Text>
       </View>);
   },
 }));
@@ -91,8 +89,6 @@ describe("satellite, online-only, through the Shell", () => {
     await flush();
     expect(look()).toEqual({ ground: "ground satellite", chosen: "Satellite", note: null, showing: false });
     expect(document.body.textContent?.includes(ESRI)).toBe(false);
-    // the rail's badge: one choice differs from the defaults (the ground), handed to the map screen
-    expect(screen.getByTestId("changed").textContent).toBe("changed 1");
   });
 
   it("an imagery tile that fails with no response draws the map; a 404 hole does not", async () => {

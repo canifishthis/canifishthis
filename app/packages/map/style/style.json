@@ -1539,7 +1539,26 @@
               "max-fraction-digits": 1
             }
           ],
-          " m"
+          " m",
+          " / ",
+          [
+            "number-format",
+            [
+              "round",
+              [
+                "/",
+                [
+                  "get",
+                  "depth_m"
+                ],
+                0.3048
+              ]
+            ],
+            {
+              "max-fraction-digits": 0
+            }
+          ],
+          " ft"
         ],
         "text-font": [
           "Noto Sans Regular"
@@ -1601,7 +1620,26 @@
               "max-fraction-digits": 1
             }
           ],
-          " m"
+          " m",
+          " / ",
+          [
+            "number-format",
+            [
+              "round",
+              [
+                "/",
+                [
+                  "get",
+                  "depth_m"
+                ],
+                0.3048
+              ]
+            ],
+            {
+              "max-fraction-digits": 0
+            }
+          ],
+          " ft"
         ],
         "text-font": [
           "Noto Sans Regular"
