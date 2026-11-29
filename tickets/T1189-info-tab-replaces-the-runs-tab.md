@@ -67,6 +67,12 @@ narrower, the row scrolls with a tile cut in half as the cue. Store shot 12-cond
 later cleanup: the Change code that nothing can reach now (core conditions.ts, ui panel/change.ts and donor.ts, data panel.ts, ConditionsPanel, DonorPanel, the
 `change` colour domain). Owed: the request-walk pin for "conditions | a forecast day" (the walk could not run: its tracker never sees the maplibre worker finish).
 
+### The salmon lines on the card's Rules tab (S1, "slimmer"): proposals for his look, none asked
+Two lines head the tab ("Salmon: open", "Trout & char: open, keep 2 a day"), the map's family first, its block, then the other family's line as a 44 px fold.
+The fold is open on arrival when its block holds more than the line (core `familyMore`: release, gear marks, a timed line, a date note, a DFO notice, the wait); a next
+change ("closes Dec 5") rides on the line; a mixed quota says "limits vary by fish"; release only says so. A salmon card coming or failed is a line and a place, no reflow. Where there is
+no second block to order (no game-fish bar, the one-block schedule, no salmon in the release, a tidal page) the tab is as before. The Change code stays (spreads past ten files).
+
 ## Owner
 - [x] 2026-11-28 — Prototype round 4 (held at his word, 01:31) then round 5: the Conditions foot → "C: forecast row (Recommended)" (2026-11-28 08:03). The design is settled; the build runs.
 - [ ] 2026-11-28 — His look at the planning chat's build calls listed above, on staging pictures. Default: they ship as built.
