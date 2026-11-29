@@ -1,6 +1,6 @@
 # T1283 — The Conditions row: plain words, a quiet gauge note, one fixed height
 
-Status: DONE — the key note line is removed ("it is obvious and take sup space"); the gauge note is a legend item in the foot
+Status: DONE (966d19ed8, 809569b50) — the key note line is removed ("it is obvious and take sup space"); the gauge note is a legend item in the foot
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

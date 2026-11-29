@@ -1,6 +1,6 @@
 # T1288 — Depth lives on the Info map only
 
-Status: PARTIAL — the main half is built (ae5b88f26); the tint branch half rides the cut
+Status: PARTIAL — the main half is built (ae5b88f26); the tint branch half rides the cut; left (Claude): the tint branch half at the cut
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

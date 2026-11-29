@@ -1,6 +1,6 @@
 # T1285 — The Rules tab: the two family lines and the fold are removed
 
-Status: DONE
+Status: DONE (5f63f5375)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

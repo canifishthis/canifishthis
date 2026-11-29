@@ -1,6 +1,6 @@
 # T1214 — A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint)
 
-Status: DONE — merged (#418); the Help line is in (e57dbbe04)
+Status: DONE (aae28d6d7, e57dbbe04) — merged (#418); the Help line is in (e57dbbe04)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -40,4 +40,4 @@ Depends: T1212. Size: S. Owner: pictures before merge.
   by default), 2 small + / − always on phone-width web, or 3 a one-time hint for double-tap-then-drag? → "A switch under
   More > Display, off by default (Recommended)" (2026-11-27)
 - [x] 2026-11-28 — saw the pictures: "Yeah that is good but should it be there or in settings in more? Also make button better looking to toggle it" → stays in Settings; real switch built
-- [ ] 2026-11-28 — does Help need a zoom line?
+- [x] 2026-11-28 — does Help need a zoom line? → "Yes add help line and new ticket for next release to clean up help." (2026-11-28)

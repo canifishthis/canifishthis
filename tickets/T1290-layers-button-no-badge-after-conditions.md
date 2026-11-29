@@ -1,6 +1,6 @@
 # T1290 — The Layers button shows no "1" badge after Conditions Level / Temp
 
-Status: DONE — the badge is removed whole (Satellite was counted as a change)
+Status: DONE (ae5b88f26) — the badge is removed whole (Satellite was counted as a change)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

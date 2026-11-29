@@ -1,6 +1,6 @@
 # T1293 — A depth label shows metres and feet
 
-Status: DONE
+Status: DONE (ff42fa6fd)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

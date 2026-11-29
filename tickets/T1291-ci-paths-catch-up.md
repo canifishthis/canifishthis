@@ -1,6 +1,6 @@
 # T1291 — CI paths: outreach pages, loose Python files and three app-test inputs
 
-Status: DONE
+Status: DONE (6cde4c0cb)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

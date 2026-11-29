@@ -1,6 +1,6 @@
 # T1271 — The other first-visit speed-ups: compression, fonts, the tap's reads together
 
-Status: PARTIAL — item 1 (scripts through the Worker) ships in 0.10.0: staging first with the eight checks; item 2 and fonts after 0.10.0; items 4-7 no real gain, not built.
+Status: PARTIAL — item 1 (scripts through the Worker) ships in 0.10.0: staging first with the eight checks; item 2 and fonts after 0.10.0; items 4-7 no real gain, not built; left (Claude): the staging site deploy and the eight checks
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
