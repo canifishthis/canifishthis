@@ -34,7 +34,7 @@ describe("useForecastRow", () => {
     const h = renderHook(() => ask(CHWK, feed()));
     await waitFor(() => expect(h.result.current.state).toBe("ready"));
     const vm = ready(h.result.current)!;
-    expect(vm.sentence).toBe("Chilliwack River: very low now, very high from Sun through Mon");
+    expect(vm.sentence).toBe("Chilliwack River: very low now, very high from Sun until the end of Mon");
     expect(vm.tiles).toHaveLength(8);
     expect(vm.tiles[0]!.on).toBe(true);
   });
@@ -75,6 +75,6 @@ describe("useForecastRow", () => {
     expect(ready(h.result.current)!.sentence.startsWith("Chilliwack River:")).toBe(true);
     release!();
     await waitFor(() => expect((h.result.current as { basin?: Basin }).basin).toEqual(LFRA));
-    expect(ready(h.result.current)!.sentence).toBe("Lower Fraser: normal through Sun");
+    expect(ready(h.result.current)!.sentence).toBe("Lower Fraser: normal until the end of Sun");
   });
 });

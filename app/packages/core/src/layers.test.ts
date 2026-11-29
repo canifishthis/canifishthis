@@ -5,7 +5,7 @@
  * ignored makes a case here fail — memory "checks seeded from input launder").
  */
 import { describe, expect, it } from "vitest";
-import { LAYER_DEFAULTS, LAYERS, availability, chooseLayer, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend,
+import { LAYER_DEFAULTS, LAYERS, RETIRED_LAYER_IDS, availability, chooseLayer, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend,
          type LayerFacts } from "./layers";
 
 const NONE: LayerFacts = { carries: { stocked: false, surveyed: false }, online: true };
@@ -19,8 +19,8 @@ describe("the registry", () => {
     expect(LAYERS.map((e) => `${e.kind}:${e.id}`)).toEqual([
       "show:show.flow", "show:show.level", "show:show.temperature",
       "ground:ground.map", "ground:ground.satellite", "ground:ground.corridors",
-      "water:water.regulations", "water:water.stocked", "water:water.depth",
-      "overlay:overlay.spots", "overlay:overlay.contours", "overlay:overlay.private", "overlay:overlay.obstacles",
+      "water:water.regulations", "water:water.stocked",
+      "overlay:overlay.spots", "overlay:overlay.private", "overlay:overlay.obstacles",
       "overlay:overlay.pools", "overlay:overlay.relief",
       "overlay:overlay.gauges", "overlay:overlay.arrows",
       "always:always.protected", "always:always.indigenous", "always:always.noaccess", "always:always.admin",
@@ -37,18 +37,18 @@ describe("the registry", () => {
 
   it("the defaults: Flow, the drawn map, regulations, the Map tab's switches off, the Conditions map's gauges and arrows on", () => {
     expect(LAYER_DEFAULTS).toEqual({ show: "show.flow", ground: "ground.map", water: "water.regulations",
-      on: { "overlay.spots": true, "overlay.contours": false, "overlay.private": false, "overlay.obstacles": false, "overlay.pools": false, "overlay.relief": false,
+      on: { "overlay.spots": true, "overlay.private": false, "overlay.obstacles": false, "overlay.pools": false, "overlay.relief": false,
             "overlay.gauges": true, "overlay.arrows": true } });
   });
 
   it("which view each entry belongs to: Show and the gauges and arrows on Conditions only; the water colouring, "
-     + "private land and contours on the Map tab only; the ground on both", () => {
+     + "private land on the Map tab only; the ground on both", () => {
     const of = (v: "map" | "conditions") => LAYERS.filter((e) => e.views.includes(v)).map((e) => e.id);
     expect([of("conditions"), of("map")]).toEqual([
       ["show.flow", "show.level", "show.temperature", "ground.map", "ground.satellite",
        "overlay.spots", "overlay.gauges", "overlay.arrows", "always.protected", "always.indigenous", "always.noaccess"],
-      ["ground.map", "ground.satellite", "ground.corridors", "water.regulations", "water.stocked", "water.depth",
-       "overlay.spots", "overlay.contours", "overlay.private", "overlay.obstacles", "overlay.pools", "overlay.relief",
+      ["ground.map", "ground.satellite", "ground.corridors", "water.regulations", "water.stocked",
+       "overlay.spots", "overlay.private", "overlay.obstacles", "overlay.pools", "overlay.relief",
        "always.protected", "always.indigenous", "always.noaccess", "always.admin"],
     ]);
   });
@@ -61,7 +61,6 @@ describe("availability: built -> release -> network", () => {
       availability(e("ground.corridors"), FED),
       availability(e("water.stocked"), NONE),
       availability(e("water.stocked"), FED),
-      availability(e("water.depth"), { ...NONE, carries: { stocked: true, surveyed: false } }),
       availability(e("ground.satellite"), OFFLINE),
       availability(e("ground.satellite"), NONE),
       availability(e("ground.map"), OFFLINE),
@@ -69,7 +68,6 @@ describe("availability: built -> release -> network", () => {
       { state: "coming-soon", reason: "Coming soon." },
       { state: "no-data", reason: "No data yet: the release carries no values for it. It turns on by itself when one does." },
       { state: "ok" },
-      { state: "no-data", reason: "No data yet: the release carries no values for it. It turns on by itself when one does." },
       { state: "online-only", reason:
           "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself." },
       { state: "ok" },
@@ -77,11 +75,10 @@ describe("availability: built -> release -> network", () => {
     ]);
   });
 
-  it("MUTATION PIN: each needs is read from its OWN fact (stocked from stocked, depth from surveyed)", () => {
+  it("MUTATION PIN: Stocked is read from its OWN fact (stocked, not surveyed)", () => {
     const only = (k: "stocked" | "surveyed") => ({ ...NONE, carries: { stocked: k === "stocked", surveyed: k === "surveyed" } });
-    expect([availability(e("water.stocked"), only("stocked")).state, availability(e("water.stocked"), only("surveyed")).state,
-            availability(e("water.depth"), only("surveyed")).state, availability(e("water.depth"), only("stocked")).state])
-      .toEqual(["ok", "no-data", "ok", "no-data"]);
+    expect([availability(e("water.stocked"), only("stocked")).state, availability(e("water.stocked"), only("surveyed")).state])
+      .toEqual(["ok", "no-data"]);
   });
 });
 
@@ -96,17 +93,16 @@ describe("layersVM: the sheet, whole", () => {
         ground: { title: "Map", note: null,
                   tiles: ["ground.map *", "ground.satellite", "ground.corridors (off) [Coming soon]"] },
         water: { title: "Colour the water by", drawn: "regulations",
-                 note: "Stocked and Depth have no data yet. They turn on by themselves when a release carries their values.",
-                 tiles: ["water.regulations *", "water.stocked (off) [Coming soon]", "water.depth (off) [Coming soon]"] },
+                 note: "Stocked has no data yet. It turns on by itself when a release carries its values.",
+                 tiles: ["water.regulations *", "water.stocked (off) [Coming soon]"] },
         overlays: { title: "On the map",
-                    rows: ["overlay.spots *", "overlay.contours", "overlay.private", "overlay.obstacles",
+                    rows: ["overlay.spots *", "overlay.private", "overlay.obstacles",
                            "overlay.pools (off) [Coming soon]",
                            "overlay.relief (off) [Coming soon]"] },
         always: "Always shown: parks and ecological reserves, Indigenous land (reserves), no-access and permit-only land, "
           + "and region and management-unit lines. They are never switched off.",
-        changed: 0,
         effective: { basemap: "map", water: "regulations", show: "discharge",
-                     groups: { depth: false, ownership: false, obstacles: false }, layers: { gauges: false, stream__arrows: false }, pins: { spots: true } },
+                     groups: { ownership: false, obstacles: false }, layers: { gauges: false, stream__arrows: false }, pins: { spots: true } },
       });
   });
 
@@ -115,60 +111,57 @@ describe("layersVM: the sheet, whole", () => {
     expect([...vm.ground.tiles, ...vm.water.tiles, ...vm.overlays.rows].map((t) => `${t.label} · ${t.note}`)).toEqual([
       "Map · Works offline", "Satellite · Photo map · needs internet", "Corridors · Close-up photos along rivers, download for offline",
       "Regulations · Open, closed or its own rules, on the day", "Stocked · When a lake was last stocked",
-      "Depth · Which lakes were surveyed",
       "Spots · Your saved spots",
-      "Depth contours · Depth lines in metres, on lakes with a chart. From zoom 11", "Private land · Title, not access. Off by default",
+      "Private land · Title, not access. Off by default",
       "Fish obstacles · Falls, cascades, culverts and dams. From zoom 10",
       "Pools and runs · Slow and fast water, read from lidar", "Relief · Lidar hillshade",
     ]);
   });
 
-  it("a stale Stocked choice with no values: Regulations drawn and shown chosen, the badge counts nothing", () => {
+  it("a stale Stocked choice with no values: Regulations drawn and shown chosen, the sheet lists no Depth", () => {
     const vm = layersVM("map", { ...LAYER_DEFAULTS, water: "water.stocked" }, NONE);
-    expect([vm.water.drawn, tiles(vm.water.tiles), vm.changed, vm.effective.water])
-      .toEqual(["regulations", ["water.regulations *", "water.stocked (off) [Coming soon]",
-                                "water.depth (off) [Coming soon]"], 0, "regulations"]);
+    expect([vm.water.drawn, tiles(vm.water.tiles), vm.effective.water])
+      .toEqual(["regulations", ["water.regulations *", "water.stocked (off) [Coming soon]"], "regulations"]);
   });
 
-  it("a release with values: Depth draws, turns the contours on with it, and counts as one change", () => {
-    const vm = layersVM("map", { ...LAYER_DEFAULTS, water: "water.depth" }, FED);
-    expect([vm.water.drawn, vm.water.note, tiles(vm.water.tiles), vm.effective, vm.changed]).toEqual([
-      "depth", null, ["water.regulations", "water.stocked", "water.depth *"],
-      { basemap: "map", water: "depth", show: "discharge", groups: { depth: true, ownership: false, obstacles: false },
-        layers: { gauges: false, stream__arrows: false }, pins: { spots: true } }, 1]);
+  it("(T1288) Depth is not on the Layers sheet: no colouring tile, no contours switch, no depth group handed to any map", () => {
+    const vm = layersVM("map", LAYER_DEFAULTS, FED);
+    expect([tiles(vm.water.tiles), vm.overlays.rows.map((r) => r.id), vm.effective.groups, vm.water.note]).toEqual([
+      ["water.regulations *", "water.stocked"],
+      ["overlay.spots", "overlay.private", "overlay.obstacles", "overlay.pools", "overlay.relief"],
+      { ownership: false, obstacles: false }, null]);
   });
 
   it("satellite offline: Map tagged SHOWING, Satellite kept chosen but greyed and tagged, the reason said", () => {
     const vm = layersVM("map", { ...LAYER_DEFAULTS, ground: "ground.satellite" }, OFFLINE);
-    expect([tiles(vm.ground.tiles), vm.ground.note, vm.effective.basemap, vm.changed]).toEqual([
+    expect([tiles(vm.ground.tiles), vm.ground.note, vm.effective.basemap]).toEqual([
       ["ground.map [Showing]", "ground.satellite * (off) [Needs a connection]", "ground.corridors (off) [Coming soon]"],
       "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself.",
-      "satellite", 1]);
+      "satellite"]);
   });
 
-  it("switches: private land and contours set their style groups, and each counts", () => {
-    const vm = layersVM("map", { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.private": true,
-                                                          "overlay.contours": true } }, NONE);
-    expect([vm.effective.groups, vm.changed]).toEqual([{ depth: true, ownership: true, obstacles: false }, 2]);
+  it("switches: private land sets its style group", () => {
+    const vm = layersVM("map", { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.private": true } }, NONE);
+    expect(vm.effective.groups).toEqual({ ownership: true, obstacles: false });
   });
 
-  it("(T173) fish obstacles: off by default, on sets its style group and counts one change, on the Map tab only", () => {
+  it("(T173) fish obstacles: off by default, on sets its style group, on the Map tab only", () => {
     const c = chooseLayer(LAYER_DEFAULTS, "overlay.obstacles", NONE);
-    expect([c.on["overlay.obstacles"], layersVM("map", c, NONE).effective.groups, layersVM("map", c, NONE).changed,
-            layersVM("conditions", c, NONE).effective.groups.obstacles, layersVM("conditions", c, NONE).changed])
-      .toEqual([true, { depth: false, ownership: false, obstacles: true }, 1, false, 0]);
+    expect([c.on["overlay.obstacles"], layersVM("map", c, NONE).effective.groups,
+            layersVM("conditions", c, NONE).effective.groups.obstacles])
+      .toEqual([true, { ownership: false, obstacles: true }, false]);
   });
 
-  it("a coming-soon switch somehow on draws nothing and counts nothing", () => {
+  it("a coming-soon switch somehow on draws nothing", () => {
     const vm = layersVM("map", { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.pools": true } }, NONE);
-    expect([tiles(vm.overlays.rows)[4], vm.changed]).toEqual(["overlay.pools (off) [Coming soon]", 0]);
+    expect(tiles(vm.overlays.rows)[3]).toBe("overlay.pools (off) [Coming soon]");
   });
 
   it("on Conditions, whole: Show (Flow · Level · Temperature), the ground, the gauges and arrows; no water colouring", () => {
     const vm = layersVM("conditions", LAYER_DEFAULTS, NONE);
     expect({ title: vm.title, show: { ...vm.show, tiles: tiles(vm.show.tiles) }, ground: tiles(vm.ground.tiles),
              water: vm.water.tiles, overlays: { ...vm.overlays, rows: tiles(vm.overlays.rows) }, always: vm.always,
-             changed: vm.changed, effective: vm.effective }).toEqual({
+             effective: vm.effective }).toEqual({
       title: "Layers",
       show: { title: "Show", tiles: ["show.flow *", "show.level", "show.temperature"] },
       ground: ["ground.map *", "ground.satellite"],
@@ -176,9 +169,8 @@ describe("layersVM: the sheet, whole", () => {
       overlays: { title: "On the map", rows: ["overlay.spots *", "overlay.gauges *", "overlay.arrows *"] },
       always: "Always shown: parks and ecological reserves, Indigenous land (reserves), and no-access and permit-only land. "
         + "They are never switched off.",
-      changed: 0,
       // a Map-tab switch is never drawn here: what the menu does not list, the map does not draw
-      effective: { basemap: "map", water: "regulations", show: "discharge", groups: { depth: false, ownership: false, obstacles: false },
+      effective: { basemap: "map", water: "regulations", show: "discharge", groups: { ownership: false, obstacles: false },
                    layers: { gauges: true, stream__arrows: true }, pins: { spots: true } },
     });
   });
@@ -191,25 +183,19 @@ describe("layersVM: the sheet, whole", () => {
     ]);
   });
 
-  it("Level: one quantity, chosen once — the Conditions map is handed level and counts one change", () => {
+  it("Level: one quantity, chosen once — the Conditions map is handed level", () => {
     const level = chooseLayer(LAYER_DEFAULTS, "show.level", NONE);
     const vm = layersVM("conditions", level, NONE);
-    expect([level.show, tiles(vm.show.tiles), vm.effective.show, vm.changed])
-      .toEqual(["show.level", ["show.flow", "show.level *", "show.temperature"], "level", 1]);
-  });
-
-  it("THE BADGE IS PER VIEW: each map counts the choices it lists (the ground is shared by both)", () => {
-    const c = { ...LAYER_DEFAULTS, show: "show.level", ground: "ground.satellite",
-                on: { ...LAYER_DEFAULTS.on, "overlay.private": true, "overlay.gauges": false } };
-    expect([layersVM("conditions", c, NONE).changed, layersVM("map", c, NONE).changed]).toEqual([3, 2]);
+    expect([level.show, tiles(vm.show.tiles), vm.effective.show])
+      .toEqual(["show.level", ["show.flow", "show.level *", "show.temperature"], "level"]);
   });
 
   it("MUTATION PIN: a Map-tab switch never reaches the Conditions map, and a Conditions switch never the Map tab", () => {
     const c = { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.private": true, "overlay.arrows": false } };
     expect([layersVM("conditions", c, NONE).effective.groups, layersVM("conditions", c, NONE).effective.layers,
             layersVM("map", c, NONE).effective.groups, layersVM("map", c, NONE).effective.layers]).toEqual([
-      { depth: false, ownership: false, obstacles: false }, { gauges: true, stream__arrows: false },
-      { depth: false, ownership: true, obstacles: false }, { gauges: false, stream__arrows: false }]);
+      { ownership: false, obstacles: false }, { gauges: true, stream__arrows: false },
+      { ownership: true, obstacles: false }, { gauges: false, stream__arrows: false }]);
   });
 
   it("chooseShow: the panel's own chart quantity sets the same one choice", () => {
@@ -220,10 +206,9 @@ describe("layersVM: the sheet, whole", () => {
 });
 
 describe("the waiting line", () => {
-  it("one colouring or several, each a whole sentence", () => {
-    expect([layersVM("map", LAYER_DEFAULTS, { ...NONE, carries: { stocked: true, surveyed: false } }).water.note,
-            layersVM("map", LAYER_DEFAULTS, FED).water.note]).toEqual([
-      "Depth has no data yet. It turns on by itself when a release carries its values.", null]);
+  it("a colouring the release does not carry is named in one whole sentence; none waiting, none said", () => {
+    expect([layersVM("map", LAYER_DEFAULTS, NONE).water.note, layersVM("map", LAYER_DEFAULTS, FED).water.note]).toEqual([
+      "Stocked has no data yet. It turns on by itself when a release carries its values.", null]);
   });
 });
 
@@ -246,7 +231,7 @@ describe("chooseLayer", () => {
 });
 
 describe("SPOTS (owner 2026-10-22: \"toggle our spots on and off in the layer menu\")", () => {
-  it("one switch, listed on every map, on by default; off hands every map no spot pins and counts as one change", () => {
+  it("one switch, listed on every map, on by default; off hands every map no spot pins", () => {
     const off = chooseLayer(LAYER_DEFAULTS, "overlay.spots", NONE);
     const row = (v: "map" | "conditions" | "water", c = LAYER_DEFAULTS) =>
       layersVM(v, c, NONE).overlays.rows.filter((r) => r.id === "overlay.spots").map((r) => `${r.label} · ${r.note}${r.chosen ? " *" : ""}`);
@@ -254,11 +239,10 @@ describe("SPOTS (owner 2026-10-22: \"toggle our spots on and off in the layer me
             layersVM("map", LAYER_DEFAULTS, NONE).effective.pins, layersVM("conditions", LAYER_DEFAULTS, NONE).effective.pins,
             layersVM("water", LAYER_DEFAULTS, NONE).effective.pins,
             layersVM("map", off, NONE).effective.pins, layersVM("conditions", off, NONE).effective.pins,
-            layersVM("water", off, NONE).effective.pins,
-            layersVM("map", off, NONE).changed, layersVM("conditions", off, NONE).changed]).toEqual([
+            layersVM("water", off, NONE).effective.pins]).toEqual([
       ["Spots · Your saved spots *"], ["Spots · Your saved spots *"], ["Spots · Your saved spots *"],
       ["Spots · Your saved spots"], ["Spots · Your saved spots"],
-      { spots: true }, { spots: true }, { spots: true }, { spots: false }, { spots: false }, { spots: false }, 1, 1]);
+      { spots: true }, { spots: true }, { spots: true }, { spots: false }, { spots: false }, { spots: false }]);
   });
 });
 
@@ -281,6 +265,19 @@ describe("the choice, kept (owner 2026-10-22: a switch stays as it was left)", (
                                            "overlay.private": "yes" } })),
     ]).toEqual([LAYER_DEFAULTS, LAYER_DEFAULTS, LAYER_DEFAULTS,
                 { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.spots": false } }]);
+  });
+});
+
+describe("(T1288) a saved Depth choice is read as Regulations, on purpose", () => {
+  it("an old saved water.depth and an old saved Depth-contours switch restore to the defaults, the other saved choices kept", () => {
+    const old = JSON.stringify({ show: "show.level", ground: "ground.satellite", water: "water.depth",
+                                 on: { "overlay.spots": false, "overlay.contours": true, "overlay.private": true } });
+    expect(restoreLayers(old)).toEqual({ show: "show.level", ground: "ground.satellite", water: "water.regulations",
+      on: { ...LAYER_DEFAULTS.on, "overlay.spots": false, "overlay.private": true } });
+    expect(RETIRED_LAYER_IDS).toEqual(["water.depth", "overlay.contours"]);
+    // what the maps would be handed from it: Regulations, and no depth group at all
+    const vm = layersVM("map", restoreLayers(old), FED);
+    expect([vm.effective.water, vm.effective.groups]).toEqual(["regulations", { ownership: true, obstacles: false }]);
   });
 });
 

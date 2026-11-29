@@ -21,7 +21,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
-import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, type AccessNotice, type GlanceRowVM, type MapFamily, familyApplies, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
+import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, type AccessNotice, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
 import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
@@ -87,10 +87,6 @@ export interface RegsScreenProps {
    * card drawn when it is opened, not above the Keep tab. Absent: the page as it was (the cards in full).
    */
   glance?: { salmon: GlanceRowVM | null } | null;
-  /** (T1189) the family the map shows, for the Keep tab's two lines and fold (`KeepTab` `family`); absent: both blocks, as before */
-  family?: MapFamily | null;
-  /** (T1189) the salmon card is still coming ("loading") or failed, in a release that ships salmon: with `family`, the Keep tab's salmon line says so and the face stands in the salmon block's place */
-  salmonWait?: "loading" | "failed" | null;
   /** (T227) DFO's salmon year, drawn at the top of the Keep tab, above the provincial year bar (owner 2026-11-12) (`@app/core` `salmonStripOf`) */
   salmonStrip?: SalmonStripVM | null;
   /**
@@ -158,7 +154,7 @@ export interface RegsScreenProps {
 
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
-                             lapsed = null, access = [], inSeason = [], glance = null, family = null, salmonWait = null, salmonStrip = null,
+                             lapsed = null, access = [], inSeason = [], glance = null, salmonStrip = null,
                              nameSource = null, asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
@@ -322,8 +318,6 @@ export function RegsScreen({ page, palette, images, actions, onDate,
     return () => { if (g.__regsDebug === hook) delete g.__regsDebug; };
   }, [store]);
   const keepActions: KeepActions = { ...actions, onSheet: openSheet, onTab: toTab };
-  // (T1189) the salmon card still coming or failed, and the tab draws the two family lines: its face stands in the salmon block's place there
-  const waitInTab = !!family && !!salmonWait && !glance?.salmon && familyApplies(page.keep);
 
   // (T227) a tab whose section is not drawn (Gear / Methods on a day nothing may be fished) is not offered
   const header = useMemo(() => ({ ...page.header, tabs: page.header.tabs.filter((t) =>
@@ -360,12 +354,10 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       {/* (T387 review) the glance folds the card into its table only when it has the card's row: a card still coming, or
           failed, is drawn here in its place (its pending / failed face) — never a silent gap */}
       {/* (T1052) a closed banner that says the salmon's closure too (core `closedWithSalmon`) is the card's one statement */}
-      {/* (T1189) where the family lines are drawn, the wait's face is the salmon block's own place inside the Keep tab, not here */}
-      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && !waitInTab && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
+      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
       <AnchorContext.Provider value={sink}>
         <InSeasonKeepContext.Provider value={inSeasonKeep}>
-          <KeepTab keep={page.keep} troutSources={troutSources} daylight={daylight} dateLabel={page.header.date} palette={palette} actions={keepActions} images={images} salmonStrip={salmonStrip} family={family}
-                   salmonWait={waitInTab && salmonWait ? { state: salmonWait, face: typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon } : null}
+          <KeepTab keep={page.keep} troutSources={troutSources} daylight={daylight} dateLabel={page.header.date} palette={palette} actions={keepActions} images={images} salmonStrip={salmonStrip}
                    glance={glance ? { salmon: glance.salmon && salmon
                      ? { row: glance.salmon, card: () => (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon) }
                      : null } : null} />

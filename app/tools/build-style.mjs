@@ -733,6 +733,8 @@ for (const l of src.layers ?? []) {
       err(`${lw}: placement must be "line" or "point"`);
     if (lab.suffix !== undefined && (typeof lab.suffix !== "string" || !lab.suffix || lab.trimId))
       err(`${lw}: suffix is a non-empty string written after the value ("m" after a depth), and cannot be combined with trimId`);
+    if (lab.feetSuffix !== undefined && (typeof lab.feetSuffix !== "string" || !lab.feetSuffix || lab.suffix === undefined))
+      err(`${lw}: feetSuffix is a non-empty string and needs a metres \`suffix\` ("m" then "ft"): the value is metres, its feet are computed`);
     if (lab.showAbove && !lab.sortBy)
       err(`${lw}: showAbove filters on a magnitude, so it must be the same property ` +
           `sortBy ranks — otherwise the layer shows one set and prioritises another`);
@@ -795,7 +797,11 @@ for (const l of src.layers ?? []) {
           : lab.suffix !== undefined
             // a number: at most ONE decimal and no trailing ".0" ("15.24" -> "15.2", "3.048" -> "3", "10" -> "10"), then the unit.
             // `number-format` is supported by maplibre-gl 6 (0.54.0) and by MapLibre Native (android 8.4.0, iOS), minus only its `unit` option, which is not used.
-            ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix] : ["get", lab.field],
+            ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix,
+               // `feetSuffix` (T1293): the same metres in whole feet after a slash, "12 m / 39 ft"; a feet chart's value was stored as metres to 0.1 mm, so it reads back as printed
+               ...(lab.feetSuffix !== undefined
+                 ? [" / ", ["number-format", ["round", ["/", ["get", lab.field], 0.3048]], { "max-fraction-digits": 0 }], lab.feetSuffix] : [])]
+            : ["get", lab.field],
         "text-font": lab.font ?? ["Noto Sans Regular"],
         "text-size": size,
         ...(lab.letterSpacing !== undefined ? { "text-letter-spacing": lab.letterSpacing } : {}),

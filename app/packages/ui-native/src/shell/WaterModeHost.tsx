@@ -117,7 +117,5 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                      // swipe away, is where a water's numbers are.
                      // (T221, a try) the Keep tab's at-a-glance table, in the app (a screen mounted alone keeps the cards)
                      glance
-                     // (T1189) the card's Rules tab leads with the family the map shows
-                     family={col.regsLayer}
                      onBack={back} />;
 }

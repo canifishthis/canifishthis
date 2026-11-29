@@ -2,7 +2,7 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, IMAGERY, layersVM, rowHorizon, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
+import { chooseLayer, chooseShow, IMAGERY, layersVM, mapHorizon, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
          type WaterStatus } from "@app/core";
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
@@ -160,8 +160,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const horizon = flowHorizon(hz.horizon, flowParam);
   // the panel's chart quantity control sets the same choice (a Level chart is the Level map)
   const setFlowParam = useCallback((q: FlowParam) => setLayerChoice((c) => chooseShow(c, q)), []);
-  // (T1189, DELIBERATE) a start / link / notification that names Change or a day past the row opens on Now: the one state never holds a day with no tile
-  const setHorizonInRow = useCallback((h: Horizon) => hz.pick(rowHorizon(h)), [hz.pick]);
+  // (T1189, DELIBERATE; T1284) a start / link / notification that names a day past the row (+8..+10) opens on Now: the one state never holds a day with no control; Change is the row's last cell
+  const setHorizonInRow = useCallback((h: Horizon) => hz.pick(mapHorizon(h)), [hz.pick]);
   // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
   const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>

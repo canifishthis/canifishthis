@@ -53,12 +53,12 @@ describe("(T1269) depth lines in the style", () => {
     expect(featureFilter(L("contour__label").filter as never, "layers.contour__label.filter").filter({ zoom: 14 }, { type: 2, properties: { index: 0 }, geometry: [] } as never)).toBe(false);
   });
 
-  it("the number reads as metres with at most ONE decimal and no trailing .0: 3.048 -> \"3 m\", 15.24 -> \"15.2 m\", 10 -> \"10 m\", 12.5 -> \"12.5 m\"", () => {
+  it("(T1293) the label is metres AND feet, whole composed string: 3.048 -> \"3 m / 10 ft\", 15.24 -> \"15.2 m / 50 ft\", 10 -> \"10 m / 33 ft\", 12.5 -> \"12.5 m / 41 ft\", 99.06 -> \"99.1 m / 325 ft\"", () => {
     for (const id of ["contour_index__label", "contour__label"]) {
       const e = createExpression(L(id).layout["text-field"] as never, `layers.${id}.layout.text-field`);
       if (e.result !== "success") throw new Error("text-field does not parse");
       const at = (depth_m: number) => e.value.evaluate({ zoom: 14 }, { type: 2, properties: { depth_m }, geometry: [] } as never);
-      expect([3.048, 15.24, 10, 12.5].map(at), id).toEqual(["3 m", "15.2 m", "10 m", "12.5 m"]);
+      expect([3.048, 15.24, 10, 12.5, 99.06].map(at), id).toEqual(["3 m / 10 ft", "15.2 m / 50 ft", "10 m / 33 ft", "12.5 m / 41 ft", "99.1 m / 325 ft"]);
       expect(L(id).layout["symbol-placement"]).toBe("line");
     }
   });

@@ -7,9 +7,11 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
+import { CHANGE_LEGEND, forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
 import { LayoutWidthContext, type ForecastRowState, type Horizon } from "@app/ui";
 import { ConditionsFoot } from "./ConditionsFoot";
+import { ChangeKey, changeKeyOn } from "./ChangeKey";
+import { CORNER_CLEAR } from "./InfoFoot";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { hitArea } from "../regs/hit";
 import { SAY_AFTER_MS } from "../regs/NetWaiting";
@@ -42,7 +44,7 @@ describe("a sure week", () => {
   it("is one sentence over eight tiles named by weekday (Now + 7), the lit one pressed", () => {
     show(ready(WEEK));
     // a week that swings through four bands reads "up and down", never a per-day claim
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: very high now, then up and down between normal and very high");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: very high now, then goes up and down between normal and very high");
     expect([0, 1, 2, 3, 4, 5, 6, 7].map((d) => (screen.getByTestId(`forecast-row-day-${d}`).children[0] as HTMLElement).textContent))
       .toEqual(["Now", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
     expect(screen.getByTestId("forecast-row-day-0").getAttribute("aria-pressed")).toBe("true");
@@ -78,7 +80,7 @@ describe("a sure week", () => {
   it("the key is the five bands in words, high to low, and no pale line when no day is pale", () => {
     show(ready(WEEK));
     expect(screen.getByTestId("forecast-key").textContent).toBe("Very highHighNormalLowVery low");
-    expect(screen.getByTestId("forecast-key-note").textContent).toBe("Colours as on the map; arrows show the band");
+    expect(screen.queryByTestId("forecast-key-note")).toBeNull();                       // owner 2026-11-28: the colour note is gone
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
   });
 
@@ -98,19 +100,19 @@ describe("a sure week", () => {
 describe("pale days: few of the water's gauges forecast them", () => {
   it("a pale tile is its band's colour washed toward the card, with a dashed edge; the sentence does not read it and says so", () => {
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: high through Sun");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: high until the end of Sun");
     const sure = getComputedStyle(box(1)), pale = getComputedStyle(box(2));
     expect([sure.borderStyle, pale.borderStyle]).toEqual(["solid", "dashed"]);
     expect(pale.backgroundColor).not.toBe(sure.backgroundColor);
     expect(pale.backgroundColor).not.toBe(rgb(LIGHT.band.below));          // washed, not the band's own colour
     expect(arrow(2)).toBe("icon-bandLow");                                 // the arrow still says the band
-    expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, down from the day before, forecast unsure");
-    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast unsure");
+    expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, down from the day before, forecast from few gauges");
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
   });
 
-  it("a water whose every forecast day is pale reads 'forecast unsure' in the sentence (Harrison's shape)", () => {
+  it("a water whose every forecast day is pale reads 'forecast from few gauges' in the sentence (Harrison's shape)", () => {
     show(ready(week([HI, LO, NO, LO, NO, LO, NO, LO], [1, 2, 3, 4, 5, 6, 7]), "discharge", 0, "Harrison River"));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Harrison River: high now, forecast unsure");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Harrison River: high now, forecast from few gauges");
   });
 });
 
@@ -173,6 +175,8 @@ describe("every state is a shown state", () => {
   });
 });
 
+const cellOf = () => screen.getByTestId("forecast-row-change");
+
 describe("a tap on a tile is the one day pick", () => {
   it("calls the pick once with that day (Now included), through the foot as the Shell hands it", () => {
     const pick = vi.fn();
@@ -186,17 +190,103 @@ describe("a tap on a tile is the one day pick", () => {
     expect(pick.mock.calls).toEqual([[3], [0]]);
   });
 
-  it("every tile is a press of at least 44 x 44 and has a spoken name; eight scroll sideways rather than clip", () => {
+  it("every cell reaches a 44 x 44 press (hitSlop) and has a spoken name; each is as wide as its word and the rest is shared equally", () => {
     show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])));
-    for (let d = 0; d <= 7; d++) {
-      const t = screen.getByTestId(`forecast-row-day-${d}`);
+    const cells = [...[0, 1, 2, 3, 4, 5, 6, 7].map((d) => screen.getByTestId(`forecast-row-day-${d}`)), cellOf()];
+    for (const [i, t] of cells.entries()) {
       const area = hitArea(t.getAttribute("data-hitslop")!)!;
-      expect([d, area.w >= 44, area.h >= 44, (t.getAttribute("aria-label") ?? "").length > 0]).toEqual([d, true, true, true]);
-      expect(getComputedStyle(t).minWidth).toBe("44px");
+      expect([i, area.w >= 44, area.h >= 44, (t.getAttribute("aria-label") ?? "").length > 0]).toEqual([i, true, true, true]);
+      // every cell is as wide as its word (basis auto, never cut) and shares the room left equally (grow 1)
+      const st = getComputedStyle(t);
+      expect([i, st.flexGrow, st.flexBasis]).toEqual([i, "1", "auto"]);
     }
     const group = screen.getByTestId("forecast-row-days");
-    expect(getComputedStyle(group).overflowX).toBe("auto");
-    // the sentence is read once: the header says it, the scrolling group carries no second label
+    // the row scrolls only when large text needs more than it has (pinned in tools/forecast-row-layout.test.ts at normal text: it does not)
+    expect([group.children[0]!.children.length, getComputedStyle(group).overflowX]).toEqual([9, "auto"]);
+    // the sentence is read once: the header says it, the group carries no second label
     expect(group.getAttribute("aria-label")).toBeNull();
+    // the whole word "Change" is in its cell, on one line
+    expect((cellOf().children[0] as HTMLElement).textContent).toBe("Change");
+  });
+});
+
+describe("the row keeps one size while the map moves (T1283)", () => {
+  /** the sentence's reserved height and the pale line's slot: pinned as styles (jsdom has no layout) */
+  const room = () => [getComputedStyle(screen.getByTestId("forecast-row-sentence")).minHeight,
+                      getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight];
+
+  it("the sentence reserves two lines (2 x 19 px) and the key line keeps its 40 px slot (two caption lines), with a pale day and without", () => {
+    show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])));
+    expect(room()).toEqual(["38px", "40px"]);
+    expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
+    cleanup();
+    show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
+    expect(room()).toEqual(["38px", "40px"]);
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
+  });
+
+  it("a one-line sentence and a long one are drawn in the same reserved room", () => {
+    show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])));
+    const short = room();
+    cleanup();
+    show(ready(week([VL, LO, VH, LO, VH, LO, NO, null]), "discharge", 0, "Squamish River"));
+    expect(screen.getByTestId("forecast-row-sentence").textContent!.length).toBeGreaterThan(60);
+    expect(room()).toEqual(short);
+  });
+});
+
+describe("Change is the row's last cell (T1284)", () => {
+  const WEEK = week([HI, HI, HI, HI, HI, HI, HI, HI]);
+  it("comes after Sat, is named Change, and a tap is the one day pick with 'change'", () => {
+    const pick = vi.fn();
+    show(ready(WEEK), pick);
+    const days = cellOf().parentElement!.children;
+    expect([days.length, days[days.length - 1]]).toEqual([9, cellOf()]);
+    expect((cellOf().children[0] as HTMLElement).textContent).toBe("Change");
+    expect(cellOf().getAttribute("aria-label")).toBe("Expected change over the next 10 days");
+    expect(within(cellOf()).getByTestId("icon-change")).toBeTruthy();                  // ONE symbol, not a colour strip
+    fireEvent.click(cellOf());
+    expect(pick.mock.calls).toEqual([["change"]]);
+  });
+
+  it("lit when Change is the horizon, and then no day is lit", () => {
+    show(ready(WEEK, "discharge", "change" as never));
+    expect([cellOf().getAttribute("aria-pressed"), cellOf().getAttribute("aria-label")]).toEqual(["true", "Expected change over the next 10 days, showing"]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((d) => screen.getByTestId(`forecast-row-day-${d}`).getAttribute("aria-pressed"))).toEqual(Array(8).fill("false"));
+  });
+
+  it("is not offered under Level, or where no day ahead can be read (it would do nothing)", () => {
+    show(ready(week([HI, null, null, null, null, null, null, null]), "level"));
+    expect(screen.queryByTestId("forecast-row-change")).toBeNull();
+    cleanup();
+    show(ready(week([HI, null, null, null, null, null, null, null])));
+    expect(screen.queryByTestId("forecast-row-change")).toBeNull();
+  });
+
+  it("the foot never carries the change key: it is on the map, so the foot is the same with Change on or off", () => {
+    const col = (horizon: Horizon) => ({ flowParam: "discharge", horizon, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {},
+      forecastRow: ready(WEEK, "discharge", horizon as never), pickDay: () => {},
+      layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true } } } } as never);
+    const heightOf = (horizon: Horizon) => { const r = render(<LayoutWidthContext.Provider value={390}><ConditionsFoot col={col(horizon)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
+      const t = [screen.queryByTestId("change-key"), screen.getByTestId("forecast-row").innerHTML.replace(/aria-pressed="\w+"|style="[^"]*"/g, "").length]; r.unmount(); return t; };
+    expect(heightOf(0)[0]).toBeNull();
+    expect(heightOf("change")[0]).toBeNull();
+  });
+});
+
+describe("the change key, on the map like the Runs key (T1284)", () => {
+  it("is a card of the three words over a bar, named aloud, taking no touch, over the corner furniture like the Runs key", () => {
+    render(<ChangeKey theme="light" palette={LIGHT} bottom={120} />);
+    const key = screen.getByTestId("change-key");
+    expect(key.textContent).toBe(`${CHANGE_LEGEND.title}${CHANGE_LEGEND.high}${CHANGE_LEGEND.mid}${CHANGE_LEGEND.low}`);
+    expect(key.textContent).toBe("Expected change, next 10 daysRisingSteadyFalling");
+    expect(key.getAttribute("aria-label")).toBe(CHANGE_LEGEND.describe);
+    const st = getComputedStyle(key);
+    expect([st.pointerEvents, st.position, st.right, parseFloat(st.bottom)]).toEqual(["none", "absolute", "8px", 120 + CORNER_CLEAR]);
+  });
+  it("is drawn by the map foot only on the Conditions tab, while Change is on, under Flow", () => {
+    expect([["conditions", "change", "discharge"], ["conditions", 0, "discharge"], ["conditions", 3, "discharge"], ["conditions", "change", "level"],
+            ["conditions", "change", "temperature"], ["map", "change", "discharge"]]
+      .map(([t, h, q]) => changeKeyOn(t as string, h as Horizon, q as string))).toEqual([true, false, false, false, false, false]);
   });
 });

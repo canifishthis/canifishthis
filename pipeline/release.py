@@ -3026,6 +3026,8 @@ def final(version: str) -> int:
               f"{said}\nfile to edit: {OPEN_RECORDS_FILE} (commit it, tag a new rc, then --final); ask again with: "
               "node app/tools/check-open-records.mjs --release", file=sys.stderr)
         return 1
+    if said.strip():   # (T1270) a pass may still name an item owed (the interim record under the owner's ship ruling): say it
+        print(said, flush=True)
     try:
         off = {rev: beyond_build_numbers(c, rev) for rev in ("HEAD", f"{GH_REMOTE}/{rb}")}
     except (RuntimeError, subprocess.CalledProcessError) as e:

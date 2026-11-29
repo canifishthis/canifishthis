@@ -91,7 +91,10 @@ def test_ci_paths_cover_what_the_jobs_read():
         handoff = [p for p in _on(_load("app-ci.yml"))[ev]["paths"] if p.startswith(("docs", "tickets"))]
         # (the second file is compared by name: a literal path here would make the PIPELINE area claim to read it)
         assert [h for h in handoff if h.endswith("/release.md")] == ["docs/runbooks/release.md"], ev
-        assert sorted(h.rsplit("/", 1)[1] for h in handoff) == ["APP-STORE-SUBMISSION.md", "release.md"], ev
+        # (T1291) plus two folders the app's tests read: the outreach pages and the store creative (named, both `**`)
+        assert sorted(h.rsplit("/", 1)[1] for h in handoff) == ["**", "**", "APP-STORE-SUBMISSION.md", "release.md"], ev
+        # (compared by part: a literal path here would make the PIPELINE area claim to read it)
+        assert [h.split("/")[1:3] for h in handoff if h.endswith("/**")] == [["seo", "outreach"], ["app-integration", "store"]], ev
         assert {"docs/**", "tickets/**"} <= set(_on(_load("docs-ci.yml"))[ev]["paths"]), ev
 
 
@@ -304,6 +307,9 @@ NOT_READ = {
     ("test_docs_only_gate.py", "AGENTS.md"): "a made-up changed path (the docs-only classifier)",
     ("test_docs_only_gate.py", "docs/agents/STATUS.md"): "a made-up changed path (the docs-only classifier)",
     ("test_docs_only_gate.py", "docs/seo/outreach/tracker.csv"): "a made-up changed path (the docs-only classifier)",
+    ("test_workflow_pins.py", "docs/seo/outreach/forum-post.md"): "a key of this table",
+    ("test_ci_paths.py", "docs/seo/outreach/tracker.csv"): "a made-up path the areas are matched against",
+    ("test_docs_only_gate.py", "docs/seo/outreach/forum-post.md"): "a made-up changed path (the docs-only classifier)",
     ("test_workflow_pins.py", "docs/agents/STATUS.md"): "a key of this table",
     ("test_workflow_pins.py", "docs/seo/outreach/tracker.csv"): "a key of this table",
     ("test_workflow_pins.py", "docs/seo/outreach"): "the scan's own expected read, compared as text",
@@ -404,7 +410,8 @@ def test_every_app_test_that_reads_a_docs_only_path_is_in_the_docs_only_run():
     names = {f.relative_to(root / "app").as_posix() for f in files}
     assert set(CP.DOCS_APP_TESTS) <= names, sorted(set(CP.DOCS_APP_TESTS) - names)      # none renamed away
     reads = _docs_only_reads(files)
-    assert ("outreach.test.ts", "docs/seo/outreach") in reads and ("ledger.test.ts", "tickets/ids/T1150") in reads
+    assert ("ledger.test.ts", "tickets/ids/T1150") in reads
+    assert ("outreach.test.ts", "docs/seo/outreach") not in reads         # (T1291) an app input now: its change takes the full gate
     missing = sorted({f"{n} reads {x}" for n, x in reads if not any(t.rsplit("/", 1)[-1] == n for t in CP.DOCS_APP_TESTS)})
     assert not missing, "add these tests to scripts/ci_paths.py DOCS_APP_TESTS (the docs-only before_pr run):\n" + "\n".join(missing)
 

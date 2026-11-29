@@ -7,7 +7,7 @@
  * Under MapLibre's zoom stack on a wide web window (top-right, `@app/map` controls.css); at the top, level with the day
  * chip, on a phone, where the map has none (T1212). An icon alone is a guess, so every button says its name aloud; the words are `@app/core` `MAP_RAIL`.
  */
-import { LAYER_WORDS, MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
+import { MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
 import { requestMapZoom } from "@app/map";
 import { useRef } from "react";
 import { Platform, View, type HostInstance } from "react-native";
@@ -46,15 +46,10 @@ export const RAIL_RIGHT_ZOOM = 10;
 /** is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown` */
 const ZOOM_STACK_HERE = Platform.select({ web: true, default: false });
 
-export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
+export function MapRail({ palette, onLayers, top = 0, me }: {
   palette: Palette;
   /** (T48) the bottom edge of the bar over the map (the search field), in px: the rail starts `RAIL_BELOW` under it */
   top?: number;
-  /**
-   * How many layer choices differ from the defaults (`layersVM().changed`): a numbered badge on Layers, and said aloud
-   * ("Choose layers, 2 changed") — after Done, the closed map still says it is not showing the defaults.
-   */
-  layersChanged?: number;
   /** Absent: no Layers button. Both browse maps pass it (owner 2026-10-22): each opens the sheet with its own entries. */
   onLayers?: () => void;
   /**
@@ -67,10 +62,10 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
     me && { k: "locate",
             label: me.following ? MY_LOCATION.labelFollowing : me.on ? MY_LOCATION.labelOn : MY_LOCATION.label,
             onPress: me.press,
-            icon: <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />, badge: 0,
+            icon: <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />,
             selected: me.following },
-    onLayers && { k: "layers", label: LAYER_WORDS.railLabel(layersChanged), onPress: onLayers,
-                  icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} />, badge: layersChanged },
+    onLayers && { k: "layers", label: MAP_RAIL.layersLabel, onPress: onLayers,
+                  icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} /> },
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
   const wide = zoomButtonsShown(useLayoutClass());
@@ -113,13 +108,6 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me }: {
                      borderTopWidth: i === 0 ? 0 : 1, borderTopColor: palette.line,
                    })}>
           {b.icon}
-          {b.badge > 0 && (
-            <View testID={`rail-badge-${b.k}`} importantForAccessibility="no-hide-descendants" aria-hidden
-                  style={{ position: "absolute", top: 3, right: 3, minWidth: 14, height: 14, paddingHorizontal: 3,
-                           alignItems: "center", justifyContent: "center", backgroundColor: palette.accent }}>
-              <Text style={{ ...TYPE.figure, fontSize: 9.5, lineHeight: 12, color: palette.onAccent }}>{b.badge}</Text>
-            </View>
-          )}
         </Pressable>
       ))}
     </View>}

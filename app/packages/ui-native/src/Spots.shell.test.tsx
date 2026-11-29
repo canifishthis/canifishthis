@@ -21,7 +21,7 @@ import { HOME, type BrowseTab, type LayerStore, type Route } from "@app/ui";
 import type { MapSpots } from "@app/map";
 import { LIGHT } from "./theme";
 
-type Stub = { lookKey?: string; onLookDrawn?: (k: string) => void; onLayers?: () => void; spots?: MapSpots; layersChanged?: number;
+type Stub = { lookKey?: string; onLookDrawn?: (k: string) => void; onLayers?: () => void; spots?: MapSpots;
               marker?: { lat: number; lon: number } | null; onMapPoint?: (lat: number, lon: number) => void };
 /**
  * (T131) The map draws what the real renderers draw for `spots`: the marks `spotMarkers` gives (at z14 here, every spot
@@ -48,7 +48,6 @@ vi.mock("./MapScreen", async () => {
           // (T316) the renderers draw the marks as map layers and keep one named button per mark (a screen reader's)
           <Pressable key={m.key} accessibilityRole="button" aria-label={m.a11y}
                      onPress={() => pressSpot(m, p.spots!, () => {})}><Text>{m.label ?? ""}</Text></Pressable>))}
-        <Text testID="map-changed">{`changed ${p.layersChanged ?? 0}`}</Text>
         {/* (T145) a tap on the map itself, off every spot: what the renderers hand `onMapPoint` */}
         <Pressable accessibilityRole="button" accessibilityLabel="Tap the map off the spots"
                    onPress={() => p.onMapPoint?.(49.3, -121.5)}><Text>tap map</Text></Pressable>
@@ -101,9 +100,9 @@ describe("Spots on and off, from the Layers sheet", () => {
       act(() => { fireEvent.click(screen.getByLabelText("Choose layers")); });
       const row = spotsSwitch();
       act(() => { fireEvent.click(screen.getByRole("switch", { name: "Spots" })); });
-      const off = [spotsSwitch(), pins(), screen.getByTestId("map-changed").textContent];
+      const off = [spotsSwitch(), pins()];
       act(() => { fireEvent.click(screen.getByRole("switch", { name: "Spots" })); });
-      expect([before, row, off, pins()]).toEqual([ON, "Spots on", ["Spots off", "none", "changed 1"], ON]);
+      expect([before, row, off, pins()]).toEqual([ON, "Spots on", ["Spots off", "none"], ON]);
     });
 
   it("KEPT ACROSS A RELOAD: off on the Map tab, then a fresh Shell over the same store opens with no spots, on "

@@ -50,10 +50,10 @@ DATA_BRANCH = re.compile(re.escape(RELEASE_PREFIX) + r"data-\d{4}-\d{2}-\d{2}")
 _SHARED = [".github/actions/changes/**", "scripts/ci_paths.py"]
 
 #: (T1281) the app tests that read a path only the docs area watches (so a docs-only change can break them and no other
-#: area's job runs them): docs-ci's four, and the outreach templates' (it reads docs/seo/outreach/**). A docs-only
+#: area's job runs them): docs-ci's four (T1291: the outreach templates' test left, docs/seo/outreach/** is an app input now). A docs-only
 #: before_pr.sh runs these through vitest; test_workflow_pins.py fails when another app/tools test reads the docs area.
 DOCS_APP_TESTS = ["tools/check-tickets.test.ts", "tools/start-here.test.ts", "tools/ledger.test.ts",
-                  "tools/check-size.test.ts", "tools/seo/outreach.test.ts"]
+                  "tools/check-size.test.ts"]
 
 #: area -> the paths it watches, in GitHub's glob syntax (`*` stops at `/`, `**` crosses it)
 AREAS: dict[str, list[str]] = {
@@ -74,6 +74,11 @@ AREAS: dict[str, list[str]] = {
             "deploy/staging/feeds.sh", "deploy/lib/build-links.sh", "scripts/fast-fail.sh", "scripts/heavy.sh",
             "docs/runbooks/release.md",
             "docs/ios/APP-STORE-SUBMISSION.md",   # (T1099) app/tools/privacy-manifest.test.ts compares the manifest with its labels
+            # (T1291) the outreach pages (app/tools/seo/outreach.test.ts reads docs/seo/outreach), the App Store creative
+            # (app/tools/store-shots/creative.test.ts reads it), the root README.md, and the pipeline pin test that
+            # app/tools/regs-recut/pins.test.ts finds by its import of the pin helper
+            "docs/seo/outreach/**", "docs/app-integration/store/graphics/store/light/appstore-creative/**", "README.md",
+            "pipeline/tests/test_answers_26.py",
             "pipeline/deliver/tiles/basemap.py", "pipeline/deliver/tiles/ladder.py", "pipeline/deliver/tiles/layers.py",
             "pipeline/deliver/tiles/tile-contract.json", "pipeline/gauges/consume/panel.py",
             "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/publish.py", "scripts/test-full.sh",
@@ -100,6 +105,8 @@ AREAS: dict[str, list[str]] = {
                  # handoff folders. Derived by test_workflow_pins.py, which fails when a test reads a path this misses.
                  ".github/**", ".githooks/**", "deploy/**", "app/**", "README.md", "pytest.ini", "conftest.py",
                  ".gitignore", "docs/runbooks/**",
+                 # (T1291) two pipeline tests rglob every *.py in the repo, so a code file under docs/ or tickets/ is read
+                 "docs/**/*.py", "tickets/**/*.py",
                   "docs/app-integration/store/graphics/store/light/**",   # (T1127) test_store_push_pictures reads the committed set
                   *_SHARED],
 }
@@ -186,8 +193,9 @@ def is_prose(path: str) -> bool:
 
 def docs_only(paths) -> tuple[bool, str]:
     """(T1281) (is this change docs-only, why). Docs-only is: at least one path, and every path is prose (`is_prose`)
-    in the docs area and in no other (CI's areas, plus the prose rule: STRICTER than CI, which also calls docs/**/*.py,
-    tickets/ids/*.py and docs/seo/outreach/* docs-only; tightening CI's side is an open owner proposal). A path no area
+    in the docs area and in no other (CI's areas, plus the prose rule). STILL STRICTER than CI (T1291): a docs/ or tickets/ file that is neither
+    *.md nor tickets/ids/* and is not a .py (a .json, .csv, .js, .sh, .yml, an image, tickets/closed.tsv, a tarball) is
+    in the docs area alone, so CI runs only docs-ci for it, while the prose rule sends it to the full local gate. A path no area
     names (a new top-level file) is in none, and any other file kind is not prose: each takes the full gate, the reason
     naming the path."""
     paths = [p for p in paths if p]

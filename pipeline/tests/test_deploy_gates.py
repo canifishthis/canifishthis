@@ -213,7 +213,7 @@ def site_tree(tmp_path):
     """a git tree whose app/ is committed (commit A), with a staging and a production web export built at A, their SEO
     pages, a release, and stand-ins for npx (wrangler); HEAD then moves on with a docs-only commit B"""
     t = tmp_path
-    _copy(t, "deploy/staging/site.sh", "deploy/prod/site.sh", "deploy/lib/site-stamp.sh")
+    _copy(t, "deploy/staging/site.sh", "deploy/prod/site.sh", "deploy/lib/site-stamp.sh", "deploy/lib/precompress-js.sh")
     (t / "app").mkdir()
     (t / "app/x.txt").write_text("app\n")
     (t / ".gitignore").write_text("app/dist/\nbin/\nnpx.log\n")

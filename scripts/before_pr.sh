@@ -16,7 +16,7 @@
 # docs/, AGENTS.md, other top-level prose; any app/, pipeline/, scripts/, .github/, data/, config or unnamed file, a rename
 # out of code, a deletion of code, an empty diff or a diff that cannot be computed means the FULL gate, the reason printed),
 # the two suites are not run. It runs the title check, check-tickets and the vitest files that read docs and tickets
-# (ci_paths.py DOCS_APP_TESTS: docs-ci's four and the outreach templates'), and ends with
+# (ci_paths.py DOCS_APP_TESTS: docs-ci's four), and ends with
 #   before-pr: PASS|FAIL (docs-only: title <n>/<max> ok, tickets rc=<n>, docs tests rc=<n>, <s> s)
 # "Docs-only" is strict by file kind: each path is *.md or tickets/ids/*; a .py, .json, image, ... under docs/ or tickets/
 # takes the full gate (tests rglob the repo's .py files). Two env stand-ins exist, and the reason line names either one
