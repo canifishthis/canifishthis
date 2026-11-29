@@ -27,6 +27,7 @@ INPUTS = {"placings_sha256": "p", "vectors_sha256": "v", "outlines": "o", "polic
 def _placed(d: Path, rows, inputs=INPUTS) -> Path:
     d.mkdir(parents=True, exist_ok=True)
     (d / "contours.geojsonl").write_text("")
+    (d / "bands.geojsonl").write_text("")      # (T1289) the placed set also holds the colour bands: `require_current` asks for the file
     (d / "lake_facts.json").write_text(json.dumps({"schema": "bathy-lake-facts/1", "lakes": [
         {"item": f"wbk:{w}", "wbk": w, "contours": n, "deepest_m": 60.96 if w == 10 else None,
          "survey_year": 1971 if w == 10 else None, "units": "feet" if w == 10 else "metres"}
