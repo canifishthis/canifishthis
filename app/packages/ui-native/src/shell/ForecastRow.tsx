@@ -14,30 +14,28 @@
  *   - A TILE WEARS THE MAP'S OWN COLOUR for its percentile (`rampColour`, the map's linear ramp, once), so a river at the 30th
  *     percentile is the same colour on the map and in its tile; the arrow and the word say the band. The key's five swatches are
  *     each band's typical colour (`palette.band`). (PROPOSAL)
- *   - EIGHT TILES FIT A 360 PX PHONE (8 x 44 = 352: the row bleeds into the foot's edges, `ROW_BLEED`); with the Change cell (T1284) there
- *     are nine cells (396 px), so a phone under 396 px wide scrolls. Narrower, or at large text, the row scrolls sideways, and its
- *     cells are sized so a next one is cut about in half by the edge: a visible cue, never a hidden "Sat" or "Change" (PROPOSAL).
+ *   - NINE CELLS SHARE THE WIDTH (T1284 review: no sideways scroll at phone widths): Now, seven days and Change split the row equally
+ *     (39.5 px each at 360), the caption small enough for the whole word "Change"; each press reaches 44 px through `hitSlop`.
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and the "Pale days" slot are reserved.
  */
-import { BASIN_DAYS_WORDS, FORECAST_ROW_DAYS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
+import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
 import type { ForecastRowState } from "@app/ui";
 import { useMemo } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
 import { hitProps, MIN_HIT } from "../regs/hit";
 import { Icon, type IconName } from "../icons";
 import { LegendCount } from "../Chrome";
-import { FORECAST_PALE_ALPHA, changeRampStops, flowRampStops, inkOn, laid, rampColour, SPACE, type Palette, type StandingBand } from "../theme";
+import { FORECAST_PALE_ALPHA, flowRampStops, inkOn, laid, rampColour, round, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 
 /** the band's arrow in the one icon table */
 const BAND_ICON: Readonly<Record<StandingBand, IconName>> = {
   "much-above": "bandVeryHigh", above: "bandHigh", normal: "bandNormal", below: "bandLow", "much-below": "bandVeryLow",
 };
-/** the foot bar's own side padding (`LegendStrip`, full) and how far the row bleeds into it, so 8 x 44 px fits a 360 px phone */
-const BAR_EDGE = 14;
+/** how far the row bleeds into the foot bar's side padding (`LegendStrip`, full: 14 px), so nine cells share 356 px of a 360 px phone */
 const ROW_BLEED = 12;
 const TILE_H = 34;
 /**
@@ -48,7 +46,10 @@ const TILE_H = 34;
  */
 const SENTENCE_LINE = 19;
 const SENTENCE_LINES = 2;
-const PALE_SLOT_H = 20;
+/** the key line's reserved room: TWO caption lines (the pale line and the gauge note side by side, or wrapped) */
+const KEY_SLOT_H = 40;
+/** a cell's share is never less than this (a 360 px phone gives 39.5 px; the press reaches 44 through `hitSlop`) */
+const CELL_MIN = 32;
 const ARROW = 20;
 /** the normal band's dot is Lucide's `dot`, a 3.75 px mark on its grid: drawn larger than the chevrons so it reads at a glance */
 const arrowSize = (band: StandingBand, base: number): number => (band === "normal" ? Math.round(base * 1.6) : base);
@@ -79,9 +80,9 @@ function DayTile({ tile, palette, stops, onPick, testID, width }: {
   const ink = ramp === null ? palette.sub : pale ? palette.ink : inkOn(ramp, palette);
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={tile.label} aria-pressed={tile.on}
-               onPress={() => onPick(tile.day)} {...hitProps({ w: MIN_HIT, h: MIN_HIT })}
-               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 0, flexBasis: MIN_HIT } : { width, flexShrink: 0 }),
-                        minWidth: MIN_HIT, alignItems: "stretch", gap: 2, padding: 2, borderWidth: 2,
+               onPress={() => onPick(tile.day)} {...hitProps({ w: CELL_MIN, h: MIN_HIT })}
+               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : { width, flexShrink: 0 }),
+                        minWidth: width === null ? CELL_MIN : MIN_HIT, alignItems: "stretch", gap: 2, padding: 0, borderWidth: 2,
                         borderColor: tile.on ? palette.ink : "transparent", borderRadius: palette.r.box }}>
       <Text numberOfLines={1} style={{ ...TYPE.caption, fontSize: 11, lineHeight: 14, textAlign: "center",
                                        fontWeight: tile.on ? "700" : "400", color: tile.on ? palette.ink : palette.sub }}>{tile.chip}</Text>
@@ -97,31 +98,30 @@ function DayTile({ tile, palette, stops, onPick, testID, width }: {
 
 /**
  * (T1284, owner 2026-11-28: "we still have a way to see the change visually with the delta colouring of streams") THE ROW'S LAST CELL,
- * Change: its word over a box of the change ramp's own three colours (falling, steady, rising: the colours the streams wear). A
+ * Change: its word over a neutral tile with ONE symbol, a line that rises and falls (the colours are explained by the change key in the foot). A
  * tap is the one day pick with "change" (the existing horizon); lit it is ringed in ink like the lit day, and no day is lit.
  */
-function ChangeCell({ change, palette, theme, onPick, testID, width }: {
-  change: NonNullable<ForecastRowVM["change"]>; palette: Palette; theme: string; onPick: (d: Horizon) => void; testID: string; width: number | null;
+function ChangeCell({ change, palette, onPick, testID, width }: {
+  change: NonNullable<ForecastRowVM["change"]>; palette: Palette; onPick: (d: Horizon) => void; testID: string; width: number | null;
 }) {
-  const stops = useMemo(() => changeRampStops(theme), [theme]);
-  const swatches = [0.05, 0.5, 0.95].map((at) => rampColour(stops, at));
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={change.label} aria-pressed={change.on}
-               onPress={() => onPick("change")} {...hitProps({ w: MIN_HIT, h: MIN_HIT })}
-               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 0, flexBasis: MIN_HIT } : { width, flexShrink: 0 }),
-                        minWidth: MIN_HIT, alignItems: "stretch", gap: 2, padding: 2, borderWidth: 2,
+               onPress={() => onPick("change")} {...hitProps({ w: CELL_MIN, h: MIN_HIT })}
+               style={{ ...(width === null ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : { width, flexShrink: 0 }),
+                        minWidth: width === null ? CELL_MIN : MIN_HIT, alignItems: "stretch", gap: 2, padding: 0, borderWidth: 2,
                         borderColor: change.on ? palette.ink : "transparent", borderRadius: palette.r.box }}>
-      <Text numberOfLines={1} style={{ ...TYPE.caption, fontSize: 11, lineHeight: 14, textAlign: "center",
+      <Text numberOfLines={1} style={{ ...TYPE.caption, fontSize: 10, lineHeight: 14, textAlign: "center",
                                        fontWeight: change.on ? "700" : "400", color: change.on ? palette.ink : palette.sub }}>{change.chip}</Text>
-      <View style={{ minHeight: TILE_H, flexDirection: "row", borderWidth: 1.5, borderColor: palette.line2 }}>
-        {swatches.map((c, i) => <View key={i} style={{ flex: 1, backgroundColor: c }} />)}
+      <View style={{ minHeight: TILE_H, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: palette.sub,
+                     backgroundColor: palette.tint }}>
+        <Icon name="change" colour={palette.ink} size={ARROW} />
       </View>
     </Pressable>
   );
 }
 
 /** the key, in words, low to high; the pale line when some day is pale */
-function Key({ vm, palette }: { vm: ForecastRowVM; palette: Palette }) {
+function Key({ vm, palette, gaugeNote }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null }) {
   return (
     <View style={{ gap: 4 }}>
       <View testID="forecast-key" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
@@ -132,13 +132,21 @@ function Key({ vm, palette }: { vm: ForecastRowVM; palette: Palette }) {
           </View>
         ))}
       </View>
-      <Text testID="forecast-key-note" style={{ ...TYPE.caption, color: palette.sub }}>{FORECAST_ROW_WORDS.keyNote}</Text>
-      {/* the pale line's slot is there whether or not some day is pale (T1283): the row keeps one height while the map moves */}
-      <View testID="forecast-pale-slot" style={{ minHeight: PALE_SLOT_H, justifyContent: "center" }}>
+      {/* the key line's slot (T1283, T1284): the pale line and the gauge note live in it side by side, or wrapped inside it; the slot is
+          there whether or not either shows: the row keeps one height while the map moves */}
+      <View testID="forecast-pale-slot" style={{ minHeight: KEY_SLOT_H, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
+                                                 alignItems: "center", columnGap: 12, rowGap: 0 }}>
         {vm.paleKey !== null && (
-          <View testID="forecast-pale-key" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <View testID="forecast-pale-key" style={{ minHeight: 20, flexDirection: "row", alignItems: "center", gap: 4 }}>
             <BandSwatch palette={palette} band="normal" pale />
             <Text style={{ ...TYPE.caption, color: palette.ink }}>{vm.paleKey}</Text>
+          </View>
+        )}
+        {gaugeNote !== null && (
+          <View testID="gauge-only-key" style={{ minHeight: 20, flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <View testID="legend-ring" style={{ width: 12, height: 12, borderRadius: round(12), backgroundColor: gaugeNote.fill,
+                                                borderWidth: 2.5, borderColor: gaugeNote.ring }} />
+            <Text style={{ ...TYPE.caption, color: palette.sub }}>{gaugeNote.label}</Text>
           </View>
         )}
       </View>
@@ -146,17 +154,16 @@ function Key({ vm, palette }: { vm: ForecastRowVM; palette: Palette }) {
   );
 }
 
+/** the ring's note: its words and the grey dot's fill and ring colours (the map's own, `gaugeOnlyColours`) */
+export interface GaugeNote { readonly label: string; readonly fill: string; readonly ring: string }
+
 /** The forecast row for Flow or Level: every state a shown one (loading, failed, in no group, offline, no reading now, no forecast). */
-export function ForecastRow({ state, palette, theme, onPick, testID = "forecast-row" }: {
-  state: ForecastRowState; palette: Palette; theme: string; onPick: (d: Horizon) => void; testID?: string;
+export function ForecastRow({ state, palette, theme, onPick, gaugeNote = null, testID = "forecast-row" }: {
+  state: ForecastRowState; palette: Palette; theme: string; onPick: (d: Horizon) => void;
+  /** (T1283) the ring's note ("Gauge reports level only"), in the key line's slot; null: not shown (gauge dots off, Temperature) */
+  gaugeNote?: GaugeNote | null; testID?: string;
 }) {
   const stops = useMemo(() => flowRampStops(theme), [theme]);
-  // the row's room: the window less the bar's edges plus the bleed. Eight press-floor tiles fit it, or it scrolls, with a next tile cut in half
-  const rowW = useWindowDimensions().width - 2 * (BAR_EDGE - ROW_BLEED);
-  // (T1284) the Change cell is one more press-floor cell at the end: 9 x 44 = 396, so a phone under 396 px wide scrolls with its half-cell cue
-  const cells = FORECAST_ROW_DAYS + 1 + (state.state === "ready" && state.vm.change !== null ? 1 : 0);
-  const fits = rowW >= cells * MIN_HIT;
-  const scrollTile = fits ? null : rowW / (Math.floor(rowW / (MIN_HIT + 4)) + 0.5);
   // the row's own box is there in every state (the states below are inside it), so the foot is findable while it waits or fails
   if (state.state === "loading" || state.state === "failed")
     return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} testID={`${testID}-${state.state}`} /></View>;
@@ -172,14 +179,13 @@ export function ForecastRow({ state, palette, theme, onPick, testID = "forecast-
             style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: SENTENCE_LINE, minHeight: SENTENCE_LINE * SENTENCE_LINES,
                       color: palette.ink }}>{vm.sentence}</Text>
       {!vm.offline && now && (
-        <ScrollView testID={`${testID}-days`} horizontal showsHorizontalScrollIndicator={false} role="group"
-                    style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "flex-start" }}>
+        <View testID={`${testID}-days`} role="group" style={{ marginHorizontal: -ROW_BLEED, flexDirection: "row", alignItems: "flex-start" }}>
           {tiles.map((t) => (
             <DayTile key={t.day} tile={t} palette={palette} stops={stops} onPick={onPick} testID={`${testID}-day-${t.day as DayHorizon}`}
-                     width={vm.note !== null ? MIN_HIT : scrollTile} />
+                     width={vm.note !== null ? MIN_HIT : null} />
           ))}
           {vm.change !== null && (
-            <ChangeCell change={vm.change} palette={palette} theme={theme} onPick={onPick} testID={`${testID}-change`} width={scrollTile} />
+            <ChangeCell change={vm.change} palette={palette} onPick={onPick} testID={`${testID}-change`} width={null} />
           )}
           {vm.note !== null && (
             <View style={{ flex: 1, minHeight: MIN_HIT, justifyContent: "flex-end", paddingBottom: 2, paddingRight: SPACE.s2 }}>
@@ -189,9 +195,9 @@ export function ForecastRow({ state, palette, theme, onPick, testID = "forecast-
               </View>
             </View>
           )}
-        </ScrollView>
+        </View>
       )}
-      {!vm.offline && <Key vm={vm} palette={palette} />}
+      {!vm.offline && <Key vm={vm} palette={palette} gaugeNote={gaugeNote} />}
     </View>
   );
 }

@@ -204,8 +204,6 @@ export const FORECAST_ROW_WORDS = {
   tempTitle: "Water temperature now",
   /** what an empty tile (a day nobody forecasts, or no reading now) shows in place of an arrow */
   emptyTile: "–",
-  /** (PROPOSAL: wording; T1283 plain words) under the key: a tile wears the map's colour for its own percentile, so one band can read amber or blue; the swatches are each band's typical colour */
-  keyNote: "Same colours as the map. Arrows show the band.",
 } as const;
 
 export interface ForecastTile {

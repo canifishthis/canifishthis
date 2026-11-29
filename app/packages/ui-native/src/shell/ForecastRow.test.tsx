@@ -78,7 +78,7 @@ describe("a sure week", () => {
   it("the key is the five bands in words, high to low, and no pale line when no day is pale", () => {
     show(ready(WEEK));
     expect(screen.getByTestId("forecast-key").textContent).toBe("Very highHighNormalLowVery low");
-    expect(screen.getByTestId("forecast-key-note").textContent).toBe("Same colours as the map. Arrows show the band.");
+    expect(screen.queryByTestId("forecast-key-note")).toBeNull();                       // owner 2026-11-28: the colour note is gone
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
   });
 
@@ -173,6 +173,8 @@ describe("every state is a shown state", () => {
   });
 });
 
+const cellOf = () => screen.getByTestId("forecast-row-change");
+
 describe("a tap on a tile is the one day pick", () => {
   it("calls the pick once with that day (Now included), through the foot as the Shell hands it", () => {
     const pick = vi.fn();
@@ -186,18 +188,22 @@ describe("a tap on a tile is the one day pick", () => {
     expect(pick.mock.calls).toEqual([[3], [0]]);
   });
 
-  it("every tile is a press of at least 44 x 44 and has a spoken name; eight scroll sideways rather than clip", () => {
+  it("every cell reaches a 44 x 44 press (hitSlop) and has a spoken name; the nine share the row's width, never scroll", () => {
     show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])));
-    for (let d = 0; d <= 7; d++) {
-      const t = screen.getByTestId(`forecast-row-day-${d}`);
+    const cells = [...[0, 1, 2, 3, 4, 5, 6, 7].map((d) => screen.getByTestId(`forecast-row-day-${d}`)), cellOf()];
+    for (const [i, t] of cells.entries()) {
       const area = hitArea(t.getAttribute("data-hitslop")!)!;
-      expect([d, area.w >= 44, area.h >= 44, (t.getAttribute("aria-label") ?? "").length > 0]).toEqual([d, true, true, true]);
-      expect(getComputedStyle(t).minWidth).toBe("44px");
+      expect([i, area.w >= 44, area.h >= 44, (t.getAttribute("aria-label") ?? "").length > 0]).toEqual([i, true, true, true]);
+      // equal shares: grow 1 from a zero basis, so 9 cells fit 356 px (360 phone) and 386 px (390) alike
+      const st = getComputedStyle(t);
+      expect([i, st.flexGrow, st.flexBasis]).toEqual([i, "1", "0px"]);
     }
     const group = screen.getByTestId("forecast-row-days");
-    expect(getComputedStyle(group).overflowX).toBe("auto");
-    // the sentence is read once: the header says it, the scrolling group carries no second label
+    expect([group.children.length, getComputedStyle(group).flexDirection, getComputedStyle(group).overflowX]).toEqual([9, "row", "visible"]);
+    // the sentence is read once: the header says it, the group carries no second label
     expect(group.getAttribute("aria-label")).toBeNull();
+    // the whole word "Change" is in its cell, on one line
+    expect((cellOf().children[0] as HTMLElement).textContent).toBe("Change");
   });
 });
 
@@ -206,13 +212,13 @@ describe("the row keeps one size while the map moves (T1283)", () => {
   const room = () => [getComputedStyle(screen.getByTestId("forecast-row-sentence")).minHeight,
                       getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight];
 
-  it("the sentence reserves two lines (2 x 19 px) and the pale line keeps its 20 px slot, with a pale day and without", () => {
+  it("the sentence reserves two lines (2 x 19 px) and the key line keeps its 40 px slot (two caption lines), with a pale day and without", () => {
     show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])));
-    expect(room()).toEqual(["38px", "20px"]);
+    expect(room()).toEqual(["38px", "40px"]);
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
     cleanup();
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
-    expect(room()).toEqual(["38px", "20px"]);
+    expect(room()).toEqual(["38px", "40px"]);
     expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
   });
 
@@ -228,8 +234,6 @@ describe("the row keeps one size while the map moves (T1283)", () => {
 
 describe("Change is the row's last cell (T1284)", () => {
   const WEEK = week([HI, HI, HI, HI, HI, HI, HI, HI]);
-  const cellOf = () => screen.getByTestId("forecast-row-change");
-
   it("comes after Sat, is named Change, and a tap is the one day pick with 'change'", () => {
     const pick = vi.fn();
     show(ready(WEEK), pick);
@@ -237,7 +241,7 @@ describe("Change is the row's last cell (T1284)", () => {
     expect([days.length, days[days.length - 1]]).toEqual([9, cellOf()]);
     expect((cellOf().children[0] as HTMLElement).textContent).toBe("Change");
     expect(cellOf().getAttribute("aria-label")).toBe("Expected change over the next 10 days");
-    expect(getComputedStyle(cellOf()).minWidth).toBe("44px");
+    expect(within(cellOf()).getByTestId("icon-change")).toBeTruthy();                  // ONE symbol, not a colour strip
     fireEvent.click(cellOf());
     expect(pick.mock.calls).toEqual([["change"]]);
   });
