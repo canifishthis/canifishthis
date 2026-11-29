@@ -2396,8 +2396,10 @@ def test_final_refuses_a_recorded_permission_missing_its_date_or_sender(world, c
         monkeypatch.setattr(R, "record_at", lambda commit, rec=rec: json.dumps(rec))      # the record AT the rc commit
         monkeypatch.setattr(R, "open_records", lambda release, commit=None: _REAL_OPEN_RECORDS(release, commit))
         rc = R.main(["--final", "0.9.0"])
-        err = capsys.readouterr().err
+        got = capsys.readouterr(); err = got.err
         assert (rc == 1 and ("open record blocks the final tag" in err or "the open-records check failed" in err)) == refused, name
+        if name == "interim, the owner's ship ruling":   # the pass still says what is owed
+            assert "STILL OWED" in got.out, name
         if refused:
             assert "release --final: refused: " in err and not [t for t, _ in world["made_tags"] if t == "v0.9.0"], name
 

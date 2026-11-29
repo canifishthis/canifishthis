@@ -109,7 +109,8 @@ function gauge(request, env, ctx, url, p) {
 // client sent; the client's own value is request.cf.clientAcceptEncoding (the header is read only where cf does not carry it: tests,
 // wrangler dev). q=0 refuses; "*" counts for any coding; none sent takes none (the edge treats that as identity).
 function takes(request, coding) {
-  const ae = (request.cf && request.cf.clientAcceptEncoding) ?? request.headers.get("accept-encoding") ?? "";
+  // where cf exists and names no client value, the client sent none: never the header there (the edge rewrote it), so the plain script
+  const ae = request.cf ? (request.cf.clientAcceptEncoding ?? "") : (request.headers.get("accept-encoding") ?? "");
   let want = null, star = null;
   for (const part of ae.split(",")) {
     const [c, ...params] = part.trim().toLowerCase().split(";");

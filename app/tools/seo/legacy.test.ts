@@ -122,6 +122,11 @@ describe("v1 redirects on the fixture release", () => {
     asked.length = 0;
     const gz = await get(path, "gzip");
     expect([gz.headers.get("content-encoding"), await gz.text(), asked]).toEqual([null, js, [path]]);
+    // on the edge (cf present) a client that sent no Accept-Encoding gets the plain script, whatever the rewritten header says
+    const edge = await mod.default.fetch(Object.assign(new Request(`https://canifishthis.ca${path}`, { headers: { "accept-encoding": "br, gzip" } }), { cf: {} }), env);
+    expect([edge.headers.get("content-encoding"), await edge.text()]).toEqual([null, js]);
+    const edgeBr = await mod.default.fetch(Object.assign(new Request(`https://canifishthis.ca${path}`, { headers: { "accept-encoding": "gzip" } }), { cf: { clientAcceptEncoding: "br" } }), env);
+    expect(edgeBr.headers.get("content-encoding")).toBe("br");
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const none = await get("/_expo/static/js/web/later-ffff.js", "br");
     // 404 is the HTTP status "not found" and 1 the single report: fixed by the worker's code, not by a release
