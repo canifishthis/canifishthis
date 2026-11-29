@@ -4,10 +4,14 @@ facts (AGENTS 56).
 For each SHIPPING frozen placing only (`placings.shipping(CURATED.bathymetry.placings)`, T1267: a withdrawn row draws
 nothing), nothing else:
   zip (hash-checked, `vectors.zip_path`) -> its depth arcs (CONTOUR not 0) -> metres (feet x 0.3048, the row's units)
-  -> the row's pose (`refit.apply`: mirror, scale, turn about the sheet origin, shift; the owner's adjustment is already
-  composed into it) -> cut at each of the row's lakes' FWA shoreline (`lake_outlines`): a two-lake sheet's lines go to
-  the lake each piece lies in, a piece on land is clipped (D7: the share per lake recorded, every lake over
-  `CLIP_REPORT_PCT` listed) -> pieces shorter than `MIN_PIECE_M` dropped -> sorted, deterministic output:
+  -> the row's placing (`placings.place_row`: a placed export's affine and warp, T1295, or the marks freeze's pose; the
+  owner's adjustment is already in it) -> EVERY LINE DRAWN WHOLE (T1289, owner 2026-11-28: "Don't need to clip lakes
+  just show their display fully", "we definitely want to remove the clip"): nothing is cut at the FWA shoreline. Each
+  line is one piece and belongs to ONE lake of the row (`lake_of`, `ATTRIBUTION`): the lake whose outline holds the
+  most of it, and a line in no outline at all the NEAREST lake (ties: the row's order, whose first lake is the chart's
+  own). The share of each lake's lines lying outside every outline of its row is recorded and every lake over
+  `OUTSIDE_REPORT_PCT` listed (`outside_over_pct`: the chart and the FWA outline disagree there; display only)
+  -> lines shorter than `MIN_PIECE_M` dropped -> sorted, deterministic output:
 
     GENERATED.bathymetry/placed/contours.geojsonl   one line per piece, EPSG:3005 (what `tiles.export_contours` reads)
     GENERATED.bathymetry/placed/lake_facts.json     per lake: deepest line, survey year, sheet, units + evidence
@@ -32,13 +36,18 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: bump when the lines this writes change for the same inputs (the tiles' staleness check reads it)
 #: 2: depth_m to 0.1 mm (was 0.1 m); index on the native unit (T1268, feet ladder). 3: the per-sheet ladder; minzoom
 #: in the placed file. 4: the lighter ladder (INDEX_LINES_MAX 4, the middle tier capped at 3x). 5: an index line
-#: guaranteed AFTER the shoreline cut (`EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE`; the 322 frozen lakes' lines unchanged)
-VERSION = 5
+#: guaranteed AFTER the shoreline cut (`EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE`; the 322 frozen lakes' lines unchanged).
+#: 6 (T1289, T1295): no shoreline cut, every line whole and attributed to one lake (`lake_of`), a lake's arcs of one
+#: depth joined before `MIN_PIECE_M`; a row's `placement` (affine + warp) applied
+VERSION = 6
 FEET = 0.3048
-#: (named minimum) a piece of a contour line shorter than this after the shoreline cut is dropped (metres on the ground)
+#: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
 MIN_PIECE_M = 15.0
-#: D7 (planning chat's default): clip at the FWA shoreline; list every lake whose clipped share is over this (percent)
-CLIP_REPORT_PCT = 5.0
+#: D7 REVERSED (T1289, owner 2026-11-28): no clip. List every lake whose lines lie outside every FWA outline of its row
+#: by more than this share of their length (percent): reported, never cut
+OUTSIDE_REPORT_PCT = 5.0
+#: how a whole line picks its one lake (the `item` the tiles carry): "most_inside_else_nearest"
+ATTRIBUTION = "most_inside_else_nearest"
 #: the size gate (rule 20a): the placed lines may not hold more vertices than this; over it the producer refuses
 MAX_VERTICES = 4_000_000
 #: output coordinates rounded to this many decimals (metres, EPSG:3005): 1 cm, below any tile's precision
@@ -48,9 +57,8 @@ DEPTH_DECIMALS = 4
 #: the FWA layers a placed lake's outline comes from (the fitter's own: refit_all reads lakes + manmade)
 LAKE_LAYERS = ("lakes", "manmade")
 #: (T1268 re-review b) EVERY LAKE THAT DRAWS A LINE DRAWS A NUMBERED (INDEX) ONE. The ladder picks the index step from
-#: the whole sheet's levels BEFORE the shoreline cut (`ladder.sheet_ladder`), and the cut can remove every index level
-#: from a lake (lines on land, or a two-lake sheet's index lines all in the other lake). Then that lake's DEEPEST drawn
-#: level becomes its index line (z11, labelled). Measured 2026-11-28: 0 of the 322 frozen lakes needed it.
+#: the whole sheet's levels (`ladder.sheet_ladder`), and a several-lake sheet's index lines can all belong to another
+#: of its lakes (or be dropped as short). Then that lake's DEEPEST drawn level becomes its index line (z11, labelled).
 EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE = True
 
 
@@ -65,7 +73,8 @@ def policy() -> dict:
     The digest holds VALUES only: a change of the producer's or the depth ladder's LOGIC that changes the lines for the
     same inputs needs a `VERSION` bump (that is what VERSION is for)."""
     from pipeline.deliver.tiles import ladder
-    return {"VERSION": VERSION, "FEET": FEET, "MIN_PIECE_M": MIN_PIECE_M, "CLIP_REPORT_PCT": CLIP_REPORT_PCT,
+    return {"VERSION": VERSION, "FEET": FEET, "MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT,
+            "ATTRIBUTION": ATTRIBUTION,
             "MAX_VERTICES": MAX_VERTICES, "ROUND": ROUND, "DEPTH_DECIMALS": DEPTH_DECIMALS,
             "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
             "INDEX_LINES_MIN": ladder.INDEX_LINES_MIN, "INDEX_LINES_MAX": ladder.INDEX_LINES_MAX,
@@ -193,51 +202,65 @@ def depth_m(native: float, units: str) -> float:
 
 
 
+def lake_of(line, lakes: List[Tuple[str, int]], outlines: Mapping[int, object]) -> str:
+    """`ATTRIBUTION`: the item of the lake (of the row's `lakes`, in order) whose outline holds the most of the line; a
+    line in no outline the nearest lake; a tie goes to the earlier lake of the row (the first is the chart's own)."""
+    inside = [(line.intersection(outlines[w]).length, -k, item) for k, (item, w) in enumerate(lakes)]
+    best = max(inside)
+    if best[0] > 0:
+        return best[2]
+    return min((line.distance(outlines[w]), k, item) for k, (item, w) in enumerate(lakes))[2]
+
+
 def place_sheet(row: Mapping, contours: Iterable[Tuple], outlines: Mapping[int, object]) -> Tuple[List[dict], dict]:
-    """One frozen row's depth arcs placed, cut per lake at the shoreline. Returns (pieces, stats).
-    A piece: {item, wbk, sheet, depth_m, native, units, index, coords}. stats per lake: total / kept / clipped m,
-    stubs dropped."""
-    from shapely.geometry import LineString
-    from pipeline.bathymetry.refit import Pose, apply
-    p = row["pose"]
-    pose = Pose(bool(p["mirror"]), float(p["scale"]), float(p["angle_deg"]), float(p["dx"]), float(p["dy"]))
-    origin = (float(p["origin"][0]), float(p["origin"][1]))
+    """One frozen row's depth arcs placed, each line WHOLE (no shoreline cut, T1289) and given to one lake (`lake_of`).
+    Returns (pieces, stats). A piece: {item, wbk, sheet, depth_m, native, units, index, minzoom, coords}. stats per
+    lake: total / kept / outside metres (outside = off every FWA outline of the row), lines dropped as short."""
+    import numpy as np
+    from shapely.geometry import LineString, MultiLineString
+    from shapely.ops import unary_union
+    from pipeline.bathymetry.placings import place_row
     lakes = [(lk["item"], int(lk["wbk"].split(":")[1])) for lk in row["lakes"]]
     missing = [w for _i, w in lakes if w not in outlines]
     if missing:
         raise ValueError(f"{row['sheet']}: no FWA outline for lake(s) {missing} (layers {LAKE_LAYERS})")
+    wbk = {item: w for item, w in lakes}
+    water = unary_union([outlines[w] for _i, w in lakes])
     from pipeline.deliver.tiles.ladder import depth_line_zoom, sheet_ladder
     contours = list(contours)
     levels = [abs(float(cv)) for cv, _f, pts in contours if cv not in (None, 0) and len(pts) >= 2]
     steps = sheet_ladder(levels) if levels else None     # the sheet's own ladder, from all its levels (native unit)
-    stats = {item: {"total_m": 0.0, "kept_m": 0.0, "stubs": 0, "stub_m": 0.0, "index_from_deepest": None}
-             for item, _w in lakes}
-    pieces = []
+    stats = {item: {"total_m": 0.0, "kept_m": 0.0, "outside_m": 0.0, "stubs": 0, "stub_m": 0.0,
+                    "index_from_deepest": None} for item, _w in lakes}
+    groups: Dict[Tuple[str, float], list] = defaultdict(list)
     for cv, _fc, pts in contours:
         if cv in (None, 0) or len(pts) < 2:
             continue
         native = abs(float(cv))
-        d = depth_m(native, row["units"])
-        line = apply(LineString(pts), pose, origin)
+        line = LineString(place_row(np.asarray(pts, float), row))
         if line.length == 0:
             continue
-        inside = [(item, w, line.intersection(outlines[w])) for item, w in lakes]
-        owner = max(inside, key=lambda t: (t[2].length, t[0]))[0]      # the lake that holds most of it
-        stats[owner]["total_m"] += line.length
+        item = lake_of(line, lakes, outlines)
+        st = stats[item]
+        st["total_m"] += line.length
+        st["outside_m"] += line.length - line.intersection(water).length
+        groups[(item, native)].append(line)
+    pieces = []
+    # the zip breaks one contour into arcs at every node: a lake's arcs of one depth are JOINED where they meet
+    # (`_merged`) before the minimum, so the minimum drops a short line, never a short arc of a long one
+    for (item, native), lines in sorted(groups.items()):
+        st = stats[item]
+        d = depth_m(native, row["units"])
         z, index = depth_line_zoom(native, steps)
-        for item, w, part in inside:
-            for piece in _merged(part):
-                if item != owner:                           # a piece (kept or a stub) counts for the lake it lies in
-                    stats[item]["total_m"] += piece.length
-                    stats[owner]["total_m"] -= piece.length
-                if piece.length < MIN_PIECE_M:
-                    stats[item]["stubs"] += 1
-                    stats[item]["stub_m"] += piece.length
-                    continue
-                stats[item]["kept_m"] += piece.length
-                pieces.append({"item": item, "wbk": f"wbk:{w}", "sheet": row["sheet"], "depth_m": d,
-                               "native": native, "units": row["units"], "index": index, "minzoom": z,
-                               "coords": [(round(x, ROUND), round(y, ROUND)) for x, y in piece.coords]})
+        for line in _merged(MultiLineString(lines)):
+            if line.length < MIN_PIECE_M:
+                st["stubs"] += 1
+                st["stub_m"] += line.length
+                continue
+            st["kept_m"] += line.length
+            pieces.append({"item": item, "wbk": f"wbk:{wbk[item]}", "sheet": row["sheet"], "depth_m": d,
+                           "native": native, "units": row["units"], "index": index, "minzoom": z,
+                           "coords": [(round(x, ROUND), round(y, ROUND)) for x, y in line.coords]})
     if EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE:
         for item, _w in lakes:
             mine = [p for p in pieces if p["item"] == item]
@@ -276,26 +299,30 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
         for lk in row["lakes"]:
             facts.append(facts_row(row, ps, lk["item"], lk["wbk"]))
             s = st[lk["item"]]
-            clipped = max(0.0, s["total_m"] - s["kept_m"] - s["stub_m"])
             per_lake[lk["item"]] = {"sheet": row["sheet"], "title": row.get("title"),
                                     "total_m": round(s["total_m"], 1), "kept_m": round(s["kept_m"], 1),
-                                    "clipped_pct": round(100 * clipped / s["total_m"], 2) if s["total_m"] else 0.0,
+                                    "outside_m": round(s["outside_m"], 1),
+                                    "outside_pct": (round(100 * s["outside_m"] / s["total_m"], 2) if s["total_m"]
+                                                    else 0.0),
                                     "stubs_dropped": s["stubs"], "stub_m": round(s["stub_m"], 1),
                                     "index_from_deepest": s["index_from_deepest"]}
     pieces.sort(key=lambda p: (p["item"], p["depth_m"], p["coords"][0], p["coords"][-1], len(p["coords"])))
     facts.sort(key=lambda f: f["item"])
     vertices = sum(len(p["coords"]) for p in pieces)
-    over = sorted(((v["clipped_pct"], k) for k, v in per_lake.items() if v["clipped_pct"] > CLIP_REPORT_PCT),
+    over = sorted(((v["outside_pct"], k) for k, v in per_lake.items() if v["outside_pct"] > OUTSIDE_REPORT_PCT),
                   reverse=True)
     report = {"inputs": inputs, "rows": len(rows), "withdrawn_not_drawn": len(frozen["placings"]) - len(rows),
               "lakes": len(facts), "pieces": len(pieces),
               "vertices": vertices, "index_pieces": sum(1 for p in pieces if p["index"]),
+              "metres": round(sum(v["kept_m"] for v in per_lake.values()), 1),
+              "outside_m": round(sum(v["outside_m"] for v in per_lake.values()), 1),
               # lakes whose index line is their deepest drawn level (`EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE`)
               "index_from_deepest": sorted(k for k, v in per_lake.items() if v["index_from_deepest"] is not None),
-              "clipped_over_pct": [{"item": k, "clipped_pct": pct, "sheet": per_lake[k]["sheet"],
+              # lakes whose lines lie off every FWA outline of their row by more than OUTSIDE_REPORT_PCT: drawn whole
+              "outside_over_pct": [{"item": k, "outside_pct": pct, "sheet": per_lake[k]["sheet"],
                                     "title": per_lake[k]["title"]} for pct, k in over],
               "per_lake": dict(sorted(per_lake.items())),
-              "policy": {"MIN_PIECE_M": MIN_PIECE_M, "CLIP_REPORT_PCT": CLIP_REPORT_PCT,
+              "policy": {"MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT, "ATTRIBUTION": ATTRIBUTION,
                          "MAX_VERTICES": MAX_VERTICES, "DEPTH_DECIMALS": DEPTH_DECIMALS, "FEET": FEET}}
     if vertices > MAX_VERTICES:
         raise RuntimeError(f"placed depth contours: {vertices:,} vertices, over the gate MAX_VERTICES "
@@ -359,8 +386,8 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
     pieces, facts, report = build(frozen, read_contours=read_sheet, outlines=outlines, inputs=inputs)
     write(d, pieces, facts, report)
     print(f"placed depth lines: {report['rows']} sheets, {report['lakes']} lakes, {report['pieces']:,} pieces, "
-          f"{report['vertices']:,} vertices; {len(report['clipped_over_pct'])} lakes over {CLIP_REPORT_PCT} % "
-          f"clipped -> {d}", flush=True)
+          f"{report['vertices']:,} vertices; {len(report['outside_over_pct'])} lakes over {OUTSIDE_REPORT_PCT} % "
+          f"outside their FWA outline (drawn whole) -> {d}", flush=True)
     return report
 
 

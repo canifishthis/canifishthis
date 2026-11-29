@@ -210,7 +210,8 @@ WATER: tuple[LayerSpec, ...] = (
         attrs=("item", "depth_m", "index"),
         why="(T1268) The lake depth lines of the Province's 2001 vector depth sheets, ONLY those whose placing is "
             "frozen in data/curated/bathymetry/placings.json (`pipeline.bathymetry.placed_contours`): placed by "
-            "the frozen pose, cut at the FWA shoreline. `item` is the lake's item id, `depth_m` metres (feet sheets "
+            "the frozen placing, each line WHOLE (no cut at the FWA shoreline, T1289) and carried by one lake of its "
+            "sheet. `item` is that lake's item id, `depth_m` metres (feet sheets "
             "converted, exact), `index` 1 on the sheet's index lines (absent otherwise), chosen per sheet from its own levels "
             "in its native unit (`ladder.sheet_ladder`); each line's minzoom likewise. A NEW name on purpose: the 0.9.0 apps draw "
             "source layer `contour` with no depth numbers and no credit, so it stays absent from the tiles "
