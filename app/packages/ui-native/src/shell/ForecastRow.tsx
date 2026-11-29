@@ -17,6 +17,8 @@
  *   - NINE CELLS, ROOM TO SPARE (T1284 review): each cell is as wide as its word needs (`flexBasis: auto`, never cut: the Change cell's word is
  *     the widest) and the room left is shared equally, so nine fit a 320 px phone at normal text with no sideways scroll. At a large
  *     system text size the words need more than the row has, and then, and only then, the row scrolls (the sweep's 2.0x).
+ *   - THE KEY IS ONE LINE (T1284 follow-up): small swatches and tight gaps put the five bands on one line at 360 px and wider at normal
+ *     text (`forecast-row-layout.test.ts`); at 320 px or a large system text it may wrap (the key's own row wraps, never cuts a word).
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and the "Pale days" slot are reserved.
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
@@ -55,13 +57,16 @@ const ARROW = 20;
 /** the normal band's dot is Lucide's `dot`, a 3.75 px mark on its grid: drawn larger than the chevrons so it reads at a glance */
 const arrowSize = (band: StandingBand, base: number): number => (band === "normal" ? Math.round(base * 1.6) : base);
 
+/** the key's swatch, small so the five bands and their words stand on ONE line from 360 px up (owner 2026-11-28: "legend stays one line generally for forecast") */
+const SWATCH_W = 18;
+const SWATCH_H = 16;
 /** a band's swatch: its typical colour with its arrow in the ink that holds on it (the tile's own look, small, for the key) */
 function BandSwatch({ palette, band, pale = false }: { palette: Palette; band: StandingBand; pale?: boolean }) {
   const fill = pale ? laid(palette.band[band], palette.card, FORECAST_PALE_ALPHA) : palette.band[band];
   return (
-    <View style={{ width: 24, height: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
+    <View style={{ width: SWATCH_W, height: SWATCH_H, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
                    borderColor: palette.band[band], borderStyle: pale ? "dashed" : "solid", backgroundColor: fill }}>
-      <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : inkOn(fill, palette)} size={arrowSize(band, 14)} />
+      <Icon name={BAND_ICON[band]} colour={pale ? palette.ink : inkOn(fill, palette)} size={arrowSize(band, 11)} />
     </View>
   );
 }
@@ -125,9 +130,9 @@ function ChangeCell({ change, palette, onPick, testID, width }: {
 function Key({ vm, palette, gaugeNote }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null }) {
   return (
     <View style={{ gap: 4 }}>
-      <View testID="forecast-key" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
+      <View testID="forecast-key" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 }}>
         {[...vm.key].reverse().map((k) => (
-          <View key={k.standing} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <View key={k.standing} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
             <BandSwatch palette={palette} band={k.standing as StandingBand} />
             <Text style={{ ...TYPE.caption, color: palette.ink }}>{k.word}</Text>
           </View>
