@@ -1,5 +1,5 @@
 /**
- * ONE WATER SCREEN (water mode): the view the frame has in front — Regulations, Conditions or the water's Map — for the
+ * ONE WATER SCREEN (water mode): the view the frame has in front — Rules, Conditions, Info or the water's Map — for the
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
@@ -19,6 +19,7 @@ import { part } from "../part";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
 const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions));
+const WaterInfo = part(() => import("../later").then((m) => m.WaterInfo));
 const WaterMap = part(() => import("../later").then((m) => m.WaterMap));
 const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
 /**
@@ -30,6 +31,16 @@ const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
  */
 const WaterScreen = part<React.ComponentProps<typeof WaterScreenType>>(() => import("../later").then((m) => m.WaterScreen), undefined,
                                                                        (p) => <WaterPageLoading palette={p.palette} />);
+
+/**
+ * (T1211 review) A WATER'S OWN MAP VIEW DRAWS EVERY CLASS. A class shown alone on the main map (the key's isolate, T377)
+ * is a way of looking at the browse map, with the chip that says so; a water's Map view has no chip, and greying the
+ * water you opened (a closed water drawn grey because "Its own rules" was isolated) would misstate its rules. So the
+ * day's status goes in whole: `only` is never passed.
+ */
+export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | null {
+  return s && { ...s, only: null };
+}
 
 export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
                                 waterCamera, fishImages, mapDay, onDay, start, onStarted }: {
@@ -67,6 +78,10 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                        // (T582) the regulations day: Conditions names its own day and links to this one
                        regsDay={mapDay}
                        onHorizon={pickDay} />
+    // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
+    : frame.view === "info"
+      ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
+                   loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
     : frame.view === "map" && item !== null
       ? <WaterMap source={source} item={item} palette={palette}>
@@ -75,7 +90,7 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                         // (T1140) opened from a head's "Other parts of this water have different rules": the list open
                         listOpen={frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
-                               basemap: mm.basemap, status: mapStatus, spots: spotLayer,
+                               basemap: mm.basemap, status: waterMapStatus(mapStatus), spots: spotLayer,
                                // T145: a tap off every spot clears the selected spot's pin, here as on the browse maps
                                onMapPoint: mapPointTap(rail, null),
                                onMoved: (at) => { waterCamera.current = at; },

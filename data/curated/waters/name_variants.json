@@ -643,11 +643,6 @@
   "names": [
    {
     "name": "PANTHER LAKE",
-    "source": "regulation",
-    "note": "FWA has MU 1-6, regulation has MU 1-5 (boundary issue); REGION 1 - Vancouver Island; MU 1-5"
-   },
-   {
-    "name": "PANTHER LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -1533,7 +1528,7 @@
    {
     "name": "MCLENNAN CREEK",
     "source": "regulation",
-    "note": "UNCERTAIN: Could be McLennan Creek (100-052188, MU 2-4) OR McLean Creek (100-025956-073866, MU 2-8). Currently matched to McLennan Creek but regulation specifies MU 2-8 which matches McLean Creek. User should verify correct creek and update if needed.; REGION 2 - Lower Mainland; MU 2-8"
+    "note": "MCLENNAN CREEK 2-8 binds BOTH McLennan Creek (this water, MU 2-4) and McLean Creek (gnis 37586, MU 2-8) until the Province answers (owner 2026-11-26: \"Both creeks closed, ask the Province\"; the question is in pipeline/docs/BOOK-QUESTIONS.md). McLean Creek is bound by the book_name_links override, not by this name; REGION 2 - Lower Mainland; MU 2-8"
    }
   ]
  },
@@ -2523,18 +2518,19 @@
  {
   "target": {
    "wbks": [
-    "329523986"
+    "329094665",
+    "329094669"
    ]
   },
   "names": [
    {
     "name": "HALL LAKE",
     "source": "regulation",
-    "note": "FWA has MU 4-20, regulation has MU 4-34 (boundary issue); REGION 4 - Kootenay; MU 4-34"
+    "note": "HALL LAKE 4-34 is the Hall Lakes in the unit (owner 2026-11-26, T1118 D6); moved here from Hall Lake 4-20 (wbk 329523986) with the row's binding; REGION 4 - Kootenay; MU 4-34"
    }
   ],
   "_gnis": [
-   "36134"
+   "36138"
   ]
  },
  {
@@ -3152,19 +3148,19 @@
  {
   "target": {
    "gnis_ids": [
-    "14970"
+    "7335"
    ]
   },
   "names": [
    {
     "name": "ARROW PARK CREEK",
     "source": "regulation",
-    "note": "GNIS name: Mosquito Creek. MU 4-18 near Arrow Park community. GNIS 7335 (also Mosquito Creek) is in MU 4-32.; REGION 4 - Kootenay; MU 4-32"
+    "note": "ARROW PARK (Mosquito) CREEK 4-32 is this creek (owner 2026-11-26, T1118 D6); moved here from gnis 14970 by Kootenay Lake with the row's binding; REGION 4 - Kootenay; MU 4-32"
    },
    {
     "name": "MOSQUITO CREEK",
     "source": "regulation",
-    "note": "GNIS name: Mosquito Creek. MU 4-18 near Arrow Park community. GNIS 7335 (also Mosquito Creek) is in MU 4-32.; REGION 4 - Kootenay; MU 4-32"
+    "note": "ARROW PARK (Mosquito) CREEK 4-32 is this creek (owner 2026-11-26, T1118 D6); moved here from gnis 14970 by Kootenay Lake with the row's binding; REGION 4 - Kootenay; MU 4-32"
    }
   ]
  },
@@ -6551,18 +6547,18 @@
  {
   "target": {
    "wbks": [
-    "329292352"
+    "329303502"
    ]
   },
   "names": [
    {
     "name": "LOST LAKE",
     "source": "regulation",
-    "note": "Matched via base name: LOST LAKE; REGION 2 - Lower Mainland; MU 2-8"
+    "note": "LOST LAKE (near Whistler), printed MU 2-8 (a misprint: Whistler is MU 2-9); moved here from the Malcolm Knapp Lost Lake (wbk 329292352) with the row's binding (owner 2026-11-26, T1177 O3); REGION 2 - Lower Mainland; MU 2-8"
    }
   ],
   "_gnis": [
-   "18006"
+   "36000"
   ]
  },
  {
@@ -34064,6 +34060,14 @@
     "name": "KITWANGA L.",
     "source": "bathymetry",
     "note": ""
+   },
+   {
+    "name": "Kitwanga Lake",
+    "source": "bathymetry",
+    "note": "T1188: the name printed on provincial bathymetric chart 00177201 (title block \"KITWANGA L.\"; lake code 00809KISP), which is placed on this lake. The owner marked the placing Right on his depth-chart review, 2026-11-27, and ruled that a chart name differing from the lake's is a name variant of that lake. Not a display name: the gazetted name stays the label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00177201.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-27"
    }
   ]
  },
@@ -36449,6 +36453,14 @@
     "name": "ZIPPERMOUTH LAKE",
     "source": "bathymetry",
     "note": ""
+   },
+   {
+    "name": "Walkin Lake",
+    "source": "bathymetry",
+    "note": "T1188: the name printed on provincial bathymetric chart 00168601 (title block \"WALKIN LAKE\"; lake code 01476LCHL), which is placed on this lake. The owner marked the placing Right on his depth-chart review, 2026-11-27, and ruled that a chart name differing from the lake's is a name variant of that lake. Not a display name: the gazetted name stays the label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00168601.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-27"
    }
   ]
  },
@@ -52707,6 +52719,14 @@
     "name": "SNOW LAKE",
     "source": "stocking",
     "note": ""
+   },
+   {
+    "name": "Snow Lake",
+    "source": "bathymetry",
+    "note": "T1188: the name printed on provincial bathymetric chart 00158801 (title block \"SNOW LAKE *\"; lake code 00805PINE), which is placed on this lake. The owner marked the placing Right on his depth-chart review, 2026-11-27, and ruled that a chart name differing from the lake's is a name variant of that lake. Not a display name: the gazetted name stays the label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00158801.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-27"
    }
   ]
  },
@@ -52736,6 +52756,14 @@
     "name": "SIMPSON LAKE",
     "source": "stocking",
     "note": ""
+   },
+   {
+    "name": "Grizzly Lake",
+    "source": "bathymetry",
+    "note": "T1188: the name printed on provincial bathymetric chart 00153501 (title block \"GRIZZLY LAKE *\"; lake code 00511PINE), which is placed on this lake. The owner marked the placing Right on his depth-chart review, 2026-11-27, and ruled that a chart name differing from the lake's is a name variant of that lake. Not a display name: the gazetted name stays the label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00153501.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-27"
    }
   ]
  },
@@ -73218,7 +73246,7 @@
     "display": true,
     "source_label": "DFO salmon regulations",
     "source_ref": "data/curated/regulations/entries/dfo_salmon",
-    "note": "DFO's Region 6 name for the FWA-UNNAMED line into Sheldens Bay (blue line 360846083, wsc 950-016367, Moresby Island); an ASSUMPTION the owner accepted 2026-10-29 at low confidence (pipeline/docs/GOTCHAS.md, 'Sheldens Creek is a name we assumed'). Moved here from found_names.json 2026-11-17 (T806): a found name is a label and never groups lines (registry.mined), so the line was item blk:360846083 beside the hand-drawn estuary channel (added stream -2400000001, same code), which carries its own name and was item wsc:950-016367 — two 'Sheldens Creek' items. As a name variant the line and the channel are ONE item, wsc:950-016367, the way an FWA line and an added channel sharing a code already are (Squatters Creek wsc:900-053687, Kask's Camp Creek wsc:900-053873: the FWA line named by a graph name, the channel by its own). display:true so the stream carries the name."
+    "note": "DFO's Region 6 name for the FWA-UNNAMED line into Sheldens Bay (blue line 360846083, wsc 950-016367, Moresby Island); an ASSUMPTION the owner accepted 2026-10-29 at low confidence (pipeline/docs/GOTCHAS.md, 'Sheldens Creek is a name we assumed'). Moved here from found_names.json 2026-11-17 (T806): a found name is a label and never groups lines (registry.mined), so the line was item blk:360846083 beside the hand-drawn estuary channel (added stream -2400000001, same code), which carries its own name and was item wsc:950-016367 — two 'Sheldens Creek' items. As a name variant the line and the channel are ONE item, wsc:950-016367, the way an FWA line and an added channel sharing a code already are (Kask's Camp Creek wsc:900-053873: the FWA line named by a graph name, the channel by its own). display:true so the stream carries the name."
    }
   ]
  }

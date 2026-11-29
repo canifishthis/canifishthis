@@ -111,6 +111,7 @@ def _forsyth():
              _line("Q:0", order=4, wsc="100-1", types=side),
              _line("G:0", order=1, wsc="100-1", types=side), _line("W:0", order=1, wsc="200"),
              _line("J:0", order=1, wsc="100-1", types=side),
+             _line("K:0", order=1, wsc="100-1", types=("1100", "2300")),
              _lake("lake:P", wsc="900")]
     edges = [("T1:0", "R:0", "confluence"), ("T2:0", "T1:0", "continuation"), ("T3:0", "T2:0", "continuation"),
              ("T2:0", "C:0", "confluence"), ("C:0", "lake:P", "lake_in"),
@@ -121,10 +122,11 @@ def _forsyth():
              ("T2:0", "O:0", "confluence"), ("O:0", "lake:P", "lake_in"),
              ("T2:0", "Q:0", "confluence"), ("Q:0", "lake:P", "lake_in"),
              ("T2:0", "G:0", "confluence"), ("W:0", "G:0", "confluence"), ("G:0", "lake:P", "lake_in"),
-             ("T2:0", "J:0", "confluence"), ("J:0", "M:0", "confluence")]
+             ("T2:0", "J:0", "confluence"), ("J:0", "M:0", "confluence"),
+             ("T2:0", "K:0", "confluence"), ("K:0", "lake:P", "lake_in")]
     reg = {"gnis:T": SimpleNamespace(kind="stream", section_ids=["T1:0", "T2:0", "T3:0", "M:0", "C:0", "D:0", "B:0",
                                                                   "E:0", "U:0", "X:0", "Q:0", "G:0",
-                                                                  "J:0"]),
+                                                                  "J:0", "K:0"]),
            "gnis:R": SimpleNamespace(kind="stream", section_ids=["R:0"]),
            "gnis:O": SimpleNamespace(kind="stream", section_ids=["O:0"])}
     return _g(nodes, edges), reg
@@ -166,6 +168,22 @@ def test_no_registry_no_change():
 
 def test_never_a_canal():
     assert "B:0" not in _walk()
+
+
+# T1240 class 3: A CANAL PIECE OF A RIVER GOES WITH ITS RIVER (`tributaries.A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER`,
+# the owner's canal pick 2026-11-26). Stirling Creek's distributary into Acme Lake and Halfway River's into its pond are
+# natural side-channel lines with a 2300 stretch: the river's own channel. A pure ditch (2300 + 1450) never seeds.
+
+def test_a_canal_piece_of_a_river_goes_with_its_river():
+    """K (1100 + 2300) leaves T2 into the pond: taken; the pure canal B (2300) is not."""
+    got = _walk()
+    assert "K:0" in got and "B:0" not in got
+
+
+def test_the_canal_switch_off_leaves_the_canal_piece_out(monkeypatch):
+    monkeypatch.setattr(T, "A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER", False)
+    got = _walk()
+    assert "K:0" not in got and "C:0" in got
 
 
 def test_never_a_carved_out_channel():

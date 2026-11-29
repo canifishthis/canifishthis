@@ -35,6 +35,13 @@ describe("parseStartLink (T41: the web test deep link)", () => {
     });
   });
 
+  it("(T1189, T1284, DELIBERATE) a link's horizon is read for Now .. +7 and Change; a day past the row is a good link that opens on Now", () => {
+    const at = (h: string) => parseStartLink(`?regs=wbk:-22&horizon=${h}`, NOW)!.horizon;
+    expect(["0", "1", "5", "7", "change"].map(at)).toEqual([0, 1, 5, 7, "change"]);
+    expect(["8", "10"].map(at)).toEqual([null, null]);      // Now: the foot has no such day
+    expect(() => parseStartLink("?regs=wbk:-22&horizon=11", NOW)).toThrow(/horizon/);   // a typo is still refused, naming the key
+  });
+
   it("(T369) `part=` is not a link key (no older link form is read: owner 2026-11-03); the tools' `ix=` is a part; a place alone is a reach's", () => {
     expect(parseStartLink("?regs=gnis:19986&part=2&view=map", NOW)).toEqual(parseStartLink("?regs=gnis:19986&view=map", NOW));
     const tool = parseStartLink("?regs=gnis:3137&ix=2&view=map", NOW)!;
@@ -224,5 +231,27 @@ describe("startSpent (T1049 review: a start is used once, by the page it was han
   it("the start the page spent is cleared; a newer one the host already holds is kept for its page", () => {
     const a = { tab: "licence" as const, sheet: null, scroll: 0 }, b = { tab: "gear" as const, sheet: null, scroll: 0 };
     expect([startSpent(a, a), startSpent(b, a), startSpent(null, a)]).toEqual([null, b, null]);
+  });
+});
+
+describe("(T1189) the old link keys still land where they did, now under the new words", () => {
+  // the owner moved the WORDS (Rules, Info), never the keys: a saved `?browse=runs` or `view=regs` link must keep working
+  it("`?browse=runs` opens the tab the bar now calls Info; `?browse=map` the one it calls Rules; `?browse=conditions` as before", () => {
+    const tab = (s: string) => parseStartLink(s, NOW)!.route.mode === "browse" ? (parseStartLink(s, NOW)!.route as { tab: string }).tab : null;
+    expect([tab("?browse=runs"), tab("?browse=map"), tab("?browse=conditions"), tab("?browse=spots"), tab("?browse=more")])
+      .toEqual(["runs", "map", "conditions", "spots", "more"]);
+  });
+
+  it("`view=regs` is the card's Rules view, `view=info` its Info view; an unknown view is refused by name, listing the keys", () => {
+    const view = (s: string) => waterFrame(parseStartLink(s, NOW)!.route)!.view;
+    expect([view("?regs=gnis:3062&view=regs"), view("?regs=gnis:3062&view=info"), view("?regs=gnis:3062&view=conditions"), view("?regs=gnis:3062&view=map")])
+      .toEqual(["regs", "info", "conditions", "map"]);
+    expect(() => parseStartLink("?regs=gnis:3062&view=runs", NOW)).toThrow("regs|conditions|info|map");
+  });
+
+  it("the address of a card on Info says view=info, and reads back the same", () => {
+    const r = reduce(HOME, openWater({ item: "gnis:3062" as ItemId, part: null, view: "info" }));
+    expect(routeSearch(r)).toBe("?regs=gnis:3062&view=info");
+    expect(waterFrame(parseStartLink(routeSearch(r), NOW)!.route)!.view).toBe("info");
   });
 });

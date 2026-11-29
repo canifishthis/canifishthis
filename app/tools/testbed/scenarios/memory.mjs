@@ -100,15 +100,15 @@ export const memory = {
       await closeWaters(ctx); await toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       ctx.flow('open-result', { LINE: 'Lake · .*Lindell Beach.*' });
-      await ctx.waitText(/Regulations/, 30_000);
+      await ctx.waitText(/^Rules$/, 30_000);
       return measure('water page');
     });
     await ctx.step('the rule book: in the app, at the cited page; back closes it', async () => {
       // a WATER row's link (the regional tables, printed p.20 on): only those carry a box to highlight (T215; a
       // provincial rule's p.9 opens unmarked)
       const LINK = process.env.BOOK_LINK ?? 'B.C. Synopsis p\\.[2-9][0-9] ↗.*';
-      // (T360, 2026-11-09) a search result may open the water on its Map view: the link is on Regulations
-      if (ctx.device.screenText().includes('Regulations')) { ctx.flow('tap-text', { TEXT: 'Regulations' }); await ctx.device.sleep(1500); }
+      // (T360, 2026-11-09) a search result may open the water on its Map view: the link is on Rules
+      if (ctx.device.screenText().includes('Rules')) { ctx.flow('tap-text', { TEXT: 'Rules' }); await ctx.device.sleep(1500); }
       ctx.flow('scroll-to', { TEXT: LINK });
       const link = ctx.device.screenText().find((x) => new RegExp(LINK).test(x)) ?? '';
       await measure('before rule book', 1000);
@@ -137,7 +137,7 @@ export const memory = {
       await measure('rule book closed', 5000);
       ctx.device.sh(`am send-trim-memory ${ctx.device.pidOf()} RUNNING_MODERATE`);
       await measure('rule book closed + trim', 4000);
-      if (!ctx.device.screenText().some((x) => /Regulations/.test(x))) throw new Error('back closed more than the viewer (the water page is gone)');
+      if (!ctx.device.screenText().some((x) => /^Rules$/.test(x))) throw new Error('back closed more than the viewer (the water page is gone)');
       const said = ctx.device.logcatJs().split('\n').filter((l) => l.includes('[synopsis] ')).map((l) => l.slice(l.indexOf('[synopsis]') + 11)).join('; ') || 'no [synopsis] line';
       return `${link} → ${page} in ${ms} ms (${said}); back closed it · ${mem}`;
     });
@@ -166,7 +166,7 @@ export const memory = {
     for (const [id, what] of [['overlay.gauges', 'conditions, gauges off'], ['overlay.arrows', 'conditions, gauges + arrows off']]) {
       await ctx.step(`Conditions: ${what}`, async () => { layer(ctx, id); return measure(what, 6000); });
     }
-    await ctx.step('the Map tab after Conditions', async () => { ctx.flow('tab', { TAB: 'Map' }); return measure('map after conditions', 6000); });
+    await ctx.step('the Map tab after Conditions', async () => { ctx.flow('tab', { TAB: 'Rules' }); return measure('map after conditions', 6000); });
     await ctx.step('Conditions again (switches on again)', async () => {
       ctx.flow('tab', { TAB: 'Conditions' });
       layer(ctx, 'overlay.gauges'); layer(ctx, 'overlay.arrows');      // the choice is kept: put back for the next run

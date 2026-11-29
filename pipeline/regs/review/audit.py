@@ -1,6 +1,6 @@
 """T743: THE FINAL MARKS AUDIT — one read-only command over the owner's DFO place marks, run once when he says he is done
 marking (owner 2026-11-15: "we should wait until fully done marks though", "we just want to prepared for how we will
-audit them"). It replaces the one-off agent audits of 2026-11-15 (handoff/PLAN/curation-review/resaved-marks-audit-*,
+audit them"). It replaces the one-off agent audits of 2026-11-15 (docs/curation-review/resaved-marks-audit-*,
 resaved-marks-second-look-*, fraser-channels-*, mouth-tidal-ends-audit-*) with deterministic code: the same inputs give
 the same report, byte for byte.
 
@@ -278,16 +278,18 @@ def load(*, marks: Optional[Path] = None, places: Optional[Path] = None, cuts: O
     """The inputs, from CURATED (each path overridable) and the atlas `build` (default GENERATED's served one)."""
     from pipeline.common.curated import CURATED, GENERATED
     marks = Path(marks or CURATED.review.marks)
+    # the closed areas: the declared file, or beside `places` only when a caller overrides `places`
+    ca = Path(CURATED.dfo_salmon.closed_areas) if places is None else \
+        Path(places).parent / Path(CURATED.dfo_salmon.closed_areas).name
     places = Path(places or CURATED.dfo_salmon.places)
     cuts = Path(cuts or CURATED.waters.cuts)
-    tidal_limits = Path(tidal_limits or CURATED.waters.tidal)
+    tidal_limits = Path(tidal_limits or CURATED.waters.tidal_limits)
     synopsis = Path(synopsis or CURATED.regulations.synopsis)
     mtext = marks.read_text(encoding="utf-8")
     pl, wa = read_places(places)
     cdoc = json.loads(cuts.read_text(encoding="utf-8"))
     cut_by = {s["id"]: {**s, "_water": w.get("name")} for w in cdoc["waterbodies"] for s in w["splits"]}
     ttext = tidal_limits.read_text(encoding="utf-8")
-    ca = places.parent / "closed_areas.json"             # beside the places files, as `closed_areas.path()` says
     catext = ca.read_text(encoding="utf-8") if ca.exists() else ""
     stext = "\n".join(p.read_text(encoding="utf-8") for p in sorted(synopsis.glob("region-*.json")))
     inp = Inputs(lines=read_marks(marks), places=pl, waters=wa, cuts=cut_by, synopsis_text=stext,
@@ -1098,7 +1100,7 @@ def document(inp: Inputs, findings: list[Finding], prev: Optional[dict] = None) 
         "D": "Siblings are what `entries.to_reach_input` picks (the reach run's own code). 'Cannot be drawn' = names a "
              "cut the atlas does not hold, or a water with no registry item; a sibling that binds zero sections on the "
              "graph is not detected here.",
-        "E": f"Method (from mouth-tidal-ends-audit-2026-11-15.md): the boundary is the atlas's `tidal.resolved.json` "
+        "E": f"Method (the 2026-11-15 mouth/tidal audit): the boundary is the atlas's `tidal.resolved.json` "
              f"(rank-1 split, else the coast cut in `shore_cuts.json`, else the mouth); a place cut that is not it is "
              f"listed when its id/label has mouth words or it is within {NEAR_M:.0f} m on the same line. An open "
              "seaward end ('downstream of X', 'whole') lands on the boundary by construction (T632) and is not listed. "

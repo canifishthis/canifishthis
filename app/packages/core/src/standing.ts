@@ -19,6 +19,7 @@
  *                                                                 turned round: lower than 8 days in 10 = 8 in 10 days higher.
  *   inTen      "lower than 8 days in 10 at this time of year"     the estimate's sentence
  *   place      "9+ in 10 days higher"                             a day whose value is on or past the envelope's edge
+ *   bandShort  "Very high"                                        (T1189) the forecast row's tile key: five words, `BAND_SHORT`
  *
  * THE ROUNDING RULE (T598, one, here): a percentile p (0-1) at or under the middle becomes
  * n = round((1 - p) x 10), above it n = round(p x 10), half UP, so a rank and its mirror give the same n (25th and 75th
@@ -44,25 +45,28 @@ const BAND_WORDS: Record<Standing, { band: string; headline: string }> = {
 };
 
 /**
- * (T982 #3, 0.8.5) the band words before the rewording. A gauge card is written by the feeds worker with the core it was
- * deployed with, and the worker is redeployed on its own; until it is, its cards say these. Read, never written.
+ * (T1189, PROPOSAL: the sheet's words, owner picked "C: forecast row") THE SHORT BAND WORDS of the Conditions forecast row's
+ * tiles and key: Very low · Low · Normal · High · Very high. The same five bands as `BAND_WORDS`, said in one or two short
+ * words so eight tiles and a key fit a phone. "No record" has no tile word of its own: it never reaches a tile.
  */
-const PRIOR_BAND_WORDS: Record<string, Standing> = {
-  "Much below normal": "much-below", "Below normal": "below", "Above normal": "above", "Much above normal": "much-above",
+const BAND_SHORT: Record<Exclude<Standing, "no-record">, string> = {
+  "much-below": "Very low", below: "Low", normal: "Normal", above: "High", "much-above": "Very high",
 };
 
-/** (T908) the band a band word names ("Higher than normal" -> "above"; the prior wording too), or null for a word that is none of the six. */
-export function bandOfWord(word: string): Standing | null {
-  for (const k of Object.keys(BAND_WORDS) as Standing[]) if (BAND_WORDS[k].band === word) return k;
-  return PRIOR_BAND_WORDS[word] ?? null;
-}
+/** The forecast row's five tile words, low to high (the key line reads them in this order). */
+export const BAND_SHORT_ORDER: readonly Exclude<Standing, "no-record">[] =
+  ["much-below", "below", "normal", "above", "much-above"];
 
-/** (T908) THE GAUGE PAGE'S ONE LINE, "Above normal for Nov 19 · rising": the band word, the day, and (when there is one) the trend word. */
-export const standingNowLine = (band: string, day: string, trend: string | null): string => `${band} for ${day}${trend ? ` · ${trend}` : ""}`;
+/** "Very high" — a band as a tile's word (T1189). A band with no record has no tile word: it is `null`, never a guess. */
+export const bandShort = (s: Standing): string | null => (s === "no-record" ? null : BAND_SHORT[s]);
 
-/** (T908) THE GAUGE PAGE'S ONE SMALL LINE under its headline: the rank, the expected change, the reading's age (each as core said it; none: left out). */
-export const gaugeSummaryLine = (rank: string | null, change: string | null, age: string): string =>
-  [rank ? rank.charAt(0).toUpperCase() + rank.slice(1) : null, change, age].filter((x): x is string => !!x).join(" · ");
+/**
+ * (T1189, PROPOSAL: wording) THE LABEL OF A PALE DAY, the one place it is typed ("forecast from few gauges", T1283: it was "forecast unsure", which said more than the feed knows; the owner may prefer
+ * "partial forecast"). ITS MEANING is NOT "the forecast is shaky": the feed carries no uncertainty at all. It means FEW OF
+ * THIS WATER'S GAUGES HAVE A FORECAST THAT DAY: the gauges that do carry under `FORECAST_SURE_COVER` of the group's weight
+ * (`trust.ts`). Every sentence and label that names a pale day uses this constant and says nothing stronger.
+ */
+export const FORECAST_PALE_WORD = "forecast from few gauges";
 
 /** "Below normal" — the band alone. */
 export const bandWord = (s: Standing): string => BAND_WORDS[s].band;

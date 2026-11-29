@@ -136,6 +136,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   "conformance/src/regs/unnamed.sample.release.test.ts": { n: 1, why: `${LIVE} (and its bundle)` },
   "tools/adipose-shots.test.ts": { n: 1, why: `${SHOTS} (T38_SHOTS=1)` },
   "tools/fish-looks-shots.test.ts": { n: 1, why: `${SHOTS} (T46_SHOTS=1)` },
+  "tools/inseason-shots.test.ts": { n: 1, why: `${SHOTS} (T1167_SHOTS=1)` },
   "tools/handover.test.ts": { n: 1, why: PY },
   "tools/one-formula.test.ts": { n: 4, why: PY },
   "tools/overzoom.test.ts": { n: 1, why: `${TIER2} (TILES_DIR)` },
@@ -147,12 +148,13 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   "tools/release-tributary-lines.test.ts": { n: 1, why: `${TIER2} (T892: RELEASE_DIR / TIER2=1)` },
   "tools/rowpages-shots.test.ts": { n: 1, why: `${SHOTS} (T1031_SHOTS=1)` },
   "tools/search-golden.test.ts": { n: 2, why: `${LIVE}; the area half needs a release with the area tables` },
+  "tools/store-shots/creative.test.ts": { n: 1, why: "the two video checks need ffprobe on PATH (none on a hosted CI runner): skipped with the reason printed; REGS_STORE_REQUIRED=1 makes it fail (T1134)" },
   "tools/testbed/run-ios.mjs": { n: 2, why: TESTBED },
   "tools/testbed/scenarios-ios/audit-fixes.mjs": { n: 4, why: `${TESTBED} (T723: ⚠/↩ not on the water reached; G5 Precise switch and G9 refused link not reachable on the simulator, unit-tested)` },
   "tools/testbed/scenarios-ios/build36.mjs": { n: 5, why: `${TESTBED} (T814/T815: no first-download screen on a device that already holds the release, the app already up or no longer on the download screen, no saved spot for the photo step)` },
   "tools/testbed/scenarios-ios/first-relaunch.mjs": { n: 1, why: `${TESTBED} (T738/T756/T760: the reopen follows the mid-download kill step, whose own failure already failed the run)` },
   "tools/testbed/scenarios-ios/keyboard.mjs": { n: 1, why: `${TESTBED} (T723: the alert editor follows the gauge-pick step, whose own failure already failed the run)` },
-  "tools/testbed/scenarios-ios/null-clears.mjs": { n: 3, why: `${TESTBED} (T832: two follow the Now shot, whose own failure already failed the run; +10 needs enough colour at Now to judge, which depends on the day's feed)` },
+  "tools/testbed/scenarios-ios/null-clears.mjs": { n: 3, why: `${TESTBED} (T832: two follow the Now shot, whose own failure already failed the run; +7 needs enough colour at Now to judge, which depends on the day's feed)` },
   "tools/testbed/scenarios-ios/modal-back.mjs": { n: 2, why: `${TESTBED} (T723: the "kb probe" spot is the keyboard scenario's; the iOS photo picker cannot always be driven)` },
   "tools/testbed/scenarios/crash-bed.mjs": { n: 1, why: `${TESTBED} (needs the stub APK, session.sh --crash-stub)` },
   "tools/testbed/scenarios/push-absent.mjs": { n: 1, why: `${TESTBED} (T739: needs the stub APK, session.sh --crash-stub: a register must never reach staging)` },
@@ -261,7 +263,7 @@ describe("the scan itself (mutation pins)", () => {
     const repo = join(APP, "..");
     const full = readFileSync(join(repo, "scripts/test-full.sh"), "utf8");
     expect(full).toMatch(/^step "app check \(strict parity\)" env REGS_STORE_REQUIRED=1 pnpm -C app check$/m);
-    const runbook = readFileSync(join(repo, "handoff/PLAN/runbooks/release.md"), "utf8");
+    const runbook = readFileSync(join(repo, "docs/runbooks/release.md"), "utf8");
     expect(runbook).toContain("node app/tools/regs-recut/sync.mjs");
     expect(runbook).toContain("REGS_STORE_REQUIRED=1");
   });

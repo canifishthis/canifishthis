@@ -5,6 +5,9 @@ runner (no venv), and `scripts/before_push.py --changed`, `scripts/ci_status.py`
     python3 scripts/ci_paths.py github <area>      # CI's `changes` job: run=true|false into $GITHUB_OUTPUT
     python3 scripts/ci_paths.py verdict            # CI's `ok` job: NEEDS (toJSON(needs)) all passed or skipped
     python3 scripts/ci_paths.py areas PATH...      # which areas these paths touch (a check by hand)
+    python3 scripts/ci_paths.py docs-only          # (T1281) is this checkout's change docs-only? exit 0 yes / 1 no (+ why) /
+                                                   # 3 the diff could not be computed (+ why); scripts/before_pr.sh reads it
+    python3 scripts/ci_paths.py docs-app-tests     # (T1281) the vitest files a docs-only before_pr.sh runs (DOCS_APP_TESTS)
     python3 scripts/ci_paths.py trunk              # `main`: the shell scripts read the name here
     python3 scripts/ci_paths.py repo               # owner/name on GitHub (deploy/staging/upload.sh)
     python3 scripts/ci_paths.py release-branch     # the branch a release ships from: release/<app.json's version>, or
@@ -46,12 +49,21 @@ DATA_BRANCH = re.compile(re.escape(RELEASE_PREFIX) + r"data-\d{4}-\d{2}-\d{2}")
 #: the shared setup every workflow's `changes` job uses: a change to it runs every workflow
 _SHARED = [".github/actions/changes/**", "scripts/ci_paths.py"]
 
+#: (T1281) the app tests that read a path only the docs area watches (so a docs-only change can break them and no other
+#: area's job runs them): docs-ci's four (T1291: the outreach templates' test left, docs/seo/outreach/** is an app input now). A docs-only
+#: before_pr.sh runs these through vitest; test_workflow_pins.py fails when another app/tools test reads the docs area.
+DOCS_APP_TESTS = ["tools/check-tickets.test.ts", "tools/start-here.test.ts", "tools/ledger.test.ts",
+                  "tools/check-size.test.ts"]
+
 #: area -> the paths it watches, in GitHub's glob syntax (`*` stops at `/`, `**` crosses it)
 AREAS: dict[str, list[str]] = {
-    "docs": ["handoff/**", "AGENTS.md", ".github/copilot-instructions.md",
+    "docs": ["docs/**", "tickets/**", "AGENTS.md", ".github/copilot-instructions.md",
              "app/tools/check-tickets.mjs", "app/tools/check-tickets.test.ts", "app/tools/start-here.test.ts",
              # (T1041) the guard reads the rows and owner items through the ledger tool
              "app/tools/ledger.mjs", "app/tools/ledger.test.ts",
+             # (T1081) the size guard: it reads every markdown file's length and each package's README / manifest
+             "app/tools/check-size.mjs", "app/tools/check-size.test.ts", "*.md", "**/*.md", "pipeline/*/__init__.py",
+             "app/apps/*/package.json", "app/packages/*/package.json", "app/workers/*/package.json",
              ".github/workflows/docs-ci.yml", ".github/actions/app-setup/**", *_SHARED],
     "app": ["app/**", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**",
             "pipeline/deliver/bundle/schema.sql", "pipeline/deliver/bundle/indexes.sql",
@@ -60,8 +72,13 @@ AREAS: dict[str, list[str]] = {
             ".github/workflows/feeds-worker-ci.yml", "data/LICENSE-ODbL.md",
             "deploy/staging/build-apk.sh", "deploy/staging/build-ios-sim.sh", "deploy/staging/build-ios-testflight.sh",
             "deploy/staging/feeds.sh", "deploy/lib/build-links.sh", "scripts/fast-fail.sh", "scripts/heavy.sh",
-            "handoff/PLAN/runbooks/release.md",
-            "handoff/PLAN/ios/APP-STORE-SUBMISSION.md",   # (T1099) app/tools/privacy-manifest.test.ts compares the manifest with its labels
+            "docs/runbooks/release.md",
+            "docs/ios/APP-STORE-SUBMISSION.md",   # (T1099) app/tools/privacy-manifest.test.ts compares the manifest with its labels
+            # (T1291) the outreach pages (app/tools/seo/outreach.test.ts reads docs/seo/outreach), the App Store creative
+            # (app/tools/store-shots/creative.test.ts reads it), the root README.md, and the pipeline pin test that
+            # app/tools/regs-recut/pins.test.ts finds by its import of the pin helper
+            "docs/seo/outreach/**", "docs/app-integration/store/graphics/store/light/appstore-creative/**", "README.md",
+            "pipeline/tests/test_answers_26.py",
             "pipeline/deliver/tiles/basemap.py", "pipeline/deliver/tiles/ladder.py", "pipeline/deliver/tiles/layers.py",
             "pipeline/deliver/tiles/tile-contract.json", "pipeline/gauges/consume/panel.py",
             "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/publish.py", "scripts/test-full.sh",
@@ -81,13 +98,17 @@ AREAS: dict[str, list[str]] = {
     "pipeline": ["pipeline/**", "data/**", "config.yaml", "project_config.py",
                  "requirements.txt", "constraints.txt",
                  # (T535) the review app's backend tests and the path gate's own dirs live here; fast-fail runs both too
-                 "curation-review/**", "scripts/**",
+                 "tools/curation-review/**", "scripts/**",
                  # (T995 review) what the pipeline's tests read outside those: every workflow and action
                  # (test_workflow_pins), the hooks, the deploy scripts (test_deploy_gates, the fail-safe tests), the
                  # app (generated copies, fixtures, goldens, the tree scanners), the README, the pytest setup, two
                  # handoff folders. Derived by test_workflow_pins.py, which fails when a test reads a path this misses.
                  ".github/**", ".githooks/**", "deploy/**", "app/**", "README.md", "pytest.ini", "conftest.py",
-                 ".gitignore", "handoff/PLAN/app-data/**", "handoff/PLAN/runbooks/**", *_SHARED],
+                 ".gitignore", "docs/runbooks/**",
+                 # (T1291) two pipeline tests rglob every *.py in the repo, so a code file under docs/ or tickets/ is read
+                 "docs/**/*.py", "tickets/**/*.py",
+                  "docs/app-integration/store/graphics/store/light/**",   # (T1127) test_store_push_pictures reads the committed set
+                  *_SHARED],
 }
 
 #: (T998) area -> the jobs of its workflow that run on EVERY pull request, whatever it touched (no `changes` gate):
@@ -161,6 +182,53 @@ def matches(path: str, patterns: list[str]) -> bool:
 def areas_of(paths) -> set[str]:
     """Every area one of these paths is in."""
     return {a for a, pats in AREAS.items() for p in paths if matches(p, pats)}
+
+
+def is_prose(path: str) -> bool:
+    """(T1281) a file kind the docs-only gate takes on trust: markdown, and a ticket-number claim (tickets/ids/Tnnn).
+    Everything else under docs/ or tickets/ (a .py, .json, .js, .sh, .yml, .csv, an image) can be read or run by a test
+    (two pipeline tests rglob every *.py in the repo), so it takes the full gate."""
+    return path.endswith(".md") or re.fullmatch(r"tickets/ids/T\d+", path) is not None
+
+
+def docs_only(paths) -> tuple[bool, str]:
+    """(T1281) (is this change docs-only, why). Docs-only is: at least one path, and every path is prose (`is_prose`)
+    in the docs area and in no other (CI's areas, plus the prose rule). STILL STRICTER than CI (T1291): a docs/ or tickets/ file that is neither
+    *.md nor tickets/ids/* and is not a .py (a .json, .csv, .js, .sh, .yml, an image, tickets/closed.tsv, a tarball) is
+    in the docs area alone, so CI runs only docs-ci for it, while the prose rule sends it to the full local gate. A path no area
+    names (a new top-level file) is in none, and any other file kind is not prose: each takes the full gate, the reason
+    naming the path."""
+    paths = [p for p in paths if p]
+    if not paths:
+        return False, "the diff is empty: nothing to classify, so the full gate runs"
+    for p in paths:
+        areas = areas_of([p])
+        if areas != {"docs"}:
+            what = "in no area" if not areas else "in " + ", ".join(sorted(areas))
+            return False, f"{p} is {what}, not docs alone: the full gate runs"
+        if not is_prose(p):
+            return False, f"{p} is in docs but is not prose (*.md or tickets/ids/): the full gate runs"
+    return True, f"all {len(paths)} changed path(s) are prose in the docs area alone"
+
+
+def change_paths(base: str = f"{REMOTE}/{TRUNK}", root: Path = ROOT) -> list[str]:
+    """(T1281) every path this checkout changes against the merge base with `base`: the UNION of its commits (merge
+    base to HEAD), the index (merge base to staged) and the working tree (merge base to disk), plus untracked files, so
+    a change committed or staged and then reverted on disk still counts. `--no-renames` (a rename lists both paths) and
+    `-z` (no quoted names). A git failure raises SystemExit naming it."""
+    def git(*args: str) -> str:
+        got = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+        if got.returncode:
+            raise SystemExit(f"ci-paths: git {' '.join(args)} failed (rc={got.returncode}): {got.stderr.strip()[-300:]}")
+        return got.stdout
+    mb = git("merge-base", base, "HEAD").strip()
+    found: set[str] = set()
+    for args in (("diff", "--name-only", "--no-renames", "-z", mb, "HEAD"),
+                 ("diff", "--cached", "--name-only", "--no-renames", "-z", mb),
+                 ("diff", "--name-only", "--no-renames", "-z", mb),
+                 ("ls-files", "--others", "--exclude-standard", "-z")):
+        found |= {x for x in git(*args).split("\0") if x}
+    return sorted(found)
 
 
 def _git(*args: str) -> str:
@@ -241,6 +309,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if argv == ["release-branch"]:
         print(shipping_branch(current_branch(), app_version()))
+        return 0
+    if argv == ["docs-only"]:
+        # (T1281) BEFORE_PR_PATHS (newline-separated) stands in for the diff: only pipeline/tests/test_before_pr.py sets it
+        try:
+            stand_in = os.environ.get("BEFORE_PR_PATHS")
+            paths = stand_in.split("\n") if stand_in is not None else change_paths(os.environ.get("BEFORE_PR_BASE", f"{REMOTE}/{TRUNK}"))
+        except SystemExit as e:
+            print(f"the diff against {os.environ.get('BEFORE_PR_BASE', f'{REMOTE}/{TRUNK}')} could not be computed ({e}): the full gate runs", file=sys.stderr)
+            return 3
+        ok, why = docs_only(paths)
+        said = [f"BEFORE_PR_PATHS stand-in ({len(paths)} path(s))"] if os.environ.get("BEFORE_PR_PATHS") is not None else []
+        if "BEFORE_PR_BASE" in os.environ:
+            said.append(f"base={os.environ['BEFORE_PR_BASE']}")
+        print(why + (f" [{'; '.join(said)}]" if said else ""))
+        return 0 if ok else 1
+    if argv == ["docs-app-tests"]:
+        print(*DOCS_APP_TESTS)
         return 0
     if argv[:1] == ["areas"]:
         print(" ".join(sorted(areas_of(argv[1:]))) or "(none)")

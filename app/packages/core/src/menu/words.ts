@@ -1,6 +1,15 @@
 /** THE MENU'S WORDS — every word its pages draw, in one table (AGENTS 33: a test pins the finished strings). */
-import { IMAGERY_ATTRIBUTION } from "../imagery";
+import { IMAGERY, IMAGERY_KEPT_SOURCES } from "../imagery";
 import { SOURCE_AUTHORITIES } from "../sourceNames";
+
+/**
+ * (T1163 G15) THE NON-AFFILIATION SENTENCE: said on About (`about.notOfficial`) and on the first-run notice
+ * (`LEGAL_WORDS.firstRun`). The store listing (`store-listing/full-description.txt`) says the same with the app's name as
+ * the subject; `tools/not-affiliated.test.ts` holds the two together.
+ */
+export const NOT_AFFILIATED =
+  "This app is not affiliated with, endorsed by, or sponsored by the Province of British Columbia or Fisheries and "
+  + "Oceans Canada (DFO).";
 
 /** The pages that open OVER the More tab. Display and Contact are drawn on the tab itself (owner 2026-10-22). */
 export type MenuPageKey = "offline" | "notifications" | "help" | "glossary" | "sources" | "about" | "report"
@@ -95,7 +104,7 @@ export const MENU_WORDS = {
       + "lake and it says what the regulations allow there on the day you choose, alongside what the water is doing.",
     notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing Regulations "
       + "Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the Province's in-season "
-      + "changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice.",
+      + "changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice. " + NOT_AFFILIATED,
     official: "Open the official Synopsis",
     versions: "Versions",
     app: "Version",
@@ -135,7 +144,7 @@ export const MENU_WORDS = {
         + "British Columbia.",
       tiles: "Drawn for this app from the Freshwater Atlas and the regulations.",
       basemap: `${P.osm}. ${P.protomaps}.`,
-      // (owner 2026-10-23, decisions.md "data permissions") ECCC's hydrometric data — HYDAT and the real-time
+      // (owner 2026-10-23, decisions.md, "Gauges and flow") ECCC's hydrometric data — HYDAT and the real-time
       // readings — are under the Open Government Licence – Canada; the BC River Forecast Centre's forecasts (CLEVER,
       // COFFEE, ELF) are used with its permission and credited by name
       hydat: `${P.eccc}. Historical hydrometric data, under the Open Government Licence – `
@@ -144,7 +153,7 @@ export const MENU_WORDS = {
         + "Canada.",
       forecast: `${P.rfc}. The CLEVER, COFFEE and ELF river forecasts, used with permission.`,
       weather: `Weather data by ${P.openMeteo}, ${P.ccBy}.`,
-      imagery: `${IMAGERY_ATTRIBUTION}. Shown only while online, never stored.`,
+      imagery: `${IMAGERY.attribution}. ${IMAGERY.words.sources} ${IMAGERY_KEPT_SOURCES}`,
     },
     /** the map tiles' build, exact — here and nowhere else (the More tab gives the tiles' state, never the hash) */
     version: (v: string) => `Version ${v}`,
@@ -264,6 +273,19 @@ export const CRASH_WORDS = {
   off: "Off",
   hint: "When the app hits an error it sends the error, the app version, the kind of screen, the id of the water you had open "
     + "and a random id made on this device to my own server. Never your location, spots or photos. Nothing else.",
+} as const;
+
+/**
+ * (T1214, owner 2026-11-27) More → Settings → Display, "Zoom buttons": a switch, off by default. On, a phone-wide map draws
+ * + and − (44 px) at the top of its rail, for zooming out with one finger (pinch needs two: WCAG 2.2 SC 2.5.1).
+ */
+export const ZOOM_BUTTONS_WORDS = {
+  label: "Zoom buttons",
+  on: "On",
+  off: "Off",
+  hint: "Show + and \u2212 buttons on the map, to zoom in and out with one finger. Wide windows always have them.",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
 } as const;
 
 /**

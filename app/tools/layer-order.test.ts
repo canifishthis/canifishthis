@@ -21,6 +21,7 @@
 import { describe, expect, it } from "vitest";
 import { GEAR_LAYERS, SALMON_CASING_LAYER, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS } from "../packages/map/src/paint";
 import { runtimeStyle } from "../packages/map/src/runtime-style";
+import { PMTILES } from "../packages/map/src/tile-access";
 import { MAP_STYLE } from "../packages/map/src/style";
 import { COPY_CASING, COPY_FILL, COPY_LINE } from "../packages/map/src/water-copy";
 
@@ -51,7 +52,8 @@ describe("boundaries sit under the water's status lines and over its fills (T83)
   it("the generated style, from the lakes to the streams, whole", () => {
     const ids = geometry(MAP_STYLE.layers as { id: string; type: string }[]);
     expect(ids.slice(ids.indexOf("lake"), ids.indexOf("stream") + 1)).toEqual([
-      "lake", "lake_flowing", "not_fishing_water", "not_fishing_water__edge", "contour", "under_lake",
+      "lake", "lake_flowing", "not_fishing_water", "not_fishing_water__edge", "lake_uncharted", "depth_band", "contour", "contour_index", "lake_uncharted__edge",
+      "under_lake",
       "region", "region__edge", "mu", "mu__edge",
       "lake__edge", "sign_zone", "sign_zone__edge", "stream"]);
     expect(faults(ids)).toEqual([]);
@@ -59,7 +61,7 @@ describe("boundaries sit under the water's status lines and over its fills (T83)
 
   it("the style the map is actually given — with the selection outlines, the no-baseline dash and the no-access dots — in every theme", () => {
     for (const theme of ["light", "dark", "cvd"]) {
-      const s = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never, theme) as unknown as
+      const s = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never, theme, {}, PMTILES) as unknown as
         { layers: { id: string; type: string }[] };
       const ids = geometry(s.layers);
       expect([theme, faults(ids)]).toEqual([theme, []]);

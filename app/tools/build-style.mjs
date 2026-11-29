@@ -180,6 +180,36 @@ const together = (a0, b0) => {
   return viewSets.some((s) => s.has(a) && s.has(b));
 };
 
+/*
+ * (T1289) THE DEPTH BANDS ARE AREAS, READ BY THEIR ORDER, NOT LINES: a 13-step blue ramp sits within the line rule's 12 of
+ * every blue on the map, and a band is never a line beside one. Held instead by what makes a band readable:
+ *   each step apart from the next (`DEPTH_STEP_DELTA_E`), so neighbouring bands are two colours;
+ *   the depth line drawn ON them apart from every step (`DEPTH_LINE_DELTA_E`), so a line never sinks into its band;
+ *   the deepest step apart from the land around the lake (`DEPTH_GROUND_DELTA_E`, the basemap's ground).
+ */
+const DEPTH_STEP_DELTA_E = 5.5, DEPTH_LINE_DELTA_E = 15, DEPTH_GROUND_DELTA_E = 40;
+for (const t of themes) {
+  const v = (n) => t.values[n];
+  const steps = Object.keys(tokens).filter((n) => /^color\.depth\.\d+$/.test(n))
+    .sort((a, b) => Number(a.split(".")[2]) - Number(b.split(".")[2]));
+  for (let i = 1; i < steps.length; i++) {
+    const d = deltaE(v(steps[i - 1]), v(steps[i]));
+    if (d < DEPTH_STEP_DELTA_E) err(`theme "${t.name}": ${steps[i - 1]} and ${steps[i]} are ΔE ${d.toFixed(1)} apart — under ` +
+                                    `${DEPTH_STEP_DELTA_E}, two neighbouring depth bands read as one`);
+  }
+  for (const s of steps) {
+    const d = deltaE(v("color.contour.line"), v(s));
+    if (d < DEPTH_LINE_DELTA_E) err(`theme "${t.name}": color.contour.line and ${s} are ΔE ${d.toFixed(1)} apart — under ` +
+                                    `${DEPTH_LINE_DELTA_E}, the depth line sinks into its band`);
+  }
+  const last = steps[steps.length - 1];
+  if (last) {
+    const d = deltaE(v(last), v("color.ui.basemap.ground"));
+    if (d < DEPTH_GROUND_DELTA_E) err(`theme "${t.name}": ${last} is ΔE ${d.toFixed(1)} from the ground — under ` +
+                                      `${DEPTH_GROUND_DELTA_E}, the deepest water reads as land`);
+  }
+}
+
 for (const t of themes) {
   const cols = Object.entries(t.values)
     .filter(([n, v]) => typeof v === "string" && v.startsWith("#") && !isUi(n)
@@ -188,6 +218,7 @@ for (const t of themes) {
     for (let j = i + 1; j < cols.length; j++) {
       const [n1, v1] = cols[i], [n2, v2] = cols[j];
       if (family(n1) === family(n2) && family(n1) === "flow") continue;   // sequential ramp
+      if (family(n1) === "depth" || family(n2) === "depth") continue;     // (T1289) the band fills: held below
       if (!together(n1, n2)) continue;                 // never drawn in the same picture
       // (T940) the satellite status set is paler than the drawn map's, so it sits near the paper (`color.outside`, which satellite
       // replaces with the photograph), the place names (over satellite: `color.ui.imagery.label`) and the gauge dot (a round
@@ -400,7 +431,8 @@ for (const l of src.layers ?? []) {
     const w = `${where} mode "${mode}"`;
 
     // A non-static colouring is driven by data that is NOT in the tiles. Say where from.
-    if (m.scale !== "static") {
+    // (T1289) a `steps` mode reads a number the tiles carry (`field`, checked against the tile contract below): no data
+    if (m.scale !== "static" && m.scale !== "steps") {
       if (!m.data) {
         err(`${w}: needs a "data" binding — "${m.property}" is not a tile property, so the app ` +
             `cannot know what to fetch or how to join it`);
@@ -462,6 +494,29 @@ for (const l of src.layers ?? []) {
       if (!m.missing)
         err(`${w}: continuous modes must define "missing" — a feature with no reading must ` +
             `never inherit a colour implying one`);
+      else tokenValue(m.missing, `${w} missing`);
+    } else if (m.scale === "steps") {
+      /*
+       * (T1289) A STEP OVER A TILE ATTRIBUTE: the colour is fixed by a number the TILE carries (`field`, read with `get`, never
+       * feature-state: nothing at run time changes it), `color` below the first stop and each stop's colour from its value up.
+       * `upper: "inclusive"` counts a value exactly on a stop in the step BELOW it (a band whose deep edge is 5 m is a 0-5 m
+       * band). The field must be one the source layer carries (the tile contract's attrs); a feature without a number
+       * would be a defect of the tiles, and it paints `missing`, never a step (rule 29: no data is not an answer).
+       */
+      if (typeof m.field !== "string" || !m.field) err(`${w}: a steps mode names the tile attribute it steps on ("field")`);
+      else if (tileContract.layers[l.sourceLayer] && !tileContract.layers[l.sourceLayer].attrs.includes(m.field))
+        err(`${w}: field "${m.field}" is not an attribute of tile layer "${l.sourceLayer}" (tile-contract.json)`);
+      if (m.upper !== undefined && m.upper !== "inclusive") err(`${w}: upper is "inclusive" or absent`);
+      tokenValue(m.color, `${w} colour below the first stop`);
+      if (!Array.isArray(m.stops) || m.stops.length < 1) err(`${w}: needs >= 1 stop`);
+      let prev = -Infinity;
+      for (const [at, ref] of m.stops ?? []) {
+        if (typeof at !== "number") err(`${w}: stop position must be a number`);
+        else if (at <= prev) err(`${w}: stops must ascend (got ${at} after ${prev})`);
+        prev = at;
+        tokenValue(ref, `${w} stop ${at}`);
+      }
+      if (!m.missing) err(`${w}: a steps mode must define "missing" — a feature without its number is no depth`);
       else tokenValue(m.missing, `${w} missing`);
     } else {
       err(`${w}: unknown scale "${m.scale}"`);
@@ -731,6 +786,10 @@ for (const l of src.layers ?? []) {
     if (!lab.field) err(`${lw}: needs "field" — the tile property holding the name`);
     if (!["line", "point"].includes(lab.placement))
       err(`${lw}: placement must be "line" or "point"`);
+    if (lab.suffix !== undefined && (typeof lab.suffix !== "string" || !lab.suffix || lab.trimId))
+      err(`${lw}: suffix is a non-empty string written after the value ("m" after a depth), and cannot be combined with trimId`);
+    if (lab.feetSuffix !== undefined && (typeof lab.feetSuffix !== "string" || !lab.feetSuffix || lab.suffix === undefined))
+      err(`${lw}: feetSuffix is a non-empty string and needs a metres \`suffix\` ("m" then "ft"): the value is metres, its feet are computed`);
     if (lab.showAbove && !lab.sortBy)
       err(`${lw}: showAbove filters on a magnitude, so it must be the same property ` +
           `sortBy ranks — otherwise the layer shows one set and prioritises another`);
@@ -758,7 +817,8 @@ for (const l of src.layers ?? []) {
      * gets labelled as a closure. A label that does not name the same features as the shape
      * it belongs to is worse than no label.
      */
-    const filter = ["all", ["has", lab.field], ["!=", ["get", lab.field], ""],
+    // (T1269) A label with a `suffix` reads a NUMBER ("10" + " m"): the empty-string test is for names, and a number is never "".
+    const filter = ["all", ["has", lab.field], ...(lab.suffix !== undefined ? [] : [["!=", ["get", lab.field], ""]]),
                     ...(l.filter ? [l.filter] : []),
                     ...(ladder ? [ladder] : [])];
 
@@ -787,7 +847,16 @@ for (const l of src.layers ?? []) {
          * on is dropped when the name ends in "]"; a name with no bracket is drawn as it is. In the style rather than
          * the tiles so it needs no rebuild; the pipeline can stop writing the id into `name` and this stays harmless.
          */
-        "text-field": lab.trimId ? trimmedName(lab.field) : ["get", lab.field],
+        // `suffix` (T1269): the number as text with its unit after it, so a depth reads "10 m" from the one attribute `depth_m`.
+        "text-field": lab.trimId ? trimmedName(lab.field)
+          : lab.suffix !== undefined
+            // a number: at most ONE decimal and no trailing ".0" ("15.24" -> "15.2", "3.048" -> "3", "10" -> "10"), then the unit.
+            // `number-format` is supported by maplibre-gl 6 (0.54.0) and by MapLibre Native (android 8.4.0, iOS), minus only its `unit` option, which is not used.
+            ? ["concat", ["number-format", ["get", lab.field], { "max-fraction-digits": 1 }], lab.suffix,
+               // `feetSuffix` (T1293): the same metres in whole feet after a slash, "12 m / 39 ft"; a feet chart's value was stored as metres to 0.1 mm, so it reads back as printed
+               ...(lab.feetSuffix !== undefined
+                 ? [" / ", ["number-format", ["round", ["/", ["get", lab.field], 0.3048]], { "max-fraction-digits": 0 }], lab.feetSuffix] : [])]
+            : ["get", lab.field],
         "text-font": lab.font ?? ["Noto Sans Regular"],
         "text-size": size,
         ...(lab.letterSpacing !== undefined ? { "text-letter-spacing": lab.letterSpacing } : {}),
@@ -1025,10 +1094,12 @@ for (const id of arrows.keys())
  * flow field the view had said it does not draw. A view hides a layer as a THING, so its edge, its name and its arrows
  * are hidden with it; written out here so the generated list is the whole truth and no adapter has to know the suffixes.
  */
+// (T1208) and the companions runtime-style draws for a layer (`$runtimeCompanions`: the region's band and its names)
+const RUNTIME_COMPANIONS = src.$runtimeCompanions ?? {};
 for (const v of src.views ?? [])
   if (v.hide)
     v.hide = [...new Set(v.hide.flatMap((id) => [id, ...["__edge", "__label", "__arrows"]
-      .map((s) => `${id}${s}`).filter((c) => outById.has(c))]))];
+      .map((s) => `${id}${s}`).filter((c) => outById.has(c)), ...(RUNTIME_COMPANIONS[id] ?? [])]))];
 
 /*
  * THE FIELD (`field` on one polygon layer — the Conditions basins): the colour modes in which it is drawn at all, and the
@@ -1095,6 +1166,34 @@ for (const v of src.views ?? [])
     else if (!l.colorModes[mode]) err(`view "${v.id}": layer "${layerId}" has no mode "${mode}"`);
   }
 
+// (T1289) a line not stroked on a tile attribute, and an edge cleared in a mode: both must name what exists
+for (const l of src.layers ?? []) {
+  if (l.strokeOffWhere !== undefined) {
+    if (l.geometry !== "line") err(`layer "${l.id}": strokeOffWhere is a line's`);
+    if (!tileContract.layers[l.sourceLayer]?.attrs.includes(l.strokeOffWhere))
+      err(`layer "${l.id}": strokeOffWhere "${l.strokeOffWhere}" is not an attribute of tile layer "${l.sourceLayer}"`);
+  }
+  for (const [what, c] of [["clearIn", l.clearIn], ["outline.clearIn", l.outline?.clearIn]]) {
+    if (c === undefined) continue;
+    const m = l.colorModes?.[c.mode];
+    if (!m || !m.property) err(`layer "${l.id}": ${what} names mode "${c.mode}", not a data mode of it`);
+    if (!Array.isArray(c.values) || !c.values.length) err(`layer "${l.id}": ${what} needs its categories ("values")`);
+    for (const v of c.values ?? []) if (!m?.categories?.[v]) err(`layer "${l.id}": ${what} value "${v}" is no category of "${c.mode}"`);
+    // (T1289 review) cleared only WHERE the layer that replaces it draws: from that layer's own first zoom
+    const by = (src.layers ?? []).find((x) => x.id === c.whereDrawn);
+    if (!by || typeof by.minzoom !== "number") err(`layer "${l.id}": ${what}.whereDrawn "${c.whereDrawn}" is not a layer with a minzoom`);
+  }
+  // (T1289) a layer drawn only on the features whose feature-state `state` is one of `values`: a category some data mode
+  // of a layer on the same source-layer sets
+  const o = l.onlyWhere;
+  if (o !== undefined) {
+    const setters = (src.layers ?? []).filter((x) => x.sourceLayer === l.sourceLayer).flatMap((x) => Object.values(x.colorModes ?? {}))
+      .filter((m) => m.property === o.state);
+    if (!setters.length) err(`layer "${l.id}": onlyWhere state "${o.state}" is set by no data mode on "${l.sourceLayer}"`);
+    for (const v of o.values ?? []) if (!setters.some((m) => m.categories?.[v])) err(`layer "${l.id}": onlyWhere value "${v}" is no category of "${o.state}"`);
+  }
+}
+
 if (errs.length) {
   console.error("✗ map style source is invalid:\n  " + errs.join("\n  "));
   process.exit(1);
@@ -1123,6 +1222,9 @@ const meta = {
     ...[...labels].map(([id, l]) => [id, l.group]),
     // and an arrow to the line it marks
     ...[...arrows].map(([id, l]) => [id, l.group]),
+    // (T1208) and a runtime companion to the layer it is drawn beside (`$runtimeCompanions`)
+    ...Object.entries(RUNTIME_COMPANIONS).filter(([owner]) => !owner.startsWith("$"))
+      .flatMap(([owner, ids]) => ids.map((id) => [id, srcById.get(owner)?.group])),
   ]),
   follows,
   highlightable: (src.layers ?? []).filter((l) => l.highlightable)
@@ -1200,6 +1302,26 @@ const meta = {
   minzoomByMode: Object.fromEntries(
     (src.layers ?? []).filter((l) => l.minzoomByMode)
       .map((l) => [l.id, l.minzoomByMode])),
+  /*
+   * (T1289, owner 2026-11-28: "maybe we should go no lines between bands it will look cleaner") layer id -> the tile
+   * attribute on which its LINE is not stroked (opacity 0; its labels, drawn from the same features, stay): the depth
+   * lines of a chart whose colour bands are drawn (`banded`).
+   */
+  strokeOff: Object.fromEntries((src.layers ?? []).filter((l) => l.strokeOffWhere).map((l) => [l.id, l.strokeOffWhere])),
+  /*
+   * (T1289, owner 2026-11-28: "the background color our the fwa lake outline leaves weird boarders") edge id -> the mode
+   * and categories in which that edge is not drawn: a charted lake's FWA shoreline under the Depth colouring, where the
+   * chart's own bands draw the water's edge (`outline.clearIn`).
+   */
+  edgeClears: Object.fromEntries([
+    ...[...edges].filter(([, l]) => l.outline.clearIn).map(([id, l]) => [id, l.outline.clearIn, l]),
+    // (T1289) and a FILL cleared the same way (`clearIn` on the layer itself): the paint is opacity 0, the layer stays
+    ...(src.layers ?? []).filter((l) => l.clearIn).map((l) => [l.id, l.clearIn, l]),
+  ].map(([id, c, l]) => [id, { mode: c.mode, property: l.colorModes[c.mode].property, values: c.values,
+    from: (src.layers ?? []).find((x) => x.id === c.whereDrawn).minzoom }])),
+  /** (T1289) layer id -> the feature-state and values it is drawn on (opacity 0 elsewhere): `onlyWhere` */
+  onlyWhere: Object.fromEntries((src.layers ?? []).filter((l) => l.onlyWhere)
+    .flatMap((l) => [[l.id, l.onlyWhere], ...(l.outline ? [[`${l.id}__edge`, l.onlyWhere]] : [])])),
   edgeOpacities: Object.fromEntries([...edges].filter(([, l]) => l.outline.opacity)
     .map(([id, l]) => [id, l.outline.opacity.token])),
   /** (T470) edge id -> [[zoom, factor]]: its outline opacity token times a zoom curve (`outline.opacity.ramp`). */

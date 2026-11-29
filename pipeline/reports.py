@@ -13,7 +13,7 @@ Sources (each can fail alone; a failed source is SAID, never skipped):
                                  (Play Console only: the command says so).
 
 Every item is marked with the ticket that cites it (a report id, a crash hash or a TestFlight / Play id written in any
-`handoff/PLAN/app-integration/tickets/T*.md`) or NEW. "New" also means newer than the last check: the time of the last
+`tickets/T*.md`) or NEW. "New" also means newer than the last check: the time of the last
 check is kept in `cache/reports-last-check.json` (git-ignored; `--no-save` leaves it alone; `--since` overrides it).
 Nothing here writes to a service. A reporter's email is never printed.
 """
@@ -32,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-TICKETS = REPO / "handoff" / "PLAN" / "app-integration" / "tickets"
+TICKETS = REPO / "tickets"
 STATE = REPO / "cache" / "reports-last-check.json"
 WORKERS = {
     "prod": ("https://feeds.canifishthis.ca", REPO / "app/workers/feeds/.run-token.prod"),
@@ -75,14 +75,26 @@ class Section:
 
 # ------------------------------------------------------------------------------------------------ what tickets cite
 
+CLOSED_TSV_NAME = "closed.tsv"
+
+
 def ticket_texts(tickets_dir: Path = TICKETS) -> dict[str, str]:
-    """{ticket id: text} of every ticket file."""
+    """{ticket id: text} of every ticket. An OPEN ticket is its file's text. (T1081) A CLOSED ticket is archived: its file
+    is gone, and `closed.tsv` holds the report ids / crash hashes / feedback ids it cited (its last column) as its text.
+    Sorted by ticket id, as the files' names were."""
     out = {}
     for p in sorted(tickets_dir.glob("T*.md")):
         m = re.match(r"T\d+[a-z]?", p.name)
         if m:
             out[m.group(0)] = p.read_text(encoding="utf-8", errors="replace")
-    return out
+    tsv = tickets_dir / CLOSED_TSV_NAME
+    if tsv.exists():
+        for n, line in enumerate(tsv.read_text(encoding="utf-8").splitlines(), 1):
+            f = line.split("\t")
+            if len(f) != 8 or not re.fullmatch(r"T\d+[a-z]?", f[0]):
+                raise SourceError(f"{tsv}:{n} is not a closed-ticket line (8 tab-separated fields, the first a ticket id)")
+            out.setdefault(f[0], f[7])
+    return dict(sorted(out.items()))
 
 
 def cited_by(item_id: str, texts: dict[str, str]) -> list[str]:
@@ -333,8 +345,8 @@ def render(sections: list[Section], since: str) -> str:
         lines += [f"  note: {n}" for n in s.notes]
     unread = [s.source for s in sections if s.error]
     lines.append(f"-- {total_new} NEW item(s)" + (f"; UNREAD sources: {', '.join(unread)}" if unread else "; every source read"))
-    lines.append("Ticket anything NEW (write its id in the ticket), then add a 'Store checks' item: a new file in "
-                 "handoff/PLAN/owner-todo/ (T1041).")
+    lines.append("Ticket anything NEW (write its id in the ticket) and add a row to "
+                 "docs/play-production-access/feedback-log.md (T1046).")
     return "\n".join(lines)
 
 

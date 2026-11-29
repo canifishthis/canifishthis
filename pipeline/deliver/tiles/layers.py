@@ -13,7 +13,10 @@ Three rules, and all three are corrections of v1:
 
 3. **No regulation data, ever.** Tiles carry geometry, identity and administrative
    geography. What a rule *says* lives in the bundle and joins on `id`/`item`. A colour
-   comes from feature-state, so switching view or date refetches no tiles.
+   comes from feature-state, so switching view or date refetches no tiles. (T1241) The one
+   place a binding reaches a tile is a FIRST ZOOM: a side channel bound like its river is
+   drawn from z12 (`calm.py`); no property says so, and the bundle proves each one answers
+   like its river.
 
    Which polygons a water lies inside (parks, reserves, MUs) is geography too, but it is
    the bundle's (`area:` items, `item_section`): the tile carried it as `mus` / `areas`
@@ -104,6 +107,11 @@ WATER: tuple[LayerSpec, ...] = (
             "`sc` (T891) is `1` on a braid's SIDE CHANNEL only (`export.is_side_channel_piece`: FWA secondary "
             "flow, not a canal, never a river's own line) and ABSENT on the main channel, so it costs nothing "
             "where it says nothing; the style draws a side channel thinner, in the same colour (one water). "
+            "(T1241) A side channel bound like its river is FIRST DRAWN AT THE RUNG OF ITS OWN MAGNITUDE, at most z12 "
+            "(`calm.py`, listed in `layers/calm.json`), as a creek is: below it the braided river is one line, and a "
+            "channel carrying a creek is drawn wherever the creek is. Only its first zoom moves, never a property, "
+            "and the bundle proves every such line answers like its river (`bundle/calm.py`), so no answer rides on "
+            "the tile. "
             "`pz` (T1024) is on a stream polygon's STUB route only (`stream_polygon_lines.is_stub`: the polygon "
             "carries no `lz` and is always ringed), and only one lying inside that polygon (`INSIDE_M`): the first "
             "zoom that polygon is drawn at. From it the app draws no "
@@ -113,7 +121,7 @@ WATER: tuple[LayerSpec, ...] = (
             "bundle's — so they are gone, 2026-10-03; containment is the bundle's `area:` items.)",
     ),
     LayerSpec(
-        name="stream_name", geometry="line", ladder="none", minzoom=8, decorative=True, alone=True,
+        name="stream_name", geometry="line", ladder="none", minzoom=4, decorative=True, alone=True,
         attrs=("name", "ord"),
         why="(T299) WHERE A STREAM'S NAME IS WRITTEN — the named `stream` sections of one water, MERGED into "
             "the longest lines they make (`export.export_stream_names`), drawn by nothing but the along-the-line "
@@ -123,7 +131,9 @@ WATER: tuple[LayerSpec, ...] = (
             "carried whole waters; this carries their names the same way without giving up the sections. "
             "Merged per (name, the zoom it is first drawn at), so a name never runs along water not yet drawn. "
             "`ord` is the largest Strahler order merged in: the label's zoom ladder and collision sort key.\n\n"
-            "DECORATIVE: no identity, not tapped, not highlighted. Built in a pass of its own (`alone`).",
+            "DECORATIVE: no identity, not tapped, not highlighted. Built in a pass of its own (`alone`).\n\n"
+            "(T1210, owner 2026-11-26: look A) FROM Z4: a river is named zoomed out too, one smoothed line per band "
+            "(`export.NAME_BANDS`), biggest order first (the label's sort key).",
     ),
     LayerSpec(
         name="lake", geometry="polygon", ladder="area", mvt_id=True,
@@ -138,6 +148,17 @@ WATER: tuple[LayerSpec, ...] = (
             "stream's polygon only: the first zoom its route line is in `stream` under the same id, absent when it "
             "has none — the selection rings the polygon only where the line (and its casing) is not drawn "
             "(`stream_polygon_lines.py` proves it on the written files).",
+    ),
+    LayerSpec(
+        name="lake_name", geometry="point", ladder="none", minzoom=4, maxzoom=7, decorative=True, alone=True,
+        attrs=("name", "area_m2"),
+        why="(T1210, owner 2026-11-26: look A) WHERE A LAKE'S NAME IS WRITTEN ZOOMED OUT: one point per lake water, "
+            "derived from the written `lake` layer file alone (`export.export_lake_names`). A lake's sections are its "
+            "parts and its tile pieces, so a polygon label named Williston Lake five times at z6; this names it once, "
+            "inside its biggest piece (pole of inaccessibility). A split lake's parts are one water (\"Williston Lake — "
+            "Zone A\" is Williston Lake): its name without the part, `area_m2` the parts' sum (the label's zoom ladder and "
+            "sort key), first drawn at the lake's own first zoom. To z7: `lake__label` names lakes from z8.\n\n"
+            "DECORATIVE: no identity, not tapped. Built in a pass of its own (`alone`).",
     ),
     LayerSpec(
         name="under_lake", geometry="line", ladder="area", minzoom=10,
@@ -185,10 +206,32 @@ WATER: tuple[LayerSpec, ...] = (
             "still no id, no highlight, no regulation, no search.",
     ),
     LayerSpec(
-        name="contour", geometry="line", ladder="contour", minzoom=11,
-        attrs=("item", "depth_m", "index"),
-        why="Digitised lake bathymetry (WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP). The scanned "
-            "sheets stay remote PDFs; these are the lakes where depth works offline.",
+        name="depth_contour", geometry="line", ladder="contour", minzoom=11,
+        attrs=("item", "depth_m", "index", "banded"),
+        why="(T1268) The lake depth lines of the Province's 2001 vector depth sheets, ONLY those whose placing is "
+            "frozen in data/curated/bathymetry/placings.json (`pipeline.bathymetry.placed_contours`): placed by "
+            "the frozen placing, each line WHOLE (no cut at the FWA shoreline, T1289) and carried by one lake of its "
+            "sheet. `item` is that lake's item id, `depth_m` metres (feet sheets "
+            "converted, exact), `index` 1 on the sheet's index lines (absent otherwise), chosen per sheet from its own levels "
+            "in its native unit (`ladder.sheet_ladder`); each line's minzoom likewise. `banded` (T1289) 1 on a line "
+            "whose chart's colour bands are drawn (absent otherwise): the map draws its number, not its stroke "
+            "(owner 2026-11-28: \"maybe we should go no lines between bands it will look cleaner\"). A NEW name on purpose: the 0.9.0 apps draw "
+            "source layer `contour` with no depth numbers and no credit, so it stays absent from the tiles "
+            "(retired, T1268) and those apps draw no depth lines.",
+    ),
+    LayerSpec(
+        name="depth_band", geometry="polygon", ladder="none", minzoom=11, decorative=True,
+        attrs=("colour_m",),
+        why="(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum "
+            "showing depth\"; option A, a blue ramp, darker = deeper) THE DEPTH COLOUR BANDS: each placed chart's own "
+            "water cut between its depth lines (`pipeline.bathymetry.depth_bands`, written beside the lines by "
+            "`placed_contours`): the chart's shore is the outer edge, never the FWA outline (no clip). `colour_m` is the "
+            "ONE number the fill's colour steps on, a depth that is true for the band (the release chat 2026-11-29): "
+            "an ordinary band's middle, the band inside a chart's deepest line ('at least this deep') its shallow "
+            "edge, the deepest line; metres, feet charts converted as the lines are (`depth_bands.colour_m`). Only "
+            "charted water: the FWA lake beside a chart is the style's (no rim, owner 2026-11-29). Drawn from the "
+            "depth lines' first zoom, under them. DECORATIVE: a tap on a band means the lake under it, so no "
+            "identity, no tap, no highlight.",
     ),
 )
 

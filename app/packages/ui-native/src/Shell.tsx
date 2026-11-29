@@ -24,13 +24,13 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, placeholderFor, runSheet, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure } from "@app/core";
-import { openProbe, type ItemId, type SectionId } from "@app/data";
+import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
+import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
-import type { Camera, MapSpots } from "@app/map";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { visitSpot } from "@app/data/spots";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
@@ -49,12 +49,16 @@ import { WaterViewsContext } from "./ViewSwipe";
 import { SharePortContext } from "./SharePortContext";
 import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
-import { GaugeOnlyKey, MapLegend, mapFootInset, PairBanner, RunsKey, RunsLegend } from "./shell/MapLegend";
+import { ScreenBoundary } from "./ScreenBoundary";
+import { mapFootInset, PairBanner } from "./shell/MapLegend";
+import { MapFoot } from "./shell/MapFoot";
+import { footCreditsInset, mapBottomInset } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
 import { useSpotEdit } from "./shell/useSpotEdit";
 import { WaterModeHost } from "./shell/WaterModeHost";
+import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
 import { holdsView } from "./shell/holdViews";
 import { afterLoadQuiet } from "./shell/settle";
@@ -75,7 +79,6 @@ import { LoadingState } from "./LoadingState";
 const SpotCapture = part(() => import("./later").then((m) => m.SpotCapture));
 const ObstacleSheet = part(() => import("./later").then((m) => m.ObstacleSheet), (p) => p.props !== null);
 const NotFishingSheet = part(() => import("./later").then((m) => m.NotFishingSheet), (p) => p.kind !== undefined);
-const RunsSheet = part(() => import("./later").then((m) => m.RunsSheet), (p) => p.vm !== null);
 const SyncErrorSheet = part(() => import("./later").then((m) => m.SyncErrorSheet), (p) => p.open);
 const SpotHost = part(() => import("./later").then((m) => m.SpotHost));
 
@@ -143,7 +146,7 @@ export function Shell(p: ShellProps) {
   const openItem = frame?.item ?? null;
   useWaterRegionsAhead(background.scheduler, loader, openItem);
   /*
-   * EVERY SURFACE IS UNDER THE ONE BACK (app/HANDOFF-ui.md "Back, everywhere"): whatever the Shell returns — the spot,
+   * EVERY SURFACE IS UNDER THE ONE BACK (app/BACK.md "Back, everywhere"): whatever the Shell returns — the spot,
    * the capture, the tabs and the water — is inside `BackLayerContext`, so a sheet, menu, confirm or step drawn
    * anywhere in it registers with the one back (`useBackLayer`) instead of falling back to its own close, which the
    * system back would go under.
@@ -164,7 +167,6 @@ export function Shell(p: ShellProps) {
   /** (T166) Whether the tidal water sheet is up (a tap on tidal water, no water under it). */
   /** (T292) The tapped not-fishing water's kind (`undefined`: no sheet; null: a tile with no kind), while its sheet is up. */
   const [notFishing, setNotFishing] = useState<NotFishingKind | null | undefined>(undefined);
-  /** (T199) The section a tap asked about under Run timing (its runs sheet), else null. */
   // (T275) the foot block's height, for the credits and scale above it
   const [footH, setFootH] = useState(0);
   /** (T508) the tab bar's height, last measured: the row a held pane will grow into once shown (`heldStyle`) */
@@ -186,9 +188,8 @@ export function Shell(p: ShellProps) {
    * it, not lifted over it. Elsewhere the foot is a bar across the window and they sit above it.
    */
   const footInset = mapFootInset(tabsRail, tab, footH);
-  const [runsAt, setRunsAt] = useState<number | null>(null);
-  /** (T369 D15) where on that section the Runs tap landed: the water it opens is that tap's */
-  const [runsPoint, setRunsPoint] = useState<{ lat: number; lon: number } | null>(null);
+  // (T1189) the floating line's own height, told by the line: the © stands level with its last cell
+  const [lineH, setLineH] = useState(0);
   /**
    * The camera survives leaving the map.
    *
@@ -252,7 +253,12 @@ export function Shell(p: ShellProps) {
                                 epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader), dfoFeed: p.salmonFeed ?? null,
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0 });
+                                initialHorizon: p.initialHorizon ?? 0,
+                                // (T1189) the card's Info view asks the run timing the Info map asks: one load path
+                                infoAsked: frame?.view === "info" });
+  // (T1189) ON A PHONE THE © IS THE FLOATING LINE'S LAST CELL: the map's own © stands level with it (`footCreditsInset`); with no line
+  // drawn, or on a desktop (the © keeps the map's corner), as before: over the foot, or at the corner
+  const insetCredits = tabsRail || lineH === 0 ? footInset : footCreditsInset(footH, lineH);
   /*
    * (T566) THE KEY FOLLOWS THE MAP (`useHeldUntilDrawn`): a Trout / Salmon / Runs press re-lays out every tile on screen,
    * and the map draws the previous colouring until it has (`MapProps.onLookDrawn`). So the key under the map — and which
@@ -272,11 +278,6 @@ export function Shell(p: ShellProps) {
   const share = useShare(p.share ?? null, loader, route, { day: mapDay, horizon: col.pickedHorizon });
   const hasGaugePage = useGaugePageCheck(loader);
   const sharePorts = useMemo(() => ({ port: p.share ?? null, hasGaugePage }), [p.share, hasGaugePage]);
-  // (T199, T261) the runs sheet's words, for the tapped section, the species chosen and the slider's pentad
-  const runsVM = useMemo(() => {
-    const f = col.runs.facts, sp = col.runs.chosen;
-    return runsAt !== null && f && sp.length ? runSheet(f, runsAt, sp, col.runs.pentad) : null;
-  }, [runsAt, col.runs.facts, col.runs.chosen, col.runs.pentad]);
   /*
    * YOUR SPOTS ON EVERY MAP (owner 2026-10-22: "toggle our spots on and off in the layer menu"), while the Layers
    * sheet's Spots switch is on (default on); (T131) each a mark that opens its spot, drawn by the map (T316 `spot-marks`), the selected
@@ -416,6 +417,8 @@ export function Shell(p: ShellProps) {
     }
     // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box
     else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); search.landOnBox(openReq.fit); }
+    // (T1194) a gauge's page link: the Conditions map, that gauge's own page over it (Back is the map), as the web's `?gauge=` opens
+    else if (openReq.gauge) { go({ type: "close" }); nav.toTab("conditions"); go(openGauge(openReq.gauge as StationId)); }
     // (T1038) a `/?date=` link: the browse map (on the day set above), as the web's browse start opens
     else if (openReq.home) { go({ type: "close" }); nav.toTab("map"); }
     else { go({ type: "close" }); nav.toTab("conditions"); }
@@ -445,7 +448,7 @@ export function Shell(p: ShellProps) {
    * (`bell`: opened from the new-version notification, say) answers that version: closing the bell pops nothing.
    */
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
-    || notFishing !== undefined || runsAt !== null || rail.drop !== null || rail.picking;
+    || notFishing !== undefined || rail.drop !== null || rail.picking;
   const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
                                  { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
@@ -493,9 +496,12 @@ export function Shell(p: ShellProps) {
   // screen committed was the browse body (a map or a list tab), never over a spot or the add flow, never at a landing.
   // (T508) Every view on a phone: the Conditions and Map views wait for their own live maps to draw too (`holdViews`)
   const browseShown = useRef(false);
+  // (T1194, review 2026-11-27) a PAGE IS OPEN OVER THE BROWSE MAP: a water's (the frame) or a gauge's own page. Either keeps the map mounted under it
+  // (unseen), so Back shows it as it was, never rebuilt (tiles, colours, a new GL context)
+  const pageOpen = frame !== null || route.mode === "gauge";
   const pane = usePaneHold(frame !== null && !nav.carrying, browseShown.current && !!frame && holdsView(frame.view));
   // (T717) and the browse map it was opened over stays mounted under it (hidden), so Back shows that map, drawn
-  const browseKept = useBrowseKept(frame !== null, browseShown.current);
+  const browseKept = useBrowseKept(pageOpen, browseShown.current);
   // (T716) the tap's cue (`@app/ui` pressCue.ts): lit by the browse map's host, out once the map is back in front
   const tapCue = useMemo(() => pressCueStore(), []);
   useEffect(() => { if (frame === null) tapCue.drop(); }, [frame === null, tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -532,22 +538,34 @@ export function Shell(p: ShellProps) {
   // (T856) with whether the rail floated over that render's map: the held map keeps its box and its left inset
   const lastBrowse = useRef<{ map: React.ReactNode; top: React.ReactNode; foot: React.ReactNode; tabs: React.ReactNode;
                               railOver: boolean } | null>(null);
-  const browseNow = frame === null && !viewing && !(adding && onSaveSpot);
+  const browseNow = !pageOpen && !viewing && !(adding && onSaveSpot);
+  /**
+   * (T1164) EVERY SCREEN IS MOUNTED THROUGH THIS: a fault while one is drawn ends that screen only (its own line, Try again,
+   * Go back; reported), and the shell around it stays whole. `tools/screen-boundary.test.ts` fails a screen mounted
+   * without it. `key` resets the screen when the tab or the water changes.
+   */
+  const screen = (name: ScreenName, key: string, node: React.ReactNode, goBack?: () => void, placing?: "top" | "bottom") => (
+    <ScreenBoundary screen={name} resetKey={key} palette={palette} goBack={goBack} placing={placing}>{node}</ScreenBoundary>);
+  /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away */
+  const closeSheets = () => {
+    setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined);
+    setSyncErrorOpen(false); setBellOpen(false); inbox.close(); menu.closePage(); rail.cancelDrop();
+  };
   useEffect(() => { browseShown.current = browseNow; });
   if (viewing)
     return layered(withGuide(
-      <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
+      screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
                 // (T294) "Add a visit" reads the water the way adding a spot does
                 visitSources={{ source, weather, feed,
                                 history: { ...(hydat ? { hydat } : {}),
-                                           ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />));
+                                           ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)));
 
   if (adding && onSaveSpot)
     return layered(withGuide(
-      <SpotCapture contact={menuInfo?.contact ?? null} source={source} weather={weather} tiles={tiles} palette={palette} photos={photos}
+      screen("newSpot", "add", <SpotCapture contact={menuInfo?.contact ?? null} source={source} weather={weather} tiles={tiles} palette={palette} photos={photos}
                    // started at a point (a long press, a tap in pick mode, your location): the pin is already down
                    at={adding.at}
                    // So the spot freezes the ESTIMATE the reader was looking at,
@@ -563,7 +581,7 @@ export function Shell(p: ShellProps) {
                    onSaved={async (s) => {
                      await onSaveSpot(s);
                      go({ type: "savedSpot", id: s.id });
-                   }} />
+                   }} />, back)
     ));
 
   // (T369 D8) a new release applied with a water open: the water says it is updating while it is carried to the same
@@ -572,10 +590,10 @@ export function Shell(p: ShellProps) {
     ? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.updating} shown
                     style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />
     : frame !== null
-    ? <WaterModeHost frame={frame} nav={nav} col={col} source={source} palette={palette} loader={loader} tiles={tiles}
+    ? screen("water", String(frame.item), <WaterModeHost frame={frame} nav={nav} col={col} source={source} palette={palette} loader={loader} tiles={tiles}
                      theme={theme} feed={feed} rail={rail} spotLayer={spotLayer} camera={camera}
                      waterCamera={waterCamera} fishImages={p.fishImages}
-                     mapDay={mapDay} onDay={setMapDay} start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />
+                     mapDay={mapDay} onDay={setMapDay} start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
   /*
    * (owner 2026-10-29) THE MAP MADE READY BEHIND A LANDING: a page that started on a water (a `/water/<slug>` page) has
@@ -591,23 +609,21 @@ export function Shell(p: ShellProps) {
    * colours, `back-flash` conditions). So the kept map is handed the colouring of the last browse render; Back hands it
    * the live one again (the same, unless a feed moved meanwhile).
    */
-  if (frame === null) browseLook.current = { col, lookKey };
-  const look = frame === null ? { col, lookKey } : browseLook.current ?? { col, lookKey };
-  const browseLive = frame === null || (landed && warm) || browseKept
-    ? <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
-                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={footInset}
+  if (!pageOpen) browseLook.current = { col, lookKey };
+  const look = !pageOpen ? { col, lookKey } : browseLook.current ?? { col, lookKey };
+  const browseLive = !pageOpen || (landed && warm) || browseKept
+    ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
+                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} insetCredits={insetCredits}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} locate={locate} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
-                  dayRange={dayRange(bcNow(), loader?.manifest?.regulations?.valid_until ?? null)}
                   onSaveSpot={onSaveSpot} onLayers={() => setLayersOpen(true)} onRegion={onRegion}
                   offline={background.scheduler ? background.status : null}
-                  onObstacle={setObstacle} onNotFishing={setNotFishing} onRuns={(sid, at) => { setRunsAt(sid); setRunsPoint(at); }}
-                  fishImages={p.fishImages}
+                  onObstacle={setObstacle} onNotFishing={setNotFishing}
                   lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} tap={tapOpen}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
-                  railOver={frame === null ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />
+                  railOver={!pageOpen ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />)
     : null;
 
   /** (T48) The top bar — the search field, the sync icon and the bell — is the maps': on Map, Conditions and (T261)
@@ -621,7 +637,7 @@ export function Shell(p: ShellProps) {
         || (t === "map" && (c.layers.water.drawn !== "regulations" || c.statusOk)));
 
   const chromeLive = {
-    top: (
+    top: screen("search", "top", (
       <>
         {topBar && (
           <TopBar ref={field} palette={palette} placeholder={placeholder} sync={sync} onSync={onSync}
@@ -651,29 +667,24 @@ export function Shell(p: ShellProps) {
                        active={search.keys.active} />
         )}
       </>
-    ),
-    foot: (
+    ), search.closeToField, "top"),
+    foot: screen("key", "foot", (
       <>
           {/* (T566) the key the map is drawn in (`look`): a tab or colouring the map has not drawn yet keeps the last one */}
-          <HeldKey store={lookStore}>{({ col: keyCol, tab: keyTab }) => <>
-          {showLegendFor(keyTab, keyCol) && (
-            <MapLegend col={keyCol} conditions={keyTab === "conditions"} palette={palette} theme={theme} mapDay={mapDay} />
-          )}
-          {/* (T681) the ring's key is a card on the map, above the foot, not a line in the bar */}
-          {showLegendFor(keyTab, keyCol) && keyTab === "conditions" && <GaugeOnlyKey col={keyCol} palette={palette} theme={theme} bottom={footInset} />}
-          {/* (T261) the Runs tab's foot: the date slider, the key, the run-size scale and the credit */}
-          {/* (T566) held like the key above: leaving Runs, the run key stays until the map has drawn the Map tab's colours */}
-          {route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching && <RunsKey theme={theme} palette={palette} bottom={footInset} />}
-          {route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching && <RunsLegend col={keyCol} palette={palette} theme={theme} fishImages={p.fishImages} />}
-          </>}</HeldKey>
+          <HeldKey store={lookStore}>{({ col: keyCol, tab: keyTab }) => (
+            <MapFoot col={keyCol} tab={keyTab} legend={showLegendFor(keyTab, keyCol)}
+                     info={route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching}
+                     palette={palette} theme={theme} mapDay={mapDay} look={lookStore as HeldLookStore<unknown>} fishImages={p.fishImages}
+                     bottom={footInset} onLine={setLineH} />
+          )}</HeldKey>
       </>
-    ),
+    ), undefined, "bottom"),
     tabs: bottomBarShown(route)
       ? (tabsRail ? <NavRail active={tab} palette={palette} onChange={nav.toTab} />
                   : <TabBar active={tab} palette={palette} onChange={nav.toTab} />)
       : null,
   };
-  if (frame === null) lastBrowse.current = { map: browseLive, ...chromeLive, railOver: railOverLive };
+  if (!pageOpen) lastBrowse.current = { map: browseLive, ...chromeLive, railOver: railOverLive };
   const held = pane.holding ? lastBrowse.current : null;
   // (T856) the rail floats as the chrome DRAWN says: held, the last browse render's (its rail over its map, which keeps
   // its box and its left inset), not the live route's — a water's route has no bar, and the held map shrank by the rail
@@ -685,18 +696,25 @@ export function Shell(p: ShellProps) {
     // (T498) while a pane is held the map stays on screen, untouchable, until the pane is shown whole. NEVER COLLAPSED
     // (Fabric): a layout-only wrapper is flattened away, and the hold's pointerEvents made it a real view — the map was
     // re-parented into it, its surface torn down: black, then grey, for every hold (emulator)
-    <View key="browse" collapsable={false} style={frame === null || pane.holding ? { flex: 1 } : keptStyle(lastBrowse.current?.tabs ? tabsH : 0)}
+    <View key="browse" collapsable={false} style={!pageOpen || pane.holding ? { flex: 1 } : keptStyle(lastBrowse.current?.tabs ? tabsH : 0)}
           // (T716) …except while a lift's open waits for its click: a second tap (a double tap: MapLibre's zoom) must
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
-          pointerEvents={frame === null || tapAwaiting ? "auto" : "none"} aria-hidden={frame !== null && !pane.holding}>{browse}</View>
+          pointerEvents={!pageOpen || tapAwaiting ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding}>{browse}</View>
   );
   const waterView = water && (
     <View key="water" collapsable={false} style={pane.holding ? heldStyle(held?.tabs ? tabsH : 0) : { flex: 1 }} pointerEvents={pane.holding ? "none" : "auto"}
           aria-hidden={pane.holding}>
-      <PaneReadyContext.Provider value={pane.hold}>{water}</PaneReadyContext.Provider>
+      <MapLayerContext.Provider value={1}><PaneReadyContext.Provider value={pane.hold}>{water}</PaneReadyContext.Provider></MapLayerContext.Provider>
     </View>
   );
-  const body = <View style={{ flex: 1 }}>{browseView}{waterView}</View>;
+  // (T1194) a gauge's own page, over the kept Conditions map (`GaugeScreen`); Back returns to the map as it was
+  const gaugeView = route.mode === "gauge" && (
+    <View key="gauge" collapsable={false} style={{ flex: 1 }}>
+      {screen("gauge", route.station, <GaugeScreen station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
+                onBack={back} onOpenWater={(item) => void nav.opener.item(item as ItemId, "conditions")} />, back)}
+    </View>
+  );
+  const body = <View style={{ flex: 1 }}>{browseView}{waterView}{gaugeView}</View>;
   return layered(withInSeason(coached(<>
     {/* a regulations tab's "Report a problem with this page" reads the menu from here (menu/ReportLink) */}
     <MenuContext.Provider value={menu}>
@@ -742,7 +760,7 @@ export function Shell(p: ShellProps) {
         <View testID="map-foot" style={{ position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, bottom: 0, zIndex: 1 }} pointerEvents="box-none"
               // (T717) measured on the browse screen only: a water's page empties the foot, and a 0 kept from there put the
               // Conditions map's card at the bottom edge (and moved the kept map's insets) for a frame after Back
-              onLayout={(e) => { if (frame === null) setFootH(Math.round(e.nativeEvent.layout.height)); }}>
+              onLayout={(e) => { if (!pageOpen) setFootH(Math.round(e.nativeEvent.layout.height)); }}>
           {chrome.foot}
         </View>
       </View>
@@ -750,6 +768,9 @@ export function Shell(p: ShellProps) {
       {/* A tab change is a change of subject: the remembered reach goes with it. Hidden in water mode (P13/P14). */}
       {chrome.tabs && !tabsRail && <View collapsable={false} pointerEvents={held ? "none" : "auto"}
                             onLayout={(e) => setTabsH(Math.round(e.nativeEvent.layout.height))}>{chrome.tabs}</View>}
+      {/* (T1164) every sheet and card over the screens is in ONE boundary: a fault in one shows a band at the foot (Try again,
+          Close: every sheet put away) and leaves the map and the tab bar working; a menu page has its own, inside MenuHost */}
+      {screen("sheet", "sheets", (<>
       {/* (T215) the synopsis PDF is loading / failed: progress, Cancel, Retry */}
       <SynopsisLoading palette={palette} floating />
       {/* (T354) the rule book itself, in the app (native; the web opens the browser's tab) */}
@@ -773,14 +794,6 @@ export function Shell(p: ShellProps) {
       {/* (T292) a tap on a sewage lagoon / tailings pond / dump: what it is, and that it is not a fishing water */}
       <NotFishingSheet kind={route.mode === "browse" ? notFishing : undefined} palette={palette}
                        onClose={() => setNotFishing(undefined)} />
-      {/* (T199, T261) a tap on the Runs map: the runs on that section, and on to its regulations */}
-      <RunsSheet vm={route.mode === "browse" && tab === "runs" ? runsVM : null} palette={palette} theme={theme}
-                 fishImages={p.fishImages} onClose={() => setRunsAt(null)}
-                 onOpenWater={runsAt === null ? undefined : () => {
-                   const sid = runsAt;
-                   setRunsAt(null);
-                   void nav.opener.tap(sid as never, runsPoint, "regs");
-                 }} />
       <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source}
                    mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
                    // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
@@ -807,6 +820,7 @@ export function Shell(p: ShellProps) {
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />
+      </>), closeSheets, "bottom")}
       {/* (T746) a downloaded release being put in use: the curtain over everything, taking every tap and the back */}
       {p.applyCurtain && <ApplyCurtain palette={palette} applying={p.applyCurtain.applying} failed={p.applyCurtain.failed}
                                        onClose={p.applyCurtain.close} line={p.applyCurtain.line} />}

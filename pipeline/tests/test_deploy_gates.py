@@ -213,7 +213,7 @@ def site_tree(tmp_path):
     """a git tree whose app/ is committed (commit A), with a staging and a production web export built at A, their SEO
     pages, a release, and stand-ins for npx (wrangler); HEAD then moves on with a docs-only commit B"""
     t = tmp_path
-    _copy(t, "deploy/staging/site.sh", "deploy/prod/site.sh", "deploy/lib/site-stamp.sh")
+    _copy(t, "deploy/staging/site.sh", "deploy/prod/site.sh", "deploy/lib/site-stamp.sh", "deploy/lib/precompress-js.sh")
     (t / "app").mkdir()
     (t / "app/x.txt").write_text("app\n")
     (t / ".gitignore").write_text("app/dist/\nbin/\nnpx.log\n")
@@ -428,13 +428,6 @@ def test_staging_feeds_shows_a_failed_deploy_whole():
     run = (ROOT / "deploy/staging/feeds.sh").read_text()
     assert "wrangler deploy -c app/workers/feeds/wrangler.toml 2>&1 | grep" not in run
     assert 'wrangler deploy -c app/workers/feeds/wrangler.toml > "$DEPLOY_LOG" 2>&1' in run
-
-
-def test_the_restore_test_never_reads_a_failed_check_as_no_difference():
-    body = (ROOT / "deploy/staging/restore-test.sh").read_text()
-    assert '|| echo "0 differences found"' not in body
-    assert body.count('rclone check "$tmp/state" "$SRC"') == 1
-    assert "printed no count (rclone exit $crc)" in body
 
 
 # ── the W46 scan: what is left of `|| true` / `2>/dev/null` in the deploy scripts is justified ──────────────────────

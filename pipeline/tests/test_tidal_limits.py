@@ -61,9 +61,12 @@ CANDS.append({**_cand(NELSON, "Nelson Creek", 37595, 38.2, [-122.876534, 49.2294
 
 @pytest.fixture()
 def src(tmp_path, monkeypatch) -> P.Sources:
-    cands = tmp_path / "tidal-candidates.json"
-    cands.write_text(json.dumps({"candidates": CANDS}))
-    monkeypatch.setenv("CURATION_TIDAL_CANDIDATES", str(cands))
+    from pipeline.tests.conftest import generated_root
+    generated_root(monkeypatch, tmp_path / "generated")  # T1192: this test's inputs, in a whole generated copy
+    T.path().parent.mkdir(parents=True)
+    T.path().write_text(json.dumps({"candidates": CANDS}))
+    from pipeline.tests.conftest import tidal_pass2_empty
+    tidal_pass2_empty()
     (tmp_path / "cat").mkdir()
     (tmp_path / "dfo").mkdir()
     sp = tmp_path / "curated" / "splits.json"
@@ -344,10 +347,11 @@ def test_the_atlas_build_never_hands_a_mouth_row_to_the_cutter():
 def test_the_old_tidal_records_are_gone_and_unread():
     from pipeline.common.curated import REPO_ROOT
     assert not (under_test.curated().base / "waters" / "tidal_waters.json").exists()
-    assert Path(under_test.curated().waters.tidal).name == "tidal_limits.json" and not hasattr(under_test.curated().waters, "tidal_waters")
+    waters = under_test.curated().waters
+    assert Path(waters.tidal_limits).name == "tidal_limits.json" and not hasattr(waters, "tidal_waters")
     assert '"tidal"' not in Path(under_test.curated().waters.cuts).read_text()
     src = "\n".join(p.read_text() for p in (REPO_ROOT / "pipeline").rglob("*.py") if "tests" not in p.parts)
-    src += "\n".join(p.read_text() for p in (REPO_ROOT / "curation-review/backend").glob("*.py"))
+    src += "\n".join(p.read_text() for p in (REPO_ROOT / "tools/curation-review/backend").glob("*.py"))
     for gone in ("tidal_waters.json", "owner-decisions.json", "TIDAL_DECISIONS =", "under_test.curated().waters.tidal_waters"):
         assert gone not in src, gone
     rows = TA.load()

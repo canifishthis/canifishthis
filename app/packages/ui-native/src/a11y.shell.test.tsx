@@ -7,7 +7,7 @@
  * reads in full and is allowed). The map renderer is stubbed (no WebGL in jsdom); everything else is the app's, on the
  * fixture. Each rule is pinned by a planted violation at the foot.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -19,6 +19,11 @@ import { LIGHT } from "./theme";
 import { drawPhoneScreensOnWeb } from "./storeShots";
 import { labelAudit, shellPressAudit } from "./regs/testing/a11yAudit";
 import { hitProps } from "./regs/hit";
+
+
+// (T1205) a reading is current by the clock: these fixtures read at 2026-09-04T06:00Z, so the clock is 06:05Z that day
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true }); vi.setSystemTime(Date.parse("2026-09-04T06:05:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
@@ -255,7 +260,7 @@ describe("(T839) the desktop rail is in the 44 × 44 gate", () => {
       await settle();
       expect(!!screen.queryByTestId("nav-rail")).toBe(rail);
       const tabs = screen.getAllByRole("tab");
-      expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual(["Map", "Conditions", "Runs", "Spots", "More"]);
+      expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual(["Rules", "Conditions", "Info", "Spots", "More"]);
       for (const t of tabs) {
         const [w, h, top, right, bottom, left] = (t.getAttribute("data-hitslop") ?? "").split(" ").map(Number) as [number, number, number, number, number, number];
         expect([w + left + right >= 44, h + top + bottom >= 44]).toEqual([true, true]);

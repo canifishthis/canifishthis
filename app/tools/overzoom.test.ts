@@ -19,7 +19,9 @@ import { join, resolve } from "node:path";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
 import { ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM } from "@app/core";
 import { STYLE_META, runtimeStyle } from "@app/map";
+import { PMTILES } from "../packages/map/src/tile-access";
 import { nativeStyle } from "../packages/map/src/native-style";
+import { maplibreDialect } from "../packages/map/src/native/maplibre/dialect";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -53,9 +55,9 @@ describe("each source stops where its archive stops", () => {
 
   for (const theme of THEMES)
     it(`every tiled source declares a maxzoom short of the camera's, on both maps (${theme})`, () => {
-      const web = runtimeStyle(AT, theme).sources as Record<string, Src>;
+      const web = runtimeStyle(AT, theme, {}, PMTILES).sources as Record<string, Src>;
       const phone = nativeStyle({ at: AT, theme, view: "plain", modes: {}, basemap: "satellite",
-                                  gauges: AT.gauges }).style.sources as Record<string, Src>;
+                                  gauges: AT.gauges }, maplibreDialect).style.sources as Record<string, Src>;
       const tiled = (s: Record<string, Src>) => Object.fromEntries(Object.entries(s)
         .filter(([, v]) => v.type === "vector" || v.type === "raster")
         .map(([k, v]) => [k, v.maxzoom ?? "none"]));
@@ -73,7 +75,7 @@ describe("each source stops where its archive stops", () => {
       expect({ web: tiled(web), phone: tiled(phone) }).toEqual({ web: want, phone: want });
       // OUR ARCHIVES stop short of the camera. The satellite imagery is Esri's live service (owner 2026-10-21), not an
       // archive of ours: its maxzoom is Esri's (z19; its tiles are 256 px, so the z18 camera asks for z19 tiles —
-      // measured in the web check, handoff/PLAN/app-data/satellite/esri/results.json), and where it has none the source's `blankTile=false` answers 404 and MapLibre overzooms the parent
+      // measured in the web check, 2026-10-21; Esri notes in the header of core/src/imagery.ts), and where it has none the source's `blankTile=false` answers 404 and MapLibre overzooms the parent
       // (tools/imagery.test.ts pins the URL).
       expect({ atlas: want.atlas < CAMERA_MAX_ZOOM, basemap: want.basemap < CAMERA_MAX_ZOOM,
                basins: basins < STYLE_META.field!.handover, imagery: imagery >= CAMERA_MAX_ZOOM })
@@ -104,7 +106,7 @@ describe.skipIf(!TILES || !existsSync(TILES!))("the live archives' headers (Tier
 describe("what z14 draws, z15-18 draws too", () => {
   for (const theme of THEMES)
     it(`no layer drawn at z14 stops before the camera's ceiling (${theme})`, () => {
-      const layers = runtimeStyle(AT, theme).layers as Layer[];
+      const layers = runtimeStyle(AT, theme, {}, PMTILES).layers as Layer[];
       const cut = layers.filter((l) => (l.minzoom ?? 0) <= ATLAS_MAX_ZOOM && l.maxzoom !== undefined
                                        && l.maxzoom > ATLAS_MAX_ZOOM && l.maxzoom <= CAMERA_MAX_ZOOM)
         .map((l) => `${l.id} maxzoom ${l.maxzoom}`);
@@ -112,7 +114,7 @@ describe("what z14 draws, z15-18 draws too", () => {
     });
 
   it("none of OUR layers waits for a zoom past the tiles (the basemap's own styling may)", () => {
-    const ours = (runtimeStyle(AT, "light").layers as Layer[]).filter((l) => l.source !== "basemap");
+    const ours = (runtimeStyle(AT, "light", {}, PMTILES).layers as Layer[]).filter((l) => l.source !== "basemap");
     expect(ours.filter((l) => (l.minzoom ?? 0) > ATLAS_MAX_ZOOM).map((l) => l.id)).toEqual([]);
   });
 
@@ -132,7 +134,7 @@ describe("what z14 draws, z15-18 draws too", () => {
 
   for (const theme of THEMES)
     it(`sizes are defined to z${CAMERA_MAX_ZOOM} and none shrinks past z14 (${theme})`, () => {
-      const layers = (runtimeStyle(AT, theme).layers as Layer[]).filter((l) => l.source !== "basemap");
+      const layers = (runtimeStyle(AT, theme, {}, PMTILES).layers as Layer[]).filter((l) => l.source !== "basemap");
       const bad: string[] = [];
       let checked = 0;
       for (const l of layers)

@@ -123,7 +123,7 @@ export const auditFixes = {
       await coldStart(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       ctx.flow('open-result', { LINE: '.*Lindell Beach.*' });
-      await ctx.waitText(/Regulations/, 30_000);
+      await ctx.waitText(/^Map$/, 30_000);
       page = true;
       ctx.flow('scroll-to', { TEXT: '.*Synopsis p\\.[0-9]+.*' });
       await d.sleep(1200);
@@ -197,7 +197,7 @@ export const auditFixes = {
       return `${JSON.stringify(line)} + button "${btn}"`;
     });
     await ctx.step('G6: the map\'s My location line (denied) has "Open Settings" too', async () => {
-      ctx.flow('tab', { TAB: 'Map' });
+      ctx.flow('tab', { TAB: 'Rules' });
       await d.sleep(2000);
       ctx.flow('tap-text', { TEXT: 'My location' });
       await d.sleep(2500);

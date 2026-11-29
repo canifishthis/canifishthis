@@ -6,14 +6,14 @@
  * components used to make inline — which row is the lead station, which sentences appear,
  * the chosen day rather than the clock — and that every string arrives finished.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { donorBecause, donorFacts, donorLastReport, donorPinTitle, donorReads, donorReason,
          donorRowLabel, donorWeightLine, estimateHeadline, estimateRange, estimateSentence,
-         freshness, HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, bcNow, localStamp, noGaugeSentence,
+         freshness, GAUGE_FEED_FORMAT, ROW_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, bcNow, localStamp, noGaugeSentence,
          readingAgeLine, readingHeading,
          standingLong, stageLine, unplacedNote } from "@app/core";
-import type { Panel, WaterSource, SectionId } from "@app/data";
+import { httpFeed, type Panel, type WaterSource, type SectionId } from "@app/data";
 import { clearPanelCache, donorView, horizonChips, lakeQuietHead, useConditionsView, usePanelStandings, type DonorRow,
          type PanelAnswer } from "./panel";
 
@@ -44,15 +44,14 @@ describe("donorView", () => {
   });
 
   it("keeps the horizons on a refusal that is about the chosen day, so the reader can step back", () => {
-    // +10 is past every run for these gauges. Without the chips the panel would strand the
+    // +7 is past every run for these gauges. Without the chips the panel would strand the
     // reader on a day nothing can answer, with no way back to Now from the panel itself.
     const vm = donorView({ answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
-                           routesReady: true }, { ...opts, horizon: 10 });
+                           routesReady: true }, { ...opts, horizon: 7 });
     expect(vm).toEqual({
       ok: false, heading: "NO ESTIMATE",
       reason: "No forecast for the gauges here reaches this far ahead.",
-      horizons: HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 10),
-                                       on: d === 10, note: null, needs: null })),
+      horizons: ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 7), on: d === 7 })),
       silent: null, map: null,
     });
   });
@@ -75,15 +74,13 @@ describe("donorView", () => {
     const vm = donorView(value(), opts);
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.headlineSuffix).toBeNull();
-    expect(vm.horizons).toEqual([
-      ...HORIZONS.filter((d) => d !== "change").map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()),
-        label: horizonChipLabel(d, d === 0), on: d === 0, note: null, needs: null })),
-      { day: "change", chip: "Change", label: horizonChipLabel("change", false), on: false, note: null, needs: null },
-    ]);
+    // (T1189) Now .. +7, the foot row's days; Change is dropped for now
+    expect(vm.horizons).toEqual(ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()),
+      label: horizonChipLabel(d, d === 0), on: d === 0 })));
   });
 
   it("builds the map's chips and the panel's from one function, so they cannot disagree", () => {
-    for (const h of [0, 1, 3, 5, 10] as const) {
+    for (const h of [0, 1, 3, 5, 7] as const) {
       const vm = donorView(value(), { ...opts, horizon: h });
       if (!vm.ok) throw new Error("expected an estimate");
       expect(horizonChips(h)).toEqual(vm.horizons);
@@ -238,7 +235,9 @@ const source = {
 const feed = { index: async () => ({ stations: {
   LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15 } } }) };
 
-beforeEach(clearPanelCache);
+// (T1205) a reading is current by the clock: these fixtures read at 2026-09-04T06:00Z, so the clock is 06:05Z that day
+beforeEach(() => { clearPanelCache(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.parse("2026-09-04T06:05:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 describe("useConditionsView", () => {
   it("leads with the heaviest reporting donor and finishes its reading", async () => {
@@ -261,6 +260,21 @@ describe("useConditionsView", () => {
     expect(vm.reading?.age).toContain(`observed ${localStamp(Date.parse("2026-09-04T06:00:00Z"))} · `);
     expect(vm.noGauge).toBe(noGaugeSentence());
     expect(vm.trace).toBeNull();          // the panel answered, so no single-station fallback
+  });
+
+  it("(T1205) a phone offline a day, on its kept index and kept station file: the card does not show the old figure as the reading; it says when the gauge last reported", async () => {
+    const at = "2026-09-04T06:00:00Z";
+    const files: Record<string, unknown> = {
+      "index.json": { format: GAUGE_FEED_FORMAT, fetchedAt: at, stations: { LEAD: { percentile: 0.15, parameter: "discharge", discharge: 0.15, observedAt: at } } },
+      "LEAD.json": { format: GAUGE_FEED_FORMAT, fetchedAt: at, station: "LEAD", now: { discharge: 12.5, level: 1.2, at, percentile: 0.15, parameter: "discharge" } },
+    };
+    const gfeed = httpFeed("http://x/g", (async (u: string) => ({ ok: true, json: async () => files[u.split("/").pop()!] })) as never);
+    const src = { ...source, gaugeNow: (st: string) => gfeed.now(st as never) } as unknown as WaterSource;
+    vi.setSystemTime(Date.parse(at) + 24 * 3_600_000);
+    const { result } = renderHook(() => useConditionsView(src, SEC, DAY, 0, { feed: gfeed, quantity: "discharge" }));
+    await waitFor(() => expect(result.current.quiet).not.toBeNull());
+    expect(result.current.reading).toBeNull();
+    expect(result.current.quiet).toMatchObject({ reads: "Not reporting today.", lastReport: expect.stringMatching(/^Last reported /) });
   });
 
   it("on a forecast day the figure is labelled today's, the day asked has its own line and the chart its mark (T567)", async () => {

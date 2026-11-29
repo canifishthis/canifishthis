@@ -1,6 +1,6 @@
 /**
  * T904 (owner 2026-11-19: "map in background and remove big white bars on desktop") — the Conditions key and the
- * watershed day strip are a CARD floating over the map at the desktop class (window ≥ 1280 px), not a full-width bar
+ * forecast row (T1189: it replaced the ramp and the watershed day strip) are a CARD floating over the map at the desktop class (window ≥ 1280 px), not a full-width bar
  * under it; at 1279 px and below (tablet, phone) the bar is as it was.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, render, screen } from "@testing-library/react";
 import { LayoutWidthContext } from "@app/ui";
-import { MapLegend, mapFootInset, RunsLegend } from "./shell/MapLegend";
+import { MapLegend, mapFootInset } from "./shell/MapLegend";
+import { RunsLegend } from "./shell/InfoFoot";
 import { tabsAsRail } from "@app/ui";
 import { LIGHT } from "./theme";
 
@@ -16,8 +17,8 @@ afterEach(cleanup);
 
 const col = {
   flowParam: "discharge", horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, gearMarked: false, regsLayer: "standard",
-  salmonOffered: false, statusOk: true, salmonFacts: null, isolated: null, isolate: () => {}, basinDays: null, pickDay: () => {},
-  layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } },
+  salmonOffered: false, statusOk: true, salmonFacts: null, isolated: null, isolate: () => {}, forecastRow: { state: "none", line: "in no watershed" }, pickDay: () => {},
+  layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false }, layers: { gauges: false } } },
 } as never;
 const at = (w: number) => render(
   <LayoutWidthContext.Provider value={w}>
@@ -51,16 +52,19 @@ describe("(T904) the Conditions key at the desktop breakpoint", () => {
     expect(inset(1280, "spots")).toBe(140);
   });
 
-  it("Map tab: the regs key is a card at 1280, the bar at 1279", () => {
+  // T1189 (owner 2026-11-28): the Rules key is the floating line's chip at every width (the desktop's key card is gone with the rail's
+  // switch); on a desktop the © keeps the map's corner (the line reserves no cell for it)
+  it("Map tab: the regs key is the floating line's chip at 1280 and at 1279; the line keeps the cell for the © on a phone only", () => {
     const map = { ...(col as object), mm: { onConditions: false }, layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } } } as never;
     const key = (w: number) => render(<LayoutWidthContext.Provider value={w}><MapLegend col={map} conditions={false} palette={LIGHT} theme="light" mapDay={null} /></LayoutWidthContext.Provider>);
+    const room = () => (screen.getByTestId("foot-line") as HTMLElement).style.paddingRight;
     key(1280);
-    expect(screen.getByTestId("legend-card").style.marginBottom).toBe("12px");
-    expect(screen.queryByTestId("legend-strip")).toBeNull();
+    expect([screen.queryByTestId("legend-card"), screen.queryByTestId("legend-strip")]).toEqual([null, null]);
+    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, "14px"]);
     cleanup();
     key(1279);
-    expect(screen.queryByTestId("legend-card")).toBeNull();
-    expect(screen.getByTestId("legend-strip")).toBeTruthy();
+    expect([screen.queryByTestId("legend-card"), screen.queryByTestId("legend-strip")]).toEqual([null, null]);
+    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, "58px"]);
   });
 
   it("Runs tab: the legend is a card at 1280, the bar at 1279", () => {

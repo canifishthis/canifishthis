@@ -174,7 +174,7 @@ def split_distinct_names(groups: dict[str, list]) -> dict[str, list]:
 DITCHES_LEAVE_RIVER_ITEMS = True
 
 
-def is_ditch(n: StreamNode) -> bool:
+def is_ditch(n: StreamNode, river_names: frozenset = frozenset()) -> bool:
     """A 2300-only stream piece with no name of its own (`DITCHES_LEAVE_RIVER_ITEMS`): no gnis, and every
     name it carries is inherited from its river (`NameSource.side_channel`). A 2300 line a curator or a
     gauge named (the Quinsam Diversion, `name_variants.json`) is a water of its own and stays. "2300-only" counts
@@ -183,7 +183,27 @@ def is_ditch(n: StreamNode) -> bool:
     from pipeline.common.fwa_edge_types import is_ditch_lines
     if n.kind != NodeKind.stream or n.gnis_id or not is_ditch_lines(n.edge_types):
         return False
-    return all(t.source == NameSource.side_channel for t in n.name_tuples)
+    inherited = {t.gnis_id for t in n.name_tuples if t.source == NameSource.side_channel and t.gnis_id}
+    return all(t.source == NameSource.side_channel
+               or (A_RIVERS_NAME_ON_ITS_DITCH_IS_INHERITED and t.gnis_id and t.gnis_id in inherited
+                   and (t.name, t.source, t.gnis_id) in river_names)
+               for t in n.name_tuples)
+
+
+def river_names(iid: str, nodes) -> frozenset:
+    """(name, source, gnis) of every name the river's OWN pieces carry (the nodes owning the item's gnis): a name a
+    ditch shares with them reached it as the river's (`A_RIVERS_NAME_ON_ITS_DITCH_IS_INHERITED`)."""
+    g = iid.split(":", 1)[1] if iid.startswith("gnis:") else ""
+    return frozenset((t.name, t.source, t.gnis_id) for n in nodes if g and n.gnis_id == g for t in n.name_tuples)
+
+
+#: POLICY (T1240 class 3, Q1 above): A RIVER'S OWN NAME ON ITS DITCH IS INHERITED. A name variant scoped to a river's
+#: gnis (`name_variants.json` `target.gnis_ids`: Mahood Creek's "Bear Creek" / "Mahood Creek", source regulation)
+#: reaches every piece carrying that gnis, the ditches that inherited it (`side_channel` tuples) too; such a tuple names
+#: the river, not the ditch, so the ditch is still a ditch, when the river's own pieces carry that same name (`river_
+#: names`): a curated variant naming only the ditch keeps it a water (Mahood's four 2300 + 1450 lines into its mouth's polygon,
+#: 2.9 km, a part of their own reading none of the river's rules). False = the mutation pin: the four stay in Mahood.
+A_RIVERS_NAME_ON_ITS_DITCH_IS_INHERITED = True
 
 
 def drop_ditches(groups: dict[str, list]) -> dict[str, list]:
@@ -191,7 +211,8 @@ def drop_ditches(groups: dict[str, list]) -> dict[str, list]:
     out: dict[str, list] = {}
     for iid, nodes in groups.items():
         if nodes and nodes[0].kind not in WATERBODY_KINDS:
-            keep = [n for n in nodes if not is_ditch(n)]
+            names = river_names(iid, nodes)
+            keep = [n for n in nodes if not is_ditch(n, names)]
             if keep:
                 out[iid] = keep
                 continue
@@ -408,13 +429,17 @@ def pinned_by_override(overrides_path=None) -> dict[str, str]:
 
 
 def build_registry(graph: StreamGraph, prof=None, pinned: dict[str, str] | None = None, *,
-                   gpkg: str | None = None) -> dict[str, RegistryItem]:
+                   gpkg: str | None = None, city_mouths=None) -> dict[str, RegistryItem]:
     """Group section-nodes into RegistryItems (one coded stream / lake = one item) with their
     bindable boundaries. gnis-first grouping, braid-unified via the WSC->gnis map.
 
     ``gpkg``: the FWA GeoPackage the drainage areas are read from (`pfma_drainage.basin_areas`) — the atlas build
     passes its own `--gpkg` (T667 slice 8: the mini release builds from an invented one); None reads the configured
     file, as every caller did before.
+
+    ``city_mouths`` (`pfma_drainage.city_tidal_mouths` of the build's added streams, T1246): the city creeks' own
+    tidal mouths, so each takes the Area its mouth lies in. Refused as None when the graph holds an added city line
+    (a negative blk): the creeks would silently drain to no Area.
 
     ``prof`` (optional ``pipeline.common.utils.profiling.Profiler``) breaks the ~60-min stage into
     sub-phases; pass one or set env ``PIPELINE_PROFILE=1`` to see where the time goes."""
@@ -525,10 +550,14 @@ def build_registry(graph: StreamGraph, prof=None, pinned: dict[str, str] | None 
         # P2 / plan 2.13: NO SILENT SKIP. Without the PFMA layer DFO section E's tidal scopes do not resolve, and a
         # warning in a 60-minute log is how they would vanish from a shipped atlas; the build stops, naming the fetch.
         from pipeline.atlas.splits import pfma_drainage
+        if city_mouths is None and any(n.blk.startswith("-") for n in graph.nodes.values() if n.blk):
+            raise ValueError("the graph holds added city lines but build_registry got no `city_mouths` "
+                             "(pfma_drainage.city_tidal_mouths): their Areas cannot be found (T1246)")
         try:
             # T349: + Region 2's 13/15/16/28/29; the atlas build's own gpkg (checked by its FWADataAccessor)
             basins = pfma_drainage.basin_areas(pfma_drainage.MINTED_AREAS,
-                                               pfma_drainage._GPKG if gpkg is None else str(gpkg))
+                                               pfma_drainage._GPKG if gpkg is None else str(gpkg),
+                                               city_mouths=city_mouths or ())
         except Exception as exc:                      # noqa: BLE001 — re-raised, never swallowed
             raise SystemExit(f"registry: drainage areas could not be built ({exc}) — DFO section E's tidal scopes "
                              "need the PFMA layer: python -m data.fetch_data --layers pfma_areas") from exc

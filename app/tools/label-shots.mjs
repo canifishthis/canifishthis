@@ -79,10 +79,11 @@ function assetsDir() {
 async function styles(themes) {
   const runner = await makeRunner();
   const { runtimeStyle } = await runner.run(join(APP, "packages/map/src/runtime-style.ts"));
+  const { PMTILES } = await runner.run(join(APP, "packages/map/src/tile-access.ts"));
   await runner.close();
   const AT = { atlas: "ORIGIN/atlas.pmtiles", basemap: "ORIGIN/basemap.pmtiles", outside: "ORIGIN/outside.geojson",
     assets: "ORIGIN/assets/", gauges: '{"type":"FeatureCollection","features":[]}' };
-  return Object.fromEntries(themes.map((t) => [t, runtimeStyle(AT, t)]));
+  return Object.fromEntries(themes.map((t) => [t, runtimeStyle(AT, t, {}, PMTILES)]));
 }
 
 function sendFile(req, res, path, type) {
@@ -102,8 +103,9 @@ function sendFile(req, res, path, type) {
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <style>body{margin:0}#m{position:relative}</style>
-<script src="/maplibre-gl.js"></script><script src="/pmtiles.js"></script></head><body><div id="m"></div>
-<script>
+<script src="/pmtiles.js"></script></head><body><div id="m"></div>
+<script type="module">
+import * as maplibregl from "/maplibre-gl.mjs";
 (async () => {
   const cfg = await (await fetch("/config.json")).json();
   const mask = await (await fetch("/outside.geojson")).json();
@@ -162,7 +164,10 @@ async function main() {
   const done = new Promise((r) => { finish = r; });
   const files = { "/basemap.pmtiles": [basemap, "application/octet-stream"], "/atlas.pmtiles": [atlas, "application/octet-stream"],
     "/outside.geojson": [join(REPO, "data/source/bc_outside.geojson"), "application/json"],
-    "/maplibre-gl.js": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl.js"), "text/javascript"],
+    // (T1252) GL 6 is ES modules only: the page imports maplibre-gl.mjs, which starts its worker from beside itself
+    "/maplibre-gl.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl.mjs"), "text/javascript"],
+    "/maplibre-gl-shared.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs"), "text/javascript"],
+    "/maplibre-gl-worker.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"), "text/javascript"],
     "/pmtiles.js": [join(APP, "node_modules/pmtiles/dist/pmtiles.js"), "text/javascript"] };
   const server = createServer((req, res) => {
     if (req.method === "POST") {

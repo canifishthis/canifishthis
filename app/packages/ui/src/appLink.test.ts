@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { setFailureSink } from "@app/core";
+import { WATER_VIEWS, setFailureSink } from "@app/core";
 import { itemOfWaterPage, parseAppLink, resolveAppLink } from "./appLink";
 import { parseStartLink, startForFrame } from "./startLink";
 import { HOME, waterFrame } from "./route";
@@ -23,6 +23,14 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(parseAppLink("https://canifishthis.ca/", NOW)).toEqual({ slug: null, item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [] });
   });
 
+  it("(T1189) view=info is read, as the web's start link reads it; an unknown view is still refused, naming the views", () => {
+    const at = (q: string) => parseAppLink(`https://canifishthis.ca/?regs=gnis:3062&${q}`, NOW);
+    expect(at("view=info")?.view).toBe("info");
+    expect(parseStartLink(`?regs=gnis:3062&view=info`, NOW)).toBeTruthy();
+    for (const v of WATER_VIEWS) expect(at(`view=${v}`)?.view).toBe(v);
+    expect(() => at("view=bogus")).toThrow(`app link: view=bogus is not ${WATER_VIEWS.join("|")}`);
+  });
+
   it("is not ours: another host or scheme is null; a link of ours it cannot read throws, naming it", () => {
     expect(parseAppLink("https://example.com/water/x")).toBeNull();
     expect(parseAppLink("canifishthis://water/x")).toBeNull();
@@ -42,6 +50,15 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(() => parseAppLink("https://canifishthis.ca/?fit=a")).toThrow("is not a w,s,e,n box in degrees");
     expect(() => parseAppLink("https://canifishthis.ca/?regs=gnis:1&fit=-118,49,-114,52")).toThrow(/a box beside a water/);
     expect(() => parseAppLink("https://canifishthis.ca/water/x?fit=-118,49,-114,52")).toThrow(/a box beside a water/);
+  });
+
+  it("(T1194) a web-app `/?gauge=<station>` opens that gauge's page on the phone; a bad station, or one beside a water or a box, throws by name", async () => {
+    expect(parseAppLink("https://canifishthis.ca/?gauge=08MH024", NOW))
+      .toEqual({ slug: null, item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [], gauge: "08MH024" });
+    expect(await resolveAppLink("https://canifishthis.ca/?gauge=08MH024", async () => { throw new Error("no fetch"); }, NOW)).toEqual({ gauge: "08MH024", ...D0 });
+    expect(() => parseAppLink("https://canifishthis.ca/?gauge=../x")).toThrow(/gauge=\.\.\/x is not a station id/);
+    expect(() => parseAppLink("https://canifishthis.ca/?gauge=08MH024&regs=gnis:1")).toThrow(/a gauge beside a water or a box/);
+    expect(() => parseAppLink("https://canifishthis.ca/?gauge=08MH024&fit=-118,49,-114,52")).toThrow(/a gauge beside a water or a box/);
   });
 
   it("(T1034, T1035) the link's part and theme are carried to the open, never read and dropped; a bad one throws", async () => {
@@ -98,7 +115,9 @@ describe("(T1038) the web start link's other keys, carried by the phone as the w
     ["date (gone by: today, said)", "date=2026-10-01", { past: true }],
     ["date (today: null)", "date=2026-10-22", {}],
     ["horizon", "horizon=3", { horizon: 3 }],
+    // (T1189, T1284) Change is the foot's last cell and is kept; a day past the row has no control: it opens on Now (the link still works)
     ["horizon change", "horizon=change", { horizon: "change" }],
+    ["horizon past the row", "horizon=10", { horizon: null }],
     ["tab", "tab=gear", { regs: { tab: "gear", sheet: null, scroll: 0 } }],
     ["sheet", "sheet=pos:pos", { regs: { tab: "keep", sheet: "pos:pos", scroll: 0 } }],
     ["scroll", "tab=licence&scroll=900", { regs: { tab: "licence", sheet: null, scroll: 900 } }],

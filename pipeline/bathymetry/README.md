@@ -1,47 +1,23 @@
-# Bathymetry — PREPARED, NOT FED
+# pipeline/bathymetry: PREPARED; its depth lines are FED to the tiles (T1268)
 
-**Status (owner, 2026-10-22):** kept on purpose. Nothing feeds it and no build stage runs it yet; it comes back
-with the depth-chart feature. Do not delete it as dead code — tidy it. **T634 (owner 2026-11-11)** restarted the data
-half: first pass below, nothing shipped.
+Owner 2026-10-22: kept on purpose; no build stage runs it, nothing feeds it yet (it returns with the depth charts). Do not delete it as dead
+code. It maps a sheet's waterbody id to its lake: the CODE picks the lake (FWA's `WATERBODY_KEY_GROUP_CODE_50K`); names, position and size only confirm or refuse; a name never picks a lake.
 
-What it is: a survey sheet's waterbody identifier -> the lake it is a chart of. The CODE picks the lake (FWA's
-`WATERBODY_KEY_GROUP_CODE_50K`); names, position and size only confirm or refuse it. A name never picks a lake.
+| file | does |
+|---|---|
+| `propose.py` | chart id to lake PROPOSALS under the owner's rules, to `GENERATED.bathymetry/proposals.json` (`scripts/heavy.sh ... -- python -m pipeline.bathymetry.propose`) |
+| `accept.py` | the ONLY writer of the frozen `data/curated/bathymetry/matches.json`; owner-only; never rewrites an accepted row |
+| `fetch_vectors.py` (`python -m pipeline.bathymetry.fetch_vectors [--check]`) | fetches the 2001 vector depth zips into `SOURCE.bathymetry_vectors` (git-ignored; sequential, resumable), then checks each against the committed `bathymetry_vectors.sha256.json` |
+| `vectors.py` | T1267: the ONE way to open a zip (`zip_path`): raises on a missing folder or zip or a different hash, naming the file and the command |
+| `placings.py` (`python -m pipeline.bathymetry.placings --freeze ...`) | T1267: the ONLY writer of the frozen `data/curated/bathymetry/placings.json` (the run of record's high / high_stretched plus the owner's right marks, his adjustment composed; T1295 `--freeze --placed EXPORT`: the review page's absolute placings (`placed-export/1`: affine, warp, check points) validated and applied); held-out sheets by reason in `GENERATED.bathymetry/placings_report.json` |
+| `e00.py`, `place.py`, `place_more.py` (`python -m pipeline.bathymetry.place_more`) | the zips' reader, the shore (a gap over 300 m completed with the sheet's own stream-coded arcs where they run between its ends, else a flagged straight join: T1188 v5), the rigid fit onto our lake outline, every zip placed by program and graded |
+| `refit.py`, `refit_all.py` (`python -m pipeline.bathymetry.refit_all`, zips from `SOURCE.bathymetry_vectors`) | T1188: the wider fitter on every loose or poor placing (every turn and the mirror, a two-lake union, a wrong-lake code by shape, a stretch of 5 % or less as its own flagged class; a bigger stretch only listed; a found lake must be free; then, only under the safe rule, the first or second depth line as the outline, always `review`), then on every placed sheet the best neighbouring lake, the shape's complexity, the share of depth lines on land (`depth_on_land_pct`, a warning over 10 %) and a `confidence` (high / high_stretched / review: `high` is the repo's own strict placing on its coded lake, unstretched, that nothing flags: no rival turn, mirror or neighbour, not a simple shore, no straight shore join over 300 m, no depth lines outside its shore or on land), to `GENERATED.bathymetry/refit.json`, `.csv`, `_shapes.json`; `--resummarise` redoes the counts from refit.json |
+| `placed_contours.py` (`scripts/heavy.sh placed 40 -- python -m pipeline.bathymetry.placed_contours`) | T1268: the ONE producer of the depth lines the tiles draw (`depth_contour`) and of the per-lake depth facts, from the frozen placings only, to `GENERATED.bathymetry/placed/`; T1289: every line drawn whole (no shoreline clip), each on one lake of its sheet, and beside them the depth colour bands (`depth_bands.py`: the chart's own water cut between its lines on a triangulated depth field, `bands.geojsonl`, a sheet it cannot band listed by reason); `--check` says whether they are current |
+| `contours.py`, `compress.py` | the placed contours (prototype), chart PDFs to 200 dpi 1-bit (outside git) |
 
-## Files
-
-| file | does | runs |
-|---|---|---|
-| `propose.py` | chart id -> lake PROPOSALS under the owner's rules (rules and buckets in its docstring); writes `GENERATED.base/bathymetry/proposals.json` | `scripts/heavy.sh … -- python -m pipeline.bathymetry.propose` (reads the gpkg, minutes) |
-| `accept.py` | the ONLY writer of the frozen file `data/curated/bathymetry/matches.json` (created by the first accept); never rewrites an accepted row, never guesses a lake | the owner: `python -m pipeline.bathymetry.accept --by … --ids …` (`--rule` takes only `clean`; every review rule, `variant_circular` included, is one id at a time) |
-| `fetch_vectors.py` | fetches the 2001 vector depth zips (FIDQ, beside the PDFs) to a directory OUTSIDE git: sequential, resumable, stops on a refusal | `python -m pipeline.bathymetry.fetch_vectors --out ~/data-offgit/bc-bathymetry-vectors` |
-| `e00.py` | reader for those zips (ArcInfo export, uncompressed `EXP 0`): arcs + `CONTOUR`, soundings + `DEPTH`, META; units only where the file says "depths in …" | library |
-| `compress.py` | every chart PDF of the OGL open table -> 200 dpi 1-bit (CCITT G4, one image per page, page count and size kept and checked; owner 2026-11-11); output + `manifest.json` OUTSIDE git; source PDFs only read; deterministic; a missing/broken chart is a row and a non-zero exit | `scripts/heavy.sh pdf200 50 -- python -m pipeline.bathymetry.compress` (default out `~/data-offgit/bc-bathymetry-pdf-200dpi/`, 4 workers) |
-| `contours.py` | PROTOTYPE (T634 third pass): the placed-contour layer (28 lakes, Access Only) fetched outside git, proposals per lake (key proposes; code, name, 0 m outline confirm) to `GENERATED.base/bathymetry/contour_proposals.json` | `python -m pipeline.bathymetry.contours [--fetch]` |
-| `place_more.py` | PROTOTYPE: every vector zip placed by program (candidates from `propose`), graded strict/loose/poor, units per file; `~/data-offgit/bc-bathymetry-vectors/placing_all.json` | `scripts/heavy.sh place 50 -- python -m pipeline.bathymetry.place_more` |
-| `place.py` | the sheet's shore (FCODE GA2711…, inlet gaps closed) and a RIGID fit (turn + shift, never a stretch) onto our lake outline, with IoU, area ratio and shore distances | library |
-
-Tests: `pipeline/tests/test_bathymetry_t634.py` (synthetic inputs only; no Province file is in the repo).
-
-The matcher reuses `pipeline.deliver.lake_facts.core` (the `bind` normaliser) and the two-name test of the deleted
-`generate/audit.py` (`git show 971f40575^:pipeline/bathymetry/generate/audit.py`): the printed title is the one name on a
-chart not made from the code. Curated name variants (`CURATED.waters.name_variants`) count only when their source is not
-`bathymetry` / `stocking` (those were written by the v1 matchers from these very rows). Its last output,
-`data/generated/bathymetry/audit.json`, is still on this Mac with no generator: a list to compare against, nothing more.
-
-## Licence (T634, catalogue records read 2026-11-10)
-
-Only the open table (`Bathymetric Maps - Open`, the PDFs) is Open Government Licence. The sheet layer, the placed
-contours (28 lakes) and the Cariboo line work are "Access Only". The vector zips have no record of their own: they are
-linked only from the Access Only sheet layer. Nothing derived from an Access Only record ships until the owner decides.
-
-**Owner 2026-11-11 (third pass):** build on the Access Only records now; the owner owes the licence link. Every artefact built from them carries `licence: "owner says OGL, catalogue says Access Only, unconfirmed"`; confirm before any production publish. `accept --set charts|contours|stocking` writes the three frozen files.
-
-## What it needs before it is fed
-
-1. **Sources.** `data/source/bc_bathymetry_sheets.json` (`fetch_data.fetch_bathymetry_sheets`) and the WSA reference
-   CSV / PDFs (`fetch_data.fetch_bathymetry_pdfs`); the vector zips (above, outside git).
-2. **The owner's accepts** into the frozen file; then `config.yaml` `curated.bathymetry.matches` names it (null today)
-   and `pipeline/tools/audit/check_curated.py` stops reporting it `not built`.
-3. **A bundle writer** for the waiting `chart` table (`pipeline/deliver/bundle/schema.sql`; empty, named by
-   `cov.skip` in `bundle/build.py`). Keep it: `app/tools/bundle-schema.test.ts` requires it.
-4. **The release:** depth values ride in `lakes/1` (`pipeline/deliver/lake_facts.py`), the one landing point.
+- Reads: `data/source/bc_bathymetry_sheets.json`, `data/source/wsa_bathymetry_maps.csv`. Writes proposals under `data/generated/`; chart zips and PDFs outside git.
+- Licence: only the open table (the chart PDFs) is Open Government Licence; the sheet layer, placed contours and vector zips are "Access Only". The owner
+  said build on them (2026-11-11) and owes the licence link: every artefact carries the unconfirmed-licence flag; nothing ships until confirmed.
+- To be fed it needs the owner's accepts, `CURATED.bathymetry.matches` written, a bundle writer for the waiting `chart` table
+  (`pipeline/deliver/bundle/schema.sql`; keep it, `app/tools/bundle-schema.test.ts` requires it) and lake values in `lakes/1` (`deliver/lake_facts.py`).
+- Tests: `pipeline/tests/test_bathymetry_t634.py`, `test_bathymetry_t1188.py` (synthetic inputs only); `test_doc_drift.py` keeps any `generate/<file>.py` row listed here real.

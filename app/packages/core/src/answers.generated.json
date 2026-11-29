@@ -1940,6 +1940,23 @@
        ],
        "title": "By"
       },
+      "cites": {
+       "anyOf": [
+        {
+         "items": {
+          "minimum": 0,
+          "type": "integer"
+         },
+         "minItems": 1,
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Cites"
+      },
       "conduct": {
        "anyOf": [
         {

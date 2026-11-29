@@ -63,6 +63,14 @@ def test_ci_jobs_have_timeouts_and_the_ci_workflows_cancel_superseded_runs():
     assert pipe["jobs"]["check"]["timeout-minutes"] == 30
     # the slowest tests are printed, so a slow run names its tests (a 2x slower runner and a slow test look alike)
     assert any("--durations=" in (st.get("run") or "") for st in pipe["jobs"]["check"]["steps"])
+    # (T1144) the no-data tier on every core, one test FILE per worker: `--dist loadfile` keeps a file's tests in order
+    # in one process (its module fixtures made once). `--dist load` splits a file across workers and breaks the
+    # order-dependent ones, so a switch is a deliberate change here too. Mutation: drop `-n auto`, or say `--dist load`
+    # (or add a second `--dist` after it) -> fails.
+    tests = [st["run"] for st in pipe["jobs"]["check"]["steps"] if st.get("name") == "Tests"]
+    assert len(tests) == 1, tests
+    assert re.findall(r"(?:^|\s)(?:-n|--numprocesses)[\s=](\S+)", tests[0]) == ["auto"], tests[0]
+    assert re.findall(r"--dist[\s=](\S+)", tests[0]) == ["loadfile"], tests[0]
     for name in ("app-ci.yml", "docs-ci.yml", "feeds-worker-ci.yml"):
         assert _load(name)["concurrency"]["cancel-in-progress"] is True, name
     for f in sorted(WF.glob("*.yml")):
@@ -80,11 +88,14 @@ def test_ci_paths_cover_what_the_jobs_read():
             assert p in paths, (ev, p)
         # a docs-only push runs the ledger / docs guard alone, never the app's jobs — but for the one runbook an app
         # test reads (no-silent-skips.test.ts, T995 review; privacy-manifest.test.ts, T1099): named files, never a handoff folder
-        handoff = [p for p in _on(_load("app-ci.yml"))[ev]["paths"] if p.startswith("handoff")]
+        handoff = [p for p in _on(_load("app-ci.yml"))[ev]["paths"] if p.startswith(("docs", "tickets"))]
         # (the second file is compared by name: a literal path here would make the PIPELINE area claim to read it)
-        assert [h for h in handoff if h.endswith("/release.md")] == ["handoff/PLAN/runbooks/release.md"], ev
-        assert sorted(h.rsplit("/", 1)[1] for h in handoff) == ["APP-STORE-SUBMISSION.md", "release.md"], ev
-        assert "handoff/**" in _on(_load("docs-ci.yml"))[ev]["paths"], ev
+        assert [h for h in handoff if h.endswith("/release.md")] == ["docs/runbooks/release.md"], ev
+        # (T1291) plus two folders the app's tests read: the outreach pages and the store creative (named, both `**`)
+        assert sorted(h.rsplit("/", 1)[1] for h in handoff) == ["**", "**", "APP-STORE-SUBMISSION.md", "release.md"], ev
+        # (compared by part: a literal path here would make the PIPELINE area claim to read it)
+        assert [h.split("/")[1:3] for h in handoff if h.endswith("/**")] == [["seo", "outreach"], ["app-integration", "store"]], ev
+        assert {"docs/**", "tickets/**"} <= set(_on(_load("docs-ci.yml"))[ev]["paths"]), ev
 
 
 def test_pnpm_version_is_read_from_package_json_not_typed_here():
@@ -151,6 +162,23 @@ def test_no_register_only_push_trigger_and_actions_are_off_node_20():
     bad = [f"{p.name}:{n}" for p in [*WF.glob("*.yml"), *ACTIONS.glob("*/action.yml")]
            for n, line in enumerate(p.read_text().splitlines(), 1) if old.search(line) and not line.lstrip().startswith("#")]
     assert not bad, bad
+
+
+def test_the_maplibre_library_workflow_is_hand_started_and_only_publish_writes():
+    """(T1170) the stored MapLibre build: started by hand only (it adds nothing to a PR); `build` runs the Mac's own
+    build.sh --compile and never writes; `publish` alone has contents: write, and runs only on the `publish` input when
+    the key's asset is missing. Mutations: a push / pull_request trigger, write access on build, publish without its
+    condition, a forked build command -> fails."""
+    doc = _load("maplibre-android.yml")
+    assert list(_on(doc)) == ["workflow_dispatch"]
+    assert _on(doc)["workflow_dispatch"]["inputs"]["publish"]["default"] is False
+    build, publish = doc["jobs"]["build"], doc["jobs"]["publish"]
+    assert set(doc["jobs"]) == {"build", "publish"} and "permissions" not in build
+    assert any(s.get("run", "").strip().splitlines()[1:2] == ['bash app/tools/maplibre-android/build.sh --compile "$WORK"']
+               for s in build["steps"])
+    assert publish["permissions"] == {"contents": "write"} and publish["needs"] == "build"
+    # (T1170 review) main only: a branch's altered build.sh must not take main's key's release
+    assert publish["if"] == "github.ref == 'refs/heads/main' && inputs.publish && needs.build.outputs.stored == 'false'"
 
 
 def test_hydat_checks_its_key_before_it_fetches_anything():
@@ -253,7 +281,7 @@ def test_the_changes_action_reads_ci_paths_and_takes_no_event_field_through_shel
 # skipped every job and passed all four `ok` checks (feeds-hydat.yml, deploy/staging/upload.sh: false green). Derived
 # from the test sources: quoted repo-relative paths, and `ROOT / "a" / "b"` / `join(REPO, "a", "b")` chains, that exist
 # in the tree (a file, a folder, or a glob that matches). Only these may stay out, each with why:
-_TOP = r"(?:\.github|\.githooks|app|data|deploy|scripts|curation-review|handoff|pipeline)"
+_TOP = r"(?:\.github|\.githooks|app|data|deploy|scripts|tools/curation-review|docs|tickets|pipeline)"
 _FILES = (r"(?:README\.md|AGENTS\.md|config\.yaml|project_config\.py|requirements\.txt|constraints\.txt|pytest\.ini"
           r"|conftest\.py|\.gitignore)")
 _LIT = re.compile(rf"""["']({_TOP}/[\w./*{{}}-]*|{_FILES})["']""")
@@ -261,20 +289,37 @@ _CHAIN = re.compile(r"""(?:ROOT|REPO|REPO_ROOT|_ROOT|parents\[\d\])\s*((?:/\s*["
 _JOIN = re.compile(r"""join\(\s*(?:REPO|ROOT)\s*,\s*((?:["'][^"'\n]+["']\s*,?\s*)+)\)""")
 NOT_READ = {
     ("test_before_push.py", "AGENTS.md"): "a made-up changed path (the --changed plan)",
-    ("test_before_push.py", "handoff/PLAN/STATUS.md"): "a made-up changed path (the --changed plan)",
+    ("test_before_push.py", "docs/STATUS.md"): "a made-up changed path (the --changed plan)",
     ("test_ci_paths.py", "AGENTS.md"): "a made-up path the glob and the areas are matched against",
-    ("test_ci_paths.py", "handoff/PLAN/STATUS.md"): "a made-up path the areas are matched against",
-    ("test_release_command.py", "handoff/PLAN/STATUS.md"): "a made-up committed path (the rebuild decision)",
-    ("test_ci_status.py", "handoff/PLAN/STATUS.md"): "a made-up changed path (the --strict area rule)",
-    ("test_workflow_pins.py", "handoff/**"): "the docs filter's own entry, compared as text",
+    ("test_ci_paths.py", "docs/STATUS.md"): "a made-up path the areas are matched against",
+    ("test_release_command.py", "docs/STATUS.md"): "a made-up committed path (the rebuild decision)",
+    ("test_ci_status.py", "docs/STATUS.md"): "a made-up changed path (the --strict area rule)",
+    ("test_workflow_pins.py", "docs/**"): "the docs filter's own entry, compared as text",
+    ("test_workflow_pins.py", "tickets/**"): "the docs filter's own entry, compared as text",
+    ("test_workflow_pins.py", "docs/curation-review/name-variants/mine.py"): "a key of this table",
+    ("test_workflow_pins.py", "tickets/archive/closed-2026.tar.gz"): "a key of this table",
+    ("test_workflow_pins.py", "tickets/closed.tsv"): "a key of this table",
     ("test_workflow_pins.py", "AGENTS.md"): "a key of this table",
-    ("test_workflow_pins.py", "handoff/PLAN/STATUS.md"): "a key of this table",
+    ("test_workflow_pins.py", "docs/STATUS.md"): "a key of this table",
+    ("test_docs_only_gate.py", "docs/curation-review/name-variants/mine.py"): "a made-up changed path (the docs-only classifier)",
+    ("test_docs_only_gate.py", "tickets/archive/closed-2026.tar.gz"): "a made-up changed path (the docs-only classifier)",
+    ("test_docs_only_gate.py", "tickets/closed.tsv"): "a made-up changed path (the docs-only classifier)",
+    ("test_docs_only_gate.py", "AGENTS.md"): "a made-up changed path (the docs-only classifier)",
+    ("test_docs_only_gate.py", "docs/agents/STATUS.md"): "a made-up changed path (the docs-only classifier)",
+    ("test_docs_only_gate.py", "docs/seo/outreach/tracker.csv"): "a made-up changed path (the docs-only classifier)",
+    ("test_workflow_pins.py", "docs/seo/outreach/forum-post.md"): "a key of this table",
+    ("test_ci_paths.py", "docs/seo/outreach/tracker.csv"): "a made-up path the areas are matched against",
+    ("test_docs_only_gate.py", "docs/seo/outreach/forum-post.md"): "a made-up changed path (the docs-only classifier)",
+    ("test_workflow_pins.py", "docs/agents/STATUS.md"): "a key of this table",
+    ("test_workflow_pins.py", "docs/seo/outreach/tracker.csv"): "a key of this table",
+    ("test_workflow_pins.py", "docs/seo/outreach"): "the scan's own expected read, compared as text",
+    ("test_workflow_pins.py", "tickets/ids/T1150"): "the scan's own expected read, compared as text",
     ("check-test-anchors.test.ts", "data/curated/waters/cuts.json"): "the scanner's own input text, never read",
+    ("check-size.test.ts", "pipeline/atlas"): "a made-up package folder in the guard's lean fixture tree",
     ("maplibre-pin.test.ts", "README.md"): "a file name in the archive-t420/ listing, not the root README",
-    ("ledger.test.ts", "README.md"): "a file name in a made-up tickets / owner-todo folder, not the root README",
 }
 #: tests that docs-ci runs too: their reads are covered by the docs area as well as their own
-DOCS_RUN = {"check-tickets.test.ts", "start-here.test.ts", "ledger.test.ts"}
+DOCS_RUN = {"check-tickets.test.ts", "start-here.test.ts", "ledger.test.ts", "check-size.test.ts"}
 
 
 @functools.lru_cache(maxsize=1)
@@ -336,6 +381,48 @@ def test_the_app_area_covers_what_the_app_tools_tests_read():
     reads = _repo_reads(sorted((root / "app" / "tools").glob("*.test.ts")))
     miss = _uncovered(reads, lambda name: CP.AREAS["app"] + (CP.AREAS["docs"] if name in DOCS_RUN else []))
     assert not miss, "add these to scripts/ci_paths.py AREAS['app']:\n" + "\n".join(miss)
+
+
+# (T1281) THE DOCS-ONLY GATE RUNS THE TESTS THAT READ THE DOCS TREE. scripts/before_pr.sh skips the two suites for a change
+# that is in the docs area alone, so a test reading a docs-only path would go unrun by it. The pipeline side is already
+# pinned: a docs-only path is PROSE (*.md, tickets/ids/*) in the docs area alone, and no pipeline test reads one
+# (test_no_pipeline_test_reads_a_docs_only_path; a test that rglobs every *.py reads code, which is never docs-only). The
+# app side is pinned here: every app test, under every test root, that reads a docs-only path is in
+# ci_paths.DOCS_APP_TESTS, which is what the docs-only run hands to vitest.
+_REL_DOCS = re.compile(r"""["'](?:\.\./)+((?:docs|tickets)(?:/[\w./-]*)?)["']""")
+
+
+def _docs_only_reads(files: list[Path]) -> set[tuple[str, str]]:
+    root = WF.parents[1]
+    _, dirs = _tracked()
+    found = set(_repo_reads(files))
+    for f in files:
+        found |= {(f.name, m.group(1).rstrip("/")) for m in _REL_DOCS.finditer(f.read_text(encoding="utf-8"))}
+    return {(n, x) for n, x in found if (n, x) not in NOT_READ
+            and CP.docs_only([x + "/x.md" if x in dirs else x])[0]}
+
+
+def test_every_app_test_that_reads_a_docs_only_path_is_in_the_docs_only_run():
+    root = WF.parents[1]
+    files = sorted(f for ext in ("*.test.ts", "*.test.tsx", "*.test.mjs") for f in (root / "app").rglob(ext)
+                   if "node_modules" not in f.parts)
+    assert any("packages" in f.parts for f in files) and any("conformance" in f.parts for f in files)   # every root
+    names = {f.relative_to(root / "app").as_posix() for f in files}
+    assert set(CP.DOCS_APP_TESTS) <= names, sorted(set(CP.DOCS_APP_TESTS) - names)      # none renamed away
+    reads = _docs_only_reads(files)
+    assert ("ledger.test.ts", "tickets/ids/T1150") in reads
+    assert ("outreach.test.ts", "docs/seo/outreach") not in reads         # (T1291) an app input now: its change takes the full gate
+    missing = sorted({f"{n} reads {x}" for n, x in reads if not any(t.rsplit("/", 1)[-1] == n for t in CP.DOCS_APP_TESTS)})
+    assert not missing, "add these tests to scripts/ci_paths.py DOCS_APP_TESTS (the docs-only before_pr run):\n" + "\n".join(missing)
+
+
+def test_no_pipeline_test_reads_a_docs_only_path():
+    """Mutation: a pipeline test reading a prose file only the docs area watches, which the docs-only run does not run
+    -> named. (Code files under docs/, which two tests rglob, are not docs-only: see test_docs_only_gate.py.)"""
+    root = WF.parents[1]
+    files = [*sorted((root / "pipeline" / "tests").rglob("*.py")),
+             *sorted((root / "pipeline" / "atlas" / "waters" / "added_streams" / "tests").rglob("*.py"))]
+    assert not sorted(_docs_only_reads(files)), "a pipeline test reads a path only the docs area watches"
 
 
 def test_the_area_pin_fails_on_a_read_its_area_misses(tmp_path):

@@ -121,7 +121,7 @@ from __future__ import annotations
 #:     never merged by distance, `at_edge` replaces the per-split pickup radii — so the sections a rule
 #:     binds move. No classify.py outcome changed; the bump marks the binding diff.
 #: 35: (T468, owner 2026-11-07) A LAKE ROW'S THROUGH-RIVER ABOVE THE LAKE IS ITS TRIBUTARY when the river
-#:     has no row of its own (`tributaries.A_LAKE_ROWS_UNROWED_THROUGH_RIVER_IS_A_TRIBUTARY`): Powell Lake's
+#:     has no row of its own (`tributaries.A_LAKE_ROWS_UNROWED_THROUGH_RIVER_IS_A_TRIBUTARY`, retired at 52): Powell Lake's
 #:     closure takes the Powell River above the lake. Depends on OTHER entries (`rowed_waters`), as 14 does.
 #: 36: (T546) A ROW WHOSE SCOPE DOES NOT RESOLVE BINDS NOTHING: a scope extent that fails, or a scope placing no
 #:     section, holds every rule of the row unresolved `scope_unresolved` (`build.A_FAILED_SCOPE_UNBINDS_THE_ROW`) —
@@ -136,7 +136,7 @@ from __future__ import annotations
 #:     STOPS_THE_RUN`, `reach.word_reads`). D1 (the river's widening pond is the river) is decided in the atlas registry
 #:     (`registry.flowing.fold_widening_ponds`), so no classify.py outcome changed for it; the bump marks the diff.
 #: 39: (T743, 2026-11-15) A DFO LAKE PLACE'S THROUGH-RIVER ABOVE THE LAKE STAYS OUT unless DFO's words name it
-#:     (`build.DFO_THROUGH_RIVER_STAYS_OUT`; D5's reason applied to T468: a DFO place has no rows, so every through-river
+#:     (`build.DFO_THROUGH_RIVER_STAYS_OUT`, retired at 53; D5's reason applied to T468: a DFO place has no rows, so every through-river
 #:     read as unrowed). Redsand Lake 2,639 -> 4 sections, Kitsumkalum Lake loses the 1,643 of the river above it; no
 #:     place of the 11-13 reach run changes. No classify.py outcome changed; the bump marks the binding diff.
 #: 40: (T753, owner 2026-11-15) A LAKE'S LOOP IS THE LAKE'S: a nameless line that leaves a lake and comes back into the
@@ -210,5 +210,57 @@ from __future__ import annotations
 #:     pieces (not a barrier, not carved out, not own water) that touch only collected pieces of that item, and climbs
 #:     on from them — the distributaries and bigger-order channels the upward walk never met (Forsyth, Koksilah,
 #:     Halfway, MacMillan, Manson, Omineca, Shelagyote). No classify.py outcome changed; the bump marks the binding diff.
-POLICY_VERSION = "51"
+#: 52: (T1177, owner 2026-11-26 17:10 "everything in is a tributary and only shouldnt be if an exception is listed saying
+#:     otherwise"; O2, O7) EVERY INFLOW OF A LAKE THE RULE BINDS IS ITS TRIBUTARY
+#:     (`tributaries.EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY`, replacing T468's
+#:     `A_LAKE_ROWS_UNROWED_THROUGH_RIVER_IS_A_TRIBUTARY`): the river on the lake's own line is taken whether or not it
+#:     has a row of its own, and the walk climbs on through every lake above (Chehalis Lake's "No Fishing" closes the
+#:     Chehalis River above the lake; Connor Lake's takes Forsyth Creek; the Campbell and Arrow reservoir chains climb).
+#:     Only a printed exception keeps water out, and a lake row's printed exception also stops every walk through that
+#:     lake (`build.A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`, the narrower reading: Kinbasket's "Does not
+#:     include Columbia River upstream" holds for Lake Revelstoke's and Lower Arrow Lake's walks). No classify.py outcome
+#:     changed; the bump marks the binding diff. With it (review): a stop holds only from where a walk ENTERS its lake,
+#:     and a lake at a stretch's top is no lake the rule binds (`build.A_LAKE_AT_A_STRETCHS_TOP_IS_NO_LAKE_THE_RULE_BINDS`).
+#:     Round 2: a stop holds for the water a walk reaches THROUGH its lake, never for the rest of the walk, so the edge
+#:     order cannot decide it (`tributaries.A_STOP_HOLDS_THROUGH_ITS_LAKE`); the book run's bindings are unchanged by it.
+#: 53: (T1177, owner 2026-11-27 ~11:00, with the maps) WATER JOINING THE ROW'S OWN STREAM ABOVE ITS LAKE IS THE LAKE'S
+#:     TRIBUTARY (`build.WATER_JOINING_THE_ROWS_OWN_STREAM_ABOVE_ITS_LAKE_IS_THE_LAKES_TRIBUTARY`, Whiteswan: "Include
+#:     them: No Fishing all year (Recommended)"): a lake-only reach's walk climbs PAST the entry's own stream flowing into
+#:     its lake, collecting what joins it, never the own water. And A RIVER STRETCH IN A LAKE'S TRIBUTARIES ROW IS THE
+#:     LAKE'S OWN UPPER END (`build.A_RIVER_STRETCH_IN_A_LAKE_ROW_IS_THE_LAKES_OWN_UPPER_END`, Upper Arrow: "yes ... this
+#:     is what we do"): the river above the drawdown stretch's top (the Hwy 1 bridge) is the lake's through-river inflow,
+#:     climbed to Kinbasket's printed exception. Classify outcomes change (Whiteswan's r5 gains the 14.0 km). 53 is the
+#:     walk's (it merges first); the DFO branches that also set 53 move to 54. Review round 3 guards (the rule's words keep
+#:     an own stream out; only a stretch on the lake's own river line is its upper end) change no corpus binding.
+#: 54: (T1177, owner 2026-11-26: "unless you have exact dfo words saying what they mean by tributaries we should have a
+#:     single tributary logic that is the saame across the board") ONE TRIBUTARY LOGIC FOR THE BOOK AND DFO
+#:     (`build.ONE_TRIBUTARY_LOGIC_FOR_DFO_PLACES`, retiring T743's `DFO_THROUGH_RIVER_STAYS_OUT` and T1053's DFO
+#:     refusal in `climbs_head_lakes`): DFO prints no definition of "tributaries", so a DFO place's lake takes its
+#:     through-river and a whole-water place climbs its head lake as the book's rows do, and the lake rows' printed
+#:     exceptions stop its walks too (`dfo_salmon.resolve_all(stops=)`). No classify.py outcome changed; the bump marks
+#:     the DFO places' binding diff (on top of the walk's 53, which merges first).
+#: 55: (T1250, owner 2026-11-27 "Pacific streams now, barriers in 0.11.0 (Recommended)"; RULINGS S14) A PACIFIC
+#:     STREAM OF THE STEELHEAD REGIONS IS STEELHEAD WATER (`steelhead.PACIFIC_STREAMS_ARE_STEELHEAD_WATER`): every
+#:     "possible" stream of Regions 1, 2, 3, 5, 6 whose FWA basin reaches the Pacific (`steelhead.pacific_basin`) is
+#:     known (source "Pacific stream"), so a rainbow over 50 cm there is a steelhead where steelhead rules apply. The
+#:     Arctic and Yukon drainage (basins 200, 800) stays "possible"; lakes stay out. Only the steelhead presence
+#:     table and its digest change; no rule binding, licensing placement or classify.py outcome changed. On top of
+#:     the DFO branch's 54.
+#: 56: (T1259, review M1; the owner's "a stream is not a tributary of itself") AN ASSIGNED LINE NEVER LEADS INTO ITS
+#:     OLD WATER (`tributaries.AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER`): a line `waters/line_owners.json` gives
+#:     to another water keeps its old water's code, which is never one of the reach's codes; the walk carries it and
+#:     at every step never enters a piece of that code or above (RECEIVING_RIVER); `reach.build.line_owner_gate` refuses a run where
+#:     the old water still takes the new water's rule or DFO place through the walk. A guard: no binding changed on
+#:     the T1259 atlas (the Kitsumkalum braids are below the Skeena's order there). On top of 55.
+#: 57: (T1240 class 3, the owner's canal pick 2026-11-26 "a canal piece of a river goes with its river") A CANAL PIECE OF
+#:     A RIVER GOES WITH ITS RIVER (`tributaries.A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER`): a side channel of a
+#:     collected water drawn partly as FWA 2300 is seeded like any other side channel (Stirling Creek's channel into
+#:     Acme Lake, Halfway River's into its pond); a pure ditch (2300 + 1450 only) never is. In the same bump, (T1240,
+#:     Snehumption Creek, owner 2026-11-27 "The whole creek is a Similkameen tributary" and 2026-11-28 "b but
+#:     then have ticket for next release to check all other examples"; RULINGS T22) A STREAM JOINING A LISTED RIVER PAST
+#:     THE BORDER IS ITS TRIBUTARY (`tributaries.A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`,
+#:     `tributaries.border_mouths`, the curated list `waters/border_tributary_calls.json`: the Similkameen): a stream FWA
+#:     draws only to the border flows, for the walk, into its parent's piece at the place its code gives. No classify.py
+#:     outcome changed; the bump marks the binding diff. On top of 56.
+POLICY_VERSION = "57"
 

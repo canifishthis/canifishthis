@@ -134,10 +134,6 @@ no_tracked_node_modules() {
 }
 step "no tracked node_modules" no_tracked_node_modules
 
-# caught (T540, 2026-11-12): STATUS.md grew to 155 KB with nobody moving the old days out; the fix is one command
-# (`scripts/status_archive.py --move`); < 0.1 s
-step "STATUS.md under its size limit (older days archived)" python3 scripts/status_archive.py --check
-
 # caught (T536, 2026-11-10): heavy.sh freed its lock while a stopped wrapper's job ran on, and read an empty memory
 # reading as 0 % free (killing a healthy job). Its shell test (fake jobs, stubbed memory_pressure, scratch lanes, ~10 s)
 # runs when heavy.sh or the test changes
@@ -186,14 +182,16 @@ step "CI: generated files are current" ci_step "Generated files are current (gau
 # caught 2026-11-07: three test files merged with no smoke.txt id (test_dfo_tidal_water, test_lake_through_river,
 # test_tile_smooth), found only by the Tier 1 run after the merges; the guard was T432's test_smoke_coverage. Since T667 D6
 # (2026-11-14) the set is derived (pipeline/tests/smoke.py), so a new file is in it by construction; this pins the rule (~2 s)
-step "smoke set is derived by rule" "$PY" -m pytest -q -p no:cacheprovider pipeline/tests/test_smoke_coverage.py
+# (T1193) every named-file pytest step below says its tier: `--with-data` (-m "not slow", what a plain pytest ran before
+# a plain pytest became the no-data tier) or CI's `-m "$markers"`; none leans on the default
+step "smoke set is derived by rule" "$PY" -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_smoke_coverage.py
 
 # caught (2026-11-09): a committed `pytest.skip` failed test_no_silent_skips only in the full suite. A changed pipeline
 # test file runs that guard here (~1 s)
 silent_skips() {
   grep -qE '^pipeline/(.*/)?(test_[^/]*|conftest)\.py$|^conftest\.py$' <<<"$CHANGED" \
     || { echo "   (no pipeline test file changed)"; return 0; }
-  "$PY" -m pytest -q -p no:cacheprovider pipeline/tests/test_no_silent_skips.py
+  "$PY" -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_no_silent_skips.py
 }
 step "no silent skips (a pipeline test file changed)" silent_skips
 
@@ -201,18 +199,18 @@ step "no silent skips (a pipeline test file changed)" silent_skips
 # file, unclassified; its lane ran only the tests of the files it changed. A changed pipeline / review-app Python file
 # runs the one-writer scan (AGENTS 36b, ~2 s)
 curated_writer() {
-  grep -qE '^(pipeline|curation-review/backend)/.*\.py$' <<<"$CHANGED" \
+  grep -qE '^(pipeline|tools/curation-review/backend)/.*\.py$' <<<"$CHANGED" \
     || { echo "   (no pipeline Python file changed)"; return 0; }
-  "$PY" -m pytest -q -p no:cacheprovider pipeline/tests/test_curated_writer.py
+  "$PY" -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_curated_writer.py
 }
 step "one writer for curated data (a pipeline Python file changed)" curated_writer
 
 # caught 2026-11-14 (CI red on acd561469): pipeline/tools/mini_release.py split and joined watershed codes by hand
 # (`"-".join`, `.split("-")`) where pipeline.common.utils.wsc owns them. A changed pipeline Python file runs the scan (~1 s)
 wsc_scan() {
-  grep -qE '^(pipeline|curation-review)/.*\.py$' <<<"$CHANGED" \
+  grep -qE '^(pipeline|tools/curation-review)/.*\.py$' <<<"$CHANGED" \
     || { echo "   (no pipeline Python file changed)"; return 0; }
-  "$PY" -m pytest -q -p no:cacheprovider pipeline/tests/test_wsc_relation.py
+  "$PY" -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_wsc_relation.py
 }
 step "watershed codes read only in wsc.py (a pipeline Python file changed)" wsc_scan
 
@@ -234,7 +232,7 @@ mini_inputs_changed() {
 }
 mini_chain() {
   mini_inputs_changed || { echo "   (no input of the mini chain changed: pipeline source, its fixtures, curated, config)"; return 0; }
-  "$PY" -m pytest -q -p no:cacheprovider pipeline/tests/test_mini_release.py pipeline/tests/test_mini_deliver_inputs.py \
+  "$PY" -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_mini_release.py pipeline/tests/test_mini_deliver_inputs.py \
     pipeline/tests/test_export_claims.py
   # (T667 slice 8) and the committed copy the app's tests read still matches a rebuild (~8 s, by content)
   "$PY" -m pipeline.tools.mini_release --check
@@ -278,11 +276,11 @@ step "every source scanner (a pipeline Python file changed)" source_scanners
 # module (pipeline/regs/review, the review app's backend) runs EVERY test file that reads review code (found by the
 # same grep each time, so a new one joins by itself) under CI's markers, which hide this machine's builds (tiers.py)
 review_tests() {
-  grep -qE '^(pipeline/regs/review|curation-review/backend)/.*\.py$' <<<"$CHANGED" \
+  grep -qE '^(pipeline/regs/review|tools/curation-review/backend)/.*\.py$' <<<"$CHANGED" \
     || { echo "   (no review module changed)"; return 0; }
   fresh_copy_next && return 0
   local files markers
-  files=$(git grep -l -E 'pipeline\.regs\.review|regs\.review import|curation-review' -- 'pipeline/tests/test_*.py')
+  files=$(git grep -l -E 'pipeline\.regs\.review|regs\.review import|tools/curation-review' -- 'pipeline/tests/test_*.py')
   markers=$(no_data_markers) || return 1
   # shellcheck disable=SC2086
   "$PY" -m pytest -q -p no:cacheprovider -m "$markers" $files
@@ -295,9 +293,17 @@ step "every review test, CI's tier (a review module changed)" review_tests
 test_env_contract() {
   grep -qE '^scripts/(test-[^/]*|pytest-chunked|fast-fail|fresh-copy-tests)\.sh$|^pipeline/tests/(tiers|test_test_env|conftest)\.py$|^conftest\.py$|^\.github/workflows/pipeline-ci\.yml$' <<<"$CHANGED" \
     || { echo "   (no test-environment file changed)"; return 0; }
-  "$PY" -m pytest -q -p no:cacheprovider pipeline/tests/test_test_env.py
+  "$PY" -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_test_env.py
 }
 step "test-environment contract (a test-env file changed)" test_env_contract
+
+# (T1193) the root Makefile wraps scripts by path: a renamed script or a verb with no `## ` line breaks `make` or its
+# list. A changed Makefile runs its test (~2 s: every verb listed and resolving, the guards naming their fix)
+makefile_verbs() {
+  grep -qE '^Makefile$|^scripts/app-dev\.sh$' <<<"$CHANGED" || { echo "   (the Makefile did not change)"; return 0; }
+  "$PY" -m pytest -q -p no:cacheprovider --with-data pipeline/tests/test_makefile.py
+}
+step "make verbs resolve (the Makefile changed)" makefile_verbs
 
 # caught (T667, 2026-11-11): 158 test files read the live tree past the helper or typed one build's section number,
 # part number or digest, so every rebuild and release meant hand edits to tests and 13 were red from build to promote.
@@ -335,7 +341,7 @@ step "changed Python compiles" py_compiles
 step "format pairs (Python writer = app / worker reader)" "$PY" scripts/check-format-pairs.py
 # caught (2026-11-13, T708): a cuts.json label naming no place outside its brackets stopped the atlas build after 9 min
 # (`splits.label_problem`); the corpus test runs in a second
-step "every curated cut label names a place" "$PY" -m pytest -q -p no:cacheprovider \
+step "every curated cut label names a place" "$PY" -m pytest -q -p no:cacheprovider --with-data \
   pipeline/tests/test_splits.py::test_every_curated_label_names_a_place
 
 # caught (2026-11-21, 0.8.5): core reworded the band words (T982 #3); `pnpm check` passed, but the feeds worker's card test
@@ -381,6 +387,12 @@ step "every classified water the book prints is in the corpus as printed" "$PY" 
 # rest with nothing said. Owner 2026-11-11: no build runs with a dead override id (the reach run refuses it too).
 # Reads the live atlas's registry.json (~2 s); a missing build raises naming the command that makes it
 step "data: every curated override id names the live atlas's water" "$PY" -m pipeline.regs.matching.matcher
+
+# (T1268) what would stop a tiles build in its depth step, in seconds: every shipping frozen placing's zip proved
+# against the committed list and the sha256 frozen with it, and its lake item in the live build's registry (a re-cut's
+# new atlas). Whether the placed set is current is only SAID: the tiles stage remakes a stale one (rule 62); the size
+# gate is the producer's own (it refuses before writing). "No frozen placings" passes
+step "data: the frozen depth placings' zips and lake items hold for the live build" "$PY" -m pipeline.bathymetry.placed_contours --check
 
 # (T535) every `pnpm check` gate but the vitest suite, from its one home `app/package.json` `check:fast` (~21 s for 17
 # gates, measured 2026-11-10: colours 6 s, promises 4 s, typecheck:seo 3 s, knip 2 s, the rest < 1 s each). It holds
@@ -432,21 +444,21 @@ changes_budget() {
 step "data: /changes within budget (LATEST vs kept snapshot)" changes_budget
 
 # (T535) the review app was outside every gate: a frontend break was found when the owner restarted the app. Its
-# frontend typechecks (tsc --noEmit, ~2.5 s) when a curation-review/frontend file changed
+# frontend typechecks (tsc --noEmit, ~2.5 s) when a tools/curation-review/frontend file changed
 review_frontend() {
-  grep -qE '^curation-review/frontend/.*\.(ts|tsx)$|^curation-review/frontend/(package\.json|tsconfig[^/]*\.json)$' <<<"$CHANGED" \
+  grep -qE '^tools/curation-review/frontend/.*\.(ts|tsx)$|^tools/curation-review/frontend/(package\.json|tsconfig[^/]*\.json)$' <<<"$CHANGED" \
     || { echo "   (no review frontend file changed)"; return 0; }
   # (T978) a worktree has no node_modules of its own: said with the fix, never a bare "No such file"
-  [[ -x curation-review/frontend/node_modules/.bin/tsc ]] || {
-    echo "fast-fail: no curation-review/frontend/node_modules (a worktree or fresh clone): (cd curation-review/frontend && npm ci)" >&2; return 1; }
-  curation-review/frontend/node_modules/.bin/tsc --noEmit -p curation-review/frontend
+  [[ -x tools/curation-review/frontend/node_modules/.bin/tsc ]] || {
+    echo "fast-fail: no tools/curation-review/frontend/node_modules (a worktree or fresh clone): (cd tools/curation-review/frontend && npm ci)" >&2; return 1; }
+  tools/curation-review/frontend/node_modules/.bin/tsc --noEmit -p tools/curation-review/frontend
 }
 step "review app frontend typechecks (a frontend file changed)" review_frontend
 
-# (T535) ... and its backend's tests run as CI runs them when a curation-review/backend file changed: the
+# (T535) ... and its backend's tests run as CI runs them when a tools/curation-review/backend file changed: the
 # test_curation_review_* files, one process each (~30 s; scripts/pytest-chunked.sh, T638: one process grew to 60 GB)
 review_backend() {
-  grep -qE '^curation-review/backend/' <<<"$CHANGED" || { echo "   (no review backend file changed)"; return 0; }
+  grep -qE '^tools/curation-review/backend/' <<<"$CHANGED" || { echo "   (no review backend file changed)"; return 0; }
   bash scripts/pytest-chunked.sh --only '/test_curation_review' -- -m "$CI_MARKERS"
 }
 step "review app backend tests (a backend file changed)" review_backend

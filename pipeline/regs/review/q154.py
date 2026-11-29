@@ -1,7 +1,7 @@
 """Q154: THE SAMPLE PONDS as a review target — a mark of scope "q154" is held against these.
 
 Q154 (owner 2026-10-28): should a small unnamed lake polygon a river runs through (the `river_widenings` set)
-take the river's rules? The proposed cutoff (q154-examples.md §4): under 1 ha AND avg width <= 2 x the
+take the river's rules? The proposed cutoff (the Q154 examples note §4, cut in T1081): under 1 ha AND avg width <= 2 x the
 modelled river width, man-made excluded. To decide, the owner marks a SAMPLE on the satellite map: "pool"
 (river rules) or "real lake"; "unsure" is a mark with P ?. The tally against the cutoff's prediction is the
 evidence. The sample is a read-only generated file (`data/generated/review/q154/sample.json`,
@@ -14,19 +14,18 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 from pipeline.common.curated import GENERATED
 
-SAMPLE = GENERATED.review / "q154/sample.json"
 MEANING = ("ha", "avg_width_m", "river_width_m", "ratio", "man_made", "caught")
 
 
 def _path() -> Path:
-    return Path(os.environ.get("CURATION_Q154_SAMPLE") or SAMPLE)
+    """The sample, per call (moved only with the whole tree by `GENERATED_ROOT`)."""
+    return Path(GENERATED.review / "q154/sample.json")
 
 
 def _mtime(p: Path) -> float:
@@ -40,8 +39,9 @@ def _mtime(p: Path) -> float:
 def _load(p: str, _m: float) -> dict:
     try:
         doc = json.loads(Path(p).read_text())
-    except OSError:
-        return {"cutoff": {}, "rows": [], "by_id": {}}
+    except FileNotFoundError as ex:   # (T1232) was an empty sample: every q154 mark then read as an orphan (80 of them)
+        raise FileNotFoundError(f"{p} is missing: the Q154 sample ponds are read from it (its generator is gone, so restore "
+                                f"it: git checkout -- data/generated/review/q154/sample.json)") from ex
     rows = doc.get("rows") or []
     return {"cutoff": doc.get("cutoff") or {}, "rows": rows, "by_id": {r["id"]: r for r in rows}}
 

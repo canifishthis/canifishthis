@@ -1,10 +1,10 @@
 /**
- * (T856) THE MAP'S TROUT / SALMON SWITCH AND THE FLOATING RAIL: on a desktop-width window the switch is in the map's top
- * row directly after the day strip — not in the nav rail, not on the map's right rail; on a phone or narrow window it is
- * on the map's right rail as before. Flipping it still changes the key. At desktop width the see-through nav rail floats
+ * (T856; T1189) THE MAP'S TROUT & CHAR / SALMON SWITCH AND THE FLOATING RAIL: since T1189 (owner 2026-11-28) the switch is the picker of the
+ * floating line at the map's foot at EVERY width (before the key chip) — not in the nav rail, not on the map's right rail, not in the top row
+ * (the day strip is alone there). Flipping it still changes the key. At desktop width the see-through nav rail floats
  * over the map (the web map takes its width as a left inset), the pick banner starts right of it, and while a water's
  * pane is held (T498) the screen keeps that layout — the held map neither shrinks nor loses its inset. Through the real
- * Shell on the fixture; the map renderer is a stub that draws the rail's extra (`railExtra`) and the inset it was given,
+ * Shell on the fixture; the map renderer is a stub that draws the corner and the inset it was given,
  * and a lift button (`onPressStart`, the T716 tap) that opens a water held until its click.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,9 +26,9 @@ vi.mock("./MapScreen", async () => {
   const { Pressable } = await import("react-native");
   const Drawn = ({ k, on }: { k?: string; on?: (k: string) => void }) => { useEffect(() => { if (k !== undefined) on?.(k); }, [k, on]); return null; };
   return {
-    MapScreen: (p: { railExtra?: ReactNode; corner?: ReactNode; insetLeft?: number; lookKey?: string; onLookDrawn?: (k: string) => void;
+    MapScreen: (p: { corner?: ReactNode; insetLeft?: number; lookKey?: string; onLookDrawn?: (k: string) => void;
                      onPressStart?: (l: string, id: number) => void }) =>
-      <View testID="map-stub"><Drawn k={p.lookKey} on={p.onLookDrawn} /><Text>map</Text><Text testID="stub-inset">{String(p.insetLeft)}</Text><View testID="stub-corner">{p.corner}</View><View testID="stub-rail">{p.railExtra}</View>
+      <View testID="map-stub"><Drawn k={p.lookKey} on={p.onLookDrawn} /><Text>map</Text><Text testID="stub-inset">{String(p.insetLeft)}</Text><View testID="stub-corner">{p.corner}</View>
         <Pressable accessibilityRole="button" accessibilityLabel="lift" onPress={() => { p.onPressStart?.("stream", TAP.sid); }}><Text>lift</Text></Pressable></View>,
   };
 });
@@ -67,27 +67,22 @@ function mount(width: number) {
     </GestureHandlerRootView></LayoutWidthContext.Provider>);
 }
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 260)); });
-const key = () => screen.queryAllByTestId("legend-entry").map((e) => e.textContent).join("|");
+/** the open key's entries (the key is a card behind the chip: opened here if it is not) */
+const key = () => {
+  if (!screen.queryByTestId("map-key-card")) act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
+  return screen.queryAllByTestId("legend-entry").map((e) => e.textContent).join("|");
+};
 
-describe("(T856) where the Trout / Salmon switch is", () => {
-  it("1280: in the map's top row directly after the day strip; not in the nav, not on the right rail", async () => {
-    mount(1280); await settle();
-    await waitFor(() => expect(screen.queryByTestId("regs-paint")).not.toBeNull());
-    const sw = screen.getByTestId("regs-paint");
-    const row = screen.getByTestId("map-corner-row"), day = screen.getByTestId("map-day");
-    expect(row.contains(sw) && row.contains(day)).toBe(true);
-    expect(day.compareDocumentPosition(sw) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByTestId("nav-rail").contains(sw)).toBe(false);
-    expect(screen.getByTestId("stub-rail").contains(sw)).toBe(false);
-    expect(screen.getAllByTestId("regs-paint")).toHaveLength(1);
-  });
-
-  it.each([390, 1279])("%i: on the map's right rail as before, not in the top row", async (w) => {
+describe("(T856, T1189) where the Trout & char / Salmon switch is", () => {
+  it.each([390, 1279, 1280])("%i: the floating line's first cell, before the key chip; not in the nav, the right rail or the top row", async (w) => {
     mount(w); await settle();
     await waitFor(() => expect(screen.queryByTestId("regs-paint")).not.toBeNull());
-    expect(screen.queryByTestId("nav-rail")).toBeNull();
     const sw = screen.getByTestId("regs-paint");
-    expect(screen.getByTestId("stub-rail").contains(sw)).toBe(true);
+    const line = screen.getByTestId("foot-line"), chip = screen.getByTestId("map-key-chip");
+    expect(line.contains(sw) && line.contains(chip)).toBe(true);
+    expect(sw.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("map-foot").contains(line)).toBe(true);
+    expect(screen.queryByTestId("nav-rail")?.contains(sw) ?? false).toBe(false);
     expect(screen.getByTestId("map-corner-row").contains(sw)).toBe(false);
     expect(screen.getAllByTestId("regs-paint")).toHaveLength(1);
   });
@@ -105,7 +100,7 @@ describe("(T856) where the Trout / Salmon switch is", () => {
     }
   });
 
-  it("1280: flipping the switch in the top row changes the key", async () => {
+  it("1280: flipping the switch in the line changes the key", async () => {
     mount(1280); await settle();
     await waitFor(() => expect(screen.queryByTestId("regs-paint-salmon")).not.toBeNull());
     expect(screen.getByTestId("regs-paint-standard").getAttribute("aria-checked")).toBe("true");

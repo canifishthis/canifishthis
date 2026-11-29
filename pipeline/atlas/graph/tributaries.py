@@ -34,6 +34,7 @@ import functools
 from dataclasses import dataclass, field
 from typing import Iterable
 
+from pipeline.atlas.graph.names import is_assigned_line
 from pipeline.common.models import NodeKind, StreamGraph
 from pipeline.common.names import key as name_key
 from pipeline.common import fwa_edge_types
@@ -86,9 +87,11 @@ def _through_blks(graph: StreamGraph, node_id: str) -> frozenset[str]:
 
     For a LAKE this is the outlet's blk: a lake fed and drained by the same river is a
     lake *on* that river, and the inflow sharing the outlet's blk is the river continuing
-    through — not a tributary of the lake. Without this, "Lake Koocanusa and its
-    tributaries" swallowed the entire Kootenay River above it (36,990 sections instead of
-    10,570).
+    through, refused here as `RIVER_CONTINUING` (a stretch's top lake, a lake on its river). For a lake the rule
+    binds that refusal is lifted per inflow by `Reach.inflows` (`EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY`, T1177):
+    since then only a printed exception keeps the through-river out of a lake row (Kootenay Lake's "Does not include the
+    Kootenay River upstream ... to the U.S. border", Kinbasket's "Does not include Columbia River upstream"), never this
+    refusal alone. (Its origin, before T468: a "Koocanusa and its tributaries" walk once took the whole Kootenay.)
 
     For a stream the edge KIND already says this (`continuation`), so this returns nothing
     and the kind check does the work.
@@ -131,8 +134,8 @@ def _on_a_tributary_of_the_reach(graph: StreamGraph, lake_id: str, through: froz
 
     A row may name a lake beside its river: "SUMALLO RIVER (includes "Cedar" Lake)" matches the
     Sumallo and Cedar Lake. Cedar Lake sits on Ferguson Creek, a tributary of the Sumallo. As a
-    reach lake its through line (Ferguson) was skipped as "the reach's own flow continuing" — true
-    of a lake row (Koocanusa must not take the Kootenay above it) and false here: Ferguson above
+    reach lake its through line (Ferguson) was skipped as "the reach's own flow continuing" — the
+    refusal a lake's own river gets until `Reach.inflows` lifts it (T1177) — and wrong here: Ferguson above
     the lake, and the 67 streams feeding it, are tributaries of the Sumallo, and were bound only
     while the walk reached the lake as a tributary lake (69 sections lost when the lake was added).
 
@@ -374,21 +377,31 @@ CONFLUENCE_NEAR_M = _tol.CONFLUENCE_NEAR_M     # 150 m, pipeline/common/toleranc
 #: through it; the Morice, Atnarko, Zymoetz and Chowade lost side channels of their own stretch.
 THE_WALK_NEVER_ENTERS_THE_ENTRYS_OWN_WATER = True
 
-#: A LAKE ROW'S THROUGH-RIVER ABOVE THE LAKE IS ITS TRIBUTARY WHEN THE RIVER HAS NO ROW OF ITS OWN
-#: (T468, owner 2026-11-07: "powell lake is closed including tributaries in november but powell river
-#: (above the lake) is not showing as closed"). The walk refuses the inflow on a lake's outlet line as
-#: "the river continuing through" (`_through_blks`) — right where the river has rows of its own
-#: (Koocanusa must not take the Kootenay above it; Kinbasket's row prints "does not include Columbia
-#: River upstream"), wrong where nothing else in the tables speaks for it: FWA draws the Powell River
-#: down through Powell Lake on ONE blue line, so the river feeding the lake's head read as the lake's
-#: own outlet river carrying on, and the Nov 1-Mar 31 closure took every other inflow but that one
-#: and the 640 sections above it. The same test as a confluence cut's joining water
-#: (`CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT`, ruling 2026-09-30): no row of its own, it goes
-#: with the lake. Only for a lake that is the ENTRY'S OWN water — a lake at the top of a river reach
-#: still ends that reach ("X River downstream of Y Lake" does not take what feeds Y Lake); a WHOLE water's
-#: head lake is climbed (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, T1053).
-#: Applied by `reach.build._expander` through `through_inlets`. False = the mutation pin.
-A_LAKE_ROWS_UNROWED_THROUGH_RIVER_IS_A_TRIBUTARY = True
+#: EVERY INFLOW OF A LAKE THE RULE BINDS IS ITS TRIBUTARY, THE RIVER ON THE LAKE'S OWN LINE INCLUDED (T1177, owner
+#: 2026-11-26 17:10: "everything in is a tributary and only shouldnt be if an exception is listed saying otherwise";
+#: chains: "climb through everything ... lakes include all"; O2 Upper Chehalis River, O7 Connor Lake's tributaries:
+#: "it needs to apply to all tributaries of the lake"). The walk refuses the inflow on a lake's outlet line as "the
+#: river continuing through" (`_through_blks`, the next lake up that line `_lake_on_line`): FWA draws the river down
+#: through the lake on ONE blue line, so the river feeding the lake's head reads as the lake's own outlet river carrying
+#: on. For a lake the rule's own extents bind, that inflow is taken like any other (`Reach.inflows`, handed in by
+#: `reach.build._expander`), and the walk climbs on through every lake above it with every guard standing (a carve-out,
+#: own water, a code divide, a canal, the receiving river, the order guard). Only a PRINTED exception keeps it out: the
+#: rule's carve-outs (`tributary_excludes`: Kinbasket's "Does not include Columbia River upstream", Kootenay Lake's "Does
+#: not include the Kootenay River upstream ... to the U.S. border"), its words ("not including X River"), or a lake row's
+#: carve-out on a lake the walk climbs through (`reach.build.A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`).
+#: A river with a row of its own is taken too (it gets both rows, the nearer speaking on a key both reach: RULINGS T4,
+#: T14): Chehalis Lake's tributaries' "No Fishing" closes the Chehalis River above the lake (180 km with what feeds it),
+#: Connor Lake's tributaries take Forsyth Creek above the lakes.
+#: HISTORY. T468 (owner 2026-11-07: "powell lake is closed including tributaries in november but powell river (above the
+#: lake) is not showing as closed") took the through-river in only when it had NO ROW OF ITS OWN
+#: (`A_LAKE_ROWS_UNROWED_THROUGH_RIVER_IS_A_TRIBUTARY`, retired here; the test of a confluence cut's joining water,
+#: `CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT`), and only for a lake of the entry's own water; it left out the
+#: through-river of exactly 9 lake rows (Chehalis, Connor, Tanya, Buttle, John Hart, Lower Campbell, Duncan, Lower Arrow,
+#: Lake Revelstoke: `through_river` `joined: 0`). A stretch rule is unchanged: a lake at the TOP of a river reach is no
+#: lake the rule binds, and still ends it ("X River downstream of Y Lake" does not take what feeds Y Lake; a stream is not
+#: a tributary of itself); a WHOLE water's head lake is climbed (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, T1053).
+#: False = the mutation pin: T468's rule (a through-river with a row of its own stays out).
+EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY = True
 
 #: A WHOLE WATER'S WALK CLIMBS THROUGH THE LAKE IT FLOWS OUT OF (T1053, owner 2026-11-24 12:33, "Climb through every
 #: head lake": all 36 head lakes with streams above, even where the lake has a row of its own). Eagle Creek ✱ flows out
@@ -717,11 +730,100 @@ def dead_end_outlets(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     return out
 
 
-def _dead_end_seeds(ctx: "Reach", seen: set[str], kept: set[str], refused: set[str]) -> list[str]:
+#: T1240 (owner 2026-11-27, Snehumption Creek: "The whole creek is a Similkameen tributary", built as a rule; RULINGS
+#: T22): A STREAM JOINING ITS RIVER PAST THE BORDER IS ITS TRIBUTARY. FWA draws a stream that leaves B.C. only to the
+#: border: its lowest piece lies outside B.C., starts above measure 0 (its mouth is not drawn) and flows nowhere, so
+#: the walk, which climbs flow edges, never meets it, though its watershed code says it joins the river its code
+#: names (Snehumption joins the Similkameen in Washington; the Moyie joins the Kootenay in Idaho). Such a stream
+#: flows, for the walk, into its parent's piece at the measure its code gives (`border_mouths`; below the parent's
+#: drawn line: its lowest piece), and is entered as any inflow is (`may_enter`). ONLY FOR THE LISTED RIVERS (owner
+#: 2026-11-28, "b but then have ticket for next release to check all other examples"): the parent must lie at or below a
+#: river of `data/curated/waters/border_tributary_calls.json` (`reach.border_rivers.load`; today the Similkameen; T1279
+#: checks the others: the Taku, Stikine, Flathead, Skagit, Rancheria, Swift, Pend d'Oreille, Chilliwack feeders).
+#: False = the mutation pin.
+A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY = True
+
+#: ONE SLOT, keyed by the graph object itself (held): (graph, {parent piece: (border mouths)}, the listed codes it
+#: was made with)
+_BORDER_MOUTHS: list = [None, {}, frozenset()]
+#: a lowest piece starting at or under this measure has its mouth drawn (m)
+_DRAWN_MOUTH_M = 1.0
+
+
+def _parent_line_length(graph: StreamGraph, pieces: list[str], parent: str) -> float:
+    """The parent's FWA line length, read from the tributaries joining it directly (measure / group x 1e6, the median
+    of at least five), as `reach.extent._line_length` reads it; else its highest drawn measure."""
+    ratios = []
+    for nid in pieces:
+        for ei in graph.up_adj.get(nid, ()):
+            e = graph.edges[ei]
+            src = graph.nodes.get(e.from_node)
+            grp = wsc.group_after(wsc.trim_wsc(src.wsc), parent) if src is not None and src.wsc else None
+            if grp and grp.isdigit() and int(grp) >= 1000 and e.at_measure > 0:
+                ratios.append(e.at_measure * 1e6 / (int(grp) + 0.5))
+    if len(ratios) >= 5:
+        return sorted(ratios)[len(ratios) // 2]
+    return max((graph.nodes[n].up_m for n in pieces), default=0.0)
+
+
+def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
+    """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
+    (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is a stream piece outside B.C.,
+    the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the water its code
+    names one level up, when the graph holds a piece of that parent inside B.C. and the parent lies at or below a river of
+    the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
+    main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
+    from pipeline.atlas.reach.border_rivers import load as _listed
+    listed = _listed()                  # cached by the file's path and mtime (`border_rivers.load`)
+    if _BORDER_MOUTHS[0] is graph and _BORDER_MOUTHS[2] == listed:
+        return _BORDER_MOUTHS[1]
+    lowest: dict[str, str] = {}
+    by_code: dict[str, list[str]] = {}
+    for nid in sorted(graph.nodes):
+        n = graph.nodes[nid]
+        if n.kind != NodeKind.stream or not n.blk:
+            continue
+        if n.blk not in lowest or n.down_m < graph.nodes[lowest[n.blk]].down_m:
+            lowest[n.blk] = nid
+        if n.wsc:
+            by_code.setdefault(wsc.trim_wsc(n.wsc), []).append(nid)
+    out: dict[str, list[str]] = {}
+    for blk in sorted(lowest):
+        nid = lowest[blk]
+        n = graph.nodes[nid]
+        if not n.out_of_bc or n.down_m <= _DRAWN_MOUTH_M or graph.down_adj.get(nid) or not n.wsc:
+            continue
+        code = wsc.trim_wsc(n.wsc)
+        parent = wsc.parent(code)
+        grp = wsc.group_after(code, parent)
+        pieces = by_code.get(parent, [])
+        if parent == code or not grp or not grp.isdigit() or not any(not graph.nodes[x].out_of_bc for x in pieces):
+            continue
+        if not any(wsc.is_at_or_below(parent, r) for r in listed):
+            continue                    # (owner 2026-11-28) only a river on the curated list, today the Similkameen
+        total: dict[str, float] = {}
+        for x in pieces:
+            total[graph.nodes[x].blk] = total.get(graph.nodes[x].blk, 0.0) + graph.nodes[x].length_m
+        main = min(total.items(), key=lambda kv: (-round(kv[1], 3), kv[0]))[0]
+        line = sorted((x for x in pieces if graph.nodes[x].blk == main), key=lambda x: graph.nodes[x].down_m)
+        at = int(grp) / 1e6 * _parent_line_length(graph, line, parent)
+        hit = next((x for x in line if graph.nodes[x].down_m <= at <= graph.nodes[x].up_m), None)
+        if hit is None:
+            hit = min(line, key=lambda x: (min(abs(graph.nodes[x].down_m - at), abs(graph.nodes[x].up_m - at)), x))
+        out.setdefault(hit, []).append(nid)
+    got = {k: tuple(sorted(v)) for k, v in sorted(out.items())}
+    _BORDER_MOUTHS[:] = [graph, got, listed]
+    return got
+
+
+def _dead_end_seeds(ctx: "Reach", seen: set[str], kept: set[str], refused: set[str], *, meet,
+                    held_of) -> list[tuple[str, frozenset]]:
     """`A_DEAD_END_GOES_WITH_ITS_WATER`: the nodes of every unreached sink whose code(s) the walk otherwise
     collected wholly (`kept`: what it collects, less carve-outs passed and own water). A piece of the code the
     walk REFUSED (`refused`: a lake its secondary outlet may not climb into, a bigger river) is not collected,
-    so its code never qualifies: the dead end is no way round a refusal."""
+    so its code never qualifies: the dead end is no way round a refusal. Each node comes with the walk's state
+    (`tributaries_of_reach`): the stops every walked piece of its code(s) was reached through (`meet`); a node that
+    state holds out (`held_of`) is no seed (one it walks past is walked, never collected)."""
     g = ctx.graph
     by_code, nodes_of = dead_ends(g)
     codes = {n.wsc for s in kept if (n := g.nodes.get(s)) is not None and n.wsc} - ctx.codes
@@ -737,15 +839,23 @@ def _dead_end_seeds(ctx: "Reach", seen: set[str], kept: set[str], refused: set[s
         ok[c] = all(x in kept or (x in allowed and x not in refused) for x in nodes_of.get(c, ()))
         if ok[c]:
             cands.update((s, None) for s in ends)
-    out: list[str] = []
+    out: dict[str, frozenset] = {}
+    kept_by_code: dict | None = None
     for s in cands:
         cs = {g.nodes[x].wsc for x in s}
         if not all(ok.get(c) for c in cs):
             continue                            # a loop of several codes: every one must qualify
-        if any(x in ctx.blocked or x in ctx.own or g.nodes[x].is_barrier for x in s):
+        if kept_by_code is None:
+            kept_by_code = {}
+            for x in kept:
+                kept_by_code.setdefault(g.nodes[x].wsc, []).append(x)
+        st = meet(x for c in cs for x in kept_by_code.get(c, ()))
+        held = held_of(st)[0]
+        if any(x in ctx.blocked or x in held or x in ctx.own or g.nodes[x].is_barrier for x in s):
             continue
-        out.extend(s)
-    return sorted(set(out))
+        for x in s:
+            out[x] = out[x] & st if x in out else st
+    return sorted(out.items(), key=lambda kv: kv[0])
 
 
 # --------------------------------------------------------------------------------------- #
@@ -791,7 +901,9 @@ class Reach:
     `own` the entry's own water (`THE_WALK_NEVER_ENTERS_THE_ENTRYS_OWN_WATER`); `guarded` the barrier and
     order guards (False only in tests); `cuts` the code runs' divides; `online` the lakes the walk entered
     as the river passing through, each to the reach piece below it (filled by the walk); `heads` the head lakes the
-    walk climbs (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`); `water` the reach and the entry's own water as given."""
+    walk climbs (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`); `water` the reach and the entry's own water as given;
+    `inflows` the inflows of the reach's lakes on their own line that the walk takes as tributaries
+    (`EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY`, decided by `reach.build._expander`)."""
     graph: StreamGraph
     reach: frozenset
     codes: frozenset
@@ -804,6 +916,13 @@ class Reach:
     _through: dict = field(default_factory=dict)
     heads: frozenset = frozenset()
     water: frozenset = frozenset()
+    inflows: frozenset = frozenset()
+    #: (T1177) what the lake rows' printed exceptions hold out WHERE THE WALK IS NOW (the state of the section it climbs
+    #: from, `tributaries_of_reach` `stops`, `A_STOP_HOLDS_THROUGH_ITS_LAKE`): refused like `blocked`
+    held: frozenset = frozenset()
+    #: (T1259) the OLD waters' codes of the reach's assigned lines (`_old_codes`): refused, with every code above them,
+    #: at every step (`AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER`); empty for a reach with no assigned line
+    old: frozenset = frozenset()
 
     def at_boundary(self, node: str) -> bool:
         return node in self.reach or node in self.online
@@ -823,10 +942,11 @@ class Reach:
 
 
 def reach_context(graph: StreamGraph, reach, *, blocked=frozenset(), own=frozenset(),
-                  guarded: bool = True, climb_from=frozenset()) -> Reach:
+                  guarded: bool = True, climb_from=frozenset(), inflows=frozenset()) -> Reach:
     """The `Reach` a walk from `reach` carries. A piece of `own` sharing a reach piece's watershed
     code is a side channel of the reach's own river, not own water past the cut. `climb_from`: the pieces whose head
-    lakes the walk climbs (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`; empty: none)."""
+    lakes the walk climbs (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`; empty: none). `inflows`: the through-line
+    inflows of the reach's lakes the walk takes (`EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY`; empty: none)."""
     reach = frozenset(reach)
     water = reach | frozenset(own)
     heads = frozenset(head_lakes(graph, climb_from, water)) - water \
@@ -841,7 +961,8 @@ def reach_context(graph: StreamGraph, reach, *, blocked=frozenset(), own=frozens
     reach_blks = frozenset(n.blk for r in reach if (n := graph.nodes.get(r)) is not None
                            and n.kind == NodeKind.stream and n.blk)
     return Reach(graph=graph, reach=reach, codes=codes, blocked=frozenset(blocked), own=own,
-                 guarded=guarded, cuts=cuts, reach_blks=reach_blks, heads=heads, water=water)
+                 guarded=guarded, cuts=cuts, reach_blks=reach_blks, heads=heads, water=water,
+                 inflows=frozenset(inflows), old=_old_codes(graph, reach))
 
 
 def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> str | None:
@@ -862,7 +983,7 @@ def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> 
                           a code run's piece is not judged by order).
     """
     g = ctx.graph
-    if src in ctx.blocked:
+    if src in ctx.blocked or src in ctx.held:
         return CARVED_OUT
     if edge is not None and (edge.from_node, edge.to_node) in ctx.cuts:
         return CODE_DIVIDE
@@ -878,7 +999,7 @@ def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> 
         return NOT_IN_GRAPH
     if ctx.guarded and n.is_barrier:
         return BARRIER                          # the canal, and everything above it
-    return _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN)
+    return _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN, old=ctx.old)
 
 
 def _continuing(ctx: Reach, src: str, dst: str, edge) -> str | None:
@@ -893,12 +1014,16 @@ def _continuing(ctx: Reach, src: str, dst: str, edge) -> str | None:
     Asked ONLY at the boundary: the same edge kind inside a tributary is that tributary's own
     continuation and must be followed. A lake with the reach carrying on above it is the river
     passing through (`LAKE_MID_REACH_IS_THE_RIVER`); a head lake of a whole-water walk (`ctx.heads`) is no
-    continuing either: it is entered as a tributary lake (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`)."""
+    continuing either: it is entered as a tributary lake (`A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`); nor is a
+    through-line inflow of a reach lake the walk was handed (`ctx.inflows`, `EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY`):
+    it is entered as any inflow is."""
     g = ctx.graph
     sn = g.nodes.get(src)
     src_is_lake = sn is not None and sn.kind == NodeKind.lake
     dn = g.nodes.get(dst)
     if dn is not None and dn.kind == NodeKind.lake:
+        if src in ctx.inflows and dst in ctx.reach:
+            return None                       # every inflow of the rule's lake is its tributary (T1177)
         through = ctx.through(dst)
         if sn is not None and sn.blk and sn.blk in through:
             return RIVER_CONTINUING
@@ -909,6 +1034,8 @@ def _continuing(ctx: Reach, src: str, dst: str, edge) -> str | None:
             return RIVER_CONTINUING
         return None
     if edge is not None and edge.kind in MAINSTEM_EDGE_KINDS:
+        if src in ctx.inflows and dst in ctx.reach:
+            return None                       # the river above a lake's own upper end (`reach.build`, T1177 Upper Arrow)
         if src_is_lake and LAKE_MID_REACH_IS_THE_RIVER and _lake_mid_reach(g, src, ctx.reach, dst):
             return PASSING_THROUGH            # the river passing through a lake
         if src in ctx.heads:
@@ -970,6 +1097,16 @@ def joining(graph: StreamGraph, reach, *, guarded: bool = True) -> frozenset[str
     return frozenset(out)
 
 
+#: POLICY (T1177, review round 2, AGENTS rule 19): A STOP HOLDS THROUGH ITS LAKE. A lake row's printed exception
+#: (`reach.build.A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`) holds for the water a walk reaches THROUGH that
+#: lake, the lake's own catchment as the walk climbs it, never for the walk as a whole from the moment it first enters
+#: the lake: the hold is a property of where the walk is, so the order `up_adj` lists the edges in cannot decide what is
+#: bound. Water the walk also reaches by a path that skips the lake is not held by that lake's exception on that path
+#: (none reaches Kinbasket's excepted Columbia today: the Columbia above the reservoir drains only through it). False =
+#: the hold lasts the rest of the walk once any of its stops' lakes is entered (the order-dependent walk; the mutation pin).
+A_STOP_HOLDS_THROUGH_ITS_LAKE = True
+
+
 def tributaries_of_reach(
     graph: StreamGraph,
     reach: set[str] | frozenset[str],
@@ -981,8 +1118,20 @@ def tributaries_of_reach(
     own: set[str] | frozenset[str] = frozenset(),
     climb_from: set[str] | frozenset[str] = frozenset(),
     registry=None,
+    inflows: set[str] | frozenset[str] = frozenset(),
+    stops=(),
+    met: list | None = None,
 ) -> frozenset[str]:
     """Sections draining INTO `reach`, recursively. Excludes `reach` itself.
+
+    `stops`: `(lakes, excluded, passed)` per lake row's printed exception (`reach.build.lake_row_stops`): what it holds
+    out is refused (`excluded`, as `blocked`) or walked past (`passed`) wherever the walk climbs THROUGH one of the stop's
+    lakes (`A_STOP_HOLDS_THROUGH_ITS_LAKE`); a path that never passes the lake is untouched. `met` (a list) receives each
+    stop's index the walk entered.
+
+    `inflows`: the through-line inflows of the reach's lakes taken as tributaries
+    (`EVERY_INFLOW_OF_A_RULES_LAKE_IS_ITS_TRIBUTARY`, T1177): `reach.build._expander` decides which (a printed exception
+    keeps one out). Empty: the walk refuses each as the river continuing, as `through_inlets` reports.
 
     `registry` (given by `expand`): a walked water's side channels go with it (`A_SIDE_CHANNEL_GOES_WITH_ITS_WATER`).
 
@@ -1021,12 +1170,63 @@ def tributaries_of_reach(
 
     Whether a step is taken is `may_enter`'s alone; this function only keeps the books.
     """
-    ctx = reach_context(graph, reach, blocked=blocked, own=own, guarded=guarded, climb_from=climb_from)
-    out: set[str] = set()
-    seen: set[str] = set(ctx.reach)
-    stack: list[str] = sorted(ctx.reach)      # sorted: determinism, not correctness
+    ctx = reach_context(graph, reach, blocked=blocked, own=own, guarded=guarded, climb_from=climb_from,
+                        inflows=inflows)
+    seen: set[str] = set(ctx.reach)           # reached at all, in any state
+    kept: set[str] = set()                    # collected, in a state that does not walk it past
     runs = code_runs(graph)[0] if BIFURCATIONS_FOLLOW_THE_CODE else {}
     refused: set[str] = set()                 # what a step was refused into (`A_DEAD_END_GOES_WITH_ITS_WATER`)
+    passed = frozenset(passed)
+
+    # (T1177, `A_STOP_HOLDS_THROUGH_ITS_LAKE`) THE WALK'S STATE is the set of stops whose lake lies below it on the way up
+    # from the reach. A stop holds for water reached THROUGH its lake, never for the walk as a whole: each section keeps
+    # the least states it was reached in (an antichain), and the states are taken in order of size, each size to its end,
+    # so which (section, state) pairs are walked is the graph's answer, never the order `up_adj` lists the edges in.
+    stop_at: dict[str, frozenset] = {}
+    for i, (lakes, _x, _p) in enumerate(stops):
+        for x in lakes:
+            stop_at[x] = stop_at.get(x, frozenset()) | {i}
+    _held: dict[frozenset, tuple[frozenset, frozenset]] = {}
+    ever: set[int] = set()                    # every stop entered so far (only the mutation pin reads it)
+
+    def held_of(st: frozenset) -> tuple[frozenset, frozenset]:
+        """(what state `st` refuses, what it walks past)"""
+        if not A_STOP_HOLDS_THROUGH_ITS_LAKE:
+            st = frozenset(ever)
+        got = _held.get(st)
+        if got is None:
+            got = _held[st] = (frozenset().union(*(stops[i][1] for i in st)),
+                               passed.union(*(stops[i][2] for i in st)))
+        return got
+
+    states: dict[str, list[frozenset]] = {}
+    levels: dict[int, list[tuple[str, frozenset, bool]]] = {}
+    NONE = frozenset()
+
+    def walked(x: str, st: frozenset) -> bool:
+        """has the walk reached `x` already in a state no greater than the one it would bring now?"""
+        st = st | stop_at.get(x, NONE)
+        return any(t <= st for t in states.get(x, ()))
+
+    def push(x: str, st: frozenset, collect: bool) -> None:
+        st = st | stop_at.get(x, NONE)
+        have = states.setdefault(x, [])
+        if any(t <= st for t in have):
+            return
+        have.append(st)
+        ever.update(st)
+        seen.add(x)
+        levels.setdefault(len(st), []).append((x, st, collect))
+
+    def meet(nodes) -> frozenset:
+        """the stops every state of every one of `nodes` has (a seed's state: where the water it goes with was walked)"""
+        if not stops:
+            return NONE
+        got = None
+        for x in nodes:
+            for t in states.get(x, ()):
+                got = t if got is None else got & t
+        return got or NONE
 
     # A stream joining EXACTLY at the reach's lower cut belongs to the reach. When a
     # curator anchors a cut on a confluence — "upstream of the confluence with Slesse
@@ -1034,54 +1234,74 @@ def tributaries_of_reach(
     # the cut, in which case the walk would never see it and the named water would be
     # missing from the very reach it defines. Rare (51 of 196,596 bounded sections) and
     # entirely concentrated on confluence-anchored cuts, which is where it matters most.
-    # Each seed has passed `may_enter` inside `_mouths_at`: a seed is the walk's first step (T102).
+    # Each seed has passed `may_enter` inside `_mouths_at`: a seed is the walk's first step (T102), in no stop's state
+    # (a stop's lake is never the reach: `reach.build._expander`).
+    ctx.held = NONE
+    for r in sorted(ctx.reach):                # sorted: determinism, not correctness
+        states[r] = [NONE]
+        levels.setdefault(0, []).append((r, NONE, False))
     for seed in sorted(_mouths_at_lower_bound(graph, ctx.reach, cuts, ctx)):
-        if seed not in seen:
-            seen.add(seed)
-            out.add(seed)
-            stack.append(seed)
+        push(seed, NONE, True)
 
-    while stack:
-        node = stack.pop()
-        # A lake the walk reached (not the reach's own water, not the river passing through)
-        # brings the runs FWA codes to it, with whatever joins them.
-        if not ctx.at_boundary(node):
+    def step() -> None:
+        lvl = min(k for k, v in levels.items() if v)
+        node, st, collect = levels[lvl].pop()
+        if any(t < st for t in states[node]):
+            return                             # a lesser state reached it since: that one is walked
+        ctx.held, past = held_of(st)
+        if collect:
+            if node not in past:
+                kept.add(node)
+        if node not in ctx.reach and not ctx.at_boundary(node):
+            # A lake the walk reached (not the reach's own water, not the river passing through)
+            # brings the runs FWA codes to it, with whatever joins them.
             for r in runs.get(node, ()):
-                if r in seen or may_enter(ctx, r, node, via=RUN) is not None:
-                    continue
-                seen.add(r)
-                out.add(r)
-                stack.append(r)
+                if not walked(r, st) and may_enter(ctx, r, node, via=RUN) is None:
+                    push(r, st, True)
         for ei in graph.up_adj.get(node, []):
             e = graph.edges[ei]
             src = e.from_node
-            if src in seen:
+            if walked(src, st):
                 continue
             why = may_enter(ctx, src, node, e)
             if why == PASSING_THROUGH:
-                seen.add(src)                  # walked as the river, never collected
-                ctx.online[src] = ctx.online.get(node, node)
-                stack.append(src)
+                if src not in seen:
+                    ctx.online[src] = ctx.online.get(node, node)
+                push(src, st, False)          # walked as the river, never collected
             elif why is None:
-                seen.add(src)
-                out.add(src)
-                stack.append(src)
-            else:
-                refused.add(src)
-        # The walk is done: a dead end of a water it collected wholly goes with that water, and the walk
-        # climbs on from it (what feeds it may bring more codes, so this repeats until nothing joins).
-        if not stack and A_DEAD_END_GOES_WITH_ITS_WATER and out:
-            for x in _dead_end_seeds(ctx, seen, out - frozenset(passed) - ctx.own, refused):
-                seen.add(x)
-                out.add(x)
-                stack.append(x)
-        if not stack and A_SIDE_CHANNEL_GOES_WITH_ITS_WATER and registry is not None and out:
-            for x in _side_channel_seeds(ctx, registry, seen, out - frozenset(passed) - ctx.own):
-                seen.add(x)
-                out.add(x)
-                stack.append(x)
+                push(src, st, True)
+            elif src not in seen:
+                refused.add(src)              # refused before anything reached it (the walk's books, as before T1177)
+        if A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY:
+            # a stream FWA draws only to the border flows into this piece by its code (T1240, RULINGS T22)
+            for src in border_mouths(graph).get(node, ()):
+                if walked(src, st):
+                    continue
+                why = may_enter(ctx, src, node, None, via=SEED)
+                if why is None:
+                    push(src, st, True)
+                elif src not in seen:
+                    refused.add(src)
 
-    return frozenset(out - frozenset(passed) - ctx.own)
+    while True:
+        while any(levels.values()):
+            step()
+        # The walk is done: a dead end of a water it collected wholly goes with that water, and the walk
+        # climbs on from it (what feeds it may bring more codes, so this repeats until nothing joins). Each seed is
+        # walked in the state its water was (`meet`).
+        if A_DEAD_END_GOES_WITH_ITS_WATER and kept:
+            for x, st in _dead_end_seeds(ctx, seen, kept - ctx.own, refused, meet=meet, held_of=held_of):
+                push(x, st, True)
+        if not any(levels.values()) and A_SIDE_CHANNEL_GOES_WITH_ITS_WATER and registry is not None and kept:
+            for x, st in _side_channel_seeds(ctx, registry, seen, kept - ctx.own, meet=meet, held_of=held_of):
+                push(x, st, True)
+        if not any(levels.values()):
+            break
+
+    ctx.held = NONE
+    if met is not None:
+        met.extend(sorted(set().union(*(t for v in states.values() for t in v))))
+    return frozenset(kept - ctx.own)
 
 
 #: T1146 (owner 2026-11-25 "Fix the binding in 0.10.0"): A SIDE CHANNEL GOES WITH ITS WATER. The walk climbs only UP,
@@ -1095,6 +1315,13 @@ def tributaries_of_reach(
 #: any uncollected piece of its item stays out, and so does one another water flows into (an inflow whose watershed
 #: code is neither the channel's nor under it, or is missing). False = the mutation pin.
 A_SIDE_CHANNEL_GOES_WITH_ITS_WATER = True
+#: T1240 class 3 (the owner's canal pick 2026-11-26: "a canal piece of a river goes with its river"): A CANAL PIECE OF A
+#: RIVER GOES WITH ITS RIVER. A side channel of a collected water drawn partly as FWA 2300 (Stirling Creek's channel
+#: into Acme Lake, 67 m of 2300 among natural lines; Halfway River's into its pond, 1.13 km of 2300) is the river's
+#: channel, not a barrier, and is seeded like any other (`_side_channel_seeds`); a piece that is nothing but connectors
+#: and crossings (`fwa_edge_types.is_ditch_lines`: the Serpentine grid, the Baillie-Grohman canal) still never is
+#: (owner Q1: a ditch is not its river). Every other guard holds. False = the mutation pin (no 2300 piece seeds).
+A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER = True
 
 #: ONE SLOT, keyed by the registry object itself (held, so its id stays unique): {section: (stream items owning it)}
 _STREAM_OWNERS: list = [None, None]
@@ -1126,17 +1353,25 @@ def _same_water(graph: StreamGraph, nid: str, codes: set[str]) -> bool:
     return any(wsc.relation(a, c) in (wsc.SAME, wsc.BELOW) for c in codes)
 
 
-def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str]) -> list[str]:
+def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], *, meet,
+                        held_of) -> list[tuple[str, frozenset]]:
     """`A_SIDE_CHANNEL_GOES_WITH_ITS_WATER`: the unwalked no-main-flow pieces of every stream item the walk collected
-    (`kept`) whose every touching piece of that item is in `kept`."""
+    (`kept`) whose every touching piece of that item is in `kept`. Each comes with the walk's state (`tributaries_of_
+    reach`): the stops every collected piece of its item was reached through (`meet`); what that state holds out
+    (`held_of`) is no seed."""
     g = ctx.graph
     owners = _stream_owners(registry)
-    out: set[str] = set()
+    out: dict[str, frozenset] = {}
     for iid in sorted({i for s in kept for i in owners.get(s, ())}):
         mine = frozenset(registry[iid].section_ids)
-        side = {s for s in mine if s not in kept and s not in seen and s not in ctx.blocked and s not in ctx.own
+        st = meet(mine & kept)
+        held = held_of(st)[0]
+        side = {s for s in mine if s not in kept and s not in seen and s not in ctx.blocked and s not in held
+                and s not in ctx.own
                 and (n := g.nodes.get(s)) is not None and n.kind == NodeKind.stream
-                and not fwa_edge_types.is_main_flow(n) and not n.is_barrier}
+                and not fwa_edge_types.is_main_flow(n)
+                and (not n.is_barrier or (A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER
+                                          and not fwa_edge_types.is_ditch_lines(n.edge_types)))}
         done: set[str] = set()
         for s0 in sorted(side):
             if s0 in done:
@@ -1157,8 +1392,9 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str]) 
                 continue
             touch = {y for x in comp for y in _touching(g, x) if y in mine and y not in comp}
             if touch and touch <= kept:
-                out |= comp
-    return sorted(out)
+                for x in comp:
+                    out[x] = out[x] & st if x in out else st
+    return sorted(out.items(), key=lambda kv: kv[0])
 
 
 def lower_bound_cuts(graph: StreamGraph, sections) -> list[tuple[str, float]]:
@@ -1292,9 +1528,38 @@ MOUTH_SEEDS_ONLY_AT_THE_CUT = True
 THE_WALK_NEVER_ENTERS_A_PARENT = True
 
 
+#: AN ASSIGNED LINE NEVER LEADS INTO ITS OLD WATER (T1259, review M1; the owner's "a stream is not a tributary of
+#: itself"). A line `waters/line_owners.json` gives to another water (the Kitsumkalum's mouth braids, FWA's Skeena side
+#: channels) still carries its OLD water's watershed code. Read as one of the reach's codes, that code would switch off
+#: `THE_WALK_NEVER_ENTERS_A_PARENT` for the old river, and only the order guard would stand between a whole-water
+#: "including tributaries" walk and the whole old river (FWA draws some side channels at their river's order). So:
+#:  - an assigned piece's code is never one of the reach's codes (`_reach_codes`): the old river is the parent again;
+#:  - the walk carries those codes (`Reach.old`, `_old_codes`) and, at EVERY step (not only from an assigned piece:
+#:    a slough with its own code can touch the old river above the braid), never steps into a piece carrying one of
+#:    them or a code above it (the old water, at any order: `_refusal`, `RECEIVING_RIVER`). Water whose code EXTENDS
+#:    it (a creek flowing into the assigned line) is a genuine tributary and is climbed: it becomes the new water's
+#:    tributary. A walk whose reach holds no assigned line carries none: the rule is inert for it.
+#: A piece is "assigned" by its name tuple (`names.is_assigned_line`), so the graph alone says it.
+AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER = True
+
+
+def _assigned(node) -> bool:
+    return node is not None and is_assigned_line(node)
+
+
 def _reach_codes(graph: StreamGraph, reach) -> frozenset[str]:
-    """The watershed codes the reach's own pieces carry."""
-    return frozenset(n.wsc for r in reach if (n := graph.nodes.get(r)) is not None and n.wsc)
+    """The watershed codes the reach's own pieces carry (never an assigned piece's: its code is its OLD water's,
+    `AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER`)."""
+    return frozenset(n.wsc for r in reach if (n := graph.nodes.get(r)) is not None and n.wsc
+                     and not (AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER and _assigned(n)))
+
+
+def _old_codes(graph: StreamGraph, reach) -> frozenset[str]:
+    """(T1259) The codes the reach's assigned pieces carry: their OLD water's (`AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_
+    OLD_WATER`). Empty when the policy is off or the reach holds no assigned piece."""
+    if not AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER:
+        return frozenset()
+    return frozenset(n.wsc for r in reach if (n := graph.nodes.get(r)) is not None and n.wsc and _assigned(n))
 
 
 @functools.lru_cache(maxsize=1024)
@@ -1311,7 +1576,7 @@ def _receives(src, codes: frozenset[str]) -> bool:
 
 
 def _refusal(graph: StreamGraph, src: str, dst: str, codes: frozenset[str], *,
-             guarded: bool = True, by_order: bool = True) -> str | None:
+             guarded: bool = True, by_order: bool = True, old: frozenset[str] = frozenset()) -> str | None:
     """The CODE-AND-ORDER half of `may_enter` (which asks it last): why a walk may not step from
     `dst` up into `src` (which flows into it) — or None. Called by `may_enter` only.
 
@@ -1326,6 +1591,9 @@ def _refusal(graph: StreamGraph, src: str, dst: str, codes: frozenset[str], *,
     s, d = graph.nodes.get(src), graph.nodes.get(dst)
     if THE_WALK_NEVER_ENTERS_A_PARENT and _receives(s, codes):
         return RECEIVING_RIVER
+    if (AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER and old and s is not None and s.wsc and not _assigned(s)
+            and (s.wsc in old or s.wsc in _strict_ancestors(frozenset(old)))):
+        return RECEIVING_RIVER                 # an assigned line's old water (or above it), at any order, at any step
     if not by_order or _code_says_tributary(s, d):
         return None
     if guarded and _order_breaks(s, d) and not _is_main_outlet(graph, src, dst):
@@ -1410,8 +1678,13 @@ def expand(
     registry=None,
     own: set[str] | frozenset[str] = frozenset(),
     climb_from: set[str] | frozenset[str] = frozenset(),
+    inflows: set[str] | frozenset[str] = frozenset(),
+    stops=(),
+    met: list | None = None,
 ) -> frozenset[str]:
     """The section set a tributary-scoped rule actually covers.
+
+    `stops` / `met`: the lake rows' printed exceptions, held from where the walk enters their lake (`tributaries_of_reach`).
 
     `only=True` is `tributaries_only` — the tributaries WITHOUT the mainstem, which is a real
     regulation shape ("no fishing in tributaries above Holt Creek", 44 rules). The reach is
@@ -1435,7 +1708,7 @@ def expand(
     tribs = frozenset(
         s for s in tributaries_of_reach(graph, reach, blocked=excluded, passed=passed,
                                         guarded=guarded, cuts=cuts, own=own, climb_from=climb_from,
-                                        registry=registry)
+                                        registry=registry, inflows=inflows, stops=stops, met=met)
         if not STREAMS_ONLY or kind_of(graph, registry, s) == "stream")
     base = frozenset() if only else (reach - excluded)
     return base | tribs
@@ -1466,11 +1739,8 @@ def tributaries_between(graph: StreamGraph, section_id: str,
 
 def lake_tributaries(graph: StreamGraph, lake_id: str,
                      guarded: bool = True) -> frozenset[str]:
-    """A lake's own tributaries, excluding the river running THROUGH it.
-
-    Lake Koocanusa swallowed the whole Kootenay above it — 36,990 sections instead of
-    10,570 — before that exclusion existed.
-    """
+    """A lake's tributaries by the bare walk, excluding the river running THROUGH it (no `Reach.inflows` here: a rule's
+    lake takes its through-river through `reach.build._expander`, T1177)."""
     return tributaries_of_reach(graph, {lake_id}, guarded=guarded)
 
 

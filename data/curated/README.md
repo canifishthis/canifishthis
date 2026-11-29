@@ -17,6 +17,7 @@ who reads it); every folder has a README.
 | [`inseason/`](inseason/README.md) | in-season notices bound to waters |
 | [`runtiming/`](runtiming/README.md) | the owner's run-timing calls |
 | [`review/`](review/README.md) | the review app's state: the append-only marks, closed domains |
+| [`bathymetry/`](bathymetry/README.md) | the accepted lake depth-sheet placings and the printed charts' depth units |
 
 The category splits again, and the split is the one people get wrong:
 
@@ -34,7 +35,7 @@ negative `blk` ids are a live ABI — reminting them strands every cut bound to 
 
 ```python
 from pipeline.common.curated import CURATED
-CURATED.waters.cuts              # pydantic-validated at first access (config.yaml `curated:`)
+CURATED.waters.cuts              # pydantic-validated at first access (its field's `At` in pipeline/common/curated.py)
 CURATED.gauges.matches
 ```
 
@@ -53,5 +54,5 @@ python -m pipeline.tools.audit.check_curated --waters   # the hand-edited waters
 ## Writing here
 
 The review app's saves land as marks (`review/marks.jsonl`, append-only) and write through to the final file of their
-domain (`pipeline.regs.review.apply`). By hand: back up first (AGENTS rule 2) and write region files through
+domain (`pipeline.regs.review.apply`). By hand: back up first (AGENTS A2) and write region files through
 `pipeline.regs.parsing.io.write_entryfile`, which validates the whole file.

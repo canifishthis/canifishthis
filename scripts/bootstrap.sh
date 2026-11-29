@@ -1,16 +1,23 @@
 #!/bin/bash
 # bootstrap.sh — a fresh clone to a machine that can run `python -m pipeline build` (T416).
 #
-#   bash scripts/bootstrap.sh            # tools check, venv, pinned inputs, synopsis extraction backup
+#   bash scripts/bootstrap.sh              # tools check, git hooks, venv, JS install, pinned inputs, basemap, DFO pages
+#   bash scripts/bootstrap.sh --setup-only # the same up to and including the installs; fetches NOTHING (T1120)
 #
 # Re-runnable: each step skips what is already done (the pinned downloads resume). It never fetches the live sources:
 # `data/source/pins.json` names the exact bytes the live release was built from. Refreshing from upstream is a separate
 # choice (`python data/fetch_data.py`, then `python -m pipeline.tools.source_pins pin …`). Runbook:
-# handoff/PLAN/runbooks/fresh-machine.md.
+# docs/runbooks/fresh-machine.md.
 #
 # Secrets are not needed to build. To upload: rclone remote `r2:` (R2 S3 token) and wrangler login (staging deploys).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+setup_only=0
+case "${1:-}" in
+  --setup-only) setup_only=1 ;;
+  "") ;;
+  *) echo "usage: bash scripts/bootstrap.sh [--setup-only]" >&2; exit 2 ;;
+esac
 t() { echo "[$(date '+%F %T')] $*"; }
 t0=$SECONDS
 
@@ -21,7 +28,11 @@ if (( ${#missing[@]} )); then
   echo "missing: ${missing[*]} — on a Mac: brew install tippecanoe pmtiles   (tile-join comes with tippecanoe)" >&2
   exit 1
 fi
-for tool in rclone node; do command -v "$tool" >/dev/null || echo "  (optional, for uploads/the app: $tool not found)"; done
+for tool in rclone node pnpm gh jq; do command -v "$tool" >/dev/null || echo "  (optional, for uploads/the app/CI status: $tool not found)"; done
+
+# (T1120) the versioned commit-msg / pre-push hooks: once per clone (worktrees share it)
+t "git hooks (core.hooksPath .githooks)"
+git config core.hooksPath .githooks
 
 PY=${PYTHON:-python3.13}
 if [[ ! -x .venv/bin/python ]]; then
@@ -30,6 +41,19 @@ if [[ ! -x .venv/bin/python ]]; then
   .venv/bin/pip install -q --upgrade pip
 fi
 .venv/bin/pip install -q -r requirements.txt -c constraints.txt     # pinned: the live release's exact versions
+
+# (T1120) the JS install: the app workspace, which also holds the commit-msg hook's commitlint
+if command -v pnpm >/dev/null; then
+  t "app install (pnpm -C app install --frozen-lockfile)"
+  pnpm -C app install --frozen-lockfile
+else
+  echo "  (pnpm not found: skipped the app install; the commit-msg hook needs it. See app/package.json packageManager)"
+fi
+
+if (( setup_only )); then
+  t "setup only ($((SECONDS - t0)) s): tools, hooks, .venv, app install. Nothing was fetched. Next: bash scripts/bootstrap.sh"
+  exit 0
+fi
 
 t "pinned inputs (data/source/pins.json)"
 .venv/bin/python -m pipeline.tools.source_pins fetch

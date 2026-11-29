@@ -33,6 +33,11 @@ import { clearPanelCache, resetChartPrefs } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { LIGHT } from "./theme";
 
+
+// (T1205) a reading is current by the clock: these fixtures read at 2026-09-04T06:00Z, so the clock is 06:05Z that day
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true }); vi.setSystemTime(Date.parse("2026-09-04T06:05:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
+
 afterEach(cleanup);
 beforeEach(() => { clearPanelCache(); resetChartPrefs(); });
 
@@ -145,7 +150,6 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "Lower than 5 to 9 days in 10 for early September · this spot drains 50 km²",
     "Now",
     "Forecast",
-    "Change",
     "3 gauges behind this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
     "LEAD",
     "Lead Creek near Town",
@@ -289,11 +293,11 @@ describe("P16: one reading order", () => {
   // ONE SET OF CHIPS IN THE PANEL. The owner's rule (2026-10-20) is not "exactly one control
   // in the app": the Conditions map has its own in the corner (MapScreen.test.tsx), the panel
   // has this one in its header, and both set ONE horizon state (HorizonShared.test.tsx).
-  it("has one set of horizon chips in its header, ten days included", async () => {
+  it("has one set of horizon chips in its header, the row's seven days (T1189: Now .. +7, no Change)", async () => {
     await draw("estimate");
     expect(screen.queryByText(chipOf(1))).toBeNull();               // (T367) the days wait in the drop-down
     openDays();
-    for (const chip of ["Now", ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(chipOf)])
+    for (const chip of ["Now", ...[1, 2, 3, 4, 5, 6, 7].map(chipOf)])
       expect(screen.getAllByText(chip)).toHaveLength(1);
   });
 

@@ -24,11 +24,11 @@ import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, cr
          type Held, type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { fillDayFlow, onVisit, visitIdOf, storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo, openPhotos, openSpots, needsRefresh, refreshSpot, syncBackupSet,
+import { fillDayFlow, onVisit, visitIdOf, storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo, openPhotos, openSpots, needsRefresh, refreshSpot, syncBackupSet,
          type DayFlowAnswer, type Spot } from "@app/data/spots";
 import { Button, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useRefreshOnReconnect, useApplyCurtain, createReplacedState, loadLiveRelease, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, useSpots, type MapTiles, type ReplacedRaised,
+import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useRefreshOnReconnect, useApplyCurtain, createReplacedState, loadLiveRelease, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, useSpots, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, startNeedsRelease, startNoticeLine,
          type AddressState, type PairingInput, type Route, type SpotPhotos, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
@@ -113,6 +113,8 @@ const DATA_FETCH: typeof fetch = Object.keys(VERSION_HEADERS).length
  * last told (`crashWhere(place.route)`), and the install id; nothing is sent offline or when the switch is off.
  */
 const crashSetting = createCrashSetting(openCrashSettingStore());
+/** (T1214) the "Zoom buttons" switch: off by default, kept on the device */
+const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 const crashContext = { release: "none" };
 /** (T352) the random install id, made once on this device: crash reports and problem reports carry the same one */
 const INSTALL = installId(openInstallIdStore());
@@ -558,7 +560,7 @@ export default function App() {
     // is proven against the tiles DRAWN (`releaseMapInput`, tested in ui/release.test.ts)
     // T01: the loader goes to the water screen too — the Regulations page reads water / regs-<region> / regs-sid
     // through it (no regs store file of its own)
-    // the satellite imagery is Esri's, online (never in a release): `IMAGERY_TILES`
+    // the satellite imagery is the provider in use's (`IMAGERY`: Esri's), online (never in a release): `IMAGERY_TILES`
     // (T831) and a phone's reader of its installed atlas by range (the route map's lines); none on the web
     // (`@app/data/release/platform` `atlasRange`)
     const m = releaseMapInput(b, ENDPOINTS.tiles);
@@ -706,6 +708,7 @@ export default function App() {
     <SafeAreaProvider>
     <NetRoot net={NET} connectivity={connectivity} store={dataModeStore}>
     <CrashSettingRoot setting={CRASH_URL ? crashSetting : null}>
+    <ZoomButtonsRoot setting={zoomButtons}>
     <NotifyRoot controls={notifications}>
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.card }}>
       <StatusBar barStyle={name === "dark" ? "light-content" : "dark-content"} />
@@ -861,6 +864,7 @@ export default function App() {
       )}
     </SafeAreaView>
     </NotifyRoot>
+    </ZoomButtonsRoot>
     </CrashSettingRoot>
     </NetRoot>
     </SafeAreaProvider>

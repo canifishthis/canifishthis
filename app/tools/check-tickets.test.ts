@@ -10,16 +10,32 @@
 import { describe, expect, it } from "vitest";
 import { repoData } from "../conformance/src/repoData";
 // A plain .mjs gate (it runs under node as `pnpm tickets`), imported for its functions.
-import { CLOSED, RUNBOOK_MAKES, LEFT_CELL_MAX, checkDocs, checkLedger, citedPaths, idOfFile, ledgerRows, readDocs, readRepo, ruleIds, runbookPaths, statusKeyword } from "./check-tickets.mjs";
-import { LEDGER_POINTER, OWNER_PAGE_TEXT, ROW_HEADER, ROW_SEP, ledgerViews, readOwnerItems, readWorkTree, setRow, stripRow, ticketRow } from "./ledger.mjs";
+import { CLOSED, LEGACY_RESTART, RESTART_DIR, RESTART_MAX, RUNBOOK_MAKES, START_HERE_MAX, LEFT_CELL_MAX, checkDocs, checkLedger, citedPaths, idOfFile, ledgerRows, readDocs, readRepo, ruleIds, runbookPaths, statusKeyword } from "./check-tickets.mjs";
+import { LEDGER_POINTER, ROW_HEADER, ROW_SEP, ledgerViews, readWorkTree, setRow, stripRow, ticketRow } from "./ledger.mjs";
 
-type Legacy = { readme: string; doneLedger: string | null; ownerPage: string };
-type Input = { tickets: { name: string; text: string }[]; subjects: string[]; ownerTodo: string; ownerProblems: string[]; legacy: Legacy;
-  claims: { name: string; text: string }[] };
+type Legacy = { readme: string; doneLedger: string | null; retired: string[] };
+type Closed = { id: string; title: string; status: string; commits: string; release: string; left: string; archive: string; tokens: string };
+type Input = { tickets: { name: string; text: string }[]; subjects: string[]; unfiled: string; extraProblems: string[]; legacy: Legacy;
+  claims: { name: string; text: string }[]; closed: Closed[] };
 const repoRoot = new URL("../..", import.meta.url).pathname;
 /** the repo as it is: every ticket file with its row (T1041), the owner items, the old places */
 const repo = readRepo(repoRoot) as Input;
-const real = repo;
+/**
+ * (T1081) The closed tickets are archived: their files are gone, their lines are in closed.tsv. The mutation tests below
+ * need a CLOSED ticket FILE to break (a DONE one with a hash), so `real` is the repo plus two made-up ones, T84 and T02,
+ * with their claims, taken out of closed.tsv so the id is used once.
+ */
+const fixture = (id: string, slug: string, title: string) => ({
+  name: `${id}-${slug}.md`,
+  text: `# ${id} — ${title}\n\nStatus: DONE — abc1234.\n\n${ROW_HEADER}\n${ROW_SEP}\n| ${id} | ${title} | DONE | abc1234 | — |\n\nSource: made up.\n`,
+});
+const fixtures = [fixture("T84", "ticket-ledger-guard", "ticket ledger guard"), fixture("T02", "blob-codec", "blob codec (fflate dict-inflate + UTF-8 decode)")];
+const real: Input = {
+  ...repo,
+  tickets: [...repo.tickets, ...fixtures].sort((a, b) => (a.name < b.name ? -1 : 1)),
+  claims: [...repo.claims, ...fixtures.map((f) => ({ name: idOfFile(f.name)!, text: `${f.name}\n` }))],
+  closed: repo.closed.filter((r) => !["T84", "T02"].includes(r.id)),
+};
 
 const withTicket = (input: Input, id: string, edit: (text: string) => string): Input => ({
   ...input,
@@ -41,20 +57,24 @@ const noGit: Input = { ...real, subjects: [] };
 describe("the real ledger", () => {
   it("is whole", () => {
     expect(checkLedger(repo)).toEqual([]);
+    expect(checkLedger(real)).toEqual([]);
   });
 
   it("was actually read: every ticket file holds its own row, the views split it, and commit subjects were scanned", () => {
     const fileIds = repo.tickets.map((t) => idOfFile(t.name)).sort();
     const rows = repo.tickets.map((t) => ticketRow(t.name, t.text).row!);
     expect(rows.map((r) => r.id).sort()).toEqual(fileIds);
+    // (T1081) the closed ones are lines of closed.tsv, not files: none of them is both
+    expect(repo.closed.length).toBeGreaterThan(100);
+    expect(repo.closed.filter((r) => fileIds.includes(r.id))).toEqual([]);
     // the split is real: the DONE view holds rows, every one closed, and the ledger view still holds the rows in work
-    const v = ledgerViews(repo.tickets);
+    const v = ledgerViews(repo.tickets, repo.closed);
     const open = ledgerRows(v.ledger) as { status: string }[], closed = ledgerRows(v.done) as { status: string }[];
     expect(closed.length).toBeGreaterThan(100);
     expect(closed.filter((r) => !CLOSED.includes(statusKeyword(r.status)))).toEqual([]);
     expect(open.length).toBeGreaterThan(10);
     expect(open.filter((r) => CLOSED.includes(statusKeyword(r.status)))).toEqual([]);
-    expect(open.length + closed.length).toBe(fileIds.length);
+    expect(open.length + closed.length).toBe(fileIds.length + repo.closed.length);
     expect(fileIds.length).toBeGreaterThan(100);
     expect(real.subjects.some((s) => /\bT84\b|\bT56\b/.test(s))).toBe(true);
     // Scoped to the tickets era: "T3a" (an older plan, before the tickets folder) is not scanned.
@@ -77,10 +97,11 @@ describe("the guard fires (mutation)", () => {
   it("on two ticket files with the same id", () => {
     const t84 = real.tickets.find((t) => idOfFile(t.name) === "T84")!;
     const input = { ...noGit, tickets: [...real.tickets, { name: "T84-another-slug.md", text: t84.text }] };
-    expect(checkLedger(input)).toEqual([
-      'T84: handoff/PLAN/app-integration/tickets/ids/T84 claims "T84-ticket-ledger-guard.md", but the ticket file is T84-another-slug.md: one number, one ticket',
+    // the list is sorted by its text, and that text starts with a folder name the rename changes: compare as a set (T1081)
+    expect(new Set(checkLedger(input))).toEqual(new Set([
+      'T84: tickets/ids/T84 claims "T84-ticket-ledger-guard.md", but the ticket file is T84-another-slug.md: one number, one ticket',
       "T84: more than one ticket file (T84-another-slug.md, T84-ticket-ledger-guard.md)",
-    ]);
+    ]));
   });
 
   it("on a removed Status line", () => {
@@ -100,7 +121,7 @@ describe("the guard fires (mutation)", () => {
   it("on a ticket file removed while commits still name it", () => {
     const input = { ...real, tickets: real.tickets.filter((t) => idOfFile(t.name) !== "T84") };
     expect(checkLedger(input)).toEqual(["T84: named in a commit subject but missing from the ledger",
-      'handoff/PLAN/app-integration/tickets/ids/T84: claims "T84-ticket-ledger-guard.md", which is not a ticket file of that number']);
+      'tickets/ids/T84: claims "T84-ticket-ledger-guard.md", which is not a ticket file of that number']);
   });
 
   it("(T1041) on a row twice in one file, a row of another ticket, a block with no row", () => {
@@ -140,6 +161,50 @@ describe("the guard fires (mutation)", () => {
   });
 });
 
+// ---- T1081: a closed ticket is a line of closed.tsv (its text is in archive/*.tar.gz), no file, no claim ----
+describe("T1081 archived tickets", () => {
+  const line = (id: string, over: Partial<Closed> = {}): Closed => ({ id, title: "x", status: "DONE", commits: "abc1234", release: "", left: "—", archive: "closed-2026", tokens: "", ...over });
+  const gone = (id: string) => ({ ...noGit, tickets: noGit.tickets.filter((t) => idOfFile(t.name) !== id), claims: noGit.claims.filter((c) => c.name !== id) });
+  it("a Tnnn named in a commit subject is satisfied by a closed.tsv line, and by nothing else", () => {
+    const input = { ...gone("T84"), subjects: ["T84: ticket-ledger guard"] };
+    expect(checkLedger({ ...input, closed: [line("T84")] })).toEqual([]);
+    expect(checkLedger({ ...input, closed: [] })).toEqual(["T84: named in a commit subject but missing from the ledger"]);
+  });
+  it("a number is used once: an id in closed.tsv with a file or a claim still here fails", () => {
+    expect(checkLedger({ ...noGit, closed: [line("T84")] })).toEqual([
+      "T84: T84-ticket-ledger-guard.md is still here but T84 is in tickets/closed.tsv: a number is used once",
+      "tickets/ids/T84: T84 is in tickets/closed.tsv (archived): its number is kept there, delete the claim"]);
+    const claimOnly = { ...gone("T84"), claims: noGit.claims };
+    expect(checkLedger({ ...claimOnly, closed: [line("T84")] })).toEqual([
+      "tickets/ids/T84: T84 is in tickets/closed.tsv (archived): its number is kept there, delete the claim"]);
+  });
+  it("a closed.tsv line is held to the closed rules: DONE / DROPPED only, a hash on DONE, a short last cell", () => {
+    const input = gone("T84");
+    expect(checkLedger({ ...input, closed: [line("T84", { status: "OPEN" })] })).toEqual([
+      'T84: tickets/closed.tsv holds it as "OPEN": only DONE / DROPPED tickets are archived']);
+    expect(checkLedger({ ...input, closed: [line("T84", { commits: "—" })] })).toEqual([
+      "T84: tickets/closed.tsv row is DONE with no commit hash"]);
+    expect(checkLedger({ ...input, closed: [line("T84", { status: "DROPPED", commits: "—" })] })).toEqual([]);
+    expect(checkLedger({ ...input, closed: [line("T84", { left: "x".repeat(LEFT_CELL_MAX + 1) })] })).toEqual([
+      `T84: tickets/closed.tsv row's last cell is ${LEFT_CELL_MAX + 1} characters (max ${LEFT_CELL_MAX})`]);
+  });
+  it("the closed lines must be given, never read as 'nothing archived'", () => {
+    const { closed: _none, ...without } = noGit;
+    expect(() => checkLedger(without as Input)).toThrow(/needs closed/);
+  });
+  it("the commit check sees the archived ids (ledgerIds)", async () => {
+    const { ledgerIds } = await import("./check-tickets.mjs");
+    const ids = ledgerIds(repoRoot) as Set<string>;
+    expect(repo.closed.every((r) => ids.has(r.id))).toBe(true);
+    expect(repo.tickets.every((t) => ids.has(idOfFile(t.name)!))).toBe(true);
+  });
+  it("the real closed.tsv reads clean: every ticket claimed once, in id order, with no file left", () => {
+    expect(repo.extraProblems).toEqual([]);
+    expect(new Set(repo.closed.map((r) => r.id)).size).toBe(repo.closed.length);
+    expect(repo.closed.filter((r) => repo.claims.some((c) => c.name === r.id))).toEqual([]);
+  });
+});
+
 describe("statusKeyword", () => {
   it("(T437) knows exactly the statuses the README defines", async () => {
     const { STATUSES } = await import("./check-tickets.mjs");
@@ -161,52 +226,42 @@ describe("T1041 the old places hold no row and no item", () => {
     expect(() => checkLedger(without as Input)).toThrow(/needs legacy/);
     expect(() => checkLedger({ ...noGit, legacy: { ...noGit.legacy, doneLedger: undefined as unknown as null } })).toThrow(/needs legacy/);
   });
-  it("the real README holds the pointer, no row; DONE.md is gone; OWNER-TODO.md is the pointer page", () => {
+  it("the real README holds the pointer, no row; DONE.md is gone; the owner to-do page and folder are retired", () => {
     expect(real.legacy.readme).toContain(LEDGER_POINTER.trim());
     expect(real.legacy.doneLedger).toBeNull();
-    expect(real.legacy.ownerPage).toBe(OWNER_PAGE_TEXT);
+    expect(real.legacy.retired).toEqual([]);
   });
   it("a row typed into README.md the old way fails, naming the way to carry it", () => {
     const readme = real.legacy.readme.replace(LEDGER_POINTER.trim(), `## Ledger\n\n${ROW_HEADER}\n${ROW_SEP}\n${rowOf(noGit, "T84")}`);
     expect(checkLedger({ ...noGit, legacy: { ...noGit.legacy, readme } })).toEqual([
-      "handoff/PLAN/app-integration/tickets/README.md holds 1 ledger row(s) (T84…): a row lives in its ticket file under the Status line (T1041); " +
-      "`node app/tools/ledger.mjs --resolve` carries an old-style branch's rows"]);
+      "tickets/README.md holds 1 ledger row(s) (T84…): a row lives in its ticket file under the Status line (T1041); " +
+      "move each row into its ticket file by hand (the one-row table under the Status line), then empty this table"]);
   });
   it("a DONE.md that comes back fails, even an empty one", () => {
-    expect(checkLedger({ ...noGit, legacy: { ...noGit.legacy, doneLedger: "" } })[0]).toMatch(/^handoff\/PLAN\/app-integration\/tickets\/DONE\.md exists/);
+    expect(checkLedger({ ...noGit, legacy: { ...noGit.legacy, doneLedger: "" } })[0]).toMatch(/^tickets\/DONE\.md exists/);
   });
-  it("an owner item typed into OWNER-TODO.md fails", () => {
-    const ownerPage = `${real.legacy.ownerPage}\n## 2026-11-25: a new item the old way\n- x\n`;
-    expect(checkLedger({ ...noGit, legacy: { ...noGit.legacy, ownerPage } })).toEqual([
-      'handoff/PLAN/OWNER-TODO.md holds a "## " section (## 2026-11-25: a new item the old way): an owner item is a file of its own in handoff/PLAN/owner-todo/ (T1041)']);
+  it("(T1081) the retired owner to-do page or folder coming back fails, naming the Owner block", () => {
+    const out = checkLedger({ ...noGit, legacy: { ...noGit.legacy, retired: ["docs/OWNER-TODO.md", "docs/owner-todo"] } });
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatch(/^docs\/OWNER-TODO\.md exists: it was retired \(T1081\): an owner ask is a line of the "## Owner" block/);
+    expect(out[1]).toMatch(/^docs\/owner-todo exists: it was retired/);
+    expect(() => checkLedger({ ...noGit, legacy: { ...noGit.legacy, retired: undefined as unknown as string[] } })).toThrow(/needs legacy/);
   });
-  it("what is wrong with an owner item file fails the guard", () => {
-    const files = readWorkTree(repoRoot).ownerFiles!;
-    expect(readOwnerItems(files).problems).toEqual([]);
-    const broken = readOwnerItems(files.map((f, i) => (i === 1 ? { ...f, text: f.text.replace(/^order: .*\n\n/, "") } : f)));
-    expect(checkLedger({ ...noGit, ownerProblems: broken.problems })).toEqual([`handoff/PLAN/owner-todo/${files[1]!.name}: the first line must be "order: <number>" and the second blank`]);
-  });
-  it("the pointer texts are exact: a bullet appended to OWNER-TODO.md, a line added to README's ledger section, fail", () => {
-    const ownerPage = `${real.legacy.ownerPage}- Look (you): something added the old way\n`;
-    expect(checkLedger({ ...noGit, legacy: { ...noGit.legacy, ownerPage } })).toEqual([
-      `handoff/PLAN/OWNER-TODO.md is not the pointer page (it differs at line ${OWNER_PAGE_TEXT.split("\n").length}): an owner item is a file of its own in handoff/PLAN/owner-todo/ (T1041); text added here never reaches the view`]);
+  it("a line added to README's ledger section fails", () => {
     const readme = real.legacy.readme.replace(LEDGER_POINTER.trim(), `${LEDGER_POINTER.trim()}\n- T1099 is next (typed here the old way)`);
     expect(checkLedger({ ...noGit, legacy: { ...noGit.legacy, readme } })).toEqual([
-      'handoff/PLAN/app-integration/tickets/README.md: its "## Ledger" section is not the pointer text (ledger.mjs LEDGER_POINTER): a row lives in its ticket file (T1041), nothing is written there']);
+      'tickets/README.md: its "## Ledger" section is not the pointer text (ledger.mjs LEDGER_POINTER): a row lives in its ticket file (T1041), nothing is written there']);
   });
   it("(T1041) every ticket claims its number in tickets/ids/, and the claims must be given", () => {
     expect(real.claims.length).toBe(real.tickets.length);
     expect(checkLedger({ ...noGit, claims: real.claims.filter((c) => c.name !== "T84") })).toEqual([
-      "T84: no number claim handoff/PLAN/app-integration/tickets/ids/T84 (node app/tools/ledger.mjs --claim writes it): two PRs that take one number must collide there"]);
+      "T84: no number claim tickets/ids/T84 (node app/tools/ledger.mjs --claim writes it): two PRs that take one number must collide there"]);
     const { claims: _none, ...without } = noGit;
     expect(() => checkLedger(without as Input)).toThrow(/needs claims/);
   });
-  it("(T1041) a conflict marker left in a ticket or an owner item fails", () => {
+  it("(T1041) a conflict marker left in a ticket fails", () => {
     expect(checkLedger(withTicket(noGit, "T84", (t) => `${t}\n<<<<<<< new-style side\nx\n=======\ny\n>>>>>>> old-style side\n`))).toEqual([
       "T84: T84-ticket-ledger-guard.md holds a merge-conflict marker line (<<<<<<< / >>>>>>>): settle it"]);
-    const files = readWorkTree(repoRoot).ownerFiles!;
-    const marked = readOwnerItems(files.map((f, i) => (i === 2 ? { ...f, text: `${f.text}>>>>>>> old-style side\n` } : f)));
-    expect(marked.problems).toEqual([`handoff/PLAN/owner-todo/${files[2]!.name}: holds a merge-conflict marker line (<<<<<<< / >>>>>>>): settle it`]);
   });
   it("(T540, now by construction) a row's view follows its status: T84 reopened leaves the DONE view by itself", () => {
     const reopened = withRow(noGit, "T84", withStatus(rowOf(noGit, "T84"), "OPEN"));
@@ -222,9 +277,6 @@ const withT84 = (status: string): Input => {
   const kw = ["IN REVIEW", "PARTIAL", "IN PROGRESS", "DONE"].find((k) => status.startsWith(k))!;
   return withTicket(withRow(noGit, "T84", withStatus(rowOf(noGit, "T84"), kw)), "T84", (t) => t.replace(/^Status:.*$/m, `Status: ${status}`));
 };
-/** a text the owner to-do holds that no ticket's Status cites today (removing it must name T84 alone) */
-const OWNER_TEXT = [...real.ownerTodo.matchAll(/\*\*([^*"]{8,40})\*\*/g)].map((m) => m[1]!)
-  .find((text) => !real.tickets.some((t) => t.text.split("\n").slice(0, 6).join("\n").includes(text)))!;
 
 describe("T539 a status names its step", () => {
   it("the real ledger passes, with no grandfather list", () => {
@@ -232,16 +284,33 @@ describe("T539 a status names its step", () => {
   });
   it("IN REVIEW with no step fails", () => {
     expect(checkLedger(withT84("IN REVIEW — abc1234"))).toEqual([
-      'T84: IN REVIEW names no step: add `owner: OWNER-TODO "<text>"` or `left (Claude): …` to the Status line']);
+      'T84: IN REVIEW names no step: add `owner: see ## Owner` (with an open line in the ticket\'s "## Owner" block) or `left (Claude): …` to the Status line']);
   });
   it("PARTIAL with no step fails", () => {
     expect(checkLedger(withT84("PARTIAL — abc1234 half done"))[0]).toMatch(/T84: PARTIAL names no step/);
   });
-  it("an owner-todo text that exists passes; one that is gone fails", () => {
-    expect(OWNER_TEXT).toBeTruthy();
-    expect(checkLedger(withT84(`IN REVIEW — abc1234; owner: OWNER-TODO "${OWNER_TEXT}"`))).toEqual([]);
-    const gone = { ...withT84(`IN REVIEW — abc1234; owner: OWNER-TODO "${OWNER_TEXT}"`), ownerTodo: real.ownerTodo.split(OWNER_TEXT).join("x") };
-    expect(checkLedger(gone)).toEqual([`T84: Status cites OWNER-TODO "${OWNER_TEXT}", which no owner-todo item holds (handoff/PLAN/owner-todo/)`]);
+  it("(T1081) `owner: see ## Owner` needs an open line in the ticket's Owner block; an answered one or none fails", () => {
+    const status = "IN REVIEW — abc1234; owner: see ## Owner";
+    const owner = (...lines: string[]) => (t: string) => `${t.replace(/\n*$/, "\n")}\n## Owner\n\n${lines.join("\n")}\n`;
+    expect(checkLedger(withTicket(withT84(status), "T84", owner("- [ ] 2026-11-25 — look at the shots")))).toEqual([]);
+    const none = `T84: Status says \`owner: see ## Owner\` but the ticket's "## Owner" block holds no open line`;
+    expect(checkLedger(withT84(status))).toEqual([none]);
+    expect(checkLedger(withTicket(withT84(status), "T84", owner('- [x] 2026-11-25 — looked → "fine" (2026-11-26)')))).toEqual([none]);
+    expect(checkLedger(withT84(`IN REVIEW — abc1234; owner: OWNER-TODO "x"`))[0]).toMatch(/^T84: Status cites OWNER-TODO, which is retired \(T1081\)/);
+  });
+  it("(T1081) an Owner block that does not parse fails: an undated open line, a stray line, a second block", () => {
+    const add = (body: string) => withTicket(noGit, "T84", (t) => `${t.replace(/\n*$/, "\n")}\n${body}\n`);
+    expect(checkLedger(add("## Owner\n\n- [ ] no date here"))).toEqual(
+      ['T84: an open owner line has no date: "no date here" (write "- [ ] YYYY-MM-DD — <ask>")']);
+    expect(checkLedger(add("## Owner\n\njust words"))[0]).toMatch(/^T84: owner line "just words" must read/);
+    expect(checkLedger(add("## Owner\n- [x] 2026-11-25 — a → \"b\"\n\n## Owner\n- [x] 2026-11-25 — c"))).toEqual(['T84: more than one "## Owner" block (keep one)']);
+    expect(checkLedger({ ...noGit, unfiled: "## Waiting\n- [ ] no date\n" })[0]).toMatch(/OWNER-UNFILED\.md "Waiting": an open owner line has no date/);
+  });
+  it("(T1081) a DONE ticket holds no open owner line; an answered one is fine", () => {
+    const owner = (line: string) => (t: string) => `${t.replace(/\n*$/, "\n")}\n## Owner\n\n${line}\n`;
+    expect(checkLedger(withTicket(noGit, "T84", owner("- [ ] 2026-11-25 — still waiting")))).toEqual(
+      ['T84: DONE but its "## Owner" block holds 1 open line(s) ("still waiting"): answer or take them out (a closed ticket has no open owner line)']);
+    expect(checkLedger(withTicket(noGit, "T84", owner('- [x] 2026-11-25 — waited → "ok" (2026-11-26)')))).toEqual([]);
   });
   it("IN REVIEW whose only step is Claude's is IN PROGRESS; PARTIAL with Claude's step is fine", () => {
     expect(checkLedger(withT84("IN REVIEW — abc1234; left (Claude): run the emulator"))).toEqual([
@@ -267,32 +336,53 @@ describe("T539 the docs guard", () => {
   const live = () => ({ ...docs });
   it("the real docs pass, and the guard actually read them", () => {
     expect(checkDocs(docs)).toEqual([]);
-    expect(docs.restartName).toMatch(/^NEXT-SESSION-/);
-    expect(citedPaths(docs.ownerTodo).length).toBeGreaterThan(5);
-    expect(citedPaths(docs.startHere)).toContain("handoff/PLAN/app-integration/tickets/README.md");
+    expect(docs.restartPages.map((r: { name: string }) => r.name)).toContain("cleanup.md");
+    expect(docs.restartFiles).toEqual(expect.arrayContaining(LEGACY_RESTART));
+    expect(citedPaths(docs.startHere)).toContain("tickets/README.md");
     expect(ruleIds(docs.agents).length).toBeGreaterThan(60);
   });
-  it("(T1041) the owner pointer page must be read", () => {
-    const { ownerPage: _gone, ...without } = docs;
-    expect(checkDocs(without as typeof docs)).toContain("no text was read for handoff/PLAN/OWNER-TODO.md (ownerPage): the dead-path guard covers it");
+  it("(T1081) the restart pages must be given, never read as 'no restart pages'", () => {
+    const { restartPages: _gone, ...without } = docs;
+    expect(checkDocs(without as typeof docs)).toContain('no restart pages were read (restartPages, restartFiles): never "no restart pages to check" (T1081)');
   });
   it("fails on stray lines above STATUS's title", () => {
     expect(checkDocs({ ...live(), status: "- left over\n# Where things stand\n" })[0]).toMatch(/must start with its title/);
   });
-  it("fails on a dead path in each of the three documents", () => {
-    for (const k of ["startHere", "restart", "ownerTodo", "ownerPage"] as const) {
-      const out = checkDocs({ ...live(), [k]: `${docs[k]}\n see \`app/tools/does-not-exist.mjs\`` });
-      expect(out.some((m: string) => /cites app\/tools\/does-not-exist\.mjs, which does not exist/.test(m))).toBe(true);
-    }
+  it("fails on a dead path in START-HERE and in a restart page", () => {
+    const dead = "\n see `app/tools/does-not-exist.mjs`";
+    expect(checkDocs({ ...live(), startHere: `${docs.startHere}${dead}` }).some((m: string) => /START-HERE\.md cites app\/tools\/does-not-exist\.mjs, which does not exist/.test(m))).toBe(true);
+    const pages = docs.restartPages.map((r: { name: string; text: string }, i: number) => (i === 0 ? { ...r, text: `${r.text}${dead}` } : r));
+    expect(checkDocs({ ...live(), restartPages: pages }).some((m: string) => /restart\/.*cites app\/tools\/does-not-exist\.mjs, which does not exist/.test(m))).toBe(true);
   });
   it("a git-ignored output path may be absent; a glob or placeholder is not a path", () => {
-    const base = { ...live(), restart: "`app/dist/gone` `app/tools/*.mjs` `data/release/<r-id>`", isIgnored: (p: string) => p.startsWith("app/dist/") || docs.isIgnored(p) };   // the other live docs keep the real answer: a
+    const base = { ...live(), restartPages: docs.restartPages.map((r: { name: string; text: string }, i: number) => (i === 0 ? { ...r, text: "`app/dist/gone` `app/tools/*.mjs` `data/release/<r-id>`" } : r)), startHere: `${docs.startHere}`, isIgnored: (p: string) => p.startsWith("app/dist/") || docs.isIgnored(p) };   // the other live docs keep the real answer: a
     // fresh clone (CI) has no CLAUDE.md and no gauge feeds folder, both git-ignored
     expect(checkDocs(base)).toEqual([]);
   });
-  it("fails on state in the restart page (release id, build number)", () => {
-    const out = checkDocs({ ...live(), restart: `${docs.restart}\nLATEST = r-0123456789ab; Build 99 on Play` });
-    expect(out.filter((m: string) => /holds state/.test(m))).toHaveLength(2);
+  it("fails on state in a restart page (release id, build number)", () => {
+    const pages = docs.restartPages.map((r: { name: string; text: string }) => ({ ...r, text: `${r.text}\nLATEST = r-0123456789ab; Build 99 on Play` }));
+    const out = checkDocs({ ...live(), restartPages: pages });
+    expect(out.filter((m: string) => /holds state/.test(m))).toHaveLength(2 * pages.length);
+  });
+  it("(T1081) START-HERE links every restart page and nothing missing; each is short, so is START-HERE", () => {
+    const names = docs.restartPages.map((r: { name: string }) => r.name);
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(docs.startHere).toContain(`${RESTART_DIR}/${n}`);
+    const extra = [...docs.restartPages, { name: "unlisted.md", text: "# x\n" }];
+    expect(checkDocs({ ...live(), restartPages: extra })).toEqual([`${RESTART_DIR}/unlisted.md is not linked from START-HERE.md (it lists every live chat's page; delete the page when its chat ends)`]);
+    const ghost = `${docs.startHere}\n\`${RESTART_DIR}/ghost.md\``;
+    expect(checkDocs({ ...live(), startHere: ghost.split("\n").slice(0, START_HERE_MAX - 1).join("\n") + `\n\`${RESTART_DIR}/ghost.md\`` })).toEqual([
+      `START-HERE.md cites ${RESTART_DIR}/ghost.md, which does not exist`, `START-HERE.md links ${RESTART_DIR}/ghost.md, which does not exist`]);
+    const long = docs.restartPages.map((r: { name: string; text: string }, i: number) => (i === 0 ? { ...r, text: `${r.text.replace(/\n+$/, "")}\n${"filler\n".repeat(RESTART_MAX)}` } : r));
+    expect(checkDocs({ ...live(), restartPages: long })).toEqual([`${RESTART_DIR}/${names[0]} is ${long[0].text.replace(/\n+$/, '').split('\n').length} lines (max ${RESTART_MAX}): a restart page is short; the ticket and STATUS hold the detail`]);
+    expect(checkDocs({ ...live(), startHere: `${docs.startHere}${"filler\n".repeat(START_HERE_MAX)}` })[0]).toMatch(new RegExp(`^START-HERE\\.md is \\d+ lines \\(max ${START_HERE_MAX}\\)`));
+  });
+  it("(T1081) a restart page outside restart/ fails unless it is one of the four named legacy pages", () => {
+    expect(LEGACY_RESTART).toHaveLength(4);
+    expect(checkDocs({ ...live(), restartFiles: [...docs.restartFiles, "docs/RESTART-new-chat.md"] })).toEqual([
+      "docs/RESTART-new-chat.md is a restart page outside docs/agents/restart/ (T1081): move it there, link it from START-HERE.md (LEGACY_RESTART names the only ones left where they are)"]);
+    expect(checkDocs({ ...live(), restartFiles: [...docs.restartFiles, "docs/NEXT-SESSION-2026-11-25-x.md"] })[0]).toMatch(/NEXT-SESSION-2026-11-25-x\.md is a restart page outside/);
+    expect(checkDocs({ ...live(), restartFiles: [...LEGACY_RESTART] })).toEqual([]);
   });
   it("fails on a repeated AGENTS rule id", () => {
     const out = checkDocs({ ...live(), agents: `${docs.agents}\n5. **a rule that reuses a number**\n` });
@@ -310,11 +400,16 @@ describe("T628 the docs guard covers the runbooks", () => {
     expect(runbookPaths(annual().text)).toContain(synopsis);                               // only ever inside a ```bash block
     expect(citedPaths(annual().text)).not.toContain(synopsis);
   });
+  it("(T1081) a branch name (docs/T1081-cut: one segment, no dot) is not a cited path; a file under it still is", () => {
+    // the rename makes `docs/` a repo root, where a cited branch would read as a dead path (found in the rehearsal)
+    expect(citedPaths("branch `docs/T1081-cut`, `ci/T1081-size-guard`, and `scripts/fast-fail.sh`")).toEqual(["scripts/fast-fail.sh"]);
+    expect(runbookPaths("```bash\ngit switch docs/T1081-cut\nbash scripts/fast-fail.sh\n```\n")).toEqual(["scripts/fast-fail.sh"]);
+  });
   it("fails on a dead path in a command block (the T553 case: a renamed curated folder) and in backticks", () => {
     const block = checkDocs(withAnnual(`${annual().text}\n\`\`\`bash\nOLD=data/curated/regulations/entries/catalogue\ncp $W/book/region-*.json $OLD/\n\`\`\`\n`));
-    expect(block).toEqual(["handoff/PLAN/runbooks/annual-synopsis.md cites data/curated/regulations/entries/catalogue, which does not exist"]);
+    expect(block).toEqual(["docs/runbooks/annual-synopsis.md cites data/curated/regulations/entries/catalogue, which does not exist"]);
     const tick = checkDocs(withAnnual(`${annual().text}\n see \`pipeline/tools/does-not-exist.py\``));
-    expect(tick).toEqual(["handoff/PLAN/runbooks/annual-synopsis.md cites pipeline/tools/does-not-exist.py, which does not exist"]);
+    expect(tick).toEqual(["docs/runbooks/annual-synopsis.md cites pipeline/tools/does-not-exist.py, which does not exist"]);
   });
   it("a variable, glob or placeholder in a command is not a path", () => {
     expect(runbookPaths("```bash\ncp $W/book/region-*.json data/release/<r-id>/x app/tools/check-tickets.mjs:12\n```")).toEqual(["app/tools/check-tickets.mjs"]);

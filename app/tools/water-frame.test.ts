@@ -86,12 +86,12 @@ describe("T44 house: the water frame owns the layout every view shares", () => {
     expect(present).toEqual(Object.keys(LISTED));
   });
 
-  it("each view draws inside the frame: WaterScreen in every state, WaterConditions and WaterMap", () => {
+  it("each view draws inside the frame: WaterScreen in every state, WaterConditions, WaterInfo and WaterMap", () => {
     const count = (p: string) => code(read(p)).match(/<WaterFrame\b/g)?.length ?? 0;
     // WaterScreen's states go through ONE `frame(…)` helper; WaterViews has a frame per view
     expect({ screen: count("WaterScreen.tsx"), views: count("WaterViews.tsx"),
              helperUses: code(read("WaterScreen.tsx")).match(/\bframe\(/g)?.length ?? 0 })
-      .toEqual({ screen: 1, views: 2, helperUses: 4 });
+      .toEqual({ screen: 1, views: 3, helperUses: 4 });   // (T1189) WaterInfo is the third view WaterViews.tsx draws in the frame
   });
 
   it("MUTATION: a view that adds its own gutter, its own measure or its own FaceBar fails", () => {

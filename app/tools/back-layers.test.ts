@@ -15,7 +15,7 @@
  *                   registers with the one back: it calls `useBackLayer(` or draws a `<Sheet>` (which registers for
  *                   it); open state must be handed to `useBackLayer(` or to a registered surface's element. A
  *                   component whose back another layer takes is listed in COVERED with why. A NEW SURFACE THAT DOES
- *                   NONE OF THESE FAILS HERE; see app/HANDOFF-ui.md "Back, everywhere" for how to register one.
+ *                   NONE OF THESE FAILS HERE; see app/BACK.md "Back, everywhere" for how to register one.
  *
  * The scan is a net, not a proof: what a back DOES on each surface is pinned by the render tests
  * (apps/mobile/src/back.test.tsx, through the app's own BackHandler wiring).
@@ -24,8 +24,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ItemId, SectionId } from "@app/data";
-import { HOME, crossAction, exitAction, openWater, partAction, reduce as reduceRoute, showRegsActions, viewSwipeAction,
+import type { ItemId, SectionId, StationId } from "@app/data";
+import { HOME, backDepth, crossAction, exitAction, openGauge, openWater, partAction, reduce as reduceRoute, showRegsActions, viewSwipeAction,
          type Route, type RouteAction } from "@app/ui";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
@@ -134,7 +134,7 @@ const registeredSurfaces = () => new Set(drawing().flatMap((p) =>
 
 /**
  * Surfaces whose back another layer already takes, keyed `path#Component`, each with its reason. An entry here is a
- * decision, said in app/HANDOFF-ui.md's table — not a way past the scan.
+ * decision, said in app/BACK.md's table — not a way past the scan.
  */
 const COVERED: Record<string, string> = {
   "packages/ui-native/src/DeveloperCard.tsx#DeveloperCard: takes onClose": "(T476) the Developer card's body: DeveloperModal draws it in a Modal and registers the back (its onClose is DeveloperModal's requestClose)",
@@ -170,6 +170,7 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/ModalBack.web.tsx#ModalBack: takes onBack": "(T723 F7) the web's half draws its children untouched (the browser owns that edge); the Modal it sits in registers",
   "packages/map/src/MapCredits.tsx#NoWrap: takes onBack": "(T723) not a surface: MapCredits' default for MapProps.modalBack when no platform back is handed in (the map alone); draws its children untouched inside the credits Modal, which registers",
   "packages/ui-native/src/menu/MenuPage.tsx#MenuPageHead: takes onBack": "the page header's ‹ button; its MenuPage registers (useBackLayer)",
+  "packages/ui-native/src/GaugeScreen.tsx#GaugeScreen: takes onBack": "(T1194) the gauge page is a ROUTE mode (`gauge`, `from` the Conditions map): its ‹ is the Shell's ONE back (`useBack`), which the system back and the browser take too; no layer of its own",
   "packages/ui-native/src/menu/MoreScreen.tsx#MoreScreen: takes onBack (MoreScreenProps)": "owner 2026-10-22: the More TAB's ‹ to the tab it came from — a route tab (`prev`), not a layer: the Shell hands it the ONE back (`useBack`), which the system back also takes",
   "packages/ui-native/src/menu/MoreScreen.tsx#Head: takes onBack": "the More tab's ‹ button; MoreScreen hands it the Shell's one back",
 };
@@ -240,6 +241,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/DeveloperModal.tsx#DeveloperModal: a Modal",
       "packages/ui-native/src/Faces.tsx#FaceBar: takes onBack",
       // (T367) the forecast day list under the horizon strip (registered: back closes the list)
+      "packages/ui-native/src/GaugeScreen.tsx#GaugeScreen: takes onBack",
       "packages/ui-native/src/HorizonPicker.tsx#HorizonPicker: draws HorizonPicker",
       // (T700) a notice opened in the bell's inbox: back steps back to the list
       "packages/ui-native/src/InSeasonInbox.tsx#InSeasonInboxDetail: takes onBack",
@@ -258,7 +260,6 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T173) a tapped fish obstacle mark's sheet, drawn by the Shell over the map: a <Sheet>, so it registers
       "packages/ui-native/src/ObstacleSheet.tsx#ObstacleSheet: takes onClose",
       // (T199) a tapped run-timing mark's sheet: a <Sheet>, so it registers
-      "packages/ui-native/src/RunsSheet.tsx#RunsSheet: takes onClose",
       "packages/ui-native/src/SearchSheet.tsx#SearchSheet: takes onClose",
       "packages/ui-native/src/Sheet.tsx#Sheet: a Modal",
       // (T62 3.4) the route layer's `onBack: back` moved into shell/useShellNav (a hook); the Shell is now found by the
@@ -300,6 +301,9 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T354) the rule book in the app, full screen (native); the web's draws nothing (COVERED)
       "packages/ui-native/src/regs/PdfViewer.native.tsx#PdfViewer: a Modal",
       "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer",
+      // (T1211) the floating Map key, open: a back layer (back closes the card; a tap on the map does too, `noteMapTap`)
+      // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
+      // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
@@ -352,6 +356,14 @@ export function AboutPage({ onBack }: { onBack: () => void }) { return <View />;
 }`, S)).toEqual([]);
     expect(unregistered("x.tsx", 'export function GlossarySheet() { return <Sheet open={open} onClose={onClose} title="Glossary" palette={palette}>x</Sheet>; }', S)).toEqual([]);
   });
+
+  // (T1189 review P3-6) the net lists COMPONENTS, so a HOOK that owns an open state is outside it: each such hook is named here, and its
+  // declaration must hand that state to `useBackLayer(` (what back DOES on it is pinned in T1211.map-key.test.tsx)
+  it("the hooks that own an open state register it with the one back: useMapKey", () => {
+    const hook = declarations(read("packages/ui-native/src/shell/MapKey.tsx")).find((d) => d.name === "useMapKey");
+    expect(hook, "useMapKey is not declared in shell/MapKey.tsx").toBeTruthy();
+    expect(hook!.src).toMatch(/\buseBackLayer\s*\(\s*open\b/);
+  });
 });
 
 /**
@@ -395,7 +407,8 @@ export function layerWalks(reduce: Reduce) {
 
   const inside = walk(a, [
     (r) => partAction(onScreen(r), VEDDER, 1), { type: "view", view: "regs" },
-    (r) => viewSwipeAction(r, "next"), (r) => viewSwipeAction(r, "next"),
+    // (T1189: the Info view sits between Conditions and Map, so a third swipe reaches the Map the walk used to reach in two)
+    (r) => viewSwipeAction(r, "next"), (r) => viewSwipeAction(r, "next"), (r) => viewSwipeAction(r, "next"),
     (r) => partAction(onScreen(r), VEDDER, 2), (r) => showRegsActions(onScreen(r), VEDDER, 0),
     openWater({ item: VEDDER, tapSid: 6 as SectionId, view: "map" }),
   ]);
@@ -430,7 +443,7 @@ export function layerWalks(reduce: Reduce) {
 const EXPECTED_WALKS = {
   inside: [
     "gnis:3062@-/conditions", "gnis:3062@1/conditions", "gnis:3062@1/regs",
-    "gnis:3062@1/conditions", "gnis:3062@1/map", "gnis:3062@2/map", "gnis:3062@0/regs", "gnis:3062@-/map",
+    "gnis:3062@1/conditions", "gnis:3062@1/info", "gnis:3062@1/map", "gnis:3062@2/map", "gnis:3062@0/regs", "gnis:3062@-/map",
     "one back: main conditions +search"],
   lake: ["wbk:-21@0/map", "wbk:-22@0/map", "wbk:-21@1/regs", "one back: main conditions +search"],
   cross: ["gnis:3062@-/conditions", "gnis:8634@0/map", "gnis:3062@0/map", "gnis:8634@0/map",
@@ -482,5 +495,46 @@ describe("back steps out one layer (owner 2026-10-22 late)", () => {
       crossPushes: ["cross", "system"],
       groupBlind: ["splitLake"],
     });
+  });
+});
+
+describe("(T1194) a gauge page is one back layer, and a water opened off it is another", () => {
+  const conditions = reduceRoute(HOME, { type: "tab", tab: "conditions" });
+  const gauge = reduceRoute(conditions, openGauge("08MH024" as StationId));
+  const water = (r: Route) => reduceRoute(r, openWater({ item: "gnis:11481" as ItemId, view: "conditions" }));
+  const depth = (r: Route) => backDepth(r);
+
+  it("opens over the Conditions map; back returns it whole (the same route object), depth 1 deeper", () => {
+    expect(gauge).toMatchObject({ mode: "gauge", station: "08MH024" });
+    expect(reduceRoute(gauge, { type: "back" })).toBe(conditions);
+    expect(depth(gauge)).toBe(depth(conditions) + 1);
+  });
+  it("a water opened off the page: back lands on the page, then the map; the browser and Android count the same frames", () => {
+    const w = water(gauge);
+    expect(w).toMatchObject({ mode: "water", via: gauge });
+    expect(reduceRoute(w, { type: "back" })).toBe(gauge);
+    expect(reduceRoute(w, { type: "close" })).toBe(gauge);
+    expect(depth(w)).toBe(depth(gauge) + 1);
+    expect(depth(reduceRoute(w, { type: "flowInto", item: "gnis:8634" as ItemId, part: 0 }))).toBe(depth(w) + 1);
+  });
+  it("a water opened from the map has no `via`: back is the map, as before", () => {
+    expect(water(conditions)).not.toHaveProperty("via");
+    expect(reduceRoute(water(conditions), { type: "back" })).toBe(conditions);
+  });
+  it("MUTATION PIN: the real reducer's gauge walk is the expected one; a gauge back never leaves, a dropped `via` and a close that only backs each change it", () => {
+    // tap -> page -> a water off the page -> back -> back -> back, as the layers a reader steps through
+    const walk = (red: Reduce): string[] => {
+      const g = red(conditions, openGauge("08MH024" as StationId));
+      const w = red(g, openWater({ item: "gnis:11481" as ItemId, view: "conditions" }));
+      const b1 = red(w, { type: "back" }), b2 = red(b1, { type: "back" }), c = red(w, { type: "close" });
+      const at = (r: Route) => (r === conditions ? "map" : r === g ? "gauge" : r.mode);
+      return [g.mode, w.mode, `back: ${at(b1)}`, `back again: ${at(b2)}`, `close: ${at(c)}`];
+    };
+    const EXPECTED = ["gauge", "water", "back: gauge", "back again: map", "close: gauge"];
+    expect(walk(reduceRoute)).toEqual(EXPECTED);
+    const stuck: Reduce = (r, a) => (r.mode === "gauge" && a.type === "back" ? r : reduceRoute(r, a));
+    const dropVia: Reduce = (r, a) => { const n = reduceRoute(r, a); return n.mode === "water" ? { ...n, via: undefined } : n; };
+    const closeBacksToMap: Reduce = (r, a) => (r.mode === "water" && a.type === "close" ? r.from : reduceRoute(r, a));
+    for (const [name, mutant] of Object.entries({ stuck, dropVia, closeBacksToMap })) expect(walk(mutant), name).not.toEqual(EXPECTED);
   });
 });

@@ -34,7 +34,7 @@ for s in sw:
     if not c:
         rows.append({'from': s['from'], 'to': s['to'], 'tap': None}); continue
     i0 = c[0]; end = min(n - 1, int(np.searchsorted(ts, ts[i0] + 2.0)))
-    bare = [i for i in range(i0, end) if s['to'] == 'Map' and mapGround[i] and blue[i] < 0.3 * blue[end]]
+    bare = [i for i in range(i0, end) if s['to'] == 'Rules' and mapGround[i] and blue[i] < 0.3 * blue[end]]
     ms = round((ts[min(bare[-1] + 1, n - 1)] - ts[bare[0]]) * 1000) if bare else 0
     rows.append({'from': s['from'], 'to': s['to'], 'tap': round(float(ts[i0]), 3), 'bare': len(bare), 'bareMs': ms, 'frames': bare})
     e['found'] += 1; e['withBare'] += bool(bare); e['bareFrames'] += len(bare); e['bareMsMax'] = max(e['bareMsMax'], ms)

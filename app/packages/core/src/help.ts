@@ -118,8 +118,9 @@ const GUIDE_STEPS: readonly GuideStepWords[] = [
     "This quick look only points things out. Type a water's name here, like “ved”, and tap it to open its page."),
   step("map", "find", ["map"], "Or tap it on the map",
     "Tap any stream or lake to open its page, with its rules for the day shown."),
+  // (T1212) the day is one chip now (the arrows went): a tap opens the calendar
   step("days", "rules", ["days"], "Pick the day you plan to go",
-    "The map's colours and every page are for the day shown here."),
+    "Tap the day to choose another; the map's colours and every page follow it."),
   step("modes", "rules", ["modes"], "Trout or salmon",
     `${RAIL.standard} / ${RAIL.salmon} here colours the map by trout or salmon openings.`,
     { names: [RAIL.standard, RAIL.salmon] }),
@@ -192,6 +193,9 @@ export interface HelpSection {
 /** (T873) the sections that are the MAP's key: drawn first, then the facts and buttons, then the app's own symbols */
 export const HELP_MAP_KEY: readonly HelpSection["key"][] = ["colours", "lines", "salmon", "runs"];
 
+/** (T1214, owner 2026-11-28) how to zoom out without pinching: the switch's place, said once for both platforms */
+const ZOOM_LINE = "Turn on Zoom buttons in More > Settings > Display";
+
 /**
  * (T873, owner 2026-11-18: "This help page is way way to verbose it is not helpful...") A PAGE READ IN TEN SECONDS: the
  * map's key first, each swatch with the legend's own name and a note only where the name alone would mislead; then two
@@ -210,10 +214,12 @@ export const HELP_WORDS = {
       "Regulations, the map and your spots work with no signal.",
       "Gauges and weather need a connection.",
       "Big updates wait for Wi-Fi.",
+      ZOOM_LINE,
     ],
     web: [
       "This page needs a signal; the phone app works without one.",
       "Spots are saved in the phone app only.",
+      ZOOM_LINE,
     ],
     /** the button to the Offline maps page (the app only) */
     offlineMaps: "Offline maps",

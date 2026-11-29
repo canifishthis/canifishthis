@@ -12,9 +12,14 @@ Three modes, the default sends nothing:
   deleted, the new ones are reserved, uploaded in the parts Apple names, committed with their MD5, waited on until Apple
   has processed them, and put in file-name order.
 
-Sets (folders under ROOT, default handoff/PLAN/app-integration/store/graphics/store/light, as app/tools/store-shots.mjs
+Sets (folders under ROOT, default docs/app-integration/store/graphics/store/light, as app/tools/store-shots.mjs
 writes them): appstore-6.9 -> APP_IPHONE_67 (Apple's 6.9" slot, 1320x2868 / 1290x2796 / 1260x2736) and appstore-6.5 ->
-APP_IPHONE_65 (1242x2688 / 1284x2778). No iPad set: app.json has supportsTablet false. Each set takes 1-10 PNG/JPEG files
+APP_IPHONE_65 (1242x2688 / 1284x2778) and appstore-6.3 -> APP_IPHONE_61 (the "iPhone with Dynamic Island (medium display)"
+slot Apple's 2026-11-25 spec requires, 1206x2622 / 1179x2556). UNCONFIRMED: the API display-type name for the 6.3" slot is
+APP_IPHONE_61 by long use for 1179x2556 pictures; Apple's enum page could not be read, so it stays unproven until the owner's
+--check run shows it; a wrong name fails loudly at the API (HTTP error, never skipped). No iPad set: app.json has supportsTablet false. Each folder must hold EXACTLY the pictures app/tools/store-shots.json lists for it
+(deploy/staging/store_shots_list.py; T1127): a leftover or a missing one stops every mode by name, before any network call.
+Folders with no slot here (an old appstore-6.7, -5.5, -ipad13) are never read. Each set takes 1-10 PNG/JPEG files
 without alpha; a wrong one is refused by name, never resized. The locale must already exist on the version (the app's
 primary language is English (Canada), en-CA); it is never created here.
 --preview FILE (T709 clip): checked against Apple's app-preview rules for the 6.9" slot (886x1920 portrait, 15-30 s, at most
@@ -40,13 +45,17 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from PIL import Image
 
+from store_shots_list import pictures
+
 API = "https://api.appstoreconnect.apple.com/v1"
 ROOT = Path(__file__).resolve().parents[2]
-SHOTS = ROOT / "handoff/PLAN/app-integration/store/graphics/store/light"
+SHOTS = ROOT / "docs/app-integration/store/graphics/store/light"
 #: folder -> (display type, the sizes Apple takes)
 SETS = {
     "appstore-6.9": ("APP_IPHONE_67", {(1320, 2868), (1290, 2796), (1260, 2736)}),
     "appstore-6.5": ("APP_IPHONE_65", {(1242, 2688), (1284, 2778)}),
+    # UNCONFIRMED display-type name (see the docstring): proven only by an owner --check run; a wrong name is an API error
+    "appstore-6.3": ("APP_IPHONE_61", {(1206, 2622), (1179, 2556)}),
 }
 EDITABLE = "PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED,INVALID_BINARY"
 
@@ -147,15 +156,17 @@ def main():
 
     want = {}
     for folder, (kind, sizes) in SETS.items():
-        d = a.shots / folder
-        files = sorted(p for p in d.glob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg")) if d.is_dir() else []
+        try:   # (T1127) the folder must hold exactly store-shots.json's list: a leftover or a gap stops the run, by name
+            files = pictures(a.shots / folder, folder)
+        except ValueError as e:
+            die(str(e))
         check(folder, files, sizes)
         want[kind] = files
     mode_name = "COMMIT" if a.commit else "CHECK (read-only)" if a.check else "PLAN (no network)"
     print(f"appstore-screenshots-push: {mode_name}")
     print(f"  app {a.bundle_id}, its editable iOS version, localization {a.locale}")
     for kind, files in want.items():
-        print(f"  {kind}: {len(files)} screenshots, replace the set in this order:")
+        print(f"  {kind}: {len(files)} screenshots ({', '.join(p.name for p in files)}), replace the set in this order:")
         for i, p in enumerate(files, 1):
             with Image.open(p) as im:
                 w, h = im.size

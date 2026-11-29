@@ -150,7 +150,7 @@ class Owners:
         return display(self.name.get(sec) or node.display_name)
 
 
-def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
+def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limit: int | None = None,
                    tidal: frozenset = frozenset(), tidal_geoms: list | None = None,
                    route_zooms: dict[str, int | None] | None = None) -> dict:
     """Flowing water, from the geometry sidecar: every stream LINE, and the route through a
@@ -164,7 +164,11 @@ def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
     (T1024) `route_zooms`, when given, is filled with EVERY stream's own polygon of the graph: the first zoom its route is
     drawn at in the `stream` layer, or None when it has none (no sidecar line: the Okanagan River Oxbows) or only a stub
     (`stream_polygon_lines.is_stub`: the route still draws, but does not stand for the polygon). The polygon
-    carries it as `lz` (``export_waterbodies``), so the selection rings it only where its line is not drawn."""
+    carries it as `lz` (``export_waterbodies``), so the selection rings it only where its line is not drawn.
+
+    (T1241) `reaches`: the reach run the bundle is built from; the side channels bound like their river are first drawn
+    at the rung of their own magnitude, at most z12 (`calm.py`), and listed in `layers/calm.json`. None (a test's tiny
+    build) raises no piece and writes no list: stated by the caller, never a default."""
     from pipeline.common.section_handles import read as _read_handles
 
     _, sid = _read_handles(build_dir)
@@ -347,9 +351,16 @@ def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
             # (T891) `sc: 1` on a braid's side channel, ABSENT on the main channel: the style draws it thinner.
             **side_channel_flag(node),
         }, run_zoom.get(sec) or ladder.zoom_for_magnitude(node.stream_magnitude, spec.minzoom), sec)
-    # (T493 reopened) NO HOLE INSIDE ONE WATER: a piece hidden at a zoom its own water is drawn at on both sides of it
-    # is drawn from that zoom (Nicomen Slough z7-z10, Camp Slough z11). Then every stream feature is written.
+    # (T1241) A SIDE CHANNEL BOUND LIKE ITS RIVER IS FIRST DRAWN AT ITS OWN MAGNITUDE'S RUNG, AT MOST z12 (`calm.py`):
+    # raised here, BEFORE the holes are filled, so a calm piece that is the only link between two drawn runs of its
+    # water, or its river's only way on, still draws (`fill_zooms`).
+    calm_was: dict[str, tuple[str, int]] = {}
+    calm_kept: dict[str, int] = {}
+    if reaches is not None:
+        calm_was, calm_kept = _calm(build_dir, Path(reaches), graph, owners, drawn_z, run_zoom)
     filled = fill_zooms(graph, drawn_z, owners.items, poly_z)
+    # the pieces whose first zoom the calm raised AND the hole filling left raised: what `calm.json` lists
+    calm_raised = {s: (p, z) for s, (p, z) in calm_was.items() if filled[s] > z}
     print(f"  holes filled   {sum(1 for s in drawn_z if filled[s] < drawn_z[s]):>9,}  (a piece of a water drawn "
           "on both sides of it, T493)")
     drawn_z = filled
@@ -363,6 +374,10 @@ def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
     # (T493) THE CREEK THROUGH A HIDDEN LAKE: below the lake's first zoom its route is drawn in the STREAM layer under
     # the LAKE's section id, so the creek has no gap, the stretch wears the lake's status and a tap opens the lake.
     links = lake_link_zooms(graph, lake_z, drawn_z)
+    calm_short, calm_breaks, calm_lakes = 0, [], []
+    if reaches is not None:
+        calm_short, calm_breaks, calm_lakes = _calm_short_ends(graph, sid, owners, wb_polys, drawn_z, poly_z, lake_z,
+                                                               links, calm_raised)
     geom_of = {sec: g for sec, g, _ in routes}
     for sec in sorted(links, key=lambda s: sid[s]):                     # DETERMINISM
         link_write(_to4326(geom_of[sec], tf), {"section_id": sid[sec], "ord": neighbour_weight(sec)[0]},
@@ -371,6 +386,14 @@ def export_streams(build_dir: Path, out_dir: Path, *, limit: int | None = None,
         # the dotted thread through a lake is drawn only where the lake is (a link draws the route below it)
         ul_write(_to4326(g, tf), {}, max(z, lake_z[sec]) if sec in links else z)
     n, n_ul, n_link = close(), ul_close(), link_close()
+    if reaches is not None:
+        from pipeline.deliver.tiles import calm as _calm_mod
+        n_calm = _calm_mod.write(out_dir, calm_raised, sid, _calm_mod.reach_digest_of(Path(reaches)), kept=calm_kept,
+                                 filled_back=len(calm_was) - len(calm_raised), creeks_short=calm_short,
+                                 breaks=calm_breaks, lakes=calm_lakes)
+        print(f"  calm channels  {n_calm:>9,}  (side-channel pieces bound like their river, first drawn at their own "
+              f"magnitude's rung, at most z{_calm_mod.CALM_FROM_ZOOM}, T1241; {len(calm_was) - n_calm:,} more drawn "
+              "earlier to fill a hole)")
     print(f"  lake links     {n_link:>9,}  (a creek through a lake hidden at its zoom, T493)")
     print(f"  stream         {n:>9,}"
           + (f"  ({dropped_outside:,} outside BC, not drawn)" if dropped_outside else "")
@@ -517,8 +540,8 @@ def lake_link_zooms(graph, lake_z: dict[str, int], drawn_z: dict[str, int]) -> d
 
 
 #: (T299) The zooms a stream name's lines are merged for: one set of lines per zoom, the last one serving every zoom up
-#: to the archive's top. `stream__label` starts at the first.
-NAME_BANDS = (8, 9, 10, 11, 12, 13)
+#: to the archive's top. `stream__label` starts at the first (z4 since T1210; z8 before).
+NAME_BANDS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13)      # (T1210) from z4: rivers named zoomed out too
 #: AND SMOOTHED FOR THAT ZOOM. MapLibre places a line label only where the line turns less than `text-max-angle` within
 #: a few characters (`checkMaxAngle` sums every corner under the window), and a river at the label's own scale is all
 #: corners: measured on the Lower Mainland at z11, every vertex of the Coquitlam, Alouette, Salmon and Serpentine lines
@@ -591,6 +614,90 @@ def export_stream_names(out_dir: Path) -> dict:
                 write({"type": "LineString", "coordinates": _chaikin([tuple(c) for c in ln.coords], NAME_CHAIKIN)},
                       {"name": name, "ord": o or None}, band, top)
     return {"stream_name": close()}
+
+
+#: (T1210) THE PART OF A SPLIT LAKE'S NAME: "Williston Lake — Zone A" is Williston Lake (the registry's part names).
+_PART = " — "
+
+
+def lake_water_name(name: str) -> str:
+    """A lake part's water: its name without the part (`_PART`)."""
+    return name.split(_PART, 1)[0]
+
+
+#: (T1210 review) A SPLIT LAKE'S PARTS ARE ONE WATER WHEN THEY ALMOST TOUCH: Kootenay Lake's Main Body and its two West
+#: Arm parts are cut at the narrows and do not share an edge (three points, three labels at z7); within this many degrees
+#: (about 500 m) they are one. Two same-named lakes a valley apart stay two.
+LAKE_PART_BRIDGE_DEG = 0.005
+#: (T1210 review) WHICH LAKES ARE NAMED AT EACH ZOOM, CHOSEN HERE, BY AREA, NEVER BY TIPPECANOE: the waters ranked by
+#: summed area (largest first; then name, then place: deterministic), the first `n` of the rank given each zoom. A point's
+#: `minzoom` is the later of its rank's zoom and its lake's own first zoom; the pass keeps every point (`--drop-rate=1`,
+#: `tippe.alone_flags`), so the biggest lakes are always the ones written zoomed out.
+LAKE_NAME_RANK_ZOOM: tuple[tuple[int, int], ...] = ((4, 12), (5, 30), (6, 80))
+
+
+#: (T1210) A SPLIT LAKE'S PARTS ARE NAMED AS ONE (one point, the lake's name without the part, the parts' area summed). The
+#: ONE place that decides it: lake zones and cuts are design-only (owner 2026-11-26), so nothing here assumes a parts
+#: design; set False and each named part is its own point under its own full name ("Kootenay Lake — Main Body"), ranked
+#: by its own area, with no bridging between parts (`export_lake_names`; the test holds both).
+LAKE_NAME_JOINS_PARTS = True
+
+
+def lake_name_zoom(rank: int) -> int:
+    """The first zoom the `rank`-th biggest lake water (0-based) is named at (`LAKE_NAME_RANK_ZOOM`; the rest at z7)."""
+    for z, n in LAKE_NAME_RANK_ZOOM:
+        if rank < n:
+            return z
+    return BY_NAME["lake_name"].maxzoom
+
+
+def export_lake_names(out_dir: Path) -> dict:
+    """(T1210) The `lake_name` layer, DERIVED FROM THE WRITTEN `lake` LAYER FILE and nothing else: one point per lake WATER,
+    inside its biggest piece. A water is the named lake sections (`water` lake, not a stream's polygon) that share a name
+    without the part (`lake_water_name`) AND touch, or nearly (`LAKE_PART_BRIDGE_DEG`): two Fish Lakes a valley apart are
+    two points. Each point carries the name and the parts' summed `area_m2`, and is first drawn at the later of its
+    sections' earliest zoom and its area rank's (`lake_name_zoom`). Pure and sorted: two runs write the same bytes."""
+    from collections import defaultdict
+
+    from shapely import affinity, unary_union
+    from shapely.geometry import shape
+    from shapely.ops import polylabel
+
+    spec = BY_NAME["lake_name"]
+    src = out_dir / f"{BY_NAME['lake'].name}.geojsonl"
+    by_name: dict[str, list[tuple[object, float, int]]] = defaultdict(list)
+    with src.open() as fh:
+        for line in fh:
+            f = json.loads(line)
+            p = f.get("properties") or {}
+            if not p.get("name") or p.get("water") == "stream":
+                continue
+            by_name[lake_water_name(p["name"]) if LAKE_NAME_JOINS_PARTS else p["name"]].append(
+                (shape(f["geometry"]).buffer(0), float(p.get("area_m2") or 0), int(f.get("tippecanoe", {}).get("minzoom", 0))))
+    found: list[tuple[float, str, list[float], int]] = []
+    for name in sorted(by_name):
+        parts = by_name[name]
+        near = unary_union([g.buffer(LAKE_PART_BRIDGE_DEG if LAKE_NAME_JOINS_PARTS else 0) for g, _, _ in parts])
+        for reach in getattr(near, "geoms", [near]):
+            members = [(g, a, z) for g, a, z in parts if g.intersects(reach)]
+            # a lake first drawn past this layer's top is named by `lake__label` (z8 on), never here
+            if not members or min(z for _, _, z in members) > spec.maxzoom:
+                continue
+            # inside the biggest piece of the water (its own parts, not the bridge)
+            merged = unary_union([g for g, _, _ in members])
+            water = max(getattr(merged, "geoms", [merged]), key=lambda g: (g.area, g.bounds))
+            # the pole of inaccessibility, worked in a frame where a degree of longitude is as long as one of latitude
+            k = math.cos(math.radians(water.centroid.y))
+            flat = affinity.scale(water, xfact=k, yfact=1.0, origin=(0, 0))
+            pt = polylabel(flat, tolerance=0.0005)
+            at = [round(pt.x / k, _ROUND), round(pt.y, _ROUND)]
+            found.append((float(round(sum(a for _, a, _ in members))), name, at, min(z for _, _, z in members)))
+    ranked = sorted(found, key=lambda w: (-w[0], w[1], w[2]))
+    write, close = _writer(out_dir, spec)
+    for rank, (area, name, at, first) in enumerate(ranked):
+        write({"type": "Point", "coordinates": at}, {"name": name, "area_m2": int(area)},
+              max(first, lake_name_zoom(rank)), spec.maxzoom)
+    return {"lake_name": close()}
 
 
 #: THE UNDRAWN LIST (T64): the section handles the tile export left out on purpose, by layer, in
@@ -784,6 +891,89 @@ def side_channel_run_zooms(graph, drawn, zoom_of) -> dict[str, int]:
     return out
 
 
+def _calm(build_dir: Path, reaches: Path, graph, owners: "Owners", drawn_z: dict[str, int],
+          run_zoom: dict[str, int]) -> tuple[dict[str, tuple[str, int]], dict[str, int]]:
+    """(T1241) Raise every CALM side-channel piece (`calm.calm_pieces`) drawn before its `calm.calm_zoom` (the rung of
+    its own magnitude, at most `calm.CALM_FROM_ZOOM`) to it, in `drawn_z`; returns ({piece: (the river piece it answers
+    like, its zoom before)} for those it raised, {piece: its zoom} for those drawn before `calm.CALM_FROM_ZOOM` that
+    carry their own closure and stay)."""
+    from pipeline.deliver.tiles import calm as C
+    drawn = set(drawn_z)
+    side = {s for s in run_zoom if s in drawn}
+    river = {v for run in C.runs(graph, side)
+             for v in C.river_of(graph, run, drawn, side, lambda v: owners.kind.get(v) == "stream")}
+    sig = C.signatures(reaches, build_dir, graph, side | river)
+    own = C.own_closures(reaches, side)
+    kept: set[str] = set()
+    late: set[str] = set()
+    pieces = C.calm_pieces(graph, drawn, side,
+                           same_water=lambda s: (owners.items.get(s, frozenset()), owners.label(s, graph.nodes[s])),
+                           signature=sig.__getitem__, is_stream_polygon=lambda v: owners.kind.get(v) == "stream",
+                           own_closure=own.__contains__, kept=kept, zoom=drawn_z.__getitem__, late=late)
+    # the pieces the own-closure keep holds back: those the rule would have raised
+    kept_low = {s: drawn_z[s] for s in kept
+                if C.calm_zoom(drawn_z[s], graph.nodes[s].stream_magnitude) > drawn_z[s]}
+    no_mag = sum(1 for s in pieces if not graph.nodes[s].stream_magnitude)
+    late_low = sum(1 for s in late if drawn_z[s] < C.CALM_FROM_ZOOM)
+    out = {}
+    for s, partner in pieces.items():
+        to = C.calm_zoom(drawn_z[s], graph.nodes[s].stream_magnitude)
+        if to > drawn_z[s]:
+            out[s] = (partner, drawn_z[s])
+            drawn_z[s] = to
+    print(f"  calm pieces    {len(pieces):>9,}  (side-channel pieces bound like their river; {len(out):,} were drawn "
+          f"before their own magnitude's rung (at most z{C.CALM_FROM_ZOOM}), T1241; {len(kept_low):,} more kept there: "
+          "they carry their own closure; "
+          f"{late_low:,} kept: their river is drawn only later; {no_mag:,} with no magnitude (0 / None: rung z13))")
+    return out, kept_low
+
+
+def calm_water_at(drawn_z: dict[str, int], poly_z: dict[str, int], lake_z: dict[str, int], links: dict[str, int],
+                  polygon_zoom) -> "Callable[[str], int | None]":
+    """(T1241 second review) The first zoom a section is drawn as WATER of any kind: its stream-layer line (hole fills
+    included), a stream's own polygon (`poly_z`), a lake (`lake_z`) or its link below it (`links`), or any other drawn
+    waterbody polygon (`polygon_zoom(sec)`, a wetland's by area); the earliest of them, None if never drawn."""
+    def water_at(s: str) -> int | None:
+        z = [v for v in (drawn_z.get(s), poly_z.get(s), lake_z.get(s), links.get(s), polygon_zoom(s)) if v is not None]
+        return min(z) if z else None
+    return water_at
+
+
+def _calm_short_ends(graph, sid: dict[str, int], owners: "Owners", wb_polys: dict, drawn_z: dict[str, int],
+                     poly_z: dict[str, int], lake_z: dict[str, int], links: dict[str, int],
+                     raised: dict[str, tuple[str, int]]) -> tuple[int, list, list]:
+    """(T1241 second review) THE GUARD: no stream-layer line is left ending short of the water it joins because a calm
+    piece is hidden (`calm.short_ends`). Below a line, any drawn water counts (`calm_water_at`); the line itself counts
+    only as a stream-layer line, so a drawn lake whose outlet is hidden is reported, not refused. The owner's premise
+    (a braid carries its creek's magnitude) fails at some FWA mouths, so this is checked on every build, never
+    assumed. Returns (the guard's count, always 0 when it returns, the side pieces ending or starting on a hidden piece,
+    the lakes without a drawn outlet), the last two reported in `calm.json`."""
+    from pipeline.deliver.tiles import calm as C
+
+    def polygon_zoom(s: str) -> int | None:
+        node = graph.nodes.get(s)
+        if node is None or _kind(node) == "stream" or node.out_of_bc:
+            return None
+        pl = wb_polys.get(s)
+        if pl is None or pl.is_empty or s in owners.ghosts or getattr(node, "not_fishing", ""):
+            return None
+        wet = _kind(node) == "wetland"
+        if wet and not wetland_is_drawn(s, node, owners):
+            return None
+        spec = BY_NAME["wetland" if wet else "lake"]
+        return max(spec.minzoom, min(ladder.zoom_for_area(pl.area, spec.minzoom), spec.maxzoom))
+    short, breaks, lakes = C.short_ends(graph, {s: z for s, (_p, z) in raised.items()}, drawn_z.get,
+                                        calm_water_at(drawn_z, poly_z, lake_z, links, polygon_zoom),
+                                        lambda s: s in graph.nodes and is_side_channel_piece(graph.nodes[s]))
+    if short:
+        raise SystemExit(f"calm: {len(short)} line(s) left ending short of the water they join below z12 by a hidden "
+                         "side channel (T1241: a piece carrying a creek must be drawn wherever the creek is): "
+                         + "; ".join(f"{n} ({sid[n]}) on {h} ({sid[h]}) at z{k}" for n, h, k in short[:20]))
+    print(f"  calm breaks    {len(breaks):>9,}  (side pieces ending or starting on a hidden calm piece; and "
+          f"{len(lakes):,} drawn waterbodies with no drawn outlet: reported, layers/calm.json)")
+    return len(short), breaks, lakes
+
+
 def _require_membership(graph) -> None:
     n_mu = sum(1 for n in graph.nodes.values() if n.mus)
     n_area = sum(1 for n in graph.nodes.values() if n.in_areas)
@@ -964,36 +1154,68 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
     return {lname: close() for lname, (_, close) in writers.items()}
 
 
-def export_contours(gpkg: str, out_dir: Path) -> dict:
-    """Digitised lake bathymetry. Absent until `fetch_data.py bathymetry_contours` runs —
-    a missing layer is a skip, never a failure, because the rest of the map is still valid."""
-    import fiona
-    import geopandas as gpd
+def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: Path | None = None) -> dict:
+    """(T1268) The placed lake depth lines, `depth_contour`, and (T1289) their colour bands, `depth_band` (the same
+    placed set's `bands.geojsonl`, `colour_m` only: the depth its colour stands for): ONLY the frozen placings' lines
+    (`pipeline.bathymetry.placed_contours`), the SHIPPING view only, and the WHOLE layer file written each run (never
+    appended; an empty set writes it empty). The placed set missing or made from other inputs is made here through the
+    one producer (logged); a lake item this atlas does not hold, a zip that fails its hash, the size gate: RAISE (W46;
+    it used to skip a missing gpkg layer, and the map then shipped without depth while saying nothing).
+    `placed` has no default: the caller names its build's placed set (`tiles.__main__.placed_home`), so a side build
+    can never fall through to the live `GENERATED.bathymetry/placed` (AGENTS 17)."""
+    import orjson
     from pyproj import Transformer
-    if "bathymetry_contours" not in set(fiona.listlayers(gpkg)):
-        print("  contour          <- not fetched yet, skipping")
-        return {"contour": 0}
+    from shapely.geometry import LineString
+    from pipeline.bathymetry import placed_contours, placings as _placings
+    frozen = _placings.load(placings)
+    spec, band_spec = BY_NAME["depth_contour"], BY_NAME["depth_band"]
+    rows = _placings.shipping(frozen)
+    if not rows:                                # withdrawn rows are a record, never drawn
+        # THE EXPORT OWNS THE LAYER FILES: the tiles read any non-empty layer file left in out/layers, so an empty set
+        # writes them EMPTY (old lines and bands never survive a withdrawal or an emptied file)
+        _writer(out_dir, spec)[1]()
+        _writer(out_dir, band_spec)[1]()
+        print(f"  {'depth_contour':<16} <- no shipping frozen placings (bathymetry/placings.json): empty")
+        return {"depth_contour": 0, "depth_band": 0}
+    # every lake item the lines carry must be an item of THIS atlas (a re-cut builds a new one): refused, never dropped
+    placed_contours.require_items(rows, placed_contours.registry_ids(build_dir), build_dir)
+    inputs = placed_contours.inputs_now(placings)
+    try:
+        lines = placed_contours.require_current(placed, inputs=inputs)
+    except placed_contours.StalePlacedContours as why:
+        # (rule 62: one rebuild command) the tiles stage makes the placed set itself, through the one producer
+        print(f"  {'depth_contour':<16} <- making the placed depth lines: {why}", flush=True)
+        placed_contours.make(frozen, build_dir=build_dir, out=placed, inputs=inputs)
+        lines = placed_contours.require_current(placed, inputs=inputs)
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
-    spec = BY_NAME["contour"]
     write, close = _writer(out_dir, spec)
-    gdf = gpd.read_file(gpkg, layer="bathymetry_contours", engine="pyogrio")
-    if gdf.crs and gdf.crs.to_epsg() != 3005:
-        gdf = gdf.to_crs(3005)
-    depth_col = next((c for c in gdf.columns if "DEPTH" in c.upper()), None)
-    wb_col = next((c for c in gdf.columns if "WATERBODY" in c.upper()), None)
-    for _, row in gdf.iterrows():
-        g = row.geometry
-        if g is None or g.is_empty:
-            continue
-        d = row.get(depth_col) if depth_col else None
-        d = float(d) if d is not None else None
-        write(_to4326(g.boundary if g.geom_type in ("Polygon", "MultiPolygon") else g, tf),
-              {"item": row.get(wb_col), "depth_m": d,
-               "index": 1 if (d and d % 10 == 0) else None},
-              ladder.zoom_for_contour(d, floor=spec.minzoom))
+    nbytes = 0
+    with lines.open("rb") as fh:
+        for raw in fh:
+            nbytes += len(raw)
+            f = orjson.loads(raw)
+            p = f["properties"]
+            # each line's zoom and index: the per-sheet ladder on its NATIVE unit (`ladder.sheet_ladder`), decided once
+            # by the placed-lines step from the whole sheet's levels
+            write(_to4326(LineString(f["geometry"]["coordinates"]), tf),
+                  {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
+                   # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
+                   "banded": 1 if p["banded"] else None},
+                  max(int(p["minzoom"]), spec.minzoom))
     n = close()
-    print(f"  contour          <- bathymetry_contours {n:>6,}")
-    return {"contour": n}
+    print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
+    # (T1289) the bands: every feature drawn from the lines' first zoom, carrying only the depth its colour stands for
+    from shapely.geometry import shape
+    write, close = _writer(out_dir, band_spec)
+    nbytes = 0
+    with (lines.parent / "bands.geojsonl").open("rb") as fh:
+        for raw in fh:
+            nbytes += len(raw)
+            f = orjson.loads(raw)
+            write(_to4326(shape(f["geometry"]), tf), {"colour_m": f["properties"]["colour_m"]}, band_spec.minzoom)
+    nb = close()
+    print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
+    return {"depth_contour": n, "depth_band": nb}
 
 
 # NO RANK TABLE HERE. `data/fetch_data.py` assigns the rank when it fetches the gazetteer

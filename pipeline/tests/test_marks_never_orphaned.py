@@ -315,7 +315,7 @@ def test_an_owner_carry_is_for_one_mark_only(tmp_path):
 def test_the_curated_owner_carries_are_whole():
     """Every listed carry names its mark, the decision (ticket, item, commit) and the owner's words (refused if not)."""
     from pipeline.regs.review import owner_carry as OC
-    rows = OC.load(Path(under_test.curated().review.marks).parent / "owner_carries.json")
+    rows = OC.load(Path(under_test.curated().review.owner_carries))
     assert rows and all({"ticket", "item", "commit"} <= set(r["decision"]) for r in rows)
 
 
@@ -363,7 +363,7 @@ def test_a_grouped_mark_whose_member_vanished_is_an_orphan(tmp_path, monkeypatch
     m = M.Mark.model_validate({**_mark(D.prints_of(LOC, ent, typed)).model_dump(), "group": "grp:x"})
     gone = M.Mark.model_validate({**m.model_dump(), "target": "1:test-river:old-wording"})
     h = M.health([m, gone], entries={}, ctx=None)
-    assert h["scopes"]["dfo"] == {"held": 1, "landed": 0, "stale": 0, "orphan": 1}
+    assert h["scopes"]["dfo"] == {"held": 1, "landed": 0, "stale": 0, "orphan": 1, "input_missing": 0}
     assert h["orphans"][0]["target"] == "1:test-river:old-wording"
 
 
@@ -383,7 +383,7 @@ def test_a_historic_only_place_is_its_own_item_with_its_dormant_rewordings():
     its water is live. T742 B (owner 2026-11-14, grouping removed): a dormant rewording is its own
     place too, never folded into a group head, so `historic_only` no longer takes the groups."""
     import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "curation-review" / "backend"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "curation-review" / "backend"))
     import dfo as B
     locs = _locs(_loc("up", "upstream of the 216th Street bridge to the signs at Allco park"),
                  _loc("north", "above 216th Street, including the North Alouette River", status="dormant"),

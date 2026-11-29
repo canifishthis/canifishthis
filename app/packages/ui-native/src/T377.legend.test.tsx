@@ -18,8 +18,12 @@ const col = (regsLayer: "standard" | "salmon", isolated: string | null, isolate 
   salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: () => {}, isolated, isolate,
   layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } },
 }) as never;
-const show = (c: unknown) =>
-  render(<MapLegend col={c as never} conditions={false} palette={LIGHT} theme="light" mapDay={null} />);
+// (T1211) the Map tab's key floats behind its chip: drawn, then opened
+const show = (c: unknown) => {
+  const r = render(<MapLegend col={c as never} conditions={false} palette={LIGHT} theme="light" mapDay={null} />);
+  const chip = screen.queryByTestId("map-key-chip"); if (chip) fireEvent.click(chip);
+  return r;
+};
 const entry = (label: string) => screen.getAllByTestId("legend-entry").find((e) => e.textContent === label)!;
 
 describe("(T377) the tappable key", () => {
@@ -71,12 +75,17 @@ describe("(T896) the regulations key is always shown, with no fold", () => {
   });
 });
 
-describe("(T425) the legend bar holds the legend only", () => {
-  it("the Trout / Salmon switch is on the map's rail, not in the bar, in both modes", () => {
+// T1189 (owner 2026-11-28): the switch left the rail for the floating line, which is the Rules foot: the picker is the line's first
+// cell, in front of the key chip, and the opened key holds the entries only (the switch is never a row of the key)
+describe("(T425, T1189) the key holds the legend only; the Trout & char / Salmon switch is the line's picker beside it", () => {
+  it("the switch is in the line, before the key chip, in both modes; opened, the key's entries are the seven and no switch", () => {
     for (const mode of ["standard", "salmon"] as const) {
       show(col(mode, null));
-      expect(screen.queryByTestId("regs-paint")).toBeNull();
-      expect(screen.queryByTestId("regs-paint-salmon")).toBeNull();
+      const line = screen.getByTestId("foot-line");
+      expect([...line.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid")).filter((id) => id === "regs-paint" || id === "map-key-chip"))
+        .toEqual(["regs-paint", "map-key-chip"]);
+      // `show` has opened the key: its card holds entries, and the switch is not among them
+      expect(screen.getByTestId("map-key-card").querySelector('[data-testid="regs-paint"]')).toBeNull();
       cleanup();
     }
   });

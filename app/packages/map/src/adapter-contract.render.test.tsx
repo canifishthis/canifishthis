@@ -8,16 +8,18 @@
  * The native fake answers like Android does (N1): ids are STRINGS, a feature with no id is "", and the press event's
  * `nativeEvent` is gone once the handler yields — so reading it after an `await` fails here as it does on a phone.
  *
- * Not proven here: the renderers themselves (no WebGL, no MapLibre Native). That is the emulator run (n2/README.md).
+ * Not proven here: the renderers themselves (no WebGL, no MapLibre Native). That is the emulator run (a device or emulator walk).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useImperativeHandle, type ReactNode } from "react";
+import { DeviceEventEmitter } from "react-native";
 import { MAP_GESTURES, fitCamera, fitZoomLimit, fitZoomOf, setFailureSink } from "@app/core";
 import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
 import { maplibreGestures, nativeMapGestures } from "./gestures";
 import { colour } from "./chrome";
+import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
 import { encodeTile } from "./mvt.fixture";
 import { encodePmtiles } from "./pmtiles.fixture";
@@ -45,6 +47,9 @@ class FakeGl {
   private style: { layers: { id: string; source?: string }[]; sources: Record<string, unknown> };
   touchZoomRotate = { disableRotation: () => { web.rotationOff = true; } };
   keyboard = { disableRotation: () => { web.keyboardRotationOff = true; } };
+  /** (T1252) GL 6 asks this for an image a layer wants and the style lacks (`styleimagemissing` only notifies) */
+  missing: ((id: string) => void) | null = null;
+  setMissingStyleImageResolver(fn: (id: string) => void) { this.missing = fn; }
   constructor(opts: Record<string, unknown>) {
     web.opts = opts; web.map = this;
     this.style = opts.style as FakeGl["style"];
@@ -121,7 +126,8 @@ class Marker {
   remove() { this.el?.remove(); }
 }
 vi.mock("maplibre-gl", () => ({ Map: FakeGl, NavigationControl: Control, ScaleControl: Control, Marker,
-                                Popup: class { setText() { return this; } }, addProtocol: () => {} }));
+                                Popup: class { setText() { return this; } }, addProtocol: () => {},
+                                setWorkerUrl: () => {}, getVersion: () => "6.19.0" }));
 // the protocol handler is the web renderer's (faked); the archive reader is the real one (T831: the route lines)
 vi.mock("pmtiles", async (real) => ({ ...(await real<typeof import("pmtiles")>()), Protocol: class { tile = () => {}; } }));
 
@@ -129,11 +135,15 @@ vi.mock("pmtiles", async (real) => ({ ...(await real<typeof import("pmtiles")>()
 type Press = { nativeEvent: { point: [number, number]; lngLat: [number, number] } | null };
 const native: { props: Record<string, unknown> | null; camera: Record<string, unknown> | null;
                 geojson: Record<string, unknown>; holdRender: boolean; watched?: string[];
+                /** (T1154) every `watchTiles` call, in order: each asks the binding to send every tile's ids again */
+                watches?: string[][];
+                /** (T1194) a gate every native query waits on once it is logged: shows which queries a tap issues BEFORE any answers */
+                hold?: Promise<void>;
                 layers?: Record<string, { type: string; paint?: unknown }>;
                 images?: Record<string, unknown>; fitOpts?: unknown[]; easeOpts?: unknown[];
                 onLog?: (e: { level: string; tag: string; message: string }) => boolean } =
   { props: null, camera: null, geojson: {}, holdRender: false };
-vi.mock("@maplibre/maplibre-react-native", () => ({
+const maplibreSdk = () => ({
   // (T418) MapLibre Native's log: the map installs one handler (the style-asset watch)
   LogManager: { onLog: (h: (e: { level: string; tag: string; message: string }) => boolean) => { native.onLog = h; } },
   Map: ({ ref, children, ...props }: { ref?: unknown; children?: ReactNode } & Record<string, unknown>) => {
@@ -143,6 +153,7 @@ vi.mock("@maplibre/maplibre-react-native", () => ({
         const box = Array.isArray(a) ? a : null;
         const layers = (box ? b?.layers : (a as { layers?: string[] } | undefined)?.layers) ?? [];
         log.push(`query ${box ? JSON.stringify(box) : "viewport"} ${layers.join(",")}`);
+        if (native.hold) await native.hold;
         return answer(layers, true);
       },
       getBounds: async () => [-123, 48, -121, 50],
@@ -178,7 +189,7 @@ vi.mock("@maplibre/maplibre-react-native", () => ({
       setFeatureStates: async (sourceLayer: string, ids: string[], states: unknown[]) => {
         ids.forEach((fid, i) => log.push(`set ${id}/${sourceLayer} ${fid} ${JSON.stringify(states[i])}`));
       },
-      watchTiles: async (layers: string[]) => { native.watched = layers; },
+      watchTiles: async (layers: string[]) => { native.watched = layers; (native.watches ??= []).push(layers); },
       nativeTag: () => 7,
     }));
     return null;
@@ -195,7 +206,16 @@ vi.mock("@maplibre/maplibre-react-native", () => ({
   },
   // a view annotation draws its children over the map
   Marker: ({ children }: { children?: ReactNode }) => <>{children}</>,
-}));
+});
+/**
+ * (T1154) THE PHONE MAP'S ENGINES, as a table of `{ id, sdk, sdkMock }`: one row today (MapLibre Native,
+ * `native/maplibre/`), and only that row is read — its `sdkMock` is the module mock below, so every native case runs
+ * over it. A second engine is NOT run by adding a row: it needs per-row module mocking (`vi.doMock` of its SDK and
+ * `vi.resetModules` before importing `./Map.native` again, under the engine its build would alias), which this file
+ * does not do yet.
+ */
+const ENGINES = [{ id: "maplibre", sdk: "@maplibre/maplibre-react-native", sdkMock: maplibreSdk }] as const;
+vi.mock("@maplibre/maplibre-react-native", () => ENGINES[0].sdkMock());
 
 const { Map: WebMap } = await import("./Map.web");
 const { Map: NativeMap } = await import("./Map.native");
@@ -206,7 +226,8 @@ afterEach(() => {
   answer = () => [];
   web.map = null; web.opts = null; web.rotationOff = false; web.keyboardRotationOff = false; web.tilesIn = true;
   web.fitOpts = []; web.canvasH = 800; web.data = {}; webCam.lng = -122; webCam.lat = 49;
-  native.props = null; native.camera = null; native.geojson = {}; native.holdRender = false; native.layers = {}; native.fitOpts = []; native.easeOpts = [];
+  native.hold = undefined; native.props = null; native.camera = null; native.geojson = {}; native.holdRender = false; native.layers = {}; native.fitOpts = []; native.easeOpts = [];
+  native.watches = [];
 });
 
 const AT = { atlas: "file:///d/atlas.pmtiles", basemap: "file:///d/basemap.pmtiles" };
@@ -340,6 +361,56 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
       log: ["query [[88,188],[112,212]] stream,lake_flowing,wetland_flowing"],
       point: [[49.1, -122.3]],
     });
+  });
+
+  it("(T1194) a gauge dot under the finger is the dot's: the PILL asked at the point and the DOT in its 44 px box, that station opens, no water and no map point", async () => {
+    const gauge = vi.fn(), press = vi.fn(), point = vi.fn();
+    const dot = (station: string, lon: number) => ({ properties: { station }, geometry: { type: "Point", coordinates: [lon, 49.1] } });
+    // two dots in the box: the nearer to the press (-122.3) wins; a stream is under the finger too, and is not asked
+    answer = (layers) => (layers.includes("gauge-dot") ? [dot("08MH002", -122.31), dot("08MH001", -122.3005)]
+      : layers.includes("stream") ? [{ id: 311274 }] : []);
+    render(<P.Map {...base({ data: undefined, highlight: undefined, onPressGauge: gauge, onPressFeature: press, onMapPoint: point })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    log.length = 0;
+    P.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(gauge.mock.calls).toEqual([["08MH001"]]));
+    await act(async () => {});
+    expect({ press: press.mock.calls, point: point.mock.calls, queries: [...new Set(log.filter((l) => l.startsWith("query")))].sort() })
+      .toEqual({ press: [], point: [], queries: ["query [[85,185],[115,215]] gauge-dot", "query [[99,199],[101,201]] gauge-label"] });
+  });
+
+  it("(T1194) a pill under the finger opens ITS station, though another dot is nearer; a river 30 px from a dot opens the water", async () => {
+    const gauge = vi.fn(), press = vi.fn();
+    const f = (station: string, lon: number) => ({ properties: { station }, geometry: { type: "Point", coordinates: [lon, 49.1] } });
+    answer = (layers) => (layers.includes("gauge-label") ? [f("PILL-A", -122.2)] : layers.includes("gauge-dot") ? [f("DOT-B", -122.3)]
+      : layers.includes("stream") ? [{ id: 311274 }] : []);
+    render(<P.Map {...base({ data: undefined, highlight: undefined, onPressGauge: gauge, onPressFeature: press })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(gauge.mock.calls).toEqual([["PILL-A"]]));
+    cleanup(); gauge.mockClear();
+    answer = (layers) => (layers.includes("stream") ? [{ id: 311274 }] : []);          // nothing within the dot's box or under a pill
+    render(<P.Map {...base({ data: undefined, highlight: undefined, onPressGauge: gauge, onPressFeature: press })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(press.mock.calls.length).toBe(1));
+    expect(gauge).not.toHaveBeenCalled();
+  });
+
+  it("(T1194) no gauge dot in the box: the water is asked as before; no gauge prop: the dot layers are never asked", async () => {
+    const gauge = vi.fn(), press = vi.fn();
+    answer = (layers) => (layers.includes("stream") ? [{ id: 311274 }] : []);
+    render(<P.Map {...base({ data: undefined, highlight: undefined, onPressGauge: gauge, onPressFeature: press })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(press.mock.calls.length).toBe(1));
+    expect(gauge).not.toHaveBeenCalled();
+    cleanup(); log.length = 0;
+    render(<P.Map {...base({ data: undefined, highlight: undefined, onPressFeature: press })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(press.mock.calls.length).toBe(2));
+    expect(log.some((l) => l.includes("gauge-dot"))).toBe(false);
   });
 
   it("no stream under the finger: still water next; nothing at all: no answer", async () => {
@@ -643,6 +714,31 @@ describe("native only (T317)", () => {
  * pins a route map opens with are in each style it is handed, the source's data is handed only once a style has loaded,
  * and a later change goes to the source — never a style swap.
  */
+describe.each(["web", "native"] as const)("(T1214) the rail's + / − (Zoom buttons) step this map one level: %s", (name) => {
+  const P = PLATFORMS[name];
+  it("a press over the map steps it one level; presses inside the ease add up (in, in, out: +1, +2, +1 from where it started)", async () => {
+    render(<P.Map {...base({ data: undefined, highlight: undefined })} />);
+    await waitFor(() => expect(name === "web" ? web.map : native.props).toBeTruthy());
+    // the native map's box is measured from its layout (jsdom has none to give: the engine view reports it as the host does)
+    if (name === "native") act(() => { (native.props!.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 390, height: 700 } },
+      currentTarget: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } }); });
+    log.length = 0;
+    await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); await requestMapZoom(1, { x: 0, y: 0 }); await requestMapZoom(-1, { x: 0, y: 0 }); });
+    expect(log.filter((l) => l.startsWith("ease")).map((l) => /z(\d+)/.exec(l)![1])).toEqual([String(INITIAL.zoom + 1), String(INITIAL.zoom + 2), String(INITIAL.zoom + 1)]);
+  });
+});
+
+it("(T1214 review) on the web, a hand on the map between two presses forgets the level asked for: the next press steps from where the map is", async () => {
+  const { container } = render(<WebMap {...base({ data: undefined, highlight: undefined })} />);
+  await waitFor(() => expect(web.map).toBeTruthy());
+  log.length = 0;
+  await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); });
+  container.querySelector("div")!.dispatchEvent(new Event("wheel", { bubbles: true }));
+  await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); });
+  // the mock's camera reads 9 throughout: both presses step from it (10, 10); without the reset the second would be 11
+  expect(log.filter((l) => l.startsWith("ease")).map((l) => /z(\d+)/.exec(l)![1])).toEqual(["10", "10"]);
+});
+
 describe.each(["web", "native"] as const)("T831 the route map's gauge dots and you-are-here pin: %s", (name) => {
   const HERE = { lat: 49.1, lon: -121.9, kind: "here" as const, tone: "tone-ink", label: "You are here", rank: 0 };
   const GAUGE = { lat: 49.2, lon: -122.1, kind: "gauge" as const, tone: "tone-blue", label: "62%", rank: 0 };
@@ -864,7 +960,8 @@ it("(T621, G15) zoomControls puts + / − on a bare phone map, one level a press
   log.length = 0;
   fireEvent.click(await screen.findByLabelText("Zoom in"));
   fireEvent.click(screen.getByLabelText("Zoom out"));
-  expect(log).toEqual(["ease [-122,49] z10 250ms", "ease [-122,49] z8 250ms"]);
+  // (T1214 review) the out press, inside the in press's ease, steps from the level asked for (10), not the camera (9)
+  expect(log).toEqual(["ease [-122,49] z10 250ms", "ease [-122,49] z9 250ms"]);
 });
 
 it("(T621, G19) a tap on a titled pin shows its words, as the web's popup does; another tap puts them away", async () => {
@@ -1171,7 +1268,8 @@ it("no listener, no long press: the binding is handed no handler (its long press
     // (T424) the binding's own attribution is off: the credits are the web's component, a chip bottom-right
     expect(native.props!.attribution).toBe(false);
     const scale = getComputedStyle(r.getByLabelText("scale")), chip = getComputedStyle(r.getByTestId("map-credits"));
-    expect([scale.left, scale.right, chip.right, chip.left]).toEqual(["10px", "auto", "8px", "auto"]);
+    // (T1212) on the 14 px grid: the scale 14 px in; the © chip 14 px in, its 44 px press 8 px further out (6 px)
+    expect([scale.left, scale.right, chip.right, chip.left]).toEqual(["14px", "auto", "6px", "auto"]);
     expect(r.getByTestId("map-credits-chip").textContent).toBe("©");
     // the binding's own is ON but parked off screen: off, the map left a black hole over the next screen (Android)
     expect([native.props!.scaleBar, native.props!.scaleBarPosition]).toEqual([true, { top: -10000, left: -10000 }]);
@@ -1282,5 +1380,175 @@ describe.each(["web", "native"] as const)("T674 a spot's button only while its m
     await waitFor(() => expect(said()).toEqual(["Open spot Tamihi run"]));
     moveTo(HOPE.lon, HOPE.lat);
     await waitFor(() => expect(said()).toEqual(["Open spot Hope bar"]));
+  });
+});
+
+/*
+ * (T1154) THE PATCHED BINDING'S TWO OWN PATHS, pinned at the SDK boundary so an engine move cannot drop either silently:
+ * the still tap's lift (`onTapUp`, T716) and the per-tile ids (the device event `MLRNTileIds`, T74/T420). Both are
+ * driven the way the native side drives them: the lift as a prop the binding calls, the tile ids as a device event.
+ */
+describe("(T1154) native: the patched binding's still tap and per-tile ids", () => {
+  const STREAM_TAP = "query [[88,188],[112,212]] stream,lake_flowing,wetland_flowing";
+  const lift = (x: number, y: number, lon: number, lat: number) => {
+    const e: Press = { nativeEvent: { point: [x, y], lngLat: [lon, lat] } };
+    // called outright: a map that hands the binding no `onTapUp` fails here at once
+    act(() => { (native.props!.onTapUp as (e: Press) => void)(e); });
+    e.nativeEvent = null;                // recycled once the handler yields, as a press is
+  };
+
+  it("(T716) a still tap's lift says what it would open at once; its click opens that, asking the map nothing again", async () => {
+    const start = vi.fn();
+    const press = vi.fn();
+    const point = vi.fn();
+    answer = (layers) => (layers.includes("stream") ? [{ id: "" }, { id: "311274" }] : []);
+    render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressStart: start, onPressFeature: press,
+                                 onMapPoint: point })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    await act(async () => {});
+    log.length = 0;
+    lift(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(start.mock.calls).toEqual([["stream", 311274, 49.1, -122.3]]));
+    const atLift = { log: [...log], press: press.mock.calls.length };
+    // the map would now answer another water: the click of the same tap must not ask, it reads the lift's answer
+    answer = (layers) => (layers.includes("lake") ? [{ id: "1566515" }] : []);
+    PLATFORMS.native.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(press.mock.calls.length).toBe(1));
+    await act(async () => {});
+    const atClick = [...log];
+    // the click used the lift up: another click on the same spot (no lift of its own) asks for itself
+    PLATFORMS.native.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(press.mock.calls.length).toBe(2));
+    expect({ atLift, atClick, start: start.mock.calls, press: press.mock.calls, point: point.mock.calls, log }).toEqual({
+      atLift: { log: [STREAM_TAP], press: 0 },
+      atClick: [STREAM_TAP],
+      start: [["stream", 311274, 49.1, -122.3]],
+      press: [["stream", 311274, 49.1, -122.3], ["lake", 1566515, 49.1, -122.3]],
+      point: [[49.1, -122.3], [49.1, -122.3]],
+      log: [STREAM_TAP, STREAM_TAP, "query [[88,188],[112,212]] lake,wetland"],
+    });
+  });
+
+  it("(T716) a fish obstacle under the lift is the obstacle's: no water is said, and the click opens the obstacle", async () => {
+    const start = vi.fn();
+    const press = vi.fn();
+    const obstacle = vi.fn();
+    answer = (layers) => (layers.includes("obstacle") ? [{ properties: { kind: "falls", name: "Tamihi Falls" } }]
+      : layers.includes("stream") ? [{ id: "311274" }] : []);
+    render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressStart: start, onPressFeature: press,
+                                 onPressObstacle: obstacle })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    await act(async () => {});
+    log.length = 0;
+    lift(100, 200, -122.3, 49.1);
+    await act(async () => { await new Promise((d) => setTimeout(d, 20)); });
+    const atLift = [...log];
+    PLATFORMS.native.tap(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(obstacle.mock.calls.length).toBe(1));
+    await act(async () => {});
+    // the lift did not decide (`ask` → null), so the click asked the obstacle layer for itself, and stopped there
+    expect({ atLift, start: start.mock.calls, press: press.mock.calls, obstacle: obstacle.mock.calls, log }).toEqual({
+      atLift: ["query [[88,188],[112,212]] obstacle", STREAM_TAP],
+      start: [],
+      press: [],
+      obstacle: [[{ kind: "falls", name: "Tamihi Falls" }]],
+      log: ["query [[88,188],[112,212]] obstacle", STREAM_TAP, "query [[88,188],[112,212]] obstacle"],
+    });
+  });
+
+  it("(T1194) the lift asks the gauge, the obstacle and the water in ONE round trip: all three queries are issued before any answers (T716: not two)", async () => {
+    const start = vi.fn(), gauge = vi.fn();
+    answer = (layers) => (layers.includes("stream") ? [{ id: "311274" }] : []);
+    render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressStart: start, onPressFeature: vi.fn(), onPressObstacle: vi.fn(), onPressGauge: gauge })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    await act(async () => {});
+    log.length = 0;
+    let open!: () => void;
+    native.hold = new Promise<void>((r) => { open = r; });          // no query answers until the gate opens
+    lift(100, 200, -122.3, 49.1);
+    await act(async () => { await new Promise((d) => setTimeout(d, 20)); });
+    const issued = [...log].filter((l) => l.startsWith("query")).map((l) => l.split("] ").pop()).sort();
+    expect(issued).toEqual(["gauge-dot", "gauge-label", "obstacle", "stream,lake_flowing,wetland_flowing"].sort());
+    open();
+    await act(async () => { await new Promise((d) => setTimeout(d, 20)); });
+    expect(start.mock.calls).toEqual([["stream", 311274, 49.1, -122.3]]);       // and, no gauge there, the water is said as before
+  });
+
+  it("(T716) a click away from the lift's point asks for itself", async () => {
+    const start = vi.fn();
+    const press = vi.fn();
+    answer = (layers) => (layers.includes("stream") ? [{ id: "311274" }] : []);
+    render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressStart: start, onPressFeature: press })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    await act(async () => {});
+    log.length = 0;
+    lift(100, 200, -122.3, 49.1);
+    await waitFor(() => expect(start.mock.calls.length).toBe(1));
+    answer = (layers) => (layers.includes("lake") ? [{ id: "1566515" }] : []);
+    PLATFORMS.native.tap(150, 260, -122.25, 49.05);
+    await waitFor(() => expect(press.mock.calls.length).toBe(1));
+    expect({ press: press.mock.calls, log }).toEqual({
+      press: [["lake", 1566515, 49.05, -122.25]],
+      log: [STREAM_TAP, "query [[138,248],[162,272]] stream,lake_flowing,wetland_flowing",
+            "query [[138,248],[162,272]] lake,wetland"],
+    });
+  });
+
+  /** Sections 10 and 11 read profiles 0 and 1; every other section is base (as in `one-engine.render.test.tsx`). */
+  const STATUS = {
+    index: {
+      handles: "0".repeat(16), reachDigest: "0".repeat(16), sections: 2, waters: 0, profiles: 2,
+      profileOf: (s) => ({ 10: 0, 11: 1 } as Record<number, number>)[Number(s)] ?? null,
+      profileCodeOn: (p) => (p === 0 ? "closed" : "own"), codeOn: () => "base", waterCodeOn: () => "base",
+    } satisfies StatusIndex,
+    day: new Date(2026, 5, 1),
+  };
+  /** What the binding sends per requested tile, as its native side emits it (the atlas source's tag is 7 here). */
+  const tileIds = (e: { tag: number; z: number; x: number; y: number; layers?: Record<string, number[]> }) => {
+    act(() => { DeviceEventEmitter.emit("MLRNTileIds", e); });
+  };
+  const mounted = async (p: Partial<MapProps> = {}) => {
+    render(<NativeMap {...base({ data: undefined, highlight: undefined, status: STATUS, ...p })} />);
+    await waitFor(() => expect(native.watches!.length).toBeGreaterThan(0));
+    await act(async () => { await new Promise((d) => setTimeout(d, 20)); });
+    log.length = 0;
+    return native.watches!.map((w) => [...w]);       // the watches the mount asked for
+  };
+
+  it("(T74) a tile's ids label its sections at once, through the batched call; another map's tile labels nothing", async () => {
+    const atMount = await mounted();
+    // another map's source (tag 8), with sections this map's tile does not carry: a lost tag filter labels them here
+    tileIds({ tag: 8, z: 9, x: 90, y: 170, layers: { stream: [14], lake: [15] } });
+    tileIds({ tag: 7, z: 9, x: 81, y: 172, layers: { stream: [10, 11, 13], lake: [12] } });
+    await waitFor(() => expect(atlasLog().length).toBeGreaterThanOrEqual(4));
+    await act(async () => { await new Promise((d) => setTimeout(d, 20)); });
+    // the attach asks for the tiles ONCE (a watch per render re-sent every tile's ids, T420)
+    expect({ atMount, sent: atlasLog() }).toEqual({
+      atMount: [["stream", "lake", "wetland"]],
+      sent: ['set atlas/stream 10 {"p":"p0"}', 'set atlas/stream 11 {"p":"p1"}', 'set atlas/stream 13 {"p":"b"}',
+             'set atlas/lake 12 {"p":"b"}'],
+    });
+  });
+
+  it("(T420) a repeat of a tile held sends nothing; a repeat of one not held is reported and the binding re-watched", async () => {
+    const errors: string[] = [];
+    await mounted({ onError: (e) => errors.push(e.message) });
+    tileIds({ tag: 7, z: 9, x: 81, y: 172, layers: { stream: [10] } });
+    await waitFor(() => expect(atlasLog()).toEqual(['set atlas/stream 10 {"p":"p0"}']));
+    log.length = 0;
+    const before = native.watches!.length;
+    tileIds({ tag: 7, z: 9, x: 81, y: 172 });
+    // another map's repeat of a tile this map never held: not this map's business, so no report and no re-watch
+    tileIds({ tag: 8, z: 9, x: 83, y: 172 });
+    await act(async () => { await new Promise((d) => setTimeout(d, 20)); });
+    const heldRepeat = { log: [...log], errors: [...errors], watches: native.watches!.length - before };
+    tileIds({ tag: 7, z: 9, x: 82, y: 172 });
+    await act(async () => { await new Promise((d) => setTimeout(d, 20)); });
+    expect({ heldRepeat, log, errors, watches: native.watches!.slice(before) }).toEqual({
+      heldRepeat: { log: [], errors: [], watches: 0 },
+      log: [],
+      errors: ["MLRNTileIds: repeat of tile 9/82/172 not held (1 held); re-watching"],
+      watches: [["stream", "lake", "wetland"]],
+    });
   });
 });

@@ -3,19 +3,20 @@
 // SURVIVES a style swap on the phone (T451), so before T832 nothing in a session took a standing colour back off. Now
 // the engine writes the sentinel "" (`sections.ts` `unsetValue`) and the style reads it as `missing`.
 //
-// The Conditions map framed on a water (search → its page → back), then the horizon moved Now → +1 → +10 → Now (the
-// corner's `map-horizons` strip), twice:
-//   FRAMES[0] the Tulameen River (Princeton): rivers coloured now, every one forecast to +9 in the staging feed
+// The Conditions map framed on a water (search → its page → back), then the day moved Now → +1 → +7 → Now (the foot's
+// forecast row, `forecast-row`: one tile per day, Now to +7; T1189 retired the corner's `map-horizons` strip and the +8..+10 days), twice:
+//   FRAMES[0] the Tulameen River (Princeton): rivers coloured now, every one forecast to +9 in the staging feed (so at +7 it
+//             keeps its colour: reported, never judged, since the row stops short of the day the feed runs out)
 //   FRAMES[1] the Okanagan River (Penticton to Oliver): its own gauges (08NM050, 08NM002, 08NM247, 08NM085) report now
 //             and have NO forecast on any day, so it loses its colour already at +1 while forecast rivers keep theirs
-// The staging feed forecasts no station 10 days out, so at +10 EVERY stream must show the missing grey. Not eyeballed:
+// The Okanagan frame's gauges have no forecast on any day, so at +7 EVERY stream there must show the missing grey. Not eyeballed:
 // the screenshots' pixels are read against the standing ramp (`style.ts` `colorExpression("stream", "standing")`, light
 // theme) and its `missing` grey, in the map's own area (under the corner strip, above the legend panel, left of the
 // rail; the map's blue label ink left out — it sits on the ramp's navy end):
 //   ramp     a pixel on the 0..100 ramp (within 22 of the polyline through its stops, saturated)
 //   lost     a ramp pixel at Now that is the missing grey at the horizon (the clear reached the map)
 //   stale    a ramp pixel at Now still within 12 of the SAME colour at the horizon (what the bug left)
-// PASS per frame with enough colour at Now (≥ 1500 ramp px): at +10 stale ≤ 5% and lost ≥ 50% of Now's ramp pixels;
+// PASS for a `clears` frame with enough colour at Now (≥ 1500 ramp px): at +7 stale ≤ 5% and lost ≥ 50% of Now's ramp pixels;
 // back at Now the ramp is ≥ 80% of what it was. +1 is reported (lost / stale / recoloured, and the legend's own
 // "N reaches coloured" and the watershed's day line), never judged by pixels: which rivers +1 leaves is the feed's.
 // Shots `T832-<frame>-*.png` (and `*-mask.png`: lost magenta, stale yellow, over the horizon's shot), words `*.txt`,
@@ -29,18 +30,19 @@ import { readPng } from '../lib/png.mjs';
 
 // the search rows by their accessibility text (data names: kept out of the static check's literal scan, as regs-open's)
 const FRAMES = [
-  { id: 'tulameen', q: 'Tulameen River', row: 'Show Tulameen River,.*' },
-  { id: 'okanagan', q: 'Okanagan River', row: 'Show Okanagan River,.*' },
+  { id: 'tulameen', q: 'Tulameen River', row: 'Show Tulameen River,.*', clears: false },
+  { id: 'okanagan', q: 'Okanagan River', row: 'Show Okanagan River,.*', clears: true },
 ];
 // style.ts colorExpression("stream", "standing", resolveTheme("light")): the 0..100 stops, and `missing`
 const RAMP = ['7A1608', 'E0552A', 'E08A2B', '12857C', '1E86B8', '1D4ED8', '122A8F']
   .map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const MISSING = [0xd5, 0xd5, 0xd5];
-// the corner's horizon strip (MapScreen `HorizonPicker testID="map-horizons"`): its ids are built twice over from that
-// prop (`${testID}-${key}` in CornerStrip: -0 Now, -days the forecast segment; `${testID}-list`, `${testID}-day-${d}` in
-// HorizonPicker), which the static id scan cannot follow; named here from the one prefix
-const STRIP = 'map-horizons';
-const NOW_SEG = `${STRIP}-0`, DAYS_SEG = `${STRIP}-days`, LIST = `${STRIP}-list`, DAY = (h) => `${STRIP}-day-${h}`;
+// the foot's forecast row (shell/ForecastRow.tsx, testID "forecast-row"): its tiles are `forecast-row-day-<d>` (0 is Now, 1..7 the
+// days ahead) inside the scroller `forecast-row-days`; a tile's screen-reader name is "<day>: <word>[, showing]". Built from that
+// one prefix, which the static id scan cannot follow
+const ROW = 'forecast-row';
+const LAST = 7;
+const DAY = (h) => `${ROW}-day-${h}`, DAYS = `${ROW}-days`;
 
 /** Euclidean RGB distance from p to the polyline through the ramp's stops. */
 function rampDist(r, g, b) {
@@ -145,34 +147,27 @@ export const nullClearsIos = {
         .filter(Boolean).join(' / ');
       return { file: f, img: readPng(f), words: w, legend };
     };
-    /** The corner strip's middle segment as the screen reader hears it (the forecast day lit, or "Choose a forecast day"). */
-    const daySaid = () => d.nodes().find((n) => n.id === DAYS_SEG)?.desc ?? '';
+    /** The lit tile of the forecast row as the screen reader hears it ("<day>: <word>, showing"); '' when none is lit. */
+    const daySaid = () => d.nodes().find((n) => /^forecast-row-day-\d+$/.test(n.id ?? '') && /, showing$/.test(n.desc ?? ''))?.desc ?? '';
     /** the map repainted: two equal frames in a row, after a beat for the relabel to be sent */
     const repainted = async () => { await sleep(4000); await ctx.settle({ ms: 20_000, every: 1500, frame: true }); };
     const pick = async (h) => {
-      if (h === 0) { ctx.flow('tap-id', { ID: NOW_SEG }); await repainted(); return daySaid(); }
-      if (!d.hasId(LIST)) ctx.flow('tap-id', { ID: DAYS_SEG });
-      await ctx.until(() => d.hasId(DAY(1)), { ms: 10_000, what: 'the forecast days open' });
-      // the day list scrolls sideways under the strip, as wide as the map's corner (MapScreen `map-corner`: right 72 pt):
-      // swiped inside the strip's own width (a swipe that starts off the list pans the map: run 1 moved the camera so)
-      // until the day is whole inside the corner
-      for (let i = 0; i < 10; i++) {
+      await ctx.until(() => d.hasId(DAY(h)) || d.hasId(DAYS), { ms: 10_000, what: 'the forecast row' });
+      // the row scrolls sideways where its eight tiles do not fit: swiped inside the row's own width (a swipe that starts off
+      // the row pans the map) until the day's tile is whole inside it
+      for (let i = 0; i < 6; i++) {
         const ns = d.nodes();
-        const strip = ns.find((x) => x.id === STRIP), n = ns.find((x) => x.id === DAY(h)), list = ns.find((x) => x.id === LIST);
-        const corner = ns.find((x) => x.id === 'map-corner');
-        if (!strip || !list) throw new Error('the horizon strip or its day list is not in the tree');
-        const right = corner ? corner.box.x1 : strip.box.x1;
-        if (n && n.box.x0 >= strip.box.x0 - 1 && n.box.x1 <= right + 1) break;
-        const y = Math.round((list.box.y0 + list.box.y1) / 2), l = strip.box.x0 + 12, r = strip.box.x1 - 12;
-        const toLeft = !n || n.box.x1 > right;
+        const row = ns.find((x) => x.id === DAYS), n = ns.find((x) => x.id === DAY(h));
+        if (!row) throw new Error('the forecast row is not in the tree');
+        if (n && n.box.x0 >= row.box.x0 - 1 && n.box.x1 <= row.box.x1 + 1) break;
+        const y = Math.round((row.box.y0 + row.box.y1) / 2), l = row.box.x0 + 12, r = row.box.x1 - 12;
+        const toLeft = !n || n.box.x1 > row.box.x1;
         const go = () => ctx.swipe(toLeft ? [r, y] : [l, y], toLeft ? [l, y] : [r, y], 600);
         // (run 3) Maestro's iOS driver once timed out starting: one retry, said
         try { go(); } catch (e) { ctx.finding(`a swipe failed once (${e.message.slice(0, 120)}); retried`); await sleep(3000); go(); }
         await sleep(1000);
       }
       ctx.flow('tap-id', { ID: DAY(h) });
-      await sleep(500);
-      if (d.hasId(LIST)) ctx.flow('tap-id', { ID: DAYS_SEG });   // the list closed (it stays open after a pick)
       await repainted();
       return daySaid();
     };
@@ -206,9 +201,9 @@ export const nullClearsIos = {
         do { A = shot(`${f.id}-1-now`); if (rampCount(A.img) >= 1500) break; await sleep(5000); } while (Date.now() < end);   // poll interval
         n.now = { said, legend: A.legend, ramp: rampCount(A.img) };
         save();
-        return `strip: "${said}" · legend: ${A.legend} · ${n.now.ramp} ramp px in the map area`;
+        return `row: "${said}" · legend: ${A.legend} · ${n.now.ramp} ramp px in the map area`;
       });
-      for (const [h, name] of [[1, '2-plus1'], [10, '3-plus10']]) {
+      for (const [h, name] of [[1, '2-plus1'], [LAST, `3-plus${LAST}`]]) {
         await ctx.step(`${f.q}: horizon +${h}; what lost its standing shows the missing grey, not its Now colour`, async () => {
           if (!A) ctx.skip('no Now shot');
           const said = await pick(h);
@@ -217,13 +212,13 @@ export const nullClearsIos = {
           n[`plus${h}`] = { said, legend: B.legend, rampAtHorizon: rampCount(B.img), ...c };
           save();
           const pct = (x) => `${((100 * x) / Math.max(1, c.ramp)).toFixed(1)}%`;
-          const line = `strip: "${said}" · legend: ${B.legend} · of Now's ${c.ramp} ramp px: lost ${c.lost} (${pct(c.lost)}), stale ${c.stale} (${pct(c.stale)}), recoloured ${c.other} · ramp px at +${h}: ${n[`plus${h}`].rampAtHorizon}`;
-          if (!said) ctx.finding(`${f.id} +${h}: the strip's middle segment had no screen-reader name to read the day from`);
-          else if (!new RegExp(`\\b${h} days? ahead`).test(said)) throw new Error(`the strip does not show +${h} (${line})`);
-          if (h === 10) {
+          const line = `row: "${said}" · legend: ${B.legend} · of Now's ${c.ramp} ramp px: lost ${c.lost} (${pct(c.lost)}), stale ${c.stale} (${pct(c.stale)}), recoloured ${c.other} · ramp px at +${h}: ${n[`plus${h}`].rampAtHorizon}`;
+          if (!said) ctx.finding(`${f.id} +${h}: no lit tile in the forecast row to read the day from`);
+          else if (said !== (d.nodes().find((x) => x.id === DAY(h))?.desc ?? '')) throw new Error(`the forecast row does not show +${h} (${line})`);
+          if (h === LAST && f.clears) {
             if (c.ramp < 1500) ctx.skip(`too little colour at Now to judge (${line})`);
-            if (c.stale > 0.05 * c.ramp) throw new Error(`rivers kept their Now colour at +10, where no gauge has a forecast (${line})`);
-            if (c.lost < 0.5 * c.ramp) throw new Error(`too few rivers went to the missing grey at +10 (${line})`);
+            if (c.stale > 0.05 * c.ramp) throw new Error(`rivers kept their Now colour at +7, where no gauge of this frame has a forecast (${line})`);
+            if (c.lost < 0.5 * c.ramp) throw new Error(`too few rivers went to the missing grey at +7 (${line})`);
           }
           return line;
         });
@@ -236,7 +231,7 @@ export const nullClearsIos = {
         const ink = inkKept(A.img, D.img);
         n.nowAgain = { said, legend: D.legend, ramp: rampCount(D.img), sameColour: c.stale, grey: c.lost, labelInkKept: ink };
         save();
-        const line = `strip: "${said}" · legend: ${D.legend} · ramp px ${n.nowAgain.ramp} (Now was ${n.now.ramp}); of Now's: same colour ${c.stale}, grey ${c.lost} · label ink in place ${(ink * 100).toFixed(1)}%`;
+        const line = `row: "${said}" · legend: ${D.legend} · ramp px ${n.nowAgain.ramp} (Now was ${n.now.ramp}); of Now's: same colour ${c.stale}, grey ${c.lost} · label ink in place ${(ink * 100).toFixed(1)}%`;
         if (ink < 0.9) throw new Error(`the map is not where it was at Now: the comparison is void (${line})`);
         if (n.now.ramp >= 1500 && n.nowAgain.ramp < 0.8 * n.now.ramp) throw new Error(`the colours did not come back at Now (${line})`);
         return line;

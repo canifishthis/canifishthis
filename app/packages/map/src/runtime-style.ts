@@ -16,9 +16,10 @@
  * real URL.
  */
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
-import { ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, GEAR_LEGEND } from "@app/core";
+import { ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, GEAR_LEGEND, IMAGERY } from "@app/core";
 import { MAP_STYLE, NO_VALUES, STYLE_META, defaultView, resolveTheme, withFollowers, type Tokens } from "./style";
 import { NO_ASSETS, type TileEndpoints } from "./endpoints";
+import type { TileAccess } from "./tile-access";
 import { gaugeLayers, gaugeSource } from "./gaugeDots";
 import { landOutline } from "./on-imagery";
 import { BANK_CUE_LAYERS, BANK_LAYERS, BANK_MINZOOM, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, hasGlow, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, markShownIn, markWidth, NOACCESS_LAYER, noaccessPaint, nobaselineOpacity, paintFor, ringPaint, RUNS_PASS_LAYER, runsPassPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, splitStream, STREAM_HEAVY, streamWidths } from "./paint";
@@ -26,6 +27,7 @@ import { traceLayers, traceSources } from "./trace-overlay";
 import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter } from "./water-copy";
 import { BASEMAP_LABELS, basemapLabelPaint, placesByImportance, WATER_NAMES } from "./labels";
 import { ATLAS_CREDIT, BASEMAP_CREDIT, creditLayers, creditSources } from "./credits";
+import { lakeNamesLayer, lookASources, OUR_TOWN_NAMES, quieterGround, regionBandLayer, regionNamesLayer, TOWNS_UNTIL, townDotsLayer, townLayers } from "./look-a";
 
 /** The basemap's layers, cut at its first symbol layer so ours can be placed first. */
 function splitBasemap(flavor: Parameters<typeof basemapLayers>[1], tokens: Tokens) {
@@ -58,11 +60,16 @@ function splitBasemap(flavor: Parameters<typeof basemapLayers>[1], tokens: Token
    * sea, and nobody is fishing a regulation on the Strait of Georgia.
    */
   const BASEMAP_NAMES_WATER = new Set(["water_label_lakes", "water_waterway_label"]);
+  /*
+   * (T1208, look A) AND THE PROVINCE'S OWN NAME: "BRITISH COLUMBIA" across the middle of the map names the one place every
+   * reader already knows they are in, and took the room a town or a lake's name needed (T1200).
+   */
+  const BASEMAP_NAMES_DROPPED = new Set(["places_region"]);
   const OURS_NOW = ["national_park", "park", "protected_area", "nature_reserve",
                     "military", "naval_base"];
   const all = (basemapLayers("basemap", flavor, { lang: "en" }) as
                { id: string; type?: string; filter?: unknown[] }[])
-    .filter((l) => !BASEMAP_NAMES_WATER.has(l.id))
+    .filter((l) => !BASEMAP_NAMES_WATER.has(l.id) && !BASEMAP_NAMES_DROPPED.has(l.id))
     .map((l) => (l.id === "landuse_park" && Array.isArray(l.filter)
       ? { ...l, filter: (l.filter as unknown[]).filter(
             (v) => typeof v !== "string" || !OURS_NOW.includes(v)) }
@@ -85,20 +92,28 @@ function splitBasemap(flavor: Parameters<typeof basemapLayers>[1], tokens: Token
     : l));
   const named = ground.map((l) => (BASEMAP_LABELS.includes(l.id)
     ? { ...l, paint: { ...(l as { paint?: Record<string, unknown> }).paint, ...basemapLabelPaint(l.id, tokens, "map") } }
-    : l)).map(placesByImportance);
+    : l)).map(placesByImportance)
+    // (T1208) the light theme's softer ground and one water blue (`look-a.ts`); dark's tokens are its flavour's own
+    .map((l) => quieterGround(l as { id: string; type?: string; paint?: Record<string, unknown> }, tokens) as typeof l)
+    // (T1209) a town of ours is named by ours below z10 (`TOWNS_UNTIL`), never twice
+    .map((l) => (l.id === "places_locality" && Array.isArray(l.filter)
+      ? { ...l, filter: [...l.filter, ["any", [">=", ["zoom"], TOWNS_UNTIL],
+                                       ["!", ["in", ["coalesce", ["get", "name:en"], ["get", "name"]], OUR_TOWN_NAMES]]]] }
+      : l));
   const i = named.findIndex((l) => l.type === "symbol");
   return i < 0 ? { below: named, labels: [] as typeof named }
                : { below: named.slice(0, i), labels: named.slice(i) };
 }
 
 /**
- * THE EXTERNAL RASTER SOURCES the generated style declares — the satellite imagery (Esri World Imagery, online-only).
+ * THE EXTERNAL RASTER SOURCES the generated style declares — the satellite imagery (the provider in use's source,
+ * `IMAGERY.source`: Esri World Imagery, online-only).
  *
  * Copied from `style.json` rather than restated here, so the URL, tile size and the
  * attribution Esri requires live in ONE place (`layers.source.json`), where the builder
  * refuses an external source without a credit. Our own authoring keys (`external`,
  * `$comment`) are stripped: MapLibre's validator rejects properties it does not know.
- * `imagery` (a keyed template, `imageryTiles`) replaces the imagery source's tiles and nothing else.
+ * `imagery` (a keyed template, `imageryTiles`) replaces the provider's source's tiles and nothing else.
  */
 function externalRasters(imagery?: string): Record<string, Record<string, unknown>> {
   return Object.fromEntries(Object.entries(MAP_STYLE.sources)
@@ -106,7 +121,7 @@ function externalRasters(imagery?: string): Record<string, Record<string, unknow
     .map(([id, v]) => [id, {
       ...Object.fromEntries(Object.entries(v as Record<string, unknown>)
         .filter(([k]) => k !== "external" && !k.startsWith("$"))),
-      ...(id === "imagery" && imagery ? { tiles: [imagery] } : {}),
+      ...(id === IMAGERY.source && imagery ? { tiles: [imagery] } : {}),
     }]));
 }
 
@@ -114,11 +129,12 @@ function externalRasters(imagery?: string): Record<string, Record<string, unknow
  * Every vector source the generated style declares besides `atlas` — the field's `basins` — pointed at the atlas archive
  * with its own maxzoom, and promoting its layers' ids as `atlas` does (feature-state is how the field is coloured).
  */
-function fieldSources(atlasUrl: string): Record<string, Record<string, unknown>> {
+function fieldSources(atlasUrl: string, tiles: TileAccess): Record<string, Record<string, unknown>> {
+  // `pmtiles://atlas` is the generated style's placeholder for "the atlas archive" (layers.source.json), not an address
   return Object.fromEntries(Object.entries(MAP_STYLE.sources as Record<string, { type?: string; url?: string; maxzoom?: number }>)
     .filter(([id, s]) => id !== "atlas" && s.type === "vector" && s.url === "pmtiles://atlas")
     .map(([id, s]) => [id, {
-      type: "vector" as const, url: `pmtiles://${atlasUrl}`, maxzoom: s.maxzoom,
+      type: "vector" as const, url: tiles.archive(atlasUrl), maxzoom: s.maxzoom,
       promoteId: Object.fromEntries((MAP_STYLE.layers as { id: string; source?: string; "source-layer"?: string }[])
         .filter((l) => l.source === id && STYLE_META.featureIds[l.id] !== undefined)
         .map((l) => [l["source-layer"] ?? l.id, STYLE_META.featureIds[l.id]!])),
@@ -137,8 +153,12 @@ const lastDrawing = (sourceLayer: string): string | undefined =>
   (MAP_STYLE.layers as { id: string; type?: string; "source-layer"?: string }[])
     .filter((l) => l["source-layer"] === sourceLayer && l.type !== "symbol").at(-1)?.id;
 
+/**
+ * `tiles`: how the sources address the archives (`tile-access.ts`), always named by the caller: the web map passes
+ * `PMTILES`, the phone's style its engine's own (`nativeStyle`'s dialect).
+ */
 export function runtimeStyle(at: TileEndpoints, theme: string,
-                             modes: Record<string, string> = {}) {
+                             modes: Record<string, string> = {}, tiles: TileAccess) {
     // The BASEMAP has two flavours; ours has three. A colour-blind reader needs our outcome
   // hues changed, not the ground under them, so cvd rides on the light ground.
   const flavor = namedFlavor(theme === "dark" ? "black" : "light");
@@ -204,6 +224,9 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
     if (l.id === "lake") return [{
       id: COPY_FILL, type: "fill" as const, source: COPY_SOURCE, filter: copyFilter("lake"),
       paint: copyFillPaint((painted as { paint?: Record<string, unknown> }).paint ?? {}) }, painted];
+    // (T1208) the soft band just inside each region's edge, under its dashes; (T1209) the towns' dots over it, under the
+    // water's lines (`townDotsLayer`)
+    if (l.id === "region__edge") return [regionBandLayer(tk), painted, townDotsLayer(tk)];
     if (l.id !== "stream") return [painted];
     const streamPaint = (painted as { paint?: Record<string, unknown> }).paint ?? paintFor("stream", "plain", tk);
     const copyLine = copyLinePaint(streamPaint, tk);
@@ -375,7 +398,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // rather than left to the archive's header because a style's own `maxzoom` wins over the header's (GL JS
       // `loadTileJson`), and `tools/overzoom.test.ts` holds both numbers to the archives the pipeline writes.
       // (T235) ODbL's credit, linked — `credits.ts` holds every credit the map shows
-      basemap: { type: "vector" as const, url: `pmtiles://${at.basemap}`, maxzoom: BASEMAP_MAX_ZOOM,
+      basemap: { type: "vector" as const, url: tiles.archive(at.basemap), maxzoom: BASEMAP_MAX_ZOOM,
                  attribution: BASEMAP_CREDIT },
       ...externalRasters(at.imagery),
       // `outside` IS a URL — the mask is fetched. `gauges` is not: it is the GeoJSON
@@ -385,7 +408,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       ...(at.gauges ? { gauges: gaugeSource(at.gauges) } : {}),
       atlas: {
         type: "vector" as const,
-        url: `pmtiles://${at.atlas}`,
+        url: tiles.archive(at.atlas),
         maxzoom: ATLAS_MAX_ZOOM,
         // Every reach, lake and boundary in this archive is derived from the Province's
         // Freshwater Atlas, and the rules painted over them from the Province's synopsis.
@@ -409,13 +432,15 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
        * those tiles up to the handover instead of asking for deeper ones that have none (`sources.basins` in
        * layers.source.json says why). Only the basin layer reads it, and only while the field is drawn.
        */
-      ...fieldSources(at.atlas),
+      ...fieldSources(at.atlas, tiles),
       // THE ROUTE OVERLAY's two sources, empty until a panel fills them — see trace-overlay.ts.
       ...traceSources(),
       // (T175) THE WATER COPY's source, empty until a map keeps a water's lines — see water-copy.ts.
       [COPY_SOURCE]: { type: "geojson" as const, data: EMPTY_COPY },
       // (T235) the credits a mode or an overlay adds, each on an empty source of its own — see credits.ts
       ...creditSources(),
+      // (T1208, T1209) the region label points and the towns, inline (`look-a.ts`)
+      ...lookASources(),
     },
     layers: [
       /**
@@ -537,6 +562,11 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
        * the mask already cached and took the constructor path instead of the effect.
        */
       ...baseLabels,
+      // (T1209) THE TOWNS TO FIND YOUR WAY BY, over the basemap's names and under the water's: a lake is named first
+      ...townLayers(resolveTheme(theme)),
+      // (T1208) "Region n", once per region, OVER the towns (placed before them: under them, every region's name lost to a
+      // town at province zoom; a town's name has four anchors to move round it)
+      regionNamesLayer(resolveTheme(theme)),
       /*
        * (T299) OUR WATER NAMES, OVER THE BASEMAP'S — and so placed FIRST. MapLibre places symbols from the TOP of the style
        * down (`PauseablePlacement` walks the layer order from the last layer), and a placed label keeps its spot. With
@@ -547,6 +577,8 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
        * tidal area's "Tidal water" took Vancouver's place at z9, so the area names stay under the basemap's (above).
        */
       ...ours.filter((l) => WATER_NAMES.includes(l.id)),
+      // (T1210) the lakes named zoomed out, over the rivers' names (placed first): a lake is the bigger landmark
+      lakeNamesLayer(resolveTheme(theme)),
       /**
        * WHICH WAY THE WATER GOES, on a highlighted route only.
        *

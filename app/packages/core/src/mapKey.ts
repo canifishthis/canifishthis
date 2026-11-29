@@ -14,7 +14,19 @@ import type { ObstacleIconKind } from "./obstacleIcons";
 import type { RunState } from "./runTiming";
 
 export const MAP_KEY = {
-  status: { own: "Own rules", base: "Base rules", no_access: "No access" } satisfies Record<Exclude<WaterStatus, "closed">, string>,
+  // (T1211, owner 2026-11-26: "Its own rules / Region rules only") the same words as the status's own label (`WATER_STATUS`)
+  status: { own: "Its own rules", base: "Region rules only", no_access: "No access" } satisfies Record<Exclude<WaterStatus, "closed">, string>,
+  /** (T1211) the key floating over the map: its chip's word, what it says aloud, and what a press does. T1189 (prototype S1a: "Key"): the chip's
+ *  printed word is "Key" (PROPOSAL: the owner has not ruled the word) so the picker, the chip and the © fit one line at 390 px; it is still named "Map key" aloud */
+  chip: { word: "Key", label: "Map key", hintOpen: "Shows what the colours and lines mean", hintClose: "Hides the map key",
+          /** (T1211) a class shown alone (T377) is said ON the chip, open or closed, so a grey map is never unexplained.
+           *  A PREFIX, never a suffix: "Region rules only only", "Closed Oct 10 only" (closed ONLY on Oct 10) misstated the rules */
+          showing: (label: string) => `Showing: ${label}`,
+          /** what the chip says aloud while one class is shown alone */
+          showingAloud: (label: string) => `Map key. Showing ${label} alone on the map`,
+          showAll: "Show all", showAllHint: "Shows every class on the map again" },
+  /** (T1208) the region boundary's entry: the dash-dot grey line with its band, the line between two regulation regions */
+  region: "Region boundary",
   gear: { fly: "Fly only", bait: "Bait ban" } satisfies Record<GearMark, string>,
   notFishing: "Not fishable",
   /** (T759) the issue stripe's entry (Salmon key only): the banner on the water's page says what the rule is */
@@ -25,6 +37,8 @@ export const MAP_KEY = {
   stocked: { season: "This season", year: "This year", recent: "1–3 years ago", decade: "3–10 years ago", old: "Over 10 years ago" } satisfies Record<StockRecency, string>,
   stockedNone: "Not stocked",
   depth: { digitised: "Contours traced", sheet: "Sheet only", none: "Not surveyed" },
+  /** (T1269) the depth lines' entries while they are drawn: the thin line with its number in metres, the heavier 10 m line */
+  depthLine: { line: "Depth line, in metres", index: "Every 10 m" },
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
@@ -39,6 +53,42 @@ export const MAP_KEY = {
     describe: "Key to the colours: in the water now, passing through, a run here but not now, none recorded",
   },
 } as const;
+
+/**
+ * (T1289, owner 2026-11-28: "a color spectrum for depth then the fills for each band are on the spectrum showing depth";
+ * "finer steps in the shallow non linear scale") THE DEPTH BANDS' 13 FIXED STEPS, finer in the shallows, the shallow edge of
+ * each in metres: the style's `depth_band` stops are these (a test holds the
+ * two equal), so a colour means the same depth on every chart, metres or feet.
+ */
+export const DEPTH_BAND_STEPS_M = [0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 200] as const;
+const FT_PER_M = 1 / 0.3048;
+
+/** (T1289) The depth bands' key, one entry per step, shallow to deep: its metres, its feet, and what it says aloud. */
+export function depthBandKey(): readonly { readonly m: string; readonly ft: string; readonly said: string }[] {
+  return DEPTH_BAND_STEPS_M.map((lo, i) => {
+    const hi = DEPTH_BAND_STEPS_M[i + 1];
+    const lf = Math.round(lo * FT_PER_M);
+    if (hi === undefined) return { m: `${lo}+ m`, ft: `${lf}+ ft`, said: `deeper than ${lo} m, ${lf} ft` };
+    const hf = Math.round(hi * FT_PER_M);
+    return { m: `${lo}–${hi} m`, ft: `${lf}–${hf} ft`, said: `${lo} to ${hi} m, ${lf} to ${hf} ft` };
+  });
+}
+
+/** (T1289) The strip's two rows of numbers: each step's shallow edge in metres, then in feet ("150+" / "492+" last). */
+export function depthBandTicks(): { readonly m: readonly string[]; readonly ft: readonly string[] } {
+  const last = DEPTH_BAND_STEPS_M.length - 1;
+  const tick = (v: number, i: number) => `${v}${i === last ? "+" : ""}`;
+  return { m: DEPTH_BAND_STEPS_M.map((v, i) => tick(v, i)), ft: DEPTH_BAND_STEPS_M.map((v, i) => tick(Math.round(v * FT_PER_M), i)) };
+}
+
+/** (T1289, owner 2026-11-29: "a hatched fill in the uncharted part") the key's entry for a charted lake's water the chart
+ *  does not cover: the hatch with its dotted shore */
+export const DEPTH_UNCHARTED = "Not charted";
+
+/** (T1289) What the whole depth-colour strip says aloud. */
+export function depthBandKeyAloud(): string {
+  return `Depth colours, pale to dark: ${depthBandKey().map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
+}
 
 /** The Closed row: "Closed" for today, "Closed Oct 10" for another day. */
 export function closedKey(day: Date | null): string {

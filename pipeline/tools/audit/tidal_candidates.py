@@ -22,7 +22,7 @@ against what the words say:
 
 Each candidate: the proposed split (where it should go, label "<water>: mouth (tidal boundary)"),
 the polygon's own crossing, every source with whether it agrees, and a confidence. READ ONLY on
-every input; the output is a proposal file the curation review shows (`curation-review/backend/
+every input; the output is a proposal file the curation review shows (`tools/curation-review/backend/
 tidal.py`), accepted one by one into a mark — never into splits.json.
 """
 from __future__ import annotations
@@ -1158,7 +1158,7 @@ def summary_md(doc: dict) -> str:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gpkg", type=Path, default=SOURCE / "bc_fisheries_data.gpkg")
+    ap.add_argument("--gpkg", type=Path, default=SOURCE.fwa_gpkg)
     ap.add_argument("--atlas", type=Path, default=GENERATED.build())
     ap.add_argument("--osm", type=Path, action="append", default=[], help="Overpass JSON (out geom tags)")
     ap.add_argument("--basemap", type=Path, default=None, help="bc.pmtiles: OSM roads + rail from the app basemap")

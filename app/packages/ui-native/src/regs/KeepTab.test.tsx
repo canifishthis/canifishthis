@@ -10,6 +10,7 @@ import { GLANCE_WORDS, SALMON_WORDS, WORDS, troutOf, type KeepVM, type RegsInput
 import vectors from "../../../../fixtures/trout/trout-vectors.generated.json";
 import { hitArea } from "./hit";
 import { KeepTab } from "./KeepTab";
+import { StripWidthHint } from "./YearStrip";
 import { LIGHT } from "../theme";
 import type { KeepActions } from "./LineText";
 import vedder1010 from "./fixtures/vedder_1010.json";
@@ -108,14 +109,80 @@ describe("(T227, owner 2026-10-28) the salmon bar at the top, and the glance row
     expect([screen.queryByTestId("salmon-strip"), screen.queryByTestId("keep-strip-title")]).toEqual([null, null]);
   });
 
-  it("the salmon bar is the game-fish bar's shape: one bar, the next change, the legend — nothing under it", () => {
+  it("the salmon bar is the game-fish bar's shape: one bar, the next change; the key under both bars is the block's one key", () => {
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} dateLabel="Oct 10" palette={LIGHT} actions={actions}
                     salmonStrip={{ ...STRIP, soon: { kind: "soon", text: "Closed from Nov 1" } } as never} />);
     const s = screen.getByTestId("salmon-strip");
     // (jsdom lays nothing out: the marker and its date draw only at a measured width)
     expect([s.querySelectorAll("[data-testid=salmon-strip-bar]").length, within(s).getByText("Closed from Nov 1") !== null,
-            screen.getByTestId("salmon-strip-legend").textContent])
-      .toEqual([1, true, "release only✕ closed"]);
+            screen.queryByTestId("salmon-strip-legend")])
+      .toEqual([1, true, null]);
+  });
+
+  // (T1286, owner 2026-11-28: "B: two bars, one axis")
+  describe("(T1286) one calendar block: two bars, one axis", () => {
+    const keep = keepOf(vedder1010);
+    const mountBoth = (strip: unknown = STRIP) => render(
+      <StripWidthHint.Provider value={300}>
+        <KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Oct 10" palette={LIGHT} actions={actions} salmonStrip={strip as never} />
+      </StripWidthHint.Provider>);
+    it("the months stand once, under the second bar, and the date label once, over the first", () => {
+      const r = mountBoth();
+      expect(screen.getAllByTestId("strip-months").length).toBe(1);
+      expect(screen.getAllByText("Oct 10").length).toBe(1);
+      const order = [...r.container.querySelectorAll("[data-testid='salmon-strip'],[data-testid='calendar-date'],[data-testid='keep-strip'],[data-testid='strip-months']")]
+        .map((e) => e.getAttribute("data-testid"));
+      expect(order).toEqual(["salmon-strip", "calendar-date", "keep-strip", "strip-months"]);   // the date row is inside the salmon block, the months after the game bar
+      // each bar keeps its name, tag and word
+      expect(["salmon-strip-st:release", "st:open"].map((t) => screen.getByTestId(t).textContent)).toEqual(["✓ Release only", "✓Open"]);
+    });
+    it("ONE key lists the states of either bar: a state both show with the same words once, each other wording as it was said", () => {
+      mountBoth();
+      const items = screen.getAllByTestId("strip-legend-item").map((e) => e.textContent!);
+      const game = keep.strip!.legend.map((l) => (l.mark ? `${l.mark} ` : "") + l.label[0]!.toUpperCase() + l.label.slice(1));
+      expect(items).toEqual(expect.arrayContaining([...game, "release only", "✕ closed"]));
+      expect(new Set(items).size).toBe(items.length);
+      expect(items[0]).toBe("✓ Open");
+    });
+    it("a state only one bar shows is in the key; a state neither shows is not", () => {
+      mountBoth({ ...STRIP, legend: [{ drawn: "open", label: "✓ Open" }], runs: [{ drawn: "open", days: 365, gear: 0 }] });
+      const items = screen.getAllByTestId("strip-legend-item").map((e) => e.textContent);
+      expect(items).not.toContain("release only");
+      expect(items.filter((t) => t === "✓ Open").length).toBe(1);   // the same words and look on both bars: once
+    });
+    it("a water with only salmon draws one bar with the months under it; with only game fish, one bar and no salmon block", () => {
+      const salmonOnly = { ...keep, strip: null, order: keep.order.filter((b) => b !== "strip") } as KeepVM;
+      render(<StripWidthHint.Provider value={300}><KeepTab troutSources={TEST_TROUT_SOURCES} keep={salmonOnly} dateLabel="Oct 10" palette={LIGHT}
+                         actions={actions} salmonStrip={STRIP as never} /></StripWidthHint.Provider>);
+      expect([screen.getAllByTestId("salmon-strip-bar").length, screen.queryByTestId("keep-strip"), screen.getAllByTestId("strip-months").length,
+              screen.getByTestId("strip-months").textContent])
+        .toEqual([1, null, 1, "JFMAMJJASOND"]);
+      expect(screen.getAllByText("Oct 10").length).toBe(1);
+      cleanup();
+      render(<StripWidthHint.Provider value={300}><KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Oct 10" palette={LIGHT} actions={actions} /></StripWidthHint.Provider>);
+      expect([screen.queryByTestId("salmon-strip"), screen.getAllByTestId("keep-strip").length, screen.getAllByTestId("strip-months").length])
+        .toEqual([null, 1, 1]);
+    });
+    it("a salmon block with no bar (the bare word) leaves the date over the game-fish bar", () => {
+      const salmon = { row: { source: "dfo" as const, thumb: "CO", name: SALMON_WORDS.title, value: "closed", tone: "closed" as const, fold: false }, card: () => null };
+      render(<StripWidthHint.Provider value={300}><KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Oct 10" palette={LIGHT} actions={actions}
+                         glance={{ salmon }} /></StripWidthHint.Provider>);
+      expect([screen.getAllByText("Oct 10").length, screen.getAllByTestId("strip-months").length, screen.queryByTestId("salmon-strip-bar")]).toEqual([1, 1, null]);
+      expect(within(screen.getByTestId("keep-strip")).getByTestId("calendar-date")).toBeTruthy();
+    });
+    it("'Species and limits' wears two plain group labels, Salmon over the salmon row and Game fish over the first game-fish row", () => {
+      const salmon = { row: { source: "dfo" as const, thumb: "CO", name: SALMON_WORDS.title, value: null, tone: "keep" as const }, card: () => <span>salmon card</span> };
+      const r = render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Oct 10" palette={LIGHT} actions={actions} glance={{ salmon }} />);
+      const kids = [...r.container.querySelector("[data-testid='species-rows']")!.children];
+      const at = (id: string) => kids.findIndex((e) => e.getAttribute("data-testid") === id || e.querySelector(`[data-testid='${id}']`) !== null);
+      expect([screen.getByTestId("species-group:salmon").textContent, screen.getByTestId("species-group:game").textContent])
+        .toEqual(["Salmon", "Game fish"]);
+      expect(at("species-group:salmon")).toBeLessThan(at("glance:salmon"));
+      expect(at("glance:salmon")).toBeLessThan(at("species-group:game"));
+      cleanup();
+      render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Oct 10" palette={LIGHT} actions={actions} />);
+      expect(screen.queryByTestId("species-group:game")).toBeNull();   // no at-a-glance table: no labels
+    });
   });
 
   it("the WHOLE glance row opens its card; a row with nothing more is plain (no Details, not a button)", () => {
@@ -341,7 +408,7 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     const { r } = mount(withTrout());
     // the tab's own blocks (the keep box inside the table carries T829's `keep-strip` / `keep-group` ids of its own)
     expect([...r.container.querySelector("[data-testid='keep-tab']")!.children].map((e) => e.getAttribute("data-testid")).slice(0, 4))
-      .toEqual(["keep-strip", "keep-trout", "keep-otherfish", "keep-possession"]);
+      .toEqual(["keep-strip", "calendar-axis", "keep-trout", "keep-otherfish"]);
     expect(screen.getByTestId("kicker:trout").textContent).toBe("Trout and char");
   });
 });
@@ -392,3 +459,29 @@ describe("(T892, owner 2026-11-19 \"The table should say if it came from tributa
     }
   });
 });
+
+describe("(T1207, owner 2026-11-26) the one status block, drawn from core's `banner.schedule`", () => {
+  const STRIP = { title: "Salmon (DFO)", by: "book", status: "closed", mark: "✕", word: "Closed", when: "today", soon: null,
+    generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "closed", label: "✕ closed" }], runs: [{ drawn: "closed", days: 365 }] } as const;
+  const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+  const GLANCE = { salmon: { row: { source: "dfo", thumb: "CO", name: SALMON_WORDS.title, value: "closed", tone: "closed", fold: false }, card: () => <span>salmon card</span> } } as never;
+  const base = keepOf(vedder615);
+  const SCHEDULE = { title: "Salmon and game fish", tag: "B.C. Synopsis", label: "Salmon and game fish: closed all year" };
+  const idsOf = (c: HTMLElement) => [...c.querySelectorAll("[data-testid='salmon-strip'],[data-testid='salmon-block'],[data-testid='keep-strip'],[data-testid='glance:salmon']")].map((e) => e.getAttribute("data-testid"));
+
+  it("with a schedule, a salmon strip and a salmon glance row present: ONE block (the game-fish strip, renamed), no Salmon block, no Salmon row", () => {
+    const keep = { ...base, banner: { ...base.banner!, salmon: true as const, schedule: SCHEDULE } };
+    const r = render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Nov 24" palette={LIGHT} actions={actions} salmonStrip={STRIP as never} glance={GLANCE} />);
+    expect(idsOf(r.container)).toEqual(["keep-strip"]);
+    expect(["keep-strip-title", "keep-strip-title:tag"].map((t) => screen.getByTestId(t).textContent)).toEqual(["Salmon and game fish", "B.C. Synopsis"]);
+    expect(screen.getByTestId("keep-strip-title").getAttribute("aria-label")).toBe("Salmon and game fish: closed all year");
+    expect(screen.queryByTestId("salmon-strip-title")).toBeNull();
+  });
+
+  it("without a schedule (the gate refused), the same props draw today's two blocks and the Salmon row", () => {
+    const r = render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={base} dateLabel="Nov 24" palette={LIGHT} actions={actions} salmonStrip={STRIP as never} glance={GLANCE} />);
+    expect(idsOf(r.container)).toEqual(["salmon-block", "salmon-strip", "keep-strip", "glance:salmon"]);
+    expect(["keep-strip-title", "salmon-strip-title"].map((t) => screen.getByTestId(t).textContent)).toEqual(["Game fish", "Salmon"]);
+  });
+});
+

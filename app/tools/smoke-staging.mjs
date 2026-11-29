@@ -13,7 +13,7 @@
 //
 // STAGING by default: every host is a staging one and the script refuses any other. (T404) `--production` checks
 // production instead (canifishthis.ca, data.canifishthis.ca, the bc-fishing-feeds worker) — read-only GETs, run by the
-// OWNER after a prod step (handoff/PLAN/release/PRODUCTION.md); there a page must NOT say noindex.
+// OWNER after a prod step (docs/release/PRODUCTION.md); there a page must NOT say noindex.
 // `--slug nope` is the deliberate break (the /water/ page check then FAILs). Runs at the end of deploy/staging/site.sh
 // and upload.sh (SMOKE=0 skips), and by hand (the GitHub workflow was deleted 2026-11-21, owner).
 import fs from 'node:fs';
@@ -228,12 +228,12 @@ async function browser() {
       const left = await b.evaluate(`['map-credits-card','map-credits-scrim'].filter((i) => document.querySelector('[data-testid='+i+']'))`);
       must(left.length === 0, `the credits card is still in the page after Close: ${JSON.stringify(left)}`);
     });
-    for (const [label, id, file, re, tab] of [['Salmon', 'regs-paint-salmon', '02-salmon', /salmon/i, null], ['Run timing', null, '03-run-timing', /\/runtiming\/index\.json/, 'Runs']]) {
+    for (const [label, id, file, re, tab] of [['Salmon', 'regs-paint-salmon', '02-salmon', /salmon/i, null], ['Run timing', null, '03-run-timing', /\/runtiming\/index\.json/, 'Info']]) {
       await step(`phone: ${label} mode paints`, async () => {
         last = file;
         must(standard, 'no standard map to compare against');
         const before = b.requests.length;
-        if (tab) must(await press(b, tab), `no ${tab} tab`);   // T261: Run timing is the Runs bottom tab
+        if (tab) must(await press(b, tab), `no ${tab} tab`);   // T261: Run timing is the Info (key runs) bottom tab
         else {
           must(await b.evaluate(`(() => { const e = ${tidQ(id)}; if (!e) return false; e.click(); return true; })()`), `no ${id} control`);
           await until(b, `(() => { const e = ${tidQ(id)}; return e && (e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-pressed') === 'true'); })()`, 15000, `${label} selected`).catch(() => {});
@@ -250,9 +250,9 @@ async function browser() {
         return `${(p.diff * 100).toFixed(1)}% pixels changed, ${read.length} ${label.toLowerCase()} reads`;
       });
     }
-    must(await b.evaluate(`(() => { const e = [...document.querySelectorAll('[aria-label="Map"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > innerHeight * 0.8; }).pop();
-      if (!e) return false; e.click(); return true; })()`), 'no Map tab (bottom bar)');
-    await until(b, `!!${tidQ('map-day')}`, 15000, 'the Map tab (map-day)'); await sleep(1500);
+    must(await b.evaluate(`(() => { const e = [...document.querySelectorAll('[aria-label="Rules"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > innerHeight * 0.8; }).pop();
+      if (!e) return false; e.click(); return true; })()`), 'no Rules tab (bottom bar)');
+    await until(b, `!!${tidQ('map-day')}`, 15000, 'the Rules tab (map-day)'); await sleep(1500);
     await b.evaluate(`${tidQ('regs-paint-standard')}?.click()`); await sleep(2500);
 
     await step('phone: tap a named water → its regulations', async () => {
@@ -283,7 +283,7 @@ async function browser() {
     await step('phone: Conditions tab', async () => {
       last = '06-conditions-map';
       must(await press(b, 'Conditions'), 'no Conditions tab');
-      await until(b, `!!${tidQ('map-horizons')}`, 30000, 'the Conditions map (map-horizons)');
+      await until(b, `!!${tidQ('forecast-row')}`, 30000, 'the Conditions map (forecast-row)');
       await sleep(3000);
       await shot(b, '06-conditions-map');
     });
@@ -339,7 +339,7 @@ async function desktop() {
 // after the map paints, then again after a pan to Lillooet (Region 3). Each tap is timed to READABLE (the Regulations
 // header on screen and on top, not merely in the page: the held pane is in the DOM, hidden) and to COMPLETE (every
 // release file / picture of the page in, quiet for 1.5 s); over 4 s to readable WARNs and over 10 s FAILs; the complete time is printed.
-// These are the first-click numbers of handoff/PLAN/app-integration/tickets/T737-web-first-tap-waits-for-prefetch.md.
+// These are the first-click numbers of tickets/T737-web-first-tap-waits-for-prefetch.md.
 const FIRST_TAP_MS = 4000;        // the goal: a WARN above it
 const FIRST_TAP_FAIL_MS = 10000;  // the loose cap: a FAIL above it (a slow line is not a broken page)
 // vertices of the Fraser River's own line (stream_name layer, name "Fraser River"), clear of any mouth

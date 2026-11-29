@@ -56,12 +56,13 @@ async function styles(themes) {
   // the app's TypeScript through the SEO build's loader (vite-node, vitest's own: no new dependency)
   const runner = await makeRunner();
   const { runtimeStyle } = await runner.run(join(APP, "packages/map/src/runtime-style.ts"));
+  const { PMTILES } = await runner.run(join(APP, "packages/map/src/tile-access.ts"));
   await runner.close();
   const AT = { atlas: "http://x/atlas.pmtiles", basemap: "BASEMAP", outside: "http://x/o.geojson",
     gauges: '{"type":"FeatureCollection","features":[]}' };
   const out = {};
   for (const t of themes) {
-    const s = runtimeStyle(AT, t);
+    const s = runtimeStyle(AT, t, {}, PMTILES);
     const layers = s.layers.filter((l) => l.type === "background" || (l.source === "basemap" && l.type !== "symbol"));
     out[t] = { version: 8, sources: { basemap: { ...s.sources.basemap, url: undefined } }, layers };
   }
@@ -86,9 +87,10 @@ function sendFile(req, res, path, type) {
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <style>body{margin:0;display:flex}div.m{position:relative}</style>
-<script src="/maplibre-gl.js"></script><script src="/pmtiles.js"></script></head><body>
+<script src="/pmtiles.js"></script></head><body>
 <div class="m" id="a"></div><div class="m" id="b"></div>
-<script>
+<script type="module">
+import * as maplibregl from "/maplibre-gl.mjs";
 (async () => {
   const cfg = await (await fetch("/config.json")).json();
   const proto = new pmtiles.Protocol();
@@ -141,7 +143,10 @@ async function main() {
   let finish;
   const done = new Promise((r) => { finish = r; });
   const files = { "/before.pmtiles": [before, "application/octet-stream"], "/after.pmtiles": [after, "application/octet-stream"],
-    "/maplibre-gl.js": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl.js"), "text/javascript"],
+    // (T1252) GL 6 is ES modules only: the page imports maplibre-gl.mjs, which starts its worker from beside itself
+    "/maplibre-gl.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl.mjs"), "text/javascript"],
+    "/maplibre-gl-shared.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs"), "text/javascript"],
+    "/maplibre-gl-worker.mjs": [join(APP, "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"), "text/javascript"],
     "/pmtiles.js": [join(APP, "node_modules/pmtiles/dist/pmtiles.js"), "text/javascript"] };
   const server = createServer((req, res) => {
     if (req.method === "POST") {
@@ -162,7 +167,8 @@ async function main() {
     }
     if (req.url === "/") { res.writeHead(200, { "Content-Type": "text/html" }); res.end(PAGE); return; }
     if (req.url === "/config.json") { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(cfg)); return; }
-    const f = files[req.url];
+    // (T1252) by path: GL 6 asks for its worker with a query (`maplibre-gl-worker.mjs?v=<version>`)
+    const f = files[req.url.split("?")[0]];
     if (!f) { res.writeHead(404); res.end(); return; }
     sendFile(req, res, ...f);
   });

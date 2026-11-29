@@ -15,7 +15,7 @@ from pipeline.tests import under_test
 from pipeline.tests.conftest import curated_root, one_vintage
 
 REPO = Path(__file__).resolve().parents[2]
-BACKEND = REPO / "curation-review" / "backend"
+BACKEND = REPO / "tools" / "curation-review" / "backend"
 _MODS = ("app", "reuse", "model_api", "answer", "synopsis_pages", "writes", "dfo", "review", "evidence",
          "inseason")
 
@@ -66,7 +66,6 @@ def env(request, tmp_path_factory):
     (tmp / "matches.json").write_text(json.dumps(MATCHES))
     (tmp / "resolved.json").write_text(json.dumps(RESOLVED))
     mp = pytest.MonkeyPatch()
-    mp.setenv("CURATION_INSEASON_FEED", str(tmp / "feed.json"))
     # T331: a curated path is never env-overridable — the test points the one reader at a temp copy
     from pipeline.regs.inseason import matches as _M
     mp.setattr(_M, "default_path", lambda: tmp / "matches.json")
@@ -79,6 +78,9 @@ def env(request, tmp_path_factory):
     for mod in _MODS:
         sys.modules.pop(mod, None)
     import app as app_mod                                     # noqa: E402
+    import inseason                                           # noqa: E402
+    # T1192: the reader's own accessor at this test's file (it serves the live atlas, which no whole generated copy can hold)
+    mp.setattr(inseason, "feed_path", lambda: tmp / "feed.json")
     from fastapi.testclient import TestClient
     curated = _stamps(load_repo().base)
     yield {"client": TestClient(app_mod.app), "dir": tmp}
@@ -120,7 +122,8 @@ def test_2_a_good_save_writes_the_match_and_its_history(env):
     assert got["sync"]["state"] == "off"
     # the curated dates override the feed's field by field: the feed's `from`, the curated `to`
     assert got["state"] == "matched" and got["in_effect"] is True and got["dates"] == \
-        {"from": "2025-07-04", "to": "2099-12-31", "source": "curated"}
+        {"from": "2025-07-04", "to": "2099-12-31", "source": "curated", "dated": True}
+    assert got["banner"] == "in force"                                          # (T1258) the app's word for today
     doc = json.loads((env["dir"] / "matches.json").read_text())
     m = doc["matches"][LIVE]
     assert m["extents"] == [{"op": "upstream_of", "item_id": COWICHAN, "splits": [TRESTLE]}]
@@ -193,7 +196,7 @@ def test_5_the_preview_and_the_picker_read_only(env):
 
 
 def test_6_no_feed_says_so(env, monkeypatch):
-    monkeypatch.setenv("CURATION_INSEASON_FEED", str(env["dir"] / "absent.json"))
+    monkeypatch.setattr(sys.modules["inseason"], "feed_path", lambda: env["dir"] / "absent.json")
     q = _q(env)
     assert q["available"] is False and "no in-season feed" in q["message"]
     assert _post(env, id=OPEN, extents=[{"op": "whole", "item_id": COWICHAN}]).status_code == 400

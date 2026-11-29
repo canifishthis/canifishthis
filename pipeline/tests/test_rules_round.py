@@ -1,4 +1,4 @@
-"""RULES round (2026-10-07): the user's answers to handoff/QUESTIONS.md and the audit's FIX BATCH.
+"""RULES round (2026-10-07): the user's answers to docs/QUESTIONS.md and the audit's FIX BATCH.
 
 One test (or a few) per ruling or fix class, on real waters, read the way a consumer reads them:
 the catalogue for what the book says, the reader (`read.effective_rules`) for who speaks, and a
@@ -84,8 +84,8 @@ D4_LIFTS = [("1", "r1:nitinat_river@1-4", "nitinat_river.r1"),
             ("8", "r8:similkameen_river@8-2", "similkameen_river.r3")]
 
 #: Lift-only rules of a ✱ row whose exemption the ROW does not print, so D4 does not walk them:
-#: Region 5's spring closure excepts "other streams listed in the tables" (p.42, L13) — the
-#: Mitchell River itself, not its tributaries.
+#: Region 5's spring closure excepts "other streams listed in the tables" (p.42, L28) — the
+#: Mitchell River itself below its lake, where the row prints its own closures, not its tributaries.
 NOT_PRINTED_BY_THE_ROW = {"r5:mitchell_river@5-15::mitchell_river.r3x"}
 
 
@@ -122,6 +122,44 @@ def test_d4_every_lift_on_a_starred_row_walks():
     assert stuck == [], stuck
     assert sorted(found) == sorted(f"{e}::{r}" for _, e, r in D4_LIFTS)
 
+
+#: (RULINGS L28, owner P7b + the lower Quesnel, T1177) Region 5's spring-closure lifts that bind a stretch: each binds
+#: exactly where the row's own closure speaks, never the whole water the row names
+R5_STRETCH_LIFTS = {
+    ("r5:quesnel_river@5-2", "quesnel_river.r2x"):
+        [{"op": "upstream_of", "splits": ["quesnel_river__cariboo_river_into_quesnel_river"]}],
+    ("r5:blue_lead_creek@5-15", "blue_lead_creek.r1x"):
+        [{"op": "downstream_of", "splits": ["blue_lead_creek__falls_near_quesnel_lake"]}],
+    ("r5:mitchell_river@5-15", "mitchell_river.r3x"):
+        [{"op": "downstream_of", "splits": ["mitchell_river__mitchell_lake"]}]}
+#: the rows printing no closure and no "open all year": no spring-closure lift at all
+R5_NO_LIFT = ("r5:cariboo_river@5-15", "r5:little_horsefly_river@5-2", "r5:mckinley_creek@5-2",
+              "r5:canim_river_also_in_m_u_3_46@5-15", "r5:moffat_creek@5-2")
+
+
+def test_l28_region_5s_spring_lifts_bind_only_the_printed_stretch():
+    """p.42 read strictly (L28): the Quesnel's lift binds upstream of the Cariboo River only, where its "No Fishing
+    upstream of Cariboo River, Mar 1-June 15" speaks (the lower river, about 99.9 km, keeps the closure); Blue Lead's
+    below the falls, the Mitchell's below its lake; the five gear-and-release rows lift nothing. A lift put back to
+    `whole` fails here."""
+    for (eid, rid), want in R5_STRETCH_LIFTS.items():
+        r = _rule("5", eid, rid)
+        assert [x.get("default_id") for x in r["exempts"]] == ["spring_stream_closure"], rid
+        assert r["extents"] == want, rid
+    for eid in R5_NO_LIFT:
+        assert not [r["rule_id"] for r in _entries("5")[eid].get("rules") or [] if r.get("exempts")], eid
+
+
+def test_l28_the_lower_quesnels_quota_under_the_spring_closure_is_listed():
+    """The lower Quesnel keeps Region 5's spring closure (L28, owner 2026-11-26: "Yes, close it too (Recommended)"), so
+    its "Trout/char daily quota = 1 (none under 40 cm) downstream of Morehead Creek" is silenced Apr 1-Jun 30, and the
+    export refuses a silenced quota the owner's rulings do not list (`closures.quota_under_closure`). The row stays
+    listed, naming the ruling; taking it out makes every deliver fail at the export (the first side build of main
+    after #339 did)."""
+    from pipeline.deliver.export import closures as X
+    _release, quota = X.under_closure_calls(under_test.curated().regulations.under_closure_calls)
+    why = quota.get(("r5:quesnel_river@5-2", "quesnel_river.r4"))
+    assert why and "Yes, close it too (Recommended)" in why and "T1177" in why
 
 def test_d4_a_row_without_the_star_still_lifts_nothing_on_its_tributaries():
     """L7 unchanged: the West Road is not ✱ and its text sends its tributaries to the spring
@@ -668,10 +706,97 @@ def test_the_rancheria_alternative_reaches_the_basin_streams():
                                "item_id": "area:basin:200-"}]
 
 
-def test_export_pins_match_the_corpus():
-    """The export's pinned lists (the bundle carries no tributary scope) equal the corpus."""
-    from pipeline.deliver.export import closures as export_closures
+# ---------------------------------------------------------------------------------------------
+# T679 #12 (owner 2026-11-27 "derive from data but in 0.10"): the export's two tributary lists are
+# read off the bundle (`closures.tributary_scope_sets`), no id list in code. The no-data test pins
+# the reading on a hand-built bundle; the built-data test re-derives both sets from the curated
+# corpus (not from a frozen id list, which a legitimate corpus edit would break) and holds the
+# rulings' own waters: T10 Dinosaur r1, T5 the Squamish, T7 lower Michel under the Elk's row.
+# ---------------------------------------------------------------------------------------------
+PITT, POWELL = "r2:pitt_river@2-8", "r2:powell_lake@2-12"
+DINOSAUR = "r7:dinosaur_lake_reservoir_downstream_of_w_a_c_bennett_dam@7-31"
+SQUAMISH, ELK_T = "r2:squamish_river_s_tributaries@2-6", "r4:elk_river_s_tributaries_see_exceptions@4-2+4-23"
+
+
+def _mini_bundle(path, entries, rules):
+    """A bundle with only what `tributary_scope_sets` reads: `entries` {entry_id: row flag}, `rules` [(entry_id,
+    rule_id, undrawn_part, closure, (own, only, excludes) | None)]."""
+    from pipeline.deliver.bundle.build import SCHEMA
+    db = sqlite3.connect(path)
+    db.executescript(SCHEMA.read_text())
+    db.executemany("INSERT INTO entry (entry_id, includes_tributaries) VALUES (?,?)", entries.items())
+    for e, r, part, closure, scope in rules:
+        db.execute("INSERT INTO rule (entry_id, rule_id, type, family, dimension, label, parts, take, may_target, "
+                   "undrawn_part, closure_grade) VALUES (?,?,'retention_limit','retention','fish','l','{}',?,?,?,?)",
+                   (e, r, 0 if closure else 1, 0 if closure else None, part, "full" if closure else None))
+        if scope is not None:
+            own, only, ex = scope
+            db.execute("INSERT INTO rule_tributary VALUES (?,?,?,?,?)",
+                       (e, r, own, only, json.dumps(ex) if ex else None))
+    db.commit()
+    db.close()
+    return path
+
+
+def test_tributary_scope_sets_refuses_a_bundle_without_the_rule_tributary_table(tmp_path):
+    """An old bundle (no `rule_tributary`) is refused by the export's own `_need`, naming the file and the rebuild
+    command, not a raw `sqlite3.OperationalError`."""
+    import pytest
+    from pipeline.deliver.export.closures import tributary_scope_sets
+    b = tmp_path / "old.sqlite"
+    db = sqlite3.connect(b)
+    db.execute("CREATE TABLE rule (entry_id, rule_id)")
+    db.commit()
+    db.close()
+    with pytest.raises(SystemExit) as e:
+        tributary_scope_sets(b)
+    msg = str(e.value)
+    assert str(b) in msg and "rule_tributary" in msg and "python -m pipeline.deliver.bundle" in msg
+
+
+def test_tributary_scope_sets_read_the_rules_own_scope(tmp_path):
+    """Three-valued (AGENTS 9): an undrawn part reaches tributaries by its own flag, else its row's, or
+    `tributaries_only`; its own 0 under a row that includes them stays out (Pitt River r2). Only a CLOSURE whose
+    carve-out walks past the excepted water names its row. MUTATION: reading the row's flag over the rule's own
+    (`own or row`) puts `e:pitt::r2` in; dropping the closure test puts `e:fly` in."""
+    from pipeline.deliver.export.closures import tributary_scope_sets
+    past = [{"op": "whole", "item_id": "gnis:1", "walk_past": True}]
+    b = _mini_bundle(tmp_path / "b.sqlite", {"e:star": 1, "e:pitt": 1, "e:plain": None, "e:sq": None,
+                                              "e:fly": None, "e:stop": None},
+                     [("e:star", "r1", "near the dam", False, None),             # inherits the row's yes
+                      ("e:pitt", "r2", "the side channel", False, (0, 0, None)),  # its own no
+                      ("e:plain", "r1", "the north arm", False, (1, 0, None)),    # its own yes
+                      ("e:plain", "r2", "the south arm", False, (None, 1, None)), # tributaries only
+                      ("e:plain", "r3", "", False, (1, 0, None)),                 # drawn: no note
+                      ("e:sq", "r1", None, True, (None, 0, past)),                # closure, walks past
+                      ("e:fly", "r1", None, False, (None, 0, past)),              # not a closure
+                      ("e:stop", "r1", None, True, (None, 0, [{"op": "whole", "item_id": "gnis:2"}]))])
+    undrawn, excepted = tributary_scope_sets(b)
+    assert undrawn == ["e:plain::r1", "e:plain::r2", "e:star::r1"]
+    assert excepted == ["e:sq"]
+
+
+def test_tributary_row_keeps_a_false_flag():
+    """`rule_tributary` keeps a rule's own false (as does `rule.conditions` since T1273), and has no row for a rule that says nothing."""
+    from types import SimpleNamespace as N
+    from pipeline.deliver.bundle.rules.row import tributary_row
+    assert tributary_row("e", N(rule_id="r", includes_tributaries=None, tributaries_only=False,
+                                tributary_excludes=[])) is None
+    assert tributary_row("e", N(rule_id="r", includes_tributaries=False, tributaries_only=False,
+                                tributary_excludes=[])) == ("e", "r", 0, 0, None)
+    assert tributary_row("e", N(rule_id="r", includes_tributaries=None, tributaries_only=True,
+                                tributary_excludes=[{"op": "whole", "walk_past": True}])) == (
+        "e", "r", None, 1, '[{"op":"whole","walk_past":true}]')
+
+
+@pytest.mark.needs_bundle
+def test_the_bundles_tributary_sets_are_the_corpus(db):
+    """The two sets read off the built bundle are the curated corpus's own (every synopsis rule, its scope three-valued,
+    a closure by the one predicate) and hold the rulings' waters. The bundle also carries non-synopsis rows (DFO
+    places, local closures), so those of its sets come from a row the synopsis does not hold: none today."""
     from pipeline.atlas.reach import classify as K
+    from pipeline.deliver.bundle.rules.predicates import closure_grade
+    from pipeline.deliver.export.closures import tributary_scope_sets
     undrawn, excepted = set(), set()
     for f in sorted(CAT.glob("region-*.json")):
         for e in json.loads(f.read_text())["entries"]:
@@ -680,9 +805,14 @@ def test_export_pins_match_the_corpus():
                     v = r.get("includes_tributaries")
                     if (e.get("includes_tributaries") if v is None else v) or r.get("tributaries_only"):
                         undrawn.add(f"{e['entry_id']}::{r['rule_id']}")
-                if any(t.get("walk_past") and "squamish" in e["entry_id"]
-                       for t in r.get("tributary_excludes") or []):
+                if closure_grade(r) and any(t.get("walk_past") for t in r.get("tributary_excludes") or []):
                     excepted.add(e["entry_id"])
-    assert undrawn == set(export_closures.UNDRAWN_PART_TRIBUTARIES)
-    assert excepted == set(export_closures.EXCEPTED_RIVERS_CREEKS_CLOSED)
+    got_undrawn, got_excepted = tributary_scope_sets(BUNDLE)
+    assert set(got_undrawn) == undrawn and set(got_excepted) == excepted
+    assert f"{DINOSAUR}::dinosaur_lake.r1" in undrawn                        # RULINGS T10
+    assert not {f"{PITT}::pitt_river.r2", f"{POWELL}::powell_lake.r2"} & undrawn   # their own "no" (AGENTS 9)
+    assert {SQUAMISH, ELK_T} <= excepted                                     # RULINGS T5, T7
+    own = dict(((e, r), v) for e, r, v in db.execute("SELECT entry_id, rule_id, includes_tributaries "
+                                                     "FROM rule_tributary"))
+    assert own[(PITT, "pitt_river.r2")] == 0 and own[(POWELL, "powell_lake.r2")] == 0
     assert K.UNDRAWN_PART_DOES_NOT_WALK

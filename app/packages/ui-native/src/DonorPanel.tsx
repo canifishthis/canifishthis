@@ -38,7 +38,7 @@
  * absorbs "you are here", the day the range is for — is made in `donorView` in @app/ui.
  */
 import type { SectionKey } from "@app/core";
-import { CONDITIONS_WORDS } from "@app/core";
+import { CONDITIONS_WORDS, now } from "@app/core";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
 import { Text } from "./Text";
@@ -52,7 +52,7 @@ import { HorizonPicker } from "./HorizonPicker";
 import { useCoachTarget } from "./CoachMarks";
 import { GaugeGroups } from "./GaugeGroups";
 import { Icon } from "./icons";
-import { TYPE } from "./type";
+import { LABEL_SCALE, TYPE } from "./type";
 import { changeRampStops, flowRampStops, SPACE, type Palette, round } from "./theme";
 import { hitProps } from "./regs/hit";
 
@@ -172,7 +172,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   const top = useHeldHeight(holdKey ?? "");
   const topProps = { style: { gap: SPACE.s4, minHeight: top.min },
                      onLayout: (e: LayoutChangeEvent) => top.hold(e.nativeEvent.layout.height) } as const;
-  const vm = useDonorView(value, { day, ...(askedAt !== undefined ? { ref: askedAt } : {}), horizon, from: from ?? null,
+  const vm = useDonorView(value, { day, ...(askedAt !== undefined ? { ref: askedAt, now: Math.floor(now() / 60_000) * 60_000 } : {}), horizon, from: from ?? null,
                                    size: { width: mapWidth, height: mapH },
                                    selected: selected ?? null, pickable: false,   // (T920) the list is a legend; the gauge card's title picks the chart
                                    ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), sides: sides ?? null, place: place ?? null,
@@ -388,15 +388,15 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
 
 /**
  * The panel header's horizon chips — drawn from the VM's `horizons` (decided in @app/ui), as ONE compact segmented row
- * (the map's own day strip, `CornerStrip`), never a wrapping run of chips: on a phone "Now · +1d · +3d · +5d · +10d ·
- * Change" was two lines. (T367) Now · <day> ▾ · Change (`HorizonPicker`): the forecast days, named by date, open under it. Change (the delta view, not a date) is a trend glyph at the end, a mode toggle set off by a heavier divider, said aloud as its label.
+ * (the map's own day strip, `CornerStrip`), never a wrapping run of chips: on a phone "Now · +1d · +3d · +5d · +10d" was two lines.
+ * (T367) Now · <day> ▾ (`HorizonPicker`): the forecast days, named by date, open under it. (T1189: Change is dropped for now, and the days are the foot row's, Now .. +7.)
  */
 function HorizonHeader({ palette, chips, onPick }: {
   palette: Palette; chips: readonly HorizonChipVM[]; onPick: (d: Horizon) => void;
 }) {
   return (
     <View style={{ flexDirection: "row" }}>
-      <HorizonPicker palette={palette} testID="panel-horizons" coach="cond:horizons" chips={chips} onPick={onPick} changeIcon />
+      <HorizonPicker palette={palette} testID="panel-horizons" coach="cond:horizons" chips={chips} onPick={onPick} />
     </View>
   );
 }
@@ -406,7 +406,8 @@ export function Kicker({ palette, children, oneLine }: {
   palette: Palette; children: ReactNode; oneLine?: boolean;
 }) {
   return (
-    <Text numberOfLines={oneLine ? 1 : undefined}
+    // (T1203) a one-line kicker is a fixed row's label: it follows the system size to LABEL_SCALE and stays whole
+    <Text numberOfLines={oneLine ? 1 : undefined} maxFontSizeMultiplier={oneLine ? LABEL_SCALE : undefined}
           style={{ ...TYPE.kicker, color: palette.faint }}>{children}</Text>
   );
 }

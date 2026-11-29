@@ -26,7 +26,7 @@
  *   ink               every status against body ink — a sixth meaning on the card — at the one-meaning floor in normal
  *                     vision and the chrome floor in every vision, so a release word or a restricted pill never reads as
  *                     plain text (the first D's near-black restricted was 18.3 / 10.9 from ink, 1.08:1).
- * Palette D (handoff/PLAN/app-data/status-colours/T47-colours.md, part 2) was searched to maximise exactly these minima;
+ * Palette D (T47-colours.md part 2, cut in T1081; git history) was searched to maximise exactly these minima;
  * the floors below are what D reaches, rounded down to 0.5, so the palette may move only to something at least as
  * distinct. Where a floor sits under the ticket's 20 it is because no palette inside the house rules reaches 20 there
  * (search-d.mjs proves it; T47-colours.md part 2 says which pair binds).
@@ -66,18 +66,23 @@ const ACCESS: readonly [Status, Status][] = [["no_access", "closed"], ["no_acces
 const TEMPERATURE: readonly [TempBand, TempBand][] = [["cool", "warm"], ["warm", "critical"], ["cool", "critical"]];
 
 /**
- * The grounds a LINE is drawn on, sampled from the T47 baseline screenshots (scripts/colour-math.mjs GROUNDS): light land,
- * forest, river, meadow; dark land, hollow, river; satellite conifer, olive, shadow, scrub, water, snow. The colour-blind
- * palette rides on the light basemap. No status-coloured pixel is a ground.
+ * The grounds a LINE is drawn on. The basemap's OWN GROUND AND WATER are what the theme paints (`color.ui.basemap.ground`,
+ * `color.ui.basemap.water`: look A, T1208), read from the theme here, never sampled, so a change to them is measured; the
+ * LAND COVER the flavour draws over that ground (its forest, park and land tints, under `opacity.ground.cover`) was sampled
+ * from the T47 baseline screenshots (scripts/colour-math.mjs GROUNDS) and is kept as sampled: light land, forest; dark land,
+ * hollow, river. The colour-blind palette rides on the light basemap. No status-coloured pixel is a ground.
+ * (Before T1208 review: light and cvd measured a cyan river ~82cdd9 and an old earth ~e9e7e1 the map no longer paints.)
  */
-const GROUND: Record<Theme, string[]> = de({
-  light: ["~d9cecc", "~b0caa8", "~82cdd9", "~e9e7e1"],
+const COVER: Record<Theme, string[]> = de({
+  light: ["~d9cecc", "~b0caa8"],
   dark: ["~372e2f", "~221e1e", "~31353f"],
-  cvd: ["~d9cecc", "~b0caa8", "~82cdd9", "~e9e7e1"],
+  cvd: ["~d9cecc", "~b0caa8"],
 });
+const basemap = (th: Theme, k: "ground" | "water") => resolveTheme(th)[`color.ui.basemap.${k}`] as string;
+const GROUND = Object.fromEntries(THEMES.map((th) => [th, [...COVER[th], basemap(th, "ground"), basemap(th, "water")]])) as Record<Theme, string[]>;
 const SATELLITE = de(["~28290d", "~353b1a", "~1c1a0b", "~61512c", "~2A333B", "~e6e8ea"]);
-/** The ground under a status LAKE: the basemap's own water, which the status lake layer is drawn on top of. */
-const LAKE_GROUND: Record<Theme, string> = de({ light: "~82cdd9", dark: "~31353f", cvd: "~82cdd9" });
+/** The ground under a status LAKE: the basemap's own water as the theme paints it, which the status lake layer is drawn on. */
+const LAKE_GROUND = Object.fromEntries(THEMES.map((th) => [th, basemap(th, "water")])) as Record<Theme, string>;
 /** Mean coverage of a thin status line's pixels; a boundary is wider (3 / 1.2 px), so it covers more. */
 const LINE = 0.6, EDGE = 0.8;
 /**
@@ -167,7 +172,7 @@ const WHY = {
               "little more visible'), its own layer (`stream-noaccess`); the stream line under it is hidden. A neutral " +
               "shares no hue with any status, so it parts from them by LIGHTNESS alone, which a thin line over a pale or " +
               "dark ground washes toward; the dot pattern is the main cue and the grey the second (searched over every " +
-              "neutral: handoff/PLAN/app-integration/T165-shots/grey.mjs, inside the style build's ΔE76 12). Dark binds " +
+              "neutral: docs/app-integration/T165-shots/grey.mjs, inside the style build's ΔE76 12). Dark binds " +
               "worst: the rose closed sits at the grey's own lightness for a protanope (8.5 as lines, 12.8 as tokens) — " +
               "every lighter grey meets the boundary and missing greys, every darker one the ground",
   greyPermit: "no public access's grey against the permit hatch's plum / lilac (T165): the hatch is thin strokes laid over " +
@@ -330,10 +335,11 @@ describe("status colours, as drawn (T47)", () => {
     }
   });
 
+  // (T1208 review) the grounds named below are the theme's painted ground and water (`color.ui.basemap.*`), not samples
   it("fails today's palette on the owner's pair, as drawn (mutation pin)", () => {
     const light = failures("light", resolveTheme("light", warmWasRestricted(TODAY.light)));
     expect(light).toContain(de("light: closed ~940018 vs own ~B37B00 as thin lines 18.9 < 21 (deutan (vienot) on ~d9cecc)"));
-    expect(light).toContain(de("light: closed ~940018 vs own ~B37B00 as lake fills 17.0 < 25 (tritan (vienot) on ~82cdd9)"));
+    expect(light).toContain(de("light: closed ~940018 vs own ~B37B00 as lake fills 17.0 < 25 (tritan (vienot) on ~82CDD6)"));
     expect(light).toContain(de("light: color.region.edge ~8E2F52 is a hue, not a neutral (RGB spread 95)"));
     expect(failures("cvd", resolveTheme("cvd", warmWasRestricted(TODAY.cvd))))
       .toContain(de("cvd: closed ~C80D00 vs own ~B37B00 as tokens 8.6 < 29 (deutan (vienot))"));
@@ -354,15 +360,15 @@ describe("status colours, as drawn (T47)", () => {
   it("fails candidate B, which fixed the boundaries but left restricted and open beside closed (mutation pin)", () => {
     const b = failures("light", resolveTheme("light", warmWasRestricted(B_LIGHT)));
     // B's owner's pair is what D has to beat, and does
-    expect(b).toContain(de("light: closed ~940018 vs own ~D68100 as thin lines 20.3 < 21 (tritan (vienot) on ~e9e7e1)"));
-    expect(b).toContain(de("light: closed ~940018 vs own ~D68100 as lake fills 23.6 < 25 (tritan (vienot) on ~82cdd9)"));
+    expect(b).toContain(de("light: closed ~940018 vs own ~D68100 as thin lines 20.5 < 21 (tritan (vienot) on ~E5E2DB)"));
+    expect(b).toContain(de("light: closed ~940018 vs own ~D68100 as lake fills 23.6 < 25 (tritan (vienot) on ~82CDD6)"));
     expect(b).toContain(de("light: restricted ~8f5c00 vs closed ~940018 as tokens 9.0 < 22 (deutan (vienot))"));
     expect(b).toContain(de("light: cool ~1D7741 vs warm ~8f5c00 as gauge dots 8.9 < 27.5 (protan (machado))"));
   });
 
   it("fails the first palette D: owner's pair under B, restricted reads as ink, cvd boundary under 20 (mutation pin)", () => {
     const light = failures("light", resolveTheme("light", warmWasRestricted(FIRST_D.light)));
-    expect(light).toContain(de("light: closed ~8F0901 vs own ~C68900 as thin lines 19.5 < 21 (deutan (vienot) on ~e9e7e1)"));
+    expect(light).toContain(de("light: closed ~8F0901 vs own ~C68900 as thin lines 19.5 < 21 (deutan (vienot) on ~E5E2DB)"));
     expect(light).toContain(de("light: restricted ~1D002B reads as body ink ~15181C: 18.3 < 20"));
     expect(light).toContain(de("light: restricted ~1D002B vs body ink ~15181C 10.9 < 15 (deutan (machado))"));
     const dark = failures("dark", resolveTheme("dark", warmWasRestricted(FIRST_D.dark)));
@@ -613,17 +619,16 @@ describe("depth contours are seen on every lake (T158)", () => {
     // (T165: no public access is a grey now; the pin keeps the ice cyan it was written against)
     expect(contourFailures("dark", resolveTheme("dark", de({ "color.contour.line": "~4FD0E8", "color.status.no_access": "~50E4FF" }))))
       .toEqual(de([
-      "dark: depth contours ~4FD0E8 on a color.survey.digitised ~30D0D4 lake, normal vision 5.7 < 15",
-      "dark: depth contours ~4FD0E8 on a color.survey.digitised ~30D0D4 lake 4.0 < 12 (tritan (vienot))",
+      // (T1269) the Depth colouring's digitised fill in dark is now a navy blue, so this cyan no longer fails on it
       "dark: depth contours ~4FD0E8 on a color.status.no_access ~50E4FF lake, normal vision 1.0 < 15",
       "dark: depth contours ~4FD0E8 on a color.status.no_access ~50E4FF lake 1.0 < 12 (tritan (machado))",
       "dark: depth contours ~4FD0E8 on a color.water.unmapped ~93A0AB lake 10.7 < 12 (deutan (machado))"]));
   });
 
-  it("fails the light contour cyan on the Depth colouring's own digitised fill (mutation pin)", () => {
-    expect(contourFailures("light", resolveTheme("light", de({ "color.contour.line": "~2FA9C9" })))
+  it("fails a light contour in the navy of the Depth colouring's own digitised fill (mutation pin, T1269)", () => {
+    expect(contourFailures("light", resolveTheme("light", de({ "color.contour.line": "~2A3FA0" })))
       .filter((x) => x.includes("digitised") && x.includes("normal"))).toEqual(de([
-      "light: depth contours ~2FA9C9 on a color.survey.digitised ~0E7C86 lake, normal vision 4.8 < 15"]));
+      "light: depth contours ~2A3FA0 on a color.survey.digitised ~122A8F lake, normal vision 8.9 < 15"]));
   });
 
   it("fails a contour painted in the lake fill it lies on (mutation pin)", () => {
@@ -636,6 +641,44 @@ describe("depth contours are seen on every lake (T158)", () => {
       expect([th, lost.map((f) => (f.includes(", normal vision ") ? "normal vision" : "every reader"))])
         .toEqual([th, ["normal vision", "every reader"]]);
     }
+  });
+});
+
+/*
+ * THE DEPTH COLOURING'S THREE STATES ARE TOLD APART (T1269 review). Inside the `surveyed` mode a lake is "Contours traced"
+ * (`color.survey.digitised`), "Surveyed, sheet only" (`color.survey.sheet`) or "Not surveyed" (the mode's `missing`, the plain
+ * `color.lake.fill`): three fills of ONE colouring, seen together on one screen. They are measured as drawn (each fill at
+ * `opacity.lake` over the basemap's water), as the worst of normal vision and every dichromat, at the thresholds the contour
+ * test above uses for lines against these same fills. D2's dark navy was 11.9 from the plain dark lake (6.0 for the worst
+ * reader): "traced" and "not surveyed" read alike in the dark look.
+ */
+function surveyedFailures(th: Theme, t: Record<string, unknown>): string[] {
+  const src = JSON.parse(readFileSync(new URL("../packages/map/style/layers.source.json", import.meta.url), "utf8")) as
+    { layers: { id: string; colorModes?: Record<string, { categories: Record<string, { token: string }>; missing: { token: string } }> }[] };
+  const mode = src.layers.find((l) => l.id === "lake")!.colorModes!.surveyed!;
+  const states: [string, string][] = [...Object.entries(mode.categories).map(([k, v]): [string, string] => [k, v.token]), ["missing", mode.missing.token]];
+  const a = t["opacity.lake"] as number;
+  const drawn = states.map(([k, tok]) => [k, tok, over(t[tok] as string, LAKE_GROUND[th], a)] as const);
+  const out: string[] = [];
+  for (let i = 0; i < drawn.length; i++) for (let j = i + 1; j < drawn.length; j++) {
+    const [ka, ta, ca] = drawn[i]!, [kb, tb, cb] = drawn[j]!;
+    const normal = deltaE(ca, cb), w = worst(ca, cb);
+    if (normal < CONTOUR_NORMAL) out.push(`${th}: Depth "${ka}" (${ta}) and "${kb}" (${tb}) as drawn, normal vision ${normal.toFixed(1)} < ${CONTOUR_NORMAL}`);
+    if (w.dE < CONTOUR_WORST) out.push(`${th}: Depth "${ka}" (${ta}) and "${kb}" (${tb}) as drawn ${w.dE.toFixed(1)} < ${CONTOUR_WORST} (${w.under})`);
+  }
+  return out;
+}
+
+describe("the Depth colouring's three states are told apart, as drawn (T1269)", () => {
+  for (const th of THEMES)
+    it(`digitised, sheet and not surveyed, for every reader — ${th}`, () => {
+      expect(surveyedFailures(th, resolveTheme(th))).toEqual([]);
+    });
+
+  it("fails D2's dark navy against the plain dark lake (mutation pin)", () => {
+    expect(surveyedFailures("dark", resolveTheme("dark", de({ "color.survey.digitised": "~2F4FD6" })))).toEqual(de([
+      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.lake.fill) as drawn, normal vision 10.4 < 15',
+      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.lake.fill) as drawn 5.2 < 12 (tritan (vienot))']));
   });
 });
 

@@ -39,10 +39,10 @@ names (the v1 layout only by `deploy/prod/drop-v1.sh`, at the switch).
 
 | stage | code | reads | writes (`GENERATED.*`, `pipeline/common/curated.py`) |
 |---|---|---|---|
-| **atlas** | `atlas/build.py`; `atlas/graph/` (network, prune, tributaries, windows), `atlas/splits/` (sectionizer, anchors (every cut it cannot place listed in `split_unplaced.json`, T743), area cuts, border, sliver gate, the coast cut `splits/coast.py`: T678/T685 one rule (RULINGS E21) — a creek entering a tidal river is cut at the river's edge (where it leaves the FWA river polygon its mouth sits in), a water reaching the sea is fresh to the shoreline, the DFO polygon never cuts; `shore_cuts.json`, `tidal_sections.json` (the one tidal record; T678 plan 5: each tidal node carries its owner as `StreamNode.tidal`, read by every reader through `coast.read_tidal`; rank 1 resolved in `splits/tidal.py`), `coast_owner.json`, `step10_report.json` (T679 #1/#6 measured)), `atlas/registry/` (named waters, flowing-polygon fold, lake loops `registry/lake_loops.py` (T753: a nameless line out of a lake and back into it is the lake's, unless that would divide the lake by a cut area; `lake_loop_report.json`), regions), `atlas/waters/` (added lakes/streams), `atlas/sidecars.py`, `atlas/promote.py`, `atlas/inputs.py` (T547: the digest of every curated input, in `graph.pkl.meta.json`; `pipeline release` refuses an atlas behind one) | FWA gpkg, `CURATED.splits`, names, areas | `data/generated/atlas/<build>/`: graph, `registry.json`, `section_handles.txt`, sidecars |
+| **atlas** | `atlas/build.py`; `atlas/graph/` (network, prune, tributaries, windows), `atlas/splits/` (sectionizer, anchors (every cut it cannot place listed in `split_unplaced.json`, T743), area cuts (closure areas `splits/clean_cut.py`: T1199 rule C2, cut after the coast cut, the edge band and floor in `common/tolerances.py`, asserted by `splits/area_cut_gate.py` -> `area_cut_gate.json`), border, sliver gate, the coast cut `splits/coast.py`: T678/T685 one rule (RULINGS E21) — a creek entering a tidal river is cut at the river's edge (where it leaves the FWA river polygon its mouth sits in), a water reaching the sea is fresh to the shoreline, the DFO polygon never cuts; `shore_cuts.json`, `tidal_sections.json` (the one tidal record; T678 plan 5: each tidal node carries its owner as `StreamNode.tidal`, read by every reader through `coast.read_tidal`; rank 1 resolved in `splits/tidal.py`), `coast_owner.json`, `step10_report.json` (T679 #1/#6 measured)), `atlas/registry/` (named waters, flowing-polygon fold, lake loops `registry/lake_loops.py` (T753: a nameless line out of a lake and back into it is the lake's, unless that would divide the lake by a cut area; `lake_loop_report.json`), regions), `atlas/waters/` (added lakes/streams), `atlas/sidecars.py`, `atlas/promote.py`, `atlas/inputs.py` (T547: the digest of every curated input, in `graph.pkl.meta.json`; `pipeline release` refuses an atlas behind one) | FWA gpkg, `CURATED.splits`, names, areas | `data/generated/atlas/<build>/`: graph, `registry.json`, `section_handles.txt`, sidecars |
 | **clim** | `gauges/feed/climatology.py` | HYDAT; the ACCEPTED rows of `gauges/datum_change_stations.json` (`gauges/feed/datum.py`, T1047) | `clim.json` (the gauge envelope) |
 | **reach** | `atlas/reach/` (`cli.py`, `build.py`, `classify.py`, `extent.py`, `licensing.py`, `steelhead.py`, `cache.py`) | atlas, the catalogue corpus (`data/curated/regulations/synopsis/`) | `data/generated/reaches/<run>/`: per-rule bindings, `report.json`, diagnostics |
-| **tiles** | `deliver/tiles/` (`tippe.py`, `layers.py`, `names.py`, `basemap.py`) | atlas | `data/generated/tiles/`: `atlas.pmtiles` (z4–13, T85), `atlas.meta.json`, `layers/` + `layers/undrawn.json` (the sections left out on purpose, T64; the bundle's `bundle/undrawn.py` proves none was needed), never the basemap |
+| **tiles** | `deliver/tiles/` (`tippe.py`, `layers.py`, `names.py`, `basemap.py`, `calm.py`) | atlas; (T1241, after reach, not keyed on it) the reach run's bindings, for `calm.py` only | `data/generated/tiles/`: `atlas.pmtiles` (z4–13, T85), `atlas.meta.json`, `layers/` + `layers/undrawn.json` (the sections left out on purpose, T64; the bundle's `bundle/undrawn.py` proves none was needed) + `layers/calm.json` (T1241: the side channels bound like their river, first drawn at their own magnitude's rung, at most z12; the bundle's `bundle/calm.py` proves each answers like its river, else refuses the tiles), never the basemap |
 | **deliver** | `deliver/__main__.py` `all` | atlas, reach run, tiles, curated corpus, `clim.json` | `data/release/r-<id>/` + `LATEST` (or `CANDIDATE` with `--hold-latest`) |
 
 **Deliver, step by step** (`python -m pipeline.deliver all`; each step its own process, each reads only the previous
@@ -57,7 +57,7 @@ step's output; nothing is promoted unless every step and the vintage check pass)
 5. `answers` — `deliver/answers/` (`model/`, `rows/`, `display/`; spec `ANSWERS-SPEC.md`) → the answers file. The trout and
    char block is a TABLE built here (T810, shipped 0.8.0; rows version 34): `deliver/answers/trout/` (`table.py` rows and
    bands, `timeline.py` dates, `words.py` every word, `sheets.py` fish sheets, `down.py`, `check.py` the proof that parses
-   the table back and compares it with the keeping law; contract `handoff/PLAN/design/trout-table-contract.md`), stored as
+   the table back and compares it with the keeping law; contract `docs/design/trout-table-contract.md`), stored as
    the `trout` section (`encode.TroutCodec`; `deliver/store/build.py` `ADDED_SECTIONS`, required in every store since the
    cutover). Compare two releases' answers with `python -m pipeline.tools.audit.answers_diff <A> <B>` (T809; reads across
    the cutover).
@@ -77,16 +77,16 @@ step's output; nothing is promoted unless every step and the vintage check pass)
 
 | what | code | note |
 |---|---|---|
-| synopsis rows | `regs/extraction/extract_synopsis.py` | PDF → rows (only when the synopsis changes) |
+| synopsis rows | `regs/extraction/extract_synopsis.py`, `visible.py` | PDF → rows (only when the synopsis changes); `visible.py` (T1190): which characters the PDF paints visibly (painter's model on MuPDF's display list; the only PyMuPDF import), and strike-throughs (`raw_regs_marked`, `known_strikes.json`) |
 | region / province highlight boxes | `regs/extraction/passage_boxes.py` | T1032: a zone, province or area rule's `book_box`, its words located in the release's PDF at answers build (`display.decided.book_boxes`; exact, once, on word bounds, else no box); `python -m pipeline.regs.extraction.passage_boxes` reports coverage per page and every rule not located; the build refuses unless the not-located rules are the list pinned per PDF in `passage_unlocated.json` (`--write-pin`) |
 | extractor change gate | `regs/extraction/baseline.py`, `baseline/<book>.json` + `accepted_diffs.json` | `extract_synopsis --check-against`: the current book re-read row by row (T426) |
-| a new synopsis | `tools/synopsis_book.py` (carry / replay), `tools/synopsis_diff.py` | the annual update: carry unchanged rows, diff two books; runbook `handoff/PLAN/runbooks/annual-synopsis.md` (T239) |
-| **the LLM parse** | `regs/parsing/` (`run_parse.sh`, `dispatch`) | **HUMAN-ONLY, spends credits** (AGENTS 1); writes the catalogue |
+| a new synopsis | `tools/synopsis_book.py` (carry / replay), `tools/synopsis_diff.py` | the annual update: carry unchanged rows, diff two books; runbook `docs/runbooks/annual-synopsis.md` (T239) |
+| **the LLM parse** | `regs/parsing/` (`run_parse.sh`, `dispatch`) | **HUMAN-ONLY, spends credits** (AGENTS A1); writes the catalogue |
 | catalogue model + gate | `regs/parsing/catalogue.py`, `validate_catalogue.py` | what ingest refuses |
-| curation review | `regs/review/` + `curation-review/` (FastAPI + frontend) | marks only in review mode (AGENTS 65–67) |
+| curation review | `regs/review/` + `tools/curation-review/` (FastAPI + frontend) | marks only in review mode (AGENTS 65–67) |
 | classified waters gate | `regs/classified_waters.py` (`BOOK`: the book's 73 classified rows with each designation's printed period, place, carve-outs, sleep; `NAMED`: the Li5/Li5a waters; `classified_pins.json`: each designation's measured stretch and walk) | T841: `--check` holds the corpus to the book (fast-fail, release preflight); `--bundle` holds the candidate: the Classified Waters Licence on every section a designation binds, `holds.considered` naming every designation (the card's Class badge), the named waters, the pins (release checks stage); `--write-pins BUNDLE` re-cuts the pins after a reviewed change |
 | steelhead list | `regs/steelhead/known_waters.py`, `regs/steelhead/accept.py` | generates the list; `accept` prints added / dropped and `--write`s `data/curated/waters/steelhead_waters.json` (AGENTS 54, T324) |
-| DFO salmon | `regs/dfo_salmon/` | see [`19-dfo-salmon-pipeline.md`](19-dfo-salmon-pipeline.md) |
+| DFO salmon | `regs/dfo_salmon/` | [`README`](../regs/dfo_salmon/README.md) |
 | gauge matches | `gauges/generate/` (`match.py`, `promote.py`) | REVIEWED data: promote station by station (AGENTS 38) |
 | live gauge feed | `gauges/feed/publish.py` (+ `forecast.py`, `change.py`, `notify.py`) | the feed the app polls; `scripts/dev-build.sh`, `scripts/update-hydat.sh` |
 | generated app code | `tools/emit/` (`calendar`, `gauge_policy`, `pack`) + `deliver/answers/model --check` | `--check` in `pnpm check` and CI |
@@ -97,7 +97,7 @@ step's output; nothing is promoted unless every step and the vintage check pass)
 | near B.C. | `deliver/tiles/near_bc.py` | by hand, when `data/source/bc_boundary.geojson` changes: B.C. grown by 50 km, simplified to 5 km, written as `app/packages/core/src/nearBcOutline.ts` (70 points) for the app's "far from B.C." location check (T864, `nearBc.ts`) |
 | split binding | `tools/audit/audit_split_binding.py` | which curated splits a rule can bind to, and which no item carries (T67) |
 | tile sizes | `tools/audit/tile_sizes.py` | bytes per zoom and layer of a pmtiles archive (the S2 size table) |
-| PREPARED, NOT FED | `stocking/`, `bathymetry/`, `runtiming/` | kept on purpose (owner 2026-10-22); each README says what feeds it (their two generate/audit.py were deleted in T436, 971f40575: restore from git). T634 first pass: `bathymetry/` holds the chart -> lake proposer (`propose`), the owner-only `accept`, and the 2001 vector-file fetch / `.e00` reader / placing fit (`fetch_vectors`, `e00`, `place`; files kept outside git); second pass: `compress` (chart PDFs -> 200 dpi 1-bit, outside git) |
+| PREPARED, NOT FED | `stocking/`, `bathymetry/`, `runtiming/` | kept on purpose (owner 2026-10-22); each README says what feeds it (their two generate/audit.py were deleted in T436, 971f40575: restore from git). T634 first pass: `bathymetry/` holds the chart -> lake proposer (`propose`), the owner-only `accept`, and the 2001 vector-file fetch / `.e00` reader / placing fit (`fetch_vectors`, `e00`, `place`; files kept outside git); second pass: `compress` (chart PDFs -> 200 dpi 1-bit, outside git); T1188 `refit` / `refit_all` (the wider fitter); T1267 `vectors` (the zips as a hash-checked source, `SOURCE.bathymetry_vectors`) and `placings` (the ONLY writer of the frozen accepted placings, `CURATED.bathymetry.placings`); T1268 `placed_contours` (the depth lines the tiles' `depth_contour` layer draws, and the per-lake depth facts) |
 
 ## Shared ground
 
@@ -108,6 +108,6 @@ step's output; nothing is promoted unless every step and the vintage check pass)
 
 ## Tests
 
-`pipeline/tests/` (pytest; `pytest.ini` deselects `slow`). Tiers: Tier 0 the file you touched; Tier 1
-`scripts/test-smoke.sh` (the smoke set by rule, `pipeline/tests/smoke.py`); Tier 2 `scripts/test-full.sh` through `scripts/heavy.sh`. A test
-reading generated data carries a `needs_*` marker and fails when the data is missing (AGENTS 62).
+`pipeline/tests/` (pytest; a plain run is CI's no-data tier, `--with-data` adds the data tests, `-m slow` the slow ones). Tiers: Tier 0
+the file you touched; Tier 1 `scripts/test-smoke.sh` (the smoke set by rule, `pipeline/tests/smoke.py`); Tier 2 `scripts/test-full.sh` through
+`scripts/heavy.sh`. A test reading generated data carries a `needs_*` marker and fails when the data is missing (AGENTS 62).

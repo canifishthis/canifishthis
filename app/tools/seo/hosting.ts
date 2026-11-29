@@ -9,7 +9,7 @@
  *
  * The host rules cannot live in a path-based `_redirects` file, so they are emitted as `redirects.json` for the edge
  * (Cloudflare Redirect Rules / a Worker / the registrar's forwarding) and mirrored by `redirectFor`, the pure function the
- * test (and a `curl -I` check after deploy) holds the edge to. Owner steps (registrar/DNS, accounts) stay in OWNER-TODO.
+ * test (and a `curl -I` check after deploy) holds the edge to. Owner steps (registrar/DNS, accounts) stay in the tickets' `## Owner` blocks.
  */
 import { APP_PACKAGE, PLAY_SIGNING_SHA256 } from "@app/core";
 import type { Site } from "./html";
@@ -100,6 +100,8 @@ export function headersFile(): string {
     // (T910) the web export's script and stylesheets: every name carries its content hash (index-<md5>.js), and a repeat
     // visit revalidated all three (max-age=0, the host's default)
     block("/_expo/static/*", "Cache-Control: public, max-age=31536000, immutable"),
+    // (T1252) the web map's GL worker, in a folder named by GL's version (apps/mobile/gl-worker.js): a new GL is a new path
+    block("/maplibre-gl-*", "Cache-Control: public, max-age=31536000, immutable"),
     block("/share/*", "Cache-Control: public, max-age=86400"),
     block("/.well-known/assetlinks.json", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
     block("/.well-known/apple-app-site-association", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),

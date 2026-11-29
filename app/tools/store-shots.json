@@ -18,41 +18,33 @@
       "compose": [
         {
           "scene": "11-cond-chart",
-          "from": 0.255,
-          "to": 0.985,
+          "from": 0.257,
+          "to": 0.978,
           "label": "Flow and forecast",
           "at": {
             "iphone69": [
-              0.1,
-              0.8
+              0.093,
+              0.795
             ],
-            "tablet7": [
-              0.09,
-              0.785
-            ],
-            "tablet10": [
-              0.071,
-              0.788
+            "iphone63": [
+              0.115,
+              0.838
             ]
           }
         },
         {
           "scene": "12-cond-change",
-          "from": 0.64,
-          "to": 0.81,
+          "from": 0.6415,
+          "to": 0.8585,
           "label": "Change, next 10 days",
           "at": {
             "iphone69": [
               0.752,
-              0.952
+              0.912
             ],
-            "tablet7": [
-              0.752,
-              0.957
-            ],
-            "tablet10": [
-              0.815,
-              0.998
+            "iphone63": [
+              0.738,
+              0.912
             ]
           }
         }
@@ -73,13 +65,9 @@
               0,
               0.471
             ],
-            "tablet7": [
+            "iphone63": [
               0,
-              0.493
-            ],
-            "tablet10": [
-              0,
-              0.473
+              0.471
             ]
           }
         },
@@ -93,13 +81,9 @@
               0.103,
               0.532
             ],
-            "tablet7": [
-              0.098,
-              0.505
-            ],
-            "tablet10": [
-              0.073,
-              0.5
+            "iphone63": [
+              0.103,
+              0.532
             ]
           }
         }
@@ -120,13 +104,9 @@
               0,
               0.55
             ],
-            "tablet7": [
+            "iphone63": [
               0,
-              0.555
-            ],
-            "tablet10": [
-              0,
-              0.655
+              0.55
             ]
           }
         },
@@ -140,13 +120,9 @@
               0.59,
               0.94
             ],
-            "tablet7": [
-              0.6,
-              0.945
-            ],
-            "tablet10": [
-              0.7,
-              0.945
+            "iphone63": [
+              0.568,
+              0.94
             ]
           }
         }
@@ -167,13 +143,9 @@
               0.055,
               0.57
             ],
-            "tablet7": [
+            "iphone63": [
               0.055,
-              0.575
-            ],
-            "tablet10": [
-              0.045,
-              0.54
+              0.545
             ]
           }
         },
@@ -187,13 +159,9 @@
               0.428,
               0.813
             ],
-            "tablet7": [
+            "iphone63": [
               0.428,
-              0.808
-            ],
-            "tablet10": [
-              0.44,
-              0.826
+              0.813
             ]
           }
         }
@@ -211,16 +179,6 @@
       "w": 1080,
       "h": 1920
     },
-    "play-tablet7": {
-      "raw": "tablet7",
-      "w": 1200,
-      "h": 1920
-    },
-    "play-tablet10": {
-      "raw": "tablet10",
-      "w": 1600,
-      "h": 2560
-    },
     "appstore-6.9": {
       "raw": "iphone69",
       "w": 1320,
@@ -230,7 +188,30 @@
       "raw": "iphone69",
       "w": 1242,
       "h": 2688
+    },
+    "appstore-6.3": {
+      "raw": "iphone63",
+      "w": 1206,
+      "h": 2622
     }
   },
-  "_targets": "Play phone + 7\"/10\" tablet; App Store 6.9\" (APP_IPHONE_67 slot) and 6.5\" (APP_IPHONE_65). No 5.5\" (not required once 6.9\" is given) and no iPad (app.json supportsTablet false)."
+  "_targets": "Play phone; App Store 6.9\" (APP_IPHONE_67 slot), 6.5\" (APP_IPHONE_65) and 6.3\" 1206x2622 (iPhone with Dynamic Island, medium display; rendered natively, added 2026-11-25 because App Store Connect refused the 6.9\" files in that slot; API display type unconfirmed, APP_IPHONE_61). No Play tablet sets (owner 2026-11-25: \"Drop tablet set\"; Play then shows the phone pictures on tablets), no 5.5\" (not required once 6.9\" is given) and no iPad (app.json supportsTablet false).",
+  "creative": {
+    "_": "T1134 App Store creative assets (product page Header and Search Results), made by app/tools/store-shots/creative.mjs into store/light/appstore-creative/. Uploaded BY HAND in App Store Connect: no push script reads this key, and the target lists above never include it.",
+    "folder": "appstore-creative",
+    "files": {
+      "header": {
+        "png": "header-3840x1646.png",
+        "mp4": "header-3840x1646.mp4",
+        "w": 3840,
+        "h": 1646
+      },
+      "search": {
+        "png": "search-3840x2560.png",
+        "mp4": "search-3840x2560.mp4",
+        "w": 3840,
+        "h": 2560
+      }
+    }
+  }
 }

@@ -56,11 +56,17 @@ from pipeline.common import split_ids as _ids
 from pipeline.common.curated import GENERATED
 
 REPO = Path(__file__).resolve().parents[3]
-#: where the proposals are written (index.json + <id>.patch) — handoff, never curated data
-OUT_DIR = GENERATED.review / "proposals"
+def out_dir() -> Path:
+    """Where the proposals are written (index.json + <id>.patch) — handoff, never curated data. Read per call, so a
+    process's `GENERATED_ROOT` copy is honoured whenever it was set (the review app's tests)."""
+    return GENERATED.review / "proposals"
+
+
+#: `out_dir()` when this module was imported: the CLI's default
+OUT_DIR = out_dir()
 INDEX = "index.json"
 #: the review app's backend: the in-memory binding path (`reuse.binding_change`) lives there
-BACKEND = REPO / "curation-review" / "backend"
+BACKEND = REPO / "tools" / "curation-review" / "backend"
 #: the proposal kinds — T166: `tidal_flag` flags a cut already in splits.json a TIDAL BOUNDARY;
 #: `tidal_mouth` lists a tidal boundary the owner put at the stream's mouth (nothing is tidal, no edit)
 KINDS = ("new_split", "tidal_flag", "extent", "lake_split_later", "tidal_mouth", "tidal_followup")
@@ -948,7 +954,7 @@ def tidal_decision_marks(path: Optional[Path], candidates: Optional[Path] = None
     """THE OWNER'S EARLIER TIDAL CALLS (a calls file) as tidal marks: each candidate's proposed
     boundary as its one new split, Place y, the call's date and note. They come BEFORE the marks
     store, so a later mark on the same candidate supersedes them (`marks.latest`). The file is
-    handoff data the owner dictated (decisions.md 2026-10-27); a call naming a candidate the
+    handoff data the owner dictated (decisions.md, "Cuts and boundaries"); a call naming a candidate the
     candidates file no longer has is refused, never skipped."""
     if path is None or not Path(path).exists():
         return []
@@ -1619,7 +1625,7 @@ def side_commands(p: Mapping, props: Iterable[Mapping]) -> list[str]:
             return ["# a DFO location is not in the reach run: the in-memory check above IS its "
                     "binding (no side rebuild)"]
         cmds.append(f"CURATION_BUILD={side}/atlas CURATED_ROOT={root} "
-                    "bash curation-review/backend/run.sh"
+                    "bash tools/curation-review/backend/run.sh"
                     "   # the DFO location on the side atlas (stop the live app first, or set "
                     "its port)")
         # T779: apply binds the place AND the pieces it withholds on this side atlas (`apply_proposals.side_check`)

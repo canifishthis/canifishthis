@@ -7,7 +7,9 @@
  * Words only, no dates: each source's freshness is the More tab's (freshness.ts).
  */
 import { REPO, TRUNK } from "../repo";
+import { isIsoDay } from "../day";
 import { MENU_WORDS } from "./words";
+import depthPermissionFile from "./depthPermission.json" with { type: "json" };
 
 /** The licences, named and linked once. */
 export const LICENCES = {
@@ -23,6 +25,8 @@ export const LICENCES = {
   esri: { label: "Esri Master Agreement / World Imagery terms of use",
           url: "https://www.esri.com/en-us/legal/terms/full-master-agreement" },
   permission: { label: "Used with the publisher's written permission", url: null },
+  /** (T1270) the owner's word that permission was granted, with where it is written NOT YET CITED: the page says so, in these words */
+  permissionUncited: { label: "Used with the publisher's permission (the written record is not cited here yet)", url: null },
   isc: { label: "ISC licence", url: "https://lucide.dev/license" },
   oglAbbotsford: { label: "City of Abbotsford Open Data Licence",
                    url: "https://opendata-abbotsford.hub.arcgis.com/pages/city-of-abbotsford-open-data-licence" },
@@ -78,6 +82,77 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
   repoFile("data/LICENSE-ODbL.md", "LICENSE-ODbL.md (which files and entries)"),
   repoFile("data/fetch_data.py", "fetch_data.py (how the layers are built)"),
 ];
+
+/**
+ * (T1270, owner 2026-11-26: "we have the license permission for this all vector lake maps"; 2026-11-28: it exists as "An
+ * email or letter") WHERE THE PERMISSION FOR THE PROVINCE'S VECTOR LAKE DEPTH MAPS IS WRITTEN: ONE data file,
+ * `depthPermission.json`, read here. THREE states, no default; a malformed file throws, naming the file and the field (W46):
+ *   not-recorded           the permission's date and sender are not written down and the owner has said nothing: BLOCKS a
+ *                          final release (and every later step is told).
+ *   owner-accepted-interim today. (`shipRuling`, T1270: the owner's 2026-11-28 ship ruling, words + day, lets the final pass.) The owner's words VERBATIM and the day HE said them (`owner`, `date`: his acceptance, never
+ *                          the letter's date); the letter's own date and sender are ABSENT (no `from`, no `kind`): not
+ *                          filled, not invented. Every step before the final one runs; the final release still REFUSES, naming
+ *                          the two facts to fill in. The credit and the Sources row read as for not-recorded.
+ *   recorded       `kind` ("email" or "letter"), `from` (who gave it) and `date` (YYYY-MM-DD), all three required, none
+ *                  invented; no address field exists (an email or a letter has no link).
+ * The check `app/tools/check-open-records.mjs` (`pnpm records`) lists a record that is not `recorded`; with `--release` it
+ * refuses one, and `pipeline/release.py --final` runs it (T1270).
+ */
+export type PermissionRecord =
+  | { readonly state: "not-recorded" }
+  | { readonly state: "owner-accepted-interim"; readonly owner: string; readonly date: string;
+      /** (T1270) the owner's ship ruling: his words and the day; the release check passes the final only on the exact sentence */
+      readonly shipRuling?: { readonly words: string; readonly date: string } }
+  | { readonly state: "recorded"; readonly kind: "email" | "letter"; readonly from: string; readonly date: string };
+
+const text = (o: Record<string, unknown>, k: string): string => {
+  const v = o[k];
+  if (typeof v !== "string" || !v.trim()) throw new Error(`depthPermission.json: "${k}" is required: a non-empty string`);
+  return v;
+};
+/** The one reader of the record file: whole, or it throws naming the file and what is wrong. */
+export function readPermission(raw: unknown): PermissionRecord {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("depthPermission.json: must be an object");
+  const o = raw as Record<string, unknown>;
+  const only = (...keys: string[]) => {
+    const extra = Object.keys(o).filter((k) => k !== "state" && !keys.includes(k));
+    if (extra.length) throw new Error(`depthPermission.json: unknown field(s) ${extra.join(", ")} for state ${String(o.state)}`);
+  };
+  switch (o.state) {
+    case "not-recorded": only(); return { state: "not-recorded" };
+    case "owner-accepted-interim": {
+      only("owner", "date", "shipRuling");
+      const date = text(o, "date");
+      if (!isIsoDay(date)) throw new Error('depthPermission.json: "date" must be a real day, YYYY-MM-DD');
+      const base = { state: "owner-accepted-interim" as const, owner: text(o, "owner"), date };
+      if (o.shipRuling === undefined) return base;
+      const sr = o.shipRuling;
+      if (typeof sr !== "object" || sr === null || Array.isArray(sr)) throw new Error('depthPermission.json: "shipRuling" must be an object { words, date }');
+      const srec = sr as Record<string, unknown>;
+      const bad = Object.keys(srec).filter((k) => k !== "words" && k !== "date");
+      if (bad.length) throw new Error(`depthPermission.json: unknown field(s) ${bad.join(", ")} in "shipRuling"`);
+      const sdate = text(srec, "date");
+      if (!isIsoDay(sdate)) throw new Error('depthPermission.json: "shipRuling.date" must be a real day, YYYY-MM-DD');
+      return { ...base, shipRuling: { words: text(srec, "words"), date: sdate } };
+    }
+    case "recorded": {
+      only("kind", "from", "date");
+      if (o.kind !== "email" && o.kind !== "letter") throw new Error('depthPermission.json: "kind" is required: "email" or "letter"');
+      const date = text(o, "date");
+      if (!isIsoDay(date)) throw new Error('depthPermission.json: "date" must be a real day, YYYY-MM-DD');
+      return { state: "recorded", kind: o.kind, from: text(o, "from"), date };
+    }
+    default: throw new Error(`depthPermission.json: "state" must be not-recorded, owner-accepted-interim or recorded, not ${String(o.state)}`);
+  }
+}
+export const DEPTH_PERMISSION: PermissionRecord = readPermission(depthPermissionFile);
+
+/** What a source's row says about its permission, from its record. */
+export function permissionTerms(r: PermissionRecord): { licence: LicenceKey; wording: string | null; url: string | null } {
+  return r.state === "recorded"
+    ? { licence: "permission", wording: `Written permission from ${r.from} (${r.kind}, ${r.date}).`, url: null }
+    : { licence: "permissionUncited", wording: null, url: null };
+}
 
 const OGL_BC_WORDS = "Contains information licensed under the Open Government Licence – British Columbia.";
 const OGL_CA_WORDS = "Contains information licensed under the Open Government Licence – Canada.";
@@ -141,9 +216,11 @@ export const LICENCE_ROWS: readonly LicenceRow[] = [
   { k: "obstacles", name: "Fish obstacles: FISS, WRIS dams, PSCIS crossings", from: "Province of British Columbia",
     shows: "Falls, dams and culverts (the Fish obstacles layer).", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://catalogue.data.gov.bc.ca" },
-  { k: "stocking", name: "Fish stocking and lake surveys", from: "Province of British Columbia (Fisheries Inventory)",
-    shows: "Stocked lakes and lake depth.", licence: "oglBc", wording: OGL_BC_WORDS,
+  { k: "stocking", name: "Fish stocking records", from: "Province of British Columbia (Fisheries Inventory)",
+    shows: "Stocked lakes.", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information" },
+  { k: "depth", name: "Lake depth maps (vector)", from: "Province of British Columbia",
+    shows: "Depth lines, and their numbers in metres, on the lakes that have a chart.", ...permissionTerms(DEPTH_PERMISSION) },
   { k: "hydat", name: "Hydrometric data (HYDAT and real-time)", from: "Environment and Climate Change Canada",
     shows: "Gauge readings, flow history and the Conditions map.", licence: "oglCanada", wording: OGL_CA_WORDS,
     url: "https://wateroffice.ec.gc.ca" },
@@ -161,7 +238,7 @@ export const LICENCE_ROWS: readonly LicenceRow[] = [
     url: "https://www.salmonexplorer.ca" },
   { k: "weather", name: "Weather", from: "Open-Meteo.com", shows: "The weather on a saved spot.", licence: "ccBy",
     wording: "Weather data by Open-Meteo.com", url: "https://open-meteo.com" },
-  { k: "imagery", name: "Satellite imagery", from: "Esri", shows: "The Satellite ground, online only, never stored.",
+  { k: "imagery", name: "Satellite imagery", from: "Esri", shows: "The Satellite ground, online only.",
     licence: "esri", wording: "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
     url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" },
   { k: "icons", name: "Lucide icons", from: "Lucide Contributors", shows: "The app's icons.", licence: "isc",

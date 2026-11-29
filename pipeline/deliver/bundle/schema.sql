@@ -324,6 +324,24 @@ CREATE TABLE rule (entry_id TEXT NOT NULL, rule_id TEXT NOT NULL,
                           OR (type = 'retention_limit' AND take = 0 AND may_target = 0)),
                    PRIMARY KEY (entry_id, rule_id)) WITHOUT ROWID;
 
+-- (T679 #12, owner 2026-11-27 "derive from data but in 0.10") A RULE'S OWN TRIBUTARY SCOPE, as the catalogue states it:
+-- one row per rule that states any of it, none for a rule that says nothing. `includes_tributaries` is THREE-VALUED
+-- (AGENTS 9): 1 / 0 the rule's own flag, NULL inherits its row's (`entry.includes_tributaries`). `rule.conditions`
+-- cannot say it: it drops every false flag, so an explicit "not its tributaries" (Pitt River r2 under a ✱ row) read
+-- there as the row's yes. `tributaries_only` 1 walks the tributaries without the named water. `tributary_excludes`
+-- (JSON list of extents, NULL = none) the waters the walk must not enter, each `walk_past: true` when the walk goes
+-- on above it (the Squamish's excepted rivers, RULINGS T5). The reach builder has already applied all three; they
+-- are here so the export can say what they mean (`export.closures.tributary_scope_sets`) without an id list in code.
+-- No reader of the answer reads this table, and nothing in it leaves the pipeline.
+CREATE TABLE rule_tributary (entry_id TEXT NOT NULL, rule_id TEXT NOT NULL,
+                             includes_tributaries INTEGER CHECK (includes_tributaries IN (0, 1)),
+                             tributaries_only INTEGER NOT NULL DEFAULT 0 CHECK (tributaries_only IN (0, 1)),
+                             tributary_excludes TEXT,
+                             CHECK (includes_tributaries IS NOT NULL OR tributaries_only = 1
+                                    OR tributary_excludes IS NOT NULL),
+                             PRIMARY KEY (entry_id, rule_id),
+                             FOREIGN KEY (entry_id, rule_id) REFERENCES rule (entry_id, rule_id)) WITHOUT ROWID;
+
 -- THE RULE ORDER EVERY STAGE USES (DATAFLOW P2): a rule's index in the sorted
 -- `entry_id::rule_id` list — the export's `rules` array and every `RuleIx` of the verdicts and
 -- the answers. Written once (`derived.write`); `meta.rule_ids_sha256` names the order.
@@ -629,7 +647,8 @@ CREATE TABLE steelhead_set (set_id INTEGER PRIMARY KEY,
                             code INTEGER NOT NULL CHECK (code IN (1, 2)),
                             rules INTEGER NOT NULL CHECK (rules IN (0, 1))) WITHOUT ROWID;
 -- WHY A WATER'S STEELHEAD IS KNOWN, per named water (`item.ord`): each steelhead row whose rules
--- bind its known sections, and `curated list` where the list names it. Per water, not per section.
+-- bind its known sections, `curated list` where the list names it, and `Pacific stream` where a stream of
+-- the steelhead regions reaches the Pacific (RULINGS S14). Per water, not per section.
 CREATE TABLE steelhead_source (ord INTEGER NOT NULL, entry_id TEXT NOT NULL,
                                PRIMARY KEY (ord, entry_id)) WITHOUT ROWID;
 CREATE VIEW section_steelhead (sid, code) AS
@@ -641,7 +660,8 @@ CREATE VIEW section_steelhead (sid, code) AS
 -- WHERE A RAINBOW OVER 50 CM IS A STEELHEAD. The book's definition (p.80: "steelhead: a rainbow
 -- trout longer than 50 cm in waters where anadromous rainbow trout are found") holds on every KNOWN
 -- STREAM section WHERE STEELHEAD RULES APPLY (it carries the provincial steelhead set): known by a
--- steelhead row or by the curated list (the Cowichan River); a stream by `water_kind` (a slough or
+-- steelhead row, by the curated list (the Cowichan River) or as a Pacific stream of the steelhead
+-- regions (S14); a stream by `water_kind` (a slough or
 -- canal is one — the Vedder Canal). Never a lake (Khartoum, Lois, Tenas are known and not
 -- steelhead water), never a possible stream, never a known water no steelhead rule binds (the
 -- Okanagan River: "if no steelhead rules exist, rainbow rules still apply to a steelhead", user
@@ -712,6 +732,17 @@ CREATE TABLE water_continue (ord       INTEGER PRIMARY KEY,
                              next_part INTEGER NOT NULL);
 CREATE TABLE trib_nearer (near TEXT NOT NULL, far TEXT NOT NULL,
                           PRIMARY KEY (near, far)) WITHOUT ROWID;
+-- (T1251, owner 2026-11-27 "The most upstream row, in 0.10.0") `trib_upstream`: the (near, far) pairs that NAME a
+-- closure when two inherited closures close one day — `trib_nearer`'s, plus water rows whose tributary walks nest
+-- (near's walk inside far's: Lower Campbell Lake's inside John Hart Lake's). Read only for the citation
+-- (`answers.rows.evaluate`), never for what speaks (`nearer.WALKS_THAT_NEST_ORDER_THE_ROWS`).
+CREATE TABLE trib_upstream (near TEXT NOT NULL, far TEXT NOT NULL,
+                            PRIMARY KEY (near, far)) WITHOUT ROWID;
+-- (T1251, owner 2026-11-27 "(a) Own row first, then most upstream") `set_own`: per rule set where two or more water rows
+-- print rules by their own extents, the rows whose matched water holds every section of the set (the water's own row,
+-- named first: `nearer.compute_set_own`, `answers.rows.evaluate.OWN_ROW_FIRST`).
+CREATE TABLE set_own (set_id INTEGER NOT NULL, entry_id TEXT NOT NULL,
+                      PRIMARY KEY (set_id, entry_id)) WITHOUT ROWID;
 
 -- licensing -----------------------------------------------------------------------
 -- WHAT YOU MUST HOLD, and which waters are Classified. Not rules: licensing never competes and
@@ -1273,20 +1304,31 @@ CREATE TABLE glossary_source (kind TEXT NOT NULL CHECK (kind IN ('definition', '
 -- placed section's chain. Not provincial regulation: no status reads it; the Salmon card and colouring do.
 CREATE TABLE salmon_doc (k TEXT PRIMARY KEY, j TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE salmon_section (sid INTEGER PRIMARY KEY, chain INTEGER NOT NULL) WITHOUT ROWID;
--- (T1140, owner 2026-11-25) a part with NO main stem measured against one cut area of the atlas's catalogue
+-- (T1140, owner 2026-11-25) a part with NO main stem measured against one area of the atlas's catalogue
 -- (`side_channels.inside_rows`: its lines by length, its polygons by area, every section measured). `how` 'inside': at
 -- least 95 % of every shape in it ("<water> inside <area>"); 'at': at least 95 % of its lines in it while a polygon section
--- straddles its edge ("<water> at <area>"). `share`: the lines' share. A part neither has no row.
+-- straddles its edge ("<water> at <area>"). `share`: the lines' share. A part neither has no row. (T1172) `cut`: 1 for an
+-- area the atlas cuts streams at, 0 for a membership-only park, WMA, ecological reserve or national park; every such
+-- area is measured, reviewed or not (the answers step: the subtitle says it always, the name for a reviewed pair).
+-- (T1199 PR 2) THE CUT AREAS WHOSE RULE A PART CARRIES: its area's registry item holds every section of it
+-- (`side_channels.area_held_rows`; every cut area a part's ends can name, a region aside). Read by the answers step: a
+-- stretch between two crossings of an area's edge is said "Within <area>" only then, else "Outside <area> (between its
+-- boundaries)" (RULINGS E36).
+CREATE TABLE part_area_held (ord INTEGER NOT NULL, part_ix INTEGER NOT NULL, area TEXT NOT NULL,
+                             PRIMARY KEY (ord, part_ix, area)) WITHOUT ROWID;
+-- (T1199 PR 2, review) every cut area a part's end can name (a region aside), holding water or not: the vocabulary the
+-- answers step checks each `area:<name>` end token of a stretch between two crossings against (`part.area_key`)
+CREATE TABLE cut_area (area TEXT PRIMARY KEY) WITHOUT ROWID;
 CREATE TABLE part_inside (ord INTEGER NOT NULL, part_ix INTEGER NOT NULL, area TEXT NOT NULL, share REAL NOT NULL,
-                          how TEXT NOT NULL CHECK (how IN ('inside', 'at')),
+                          how TEXT NOT NULL CHECK (how IN ('inside', 'at')), cut INTEGER NOT NULL CHECK (cut IN (0, 1)),
                           PRIMARY KEY (ord, part_ix)) WITHOUT ROWID;
 -- (T1140) WHERE A SIDE CHANNEL JOINS ITS RIVER, measured on the shapes where the flow does not say it
 -- (`side_channels.write`): `m` the main stem's measure from the mouth (both ends of the section, as `section_span` holds a
 -- side channel's), `lo` a named lake its lower end flows into (`lake_inlet:<item>`). Read by the export's runs only
 -- (`export.read.with_joins`); `section_span` keeps the flow's own measures, which number the parts in river order.
 -- `how` 'join' where the channel's end meets the main line (within the snap limit, or touching a water body of the river);
--- 'nearest' (coordinator's proposal 2026-11-25) for one that meets neither: the main line's nearest point, said "N km from
--- the mouth", never "joining". NULL for a lake end alone.
+-- 'nearest' (coordinator's proposal 2026-11-25) for one that meets neither: the main line's nearest point. Every label says
+-- "N km from the mouth", no verb (T1172). NULL for a lake end alone.
 CREATE TABLE section_join (sid INTEGER PRIMARY KEY, m INTEGER, lo TEXT, how TEXT) WITHOUT ROWID;
 -- (T1140 proposal, coordinator 2026-11-25, under the owner's "do whatever makes our current state decent until this is
 -- fixed in hardening") a part made ONLY of added-stream lines (negative blk, `section_measure`) that carry their OWN name,

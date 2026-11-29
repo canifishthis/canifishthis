@@ -146,7 +146,7 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
     const during = syncSaid();
     await waitFor(() => expect(syncSaid()).toBe("Refresh data: up to date"), { timeout: 2000 });
     expect([during, forgot, !!screen.queryByTestId("sync-dot"), sheet(), tabOn()])
-      .toEqual(["Refresh data: checking now", ["cache"], false, "no sheet", "Map"]);
+      .toEqual(["Refresh data: checking now", ["cache"], false, "no sheet", "Rules"]);
     // the dot is the attention token, never the closed-water colour beside it on the map
     const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
     expect([dotColour === rgb(LIGHT.attention), dotColour === rgb(LIGHT.closed)]).toEqual([true, false]);
@@ -207,8 +207,8 @@ describe("opening search: in place, over the SAME map", () => {
     const before = [frame(), where(), screen.queryByLabelText(SEARCH_BAR.close)];
     act(() => { fireEvent.focus(field()); });
     expect([before, frame(), where(), seen.mounts]).toEqual([
-      [before[0], `search closed · no sheet · "" · tab Map`, null],
-      before[0], `search open · full · "" · tab Map`, 1]);
+      [before[0], `search closed · no sheet · "" · tab Rules`, null],
+      before[0], `search open · full · "" · tab Rules`, 1]);
     expect(screen.getByText(SEARCH_BAR.start)).toBeTruthy();
   });
 
@@ -226,7 +226,7 @@ describe("opening search: in place, over the SAME map", () => {
       `search open · full · "chilliwack" · tab Conditions`, true,
       // (T730) a close forgets the query
       `search closed · no sheet · "" · tab Conditions`, true,
-      `search closed · no sheet · "" · tab Map`, false, 1]);
+      `search closed · no sheet · "" · tab Rules`, false, 1]);
   });
 
   it("‹ and Escape close it too; a cancel that moved nothing sends the camera nowhere", async () => {
@@ -237,7 +237,7 @@ describe("opening search: in place, over the SAME map", () => {
     act(() => { fireEvent.focus(field()); });
     act(() => { fireEvent.keyDown(field(), { key: "Escape" }); });
     expect([viaClose, where(), seen.fits]).toEqual([
-      `search closed · no sheet · "" · tab Map`, `search closed · no sheet · "" · tab Map`, ["none"]]);
+      `search closed · no sheet · "" · tab Rules`, `search closed · no sheet · "" · tab Rules`, ["none"]]);
   });
 });
 
@@ -253,14 +253,14 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     const state = screen.getByTestId("map-state").textContent!;
     expect([where(), state.replace(/lit \d+/, "lit N"), Number(/lit (\d+)/.exec(state)![1]) > 0,
             screen.queryAllByRole("button", { name: /^View / }).length]).toEqual([
-      `search open · half · "chilliwack" · tab Map`,
+      `search open · half · "chilliwack" · tab Rules`,
       `fit place:${/fit place:(\S+)/.exec(state)![1]} · lit N · pins ${LIGHT.place} · inset 60`, true, 0]);
     // (T730, owner 2026-11-16: "we should fix anything that doesnt seem desirable") Back from a picked PLACE closes search
     // too, as after a water (it used to step to the results with the text kept, and a second Back closed); the on-screen
     // "All results" row still steps to the results
     expect(back()).toBe(true);
     await settle();
-    expect([where(), screen.queryByLabelText("Back to all results")]).toEqual([`search closed · no sheet · "" · tab Map`, null]);
+    expect([where(), screen.queryByLabelText("Back to all results")]).toEqual([`search closed · no sheet · "" · tab Rules`, null]);
   });
 
   it("the on-screen ← All results row still steps back to the results with the text kept", async () => {
@@ -271,7 +271,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     await waitFor(() => expect(screen.queryByLabelText("Back to all results")).not.toBeNull());
     fireEvent.click(screen.getByLabelText("Back to all results"));
     await settle();
-    expect([where(), screen.queryByLabelText("Back to all results")]).toEqual([`search open · full · "chilliwack" · tab Map`, null]);
+    expect([where(), screen.queryByLabelText("Back to all results")]).toEqual([`search open · full · "chilliwack" · tab Rules`, null]);
   });
 
   it("a water row: its tap frames it (half); (T730) closing search then leaves the map on it and forgets the query", async () => {
@@ -284,8 +284,8 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     back();
     await settle();
     expect([framed, where(), seen.fits]).toEqual([
-      [`search open · half · "chilliwack river" · tab Map`, "fit item:gnis:8634"],
-      `search closed · no sheet · "" · tab Map`,
+      [`search open · half · "chilliwack river" · tab Rules`, "fit item:gnis:8634"],
+      `search closed · no sheet · "" · tab Rules`,
       // the framing; then, as search closes, no fit: nothing is sent, the map stays on the river (T730, owner 2026-11-14:
       // "it should have stayed at the location it moved to"; T48 sent the camera from before search back here)
       ["none", "item:gnis:8634", "none"],
@@ -293,7 +293,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
   });
 
   /**
-   * (owner 2026-10-22 late, decisions.md "back from a searched water lands on the map, at the water") A water opened
+   * (owner 2026-10-22 late, decisions.md, "Search, navigation and spots") A water opened
    * from a result CONSUMES the search: its ‹ and × name the map, and either one lands on the map — search closed, the
    * text gone — with the camera framed on that water: the SAME box search framed it with (its own outline), sent once
    * as the map comes back, never the camera from before search. One back, then nothing more to go back to.
@@ -318,8 +318,8 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
   const LANDED = async () => {
     const box = await makeFixtureSource().waterBox(CHILLIWACK);
     return {
-      header: ["Map", "Close, back to Map"],
-      landed: `search closed · no sheet · "" · tab Map`,
+      header: ["Rules", "Close, back to Rules"],
+      landed: `search closed · no sheet · "" · tab Rules`,
       // framed by search, then (T717) the browse map, kept under the water's page, framed on the water once, there —
       // so Back shows it already framed; (T203) a result opens the water on its MAP: that map mounts (the last "none")
       fits: ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"],
@@ -337,7 +337,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
 
   it("(owner 2026-10-22 late) its × does the same", async () => {
     expect(await searchedWater(async () => {
-      await act(async () => { fireEvent.click(screen.getByLabelText("Close, back to Map")); });
+      await act(async () => { fireEvent.click(screen.getByLabelText("Close, back to Rules")); });
     })).toEqual(await LANDED());
   });
 
@@ -361,7 +361,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     back();
     await settle();
     expect([before, seen.fits.slice(before.length), where()]).toEqual([
-      ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"], ["none"], `search closed · no sheet · "" · tab Map`]);
+      ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"], ["none"], `search closed · no sheet · "" · tab Rules`]);
   });
 
   it("(owner 2026-10-22 late) (T203) searched over the CONDITIONS map: the water opens on its MAP view too (a result always lands on the Map); moving between " +
@@ -378,14 +378,14 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
       ?.getAttribute("aria-label") ?? screen.getAllByRole("tab").find((t) => t.getAttribute("aria-selected") === "true")
       ?.textContent;
     const opened = [viewOn(), screen.getByRole("button", { name: BACK }).textContent];
-    fireEvent.click(screen.getAllByRole("tab").find((t) => /Regulations/.test(t.textContent ?? ""))!);
+    fireEvent.click(screen.getAllByRole("tab").find((t) => /Rules/.test(t.textContent ?? ""))!);
     await settle();
     const moved = viewOn();
     back();
     await settle();
     const box = await makeFixtureSource().waterBox(CHILLIWACK);
     expect([opened, moved, where(), seen.fits, arrivedFrame()]).toEqual([
-      ["Map", "Conditions"], "Regulations", `search closed · no sheet · "" · tab Conditions`,
+      ["Map", "Conditions"], "Rules", `search closed · no sheet · "" · tab Conditions`,
       ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"], { key: "arrive:gnis:8634:1", bbox: box, refine: false }]);
   });
 
@@ -403,7 +403,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     back();
     await settle();
     expect([header, where()]).toEqual([["Search", "Close, back to Search"],
-                                       `search open · half · "chilliwack river" · tab Map`]);
+                                       `search open · half · "chilliwack river" · tab Rules`]);
   });
 
   it("(owner 2026-10-22) a GROUP NAME THAT ONLY POINTS: its line in core's words over the waters, and a way to open each " +
@@ -439,13 +439,13 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     const half = where();
     await typeIn("vedder");
-    expect([half, where()]).toEqual([`search open · half · "chilliwack river" · tab Map`,
-                                     `search open · full · "vedder" · tab Map`]);
+    expect([half, where()]).toEqual([`search open · half · "chilliwack river" · tab Rules`,
+                                     `search open · full · "vedder" · tab Rules`]);
   });
 });
 
 /**
- * (owner 2026-10-22 late, decisions.md "closing search on desktop") ON A WIDE SCREEN search closes where the eye is:
+ * (owner 2026-10-22 late, decisions.md, "Search, navigation and spots") ON A WIDE SCREEN search closes where the eye is:
  * Escape (typed or not, the field focused or not), a click on the map beside the panel, and the panel's own close at
  * its top-right. The field's ✕ only clears what was typed. On a phone nothing changes.
  */
@@ -484,11 +484,11 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
       escape();
       await settle();
       expect([empty, typed, picked, where()]).toEqual([
-        `search closed · no sheet · "" · tab Map`,
+        `search closed · no sheet · "" · tab Rules`,
         // (T730) every close forgets the query, on a wide screen too (one way out, one result)
-        `search closed · no sheet · "" · tab Map`,
-        [`search open · half · "chilliwack river" · tab Map`, false],
-        `search closed · no sheet · "" · tab Map`]);
+        `search closed · no sheet · "" · tab Rules`,
+        [`search open · half · "chilliwack river" · tab Rules`, false],
+        `search closed · no sheet · "" · tab Rules`]);
     }));
 
   it("Escape typed IN THE FIELD closes it: react-native-web's input stops its keys at the field, so the window never " +
@@ -502,7 +502,7 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
       await typeIn("chilliwack");
       act(() => { fireEvent.keyDown(field(), { key: "Escape" }); });
       expect([empty, where()]).toEqual([
-        `search closed · no sheet · "" · tab Map`, `search closed · no sheet · "" · tab Map`]);
+        `search closed · no sheet · "" · tab Rules`, `search closed · no sheet · "" · tab Rules`]);
     }));
 
   it("a click on the map beside the panel closes it — on the ground or on a water, which it does not open", () =>
@@ -516,7 +516,7 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
       act(() => { fireEvent.click(screen.getByTestId("stub-feature-click")); });
       await settle();
       expect([ground, where(), water()]).toEqual([
-        `search closed · no sheet · "" · tab Map`, `search closed · no sheet · "" · tab Map`, false]);
+        `search closed · no sheet · "" · tab Rules`, `search closed · no sheet · "" · tab Rules`, false]);
     }));
 
   it("the panel carries the one close, at its top-right; the bar keeps only the field's clear", () =>
@@ -529,7 +529,7 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
       await settle();
       expect([offered, where()]).toEqual([
         { bar: [SEARCH_BAR.clear], panel: [SEARCH_BAR.close] },
-        `search closed · no sheet · "" · tab Map`]);
+        `search closed · no sheet · "" · tab Rules`]);
     }));
 
   it("THE FIELD'S ✕ ONLY CLEARS: the text goes, search stays open (wide and phone alike)", async () => {
@@ -546,7 +546,7 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
     };
     try {
       expect([await clearOn(1280), await clearOn(390)]).toEqual([
-        `search open · full · "" · tab Map`, `search open · full · "" · tab Map`]);
+        `search open · full · "" · tab Rules`, `search open · full · "" · tab Rules`]);
     } finally { size(390); }
   });
 
@@ -556,7 +556,7 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
       open();
       await typeIn("chilliwack");
       const h = back();
-      expect([h, where()]).toEqual([true, `search closed · no sheet · "" · tab Map`]);
+      expect([h, where()]).toEqual([true, `search closed · no sheet · "" · tab Rules`]);
     }));
 
   it("ON A PHONE NOTHING CHANGES: the ‹ in the field closes, the ✕ clears, the sheet has no close button of its own (T730: its swipe down closes); a " +
@@ -571,7 +571,7 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
     escape();                                   // a window Escape is a wide screen's; the phone's is the field's
     expect([offered, where()]).toEqual([
       { bar: [SEARCH_BAR.close, SEARCH_BAR.clear], panel: [] },
-      `search open · half · "chilliwack river" · tab Map`]);
+      `search open · half · "chilliwack river" · tab Rules`]);
   });
 });
 
@@ -636,13 +636,13 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
       await settle();
       const again = [where(), focused()];
       expect([opened, typed, picked, closed, again]).toEqual([
-        [`search open · full · "" · tab Map`, SEARCH_BAR.label, [SEARCH_BAR.label, SEARCH_BAR.close]],
-        [`search open · full · "chilliwack river" · tab Map`, SEARCH_BAR.label,
+        [`search open · full · "" · tab Rules`, SEARCH_BAR.label, [SEARCH_BAR.label, SEARCH_BAR.close]],
+        [`search open · full · "chilliwack river" · tab Rules`, SEARCH_BAR.label,
          [SEARCH_BAR.label, SEARCH_BAR.clear, SEARCH_BAR.close], true],
-        [`search open · half · "chilliwack river" · tab Map`, ROW, SEARCH_BAR.open(NAMED)],
+        [`search open · half · "chilliwack river" · tab Rules`, ROW, SEARCH_BAR.open(NAMED)],
         // (T730) closed, the query is forgotten; the focus still comes back to the field
-        [`search closed · no sheet · "" · tab Map`, SEARCH_BAR.label, "accent"],
-        [`search closed · no sheet · "" · tab Map`, SEARCH_BAR.label]]);
+        [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label, "accent"],
+        [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label]]);
     }));
 
   it("the focused-but-closed field opens again by typing, by Enter or ↓, and by focusing it afresh; the panel's ✕ " +
@@ -674,14 +674,14 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
       const away = [where(), focused()];
       act(() => { field().focus(); });
       expect([resting, byTyping, byClose, byEnter, byDown, away, [where(), focused()]]).toEqual([
-        [`search closed · no sheet · "" · tab Map`, SEARCH_BAR.label],
-        [`search open · full · "chilliwack" · tab Map`, SEARCH_BAR.label],
+        [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label],
+        [`search open · full · "chilliwack" · tab Rules`, SEARCH_BAR.label],
         // (T730) each close forgets the query: every reopening is a fresh search
-        [`search closed · no sheet · "" · tab Map`, SEARCH_BAR.label],
-        [`search open · full · "" · tab Map`, SEARCH_BAR.label],
-        `search open · full · "" · tab Map`,
-        [`search closed · no sheet · "" · tab Map`, "page body"],
-        [`search open · full · "" · tab Map`, SEARCH_BAR.label]]);
+        [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label],
+        [`search open · full · "" · tab Rules`, SEARCH_BAR.label],
+        `search open · full · "" · tab Rules`,
+        [`search closed · no sheet · "" · tab Rules`, "page body"],
+        [`search open · full · "" · tab Rules`, SEARCH_BAR.label]]);
     }));
 
   it("a mouse click on the focused-but-closed field opens search again (the click gives no fresh focus)", () =>
@@ -694,8 +694,8 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
       fireEvent.click(field());
       await settle();
       expect([resting, [where(), focused(), edge()]]).toEqual([
-        [`search closed · no sheet · "" · tab Map`, SEARCH_BAR.label, "accent"],
-        [`search open · full · "" · tab Map`, SEARCH_BAR.label, "accent"]]);
+        [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label, "accent"],
+        [`search open · full · "" · tab Rules`, SEARCH_BAR.label, "accent"]]);
     }));
 
   it("a click on the map beside the panel closes search and leaves the focus where the click put it (no pull back " +
@@ -709,7 +709,7 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
       fireEvent.click(screen.getByTestId("stub-map-click"));
       await settle();
       expect([resting, where(), focused(), edge()]).toEqual([
-        "ink", `search closed · no sheet · "" · tab Map`, "page body", "ink"]);
+        "ink", `search closed · no sheet · "" · tab Rules`, "page body", "ink"]);
     }));
 
   it("ON A PHONE closing still drops the focus and the keyboard (no focused-but-closed field holding a keyboard up)",
@@ -718,6 +718,6 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
       act(() => { field().focus(); });
       act(() => { fireEvent.click(screen.getByLabelText(SEARCH_BAR.close)); });
       await settle();
-      expect([where(), focused()]).toEqual([`search closed · no sheet · "" · tab Map`, "page body"]);
+      expect([where(), focused()]).toEqual([`search closed · no sheet · "" · tab Rules`, "page body"]);
     });
 });

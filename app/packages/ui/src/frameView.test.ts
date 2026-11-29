@@ -52,11 +52,11 @@ describe("(T369 D5/D10/D11) the address keeps what defines the view, and gives i
     const spot = reduce(reduce(HOME, { type: "tab", tab: "spots" }), { type: "openSpot", id: "s-1" });
     const day = new Date(2030, 6, 1, 12);
     const out = [back(runs, { day: null, horizon: 0 }), back(spot, { day, horizon: 3 }),
-                 back(HOME, { day: null, horizon: "change" })];
+                 back(HOME, { day: null, horizon: 7 })];
     expect(out.map((l) => l && { route: l.route, day: l.day?.toDateString() ?? null, horizon: l.horizon })).toEqual([
       { route: runs, day: null, horizon: null },
       { route: spot, day: day.toDateString(), horizon: 3 },
-      { route: HOME, day: null, horizon: "change" }]);
+      { route: HOME, day: null, horizon: 7 }]);
     // today and Now are unsaid; the Map tab with nothing open is no link at all
     expect([routeSearch(HOME, "", null, { day: NOW, horizon: 0 }, NOW), back(HOME, { day: null, horizon: 0 })]).toEqual(["", null]);
   });

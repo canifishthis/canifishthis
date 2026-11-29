@@ -2,6 +2,10 @@
  * The native map: MapLibre Native through `@maplibre/maplibre-react-native` 11.5.0 (N1 → N2), behind the SAME `<Map>`
  * contract as `Map.web.tsx` (`./Map.d.ts`, `MapProps`).
  *
+ * (T1154) THIS FILE IS THE SHELL: everything that decides. The engine draws, in `native/maplibre/` (the component tree
+ * `View.tsx`, the element refs `handle.ts`, the per-tile event `tiles.ts`, the log, the held label layers, the style
+ * dialect), reached only through `native/engine.ts`; this file names no SDK (`app/tools/check-boundaries.mjs`).
+ *
  * WHAT IS SHARED WITH THE WEB MAP, and therefore cannot drift:
  *   the style        `runtimeStyle()` (via `nativeStyle`): the same layers, paint, tokens and view logic, through the
  *                    same adapter and the same `applyLook` sequence. Only the URLs differ: `pmtiles://file:///…`
@@ -43,32 +47,32 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, Text, View, type LayoutChangeEvent } from "react-native";
-import {
-  Camera, GeoJSONSource, Images, Layer, LogManager, Map as MLMap, VectorSource,
-  type CameraRef, type GeoJSONSourceRef, type MapRef, type VectorSourceRef,
-} from "@maplibre/maplibre-react-native";
-import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM, fitCamera, fitZoomLimit, fitZoomOf, padBbox, refineFit, spotMarkers,
+import { fitCamera, fitZoomLimit, fitZoomOf, padBbox, refineFit, spotMarkers,
          spotsInView, spotUnder, profileLabel, unionBbox, type Bbox, type SpotMarker, type SectionKey, now as clockNow } from "@app/core";
 import { pressSpot, spotsKey } from "./spots";
-import { SPOT_SOURCE, spotBoxImage, spotBoxName, spotImages, spotsData, spotsLayers } from "./spot-marks";
-import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE, salmonCircleLayers, salmonCirclesData } from "./salmon-circles";
+import { spotBoxImage, spotBoxName, spotImages, spotsData, spotsLayers } from "./spot-marks";
+import { salmonCircleLayers, salmonCirclesData } from "./salmon-circles";
 import { baseAdapter } from "./adapters/contract";
 import { nativeRenderer } from "./adapters/native";
 import { mapChrome } from "./chrome";
-import { zoomStep } from "./zoom-step";
-import { nativeMapGestures } from "./gestures";
-import { areaLayer, nativeStyle } from "./native-style";
+import { pendingZoom, ZOOM_EASE_MS } from "./zoom-step";
+import { useMapLayer } from "./map-layer";
+import { onMapZoomRequest } from "./zoom-request";
+import { nativeStyle } from "./native-style";
 import { NativeLookTracker } from "./look-drawn";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
 import { isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
 import { withoutEngineKeys } from "./colouring";
 import { nativeImages } from "./images";
 import { useNativeColouring, type AtlasSource } from "./native/useColouring";
+import { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs, type EngineAtlas, type EnginePress,
+         type EngineRegion } from "./native/engine";
 import { colourProbe } from "./native/probe";
 import { panProbe } from "./native/panProbe";
 import { GoneViews } from "./native/goneView";
 import { nativeLabelAnchors } from "./native/labelAnchor";
-import { MARK_BOX_IMAGE, MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_SOURCE, markBox, markBoxImage, markHit, marksData,
+import { queryGauge, type GaugeFeature } from "./gauge-hit";
+import { MARK_BOX_IMAGE, MARK_LABEL, MARK_RING, markBox, markBoxImage, markHit, marksData,
          marksLayers, pinDotLayer, pinsData, titledPin, PIN_DOT } from "./point-marks";
 import type { MarkLabelAnchor } from "./marks";
 import { pngDataUri } from "./png";
@@ -77,15 +81,15 @@ import { GEOMETRY, SHOW_SCALE } from "./chrome";
 import { MapCredits } from "./MapCredits";
 import { LAB_ON, labStyle, useLab } from "./lab";
 import { heldLayers } from "./label-hold";
-import { HeldLabels, holdStore, useAdoptedIds } from "./native/labelHold";
+import { holdStore, useAdoptedIds } from "./native/labelHold";
 import type { MapProps } from "./map-props";
-import { COPY_LINE, COPY_SOURCE, COPY_UNTIL, WaterCopy, copyIds, pieceGridZoom, probeZoom, zoomAround, type CopyTarget } from "./water-copy";
+import { COPY_LINE, COPY_UNTIL, WaterCopy, copyIds, pieceGridZoom, probeZoom, zoomAround, type CopyTarget } from "./water-copy";
 import { cameraMs, setReducedMotion } from "./motion";
-import { ME_SOURCE, meData, mePaint } from "./me";
+import { meData, mePaint } from "./me";
 import { camProbe } from "./native/camProbe";
 import { watchStyleAssets } from "./native/styleAssets";
 import { MAX_PIXEL_RATIO } from "./pixel-ratio";
-import { EMPTY_TRACE, pinCollection, TRACE_PINS_SOURCE, TRACE_SOURCE } from "./trace-overlay";
+import { EMPTY_TRACE, pinCollection } from "./trace-overlay";
 import { collectionBbox, traceOverlay, type TraceCollection } from "./trace-geometry";
 
 /** (T831) The route map's pins before a style has loaded (`trace-pins`): none pushed, the style holds them. */
@@ -96,27 +100,17 @@ const NO_PINS = pinCollection([]);
  *  frames missing tiles nor frame time beyond run-to-run noise (T401 ticket), so MapLibre's default stays */
 const PREFETCH_ZOOM_DELTA = -1;
 
-/** (T317) a style-spec layer as the binding's `Layer` takes it (its source is the enclosing `GeoJSONSource`) */
-type LayerSpec = React.ComponentProps<typeof Layer>;
-
 /** (T876) After the labels come back with no frame drawn for it, how long until the last full frame counts as whole. */
 const RELEASE_WHOLE_MS = 400;
 
 /** An empty source, so the gauge layers exist before the first feed tick arrives (as on the web). */
 const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
 const EMPTY_FC_OBJ = { type: "FeatureCollection" as const, features: [] as unknown[] };
-/** `CAMERA_BOUNDS` (`[[w, s], [e, n]]`) in the binding's flat `[w, s, e, n]`. */
-const MAX_BOUNDS: [number, number, number, number] =
-  [CAMERA_BOUNDS[0][0], CAMERA_BOUNDS[0][1], CAMERA_BOUNDS[1][0], CAMERA_BOUNDS[1][1]];
-/** Where the binding's own scale bar is parked: present (see the `scaleBar` prop), never seen. */
-const OFF_SCREEN = { top: -10000, left: -10000 } as const;
 /** The web's `ScaleControl({ maxWidth: 92 })`. */
 const SCALE_MAX_WIDTH = GEOMETRY.scaleMax;
 
-type PressEvent = { nativeEvent: { point: [number, number] | { x: number; y: number };
-                                   lngLat: [number, number] } | null };
-type RegionEvent = { nativeEvent: { center?: [number, number]; zoom?: number; userInteraction?: boolean;
-                                    bounds?: [number, number, number, number] } | null };
+type PressEvent = EnginePress;
+type RegionEvent = EngineRegion;
 type Data = NonNullable<MapProps["data"]>;
 
 /** What a tap's hit test answers (`MapRenderer.press`). */
@@ -125,11 +119,11 @@ type PressHit = { layer: string; id: number };
 /** (T348) How long a settled camera waits for a full render before it asks what is on screen itself. */
 const SETTLE_ASK_MS = 700;
 
-export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, chrome, onError,
+export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, pins, bare, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetTop = 0, zoomControls, trace, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).
@@ -141,14 +135,16 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     return () => { live = false; sub?.remove?.(); };
   }, []);
   const adapter = useRef(baseAdapter("native"));
-  const mapRef = useRef<MapRef | null>(null);
-  const camRef = useRef<CameraRef | null>(null);
-  const atlasRef = useRef<VectorSourceRef | null>(null);
-  /** (T175) The water copy's GeoJSON source, and the lines it holds — see `water-copy.ts`. */
-  const copyRef = useRef<GeoJSONSourceRef | null>(null);
+  /** (T1154) the engine's element handles (`native/engine.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
+  const engineRefs = useEngineRefs();
+  const { map: mapRef, camera: camRef, copy: copyRef } = engineRefs;
+  const atlasRef = useRef<EngineAtlas | null>(null);
+  /** (T175) The lines the water copy holds — see `water-copy.ts`. */
   const copy = useRef(new WaterCopy());
   /** The map's size, for the fit padding (the web reads its container). */
   const size = useRef({ width: 0, height: 0 });
+  /** (T1214) the map's view, kept from its layout: the rail's + / − ask which map is under them (`zoom-request.ts`) */
+  const box = useRef<unknown>(null);
   /** A style has finished loading at least once. */
   const [styled, setStyled] = useState(false);
   /**
@@ -164,8 +160,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
 
   // Callbacks through refs: the SDK handlers are registered once, and an inline arrow from a caller must not
   // re-register them (or, for the style, swap it).
-  const cb = useRef({ onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onVisible, onLongPress });
-  cb.current = { onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onVisible, onLongPress };
+  const cb = useRef({ onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onLongPress });
+  cb.current = { onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onLongPress };
   // (T445) a call that outlived its view (the map left, or a style load made the atlas source anew) is not a failure:
   // `goneView.ts`. Any other — a live view's included — is reported.
   const gone = useRef(new GoneViews());
@@ -175,7 +171,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     cb.current.onError?.(e instanceof Error ? e : new Error(String(e)));
   }, []);
   // (T418) a sprite, glyph range or source that would not load is reported once, not only logged (MapLibre's log)
-  useEffect(() => { watchStyleAssets(LogManager); }, []);
+  useEffect(() => { watchStyleAssets(engineLog); }, []);
   /** (T317) the boundary marks and their press, read by the tap (`onPress`) and the label measure (`anchorMarks`) */
   const marksNow = useRef(marks);
   marksNow.current = marks;
@@ -209,7 +205,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
    */
   const [sectionData, areaData] = useMemo(() => {
     const sec: Data = {}, area: Data = {};
-    for (const [layerId, values] of Object.entries(spreadSections(data ?? {}))) (areaLayer(layerId) ? area : sec)[layerId] = values;
+    for (const [layerId, values] of Object.entries(spreadSections(data ?? {}))) (engineDialect.areaLayer(layerId) ? area : sec)[layerId] = values;
     return [sec, area];
   }, [data]);
   const areaKey = JSON.stringify(areaData);
@@ -217,6 +213,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** (T74) THE COLOURING ENGINE: each tile's sections labelled as the binding requests it (`native/useColouring.ts`). */
   const colouring = useNativeColouring({
     atlas: () => atlasRef.current as unknown as AtlasSource | null,
+    tiles: engineTiles,
     copy: () => copy.current,
     toCopy: { set: (id, s) => { void copyRef.current?.setFeatureState({ id }, s as never).catch(report); },
               remove: (id, key) => { void (key === undefined ? copyRef.current?.removeFeatureState({ id })
@@ -251,7 +248,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const look = useMemo(
     () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus,
                         gauges: gaugesNow.current ?? EMPTY_FC, tracePins: tracePinsNow.current,
-                        traceLines: traceLinesNow.current, areaData: JSON.parse(areaKey) as Data, values: cv }),
+                        traceLines: traceLinesNow.current, areaData: JSON.parse(areaKey) as Data, values: cv }, engineDialect),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, JSON.stringify(modes ?? {}),
      JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus]);
@@ -368,7 +365,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   // loaded); later ones are the binding re-creating its handle (`useImperativeHandle` with no deps), which must not
   // re-render this map, or each render would re-attach and render again. A style swap is `onStyle`'s business.
   const attachedOnce = useRef(false);
-  const atlasAttached = useCallback((r: VectorSourceRef | null) => {
+  const atlasAttached = useCallback((r: EngineAtlas | null) => {
     atlasRef.current = r;
     let tag: number | null = null;
     try { tag = r?.nativeTag() ?? null; } catch { /* not mounted yet: its tag is learnt on the next attach */ }
@@ -549,6 +546,16 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const copyStale = useRef(true);
   const copyTouched = useRef(false);
   const camNow = useRef({ lon: initial.lon, lat: initial.lat, zoom: initial.zoom });
+  /** (T1214 review) the level last asked for: a second press inside the ease steps from it, not from the settled camera */
+  const asked = useRef(pendingZoom());
+  const layer = useMapLayer();
+  // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, like the sheet map's own `zoomControls`; a bare map is a sheet's
+  useEffect(() => bare ? undefined : onMapZoomRequest({
+    rect: () => new Promise((res) => { const v = box.current as { measureInWindow?: (f: (x: number, y: number, w: number, h: number) => void) => void } | null;
+                                      if (!v?.measureInWindow) res(null); else v.measureInWindow((x, y, w, h) => res({ x, y, w, h })); }),
+    layer,
+    zoom: (dir) => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, clockNow()) }, { duration: ZOOM_EASE_MS }),
+  }), [bare, renderer, layer]);
   const lineAt = useRef(waterLine?.at ?? null);
   lineAt.current = waterLine?.at ?? null;
   const lineIds = useRef<ReadonlySet<number>>(new Set());
@@ -774,6 +781,13 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     console.log(`[target] ${JSON.stringify({ none: true, win: winRect.current })}`);
   };
 
+  /** (T1194) The gauge under a press: its station, or null. A failed query is reported and says none (the host's tap goes on). */
+  const pressGaugeAt = useCallback(async (x: number, y: number, lon: number, lat: number): Promise<string | null> => {
+    const m = mapRef.current;
+    if (!m) return null;
+    return queryGauge((box, layer) => m.queryRenderedFeatures(box, { layers: [layer] })
+      .catch((e: unknown) => { report(e); return []; }) as Promise<readonly GaugeFeature[]>, x, y, [lon, lat]);
+  }, [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);
   /** A tap: the 24 px box, streams first, the section as a number (`MapRenderer.press`). */
@@ -807,6 +821,13 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         .catch((e: unknown) => { report(e); return []; }) ?? []);   // (T368, Q2) the tap falls through; the host reports it
       if (hit !== null) { pressMarkNow.current?.(hit); return; }
     }
+    // (T1194) a gauge dot's 44 px box (the shared `queryGauge`, as the web's), asked before the water and every
+    // other query below; the tap opens that gauge and nothing else. It is asked here, after the lift's answer: the lift
+    // (`onTapUp`) leaves a gauge tap undecided (`early` null), so the click is the one that opens it
+    if (!early && cb.current.onPressGauge && rendered.current) {
+      const g = await pressGaugeAt(x, y, lon, lat);
+      if (g !== null) { cb.current.onPressGauge(g); return; }
+    }
     // (T621, G19) a titled pin says its words on a tap, as the web's popup does; any other tap puts them away
     setCallout(null);
     if (pinsNow.current?.some((p) => p.title) && rendered.current) {
@@ -829,7 +850,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       const nf = notFishing ? await renderer.pressNotFishing(x, y) : null;
       if (nf) notFishing!(nf.kind);
     } catch (err) { report(err); }
-  }, [report, renderer]);
+  }, [report, renderer, pressGaugeAt]);
 
   /**
    * (T716) A TAP'S LIFT (the patched binding's `onTapUp`, Android; iOS T719): what the tap would open, said at once
@@ -852,16 +873,18 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
             .catch((err: unknown) => { report(err); return []; }) ?? []);
           if (mk !== null) return null;
         }
-        // the two asked together: the cue waits on one round trip, not two
-        const [ob, hit] = await Promise.all([cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, renderer.press(x, y)]);
-        if (ob) return null;
+        // the three asked together: the cue waits on one round trip, not two. (T1194) a gauge under the finger (its pill, or its dot's
+        // 44 px box) is the gauge's: no water is said, the click opens the gauge
+        const [g, ob, hit] = await Promise.all([cb.current.onPressGauge ? pressGaugeAt(x, y, lon, lat) : null,
+                                                cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, renderer.press(x, y)]);
+        if (g !== null || ob) return null;
         if (hit) start(hit.layer, hit.id, lat, lon);
         return { hit };
       } catch (err) { report(err); return null; }
     };
     // (T716) the click of this same tap reads this answer (`liftFor`) instead of asking again
     lift.current = { x, y, at: clockNow(), answer: ask() };
-  }, [report, renderer]);
+  }, [report, renderer, pressGaugeAt]);
 
   /**
    * A LONG PRESS (owner 2026-10-21): MapLibre Native's own, decided by its gesture detector beside its pan and pinch, so
@@ -913,7 +936,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     probe?.settled();
     panProbe.settled();
     const ne = e.nativeEvent;          // before anything async, as with a press
-    if (ne?.userInteraction) setCallout(null);      // (T621, G19) a pan puts a pin's words away
+    if (ne?.userInteraction) { setCallout(null); asked.current.reset(); }      // (T621, G19) a pan puts a pin's words away
     if (ne?.center && ne.zoom !== undefined) {
       const b = ne.bounds;
       cb.current.onMoved?.({ lon: ne.center[0], lat: ne.center[1], zoom: ne.zoom,
@@ -962,6 +985,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }, [renderer, colouringSwapped]);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const was = size.current;
+    box.current = e.currentTarget;
     size.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height };
     const { width, height } = size.current;
     setSeenAt((s) => (s.width === width && s.height === height ? s : { ...s, width, height }));
@@ -1008,91 +1032,50 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   useEffect(() => { panProbe.src("style"); }, [shown]);
   return (
     <>
-      <MLMap
-        ref={mapRef}
-        style={[{ flex: 1 }, style]}
+      <EngineView
+        refs={engineRefs}
+        atlasAttached={atlasAttached}
+        style={style}
         onLayout={onLayout}
-        mapStyle={shown as never}
-        // G1: one gesture policy for both maps — pan, pinch, double-tap zoom; no rotate, no tilt, no compass
-        {...nativeMapGestures()}
-        // (T424) the binding's own attribution "i" is OFF: the credits are `MapCredits` below, the web's own component. A
-        // bare map is an illustration: no furniture, no credits (the page that carries it credits the data, MapProps.bare)
-        attribution={false}
-        // (T448) at most 2 device pixels per dp, like the web (`pixel-ratio.ts`): the patched binding draws into a smaller
-        // surface the compositor scales up (Android) — fewer pixels filled, the same scale, gestures and taps
-        maxPixelRatio={lab.pixelCap ? MAX_PIXEL_RATIO : 0}
-        // (T401) parent tiles loaded as placeholders while a tile loads (patched binding, Android; iOS ignores it)
-        prefetchZoomDelta={LAB_ON ? lab.prefetch : PREFETCH_ZOOM_DELTA}
-        logo={false}
-        // OURS is drawn below (`metricScale`): the binding's is top-left only on Android, in the device's units. But
-        // the binding's must EXIST on Android: switched off, the map's surface left a black hole over the next screen
-        // when the map unmounted (emulator, N2 review; bisected to this one prop). So it is on, and parked off screen
-        scaleBar
-        scaleBarPosition={OFF_SCREEN}
-        onPress={onPress as never}
-        onTapUp={onPressStart && onPressFeature ? onTapUp as never : undefined}
-        onLongPress={onLongPress ? onLongPressed as never : undefined}
-        onRegionDidChange={onRegionDidChange as never}
+        mapStyle={shown}
+        // (T448) at most 2 device pixels per dp, like the web (`pixel-ratio.ts`); 0: the device's own
+        pixelRatio={lab.pixelCap ? MAX_PIXEL_RATIO : 0}
+        // (T401) parent tiles loaded as placeholders while a tile loads
+        prefetchDelta={LAB_ON ? lab.prefetch : PREFETCH_ZOOM_DELTA}
+        initial={camera0.current}
+        onPress={onPress}
+        onTapUp={onPressStart && onPressFeature ? onTapUp : undefined}
+        onLongPress={onLongPress ? onLongPressed : undefined}
+        onRegionDidChange={onRegionDidChange}
         // (T876) always: the label hold starts on it
-        onRegionWillChange={((e: RegionEvent) => { probe?.moving(); panProbe.moving(); onRegionWillChange(e); }) as never}
+        onRegionWillChange={(e: RegionEvent) => { probe?.moving(); panProbe.moving(); onRegionWillChange(e); }}
         // (T876) only while the hold is on: otherwise nothing reads a camera frame
-        onRegionIsChanging={lab.holdLabels ? onRegionIsChanging as never : undefined}
-        onDidFinishRenderingFrame={probe || PAN_PROBE || wantWhole
-          ? (() => { lastFull.current = false; probe?.frame(); if (PAN_PROBE) panProbe.frame(false); }) as never : undefined}
+        onRegionIsChanging={lab.holdLabels ? onRegionIsChanging : undefined}
+        onFrame={probe || PAN_PROBE || wantWhole
+          ? () => { lastFull.current = false; probe?.frame(); if (PAN_PROBE) panProbe.frame(false); } : undefined}
         // (T420/T401, test bed only) a frame with every tile in: the pan probe's "streams drawn"; (T508) and while someone
         // waits for this map to be drawn whole, each such frame is asked whether it is the whole one
-        onDidFinishRenderingFrameFully={PAN_PROBE || wantWhole || lookWaiting
-          ? (() => { lastFull.current = true; if (PAN_PROBE) panProbe.frame(true); if (PAN_PROBE || wantWhole) whole.current();
-                     if (looks.current.waiting()) sayLook(looks.current.fullFrame()); }) as never : undefined}
-        onDidFinishLoadingStyle={onStyle}
-        onDidFinishRenderingMapFully={onRendered}
+        onFrameFull={PAN_PROBE || wantWhole || lookWaiting
+          ? () => { lastFull.current = true; if (PAN_PROBE) panProbe.frame(true); if (PAN_PROBE || wantWhole) whole.current();
+                    if (looks.current.waiting()) sayLook(looks.current.fullFrame()); } : undefined}
+        onStyleLoaded={onStyle}
+        onRenderedFully={onRendered}
         // an empty map and a map whose tiles failed look the same: say so
-        onDidFailLoadingMap={() => report(new Error("map failed to load"))}
-      >
-        <Camera ref={camRef} initialViewState={camera0.current} minZoom={MIN_ZOOM} maxZoom={CAMERA_MAX_ZOOM}
-                maxBounds={MAX_BOUNDS} />
-        <VectorSource id="atlas" ref={atlasAttached}>
-          <HeldLabels store={hold} ids={adopted.atlas} now={heldNow.atlas} />
-        </VectorSource>
-        {/* (T876) the basemap's and the units' names, adopted by id for the hold (the style's own sources) */}
-        <VectorSource id="basemap"><HeldLabels store={hold} ids={adopted.basemap} now={heldNow.basemap} /></VectorSource>
-        <VectorSource id="mus"><HeldLabels store={hold} ids={adopted.mus} now={heldNow.mus} /></VectorSource>
-        {/* (T74) the hatches, the gauge pill and the route's pin, in this theme */}
-        <Images images={images as never} />
-        <GeoJSONSource id="gauges" data={gaugeData}>
-          <HeldLabels store={hold} ids={adopted.gauges} now={heldNow.gauges} />
-        </GeoJSONSource>
-        {/* (T831) the route map's lines, gauge dots and "you are here" pin: the style's own sources by id, as `gauges`.
-            Handed only once a style has loaded: what changes before then is in the style itself, and a change after it
-            is pushed to the source the binding adopted (it never pushes what it was mounted with) */}
-        <GeoJSONSource id={TRACE_SOURCE} data={(styled ? traceLines : EMPTY_TRACE) as never} />
-        <GeoJSONSource id={TRACE_PINS_SOURCE} data={(styled ? tracePinJson : NO_PINS) as never} />
-        {/* (T175) the water copy: the style's own source by id, its lines from the tiles (`keepCopy`) */}
-        <GeoJSONSource id={COPY_SOURCE} ref={copyRef} data={copyData as never} />
-        {/* (T812) THE CLOSED-AREA CIRCLES, under the streams: never asked for a feature, so a tap opens the lake under them */}
-        <GeoJSONSource id={SALMON_CIRCLE_SOURCE} data={circleJson as never}>
-          {circleLook.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} beforeId={SALMON_CIRCLE_BEFORE} />)}
-        </GeoJSONSource>
-        {/* (T303) your location: the accuracy circle, then the dot over it, above every map layer */}
-        <GeoJSONSource id={ME_SOURCE} data={meJson}>
-          <Layer id="me-accuracy" type="circle" paint={meLook.accuracy as never} />
-          <Layer id="me-dot" type="circle" paint={meLook.dot as never} />
-        </GeoJSONSource>
-        {/* (T317) the "where I tapped" marker and a panel's named points: dots drawn by the map, not view annotations */}
-        <GeoJSONSource id={PIN_SOURCE} data={pinJson as never}>
-          <Layer {...(pinLook as unknown as LayerSpec)} />
-        </GeoJSONSource>
-        {/* (T131) YOUR SPOTS: `spotMarkers` at the zoom the camera settled at — (T316) map layers, not view annotations,
-            so they move with the map; a tap is the map's (`onPress`: `spotUnder` → `pressSpot`) */}
-        <GeoJSONSource id={SPOT_SOURCE} data={spotJson as never}>
-          {spotLook.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
-        </GeoJSONSource>
-        {/* THE BOUNDARY MARKS (P15): the ring (filled when open) and its label above it in a box — map layers (T317), so
-            they move with the map; a tap is the layers' (`onPress`, `markHit`) */}
-        <GeoJSONSource id={MARK_SOURCE} data={markJson as never}>
-          {markLook.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
-        </GeoJSONSource>
-      </MLMap>
+        onFail={() => report(new Error("map failed to load"))}
+        // (T876) the label layers adopted by id under their sources, for the hold
+        held={{ store: hold, ids: adopted, now: heldNow }}
+        images={images}
+        gauges={gaugeData}
+        // (T831) handed only once a style has loaded: what changes before then is in the style itself
+        trace={styled ? traceLines : EMPTY_TRACE}
+        tracePins={styled ? tracePinJson : NO_PINS}
+        copy={copyData}
+        circles={{ data: circleJson, layers: circleLook }}
+        me={{ data: meJson, look: meLook }}
+        pins={{ data: pinJson, layer: pinLook }}
+        spots={{ data: spotJson, layers: spotLook }}
+        marks={{ data: markJson, layers: markLook }}
+      />
       {/* (T316) the spot marks' buttons, for a screen reader only, as the boundary marks' below; (T674) only for the
           marks on the map now (`spotsInView`): a spot the camera has left is neither announced nor reachable */}
       {spots && spotsSaid.length ? (
@@ -1120,7 +1103,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
             <Pressable key={label} accessibilityRole="button" aria-label={label} testID={`zoom:${dir}`}
                        style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center",
                                 borderTopWidth: dir === -1 ? 1.5 : 0, borderColor: furniture.ink }}
-                       onPress={() => renderer.easeTo({ ...camNow.current, zoom: zoomStep(camNow.current.zoom, dir) }, { duration: 250 })}>
+                       onPress={() => renderer.easeTo({ ...camNow.current, zoom: asked.current.next(camNow.current.zoom, dir, clockNow()) }, { duration: 250 })}>
               <Text style={{ color: furniture.ink, fontSize: 20, lineHeight: 22, fontFamily: "Archivo_600SemiBold" }}>{glyph}</Text>
             </Pressable>))}
         </View>) : null}
@@ -1134,7 +1117,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         </View>) : null}
       {/* (T424) THE CREDITS: the web's own component, bottom-right (Esri's "Powered by Esri" beside it while its imagery is
           drawn, T275); the scale bar is bottom-LEFT, so the two never meet */}
-      {!bare && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetBottom} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
+      {!bare && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetCredits ?? insetBottom} footBottom={insetBottom} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                             onLongPress={LAB_ON ? onOpenLab : undefined} />}
       {bare || !SHOW_SCALE ? null : (
         // THE WEB'S SCALE BAR (controls.css `.maplibregl-ctrl-scale`): bottom-left (T424), a RULER — a hairline with a tick at

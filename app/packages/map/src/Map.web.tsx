@@ -19,13 +19,16 @@
  * anyway. The native renderer is a different file for exactly this reason.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MAP_UNAVAILABLE_WORDS } from "@app/core";
+import { mapUnavailableWords, now, type MapUnavailableReason } from "@app/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./controls.css";
 import { mapChrome } from "./chrome";
 import { MapCredits } from "./MapCredits";
 import { LAB_ON } from "./lab";
 import { setReducedMotion } from "./motion";
+import { onMapZoomRequest } from "./zoom-request";
+import { pendingZoom, ZOOM_EASE_MS } from "./zoom-step";
+import { useMapLayer } from "./map-layer";
 import type { MapProps } from "./map-props";
 import { useMapInstance } from "./web/useMapInstance";
 import { useLabelsInBC, useOutsideMask } from "./web/outsideMask";
@@ -57,12 +60,12 @@ export function Map(props: MapProps) {
   return <div ref={probe} data-map-unbuilt="" style={{ position: "absolute", inset: 0, ...(props.style as object) }} />;
 }
 
-function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing,
+function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge,
                      chrome,
                       onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
                       gauges, onVisible, pins, bare, fit, basemap, trace, onImageryError,
-                      zoomControls, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, spots, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      zoomControls, zoomButtons = true, insetCredits, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, spots, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   const refs = useWebMapRefs(onError);
   // (T243) the camera's own glides jump while the OS asks for reduced motion (`motion.ts`)
   useEffect(() => {
@@ -80,15 +83,34 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   /** MapLibre's own controls and markers, in this theme's chrome unless told otherwise. */
   const furniture = useMemo(() => chrome ?? mapChrome(theme), [chrome, theme]);
 
-  // (T1005) a browser that cannot draw a map (no WebGL) is told so on the map, not left with a blank box
-  const [unavailable, setUnavailable] = useState(false);
+  // (T1005) a browser that cannot draw a map (no WebGL) is told so on the map, not left with a blank box; (T1252) and so is
+  // a site whose GL worker did not load, in its own words
+  const [unavailable, setUnavailable] = useState<MapUnavailableReason | null>(null);
   useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError }, setUnavailable);
+  /** (T1214 review) the level last asked for: MapLibre's getZoom is half-way mid-ease, so a quick second press steps from this */
+  const asked = useRef(pendingZoom());
+  const layer = useMapLayer();
+  // (T1214 review) a hand on the map (drag, wheel, touch, key) forgets the level last asked for, as the phone's `userInteraction` does
+  useEffect(() => {
+    const host = refs.host.current;
+    if (!host) return;
+    const forget = () => asked.current.reset();
+    const kinds = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
+    for (const k of kinds) host.addEventListener(k, forget, { passive: true });
+    return () => { for (const k of kinds) host.removeEventListener(k, forget); };
+  }, [refs]);
+  // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, on the browse map under the press (a bare map is a sheet's)
+  useEffect(() => bare ? undefined : onMapZoomRequest({
+    rect: async () => { const r = refs.host.current?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; },
+    layer,
+    zoom: (dir) => { const m = refs.map.current; if (m) m.easeTo({ zoom: asked.current.next(m.getZoom(), dir, now()) }, { duration: ZOOM_EASE_MS }); },
+  }), [bare, refs, layer]);
   useLabelsInBC(refs.map, outsideData);
   useLook(refs, { view, theme, modes, groups, hide, show, basemap, focus }, { lookKey, onLookDrawn });
   usePushedData(refs, data);
   useMoved(refs, onMoved);
   useLongPress(refs, onLongPress, at);
-  useMapPoint(refs, onMapPoint);
+  useMapPoint(refs, onMapPoint, onPressGauge);
   useMe(refs, me, theme);
   usePins(refs, marker, pins, furniture);
   const lit = useHighlight(refs, { highlight, water, selection, near, inSeason });
@@ -105,9 +127,9 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useVisible(refs, onVisible);
   useRegion(refs, onRegion);
   useDrawn(refs, onDrawn);
-  usePressFeature(refs, onPressFeature, onError, onPressObstacle, onPressNotFishing, onPressStart);
+  usePressFeature(refs, onPressFeature, onError, onPressObstacle, onPressNotFishing, onPressStart, onPressGauge);
   useHoverCursor(refs, { feature: !!onPressFeature, obstacle: !!onPressObstacle,
-                        notFishing: !!onPressNotFishing, mark: !!onPressMark }, onError);
+                        notFishing: !!onPressNotFishing, mark: !!onPressMark, gauge: !!onPressGauge }, onError);
 
   /**
    * THE CONTROLS' COLOURS, from the map's own theme.
@@ -137,14 +159,15 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
 
   // the spots' layer is the map's sibling, over it in the same box (the host is the map's: MapLibre owns its children)
   return <>
-    <div ref={refs.host} style={{ position: "absolute", inset: 0, ...vars, ...(style as object) }} />
+    {/* (T1212) no + / − on a phone-wide window: the stack is hidden by controls.css (`data-zoom-buttons`), keys still zoom */}
+    <div ref={refs.host} data-zoom-buttons={zoomButtons ? undefined : "off"} style={{ position: "absolute", inset: 0, ...vars, ...(style as object) }} />
     {unavailable ? (
-      <div role="alert" data-map-unavailable="" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
+      <div role="alert" data-map-unavailable={unavailable} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
                                                           justifyContent: "center", padding: 24, background: furniture.card,
                                                           color: furniture.ink, textAlign: "center" }}>
         <div style={{ maxWidth: 420 }}>
-          <div style={{ fontWeight: 600, marginBottom: 8 }}>{MAP_UNAVAILABLE_WORDS.title}</div>
-          <div>{MAP_UNAVAILABLE_WORDS.body}</div>
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>{mapUnavailableWords(unavailable).title}</div>
+          <div>{mapUnavailableWords(unavailable).body}</div>
         </div>
       </div>
     ) : null}
@@ -159,7 +182,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
       </div>) : null}
     {/* (T424) THE CREDITS: our own chip and card, the phone's component (Esri's "Powered by Esri" beside it while its
         imagery is drawn); the renderer's own attribution control is off */}
-    {!bare && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetBottom} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
+    {!bare && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} insetBottom={insetCredits ?? insetBottom} footBottom={insetBottom} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                          onLongPress={LAB_ON ? onOpenLab : undefined} />}
   </>;
 }

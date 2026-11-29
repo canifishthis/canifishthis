@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // STORE SCREENSHOTS (T319) — the store listing's images from the web app, in one command:
-//   node tools/store-shots.mjs [--theme light|dark] [--only play-phone,appstore-6.9] [--scenes 01,18] [--no-shoot] [--site URL] [--reuse] [--web URL]
+//   node tools/store-shots.mjs [--theme light|dark] [--only play-phone,appstore-6.9,appstore-6.3] [--scenes 01,18] [--no-shoot] [--site URL] [--reuse] [--web URL]
 // (T1076) THE SITE: with no --site / STORE_SHOTS_SITE this builds its OWN store-shots web export (EXPO_PUBLIC_STORE_SHOTS=1) into
 // app/dist/web-store-shots and serves it on a local port for the run (store-shots/site.mjs; what is pinned and live is in its
 // header); --reuse serves the export already there without rebuilding. An explicit site is used as given but REFUSED at the start
@@ -45,7 +45,7 @@ import { needsBuild, NEEDS_STORE_BUILD } from './store-shots/scenes.mjs';
 import { captionProblems, setProblems, hasAlpha, captionShare, captionProblem } from './store-shots/rules.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), APP = path.resolve(HERE, '..');
-const STORE = process.env.STORE_SHOTS_DIR ? path.resolve(process.env.STORE_SHOTS_DIR) : path.resolve(APP, '../handoff/PLAN/app-integration/store/graphics');   // (T701) run.mjs points it at its own folder
+const STORE = process.env.STORE_SHOTS_DIR ? path.resolve(process.env.STORE_SHOTS_DIR) : path.resolve(APP, '../docs/app-integration/store/graphics');   // (T701) run.mjs points it at its own folder
 const RAW = path.join(STORE, 'raw');
 const args = process.argv.slice(2), flag = (k) => args.includes(k), val = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const THEME = val('--theme', 'light');
@@ -65,7 +65,7 @@ const listFor = (name) => shots.filter((s) => !s.only || s.only.includes(name));
 const usedBy = (pairs) => shots.filter((s) => pairs.some(([name]) => listFor(name).includes(s)));
 const onRaw = (raw) => usedBy(use.filter(([, t]) => t.raw === raw));
 
-const RAW_PRE = { phone: '', tablet7: 'tablet7-', tablet10: 'tablet10-', iphone69: 'iphone69-', iphone67: 'iphone67-', iphone55: 'iphone55-', ipad13: 'ipad13-' };
+const RAW_PRE = { phone: '', iphone69: 'iphone69-', iphone63: 'iphone63-', iphone67: 'iphone67-', iphone55: 'iphone55-', ipad13: 'ipad13-' };
 const rawFile = (raw, scene) => path.join(RAW, `${RAW_PRE[raw] ?? `${raw}-`}${scene}.png`);
 
 // every capture the list needs: a shot's own scene, or each part of a composed one
@@ -106,7 +106,9 @@ if (!flag('--no-shoot')) {
 // (T1072) the rules that need no browser: captions' words, each target's size and count
 const ruleProblems = [...shots.flatMap(captionProblems), ...use.flatMap(([name, t]) => setProblems(name, t, listFor(name).length))];
 if (ruleProblems.length) throw new Error(`store-shots: the set breaks store rules:\n  ${ruleProblems.join('\n  ')}`);
-const missing = use.flatMap(([name, t]) => listFor(name).flatMap((s) => parts(s).map((sc) => rawFile(t.raw, sc)))).filter((f) => !fs.existsSync(f));
+// (T1072) with --scenes only the frames that use a re-shot scene are framed (the rest of each folder is left exactly as it is); otherwise every frame
+const redo = (shot) => !SCENES || parts(shot).some((sc) => needed.includes(sc));
+const missing = use.flatMap(([name, t]) => listFor(name).filter(redo).flatMap((s) => parts(s).map((sc) => rawFile(t.raw, sc)))).filter((f) => !fs.existsSync(f));
 if (missing.length) throw new Error(`store-shots: raw shots missing (run without --no-shoot):\n  ${missing.join('\n  ')}`);
 
 // 2. the frame: the app's colours and faces
@@ -168,11 +170,12 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'store-shots-'));
 let n = 0; const shares = {};   // target -> the widest caption block's share of the height
 try {
-  for (const raw of new Set(use.map(([, t]) => t.raw))) for (const shot of onRaw(raw)) if (shot.compose) await composeRaw(raw, shot);
+  for (const raw of new Set(use.map(([, t]) => t.raw))) for (const shot of onRaw(raw)) if (shot.compose && redo(shot)) await composeRaw(raw, shot);
   for (const [name, t] of use) {
     const out = path.join(STORE, 'store', THEME, name); fs.mkdirSync(out, { recursive: true });
-    fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });   // a shot left out of a set must not linger
+    if (!SCENES) { fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true }); }   // a shot left out of a set must not linger (a --scenes redo keeps the folder)
     for (const [i, shot] of listFor(name).entries()) {
+      if (!redo(shot)) continue;
       const html = path.join(tmp, `${name}-${i}.html`); fs.writeFileSync(html, page(t, shot, rawFile(t.raw, shot.scene)));
       const b = await open(`file://${html}`, { width: t.w, height: t.h, dpr: 1 });
       try {

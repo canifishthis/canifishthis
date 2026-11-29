@@ -14,7 +14,7 @@ cd "$(dirname "$0")/../.."
 DRY=; [[ " $* " == *" --dry-run "* ]] && DRY=1
 [[ -n $DRY || "${CONFIRM_PROD:-}" == canifishthis.ca ]] || { echo "site.sh (prod): set CONFIRM_PROD=canifishthis.ca to deploy production" >&2; exit 2; }
 W=app/dist/web-prod; S=app/dist/seo-prod; O=app/dist/prod-site; K=app/dist/prod-site-worker; H=app/dist/prod-host-worker
-# (2026-11-14) PRODUCTION IS BUILT FROM A COMMIT: run this, and the two builds before it (handoff/PLAN/runbooks/release-by-hand.md Step 7 item 5), in a tree
+# (2026-11-14) PRODUCTION IS BUILT FROM A COMMIT: run this, and the two builds before it (docs/runbooks/release-by-hand.md Step 7 item 5), in a tree
 # whose app/ has no uncommitted edits (a clean worktree: `git worktree add --detach <dir> <sha>`). A dirty app/ is refused
 # unless SITE_DIRTY_OK=<reason>, printed. (T788 #4) The commit stamped in /site-release.json is the EXPORT's (read from its
 # bundle), not HEAD at deploy time; the dirty flag is app/ now. One copy with staging: deploy/lib/site-stamp.sh.
@@ -39,6 +39,8 @@ X=(--exclude /_worker.js --exclude /host-worker.js --exclude /budget.json --excl
 comm -12 <(cd "$W" && find . -type f | sort) <(cd "$S" && find . -type f | sort) | sed 's/^/clash (app kept): /'
 rsync -a --ignore-existing "${X[@]}" "$S/" "$O/"
 cp "$S/_worker.js" "$K/worker.js"
+# (T1271) each app script stored as brotli 11 beside itself: the worker sends it to a browser that takes brotli (about a fifth under the edge's zstd)
+source deploy/lib/precompress-js.sh; precompress_js "site.sh (prod)" "$O"
 cp "$S/host-worker.js" "$H/worker.js"
 node -e 'const fs = require("fs"), [S, O, C, D] = process.argv.slice(1);
 const release = JSON.parse(fs.readFileSync(S + "/snapshot.json", "utf8")).release ?? null;

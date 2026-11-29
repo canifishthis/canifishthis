@@ -42,6 +42,10 @@ export type ColorMode =
       categories: Record<string, TokenRef>; missing?: TokenRef }
   | { label: string; scale: "continuous"; property: string;
       stops: [number, TokenRef][]; missing: TokenRef }
+  /** (T1289) A step over a number the TILE carries (`field`, read with `get`): `color` below the first stop, each stop's
+   *  colour from its value up; `upper: "inclusive"`, a value exactly on a stop takes the step below it. */
+  | { label: string; scale: "steps"; field: string; upper?: "inclusive";
+      color: TokenRef; stops: [number, TokenRef][]; missing: TokenRef }
   /** Categorical one step removed: feature-state holds a profile LABEL, the day says which labels are which member. */
   | { label: string; scale: "profile"; property: string; enum: string;
       categories: Record<string, TokenRef>; missing: TokenRef;
@@ -201,6 +205,12 @@ export const STYLE_META = meta as unknown as {
   /** layer id -> [[zoom, factor]]: its opacity token times this curve. */
   opacityRamps: Record<string, [number, number][]>;
   edgeOpacities: Record<string, string>;
+  /** (T1289) line layer id -> the tile attribute on which its stroke is not drawn (labels stay) */
+  strokeOff?: Record<string, string>;
+  /** (T1289) edge or fill layer id -> the mode and feature-state categories in which it is not drawn, from zoom `from` */
+  edgeClears?: Record<string, { mode: string; property: string; values: string[]; from: number }>;
+  /** (T1289) layer id -> the feature-state and values it is drawn on (opacity 0 on every other feature) */
+  onlyWhere?: Record<string, { state: string; values: string[] }>;
   /** (T470) edge id -> [[zoom, factor]]: its outline opacity token times a zoom curve. */
   edgeOpacityRamps: Record<string, [number, number][]>;
   /** (T923) edge layer id -> tokens of its paint over satellite imagery (`outline.satellite`) */
@@ -316,6 +326,9 @@ export function shadeHex(hex: string, k: number): string {
     .toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
+/** (T1289) How far below itself an inclusive `steps` mode reads its value: under the data's own precision (0.1 mm). */
+export const STEP_INCLUSIVE_M = 0.001;
+
 /**
  * The MapLibre paint expression for one layer under one colour mode, with tokens
  * resolved. Categorical and continuous modes read from FEATURE-STATE, so switching
@@ -329,6 +342,20 @@ export function colorExpression(layerId: string, modeName: string, t: Tokens,
   const day = profileDay(mode, values);
 
   if (mode.scale === "static") return val(mode.color);
+
+  if (mode.scale === "steps") {
+    /*
+     * (T1289) THE DEPTH BANDS' COLOUR: fixed by the tile's own number, so it is in the style and never in feature-state
+     * (no channel, no relabel, the same on both renderers). MapLibre's `step` takes a stop's colour from the stop up; an
+     * inclusive upper edge reads the value a hair below itself (depths are kept to 0.1 mm, `placed_contours.DEPTH_DECIMALS`,
+     * so 0.001 m moves no real value across a stop and moves 5.0 into 0-5).
+     */
+    const get = ["get", mode.field];
+    const step: unknown[] = ["step", mode.upper === "inclusive" ? ["-", get, STEP_INCLUSIVE_M] : get, val(mode.color)];
+    for (const [at, ref] of mode.stops) step.push(at, val(ref));
+    // a feature without its number (a defect of the tiles) is no depth: `missing`, never the shallowest step
+    return ["case", ["!=", ["typeof", get], "number"], val(mode.missing), step];
+  }
 
   if (mode.scale === "profile") {
     /*
@@ -450,6 +477,14 @@ export function gearEdgeColour(theme: string): string {
   const hex = resolveTheme(theme)["color.gear.edge"];
   if (typeof hex !== "string") throw new Error(`theme "${theme}" has no gear edge`);
   return hex;
+}
+
+/** (T1208) The region boundary's grey and its dash-dot (in line widths) in one theme — the Map key draws the line the map does. */
+export function regionEdgeStyle(theme: string): { colour: string; dash: readonly number[] } {
+  const t = resolveTheme(theme);
+  const colour = t["color.region.line"], dash = t["dash.region"];
+  if (typeof colour !== "string" || !Array.isArray(dash)) throw new Error(`theme "${theme}" has no region boundary`);
+  return { colour, dash: dash as number[] };
 }
 
 /** (T377) Closed's stripe (its cue besides colour) in one theme — the legend's swatch draws it on the Closed line. */

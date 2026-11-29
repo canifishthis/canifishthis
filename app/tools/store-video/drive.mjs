@@ -145,7 +145,8 @@ try {
 
   // trout mode and today, the Vedder framed: its search row opened, then Back (the map stays framed on it, T340)
   ns = await look(d);
-  if (/Keep salmon/.test(ns.map((n) => n.text).join('\n'))) { tapAt(mid(node(ns, (n) => /^Colour by trout/.test(n.desc), 'the TROUT mode button'))); await ctx.timer(1500, 'the mode switch'); }
+  // (T1211) the mode is read from the rail's own switch (its Salmon checked), not from the key's words: the key is a chip now
+  if (ns.find((n) => n.id === 'regs-paint-salmon')?.checked === true) { tapAt(mid(node(ns, (n) => n.id === 'regs-paint-standard', 'the TROUT mode button'))); await ctx.timer(1500, 'the mode switch'); }
   d.logcatClear();
   ctx.flow('search', { Q: WATER.q });
   ctx.flow('open-result', { LINE: WATER.row });
@@ -271,7 +272,7 @@ try {
   // where the spot's row sits in the list, read off the record (then back to the map, the scene's start)
   tapAt(spotsTab);
   const spotRow = mid(node(await waitScreen((y) => y.some((n) => n.text === SPOT.title), 'the Spots list with the spot'), (n) => n.text === SPOT.title, 'the spot\'s row'));
-  ctx.flow('tab', { TAB: 'Map' });
+  ctx.flow('tab', { TAB: 'Rules' });
   ns = await waitScreen((x) => mapProblems(x).length === 0, 'the map');
   await ctx.settle({ ms: 6000, frame: true });
   shot('05-before');

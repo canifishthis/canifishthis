@@ -9,6 +9,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `name_variants.json` | authored | hand | atlas registry (names on FWA waters) |
 | `found_names.json` | promoted | `pipeline.tools.mined_names` / write-through (Names marks) | atlas registry |
 | `found_name_calls.json` | authored | hand (owner calls on single found-name candidates) | `pipeline.tools.mined_names` |
+| `line_owners.json` | authored (T1259: blue lines given to another water, each with its source words) | hand (like `name_variants.json`) | atlas (`graph.names.apply_line_owners`, the name-variant mechanism with validation; `check_line_owners` after the registry) |
 | `area_closures.json` | authored | hand | atlas (cuts streams at area edges); tiles |
 | `added_areas.geojson` | authored | hand-drawn polygons | an `area_closures.json` def with `file` |
 | `added_lakes.geojson` | authored | hand-drawn polygons | atlas |
@@ -22,9 +23,13 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `pond_calls.json` | authored (owner calls: unnamed ponds kept as lakes, owner 2026-11-13 Gagnon) | hand, from a recorded owner answer | atlas registry (`registry.flowing.load_pond_calls`: the D1 widening fold leaves them) |
 | `slough_page_calls.json` | frozen | the retired slough page (2026-10-28) | review app (old notes) |
 | `steelhead_waters.json` | accepted | `python -m pipeline.regs.steelhead.accept --write` | reach run |
+| `steelhead_barriers.json` | authored (the owner's rulings, T1250 S14; T1257 adds dams and falls): `basin` and `upstream_of` rows, each with its reason, source, who and when | hand, from a recorded owner answer | reach run (`steelhead.load_barriers`: held out of the Pacific-stream presence) |
+| `border_tributary_calls.json` | authored (the owner's pick 2026-11-28, RULINGS T22; T1279 checks the other rivers): the rivers whose out-of-province feeders are their tributaries, by FWA code, each with its reason, source, who and when | hand, from a recorded owner answer | reach run (`reach.border_rivers.load`: the tributary walk's border mouths) |
 | `unmapped_waters.json` | authored | hand (worklist for added lakes) | `check_curated --waters` only |
 | `unplaced_piece_calls.json` | authored | the owner (`accepted`); Claude adds `proposed` rows, read by nothing | reach run (`build.unplaced_gate`, T632: any other unplaced piece stops it) |
+| `area_edge_calls.json` | authored | the owner (`accepted`: `closed` / `open`); Claude adds `proposed` rows, read by nothing | atlas (closure cutter; area-cut gate G6 stops on an uncalled stretch or a stale row, T1199) |
+| `loop_exemptions.json` | authored | the owner (a row per water kept BY NAME, dated) | atlas (the creek-less loop pass, on by default; a listed blue line the atlas lacks stops the build, T1242) |
 
-Hand-edited files are checked by `python -m pipeline.tools.audit.check_curated --waters` (the build's first step).
-Config keys: `CURATED.waters.<file stem>`, except `tidal` (tidal_limits.json) and `areas` (area_closures.json), which
-keep their old attribute names until the tile code next changes (renaming them would rebuild and re-ship the tiles).
+Hand-edited files are checked by `python -m pipeline.tools.audit.check_curated --waters` (the build's first step). Read as `CURATED.waters.<file stem>`.
+A new file needs: the file (its field is a `FilePath`: it must exist); a `Waters` field in `pipeline/common/curated.py`, `<stem>: Annotated[FilePath, At("waters/<file>")]` + its note (never config.yaml);
+a copy in `pipeline/tests/fixtures/mini/curated/waters/` (the mini release loads that whole tree); its `FROZEN_NAMES` row in `pipeline/tests/test_curated_paths.py`; a row in the table above.

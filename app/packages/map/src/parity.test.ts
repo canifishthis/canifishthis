@@ -20,6 +20,7 @@ import {
   toggleableGroups,
 } from "./style";
 import { runtimeStyle } from "./runtime-style";
+import { PMTILES } from "./tile-access";
 import { colour } from "./chrome";
 
 /** Records every call, so an adapter can be checked on what it DOES. */
@@ -337,6 +338,13 @@ describe("the style adapter (platform-free: one implementation, tested for what 
   it("T151: the water's OTHER parts are dimmed by opacity (`water` × opacity.water.others) — on every per-section line " +
      "and fill and the edges that follow them, nowhere else; no colour reads `part` or `water`", () => {
     const water = ["boolean", ["feature-state", "water"], false];
+    // (T1289) a lake's fill and shore carry the depth bands' zoom step (`edgeClears`) in every mode, flat outside the
+    // Depth colouring: the same opacity on both sides of it, read here as that one opacity
+    const unstep = (v: unknown) => {
+      if (!(Array.isArray(v) && v[0] === "interpolate" && v[3] === 10.999)) return v;
+      expect(v[4]).toEqual(v[6]);
+      return v[4];
+    };
     const dimmed = (base: unknown, k: number) => ["case", water, ["*", base, k], base];
     const seen: Record<string, unknown> = {};
     const reads: string[] = [];
@@ -348,7 +356,7 @@ describe("the style adapter (platform-free: one implementation, tested for what 
         if (!modes.length) continue;
         const p = paintFor(l.id, modes[0]!, t);
         const op = JSON.stringify(p[`${l.type}-opacity`] ?? null);
-        if (op.includes('"water"')) seen[`${theme} ${l.id}`] = p[`${l.type}-opacity`];
+        if (op.includes('"water"')) seen[`${theme} ${l.id}`] = unstep(p[`${l.type}-opacity`]);
         const colour = Object.entries(p).filter(([key]) => key.endsWith("-color"));
         if (/"(part|water)"/.test(JSON.stringify(colour))) reads.push(`${theme} ${l.id}`);
       }
@@ -383,7 +391,7 @@ describe("the style adapter (platform-free: one implementation, tested for what 
   });
 
   it("…and is OUTLINED: a casing under the stream line, a ring on a lake or wetland, in `color.highlight`, by feature-state", () => {
-    const style = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never, "light", { stream: "profile" });
+    const style = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never, "light", { stream: "profile" }, PMTILES);
     const ids = style.layers.map((l: { id: string }) => l.id);
     const at = (id: string) => ids.indexOf(id);
     // under the stream line (its colour on top), over the lakes; each ring over its own polygons' last layer (the lake's
@@ -401,7 +409,7 @@ describe("the style adapter (platform-free: one implementation, tested for what 
                    ["boolean", ["feature-state", "part"], false], 1, inseason, 1, 0];
     for (const theme of ["light", "dark", "cvd"]) {
       const tk = resolveTheme(theme);
-      const s = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never, theme, {});
+      const s = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never, theme, {}, PMTILES);
       const casing = s.layers.find((l: { id: string }) => l.id === SELECTION_CASING) as unknown as { paint: Record<string, unknown> };
       // (T735) dark wears look C (src/selection-look.test.ts pins it whole); light and cvd are today's
       if (theme === "dark") continue;
@@ -552,7 +560,7 @@ describe("the flow ramp's units", () => {
     expect(sentinel[1].token).toBe("color.water.ungauged");
 
     const dashed = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never,
-                                "light", { stream: "standing" })
+                                "light", { stream: "standing" }, PMTILES)
       .layers.find((l: { id: string }) => l.id === "stream-nobaseline") as
         { paint: Record<string, unknown> } | undefined;
     expect(dashed).toBeDefined();
@@ -617,7 +625,8 @@ describe("the flow ramp's units", () => {
     // layers drew anyway — a grey boundary and a "3" across the field (refinement pass, 2026-10-22).
     const conditions = STYLE_META.views.find((v) => v.id === "conditions");
     expect([...(conditions?.hide ?? [])].sort())
-      .toEqual(["mu", "mu__edge", "mu__label", "region", "region__edge", "region__label"]);
+      // (T1208) the region's number is its runtime companion now (`look-a.ts`), its band one too
+      .toEqual(["mu", "mu__edge", "mu__label", "region", "region-band", "region-names", "region__edge"]);
   });
 });
 

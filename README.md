@@ -1,190 +1,59 @@
 # Can I Fish This?
 
-**[canifishthis.ca](https://canifishthis.ca)** — a map of British Columbia's freshwater fishing
-regulations: tap a stream or lake and see what applies there, today.
+**[canifishthis.ca](https://canifishthis.ca)**: a map of British Columbia's freshwater fishing regulations. Tap a stream or lake and see what
+applies there, today.
 
-BC's rules are spread across the synopsis PDF, its zone and water tables, DFO in-season notices and
-licensing schedules. This project reads them once, binds every rule to the stretches of water it
-covers, and decides every answer ahead of time, so the app only looks answers up.
+BC's rules are spread across the synopsis PDF, its zone and water tables, DFO in-season notices and licensing schedules. `pipeline/` reads them
+once, binds every rule to the stretches of water it covers and decides every answer ahead of time into a release (`data/release/r-*`); `app/` only
+looks answers up. Not affiliated with the Government of British Columbia: always check the official sources before you fish.
 
-How to work in the repo (branches, pull requests, commit format) is [Contributing](#contributing) below; the binding
-rules are [`AGENTS.md`](AGENTS.md). The v1 code (`archive/`) was removed in T335: `git show d1b36ca44:archive/…`.
+## The map
 
-## How it works
+| folder | what |
+|---|---|
+| `pipeline/` | Python. The water network, the rules and the release: `atlas/` (FWA graph, sections, reach builder), `regs/` (reading the book, DFO salmon, review library), `gauges/`, `deliver/` (bundle, verdicts, answers, tiles, release), `common/`, `runtiming/`, `tools/`, `tests/`; `bathymetry/` and `stocking/` are prepared, not fed |
+| `app/` | pnpm workspace: the Expo / React Native app for iOS, Android and web (`apps/mobile`, `packages/{core,data,ui,ui-native,map}`), `conformance/`, the feeds worker (`workers/feeds`), the gates and tools (`tools/`) |
+| `data/` | `source/` fetched inputs, `curated/` human-owned decisions (never regenerable), `generated/` what the pipeline writes (not in git) |
+| `tools/curation-review/` | the owner's review tool (FastAPI backend + Vite frontend); writes the owner's marks |
+| `deploy/` | staging and production uploads, site and worker deploys, store builds |
+| `scripts/` | dev and CI helpers: `heavy.sh`, `before_push.py`, the test tiers, bootstrap |
+| `docs/` | the plans, runbooks, restart pages and decisions |
+| `tickets/` | the open tickets, and the index of the closed ones |
+| `.github/`, `.githooks/` | the nine workflows (four are required checks); the commit-msg and pre-push hooks |
 
-```
-source data ─┐            ┌─ clim ───────────┐
-             ├─ atlas ────┼─ reach ──────────┼─► deliver ─────────────────────────► data/release/r-*/
-curated data ┘  graph,    │  every rule      │   bundle → verdicts → status index     (+ LATEST)
-                sections, │  bound to        │   → UI export → answers → store
-                registry  └─ tiles (PMTiles) ┘   → release
-```
+Each folder, pipeline stage and app package has its own `README.md`.
 
-`python -m pipeline build --graph` prints the stages in run order with what each reads.
+## Start reading here
 
-- **Clim** (`pipeline/gauges/feed/climatology.py`): the gauge envelope (`clim.json`) from HYDAT.
-- **Atlas** (`pipeline/atlas/`): the stream network and lakes from the BC Freshwater Atlas, cut into
-  *sections* at the curated splits; a registry of named waters. Every artifact downstream keys
-  sections by the atlas's handle table, `section_handles.txt`.
-- **Reach** (`pipeline/atlas/reach/`): binds each rule of each catalogue entry to the sections it
-  covers (extents, tributary walks, areas). Deterministic.
-- **Tiles** (`pipeline/deliver/tiles/`): the map, with a sidecar recording which atlas and registry
-  it was cut from.
-- **Deliver** (`pipeline/deliver/`): the SQLite bundle, then the reader's every answer
-  (`verdicts.sqlite`), the status index, the UI export, the answers and the release files the app reads. The
-  app decides nothing.
+- Data side: [`pipeline/docs/MAP.md`](pipeline/docs/MAP.md) (stages, inputs, outputs), then `pipeline/build.py` (one rebuild) and
+  `pipeline/deliver/__main__.py` (the release steps). How the book is read: [`pipeline/docs/RULINGS.md`](pipeline/docs/RULINGS.md), which wins over any other note.
+- App side: [`app/MAP.md`](app/MAP.md), then `app/apps/mobile/src/App.tsx` (the one shell) and `app/packages/ui-native/src/Shell.tsx`.
+- Docs index: [`docs/README.md`](docs/README.md) says what each page and folder in `docs/` is.
+- Rules for working here: [`AGENTS.md`](AGENTS.md); read the rule you are about to touch. Work lives in tickets (AGENTS W49): `tickets/README.md`.
 
-The current maps: [`pipeline/docs/MAP.md`](pipeline/docs/MAP.md) (stages, modules, inputs, outputs) and
-[`app/MAP.md`](app/MAP.md) (packages, the data path, fixtures, gates).
+## The five everyday things
 
-Each stage records digests of what it read (atlas handles, registry, corpus, reach run) and the
-next stage refuses a mismatched pair. The rulings on how the book is read are in
-[`pipeline/docs/RULINGS.md`](pipeline/docs/RULINGS.md); the rules for working in this repo are in
-[`AGENTS.md`](AGENTS.md).
-
-## Layout
-
-```
-pipeline/            Python pipeline
-  atlas/             graph, sections, registry, splits, reach builder
-  regs/              synopsis extraction, LLM parsing (human-run), catalogue model, DFO salmon
-  deliver/           bundle, verdicts, status index, export, answers, tiles
-  gauges/ runtiming/ stocking/ bathymetry/   live and supporting data
-  common/            paths (config.yaml → pipeline.common.curated), models, digests
-  tools/             audits, emitters of generated app code, the mini release
-  build.py           the one rebuild command
-  release.py         the release command (build → checks → LATEST → staging; --cut makes the release branch)
-  tests/             pytest (markers: slow, smoke, needs_bundle, needs_atlas, …)
-  docs/              the pipeline map, the rulings, design notes
-app/                 pnpm workspace: packages/{core,data,ui,ui-native,map}, apps/mobile (Expo: native + web),
-                     conformance/, seo/ (the static site), workers/feeds (the feeds Worker), tools/ (the gates)
-curation-review/     the curation tool (FastAPI backend + frontend) for reviewing entries
-deploy/              staging and production deploy scripts (uploads, site, workers, store builds)
-scripts/             fast-fail, heavy.sh, before_push.py, the test tiers, bootstrap
-handoff/PLAN/        the ticket ledger and tickets (app-integration/tickets/), runbooks, owner to-do, status
-data/
-  source/            fetched inputs (FWA GeoPackage, gauges, synopsis PDF, …)
-  curated/           human-owned decisions — never regenerable
-  generated/         everything the pipeline writes
-```
-
-## Getting started
-
-Tools: Python 3.13, Node (the version in `app/.nvmrc`) with pnpm 9 (`app/package.json` `packageManager`), and
-[tippecanoe](https://github.com/felt/tippecanoe) + pmtiles for tiles (`brew install tippecanoe pmtiles`).
+`make` lists every verb (the root `Makefile`; `scripts/README.md`: what each calls). Tools first: Python 3.13, Node (`app/.nvmrc`) with
+pnpm 9, tippecanoe + pmtiles (the whole path: `docs/runbooks/fresh-machine.md`). Heavy verbs run through `scripts/heavy.sh`, macOS-only.
 
 ```bash
-git config core.hooksPath .githooks           # once per clone: the versioned commit-msg and pre-push hooks
-bash scripts/bootstrap.sh                     # tools check, .venv, the pinned source data (data/source/pins.json)
-pnpm -C app install --frozen-lockfile         # the app workspace (the commit-msg hook's commitlint lives here too)
+make setup         # once per clone: git hooks, .venv, the app's install; fetches nothing (about 35 s)
+make test          # CI's no-data tier, green on a fresh clone: pipeline in chunks (~14 min), app vitest (~5 min)
+make test-py ARGS="<file>"   # a part: plain pytest is the no-data tier, its NOT RUN line counts the data tests; --with-data adds them
+make build-first   # the first data build, after `make fetch-data` (a 16 GB download): ~1h15, ~24 GB free memory; later: make build
+make app           # the app in a browser (http://localhost:39218): tile server + Expo web, Ctrl-C stops both; the map needs a build
+make release       # prints the steps of docs/runbooks/release-by-hand.md (the person's page), then the cut's dry run
 ```
 
-`bootstrap.sh` fetches the exact source bytes the live release was built from; refreshing from upstream instead is
-`python data/fetch_data.py`. The whole fresh-clone path, with the measured download and build cost, is
-`handoff/PLAN/runbooks/fresh-machine.md`. The atlas is not in git: the first build is
-`python -m pipeline build --atlas --promote` (below).
-
-### Regulations (only when the synopsis changes)
-
-```bash
-python -m pipeline.regs.extraction.extract_synopsis   # data/source/fishing_synopsis.pdf → synopsis rows
-bash pipeline/regs/parsing/run_parse.sh               # rows → data/curated/regulations/synopsis/
-```
-
-The parse runs Claude and spends credits: **a person runs it**, never an agent. The annual update is
-`handoff/PLAN/runbooks/annual-synopsis.md`.
-
-### Rebuild
-
-```bash
-python -m pipeline build --dry-run        # the plan: each stage, its key, run or up to date
-python -m pipeline build                  # every stage that is out of date (the order: pipeline/docs/MAP.md)
-python -m pipeline build --atlas          # also build a side atlas (<build>_next) + parity report
-python -m pipeline build --promote        # promote <build>_next, then rebuild against it
-python -m pipeline build --force reach    # rerun a stage and everything after it
-python -m pipeline build --status         # the last run: time and peak memory per stage
-```
-
-A stage reruns when anything it reads changed (curated data, source stamps, the corpus, its own
-code) or its outputs are missing. Each run is recorded in `data/generated/build-manifest.json`, and
-the run ends with a strict check that the tiles and the bundle come from one atlas and one
-registry. A build is a heavy job: run it through `scripts/heavy.sh` (one heavy job at a time, AGENTS 18). Every
-pipeline command is in [`pipeline/README.md`](pipeline/README.md).
-
-### Release (build → checks → LATEST → staging)
-
-```bash
-python -m pipeline release --cut                 # at scope lock: the version from the commits (below), release/<version>
-python -m pipeline release --staging --dry-run   # the plan
-python -m pipeline release --staging             # one command; stops at the first failure, a rerun resumes
-```
-
-Production re-uploads the same checked release and is the owner's: `handoff/PLAN/runbooks/release.md`.
-
-### Tests
-
-```bash
-.venv/bin/python -m pytest -q             # the fast suite (slow tests deselected, pytest.ini)
-.venv/bin/python -m pytest -q -m slow     # stage agreement and determinism
-pnpm -C app check                         # every app gate, knip, the typechecks and vitest
-bash scripts/test-smoke.sh                # Tier 1: the app check + pytest -m smoke
-python scripts/before_push.py             # what the PR's required checks ask, for this tree (--list shows the steps)
-```
-
-A test that reads generated or fetched data carries a `needs_*` marker and **fails** when that
-data is missing, printing the command that makes it. CI runs the no-data tier by deselecting those
-markers (`.github/workflows/pipeline-ci.yml`). The test tiers are AGENTS 18; Tier 2 is `scripts/test-full.sh`.
-
-### The app and the curation tool
-
-```bash
-pnpm -C app tiles                         # serve the local tiles, bundle and feeds
-pnpm -C app dev:web                       # the phone UI in a browser
-./scripts/dev-build.sh                    # refresh the gauge feeds (the envelope is a pipeline build stage)
-bash curation-review/run.sh               # the curation tool (see curation-review/README.md)
-```
-
-The app's layers and commands: [`app/README.md`](app/README.md).
+Elsewhere a heavy verb prints the command to run. `make check` is what a PR's required checks ask; the release's flags are
+`docs/runbooks/release.md`. Production is the owner's (`make prod` only prints it). The synopsis parse spends credits: **a person
+runs it**, never an agent (AGENTS A1; `pipeline/regs/parsing/README.md`).
 
 ## Contributing
 
-`main` is the protected trunk (T995, AGENTS W47). Every change reaches it through a pull request; nobody pushes to
-`main`.
-
-1. **Branch** from a fresh `origin/main`, named for the kind of change and its ticket: `feat/`, `fix/`, `perf/`,
-   `docs/`, `chore/`, `ci/` or `test/` + the ticket id (`fix/T994-gauge-history`). The work list is the ticket ledger,
-   `handoff/PLAN/app-integration/tickets/README.md`; a ticket file and its ledger row exist before a commit names it
-   (`node app/tools/check-tickets.mjs`).
-2. **Commit** in Conventional Commits form, `<type>(<scope>)!: <subject>`, header at most 100 characters, the scope
-   the ticket id: `fix(T983): …`, `docs(T987): …` (T998, AGENTS W48). The types and what each does to the app version
-   are `app/tools/versioning.json`. commitlint checks it three times: the commit-msg hook (`.githooks/commit-msg`),
-   `scripts/before_push.py`, and docs-ci's `commits` job on the PR.
-3. **Push**: the pre-push hook (`.githooks/pre-push`) runs `scripts/before_push.py --changed` for the areas the branch
-   changed. `git push --no-verify` is an emergency skip only, said in the commit or PR.
-4. **Open a PR** whose title follows the same format (it becomes the merge commit's subject):
-   `gh pr create --base main`, then `gh pr merge --auto --merge`. It merges when the four required checks pass, with a
-   merge commit (no squash, no rebase: the ledger cites lane commit hashes).
-
-The required checks are each workflow's last job (`scripts/ci_paths.py` `REQUIRED`). Every PR runs all four
-workflows; a `changes` job skips the jobs whose area the PR did not touch (a skip is a pass).
-
-| workflow (`.github/workflows/`) | required check | what it runs |
-|---|---|---|
-| `docs-ci.yml` | `docs ok` | the ticket ledger and handoff docs guard (`app/tools/check-tickets.mjs`), the commit format |
-| `app-ci.yml` | `app ok` | `pnpm check:fast` (every static gate and the typechecks), vitest on 4 shards, the web and native bundles |
-| `feeds-worker-ci.yml` | `feeds worker ok` | the feeds worker's suites (`app/workers/feeds`) |
-| `pipeline-ci.yml` | `pipeline ok` | curated paths, committed artifacts against their rosters, generated files current, the no-data pytest tier |
-
-`feeds-hydat.yml` and `feeds-runtiming.yml` are not checks: they publish feeds, started by hand or by the feeds worker
-(never a GitHub schedule).
-
-**Versions.** The app version is never edited by hand. `python -m pipeline release --cut` computes the next SemVer
-from the app's commits since the last `v*` tag (`pipeline/release_version.py`: `feat` → minor, `fix` / `perf` → patch,
-a breaking change → major; minor before 1.0.0) and makes `release/<version>`; a fix lands on `main` first and is
-cherry-picked onto the release branch. At ship the release tags `data/<r-id>` and `v<version>`.
+`main` is protected: every change is a pull request (AGENTS W47) with Conventional Commits, `type(Tnnn): subject`, header at most 100 characters
+(W48). The pre-push hook runs `scripts/before_push.py --changed`.
 
 ## License
 
-Not affiliated with or endorsed by the Government of British Columbia. Regulation data is from
-publicly available provincial and federal documents. Always check the official sources before you
-fish.
+See `LICENSE` and `NOTICE`; the OpenStreetMap-derived data is ODbL (`data/LICENSE-ODbL.md`).

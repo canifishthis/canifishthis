@@ -9,6 +9,7 @@ import { CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, licencesVM, MENU_WORDS, PR
 import { Credits } from "../Credits";
 import { LicencesList } from "./Licences";
 import { TYPE } from "../type";
+import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { openOfficial } from "./openOfficial";
@@ -19,12 +20,15 @@ const open = (url: string) => { void openLink(url); };
 const officialAt = (url: string) => () => openOfficial(url);
 
 /** (T243) a link on its own line is a 44 px row (the touch-target floor), its words centred in it */
+/** (T1203) a long id (a tile version, a release) breaks wherever it must at a large text size, never runs off the screen (the web's `overflow-wrap`; a phone breaks a long word itself) */
+const BREAK_ANYWHERE = { overflowWrap: "anywhere" } as Record<string, unknown>;
 const LINK_ROW = { minHeight: 44, justifyContent: "center" } as const;
 
 export function AboutPage({ vm, palette, onSources, onReport, onChangelog }: { vm: AboutVM; palette: Palette;
                             /** (T234 v1.1) open What's new (every version) */ onChangelog?: () => void;
                             /** (T237) open Report a problem */ onReport?: () => void;
                             /** (T235) open Sources and licences */ onSources?: () => void }) {
+  const scale = useCappedScale();   // (T1201) the versions' label column, one width for every row, grows with the text
   return (
     <>
       {vm.env && <EnvBadge vm={vm.env} palette={palette} />}
@@ -56,9 +60,10 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog }: { v
         {vm.versions.map((v) => (
           <View key={v.label} style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: 6,
                                        borderTopWidth: 1, borderTopColor: palette.line }}>
-            <Text style={{ ...TYPE.small, color: palette.sub, width: 104 }}>{v.label}</Text>
+            {/* (T1201) 104 wide at the default size; a larger text size widens every row's alike so "Regulations" is never broken in two */}
+            <Text style={{ ...TYPE.small, color: palette.sub, width: 104 * scale, flexShrink: 0 }}>{v.label}</Text>
             <Text selectable testID={`about-version-${v.label}`}
-                  style={{ ...TYPE.figure, fontSize: 12.5, color: palette.ink, flex: 1 }}>{v.value}</Text>
+                  style={{ ...TYPE.figure, fontSize: 12.5, color: palette.ink, flex: 1, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
           </View>
         ))}
       </View>

@@ -20,9 +20,9 @@ on:
   push:
     branches: [main, "release/**"]
     paths: ["pipeline/**", "data/**", "config.yaml", "project_config.py", "requirements.txt", "constraints.txt",
-            "curation-review/**", "scripts/**", ".github/**", ".githooks/**", "deploy/**", "app/**", "README.md",
-            "pytest.ini", "conftest.py", ".gitignore", "handoff/PLAN/app-data/**", "handoff/PLAN/runbooks/**",
-            ".github/actions/changes/**", "scripts/ci_paths.py"]
+            "tools/curation-review/**", "scripts/**", ".github/**", ".githooks/**", "deploy/**", "app/**", "README.md",
+            "pytest.ini", "conftest.py", ".gitignore", "docs/runbooks/**",
+            "docs/**/*.py", "tickets/**/*.py", "docs/app-integration/store/graphics/store/light/**", ".github/actions/changes/**", "scripts/ci_paths.py"]
   # (T995) EVERY pull request runs this workflow, with no path filter: a required check from a workflow that did not
   # run stays pending forever. Its `changes` job asks scripts/ci_paths.py whether the PR touched this area; the jobs
   # run only then (`if:`, a skip counts as a pass), and `pipeline ok`, the required check, always reports.
@@ -88,13 +88,13 @@ jobs:
           tippecanoe --version; pmtiles version
 
       # FIRST, because it is the cheapest and its failure means the tree cannot be trusted
-      # rather than that a test broke: every curated path in config.yaml resolves to a file
+      # rather than that a test broke: every `FilePath` the schema declares resolves to a file
       # that exists. pydantic refuses to construct otherwise, naming the key.
       #
       # This is the `--splits` incident's tripwire. That flag had no default, silently
       # dropped all 376 curated cuts from three full builds, and nothing looked wrong.
       - name: Every curated path resolves
-        run: python -c "from pipeline.common.curated import load, load_data_tree; load_data_tree(); print(load().model_dump_json(indent=1))"
+        run: python -c "from pipeline.common.curated import load, load_roots; load_roots(); print(load().model_dump_json(indent=1))"
 
       # Are the committed match artifacts still in step with the rosters they were built
       # from? A new station appearing with nobody re-running the match is invisible
@@ -121,10 +121,17 @@ jobs:
       # The no-data tier. A test that reads generated or fetched data (bundle, atlas, reach run,
       # tiles, the gpkg, the DFO cache) carries a needs_* marker and FAILS without it — it never
       # skips (pipeline/tests/conftest.py, test_no_silent_skips.py). A runner has none of that
-      # data, so those tiers are deselected here by marker; `-m` replaces pytest.ini's
-      # `-m "not slow"`, so slow is deselected again explicitly.
+      # data, so those tiers are deselected here by marker, slow too. (T1193) This expression is the
+      # no-data tier's ONE home: a plain `pytest` with no `-m` runs it too (pipeline/tests/tiers.py
+      # `ci_markers`, the root conftest.py), and scripts/test-env.sh `no_data_markers` prints it.
+      # (T1144) ON EVERY CORE OF THE RUNNER (pytest-xdist): `-n auto` starts one worker per core, and `--dist loadfile`
+      # hands each worker whole test FILES, so a file's tests run in order in one process and its module fixtures are
+      # made once (plain `--dist load` splits a file across workers: order-dependent files break; test_workflow_pins.py
+      # pins both). Each worker makes its own temp folder and curated sandbox (pipeline/tests/machine_state.py). CI only:
+      # the Mac keeps the chunked runner (scripts/pytest-chunked.sh, T792 B: on macOS a child process forked after
+      # pyproj loaded crashes, so a file that starts one never shares a process there).
       - name: Tests
-        run: python -m pytest -q --durations=25 -m "not slow and not needs_bundle and not needs_atlas and not needs_reach_run and not needs_tiles and not needs_source and not needs_cache"
+        run: python -m pytest -q --durations=25 -n auto --dist loadfile -m "not slow and not needs_bundle and not needs_atlas and not needs_reach_run and not needs_tiles and not needs_source and not needs_cache"
 
       # (T667 slice 8) THE MINI RELEASE the app's logic tests read is what the real pipeline builds from the invented
       # world NOW: rebuilt in a temp dir (no live data: ~10 s) and compared by content with the committed copy; a
@@ -151,7 +158,7 @@ jobs:
       # curated cuts from three full builds and nothing looked wrong.
       - name: No hardcoded curated or source paths
         run: |
-          DIRS="pipeline data curation-review project_config.py"
+          DIRS="pipeline data tools/curation-review project_config.py"
           fail=0
           # Tracked files only: an untracked scratch file under data/generated/ is machine state CI never sees.
           hits () { git ls-files -- $DIRS | grep '\.py$' \

@@ -164,7 +164,7 @@ WALKS = {
     ("pipeline/tools/audit/unnamed_trib_sweep.py", "step_refusal"): "may_enter",
     ("pipeline/tools/audit/unnamed_trib_sweep.py", "_subtree"): "may_enter",
     ("pipeline/atlas/waters/added_streams/harness.py", "run"): "subtree",
-    ("curation-review/backend/reuse.py", "item_tributary_geojson"): "joining",
+    ("tools/curation-review/backend/reuse.py", "item_tributary_geojson"): "joining",
 }
 
 
@@ -190,7 +190,7 @@ def test_no_production_walk_climbs_by_its_own_rules():
     reads = {k: sorted(_names(_fn(*k)) & rules) for k in WALKS if k[0] != owner}
     assert {k: v for k, v in reads.items() if v} == {}
     callers = []
-    for top in ("pipeline", "curation-review"):
+    for top in ("pipeline", "tools/curation-review"):
         for p in sorted((ROOT / top).rglob("*.py")):
             rel = p.relative_to(ROOT).as_posix()
             if "/tests/" in rel or "/archive/" in rel or rel == "pipeline/atlas/graph/graph.py":
@@ -217,11 +217,24 @@ UP_ADJ_READERS = {
     ("pipeline/atlas/graph/prune.py", "dangling_ends"): "prune: did the water come in through this end (one level)",
     ("pipeline/atlas/graph/prune.py", "close_dangling_ends"): "prune: a stub's way back upstream, through dropped braid only",
     ("pipeline/deliver/tiles/export.py", "side_channel_run_zooms"): "tiles: a side channel's connected run, one zoom",
+    ("pipeline/deliver/bundle/side_channels.py", "stem_marks"):
+        "T1172: the junctions INTO a main line's lowest piece, one level, their FWA measures to check its drawn order",
     ("pipeline/atlas/graph/leaf_prune.py", "prunable"): "prune: leaf test",
+    ("pipeline/atlas/splits/border.py", "river_loops"):
+        "T1240: a loop's own pieces and the main-line pieces it leaves and rejoins, one level, for its unit lines",
     ("pipeline/atlas/graph/nests.py", "nest_ports"): "a nest's ports, one level",
     ("pipeline/atlas/graph/prune.py", "loop_nodes"): "mainstem loop detection",
     ("pipeline/atlas/graph/prune.py", "prune_mainstem_loops"): "rebuilds the adjacency",
+    ("pipeline/atlas/graph/prune.py", "drop_small_loops"): "T1242 creek-less loop pass: rebuilds the adjacency",
+    ("pipeline/atlas/graph/prune.py", "_tail_plan"): "T1242 trial variant (d), never shipped: a creek's way down a loop",
     ("pipeline/atlas/graph/windows.py", "polygon_window"): "a polygon's inlets, one level, for its window",
+    # T1259 line owners: reports and a check over the build's graph, never a rule's walk (they bind nothing; what is a
+    # tributary is the walk's `may_enter`, `AN_ASSIGNED_LINE_NEVER_LEADS_INTO_ITS_OLD_WATER`)
+    ("pipeline/atlas/graph/names.py", "inflows_to_assigned_lines"):
+        "the lines whose mouth is on an assigned line and those above them by code, for the build's log and the "
+        "accepted-inflows check (`check_line_owner_inflows`)",
+    ("pipeline/atlas/graph/names.py", "unnamed_neighbours_of_assigned_lines"):
+        "an assigned line's same-code neighbours, one level, for the build's log",
     ("pipeline/atlas/splits/sectionizer.py", "split_graph_at"): "rebuilds the adjacency",
     ("pipeline/atlas/splits/braid_sweep.py", "_rebuild_adj"): "rebuilds the adjacency after a re-home",
     ("pipeline/atlas/waters/added_streams/ingest.py", "attach_connectors"): "adds edges",
@@ -258,9 +271,15 @@ UP_ADJ_READERS = {
         "T306: a stream polygon's side-channel run zoom, from the pieces it touches, one level",
     ("pipeline/deliver/tiles/export.py", "lake_link_zooms.side"):
         "T493: the drawn water either side of a lake, looking through lakes only — a drawing zoom, binds nothing",
+    ("pipeline/deliver/tiles/calm.py", "_neighbours"):
+        "T1241: a side-channel piece's graph neighbours, one level (its run and the river it touches) — a drawing zoom, "
+        "binds nothing",
+    ("pipeline/deliver/tiles/calm.py", "short_ends"):
+        "T1241: a draw-time check on the decided zooms: the pieces above a hidden piece or a starting side piece, one "
+        "level, to refuse a creek left short or report a side piece's broken end — a drawing zoom, binds nothing",
     ("pipeline/deliver/tiles/export.py", "fill_zooms"):
         "T493: a hidden piece's drawn water of its OWN item up and down — a drawing zoom, binds nothing",
-    ("curation-review/backend/reuse.py", "item_side_channels"): "leaves-and-rejoins test, one level",
+    ("tools/curation-review/backend/reuse.py", "item_side_channels"): "leaves-and-rejoins test, one level",
     # owner 2026-11-15 (mark 2578): a DFO place's named water's own side channels — the same one-level test, binds the
     # water's own items only (`reach.channels`)
     ("pipeline/atlas/reach/channels.py", "side_channels"): "leaves-and-rejoins test, one level",
@@ -270,8 +289,16 @@ UP_ADJ_READERS = {
     ("pipeline/atlas/registry/lake_loops.py", "_neighbours"): "a piece's own up / down neighbours, one level",
     # the climbs: each asks `may_enter` (see WALKS above)
     ("pipeline/atlas/reach/build.py", "_stem_to_first_lake"): "may_enter",
-    ("pipeline/atlas/reach/build.py", "_through_river_with_the_lake"):
+    ("pipeline/atlas/reach/build.py", "_through_rivers"):
         "T772: a lake's inflows, one level, to name the through-river's side channels; climbs through `subtree`",
+    # T1177 (owner 2026-11-27): one-level selections handed to the walk as `inflows`; every step past them is
+    # `may_enter`'s (`tributaries_of_reach`), so a carve-out, a code divide, a canal and the order guard still decide
+    ("pipeline/atlas/reach/build.py", "_own_streams_into_its_lakes"):
+        "T1177 Whiteswan: a lake's inflow edges, one level, to find the row's own stream entering it; the walk climbs "
+        "past it (`inflows`, walked never collected), asking may_enter",
+    ("pipeline/atlas/reach/build.py", "_lake_upper_end_inlets"):
+        "T1177 Upper Arrow: the main-stem edges into a lake row's drawdown stretch, one level, to name the river above "
+        "its top; handed to the walk as `inflows`, which asks may_enter for it and everything above",
     ("pipeline/common/io/export_gpkg.py", "export_tributaries"): "may_enter",
     ("pipeline/gauges/consume/shed.py", "build_gauge_sheds"): "hands up_adj to `_walk`, which asks may_enter",
     ("pipeline/gauges/consume/shed.py", "section_lengths"): "T252: a lake's inflow edges, one level (its length inflow to outlet)",
@@ -291,7 +318,7 @@ UP_ADJ_READERS = {
 
 def _up_adj_readers() -> set:
     out = set()
-    for top in ("pipeline", "curation-review"):
+    for top in ("pipeline", "tools/curation-review"):
         for p in sorted((ROOT / top).rglob("*.py")):
             rel = p.relative_to(ROOT).as_posix()
             if "/tests/" in rel or "/archive/" in rel or "node_modules" in rel \

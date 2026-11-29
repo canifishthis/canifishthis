@@ -4,12 +4,13 @@
  * kind of thing). A stack of one keeps the rail's shape, so a later map tool joins it without a new place. One card
  * column, a hairline between buttons, the lift; square, like everything here. Its icon is the app's one set (`icons.tsx`).
  *
- * Under MapLibre's zoom stack on the web (top-right, `@app/map` controls.css); at the top on a phone, where the map
- * has none. An icon alone is a guess, so every button says its name aloud; the words are `@app/core` `MAP_RAIL`.
+ * Under MapLibre's zoom stack on a wide web window (top-right, `@app/map` controls.css); at the top, level with the day
+ * chip, on a phone, where the map has none (T1212). An icon alone is a guess, so every button says its name aloud; the words are `@app/core` `MAP_RAIL`.
  */
-import type { ReactNode } from "react";
-import { LAYER_WORDS, MAP_RAIL, MY_LOCATION } from "@app/core";
-import { Platform, View } from "react-native";
+import { MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
+import { requestMapZoom } from "@app/map";
+import { useRef } from "react";
+import { Platform, View, type HostInstance } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { Icon } from "./icons";
@@ -17,6 +18,7 @@ import { TYPE } from "./type";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { useCoachRefs } from "./CoachMarks";
+import { useLayoutClass, useZoomButtonsSetting, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
 
 /** One button of the stack: 44 px square (T258, owner 2026-10-29: grown from 40 so the web reaches the 44 target as drawn). */
@@ -24,22 +26,30 @@ const SIZE = 44;
 /** (N1) the rail's icon: 20 px, the bar's size, so Layers and the tabs are one set at one weight. */
 const RAIL_ICON = 20;
 /**
- * How far under the map's top bar (`top`) the rail starts: clear of MapLibre's zoom stack on the web (two 28 px buttons
- * from 10 px in, then 16 px), 8 px on a phone, whose map draws none.
+ * (T1212, owner 2026-11-26: "definitely drop +/-"; option A "Tidy") THE + / − ARE FOR WIDE WINDOWS ONLY. The web map draws
+ * MapLibre's zoom stack on a tablet or desktop window (`MapProps.zoomButtons`); on a phone-wide window it draws none, as the
+ * phone app's map never did. A phone zooms by pinch and double tap (`MAP_GESTURES`).
  */
-export const RAIL_BELOW = Platform.OS === "web" ? 84 : 8;
-/** On the web its right edge lines up with that zoom stack's (MapLibre's 10 px control margin); 14 elsewhere. */
-export const RAIL_RIGHT = Platform.OS === "web" ? 10 : 14;
+export function zoomButtonsShown(layout: LayoutClass): boolean {
+  return layout !== "phone";
+}
+/**
+ * How far under the map's top bar (`top`) the rail starts: 8 px, level with the day chip in the left corner (both 44 px:
+ * one line, T1212), unless the web's zoom stack is above it, when it starts clear of it (two 28 px buttons from 10 px in,
+ * then 16 px: `RAIL_BELOW_ZOOM`).
+ */
+export const RAIL_BELOW = 8;
+export const RAIL_BELOW_ZOOM = 84;
+/** Its right edge: 14 px, the search field's edge; under the zoom stack, that stack's (MapLibre's 10 px control margin). */
+export const RAIL_RIGHT = 14;
+export const RAIL_RIGHT_ZOOM = 10;
+/** is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown` */
+const ZOOM_STACK_HERE = Platform.select({ web: true, default: false });
 
-export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me, children }: {
+export function MapRail({ palette, onLayers, top = 0, me }: {
   palette: Palette;
   /** (T48) the bottom edge of the bar over the map (the search field), in px: the rail starts `RAIL_BELOW` under it */
   top?: number;
-  /**
-   * How many layer choices differ from the defaults (`layersVM().changed`): a numbered badge on Layers, and said aloud
-   * ("Choose layers, 2 changed") — after Done, the closed map still says it is not showing the defaults.
-   */
-  layersChanged?: number;
   /** Absent: no Layers button. Both browse maps pass it (owner 2026-10-22): each opens the sheet with its own entries. */
   onLayers?: () => void;
   /**
@@ -47,27 +57,45 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me, chi
    * it could not be shown. Absent: no button (no location on this platform).
    */
   me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void; dismiss: () => void } | null;
-  /**
-   * any further map switch, stacked under the rail, right-aligned with it: the Trout / Salmon colouring on the regulations
-   * map (T425, owner 2026-11-05: back from the legend bar; `shell/RegsLayerToggle`).
-   */
-  children?: ReactNode;
 }) {
   const buttons = [
     me && { k: "locate",
             label: me.following ? MY_LOCATION.labelFollowing : me.on ? MY_LOCATION.labelOn : MY_LOCATION.label,
             onPress: me.press,
-            icon: <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />, badge: 0,
+            icon: <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />,
             selected: me.following },
-    onLayers && { k: "layers", label: LAYER_WORDS.railLabel(layersChanged), onPress: onLayers,
-                  icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} />, badge: layersChanged },
+    onLayers && { k: "layers", label: MAP_RAIL.layersLabel, onPress: onLayers,
+                  icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} /> },
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
-  if (buttons.length === 0) return null;
+  const wide = zoomButtonsShown(useLayoutClass());
+  const underZoom = ZOOM_STACK_HERE && wide;
+  // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
+  const column = useRef<HostInstance>(null);
+  /** where the press is in the window: the map under it is the one that zooms (`@app/map` `requestMapZoom`) */
+  const zoomBy = (dir: 1 | -1) => column.current?.measureInWindow((x, y, w, h) => { void requestMapZoom(dir, { x: x + w / 2, y: y + h / 2 }); });
+  const zoomOn = !!useZoomButtonsSetting()?.on && !wide;
+  if (buttons.length === 0 && !zoomOn) return null;
   return (
-    <View testID="map-rail-column" pointerEvents="box-none"
-          style={{ position: "absolute", right: RAIL_RIGHT, top: top + RAIL_BELOW, alignItems: "flex-end", gap: 8 }}>
-    <View accessibilityRole="toolbar" accessibilityLabel={MAP_RAIL.label}
+    <View ref={column} testID="map-rail-column" pointerEvents="box-none"
+          style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
+                   alignItems: "flex-end", gap: 8 }}>
+    {zoomOn && (
+      <View testID="map-rail-zoom" accessibilityRole="toolbar" accessibilityLabel={ZOOM_BUTTONS_WORDS.label}
+            style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
+                     overflow: "hidden", ...palette.lift }}>
+        {([[ZOOM_BUTTONS_WORDS.zoomIn, "+", 1], [ZOOM_BUTTONS_WORDS.zoomOut, "\u2212", -1]] as const).map(([label, glyph, dir]) => (
+          <Pressable {...hitProps({ w: SIZE, h: SIZE })} key={dir} testID={`zoom:${dir}`} onPress={() => zoomBy(dir)}
+                     accessibilityRole="button" accessibilityLabel={label}
+                     style={({ pressed }) => ({ width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center",
+                                                backgroundColor: pressed ? palette.tint : palette.card,
+                                                borderTopWidth: dir === -1 ? 1 : 0, borderTopColor: palette.line })}>
+            <Text importantForAccessibility="no-hide-descendants" aria-hidden style={{ ...TYPE.figure, fontSize: 22, lineHeight: 24, color: palette.ink }}>{glyph}</Text>
+          </Pressable>
+        ))}
+      </View>
+    )}
+    {buttons.length > 0 && <View accessibilityRole="toolbar" accessibilityLabel={MAP_RAIL.label}
           style={{ backgroundColor: palette.card,
                    borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, overflow: "hidden",
                    ...palette.lift }}>
@@ -80,16 +108,9 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me, chi
                      borderTopWidth: i === 0 ? 0 : 1, borderTopColor: palette.line,
                    })}>
           {b.icon}
-          {b.badge > 0 && (
-            <View testID={`rail-badge-${b.k}`} importantForAccessibility="no-hide-descendants" aria-hidden
-                  style={{ position: "absolute", top: 3, right: 3, minWidth: 14, height: 14, paddingHorizontal: 3,
-                           alignItems: "center", justifyContent: "center", backgroundColor: palette.accent }}>
-              <Text style={{ ...TYPE.figure, fontSize: 9.5, lineHeight: 12, color: palette.onAccent }}>{b.badge}</Text>
-            </View>
-          )}
         </Pressable>
       ))}
-    </View>
+    </View>}
     {me?.offered && !me.on && !me.busy && !me.notice && (
       // (T982) the open's location ask was dismissed or refused: one line, a card, a tap asks again (refused for good, it says how)
       <Pressable testID="my-location-offer" onPress={me.press} accessibilityRole="button" accessibilityLabel={MY_LOCATION.offer}
@@ -110,7 +131,6 @@ export function MapRail({ palette, onLayers, layersChanged = 0, top = 0, me, chi
       </Pressable>
     )}
     <OpenSettings palette={palette} line={me?.notice} inset={0} />
-    {children}
     </View>
   );
 }

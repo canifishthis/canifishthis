@@ -543,7 +543,8 @@ SPEC = {
                       "(version 12, ROUND20i: `summary.changes[].when` leaves out the days the water is closed; the hook "
                       "\"a single barbless hook, no trebles\"; fly fishing only \"no float or strike indicator, no sinker or "
                       "split shot, no lure, spinner or other attracting device\") ways [{method, allowed, by, "
-                      "why?, not_for?, for?, while?, conduct?, while_rules?, devices?}], conduct "
+                      "why?, not_for?, for?, while?, conduct?, while_rules?, devices?, cites? [rule] (T1096, additive: "
+                      "every rule behind what the way prints under it, `by`'s first; set <=> it prints one)}], conduct "
                       "{moment: [[act, [rule]]]}, vessel {active, timed}, timed, in_part, side, "
                       "while_rules, caught, overruled [{rule, state, reason, by}], decides, repeats}; "
                       "`caught` (version 4, user ruling Q38): the duties for a fish CAUGHT some "
@@ -629,7 +630,9 @@ SPEC = {
                     "export part's names and picker facts",
             "version": "20",
             "at": "[[frame index per segment] per key]",
-            "frames": "[{status, closing, closers?, unless_opened?, strip}] — `status` base | own | closed (the verdicts' "
+            "frames": "[{status, closing, closers?, unless_opened?, strip}] — (T1251, same shape, no new version: an "
+                      "older reader still reads it) `closing` in rule order with the more upstream of two rows' closures "
+                      "first (`rows.evaluate.most_upstream_first`), so `closers` name the most upstream row first. `status` base | own | closed (the verdicts' "
                       "`reading.closed` at the segment's moment: closed = every game fish under a "
                       "speaking full closure) | tidal: on TIDAL water `{status: tidal, tidal: true, "
                       "note, see, licence}` all year (no freshwater status). `closing` (version 3, "

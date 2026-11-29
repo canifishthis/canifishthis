@@ -7,6 +7,7 @@
  * derived from them.
  */
 import { MONTHS, WEEKDAYS } from "../calendar.generated";
+import { ATTACHMENTS_PER_LINE, ATTACHMENTS_PER_LINE_BY_MEMBERS } from "../gearWords.generated";
 import type { PlaceNames } from "../answers.generated";
 import type { Line } from "./line";
 import { DECIDE } from "./decidedWords";
@@ -76,6 +77,8 @@ export const WORDS = Object.freeze({
   CLOSED_OPENS_AGAIN: (md: string) => `Closed · opens again ${md}`,
   NO_FISHING_RUN: (span: string) => `No fishing for any game fish ${span}.`,
   TOGETHER: " Together these closures cover it:",
+  /** (T1078) the run sentence's span when the closures close the whole year together (a proposal for the owner) */
+  ALL_YEAR_SPAN: "all year",
   OPENS_AGAIN_LINK: (md: string) => `Opens again ${md}. See the rules from then ›`,
   SOURCE: "Source",
   FROM_STREAMS_CAP: "From streams, ",
@@ -400,7 +403,13 @@ export const METHODS = Object.freeze({
   OR: " or ", LIST: ", ", SEP: " · ",
   WAYWHY: Object.freeze({ fly_fishing_only: "fly fishing only: nothing but the fly on the line, no float, sinker or attractor",
     not_allowed_here: "not allowed here", not_lawful: "not a lawful way to sport fish", fly_fishing_only_here: "fly fishing only here" }) as Readonly<Record<string, string>>,
-  SLOT_LABEL: Object.freeze({ lines_per_angler: "Lines", terminal_attachments_per_line: "Hook, lure or fly per line", hooks_per_line: "Hooks per line",
+  /** (T1085) a terminal-attachment count is the pipeline's one noun ("Hook, lure or fly per line"), the labels' and the
+   *  Gear tab's, generated: never typed here */
+  /** (T1085) a count's label: a terminal-attachment count over members the default does not say (the ice rule's) names them */
+  SLOT_LABEL_OF: (slot: string, members?: readonly string[]): string | undefined =>
+    (slot === "terminal_attachments_per_line" && members?.length ? ATTACHMENTS_PER_LINE_BY_MEMBERS[members.join(",")] : undefined)
+      ?? (METHODS.SLOT_LABEL as Readonly<Record<string, string>>)[slot],
+  SLOT_LABEL: Object.freeze({ lines_per_angler: "Lines", terminal_attachments_per_line: ATTACHMENTS_PER_LINE, hooks_per_line: "Hooks per line",
     flies_per_line: "Flies per line", points_per_hook: "Hook points", hook_gap_mm: "Hook gap", weight_per_line_kg: "Weight on the line",
     bait_possession_kg: "Bait you can carry", light_to_hook_mm: "Light to hook" }) as Readonly<Record<string, string>>,
   MUST: Object.freeze({ quick_release_to_line: "attached to your line by a quick-release", submerged: "submerged", attached_to_line: "attached to the line" }) as Readonly<Record<string, string>>,

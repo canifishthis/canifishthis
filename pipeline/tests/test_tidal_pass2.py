@@ -135,12 +135,22 @@ def test_merge_agreeing_keeps_triage_and_adds_new_stream():
     assert T.prints(n)["records"][0]["key"] == "split:tidal:2"
 
 
-def test_pass2_off_for_a_test_copy(monkeypatch, tmp_path):
-    monkeypatch.delenv("CURATION_TIDAL_PASS2", raising=False)
-    monkeypatch.setenv("CURATION_TIDAL_CANDIDATES", str(tmp_path / "c.json"))
-    assert T.pass2_path() is None
-    monkeypatch.setenv("CURATION_TIDAL_PASS2", "")
-    assert T.pass2_path() is None
+def test_pass2_comes_from_the_candidates_own_tree(monkeypatch, tmp_path):
+    """(T1192) pass 2 is read from the same tree as the candidates: a whole generated copy reads its own (never the live
+    pass 2 beside a copied candidates file). (T1232) A copy that holds none is the 503 naming it, not "no pass 2"; one
+    that holds an empty file has no pass-2 counts."""
+    from pipeline.tests.conftest import generated_root
+    root = generated_root(monkeypatch, tmp_path / "generated")
+    assert T.pass2_path().parent.parent == T.path().parent and root in T.path().parents
+    T.path().parent.mkdir(parents=True)
+    T.path().write_text(json.dumps({"coverage": {}, "candidates": []}))
+    T._load.cache_clear()
+    with pytest.raises(FileNotFoundError, match="tidal pass-2 evidence"):
+        T.load()
+    from pipeline.tests.conftest import tidal_pass2_empty
+    tidal_pass2_empty()
+    T._load.cache_clear()
+    assert "pass2" not in T.load()["coverage"]
 
 
 def test_mouth_names_and_class():
@@ -360,7 +370,7 @@ def test_the_review_reopens_a_mark_older_than_its_words(monkeypatch):
     import sys
     from types import SimpleNamespace
     from pipeline.regs.review import marks as M
-    backend = str(Path(__file__).resolve().parents[2] / "curation-review" / "backend")
+    backend = str(Path(__file__).resolve().parents[2] / "tools" / "curation-review" / "backend")
     monkeypatch.syspath_prepend(backend)
     sys.modules.pop("tidal", None)
     import tidal as B

@@ -42,12 +42,12 @@ export const retireSwap = {
         await ctx.waitText(/Release, (staged|applied)/, 240_000);
         return `new release ${id}`;
       }, { stop: true });
-      await ctx.step("Cultus Lake's page open (Regulations)", async () => {
+      await ctx.step("Cultus Lake's page open (Rules)", async () => {
         await toMap(ctx);
         ctx.flow('search', { Q: 'Cultus' });
         ctx.flow('open-result', { LINE: 'Lake · .*Lindell Beach.*' });
-        await ctx.waitText(/Regulations/, 30_000);
-        ctx.flow('tap-text', { TEXT: 'Regulations' });
+        await ctx.waitText(/^Rules$/, 30_000);
+        ctx.flow('tap-text', { TEXT: 'Rules' });
         await ctx.device.sleep(3000);
         clean(ctx, 'before the apply');
         ctx.device.logcatClear();
@@ -60,9 +60,9 @@ export const retireSwap = {
         ctx.device.screenshot(path.join(ctx.dir, 'T360-after-apply.png'));
         return w.slice(0, 6).join(' | ');
       });
-      await ctx.step("the water's Map view, then Regulations again, then the Map tab: no error", async () => {
+      await ctx.step("the water's Map view, then Rules again, then the Map tab: no error", async () => {
         ctx.flow('tap-text', { TEXT: 'Map' }); await ctx.device.sleep(4000); clean(ctx, 'water Map view');
-        ctx.flow('tap-text', { TEXT: 'Regulations' }); await ctx.device.sleep(3000); clean(ctx, 'Regulations again');
+        ctx.flow('tap-text', { TEXT: 'Rules' }); await ctx.device.sleep(3000); clean(ctx, 'Rules again');
         await toMap(ctx); await ctx.device.sleep(4000); clean(ctx, 'the Map tab');
       });
       await ctx.step('the new release is the one in use; nothing reported; no retire line in the log', async () => {

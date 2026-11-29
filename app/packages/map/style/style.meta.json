@@ -63,7 +63,10 @@
         "under_lake": "plain",
         "lake": "standing",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -95,6 +98,7 @@
         "basin__edge": "standing",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -106,7 +110,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
-        "region__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "standing"
@@ -117,7 +122,8 @@
         "mu__label",
         "region",
         "region__edge",
-        "region__label"
+        "region-band",
+        "region-names"
       ],
       "show": [
         "stream__arrows"
@@ -132,7 +138,10 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -164,6 +173,7 @@
         "basin__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -175,7 +185,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
-        "region__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "plain"
@@ -190,7 +201,10 @@
         "under_lake": "plain",
         "lake": "stocked",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -222,6 +236,7 @@
         "basin__edge": "plain",
         "lake__edge": "stocked",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -233,7 +248,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
-        "region__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "plain"
@@ -248,7 +264,10 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
+        "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
         "no_access": "plain",
@@ -280,6 +299,7 @@
         "basin__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -291,7 +311,8 @@
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
         "lake__label": "plain",
-        "region__label": "plain",
+        "contour__label": "plain",
+        "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "plain"
@@ -376,7 +397,10 @@
     "lake": "water",
     "lake_flowing": "water",
     "not_fishing_water": "water",
+    "lake_uncharted": "depth",
+    "depth_band": "depth",
     "contour": "depth",
+    "contour_index": "depth",
     "under_lake": "water",
     "region": "admin",
     "mu": "admin",
@@ -396,6 +420,7 @@
     "basin__edge": "water",
     "lake__edge": "water",
     "not_fishing_water__edge": "water",
+    "lake_uncharted__edge": "depth",
     "region__edge": "admin",
     "mu__edge": "admin",
     "sign_zone__edge": "access",
@@ -407,10 +432,13 @@
     "park_closed__label": "protected",
     "tidal_water__label": "water",
     "lake__label": "water",
-    "region__label": "admin",
+    "contour__label": "depth",
+    "contour_index__label": "depth",
     "mu__label": "admin",
     "stream__label": "water",
-    "stream__arrows": "water"
+    "stream__arrows": "water",
+    "region-band": "admin",
+    "region-names": "admin"
   },
   "follows": {
     "basin__edge": "basin",
@@ -1267,7 +1295,112 @@
         }
       }
     },
+    "lake_uncharted": {
+      "plain": {
+        "label": "Not charted",
+        "scale": "static",
+        "color": {
+          "token": "color.uncharted"
+        }
+      }
+    },
+    "depth_band": {
+      "plain": {
+        "label": "Depth",
+        "scale": "steps",
+        "field": "colour_m",
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "color": {
+          "token": "color.depth.0"
+        },
+        "stops": [
+          [
+            2,
+            {
+              "token": "color.depth.1"
+            }
+          ],
+          [
+            5,
+            {
+              "token": "color.depth.2"
+            }
+          ],
+          [
+            10,
+            {
+              "token": "color.depth.3"
+            }
+          ],
+          [
+            15,
+            {
+              "token": "color.depth.4"
+            }
+          ],
+          [
+            20,
+            {
+              "token": "color.depth.5"
+            }
+          ],
+          [
+            30,
+            {
+              "token": "color.depth.6"
+            }
+          ],
+          [
+            45,
+            {
+              "token": "color.depth.7"
+            }
+          ],
+          [
+            60,
+            {
+              "token": "color.depth.8"
+            }
+          ],
+          [
+            90,
+            {
+              "token": "color.depth.9"
+            }
+          ],
+          [
+            120,
+            {
+              "token": "color.depth.10"
+            }
+          ],
+          [
+            150,
+            {
+              "token": "color.depth.11"
+            }
+          ],
+          [
+            200,
+            {
+              "token": "color.depth.12"
+            }
+          ]
+        ]
+      }
+    },
     "contour": {
+      "plain": {
+        "label": "Depth",
+        "scale": "static",
+        "color": {
+          "token": "color.contour.line"
+        }
+      }
+    },
+    "contour_index": {
       "plain": {
         "label": "Depth",
         "scale": "static",
@@ -1999,12 +2132,21 @@
         }
       }
     },
+    "lake_uncharted__edge": {
+      "plain": {
+        "label": "lake_uncharted outline",
+        "scale": "static",
+        "color": {
+          "token": "color.chartshore"
+        }
+      }
+    },
     "region__edge": {
       "plain": {
         "label": "region outline",
         "scale": "static",
         "color": {
-          "token": "color.region.edge"
+          "token": "color.region.line"
         }
       }
     },
@@ -2098,12 +2240,21 @@
         }
       }
     },
-    "region__label": {
+    "contour__label": {
       "plain": {
-        "label": "region label",
+        "label": "contour label",
         "scale": "static",
         "color": {
-          "token": "color.region.edge"
+          "token": "color.contour.label"
+        }
+      }
+    },
+    "contour_index__label": {
+      "plain": {
+        "label": "contour_index label",
+        "scale": "static",
+        "color": {
+          "token": "color.contour.label"
         }
       }
     },
@@ -2323,7 +2474,9 @@
     "wetland_flowing": "section_id",
     "lake": "section_id",
     "lake_flowing": "section_id",
+    "lake_uncharted": "section_id",
     "contour": "item",
+    "contour_index": "item",
     "region": "region_id",
     "mu": "mu_id",
     "sign_zone": "area_id",
@@ -2331,7 +2484,42 @@
     "obstacle": "obstacle_id"
   },
   "widths": {
-    "contour": "width.lake.edge",
+    "contour": {
+      "token": "width.contour",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          0.3
+        ],
+        [
+          16,
+          0.6
+        ],
+        [
+          18,
+          0.9
+        ]
+      ]
+    },
+    "contour_index": {
+      "token": "width.contour.index",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          0.6
+        ],
+        [
+          14,
+          0.9
+        ],
+        [
+          18,
+          1.3
+        ]
+      ]
+    },
     "under_lake": {
       "token": "width.underlake",
       "mode": "zoom",
@@ -2357,8 +2545,8 @@
       "ramp": [
         [
           4,
-          0.5,
-          0.1
+          0.3,
+          0.06
         ],
         [
           8,
@@ -2393,8 +2581,8 @@
       ],
       "closed": [
         [
-          6,
-          1
+          4,
+          1.67
         ],
         [
           7,
@@ -2637,21 +2825,39 @@
         ]
       ]
     },
+    "lake_uncharted__edge": {
+      "token": "width.chartshore",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          0.6
+        ],
+        [
+          14,
+          0.9
+        ],
+        [
+          18,
+          1.2
+        ]
+      ]
+    },
     "region__edge": {
       "token": "width.region.edge",
       "mode": "zoom",
       "ramp": [
         [
-          5,
-          0.733
-        ],
-        [
-          8,
+          4,
           0.533
         ],
         [
-          11,
+          8,
           0.667
+        ],
+        [
+          11,
+          0.767
         ],
         [
           12,
@@ -2710,6 +2916,26 @@
         7
       ],
       "stops": [
+        [
+          5,
+          [
+            0.45,
+            0.45,
+            0.5,
+            0.7,
+            1
+          ]
+        ],
+        [
+          6,
+          [
+            0.45,
+            0.5,
+            0.6,
+            0.8,
+            1
+          ]
+        ],
         [
           7,
           [
@@ -2853,6 +3079,9 @@
     "lake": "opacity.lake",
     "lake_flowing": "opacity.lake",
     "not_fishing_water": "opacity.notfishing",
+    "lake_uncharted": "opacity.uncharted",
+    "contour": "opacity.contour",
+    "contour_index": "opacity.contour",
     "under_lake": "opacity.route",
     "region": "opacity.admin.fill",
     "mu": "opacity.admin.fill",
@@ -2861,6 +3090,8 @@
   "dashes": {
     "under_lake": "dash.route",
     "not_fishing_water__edge": "dash.notfishing",
+    "lake_uncharted__edge": "dash.chartshore",
+    "region__edge": "dash.region",
     "mu__edge": "dash.mu",
     "sign_zone__edge": "dash.sign_zone"
   },
@@ -2873,7 +3104,7 @@
     ],
     "covers": {
       "stream": 0,
-      "stream__label": 8,
+      "stream__label": 4,
       "stream__arrows": 10,
       "lake": 0,
       "lake__edge": 0,
@@ -2884,7 +3115,9 @@
       "wetland": 0,
       "wetland_flowing": 0,
       "under_lake": 0,
-      "contour": 0,
+      "depth_band": 11,
+      "contour": 11,
+      "contour_index": 11,
       "indigenous_land": 0,
       "indigenous_land__edge": 11,
       "indigenous_land__label": 12,
@@ -2913,6 +3146,42 @@
     }
   },
   "minzoomByMode": {},
+  "strokeOff": {
+    "contour": "banded",
+    "contour_index": "banded"
+  },
+  "edgeClears": {
+    "lake__edge": {
+      "mode": "surveyed",
+      "property": "survey",
+      "values": [
+        "digitised"
+      ],
+      "from": 11
+    },
+    "lake": {
+      "mode": "surveyed",
+      "property": "survey",
+      "values": [
+        "digitised"
+      ],
+      "from": 11
+    }
+  },
+  "onlyWhere": {
+    "lake_uncharted": {
+      "state": "survey",
+      "values": [
+        "digitised"
+      ]
+    },
+    "lake_uncharted__edge": {
+      "state": "survey",
+      "values": [
+        "digitised"
+      ]
+    }
+  },
   "edgeOpacities": {
     "parcel_private__edge": "opacity.parcel.edge",
     "parcel_private__casing": "opacity.land.casing.imagery",
@@ -3026,9 +3295,13 @@
       "color": "color.outside",
       "width": 1.4
     },
-    "region__label": {
+    "contour__label": {
       "color": "color.outside",
-      "width": 2
+      "width": 1.4
+    },
+    "contour_index__label": {
+      "color": "color.outside",
+      "width": 1.4
     },
     "mu__label": {
       "color": "color.outside",
@@ -3088,10 +3361,32 @@
       "spacing": 4,
       "weight": 1.2,
       "cross": false
+    },
+    "lake_uncharted": {
+      "token": "color.uncharted",
+      "ground": 0,
+      "stripe": 0.35,
+      "darken": 0,
+      "spacing": 7,
+      "weight": 0.8,
+      "cross": false
     }
   },
   "themes": {
     "cvd": {
+      "color.region.line": "#8B857F",
+      "color.label.region": "#8B857F",
+      "dash.region": [
+        5,
+        2,
+        1,
+        2
+      ],
+      "opacity.region.band": 0.11,
+      "width.region.band": 5,
+      "color.ui.basemap.ground": "#E5E2DB",
+      "color.ui.basemap.water": "#82CDD6",
+      "opacity.ground.cover": 0.65,
       "color.water.mapped": "#0B6987",
       "color.water.unmapped": "#7F8C99",
       "color.highlight": "#C04400",
@@ -3133,14 +3428,38 @@
         3,
         2
       ],
-      "color.contour.line": "#000040",
+      "color.contour.label": "#0030B8",
+      "color.contour.line": "#EFE6B0",
       "color.park.fill": "#cfe3b4",
       "color.park.edge": "#5F8A3C",
       "color.reserve.fill": "#AA7BF6",
       "color.noaccess.fill": "#3B6568",
       "color.mu.edge": "#8B857F",
       "color.label.place": "#3a4043",
-      "width.lake.edge": 0.8,
+      "width.contour": 1,
+      "width.contour.index": 1,
+      "color.chartshore": "#002823",
+      "width.chartshore": 1,
+      "color.uncharted": "#002823",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
+      "opacity.contour": 0.6,
+      "color.depth.0": "#DCEDF8",
+      "color.depth.1": "#CADDEC",
+      "color.depth.2": "#B9CEE0",
+      "color.depth.3": "#A7BED5",
+      "color.depth.4": "#95AEC9",
+      "color.depth.5": "#849EBD",
+      "color.depth.6": "#728EB2",
+      "color.depth.7": "#607FA6",
+      "color.depth.8": "#4F6F9A",
+      "color.depth.9": "#3D5F8E",
+      "color.depth.10": "#2B5082",
+      "color.depth.11": "#1A4077",
+      "color.depth.12": "#08306B",
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.3,
       "opacity.notfishing": 0.9,
@@ -3151,8 +3470,8 @@
         1,
         2.5
       ],
-      "color.survey.digitised": "#0E7C86",
-      "color.survey.sheet": "#7BA4B8",
+      "color.survey.digitised": "#101E4D",
+      "color.survey.sheet": "#7B3294",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -3316,6 +3635,19 @@
       ]
     },
     "dark": {
+      "color.region.line": "#B8B8B8",
+      "color.label.region": "#B8B8B8",
+      "dash.region": [
+        5,
+        2,
+        1,
+        2
+      ],
+      "opacity.region.band": 0.11,
+      "width.region.band": 5,
+      "color.ui.basemap.ground": "#121618",
+      "color.ui.basemap.water": "#31353F",
+      "opacity.ground.cover": 1,
       "color.water.mapped": "#38B6DE",
       "color.water.unmapped": "#93A0AB",
       "color.highlight": "#ff77b8",
@@ -3357,14 +3689,38 @@
         3,
         2
       ],
-      "color.contour.line": "#000040",
+      "color.contour.label": "#D2D8E1",
+      "color.contour.line": "#C8F4FF",
       "color.park.fill": "#22371f",
       "color.park.edge": "#4e7a44",
       "color.reserve.fill": "#4d3320",
       "color.noaccess.fill": "#4a2a2a",
       "color.mu.edge": "#B8B8B8",
       "color.label.place": "#D2D8E1",
-      "width.lake.edge": 0.8,
+      "width.contour": 1,
+      "width.contour.index": 1,
+      "color.chartshore": "#D2C8FA",
+      "width.chartshore": 1,
+      "color.uncharted": "#D2C8FA",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
+      "opacity.contour": 0.65,
+      "color.depth.0": "#8DD2D6",
+      "color.depth.1": "#77C8D3",
+      "color.depth.2": "#61BDD1",
+      "color.depth.3": "#4CB2CF",
+      "color.depth.4": "#37A6CE",
+      "color.depth.5": "#2399CD",
+      "color.depth.6": "#138CCB",
+      "color.depth.7": "#0E7EC9",
+      "color.depth.8": "#176FC6",
+      "color.depth.9": "#235FC2",
+      "color.depth.10": "#2D4EBD",
+      "color.depth.11": "#363CB6",
+      "color.depth.12": "#3D26AE",
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.28,
       "opacity.notfishing": 0.85,
@@ -3375,8 +3731,8 @@
         4,
         3
       ],
-      "color.survey.digitised": "#30D0D4",
-      "color.survey.sheet": "#617C8C",
+      "color.survey.digitised": "#6F7FFF",
+      "color.survey.sheet": "#FF8A4C",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -3540,6 +3896,19 @@
       ]
     },
     "light": {
+      "color.region.line": "#7F7C79",
+      "color.label.region": "#7F7C79",
+      "dash.region": [
+        5,
+        2,
+        1,
+        2
+      ],
+      "opacity.region.band": 0.11,
+      "width.region.band": 5,
+      "color.ui.basemap.ground": "#E5E2DB",
+      "color.ui.basemap.water": "#82CDD6",
+      "opacity.ground.cover": 0.65,
       "color.water.mapped": "#4A90E2",
       "color.water.unmapped": "#7F8C99",
       "color.highlight": "#c2187a",
@@ -3581,14 +3950,38 @@
         3,
         2
       ],
-      "color.contour.line": "#000040",
+      "color.contour.label": "#0820A8",
+      "color.contour.line": "#15181C",
       "color.park.fill": "#17604A",
       "color.park.edge": "#17604A",
       "color.reserve.fill": "#e0b48c",
       "color.noaccess.fill": "#d2a2a2",
       "color.mu.edge": "#7F7C79",
       "color.label.place": "#3a4043",
-      "width.lake.edge": 0.8,
+      "width.contour": 1,
+      "width.contour.index": 1,
+      "color.chartshore": "#002823",
+      "width.chartshore": 1,
+      "color.uncharted": "#002823",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
+      "opacity.contour": 0.5,
+      "color.depth.0": "#DCEDF8",
+      "color.depth.1": "#CADDEC",
+      "color.depth.2": "#B9CEE0",
+      "color.depth.3": "#A7BED5",
+      "color.depth.4": "#95AEC9",
+      "color.depth.5": "#849EBD",
+      "color.depth.6": "#728EB2",
+      "color.depth.7": "#607FA6",
+      "color.depth.8": "#4F6F9A",
+      "color.depth.9": "#3D5F8E",
+      "color.depth.10": "#2B5082",
+      "color.depth.11": "#1A4077",
+      "color.depth.12": "#08306B",
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.45,
       "opacity.notfishing": 0.9,
@@ -3599,8 +3992,8 @@
         4,
         3
       ],
-      "color.survey.digitised": "#0E7C86",
-      "color.survey.sheet": "#7BA4B8",
+      "color.survey.digitised": "#122A8F",
+      "color.survey.sheet": "#C2410C",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -3804,7 +4197,7 @@
     "color.status.no_access": {
       "type": "color",
       "themeable": true,
-      "$comment": "NO PUBLIC ACCESS (T54, T165) — not a regulation: a section MOSTLY inside land the public may not enter (the `no_access` layer's closed land: the Coquitlam, Seymour and Capilano watersheds, military ranges), on the regulations map only (@app/core `access.ts`, `noPublicAccess`). A GREY drawn DOTTED (owner 2026-10-23, T165: \"maybe the stream color through no access areas should be dotted grey? like under lakes but a little more visible?\"): the stream line is hidden there and `stream-noaccess` (runtime-style.ts, its own layer because `line-dasharray` cannot vary per feature) draws the dots, so the PATTERN is the main cue; a no-access lake is filled in this grey. The warning itself is on the Regulations page (`color.ui.warning`, the T147 block). A grey has no hue, so it is held by lightness (handoff/PLAN/app-integration/T165-shots/grey.mjs, tools/status-colours-distinct.test.ts): a dark warm grey in light and cvd, darker than the solid `water.unmapped` grey and the dashed boundaries; a warm mid grey in dark, between the deep-blue base and the lighter boundary and missing greys. Before T165 it was a hue of its own (T54 indigo, T146 spruce / ice cyan), which the owner found 'too benign'."
+      "$comment": "NO PUBLIC ACCESS (T54, T165) — not a regulation: a section MOSTLY inside land the public may not enter (the `no_access` layer's closed land: the Coquitlam, Seymour and Capilano watersheds, military ranges), on the regulations map only (@app/core `access.ts`, `noPublicAccess`). A GREY drawn DOTTED (owner 2026-10-23, T165: \"maybe the stream color through no access areas should be dotted grey? like under lakes but a little more visible?\"): the stream line is hidden there and `stream-noaccess` (runtime-style.ts, its own layer because `line-dasharray` cannot vary per feature) draws the dots, so the PATTERN is the main cue; a no-access lake is filled in this grey. The warning itself is on the Regulations page (`color.ui.warning`, the T147 block). A grey has no hue, so it is held by lightness (docs/app-integration/T165-shots/grey.mjs, tools/status-colours-distinct.test.ts): a dark warm grey in light and cvd, darker than the solid `water.unmapped` grey and the dashed boundaries; a warm mid grey in dark, between the deep-blue base and the lighter boundary and missing greys. Before T165 it was a hue of its own (T54 indigo, T146 spruce / ice cyan), which the owner found 'too benign'."
     },
     "color.flow.f1": {
       "type": "color",
@@ -3968,7 +4361,117 @@
     "color.contour.line": {
       "type": "color",
       "themeable": true,
-      "$comment": "digitised depth contours"
+      "$comment": "(T1269) depth lines drawn from the atlas layer `depth_contour`: the 1-5 m lines and the 10 m index lines; held off every lake fill by status-colours-distinct.test.ts"
+    },
+    "color.contour.label": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1269) the depth number along a depth line: a label ink (the same value as one of the four the label test allows), over the paper halo. Light and colour-blind: the water-label blue; dark: the place-label grey, because the blue sank into the dark lake"
+    },
+    "width.contour": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1269) scales the depth line's zoom curve (`contour`: the lines between the 10 m ones, from z12)"
+    },
+    "width.contour.index": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1269) scales the 10 m index line's zoom curve (`contour_index`, from z11): heavier than `width.contour`"
+    },
+    "color.chartshore": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner 2026-11-29: \"maybe only a dotted line for the fwa lake outline?\") a charted lake's FWA shore over its depth bands (`lake_chart_shore`): quiet, dotted, read on the bands and on the ground"
+    },
+    "color.uncharted": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner 2026-11-29 01:24: \"We should have partial maps showing a hatched fill in the uncharted part like if only half a lake has chart\") the hatch of a charted lake's water the chart does not cover (`lake_uncharted`, under the bands): the shore's own ink, so it reads as part of the map's outline and never as a depth step"
+    },
+    "opacity.uncharted": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1289) the uncharted hatch's opacity (the hatch image carries its own stripe alpha)"
+    },
+    "width.chartshore": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1289) scales the charted lake's dotted FWA shore (`lake_chart_shore`): a hairline"
+    },
+    "dash.chartshore": {
+      "type": "dash",
+      "themeable": false,
+      "$comment": "(T1289) the charted lake's FWA shore: dotted (short dashes), so it reads as an outline and never as a depth line"
+    },
+    "opacity.contour": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1289) the depth lines drawn over the colour bands: quieter, so the fills carry the picture and the lines only edge them"
+    },
+    "color.depth.0": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner: option A; 2026-11-28 \"finer steps in the shallow non linear scale\") the depth band whose deep edge is at most 2 m: the palest of the 13 fixed steps (`depth_band`)"
+    },
+    "color.depth.1": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 2 m, at most 5 m"
+    },
+    "color.depth.2": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 5 m, at most 10 m"
+    },
+    "color.depth.3": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 10 m, at most 15 m"
+    },
+    "color.depth.4": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 15 m, at most 20 m"
+    },
+    "color.depth.5": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 20 m, at most 30 m"
+    },
+    "color.depth.6": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 30 m, at most 45 m"
+    },
+    "color.depth.7": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 45 m, at most 60 m"
+    },
+    "color.depth.8": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 60 m, at most 90 m"
+    },
+    "color.depth.9": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 90 m, at most 120 m"
+    },
+    "color.depth.10": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 120 m, at most 150 m"
+    },
+    "color.depth.11": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 150 m, at most 200 m"
+    },
+    "color.depth.12": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 200 m: the darkest step"
     },
     "color.park.fill": {
       "type": "color",
@@ -3998,10 +4501,6 @@
       "type": "color",
       "themeable": true,
       "$comment": "A TOWN. The pin that marks one on the map and the places group's heading in search (`palette.place`). NEUTRAL, like the basemap's own city labels (Protomaps draws them #5c5c5c / #999999), and darkened to hold 4.5:1 as text. It was an orange (#A64B00 light, #F59E4B dark) — and under deuteranopia that orange sat ΔE2000 0.7 from `status.restricted`, the amber of the permit-only hatch drawn on the very map the town pin stands on (2.2 in the dark theme). No warm hue clears closed, restricted, own and the highlight at once for a dichromat (searched: only near-black and near-white do), so the town gave up hue; the warm `color.ui.place-band` behind its rows still says NOT WATER."
-    },
-    "width.lake.edge": {
-      "type": "number",
-      "themeable": false
     },
     "width.admin.edge": {
       "type": "number",
@@ -4706,6 +5205,46 @@
       "type": "number",
       "themeable": true,
       "$comment": "(T735, owner 2026-11-16: look C) the in-season casing's opacity on the water's OTHER parts when `flag.selection.edge` is 1, so it does not compete with the part you are on. Dark 0.35; the other themes 1 (today's)."
+    },
+    "color.region.line": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1208, look A, owner 2026-11-26) The region boundary's line and its band: the boundary grey (a NEUTRAL: T47 keeps every boundary off every status under each colour-vision type, so the prototype's violet-grey was not built), DASHED (`dash.region`) and thinner, with a soft band inside, so it never reads as a road (the solid line did: T1200)."
+    },
+    "color.label.region": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1208) \"Region n\", named once per region from its fixed label point (`region-labels.json`)."
+    },
+    "dash.region": {
+      "type": "dash",
+      "themeable": false,
+      "$comment": "(T1208) The region boundary's DASH-DOT (in line widths): a long dash and a dot, so it is not a road and not the no-access dots (`dash.route`, dashes only); the Map key draws it (`regionEdgeStyle`)."
+    },
+    "opacity.region.band": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1208) The soft band just inside each region's edge (`line-offset`): a tint, not a line."
+    },
+    "width.region.band": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1208) The band's width at z8 (half that at z4); offset inward by half its width."
+    },
+    "color.ui.basemap.ground": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1208) UI-family: the basemap's paper, a fill under everything (never a line beside a line, so not in the line palette rule): the basemap's ground (Protomaps `earth`). Held to T47's floors like the water (tools/status-colours-distinct.test.ts reads it from the theme): the lighter #EFEDE8 the look first used put closed / own as a thin line at 20.6 (floor 21), so light is L90 (#E5E2DB, near the flavour's own); dark a step off #141414 (no access / closed, 8.4 < 8.5)."
+    },
+    "color.ui.basemap.water": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1208) The basemap's sea and its own river and lake fills, one colour. MEASURED, NOT CHOSEN BY EYE: every status lake is drawn over it and every status line over rivers of it, so tools/status-colours-distinct.test.ts reads it from the theme and holds every T47 floor on it (review of T1208). The light tint of the lakes' blue the look first used (#A9C6EE) took closed / base as a lake fill from 35.1 to 32.6 (floor 35); a search of every water in reach found only the cyan family passing, so light and cvd keep a cyan near the flavour's own; dark a step off the flavour's #333333 (closed / own as lake fills, 21.9 < 22)."
+    },
+    "opacity.ground.cover": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1208) The basemap's land cover (to z7) and woods: quieter in the light theme so the water leads; 1 = the flavour's own."
     }
   },
   "enums": {

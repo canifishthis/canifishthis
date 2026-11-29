@@ -201,7 +201,6 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui-native/src/regs/synopsisPdf.native.ts": { n: 3, why: "held check / bounded retry, thrown at the end (the alternate path reports, T994); T360: the next open waits for this one to END (its failure is its own caller's)" },
   "packages/ui-native/src/regs/synopsisPdf.web.ts": { n: 1, why: "a label write, then close and rethrow" },
   "packages/ui-native/src/regs/useAnchors.ts": { n: 1, why: "not laid out yet" },
-  "packages/ui-native/src/shell/SpotHost.tsx": { n: 1, why: `no fix for parking: said (parkingNoFix); ${ENV}` },
   "packages/ui-native/src/shell/prewarm.native.ts": { n: 1, why: WARM },
   "packages/ui/src/chart.ts": { n: 2, why: `${WARM} (askOnce keeps no failure; the chart's own ask shows and reports)` },
   "packages/ui/src/crashReport.ts": { n: 15, why: "the reporter's own guards: reporting cannot report itself" },
@@ -213,7 +212,8 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/myLocation.ts": { n: 1, why: `location refused: said (refusedLine); ${ENV}` },
   "packages/ui/src/net.ts": { n: 1, why: PREF },
   "packages/ui/src/photos.ts": { n: 1, why: "an orphaned photo file, not a lost record" },
-  "packages/ui/src/share.ts": { n: 1, why: `${WARM} (T737: an unnamed reach's lines fetched ahead before its share link is made; shareLink's own read of the file asks again and reports via reportFailure)` },
+  "packages/ui/src/zoomButtons.ts": { n: 1, why: "(T1214) the read that failed is HELD, not dropped: `reportLoadFailure` (said by `ZoomButtonsRoot` on mount) reports it once the app's failure sink exists; at module scope there is none yet" },
+"packages/ui/src/share.ts": { n: 1, why: `${WARM} (T737: an unnamed reach's lines fetched ahead before its share link is made; shareLink's own read of the file asks again and reports via reportFailure)` },
   "packages/ui/src/place.ts": { n: 1, why: "hands it to `onMissing`, which reports (systemBack.web.ts)" },
   // (T767) the open water's other regions (useWaterRegionsAhead) now report their failure: no longer listed
   "packages/ui/src/prefetch.ts": { n: 3, why: `${PROBE}; ${CAP} (battery)` },

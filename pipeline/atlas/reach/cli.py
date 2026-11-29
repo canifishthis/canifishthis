@@ -69,7 +69,7 @@ def main() -> int:
     from pipeline.common.section_handles import digest_for
     # THE USER'S KNOWN-STEELHEAD LIST (curated; a missing file raises) — `reach.steelhead`: a
     # presence indicator, it binds no rule.
-    from pipeline.atlas.reach.steelhead import load_list
+    from pipeline.atlas.reach.steelhead import load_barriers, load_list
     # THE ATLAS'S TIDAL WATER (T678): its graph nodes (plan 5) checked against its one tidal record, or the record of an
     # atlas built before plan 5 — read, never recomputed; an atlas cut before the coast rule is refused
     from pipeline.atlas.splits import coast as _coast
@@ -77,7 +77,8 @@ def main() -> int:
     print(f"  tidal: the atlas's tidal water ({'its graph nodes, = ' if _coast.record_on_nodes(build) else ''}"
           f"{_coast.TIDAL_RECORD}, {len(rec):,} section(s))")
     result = build_reaches(entries, registry, graph, build=build.name,
-                           handles=digest_for(build), steelhead_list=load_list(), tidal_record=rec)
+                           handles=digest_for(build), steelhead_list=load_list(), tidal_record=rec,
+                           steelhead_barriers=load_barriers())
     r = result.report
     # T546 item 7: the curated override ids this registry lacks — the matcher's `unresolved_ids` had no reader,
     # so a partly resolved override bound the ids that resolved and dropped the rest unseen
@@ -156,19 +157,20 @@ def main() -> int:
         dfo_diags: list = []
         # T632 (owner 2026-11-11): the run's tidal water comes out of every DFO place but those with a stated reason
         rows = dfo_salmon.resolve_all(registry, graph, outside=result.outside or None, diagnostics=dfo_diags,
-                                      tidal=result.tidal, keep_tidal=dfo_salmon.load_tidal_calls())
+                                      tidal=result.tidal, keep_tidal=dfo_salmon.load_tidal_calls(),
+                                      stops=result.stops)
         cut = sum(d["payload"].get("removed", 0) for d in dfo_diags if d["kind"] == "tidal")
         print(f"  dfo tidal    {sum(1 for d in dfo_diags if d['kind'] == 'tidal'):,} place(s) lost {cut:,} tidal "
               "section(s) (T632)")
         # (T1029, review #112) the one-bank tributary walk's tally: in report.json, and every tributary kept with no side
-        # read named loudly (keeping it is a PROPOSAL until the owner rules; T1084 lists FWA's UNKNOWN streams)
+        # read WARNED on (owner 2026-11-27: kept closed, and warned; the release's checks list it again; T1084 lists
+        # FWA's UNKNOWN streams)
         ob = dfo_salmon.one_bank_counts(dfo_diags)
         print(f"  dfo one-bank {ob['places']:,} place(s) with tributaries: {ob['kept']:,} kept, "
               f"{ob[dfo_salmon.TRIB_OTHER_BANK]:,} on the other bank, {ob[dfo_salmon.TRIB_SIDE_UNDETERMINED]:,} "
               "with no side read")
-        for lid, secs in ob["undetermined_by_place"].items():
-            print(f"!!   dfo {lid}  {len(secs)} tributary section(s) KEPT with no side read (a proposal, T1029): "
-                  f"{', '.join(secs[:12])}{' …' if len(secs) > 12 else ''}")
+        for line in dfo_salmon.one_bank_unread_lines(ob):
+            print(f"!!   {line}")
         rp = Path(args.out) / "report.json"
         rep = json.loads(rp.read_text(encoding="utf-8"))
         rep["dfo_one_bank"] = ob
@@ -222,6 +224,9 @@ def main() -> int:
             print(_wr.lost_message(_diff))
     # T546 item 2: and on a row with rules whose scope does not resolve (its rules are held unresolved)
     ask(scope_gate, result.bindings)
+    # (T1259) and on an assigned line's old water reached as its new water's tributary (book rows and DFO places)
+    from pipeline.atlas.reach.build import line_owner_gate
+    ask(line_owner_gate, graph, registry, entries, result.bindings, rows if args.out else None)
     # T632 (owner 2026-11-11): EVERY unplaced piece — any reason, a rule's or a DFO place's — stops the run unless the
     # owner accepted it (`unplaced_piece_calls.json` `accepted`); the DFO places are placed only with --out
     ask(unplaced_gate, list(r.unplaced) + (dfo_salmon.unplaced(dfo_diags) if args.out else []),

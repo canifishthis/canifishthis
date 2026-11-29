@@ -81,6 +81,9 @@ def world(tmp_path: Path, monkeypatch):
                 "unresolved_changed": 0, "licensing_changed": 0, "rules": {}, "unresolved": {}, "licensing": {}}
 
     monkeypatch.setattr(R, "release_root", lambda: root)
+    # (T1270) the app's open-records check: none open unless a test says so (`w["records"]`: release -> (code, said))
+    w["records"] = lambda release: (0, "records: none open")
+    monkeypatch.setattr(R, "open_records", lambda release, commit=None: w["records"](release))
     monkeypatch.setattr(R, "reach_dir", lambda: reaches)
     monkeypatch.setattr(R, "HOME", tmp_path / "home")
     monkeypatch.setattr(R, "LEDGER", tmp_path / "home" / "ledger.json")
@@ -194,6 +197,10 @@ def world(tmp_path: Path, monkeypatch):
         w["gauge_records_since"].append(since)
         return list(w["gauge_records"]), "gauge level records: " + ("; ".join(w["gauge_records"]) or "none moved")
     monkeypatch.setattr(R, "gauge_records", gauge_records)
+    # (T1029) the one-bank tributaries kept with no side read: read the reach run's report.json (pinned below)
+    w["one_bank"] = []
+    monkeypatch.setattr(R, "one_bank_unread", lambda: (
+        list(w["one_bank"]), "one-bank tributaries with no side read: " + ("; ".join(w["one_bank"]) or "none")))
     monkeypatch.setattr(R, "diff_summary", lambda rep: f"{rep['rules_changed']} rule(s) bind different sections")
     # the manifest check's real body reads the size gate and publish.plan over real release files: pinned elsewhere
     monkeypatch.setattr(R, "manifest_problems", lambda rid: list(w.get("manifest_problems", [])))
@@ -258,6 +265,12 @@ def world(tmp_path: Path, monkeypatch):
     w["staging_serves"] = NEW
     monkeypatch.setattr(R, "staging_release", lambda: w["staging_serves"])
     monkeypatch.setattr(R, "after_chores", lambda rid: f"after the release: chores for {rid}")
+    # (T1161) the Mac: macOS on power, a fake pmset and a fake caffeinate that only records its pid (nothing here
+    # reads the real power source or holds the real Mac awake)
+    w["pmset"], w["caffeinated"] = "Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t100%; charged; 0:00 remaining", []
+    monkeypatch.setattr(R, "is_macos", lambda: True)
+    monkeypatch.setattr(R, "pmset_batt", lambda: w["pmset"])
+    monkeypatch.setattr(R, "start_caffeinate", lambda pid: w["caffeinated"].append(pid))
     return w
 
 
@@ -319,6 +332,71 @@ def test_a_moved_gauge_level_record_is_its_own_line_and_never_stops_the_release(
     assert rec["checks"]["gauge_records"] == [line]
     assert line in (R.HOME / "checks" / NEW / "gauge_records.txt").read_text()
     assert world["gauge_records_since"] == ["c0ffee"]                     # the live release's commit
+
+
+def test_a_one_bank_tributary_with_no_side_read_is_warned_and_never_stops_the_release(world, capsys):
+    """(T1029, owner 2026-11-27: "keep it closed ... but ... we should add a thing that warns us if this is ever a thing")
+    each one-bank place keeping a tributary with no side read is its own WARNING line in the checks, in the stage's
+    summary, written beside the checks and kept on the ledger; the release still ships."""
+    from pipeline.atlas.reach.dfo_salmon import ONE_BANK_UNREAD_WARNING
+    line = f"{ONE_BANK_UNREAD_WARNING} 6:kit:bank: 2 tributary section(s) KEPT with no side read …: c:0, d:0"
+    world["one_bank"] = [line]
+    assert _staging() == 0
+    out = capsys.readouterr().out
+    assert line in out and "WARNING: 1 one-bank place(s) keep a tributary with no side read (T1029, see above)" in out
+    assert json.loads(R.LEDGER.read_text())["releases"][NEW]["checks"]["one_bank_unread"] == [line]
+    assert line in (R.HOME / "checks" / NEW / "one_bank_unread.txt").read_text()
+
+
+def test_no_one_bank_warning_when_every_side_is_read(world, capsys):
+    assert _staging() == 0
+    out = capsys.readouterr().out
+    assert "one-bank place(s) keep a tributary" not in out and "one-bank tributaries NOT counted" not in out
+    assert json.loads(R.LEDGER.read_text())["releases"][NEW]["checks"]["one_bank_unread"] == []
+
+
+def test_one_bank_unread_reads_the_reach_runs_tally(tmp_path, monkeypatch):
+    """The real `one_bank_unread` over the candidate's reach report.json `dfo_one_bank`: a place holding a tributary with
+    no side read fires one WARNING line naming it; today's shape (1 place, 12 kept, none unread) fires none; a report
+    with no tally (unreadable, or from before T1029) is said and recorded, never read as none."""
+    from pipeline.atlas.reach.dfo_salmon import ONE_BANK_UNREAD_WARNING
+    monkeypatch.setattr(R, "reach_dir", lambda: tmp_path)
+    rep = tmp_path / "report.json"
+
+    def tally(und: dict) -> None:
+        rep.write_text(json.dumps({"digest": "d", "dfo_one_bank": {
+            "places": 1, "kept": 12, "tributary_other_bank": 0,
+            "tributary_side_undetermined": sum(len(v) for v in und.values()), "undetermined_by_place": und}}))
+    tally({"6:kitimat-river:on-west-bank": ["360639090:0", "360639090:1519"]})
+    lines, txt = R.one_bank_unread()
+    assert len(lines) == 1 and lines[0].startswith(f"{ONE_BANK_UNREAD_WARNING} 6:kitimat-river:on-west-bank: 2 ")
+    assert "360639090:0, 360639090:1519" in lines[0] and "1 place(s) WARNED, kept in the place under its rule" in txt
+    tally({})
+    assert R.one_bank_unread() == ([], "one-bank tributaries with no side read (T1029): none (1 place(s) with "
+                                       "tributaries, 12 kept, 0 on the other bank)")
+    rep.write_text(json.dumps({"digest": "d"}))                           # a reach run from before T1029
+    lines, txt = R.one_bank_unread()
+    assert lines[0].startswith(R.ONE_BANK_UNCOUNTED) and "KeyError" in lines[0] and lines[0] in txt
+    # a tally that lacks a key, or is not a mapping, is "could not be counted", never none (W46)
+    rep.write_text(json.dumps({"digest": "d", "dfo_one_bank": {"places": 1, "kept": 12, "tributary_other_bank": 0}}))
+    lines, _ = R.one_bank_unread()
+    assert lines[0].startswith(R.ONE_BANK_UNCOUNTED) and "KeyError: 'undetermined_by_place'" in lines[0]
+    rep.write_text(json.dumps({"digest": "d", "dfo_one_bank": {"undetermined_by_place": {}}}))      # no counts
+    lines, _ = R.one_bank_unread()
+    assert lines[0].startswith(R.ONE_BANK_UNCOUNTED) and "KeyError: 'places'" in lines[0]
+    for bad in (None, [], {"places": 1, "kept": 0, "tributary_other_bank": 0, "undetermined_by_place": ["x:0"]}):
+        rep.write_text(json.dumps({"digest": "d", "dfo_one_bank": bad}))
+        lines, _ = R.one_bank_unread()
+        assert len(lines) == 1 and lines[0].startswith(R.ONE_BANK_UNCOUNTED), bad
+    rep.unlink()
+    lines, _ = R.one_bank_unread()
+    assert lines[0].startswith(R.ONE_BANK_UNCOUNTED) and "FileNotFoundError" in lines[0]
+
+
+def test_an_uncounted_one_bank_tally_ships_said_in_the_stage_summary(world, capsys):
+    world["one_bank"] = [f"{R.ONE_BANK_UNCOUNTED} reaches/full/report.json gives no `dfo_one_bank` tally (KeyError)"]
+    assert _staging() == 0
+    assert "one-bank tributaries NOT counted (see above)" in capsys.readouterr().out
 
 
 def test_gauge_records_reads_the_datum_file_at_the_live_commit(monkeypatch):
@@ -400,15 +478,19 @@ def test_an_atlas_behind_its_curated_inputs_stops_naming_the_file(world, capsys)
     assert world["calls"] == [] and _latest(world) == LIVE
     with pytest.raises(SystemExit):
         _staging(ship_stale_atlas=" ")
+    world["atlas_behind"].append("pipeline/atlas/graph/names.py (code): changed since the atlas was built")
     assert _staging(ship_stale_atlas="owner: names only, rebuild next week") == 0
-    assert "SHIPPED ANYWAY (--ship-stale-atlas): owner: names only, rebuild next week" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "SHIPPED ANYWAY (--ship-stale-atlas): owner: names only, rebuild next week" in out
+    # (T1171, third review of #286, M3) every reason it shipped behind is printed, not a count
+    assert "cuts.json (curated:waters.cuts): changed" in out and "pipeline/atlas/graph/names.py (code): changed" in out
 
 
 def test_the_dry_run_says_whether_the_atlas_is_behind(world, capsys):
     world["atlas_behind"] = ["slough_calls.json (curated:waters.slough_calls): changed since the atlas was built"]
     assert R.main(["--staging", "--dry-run"]) == 0
     out = capsys.readouterr().out
-    assert "WOULD STOP: the atlas is behind 1 input(s)" in out and "slough_calls.json" in out
+    assert "WOULD STOP: the atlas NEEDS REBUILDING: 1 reason(s)" in out and "slough_calls.json" in out
     world["atlas_behind"] = []
     assert R.main(["--staging", "--dry-run"]) == 0
     assert "ok: the atlas is current with its curated inputs" in capsys.readouterr().out
@@ -788,6 +870,58 @@ def test_a_changed_golden_page_stops_uncommitted_until_its_own_token_is_accepted
     assert "1 the release made" in capsys.readouterr().err
     world["pushed"], world["unpushed"] = True, []
     assert _staging() == 0 and _latest(world) == NEW
+
+
+def test_a_moved_answer_pin_stops_with_the_pages_and_a_moved_count_is_committed(world, capsys, monkeypatch):
+    """(T1135) the re-cut records the release pins: a moved `answers: false` pin (a count) is committed with the release
+    id, no stop; a moved `answers: true` pin (words an angler reads) stops like a golden page, named, until the same
+    --accept-fixtures token (one token covers the pages and the pins)."""
+    pins = "app/fixtures/golden/release-pins.json"
+    moved = {pins: []}
+    monkeypatch.setattr(R.RF, "moved_answer_pins", lambda p, rev="HEAD": moved.get(p, []))
+    world["recut_changed"] = ["app/fixtures/golden/taps.json", pins]
+    assert R.main(["--staging", "--push"]) == 0                              # a count moved: committed, no stop
+    assert world["recuts_committed"] == [(NEW, "renumber only")] and "pins 1" in capsys.readouterr().out
+
+
+def test_a_moved_sentence_pin_stops_until_its_token(world, capsys, monkeypatch):
+    pins = "pipeline/tests/fixtures/release-pins.json"
+    monkeypatch.setattr(R.RF, "moved_answer_pins", lambda p, rev="HEAD": ["answers26.williston.applies"] if p == pins else [])
+    world["recut_changed"] = ["app/fixtures/golden/taps.json", pins]
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert "STOPPED at follows" in err and "nothing was committed" in err and "--accept-fixtures tok-2" in err
+    assert f"{pins} — answer pin(s) moved: answers26.williston.applies" in err and "git diff -- " in err
+    assert world["recuts_committed"] == []
+    assert _staging(accept_fixtures="tok-2") == 1 and world["recuts_committed"] == [(NEW, "golden pages accepted")]
+
+
+def test_a_moved_answer_pin_still_stops_when_the_golden_pages_only_renumbered(world, capsys, monkeypatch):
+    """(T1135 review) the renumber auto-accept covers golden pages only: a moved answer pin beside them still stops."""
+    pins, page = "app/fixtures/golden/release-pins.json", "app/packages/ui-native/src/regs/fixtures/glenn_501.json"
+    monkeypatch.setattr(R.RF, "moved_answer_pins", lambda p, rev="HEAD": ["sourceLine.rowPages.glenn_501"] if p == pins else [])
+    asked = []
+    monkeypatch.setattr(R, "recut_renumbered", lambda pages: asked.append(list(pages)) or (True, "1 page renumbered"))
+    world["recut_changed"] = [pins, page]
+    assert _staging() == 1
+    err = capsys.readouterr().err
+    assert asked == [[page]] and f"{pins} — answer pin(s) moved: sourceLine.rowPages.glenn_501" in err
+    assert "STOPPED at follows" in err and world["recuts_committed"] == []
+
+
+def test_a_broken_pins_file_is_a_stop_never_a_traceback_or_an_accept(world, capsys, monkeypatch):
+    pins = "pipeline/tests/fixtures/release-pins.json"
+
+    def broken(p, rev="HEAD"):
+        raise R.RF.PinsFileError(f"{p}: pin 'x' is \"y\", not {{...}}; it is written by `{R.RF.REFRESH_PINS}`")
+    monkeypatch.setattr(R.RF, "moved_answer_pins", broken)
+    world["recut_changed"] = [pins]
+    for kw in ({}, {"accept_fixtures": "tok-1"}):
+        assert _staging(**kw) == 1
+        err = capsys.readouterr().err
+        assert "STOPPED at follows" in err and "a release-pins file that is not one" in err and "pin 'x'" in err
+        assert "node app/tools/regs-recut/sync.mjs --release" in err and "Traceback" not in err
+        assert world["recuts_committed"] == []
 
 
 def test_push_never_pushes_a_commit_the_release_did_not_make(world, capsys):
@@ -1645,7 +1779,7 @@ def test_a_rerun_does_not_rebuild_what_this_release_built(world, capsys):
     world["commits"] = {"abc123"}
     world["recut_changed"] = ["app/packages/ui-native/src/regs/fixtures/glenn_501.json"]
     assert _staging() == 1 and [c for c, _ in world["calls"]].count("build") == 1     # stopped at the golden page
-    world["committed_since"] = {"app/fixtures/golden/taps.json", "handoff/PLAN/STATUS.md"}
+    world["committed_since"] = {"app/fixtures/golden/taps.json", "docs/STATUS.md"}
     capsys.readouterr()
     assert _staging(accept_fixtures="tok-1") == 1 and [c for c, _ in world["calls"]].count("build") == 1
     assert "nothing a build reads was committed since — not rebuilt (T788 #10" in capsys.readouterr().out
@@ -2205,6 +2339,109 @@ def test_the_shipping_branch_is_named_once():
 
 # ── (T1062) release candidates: the final tag, production's check, and the real git under them ──────────────────────
 
+_REAL_OPEN_RECORDS = R.open_records      # (T1270) the real check, kept before the `world` fixture stubs it
+
+
+def test_final_refuses_an_open_record_and_staging_only_prints_it(world, capsys):
+    """(T1270) a final release never ships with the app's open record (the permission for the vector lake depth maps) still
+    `not-recorded`: `--final` refuses, naming the record, the file to edit and the command; a staging ship prints it loudly
+    and goes on; a check that cannot run stops both. Mutation: drop the
+    `open_records` call in `final()`: this fails."""
+    seen = []
+    open_say = "OPEN RECORDS (1): depth-permission [BLOCKS a final release]"
+    world["records"] = lambda release: (seen.append(release), (1 if release else 0, open_say))[1]
+    assert _staging() == 0                                                     # staging: printed, never stopped
+    out = capsys.readouterr().out
+    assert open_say in out and seen[0] is False
+    assert R.main(["--final", "0.9.0"]) == 1
+    err = capsys.readouterr().err
+    assert seen[-1] is True and "release --final: refused: an open record blocks the final tag" in err
+    assert open_say in err and "file to edit: app/packages/core/src/menu/depthPermission.json" in err
+    assert "node app/tools/check-open-records.mjs --release" in err
+    assert not [t for t, _ in world["made_tags"] if t == "v0.9.0"]             # no final tag made
+    world["records"] = lambda release: (2, "records: the record file is unreadable")
+    assert R.main(["--final", "0.9.0"]) == 1 and "refused: the open-records check failed" in capsys.readouterr().err
+    assert R.main(["--staging"]) == 1                                          # an unreadable record stops a staging ship too
+    assert "the open-records check failed" in capsys.readouterr().err
+    world["records"] = lambda release: (0, "records: none open")
+    assert R.main(["--final", "0.9.0"]) in (0, 1)                              # past the record, the other rules decide
+    assert "open record blocks" not in capsys.readouterr().err
+
+
+def test_final_refuses_a_recorded_permission_missing_its_date_or_sender(world, capsys, monkeypatch, tmp_path):
+    """(T1270, owner 2026-11-28: "An email or letter") the REAL check, on record files: `recorded` is valid only with its
+    kind, its sender AND its date; a record missing any, an empty one, the owner's interim word, or still `not-recorded`, makes `--final` refuse
+    (exit 1, the check's words in the refusal); a complete one lets `--final` go past the record. Mutation: let the check
+    pass a recorded record without a date or a sender: this fails."""
+    good = {"state": "recorded", "kind": "letter", "from": "the Province", "date": "2026-11-20"}
+    assert _staging() == 0                                                     # the staging ship tags the rc `--final` lands on
+    capsys.readouterr()
+    interim = {"state": "owner-accepted-interim", "date": "2026-11-28",
+               "owner": "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)"}
+    words = "We want to let it ship then will put info in later."
+    ruled = {**interim, "shipRuling": {"words": words, "date": "2026-11-28"}}
+    for name, rec, refused in (("not-recorded", {"state": "not-recorded"}, True),
+                               ("interim", interim, True),
+                               ("interim, ruling with one changed character", {**interim, "shipRuling": {"words": words.replace("let", "lat"), "date": "2026-11-28"}}, True),
+                               ("interim, ruling with another day", {**interim, "shipRuling": {"words": words, "date": "2026-11-27"}}, True),
+                               ("interim, ruling without a day", {**interim, "shipRuling": {"words": words}}, True),
+                               ("interim, ruling without words", {**interim, "shipRuling": {"date": "2026-11-28"}}, True),
+                               ("interim, ruling by another sentence", {**interim, "shipRuling": {"words": "ship it", "date": "2026-11-28"}}, True),
+                               ("interim, the owner's ship ruling", ruled, False),
+                               ("no date", {k: v for k, v in good.items() if k != "date"}, True),
+                               ("empty date", {**good, "date": ""}, True),
+                               ("no sender", {k: v for k, v in good.items() if k != "from"}, True),
+                               ("empty sender", {**good, "from": " "}, True),
+                               ("complete", good, False)):
+        monkeypatch.setattr(R, "record_at", lambda commit, rec=rec: json.dumps(rec))      # the record AT the rc commit
+        monkeypatch.setattr(R, "open_records", lambda release, commit=None: _REAL_OPEN_RECORDS(release, commit))
+        rc = R.main(["--final", "0.9.0"])
+        got = capsys.readouterr(); err = got.err
+        assert (rc == 1 and ("open record blocks the final tag" in err or "the open-records check failed" in err)) == refused, name
+        if name == "interim, the owner's ship ruling":   # the pass still says what is owed
+            assert "STILL OWED" in got.out, name
+        if refused:
+            assert "release --final: refused: " in err and not [t for t, _ in world["made_tags"] if t == "v0.9.0"], name
+
+
+def test_final_checks_the_record_as_it_is_at_the_rc_commit_not_the_working_tree(world, capsys, monkeypatch):
+    """(T1270 re-review) `--final` tags the release candidate's commit, so the record it checks is THAT commit's file
+    (`git show <rc>:app/.../depthPermission.json`), never the working tree: filling the record locally without committing
+    must not let `--final` pass while the tagged release still holds the interim one. Unreadable at the rc: refused, no
+    fallback to the working tree. Mutation: read the working-tree file: the first case fails."""
+    interim = {"state": "owner-accepted-interim", "date": "2026-11-28", "owner": "Make this up for now"}   # no ship ruling
+    done = {"state": "recorded", "kind": "email", "from": "the Province", "date": "2026-11-20"}
+    at = {"abc123": json.dumps(interim)}
+    asked = []
+    monkeypatch.setattr(R, "record_at", lambda commit: asked.append(commit) or at[commit])
+    world["records"] = lambda release, commit=None: _REAL_OPEN_RECORDS(release, commit)
+    monkeypatch.setattr(R, "open_records", lambda release, commit=None: _REAL_OPEN_RECORDS(release, commit))
+    assert _staging() in (0, 1)
+    capsys.readouterr()
+    assert R.main(["--final", "0.9.0"]) == 1                                    # interim AT the rc: refused
+    err = capsys.readouterr().err
+    assert "an open record blocks the final tag" in err and asked[-1] == "abc123"
+    assert not [t for t, _ in world["made_tags"] if t == "v0.9.0"]
+    at["abc123"] = json.dumps(done)                                             # recorded AT the rc: passes the record
+    assert R.main(["--final", "0.9.0"]) in (0, 1)
+    assert "open record blocks" not in capsys.readouterr().err
+    def gone(commit):
+        raise RuntimeError(f"git show {commit}:{R.OPEN_RECORDS_FILE} failed")
+    monkeypatch.setattr(R, "record_at", gone)                                   # unreadable at the rc: refused
+    assert R.main(["--final", "0.9.0"]) == 1
+    assert "the open-records check failed" in capsys.readouterr().err
+
+
+def test_the_open_records_check_runs_unstubbed_on_the_repos_own_record():
+    """(T1270 re-review) the smallest real test of the staging path: the real check on the repo's own file. Today it is the
+    owner's interim word WITH his 2026-11-28 ship ruling ("We want to let it ship then will put info in later."): listed
+    with its open item (the letter's date and sender) and exit 0 both before the final step and at it. When the owner's two
+    facts are filled in and the file is `recorded`, this test is updated with it (that is the point)."""
+    for release in (False, True):
+        code, said = _REAL_OPEN_RECORDS(release)
+        assert code == 0 and "STILL OWED" in said and "We want to let it ship then will put info in later." in said
+
+
 def test_final_tags_the_newest_rc_and_refuses_everything_else(world, capsys):
     """(T1062) `--final X.Y.Z` puts v<x.y.z> on the newest rc's commit, pushed — refused, saying why, with no rc, a
     version other than app.json's, HEAD or origin's branch past the rc beyond the build numbers, a final tag already
@@ -2357,6 +2594,7 @@ def rc_repo(tmp_path, monkeypatch):
                  ("GIT_AUTHOR_EMAIL", "t@t")):
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(R, "REPO_ROOT", str(here))
+    monkeypatch.setattr(R, "open_records", lambda release, commit=None: (0, "records: none open"))   # (T1270) a clone holds no app
     monkeypatch.setattr(R, "app_version", lambda: "0.10.0")
     monkeypatch.setattr(R, "save_ledger", lambda led: None)
     monkeypatch.setattr(R, "PUSH_ENV", {})
@@ -2458,3 +2696,108 @@ def test_a_comparison_that_fails_at_the_ship_is_a_stop_not_a_traceback(world, ca
     assert _staging() == 1
     err = capsys.readouterr().err
     assert "could not compare abc123 with v0.9.0-rc.1" in err and "only the tags are left" in err
+
+
+BATT = "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t80%; discharging; 3:00 remaining"
+
+
+def test_a_long_run_keeps_the_mac_awake_on_power(world, capsys):
+    """(T1161) --staging on AC starts caffeinate bound to this process's pid and says so, lid open. Mutation: drop the
+    start_caffeinate call in stay_awake: this fails."""
+    import os
+    assert _staging() == 0
+    assert world["caffeinated"] == [os.getpid()]
+    assert "keeping the Mac awake while this runs (caffeinate -i -s): keep the lid open, on power" in capsys.readouterr().out
+
+
+def test_an_unattended_run_on_battery_is_refused(world, monkeypatch, capsys):
+    """(T1161) no terminal + battery: refused before any stage, caffeinate not started, nothing built. Mutation: drop the
+    battery refusal in stay_awake: this fails."""
+    world["pmset"] = BATT
+    monkeypatch.setattr(R, "is_tty", lambda: False)
+    with pytest.raises(SystemExit) as e:
+        _staging()
+    assert "refused on battery for an unattended run" in str(e.value) and "--on-battery" in str(e.value)
+    assert world["caffeinated"] == [] and not world["calls"]
+
+
+def test_on_battery_with_a_reason_goes_on_and_prints_it(world, monkeypatch, capsys):
+    monkeypatch.setattr(R, "is_tty", lambda: False)
+    world["pmset"] = BATT
+    assert _staging(on_battery="the AC adapter is in the car") == 0
+    assert len(world["caffeinated"]) == 1
+    assert "ON BATTERY, goes on (--on-battery): the AC adapter is in the car" in capsys.readouterr().out
+
+
+def test_an_attended_run_on_battery_warns_and_goes_on(world, monkeypatch, capsys):
+    monkeypatch.setattr(R, "is_tty", lambda: True)
+    world["pmset"] = BATT
+    assert _staging() == 0
+    assert "WARNING: on battery" in capsys.readouterr().out and len(world["caffeinated"]) == 1
+
+
+def test_an_empty_on_battery_reason_is_refused(world):
+    with pytest.raises(SystemExit):
+        _staging(on_battery="  ")
+
+
+@pytest.mark.parametrize("said", ["", "pmset: something new\n", "Now drawing from 'UPS Power'\n"])
+def test_an_unreadable_pmset_is_refused_not_passed(world, monkeypatch, said):
+    """(T1161) a first line that is neither AC nor Battery Power is a refusal, attended or not (never a silent pass)."""
+    world["pmset"] = said
+    monkeypatch.setattr(R, "is_tty", lambda: True)
+    with pytest.raises(SystemExit) as e:
+        _staging()
+    assert "cannot read the power source" in str(e.value) and world["caffeinated"] == []
+
+
+def test_a_failing_pmset_is_refused(monkeypatch):
+    import subprocess
+    monkeypatch.setattr(R.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "pmset: boom"))
+    with pytest.raises(SystemExit) as e:
+        R.pmset_batt()
+    assert "cannot read the power source" in str(e.value) and "boom" in str(e.value)
+
+
+def test_which_runs_hold_the_mac_awake(world):
+    """(T1161) --staging, --prod and a rehearsal that builds or re-cuts hold it; a bare --dry-run (cheap checks) does not."""
+    assert R.main(["--staging", "--dry-run"]) == 0 and world["caffeinated"] == []
+    assert R.main(["--staging", "--dry-run", "--build"]) == 0 and len(world["caffeinated"]) == 1
+    R.main(["--staging", "--dry-run", "--rehearse-follows"])
+    assert len(world["caffeinated"]) == 2
+    R.main(["--prod", NEW, "--dry-run"])                                   # prod's dry run only reads: no hold
+    assert len(world["caffeinated"]) == 2
+
+
+def test_not_macos_has_nothing_to_keep_awake(world, monkeypatch):
+    monkeypatch.setattr(R, "is_macos", lambda: False)
+    assert R.stay_awake() == "not macOS: nothing to keep awake" and world["caffeinated"] == []
+
+
+def test_caffeinate_is_detached_from_the_releases_streams(monkeypatch):
+    """(T1161 review) the helper inherits none of the release's stdin/stdout/stderr. Mutation: drop the DEVNULLs: fails."""
+    import subprocess
+    seen = {}
+    monkeypatch.setattr(R.subprocess, "Popen", lambda cmd, **kw: seen.update(cmd=cmd, **kw))
+    R.start_caffeinate(4242)
+    assert seen["cmd"] == ["caffeinate", "-i", "-s", "-w", "4242"]
+    assert seen["stdin"] == seen["stdout"] == seen["stderr"] == subprocess.DEVNULL
+
+
+def test_a_prod_run_that_passes_its_checks_holds_the_mac_awake(staged, monkeypatch):
+    """(T1161 review) the prod hold starts inside prod(), after its checks. Mutation: drop the call: this fails."""
+    import os
+    monkeypatch.setenv("CONFIRM_PROD", NEW)
+    staged["caffeinated"].clear()
+    assert R.prod(NEW, ask=lambda _: NEW) == 0
+    assert staged["caffeinated"] == [os.getpid()]
+
+
+def test_an_unattended_prod_run_on_battery_gets_the_human_only_refusal(staged, monkeypatch, capsys):
+    """(T1161 review) no terminal on battery: prod's own refusal (rc 2), not the battery one; no hold started."""
+    monkeypatch.setenv("CONFIRM_PROD", NEW)
+    monkeypatch.setattr(R, "is_tty", lambda: False)
+    staged["pmset"] = BATT
+    staged["caffeinated"].clear()
+    assert R.main(["--prod", NEW]) == 2
+    assert "no interactive terminal" in capsys.readouterr().err and staged["caffeinated"] == []

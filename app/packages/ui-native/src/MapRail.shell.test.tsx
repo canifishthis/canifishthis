@@ -34,7 +34,8 @@ type Stub = { lookKey?: string; onLookDrawn?: (k: string) => void; onLongPress?:
               onMapPoint?: (lat: number, lon: number) => void;
               onPressFeature?: (layer: string, id: number, lat?: number, lon?: number) => void;
               marker?: { lat: number; lon: number } | null; fit?: { key: string } | null; spots?: MapSpots;
-              camera: { lat: number; lon: number; zoom: number } };
+              camera: { lat: number; lon: number; zoom: number };
+              onMoved?: (at: { lat: number; lon: number; zoom: number }) => void };
 vi.mock("./MapScreen", async () => {
   // (T566) a map says the look it was handed is drawn (MapProps.onLookDrawn): the key under it follows that word
   const { useEffect } = await import("react");
@@ -51,6 +52,9 @@ vi.mock("./MapScreen", async () => {
         <Text>tap</Text></Pressable>
       {p.onLayers && <Pressable accessibilityRole="button" accessibilityLabel="Choose layers"
                                 onPress={p.onLayers}><Text>layers</Text></Pressable>}
+      {/* the reader pans and zooms: what both renderers report at rest (`onMoved`) */}
+      <Pressable accessibilityRole="button" accessibilityLabel="move the map"
+                 onPress={() => p.onMoved?.({ lat: 50.25, lon: -122.5, zoom: 8.5 })}><Text>move</Text></Pressable>
       <Text testID="map-state">{`pin ${pinOf(p)} · fit ${p.fit?.key ?? "none"}` +
                                 ` · camera ${p.camera.lat},${p.camera.lon},${p.camera.zoom}`}</Text>
     </View>,
@@ -106,8 +110,8 @@ const look = () => {
     : screen.queryByText("Tamihi run") ? "spot screen" : "nothing";
   return `${bar}${on ? ` (${on})` : ""} | ${map} | ${up}`;
 };
-const BAR = "Map Conditions Runs Spots More";
-const ROOT = `${BAR} (Map) | pin none · fit none · camera 49.15,-121.85,10 | nothing`;
+const BAR = "Rules Conditions Info Spots More";
+const ROOT = `${BAR} (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing`;
 const tab = (name: string) => act(() => { fireEvent.click(screen.getByRole("tab", { name })); });
 
 describe("spots and the rail, through the Shell (T48)", () => {
@@ -126,7 +130,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
     const asked = look();
     press("Cancel");
     expect([asked, look(), saved]).toEqual([
-      `${BAR} (Map) | pin 49.0974,-121.9675 · fit none · camera 49.15,-121.85,10 | drop sheet`, ROOT, []]);
+      `${BAR} (Rules) | pin 49.0974,-121.9675 · fit none · camera 49.15,-121.85,10 | drop sheet`, ROOT, []]);
   });
 
   it("Android's back closes the drop sheet (and its pin) first, then at the root leaves the app", () => {
@@ -171,7 +175,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
       `${BAR} (Spots) | no map | spots tab`,
       `${BAR} (Spots) | no map | spot screen`,
       `${BAR} (Spots) | no map | spots tab`,
-      `${BAR} (Map) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`,
+      `${BAR} (Rules) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`,
       true, ROOT, false,
     ]);
   });
@@ -179,7 +183,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
   it("a spot's own Show is the same Show: the Map tab, framed on it with its pin", () => {
     mount({ start: { ...HOME, tab: "conditions", spot: "s1" } });
     press("Show on map");
-    expect(look()).toBe(`${BAR} (Map) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.0974,-121.9675,14 | nothing`);
+    expect(look()).toBe(`${BAR} (Rules) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.0974,-121.9675,14 | nothing`);
   });
 
   it("Show's pin and framing belong to that map: a spot opened, or another tab, forgets them (no re-framing on return)", () => {
@@ -190,13 +194,13 @@ describe("spots and the rail, through the Shell (T48)", () => {
     tab("Spots");
     press("Tamihi run");
     act(() => { androidBack(); });
-    tab("Map");
+    tab("Rules");
     const returned = look();
     tab("Spots");
     press("Show Tamihi run on the map");
     tab("Conditions");
     expect([shown, returned, look()]).toEqual([
-      `${BAR} (Map) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`, ROOT,
+      `${BAR} (Rules) | pin 49.0974,-121.9675 (spot s1) · fit spot:s1:1 · camera 49.15,-121.85,10 | nothing`, ROOT,
       `${BAR} (Conditions) | pin none · fit none · camera 49.15,-121.85,10 | nothing`,
     ]);
   });
@@ -256,8 +260,8 @@ describe("spots and the rail, through the Shell (T48)", () => {
     const capture = look();
     act(() => { androidBack(); });
     expect([picking, tapped, capture, look(), saved]).toEqual([
-      [`${BAR} (Map) | pin none · fit none · camera 49.15,-121.85,10 | pick banner`, "Tap where your spot isCancel"],
-      `${BAR} (Map) | pin 49.2,-122.1 · fit none · camera 49.15,-121.85,10 | drop sheet`,
+      [`${BAR} (Rules) | pin none · fit none · camera 49.15,-121.85,10 | pick banner`, "Tap where your spot isCancel"],
+      `${BAR} (Rules) | pin 49.2,-122.1 · fit none · camera 49.15,-121.85,10 | drop sheet`,
       "no bar | pin 49.2,-122.1 · fit none · camera 49.2,-122.1,14 | capture: near the pin",
       ROOT, []]);
   });
@@ -268,7 +272,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
     await waitFor(() => expect(screen.queryByText("Chilliwack River")).not.toBeNull());
     // the water's own views strip, not the bottom bar: the water screen is up; (T717) the map it was opened over is kept
     // under it, hidden (TapCue.shell.test.tsx), as it was left: no pin, no fit
-    expect(look()).toBe("Regulations Conditions Map (Regulations) | pin none · fit none · camera 49.15,-121.85,10 | nothing");
+    expect(look()).toBe("Rules Conditions Info Map (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing");
   });
 
   it("pick mode is a back layer: Android's back leaves it one step (the Map tab as it was), the next leaves the app; " +
@@ -298,20 +302,23 @@ describe("spots and the rail, through the Shell (T48)", () => {
   });
 });
 
-describe("the rail's Layers badge (layers menu B)", () => {
-  it("counts the choices that differ from the defaults, on the button and aloud; none draws no badge", async () => {
+describe("the three maps are one map (T1288, owner 2026-11-28: switching Rules, Info and Conditions keeps the same location)", () => {
+  it("a pan and zoom made on one tab is the camera every other map tab is handed, and it is still there after a round trip", () => {
+    mount();
+    press("move the map");
+    const seen: string[] = [];
+    for (const name of ["Conditions", "Info", "Rules", "Info", "Conditions"]) { tab(name); seen.push(look()); }
+    expect(seen).toEqual(["Conditions", "Info", "Rules", "Info", "Conditions"].map((name) =>
+      `${BAR} (${name}) | pin none · fit none · camera 50.25,-122.5,8.5 | nothing`));
+  });
+});
+
+describe("the rail's Layers button (T1290: no badge)", () => {
+  it("is named \"Choose layers\" and draws no badge, whatever the reader has changed", async () => {
     const { MapRail } = await import("./MapRail");
-    const seen = (n: number) => {
-      render(<MapRail palette={LIGHT} onLayers={() => {}} layersChanged={n} />);
-      const out = [screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
-                   screen.queryByTestId("rail-badge-layers")?.textContent ?? null];
-      cleanup();
-      return out;
-    };
-    expect([seen(0), seen(2)]).toEqual([
-      [["Choose layers"], null],
-      [["Choose layers, 2 changed"], "2"],
-    ]);
+    render(<MapRail palette={LIGHT} onLayers={() => {}} />);
+    expect([screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")), screen.queryByTestId("rail-badge-layers")])
+      .toEqual([["Choose layers"], null]);
   });
 });
 

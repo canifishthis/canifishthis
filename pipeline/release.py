@@ -61,7 +61,10 @@ already done for this release):
                code and data/curated committed (the review log marks.jsonl
                and closed.json may be dirty: no stage reads them, `build.NOT_BUILD_INPUTS`); the atlas is not behind
                a curated input it was built from (T547, `atlas.inputs.behind`: a cut, name, area, added water, tidal
-               limit or slough call edited after the atlas build is named, and the run stops unless
+               limit or slough call edited after the atlas build is named — and (T1171) a module or code file it
+               was built from, a package it imported, a config value it read, Python or SQLite,
+               `atlas.inputs.code_behind`; an atlas built before it records no code and is rebuilt; every reason is
+               printed, as `python -m pipeline.atlas.inputs` prints it — and the run stops unless
                `--ship-stale-atlas REASON`); every review mark in
                force landed in its curated file (T545, `review.apply --check`; not skipped by --no-fast-fail); no place's
                latest review save is "wrong" / "unsure" with no extent fix (T786, `review.wrong_saves`; only a dated
@@ -98,7 +101,9 @@ already done for this release):
                `notice_waters.json` holds only the owner's matches, and the resolve only reads it). (b) the app's release-backed
                FIXTURES are re-cut (`node app/tools/regs-recut/sync.mjs --release <candidate>`): a change that only
                renumbers (ids, handles, the fixture release) is committed with the release id; a changed GOLDEN PAGE —
-               what an angler is told — STOPS, nothing committed, until `--accept-fixtures <token>` (T667 D5). (c) the
+               what an angler is told — STOPS, nothing committed, until `--accept-fixtures <token>` (T667 D5); the
+               same re-cut records the release pins (T1135, row `pins`): a moved `answers: true` pin stops with the
+               pages under the same token, a moved `answers: false` one is committed like a renumber. (c) the
                TESTS THAT ASK FOR THE RELEASE UNDER TEST (found by rule, both suites) run with RELEASE_DIR = the
                candidate, so nothing compares with LATEST before the promote, and (T680) THE WHOLE APP CHECK with
                them — the app suite, the feeds worker suite and each `check:fast` gate on its own — every one runs
@@ -142,7 +147,7 @@ release (its live `release/manifest.json`, read first, also in the dry run — `
 staging serves); otherwise: it re-uploads the SAME release folder that passed this
 command's checks and reached staging (the ledger says so, and its content fingerprint must be unchanged), through
 `deploy/prod/upload.sh <r-id>` (T404: it promotes what staging serves — the same manifest bytes — and keeps the previous
-pointer for deploy/prod/rollback.sh; handoff/PLAN/runbooks/release-by-hand.md, hosts + rollback in handoff/PLAN/release/PRODUCTION.md). It runs ONLY for a human:
+pointer for deploy/prod/rollback.sh; docs/runbooks/release-by-hand.md, hosts + rollback in docs/release/PRODUCTION.md). It runs ONLY for a human:
 CONFIRM_PROD=<r-id> in the environment, an interactive terminal where the id is typed again, and no agent environment
 (CLAUDECODE / AI_AGENT). Otherwise it prints the exact commands and refuses (exit 2).
 
@@ -166,7 +171,7 @@ from pathlib import Path
 
 from pipeline import release_follows as RF
 from pipeline import release_version as RV
-from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT
+from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, ROOTS
 
 #: everything release keeps of its own: the ledger, the baseline reach run, each candidate's check outputs
 HOME = GENERATED.bundle.parent / "release"
@@ -231,7 +236,7 @@ class Finding:
 # Every touch of disk, git and subprocesses goes through these few functions, so the tests swap them out.
 
 def release_root() -> Path:
-    return Path(GENERATED.release)
+    return Path(ROOTS.release)
 
 
 def reach_dir() -> Path:
@@ -1117,6 +1122,33 @@ def gauge_records(since: str | None) -> tuple[list[str], str]:
     return lines, head + "".join(f"\n  {x}" for x in lines)
 
 
+#: (T1029) the one line a release records when the candidate's reach run gives no one-bank tally (said, never a stop)
+ONE_BANK_UNCOUNTED = "could not be counted:"
+
+
+def one_bank_unread() -> tuple[list[str], str]:
+    """(T1029, owner 2026-11-27: "keep it closed (for trib rules i assume) but one thing to note we should add a thing that
+    warns us if this is ever a thing") A ONE-BANK PLACE'S TRIBUTARY KEPT WITH NO SIDE READ, warned on at the release
+    check: the candidate's reach run's report.json `dfo_one_bank` (`reach.dfo_salmon.one_bank_counts`), one WARNING line
+    per place that holds one (`dfo_salmon.one_bank_unread_lines`). The tributary stays in the place under its rule:
+    listed, never a stop. A run with no whole tally (a report.json that cannot be read, one from before T1029, a tally
+    that is not a mapping or lacks a key) is SHOWN and RECORDED as the one line "could not be counted: <reason>" (W46:
+    said, not read as none). (lines, text)"""
+    from pipeline.atlas.reach import dfo_salmon as D
+    rp = reach_dir() / "report.json"
+    try:
+        ob = json.loads(rp.read_text(encoding="utf-8"))["dfo_one_bank"]
+        lines = D.one_bank_unread_lines(ob)
+        none = (f"none ({ob['places']} place(s) with tributaries, {ob['kept']} kept, "
+                f"{ob[D.TRIB_OTHER_BANK]} on the other bank)")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        line = f"{ONE_BANK_UNCOUNTED} {rp} gives no whole `dfo_one_bank` tally ({type(e).__name__}: {e})"
+        return [line], f"one-bank tributaries with no side read (T1029): {line}"
+    head = ("one-bank tributaries with no side read (T1029): "
+            + (f"{len(lines)} place(s) WARNED, kept in the place under its rule" if lines else none))
+    return lines, head + "".join(f"\n  {x}" for x in lines)
+
+
 def attribute_diff(js: Path, since: str | None) -> tuple[bool, list[str], list[str]]:
     """(T993 item 8) is every change of the binding diff `js` explained by a curated row changed in the commits since
     `since` (the commit LATEST was built from; `pipeline.release_attribute`)? (all explained, explained, not explained).
@@ -1228,16 +1260,18 @@ def check_committed(ctx: Ctx) -> Finding:
 def check_atlas(ctx: Ctx) -> Finding:
     try:
         behind = atlas_behind()
-    except (OSError, ValueError) as e:
-        return Finding(False, f"cannot tell whether the atlas is current with its curated inputs: {e}",
+    except Exception as e:                          # noqa: BLE001 — (re-check of #286) any failure: a refusal
+        return Finding(False, f"cannot tell whether the atlas needs rebuilding: {type(e).__name__}: {e}",
                        "run `python -m pipeline.atlas.inputs` and fix what it says")
     if behind and ctx.stale_atlas is None:
-        return Finding(False, f"the atlas is behind {len(behind)} input(s) it was built from (T547):\n    "
-                       + "\n    ".join(behind),
+        return Finding(False, f"the atlas NEEDS REBUILDING: {len(behind)} reason(s), an input or its code moved since "
+                       "it was built (T547, T1171):\n    " + "\n    ".join(behind),
                        "rebuild the atlas (`python -m pipeline build --atlas --promote`); or ship the old atlas with "
                        "--ship-stale-atlas REASON")
     if behind:
-        return Finding(True, f"atlas behind {len(behind)} input(s), SHIPPED ANYWAY (--ship-stale-atlas): {ctx.stale_atlas}")
+        # (third review of #286, M3) every reason it ships behind, not a count: the record of what was shipped stale
+        return Finding(True, f"atlas behind {len(behind)} reason(s), SHIPPED ANYWAY (--ship-stale-atlas): "
+                       f"{ctx.stale_atlas}:\n    " + "\n    ".join(behind))
     return Finding(True, "the atlas is current with its curated inputs")
 
 
@@ -1693,6 +1727,20 @@ def built_by_this_release(ctx: Ctx) -> tuple[str, str] | None:
     return cand, f"built {r['built_at']} at {c[:12]}"
 
 
+def failed_stage_tail(n: int = 12) -> str:
+    """(T1241 review) THE FAILED STAGE'S OWN LAST LINES, for the Stop: the build runs its stages with logs of their own
+    (`build-logs/<run>/<stage>.log`, `--jobs` > 1), so a refusal's command (the calm side channels' `REBUILD_TILES`)
+    would otherwise sit in a log the operator is only pointed at. The newest log of the newest run; none: said so."""
+    from pipeline import build as B
+    root = B.MANIFEST.parent / "build-logs"
+    runs = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+    logs = sorted(runs[-1].glob("*.log"), key=lambda p: p.stat().st_mtime) if runs else []
+    if not logs:
+        return f"; no stage log under {root} to quote"
+    tail = logs[-1].read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
+    return f"; the last lines of {logs[-1]}:\n      " + "\n      ".join(tail)
+
+
 def stage_build(ctx: Ctx) -> str:
     done = built_by_this_release(ctx)
     if done:
@@ -1701,9 +1749,10 @@ def stage_build(ctx: Ctx) -> str:
                 "`python -m pipeline build --hold-latest` rebuilds by hand)")
     rc = run_cmd(build_cmd(jobs=ctx.jobs))
     if rc:
-        raise Stop("build", f"`pipeline build` failed (rc={rc})",
+        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(),
                    "read the build output above (`python -m pipeline build --status` lists each stage and its log), "
-                   "fix it, commit, rerun: finished stages are skipped")
+                   "do what its last lines say (a refusal names its command), commit, rerun: finished stages are "
+                   "skipped")
     ctx.rid = read_pointer("CANDIDATE") or read_pointer("LATEST")
     if not ctx.rid or not (release_root() / ctx.rid / "manifest.json").exists():
         raise Stop("build", "the build finished but names no release (CANDIDATE / LATEST)",
@@ -1827,15 +1876,23 @@ def stage_checks(ctx: Ctx) -> str:
     recs, txt = gauge_records(((ctx.led.get("releases") or {}).get(ctx.live or "") or {}).get("commit"))
     (out_dir / "gauge_records.txt").write_text(txt + "\n", encoding="utf-8")
     print(txt)
+    # (T1029, owner 2026-11-27) a one-bank place's tributary kept with no side read: WARNED, its own line per place, never
+    # a stop (the tributary stays in the place under its rule)
+    banks, txt = one_bank_unread()
+    (out_dir / "one_bank_unread.txt").write_text(txt + "\n", encoding="utf-8")
+    print(txt)
     r["checks"] = {"manifest": "ok", "app_gate": "ok", "classified": "ok", "min_app_version": ctx.min_app,
                    "binding_diff": done["status"], "gone_ids": n_gone, "counts": counts, "gauge_records": recs,
-                   "at": now()}
+                   "one_bank_unread": banks, "at": now()}
     r["fingerprint"] = fingerprint(rid)
     save_ledger(ctx.led)
     return (f"manifest ok, app gate ok (min app {ctx.min_app or 'manifest stamp'}), bindings {done['status']}, "
             f"{n_gone} item id(s) gone with no alias, "
             + ("gauge level records NOT compared (see above)" if recs and recs[0].startswith(GAUGE_UNCOMPARED)
-               else f"{len(recs)} gauge level record(s) moved"))
+               else f"{len(recs)} gauge level record(s) moved")
+            + ("; one-bank tributaries NOT counted (see above)" if banks and banks[0].startswith(ONE_BANK_UNCOUNTED)
+               else f"; WARNING: {len(banks)} one-bank place(s) keep a tributary with no side read (T1029, see above)"
+               if banks else ""))
 
 
 def stage_inseason(ctx: Ctx, rid: str, r: dict) -> str:
@@ -1877,23 +1934,30 @@ def stage_recut(ctx: Ctx, rid: str, r: dict) -> str:
         f["recut"] = {"release": rid, "at": now(), "kind": "unchanged", "paths": 0}
         save_ledger(ctx.led)
         return f"fixtures re-cut on {rid}: nothing changed"
-    pages = RF.answer_paths(changed)
+    try:
+        pages = RF.answer_paths(changed)
+    except RF.PinsFileError as e:        # (T1135) a broken pins file: a stop naming it, never a pass or an accept
+        raise Stop("follows", f"the re-cut on {rid} left a release-pins file that is not one: {e}; nothing was "
+                   "committed", f"fix the file (re-cut: {RF.REFRESH_PINS} --release {rel(release_root() / rid)}), "
+                   "then rerun") from None
     token = recut_token(changed)
     print(f"    the re-cut changed {len(changed)} path(s): " + ", ".join(
         f"{row.name} {n}" for row in RF.FOLLOWS for n in [sum(RF.row_of(x) is row for x in changed)] if n), flush=True)
-    renumbered, note = recut_renumbered(pages) if pages else (False, "")
+    pins = [x for x in pages if RF.is_pins(x)]      # (T1135) a moved answer pin is never a renumber
+    golden = [x for x in pages if x not in pins]
+    renumbered, note = recut_renumbered(golden) if golden else (False, "")
     if renumbered:
         # (T993 item 8; 0.8.5 stop 8: nine pages whose source indexes only renumbered) the same page, its sources
         # renumbered one for one: nothing an angler reads changed — committed, said, never a stop
         print(f"    golden pages: {note} — AUTO-ACCEPTED as a renumber (T993 item 8)", flush=True)
         f["renumbered"] = note
-        pages = []
+        pages = pins
     if pages and token not in (ctx.accept_fixtures, f.get("accepted")):
         why = "" if ctx.accept_fixtures is None else f" (--accept-fixtures {ctx.accept_fixtures} is not this re-cut)"
         raise Stop("follows", f"the re-cut on {rid} changed {len(pages)} golden page(s) — what an angler is told "
-                   f"changed{why}; nothing was committed:" + "".join(f"\n    {x}" for x in pages[:20])
+                   f"changed{why}; nothing was committed:" + "".join(f"\n    {x}" for x in RF.said(pages[:20]))
                    + ("\n    …" if len(pages) > 20 else ""),
-                   "read `git diff -- " + " ".join(x for row in RF.FOLLOWS if row.answers for x in row.paths)
+                   "read `git diff -- " + " ".join(RF.answer_roots())
                    + "`; if every change is intended, "
                    f"rerun with\n    --accept-fixtures {token}\n  otherwise fix the cause, commit, and rerun")
     kind = "golden pages accepted" if pages else "renumber only (source indexes)" if renumbered else "renumber only"
@@ -1974,9 +2038,18 @@ def rehearse_follows(ctx: Ctx, cand: str) -> dict:
             if rc:
                 return {"recut_rc": rc}
             changed = recut_changed()
-            pages = RF.answer_paths(changed)
-            renumbered, note = recut_renumbered(pages) if pages else (False, "")
-            got = {"recut_rc": 0, "changed": changed, "pages": [] if renumbered else pages, "renumbered": note,
+            try:
+                pages = RF.answer_paths(changed)
+            except RF.PinsFileError as e:    # (T1135) the real run stops on it: listed as a stop, the tests still run
+                pages, broken = [], [f"a release-pins file that is not one: {e}"]
+            else:
+                broken = []
+            pins = [x for x in pages if RF.is_pins(x)]
+            golden = [x for x in pages if x not in pins]
+            renumbered, note = recut_renumbered(golden) if golden else (False, "")
+            # (T1135) said here, while the re-cut is on disk: a pins file names its moved pins
+            got = {"recut_rc": 0, "changed": changed,
+                   "pages": broken + RF.said(pins if renumbered else pages), "renumbered": note,
                    "token": recut_token(changed) if changed else None}
             got["failures"] = candidate_failures(cand, RF.test_env(release_root() / cand))
             return got
@@ -2752,14 +2825,66 @@ def is_tty() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
+def is_macos() -> bool:
+    return sys.platform == "darwin"
+
+
+def pmset_batt() -> str:
+    """`pmset -g batt` (macOS), raising SystemExit when it cannot be read: never a guess about the power source."""
+    try:
+        p = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise SystemExit(f"release: cannot read the power source (pmset -g batt: {e}); refused") from e
+    if p.returncode != 0:
+        raise SystemExit(f"release: cannot read the power source (pmset -g batt exit {p.returncode}: "
+                         f"{(p.stderr or p.stdout).strip()[:200]}); refused")
+    return p.stdout
+
+
+def start_caffeinate(pid: int) -> None:
+    """`caffeinate -i -s -w <pid>`: no idle sleep, and no system sleep on power, until that process ends."""
+    try:
+        subprocess.Popen(["caffeinate", "-i", "-s", "-w", str(pid)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e:
+        raise SystemExit(f"release: cannot start caffeinate ({e}): the Mac could sleep mid-release; refused") from e
+
+
+def stay_awake(on_battery: str | None = None) -> str:
+    """(T1161) macOS: the Mac stays awake (caffeinate, bound to this process) while the release runs. An UNATTENDED run
+    (no terminal) on battery is refused unless `--on-battery REASON` (printed); an attended one prints a warning. A
+    `pmset` that fails or prints something unparseable is a refusal, never a pass. Not macOS: nothing to keep awake.
+    Closed lid: caffeinate does not cover it on a MacBook without an external display (see the runbook): lid open."""
+    if not is_macos():
+        return "not macOS: nothing to keep awake"
+    first = (pmset_batt().splitlines() or [""])[0]
+    if "AC Power" in first:
+        battery = False
+    elif "Battery Power" in first:
+        battery = True
+    else:
+        raise SystemExit(f"release: cannot read the power source from pmset -g batt (first line: {first!r}); refused")
+    note = ""
+    if battery:
+        if on_battery:
+            note = f"; ON BATTERY, goes on (--on-battery): {on_battery}"
+        elif not is_tty():
+            raise SystemExit("release: refused on battery for an unattended run (it could drain and stop mid-release): "
+                             'plug the Mac in, or give --on-battery "<why it runs on battery>"')
+        else:
+            note = "; WARNING: on battery, plug the Mac in"
+    start_caffeinate(os.getpid())
+    return f"keeping the Mac awake while this runs (caffeinate -i -s): keep the lid open, on power{note}"
+
+
 def prod_instructions(rid: str, r: dict) -> str:
     return (f"production is HUMAN-ONLY. To publish {rid} (checked {r.get('checks', {}).get('at')}, staged "
             f"{r.get('staged_at')}), in YOUR terminal:\n"
             f"    deploy/prod/upload.sh {rid} --bucket bc-fishing-regulations-staging --dry-run     # rehearse, nothing sent\n"
             f"    CONFIRM_PROD={rid} python -m pipeline release --prod {rid}\n"
             f"which runs (after you type the id again): CONFIRM_PROD=canifishthis.ca {' '.join(prod_cmd(rid))}\n"
-            f"The whole release by hand (site, feeds worker, Play) is handoff/PLAN/runbooks/release-by-hand.md; hosts and rollback "
-            f"are handoff/PLAN/release/PRODUCTION.md.")
+            f"The whole release by hand (site, feeds worker, Play) is docs/runbooks/release-by-hand.md; hosts and rollback "
+            f"are docs/release/PRODUCTION.md.")
 
 
 def tag_problems(rid: str, r: dict) -> list[str]:
@@ -2817,6 +2942,47 @@ def newest_rc(version: str) -> tuple[str, str] | None:
     return (rc_tag(version, max(rcs)), rcs[max(rcs)]) if rcs else None
 
 
+#: (T1270) the app's open-records check: a record the app states and the owner has not yet cited (the permission for the
+#: Province's vector lake depth maps). Exit 0 fine, 1 a blocking record under --release, 2 the record file unreadable.
+OPEN_RECORDS_CMD = ("node", "app/tools/check-open-records.mjs")
+OPEN_RECORDS_FILE = "app/packages/core/src/menu/depthPermission.json"
+
+
+def record_at(commit: str) -> str:
+    """The record file AS IT IS AT `commit` (`git show`): what a tag on that commit holds. Raises when it cannot be read."""
+    p = subprocess.run(["git", "show", f"{commit}:{OPEN_RECORDS_FILE}"], cwd=REPO_ROOT, capture_output=True, text=True)
+    if p.returncode:
+        raise RuntimeError(f"git show {commit[:12]}:{OPEN_RECORDS_FILE} failed ({p.stderr.strip() or p.returncode})")
+    return p.stdout
+
+
+def open_records(release: bool, commit: str | None = None) -> tuple[int, str]:
+    """Run the app's open-records check — (exit code, what it said). `release`: refuse a record that blocks a final
+    release. `commit`: check the record AS IT IS AT that commit (the one a final tag lands on), never the working tree;
+    unreadable there is exit 2, with no fallback to the working tree. A check that cannot run is an exit code of its own,
+    never a pass (W46)."""
+    cmd = [*OPEN_RECORDS_CMD, *(["--release"] if release else [])]
+    tmp = None
+    try:
+        if commit is not None:
+            import tempfile
+            try:
+                text = record_at(commit)
+            except (RuntimeError, OSError) as e:
+                return 2, f"the open-records check cannot read the record at {commit[:12]} ({e}): nothing is checked from the working tree"
+            fd, tmp = tempfile.mkstemp(suffix=".json")
+            with os.fdopen(fd, "w") as f:
+                f.write(text)
+            cmd += ["--file", tmp]
+        p = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True)
+    except OSError as e:
+        return 2, f"the open-records check could not run ({e}): `{' '.join(cmd)}`"
+    finally:
+        if tmp:
+            Path(tmp).unlink(missing_ok=True)
+    return p.returncode, (p.stdout + p.stderr).strip()
+
+
 def final(version: str) -> int:
     """(T1062) THE FINAL TAG: annotated `v<version>` on the SAME commit as the newest release candidate, pushed — run
     by Claude on the owner's word (after his look at staging and the chosen Internal build), before production data.
@@ -2853,6 +3019,15 @@ def final(version: str) -> int:
               "one (python -m pipeline release --staging --push)", file=sys.stderr)
         return 1
     name, c = rc
+    # (T1270) a final release never ships with a record still open, and the record is the one AT the commit the tag lands on
+    code, said = open_records(release=True, commit=c)
+    if code:
+        print(f"release --final: refused: {'an open record blocks the final tag' if code == 1 else 'the open-records check failed'}:\n"
+              f"{said}\nfile to edit: {OPEN_RECORDS_FILE} (commit it, tag a new rc, then --final); ask again with: "
+              "node app/tools/check-open-records.mjs --release", file=sys.stderr)
+        return 1
+    if said.strip():   # (T1270) a pass may still name an item owed (the interim record under the owner's ship ruling): say it
+        print(said, flush=True)
     try:
         off = {rev: beyond_build_numbers(c, rev) for rev in ("HEAD", f"{GH_REMOTE}/{rb}")}
     except (RuntimeError, subprocess.CalledProcessError) as e:
@@ -2915,7 +3090,7 @@ def rc_check() -> int:
     return 0
 
 
-def prod(rid: str, ask=input) -> int:
+def prod(rid: str, ask=input, on_battery: str | None = None) -> int:
     led = load_ledger()
     r = led.get("releases", {}).get(rid)
     if not (release_root() / rid / "manifest.json").exists():
@@ -2955,6 +3130,7 @@ def prod(rid: str, ask=input) -> int:
     if ask(f"type the release id to publish {rid} to PRODUCTION: ").strip() != rid:
         print("release --prod: the id did not match; nothing sent", file=sys.stderr)
         return 2
+    print(f"release: {stay_awake(on_battery)}", flush=True)   # (T1161) after every human-only check, before the upload
     rc = run_cmd(prod_cmd(rid), env=PROD_UPLOAD_ENV)
     if rc:
         print(f"release --prod: publish failed (rc={rc}); see above. Rerunning it re-sends the same files.",
@@ -2968,7 +3144,7 @@ def prod(rid: str, ask=input) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m pipeline release", description=__doc__.split("\n")[0],
-                                 epilog="Runbook: handoff/PLAN/runbooks/release.md")
+                                 epilog="Runbook: docs/runbooks/release.md")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--staging", action="store_true", help="build -> checks -> promote LATEST -> upload staging")
     g.add_argument("--prod", metavar="R-ID", help="HUMAN-ONLY: re-upload this checked, staged release to production")
@@ -3022,7 +3198,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data-only", action="store_true",
                     help="(T998) with --cut: release/data-<YYYY-MM-DD> from origin/main, a data release with no app "
                          "change (refused when an app commit bumps the app)")
+    ap.add_argument("--on-battery", default=None, metavar="REASON",
+                    help="(T1161) an unattended run on battery goes on instead of being refused; the reason is printed")
     a = ap.parse_args(argv)
+    if a.on_battery is not None and not a.on_battery.strip():
+        ap.error('--on-battery needs a reason, which is printed: --on-battery "<why it runs on battery>"')
     if a.data_only and (a.cut is None or a.cut):
         ap.error("--data-only goes with a bare --cut (the version stays the shipped one)")
     if a.reads_moved is not None and (a.cut is None or a.data_only or not a.reads_moved.strip()):
@@ -3048,7 +3228,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"staging serves: {said}\ntags (T995): " + ("ok" if not tags else "WOULD STOP: " + "; ".join(tags))
                   + f"\n{prod_instructions(a.prod, r)}")
             return 0
-        return prod(a.prod)
+        return prod(a.prod, on_battery=a.on_battery)
     if a.no_fast_fail is not None and not a.no_fast_fail.strip():
         ap.error('--no-fast-fail needs a reason, which is printed: --no-fast-fail "<why the cheap checks are skipped>"')
     if a.no_ci_check is not None and not a.no_ci_check.strip():
@@ -3063,10 +3243,21 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--rehearse-follows is a rehearsal: give it with --dry-run (the real run re-cuts and checks anyway)")
     if a.build and not a.dry_run:
         ap.error("--build is the rehearsal's build step: give it with --dry-run (the real run builds anyway)")
+    # (T1270) a staging ship (it tags the release candidate) and a rehearsal print the open records loudly and go on; a
+    # check that cannot run stops them (the record file is broken)
+    code, said = open_records(release=False)
+    print(said, flush=True)
+    if code:
+        print("release: the open-records check failed: fix it first (above)", file=sys.stderr)
+        return 1
     ctx = Ctx(rehearse_follows=a.rehearse_follows, build=a.build, accept_diff=a.accept_diff, baseline=a.baseline, min_app=a.min_app_version, jobs=a.jobs,
               reupload=a.reupload, no_fast_fail=a.no_fast_fail, stale_atlas=a.ship_stale_atlas,
               no_ci_check=a.no_ci_check, accept_fixtures=a.accept_fixtures, push=a.push,
               no_follow_tests=a.no_follow_tests, forget=a.forget_flags, no_fresh_copy=a.no_fresh_copy)
+    # (T1161) the long runs keep the Mac awake: --staging, --prod (in prod(), after its checks), and a rehearsal that builds (--build) or
+    # re-cuts and checks a candidate (--rehearse-follows). A bare --dry-run is the cheap checks: no hold.
+    if not a.dry_run or a.build or a.rehearse_follows:
+        print(f"release: {stay_awake(a.on_battery)}", flush=True)
     return dry_run(ctx) if a.dry_run else staging(ctx)
 
 

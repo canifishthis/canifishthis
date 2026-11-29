@@ -17,7 +17,7 @@
       "maxzoom": 19,
       "external": true,
       "attribution": "Powered by <a href=\"https://www.esri.com\">Esri</a> · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
-      "$comment": "SATELLITE IMAGERY — Esri World Imagery, ONLINE-ONLY (owner 2026-10-21, handoff/PLAN/app-integration/decisions.md; research and terms: handoff/PLAN/app-data/satellite/README.md). The URL is Esri's own ArcGIS Online World_Imagery MapServer tile endpoint, as the original app used it (2026-03); a build with an ArcGIS Location Platform key swaps it whole at run time (`imageryTiles`, EXPO_PUBLIC_ARCGIS_API_KEY) — never a key in this file. `blankTile=false`: where Esri has no imagery at a zoom (rural BC stops at z17-18) it answers 404 instead of a grey 'Map data not yet available' tile, and the renderer overzooms the parent. maxzoom 19 is Esri's (urban BC goes deeper); its tiles are 256 px, so the z18 camera asks for z19 tiles, and rural holes 404 to the parent. Never stored or packaged: Esri's item terms say the layer is 'not intended to be used to export tiles for offline'. The attribution is Esri's required form ('Powered by Esri' + the service's copyrightText, read 2026-10-21) and rides on the source so MapLibre's control shows it exactly while the layer is drawn; @app/core IMAGERY_CREDIT holds the same words for the app's credit list (tools/imagery.test.ts). Tiles send Access-Control-Allow-Origin: *, which WebGL needs."
+      "$comment": "SATELLITE IMAGERY — Esri World Imagery, ONLINE-ONLY (owner 2026-10-21, docs/app-integration/decisions.md; research and terms: app/packages/core/src/imagery.ts). The URL is Esri's own ArcGIS Online World_Imagery MapServer tile endpoint, as the original app used it (2026-03); a build with an ArcGIS Location Platform key swaps it whole at run time (`imageryTiles`, EXPO_PUBLIC_ARCGIS_API_KEY) — never a key in this file. `blankTile=false`: where Esri has no imagery at a zoom (rural BC stops at z17-18) it answers 404 instead of a grey 'Map data not yet available' tile, and the renderer overzooms the parent. maxzoom 19 is Esri's (urban BC goes deeper); its tiles are 256 px, so the z18 camera asks for z19 tiles, and rural holes 404 to the parent. Never packaged or drawn offline (the engine's own device cache may keep viewed tiles: T1148, @app/core IMAGERY_KEPT_PRIVACY): Esri's item terms say the layer is 'not intended to be used to export tiles for offline'. The attribution is Esri's required form ('Powered by Esri' + the service's copyrightText, read 2026-10-21) and rides on the source so MapLibre's control shows it exactly while the layer is drawn; @app/core IMAGERY_CREDIT holds the same words for the app's credit list (tools/imagery.test.ts). Tiles send Access-Control-Allow-Origin: *, which WebGL needs."
     },
     "basins": {
       "type": "vector",
@@ -407,10 +407,68 @@
       }
     },
     {
+      "id": "lake_uncharted",
+      "type": "fill",
+      "source": "atlas",
+      "source-layer": "lake",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    {
+      "id": "depth_band",
+      "type": "fill",
+      "source": "atlas",
+      "source-layer": "depth_band",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    {
       "id": "contour",
       "type": "line",
       "source": "atlas",
-      "source-layer": "contour",
+      "source-layer": "depth_contour",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      },
+      "filter": [
+        "!",
+        [
+          "to-boolean",
+          [
+            "get",
+            "index"
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "contour_index",
+      "type": "line",
+      "source": "atlas",
+      "source-layer": "depth_contour",
+      "minzoom": 11,
+      "layout": {
+        "visibility": "none"
+      },
+      "filter": [
+        "to-boolean",
+        [
+          "get",
+          "index"
+        ]
+      ]
+    },
+    {
+      "id": "lake_uncharted__edge",
+      "type": "line",
+      "source": "atlas",
+      "source-layer": "lake",
+      "minzoom": 11,
       "layout": {
         "visibility": "none"
       }
@@ -1491,6 +1549,165 @@
       ]
     },
     {
+      "id": "contour__label",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "depth_contour",
+      "minzoom": 13,
+      "layout": {
+        "visibility": "none",
+        "symbol-placement": "line",
+        "text-field": [
+          "concat",
+          [
+            "number-format",
+            [
+              "get",
+              "depth_m"
+            ],
+            {
+              "max-fraction-digits": 1
+            }
+          ],
+          " m",
+          " / ",
+          [
+            "number-format",
+            [
+              "round",
+              [
+                "/",
+                [
+                  "get",
+                  "depth_m"
+                ],
+                0.3048
+              ]
+            ],
+            {
+              "max-fraction-digits": 0
+            }
+          ],
+          " ft"
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          9.5,
+          17,
+          11
+        ],
+        "text-max-angle": 30,
+        "symbol-spacing": 260,
+        "text-allow-overlap": false,
+        "text-padding": 6
+      },
+      "filter": [
+        "all",
+        [
+          "has",
+          "depth_m"
+        ],
+        [
+          "!",
+          [
+            "to-boolean",
+            [
+              "get",
+              "index"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "contour_index__label",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "depth_contour",
+      "minzoom": 12,
+      "layout": {
+        "visibility": "none",
+        "symbol-placement": "line",
+        "text-field": [
+          "concat",
+          [
+            "number-format",
+            [
+              "get",
+              "depth_m"
+            ],
+            {
+              "max-fraction-digits": 1
+            }
+          ],
+          " m",
+          " / ",
+          [
+            "number-format",
+            [
+              "round",
+              [
+                "/",
+                [
+                  "get",
+                  "depth_m"
+                ],
+                0.3048
+              ]
+            ],
+            {
+              "max-fraction-digits": 0
+            }
+          ],
+          " ft"
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          12,
+          10,
+          16,
+          12
+        ],
+        "text-max-angle": 30,
+        "symbol-spacing": 260,
+        "text-allow-overlap": false,
+        "text-padding": 6
+      },
+      "filter": [
+        "all",
+        [
+          "has",
+          "depth_m"
+        ],
+        [
+          "to-boolean",
+          [
+            "get",
+            "index"
+          ]
+        ]
+      ]
+    },
+    {
       "id": "mu__label",
       "type": "symbol",
       "source": "mus",
@@ -1535,55 +1752,6 @@
           [
             "get",
             "mu_id"
-          ],
-          ""
-        ]
-      ]
-    },
-    {
-      "id": "region__label",
-      "type": "symbol",
-      "source": "atlas",
-      "source-layer": "region",
-      "layout": {
-        "visibility": "visible",
-        "symbol-placement": "point",
-        "text-field": [
-          "get",
-          "region_id"
-        ],
-        "text-font": [
-          "Noto Sans Medium"
-        ],
-        "text-size": [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          4,
-          13,
-          6,
-          16
-        ],
-        "text-allow-overlap": false,
-        "text-padding": 3
-      },
-      "minzoom": 4,
-      "maxzoom": 7,
-      "filter": [
-        "all",
-        [
-          "has",
-          "region_id"
-        ],
-        [
-          "!=",
-          [
-            "get",
-            "region_id"
           ],
           ""
         ]
@@ -1744,6 +1912,8 @@
           [
             "zoom"
           ],
+          4,
+          10,
           8,
           10,
           11,
@@ -1767,7 +1937,7 @@
         "text-allow-overlap": false,
         "text-padding": 6
       },
-      "minzoom": 8,
+      "minzoom": 4,
       "filter": [
         "all",
         [
@@ -1861,6 +2031,60 @@
                 "ord"
               ],
               6
+            ]
+          ],
+          [
+            "all",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              6
+            ],
+            [
+              ">=",
+              [
+                "get",
+                "ord"
+              ],
+              7
+            ]
+          ],
+          [
+            "all",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              5
+            ],
+            [
+              ">=",
+              [
+                "get",
+                "ord"
+              ],
+              8
+            ]
+          ],
+          [
+            "all",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              4
+            ],
+            [
+              ">=",
+              [
+                "get",
+                "ord"
+              ],
+              9
             ]
           ]
         ]

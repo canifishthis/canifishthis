@@ -18,12 +18,15 @@
  * also have brought T470's mid-zoom shape and an older in-season opacity clause, neither of them T735's.
  * (T467 shaded band, 2026-11-22) The light and dark `lake__edge` line-color only, hex for hex: each colour the shoreline
  * follows drawn `shade.lake.edge` off it (`shadeHex`, light -0.4, dark 0.45); the colour-blind theme keeps its solid edge.
+ * (T1208 look A, owner 2026-11-26) The `region__edge` line-dasharray only, in every theme (`dash.region`, dash-dot): a region border is
+ * dashed at every zoom so it never reads as a road; its width from z12 in and every other value are as they were.
  */
 import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
 import type { DayProfiles, MethodDay } from "@app/core";
 import { baseAdapter, type MapHandle } from "../packages/map/src/adapters/contract";
 import { runtimeStyle } from "../packages/map/src/runtime-style";
+import { PMTILES } from "../packages/map/src/tile-access";
 import ENCODED from "./midzoom-today.fixture.json";
 
 type Paint = Record<string, Record<string, unknown>>;
@@ -45,7 +48,7 @@ function midzoomPaint(theme: string): Record<string, Record<string, unknown>> {
   for (const l of ["stream", "lake", "lake_flowing"]) a.setLayerMode(h, l, "profile", theme);
   a.setChannel(h, "status", MIDZOOM_DAY, theme);
   a.setChannel(h, "method", MIDZOOM_METHOD, theme);
-  const s = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles", outside: "o.geojson" } as never, theme) as
+  const s = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles", outside: "o.geojson" } as never, theme, {}, PMTILES) as
     { layers: { id: string; paint?: Record<string, unknown> }[] };
   paint["outside"] = s.layers.find((l) => l.id === "outside")!.paint!;
   return { ...Object.fromEntries(MIDZOOM_LAYERS.map((l) => [l, paint[l] ?? {}])), "stream-heavy": paint["stream-heavy"] ?? {} };
