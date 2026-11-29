@@ -224,9 +224,14 @@ def test_an_unnamed_stream_in_a_park_takes_the_park_row_over_the_zone(built):
     assert A["keys"][k][7] == "stream"
     h, win, roles, row = _rb(t, X)
     assert (h["status"], h["daily"], win) == ("keep", 1, f"{BOWRON}::bowron_lake_park_waters.r1")
-    # tiered: the park's row governs and REPLACES the zone's size line; the zone's total still holds
-    assert ("z5:daily_quotas::trout_char_quota.r2", "replaced",
-            f"{BOWRON}::bowron_lake_park_waters.r1") in roles
+    # tiered: the park's row governs and REPLACES the zone's size line; the zone's total still holds.
+    # (T1250, #384, RULINGS S14) the stream is steelhead water now (a Pacific stream of Region 5): a rainbow over 50 cm is a
+    # steelhead, so the zone's "1 over 50 cm" no longer reaches the rainbow at all; the replacing is held on the cutthroat
+    ids = X["rule_ids"]
+    ct = {(ids[r], role, None if b is None else ids[b]) for r, role, b in t["rows"]["fish"]["CT"]["hatchery"]["roles"]}
+    assert ("z5:daily_quotas::trout_char_quota.r2", "replaced", f"{BOWRON}::bowron_lake_park_waters.r1") in ct
+    assert not any(r == "z5:daily_quotas::trout_char_quota.r2" for r, _, _ in roles)
+    assert A["keys"][k][3] == "known"
     assert ("z5:daily_quotas::trout_char_quota.r1", "also", None) in roles
     assert row["scope"] == {"of": "area", "entry": BOWRON, "share": False, "apart": False, "narrow_all": False}
     assert t["display"]["status"] == "own"                 # an area row beyond the zone base
