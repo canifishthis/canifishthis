@@ -1,19 +1,17 @@
 # T1214 — A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint)
 
-Status: OPEN — the owner picked option 1 (2026-11-27); not started
+Status: IN REVIEW — built on feat/T1214-zoom-buttons; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1214 | A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint) | OPEN | — | build the Zoom buttons switch (More > Display, off by default; app and website); pictures before merge |
+| T1214 | A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint) | IN REVIEW | aae28d6d7 | owner's look at the pictures, then merge; Help line open |
 
 Source: T1212's independent review (2026-11-27): dropping + / − on a phone-wide web window (T1212, owner 2026-11-26:
 "definitely drop +/-") is a step back for anyone who cannot pinch. WCAG 2.2 SC 2.5.1 Pointer Gestures (Level A): a
 multipoint or path-based gesture needs a single-pointer way without a path; its own example is a map whose pinch has
 "plus/minus buttons" beside it (w3.org Understanding 2.5.1).
 
-What a finger has now (T1212's ticket has the file:lines): double tap zooms IN on web and phone; double tap then drag
-zooms both ways (web `TapDragZoomHandler`, phone MapLibre Native's quick zoom), but that is a path; a two-finger tap
-zooms out on the web (multipoint). The phone app's main map never had + / −; phone-width web had them until T1212.
+A phone zooms in by double tap, and both ways by double tap then drag (a path) or, on the web, a two-finger tap (multipoint).
 
 ## Options
 
@@ -41,3 +39,5 @@ Depends: T1212. Size: S. Owner: pictures before merge.
 - [x] 2026-11-27 — how should someone who cannot pinch zoom out on a phone: 1 a "Zoom buttons" switch (More > Display, off
   by default), 2 small + / − always on phone-width web, or 3 a one-time hint for double-tap-then-drag? → "A switch under
   More > Display, off by default (Recommended)" (2026-11-27)
+- [x] 2026-11-28 — saw the pictures: "Yeah that is good but should it be there or in settings in more? Also make button better looking to toggle it" → stays in Settings; real switch built
+- [ ] 2026-11-28 — does Help need a zoom line?

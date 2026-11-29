@@ -19,6 +19,7 @@ import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
 import { maplibreGestures, nativeMapGestures } from "./gestures";
 import { colour } from "./chrome";
+import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
 import { encodeTile } from "./mvt.fixture";
 import { encodePmtiles } from "./pmtiles.fixture";
@@ -713,6 +714,31 @@ describe("native only (T317)", () => {
  * pins a route map opens with are in each style it is handed, the source's data is handed only once a style has loaded,
  * and a later change goes to the source — never a style swap.
  */
+describe.each(["web", "native"] as const)("(T1214) the rail's + / − (Zoom buttons) step this map one level: %s", (name) => {
+  const P = PLATFORMS[name];
+  it("a press over the map steps it one level; presses inside the ease add up (in, in, out: +1, +2, +1 from where it started)", async () => {
+    render(<P.Map {...base({ data: undefined, highlight: undefined })} />);
+    await waitFor(() => expect(name === "web" ? web.map : native.props).toBeTruthy());
+    // the native map's box is measured from its layout (jsdom has none to give: the engine view reports it as the host does)
+    if (name === "native") act(() => { (native.props!.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 390, height: 700 } },
+      currentTarget: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } }); });
+    log.length = 0;
+    await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); await requestMapZoom(1, { x: 0, y: 0 }); await requestMapZoom(-1, { x: 0, y: 0 }); });
+    expect(log.filter((l) => l.startsWith("ease")).map((l) => /z(\d+)/.exec(l)![1])).toEqual([String(INITIAL.zoom + 1), String(INITIAL.zoom + 2), String(INITIAL.zoom + 1)]);
+  });
+});
+
+it("(T1214 review) on the web, a hand on the map between two presses forgets the level asked for: the next press steps from where the map is", async () => {
+  const { container } = render(<WebMap {...base({ data: undefined, highlight: undefined })} />);
+  await waitFor(() => expect(web.map).toBeTruthy());
+  log.length = 0;
+  await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); });
+  container.querySelector("div")!.dispatchEvent(new Event("wheel", { bubbles: true }));
+  await act(async () => { await requestMapZoom(1, { x: 0, y: 0 }); });
+  // the mock's camera reads 9 throughout: both presses step from it (10, 10); without the reset the second would be 11
+  expect(log.filter((l) => l.startsWith("ease")).map((l) => /z(\d+)/.exec(l)![1])).toEqual(["10", "10"]);
+});
+
 describe.each(["web", "native"] as const)("T831 the route map's gauge dots and you-are-here pin: %s", (name) => {
   const HERE = { lat: 49.1, lon: -121.9, kind: "here" as const, tone: "tone-ink", label: "You are here", rank: 0 };
   const GAUGE = { lat: 49.2, lon: -122.1, kind: "gauge" as const, tone: "tone-blue", label: "62%", rank: 0 };
@@ -934,7 +960,8 @@ it("(T621, G15) zoomControls puts + / − on a bare phone map, one level a press
   log.length = 0;
   fireEvent.click(await screen.findByLabelText("Zoom in"));
   fireEvent.click(screen.getByLabelText("Zoom out"));
-  expect(log).toEqual(["ease [-122,49] z10 250ms", "ease [-122,49] z8 250ms"]);
+  // (T1214 review) the out press, inside the in press's ease, steps from the level asked for (10), not the camera (9)
+  expect(log).toEqual(["ease [-122,49] z10 250ms", "ease [-122,49] z9 250ms"]);
 });
 
 it("(T621, G19) a tap on a titled pin shows its words, as the web's popup does; another tap puts them away", async () => {

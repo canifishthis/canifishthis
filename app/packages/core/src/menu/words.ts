@@ -276,6 +276,19 @@ export const CRASH_WORDS = {
 } as const;
 
 /**
+ * (T1214, owner 2026-11-27) More → Settings → Display, "Zoom buttons": a switch, off by default. On, a phone-wide map draws
+ * + and − (44 px) at the top of its rail, for zooming out with one finger (pinch needs two: WCAG 2.2 SC 2.5.1).
+ */
+export const ZOOM_BUTTONS_WORDS = {
+  label: "Zoom buttons",
+  on: "On",
+  off: "Off",
+  hint: "Show + and \u2212 buttons on the map, to zoom in and out with one finger. Wide windows always have them.",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+} as const;
+
+/**
  * (T476) THE DEVELOPER CARD'S WORDS (development and staging builds only; the map credits' long press): the card, its four
  * sections and the Build info rows. The Updates log's and the data source's own words stay in UPDATE_LOG_WORDS / about.env.
  */

@@ -19,13 +19,16 @@
  * anyway. The native renderer is a different file for exactly this reason.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { mapUnavailableWords, type MapUnavailableReason } from "@app/core";
+import { mapUnavailableWords, now, type MapUnavailableReason } from "@app/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./controls.css";
 import { mapChrome } from "./chrome";
 import { MapCredits } from "./MapCredits";
 import { LAB_ON } from "./lab";
 import { setReducedMotion } from "./motion";
+import { onMapZoomRequest } from "./zoom-request";
+import { pendingZoom, ZOOM_EASE_MS } from "./zoom-step";
+import { useMapLayer } from "./map-layer";
 import type { MapProps } from "./map-props";
 import { useMapInstance } from "./web/useMapInstance";
 import { useLabelsInBC, useOutsideMask } from "./web/outsideMask";
@@ -84,6 +87,24 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   // a site whose GL worker did not load, in its own words
   const [unavailable, setUnavailable] = useState<MapUnavailableReason | null>(null);
   useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError }, setUnavailable);
+  /** (T1214 review) the level last asked for: MapLibre's getZoom is half-way mid-ease, so a quick second press steps from this */
+  const asked = useRef(pendingZoom());
+  const layer = useMapLayer();
+  // (T1214 review) a hand on the map (drag, wheel, touch, key) forgets the level last asked for, as the phone's `userInteraction` does
+  useEffect(() => {
+    const host = refs.host.current;
+    if (!host) return;
+    const forget = () => asked.current.reset();
+    const kinds = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
+    for (const k of kinds) host.addEventListener(k, forget, { passive: true });
+    return () => { for (const k of kinds) host.removeEventListener(k, forget); };
+  }, [refs]);
+  // (T1214) the rail's + / − (the "Zoom buttons" switch): one level, on the browse map under the press (a bare map is a sheet's)
+  useEffect(() => bare ? undefined : onMapZoomRequest({
+    rect: async () => { const r = refs.host.current?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; },
+    layer,
+    zoom: (dir) => { const m = refs.map.current; if (m) m.easeTo({ zoom: asked.current.next(m.getZoom(), dir, now()) }, { duration: ZOOM_EASE_MS }); },
+  }), [bare, refs, layer]);
   useLabelsInBC(refs.map, outsideData);
   useLook(refs, { view, theme, modes, groups, hide, show, basemap, focus }, { lookKey, onLookDrawn });
   usePushedData(refs, data);
