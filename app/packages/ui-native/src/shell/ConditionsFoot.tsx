@@ -3,17 +3,16 @@
  * for Flow and Level "C: forecast row" (`ForecastRow`: a sentence, a tile per day, a key; owner 2026-11-28), for Temp its
  * three bands in words (`TemperatureRow`). THE ONE PLACE the Conditions foot is built. A tap on a day's tile is the day pick,
  * `col.pickDay`: the top-left Now | Forecast | Change chips are gone from this map, so the tiles and the row's last cell, Change
- * (T1284: the delta colouring of the streams, its key back in the foot while it is on), are the one control for the day. The
+ * (T1284: the delta colouring of the streams; its key is on the map while it is on, `ChangeKey`), are the one control for the day. The
  * ring's note ("Gauge reports level only") is a legend item in the row's key line (T1283).
  */
-import { CHANGE_LEGEND, changeMarkWords, CONDITIONS_PICKER, OTHER_QUANTITY_WORDS } from "@app/core";
+import { CONDITIONS_PICKER, OTHER_QUANTITY_WORDS } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { useMemo } from "react";
-import { View } from "react-native";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { CornerStrip, MAP_CELL } from "../CornerStrip";
-import { LegendRamp, LegendStrip } from "../Chrome";
-import { changeRampStops, onSatellite, type Palette } from "../theme";
+import { LegendStrip } from "../Chrome";
+import { onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
@@ -43,17 +42,7 @@ export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapC
       {/* NO QUANTITY SWITCH HERE (owner 2026-10-22): the picker is the floating line above (T1189) */}
       {temperature
         ? <TemperatureRow palette={palette} />
-        : <>
-            <ForecastRow state={forecastRow!} palette={palette} theme={theme} onPick={col.pickDay} gaugeNote={gaugeNote} />
-            {/* (T1284) Change is on: the key for the delta colouring of the streams returns to the foot (falling · steady · rising) */}
-            {col.horizon === "change" && (
-              <View testID="change-key" style={{ marginTop: 8 }}>
-                <LegendRamp palette={palette} title={CHANGE_LEGEND.title} low={CHANGE_LEGEND.low} mid={CHANGE_LEGEND.mid}
-                            high={CHANGE_LEGEND.high} band={CHANGE_LEGEND.steady} markWords={changeMarkWords}
-                            describe={CHANGE_LEGEND.describe} wordBelow stops={changeRampStops(theme)} marks={col.cond.marks} />
-              </View>
-            )}
-          </>}
+        : <ForecastRow state={forecastRow!} palette={palette} theme={theme} onPick={col.pickDay} gaugeNote={gaugeNote} />}
     </LegendStrip>
   );
 }

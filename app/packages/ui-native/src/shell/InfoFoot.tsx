@@ -28,7 +28,7 @@ import { FootLine } from "./FootLine";
  */
 /** (T309) the map's own furniture at its bottom-right corner — the ⓘ attribution (≤ 36 px) and the scale above it — sits
  *  `insetBottom` over the foot block; an overlay on the map's right edge starts above both, so none covers another. */
-const CORNER_CLEAR = 56;
+export const CORNER_CLEAR = 56;
 
 export function RunsKey({ theme, palette, bottom }: { theme: string; palette: Palette; bottom: number }) {
   const K = MAP_KEY.runs;

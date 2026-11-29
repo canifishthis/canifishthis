@@ -7,6 +7,7 @@
 import type { HeldLookStore } from "@app/ui";
 import type { FishImages } from "../regs/types";
 import type { Palette } from "../theme";
+import { ChangeKey, changeKeyOn } from "./ChangeKey";
 import { InfoFoot } from "./InfoFoot";
 import { MapLegend } from "./MapLegend";
 import type { MapColouring } from "./useMapColouring";
@@ -30,6 +31,8 @@ export function MapFoot({ col, tab, legend, info, palette, theme, mapDay, look, 
   return (
     <>
       {legend && <MapLegend col={col} conditions={tab === "conditions"} palette={palette} theme={theme} mapDay={mapDay} look={look} onLine={onLine} />}
+      {/* (T1284) Change on: its colour key is on the map, as the Runs key is; never under Level (it answers as Now) or Temperature */}
+      {legend && changeKeyOn(tab, col.horizon, col.flowParam) && <ChangeKey theme={theme} palette={palette} bottom={bottom} />}
       {/* (T261) the Info (Runs) map's foot: the picker, the run-size key, the date slider and the species */}
       {info && <InfoFoot col={col} palette={palette} theme={theme} fishImages={fishImages} bottom={bottom} onLine={onLine} />}
     </>
