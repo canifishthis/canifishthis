@@ -7,6 +7,8 @@
  *   - every tile is at least 44 px wide (the press floor), at every width;
  *   - at 390 and at 360 px all eight tiles are on screen without scrolling ("Sat", the last, fully visible: 8 x 44 = 352 fits the
  *     foot's 14 px edges only because the row bleeds into them, `ROW_BLEED`);
+ *   - (T1284 follow-up, owner: "legend stays one line generally for forecast") the band key under the row (Very high .. Very low) is
+ *     ONE line at 360 and 390 px; at 320 it may wrap;
  *   - at 320 px they cannot fit: the row scrolls sideways, and its tiles are sized so that a next one is cut about in half by the
  *     window's edge: the visible cue that there is more (a hidden "Sat" would be silent).
  */
@@ -43,13 +45,14 @@ const MEASURE = `(() => {
   const tiles = [...document.querySelectorAll('[data-testid^=forecast-row-day-]')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left * 10) / 10, Math.round(r.right * 10) / 10, Math.round(r.width * 10) / 10]; });
   const scroller = document.querySelector('[data-testid=forecast-row-days]');
   const c = document.querySelector('[data-testid=forecast-row-change]'); const w = c.children[0]; const cr = c.getBoundingClientRect();
-  return JSON.stringify({ tiles, win: document.documentElement.clientWidth, scrolls: scroller ? scroller.scrollWidth > scroller.clientWidth + 1 : null, changeRight: cr.right, changeCut: w.scrollWidth > w.clientWidth });
+  return JSON.stringify({ tiles, win: document.documentElement.clientWidth, scrolls: scroller ? scroller.scrollWidth > scroller.clientWidth + 1 : null, changeRight: cr.right, changeCut: w.scrollWidth > w.clientWidth,
+    keyLines: new Set([...document.querySelector('[data-testid=forecast-key]').children].map((e) => Math.round(e.getBoundingClientRect().top))).size });
 })()`;
 const dir = mkdtempSync(join(tmpdir(), "t1189-row-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, "measure.js"), MEASURE);
 
-type M = { tiles: [number, number, number][]; win: number; scrolls: boolean | null; changeRight: number; changeCut: boolean };
+type M = { tiles: [number, number, number][]; win: number; scrolls: boolean | null; changeRight: number; changeCut: boolean; keyLines: number };
 const WIDTHS = [320, 360, 390];
 function measure(): Record<number, M> {
   const jobs: { page: string; size: [number, number]; measure: string }[] = [];
@@ -83,5 +86,8 @@ describe("T1189, T1284 the forecast row's cells, laid out in Chrome at 1x", () =
       const widths = m[w]!.tiles.map((t) => t[2]);
       expect([w, Math.max(...widths) - Math.min(...widths) < 16, Math.min(...widths) >= 30]).toEqual([w, true, true]);
     }
+  });
+  it("the band key stands on one line at 360 and 390 px (at 320 it may wrap)", () => {
+    expect([m[360]!.keyLines, m[390]!.keyLines]).toEqual([1, 1]);
   });
 });

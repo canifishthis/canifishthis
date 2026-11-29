@@ -275,11 +275,12 @@ describe("Change is the row's last cell (T1284)", () => {
 });
 
 describe("the change key, on the map like the Runs key (T1284)", () => {
-  it("is a card of the three words over a bar, named aloud, taking no touch, over the corner furniture like the Runs key", () => {
+  it("is a small card of three swatches and their words, named aloud, taking no touch, over the corner furniture like the Runs key", () => {
     render(<ChangeKey theme="light" palette={LIGHT} bottom={120} />);
     const key = screen.getByTestId("change-key");
-    expect(key.textContent).toBe(`${CHANGE_LEGEND.title}${CHANGE_LEGEND.high}${CHANGE_LEGEND.mid}${CHANGE_LEGEND.low}`);
-    expect(key.textContent).toBe("Expected change, next 10 daysRisingSteadyFalling");
+    expect(key.textContent).toBe(`${CHANGE_LEGEND.high}${CHANGE_LEGEND.mid}${CHANGE_LEGEND.low}`);
+    // (owner 2026-11-28: the "Expected change" heading took way too much space) no heading: three words, nothing longer
+    expect(key.textContent).toBe("RisingSteadyFalling");
     expect(key.getAttribute("aria-label")).toBe(CHANGE_LEGEND.describe);
     const st = getComputedStyle(key);
     expect([st.pointerEvents, st.position, st.right, parseFloat(st.bottom)]).toEqual(["none", "absolute", "8px", 120 + CORNER_CLEAR]);

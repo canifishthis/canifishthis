@@ -1056,6 +1056,7 @@
             "wetland",
             "wetland_flowing",
             "under_lake",
+            "depth_band",
             "contour",
             "contour_index",
             "indigenous_land",
@@ -1612,6 +1613,8 @@
       "opacity": {
         "token": "opacity.lake"
       },
+      "clearIn": { "mode": "surveyed", "values": ["digitised"], "whereDrawn": "depth_band" },
+      "$comment_clearIn": "(T1289, owner 2026-11-29 01:21: \"I feel like this later should have no fill of original fwa lake shape maybe only a dotted line for the fwa lake outline?\") Under the Depth colouring a CHARTED lake (lake facts `digitised`) draws NO PLAIN FWA FILL from the zoom its chart's bands draw (`whereDrawn`): its bands are the water there, and an FWA fill behind them was a second colour round them. Opacity 0, never removed: a tap still finds the lake (queryRenderedFeatures tests geometry, not paint). Its fill gives way to the quiet hatch `lake_uncharted` (under the bands: it shows only where the chart does not reach) and its solid FWA edge to that layer's dotted edge (`outline.clearIn`).",
       "outline": {
         "color": {
           "token": "color.water.mapped"
@@ -1665,6 +1668,8 @@
         },
         "$comment_shade": "(T467, owner 2026-11-22: \"Yes, the shaded band (Recommended)\") THE SHORELINE IS A SHADE OF THE FILL. With `follow` the edge took the fill's very colour, so in every status mode a lake was one solid sheet and its shoreline did not show (owner on 0.6.8: \"the lakes still look solid\"). Each followed colour is drawn `shade.lake.edge` off its token — toward black on the light maps, toward white on the dark one — so the lake reads as a band round its fill and still answers the fill's question in the same hue. The colour-blind theme keeps its solid edge (shade 0): a uniform shade closes the gaps between statuses its readers rely on. The fill and its opacity are untouched, so the colour-blind gate's lake rows stand as they were; tools/status-colours-distinct.test.ts holds the shaded edges apart from each other and from every other status. Plain mode keeps its own outline colour (no shade).",
         "drawAfter": "mu",
+        "clearIn": { "mode": "surveyed", "values": ["digitised"], "whereDrawn": "depth_band" },
+        "$comment_clearIn": "(T1289, owner 2026-11-28: \"right not the background color our the fwa lake outline leaves weird boarders almost\") Under the Depth colouring a CHARTED lake (lake facts: `digitised`, its depth lines drawn) draws no FWA shoreline: the chart's own bands are its edge, and an FWA line beside or across them is a second, wrong edge. The strips of its FWA water just outside the chart are covered by the chart's RIM (`depth_band` features with `deep_m` 0, the palest step, `pipeline.bathymetry.depth_bands.RIM_M`); farther out the lake keeps its fill, and it is tapped as before.",
         "$comment_drawAfter": "A WATER LINE, NOT A FILL (T83). The shoreline wears the lake's status colour, so it is drawn with the streams, after the region and unit boundaries; the fill stays here, under them. Where a boundary crosses a lake it runs over the fill (traceable) and under the shoreline (the water's answer wins)."
       },
       "label": {
@@ -1979,19 +1984,84 @@
       "$comment": "NOT FISHING WATER (T152, Q125 owner 2026-10-24; T292 owner 2026-10-29 \"they should be an off colour\"): sewage settling basins, mine tailing ponds and dumps. They hold water and no rule speaks of them, so they are drawn in an OFF COLOUR — a near-opaque khaki ground fill with a dashed edge, never a water colour, never as a lake: a lake-blue polygon reads as water you may fish under the region's rules. Near-opaque because the basemap draws OSM water under most of them and a thin wash let its blue through. NO featureIdProperty and not highlightable, deliberately, as `under_lake`: the tile layer is `decorative` (pipeline layers.py — no id; one attribute, `kind`: sewage | tailings | dump), so it is in no tap group (src/sections.ts `TAP_GROUPS`) and no status, mode or regulation ever colours it. A tap that hits no water section and lands on one opens the not-fishing sheet naming its kind (src/sections.ts `NOT_FISHING_LAYERS`, `@app/core` `notFishingSheet`), asked after the water and before tidal water. Static in every view; covered by the Conditions field like the other water fills."
     },
     {
+      "id": "lake_uncharted",
+      "group": "depth",
+      "source": "atlas",
+      "sourceLayer": "lake",
+      "geometry": "polygon",
+      "minzoom": 11,
+      "highlightable": false,
+      "onlyWhere": { "state": "survey", "values": ["digitised"] },
+      "colorModes": {
+        "plain": {
+          "label": "Not charted",
+          "scale": "static",
+          "color": { "token": "color.uncharted" }
+        }
+      },
+      "opacity": { "token": "opacity.uncharted" },
+      "pattern": { "token": "color.uncharted", "ground": 0, "stripe": 0.35, "darken": 0, "spacing": 7, "weight": 0.8, "cross": false },
+      "featureIdProperty": "section_id",
+      "outline": {
+        "color": { "token": "color.chartshore" },
+        "width": { "token": "width.chartshore", "mode": "zoom", "ramp": [[11, 0.6], [14, 0.9], [18, 1.2]] },
+        "dash": { "token": "dash.chartshore" },
+        "drawAfter": "contour_index",
+        "$comment": "(T1289, owner 2026-11-29 01:21: \"maybe only a dotted line for the fwa lake outline?\") A CHARTED lake's FWA shore, dotted and quiet, OVER its depth bands (`drawAfter`): where the map's outline and the chart's own shore disagree the reader sees both, and neither is drawn as water. Only on charted lakes (the fill's `onlyWhere` holds for its edge too); every other lake keeps its solid shore."
+      },
+      "$comment": "(T1289, owner 2026-11-29 01:24: \"We should have partial maps showing a hatched fill in the uncharted part like if only half a lake has chart. You said sooke?\") A CHARTED lake (lake facts `digitised`, `onlyWhere`) drawn as a quiet single hatch in its shore's ink UNDER its depth bands: the bands cover it wherever the chart reaches, so the hatch shows only in its water the chart does not cover (Sooke's uncharted half, and the slivers between a chart's shore and the FWA shore). Its plain FWA fill is cleared there (`lake.clearIn`). Thin, sparse, one direction: never the closures' crimson cross-hatch, never a depth step. Key entry: \"Not charted\". In the depth group (on with the Depth colouring), from the bands' first zoom."
+    },
+    {
+      "id": "depth_band",
+      "group": "depth",
+      "source": "atlas",
+      "sourceLayer": "depth_band",
+      "geometry": "polygon",
+      "minzoom": 11,
+      "highlightable": false,
+      "colorModes": {
+        "plain": {
+          "label": "Depth",
+          "scale": "steps",
+          "field": "colour_m",
+          "missing": { "token": "color.water.ungauged" },
+          "color": { "token": "color.depth.0" },
+          "stops": [
+            [2, { "token": "color.depth.1" }],
+            [5, { "token": "color.depth.2" }],
+            [10, { "token": "color.depth.3" }],
+            [15, { "token": "color.depth.4" }],
+            [20, { "token": "color.depth.5" }],
+            [30, { "token": "color.depth.6" }],
+            [45, { "token": "color.depth.7" }],
+            [60, { "token": "color.depth.8" }],
+            [90, { "token": "color.depth.9" }],
+            [120, { "token": "color.depth.10" }],
+            [150, { "token": "color.depth.11" }],
+            [200, { "token": "color.depth.12" }]
+          ]
+        }
+      },
+      "$comment": "(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum showing depth\"; option A: a blue ramp, pale at the shore to deep navy, darker = deeper, the thin depth lines kept on top) THE DEPTH COLOUR BANDS from the atlas source layer `depth_band` (decorative: no id, no tap, no highlight; one attribute, `deep_m`, the band's deep edge in metres; tile minzoom 11, the depth lines' own): each placed chart's own water cut between its depth lines (`pipeline.bathymetry.depth_bands`), the chart's shore its outer edge, never the FWA outline. The colour is a STEP on `colour_m`, a depth TRUE for the band (the release chat 2026-11-29: an ordinary band's middle, the band inside a chart's deepest line its shallow edge, the deepest line, \"at least this deep\"; never an invented deeper edge), over 13 FIXED steps in metres, finer in the shallows (owner 2026-11-28: \"finer steps in the shallow non linear scale\"): 0-2, 2-5, 5-10, 10-15, 15-20, 20-30, 30-45, 45-60, 60-90, 90-120, 120-150, 150-200, 200+ (`@app/core` DEPTH_BAND_STEPS_M, held equal). The boundary rule is MapLibre's step, exact: a value on a step's shallow edge is in that step (18 m is 15-20 and 20 m is 20-30). The same step means the same depth on every chart, metres or feet. Opaque, drawn over the lake fill (so where a chart is drawn its bands win over the Info map's Depth tint) and under the depth lines (`contour`, `contour_index`, quieter over them: `opacity.contour`). Colours `color.depth.0`..`12` per theme: light and colour-blind the owner's option A; dark its own ramp (cyan to indigo, even steps, the deepest well off the dark ground)."
+    },
+    {
       "id": "contour",
       "group": "depth",
       "source": "atlas",
       "sourceLayer": "depth_contour",
       "geometry": "line",
       "minzoom": 11,
+      "strokeOffWhere": "banded",
       "filter": ["!", ["to-boolean", ["get", "index"]]],
       "featureIdProperty": "item",
       "highlightable": false,
       "width": {
         "token": "width.contour",
         "mode": "zoom",
-        "ramp": [[11, 0.4], [16, 0.9], [18, 1.2]]
+        "ramp": [[11, 0.3], [16, 0.6], [18, 0.9]]
+      },
+      "opacity": {
+        "token": "opacity.contour"
       },
       "colorModes": {
         "plain": {
@@ -2032,13 +2102,17 @@
       "sourceLayer": "depth_contour",
       "geometry": "line",
       "minzoom": 11,
+      "strokeOffWhere": "banded",
       "filter": ["to-boolean", ["get", "index"]],
       "featureIdProperty": "item",
       "highlightable": false,
       "width": {
         "token": "width.contour.index",
         "mode": "zoom",
-        "ramp": [[11, 0.8], [14, 1.3], [18, 1.9]]
+        "ramp": [[11, 0.6], [14, 0.9], [18, 1.3]]
+      },
+      "opacity": {
+        "token": "opacity.contour"
       },
       "colorModes": {
         "plain": {
@@ -2070,7 +2144,7 @@
         },
         "haloWidth": 1.4
       },
-      "$comment": "(T1269) The 10 m INDEX lines (`index` true): heavier, from z11, numbered from z12. The lines between are `contour`."
+      "$comment": "(T1269) The 10 m INDEX lines (`index` true): heavier, from z11, numbered from z12. The lines between are `contour`. (T1289) Both drawn thinner and at `opacity.contour` over the colour bands (`depth_band`): the fills carry the picture, the lines edge them."
     },
     {
       "id": "under_lake",
@@ -2877,7 +2951,8 @@
         "under_lake": "plain",
         "lake": "standing",
         "wetland": "plain",
-        "contour": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
@@ -2915,7 +2990,8 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
-        "contour": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
@@ -2946,7 +3022,8 @@
         "under_lake": "plain",
         "lake": "stocked",
         "wetland": "plain",
-        "contour": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
@@ -2977,7 +3054,8 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
-        "contour": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",

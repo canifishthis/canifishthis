@@ -63,6 +63,8 @@
         "under_lake": "plain",
         "lake": "standing",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -96,6 +98,7 @@
         "basin__edge": "standing",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -135,6 +138,8 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -168,6 +173,7 @@
         "basin__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -195,6 +201,8 @@
         "under_lake": "plain",
         "lake": "stocked",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -228,6 +236,7 @@
         "basin__edge": "plain",
         "lake__edge": "stocked",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -255,6 +264,8 @@
         "under_lake": "plain",
         "lake": "plain",
         "wetland": "plain",
+        "lake_uncharted": "plain",
+        "depth_band": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -288,6 +299,7 @@
         "basin__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
         "sign_zone__edge": "plain",
@@ -385,6 +397,8 @@
     "lake": "water",
     "lake_flowing": "water",
     "not_fishing_water": "water",
+    "lake_uncharted": "depth",
+    "depth_band": "depth",
     "contour": "depth",
     "contour_index": "depth",
     "under_lake": "water",
@@ -406,6 +420,7 @@
     "basin__edge": "water",
     "lake__edge": "water",
     "not_fishing_water__edge": "water",
+    "lake_uncharted__edge": "depth",
     "region__edge": "admin",
     "mu__edge": "admin",
     "sign_zone__edge": "access",
@@ -1280,6 +1295,102 @@
         }
       }
     },
+    "lake_uncharted": {
+      "plain": {
+        "label": "Not charted",
+        "scale": "static",
+        "color": {
+          "token": "color.uncharted"
+        }
+      }
+    },
+    "depth_band": {
+      "plain": {
+        "label": "Depth",
+        "scale": "steps",
+        "field": "colour_m",
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "color": {
+          "token": "color.depth.0"
+        },
+        "stops": [
+          [
+            2,
+            {
+              "token": "color.depth.1"
+            }
+          ],
+          [
+            5,
+            {
+              "token": "color.depth.2"
+            }
+          ],
+          [
+            10,
+            {
+              "token": "color.depth.3"
+            }
+          ],
+          [
+            15,
+            {
+              "token": "color.depth.4"
+            }
+          ],
+          [
+            20,
+            {
+              "token": "color.depth.5"
+            }
+          ],
+          [
+            30,
+            {
+              "token": "color.depth.6"
+            }
+          ],
+          [
+            45,
+            {
+              "token": "color.depth.7"
+            }
+          ],
+          [
+            60,
+            {
+              "token": "color.depth.8"
+            }
+          ],
+          [
+            90,
+            {
+              "token": "color.depth.9"
+            }
+          ],
+          [
+            120,
+            {
+              "token": "color.depth.10"
+            }
+          ],
+          [
+            150,
+            {
+              "token": "color.depth.11"
+            }
+          ],
+          [
+            200,
+            {
+              "token": "color.depth.12"
+            }
+          ]
+        ]
+      }
+    },
     "contour": {
       "plain": {
         "label": "Depth",
@@ -2021,6 +2132,15 @@
         }
       }
     },
+    "lake_uncharted__edge": {
+      "plain": {
+        "label": "lake_uncharted outline",
+        "scale": "static",
+        "color": {
+          "token": "color.chartshore"
+        }
+      }
+    },
     "region__edge": {
       "plain": {
         "label": "region outline",
@@ -2354,6 +2474,7 @@
     "wetland_flowing": "section_id",
     "lake": "section_id",
     "lake_flowing": "section_id",
+    "lake_uncharted": "section_id",
     "contour": "item",
     "contour_index": "item",
     "region": "region_id",
@@ -2369,15 +2490,15 @@
       "ramp": [
         [
           11,
-          0.4
+          0.3
         ],
         [
           16,
-          0.9
+          0.6
         ],
         [
           18,
-          1.2
+          0.9
         ]
       ]
     },
@@ -2387,15 +2508,15 @@
       "ramp": [
         [
           11,
-          0.8
+          0.6
         ],
         [
           14,
-          1.3
+          0.9
         ],
         [
           18,
-          1.9
+          1.3
         ]
       ]
     },
@@ -2704,6 +2825,24 @@
         ]
       ]
     },
+    "lake_uncharted__edge": {
+      "token": "width.chartshore",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          0.6
+        ],
+        [
+          14,
+          0.9
+        ],
+        [
+          18,
+          1.2
+        ]
+      ]
+    },
     "region__edge": {
       "token": "width.region.edge",
       "mode": "zoom",
@@ -2940,6 +3079,9 @@
     "lake": "opacity.lake",
     "lake_flowing": "opacity.lake",
     "not_fishing_water": "opacity.notfishing",
+    "lake_uncharted": "opacity.uncharted",
+    "contour": "opacity.contour",
+    "contour_index": "opacity.contour",
     "under_lake": "opacity.route",
     "region": "opacity.admin.fill",
     "mu": "opacity.admin.fill",
@@ -2948,6 +3090,7 @@
   "dashes": {
     "under_lake": "dash.route",
     "not_fishing_water__edge": "dash.notfishing",
+    "lake_uncharted__edge": "dash.chartshore",
     "region__edge": "dash.region",
     "mu__edge": "dash.mu",
     "sign_zone__edge": "dash.sign_zone"
@@ -2972,6 +3115,7 @@
       "wetland": 0,
       "wetland_flowing": 0,
       "under_lake": 0,
+      "depth_band": 11,
       "contour": 11,
       "contour_index": 11,
       "indigenous_land": 0,
@@ -3002,6 +3146,42 @@
     }
   },
   "minzoomByMode": {},
+  "strokeOff": {
+    "contour": "banded",
+    "contour_index": "banded"
+  },
+  "edgeClears": {
+    "lake__edge": {
+      "mode": "surveyed",
+      "property": "survey",
+      "values": [
+        "digitised"
+      ],
+      "from": 11
+    },
+    "lake": {
+      "mode": "surveyed",
+      "property": "survey",
+      "values": [
+        "digitised"
+      ],
+      "from": 11
+    }
+  },
+  "onlyWhere": {
+    "lake_uncharted": {
+      "state": "survey",
+      "values": [
+        "digitised"
+      ]
+    },
+    "lake_uncharted__edge": {
+      "state": "survey",
+      "values": [
+        "digitised"
+      ]
+    }
+  },
   "edgeOpacities": {
     "parcel_private__edge": "opacity.parcel.edge",
     "parcel_private__casing": "opacity.land.casing.imagery",
@@ -3181,6 +3361,15 @@
       "spacing": 4,
       "weight": 1.2,
       "cross": false
+    },
+    "lake_uncharted": {
+      "token": "color.uncharted",
+      "ground": 0,
+      "stripe": 0.35,
+      "darken": 0,
+      "spacing": 7,
+      "weight": 0.8,
+      "cross": false
     }
   },
   "themes": {
@@ -3249,6 +3438,28 @@
       "color.label.place": "#3a4043",
       "width.contour": 1,
       "width.contour.index": 1,
+      "color.chartshore": "#002823",
+      "width.chartshore": 1,
+      "color.uncharted": "#002823",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
+      "opacity.contour": 0.6,
+      "color.depth.0": "#DCEDF8",
+      "color.depth.1": "#CADDEC",
+      "color.depth.2": "#B9CEE0",
+      "color.depth.3": "#A7BED5",
+      "color.depth.4": "#95AEC9",
+      "color.depth.5": "#849EBD",
+      "color.depth.6": "#728EB2",
+      "color.depth.7": "#607FA6",
+      "color.depth.8": "#4F6F9A",
+      "color.depth.9": "#3D5F8E",
+      "color.depth.10": "#2B5082",
+      "color.depth.11": "#1A4077",
+      "color.depth.12": "#08306B",
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.3,
       "opacity.notfishing": 0.9,
@@ -3488,6 +3699,28 @@
       "color.label.place": "#D2D8E1",
       "width.contour": 1,
       "width.contour.index": 1,
+      "color.chartshore": "#D2C8FA",
+      "width.chartshore": 1,
+      "color.uncharted": "#D2C8FA",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
+      "opacity.contour": 0.65,
+      "color.depth.0": "#8DD2D6",
+      "color.depth.1": "#77C8D3",
+      "color.depth.2": "#61BDD1",
+      "color.depth.3": "#4CB2CF",
+      "color.depth.4": "#37A6CE",
+      "color.depth.5": "#2399CD",
+      "color.depth.6": "#138CCB",
+      "color.depth.7": "#0E7EC9",
+      "color.depth.8": "#176FC6",
+      "color.depth.9": "#235FC2",
+      "color.depth.10": "#2D4EBD",
+      "color.depth.11": "#363CB6",
+      "color.depth.12": "#3D26AE",
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.28,
       "opacity.notfishing": 0.85,
@@ -3727,6 +3960,28 @@
       "color.label.place": "#3a4043",
       "width.contour": 1,
       "width.contour.index": 1,
+      "color.chartshore": "#002823",
+      "width.chartshore": 1,
+      "color.uncharted": "#002823",
+      "opacity.uncharted": 1,
+      "dash.chartshore": [
+        1,
+        2.5
+      ],
+      "opacity.contour": 0.5,
+      "color.depth.0": "#DCEDF8",
+      "color.depth.1": "#CADDEC",
+      "color.depth.2": "#B9CEE0",
+      "color.depth.3": "#A7BED5",
+      "color.depth.4": "#95AEC9",
+      "color.depth.5": "#849EBD",
+      "color.depth.6": "#728EB2",
+      "color.depth.7": "#607FA6",
+      "color.depth.8": "#4F6F9A",
+      "color.depth.9": "#3D5F8E",
+      "color.depth.10": "#2B5082",
+      "color.depth.11": "#1A4077",
+      "color.depth.12": "#08306B",
       "width.admin.edge": 1.2,
       "opacity.wetland": 0.45,
       "opacity.notfishing": 0.9,
@@ -4122,6 +4377,101 @@
       "type": "number",
       "themeable": false,
       "$comment": "(T1269) scales the 10 m index line's zoom curve (`contour_index`, from z11): heavier than `width.contour`"
+    },
+    "color.chartshore": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner 2026-11-29: \"maybe only a dotted line for the fwa lake outline?\") a charted lake's FWA shore over its depth bands (`lake_chart_shore`): quiet, dotted, read on the bands and on the ground"
+    },
+    "color.uncharted": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner 2026-11-29 01:24: \"We should have partial maps showing a hatched fill in the uncharted part like if only half a lake has chart\") the hatch of a charted lake's water the chart does not cover (`lake_uncharted`, under the bands): the shore's own ink, so it reads as part of the map's outline and never as a depth step"
+    },
+    "opacity.uncharted": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1289) the uncharted hatch's opacity (the hatch image carries its own stripe alpha)"
+    },
+    "width.chartshore": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "(T1289) scales the charted lake's dotted FWA shore (`lake_chart_shore`): a hairline"
+    },
+    "dash.chartshore": {
+      "type": "dash",
+      "themeable": false,
+      "$comment": "(T1289) the charted lake's FWA shore: dotted (short dashes), so it reads as an outline and never as a depth line"
+    },
+    "opacity.contour": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "(T1289) the depth lines drawn over the colour bands: quieter, so the fills carry the picture and the lines only edge them"
+    },
+    "color.depth.0": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289, owner: option A; 2026-11-28 \"finer steps in the shallow non linear scale\") the depth band whose deep edge is at most 2 m: the palest of the 13 fixed steps (`depth_band`)"
+    },
+    "color.depth.1": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 2 m, at most 5 m"
+    },
+    "color.depth.2": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 5 m, at most 10 m"
+    },
+    "color.depth.3": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 10 m, at most 15 m"
+    },
+    "color.depth.4": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 15 m, at most 20 m"
+    },
+    "color.depth.5": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 20 m, at most 30 m"
+    },
+    "color.depth.6": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 30 m, at most 45 m"
+    },
+    "color.depth.7": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 45 m, at most 60 m"
+    },
+    "color.depth.8": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 60 m, at most 90 m"
+    },
+    "color.depth.9": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 90 m, at most 120 m"
+    },
+    "color.depth.10": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 120 m, at most 150 m"
+    },
+    "color.depth.11": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 150 m, at most 200 m"
+    },
+    "color.depth.12": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1289) deep edge over 200 m: the darkest step"
     },
     "color.park.fill": {
       "type": "color",

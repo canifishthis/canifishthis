@@ -74,14 +74,14 @@ describe("<RegsScreen>", () => {
     // (T1167, owner 2026-11-26) with the banner's caution mark, hidden from a screen reader
     expect([within(strip()).getByTestId("st:inseason-warn").textContent, within(strip()).getByTestId("st:inseason-warn").getAttribute("aria-hidden")])
       .toEqual(["⚠", "true"]);
-    expect(within(strip()).getByTestId("inseason-year-legend").textContent).toBe("In-season notice, Jul 30–Sep 15");
+    expect(screen.getByTestId("inseason-year-legend").textContent).toBe("In-season notice, Jul 30–Sep 15");
     // the answer stays the book's: the day's status word is the strip's own
     expect(within(strip()).getByTestId("st:open").textContent).toBe("✓Open");
     cleanup();
     mount({ inSeason: [inSeasonBanner({ ...dated, phase: "upcoming" }, { where: null })] });
     expect(screen.getByTestId("inseason-summary").textContent).toBe("Upcoming in-season change (Jul 30–Sep 15) · see ›");
     expect(within(strip()).queryByTestId("st:inseason")).toBeNull();
-    expect(within(strip()).getByTestId("inseason-year-legend").textContent).toBe("In-season notice, Jul 30–Sep 15");
+    expect(screen.getByTestId("inseason-year-legend").textContent).toBe("In-season notice, Jul 30–Sep 15");
     cleanup();
     mount({ inSeason: [] });
     expect([screen.queryByTestId("inseason-banners"), screen.queryByTestId("st:inseason"), screen.queryByTestId("inseason-year-legend")])

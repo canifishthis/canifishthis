@@ -58,6 +58,42 @@ export const MAP_KEY = {
   },
 } as const;
 
+/**
+ * (T1289, owner 2026-11-28: "a color spectrum for depth then the fills for each band are on the spectrum showing depth";
+ * "finer steps in the shallow non linear scale") THE DEPTH BANDS' 13 FIXED STEPS, finer in the shallows, the shallow edge of
+ * each in metres: the style's `depth_band` stops are these (a test holds the
+ * two equal), so a colour means the same depth on every chart, metres or feet.
+ */
+export const DEPTH_BAND_STEPS_M = [0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 200] as const;
+const FT_PER_M = 1 / 0.3048;
+
+/** (T1289) The depth bands' key, one entry per step, shallow to deep: its metres, its feet, and what it says aloud. */
+export function depthBandKey(): readonly { readonly m: string; readonly ft: string; readonly said: string }[] {
+  return DEPTH_BAND_STEPS_M.map((lo, i) => {
+    const hi = DEPTH_BAND_STEPS_M[i + 1];
+    const lf = Math.round(lo * FT_PER_M);
+    if (hi === undefined) return { m: `${lo}+ m`, ft: `${lf}+ ft`, said: `deeper than ${lo} m, ${lf} ft` };
+    const hf = Math.round(hi * FT_PER_M);
+    return { m: `${lo}–${hi} m`, ft: `${lf}–${hf} ft`, said: `${lo} to ${hi} m, ${lf} to ${hf} ft` };
+  });
+}
+
+/** (T1289) The strip's two rows of numbers: each step's shallow edge in metres, then in feet ("150+" / "492+" last). */
+export function depthBandTicks(): { readonly m: readonly string[]; readonly ft: readonly string[] } {
+  const last = DEPTH_BAND_STEPS_M.length - 1;
+  const tick = (v: number, i: number) => `${v}${i === last ? "+" : ""}`;
+  return { m: DEPTH_BAND_STEPS_M.map((v, i) => tick(v, i)), ft: DEPTH_BAND_STEPS_M.map((v, i) => tick(Math.round(v * FT_PER_M), i)) };
+}
+
+/** (T1289, owner 2026-11-29: "a hatched fill in the uncharted part") the key's entry for a charted lake's water the chart
+ *  does not cover: the hatch with its dotted shore */
+export const DEPTH_UNCHARTED = "Not charted";
+
+/** (T1289) What the whole depth-colour strip says aloud. */
+export function depthBandKeyAloud(): string {
+  return `Depth colours, pale to dark: ${depthBandKey().map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
+}
+
 /** The Closed row: "Closed" for today, "Closed Oct 10" for another day. */
 export function closedKey(day: Date | null): string {
   return day ? `Closed ${dayLabel(day)}` : "Closed";
