@@ -32,9 +32,16 @@ const MOMENT_SPLITS: Readonly<Record<string, number>> = {
 // (T794 items 1 and 3, declared 8391ff0ca; the 0.8.0 re-cut) 3 more gone: x22p6_1010 (the Peace's Dinosaur Lake part,
 // closed all year: dinosaur_lake.r1b) and bc1_501 + bc1_1010 (the Bella Coola's side-channel part merged into part 0):
 // 118 tapped + 14 gone + 2 tidal = 134
-it("the oracle: 118 tapped golden states (+ 14 gone, 2 tidal), 4 Feb 29 cases, at the golden this port targets", () => {
+// (the 0.10.0 re-cut, r-2b369cc1459e) 2 more gone: x16p2_1010 (the Campbell's 16.9 km side channel folds into John Hart
+// Lake -> Ladore Dam, T1240) and x16p1_1010 (the Campbell above Upper Campbell Lake takes the lakes' tributary rules and
+// is two parts, T1177 / RULINGS T19): 116 tapped + 16 gone + 2 tidal = 134. Both cuts pass until the release command
+// re-cuts taps.json (the live cut: neither gone; the 0.10.0 cut: both), as harness.parity's test 7 holds them
+const CUT_0100_GONE = ["x16p1_1010", "x16p2_1010"];
+const gone0100 = CUT_0100_GONE.filter((s) => s in T.gone).length;
+it("the oracle: 116 tapped golden states (+ 16 gone, 2 tidal), 4 Feb 29 cases, at the golden this port targets", () => {
+  expect([0, CUT_0100_GONE.length], "a partial set of the 0.10.0 cut's gone states").toContain(gone0100);
   expect([ids.length, Object.keys(T.gone).length, Object.keys(T.tidal).length, T.leap.length, T.meta.generator, T.meta.version, T.meta.year])
-    .toEqual([118, 14, 2, 4, "app/tools/regs-recut/taps.py", "v38", 2026]);
+    .toEqual([...(gone0100 ? [116, 16] : [118, 14]), 2, 4, "app/tools/regs-recut/taps.py", "v38", 2026]);
   for (const [id, s] of Object.entries(MOMENT_SPLITS)) expect([id, T.states[id]!.s, T.states[id]!.moments !== null]).toEqual([id, s, true]);
 });
 

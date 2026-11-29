@@ -37,8 +37,14 @@ it("7. states.json and taps.json are from one sync, and taps.json answers every 
   const NEW_GONE = ["x22p6_1010", "bc1_501", "bc1_1010"];
   const goneNow = NEW_GONE.filter((s) => s in T.gone);
   expect([0, NEW_GONE.length], `a partial set of the 0.8.0 cut's gone states: ${goneNow.join(", ")}`).toContain(goneNow.length);
+  // (the 0.10.0 re-cut, r-2b369cc1459e) two more GONE, the Campbell's x16p1 (T1177 / RULINGS T19: the lakes' tributary
+  // rules climb above Upper Campbell Lake, two parts) and x16p2 (T1240: its side channel folds into John Hart Lake ->
+  // Ladore Dam): 116 + 16 + 2; the live cut (neither) holds until the release command re-cuts taps.json
+  const CUT_0100 = ["x16p1_1010", "x16p2_1010"];
+  const cut0100 = CUT_0100.filter((s) => s in T.gone).length;
+  expect([0, CUT_0100.length], "a partial set of the 0.10.0 cut's gone states").toContain(cut0100);
   expect([T.meta.golden, STATES.meta.version, ids.length, Object.keys(T.gone).length, Object.keys(T.tidal).length, Object.keys(STATES.states).length])
-    .toEqual(["d7b1ed353", "v38", ...(goneNow.length ? [118, 14, 2, 134] : [121, 11, 2, 134])]);
+    .toEqual(["d7b1ed353", "v38", ...(cut0100 ? [116, 16, 2, 134] : goneNow.length ? [118, 14, 2, 134] : [121, 11, 2, 134])]);
   expect([...Object.keys(T.states), ...Object.keys(T.gone), ...Object.keys(T.tidal)].sort()).toEqual(Object.keys(STATES.states).sort());
 });
 
