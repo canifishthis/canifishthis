@@ -43,13 +43,13 @@ describe("(T1289) the depth colours in the Map key", () => {
     open(true);
     expect(screen.getAllByTestId("legend-depth-band")).toHaveLength(13);
     expect(LIGHT.depthBands).toEqual(Array.from({ length: 13 }, (_v, i) => resolveTheme("light")[`color.depth.${i}`]));
-    expect(screen.getByTestId("legend-depth-band-m").textContent).toBe("0510203045607590105120135150+m");
-    expect(screen.getByTestId("legend-depth-band-ft").textContent).toBe("016336698148197246295344394443492+ft");
+    expect(screen.getByTestId("legend-depth-band-m").textContent).toBe("02510152030456090120150200+m");
+    expect(screen.getByTestId("legend-depth-band-ft").textContent).toBe("071633496698148197295394492656+ft");
     expect(screen.getByTestId("legend-depth-bands").getAttribute("aria-label")).toBe(
-      "Depth colours, pale to dark: 0 to 5 m, 0 to 16 ft; 5 to 10 m, 16 to 33 ft; 10 to 20 m, 33 to 66 ft; 20 to 30 m, 66 to 98 ft; "
-      + "30 to 45 m, 98 to 148 ft; 45 to 60 m, 148 to 197 ft; 60 to 75 m, 197 to 246 ft; 75 to 90 m, 246 to 295 ft; "
-      + "90 to 105 m, 295 to 344 ft; 105 to 120 m, 344 to 394 ft; 120 to 135 m, 394 to 443 ft; 135 to 150 m, 443 to 492 ft; "
-      + "deeper than 150 m, 492 ft");
+      "Depth colours, pale to dark: 0 to 2 m, 0 to 7 ft; 2 to 5 m, 7 to 16 ft; 5 to 10 m, 16 to 33 ft; 10 to 15 m, 33 to 49 ft; "
+      + "15 to 20 m, 49 to 66 ft; 20 to 30 m, 66 to 98 ft; 30 to 45 m, 98 to 148 ft; 45 to 60 m, 148 to 197 ft; "
+      + "60 to 90 m, 197 to 295 ft; 90 to 120 m, 295 to 394 ft; 120 to 150 m, 394 to 492 ft; 150 to 200 m, 492 to 656 ft; "
+      + "deeper than 200 m, 656 ft");
     cleanup();
     open(false);
     expect(screen.queryByTestId("legend-depth-bands")).toBeNull();

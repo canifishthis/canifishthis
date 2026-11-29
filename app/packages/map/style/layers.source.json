@@ -1666,6 +1666,8 @@
         },
         "$comment_shade": "(T467, owner 2026-11-22: \"Yes, the shaded band (Recommended)\") THE SHORELINE IS A SHADE OF THE FILL. With `follow` the edge took the fill's very colour, so in every status mode a lake was one solid sheet and its shoreline did not show (owner on 0.6.8: \"the lakes still look solid\"). Each followed colour is drawn `shade.lake.edge` off its token — toward black on the light maps, toward white on the dark one — so the lake reads as a band round its fill and still answers the fill's question in the same hue. The colour-blind theme keeps its solid edge (shade 0): a uniform shade closes the gaps between statuses its readers rely on. The fill and its opacity are untouched, so the colour-blind gate's lake rows stand as they were; tools/status-colours-distinct.test.ts holds the shaded edges apart from each other and from every other status. Plain mode keeps its own outline colour (no shade).",
         "drawAfter": "mu",
+        "clearIn": { "mode": "surveyed", "values": ["digitised"] },
+        "$comment_clearIn": "(T1289, owner 2026-11-28: \"right not the background color our the fwa lake outline leaves weird boarders almost\") Under the Depth colouring a CHARTED lake (lake facts: `digitised`, its depth lines drawn) draws no FWA shoreline: the chart's own bands are its edge, and an FWA line beside or across them is a second, wrong edge. The strips of its FWA water just outside the chart are covered by the chart's RIM (`depth_band` features with `deep_m` 0, the palest step, `pipeline.bathymetry.depth_bands.RIM_M`); farther out the lake keeps its fill, and it is tapped as before.",
         "$comment_drawAfter": "A WATER LINE, NOT A FILL (T83). The shoreline wears the lake's status colour, so it is drawn with the streams, after the region and unit boundaries; the fill stays here, under them. Where a boundary crosses a lake it runs over the fill (traceable) and under the shoreline (the water's answer wins)."
       },
       "label": {
@@ -1996,22 +1998,22 @@
           "missing": { "token": "color.water.ungauged" },
           "color": { "token": "color.depth.0" },
           "stops": [
-            [5, { "token": "color.depth.1" }],
-            [10, { "token": "color.depth.2" }],
-            [20, { "token": "color.depth.3" }],
-            [30, { "token": "color.depth.4" }],
-            [45, { "token": "color.depth.5" }],
-            [60, { "token": "color.depth.6" }],
-            [75, { "token": "color.depth.7" }],
-            [90, { "token": "color.depth.8" }],
-            [105, { "token": "color.depth.9" }],
+            [2, { "token": "color.depth.1" }],
+            [5, { "token": "color.depth.2" }],
+            [10, { "token": "color.depth.3" }],
+            [15, { "token": "color.depth.4" }],
+            [20, { "token": "color.depth.5" }],
+            [30, { "token": "color.depth.6" }],
+            [45, { "token": "color.depth.7" }],
+            [60, { "token": "color.depth.8" }],
+            [90, { "token": "color.depth.9" }],
             [120, { "token": "color.depth.10" }],
-            [135, { "token": "color.depth.11" }],
-            [150, { "token": "color.depth.12" }]
+            [150, { "token": "color.depth.11" }],
+            [200, { "token": "color.depth.12" }]
           ]
         }
       },
-      "$comment": "(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum showing depth\"; option A: a blue ramp, pale at the shore to deep navy, darker = deeper, the thin depth lines kept on top) THE DEPTH COLOUR BANDS from the atlas source layer `depth_band` (decorative: no id, no tap, no highlight; one attribute, `deep_m`, the band's deep edge in metres; tile minzoom 11, the depth lines' own): each placed chart's own water cut between its depth lines (`pipeline.bathymetry.depth_bands`), the chart's shore its outer edge, never the FWA outline. The colour is a STEP on the deep edge over 13 FIXED steps in metres (0-5, 5-10, 10-20, 20-30, 30-45, 45-60, 60-75, 75-90, 90-105, 105-120, 120-135, 135-150, 150+), `upper: inclusive`: a band whose deep edge is exactly on a step's edge (a 0-5 m band) takes the step it lies in, never the next. The same step means the same depth on every chart, metres or feet. Opaque, drawn over the lake fill (so where a chart is drawn its bands win over the Info map's Depth tint) and under the depth lines (`contour`, `contour_index`, quieter over them: `opacity.contour`). Colours `color.depth.0`..`12` per theme: light and colour-blind the owner's option A; dark its own ramp (cyan to indigo, even steps, the deepest well off the dark ground)."
+      "$comment": "(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum showing depth\"; option A: a blue ramp, pale at the shore to deep navy, darker = deeper, the thin depth lines kept on top) THE DEPTH COLOUR BANDS from the atlas source layer `depth_band` (decorative: no id, no tap, no highlight; one attribute, `deep_m`, the band's deep edge in metres; tile minzoom 11, the depth lines' own): each placed chart's own water cut between its depth lines (`pipeline.bathymetry.depth_bands`), the chart's shore its outer edge, never the FWA outline. The colour is a STEP on the deep edge over 13 FIXED steps in metres, finer in the shallows (owner 2026-11-28: \"finer steps in the shallow non linear scale\"): 0-2, 2-5, 5-10, 10-15, 15-20, 20-30, 30-45, 45-60, 60-90, 90-120, 120-150, 150-200, 200+ (`@app/core` DEPTH_BAND_STEPS_M, held equal), `upper: inclusive`: a band whose deep edge is exactly on a step's edge (a 0-5 m band) takes the step it lies in, never the next. The same step means the same depth on every chart, metres or feet. Opaque, drawn over the lake fill (so where a chart is drawn its bands win over the Info map's Depth tint) and under the depth lines (`contour`, `contour_index`, quieter over them: `opacity.contour`). Colours `color.depth.0`..`12` per theme: light and colour-blind the owner's option A; dark its own ramp (cyan to indigo, even steps, the deepest well off the dark ground)."
     },
     {
       "id": "contour",
@@ -2020,6 +2022,7 @@
       "sourceLayer": "depth_contour",
       "geometry": "line",
       "minzoom": 11,
+      "strokeOffWhere": "banded",
       "filter": ["!", ["to-boolean", ["get", "index"]]],
       "featureIdProperty": "item",
       "highlightable": false,
@@ -2070,6 +2073,7 @@
       "sourceLayer": "depth_contour",
       "geometry": "line",
       "minzoom": 11,
+      "strokeOffWhere": "banded",
       "filter": ["to-boolean", ["get", "index"]],
       "featureIdProperty": "item",
       "highlightable": false,

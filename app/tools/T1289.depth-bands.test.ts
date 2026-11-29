@@ -24,7 +24,7 @@ const theme = (n: string) => JSON.parse(readFileSync(new URL(`../packages/map/st
   { values: Record<string, unknown> };
 const THEMES = ["light", "dark", "cvd"];
 /** the shallow edge of each of the 13 fixed steps, metres */
-const STEPS = [0, 5, 10, 20, 30, 45, 60, 75, 90, 105, 120, 135, 150];
+const STEPS = [0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 200];
 const WEB = { atlas: "https://tiles.example.invalid/atlas.pmtiles", basemap: "https://tiles.example.invalid/basemap.pmtiles",
               outside: "https://tiles.example.invalid/bc_outside.geojson", assets: "https://tiles.example.invalid/map-assets/" };
 
@@ -37,6 +37,15 @@ function wears(t: string) {
       { r: number; g: number; b: number };
     return "#" + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
   };
+}
+
+/** An expression's value for a feature's properties (and feature-state), by MapLibre's own evaluator. */
+function evaluate(expr: unknown, group: string, prop: string) {
+  const spec = (latest as unknown as Record<string, Record<string, unknown>>)[group]![prop];
+  const e = createPropertyExpression(expr as never, prop as never, spec as never);
+  if (e.result !== "success") throw new Error(`does not parse: ${JSON.stringify(e.value)}`);
+  return (props: Record<string, unknown>, state: Record<string, unknown> = {}) =>
+    e.value.evaluate({ zoom: 13 } as never, { type: 2, properties: props } as never, state as never) as unknown;
 }
 
 describe("(T1289) the depth colour bands in the style", () => {
@@ -59,9 +68,9 @@ describe("(T1289) the depth colour bands in the style", () => {
     expect(STEPS).toEqual([...DEPTH_BAND_STEPS_M]);
   });
 
-  it("a feet chart's bands land on the same steps (10 ft = 3.048 m, 20 ft = 6.096 m, 50 ft = 15.24 m, 500 ft = 152.4 m)", () => {
+  it("a feet chart's bands land on the same steps (10 ft = 3.048 m, 20 ft = 6.096 m, 50 ft = 15.24 m, 500 ft = 152.4 m, 700 ft)", () => {
     const at = wears("light"), c = (i: number) => String(theme("light").values[`color.depth.${i}`]).toUpperCase();
-    expect([3.048, 6.096, 15.24, 152.4].map((deep_m) => at({ deep_m }))).toEqual([c(0), c(1), c(2), c(12)]);
+    expect([3.048, 6.096, 15.24, 152.4, 213.36].map((deep_m) => at({ deep_m }))).toEqual([c(1), c(2), c(4), c(11), c(12)]);
   });
 
   it("a band without its number is no depth: the no-data grey, never the shallowest step", () => {
@@ -81,11 +90,29 @@ describe("(T1289) the depth colour bands in the style", () => {
     expect(contract.layers.depth_band).toMatchObject({ geometry: "polygon", attrs: ["deep_m"], decorative: true, featureId: null, minzoom: 11 });
   });
 
-  it("the depth lines over the bands are quieter: an opacity under 1 in every theme", () => {
+  it("(owner: \"maybe we should go no lines between bands it will look cleaner\") a banded chart's depth lines are not stroked; "
+     + "a chart refused for bands keeps its lines, quieter (an opacity under 1); the numbers' layers are untouched", () => {
     for (const t of THEMES) {
       const o = Number(theme(t).values["opacity.contour"]);
       expect(o > 0 && o < 1, t).toBe(true);
-      for (const id of ["contour", "contour_index"]) expect(paintFor(id, "plain", resolveTheme(t))["line-opacity"], `${t} ${id}`).toBe(o);
+      for (const id of ["contour", "contour_index"]) {
+        const at = evaluate(paintFor(id, "plain", resolveTheme(t))["line-opacity"], "paint_line", "line-opacity");
+        expect([at({ banded: 1 }), at({}), at({ banded: null })], `${t} ${id}`).toEqual([0, o, o]);
+      }
+      for (const id of ["contour__label", "contour_index__label"])
+        expect(JSON.stringify(paintFor(id, "plain", resolveTheme(t))), `${t} ${id}`).not.toContain("banded");
+    }
+  });
+
+  it("(owner: \"the fwa lake outline leaves weird boarders\") under the Depth colouring a charted lake draws no FWA shoreline "
+     + "and the rim beside its bands is the palest step; every other lake, and every other colouring, keeps its shoreline", () => {
+    for (const t of THEMES) {
+      const tk = resolveTheme(t);
+      // the strip of FWA water beside the chart is the chart's rim, a band feature with deep_m 0: the palest step
+      expect(wears(t)({ deep_m: 0 }), t).toBe(String(tk["color.depth.0"]).toUpperCase());
+      const at = evaluate(paintFor("lake__edge", "surveyed", tk)["line-opacity"] ?? 1, "paint_line", "line-opacity");
+      expect([at({}, { survey: "digitised" }), at({}, { survey: "sheet" }), at({}, {})], t).toEqual([0, 1, 1]);
+      expect(JSON.stringify(paintFor("lake__edge", "plain", tk)["line-opacity"] ?? 1), t).not.toContain("survey");
     }
   });
 

@@ -958,6 +958,18 @@ export function paintFor(layerId: string, mode: string, tokens: Tokens,
       : fadeByOrder(out["line-opacity"] ?? 1, { ...fade, stops: fade.stops.map(([z, ks]) => [z, ks.map(() => 1)]) }, false);
   }
 
+  // (T1289, owner 2026-11-28: "maybe we should go no lines between bands it will look cleaner") a depth line whose chart's
+  // colour bands are drawn is not stroked; its number (the label layers, same features) stays
+  const off = (STYLE_META.strokeOff ?? {})[layerId];
+  if (off !== undefined && type === "line")
+    out["line-opacity"] = withinZoomCurve(out["line-opacity"] ?? 1, (v) => ["case", ["to-boolean", ["get", off]], 0, v]);
+  // (T1289, owner: "the fwa lake outline leaves weird boarders") under the Depth colouring a charted lake's FWA shoreline
+  // is not drawn: the chart's own bands are the water's edge there
+  const clear = (STYLE_META.edgeClears ?? {})[layerId];
+  if (clear !== undefined && clear.mode === mode && type === "line")
+    out["line-opacity"] = withinZoomCurve(out["line-opacity"] ?? 1, (v) =>
+      ["case", ["in", ["coalesce", ["feature-state", clear.property], ""], ["literal", clear.values]], 0, v]);
+
   // (T165) a no-access stream section is drawn by its dots (`NOACCESS_LAYER`), never as a solid line under them
   if (layerId === "stream" && type === "line") {
     const shown = noAccessShown(layerId, mode, values);

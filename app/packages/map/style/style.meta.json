@@ -1299,55 +1299,55 @@
         },
         "stops": [
           [
-            5,
+            2,
             {
               "token": "color.depth.1"
             }
           ],
           [
-            10,
+            5,
             {
               "token": "color.depth.2"
             }
           ],
           [
-            20,
+            10,
             {
               "token": "color.depth.3"
             }
           ],
           [
-            30,
+            15,
             {
               "token": "color.depth.4"
             }
           ],
           [
-            45,
+            20,
             {
               "token": "color.depth.5"
             }
           ],
           [
-            60,
+            30,
             {
               "token": "color.depth.6"
             }
           ],
           [
-            75,
+            45,
             {
               "token": "color.depth.7"
             }
           ],
           [
-            90,
+            60,
             {
               "token": "color.depth.8"
             }
           ],
           [
-            105,
+            90,
             {
               "token": "color.depth.9"
             }
@@ -1359,13 +1359,13 @@
             }
           ],
           [
-            135,
+            150,
             {
               "token": "color.depth.11"
             }
           ],
           [
-            150,
+            200,
             {
               "token": "color.depth.12"
             }
@@ -3098,6 +3098,19 @@
     }
   },
   "minzoomByMode": {},
+  "strokeOff": {
+    "contour": "banded",
+    "contour_index": "banded"
+  },
+  "edgeClears": {
+    "lake__edge": {
+      "mode": "surveyed",
+      "property": "survey",
+      "values": [
+        "digitised"
+      ]
+    }
+  },
   "edgeOpacities": {
     "parcel_private__edge": "opacity.parcel.edge",
     "parcel_private__casing": "opacity.land.casing.imagery",
@@ -4269,67 +4282,67 @@
     "color.depth.0": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289, owner: option A) the depth band whose deep edge is at most 5 m: the palest of the 13 fixed steps (`depth_band`)"
+      "$comment": "(T1289, owner: option A; 2026-11-28 \"finer steps in the shallow non linear scale\") the depth band whose deep edge is at most 2 m: the palest of the 13 fixed steps (`depth_band`)"
     },
     "color.depth.1": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 5 m, at most 10 m"
+      "$comment": "(T1289) deep edge over 2 m, at most 5 m"
     },
     "color.depth.2": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 10 m, at most 20 m"
+      "$comment": "(T1289) deep edge over 5 m, at most 10 m"
     },
     "color.depth.3": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 20 m, at most 30 m"
+      "$comment": "(T1289) deep edge over 10 m, at most 15 m"
     },
     "color.depth.4": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 30 m, at most 45 m"
+      "$comment": "(T1289) deep edge over 15 m, at most 20 m"
     },
     "color.depth.5": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 45 m, at most 60 m"
+      "$comment": "(T1289) deep edge over 20 m, at most 30 m"
     },
     "color.depth.6": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 60 m, at most 75 m"
+      "$comment": "(T1289) deep edge over 30 m, at most 45 m"
     },
     "color.depth.7": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 75 m, at most 90 m"
+      "$comment": "(T1289) deep edge over 45 m, at most 60 m"
     },
     "color.depth.8": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 90 m, at most 105 m"
+      "$comment": "(T1289) deep edge over 60 m, at most 90 m"
     },
     "color.depth.9": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 105 m, at most 120 m"
+      "$comment": "(T1289) deep edge over 90 m, at most 120 m"
     },
     "color.depth.10": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 120 m, at most 135 m"
+      "$comment": "(T1289) deep edge over 120 m, at most 150 m"
     },
     "color.depth.11": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 135 m, at most 150 m"
+      "$comment": "(T1289) deep edge over 150 m, at most 200 m"
     },
     "color.depth.12": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1289) deep edge over 150 m: the darkest step"
+      "$comment": "(T1289) deep edge over 200 m: the darkest step"
     },
     "color.park.fill": {
       "type": "color",

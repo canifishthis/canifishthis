@@ -205,6 +205,10 @@ export const STYLE_META = meta as unknown as {
   /** layer id -> [[zoom, factor]]: its opacity token times this curve. */
   opacityRamps: Record<string, [number, number][]>;
   edgeOpacities: Record<string, string>;
+  /** (T1289) line layer id -> the tile attribute on which its stroke is not drawn (labels stay) */
+  strokeOff?: Record<string, string>;
+  /** (T1289) edge layer id -> the mode and feature-state categories in which the edge is not drawn */
+  edgeClears?: Record<string, { mode: string; property: string; values: string[] }>;
   /** (T470) edge id -> [[zoom, factor]]: its outline opacity token times a zoom curve. */
   edgeOpacityRamps: Record<string, [number, number][]>;
   /** (T923) edge layer id -> tokens of its paint over satellite imagery (`outline.satellite`) */

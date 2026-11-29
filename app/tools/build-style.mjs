@@ -1166,6 +1166,22 @@ for (const v of src.views ?? [])
     else if (!l.colorModes[mode]) err(`view "${v.id}": layer "${layerId}" has no mode "${mode}"`);
   }
 
+// (T1289) a line not stroked on a tile attribute, and an edge cleared in a mode: both must name what exists
+for (const l of src.layers ?? []) {
+  if (l.strokeOffWhere !== undefined) {
+    if (l.geometry !== "line") err(`layer "${l.id}": strokeOffWhere is a line's`);
+    if (!tileContract.layers[l.sourceLayer]?.attrs.includes(l.strokeOffWhere))
+      err(`layer "${l.id}": strokeOffWhere "${l.strokeOffWhere}" is not an attribute of tile layer "${l.sourceLayer}"`);
+  }
+  const c = l.outline?.clearIn;
+  if (c !== undefined) {
+    const m = l.colorModes?.[c.mode];
+    if (!m || !m.property) err(`layer "${l.id}": outline.clearIn names mode "${c.mode}", not a data mode of it`);
+    if (!Array.isArray(c.values) || !c.values.length) err(`layer "${l.id}": outline.clearIn needs its categories ("values")`);
+    for (const v of c.values ?? []) if (!m?.categories?.[v]) err(`layer "${l.id}": outline.clearIn value "${v}" is no category of "${c.mode}"`);
+  }
+}
+
 if (errs.length) {
   console.error("✗ map style source is invalid:\n  " + errs.join("\n  "));
   process.exit(1);
@@ -1274,6 +1290,19 @@ const meta = {
   minzoomByMode: Object.fromEntries(
     (src.layers ?? []).filter((l) => l.minzoomByMode)
       .map((l) => [l.id, l.minzoomByMode])),
+  /*
+   * (T1289, owner 2026-11-28: "maybe we should go no lines between bands it will look cleaner") layer id -> the tile
+   * attribute on which its LINE is not stroked (opacity 0; its labels, drawn from the same features, stay): the depth
+   * lines of a chart whose colour bands are drawn (`banded`).
+   */
+  strokeOff: Object.fromEntries((src.layers ?? []).filter((l) => l.strokeOffWhere).map((l) => [l.id, l.strokeOffWhere])),
+  /*
+   * (T1289, owner 2026-11-28: "the background color our the fwa lake outline leaves weird boarders") edge id -> the mode
+   * and categories in which that edge is not drawn: a charted lake's FWA shoreline under the Depth colouring, where the
+   * chart's own bands draw the water's edge (`outline.clearIn`).
+   */
+  edgeClears: Object.fromEntries([...edges].filter(([, l]) => l.outline.clearIn).map(([id, l]) =>
+    [id, { mode: l.outline.clearIn.mode, property: l.colorModes[l.outline.clearIn.mode].property, values: l.outline.clearIn.values }])),
   edgeOpacities: Object.fromEntries([...edges].filter(([, l]) => l.outline.opacity)
     .map(([id, l]) => [id, l.outline.opacity.token])),
   /** (T470) edge id -> [[zoom, factor]]: its outline opacity token times a zoom curve (`outline.opacity.ramp`). */

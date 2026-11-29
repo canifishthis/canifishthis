@@ -55,11 +55,12 @@ export const MAP_KEY = {
 } as const;
 
 /**
- * (T1289, owner 2026-11-28: "a color spectrum for depth then the fills for each band are on the spectrum showing depth") THE
- * DEPTH BANDS' 13 FIXED STEPS, the shallow edge of each in metres: the style's `depth_band` stops are these (a test holds the
+ * (T1289, owner 2026-11-28: "a color spectrum for depth then the fills for each band are on the spectrum showing depth";
+ * "finer steps in the shallow non linear scale") THE DEPTH BANDS' 13 FIXED STEPS, finer in the shallows, the shallow edge of
+ * each in metres: the style's `depth_band` stops are these (a test holds the
  * two equal), so a colour means the same depth on every chart, metres or feet.
  */
-export const DEPTH_BAND_STEPS_M = [0, 5, 10, 20, 30, 45, 60, 75, 90, 105, 120, 135, 150] as const;
+export const DEPTH_BAND_STEPS_M = [0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 200] as const;
 const FT_PER_M = 1 / 0.3048;
 
 /** (T1289) The depth bands' key, one entry per step, shallow to deep: its metres, its feet, and what it says aloud. */
