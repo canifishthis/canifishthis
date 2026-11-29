@@ -19,7 +19,7 @@ import { Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import { partName, partWhere } from "@app/core";
+import { nameUnder, partName, partWhere } from "@app/core";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
 import { HOME, openWater, reduce, type Route } from "@app/ui";
 import { LIGHT } from "./theme";
@@ -126,16 +126,20 @@ describe("(T731) a step on a water's map changes the bar in place", () => {
     // the Exchamsiks at the Lakelse; the next cut moves them again): the walk is the water's own group, from its lowest
     // part four entries up and back. What makes it THE FORK is held by the ends: the second entry is the Ecological
     // Reserve, the fourth the km-less side channel (no ends: T1140, owner 2026-11-25 17:31, said by the release's own
-    // words for it, "Side channel (…)")
+    // words for it, "Side channel (…)"; since T1199 (#391, the 0.10.0 cut) the cut puts it inside the Reserve: its low end
+    // is the Reserve's "inside" token and it is named by the area it lies inside)
     const g = await loadWaterGroup(await openRegsStore(openRegsFixtureWithLines()), "gnis:2936");
-    expect([g.parts[1]!.lo, g.parts[3]!.lo, /^Side channel \(/.test(partName(g, 3)), g.parts.length > 5])
-      .toEqual(["area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5", null, true, true]);
+    expect([g.parts[1]!.lo, g.parts[3]!.lo, partName(g, 3), g.parts.length > 5])
+      .toEqual(["area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5", "near:inside:area:SKEENA RIVER ECOLOGICAL RESERVE",
+                "Skeena River inside Skeena River Eco Reserve", true]);
     const out = await stepsDraw(reduce(HOME, openWater({ item: "gnis:2936" as ItemId, part: g.parts[0]!.partIx, view: "map" })),
                                 ["up", "up", "up", "up", "down", "down", "down", "down"]);
     const walk = [1, 2, 3, 4, 3, 2, 1, 0];
     expect(out).toEqual({
       wheres: walk.map((i) => partWhere(g, i)),
-      names: walk.map((i) => partName(g, i)),
+      // the bar draws a part's name under its water's (T1140 "Drop the repeat": the side channel inside the Reserve is
+      // "Inside Skeena River Eco Reserve" there), as the map's view does (waterMap `shown`)
+      names: walk.map((i) => nameUnder(partWhere(g, i), partName(g, i))),
       lost: [], loadingDrawn: false, dialogs: 0, sameNodes: [], remounted: { mounts: 0, unmounts: 0 }, unlit: 0,
       insets: [out.insets[0]],
     });
