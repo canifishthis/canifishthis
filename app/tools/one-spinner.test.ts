@@ -81,7 +81,7 @@ describe("one spinner (T257)", () => {
     for (const [name, out] of [["export:web", "dist"], ["export:web:staging", "../../dist/web-staging"]] as const)
       expect([name, scripts[name]!.includes(`expo export`) && scripts[name]!.includes(`&& node ../../tools/web-shell.mjs ${out} &&`)]).toEqual([name, true]);
     const shell = readFileSync(join(ROOT, "tools/web-shell.mjs"), "utf8");
-    expect([/web-frame0-\$\{t\}\.png/.test(shell), /fish-sprite/.test(shell)]).toEqual([true, false]);
+    expect([/coho-\$\{t\}-still\.png/.test(shell), /fish-sprite/.test(shell)]).toEqual([true, false]);
   });
 
   it("no hand-made turning loop", () => {
