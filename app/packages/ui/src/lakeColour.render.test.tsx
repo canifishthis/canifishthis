@@ -43,7 +43,7 @@ describe("useLakeColour", () => {
     const asked: string[] = [], src = source(facts("a"), asked);
     const off = renderHook(() => use(src, false));
     const none = renderHook(() => use(source(null)));
-    const bad = renderHook(() => use(source(new Error("lake facts: not a lakes/1 file"))));
+    const bad = renderHook(() => use(source(new Error("lake facts: not a lakes/2 file"))));
     await waitFor(() => expect([none.result.current.file, bad.result.current.file]).toEqual(["none", "failed"]));
     expect([off.result.current, none.result.current.feed, bad.result.current.feed, asked])
       .toEqual([{ feed: null, file: "unpaired" }, null, null, []]);

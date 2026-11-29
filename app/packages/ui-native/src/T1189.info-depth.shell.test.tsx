@@ -13,7 +13,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { decodeLakeFacts, LakeFactsError, LAYER_DEFAULTS, saveLayers, type LakeFacts, type PaintDoc, type RunsDoc, type StatusIndex,
          parseRunTimingIndex, RunTimingFacts } from "@app/core";
@@ -24,10 +24,10 @@ import { LIGHT } from "./theme";
 
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
 const H = "d768d6e135e62b99";
-/** lakes/1 as the pipeline's writer makes it: two digitised lakes (sections 12 and 3 + 0 = 12, 15), no stocking. */
+/** lakes/2 as the pipeline's writer makes it: two digitised lakes (sections 12 and 3 + 0 = 12, 15), no stocking. */
 const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 2, 12, 2, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0]), H);
 
-type Stub = { view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts } | null; lookKey?: string; onLookDrawn?: (k: string) => void };
+type Stub = { fit?: unknown; onPressFeature?: (l: string, id: number) => void; view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts } | null; lookKey?: string; onLookDrawn?: (k: string) => void };
 vi.mock("./MapScreen", async () => {
   // (T566) a map says the look it was handed is drawn (MapProps.onLookDrawn): the key under it follows that word
   const { useEffect } = await import("react");
@@ -38,11 +38,14 @@ vi.mock("./MapScreen", async () => {
         <Drawn k={p.lookKey} on={p.onLookDrawn} />
         <Text testID="map-modes">{`${p.modes?.stream} ${p.modes?.lake}`}</Text>
         <Text testID="map-look">{JSON.stringify({ view: p.view, modes: p.modes, groups: p.groups })}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="tap the map" onPress={() => { void p.onPressFeature?.("streams", 15); }}><Text>map</Text></Pressable>
+        <Text testID="map-fit">{JSON.stringify(p.fit ?? null)}</Text>
         <Text testID="map-lakes">{p.lakes ? `lakes ${p.lakes.facts.surveyed} surveyed` : "no lakes"}</Text>
       </View>,
   };
 });
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
+vi.mock("./MiniMap", () => ({ MiniMap: () => null }));   // (T1297) the card's pinned map: no WebGL in jsdom
 const { Shell } = await import("./Shell");
 const { WaterInfo } = await import("./WaterViews");
 
@@ -260,7 +263,7 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
     await view(asLake([12]), "ready", CHARTED);
     await waitFor(() => expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft"));
     expect([screen.getByTestId("info-depth-year").textContent, screen.getByTestId("info-depth-units").textContent])
-      .toEqual(["Chart surveyed1971", "Chart lines numbered inFeet"]);
+      .toEqual(["Chart dated1971", "Chart lines numbered inFeet"]);
     cleanup();
     await view(asLake([12]), "ready", FILE);    // digitised, the chart says nothing of its depth, year or units: no rows, never "unknown"
     await waitFor(() => expect(screen.getByTestId("info-depth")).toBeTruthy());
@@ -282,5 +285,36 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
     const river = { ...makeFixtureSource(), water: async () => ({ item: LAKE, name: "A River", kind: "stream", sections: [12 as unknown as SectionId] }) };
     await view(river as never, "ready", FILE);
     expect(block()).toEqual([undefined, undefined, undefined, false]);
+  });
+});
+
+describe("(T1297) a card's Show on map frames the KEPT browse map on the water", () => {
+  it("the map under the card is handed the water's box as its fit (a camera ref is read only at mount), Depth chosen, the Info tab in front", async () => {
+    const LAKE = "gnis:lake" as ItemId;
+    const BOX = [-122.5, 49.3, -122.3, 49.4] as const;
+    const source = { ...makeFixtureSource(), lakeFacts: async () => FILE,
+      itemForSection: async () => LAKE, waterFor: async () => ({ item: LAKE, name: "Test Lake", kind: "lake" }),
+      water: async () => ({ item: LAKE, name: "Test Lake", kind: "lake", sections: [12 as unknown as SectionId] }), waterBox: async () => BOX };
+    render(
+      <GestureHandlerRootView>
+        <Shell source={source as never} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME}
+               status={STATUS} pairing={PAIRING} runTiming={FEED} />
+      </GestureHandlerRootView>);
+    await screen.findByTestId("map-fit");
+    openInfo();                                  // the Info map, the browse map stays mounted under what opens
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    await screen.findByTestId("run-species");      // the run timing is in: a tap on the Info map opens a card
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "tap the map" })); });
+    await waitFor(() => {
+      act(() => { for (const el of document.querySelectorAll("div")) for (const t of ["animationend", "webkitAnimationEnd"]) el.dispatchEvent(new Event(t, { bubbles: true })); });
+      expect(screen.getByTestId("water-info")).toBeTruthy();
+    }, { timeout: 4000 });
+    const show = await screen.findByTestId("info-show-on-map", undefined, { timeout: 4000 });
+    expect(screen.getByTestId("map-fit").textContent).toBe("null");
+    act(() => { fireEvent.click(show); });
+    await waitFor(() => expect(JSON.parse(screen.getByTestId("map-fit").textContent!).bbox).toEqual(BOX));
+    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    expect(screen.queryByTestId("water-info")).toBeNull();
   });
 });

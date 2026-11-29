@@ -107,7 +107,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   return (
     <View testID={testID} accessibilityLabel={label} style={{ height: DEPTH_MAP_HEIGHT, overflow: "hidden",
                                                               borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare zoomControls view="plain"
+      <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare creditsChip zoomControls view="plain"
                basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
                waterLine={{ sections }} />
     </View>

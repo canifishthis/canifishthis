@@ -131,3 +131,9 @@ def test_the_release_ships_lakes_only_when_handed_a_file(monkeypatch, tmp_path):
     assert RM.main(["--bundle", str(bundle), *st]) == 0
     assert RM.main(["--bundle", str(bundle), *st, "--lake-facts", str(tmp_path / "lakes.bin")]) == 0
     assert seen == [None, tmp_path / "lakes.bin"]
+
+
+def test_decode_refuses_a_chart_units_code_outside_0_to_2():
+    raw = LF.encode({1: (LF.DIGITISED, None)}, handles="0" * 16, asof=None, charts={1: LF.Chart(100, 1971, LF.UNIT_FEET)})
+    with pytest.raises(ValueError, match="chart units code 9 at section 1"):
+        LF.decode(raw[:-1] + bytes([9]))

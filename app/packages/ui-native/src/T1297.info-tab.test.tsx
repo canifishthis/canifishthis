@@ -15,10 +15,10 @@ import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "./theme";
 
-type Stub = { waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean };
+type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean };
 vi.mock("./MiniMap", () => ({
   MiniMap: (p: Stub) => (
-    <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare })}</Text></View>
+    <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare, chip: p.creditsChip })}</Text></View>
   ),
 }));
 const { WaterInfo } = await import("./WaterViews");
@@ -46,7 +46,9 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     mount(source("lake", [12]));
     const map = JSON.parse((await screen.findByTestId("mini-map")).textContent!);
     expect(map).toEqual({ modes: { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" },
-                          depth: true, water: [12], lakes: true, bare: true });
+                          depth: true, water: [12], lakes: true, bare: true, chip: true });
+    // the credits stay behind the (c) button: the bare map is handed it, and a look with the Depth colouring on credits "Lake depth"
+    // (credits.ts `creditLines`, pinned in packages/map T1269.tint-credit.test.ts)
     expect(screen.getByTestId("info-key-strip").textContent).toContain("61 m");
     expect(screen.getByTestId("info-key-strip").textContent).toContain("200 ft");
     expect(screen.getByTestId("info-key-strip").textContent).toContain("1971");

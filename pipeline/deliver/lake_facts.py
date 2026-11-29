@@ -202,6 +202,8 @@ def decode(b: bytes) -> dict:
         yr, i = read_varint(b, i)
         u = b[i]
         i += 1
+        if u not in (UNIT_NONE, UNIT_METRES, UNIT_FEET):
+            raise ValueError(f"lake facts: chart units code {u} at section {sid}")
         if cm or yr or u:
             charts[sid] = Chart(cm, yr, u)
     if i != len(b):

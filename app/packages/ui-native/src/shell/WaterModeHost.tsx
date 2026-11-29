@@ -8,7 +8,6 @@ import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, waterFrame, type MapRail,
          mapError, type RegsStart } from "@app/ui";
-import { fitCamera } from "@app/core";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { WaterPageLoading } from "../WaterPageLoading";
@@ -44,7 +43,7 @@ export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | n
 }
 
 export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, start, onStarted }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -56,6 +55,8 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
   waterCamera: MutableRefObject<Camera | null>;
   fishImages?: FishImages;
   mapDay: Date | null; onDay: (d: Date | null) => void;
+  /** (T1297) frame the browse map on a water's box and leave the water for its Info tab (the Shell's `landOnBox`, the app's one way) */
+  onShowBox: (box: readonly [number, number, number, number]) => void;
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
 }) {
   const { go, back, opener } = nav;
@@ -87,14 +88,9 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                    // (T1297) the pinned depth map of a charted lake: the main map's own tiles, ground and lake feed
                    tiles={tiles} basemap={mm.basemap} lakeFeed={col.lakeFeed}
                    onView={(view) => go({ type: "view", view })}
-                   // (T1297) "Show on map": the browse map mounts already framed on the water (the camera is a ref, as a spot's
-                   // Show sets it), the Info tab's Depth chosen (its own state, never the saved Layers choice)
-                   onShowOnMap={(box) => {
-                     camera.current = fitCamera(box, 15, 360, 640, 40);
-                     col.chooseInfo("depth");
-                     go({ type: "close" });                 // a water has no tab bar: leave it, then the browse map's Info tab
-                     go({ type: "tab", tab: "runs" });
-                   }} />
+                   // (T1297) "Show on map": the Shell frames the (kept) browse map on the box, Depth chosen on the Info tab (its own state,
+                   // never the saved Layers choice)
+                   onShowOnMap={(box) => { col.chooseInfo("depth"); onShowBox(box); }} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
     : frame.view === "map" && item !== null
       ? <WaterMap source={source} item={item} palette={palette}>
