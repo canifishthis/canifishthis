@@ -143,8 +143,8 @@ def test_mutation_the_size_gate_refuses_before_anything_is_written(monkeypatch):
 
 
 def test_a_lake_drawn_off_its_outline_over_the_line_is_listed():
-    pieces, facts, rep = PC.build(_frozen([_row()]), read_contours=lambda r: [(-2.0, "HA", [(0, 50), (200, 50)])],
-                                  outlines={1: box(-10, 0, 100, 100)}, inputs={"placings_sha256": "p"})
+    pieces, facts, rep, _bands = PC.build(_frozen([_row()]), read_contours=lambda r: [(-2.0, "HA", [(0, 50), (200, 50)])],
+                                          outlines={1: box(-10, 0, 100, 100)}, inputs={"placings_sha256": "p"})
     assert rep["outside_over_pct"] == [{"item": "wbk:1", "outside_pct": 50.0, "sheet": "00000001", "title": "TEST LAKE"}]
     assert (rep["pieces"], rep["metres"], rep["outside_m"]) == (1, 200.0, 100.0)
 
@@ -152,7 +152,7 @@ def test_a_lake_drawn_off_its_outline_over_the_line_is_listed():
 def test_a_withdrawn_row_draws_nothing(tmp_path):
     keep, gone = _row("00000001"), dict(_row("00000002", lakes=(("wbk:2", 2),)), status="withdrawn",
                                         withdrawn={"reason": "owner_marked_wrong_fit"})
-    pieces, facts, rep = _build([keep, gone], {1: box(-1e3, -1e3, 1e3, 1e3), 2: box(-1e3, -1e3, 1e3, 1e3)})
+    pieces, facts, rep, _bands = _build([keep, gone], {1: box(-1e3, -1e3, 1e3, 1e3), 2: box(-1e3, -1e3, 1e3, 1e3)})
     assert {p["sheet"] for p in pieces} == {"00000001"} and [f["item"] for f in facts["lakes"]] == ["wbk:1"]
     assert rep["rows"] == 1 and rep["withdrawn_not_drawn"] == 1
 
@@ -162,7 +162,7 @@ def test_only_withdrawn_rows_draw_an_empty_layer_without_a_placed_set(tmp_path):
     out.mkdir()
     gone = dict(_row(), status="withdrawn", withdrawn={"reason": "owner_marked_unsure"})
     assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, [gone]), placed=tmp_path / "nowhere") == \
-        {"depth_contour": 0}
+        {"depth_contour": 0, "depth_band": 0}
 
 
 def test_old_lines_are_refused_after_a_new_freeze(tmp_path):
@@ -215,7 +215,7 @@ def test_no_frozen_row_draws_an_empty_layer(tmp_path):
     out = tmp_path / "layers"
     out.mkdir()
     assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, []), placed=tmp_path / "nowhere") == \
-        {"depth_contour": 0}
+        {"depth_contour": 0, "depth_band": 0}
 
 
 def _fake_make(tmp_path, calls):
@@ -236,7 +236,8 @@ def test_the_tiles_make_a_missing_placed_set_through_the_one_producer(tmp_path, 
     out.mkdir()
     got = export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, [_row()]),
                                  placed=tmp_path / "placed")
-    assert calls == [["00000001"]] and got == {"depth_contour": 1}
+    # (T1289) the synthetic sheet has no shore: its bands are refused by reason (the report), its line drawn
+    assert calls == [["00000001"]] and got == {"depth_contour": 1, "depth_band": 0}
 
 
 def test_a_producer_that_fails_stops_the_tiles(tmp_path, monkeypatch):
@@ -320,7 +321,7 @@ def test_the_layer_carries_item_depth_and_index_and_the_ladder(tmp_path, monkeyp
     monkeypatch.setattr(PC, "inputs_now", lambda *a, **k: inputs)
     out = tmp_path / "layers"
     out.mkdir()
-    assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, rows), placed=placed) == {"depth_contour": 2}
+    assert export.export_contours(out, _reg(tmp_path), placings=_placings_file(tmp_path, rows), placed=placed) == {"depth_contour": 2, "depth_band": 0}
     feats = [json.loads(l) for l in (out / "depth_contour.geojsonl").read_text().splitlines()]
     got = sorted((f["properties"].get("depth_m"), f["properties"].get("index"), f["tippecanoe"]["minzoom"],
                   f["properties"]["item"]) for f in feats)
@@ -458,7 +459,7 @@ def test_every_shipping_frozen_lake_draws_a_numbered_line(request):
     rows = P.shipping(frozen)
     assert rows, "no shipping frozen placings: nothing to check"
     outlines = PC.lake_outlines(gpkg, [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]])
-    pieces, facts, _report = PC.build(frozen, read_contours=PC.read_sheet, outlines=outlines,
+    pieces, facts, _report, _bands = PC.build(frozen, read_contours=PC.read_sheet, outlines=outlines,
                                       inputs={"placings_sha256": "under test"})
     shipping = {lk["item"] for r in rows for lk in r["lakes"]}
     numbered = {p["item"] for p in pieces if p["index"]}

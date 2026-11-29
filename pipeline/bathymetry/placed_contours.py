@@ -14,9 +14,12 @@ nothing), nothing else:
   -> lines shorter than `MIN_PIECE_M` dropped -> sorted, deterministic output:
 
     GENERATED.bathymetry/placed/contours.geojsonl   one line per piece, EPSG:3005 (what `tiles.export_contours` reads)
+    GENERATED.bathymetry/placed/bands.geojsonl      (T1289) the depth colour bands (`depth_bands`): per sheet the
+                                                    water of its own shore cut between its depth lines, one feature
+                                                    per lake and band, EPSG:3005, shallow / deep edge in metres
     GENERATED.bathymetry/placed/lake_facts.json     per lake: deepest line, survey year, sheet, units + evidence
     GENERATED.bathymetry/placed/report.json         inputs (the placings' and the hash list's sha256), counts, clip
-                                                    shares, the size gate
+                                                    shares, the size gate, every sheet the bands refused and why
 
 The tiles refuse a placed set made from other inputs (`require_current`), so a new freeze cannot ship old lines.
 
@@ -38,8 +41,9 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: in the placed file. 4: the lighter ladder (INDEX_LINES_MAX 4, the middle tier capped at 3x). 5: an index line
 #: guaranteed AFTER the shoreline cut (`EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE`; the 322 frozen lakes' lines unchanged).
 #: 6 (T1289, T1295): no shoreline cut, every line whole and attributed to one lake (`lake_of`), a lake's arcs of one
-#: depth joined before `MIN_PIECE_M`; a row's `placement` (affine + warp) applied
-VERSION = 6
+#: depth joined before `MIN_PIECE_M`; a row's `placement` (affine + warp) applied. 7 (T1289): the depth colour bands
+#: (`depth_bands`, its own policy in this one's digest) written beside the lines
+VERSION = 7
 FEET = 0.3048
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
 MIN_PIECE_M = 15.0
@@ -50,6 +54,8 @@ OUTSIDE_REPORT_PCT = 5.0
 ATTRIBUTION = "most_inside_else_nearest"
 #: the size gate (rule 20a): the placed lines may not hold more vertices than this; over it the producer refuses
 MAX_VERTICES = 4_000_000
+#: the size gate of the bands (rule 20a): over it the producer refuses
+MAX_BAND_VERTICES = 3_000_000
 #: output coordinates rounded to this many decimals (metres, EPSG:3005): 1 cm, below any tile's precision
 ROUND = 2
 #: depth_m kept to this many decimals (0.1 mm: a feet value converts back exactly, 325 ft = 99.06 m -> 325.0 ft)
@@ -72,6 +78,7 @@ def policy() -> dict:
     its digest is an input of the set, so a changed constant can never pass `require_current` with old lines.
     The digest holds VALUES only: a change of the producer's or the depth ladder's LOGIC that changes the lines for the
     same inputs needs a `VERSION` bump (that is what VERSION is for)."""
+    from pipeline.bathymetry import depth_bands
     from pipeline.deliver.tiles import ladder
     return {"VERSION": VERSION, "FEET": FEET, "MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT,
             "ATTRIBUTION": ATTRIBUTION,
@@ -81,7 +88,8 @@ def policy() -> dict:
             "MIDDLE_LINES_FACTOR": ladder.MIDDLE_LINES_FACTOR, "DEPTH_ON_TOLERANCE": ladder.DEPTH_ON_TOLERANCE,
             "DEPTH_INDEX_ZOOM": ladder.DEPTH_INDEX_ZOOM, "DEPTH_MIDDLE_ZOOM": ladder.DEPTH_MIDDLE_ZOOM,
             "DEPTH_REST_ZOOM": ladder.DEPTH_REST_ZOOM,
-            "EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE": EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE}
+            "EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE": EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE,
+            "MAX_BAND_VERTICES": MAX_BAND_VERTICES, "BAND_PROPS": list(BAND_PROPS), "BANDS": depth_bands.policy()}
 
 
 def policy_digest() -> str:
@@ -113,7 +121,7 @@ def require_current(directory: Optional[Path] = None, *, inputs: Optional[dict] 
     or made from another freeze, another zip list or another VERSION), naming the command."""
     d = Path(directory or out_dir())
     rep, lines = d / "report.json", d / "contours.geojsonl"
-    if not rep.is_file() or not lines.is_file():
+    if not rep.is_file() or not lines.is_file() or not (d / "bands.geojsonl").is_file():
         raise StalePlacedContours(f"{d}: no placed depth contours, but the frozen placings have rows; make them: {COMMAND}")
     got = json.loads(rep.read_text(encoding="utf-8")).get("inputs")
     want = inputs or inputs_now()
@@ -286,16 +294,32 @@ def facts_row(row: Mapping, pieces: List[dict], item: str, wbk: str) -> dict:
             "two_lake_sheet": len(row["lakes"]) > 1, "accepted_as": row["accepted_as"]}
 
 
-def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inputs: dict) -> Tuple[list, dict, dict]:
-    """(pieces sorted, facts, report) for every SHIPPING frozen row (`placings.shipping`: a withdrawn row draws
-    nothing). `read_contours(row)` -> the sheet's (CONTOUR, FCODE, pts)."""
+def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inputs: dict,
+          read_soundings=None) -> Tuple[list, dict, dict, list]:
+    """(pieces sorted, facts, report, bands sorted) for every SHIPPING frozen row (`placings.shipping`: a withdrawn row
+    draws nothing). `read_contours(row)` -> the sheet's (CONTOUR, FCODE, pts); `read_soundings(row)` -> its (x, y,
+    depth) soundings (they only say which faces of its shore are water, `place.shore_report`; none when not given).
+    A sheet the bands refuse keeps its lines and is listed in the report by sheet, lake and reason (T1289)."""
+    from pipeline.bathymetry import depth_bands
     from pipeline.bathymetry.placings import shipping
     rows = shipping(frozen)
     pieces: List[dict] = []
+    bands: List[dict] = []
+    refused, band_info = [], {}
     facts, per_lake = [], {}
     for row in sorted(rows, key=lambda r: r["sheet"]):
-        ps, st = place_sheet(row, read_contours(row), outlines)
+        contours = list(read_contours(row))
+        ps, st = place_sheet(row, contours, outlines)
         pieces += ps
+        try:
+            bs, info = depth_bands.place_bands(row, contours, read_soundings(row) if read_soundings else (),
+                                               outlines, depth_m)
+        except depth_bands.Refused as why:
+            refused.append({"sheet": row["sheet"], "title": row.get("title"),
+                            "items": [lk["item"] for lk in row["lakes"]], "reason": why.reason, "detail": why.detail})
+        else:
+            bands += bs
+            band_info[row["sheet"]] = info
         for lk in row["lakes"]:
             facts.append(facts_row(row, ps, lk["item"], lk["wbk"]))
             s = st[lk["item"]]
@@ -307,8 +331,10 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                                     "stubs_dropped": s["stubs"], "stub_m": round(s["stub_m"], 1),
                                     "index_from_deepest": s["index_from_deepest"]}
     pieces.sort(key=lambda p: (p["item"], p["depth_m"], p["coords"][0], p["coords"][-1], len(p["coords"])))
+    bands.sort(key=lambda b: (b["item"], b["sheet"], b["band"]))
     facts.sort(key=lambda f: f["item"])
     vertices = sum(len(p["coords"]) for p in pieces)
+    band_vertices = sum(i["vertices"] for i in band_info.values())
     over = sorted(((v["outside_pct"], k) for k, v in per_lake.items() if v["outside_pct"] > OUTSIDE_REPORT_PCT),
                   reverse=True)
     report = {"inputs": inputs, "rows": len(rows), "withdrawn_not_drawn": len(frozen["placings"]) - len(rows),
@@ -322,16 +348,30 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
               "outside_over_pct": [{"item": k, "outside_pct": pct, "sheet": per_lake[k]["sheet"],
                                     "title": per_lake[k]["title"]} for pct, k in over],
               "per_lake": dict(sorted(per_lake.items())),
+              # T1289: the depth colour bands (`depth_bands`): every sheet banded or refused by reason
+              "bands": {"sheets_banded": len(band_info), "sheets_refused": len(refused), "features": len(bands),
+                        "polygons": sum(i["polygons"] for i in band_info.values()), "vertices": band_vertices,
+                        "small_parts_moved": sum(i["small_parts_moved"] for i in band_info.values()),
+                        "small_parts_left": sum(i["small_parts_left"] for i in band_info.values()),
+                        "cover_pct_min": min((i["cover_pct"] for i in band_info.values()), default=None),
+                        "refused": refused, "per_sheet": dict(sorted(band_info.items()))},
               "policy": {"MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT, "ATTRIBUTION": ATTRIBUTION,
                          "MAX_VERTICES": MAX_VERTICES, "DEPTH_DECIMALS": DEPTH_DECIMALS, "FEET": FEET}}
     if vertices > MAX_VERTICES:
         raise RuntimeError(f"placed depth contours: {vertices:,} vertices, over the gate MAX_VERTICES "
                            f"{MAX_VERTICES:,}; nothing written")
-    return pieces, {"schema": "bathy-lake-facts/1", "placings_sha256": inputs["placings_sha256"], "lakes": facts}, report
+    if band_vertices > MAX_BAND_VERTICES:
+        raise RuntimeError(f"depth bands: {band_vertices:,} vertices, over the gate MAX_BAND_VERTICES "
+                           f"{MAX_BAND_VERTICES:,}; nothing written")
+    facts = {"schema": "bathy-lake-facts/1", "placings_sha256": inputs["placings_sha256"], "lakes": facts}
+    return pieces, facts, report, bands
 
 
-def write(directory: Path, pieces: list, facts: dict, report: dict) -> None:
-    """The three files, each atomically; the report LAST (it is what says the set is current)."""
+BAND_PROPS = ("item", "wbk", "sheet", "band", "shallow_m", "deep_m", "open")
+
+
+def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list = ()) -> None:
+    """The four files, each atomically; the report LAST (it is what says the set is current)."""
     import os
     d = Path(directory)
     d.mkdir(parents=True, exist_ok=True)
@@ -346,6 +386,14 @@ def write(directory: Path, pieces: list, facts: dict, report: dict) -> None:
                                 "geometry": {"type": "LineString", "coordinates": p["coords"]}},
                                separators=(",", ":")) + "\n")
     os.replace(tmp, d / "contours.geojsonl")
+    import shapely
+    tmp = d / "bands.geojsonl.tmp"
+    with tmp.open("w", encoding="utf-8") as f:
+        for b in bands:
+            geom = json.loads(shapely.to_geojson(b["geom"]))
+            f.write(json.dumps({"type": "Feature", "properties": {k: b[k] for k in BAND_PROPS}, "geometry": geom},
+                               separators=(",", ":")) + "\n")
+    os.replace(tmp, d / "bands.geojsonl")
     facts = dict(facts, _about="GENERATED by pipeline.bathymetry.placed_contours (T1268) from the frozen placings: "
                                "per lake the deepest contour line drawn (metres, not a sounding), the sheet's draft "
                                "year, the chart number and its units with the evidence. One producer (AGENTS 56).")
@@ -358,6 +406,21 @@ def write(directory: Path, pieces: list, facts: dict, report: dict) -> None:
 def read_sheet(row: Mapping) -> list:
     """One frozen row's depth arcs (CONTOUR, FCODE, pts) from its zip, proved against the committed list AND the sha256
     frozen with the row (`vectors.zip_path` / `zip_sha256`); its one coverage named in the row, else it raises."""
+    return _sheet(row).contours()
+
+
+def read_soundings(row: Mapping) -> list:
+    """One frozen row's soundings (x, y, depth), proved as `read_sheet` proves its arcs."""
+    return _sheet(row).soundings()
+
+
+_LAST: dict = {}
+
+
+def _sheet(row: Mapping):
+    """The row's one coverage (the last one read is kept: `read_sheet` and `read_soundings` open the zip once)."""
+    if _LAST.get("key") == (row["zip"], row["zip_sha256"], row["coverage"]):
+        return _LAST["sheet"]
     from pipeline.bathymetry import e00, vectors
     z = vectors.zip_path(row["zip"])
     if vectors.zip_sha256(row["zip"]) != row["zip_sha256"]:
@@ -366,7 +429,8 @@ def read_sheet(row: Mapping) -> list:
     sh = [s for s in e00.read_zip_all(z) if s.lines.name == row["coverage"]]
     if len(sh) != 1:
         raise e00.E00Error(f"{z}: {len(sh)} coverages named {row['coverage']}")
-    return sh[0].contours()
+    _LAST.update(key=(row["zip"], row["zip_sha256"], row["coverage"]), sheet=sh[0])
+    return sh[0]
 
 
 def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: Optional[Path] = None,
@@ -383,11 +447,16 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
     wbks = [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]]
     outlines = lake_outlines(Path(gpkg or SOURCE.fwa_gpkg), wbks)
 
-    pieces, facts, report = build(frozen, read_contours=read_sheet, outlines=outlines, inputs=inputs)
-    write(d, pieces, facts, report)
+    pieces, facts, report, bands = build(frozen, read_contours=read_sheet, outlines=outlines, inputs=inputs,
+                                         read_soundings=read_soundings)
+    write(d, pieces, facts, report, bands)
     print(f"placed depth lines: {report['rows']} sheets, {report['lakes']} lakes, {report['pieces']:,} pieces, "
           f"{report['vertices']:,} vertices; {len(report['outside_over_pct'])} lakes over {OUTSIDE_REPORT_PCT} % "
           f"outside their FWA outline (drawn whole) -> {d}", flush=True)
+    b = report["bands"]
+    print(f"depth bands: {b['sheets_banded']} sheets banded, {b['sheets_refused']} refused (lines only: "
+          f"{', '.join(r['sheet'] + ' ' + r['reason'] for r in b['refused']) or 'none'}), {b['features']:,} "
+          f"features, {b['polygons']:,} polygons, {b['vertices']:,} vertices", flush=True)
     return report
 
 
