@@ -43,7 +43,7 @@ export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | n
 }
 
 export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, start, onStarted }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -55,6 +55,8 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
   waterCamera: MutableRefObject<Camera | null>;
   fishImages?: FishImages;
   mapDay: Date | null; onDay: (d: Date | null) => void;
+  /** (T1297) frame the browse map on a water's box and leave the water for its Info tab (the Shell's `landOnBox`, the app's one way) */
+  onShowBox: (box: readonly [number, number, number, number]) => void;
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
 }) {
   const { go, back, opener } = nav;
@@ -81,7 +83,14 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
     // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
     : frame.view === "info"
       ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
-                   loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages} />
+                   loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages}
+                   lakes={{ file: col.depthSegment.file, facts: col.lakeFeed?.facts ?? null }}
+                   // (T1297) the pinned depth map of a charted lake: the main map's own tiles, ground and lake feed
+                   tiles={tiles} basemap={mm.basemap} lakeFeed={col.lakeFeed}
+                   onView={(view) => go({ type: "view", view })}
+                   // (T1297) "Show on map": the Shell frames the (kept) browse map on the box, Depth chosen on the Info tab (its own state,
+                   // never the saved Layers choice)
+                   onShowOnMap={(box) => { col.chooseInfo("depth"); onShowBox(box); }} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
     : frame.view === "map" && item !== null
       ? <WaterMap source={source} item={item} palette={palette}>

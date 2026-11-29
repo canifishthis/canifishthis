@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MAP_KEY } from "@app/core";
+import { MAP_KEY, waterKeyWords, waterLegend } from "@app/core";
 import { resolveTheme } from "@app/map";
 import { MapLegend } from "./shell/MapLegend";
 import { CVD, DARK, LIGHT, type Palette } from "./theme";
@@ -17,7 +17,7 @@ afterEach(cleanup);
 const col = (basemap: "map" | "satellite", regsLayer: "standard" | "salmon" = "standard", drawn = "regulations") => ({
   flowParam: "discharge", horizon: 0, mm: { onConditions: false, basemap }, cond: { marks: [] }, gearMarked: true, regsLayer,
   salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: () => {}, isolated: null, isolate: () => {},
-  layers: { water: { drawn }, effective: { groups: { obstacles: false } } },
+  layers: { water: { drawn, legend: waterLegend(drawn as never), keyWords: waterKeyWords(drawn as never) }, effective: { groups: { obstacles: false } } },
 }) as never;
 // (T1211) the Map tab's key floats behind its chip: drawn, then opened
 const show = (basemap: "map" | "satellite", palette: Palette, theme: string, regsLayer: "standard" | "salmon" = "standard", drawn = "regulations") => {

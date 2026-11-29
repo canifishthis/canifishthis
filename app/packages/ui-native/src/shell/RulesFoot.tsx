@@ -5,7 +5,7 @@
  * bar over the map's foot. The key chip's rows are the bar's own (T396), moved here unchanged out of `MapLegend.tsx` with the chip (T1211): the opened key
  * stands over the line. The picker is the strip that was the desktop's top-row switch (T856): one switch for every width now.
  */
-import { closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, waterKeyWords, waterLegend, WATER_STATUS_LINE, WATER_STATUSES,
+import { closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
          type WaterStatus } from "@app/core";
 import { closedCueColour, gearEdgeColour, issueStripeColours, notFishingColours, regionEdgeStyle, salmonCasingColour, salmonStatusColour } from "@app/map/colours";
 import { useMemo } from "react";
@@ -88,9 +88,9 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   if (layers.water.drawn !== "regulations") {
     return (
       <LegendStrip palette={palette} wrap card={!phone}>
-        {waterLegend(layers.water.drawn).map((r, i) => (
+        {layers.water.legend.map((r, i) => (
           <LegendCount key={r.label} palette={palette} colour={legendColour(palette, r.swatch)}
-                       label={waterKeyWords(layers.water.drawn)[i] ?? r.label} />
+                       label={layers.water.keyWords[i] ?? r.label} />
         ))}
         {/* (T300) FISH OBSTACLES ON: their marks join the key (`obstacles`, above) */}
         {obstacles}

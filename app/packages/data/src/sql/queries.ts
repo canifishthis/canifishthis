@@ -11,7 +11,7 @@
 import { searchKey } from "@app/core";
 
 /** A water by its durable id. */
-export const ITEM = "SELECT item_id, name, kind FROM item WHERE item_id = ?";
+export const ITEM = "SELECT item_id, name, kind, area_ha FROM item WHERE item_id = ?";
 
 /**
  * A water's sections, in the water's own order.

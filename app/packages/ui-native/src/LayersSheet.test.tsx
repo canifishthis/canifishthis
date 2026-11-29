@@ -73,8 +73,8 @@ describe("the layer registry against the style", () => {
   });
 });
 
-const NONE: LayerFacts = { carries: { stocked: false, surveyed: false }, online: true };
-const FED: LayerFacts = { carries: { stocked: true, surveyed: true }, online: true };
+const NONE: LayerFacts = { carries: { stocked: false }, online: true };
+const FED: LayerFacts = { carries: { stocked: true }, online: true };
 
 /** The Shell's wiring of the sheet, and nothing else: the choice, the VM over the facts, a press through chooseLayer. */
 function Wired({ facts, start = LAYER_DEFAULTS, out, view = "map" }: {

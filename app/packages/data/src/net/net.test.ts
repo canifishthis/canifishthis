@@ -49,7 +49,7 @@ describe("mode selection (netMode)", () => {
 describe("the deferral order", () => {
   it("the answer files, then the extras, then ahead", () => {
     for (const f of ["paint", "core", "water", "regs-2", "regs-7a", "regs-sid", "down"] as const) expect(priorityOf(f)).toBe(PRIORITY.answer);
-    for (const f of ["salmon", "salmon-2", "access", "method", "lakes", "flow-area", "geo", "near", "climate", "conditions"] as const)
+    for (const f of ["salmon", "salmon-2", "access", "method", "lake-facts", "flow-area", "geo", "near", "climate", "conditions"] as const)
       expect(priorityOf(f)).toBe(PRIORITY.extra);
     expect(isAnswerFile("regs-x" as never)).toBe(true);
     expect(DEFERRAL_ORDER.map((d) => d.priority)).toEqual([0, 1, 2]);

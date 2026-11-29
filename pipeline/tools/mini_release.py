@@ -497,9 +497,12 @@ def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[st
                            "--claims", str(fed / "claims.json")]),
         ("card_check", dlv + ["card_check", "--bundle", b, "--export-dir", str(d)]),
         ("store", dlv + ["store", "--bundle", b, "--export-dir", str(d), "--out", str(d / "regs.sqlite")]),
+        # (T1269) the lake facts from the tiles' placed depth lines (`deliver all`'s own step)
+        ("lake_facts", dlv + ["lake_facts", "--bundle", b, "--tiles", str(tiles), "--build", str(atlas),
+                              "--out", str(d / "lake-facts.bin")]),
         ("release", dlv + ["release", "--bundle", b, "--store", str(d / "regs.sqlite"), "--status-index",
                            str(d / "status_index.bin"), "--export-dir", str(d), "--out-root", str(out / "release"),
-                           "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
+                           "--lake-facts", str(d / "lake-facts.bin"), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
                            "--no-synopsis", "--source", str(fed / "source"),
                            "--dfo-rules", str(fed / "feeds" / "dfo_salmon" / "rules")]),
     ]

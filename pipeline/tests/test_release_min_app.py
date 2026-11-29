@@ -35,9 +35,9 @@ def test_the_codes_formats_are_a_built_releases_files():
 
 
 def test_mutation_the_contract_alone_is_not_what_the_build_writes(monkeypatch):
-    """The mutation: the contract's FORMATS as they stand (with `lakes`, which no producer makes) is not a built release;
-    and the `flow-own` switch moves the set."""
-    assert set(RB.FORMATS) - set(RB.built_formats()) == {"lakes"}
+    """The mutation: the `flow-own` switch moves the set. (T1269) Every contract file is built now: `lake-facts` has its
+    producer (`deliver all`'s lake_facts step), and the retired `lakes` is no contract file at all."""
+    assert set(RB.FORMATS) - set(RB.built_formats()) == set() and "lakes" not in RB.FORMATS
     monkeypatch.setattr(PACKED, "SHIP_OWN_GAUGE_FLAG", False)
     assert "flow-own" not in RB.built_formats()
 

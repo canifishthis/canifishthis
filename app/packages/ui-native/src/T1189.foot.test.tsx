@@ -47,6 +47,8 @@ describe("the Conditions foot's line: Flow | Level | Temp", () => {
 describe("the Info foot's line: a segment from its data", () => {
   const info = (runsOffered: boolean) => ({
     runsOffered, mm: { onConditions: false },
+    // (T1189 lane ii) the Info foot reads the Depth segment's data and the chosen water colouring: a release with no lake file, Regulations
+    depthSegment: { has: false, file: "none" }, layers: { effective: { water: "regulations" } }, onChooseLayer: () => {},
     runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
             toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
   }) as never;

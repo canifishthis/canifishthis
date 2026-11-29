@@ -96,7 +96,7 @@ def _leaves(trace: SC.Trace) -> set[str]:
 
 def _mini_stages() -> dict[str, tuple[str, ...]]:
     from pipeline.deliver.__main__ import CACHED_STEPS
-    return {"atlas": ("atlas",), "reach": ("reach",), "tiles": ("tiles",), "deliver": (*CACHED_STEPS, "release")}
+    return {"atlas": ("atlas",), "reach": ("reach",), "tiles": ("tiles",), "deliver": (*CACHED_STEPS, "lake_facts", "release")}
 
 
 @pytest.fixture(scope="module")

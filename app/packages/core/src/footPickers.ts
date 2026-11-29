@@ -18,7 +18,7 @@ export const CONDITIONS_PICKER = {
 } as const;
 export type ConditionsOption = (typeof CONDITIONS_PICKER.options)[number]["key"];
 
-/** The Info map's segments: Runs is today's Runs map; Stocked and Depth are drawn once the release carries their values. */
+/** The Info map's segments (PROPOSAL, the owner judges the words "Info on the map", "Runs", "Stocked", "Depth" and their spoken forms): Runs is today's Runs map; Stocked and Depth are drawn once the release carries their values. */
 export const INFO_PICKER = {
   label: "Info on the map",
   segments: {

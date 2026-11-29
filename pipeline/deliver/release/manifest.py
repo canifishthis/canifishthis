@@ -36,6 +36,7 @@ from typing import Dict, List, Optional
 
 from pipeline.common import source_dates
 from pipeline.common.curated import SOURCE
+from pipeline.deliver import lake_facts as LF
 
 FORMAT = "app-manifest/2"
 
@@ -49,6 +50,11 @@ def manifest(data_release: str, files: Dict[str, dict], handles16: str, *, tiles
              basemap: Optional[dict] = None, valid_until: Optional[str] = None,
              regs_versions: Optional[dict] = None, sources: Optional[dict] = None,
              bundle: Optional[dict] = None, synopsis: Optional[dict] = None) -> dict:
+    # (T1269) THE RETIRED NAME IS REFUSED AT RUN TIME, not only by a test over the contract: apps up to 0.9.0 read `lakes`
+    # and would light their Depth colouring from it with no depth credit. The lake facts ship as `lake-facts`.
+    if LF.RETIRED_FILE in files:
+        raise ValueError(f"release {data_release}: a file named `{LF.RETIRED_FILE}` is retired (apps up to 0.9.0 read it "
+                         f"and colour Depth with no depth credit); the lake facts ship as `{LF.RELEASE_FILE}`")
     t = {"compatible": [f"{handles16}.*"], "current": None, "assets": None, "mask": None, **(tiles or {})}
     out = {"format": FORMAT, "data_release": data_release, "tiles": t, "basemap": basemap, "files": files,
            "regulations": {"valid_until": valid_until, "versions": regs_versions}}

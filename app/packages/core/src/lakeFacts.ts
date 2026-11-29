@@ -1,15 +1,18 @@
 /**
- * LAKE FACTS: the release file `lakes` (format `lakes/1`, `pipeline/deliver/lake_facts.py`) — per lake SECTION, whether
+ * LAKE FACTS: the release file `lake-facts` (format `lakes/2`, `pipeline/deliver/lake_facts.py`; T1269: never the old name
+ * `lakes`, which apps up to 0.9.0 read and light their Depth colouring from with no depth credit) — per lake SECTION, whether
  * it was surveyed (a sheet, or a digitised chart) and the day it was last stocked. They are the values the map's Depth
  * and Stocked lake modes colour by, through the one colouring engine (owner 2026-10-21): nothing about a lake's survey
  * or stocking is in the tiles, so a new release alone recolours them.
  *
- * Layout (little-endian, varints LEB128): b"BCLK", u8 1, 8 bytes of the section_handles digest, asof + 1, count, then
- * per section (sid ascending) the sid delta, u8 survey (0 none, 1 sheet, 2 digitised), last stocked day + 1 (0 never).
+ * Layout (little-endian, varints LEB128): b"BCLK", u8 2, 8 bytes of the section_handles digest, asof + 1, count, then
+ * per section (sid ascending) the sid delta, u8 survey (0 none, 1 sheet, 2 digitised), last stocked day + 1 (0 never), then
+ * (T1297) the chart's own words: the deepest charted LINE in cm (0 none), the survey year (0 unknown), u8 units the chart's
+ * lines are numbered in (0 none, 1 metres, 2 feet).
  * Days count from 1900-01-01 (stocking records reach back past 1901). A section the file does not list has neither.
  *
- * PREPARED, NOT FED (owner 2026-10-21): no feed produces this file yet and no release carries it; the layers menu greys
- * Stocked and Depth until one does (`surveyed` / `stocked` below say whether a release carries values for each).
+ * (T1269) FED FOR SURVEYS: a release marks `digitised` every lake whose depth lines its tiles draw; no stocking yet (T200).
+ * The layers menu greys Stocked and Depth until a release carries values for each (`surveyed` / `stocked` below).
  */
 
 /** The style's `survey_state` enum, as the file codes it (1, 2). */
@@ -29,6 +32,18 @@ export const STOCK_RECENCY = [
 ] as const;
 export type StockRecency = typeof STOCK_RECENCY[number]["band"];
 
+/**
+ * (T1297) What a lake's depth chart says of itself, as the release file carries it. `deepestM` is the deepest charted LINE (a
+ * contour the chart draws), never a sounded maximum; `year` and `units` are null when the chart does not say. A lake whose chart
+ * says none of these has no entry at all (absence is the claim).
+ */
+export interface LakeChart {
+  readonly deepestM: number | null;
+  readonly year: number | null;
+  readonly units: "metres" | "feet" | null;
+}
+const CHART_UNITS: readonly ("metres" | "feet" | null)[] = [null, "metres", "feet"];
+
 export interface LakeFacts {
   /** The section_handles digest the file was built against. */
   readonly handles: string;
@@ -38,9 +53,13 @@ export interface LakeFacts {
   readonly sections: number;
   /** How many sections carry a survey (sheet or digitised): 0 means the Depth mode has nothing to colour. */
   readonly surveyed: number;
+  /** (T1269) How many of those are `sheet` (an accepted chart, no lines drawn): the Depth key shows its "Chart only" row only when > 0. */
+  readonly sheets: number;
   /** How many sections carry a last stocked day: 0 means the Stocked mode has nothing to colour. */
   readonly stocked: number;
   survey(sid: number): SurveyState | null;
+  /** (T1297) The lake's chart facts, or null when the file carries none for the section. */
+  chart(sid: number): LakeChart | null;
   /** The last day the section's lake was stocked (days since 1900-01-01), or null: never, or not known. */
   stockedDay(sid: number): number | null;
 }
@@ -62,8 +81,8 @@ export function stockRecency(stocked: number | null, today: number): StockRecenc
 }
 
 export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
-  if (b.length < 13 || b[0] !== 0x42 || b[1] !== 0x43 || b[2] !== 0x4c || b[3] !== 0x4b || b[4] !== 1)
-    throw new LakeFactsError("lake facts: not a lakes/1 file");
+  if (b.length < 13 || b[0] !== 0x42 || b[1] !== 0x43 || b[2] !== 0x4c || b[3] !== 0x4b || b[4] !== 2)
+    throw new LakeFactsError("lake facts: not a lakes/2 file");
   let digest = "";
   for (let i = 5; i < 13; i++) digest += b[i]!.toString(16).padStart(2, "0");
   if (digest !== handles) throw new LakeFactsError(`lake facts: built for handles ${digest}, not ${handles}`);
@@ -82,6 +101,7 @@ export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
   const n = varint();
   const survey = new Map<number, SurveyState>();
   const stocked = new Map<number, number>();
+  const charts = new Map<number, LakeChart>();
   let sid = 0;
   for (let k = 0; k < n; k++) {
     sid += varint();
@@ -91,11 +111,119 @@ export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
     if (s) survey.set(sid, s);
     const d = varint();
     if (d) stocked.set(sid, d - 1);
+    const cm = varint();
+    const year = varint();
+    if (i >= b.length) throw new LakeFactsError("lake facts: truncated");
+    const units = CHART_UNITS[b[i++]!];
+    if (units === undefined) throw new LakeFactsError(`lake facts: chart units code ${b[i - 1]} at section ${sid}`);
+    if (cm || year || units) charts.set(sid, { deepestM: cm ? cm / 100 : null, year: year || null, units });
   }
   if (i !== b.length) throw new LakeFactsError(`lake facts: ${b.length - i} trailing bytes`);
   return {
-    handles: digest, asof: asof ? asof - 1 : null, sections: n, surveyed: survey.size, stocked: stocked.size,
+    handles: digest, asof: asof ? asof - 1 : null, sections: n, surveyed: survey.size,
+    sheets: [...survey.values()].filter((v) => v === "sheet").length, stocked: stocked.size,
     survey: (s) => survey.get(s) ?? null,
+    chart: (s) => charts.get(s) ?? null,
     stockedDay: (s) => stocked.get(s) ?? null,
+  };
+}
+
+/**
+ * (T1189 lane ii, PROPOSAL for the owner's look) THE LAKE'S INFO VIEW, DEPTH BLOCK: what the release's `lake-facts` says of ONE lake and
+ * nothing it does not. The file carries a survey state per lake section and no more (no deepest contour, no units, no survey year), so the
+ * block says only that the lake's depth lines are drawn ("digitised"), or that a chart exists and no lines are (`sheet`; none today).
+ * A lake the file does not list, a release with no file, and any water that is not a lake show NO block: absence is the claim, never
+ * "unknown". The two states a block can have besides a fact are said: the file being read, and the file there and unreadable.
+ */
+export const LAKE_DEPTH_WORDS = {
+  title: "Depth",
+  digitised: "Depth lines drawn",
+  sheet: "A depth chart exists for this lake, but no lines are drawn",
+  loading: "Checking this lake's depth data…",
+  failed: "This release's lake depth data could not be read. That is a fault, not missing data.",
+} as const;
+
+export type LakeDepthBlock =
+  | { readonly state: "fact"; readonly title: string; readonly line: string }
+  | { readonly state: "loading" | "failed"; readonly title: string; readonly line: string };
+
+/**
+ * The block a lake's Info view draws, or null for none. `file` is the lake file's state (`LakeFile`, @app/ui): only a LAKE can have a
+ * block, and `waterKind` null (the water is not known yet) draws none; "unpaired" and a release with no file draw none.
+ */
+export function lakeDepthBlock(i: { waterKind: string | null; sections: readonly number[]; file: string; facts: LakeFacts | null }):
+    LakeDepthBlock | null {
+  if (i.waterKind !== "lake") return null;
+  const title = LAKE_DEPTH_WORDS.title;
+  if (i.file === "loading" || i.file === "idle") return { state: "loading", title, line: LAKE_DEPTH_WORDS.loading };
+  if (i.file === "failed") return { state: "failed", title, line: LAKE_DEPTH_WORDS.failed };
+  if (i.file !== "ready" || !i.facts) return null;
+  const states = i.sections.map((s) => i.facts!.survey(s));
+  const line = states.includes("digitised") ? LAKE_DEPTH_WORDS.digitised : states.includes("sheet") ? LAKE_DEPTH_WORDS.sheet : null;
+  return line === null ? null : { state: "fact", title, line };
+}
+
+/**
+ * (T1297, owner 2026-11-29) THE LAKE'S INFO TAB, DEPTH FACTS: what the release's `lake-facts` says of ONE lake's chart, as labelled
+ * rows. Depth is the deepest charted LINE (a contour the chart draws), never a sounded maximum, and shows in metres AND feet ("the
+ * label should always be in meters and feet on front end"). A value the file does not carry makes no row: absence is the claim.
+ */
+export const LAKE_INFO_WORDS = {
+  deepest: "Deepest charted line",
+  /** the key strip's cell label (the cell is narrow) */
+  deepestShort: "Deepest line",
+  year: "Chart dated",
+  units: "Chart lines numbered in",
+  metres: "Metres",
+  feet: "Feet",
+  area: "Surface area",
+  kind: "Kind of water",
+  /** under the depth rows: what "charted" means, so the number is not read as a sounded maximum */
+  /** the Info tab's sections and its actions (T1297) */
+  depthTitle: "Depth chart",
+  aboutTitle: "About this water",
+  showOnMap: "Show on map",
+  showOnMapHint: "Opens the Info map on this lake with the depth chart on",
+  toRules: "Rules for this water",
+  toConditions: "Flow, level and gauge",
+  map: "Depth chart map of this lake",
+  note: "The depth lines on the map come from a survey chart of the lake. The deepest line drawn is not always the deepest spot.",
+  kinds: { lake: "Lake", stream: "Stream", wetland: "Wetland" } as Readonly<Record<string, string>>,
+} as const;
+
+const FT_PER_M = 1 / 0.3048;
+
+/** A depth in metres AND feet, whole numbers from 10 m (one decimal under it): "61 m · 200 ft". */
+export function depthWords(m: number): string {
+  const metres = m >= 10 ? String(Math.round(m)) : String(Math.round(m * 10) / 10);
+  return `${metres} m · ${Math.round(m * FT_PER_M)} ft`;
+}
+
+/** A lake's size in hectares and acres: "1,234 ha · 3,049 acres". */
+export function areaWords(ha: number): string {
+  return `${Math.round(ha).toLocaleString("en-CA")} ha · ${Math.round(ha * 2.47105).toLocaleString("en-CA")} acres`;
+}
+
+export interface LakeChartFacts {
+  /** the lake's depth lines are drawn (a `digitised` survey on one of its sections): the Info tab's map and Depth section exist */
+  readonly charted: boolean;
+  readonly deepest: string | null;
+  readonly year: string | null;
+  readonly units: string | null;
+}
+
+/** The chart facts of a lake, from the file's rows for its sections (the deepest section's chart speaks); null: no file / not a lake. */
+export function lakeChartFacts(i: { waterKind: string | null; sections: readonly number[]; facts: LakeFacts | null }): LakeChartFacts | null {
+  if (i.waterKind !== "lake" || !i.facts) return null;
+  const f = i.facts;
+  const charted = i.sections.some((s) => f.survey(s) === "digitised");
+  if (!charted) return null;
+  const charts = i.sections.map((s) => f.chart(s)).filter((c): c is LakeChart => c !== null);
+  const top = charts.reduce<LakeChart | null>((a, c) => (a === null || (c.deepestM ?? 0) > (a.deepestM ?? 0) ? c : a), null);
+  return {
+    charted,
+    deepest: top?.deepestM ? depthWords(top.deepestM) : null,
+    year: top?.year ? String(top.year) : null,
+    units: top?.units ? LAKE_INFO_WORDS[top.units] : null,
   };
 }
