@@ -207,13 +207,15 @@ WATER: tuple[LayerSpec, ...] = (
     ),
     LayerSpec(
         name="depth_contour", geometry="line", ladder="contour", minzoom=11,
-        attrs=("item", "depth_m", "index"),
+        attrs=("item", "depth_m", "index", "banded"),
         why="(T1268) The lake depth lines of the Province's 2001 vector depth sheets, ONLY those whose placing is "
             "frozen in data/curated/bathymetry/placings.json (`pipeline.bathymetry.placed_contours`): placed by "
             "the frozen placing, each line WHOLE (no cut at the FWA shoreline, T1289) and carried by one lake of its "
             "sheet. `item` is that lake's item id, `depth_m` metres (feet sheets "
             "converted, exact), `index` 1 on the sheet's index lines (absent otherwise), chosen per sheet from its own levels "
-            "in its native unit (`ladder.sheet_ladder`); each line's minzoom likewise. A NEW name on purpose: the 0.9.0 apps draw "
+            "in its native unit (`ladder.sheet_ladder`); each line's minzoom likewise. `banded` (T1289) 1 on a line "
+            "whose chart's colour bands are drawn (absent otherwise): the map draws its number, not its stroke "
+            "(owner 2026-11-28: \"maybe we should go no lines between bands it will look cleaner\"). A NEW name on purpose: the 0.9.0 apps draw "
             "source layer `contour` with no depth numbers and no credit, so it stays absent from the tiles "
             "(retired, T1268) and those apps draw no depth lines.",
     ),
@@ -225,7 +227,10 @@ WATER: tuple[LayerSpec, ...] = (
             "water cut between its depth lines (`pipeline.bathymetry.depth_bands`, written beside the lines by "
             "`placed_contours`): the chart's shore is the outer edge, never the FWA outline (no clip). `deep_m` is the "
             "band's deep edge in metres (feet charts converted as the lines are; the band inside a chart's deepest "
-            "line ends one of its own intervals deeper), the one number the fill's colour steps on. Drawn from the "
+            "line ends one of its own intervals deeper), the one number the fill's colour steps on. A feature with `deep_m` 0 is a "
+            "chart's RIM (owner 2026-11-28: \"the fwa lake outline leaves weird boarders\"): its lake's FWA water within "
+            "`depth_bands.RIM_M` outside the chart's shore, drawn in the palest step so no strip of the lake's own fill "
+            "edges the bands. Drawn from the "
             "depth lines' first zoom, under them. DECORATIVE: a tap on a band means the lake under it, so no "
             "identity, no tap, no highlight.",
     ),

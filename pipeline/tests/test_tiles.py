@@ -325,7 +325,7 @@ def test_every_waterbody_becomes_a_node_so_zone_rules_can_reach_it():
 TILE_INVENTORY = {
     "stream": ("section_id", "name", "ord", "sc", "pz"), "stream_name": ("name", "ord"), "lake": ("section_id", "name", "water", "area_m2", "lz"),
     "lake_name": ("name", "area_m2"), "under_lake": (),
-    "wetland": ("section_id", "name", "water", "lz"), "not_fishing_water": ("kind",), "depth_contour": ("item", "depth_m", "index"),
+    "wetland": ("section_id", "name", "water", "lz"), "not_fishing_water": ("kind",), "depth_contour": ("item", "depth_m", "index", "banded"),
     "depth_band": ("deep_m",),
     "park": ("area_id", "name", "kind"), "eco_reserve": ("area_id", "name"), "sign_zone": ("area_id", "name", "cuts"),
     "wma": ("area_id", "name"), "indigenous_land": ("area_id", "name", "name_indigenous", "group"),

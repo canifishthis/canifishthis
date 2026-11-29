@@ -42,8 +42,9 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: guaranteed AFTER the shoreline cut (`EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE`; the 322 frozen lakes' lines unchanged).
 #: 6 (T1289, T1295): no shoreline cut, every line whole and attributed to one lake (`lake_of`), a lake's arcs of one
 #: depth joined before `MIN_PIECE_M`; a row's `placement` (affine + warp) applied. 7 (T1289): the depth colour bands
-#: (`depth_bands`, its own policy in this one's digest) written beside the lines
-VERSION = 7
+#: (`depth_bands`, its own policy in this one's digest) written beside the lines. 8 (T1289): each line says whether its
+#: chart's bands are drawn (`banded`); a warped placing's bands follow its warp (depth_bands VERSION 2)
+VERSION = 8
 FEET = 0.3048
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
 MIN_PIECE_M = 15.0
@@ -54,8 +55,9 @@ OUTSIDE_REPORT_PCT = 5.0
 ATTRIBUTION = "most_inside_else_nearest"
 #: the size gate (rule 20a): the placed lines may not hold more vertices than this; over it the producer refuses
 MAX_VERTICES = 4_000_000
-#: the size gate of the bands (rule 20a): over it the producer refuses
-MAX_BAND_VERTICES = 3_000_000
+#: the size gate of the bands (rule 20a): over it the producer refuses. 3,000,000 was set on 346 sheets (2.06 M); the
+#: 484-row freeze (T1295) is 40 % more sheets, the rims and the warped charts' bent edges added: the lines' own gate
+MAX_BAND_VERTICES = 4_000_000
 #: output coordinates rounded to this many decimals (metres, EPSG:3005): 1 cm, below any tile's precision
 ROUND = 2
 #: depth_m kept to this many decimals (0.1 mm: a feet value converts back exactly, 325 ft = 99.06 m -> 325.0 ft)
@@ -317,9 +319,21 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
         except depth_bands.Refused as why:
             refused.append({"sheet": row["sheet"], "title": row.get("title"),
                             "items": [lk["item"] for lk in row["lakes"]], "reason": why.reason, "detail": why.detail})
+        except Exception as why:     # noqa: BLE001 — one sheet's bands never stop the other sheets; LOUD, never silent
+            # (T1289) an unforeseen failure in ONE sheet's bands is that sheet's refusal by reason `error` (its lines
+            # still draw), printed now and listed in the report's `bands.errors` so a reader cannot miss it
+            detail = f"{type(why).__name__}: {why}"
+            print(f"  DEPTH BANDS ERROR {row['sheet']} {row.get('title')}: {detail}", flush=True)
+            refused.append({"sheet": row["sheet"], "title": row.get("title"),
+                            "items": [lk["item"] for lk in row["lakes"]], "reason": "error", "detail": detail})
         else:
             bands += bs
             band_info[row["sheet"]] = info
+            # (T1289, owner 2026-11-28: "maybe we should go no lines between bands it will look cleaner") the lines of a
+            # chart whose bands are drawn say so: the map does not stroke them (their numbers stay); a refused chart's
+            # lines carry no flag and are drawn as before
+            for p in ps:
+                p["banded"] = True
         for lk in row["lakes"]:
             facts.append(facts_row(row, ps, lk["item"], lk["wbk"]))
             s = st[lk["item"]]
@@ -349,7 +363,10 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                                     "title": per_lake[k]["title"]} for pct, k in over],
               "per_lake": dict(sorted(per_lake.items())),
               # T1289: the depth colour bands (`depth_bands`): every sheet banded or refused by reason
-              "bands": {"sheets_banded": len(band_info), "sheets_refused": len(refused), "features": len(bands),
+              "bands": {"sheets_banded": len(band_info), "sheets_refused": len(refused),
+                        "errors": sorted(r["sheet"] for r in refused if r["reason"] == "error"), "features": len(bands),
+                        "rim_features": sum(1 for b in bands if b["rim"]),
+                        "rim_m2": round(sum(i["rim_m2"] for i in band_info.values()), 1),
                         "polygons": sum(i["polygons"] for i in band_info.values()), "vertices": band_vertices,
                         "small_parts_moved": sum(i["small_parts_moved"] for i in band_info.values()),
                         "small_parts_left": sum(i["small_parts_left"] for i in band_info.values()),
@@ -367,7 +384,7 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
     return pieces, facts, report, bands
 
 
-BAND_PROPS = ("item", "wbk", "sheet", "band", "shallow_m", "deep_m", "open")
+BAND_PROPS = ("item", "wbk", "sheet", "band", "shallow_m", "deep_m", "open", "rim")
 
 
 def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list = ()) -> None:
@@ -382,6 +399,7 @@ def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list 
     with tmp.open("w", encoding="utf-8") as f:
         for p in pieces:
             props = {k: p[k] for k in ("item", "wbk", "sheet", "depth_m", "native", "units", "index", "minzoom")}
+            props["banded"] = bool(p.get("banded"))
             f.write(json.dumps({"type": "Feature", "properties": props,
                                 "geometry": {"type": "LineString", "coordinates": p["coords"]}},
                                separators=(",", ":")) + "\n")
@@ -454,6 +472,9 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
           f"{report['vertices']:,} vertices; {len(report['outside_over_pct'])} lakes over {OUTSIDE_REPORT_PCT} % "
           f"outside their FWA outline (drawn whole) -> {d}", flush=True)
     b = report["bands"]
+    if b["errors"]:
+        print(f"DEPTH BANDS: {len(b['errors'])} sheet(s) FAILED with an unforeseen error (lines only; see report.json "
+              f"bands.refused, reason `error`): {', '.join(b['errors'])}", flush=True)
     print(f"depth bands: {b['sheets_banded']} sheets banded, {b['sheets_refused']} refused (lines only: "
           f"{', '.join(r['sheet'] + ' ' + r['reason'] for r in b['refused']) or 'none'}), {b['features']:,} "
           f"features, {b['polygons']:,} polygons, {b['vertices']:,} vertices", flush=True)

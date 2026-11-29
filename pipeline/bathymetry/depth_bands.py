@@ -35,7 +35,9 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 
 #: bump when the bands change for the same inputs
-VERSION = 1
+#: 2: a warped placing's band edges cut to PLACE_SEGMENT_M before placing; the placed coverage checked, never repaired;
+#: the rim (each lake's FWA water within RIM_M outside the chart's shore)
+VERSION = 2
 #: (sheet metres) every shore and depth line is densified to this spacing before it is triangulated, so the
 #: triangulation's edges follow the lines (a longer spacing lets triangles cut across close lines)
 DENSIFY_M = 10.0
@@ -44,6 +46,12 @@ DENSIFY_M = 10.0
 CONFORM_ROUNDS = 6
 #: (m2) a triangle smaller than this is a degenerate one (three points of one straight stretch, on the hull) and no piece
 MIN_TRIANGLE_M2 = 1e-6
+#: (m) on a WARPED placing every band edge is cut to at most this before it is placed, so it bends with the warp (the
+#: triangulation's own spacing, `DENSIFY_M`; a chord this short is within a millimetre of the bent edge)
+PLACE_SEGMENT_M = 10.0
+#: (m) a lake's FWA water outside its chart's shore but within this of it is the chart's RIM, drawn in the palest step
+#: (the strips beside North Star's and Og's bands); farther out the lake keeps its own fill (a chart of part of a lake)
+RIM_M = 150.0
 #: (m2) a band part smaller than this is given to the neighbour band it shares the most edge with: the wedges a gap or
 #: a flat triangle leaves (about 14 m x 14 m; at z15 a few pixels)
 MIN_PART_M2 = 200.0
@@ -63,7 +71,7 @@ REFUSE_UNDECIDED_PCT = 0.5
 
 def policy() -> dict:
     return {"VERSION": VERSION, "DENSIFY_M": DENSIFY_M, "CONFORM_ROUNDS": CONFORM_ROUNDS,
-            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
+            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "RIM_M": RIM_M, "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
             "ROUND": ROUND, "REFUSE_OUTSIDE_PCT": REFUSE_OUTSIDE_PCT, "REFUSE_COVER_PCT": REFUSE_COVER_PCT,
             "REFUSE_UNDECIDED_PCT": REFUSE_UNDECIDED_PCT}
 
@@ -190,6 +198,28 @@ def _assemble(rings: Sequence[Tuple[int, ...]], XY: Sequence[Tuple[float, float]
         if (u, v) in boundary:
             faces.append(f)
     return shapely.MultiPolygon(sorted(faces, key=lambda f: f.bounds))
+
+
+def _densify(g, step: float):
+    """`g` with every edge longer than `step` cut into equal pieces, each new point computed from the edge's two ends in
+    ONE order (as `_cut_point`): the two bands sharing an edge get the same points to the bit, so they still meet edge
+    to edge after a warp moves them."""
+    import shapely
+
+    def ring(coords):
+        P = np.asarray(coords, float)
+        out = [P[0]]
+        for p, q in zip(P[:-1], P[1:]):
+            n = int(math.ceil(math.hypot(*(q - p)) / step))
+            if n > 1:
+                a, b = (p, q) if (p[0], p[1]) <= (q[0], q[1]) else (q, p)
+                mids = [a + (b - a) * (k / n) for k in range(1, n)]
+                out += mids if a is p else mids[::-1]
+            out.append(q)
+        return out
+
+    polys = [shapely.Polygon(ring(p.exterior.coords), [ring(r.coords) for r in p.interiors]) for p in _parts(g)]
+    return shapely.MultiPolygon(polys)
 
 
 def _parts(g) -> List:
@@ -431,20 +461,67 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
     bands, info = sheet_bands(contours, soundings)
     lakes = [(lk["item"], int(lk["wbk"].split(":")[1])) for lk in row["lakes"]]
     wbk = {item: w for item, w in lakes}
-    out = []
-    invalid = 0
+    warped = (row.get("placement") or {}).get("warp") is not None
+    placed = []
     for b in bands:
-        g = shapely.transform(b["geom"], lambda xy: place_row(xy, row))
-        g = shapely.orient_polygons(shapely.set_precision(g, 10 ** -ROUND))
-        if not g.is_valid:
-            invalid += 1
-            g = shapely.make_valid(g)
+        # (T1289, 484-row freeze) a WARPED placing bends the chart, and a placed polygon's straight edge is a chord of
+        # the bent one: Dahl, French and Diana Lakes' long simplified edges (up to 821 m) crossed their neighbours' bent
+        # edges and the bands came out self-intersecting. Every edge is first cut to `PLACE_SEGMENT_M` (the same points
+        # from both bands sharing it, `_densify`), so each piece of edge follows the warp. A rigid placing needs none.
+        g = _densify(b["geom"], PLACE_SEGMENT_M) if warped else b["geom"]
+        placed.append(shapely.transform(g, lambda xy: place_row(xy, row)))
+    bad = [f"band {b['k']}: {shapely.is_valid_reason(g)}" for b, g in zip(bands, placed) if not g.is_valid]
+    if bad:
+        raise Refused("invalid_after_placing", "; ".join(bad))
+    placed = [shapely.orient_polygons(shapely.set_precision(g, 10 ** -ROUND)) for g in placed]
+    bad = [f"band {b['k']}: {shapely.is_valid_reason(g)}" for b, g in zip(bands, placed) if not g.is_valid]
+    if bad:
+        raise Refused("invalid_after_rounding", "; ".join(bad))
+    if not shapely.coverage_is_valid(np.asarray(placed, dtype=object)):
+        raise Refused("bands_overlap_after_placing", "the placed bands no longer meet edge to edge")
+    if warped:
+        # the cut edges are simplified again as ONE coverage, now in place (a 10 m cut on 126 bent charts more than
+        # doubled the bands' vertices: 5.3 M on the 484-row freeze), and checked again
+        placed = list(shapely.coverage_simplify(np.asarray(placed, dtype=object), SIMPLIFY_M))
+        placed = [shapely.orient_polygons(shapely.set_precision(g, 10 ** -ROUND)) for g in placed]
+        bad = [f"band {b['k']}: {shapely.is_valid_reason(g)}" for b, g in zip(bands, placed) if not g.is_valid]
+        if bad or not shapely.coverage_is_valid(np.asarray(placed, dtype=object)):
+            raise Refused("invalid_after_simplifying", "; ".join(bad) or "the bands no longer meet edge to edge")
+    out = []
+    for b, g in zip(bands, placed):
         mine: Dict[str, list] = defaultdict(list)
         for p in _parts(g):
             mine[_lake_of_part(p, lakes, outlines)].append(p)
         for item in sorted(mine):
             out.append({"item": item, "wbk": f"wbk:{wbk[item]}", "sheet": row["sheet"], "band": b["k"],
                         "shallow_m": to_metres(b["lo"], row["units"]), "deep_m": to_metres(b["hi"], row["units"]),
-                        "open": b["open"], "geom": unary_union(mine[item])})
-    info["invalid_after_placing"] = invalid
+                        "open": b["open"], "rim": False, "geom": unary_union(mine[item])})
+    # THE RIM (owner 2026-11-28: "right not the background color our the fwa lake outline leaves weird boarders almost"):
+    # where a lake's FWA outline reaches past its chart's own shore, that strip of the lake's own fill drew a second
+    # edge beside the bands. Each lake's FWA water outside the chart and within RIM_M of it is a feature of its own,
+    # `rim`, drawn in the palest step (deep_m 0: no depth is known there, it is the lake's water by the shore); farther
+    # than RIM_M the lake is not this chart's and keeps its own fill. Parts under MIN_PART_M2 are left out (counted).
+    water = shapely.coverage_union_all(np.asarray(placed, dtype=object))
+    near = water.buffer(RIM_M)
+    rim_m2, rim_small = 0.0, 0
+    for item, w in lakes:
+        # the outline is first grown by SIMPLIFY_M and the rim then simplified by half that: the simplified rim still
+        # covers every point of the FWA water (no sliver of the lake's own fill peeks out at its shore, as it did on
+        # North Star and Little Charlotte), reaching at most SIMPLIFY_M past the FWA shore
+        grown = shapely.buffer(outlines[w], SIMPLIFY_M, join_style="mitre")
+        r = shapely.intersection(shapely.difference(grown, water, grid_size=10 ** -ROUND), near,
+                                 grid_size=10 ** -ROUND)
+        r = shapely.simplify(r, SIMPLIFY_M / 2, preserve_topology=True)
+        parts = [p for p in _parts(r) if p.area >= MIN_PART_M2]
+        rim_small += len(_parts(r)) - len(parts)
+        if parts:
+            g = shapely.orient_polygons(shapely.MultiPolygon(sorted(parts, key=lambda p: p.bounds)))
+            rim_m2 += g.area
+            out.append({"item": item, "wbk": f"wbk:{w}", "sheet": row["sheet"], "band": -1, "shallow_m": 0.0,
+                        "deep_m": 0.0, "open": False, "rim": True, "geom": g})
+    info["densified_for_warp"] = warped
+    info["rim_m2"] = round(rim_m2, 1)
+    info["rim_parts_under_min"] = rim_small
+    info["rim_vertices"] = int(sum(shapely.get_num_coordinates(f["geom"]) for f in out if f["rim"]))
+    info["vertices"] = int(sum(shapely.get_num_coordinates(g) for g in placed)) + info["rim_vertices"]
     return out, info

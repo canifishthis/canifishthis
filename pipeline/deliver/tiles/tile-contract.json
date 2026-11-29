@@ -105,7 +105,8 @@
       "attrs": [
         "item",
         "depth_m",
-        "index"
+        "index",
+        "banded"
       ],
       "featureId": "item",
       "decorative": false,

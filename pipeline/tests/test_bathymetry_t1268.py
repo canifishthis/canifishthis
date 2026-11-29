@@ -394,7 +394,7 @@ def test_a_feet_depth_reads_back_as_printed():
 def test_the_contract_names_depth_contour_and_no_longer_contour():
     c = contract()["layers"]
     assert "contour" not in c
-    assert c["depth_contour"]["attrs"] == ["item", "depth_m", "index"] and c["depth_contour"]["featureId"] == "item"
+    assert c["depth_contour"]["attrs"] == ["item", "depth_m", "index", "banded"] and c["depth_contour"]["featureId"] == "item"
     assert c["depth_contour"]["minzoom"] == 11 and c["depth_contour"]["geometry"] == "line"
 
 

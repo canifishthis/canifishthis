@@ -113,7 +113,9 @@ def test_a_two_lake_sheet_gives_each_part_to_the_lake_holding_most_of_it():
                pose={"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0})
     feats, _ = DB.place_bands(row, two, (), {1: box(0, 0, 420, 420), 2: box(580, 0, 1000, 420)}, PC.depth_m)
     got = sorted((f["item"], f["band"], round(f["geom"].area)) for f in feats)
-    assert got == [("wbk:1", 0, 400**2 - 200**2), ("wbk:1", 1, 200**2), ("wbk:2", 0, 400**2 - 200**2), ("wbk:2", 1, 200**2)]
+    got = [(i, b, a if b >= 0 else round(a, -3)) for i, b, a in got]
+    assert got == [("wbk:1", -1, 20000), ("wbk:1", 0, 400**2 - 200**2), ("wbk:1", 1, 200**2),       # -1: each rim
+                   ("wbk:2", -1, 20000), ("wbk:2", 0, 400**2 - 200**2), ("wbk:2", 1, 200**2)]   # (420+2)^2 - 400^2
 
 
 def test_a_sheet_that_cannot_be_banded_is_refused_by_reason():
@@ -145,7 +147,7 @@ def test_a_refused_sheet_keeps_its_lines_and_is_listed_in_the_report_by_sheet_la
     assert {p["sheet"] for p in pieces} == {"00000001", "00000002"}                 # both draw their lines
     assert {b["sheet"] for b in bands} == {"00000001"}
     b = rep["bands"]
-    assert (b["sheets_banded"], b["sheets_refused"], b["features"]) == (1, 1, 3)
+    assert (b["sheets_banded"], b["sheets_refused"], b["features"], b["rim_features"]) == (1, 1, 4, 1)
     assert b["refused"] == [{"sheet": "00000002", "title": "TEST LAKE", "items": ["wbk:2"], "reason": "no_shore_ring",
                              "detail": "the shore arcs do not close into a ring (inlet gaps joined up to 1000 m)"}]
     assert b["per_sheet"]["00000001"]["cover_pct"] == pytest.approx(100, abs=1e-6)
@@ -161,7 +163,8 @@ def test_two_runs_write_the_same_bytes_and_the_bands_file_is_part_of_the_set(tmp
     feats = [json.loads(l) for l in (a / "bands.geojsonl").read_text().splitlines()]
     assert [tuple(f["properties"]) for f in feats][0] == PC.BAND_PROPS
     assert [(f["properties"]["sheet"], f["properties"]["band"]) for f in feats] == [
-        ("00000001", 0), ("00000001", 1), ("00000001", 2), ("00000002", 0), ("00000002", 1), ("00000002", 2)]
+        ("00000001", -1), ("00000001", 0), ("00000001", 1), ("00000001", 2),
+        ("00000002", -1), ("00000002", 0), ("00000002", 1), ("00000002", 2)]
     (a / "bands.geojsonl").unlink()                       # a set without its bands is not current
     with pytest.raises(PC.StalePlacedContours, match="no placed depth contours"):
         PC.require_current(a, inputs={"placings_sha256": "p", "vectors_sha256": "v", "version": PC.VERSION})
@@ -196,9 +199,99 @@ def test_the_tiles_carry_the_deep_edge_only(tmp_path, monkeypatch):
     pl.write_text(json.dumps(_frozen(rows)))
     out = tmp_path / "layers"
     out.mkdir()
-    assert export.export_contours(out, reg, placings=pl, placed=placed) == {"depth_contour": 2, "depth_band": 3}
+    assert export.export_contours(out, reg, placings=pl, placed=placed) == {"depth_contour": 2, "depth_band": 4}
     feats = [json.loads(l) for l in (out / "depth_band.geojsonl").read_text().splitlines()]
-    assert sorted(f["properties"]["deep_m"] for f in feats) == [1.524, 3.048, 4.572]
+    assert sorted(f["properties"]["deep_m"] for f in feats) == [0.0, 1.524, 3.048, 4.572]          # 0: the rim
     assert {tuple(f["properties"]) for f in feats} == {BY_NAME["depth_band"].attrs}
     assert {f["tippecanoe"]["minzoom"] for f in feats} == {BY_NAME["depth_contour"].minzoom}
     assert BY_NAME["depth_band"].decorative and BY_NAME["depth_band"].geometry == "polygon"
+    lines = [json.loads(l) for l in (out / "depth_contour.geojsonl").read_text().splitlines()]
+    assert {f["properties"].get("banded") for f in lines} == {1}
+
+
+def test_a_banded_chart_s_lines_say_so_and_a_refused_chart_s_do_not():
+    """Owner 2026-11-28: "maybe we should go no lines between bands it will look cleaner": the map leaves a line
+    unstroked by this flag, so a refused chart's lines (no flag) still draw and nothing vanishes."""
+    good, bad = _row(), _row(sheet_id="00000002", lakes=(("wbk:2", 2),))
+    read = lambda r: sheet() if r["sheet"] == "00000001" else [(-5.0, "HA", ring(100, 100, 900, 900))]
+    pieces, _facts, _rep, _bands = _build([good, bad], read)
+    assert {(p["sheet"], bool(p.get("banded"))) for p in pieces} == {("00000001", True), ("00000002", False)}
+
+
+# ------------------------------------------------- the 484-row freeze: warped placings (Dahl, French, Diana Lakes)
+
+def _bent_row(sheet_id="00000009"):
+    """A placed-export row whose warp lifts the chart's ends 30 m and leaves its middle: y' = y + 30 xn^2 (degree 2)."""
+    pairs = P.warp_pairs(2)
+    cx = [500.0 if pq == (0, 0) else 500.0 if pq == (1, 0) else 0.0 for pq in pairs]
+    cy = [30.0 if pq == (0, 0) else 500.0 if pq == (0, 1) else 30.0 if pq == (2, 0) else 0.0 for pq in pairs]
+    warp = {"degree": 2, "coeffs_x": cx, "coeffs_y": cy, "terms": P.warp_terms(2), "applied": P.WARP_APPLIED,
+            "centre": [500.0, 30.0], "spread": 500.0}
+    row = dict(_row(sheet_id=sheet_id), placement={"affine": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], "warp": warp})
+    row.pop("pose")
+    return row
+
+
+def _long_thin_lake():
+    """1 km long, 60 m wide; its north shore waves (4 m, every 50 m) 10 m from the STRAIGHT 960 m top of a depth ring."""
+    import math
+    north = [(x, 60 + 4 * math.sin(2 * math.pi * x / 50)) for x in range(1000, -1, -5)]
+    return [(0, SHORE, [(0, 0), (1000, 0)] + north + [(0, 0)]), (-5.0, "HA", ring(20, 20, 980, 50))]
+
+
+def test_a_warped_chart_s_bands_bend_with_it_and_stay_valid_and_edge_to_edge():
+    """Dahl Lake (00240501, a degree-3 warp) stopped the 484-row run: its 821 m simplified band edge, placed by its two
+    ends, stayed straight while the shore beside it bent, and the band crossed itself. Cut to PLACE_SEGMENT_M first,
+    the edge bends too."""
+    import shapely
+    feats, info = DB.place_bands(_bent_row(), _long_thin_lake(), (), {1: box(0, 0, 1, 1)}, PC.depth_m)
+    assert info["densified_for_warp"] and all(f["geom"].is_valid for f in feats)
+    assert shapely.coverage_is_valid([f["geom"] for f in feats])
+    whole = shapely.union_all([f["geom"] for f in feats])
+    shore = shapely.segmentize(shapely.LineString(_long_thin_lake()[0][2]), 1.0).coords
+    assert whole.area == pytest.approx(shapely.Polygon(P.place_row(shore, _bent_row())).area, rel=1e-3)
+
+
+def test_mutation_the_same_bands_placed_by_their_ends_alone_are_refused_by_reason_not_raised(monkeypatch):
+    monkeypatch.setattr(DB, "PLACE_SEGMENT_M", 1e9)
+    with pytest.raises(DB.Refused) as e:
+        DB.place_bands(_bent_row(), _long_thin_lake(), (), {1: box(0, 0, 1, 1)}, PC.depth_m)
+    assert e.value.reason == "invalid_after_placing" and "Self-intersection" in e.value.detail
+
+
+def test_an_unforeseen_error_in_one_sheet_s_bands_is_that_sheet_s_refusal_and_loud(monkeypatch, capsys):
+    real = DB.place_bands
+
+    def boom(row, *a, **k):
+        if row["sheet"] == "00000002":
+            raise ValueError("TopologyException: side location conflict")
+        return real(row, *a, **k)
+    monkeypatch.setattr(DB, "place_bands", boom)
+    rows = [_row(), _row(sheet_id="00000002", lakes=(("wbk:2", 2),))]
+    pieces, _facts, rep, bands = _build(rows, lambda r: sheet())
+    assert {p["sheet"] for p in pieces} == {"00000001", "00000002"} and {b["sheet"] for b in bands} == {"00000001"}
+    assert rep["bands"]["errors"] == ["00000002"]
+    assert rep["bands"]["refused"] == [{"sheet": "00000002", "title": "TEST LAKE", "items": ["wbk:2"], "reason": "error",
+                                        "detail": "ValueError: TopologyException: side location conflict"}]
+    assert "DEPTH BANDS ERROR 00000002" in capsys.readouterr().out
+
+
+def test_the_rim_is_the_lake_s_own_water_by_the_chart_s_shore_and_no_farther():
+    """Owner 2026-11-28: "right not the background color our the fwa lake outline leaves weird boarders almost". The FWA
+    lake here reaches 50 m past the chart on the west and 1 km past it on the east: the rim takes the 50 m strip and the
+    first RIM_M of the far side, in the palest step (deep_m 0); beyond that the lake keeps its own fill."""
+    row = dict(_row(), pose={"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0})
+    fwa = box(-50, 0, 2000, 1000)
+    feats, info = DB.place_bands(row, sheet(), (), {1: fwa}, PC.depth_m)
+    rim = [f for f in feats if f["rim"]]
+    assert [(f["band"], f["shallow_m"], f["deep_m"], f["open"]) for f in rim] == [(-1, 0.0, 0.0, False)]
+    # 50 m west + RIM_M east, plus at most SIMPLIFY_M past the FWA shore all round (the chart's own north and south too)
+    assert 50 * 1000 + DB.RIM_M * 1000 < rim[0]["geom"].area < 50 * 1000 + DB.RIM_M * 1000 + 2 * DB.SIMPLIFY_M * 2400
+    # it covers the FWA water outside the chart whole (no sliver of the lake's own fill shows at the FWA shore)
+    import shapely as _s
+    assert _s.difference(_s.intersection(fwa, box(-50, 0, 1000 + DB.RIM_M - 1, 1000)), _s.union_all([f["geom"] for f in feats])).area < 1.0
+    assert info["rim_m2"] == pytest.approx(rim[0]["geom"].area)
+    assert not rim[0]["geom"].intersects(box(1000 + DB.RIM_M + 1, 0, 2000, 1000))
+    import shapely
+    bands = shapely.union_all([f["geom"] for f in feats if not f["rim"]])
+    assert bands.intersection(rim[0]["geom"]).area < 1.0

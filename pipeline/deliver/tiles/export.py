@@ -1198,7 +1198,9 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
             # each line's zoom and index: the per-sheet ladder on its NATIVE unit (`ladder.sheet_ladder`), decided once
             # by the placed-lines step from the whole sheet's levels
             write(_to4326(LineString(f["geometry"]["coordinates"]), tf),
-                  {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None},
+                  {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
+                   # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
+                   "banded": 1 if p["banded"] else None},
                   max(int(p["minzoom"]), spec.minzoom))
     n = close()
     print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
