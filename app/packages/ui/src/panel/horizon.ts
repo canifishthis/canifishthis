@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import type { Horizon } from "@app/data";
-import { ROW_HORIZONS, horizonChipLabel, horizonDateChip, bcNow, rowHorizon } from "@app/core";
+import { ROW_HORIZONS, horizonChipLabel, horizonDateChip, bcNow, mapHorizon } from "@app/core";
 import type { FlowParam } from "../mapModes";
 
 export interface HorizonChipVM {
@@ -14,8 +14,8 @@ export interface HorizonChipVM {
 /**
  * THE HORIZON CHIPS, for every control that offers them — the panel's header (the map's day is picked on the foot's tiles, T1189).
  * One function over core's days and words, so a control cannot list a different day or name one differently. T1189 (owner
- * 2026-11-28): Change is dropped for now, and the days are the foot row's: Now .. +7 (`ROW_HORIZONS`), so the one horizon state can
- * never hold a day with no tile. The day lit is the one answered (`flowHorizon`): under Level a held day answers as Now.
+ * 2026-11-28): the days are the foot row's: Now .. +7 (`ROW_HORIZONS`); Change is the foot row's own last cell, not a chip here
+ * (T1284), so the one horizon state never holds a day with no control. The day lit is the one answered (`flowHorizon`): under Level a held day answers as Now.
  */
 export function horizonChips(on: Horizon, quantity?: FlowParam, now: Date = bcNow()): HorizonChipVM[] {
   const lit = quantity === undefined ? on : flowHorizon(on, quantity);
@@ -46,8 +46,8 @@ export interface HorizonState {
  * it opens: a forecast is what you ask for, never what you are shown without asking.
  */
 export function useHorizon(initial: Horizon = 0): HorizonState {
-  // (T1189) Change and a day past the row open on Now: a link that carries one still works, it just starts at Now (deliberate)
-  const [horizon, pick] = useState<Horizon>(rowHorizon(initial));
+  // (T1189, T1284) a day past the row (+8..+10) opens on Now: a link that carries one still works, it just starts at Now (deliberate); Change is the foot's last cell and is kept
+  const [horizon, pick] = useState<Horizon>(mapHorizon(initial));
   const chips = useMemo(() => horizonChips(horizon), [horizon]);
   return { horizon, chips, pick };
 }

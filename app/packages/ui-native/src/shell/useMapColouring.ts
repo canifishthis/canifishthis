@@ -2,8 +2,8 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, IMAGERY, layersVM, rowHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type SalmonMapStatus, type SectionKey,
-         type WaterStatus } from "@app/core";
+import { chooseLayer, chooseShow, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
+         type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
@@ -130,17 +130,25 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
-  // (T1269) READ ONLY WHEN ASKED: the sheet open, or the kept choice a lake colouring: a fresh start asks nothing.
-  // (T1189 lane ii, PROPOSAL) AND THE INFO MAP OPEN: its picker has to know whether a Depth segment exists, and the release says so only by
-  // carrying the file, so opening Info (the map, or a card's Info view: its depth block reads the same file) is the ask (the picker says "Checking" until the answer; nothing is read at start-up)
+  // (T1269) READ ONLY WHEN ASKED: the sheet open (Stocked's tag), or a kept Stocked choice: a fresh start asks nothing.
+  // (T1189 lane ii, T1288) AND THE INFO MAP OPEN: its picker has to know whether a Depth segment exists, and the release says so only by
+  // carrying the file, so opening Info (the map, or a card's Info view: its depth block reads the same file) is the ask (the picker says "Checking" until the answer; nothing is read at start-up).
+  // Depth is no kept choice any more, so a kept colouring never asks for the file on Depth's account.
   const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, layersOpen || mapTab === "runs" || infoAsked) });
   const lakeFeed = lakeColour.feed;
   // PREPARED, NOT FED (owner 2026-10-21): a lake mode with no values in the release is greyed in Layers and drawn plain
   const lakeReady = useMemo(() => lakeModesReady(lakeFeed), [lakeFeed]);
   const lakeFile = lakeFileState(lakeColour.file);
   /** (T1189 lane ii) the Info picker's Depth segment: drawn from the release carrying depth tint data; else its file's state, said */
-  const depthSegment = { has: releaseHasDepthTint(lakeColour), file: lakeColour.file };
-  const sheets = lakeFeed?.facts.sheets ?? 0;
+  const hasDepth = releaseHasDepthTint(lakeColour);
+  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0 };
+  /*
+   * (T1288, owner 2026-11-28: "Depth will only be on the info map") THE INFO MAP'S OWN PICK (Runs | Depth): memory for the session,
+   * never the saved layer choice (`saveLayers`) and never read by the Rules or Conditions map. It starts on Runs at every launch.
+   * Depth is drawn only while the release carries the tint (`hasDepth`): a pick that has no data to draw is Runs in the picker too.
+   */
+  const [infoPick, setInfoPick] = useState<InfoSegment>("runs");
+  const infoDepth = hasDepth && infoPick === "depth";
   /*
    * WHAT EACH LAYER IS COLOURED BY (P12): the quantity, the percentile asked of the panel, the field and every layer's
    * mode, decided in `@app/ui` (`useMapModes`) and only drawn here.
@@ -160,9 +168,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const carried = lakeValuesCarried(lakeReady);
   const layersView = mapTab === "conditions" ? "conditions" : "map";
-  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, sheets, lakeFile, online: imagery.up }),
+  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
-    [layersView, layerChoice, carried.stocked, carried.surveyed, sheets, lakeFile, imagery.up]);
+    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
@@ -170,14 +178,14 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const horizon = flowHorizon(hz.horizon, flowParam);
   // the panel's chart quantity control sets the same choice (a Level chart is the Level map)
   const setFlowParam = useCallback((q: FlowParam) => setLayerChoice((c) => chooseShow(c, q)), []);
-  // (T1189, DELIBERATE) a start / link / notification that names Change or a day past the row opens on Now: the one state never holds a day with no tile
-  const setHorizonInRow = useCallback((h: Horizon) => hz.pick(rowHorizon(h)), [hz.pick]);
+  // (T1189, DELIBERATE; T1284) a start / link / notification that names a day past the row (+8..+10) opens on Now: the one state never holds a day with no control; Change is the row's last cell
+  const setHorizonInRow = useCallback((h: Horizon) => hz.pick(mapHorizon(h)), [hz.pick]);
   // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
   const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
-    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, sheets, lakeFile, online: imagery.up })),
+    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [carried.stocked, carried.surveyed, sheets, lakeFile, imagery.up]);
+    [carried.stocked, lakeFile, imagery.up]);
   /*
    * (T211) STANDARD / SALMON: the Map tab's regulations, painted from the province's day or from DFO's salmon. The
    * release's salmon is read and handed to the map whatever the toggle says (`useSalmonColour`), so the toggle is a mode
@@ -215,7 +223,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (owner 2026-10-28) the marks ride the Salmon map too: bait and fly rules also apply to salmon
   const gearMarked = method.feed !== null && layers.effective.water === "regulations";
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
-                           water: layers.effective.water, groups: layers.effective.groups,
+                           water: layers.effective.water, groups: layers.effective.groups, infoDepth,
                            basemap: layers.effective.basemap, imageryUp: imagery.up,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });
   // Esri's credit is listed exactly while its imagery is drawn (the map's own control does the same from the style)
@@ -278,7 +286,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ source, paired, statusOk, mapTab: mapTab === "map", settled });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, imagery, layers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,

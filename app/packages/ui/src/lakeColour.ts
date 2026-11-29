@@ -47,7 +47,7 @@ export interface LakeColour {
 
 /**
  * THE ONE LOAD PATH (web and phone: both run the one Shell, so both come through here). `wanted` is "someone could look":
- * the Layers sheet is open, or the kept choice is a lake colouring (`wantsLakeFacts`). It latches: once asked, the file
+ * the Layers sheet is open, the kept choice is a lake colouring (`wantsLakeFacts`), or the Info map is open (its Depth segment). It latches: once asked, the file
  * stays read for the run, so closing the sheet does not unpaint a chosen colouring.
  */
 export function useLakeColour(i: { source: WaterSource; paired: boolean; today: Date; wanted: boolean }): LakeColour {
@@ -73,18 +73,17 @@ export function releaseHasDepthTint(c: LakeColour): boolean {
   return (c.feed?.facts.surveyed ?? 0) > 0;
 }
 
-/** Whether each lake mode has values to colour by (the layers menu greys the ones that do not). */
+/** Whether the Layers sheet's lake colouring (Stocked) has values to colour by (the sheet greys it when not). Depth is no Layers colouring (T1288): `releaseHasDepthTint`. */
 export interface LakeModesReady {
-  readonly depth: boolean;
   readonly stocked: boolean;
 }
 
 /** The gate: a mode is on only while the map is handed values for it — a release that carries none leaves it grey. */
 export function lakeModesReady(feed: LakeFeedVM | null): LakeModesReady {
-  return { depth: (feed?.facts.surveyed ?? 0) > 0, stocked: (feed?.facts.stocked ?? 0) > 0 };
+  return { stocked: (feed?.facts.stocked ?? 0) > 0 };
 }
 
-/** What the layer registry reads (`@app/core` LayerFacts.carries): a release carrying survey / stocking values. */
-export function lakeValuesCarried(r: LakeModesReady): { stocked: boolean; surveyed: boolean } {
-  return { stocked: r.stocked, surveyed: r.depth };
+/** What the layer registry reads (`@app/core` LayerFacts.carries): a release carrying stocking values. */
+export function lakeValuesCarried(r: LakeModesReady): { stocked: boolean } {
+  return { stocked: r.stocked };
 }

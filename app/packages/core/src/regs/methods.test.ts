@@ -58,13 +58,13 @@ describe("wayChips + waysVM (page v36 gearParts ways, prototype WAYS)", () => {
   ] });
   it("the chips: the limited way, clauses, conduct (each once), the crayfish rule, devices in the frame's order", () => {
     expect(wayChips(g, ctx)).toEqual([
-      { method: "spear_fishing", allow: true, rix: 0, info: "not for game fish, salmon or protected species · kokanee allowed" },
-      { method: "ice_fishing", allow: true, rix: 1, info: "lines: 1 · must be attached to your line by a quick-release, tied on · Remove your ice hut before breakup · other" },
-      { method: "crayfish_trapping", allow: true, rix: 0, info: "release anything in the trap that isn’t a crayfish · Set lines only in winter" },
-      { method: "angling", allow: true, rix: 0, info: "with a light: submerged, within 1 m of the hook · with a downrigger: attached to your line by a quick-release" },
-      { method: "netting", allow: false, rix: 1, info: "not a lawful way to sport fish" },
-      { method: "angling", allow: true, rix: null, info: "fly fishing only: nothing but the fly on the line, no float, sinker or attractor" },
-      { method: "snagging", allow: false, rix: null, info: "" },
+      { method: "spear_fishing", allow: true, rix: 0, info: "not for game fish, salmon or protected species · kokanee allowed", cites: [0] },
+      { method: "ice_fishing", allow: true, rix: 1, info: "lines: 1 · must be attached to your line by a quick-release, tied on · Remove your ice hut before breakup · other", cites: [1] },
+      { method: "crayfish_trapping", allow: true, rix: 0, info: "release anything in the trap that isn’t a crayfish · Set lines only in winter", cites: [0] },
+      { method: "angling", allow: true, rix: 0, info: "with a light: submerged, within 1 m of the hook · with a downrigger: attached to your line by a quick-release", cites: [0] },
+      { method: "netting", allow: false, rix: 1, info: "not a lawful way to sport fish", cites: [1] },
+      { method: "angling", allow: true, rix: null, info: "fly fishing only: nothing but the fly on the line, no float, sinker or attractor", cites: [] },
+      { method: "snagging", allow: false, rix: null, info: "", cites: [] },
     ]);
   });
   it("the list: ✓ ways (a limited way's name says so) then ✕ ways without their why; sources ✓ first, then ✕", () => {
@@ -89,6 +89,35 @@ describe("wayChips + waysVM (page v36 gearParts ways, prototype WAYS)", () => {
     ]);
     expect([v.src?.who, v.src?.open, v.src?.keys, v.src?.pages]).toEqual(["Province · This water’s ›", "srcs:ways", ["w:r0::r1", "w:r1::r1"],
       [{ printed: 8, pdf: 10 }, { printed: 22, pdf: 24 }]]);
+  });
+});
+
+describe("(T1096) the ways' Source line cites every rule behind a printed condition", () => {
+  // Dick Lake as the 0.9.0 bundle holds it, after T1050: the province allows ice fishing (`allowable_methods.r2`, p.8) and
+  // its duties are `allowable_methods.r3`'s (p.8 too); r3 was on no Source line, so its two lines opened nothing that says them
+  const rules = index([
+    ruleView(0, { entry_id: "zp:allowable_methods", rule_id: "allowable_methods.r2", type: "", family: "", label: "Ice fishing may be used", verbatim: "",
+      fields: {}, prov: { rank: 4, entry_name: "B.C." } } as ExportRule, { kind: "gear", title: "", book: [[8, 10]], applies: "" } as RuleFacts, BOOK, "reach"),
+    ruleView(1, { entry_id: "zp:allowable_methods", rule_id: "allowable_methods.r3", type: "", family: "", verbatim: "",
+      label: "Remove your ice hut before breakup; Warn others of your ice hole, while ice fishing", fields: {}, prov: { rank: 4, entry_name: "B.C." } } as ExportRule,
+      { kind: "conduct", title: "", book: [[8, 10]], applies: "" } as RuleFacts, BOOK, "reach"),
+    rule(2, { book: [[22, 24]], rank: 0 }),
+  ]);
+  const ctx = { ...ctxOf(rules), species: BOOK, exportConduct: { remove_ice_hut_before_breakup: "Remove your ice hut before breakup",
+    warn_others_of_ice_hole: "Warn others of your ice hole" } };
+  const ice = { method: "ice_fishing", allowed: true, by: [0, 0] as [number, number], conduct: ["remove_ice_hut_before_breakup", "warn_others_of_ice_hole"] };
+  it("a way's `cites` reach the line: the ice duties' rule is listed after the way's own", () => {
+    const g = ga({ ways: [{ ...ice, cites: [0, 1] }, { method: "netting", allowed: false, by: [2, 0], why: "not_lawful" }] });
+    const v = waysVM(wayChips(g, ctx), ctx)!;
+    expect(v.list.map((c) => [c.col, c.items.map((i) => [`${i.mark} ${i.name}`, ...i.notes])])).toEqual([
+      ["ok", [["✓ Ice fishing", "Remove your ice hut before breakup.", "Warn others of your ice hole."]]], ["no", [["✕ Nets"]]]]);
+    expect(v.src).toEqual({ who: "Province · This water’s ›", aria: "Sources: Province, This water’s", open: "srcs:ways",
+      keys: ["zp:allowable_methods::allowable_methods.r2", "zp:allowable_methods::allowable_methods.r3", "w:r2::r1"],
+      pages: [{ printed: 8, pdf: 10 }, { printed: 22, pdf: 24 }] });
+  });
+  it("a release before T1096 (no `cites`) cites each way's own rule, as it did", () => {
+    const v = waysVM(wayChips(ga({ ways: [ice] }), ctx), ctx)!;
+    expect(v.src?.keys).toEqual(["zp:allowable_methods::allowable_methods.r2"]);
   });
 });
 

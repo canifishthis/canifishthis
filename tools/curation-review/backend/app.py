@@ -39,6 +39,7 @@ if _curated.generated_root() is not None and _curated.sandbox_root() is None:
                        "too (curated.make_root), or unset both")
 
 import reuse                                                    # noqa: E402
+from unreadable import InputUnreadable                          # noqa: E402
 
 app = FastAPI(title="Curation Review")
 
@@ -47,6 +48,13 @@ app = FastAPI(title="Curation Review")
 def _missing_file(_req, ex: FileNotFoundError):
     """(T434) A missing input (a build, a review input) is a 503 that SAYS which and why — never an empty answer. The
     frontend shows `detail` in its error banner."""
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=503, content={"detail": str(ex)})
+
+
+@app.exception_handler(InputUnreadable)
+def _unreadable_input(_req, ex: InputUnreadable):
+    """(T1232 follow-up) A review input that is there but is not JSON: the same 503 naming the file and its command."""
     from fastapi.responses import JSONResponse
     return JSONResponse(status_code=503, content={"detail": str(ex)})
 #: THE ONLY ORIGIN THE BROWSER MAY CALL FROM: the Vite dev server, which binds 127.0.0.1 only

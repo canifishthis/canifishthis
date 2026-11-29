@@ -43,7 +43,6 @@ function swatch(p: Palette, id: string): Option["swatch"] {
     case "ground.satellite": case "ground.corridors": return p.imagery;
     case "water.regulations": return [p.waterStatus.closed, p.waterStatus.own, p.waterStatus.base];
     case "water.stocked": return [p.stock[0], p.stock[2], p.stock[4]];
-    case "water.depth": return [p.survey[0], p.survey[1], p.water[0]];
     // the flow ramp for both percentiles (one scale, one quantity at a time); the temperature bands' own colours
     case "show.flow": case "show.level": return p.flow;
     case "show.temperature": return [p.open, p.restricted, p.closed];

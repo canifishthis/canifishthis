@@ -59,33 +59,29 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
   });
 
   it("ONE WATER COLOURING (owner 2026-10-21 late): a lake measure colours the lakes by it and EVERY other water neutral", () => {
-    const look = (water: "regulations" | "stocked" | "depth", over: Partial<MapModeInput> = {}) => {
+    const look = (water: "regulations" | "stocked", over: Partial<MapModeInput> = {}) => {
       const m = at({ water, ...over }).modes;
       return `${m.stream} ${m.lake} ${m.lake_flowing} ${m.wetland_flowing}`;
     };
-    expect([look("regulations"), look("stocked"), look("depth"),
-            look("depth", { statusOk: false }), look("stocked", { paired: false })]).toEqual([
+    expect([look("regulations"), look("stocked"), look("stocked", { statusOk: false }), look("stocked", { paired: false })]).toEqual([
       "profile profile profile profile",
       "plain stocked plain plain",
-      "plain surveyed plain plain",
-      "plain surveyed plain plain",
+      "plain stocked plain plain",
       "plain plain plain plain",
     ]);
   });
 
   it("MUTATION PIN: no rule lets a stream keep the day's status while the lakes show a measure", () => {
-    for (const water of ["stocked", "depth"] as const) {
-      const m = at({ water }).modes;
-      expect([water, m.stream, m.lake_flowing, m.wetland_flowing]).toEqual([water, "plain", "plain", "plain"]);
-    }
+    const m = at({ water: "stocked" }).modes;
+    expect([m.stream, m.lake_flowing, m.wetland_flowing]).toEqual(["plain", "plain", "plain"]);
   });
 
   it("the water colouring is the Map tab's: Conditions answers its own question for every water", () => {
     expect(at({ tab: "conditions", water: "stocked" }).modes).toEqual(at({ tab: "conditions" }).modes);
   });
 
-  it("the groups are the registry's, passed through untouched", () => {
-    expect(at({ groups: { depth: true, ownership: true } }).activeGroups).toEqual({ depth: true, ownership: true });
+  it("the groups are the registry's, passed through untouched (on every tab but the Info map's Depth)", () => {
+    expect(at({ groups: { depth: false, ownership: true } }).activeGroups).toEqual({ depth: false, ownership: true });
   });
 
   it("Conditions, flow, zoomed out: standings everywhere, the field on, the map's horizons offered", () => {
@@ -99,21 +95,28 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     });
   });
 
-  it("(T1189 lane ii) Info with the Depth segment: the lakes wear the survey tint, every other water plain, no runs, no field; Stocked is no Info segment", () => {
+  it("(T1189 lane ii, T1288) Info with the Depth segment: lakes wear the survey tint, every other water plain, no runs, no field, depth lines on; Stocked is no Info segment", () => {
     const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, ...over });
-    const depth = m({ water: "depth" });
-    expect([depth.modes, depth.fieldOn]).toEqual([
-      { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" }, false]);
-    // the same colouring state as the Layers sheet's: the Map tab's Depth is the same lake mode
-    expect(at({ water: "depth" }).modes.lake).toBe(depth.modes.lake);
-    // Runs (the regulations colouring) and a kept Stocked stay on the runs; off a proven pair nothing is tinted
-    expect([m({ water: "regulations" }).modes.stream, m({ water: "stocked" }).modes.lake, m({ water: "depth", paired: false }).modes.lake])
+    const depth = m({ infoDepth: true });
+    expect([depth.modes, depth.fieldOn, depth.activeGroups]).toEqual([
+      { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" }, false,
+      { depth: true, admin: true }]);
+    // Runs and a kept Stocked stay on the runs; off a proven pair nothing is tinted
+    expect([m({}).modes.stream, m({ water: "stocked" }).modes.lake, m({ infoDepth: true, paired: false }).modes.lake])
       .toEqual(["runs", "runs", "plain"]);
     // the field of watershed groups is the runs'; with Depth chosen it is not drawn, so a tap opens a water at any zoom (`tapOpensWater` infoDepth), the Runs tap rule unchanged
     const tap = (zoom: number, infoDepth?: boolean) => tapOpensWater({ tab: "runs", flowParam: "discharge", zoom, handover: 10, infoDepth });
     expect([tap(6), tap(10), tap(6, true), tap(6, false)]).toEqual([false, true, true, false]);
     expect(tapOpensWater({ tab: "map", flowParam: "discharge", zoom: 6, handover: 10, infoDepth: true })).toBe(true);
-    expect([m({ water: "regulations" }).fieldOn, m({ water: "regulations" }).modes.basin]).toEqual([true, "runs"]);
+    expect([m({}).fieldOn, m({}).modes.basin]).toEqual([true, "runs"]);
+  });
+
+  it("(T1288, owner: \"Depth will only be on the info map\") the Info Depth pick tints NOTHING on the Rules or Conditions map, and its lines do not draw there", () => {
+    const rules = at({ tab: "map", infoDepth: true }), plain = at({ tab: "map" });
+    const cond = at({ tab: "conditions", infoDepth: true }), condPlain = at({ tab: "conditions" });
+    expect([rules.modes, rules.activeGroups, cond.modes, cond.activeGroups])
+      .toEqual([plain.modes, plain.activeGroups, condPlain.modes, condPlain.activeGroups]);
+    expect([Object.values(rules.modes).includes("surveyed"), rules.activeGroups.depth, cond.activeGroups.depth]).toEqual([false, false, false]);
   });
 
   it("(T261) Runs: every water by the runs, whatever the Map tab's colouring; the watershed groups zoomed out", () => {

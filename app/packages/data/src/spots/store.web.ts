@@ -125,6 +125,11 @@ export function openCrashSettingStore(): { read(): string | null; write(text: st
   return keyStore("canifishthis.crashReports.v1");
 }
 
+/** (T1214) The "Zoom buttons" switch ("on" | "off"; nothing stored = off), one key of its own. */
+export function openZoomButtonsStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.zoomButtons.v1");
+}
+
 /** (T242) The newest Android exit record already looked at (epoch ms as text), one key of its own. */
 export function openCrashExitStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.crashExitSeen.v1");

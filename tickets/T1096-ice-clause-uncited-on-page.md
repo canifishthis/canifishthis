@@ -1,32 +1,23 @@
 # T1096 — Methods: the page's ice-fishing clause carries no citation (the source is known to the pipeline only)
 
-Status: OPEN.
+Status: DONE — merged to main in PR #415 (1cb808909) on 2026-11-28, with T1085; his look is done. NOT verified: the 7 `--with-data` tests of test_answers_gear and the `_what_it_prints_is_cited` build check have not run on real province data; the first real run is the 0.10.0 re-cut.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1096 | Methods: the page's ice-fishing clause carries no citation (the source is in the pipeline only) | OPEN — 0.10.1 | | 0.9.1 chat 2026-11-24, T1050's leftover |
+| T1096 | Methods: the page's ice-fishing clause carries no citation | DONE | 1cb808909 | nothing; real-data check at the 0.10.0 re-cut; reaches anglers with the next data release (`cites`) |
 
-Source: 0.9.1 chat 2026-11-24 22:55, a "left" line of T1050 (PR #130): the ice clause the page prints is built in
-`app/packages/ui/src/methods.ts` (`waysVM`, about line 96) with no Source line; the citation for the ice rule lives
-in the pipeline only, so the reader cannot open where the words come from.
+Source: 0.9.1 chat 2026-11-24, a "left" line of T1050 (PR #130): the ice clause's rule was known to the pipeline only.
 
-## Work
-1. The pipeline writes the ice rule's citation into the water's method facts (the same shape other method lines use).
-2. `waysVM` shows it as the clause's Source line, and the "All sources" sheet (T1036) lists it.
-3. Test: a water with an ice clause has a source that opens; a clause with no citation fails the build check that
-   already guards other printed rules (name the check in the PR).
+## Work and acceptance
+A way's Source line cites every rule behind what it prints, `by` first (`cites` in the gear frame, optional: an older
+release has none and cites `by`): who it is (not) for, its `while` clauses, duties (ice hut, ice hole), devices. The
+build check `Way._what_it_prints_is_cited` (`model/gear.py`) refuses a way that prints a condition without it. Tests:
+`test_answers_gear.py` `test_t1096_*`, `methods.test.ts` "(T1096) ...". On Dick Lake the ice line lists the ice rule
+`r2` and the duties rule `r3` (B.C. Synopsis p.8): before one row on its Sources sheet, after two.
 
-## Acceptance
-On Dick Lake the ice line's source opens the printed page it comes from. The test fails without the change.
-
-Depends: T1050. Severity: low (the words are right; their source is not shown). Release: 0.9.2 (needs a data
-release). Model: Opus (pipeline + page contract). Size: S. Owner: no.
-
-## 2026-11-26
-Built by the hardening chat on a local branch of the main checkout, not pushed: the pre-push hook refused it because
-`pipeline/deliver/answers/gear.py` changed and the mini release was not re-cut. Next: the re-cut under the lock (the
-owner's yes below), push, review.
+Severity: low. Release: 0.10.0 (owner 2026-11-28 10:28, about T1085, T1096, T1214, T1221: "All of these (Leftovers I am
+not doing today, and why:) will go into 0.10.0 I think"). Depends: T1050. Size: S. Owner: no (the look is done).
 
 ## Owner
-
+- [x] 2026-11-28 — Look at the ice line's Sources sheet, 1 row -> 2 (Dick Lake's rules; pictures in chat) → "Yes, merge (Recommended)" (2026-11-28). The earlier "8 rows -> 16 on Kamloops Lake" was not re-derived and is dropped.
 - [x] 2026-11-26 — A build chat runs `python -m pipeline.tools.mini_release --write` (the fixture re-cut) once per branch, under the lock → "Yes" (2026-11-26; T1085, T1096, T1168)

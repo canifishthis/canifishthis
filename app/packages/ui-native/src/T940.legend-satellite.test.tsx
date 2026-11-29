@@ -17,7 +17,7 @@ afterEach(cleanup);
 const col = (basemap: "map" | "satellite", regsLayer: "standard" | "salmon" = "standard", drawn = "regulations") => ({
   flowParam: "discharge", horizon: 0, mm: { onConditions: false, basemap }, cond: { marks: [] }, gearMarked: true, regsLayer,
   salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: () => {}, isolated: null, isolate: () => {},
-  layers: { water: { drawn, legend: waterLegend(drawn as never, 1), keyWords: waterKeyWords(drawn as never, 1) }, effective: { groups: { obstacles: false } } },
+  layers: { water: { drawn, legend: waterLegend(drawn as never), keyWords: waterKeyWords(drawn as never) }, effective: { groups: { obstacles: false } } },
 }) as never;
 // (T1211) the Map tab's key floats behind its chip: drawn, then opened
 const show = (basemap: "map" | "satellite", palette: Palette, theme: string, regsLayer: "standard" | "salmon" = "standard", drawn = "regulations") => {

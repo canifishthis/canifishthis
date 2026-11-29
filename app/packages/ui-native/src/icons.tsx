@@ -30,7 +30,9 @@ export type IconName =
   // (T982) the photo buttons: the library and the camera
   | "image" | "camera"
   // (T1189) the Conditions forecast row's band arrows: very high, high, normal, low, very low (by BAND, not by trend)
-  | "bandVeryHigh" | "bandHigh" | "bandNormal" | "bandLow" | "bandVeryLow";
+  | "bandVeryHigh" | "bandHigh" | "bandNormal" | "bandLow" | "bandVeryLow"
+  // (T1284) the Change cell's one symbol: Lucide's trending-up-down
+  | "change";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -61,6 +63,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   sunrise: "sunrise", sunset: "sunset",
   image: "image", camera: "camera",
   bandVeryHigh: "chevrons-up", bandHigh: "chevron-up", bandNormal: "dot", bandLow: "chevron-down", bandVeryLow: "chevrons-down",
+  change: "trending-up-down",
 };
 
 /** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
@@ -206,6 +209,8 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   bandNormal: [{ circle: [12.1, 12.1, 1] }],
   bandLow: [{ path: "m6 9 6 6 6-6" }],
   bandVeryLow: [{ path: "m7 6 5 5 5-5" }, { path: "m7 13 5 5 5-5" }],
+  // (T1284) Lucide's trending-up-down: the Change cell's symbol (a line that rises and falls)
+  change: [{ path: "M14.828 14.828 21 21" }, { path: "M21 16v5h-5" }, { path: "m21 3-9 9-4-4-6 6" }, { path: "M21 8V3h-5" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */

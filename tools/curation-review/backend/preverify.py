@@ -23,6 +23,7 @@ from pathlib import Path
 from pipeline.common.curated import GENERATED
 
 import reuse
+from unreadable import InputUnreadable
 
 _PLAN = GENERATED.review
 FILES = {
@@ -58,7 +59,7 @@ def _items(which: str) -> dict:
     try:
         return _load(str(p), mt)
     except ValueError as ex:
-        raise ValueError(f"{p} cannot be read ({ex}). Re-make it: {REMAKE[which]}") from ex
+        raise InputUnreadable(f"{p} cannot be read ({ex}). Re-make it: {REMAKE[which]}") from ex
 
 
 def _compact(v: dict | None) -> dict | None:

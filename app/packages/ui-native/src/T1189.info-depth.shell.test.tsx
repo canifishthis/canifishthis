@@ -3,9 +3,11 @@
  *   - a fresh start asks the release for no lake file; opening the Info map asks once (the picker has to know whether Depth exists);
  *   - while it is read the picker says "Checking" on a greyed Depth cell; a file that is there and unreadable says "Could not load"
  *     and a fault line; a release with no file draws no Depth segment (a Runs label only); Stocked is never drawn;
- *   - with the file: Runs | Depth, a real two-segment radio group; Depth sets the SAME state as the Layers sheet's Depth colouring
- *     (the kept layer choice: the Rules map wears it too), the map is handed the tint, the foot shows the depth key (no "Chart only"
- *     row: no chart-only lake) and the depth credit; Runs puts the runs and their key back;
+ *   - with the file: Runs | Depth, a real two-segment radio group; (T1288, owner: "Depth will only be on the info map") Depth is the
+ *     Info tab's OWN state: it never writes the saved layer choice, the Rules and Conditions maps are never tinted by it, an old saved
+ *     Depth choice is Regulations; the map is handed the tint and the depth lines, the foot shows the depth key (no "Chart only" row:
+ *     no chart-only lake) and no credit line of its own ("© only": the map's © list names it while depth is drawn);
+ *     Runs puts the runs and their key back;
  *   - a card's Info view for a lake: the depth block, in the states loading / failed / a fact / none.
  * The map renderer is replaced by a line saying what it was handed (no WebGL in jsdom).
  */
@@ -13,7 +15,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { decodeLakeFacts, LakeFactsError, LAYER_DEFAULTS, restoreLayers, saveLayers, type LakeFacts, type PaintDoc, type RunsDoc, type StatusIndex,
+import { decodeLakeFacts, LakeFactsError, LAYER_DEFAULTS, saveLayers, type LakeFacts, type PaintDoc, type RunsDoc, type StatusIndex,
          parseRunTimingIndex, RunTimingFacts } from "@app/core";
 import { parseManifest, type RunTimingSource, type ItemId, type SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -25,7 +27,7 @@ const H = "d768d6e135e62b99";
 /** lakes/1 as the pipeline's writer makes it: two digitised lakes (sections 12 and 3 + 0 = 12, 15), no stocking. */
 const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 1, ...HANDLES, 0, 2, 12, 2, 0, 3, 2, 0]), H);
 
-type Stub = { modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts } | null; lookKey?: string; onLookDrawn?: (k: string) => void };
+type Stub = { view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts } | null; lookKey?: string; onLookDrawn?: (k: string) => void };
 vi.mock("./MapScreen", async () => {
   // (T566) a map says the look it was handed is drawn (MapProps.onLookDrawn): the key under it follows that word
   const { useEffect } = await import("react");
@@ -35,6 +37,7 @@ vi.mock("./MapScreen", async () => {
       <View>
         <Drawn k={p.lookKey} on={p.onLookDrawn} />
         <Text testID="map-modes">{`${p.modes?.stream} ${p.modes?.lake}`}</Text>
+        <Text testID="map-look">{JSON.stringify({ view: p.view, modes: p.modes, groups: p.groups })}</Text>
         <Text testID="map-lakes">{p.lakes ? `lakes ${p.lakes.facts.surveyed} surveyed` : "no lakes"}</Text>
       </View>,
   };
@@ -95,6 +98,17 @@ const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise
 const openInfo = () => act(() => { fireEvent.click(screen.getByRole("tab", { name: "Info" })); });
 const cell = (name: RegExp | string) => screen.getByRole("radio", { name });
 const modes = () => screen.getByTestId("map-modes").textContent;
+const goTab = (name: string) => act(() => { fireEvent.click(screen.getByRole("tab", { name })); });
+/**
+ * Is what the map was handed what its © list credits Lake depth for? The credit is drawn "whenever depth lines or tint are on screen"
+ * (`@app/map` credits.ts: `groups.depth === true || a lake mode "surveyed"`, pinned there on both styles); so the pin here is the two inputs
+ * that condition reads, as the Shell hands them to the map.
+ */
+const creditsDepth = () => {
+  const look = JSON.parse(screen.getByTestId("map-look").textContent!) as { modes: Record<string, string>; groups?: Record<string, boolean> };
+  return look.groups?.depth === true || Object.values(look.modes).includes("surveyed");
+};
+const depthLines = () => (JSON.parse(screen.getByTestId("map-look").textContent!) as { groups?: Record<string, boolean> }).groups?.depth === true;
 
 describe("the Info picker's Depth segment (T1189 lane ii)", () => {
   it("a fresh start asks for nothing; opening Info asks once; with the file the picker is Runs | Depth, Runs chosen", async () => {
@@ -111,7 +125,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
 
-  it("Depth chosen: the lakes are handed the tint and the rest plain; the foot shows the depth key and the credit; Runs puts the runs back", async () => {
+  it("Depth chosen: the lakes are handed the tint and the depth lines, the rest plain; the foot shows the depth key and NO credit line of its own; Runs puts the runs back", async () => {
     mount(async () => FILE);
     openInfo();
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
@@ -120,31 +134,73 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
     const foot = screen.getByTestId("legend-strip").textContent!;
     expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish are in the water").getAttribute("aria-checked")]).toEqual(["true", "false"]);
-    // the key's few words (B: no "Chart only" row, there being no chart-only lake), the lines' entries and the credit, whole
+    // the key's few words (B: no "Chart only" row, there being no chart-only lake) and the lines' entries, whole
     expect(foot).toContain("Depth lines");
     expect(foot).toContain("No depth lines");
     expect(foot).not.toContain("Chart only");
     expect(foot).toContain("Depth line, in metres");
-    expect(screen.getByTestId("info-depth-credit").textContent).toBe("Lake depth: Province of British Columbia (used with the Province's written permission)");
+    // "© only" (owner 2026-11-28): the foot carries no second copy of the credit; the map's © list does, while depth is drawn
+    expect([!!screen.queryByTestId("info-depth-credit"), foot.includes("Province of British Columbia"), depthLines(), creditsDepth()]).toEqual([false, false, true, true]);
     expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);
     act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect([!!screen.queryByTestId("runs-key"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
 
-  it("ONE state, two controls: the picker writes the kept layer choice the Layers sheet writes, and a kept Depth opens Info on Depth", async () => {
-    const kept: { text: string | null } = { text: saveLayers({ ...LAYER_DEFAULTS, water: "water.depth" }) };
-    mount(async () => FILE, kept);
+  it("Depth on Info is the Info tab's OWN state: the saved layer choice is never written, the Rules and Conditions maps are never tinted, Info keeps it for the session", async () => {
+    const writes: string[] = [];
+    const kept: { text: string | null } = { text: saveLayers({ ...LAYER_DEFAULTS, ground: "ground.map" }) };
+    const before = kept.text;
+    const source = { ...makeFixtureSource(), lakeFacts: async () => FILE };
+    render(
+      <GestureHandlerRootView>
+        <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} status={STATUS} pairing={PAIRING}
+               runTiming={FEED} layerStore={{ read: () => kept.text, write: (t: string) => { writes.push(t); kept.text = t; } }} />
+      </GestureHandlerRootView>);
+    openInfo();
+    await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
+    act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
+    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    // the Rules map and the Conditions map: no tint, no depth lines, no credit; the one saved choice untouched
+    goTab("Rules");
+    await waitFor(() => expect(modes()).not.toContain("surveyed"));
+    expect([depthLines(), creditsDepth()]).toEqual([false, false]);
+    goTab("Conditions");
+    await waitFor(() => expect(modes()).toBe("standing standing"));
+    expect([depthLines(), creditsDepth()]).toEqual([false, false]);
+    // back on Info the pick is still Depth (the session's memory) and its credit is back with it
     openInfo();
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
-    expect(cell("Depth: lakes with a depth survey").getAttribute("aria-checked")).toBe("true");
+    expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), creditsDepth()]).toEqual(["true", true]);
+    // Runs on Info does not overwrite anything either
     act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
-    await waitFor(() => expect(restoreLayers(kept.text).water).toBe("water.regulations"));
+    await waitFor(() => expect(modes()).toBe("runs runs"));
+    expect([writes, kept.text === before, creditsDepth()]).toEqual([[], true, false]);
+  });
+
+  it("a kept Stocked-or-other layer choice is not overwritten by Info's Runs | Depth either", async () => {
+    const kept: { text: string | null } = { text: saveLayers({ ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.private": true } }) };
+    const before = kept.text;
+    mount(async () => FILE, kept);
+    openInfo();
+    await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
-    await waitFor(() => expect(restoreLayers(kept.text).water).toBe("water.depth"));
-    // and the Rules map wears the same Depth colouring (the Layers sheet's own state)
-    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    await waitFor(() => expect(modes()).toBe("runs runs"));
+    expect(kept.text).toBe(before);
+  });
+
+  it("an old saved Depth colouring (0.9.x): Regulations on the Rules map, Info opens on Runs; nothing is tinted until Depth is chosen on Info", async () => {
+    const kept: { text: string | null } = { text: JSON.stringify({ show: "show.discharge", ground: "ground.map", water: "water.depth", on: { "overlay.contours": true } }) };
+    mount(async () => FILE, kept);
+    openInfo();
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    expect([modes(), cell("Runs: when fish are in the water").getAttribute("aria-checked"), depthLines()]).toEqual(["runs runs", "true", false]);
+    goTab("Rules");
+    await waitFor(() => expect(modes()).not.toContain("surveyed"));
+    expect(depthLines()).toBe(false);
   });
 
   it("while the file is read the Depth cell says 'Checking' (greyed, busy), never absent and never 'No data yet'", async () => {
@@ -177,8 +233,8 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect([screen.queryByRole("radio"), screen.queryByTestId("info-depth-fault")]).toEqual([null, null]);
   });
 
-  it("a kept Depth choice with no lake file falls back to the runs, said by the picker still being Runs", async () => {
-    mount(async () => null, { text: saveLayers({ ...LAYER_DEFAULTS, water: "water.depth" }) });
+  it("a release with no lake file and an old saved Depth: the picker is Runs, nothing is tinted", async () => {
+    mount(async () => null, { text: JSON.stringify({ water: "water.depth" }) });
     openInfo();
     await waitFor(() => expect(screen.getByTestId("info-show").textContent).toBe("Runs"));
     expect(modes()).toBe("runs runs");

@@ -18,7 +18,7 @@ afterEach(cleanup);
 const col = {
   flowParam: "discharge", horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, gearMarked: false, regsLayer: "standard",
   salmonOffered: false, statusOk: true, salmonFacts: null, isolated: null, isolate: () => {}, forecastRow: { state: "none", line: "in no watershed" }, pickDay: () => {},
-  layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } },
+  layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false }, layers: { gauges: false } } },
 } as never;
 const at = (w: number) => render(
   <LayoutWidthContext.Provider value={w}>

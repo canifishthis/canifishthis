@@ -24,14 +24,15 @@ const layerGroup = (STYLE_META as unknown as { layerGroup: Record<string, string
 describe("the layer registry against the style", () => {
   it("every group an entry sets is a TOGGLEABLE style group — never protected, access or admin", () => {
     const set = LAYERS.flatMap((e) => (e.sets?.groups ?? []).map((g) => `${e.id}:${g}:${groups.get(g)?.toggleable}`));
-    expect(set).toEqual(["water.depth:depth:true", "overlay.contours:depth:true", "overlay.private:ownership:true",
+    expect(set).toEqual(["overlay.private:ownership:true",
                         "overlay.obstacles:obstacles:true"]);
   });
 
   it("every toggleable style group has a switch (a group with no switch can never be seen)", () => {
     const toggleable = STYLE_META.groups.filter((g) => g.toggleable).map((g) => g.id).sort();
     const switched = [...new Set(LAYERS.filter((e) => e.kind === "overlay").flatMap((e) => e.sets?.groups ?? []))].sort();
-    expect(switched).toEqual(toggleable);
+    // (T1288) `depth` is the one group no sheet switches: lines on a lake are the Info map's Depth segment, never a Layers choice
+    expect(switched).toEqual(toggleable.filter((g) => g !== "depth"));
   });
 
   it("ALWAYS SHOWN names real layers in their own, non-toggleable groups — Indigenous land (reserves) included", () => {
@@ -72,8 +73,8 @@ describe("the layer registry against the style", () => {
   });
 });
 
-const NONE: LayerFacts = { carries: { stocked: false, surveyed: false }, sheets: 0, online: true };
-const FED: LayerFacts = { carries: { stocked: true, surveyed: true }, sheets: 1, online: true };
+const NONE: LayerFacts = { carries: { stocked: false }, online: true };
+const FED: LayerFacts = { carries: { stocked: true }, online: true };
 
 /** The Shell's wiring of the sheet, and nothing else: the choice, the VM over the facts, a press through chooseLayer. */
 function Wired({ facts, start = LAYER_DEFAULTS, out, view = "map" }: {
@@ -100,8 +101,8 @@ describe("the Layers sheet, mounted", () => {
     render(<Wired facts={NONE} out={{}} />);
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(
       ["Layers", "MAP", "COLOUR THE WATER BY", "ON THE MAP"]);
-    expect(radios()).toEqual(["Map *", "Satellite", "Corridors (off)", "Regulations *", "Stocked (off)", "Depth (off)"]);
-    expect(switches()).toEqual(["Spots on", "Depth contours", "Private land", "Fish obstacles", "Pools and runs (off)", "Relief (off)"]);
+    expect(radios()).toEqual(["Map *", "Satellite", "Corridors (off)", "Regulations *", "Stocked (off)"]);
+    expect(switches()).toEqual(["Spots on", "Private land", "Fish obstacles", "Pools and runs (off)", "Relief (off)"]);
     expect(text("layers-always")).toBe("Always shown: parks and ecological reserves, Indigenous land (reserves), "
       + "no-access and permit-only land, and region and management-unit lines. They are never switched off.");
   });
@@ -116,15 +117,14 @@ describe("the Layers sheet, mounted", () => {
     render(<Wired facts={NONE} out={{}} />);
     const tile = (name: string) => screen.getByRole("radio", { name }).textContent;
     const row = (name: string) => screen.getByRole("switch", { name }).textContent;
-    expect([tile("Corridors"), tile("Stocked"), tile("Depth"), row("Pools and runs"), row("Relief")]).toEqual([
+    expect([tile("Corridors"), tile("Stocked"), row("Pools and runs"), row("Relief")]).toEqual([
       "CorridorsClose-up photos along rivers, download for offlineCOMING SOON",
       "StockedWhen a lake was last stockedCOMING SOON",
-      "DepthWhich lakes have depth linesCOMING SOON",
       "Pools and runsSlow and fast water, read from lidarCOMING SOON",
       "ReliefLidar hillshadeCOMING SOON",
     ]);
     expect(text("lake-modes-note")).toBe(
-      "Stocked and Depth have no data yet. They turn on by themselves when a release carries their values.");
+      "Stocked has no data yet. It turns on by itself when a release carries its values.");
   });
 
   it("the legend sits under the chosen colouring: the day's three statuses and (T54) no public access", () => {
@@ -146,7 +146,7 @@ describe("the Layers sheet, mounted", () => {
     render(<Wired facts={FED} out={out} />);
     fireEvent.click(screen.getByRole("radio", { name: "Stocked" }));
     expect([out.c!.water, radios().slice(3), text("lake-modes-note")]).toEqual(
-      ["water.stocked", ["Regulations", "Stocked *", "Depth"], null]);
+      ["water.stocked", ["Regulations", "Stocked *"], null]);
     expect(text("water-legend")).toBe("Stocked this seasonStocked this yearStocked 1–3 years agoStocked 3–10 years ago"
       + "Stocked over 10 years agoNot stocked, or no record. Streams and wetlands draw plain: stocking is recorded for "
       + "lakes only.");
@@ -156,9 +156,9 @@ describe("the Layers sheet, mounted", () => {
     const out: { c?: LayerChoice } = {};
     render(<Wired facts={NONE} out={out} />);
     fireEvent.click(screen.getByRole("switch", { name: "Private land" }));
-    expect([switches()[2], out.c!.on["overlay.private"]]).toEqual(["Private land on", true]);
+    expect([switches()[1], out.c!.on["overlay.private"]]).toEqual(["Private land on", true]);
     fireEvent.click(screen.getByRole("switch", { name: "Private land" }));
-    expect([switches()[2], out.c!.on["overlay.private"]]).toEqual(["Private land", false]);
+    expect([switches()[1], out.c!.on["overlay.private"]]).toEqual(["Private land", false]);
   });
 
   it("SPOTS (owner 2026-10-22): its row wears the Spots tab's icon, is on by default, and flips off and on", () => {

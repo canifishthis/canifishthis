@@ -65,6 +65,8 @@ else
   echo "site.sh: $S has no gauge pages (built before T487): rebuild with build-seo" >&2; exit 1
 fi
 cp "$S/_worker.js" "$K/worker.js"
+# (T1271) each app script stored as brotli 11 beside itself: the worker sends it to a browser that takes brotli (about a fifth under the edge's zstd)
+source deploy/lib/precompress-js.sh; precompress_js "site.sh" "$O"
 # (T544) THE SITE NAMES THE RELEASE IT WAS BUILT ON: /site-release.json = the SEO build's release (snapshot.json) and that
 # release's min app version. The staging smoke compares it with staging's manifest. A build on anything but LATEST is
 # refused (SITE_RELEASE_ANY=<reason> allows it, printing the reason): the site goes up on the release about to be uploaded.

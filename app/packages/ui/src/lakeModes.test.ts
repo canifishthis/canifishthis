@@ -16,11 +16,11 @@ const DAY = 46314;
 
 describe("lakeModesReady", () => {
   it("no release values (no file, or a release without the slot): both modes off", () => {
-    expect(lakeModesReady(null)).toEqual({ depth: false, stocked: false });
+    expect(lakeModesReady(null)).toEqual({ stocked: false });
   });
 
   it("an empty slot is no values: both off", () => {
-    expect(lakeModesReady({ facts: file(), day: DAY })).toEqual({ depth: false, stocked: false });
+    expect(lakeModesReady({ facts: file(), day: DAY })).toEqual({ stocked: false });
   });
 
   it("each mode turns on with its own values: survey only, stocking only, both", () => {
@@ -29,16 +29,16 @@ describe("lakeModesReady", () => {
       lakeModesReady({ facts: file([12, 0, 5]), day: DAY }),
       lakeModesReady({ facts: file([12, 2, 0], [3, 0, 5]), day: DAY }),
     ]).toEqual([
-      { depth: true, stocked: false },
-      { depth: false, stocked: true },
-      { depth: true, stocked: true },
+      { stocked: false },
+      { stocked: true },
+      { stocked: true },
     ]);
   });
 });
 
 describe("lakeValuesCarried: the registry's facts", () => {
-  it("survey values carry Depth's need, stocking values Stocked's — never crossed (mutation pin)", () => {
-    expect([lakeValuesCarried({ depth: true, stocked: false }), lakeValuesCarried({ depth: false, stocked: true })])
-      .toEqual([{ stocked: false, surveyed: true }, { stocked: true, surveyed: false }]);
+  it("stocking values carry Stocked's need (Depth is the Info map's: `releaseHasDepthTint`, T1288)", () => {
+    expect([lakeValuesCarried({ stocked: false }), lakeValuesCarried({ stocked: true })])
+      .toEqual([{ stocked: false }, { stocked: true }]);
   });
 });

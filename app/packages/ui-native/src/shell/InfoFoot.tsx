@@ -4,7 +4,7 @@
  * and the runs bar are TODAY'S CODE MOVED HERE UNCHANGED out of `MapLegend.tsx` (T1189 lane (i)); lane (ii) (Stocked, Depth and their
  * one-line keys) edits this file and not the Shell, `BrowseHost` or `MapLegend`.
  */
-import { INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
+import { depthKeyWords, depthLegend, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -29,7 +29,7 @@ import { FootLine } from "./FootLine";
  */
 /** (T309) the map's own furniture at its bottom-right corner — the ⓘ attribution (≤ 36 px) and the scale above it — sits
  *  `insetBottom` over the foot block; an overlay on the map's right edge starts above both, so none covers another. */
-const CORNER_CLEAR = 56;
+export const CORNER_CLEAR = 56;
 
 export function RunsKey({ theme, palette, bottom }: { theme: string; palette: Palette; bottom: number }) {
   const K = MAP_KEY.runs;
@@ -112,12 +112,12 @@ export function RunsLegend({ col, palette, theme, fishImages }: { col: MapColour
 
 /**
  * (T1189 lane ii) THE INFO MAP'S DEPTH FOOT: the Depth colouring's key (the Layers sheet's, in the strip's few words: lines drawn, a chart
- * with no lines only where the release has one, none), the depth lines' own entries (they draw with it), and the depth credit: the
- * source of what is drawn, in the words of the map's own © credit (`MAP_KEY.depthCredit`, one source).
+ * with no lines only where the release has one, none) and the depth lines' own entries (they draw with it). (T1288, owner: "© only")
+ * The credit is the map's own © list's (`MAP_KEY.depthCredit`, shown while depth is drawn), not a second line here.
  */
 export function DepthKey({ col, palette, phone }: { col: MapColouring; palette: Palette; phone: boolean }) {
-  const { legend, keyWords } = col.layers.water;
-  const C = MAP_KEY.depthCredit;
+  const legend = depthLegend(col.depthSegment.sheets);
+  const keyWords = depthKeyWords(col.depthSegment.sheets);
   return (
     <LegendStrip palette={palette} wrap card={!phone}>
       {legend.map((r, i) => (
@@ -127,9 +127,6 @@ export function DepthKey({ col, palette, phone }: { col: MapColouring; palette: 
         <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={MAP_KEY.depthLine.line} />
         <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
       </View>
-      <View style={{ width: "100%" }}>
-        <Text testID="info-depth-credit" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.sub }}>{`${C.label}: ${C.source}`}</Text>
-      </View>
     </LegendStrip>
   );
 }
@@ -138,7 +135,7 @@ export function DepthKey({ col, palette, phone }: { col: MapColouring; palette: 
  * The Info foot: the floating line (the picker), the run-size key down the right and the runs bar; under the Depth segment the depth
  * key and its credit in their place. `bottom` is the block the key stands over (the foot's height, as `RunsKey` always had it).
  *
- * (T1189 lane ii) THE DEPTH SEGMENT is the Layers sheet's Depth colouring: ONE state (`onChooseLayer`), two controls. It is drawn only from
+ * (T1189 lane ii, T1288) THE DEPTH SEGMENT is the Info tab's OWN state (`col.infoDepth` / `col.chooseInfo`): no Layers choice, nothing kept. It is drawn only from
  * the release carrying depth tint data (`infoSegments`, `depthSegment.has`); while the lake file is being read it is a greyed cell that
  * says "Checking", and when the file is there and unreadable one that says "Could not load" and a line says it is a fault: a segment is
  * never absent for a reason the reader is not told. A release with no lake file draws no Depth segment (the one legitimate no-data).
@@ -151,10 +148,10 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
   const phone = !tabsAsRail(useLayoutClass());
   const { has, file } = col.depthSegment;
   const segments = infoSegments({ runs: col.runsOffered, stocked: false, depth: has });
-  const picked: InfoSegment = has && col.layers.effective.water === "depth" ? "depth" : "runs";
+  const picked: InfoSegment = col.infoDepth ? "depth" : "runs";
   // the Depth cell that is not (yet) a segment: asked and not answered, or answered with a fault
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
-  const choose = (k: InfoSegment) => col.onChooseLayer(k === "depth" ? "water.depth" : "water.regulations");
+  const choose = (k: InfoSegment) => col.chooseInfo(k);
   return (
     <>
       {picked === "runs" && <RunsKey theme={theme} palette={palette} bottom={bottom} />}

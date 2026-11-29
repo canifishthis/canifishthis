@@ -14,13 +14,14 @@
 import { Platform, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { useCrashSetting, useNet, useNetBps } from "@app/ui";
-import { CRASH_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
+import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting } from "@app/ui";
+import { CRASH_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
+import { SwitchControl } from "../Switch";
 
 /** (T298) The mobile-data setting as Settings shows it: the choice, and how to change it. */
 export interface MobileDataControl { value: MobileDataSetting; set: (s: MobileDataSetting) => void }
@@ -49,6 +50,7 @@ function Section({ title, palette, testID, children }: { title: string; palette:
 export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = null }: SettingsPageProps) {
   const W = MENU_WORDS.settings;
   const crash = useCrashSetting();
+  const zoom = useZoomButtonsSetting();
   const { net } = useNet();
   // (T298, owner 2026-10-30) the low-bandwidth mode is a website setting: on a phone every regulation is on the device, and
   // large downloads are the "Download over mobile data" setting's
@@ -70,6 +72,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
           )}
           <Section title={W.sections.display} palette={palette} testID="display-palette">
             <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />
+            {zoom && <ZoomRow palette={palette} zoom={zoom} />}
           </Section>
         </View>
       ) : null}
@@ -152,12 +155,20 @@ function CrashRow({ palette, crash }: { palette: Palette; crash: NonNullable<Ret
   const W = CRASH_WORDS;
   return (
     <View testID="data-crash" style={ROW(palette, true)}>
-      <Pressable {...hitProps({ w: 200, h: 40 })} testID="data-crash-switch" onPress={() => crash.set(!crash.on)}
-                 accessibilityRole="switch" aria-checked={crash.on} accessibilityLabel={W.label} accessibilityHint={W.hint}
-                 style={{ flexDirection: "row", alignItems: "center", minHeight: 40 }}>
-        <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink, flex: 1 }}>{W.label}</Text>
-        <Text style={{ ...TYPE.metaBold, color: crash.on ? palette.accent : palette.sub }}>{crash.on ? W.on : W.off}</Text>
-      </Pressable>
+      <SwitchControl palette={palette} testID="data-crash-switch" label={W.label} hint={W.hint} on={crash.on}
+                     onPress={() => crash.set(!crash.on)} words={W} />
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
+    </View>
+  );
+}
+
+/** (T1214) THE ZOOM BUTTONS SWITCH: off by default; on, a phone's map draws + / − at the top of its rail. Not drawn with no setting kept (a screen mounted alone). */
+function ZoomRow({ palette, zoom }: { palette: Palette; zoom: NonNullable<ReturnType<typeof useZoomButtonsSetting>> }) {
+  const W = ZOOM_BUTTONS_WORDS;
+  return (
+    <View testID="display-zoom" style={ROW(palette, false)}>
+      <SwitchControl palette={palette} testID="display-zoom-switch" label={W.label} hint={W.hint} on={zoom.on}
+                     onPress={() => zoom.set(!zoom.on)} words={W} />
       <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
     </View>
   );

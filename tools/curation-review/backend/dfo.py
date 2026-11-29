@@ -28,6 +28,7 @@ from pipeline.common.curated import GENERATED
 
 import preverify
 import reuse
+from unreadable import InputUnreadable
 from pipeline.atlas.reach import dfo_salmon as DS
 from pipeline.regs.review import dfo as D
 
@@ -125,7 +126,7 @@ def _suggestions_at(path: str, _mtime: float) -> dict:
     try:
         return json.loads(Path(path).read_text()).get("suggestions") or {}
     except ValueError as ex:      # (T1232) a file that is not JSON is said, not read as "no suggestions"
-        raise ValueError(f"{path} cannot be read ({ex}). Re-make it: {SUGGESTIONS_REMAKE}") from ex
+        raise InputUnreadable(f"{path} cannot be read ({ex}). Re-make it: {SUGGESTIONS_REMAKE}") from ex
 
 
 def suggestion(location_id: str) -> dict | None:
@@ -1078,13 +1079,15 @@ def closure_view(location_id: str) -> dict | None:
         return None
     geo, new, looked, alts = [], {}, {}, {}
     gp = _closed_geometry_path()
-    if gp.exists():
-        try:
-            doc = json.loads(gp.read_text(encoding="utf-8"))
-            geo, new = list(doc.get("pieces") or []), {n["ref"]: n for n in doc.get("new_splits") or []}
-            looked, alts = doc.get("looked") or {}, doc.get("alternatives") or {}
-        except (OSError, ValueError) as ex:
-            return {"error": f"the closed-area placements file cannot be read: {ex}"}
+    if not gp.exists():       # (T1232 follow-up) the 503 that names it (`app.py`, T434): it was skipped, no placements drawn
+        raise FileNotFoundError(f"{gp} is missing: the closed-area placements are read from it. Re-make it: "
+                                f"git checkout -- {gp} (a hand-kept file; `closure_mouths` rewrites only its circles)")
+    try:
+        doc = json.loads(gp.read_text(encoding="utf-8"))
+        geo, new = list(doc.get("pieces") or []), {n["ref"]: n for n in doc.get("new_splits") or []}
+        looked, alts = doc.get("looked") or {}, doc.get("alternatives") or {}
+    except (OSError, ValueError) as ex:
+        return {"error": f"the closed-area placements file cannot be read: {ex}"}
     got = _locations().get(location_id)
     live = bool(got) and (got[1].get("status") or "active") == "active"
     # WHAT THE OWNER CONFIRMED (the curated file his closed-area marks write) comes before any proposal of ours, per item

@@ -89,7 +89,7 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
  * `depthPermission.json`, read here. THREE states, no default; a malformed file throws, naming the file and the field (W46):
  *   not-recorded           the permission's date and sender are not written down and the owner has said nothing: BLOCKS a
  *                          final release (and every later step is told).
- *   owner-accepted-interim today. The owner's words VERBATIM and the day HE said them (`owner`, `date`: his acceptance, never
+ *   owner-accepted-interim today. (`shipRuling`, T1270: the owner's 2026-11-28 ship ruling, words + day, lets the final pass.) The owner's words VERBATIM and the day HE said them (`owner`, `date`: his acceptance, never
  *                          the letter's date); the letter's own date and sender are ABSENT (no `from`, no `kind`): not
  *                          filled, not invented. Every step before the final one runs; the final release still REFUSES, naming
  *                          the two facts to fill in. The credit and the Sources row read as for not-recorded.
@@ -100,7 +100,9 @@ export const ODBL_LAND_FILES: readonly LicenceFile[] = [
  */
 export type PermissionRecord =
   | { readonly state: "not-recorded" }
-  | { readonly state: "owner-accepted-interim"; readonly owner: string; readonly date: string }
+  | { readonly state: "owner-accepted-interim"; readonly owner: string; readonly date: string;
+      /** (T1270) the owner's ship ruling: his words and the day; the release check passes the final only on the exact sentence */
+      readonly shipRuling?: { readonly words: string; readonly date: string } }
   | { readonly state: "recorded"; readonly kind: "email" | "letter"; readonly from: string; readonly date: string };
 
 const text = (o: Record<string, unknown>, k: string): string => {
@@ -119,10 +121,19 @@ export function readPermission(raw: unknown): PermissionRecord {
   switch (o.state) {
     case "not-recorded": only(); return { state: "not-recorded" };
     case "owner-accepted-interim": {
-      only("owner", "date");
+      only("owner", "date", "shipRuling");
       const date = text(o, "date");
       if (!isIsoDay(date)) throw new Error('depthPermission.json: "date" must be a real day, YYYY-MM-DD');
-      return { state: "owner-accepted-interim", owner: text(o, "owner"), date };
+      const base = { state: "owner-accepted-interim" as const, owner: text(o, "owner"), date };
+      if (o.shipRuling === undefined) return base;
+      const sr = o.shipRuling;
+      if (typeof sr !== "object" || sr === null || Array.isArray(sr)) throw new Error('depthPermission.json: "shipRuling" must be an object { words, date }');
+      const srec = sr as Record<string, unknown>;
+      const bad = Object.keys(srec).filter((k) => k !== "words" && k !== "date");
+      if (bad.length) throw new Error(`depthPermission.json: unknown field(s) ${bad.join(", ")} in "shipRuling"`);
+      const sdate = text(srec, "date");
+      if (!isIsoDay(sdate)) throw new Error('depthPermission.json: "shipRuling.date" must be a real day, YYYY-MM-DD');
+      return { ...base, shipRuling: { words: text(srec, "words"), date: sdate } };
     }
     case "recorded": {
       only("kind", "from", "date");

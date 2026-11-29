@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { openRegsFixture } from "@app/data/release/node";
 import { buildAll, type Built } from "./build";
 import { TODAY } from "./fixture";
@@ -100,5 +100,88 @@ describe("v1 redirects on the fixture release", () => {
     expect([hub.status, hub.headers.get("location")]).toEqual([301, "https://canifishthis.ca/region/2?x=1"]);
     expect((await get("/water/no-such-water", "br")).status).toBe(404);
     expect(asked).not.toContain("/water/vedder-river/index.html");   // the raw page is never asked for: it is not uploaded
+  });
+  it("(T1271) an app script goes out as its stored brotli to a browser that takes brotli, and as the assets' own file to any other", async () => {
+    const { brotliCompressSync, brotliDecompressSync } = await import("node:zlib");
+    const js = "console.log('app');".repeat(50);
+    const path = "/_expo/static/js/web/index-0123456789abcdef.js";
+    const asked: string[] = [];
+    const env = { ASSETS: { fetch: async (r: Request) => {
+      const p = new URL(r.url).pathname; asked.push(p);
+      if (p === path + ".br") return new Response(new Blob([Buffer.from(brotliCompressSync(js))]), { status: 200, headers: { "content-type": "application/x-br" } });
+      if (p === path) return new Response(js, { status: 200, headers: { "content-type": "text/javascript" } });
+      return new Response("404 page", { status: 404 });
+    } } };
+    const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(built.files.get("_worker.js")!).toString("base64")}`);
+    const get = (p: string, ae: string | null) => mod.default.fetch(new Request(`https://canifishthis.ca${p}`, { headers: ae ? { "accept-encoding": ae } : {} }), env);
+    const br = await get(path, "gzip, deflate, br, zstd");
+    expect([br.status, br.headers.get("content-encoding"), br.headers.get("content-type"), br.headers.get("cache-control"), br.headers.get("vary")])
+      .toEqual([200, "br", "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "Accept-Encoding"]);
+    expect(brotliDecompressSync(Buffer.from(await br.arrayBuffer())).toString()).toBe(js);
+    // no brotli: the assets' own answer (the stored .br is not asked for); another script's path with no stored file: said, answered whole
+    asked.length = 0;
+    const gz = await get(path, "gzip");
+    expect([gz.headers.get("content-encoding"), await gz.text(), asked]).toEqual([null, js, [path]]);
+    // on the edge (cf present) a client that sent no Accept-Encoding gets the plain script, whatever the rewritten header says
+    const edge = await mod.default.fetch(Object.assign(new Request(`https://canifishthis.ca${path}`, { headers: { "accept-encoding": "br, gzip" } }), { cf: {} }), env);
+    expect([edge.headers.get("content-encoding"), await edge.text()]).toEqual([null, js]);
+    const edgeBr = await mod.default.fetch(Object.assign(new Request(`https://canifishthis.ca${path}`, { headers: { "accept-encoding": "gzip" } }), { cf: { clientAcceptEncoding: "br" } }), env);
+    expect(edgeBr.headers.get("content-encoding")).toBe("br");
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const none = await get("/_expo/static/js/web/later-ffff.js", "br");
+    // 404 is the HTTP status "not found" and 1 the single report: fixed by the worker's code, not by a release
+    expect([none.status, err.mock.calls.length]).toEqual([404, 1]);
+    err.mockRestore();
+    // only the scripts folder: another path is untouched; both wrangler files name the folder, so the worker runs first for it
+    expect((await get("/_expo/static/css/app.css", "br")).status).toBe(404);
+    for (const toml of ["staging", "prod"]) {
+      const t = readFileSync(new URL(`../../../deploy/${toml}/site.wrangler.toml`, import.meta.url), "utf8");
+      expect(t).toMatch(/run_worker_first = \[[^\]]*"\/_expo\/static\/js\/web\/\*"/);
+    }
+  });
+  it("(T1271) the client's own Accept-Encoding decides (request.cf.clientAcceptEncoding; the edge's header always says br, gzip): scripts and water pages", async () => {
+    const { brotliCompressSync, gzipSync, gunzipSync, brotliDecompressSync } = await import("node:zlib");
+    const js = "console.log('app');".repeat(50), html = "<!doctype html><title>Vedder</title>";
+    const path = "/_expo/static/js/web/index-0123456789abcdef.js";
+    const stored: Record<string, [Uint8Array, string]> = {
+      [path + ".br"]: [brotliCompressSync(js), "x"], [path]: [Buffer.from(js), "text/javascript"],
+      "/water/vedder-river/index.html.br": [brotliCompressSync(html), "x"], "/water/vedder-river/index.html.gz": [gzipSync(html), "x"] };
+    const env = { ASSETS: { fetch: async (r: Request) => {
+      const e = stored[new URL(r.url).pathname];
+      return e ? new Response(new Blob([Buffer.from(e[0])]), { status: 200, headers: { "content-type": e[1] } }) : new Response("404", { status: 404 });
+    } } };
+    const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(built.files.get("_worker.js")!).toString("base64")}`);
+    const ask = (p: string, cf: string | undefined, header = "br, gzip") => {
+      const r = new Request(`https://canifishthis.ca${p}`, { headers: { "accept-encoding": header } });
+      if (cf !== undefined) Object.defineProperty(r, "cf", { value: { clientAcceptEncoding: cf } });
+      return mod.default.fetch(r, env);
+    };
+    // what the client really sent, whatever the header: [cf value, script's coding, water page's coding]
+    for (const [cf, hdr, js_, page] of [["gzip", "br, gzip", null, "gzip"], ["br;q=0, gzip", "br, gzip", null, "gzip"], ["gzip, br", "gzip", "br", "br"],
+        ["identity", "br, gzip", null, null], ["", "br, gzip", null, null], ["*", "gzip", "br", "br"], [undefined, "gzip, br;q=0.5", "br", "br"], [undefined, "gzip", null, "gzip"]] as const) {
+      const sc = await ask(path, cf, hdr), wp = await ask("/water/vedder-river", cf, hdr);
+      expect([cf, sc.headers.get("content-encoding")]).toEqual([cf, js_]);
+      expect([cf, wp.headers.get("content-encoding")]).toEqual([cf, page]);
+      expect(sc.status).toBe(200);
+      // the bytes are the script / page whatever the coding
+      const body = Buffer.from(await sc.arrayBuffer());
+      expect((js_ === "br" ? brotliDecompressSync(body) : body).toString()).toBe(js);
+      const pb = Buffer.from(await wp.arrayBuffer());
+      expect((page === "br" ? brotliDecompressSync(pb) : page === "gzip" ? gunzipSync(pb) : pb).toString()).toBe(html);
+    }
+  });
+
+  it("(T1271) the assets binding throwing on the stored brotli is a logged error and the plain script, not a 1101", async () => {
+    const js = "console.log('app');".repeat(50), path = "/_expo/static/js/web/index-0123456789abcdef.js";
+    const env = { ASSETS: { fetch: async (r: Request) => {
+      if (new URL(r.url).pathname.endsWith(".br")) throw new Error("assets down");
+      return new Response(js, { status: 200, headers: { "content-type": "text/javascript" } });
+    } } };
+    const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(built.files.get("_worker.js")!).toString("base64")}`);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await mod.default.fetch(new Request(`https://canifishthis.ca${path}`, { headers: { "accept-encoding": "br" } }), env);
+    expect([res.status, res.headers.get("content-encoding"), await res.text(), err.mock.calls.length]).toEqual([200, null, js, 1]);
+    expect(String(err.mock.calls[0]![0])).toContain("assets down");
+    err.mockRestore();
   });
 });

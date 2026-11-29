@@ -11,6 +11,19 @@
 #                               at the same time on two heavy lanes; ends with ONE line:
 #                               before-pr: PASS|FAIL (app suite rc=<n>, pipeline tier rc=<n>, <s> s); PASS adds `title <n>/<max> ok`
 #
+# DOCS-ONLY (T1281, owner 2026-11-28 "This is good ... Do it"): when EVERY path the branch changes against its merge base
+# with origin/main is in scripts/ci_paths.py's docs area and no other (`python3 scripts/ci_paths.py docs-only`: tickets/,
+# docs/, AGENTS.md, other top-level prose; any app/, pipeline/, scripts/, .github/, data/, config or unnamed file, a rename
+# out of code, a deletion of code, an empty diff or a diff that cannot be computed means the FULL gate, the reason printed),
+# the two suites are not run. It runs the title check, check-tickets and the vitest files that read docs and tickets
+# (ci_paths.py DOCS_APP_TESTS: docs-ci's four), and ends with
+#   before-pr: PASS|FAIL (docs-only: title <n>/<max> ok, tickets rc=<n>, docs tests rc=<n>, <s> s)
+# "Docs-only" is strict by file kind: each path is *.md or tickets/ids/*; a .py, .json, image, ... under docs/ or tickets/
+# takes the full gate (tests rglob the repo's .py files). Two env stand-ins exist, and the reason line names either one
+# when it is set: BEFORE_PR_BASE="<ref>" (the merge-base ref, default origin/main) and BEFORE_PR_PATHS="<paths,
+# newline-separated>" (stands in for the diff; the tests only). With BEFORE_PR_SELFTEST the docs-only run takes
+# "<tickets rc> <docs tests rc>".
+#
 # Why: the hook (`.githooks/pre-push`) must stay short (git holds its connection to GitHub open while it runs; a ~10 min
 # tier outlived it, 2026-11-22), so it runs only the tests the change reaches (`before_push.py --changed`, T1041). The
 # whole suites catch what an import graph cannot (a fixture or a pinned JSON read off disk, a conftest); on 2026-11-23
@@ -52,6 +65,41 @@ if ! node app/tools/check-commits.mjs --title "$title" --number "$number"; then
   echo "before-pr: FAIL (the title: Conventional Commits, at most $title_max characters for #$number; nothing else was run)" >&2
   exit 1
 fi
+docs_rc=0
+docs_why=$(python3 scripts/ci_paths.py docs-only 2>&1) || docs_rc=$?
+if (( docs_rc == 0 )); then
+  logs=$(mktemp -d "${TMPDIR:-/tmp}/before-pr.XXXXXX")
+  if [[ -n ${BEFORE_PR_SELFTEST:-} ]]; then
+    read -r tick_rc_in docs_rc_in <<<"$BEFORE_PR_SELFTEST"
+    tick_cmd=(bash -c "echo selftest tickets; exit $tick_rc_in"); docs_cmd=(bash -c "echo selftest docs tests; exit $docs_rc_in")
+  else
+    docs_list=$(python3 scripts/ci_paths.py docs-app-tests) && [[ -n ${docs_list// /} ]] \
+      || { echo "before-pr: FAIL (docs-only: scripts/ci_paths.py docs-app-tests named no test files; vitest is never run without a list)" >&2; exit 2; }
+    read -r -a docs_tests <<<"$docs_list"
+    tick_cmd=(node app/tools/check-tickets.mjs); docs_cmd=(pnpm -C app exec vitest run "${docs_tests[@]}")
+  fi
+  echo "before-pr: docs-only change ($docs_why): the title, check-tickets and the docs tests, not the two suites"
+  t0=$SECONDS
+  "${tick_cmd[@]}" >"$logs/tickets.log" 2>&1; tick_rc=$?
+  "${docs_cmd[@]}" >"$logs/docs-tests.log" 2>&1; docs_tests_rc=$?
+  for pair in "tickets:$tick_rc:$logs/tickets.log" "docs tests:$docs_tests_rc:$logs/docs-tests.log"; do
+    IFS=: read -r what rc log <<<"$pair"
+    if (( rc )); then echo "── $what FAILED (rc=$rc): the last lines of $log"; tail -40 "$log"; fi
+  done
+  secs=$((SECONDS - t0))
+  # W47 reads only the result line, so a stand-in that decided "docs-only" is named there too
+  standin=""
+  [[ -n ${BEFORE_PR_PATHS+x} ]] && standin+=", stand-in BEFORE_PR_PATHS"
+  [[ -n ${BEFORE_PR_BASE+x} ]] && standin+=", stand-in BEFORE_PR_BASE=$BEFORE_PR_BASE"
+  if (( tick_rc == 0 && docs_tests_rc == 0 )); then
+    rm -rf "$logs"
+    echo "before-pr: PASS (docs-only: title ${#title}/$title_max ok, tickets rc=0, docs tests rc=0, $secs s$standin)"
+    exit 0
+  fi
+  echo "before-pr: FAIL (docs-only: tickets rc=$tick_rc, docs tests rc=$docs_tests_rc, $secs s$standin) — logs: $logs" >&2
+  exit 1
+fi
+echo "before-pr: full gate ($docs_why)"
 . scripts/test-env.sh   # PY, test_env_pycache, no_data_markers (CI's "Tests" step, the one home of the markers)
 test_env_pycache
 markers=$(no_data_markers) || exit 1

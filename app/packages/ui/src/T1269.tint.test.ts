@@ -5,8 +5,8 @@
  * may have a paper chart nobody has placed, so it reads "No depth lines", never "Not surveyed".
  */
 import { describe, expect, it } from "vitest";
-import { availability, decodeLakeFacts, LAYER_DEFAULTS, LAYERS, layersVM, MAP_KEY, waterKeyWords, waterLegend } from "@app/core";
-import { lakeModesReady, lakeValuesCarried } from "./lakeColour";
+import { availability, decodeLakeFacts, depthKeyWords, depthLegend, LAYER_DEFAULTS, LAYERS, layersVM, MAP_KEY } from "@app/core";
+import { lakeModesReady, lakeValuesCarried, releaseHasDepthTint } from "./lakeColour";
 
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
 /** lakes/1 as the pipeline's one writer makes it: no as-of day, each row (sid delta, survey, stocked + 1). */
@@ -15,41 +15,37 @@ const release = (...rows: (readonly [number, number, number])[]) => decodeLakeFa
 ]), "d768d6e135e62b99");
 const entry = (id: string) => LAYERS.find((e) => e.id === id)!;
 
-describe("the survey tint (T1269)", () => {
-  it("a release with traced lakes and no stocking: Depth is offered, Stocked stays 'No data yet'", () => {
+describe("the survey tint (T1269, T1288: Depth is the Info map's, not a Layers choice)", () => {
+  const colour = (f: ReturnType<typeof release>) => ({ feed: { facts: f, day: 46314 }, file: "ready" as const });
+  it("a release with traced lakes and no stocking: the Info Depth segment is offered, Stocked stays 'No data yet'", () => {
     const f = release([12, 2, 0], [3, 2, 0]);
     const carries = lakeValuesCarried(lakeModesReady({ facts: f, day: 46314 }));
     expect([f.surveyed, f.stocked, f.asof, f.survey(12), f.survey(15), f.survey(13), f.stockedDay(12),
-            availability(entry("water.depth"), { carries, sheets: f.sheets, online: true }).state,
-            availability(entry("water.stocked"), { carries, sheets: f.sheets, online: true }).state])
-      .toEqual([2, 0, null, "digitised", "digitised", null, null, "ok", "no-data"]);
+            releaseHasDepthTint(colour(f)),
+            availability(entry("water.stocked"), { carries, online: true }).state])
+      .toEqual([2, 0, null, "digitised", "digitised", null, null, true, "no-data"]);
   });
 
-  it("the switch off (SURVEY_TINT_SHIPS false: a file with no survey value): Depth is grey again", () => {
-    const carries = lakeValuesCarried(lakeModesReady({ facts: release(), day: 46314 }));
-    expect(availability(entry("water.depth"), { carries, sheets: 0, online: true }))
-      .toEqual({ state: "no-data", reason: "No data yet: the release carries no values for it. It turns on by itself when one does." });
+  it("the switch off (SURVEY_TINT_SHIPS false: a file with no survey value): no Depth segment", () => {
+    expect([releaseHasDepthTint(colour(release())), releaseHasDepthTint({ feed: null, file: "none" })]).toEqual([false, false]);
   });
 
   it("the words, whole: the 'Chart only' row appears from the DATA (a lake the release marks chart-only), none today", () => {
-    expect([entry("water.depth").label, entry("water.depth").note]).toEqual(["Depth", "Which lakes have depth lines"]);
     const none = release([12, 2, 0], [3, 2, 0]), some = release([12, 2, 0], [3, 1, 0]);
     expect([none.sheets, some.sheets]).toEqual([0, 1]);
-    expect(waterLegend("depth", none.sheets).map((r) => r.label)).toEqual([
+    expect(depthLegend(none.sheets).map((r) => r.label)).toEqual([
       "Depth lines drawn",
       "No depth lines. Streams and wetlands draw plain: depth lines are for lakes only."]);
-    expect(waterLegend("depth", some.sheets).map((r) => r.label)).toEqual([
+    expect(depthLegend(some.sheets).map((r) => r.label)).toEqual([
       "Depth lines drawn", "Chart only, no lines drawn",
       "No depth lines. Streams and wetlands draw plain: depth lines are for lakes only."]);
     expect(MAP_KEY.depth).toEqual({ digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" });
-    expect(waterKeyWords("depth", none.sheets)).toEqual(["Depth lines", "No depth lines"]);
-    expect(waterKeyWords("depth", some.sheets)).toEqual(["Depth lines", "Chart only", "No depth lines"]);
+    expect(depthKeyWords(none.sheets)).toEqual(["Depth lines", "No depth lines"]);
+    expect(depthKeyWords(some.sheets)).toEqual(["Depth lines", "Chart only", "No depth lines"]);
   });
 
-  it("the sheet's key follows the loaded release (layersVM): the same two cases, through the view model", () => {
-    const vm = (sheets: number) => layersVM("map", { ...LAYER_DEFAULTS, water: "water.depth" },
-      { carries: { stocked: false, surveyed: true }, sheets, online: true }).water;
-    expect([vm(0).legend.length, vm(1).legend.length, vm(0).keyWords, vm(1).keyWords]).toEqual(
-      [2, 3, ["Depth lines", "No depth lines"], ["Depth lines", "Chart only", "No depth lines"]]);
+  it("the Layers sheet carries no Depth, whatever the release holds", () => {
+    const vm = layersVM("map", LAYER_DEFAULTS, { carries: { stocked: false }, online: true });
+    expect([vm.water.tiles.map((t) => t.id), vm.water.legend.length]).toEqual([["water.regulations", "water.stocked"], 4]);
   });
 });

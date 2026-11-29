@@ -212,7 +212,8 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/myLocation.ts": { n: 1, why: `location refused: said (refusedLine); ${ENV}` },
   "packages/ui/src/net.ts": { n: 1, why: PREF },
   "packages/ui/src/photos.ts": { n: 1, why: "an orphaned photo file, not a lost record" },
-  "packages/ui/src/share.ts": { n: 1, why: `${WARM} (T737: an unnamed reach's lines fetched ahead before its share link is made; shareLink's own read of the file asks again and reports via reportFailure)` },
+  "packages/ui/src/zoomButtons.ts": { n: 1, why: "(T1214) the read that failed is HELD, not dropped: `reportLoadFailure` (said by `ZoomButtonsRoot` on mount) reports it once the app's failure sink exists; at module scope there is none yet" },
+"packages/ui/src/share.ts": { n: 1, why: `${WARM} (T737: an unnamed reach's lines fetched ahead before its share link is made; shareLink's own read of the file asks again and reports via reportFailure)` },
   "packages/ui/src/place.ts": { n: 1, why: "hands it to `onMissing`, which reports (systemBack.web.ts)" },
   // (T767) the open water's other regions (useWaterRegionsAhead) now report their failure: no longer listed
   "packages/ui/src/prefetch.ts": { n: 3, why: `${PROBE}; ${CAP} (battery)` },

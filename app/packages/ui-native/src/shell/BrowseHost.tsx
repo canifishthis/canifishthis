@@ -271,8 +271,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // LAYERS ON BOTH MAPS (owner 2026-10-22): on Conditions the sheet is that map's own —
                      // Show (Flow · Level · Temperature), the ground, gauges and arrows — never the Map tab's
                      onLayers={tab === "runs" ? undefined : onLayers}
-                     // how many of THIS map's layer choices differ from the defaults: the rail's badge, said aloud
-                     layersChanged={layers.changed}
                      // press and hold: a provisional pin, and the sheet that asks before anything is made
                      onLongPress={onSaveSpot ? rail.pressLong : undefined}
                      // either map's tap opens the ONE water screen (see onPressFeature): only the view in front differs

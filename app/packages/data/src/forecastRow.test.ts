@@ -41,13 +41,13 @@ describe("the forecast row over the 2026-11-28 feed", () => {
   });
   it("the finished sentences, whole", () => {
     const said = (id: string) => row(id).vm.sentence;
-    expect(said("HARR")).toBe("Harrison River: high now, forecast unsure");
-    expect(said("OKAN")).toBe("Okanagan River: very low now, forecast unsure");
-    expect(said("DUNC")).toBe("Duncan Lake: normal now, forecast unsure");
-    expect(said("COMX")).toBe("Comox: very high now, forecast unsure");
+    expect(said("HARR")).toBe("Harrison River: high now, forecast from few gauges");
+    expect(said("OKAN")).toBe("Okanagan River: very low now, forecast from few gauges");
+    expect(said("DUNC")).toBe("Duncan Lake: normal now, forecast from few gauges");
+    expect(said("COMX")).toBe("Comox: very high now, forecast from few gauges");
     expect(said("CAMB")).toBe("Campbell River: very high now, high from Sun, normal from Wed");
     expect(said("TOBA")).toBe("Toba Inlet: high now, very high on Tue, high from Wed");
-    expect(said("COWN")).toBe("Cowichan: high now, then up and down between normal and very high");   // its gauges flip between clamp values day to day (publisher side)
+    expect(said("COWN")).toBe("Cowichan: high now, then goes up and down between normal and very high");   // its gauges flip between clamp values day to day (publisher side)
     expect(said("GUIC")).toBe("Guichon Creek: low all week");
   });
   it("Toba Inlet: the group's Now (4 gauges) and the 2 that forecast fall in different bands; both are pinned", () => {

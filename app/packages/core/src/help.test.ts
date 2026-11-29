@@ -111,7 +111,11 @@ describe("the Help page (T248)", () => {
       "fresh-dated": "Map base data: age doesn't matter.",
     });
     expect(HELP_WORDS.facts.app).toEqual(["Regulations, the map and your spots work with no signal.",
-                                          "Gauges and weather need a connection.", "Big updates wait for Wi-Fi."]);
+                                          "Gauges and weather need a connection.", "Big updates wait for Wi-Fi.",
+                                          "Turn on Zoom buttons in More > Settings > Display"]);
+    expect(HELP_WORDS.facts.web).toEqual(["This page needs a signal; the phone app works without one.",
+                                          "Spots are saved in the phone app only.",
+                                          "Turn on Zoom buttons in More > Settings > Display"]);
     for (const t of [...HELP_WORDS.facts.app, ...HELP_WORDS.facts.web]) expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(12);
     // the map's key leads the page; every section title is short
     expect(helpVM().slice(0, HELP_MAP_KEY.length).map((s) => s.key)).toEqual([...HELP_MAP_KEY]);

@@ -44,6 +44,12 @@ export interface MapModeInput {
   water: WaterColour;
   /** The style groups the layer registry sets (`effective.groups`): switches, and what a water colouring turns on. */
   groups: Readonly<Record<string, boolean>>;
+  /**
+   * (T1288, owner 2026-11-28: "Depth will only be on the info map") The Info map's Depth segment is chosen: the lakes wear the depth
+   * tint and the depth lines draw, on the Info map ONLY (a `tab` other than "runs" ignores it). It is the Info tab's own state, not
+   * the Layers choice (`water` / `groups`), so the Rules and Conditions maps never carry it and nothing of it is kept.
+   */
+  infoDepth?: boolean;
   /** The Layers sheet's ground: the READER'S CHOICE, kept whatever the connection does. */
   basemap: Basemap;
   /**
@@ -125,7 +131,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
    * recorded for lakes only, and a river still wearing the day's regulations beside lakes wearing a stocking ramp is
    * two answers on one map (owner 2026-10-21 late). The legend says the neutral ones are not covered.
    */
-  const lakeMeasure = i.water === "stocked" ? "stocked" : i.water === "depth" ? "surveyed" : null;
+  const lakeMeasure = i.water === "stocked" ? "stocked" : null;
   /*
    * COLOURED FOR FLOW AND FOR LEVEL; PLAIN ONLY UNDER TEMPERATURE. A level question is answered from level donors or
    * not at all (see `Quantity` in @app/data), so a reach with nothing to say arrives with no standing and draws as
@@ -148,11 +154,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
   // species and pentad); every water by it, whatever the Map tab's water colouring — plain until the feed is in
   const onRuns = i.tab === "runs";
   /*
-   * (T1189 lane ii) THE INFO MAP'S DEPTH SEGMENT is the Layers sheet's Depth colouring (`water`, ONE state, two controls): the lakes wear
-   * the depth tint, every other water draws plain (a measure covers lakes only), and the run colours are not drawn. Only Depth: a
-   * Stocked choice kept from the Rules map is no Info segment, and Info stays on the runs.
+   * (T1189 lane ii, T1288) THE INFO MAP'S DEPTH SEGMENT is the Info tab's own choice (`infoDepth`), never the Layers sheet's: the lakes
+   * wear the depth tint, every other water draws plain (a measure covers lakes only), the depth lines draw and the run colours are
+   * not. A Stocked choice kept from the Rules map is no Info segment, and Info stays on the runs.
    */
-  const infoDepth = onRuns && lakeMeasure === "surveyed";
+  const infoDepth = onRuns && i.infoDepth === true;
   const runsOn = onRuns && !infoDepth && !!i.runs && i.paired;
   const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : "plain";
   const river = !i.paired ? "plain"
@@ -178,7 +184,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
     basin: !i.paired ? "plain" : onConditions && !temperature ? "standing"
       : runsOn && i.runsField ? "runs" : "plain",
   };
-  const activeGroups = { ...i.groups };
+  const activeGroups = infoDepth ? { ...i.groups, depth: true } : { ...i.groups };
   // THE GROUND DRAWN, of the provider in use (`IMAGERY`). No region of its imagery is held on this device: it keeps none
   // offline (`IMAGERY.offline` "none"), and the file method lists none (T1154).
   const basemap = basemapInUse(i.basemap, i.imageryUp, IMAGERY, false);
@@ -203,11 +209,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
  */
 export function useMapModes(i: MapModeInput): MapModesVM {
   const { tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs,
-          runsField } = i;
+          runsField, infoDepth } = i;
   const vm = useMemo(
     () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp,
-                     salmon, runs, runsField }),
-    [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField]);
+                     salmon, runs, runsField, infoDepth }),
+    [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth]);
   const modes = useSameContent(vm.modes);
   const activeGroups = useSameContent(vm.activeGroups);
   return useMemo(() => ({ ...vm, modes, activeGroups }), [vm, modes, activeGroups]);

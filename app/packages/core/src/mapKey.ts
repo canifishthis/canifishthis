@@ -64,10 +64,14 @@ export function closedKey(day: Date | null): string {
 }
 
 /** The water-colouring key's rows in few words (the lake measures; the regulations key is the status rows). */
-export function waterKeyWords(drawn: WaterColour, sheets: number): readonly string[] {
+export function waterKeyWords(drawn: WaterColour): readonly string[] {
   if (drawn === "stocked") return [...(Object.keys(MAP_KEY.stocked) as StockRecency[]).map((k) => MAP_KEY.stocked[k]), MAP_KEY.stockedNone];
-  if (drawn === "depth") return [MAP_KEY.depth.digitised, ...(sheets > 0 ? [MAP_KEY.depth.sheet] : []), MAP_KEY.depth.none];
   return [];
+}
+
+/** (T1288) The Info map's Depth key in few words: lines drawn, a chart with no lines only where the release has one, none. */
+export function depthKeyWords(sheets: number): readonly string[] {
+  return [MAP_KEY.depth.digitised, ...(sheets > 0 ? [MAP_KEY.depth.sheet] : []), MAP_KEY.depth.none];
 }
 
 /**

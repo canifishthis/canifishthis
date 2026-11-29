@@ -15,7 +15,7 @@ import pytest
 from pipeline.tests.conftest import curated_root, generated_root, no_served_build
 
 BACKEND = Path(__file__).resolve().parents[2] / "tools" / "curation-review" / "backend"
-_MODS = ("app", "reuse", "writes", "review", "write_through", "awaiting_water", "preverify", "dfo", "cascade", "inseason")
+_MODS = ("app", "reuse", "writes", "review", "write_through", "awaiting_water", "preverify", "dfo", "cascade", "inseason", "unreadable")
 
 
 @pytest.fixture()
@@ -201,3 +201,49 @@ def test_the_app_answers_503_naming_file_and_command(be):
     r = TestClient(app_mod.app, raise_server_exceptions=False).get("/api/_t1232_preverify")
     assert r.status_code == 503
     assert "dfo-preverify.json is missing" in r.json()["detail"] and "dfo_salmon.preverify" in r.json()["detail"]
+
+
+# ------------------------------------------------------------------------------------------ T1232 follow-ups
+def test_cascade_with_no_lake_does_not_ask_for_the_geopackage(be, monkeypatch):
+    """(a) nothing to look up -> {}, whether or not the FWA geopackage is on this machine."""
+    import reuse
+    import cascade
+    monkeypatch.setattr(reuse, "SOURCE", reuse.SOURCE.under(be / "nowhere"))
+    assert cascade._lake_polys(set()) == {}
+
+
+def test_a_file_that_is_not_json_is_a_503_naming_it_not_a_500(be):
+    """(b) awaiting-water, pre-verify and DFO suggestions: the named-file answer a missing file gets."""
+    import app as app_mod
+    import awaiting_water
+    import dfo
+    import preverify
+    from fastapi.testclient import TestClient
+    for path in (awaiting_water.PATH, preverify.FILES["dfo"], dfo.SUGGESTIONS_PATH):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{ not json")
+
+    @app_mod.app.get("/api/_t1232_a")
+    def _a():
+        return awaiting_water._doc()
+
+    @app_mod.app.get("/api/_t1232_p")
+    def _p():
+        return preverify._items("dfo")
+
+    @app_mod.app.get("/api/_t1232_d")
+    def _d():
+        return dfo.suggestion("L1")
+    client = TestClient(app_mod.app, raise_server_exceptions=False)
+    for url, name in (("/api/_t1232_a", "t89-awaiting-water.json"), ("/api/_t1232_p", "dfo-preverify.json"),
+                      ("/api/_t1232_d", "dfo-suggestions.json")):
+        r = client.get(url)
+        assert r.status_code == 503 and f"{name} cannot be read" in r.json()["detail"] and "Re-make it" in r.json()["detail"], url
+
+
+def test_dfo_closed_area_geometry_missing_is_said_not_skipped(be):
+    """(c) a closure entry present, its placements file absent: the 503 that names the file and the command."""
+    import dfo
+    _put(dfo._closures_path(), {"entries": {"L1#closed": {"pieces": []}}})
+    with pytest.raises(FileNotFoundError, match=r"dfo_closed_area_geometry\.json is missing.*git checkout"):
+        dfo.closure_view("L1")

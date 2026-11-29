@@ -22,4 +22,12 @@ describe("the Depth colouring's credit (T1269 + T1270)", () => {
     expect(creditLines({ view: "plain", modes: { lake: "surveyed" }, groups: {}, basemap: "map" }).map((c) => c.label))
       .toContain("Lake depth");
   });
+
+  it("(T1288, owner: \"© only\") the © list is the credit's one place: depth lines alone (the Info map's Depth segment hands both), the tint alone, or neither", () => {
+    const names = (look: Parameters<typeof creditLines>[0]) => creditLines(look).map((c) => c.label).includes("Lake depth");
+    expect([names({ view: "plain", modes: { lake: "surveyed" }, groups: { depth: true }, basemap: "map" }),
+            names({ view: "plain", modes: {}, groups: { depth: true }, basemap: "map" }),
+            names({ view: "plain", modes: { lake: "surveyed" }, groups: { depth: false }, basemap: "map" }),
+            names({ view: "plain", modes: { lake: "runs" }, groups: { depth: false }, basemap: "map" })]).toEqual([true, true, true, false]);
+  });
 });
