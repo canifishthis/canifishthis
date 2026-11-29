@@ -1,0 +1,304 @@
+{
+ "format": "placed-export/1",
+ "asof": "2026-11-29T05:13:30Z",
+ "marks": 4,
+ "accepted": 4,
+ "frame": "native x,y = the vector chart's own coordinates as the fitter read them from the Province's zip: page chart coordinates + the `origin` of the page's d file (origin comes from the fitter's refit.json fit.origin / refit.origin; d files are built by review-page/v6/build5.py from the fitter's parsed geometry). Units are the zip's own; the affine carries the scale to metres. NOT VERIFIED against a zip by this exporter. Page coordinates are stored on a grid of `u` (about 1-2 units), so a native vertex and its d-file copy can differ by up to about one unit.",
+ "frame_proof": {
+  "note": "T1295 test fixture: 4 charts copied from placed-2026-11-28-2213.json (plain, a three-lake chain, Og Lake, the warped Aeroplane Lake); the tests make zips holding the check points"
+ },
+ "removed": [],
+ "prior_exports": [
+  "placed-2026-11-28-2213.json"
+ ],
+ "affine": "X = a*x + b*y + tx ; Y = c*x + d*y + ty, [a, b, c, d, tx, ty], native -> BC Albers EPSG:3005 metres",
+ "problems": [],
+ "verified": {},
+ "charts": {
+  "00026601": {
+   "verdict": "right",
+   "by": "owner",
+   "saved_at": "2026-11-28T06:38:06.258Z",
+   "note": "",
+   "title": "DUNLEVY LAKE",
+   "on_lakes": [
+    329472481
+   ],
+   "lake_names": [
+    "Dunlevy Lake"
+   ],
+   "target": "main",
+   "source": {
+    "zip": "00026601.zip",
+    "lines_e00": [
+     "dunlevy.e00"
+    ],
+    "points_e00": []
+   },
+   "affine": [
+    0.26723837607825696,
+    -0.963630453208623,
+    0.963630453208623,
+    0.26723837607825696,
+    1222181.8322442174,
+    1244816.2054823427
+   ],
+   "warp": null,
+   "check": [
+    {
+     "native": [
+      157.84,
+      165.168
+     ],
+     "albers": [
+      1222064.85,
+      1245012.44
+     ]
+    },
+    {
+     "native": [
+      722.038,
+      321.89
+     ],
+     "albers": [
+      1222064.61,
+      1245598.0
+     ]
+    },
+    {
+     "native": [
+      524.99,
+      786.189
+     ],
+     "albers": [
+      1221564.53,
+      1245532.2
+     ]
+    }
+   ]
+  },
+  "00182001": {
+   "verdict": "right",
+   "by": "claude-on-owner-word",
+   "saved_at": "2026-11-29T04:29:42.000Z",
+   "note": "Set by Claude on the owner's word (2026-11-28): fitted to Main + Mine + Village Bay lakes together. The placing below replaces the fitter's v5 placing (turn 356.25, tx 78.61, ty -19.84).",
+   "title": "MAIN LAKE  VILLAGEBAY L.",
+   "on_lakes": [
+    329095502,
+    329095512,
+    329095506
+   ],
+   "lake_names": [
+    "Main Lake",
+    "Main Lake",
+    "Village Bay Lake"
+   ],
+   "target": "main",
+   "source": {
+    "zip": "00182001.zip",
+    "lines_e00": [
+     "main.e00"
+    ],
+    "points_e00": []
+   },
+   "affine": [
+    0.4679298142605731,
+    0.8837656300886936,
+    -0.8837656300886936,
+    0.4679298142605731,
+    1053453.6124345853,
+    577991.3728036437
+   ],
+   "warp": null,
+   "check": [
+    {
+     "native": [
+      716.083,
+      604.155
+     ],
+     "albers": [
+      1054322.62,
+      577641.23
+     ]
+    },
+    {
+     "native": [
+      6365.108,
+      1348.437
+     ],
+     "albers": [
+      1057623.74,
+      572997.08
+     ]
+    },
+    {
+     "native": [
+      1531.034,
+      4469.911
+     ],
+     "albers": [
+      1058120.38,
+      578729.9
+     ]
+    }
+   ]
+  },
+  "00194701": {
+   "verdict": "right_adjusted",
+   "by": "owner",
+   "saved_at": "2026-11-29T04:47:44.139Z",
+   "note": "",
+   "title": "OG LAKE",
+   "on_lakes": [
+    328974352
+   ],
+   "lake_names": [
+    "Og Lake"
+   ],
+   "target": "main",
+   "source": {
+    "zip": "00194701.zip",
+    "lines_e00": [
+     "og.e00"
+    ],
+    "points_e00": []
+   },
+   "affine": [
+    0.39396914499453445,
+    0.9082336223639134,
+    -0.9082336223639133,
+    0.3939691449945345,
+    1724561.2821097192,
+    712815.4674969367
+   ],
+   "warp": null,
+   "check": [
+    {
+     "native": [
+      191.167,
+      462.334
+     ],
+     "albers": [
+      1725056.5,
+      712823.99
+     ]
+    },
+    {
+     "native": [
+      854.551,
+      418.303
+     ],
+     "albers": [
+      1725277.87,
+      712204.13
+     ]
+    },
+    {
+     "native": [
+      611.195,
+      689.612
+     ],
+     "albers": [
+      1725428.4,
+      712532.05
+     ]
+    }
+   ]
+  },
+  "00227001": {
+   "verdict": "right",
+   "by": "owner",
+   "saved_at": "2026-11-29T05:07:26.999Z",
+   "note": "",
+   "title": "AEROPLANE LAKE",
+   "on_lakes": [
+    329306452
+   ],
+   "lake_names": [
+    "Aeroplane Lake"
+   ],
+   "target": "main",
+   "source": {
+    "zip": "00227001.zip",
+    "lines_e00": [
+     "aeropln.e00"
+    ],
+    "points_e00": []
+   },
+   "affine": [
+    0.6110805574176854,
+    0.9338289738202018,
+    -0.9338289738202018,
+    0.6110805574176854,
+    888156.4543806224,
+    1599403.9697439652
+   ],
+   "warp": {
+    "degree": 3,
+    "centre": [
+     3382.9710650212323,
+     2707.390544916652
+    ],
+    "spread": 1190.7592641739566,
+    "coeffs_x": [
+     3393.4344933419934,
+     2.4798395621171085,
+     -23.85303474293747,
+     3.0560599251041176,
+     1332.791457108218,
+     19.735747113797746,
+     -23.313330187827596,
+     -5.328417318599528,
+     11.628309855933336,
+     -6.543993169762985
+    ],
+    "coeffs_y": [
+     2703.5611882845014,
+     1055.3234475140555,
+     -13.713956916551329,
+     19.86068912594134,
+     11.269725370472258,
+     5.864932483519789,
+     4.602641078831032,
+     43.18496697598435,
+     13.496055821182935,
+     1.4466567497360747
+    ],
+    "terms": "term k = xn^p * yn^q for (p,q) in [(0, 0), (0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (3, 0)], xn = (x - centre[0]) / spread, yn = (y - centre[1]) / spread; x_warped = sum(coeffs_x[k] * term k), y_warped likewise",
+    "applied": "to native x,y BEFORE the affine; the result is in the same native frame"
+   },
+   "check": [
+    {
+     "native": [
+      1300.622,
+      2458.235
+     ],
+     "albers": [
+      891226.3,
+      1599970.57
+     ]
+    },
+    {
+     "native": [
+      4979.367,
+      1661.398
+     ],
+     "albers": [
+      892956.99,
+      1595788.08
+     ]
+    },
+    {
+     "native": [
+      3670.353,
+      3577.13
+     ],
+     "albers": [
+      893672.91,
+      1598071.19
+     ]
+    }
+   ]
+  }
+ }
+}
