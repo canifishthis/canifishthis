@@ -222,6 +222,28 @@
    "note": "Wee Sandy Lake. DEPTHS IN METERS also in 00162001-2.png. Scale bar labelled Metres (00162001-1.png)."
   },
   {
+   "sheet": "00169101",
+   "unit": "feet",
+   "words": "MEAN DEPTH 196.1' ; MAX. DEPTH not legible (handwritten, foot mark)",
+   "where": "STATISTICS AT TIME OF SURVEY block",
+   "page": 1,
+   "pdf": "00169101.pdf",
+   "deepest_contour": 550.0,
+   "read": "visual read of the PDF page (crop of the statistics block), 2026-11-28, pre-cut chat T1295; the owner read the same crop",
+   "note": "Sheet 1 of 5. The printed maximum cannot be read, so the deepest-contour check against it was NOT run. Owner 2026-11-28, shown the crop: \"says max depth in the chart is 515 feet or 500 something feet. so yes feet\". A mean of 196.1 ft cannot hold with 550 m lines."
+  },
+  {
+   "sheet": "00170001",
+   "unit": "feet",
+   "words": "(no depth unit printed: the STATISTICS block is empty)",
+   "where": "the owner's word, not the sheet",
+   "page": 1,
+   "pdf": "00170001.pdf",
+   "deepest_contour": 500.0,
+   "read": "visual read of the PDF page, 2026-11-28, pre-cut chat T1295: no 'DEPTHS IN' phrase, empty statistics block, unlabelled contour values 50 to 500",
+   "note": "NOT read off the sheet. Owner 2026-11-28, shown the sheet and asked whether the lines are feet: \"Kamloops Lake has an average depth of 71 m (233 ft) and a maximum depth of 152 m (499 ft) \". The deepest line, 500, equals that maximum in feet (152 m); as metres it would be over three times the lake's depth."
+  },
+  {
    "sheet": "00170401",
    "unit": "feet",
    "words": "MAX. DEPTH 195 FT. ; MEAN DEPTH 67.8 FT.",
