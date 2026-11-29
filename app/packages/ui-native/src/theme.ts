@@ -132,6 +132,8 @@ export interface Palette {
   survey: readonly [string, string];
   /** (T1269) the depth line's own colour (`color.contour.line`), for the map key's "Depth line" entry */
   contour: string;
+  /** (T1289) the depth bands' 13 steps, shallow to deep (`color.depth.0`..`12`), for the depth key */
+  depthBands: readonly string[];
   /** (T367) one colour per run species (by its name, "Chinook"…), for the Runs bar's chips and stacked histogram:
    *  `color.ui.run-species.*` — Okabe-Ito, colour-blind safe, the same in every theme (they sit on the card) */
   runSpecies: Readonly<Record<string, string>>;
@@ -379,6 +381,7 @@ export function paletteFor(theme: string): Palette {
             c("color.ui.donor.4")],
     survey: [c("color.survey.digitised"), c("color.survey.sheet")],
     contour: c("color.contour.line"),
+    depthBands: Array.from({ length: 13 }, (_v, i) => c(`color.depth.${i}`)),
     runSpecies: Object.fromEntries(RUN_SPECIES.map((n) => [n, c(`color.ui.run-species.${n.toLowerCase()}`)])),
     forecast: Object.fromEntries(FORECAST_MODELS.map((m) => [m, c(`color.ui.forecast.${m.toLowerCase()}`)])) as
       Record<ForecastModel, string>,

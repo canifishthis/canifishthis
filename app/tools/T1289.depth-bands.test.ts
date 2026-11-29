@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
+import { DEPTH_BAND_STEPS_M } from "@app/core";
 import { resolveTheme, runtimeStyle } from "@app/map";
 import { paintFor } from "../packages/map/src/paint";
 import { PMTILES } from "../packages/map/src/tile-access";
@@ -48,6 +49,14 @@ describe("(T1289) the depth colour bands in the style", () => {
       expect(STEPS.slice(1).map((s) => at({ deep_m: s })), t).toEqual(ramp.slice(0, 12));
       expect(at({ deep_m: 400 }), t).toBe(ramp[12]);
     }
+  });
+
+  it("the key's steps are the style's stops (one list of depths for the map and its key)", () => {
+    const src = JSON.parse(readFileSync(new URL("../packages/map/style/layers.source.json", import.meta.url), "utf8")) as
+      { layers: { id: string; colorModes: { plain: { stops: [number, unknown][] } } }[] };
+    const stops = src.layers.find((l) => l.id === "depth_band")!.colorModes.plain.stops.map(([at]) => at);
+    expect([0, ...stops]).toEqual([...DEPTH_BAND_STEPS_M]);
+    expect(STEPS).toEqual([...DEPTH_BAND_STEPS_M]);
   });
 
   it("a feet chart's bands land on the same steps (10 ft = 3.048 m, 20 ft = 6.096 m, 50 ft = 15.24 m, 500 ft = 152.4 m)", () => {
