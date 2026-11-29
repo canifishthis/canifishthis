@@ -1156,7 +1156,7 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
 
 def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: Path | None = None) -> dict:
     """(T1268) The placed lake depth lines, `depth_contour`, and (T1289) their colour bands, `depth_band` (the same
-    placed set's `bands.geojsonl`, `deep_m` only): ONLY the frozen placings' lines
+    placed set's `bands.geojsonl`, `colour_m` only: the depth its colour stands for): ONLY the frozen placings' lines
     (`pipeline.bathymetry.placed_contours`), the SHIPPING view only, and the WHOLE layer file written each run (never
     appended; an empty set writes it empty). The placed set missing or made from other inputs is made here through the
     one producer (logged); a lake item this atlas does not hold, a zip that fails its hash, the size gate: RAISE (W46;
@@ -1204,7 +1204,7 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
                   max(int(p["minzoom"]), spec.minzoom))
     n = close()
     print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
-    # (T1289) the bands: every feature drawn from the lines' first zoom, carrying its deep edge only (the colour)
+    # (T1289) the bands: every feature drawn from the lines' first zoom, carrying only the depth its colour stands for
     from shapely.geometry import shape
     write, close = _writer(out_dir, band_spec)
     nbytes = 0
@@ -1212,7 +1212,7 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
         for raw in fh:
             nbytes += len(raw)
             f = orjson.loads(raw)
-            write(_to4326(shape(f["geometry"]), tf), {"deep_m": f["properties"]["deep_m"]}, band_spec.minzoom)
+            write(_to4326(shape(f["geometry"]), tf), {"colour_m": f["properties"]["colour_m"]}, band_spec.minzoom)
     nb = close()
     print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
     return {"depth_contour": n, "depth_band": nb}

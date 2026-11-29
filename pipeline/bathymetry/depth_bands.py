@@ -21,8 +21,11 @@ WHY A FIELD AND NOT RINGS. The 2001 sheets' depth lines do not close: Isaac Lake
      they share the most edge with (the wedges), the whole sheet simplified as one coverage (`SIMPLIFY_M`: shared
      edges move together, no slivers or gaps between bands), then placed by the row's placing like the lines.
 
-Inside the DEEPEST line the depth is between that line and the next one the chart would have drawn: that band is
-`open` and its deep edge is the deepest level plus the sheet's own interval (`interval_of`).
+Inside the DEEPEST line the chart says only "at least this deep": that band is `open`, its deep edge unknown (None).
+
+THE COLOUR A BAND WEARS (`colour_m`, the one number the map steps on; T1289, the release chat 2026-11-29: "the colour
+of a band comes from a value that is true for it"): an ordinary band's MIDDLE (a 0-3 m shore band is not "2-5 m"); the
+open band's SHALLOW edge, the deepest line (never an invented deeper edge: Ghost Lake, 89 m deep, was painted 90-120).
 
 A sheet that cannot be banded is REPORTED by id and reason and keeps its lines only (`REFUSE_*`); nothing is guessed.
 """
@@ -36,8 +39,9 @@ import numpy as np
 
 #: bump when the bands change for the same inputs
 #: 2: a warped placing's band edges cut to PLACE_SEGMENT_M before placing; the placed coverage checked, never repaired;
-#: the rim (each lake's FWA water within RIM_M outside the chart's shore)
-VERSION = 2
+#: (the rim of 1994d9cc8, dropped in 3). 3: `colour_m` (middle / the open band's
+#: shallow edge), the open band's deep edge None; the rim dropped (owner 2026-11-29), nothing with a made-up depth
+VERSION = 3
 #: (sheet metres) every shore and depth line is densified to this spacing before it is triangulated, so the
 #: triangulation's edges follow the lines (a longer spacing lets triangles cut across close lines)
 DENSIFY_M = 10.0
@@ -49,9 +53,6 @@ MIN_TRIANGLE_M2 = 1e-6
 #: (m) on a WARPED placing every band edge is cut to at most this before it is placed, so it bends with the warp (the
 #: triangulation's own spacing, `DENSIFY_M`; a chord this short is within a millimetre of the bent edge)
 PLACE_SEGMENT_M = 10.0
-#: (m) a lake's FWA water outside its chart's shore but within this of it is the chart's RIM, drawn in the palest step
-#: (the strips beside North Star's and Og's bands); farther out the lake keeps its own fill (a chart of part of a lake)
-RIM_M = 150.0
 #: (m2) a band part smaller than this is given to the neighbour band it shares the most edge with: the wedges a gap or
 #: a flat triangle leaves (about 14 m x 14 m; at z15 a few pixels)
 MIN_PART_M2 = 200.0
@@ -60,6 +61,10 @@ MIN_PART_M2 = 200.0
 SIMPLIFY_M = 2.0
 #: output coordinates (EPSG:3005 metres) rounded to this many decimals
 ROUND = 2
+#: THE SHEETS WHOSE BANDS MAY BE REFUSED, as (sheet, reason) pairs: curated, EMPTY today (Boy Lake, the one sheet the
+#: 484-row freeze refused, is held out of the freeze on the owner's word). Any other refusal, and every error, fails the
+#: producer (`placed_contours.bands_failed`; the release chat 2026-11-29). In the policy digest: adding one remakes the set
+EXPECTED_REFUSALS: Tuple[Tuple[str, str], ...] = ()
 #: a sheet is refused (lines only) when more than this share (percent) of its depth lines' length lies outside its own
 #: water: its bands would leave those lines on bare land
 REFUSE_OUTSIDE_PCT = 5.0
@@ -71,7 +76,8 @@ REFUSE_UNDECIDED_PCT = 0.5
 
 def policy() -> dict:
     return {"VERSION": VERSION, "DENSIFY_M": DENSIFY_M, "CONFORM_ROUNDS": CONFORM_ROUNDS,
-            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "RIM_M": RIM_M, "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
+            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "PLACE_SEGMENT_M": PLACE_SEGMENT_M,
+            "EXPECTED_REFUSALS": [list(e) for e in EXPECTED_REFUSALS], "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
             "ROUND": ROUND, "REFUSE_OUTSIDE_PCT": REFUSE_OUTSIDE_PCT, "REFUSE_COVER_PCT": REFUSE_COVER_PCT,
             "REFUSE_UNDECIDED_PCT": REFUSE_UNDECIDED_PCT}
 
@@ -424,7 +430,9 @@ def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
     if cover_pct < REFUSE_COVER_PCT:
         raise Refused("low_cover", f"the bands cover {cover_pct:.2f} % of the chart's water")
     tiny_after = sum(1 for g in bands.values() for p in _parts(g) if p.area < MIN_PART_M2)
-    out = [{"k": k, "lo": B[k], "hi": B[k + 1], "open": k == len(B) - 2, "geom": bands[k]} for k in sorted(bands)]
+    # the open band (inside the deepest line) has no deep edge the chart states: `hi` None, never an invented one
+    out = [{"k": k, "lo": B[k], "hi": None if k == len(B) - 2 else B[k + 1], "open": k == len(B) - 2, "geom": bands[k]}
+           for k in sorted(bands)]
     info = {"levels": len(levels), "interval": step, "water_m2": round(water_area, 1),
             "cover_pct": round(cover_pct, 3), "triangles": int(len(simp)), "flat": int(flat.sum()),
             "multi": int((mx - mn >= 2).sum()), "vertex_conflicts": conflicts,
@@ -437,6 +445,12 @@ def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
             "polygons": sum(len(_parts(g)) for g in bands.values()),
             "vertices": int(sum(shapely.get_num_coordinates(g) for g in bands.values()))}
     return out, info
+
+
+def colour_m(shallow_m: float, deep_m: Optional[float]) -> float:
+    """The depth a band's colour stands for (metres, the map's step value): the middle of its two edges, or for the
+    open band (no deep edge) its shallow edge, the deepest line. Rounded as the lines' depths are (0.1 mm)."""
+    return round(shallow_m if deep_m is None else (shallow_m + deep_m) / 2, 4)
 
 
 def _lake_of_part(part, lakes: Sequence[Tuple[str, int]], outlines: Mapping[int, object]) -> str:
@@ -453,7 +467,8 @@ def _lake_of_part(part, lakes: Sequence[Tuple[str, int]], outlines: Mapping[int,
 
 def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object], to_metres) -> Tuple[List[dict], dict]:
     """One frozen row's bands PLACED (EPSG:3005, its `placings.place_row`), each part given to one lake of the row, as
-    features {item, wbk, sheet, band, shallow_m, deep_m, open, geom}; raises `Refused`. `to_metres(native, units)` is
+    features {item, wbk, sheet, band, shallow_m, deep_m (None on the open band), open, colour_m, geom}; raises
+    `Refused`. `to_metres(native, units)` is
     the lines' own conversion (`placed_contours.depth_m`), so a band edge and its line carry the same number."""
     import shapely
     from shapely.ops import unary_union
@@ -492,36 +507,16 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
         mine: Dict[str, list] = defaultdict(list)
         for p in _parts(g):
             mine[_lake_of_part(p, lakes, outlines)].append(p)
+        lo = to_metres(b["lo"], row["units"])
+        hi = None if b["hi"] is None else to_metres(b["hi"], row["units"])
         for item in sorted(mine):
             out.append({"item": item, "wbk": f"wbk:{wbk[item]}", "sheet": row["sheet"], "band": b["k"],
-                        "shallow_m": to_metres(b["lo"], row["units"]), "deep_m": to_metres(b["hi"], row["units"]),
-                        "open": b["open"], "rim": False, "geom": unary_union(mine[item])})
-    # THE RIM (owner 2026-11-28: "right not the background color our the fwa lake outline leaves weird boarders almost"):
-    # where a lake's FWA outline reaches past its chart's own shore, that strip of the lake's own fill drew a second
-    # edge beside the bands. Each lake's FWA water outside the chart and within RIM_M of it is a feature of its own,
-    # `rim`, drawn in the palest step (deep_m 0: no depth is known there, it is the lake's water by the shore); farther
-    # than RIM_M the lake is not this chart's and keeps its own fill. Every part is kept (those under MIN_PART_M2 counted).
-    water = shapely.coverage_union_all(np.asarray(placed, dtype=object))
-    near = water.buffer(RIM_M)
-    rim_m2, rim_small = 0.0, 0
-    for item, w in lakes:
-        # the outline is grown by SIMPLIFY_M and simplified by half that BEFORE the chart's water is taken out: the rim
-        # still covers every point of the FWA water (no sliver of the lake's own fill peeks out at the FWA shore, as on
-        # North Star and Little Charlotte), reaches at most SIMPLIFY_M past it, and meets the bands on their own edge
-        grown = shapely.simplify(shapely.buffer(outlines[w], SIMPLIFY_M, join_style="mitre"), SIMPLIFY_M / 2)
-        r = shapely.intersection(shapely.difference(grown, water, grid_size=10 ** -ROUND), near,
-                                 grid_size=10 ** -ROUND)
-        # EVERY part, the smallest too: a rim sliver left out is a sliver of the lake's own fill showing (North Star)
-        parts = [p for p in _parts(r) if p.area > 0]
-        rim_small += sum(1 for p in parts if p.area < MIN_PART_M2)
-        if parts:
-            g = shapely.orient_polygons(shapely.MultiPolygon(sorted(parts, key=lambda p: p.bounds)))
-            rim_m2 += g.area
-            out.append({"item": item, "wbk": f"wbk:{w}", "sheet": row["sheet"], "band": -1, "shallow_m": 0.0,
-                        "deep_m": 0.0, "open": False, "rim": True, "geom": g})
+                        "shallow_m": lo, "deep_m": hi, "open": b["open"],
+                        "colour_m": colour_m(lo, hi), "geom": unary_union(mine[item])})
+    # NO RIM (owner 2026-11-29 01:21: "The uncharted water thing does that risk making it have the gradient bands then
+    # back to another color behind? I feel like this later should have no fill of original fwa lake shape maybe only a
+    # dotted line for the fwa lake outline?"): nothing with a made-up depth is written. The FWA lake beside the chart
+    # is the style's (no fill under a charted lake on the Depth layer, its shore a dotted line).
     info["densified_for_warp"] = warped
-    info["rim_m2"] = round(rim_m2, 1)
-    info["rim_small_parts"] = rim_small
-    info["rim_vertices"] = int(sum(shapely.get_num_coordinates(f["geom"]) for f in out if f["rim"]))
-    info["vertices"] = int(sum(shapely.get_num_coordinates(g) for g in placed)) + info["rim_vertices"]
+    info["vertices"] = int(sum(shapely.get_num_coordinates(g) for g in placed))
     return out, info

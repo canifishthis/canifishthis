@@ -56,7 +56,7 @@ ATTRIBUTION = "most_inside_else_nearest"
 #: the size gate (rule 20a): the placed lines may not hold more vertices than this; over it the producer refuses
 MAX_VERTICES = 4_000_000
 #: the size gate of the bands (rule 20a): over it the producer refuses. 3,000,000 was set on 346 sheets (2.06 M); the
-#: 484-row freeze (T1295) is 40 % more sheets, the rims and the warped charts' bent edges added: the lines' own gate
+#: 484-row freeze (T1295) is 40 % more sheets, the warped charts' bent edges added: the lines' own gate
 MAX_BAND_VERTICES = 4_000_000
 #: output coordinates rounded to this many decimals (metres, EPSG:3005): 1 cm, below any tile's precision
 ROUND = 2
@@ -125,7 +125,12 @@ def require_current(directory: Optional[Path] = None, *, inputs: Optional[dict] 
     rep, lines = d / "report.json", d / "contours.geojsonl"
     if not rep.is_file() or not lines.is_file() or not (d / "bands.geojsonl").is_file():
         raise StalePlacedContours(f"{d}: no placed depth contours, but the frozen placings have rows; make them: {COMMAND}")
-    got = json.loads(rep.read_text(encoding="utf-8")).get("inputs")
+    report = json.loads(rep.read_text(encoding="utf-8"))
+    failed = (report.get("bands") or {}).get("failed")
+    if failed:
+        raise StalePlacedContours(f"{d}: the depth bands FAILED on {len(failed)} sheet(s) ({'; '.join(failed)}); this "
+                                  f"set is never current. Fix the cause and remake it: {COMMAND}")
+    got = report.get("inputs")
     want = inputs or inputs_now()
     if got != want:
         raise StalePlacedContours(f"{d}: placed from other inputs ({got}) than the frozen placings now ({want}); "
@@ -319,9 +324,10 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
         except depth_bands.Refused as why:
             refused.append({"sheet": row["sheet"], "title": row.get("title"),
                             "items": [lk["item"] for lk in row["lakes"]], "reason": why.reason, "detail": why.detail})
-        except Exception as why:     # noqa: BLE001 — one sheet's bands never stop the other sheets; LOUD, never silent
-            # (T1289) an unforeseen failure in ONE sheet's bands is that sheet's refusal by reason `error` (its lines
-            # still draw), printed now and listed in the report's `bands.errors` so a reader cannot miss it
+        except Exception as why:     # noqa: BLE001 — recorded, then the PRODUCER FAILS (`bands_failed`, `make`)
+            # (T1289) an unforeseen failure in one sheet's bands is recorded as its refusal by reason `error` so the run
+            # goes on and the report names EVERY such sheet; then the producer fails (the release chat 2026-11-29: a
+            # build never ships with sheets silently missing bands) and the set it wrote is never current
             detail = f"{type(why).__name__}: {why}"
             print(f"  DEPTH BANDS ERROR {row['sheet']} {row.get('title')}: {detail}", flush=True)
             refused.append({"sheet": row["sheet"], "title": row.get("title"),
@@ -364,9 +370,10 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
               "per_lake": dict(sorted(per_lake.items())),
               # T1289: the depth colour bands (`depth_bands`): every sheet banded or refused by reason
               "bands": {"sheets_banded": len(band_info), "sheets_refused": len(refused),
+                        # every refusal not on the curated expected list (`depth_bands.EXPECTED_REFUSALS`, empty
+                        # today) and every error: the producer fails on any, and a set holding any is never current
+                        "failed": bands_failed(refused),
                         "errors": sorted(r["sheet"] for r in refused if r["reason"] == "error"), "features": len(bands),
-                        "rim_features": sum(1 for b in bands if b["rim"]),
-                        "rim_m2": round(sum(i["rim_m2"] for i in band_info.values()), 1),
                         "polygons": sum(i["polygons"] for i in band_info.values()), "vertices": band_vertices,
                         "small_parts_moved": sum(i["small_parts_moved"] for i in band_info.values()),
                         "small_parts_left": sum(i["small_parts_left"] for i in band_info.values()),
@@ -384,7 +391,20 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
     return pieces, facts, report, bands
 
 
-BAND_PROPS = ("item", "wbk", "sheet", "band", "shallow_m", "deep_m", "open", "rim")
+def bands_failed(refused: Iterable[Mapping]) -> List[str]:
+    """`sheet reason` of every band refusal that FAILS the producer: an `error`, or a typed refusal the curated list
+    `depth_bands.EXPECTED_REFUSALS` does not hold for that sheet and reason."""
+    from pipeline.bathymetry.depth_bands import EXPECTED_REFUSALS
+    expected = {tuple(e) for e in EXPECTED_REFUSALS}
+    return [f"{r['sheet']} {r['reason']}" for r in refused
+            if r["reason"] == "error" or (r["sheet"], r["reason"]) not in expected]
+
+
+class BandsFailed(RuntimeError):
+    pass
+
+
+BAND_PROPS = ("item", "wbk", "sheet", "band", "shallow_m", "deep_m", "open", "colour_m")
 
 
 def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list = ()) -> None:
@@ -478,6 +498,10 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
     print(f"depth bands: {b['sheets_banded']} sheets banded, {b['sheets_refused']} refused (lines only: "
           f"{', '.join(r['sheet'] + ' ' + r['reason'] for r in b['refused']) or 'none'}), {b['features']:,} "
           f"features, {b['polygons']:,} polygons, {b['vertices']:,} vertices", flush=True)
+    if b["failed"]:
+        raise BandsFailed(f"depth bands FAILED on {len(b['failed'])} sheet(s), each named in {d / 'report.json'} "
+                          f"(bands.refused): {'; '.join(b['failed'])}. A refusal is allowed only on the curated "
+                          "list depth_bands.EXPECTED_REFUSALS; an error never. The set written is not current.")
     return report
 
 

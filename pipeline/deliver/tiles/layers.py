@@ -221,16 +221,15 @@ WATER: tuple[LayerSpec, ...] = (
     ),
     LayerSpec(
         name="depth_band", geometry="polygon", ladder="none", minzoom=11, decorative=True,
-        attrs=("deep_m",),
+        attrs=("colour_m",),
         why="(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum "
             "showing depth\"; option A, a blue ramp, darker = deeper) THE DEPTH COLOUR BANDS: each placed chart's own "
             "water cut between its depth lines (`pipeline.bathymetry.depth_bands`, written beside the lines by "
-            "`placed_contours`): the chart's shore is the outer edge, never the FWA outline (no clip). `deep_m` is the "
-            "band's deep edge in metres (feet charts converted as the lines are; the band inside a chart's deepest "
-            "line ends one of its own intervals deeper), the one number the fill's colour steps on. A feature with `deep_m` 0 is a "
-            "chart's RIM (owner 2026-11-28: \"the fwa lake outline leaves weird boarders\"): its lake's FWA water within "
-            "`depth_bands.RIM_M` outside the chart's shore, drawn in the palest step so no strip of the lake's own fill "
-            "edges the bands. Drawn from the "
+            "`placed_contours`): the chart's shore is the outer edge, never the FWA outline (no clip). `colour_m` is the "
+            "ONE number the fill's colour steps on, a depth that is true for the band (the release chat 2026-11-29): "
+            "an ordinary band's middle, the band inside a chart's deepest line ('at least this deep') its shallow "
+            "edge, the deepest line; metres, feet charts converted as the lines are (`depth_bands.colour_m`). Only "
+            "charted water: the FWA lake beside a chart is the style's (no rim, owner 2026-11-29). Drawn from the "
             "depth lines' first zoom, under them. DECORATIVE: a tap on a band means the lake under it, so no "
             "identity, no tap, no highlight.",
     ),

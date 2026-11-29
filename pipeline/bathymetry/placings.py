@@ -817,7 +817,9 @@ def freeze(frozen: dict, *, run_rows: Sequence[Mapping], run_label: str, run_sha
 #: composes an adjustment, reads the page's data files or knows which run the page showed.
 PLACED_FORMAT = "placed-export/1"
 #: the export's top fields: `marks` read on the page, `accepted` = the charts carried, `removed` charts that leave the
-#: frozen file (withdrawn), `problems` the charts the export itself left out [{id, problem}] (recorded); `frame`,
+#: frozen file (withdrawn), `problems` the export's own notes on charts it CARRIES [{id, problem}] (recorded, never a
+#: hold: those charts are frozen like the rest; T1289 review, the owner: "any i accepted already where a bend improves
+#: even more is still aproved."); `frame`,
 #: `frame_proof`, `affine`, `verified`, `prior_exports` its own words (recorded, never read as rules). The file is
 #: COMPLETE, not a delta. Any other field is refused.
 PLACED_TOP = frozenset({"format", "asof", "marks", "accepted", "frame", "frame_proof", "removed", "prior_exports",

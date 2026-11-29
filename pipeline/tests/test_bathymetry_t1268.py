@@ -20,6 +20,15 @@ from pipeline.deliver.tiles import export, ladder
 from pipeline.deliver.tiles.layers import BY_NAME, contract
 
 
+@pytest.fixture(autouse=True)
+def _lines_only_sheets(monkeypatch):
+    """These synthetic sheets are lines with no shore (no `GA2711` arcs): their bands are refused `no_shore_ring`, and
+    since T1289 a refusal off the curated list fails the producer. Here they are that list (the lines are the test)."""
+    from pipeline.bathymetry import depth_bands
+    monkeypatch.setattr(depth_bands, "EXPECTED_REFUSALS",
+                        tuple((f"0000000{k}", "no_shore_ring") for k in range(1, 10)))
+
+
 def _row(sheet="00000001", units="metres", lakes=(("wbk:1", 1),), pose=None):
     return {"sheet": sheet, "zip": f"{sheet}.zip", "zip_sha256": "x", "coverage": "t.e00", "title": "TEST LAKE",
             "lakes": [{"wbk": f"wbk:{w}", "item": item} for item, w in lakes],
