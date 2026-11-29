@@ -111,8 +111,10 @@ describe("11. the timed caveat (x15p2_1010, D10 a)", () => {
       expect(screen.getByTestId("keep-timed-line").textContent).toBe("Daylight only: closed from 1 h after sunset to 1 h before sunrise");
       const strip = screen.getByTestId("keep-strip"), line = screen.getByTestId("keep-timed");
       expect(strip.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // directly under the bar: nothing between the strip and the line
-      expect(strip.nextElementSibling).toBe(line);
+      // directly under the calendar block: the bar, its axis and key (T1286), and nothing between the key and the line
+      const axis = strip.nextElementSibling!;
+      expect(axis.getAttribute("data-testid")).toBe("calendar-axis");
+      expect(axis.nextElementSibling).toBe(line);
       cleanup();
     }
   });

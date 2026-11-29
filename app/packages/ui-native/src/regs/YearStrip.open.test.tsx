@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { StripVM } from "@app/core";
-import { StripWidthHint, YearStrip } from "./YearStrip";
+import { CalendarAxis, StripWidthHint, YearStrip } from "./YearStrip";
 import { CVD, DARK, LIGHT } from "../theme";
 
 afterEach(cleanup);
@@ -22,7 +22,7 @@ describe("<YearStrip> open wears the salmon open colour", () => {
   it("the premise: light is where the two opens differ", () => { expect(LIGHT.open).not.toBe(LIGHT.salmon.open); });
   for (const [name, pal] of [["light", LIGHT], ["dark", DARK], ["colour-blind", CVD]] as const) {
     it(`${name}: bar run, word, soon pill and legend swatch`, () => {
-      render(<StripWidthHint.Provider value={300}><YearStrip strip={STRIP} dateLabel="Jan 15" palette={pal} /></StripWidthHint.Provider>);
+      render(<StripWidthHint.Provider value={300}><YearStrip strip={STRIP} dateLabel="Jan 15" palette={pal} /><CalendarAxis months={STRIP.months} game={STRIP.legend} salmon={null} palette={pal} /></StripWidthHint.Provider>);
       const bar = screen.getByTestId("strip-bar").querySelector("svg")!;
       const plain = [...bar.querySelectorAll(":scope > rect")].filter((r) => r.getAttribute("fill") === pal.salmon.open);
       expect(plain.length).toBe(1);   // the one plain open run (the closed run is hatch; the fly-only run, stripes)

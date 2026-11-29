@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import type { KeepVM, RegsPage, SalmonStripVM } from "@app/core";
-import { SalmonYearStrip, StripWidthHint } from "./YearStrip";
+import { CalendarAxis, SalmonYearStrip, StripWidthHint } from "./YearStrip";
 import { KeepTab } from "./KeepTab";
 import { DARK, LIGHT, type Palette } from "../theme";
 import type { KeepActions } from "./LineText";
@@ -27,8 +27,8 @@ function draw(strip: SalmonStripVM, palette: Palette) {
   // the app measures the bar; jsdom never lays out, so the width is handed in as the SEO prerender does (T269)
   return render(
     <StripWidthHint.Provider value={300}>
-      <SalmonYearStrip strip={strip} todayAt={0.04} months={["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]}
-                       dateLabel="Jan 15" palette={palette} />
+      <SalmonYearStrip strip={strip} todayAt={0.04} dateLabel="Jan 15" palette={palette} />
+      <CalendarAxis months={["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]} game={null} salmon={strip.legend} palette={palette} />
     </StripWidthHint.Provider>,
   );
 }
@@ -55,7 +55,7 @@ describe("(T820) <SalmonYearStrip> closed all year: the full closed bar", () => 
         }
       }
       // the words and the legend say it too
-      expect([screen.getByTestId("salmon-strip-st:closed").textContent, screen.getByTestId("salmon-strip-legend").textContent])
+      expect([screen.getByTestId("salmon-strip-st:closed").textContent, screen.getByTestId("strip-legend").textContent])
         .toEqual(["✕Closed", "✕ Closed"]);
     });
   }
@@ -102,6 +102,6 @@ describe("(T934) <SalmonYearStrip> the B.C. gear marks on salmon days", () => {
                            [DARK.card, "10"], [DARK.restricted, "5"]]);
     const fills = new Set([...svg.querySelectorAll(":scope > polygon")].map((p) => p.getAttribute("fill")));
     expect(fills).toEqual(new Set([DARK.closed, DARK.salmon.open]));
-    expect(screen.getByTestId("salmon-strip-legend").textContent).toBe("✓ Open✕ ClosedFly fishing onlyBait ban");
+    expect(screen.getByTestId("strip-legend").textContent).toBe("✓ Open✕ ClosedFly fishing onlyBait ban");
   });
 });
