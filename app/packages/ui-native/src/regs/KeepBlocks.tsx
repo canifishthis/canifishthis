@@ -3,11 +3,11 @@
  * block, "Where you can’t fish", the Possession row, the Other fish list, the outside-B.C. foot. tokens.md §5. No logic:
  * each draws its VM slice.
  */
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Image, PixelRatio, View, useWindowDimensions } from "react-native";
 import { Text } from "../Text";
 import Svg, { Circle, Path } from "react-native-svg";
-import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, WORDS, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
+import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, SOURCE_WORDS, WORDS, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
 import { Icon } from "../icons";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
@@ -405,17 +405,31 @@ function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
  * (T531) A block's species: its folded rows, then the Other fish rows and their status key — no heading, no rule of its own,
  * so it sits under the calendar it belongs to (or, in `OtherFish`, under "Species and limits").
  */
+/** (T1286) a plain group label over the species list's rows ("Salmon", "Game fish"): the calendar bars' own names, in the kicker's type */
+function GroupLabel({ text, palette, testID }: { text: string; palette: Palette; testID: string }) {
+  return <Text testID={testID} accessibilityRole="header" style={[TYPE.kicker, { color: palette.sub, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 2 }]}>{text}</Text>;
+}
+
 export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }: {
   rows: readonly OtherFishRowVM[]; keys: readonly OtherFishKeyVM[]; palette: Palette; actions: KeepActions; images?: FishImages;
   folds?: readonly GlanceFold[];
 }) {
   const tone = (t: OtherFishRowVM["tone"]) => (t === "release" ? palette.restricted : t === "closed" ? palette.closed : palette.ink);
+  const groups = folds.length > 0, firstGame = folds.find((f) => f.key !== "salmon");
   return (
     <View testID="species-rows">
-      {folds.map((f) => <FoldRow key={f.key} f={f} palette={palette} images={images}
-                                 coach={f.key === "salmon" ? "regs:salmon"
-                                   // (T810 O) the trout table's one fold where it is drawn, else the first group's
-                                   : f === (folds.find((x) => x.key === "trout") ?? folds.find((x) => x.key.startsWith("group:"))) ? "regs:trout" : undefined} />)}
+      {/* (T1286) with the at-a-glance table, two plain group labels: Salmon over its fold, Game fish over the first game-fish row */}
+      {folds.map((f) => (
+        <Fragment key={f.key}>
+          {groups && f.key === "salmon" && <GroupLabel text={SOURCE_WORDS.salmon} palette={palette} testID="species-group:salmon" />}
+          {groups && f === firstGame && <GroupLabel text={SOURCE_WORDS.game} palette={palette} testID="species-group:game" />}
+          <FoldRow f={f} palette={palette} images={images}
+                   coach={f.key === "salmon" ? "regs:salmon"
+                     // (T810 O) the trout table's one fold where it is drawn, else the first group's
+                     : f === (folds.find((x) => x.key === "trout") ?? folds.find((x) => x.key.startsWith("group:"))) ? "regs:trout" : undefined} />
+        </Fragment>
+      ))}
+      {groups && !firstGame && rows.length > 0 && <GroupLabel text={SOURCE_WORDS.game} palette={palette} testID="species-group:game" />}
       <View style={{ paddingHorizontal: GUTTER }}>
       {rows.map((o) => {
         const line = { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 } as const;
