@@ -4,7 +4,7 @@ Status: IN PROGRESS — built and on main; the release check passes on his ship 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1270 | The credits line for the depth source, and the one record for its permission | IN PROGRESS | b520ea8f4 | the permission letter's date and sender (owner, later); `release --final` passes on the interim record with his sentence of 2026-11-28 and prints the open item |
+| T1270 | The credits line for the depth source, and the one record for its permission | IN PROGRESS | b520ea8f4, cca7408de | the permission letter's date and sender (owner, later); `release --final` passes on the interim record with his sentence of 2026-11-28 and prints the open item |
 
 Source: the owner's ruling 2026-11-28 that the Province's vector lake depth lines go in 0.10.0 (plan `DEPTH-IN-0100-SCOPE.md`,
 W6), and 2026-11-26: "we have the license permission for this all vector lake maps" / "I will find it later". Parent: T201.
