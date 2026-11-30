@@ -1,9 +1,9 @@
 # T1337 — The gauge run writes ~16 shard objects, not 438 station files (R2 Class A bill)
-Status: OPEN
+Status: DONE (39ae1a057, 2ef148ff7, cecc33ca5; PR #478)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1337 | The gauge run writes ~16 shard objects, not 438 station files (R2 Class A bill) | OPEN | 39ae1a057 | owner (A7): production feeds worker, then data worker, then delete the old station keys (steps at the foot) |
+| T1337 | The gauge run writes ~16 shard objects, not 438 station files (R2 Class A bill) | DONE | 39ae1a057, 2ef148ff7, cecc33ca5 | — |
 
 Owner 2026-11-30: Cloudflare billed R2 Class A operations ($4.50: 419,159 over the 1M included, invoice IN-79231696, Aug 14–Sep 13; 1.1M used in the month to Nov 30). He chose design A: "shards behind the same URLs".
 Measured 2026-11-30 from `/status.json` on both feeds workers: one gauge run = 429 Class A ops (staging and production alike), `writesSkipped` 0, so nearly every station file is rewritten each run. 40 runs a day (wrangler.toml crons) x 429 x 30 days = ~515k a month per environment, ~1.03M for the two; DFO, in-season, backup and reports add a few thousand. 438 station files, 17 MB, median 44 KB. R2 bills per operation, not per byte, and the account bills whole million blocks of overage, so under 1M a month costs nothing.
@@ -16,3 +16,4 @@ Settled in the build (2026-11-30): (1) shard key = FNV-1a 32-bit hash of the sta
 Not changed: staging gauge cron (still 40 runs a day); DFO/in-season/backup/reports writes; the share cards' own puts (2 per drawn card, straight to the bucket, not on the run meter).
 Owner (A7), in this order, production: (a) deploy the production feeds worker (`deploy/prod/feeds.sh`); (b) after its next gauge run `/status.json` shows `r2ClassA` under 30 and `index.json` fresh; (c) deploy the production data worker `npx --prefix app wrangler deploy -c deploy/prod/data.wrangler.toml`; (d) check `https://data.canifishthis.ca/feeds/live/08MH001.json` answers; (e) delete the 438 old `feeds/live/<station>.json` keys (free). Never deploy (c) before (a)'s first run: the data worker answers 503 until the shards exist.
 Verified on staging 2026-11-30: feeds worker + data worker deployed from 39ae1a057; the migrating gauge run reported r2ClassA 22 (was 429); all 424 station URLs answer 200 with the same keys, `station`, `format` and the whole year-to-date `daily` record as the copy taken before; If-None-Match (weak) 304, unknown station 404, index.json and shards served. Staging's old per-station keys are still there (delete: `rclone` per key, free).
+Shipped 2026-11-30 (owner said yes in chat, that time only, A7): production feeds worker deployed (its first run was still the old version; a second gauge run wrote the 16 shards, r2ClassA 22, 424 of 424 stations), then the production data worker (424/424 station URLs 200, 304 on a weak ETag, 404 for an unknown station), then the old `feeds/live/<station>.json` keys deleted on staging (442) and production (441). PR #478. What is left is not a task: the next Cloudflare invoice shows the drop; the migration branch in `StationShards` (`migrate`) may be removed any time.
