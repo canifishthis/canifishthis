@@ -12,11 +12,8 @@ they dont have much data yet. then we will do ui proposals". The Info UI pass wa
 as proposals (whole options).
 
 ## Research (2026-11-29/30)
-Info today: lakes area + deepest charted line, year, units (491 charted); streams run timing only (0.10.0: 7,598 lakes,
-12,147 streams). Inventory of what we hold, then five lanes, each `data/generated/research/T1332/<lane>/report.md`
-(main checkout, git-ignored): `species` (FISS observations), `barriers` (falls, dams, reach, fishways, CABD), `lakes`
-(Lake Inventory Surveys, FWA), `access` (public launches, docks, Rec Sites, BC Parks), `streams` (length, size, drainage,
-elevation, gradient, thermalscapes). Each fact there has coverage, overlap, licence, size and an angler rank.
+Five lanes (species, barriers, lakes, access, streams), each `data/generated/research/T1332/<lane>/report.md` (main
+checkout, git-ignored): every fact's coverage, overlap, licence, size and angler rank.
 
 ## Owner 2026-11-30: how the spec is made
 Verbatim: "some stuff isnt important to most people. so we should rank how much a user would like to know about it then
@@ -34,12 +31,9 @@ the DATA SPEC in this ticket. (b) an implementing agent adds the data. (c) a las
 Out of scope now: bathymetry PDFs (T201 sheets), stocking (T200). Research files: `data/generated/research/T1332/`.
 
 ## Work
-Spec (facts, ranks 1-5, one source each, overlaps resolved): `data/generated/research/T1332/SPEC.md` (main checkout,
-git-ignored, this machine). Size: all of it 203 KB gzip, columnar, fflate (1.0 % of the release); three files by licence.
-1. Implementing chat: `research/T1332/IMPLEMENT.md` (a lead and four sub-agents on disjoint files). A fact the data does
-   not hold is absent, never a guess (AGENTS 32).
-2. Then the Info UI chat: proposals to the owner (T1297 pass, T1301 A/B/C incl. the runs look on the Info map, T1307,
-   T1288, the T1298 UI), using these facts and their ranks.
+Spec: `data/generated/research/T1332/SPEC.md` (git-ignored, this machine); built per `IMPLEMENT.md`: fetch -> `facts`
+stage -> one `water-facts` release file -> app decoder + `useWaterFacts`. A fact the data does not hold is absent
+(AGENTS 32). Next: the Info UI chat, brief `research/T1332/STAGE-C.md` (T1297, T1301 A/B/C, T1307, T1288, T1298 UI).
 ## Acceptance
 Each shipped fact: its coverage counted, a test on the file, its source credited. The owner has the UI proposals.
 Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: see ## Owner.
