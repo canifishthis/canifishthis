@@ -37,6 +37,8 @@ def dataset_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES
             out.append(f"{d.key}: publisher {d.publisher!r} is not a PUBLISHERS id")
         if not d.credits or set(d.credits) - set(credits):
             out.append(f"{d.key}: credits {d.credits} are not CREDITS rows")
+        if len(d.shows) != len(d.credits) or not all(p and p.strip() for p in d.shows):
+            out.append(f"{d.key}: says what it shows in the app, one phrase per credit row ({d.shows!r})")
         if d.notice not in sections:
             out.append(f"{d.key}: notice {d.notice!r} is not a NOTICE section")
         if d.kind == R.FILE and not (d.page and d.covers):
@@ -47,8 +49,8 @@ def dataset_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES
 
 
 def credit_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES, publishers=R.PUBLISHERS) -> list:
-    used = {c for d in datasets.values() for c in d.credits}
-    out = [f"credit row {k!r} is no dataset's" for k in credits if k not in used]
+    """A credit row is fed by a dataset shown in the app (its words are composed from them, `compose_shows`)."""
+    out = [f"credit row {k!r} is no dataset's" for k in credits if not R.contributions(k, datasets)]
     for c in credits.values():
         if c.licence not in licences:
             out.append(f"credit {c.k}: licence {c.licence!r}")
@@ -162,9 +164,23 @@ def test_the_odbl_page_lists_every_osm_dataset():
 
 
 def test_the_osm_credit_rows_files_are_on_the_odbl_page():
-    listed = {f.name for f in R.ODBL_COMMITTED} | {R.ODBL_NOTICE, "data/fetch_data.py"}
+    listed = {f.name for f in R.ODBL_COMMITTED} | {R.ODBL_NOTICE, R.FETCH_DATA}
     for c in R.CREDITS.values():
-        assert {p for p, _ in c.files} <= listed, c.k
+        assert {p for p, _ in R.compose_files(c.k)} <= listed, c.k
+    assert [p for p, _ in R.compose_files("osmland")] == [R.ODBL_NOTICE, R.FETCH_DATA]
+    assert R.compose_files("fwa") == ()
+
+
+def test_a_credit_rows_words_are_composed_from_its_datasets():
+    """(owner 2026-11-30) The page is made from the sources: a row with one dataset says that dataset's phrase, a
+    row of several joins them in registry order, then its note."""
+    assert R.compose_shows("synopsis") == "The regulations the app reads, and a copy of the printed book."
+    assert R.compose_shows("obstacles") == "Falls, dams and culverts (the Fish obstacles layer)."
+    assert R.compose_shows("hydat") == "Gauge readings, flow history and the Conditions map."
+    assert R.compose_shows("forecast") == ("Forecast flows on the Conditions view. River forecasts are updated on "
+                                           "weekdays.")
+    rows = R.credit_rows()
+    assert [r["k"] for r in rows] == list(R.CREDITS) and all(r["shows"] for r in rows)
 
 
 # ---- every live feed the worker or the app reads is a dataset ---------------------------------------------------------
@@ -228,6 +244,25 @@ def _with(table: dict, key: str, **change) -> dict:
 ])
 def test_a_broken_dataset_is_reported(change, says):
     assert any(says in p for p in dataset_problems(_with(R.DATASETS, "dams", **change)))
+
+
+def test_a_dataset_that_says_nothing_it_shows_is_reported():
+    assert any("one phrase per credit row" in p for p in dataset_problems(_with(R.DATASETS, "dams", shows=())))
+    assert any("one phrase per credit row" in p for p in dataset_problems(_with(R.DATASETS, "fwa",
+                                                                                  shows=("streams",))))
+
+
+def test_dropping_a_datasets_phrase_changes_its_row():
+    before = R.compose_shows("obstacles")
+    after = R.compose_shows("obstacles", _with(R.DATASETS, "dams", in_app=False))
+    assert after != before and "dams" not in after.lower().split(" (")[0]
+    gone = {k: d for k, d in R.DATASETS.items() if k != "access_points"}
+    assert "boat launches" in R.compose_shows("osm") and "boat launches" not in R.compose_shows("osm", gone)
+
+
+def test_a_row_no_dataset_feeds_cannot_be_composed():
+    with pytest.raises(ValueError, match="no dataset puts anything in the app under it"):
+        R.compose_shows("icons", {k: d for k, d in R.DATASETS.items() if "icons" not in d.credits})
 
 
 def test_an_unused_credit_row_is_reported():

@@ -35,7 +35,8 @@ def render_notice() -> str:
     for n, s in enumerate(NOTICE_SECTIONS, 1):
         head = f"{n}. "
         out.append(head + s.title)
-        for line in s.body.split("\n"):
+        shows = _registry.section_shows(s.id)
+        for line in s.body.split("\n") + ([f"In the app: {shows}"] if shows else []):
             out += _wrap(" " * len(head) + line)
         out.append("")
     return "\n".join(out[:-1]) + "\n"
@@ -126,6 +127,8 @@ def render_odbl() -> str:
         *[_row(b.name, b.shipped if b.shipped is not None else water_facts_shipped(b.dataset), b.how)
           for b in ODBL_BUILT],
         "",
+        # the same composition as the credit rows (`sources.sentence`): what the OSM data puts in the app
+        f"In the app: {_registry.sentence(_registry.contributions('osm') + _registry.contributions('osmland'))} "
         "Snapshot bundles kept for development under `app/packages/data/dev/*-release/` contain these same tables. The",
         "**basemap** (`bc.pmtiles`, Protomaps) is made from OpenStreetMap. It is a Produced Work that needs attribution:",
         f"\"{odbl.attribution}\" appears on the map and on the Sources and licences page; it is not stored here.",
