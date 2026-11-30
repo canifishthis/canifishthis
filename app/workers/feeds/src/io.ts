@@ -54,6 +54,21 @@ export function meteredFetch(f: Fetch, m: Meter): Fetch {
 export function meteredStore<S extends Store & { delete?(key: string): Promise<void> }>(s: S, m: Meter): S {
   return {
     ...(s.delete ? { delete: (key: string) => s.delete!(key) } : {}), // R2 DeleteObject is free
+    // (T1337) a versioned store stays versioned through the meter (a shard is written only if unchanged since it was read),
+    // and its reads and writes are counted: a conditional put that loses the race is still a billed Class A op
+    ...(isVersioned(s) ? {
+      async getVersioned(key: string) {
+        m.r2ClassB += 1;
+        const v = await s.getVersioned(key);
+        if (v) m.bytesRead += enc.encode(v.text).length;
+        return v;
+      },
+      async putIfUnchanged(key: string, body: string, etag: string | null, opts?: PutOptions) {
+        m.r2ClassA += 1;
+        m.bytesWritten += enc.encode(body).length;
+        return s.putIfUnchanged(key, body, etag, opts);
+      },
+    } : {}),
 
     async get(key) {
       m.r2ClassB += 1;
