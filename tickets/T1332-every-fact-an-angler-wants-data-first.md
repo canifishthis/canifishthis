@@ -93,3 +93,5 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
   colours, the opened lanes as G1's named bars (proposal). Looks page: claude.ai/artifact/8Vrkx2TS9BSnKWAMCAM28S.
 - [x] 2026-11-30 — The PR is 127 lines over the docs budget; the planning chat is closed. Who archives? → "You run it"
   (2026-11-30), meaning this chat; the spot-design chat ran it first at his word (#468, 12 tickets, -532 lines).
+- [x] 2026-11-30 — access_points puts water-facts at 238,869 B, over its 235,000 gate (names cost most of it): keep
+  names and raise the gate, or drop names? → "Keep names, gate 250,000" (2026-11-30): gate 250,000 in release/build.py.
