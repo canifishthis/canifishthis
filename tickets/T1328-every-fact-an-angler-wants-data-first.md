@@ -1,10 +1,10 @@
 # T1328 — Every fact an angler wants about a water: gather the data first, streams first
 
-Status: OPEN — research lanes 2026-11-30 (below); next: the data spec (rank, one source per fact, size, compression)
+Status: OPEN — spec and size done 2026-11-30 (`research/T1328/SPEC.md`); next: the implementing chat (`IMPLEMENT.md`); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1328 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | — | the data spec from the five research lanes, then an implementing agent, then the Info UI agent |
+| T1328 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | — | implementing chat per research/T1328/IMPLEMENT.md (lead + 4 sub-agents), then the Info UI chat (with T1301 C); owner: see ## Owner |
 
 Source: owner 2026-11-29, during the Info tab pass (T1297, T1301, T1307, T1288, T1298): "we want to first get all the
 missing data including stuff not on the list if there is obviously good info to have. especially about streams too since
@@ -34,10 +34,12 @@ the DATA SPEC in this ticket. (b) an implementing agent adds the data. (c) a las
 Out of scope now: bathymetry PDFs (T201 sheets), stocking (T200). Research files: `data/generated/research/T1328/`.
 
 ## Work
-1. One per-water release file `water-facts` (Python writes it whole, the app decodes; AGENTS 40, 56): a fact the data
-   does not hold is absent, never a guess (AGENTS 32). Lane 1 first, each fact with its coverage measured.
-2. Lane 2 fetches through `data/fetch_data.py`, each source with its credit line and licence in Credits / NOTICE.
-3. Then the Info UI proposals (T1297 pass, T1301, T1307) to the owner, using these facts.
+Spec (facts, ranks 1-5, one source each, overlaps resolved): `data/generated/research/T1328/SPEC.md` (main checkout,
+git-ignored, this machine). Size: all of it 203 KB gzip, columnar, fflate (1.0 % of the release); three files by licence.
+1. Implementing chat: `research/T1328/IMPLEMENT.md` (a lead and four sub-agents on disjoint files). A fact the data does
+   not hold is absent, never a guess (AGENTS 32).
+2. Then the Info UI chat: proposals to the owner (T1297 pass, T1301 A/B/C incl. the runs look on the Info map, T1307,
+   T1288, the T1298 UI), using these facts and their ranks.
 ## Acceptance
 Each shipped fact: its coverage counted, a test on the file, its source credited. The owner has the UI proposals.
 Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: see ## Owner.
@@ -56,3 +58,13 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
   (2026-11-30). Shipped as a fact with that said: a fishway listed is a fishway; none listed is not a claim of none (AGENTS 32).
 - [x] 2026-11-30 — The name variants every lane found → "add all these to a ticket with enough info an agent could later
   help me go through them all" (2026-11-30): T1329.
+- [x] 2026-11-30 — Coho, chum, sockeye, pink (not book species) in "Fish seen here"? → "yes salmon should show in fish
+  seen here list" (2026-11-30). Also: "another thing that we want to do while in info card (T1301 C ...)": the UI chat.
+- [x] 2026-11-30 — Brotli / zstd for these facts (-11 % / -6 %, a new decoder) → "maybe brotli and zstd will help with
+  other parts of the app though so this could be a future ticket to look at" (2026-11-30): T1330; gzip here.
+- [ ] 2026-11-30 — Thermalscapes period: 2001-20 (recent), 1981-2000, or a future scenario. Default: 2001-20.
+- [ ] 2026-11-30 — The rank-5 drop list in SPEC.md (gradient, magnitude, culvert counts, lake pH / O2 / temperature /
+  colour, fee / trailer / motor tags). Default: dropped.
+- [ ] 2026-11-30 — Rank-4 fields (drainage, elevations, rapids, shoreline): A keep (203 KB), B drop (~150 KB). Default: A.
+- [ ] 2026-11-30 — The spec lives outside git (the docs budget is full): A raise the budget 100 lines and put it here; B
+  keep it in `research/T1328/` (git-ignored). Default: B.
