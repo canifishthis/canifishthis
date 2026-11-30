@@ -56,7 +56,7 @@ def test_the_admin_areas_are_drawn_from_the_export_source_tree(tmp_path, monkeyp
     from that source tree (T1333; the default `--source` is the configured root)."""
     from pipeline.deliver.tiles import export
     monkeypatch.setenv("CURATED_ROOT", str(M.CURATED_TREE))
-    src, _legacy = M.write_inputs(tmp_path / "in")
+    src = M.write_inputs(tmp_path / "in")
     (tmp_path / "layers").mkdir()                                   # the tile step makes it (`__main__`)
     counts = export.export_admin(tmp_path / "layers", source=src)
     regions = [json.loads(x)["properties"]["region_id"] for x in
@@ -72,7 +72,7 @@ def test_the_basins_tidal_water_and_obstacles_are_drawn_from_the_export_source_t
 
     from pipeline.common.curated import SOURCE
     from pipeline.deliver.tiles import basins, obstacles, tidal
-    src, _legacy = M.write_inputs(tmp_path / "in")
+    src = M.write_inputs(tmp_path / "in")
     world = M.load_world()
     out = tmp_path / "layers"
     out.mkdir()
