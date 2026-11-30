@@ -9,7 +9,7 @@
 // their real length, the ETag, Range/206. The app unpacks a gzip body itself and checks the decoded bytes (verifyAsync).
 // (T1337) a gauge station's URL (feeds/live/<station>.json) is answered from the shard object that holds it (the feeds
 // worker writes 16 shards per run, not one object per station: R2 bills a write per object). Same rule on both sides.
-import { shardKeyOfStation, STATION_ID } from "../../app/packages/core/src/gaugeShards";
+import { shardKeyOfStation, STATION_ID } from "../../app/packages/core/src/gaugeShards.ts";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
