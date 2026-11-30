@@ -1,0 +1,12 @@
+{
+  "upstream_url": "https://cabd-web.azurewebsites.net/cabd-api/features/fishways?filter=province_territory_code:eq:bc",
+  "licence": "CC-BY-NC-SA-4.0",
+  "fetched_at": "2026-11-30",
+  "source_day": "2026-11-30",
+  "bytes": 138369,
+  "sha256": "cf750e4c5ee6ccc782af5caa9c38d4f4a5c558de0093e6cf119a1f04f61dda2d",
+  "rows": 74,
+  "data_version": {
+    "fishways": "1.1"
+  }
+}

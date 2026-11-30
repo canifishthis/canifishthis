@@ -1,0 +1,11 @@
+{
+  "upstream_url": "https://zenodo.org/api/records/8048298/files/bc_stream_thermalscapes.gdb.zip/content",
+  "licence": "CC0-1.0",
+  "fetched_at": "2026-11-30",
+  "source_day": "2023-06-16",
+  "bytes": 1875648151,
+  "sha256": "8cb9a595c253e41afa7f3a9830a7790a839aee034429bcad2b071bbeb14d8070",
+  "doi": "10.5061/dryad.bzkh189fk",
+  "zenodo_record": "8048298",
+  "md5": "6431caa6af87c68ffd23eeade05f761e"
+}
