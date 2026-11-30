@@ -5,7 +5,7 @@
  * RECORD only. The visit's flow is the reading taken on the day, else the day's mean (`dayFlow`), else none: a flow of
  * another day never stands in for it.
  */
-import { standing, CLARITY, isClarity, isRating, RATING, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
+import { localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
          flowSummary, type VisitSummary, type VisitTable } from "@app/core";
 import { type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
 import type { ForecastRowState } from "./forecastRow";
@@ -15,6 +15,8 @@ import { readingIsTheDays, skyIcon, spotLabel, spotReadingFigure, spotVisits, vi
 
 /** The visit's flow in m³/s with its place for the time of year: the reading when it was taken on the day, else the day's mean. */
 export function visitFlow(v: VisitSpot): { discharge: number; percentile: number | null; atHour: boolean } | null {
+  // (review) a day's mean read for ANOTHER day than the visit's (its day was changed) is not this visit's flow
+  if (v.dayFlow?.state === "filled" && v.dayFlow.date !== localDate(v.visitedAt)) return null;
   const fig = spotReadingFigure(v.reading);
   if (v.reading && fig?.quantity === "discharge" && readingIsTheDays(v)) {
     return { discharge: fig.figure, percentile: v.reading.percentile, atHour: true };
@@ -95,6 +97,8 @@ export interface VisitPageVM {
   stars: StarsVM;
   clarity: ClarityVM;
   summary: VisitSummary & { tileIcons: Record<string, SkyIcon | null> };
+  /** (review) the sentence when the record on the page is of another day than the visit's: the hours, tiles and band are then not drawn; null otherwise */
+  stale: string | null;
   table: VisitTable;
   notes: string;
   photos: readonly string[];
@@ -106,6 +110,7 @@ export function visitPageView(spot: Spot, id: string, now: number): VisitPageVM 
   const all = spotVisits(spot);
   const n = all.findIndex((x) => x.id === v.visitId) + 1;
   const flow = visitFlow(v);
+  const other = recordOfOtherDay(v);
   const summary = visitSummary({ visitedAt: v.visitedAt, flow: flow && { discharge: flow.discharge, percentile: flow.percentile },
                                  flowBefore: flowBefore(v), weather: v.weather,
                                  weekRain: v.leadUp?.weather?.map((d) => ({ date: d.date, precipMm: d.precipMm })) ?? null });
@@ -113,9 +118,10 @@ export function visitPageView(spot: Spot, id: string, now: number): VisitPageVM 
     title: visitTitle(v.visitedAt, now),
     subtitle: SPOT_PAGE_WORDS.visit.subtitle(spot.waterName, n, all.length),
     stars: starsOf(v.rating), clarity: clarityOf(v.clarity),
+    stale: other === null ? null : SPOT_PAGE_WORDS.visit.staleDay(other),
     summary: { ...summary, tileIcons: { air: skyIcon(v.weather?.code ?? null) } },
     table: visitTable({ visitedAt: v.visitedAt, weather: v.weather, leadUp: v.leadUp ?? null,
-                        flowAt: flow?.atHour ? flow.discharge : null }),
+                        flowAt: flow?.atHour ? flow.discharge : null }, { hours: other === null }),
     notes: v.notes, photos: v.photos,
   };
 }

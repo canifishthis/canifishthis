@@ -88,3 +88,19 @@ describe("nextDaysState", () => {
     expect(nextDaysState(null, "x")).toBeNull();
   });
 });
+
+describe("a visit whose day was changed (record of another day)", () => {
+  const old = Date.UTC(2026, 10, 28, 15);
+  const base = visit("a", old - 86_400_000, {
+    weather: { tempC: 6, windKph: 8, windDir: null, rain3h: null, pressureHpa: 1012, code: 3, window: null, at: "2026-11-28T08:00" },
+    dayFlow: { state: "filled", station: "S", date: "2026-11-28", discharge: 40, percentile: 0.3, place: 0.3, source: "feed", filledAt: 1 } });
+  it("says the readings are of the old day, drops the hour columns, and takes no flow from the old day", () => {
+    const v = visitPageView(spot([base]), "a", NOW);
+    expect(v.stale).toBe("The readings below are for Sat 28 Nov, not this visit's day. They could not be read again, so the hours and the summary are not shown.");
+    expect(v.table.cols.every((c) => c.group === "day")).toBe(true);
+    expect(visitFlow(visitSpot(spot([base]), "a"))).toBeNull();
+  });
+  it("says nothing of a visit read for its own day", () => {
+    expect(visitPageView(spot([{ ...base, visitedAt: old }]), "a", NOW).stale).toBeNull();
+  });
+});

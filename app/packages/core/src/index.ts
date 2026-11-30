@@ -99,6 +99,7 @@ export * from "./spotWords";
 export * from "./spotPageWords";
 export * from "./visitTable";
 export * from "./visitSummary";
+export * from "./visitRecord";
 export * from "./linkFailed";
 export * from "./permissions";
 export * from "./approxFix";

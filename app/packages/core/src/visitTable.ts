@@ -4,7 +4,7 @@
  * right with hour before and after and now.") THE ONE TABLE of a visit's page, built from the visit's FROZEN RECORD.
  *
  * Days across (the week before, oldest first), then the hour before / at / after; the rows are Flow, Air, Rain, Wind,
- * Cloud and Pressure. THE RULE: a cell the record does not hold is BLANK ("" here; the page draws a dash and says "not
+ * Cloud and Pressure. THE RULE: a cell the record does not hold is BLANK ("" here; the page draws it empty and says "not
  * recorded" aloud), never a neighbour's value and never a guess. The record holds today: the week's daily air, rain and wind
  * and the daily flow (`leadUp`), the three hours' air, cloud and pressure (`weather.window`), the wind at the visit's hour
  * (`weather.windKph`) and the flow at it when the reading was taken on the day. Hourly rain and wind, daily cloud and
@@ -95,7 +95,7 @@ const HOUR = 3_600_000;
 const clock = (ms: number): string => { const f = bcFields(ms); return `${f.hour}:${pad2(f.minute)}`; };
 
 /** The visit's table. Seven days, then three hours; every row has a cell under every column. */
-export function visitTable(r: TableRecord): VisitTable {
+export function visitTable(r: TableRecord, opts: { hours?: boolean } = {}): VisitTable {
   const W = SPOT_PAGE_WORDS.visit;
   const dates = leadUpDays(r.visitedAt);
   const cols: TableCol[] = [
@@ -110,8 +110,11 @@ export function visitTable(r: TableRecord): VisitTable {
                group: "hour", at: k === "at" };
     }),
   ];
+  // (T1317 review) the hours are of the day the record was read for: where that is not the visit's day they are not drawn
+  const hours = opts.hours ?? true;
+  if (!hours) cols.splice(dates.length);
   const rows = DAY_CELLS.map((row): TableRow => {
-    const cells = [...dates.map((d) => row.of(r, d)), ...(["before", "at", "after"] as const).map((h) => HOUR_CELLS[row.key]!(r, h))];
+    const cells = [...dates.map((d) => row.of(r, d)), ...(hours ? (["before", "at", "after"] as const).map((h) => HOUR_CELLS[row.key]!(r, h)) : [])];
     return { key: row.key, label: row.label, unit: row.unit, cells,
              said: cells.map((c, i) => `${row.label}, ${cols[i]!.said}: ${c === "" ? W.notRecorded : `${c} ${row.unit}`}`) };
   });

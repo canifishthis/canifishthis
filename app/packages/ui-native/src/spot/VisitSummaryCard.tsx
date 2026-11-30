@@ -12,10 +12,14 @@ import type { VisitPageVM } from "@app/ui";
 import { LegendRamp } from "../Chrome";
 import { Icon, type IconName } from "../icons";
 import { TYPE } from "../type";
+import { LABEL_SCALE } from "../type";
+import { useScaleUpTo } from "../textScale";
 import { flowRampStops, round, SPACE, type Palette } from "../theme";
 
 export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPageVM["summary"]; palette: Palette; theme: string }) {
   const f = summary.flow;
+  // at a large text size the four tiles go two by two: a tile is never narrower than its figure
+  const large = useScaleUpTo(LABEL_SCALE) > 1.15;
   return (
     <View testID="visit-summary" style={{ gap: SPACE.s3, padding: 14, borderRadius: palette.r.box, borderWidth: 1,
                                            borderColor: palette.line2, backgroundColor: palette.card }}>
@@ -40,16 +44,16 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
       ) : (
         <Text testID="visit-flow-none" style={{ ...TYPE.small, color: palette.sub }}>{summary.noFlow}</Text>
       )}
-      <View style={{ flexDirection: "row", gap: 8 }}>
+      <View testID="visit-tiles" style={{ flexDirection: "row", flexWrap: large ? "wrap" : "nowrap", gap: 8 }}>
         {summary.tiles.map((t) => {
           const icon = (t.key === "air" ? summary.tileIcons.air ?? "cloud" : t.key === "rain" ? "cloudRain" : t.key === "pressure" ? "conditions" : "change") as IconName;
           return (
             <View key={t.key} testID={`visit-tile-${t.key}`} accessible accessibilityLabel={t.said}
-                  style={{ flex: 1, minWidth: 0, minHeight: 84, alignItems: "center", justifyContent: "center", gap: 2, padding: 6,
+                  style={{ flex: 1, minWidth: large ? "45%" : 0, minHeight: 84, alignItems: "center", justifyContent: "center", gap: 2, padding: 6,
                            borderRadius: palette.r.box, backgroundColor: palette.tint }}>
               <Icon name={icon} colour={palette.sub} size={18} />
-              <Text numberOfLines={1} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{t.top}</Text>
-              <Text numberOfLines={1} style={{ ...TYPE.caption, color: palette.sub }}>{t.sub}</Text>
+              <Text numberOfLines={large ? 2 : 1} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{t.top}</Text>
+              <Text numberOfLines={large ? 2 : 1} style={{ ...TYPE.caption, color: palette.sub }}>{t.sub}</Text>
             </View>
           );
         })}

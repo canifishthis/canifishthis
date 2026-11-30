@@ -8,13 +8,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { BackLayerContext, type BackLayers } from "@app/ui";
+import { useState } from "react";
 import type { Folder, FolderStore, Spot, Visit } from "@app/data/spots";
 import { diagnosticRows, environmentError, MENU_WORDS, MY_LOCATION, reportPayload, type ReportWhere } from "@app/core";
 import { LIGHT } from "../theme";
 import { SpotHost } from "./SpotHost";
 import { useSpotEdit } from "./useSpotEdit";
 
-afterEach(cleanup);
+const rereadVisit = vi.hoisted(() => vi.fn());
+vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()), rereadVisit }));
+afterEach(() => { cleanup(); rereadVisit.mockReset(); });
 
 const visit = (n: number): Visit => {
   const at = Date.UTC(2026, 10, 1 + n, 15);
@@ -120,5 +123,133 @@ describe("<SpotHost> the spot's page and a visit's page", () => {
     await act(async () => { fireEvent.click(screen.getByText("Use my location")); });
     expect(screen.getByText(MY_LOCATION.denied)).toBeTruthy();
     expect(screen.getByTestId("spot-parking").textContent).toContain("No parking added.");
+  });
+});
+
+/* ---- (T1317 review) the visit's edit, saved, left, and the day changed ---- */
+const rich = (n: number, over: Partial<Visit> = {}): Visit => ({
+  ...visit(n), rating: 2, clarity: 4, photos: [`photos/v${n}-1.jpg`, `photos/v${n}-2.jpg`],
+  reading: { station: "S", discharge: 42, level: null, percentile: 0.2, at: new Date(Date.UTC(2026, 10, 1 + n, 15)).toISOString() },
+  weather: { tempC: 6, windKph: 8, windDir: null, rain3h: null, pressureHpa: 1012, code: 3, window: null,
+             at: `2026-11-0${1 + n}T08:00` }, ...over });
+const RICH: Spot = { ...SPOT, visits: [rich(1), rich(2)] };
+
+function mountState(over: Partial<React.ComponentProps<typeof SpotHost>> = {}, save?: (s: Spot) => Promise<void>) {
+  const stack: (() => void)[] = [];
+  const layers: BackLayers = { register: (close) => { stack.push(close); return () => { const i = stack.indexOf(close); if (i >= 0) stack.splice(i, 1); }; },
+                               back: () => { stack.at(-1)?.(); return stack.length > 0; } };
+  const toTab = vi.fn();
+  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab } as never;
+  const saved: Spot[] = [];
+  function Harness() {
+    const [spot, setSpot] = useState<Spot>(RICH);
+    const spotEdit = useSpotEdit(undefined, RICH.id);
+    return (
+      <BackLayerContext.Provider value={layers}>
+        <SpotHost viewing={spot} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
+                  dayFlow={{ view: null, onAsk: null }} show={() => {}} theme="light"
+                  onSaveSpot={async (s) => { await save?.(s); saved.push(s); setSpot(s); }} {...over} />
+      </BackLayerContext.Provider>);
+  }
+  render(<Harness />);
+  return { saved, toTab };
+}
+const openEditAgain = () => fireEvent.click(screen.getByLabelText("Edit visit"));
+const openEdit = () => { fireEvent.click(screen.getByTestId("visit-card-v2")); fireEvent.click(screen.getByLabelText("Edit visit")); };
+
+describe("<SpotHost> a visit's edit (T1317 review)", () => {
+  it("Save writes the DRAFT's notes, stars, clarity and photos to that visit alone: the other visit and the frozen record are untouched", async () => {
+    const { saved } = mountState();
+    openEdit();
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Two fish" } });
+    fireEvent.click(screen.getByTestId("visit-stars-5"));
+    fireEvent.click(screen.getByTestId("visit-drops-1"));
+    fireEvent.click(screen.getByLabelText(/Remove photo 1\b/i));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved).toHaveLength(1);
+    const [v1, v2] = [saved[0]!.visits.find((v) => v.id === "v1")!, saved[0]!.visits.find((v) => v.id === "v2")!];
+    expect(v1).toEqual(RICH.visits[0]);
+    expect([v2.notes, v2.rating, v2.clarity, v2.photos]).toEqual(["Two fish", 5, 1, ["photos/v2-2.jpg"]]);
+    expect([v2.reading, v2.weather, v2.visitedAt, v2.id]).toEqual([RICH.visits[1]!.reading, RICH.visits[1]!.weather, RICH.visits[1]!.visitedAt, "v2"]);
+    expect(screen.getByTestId("visit-title")).toBeTruthy();   // saved: the edit is over, the page stays
+  });
+
+  it("Cancel with a change asks first (notes, and a removed photo alone); with none it just leaves", () => {
+    mountState();
+    openEdit();
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.queryByLabelText("Unsaved changes")).toBeNull();
+    openEditAgain();
+    fireEvent.click(screen.getByLabelText(/Remove photo 2\b/i));
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.getByLabelText("Unsaved changes")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Unsaved changes").querySelector("button[aria-label='Discard']")!);
+    openEditAgain();
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "x" } });
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.getByLabelText("Unsaved changes")).toBeTruthy();
+  });
+
+  it("a tab pressed with an unsaved edit asks before it leaves; Discard then goes", () => {
+    const { toTab } = mountState();
+    openEdit();
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "x" } });
+    fireEvent.click(screen.getByLabelText("Conditions"));
+    expect(toTab).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Unsaved changes").querySelector("button[aria-label='Discard']")!);
+    expect(toTab).toHaveBeenCalledWith("conditions");
+  });
+
+  it("a day moved earlier is READ AGAIN for the new day and saved with that record; the visit keeps its notes and ratings", async () => {
+    const reread = { ...RICH, visits: [RICH.visits[0]!, { ...RICH.visits[1]!, visitedAt: RICH.visits[1]!.visitedAt - 86_400_000, weather: null }] };
+    rereadVisit.mockResolvedValue({ spot: reread, ok: true });
+    const { saved } = mountState({ visitSources: { source: {} as never } });
+    openEdit();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(rereadVisit).toHaveBeenCalledTimes(1);
+    expect(rereadVisit.mock.calls[0]![2]).toBe(RICH.visits[1]!.visitedAt - 86_400_000);
+    expect(saved[0]).toBe(reread);
+  });
+
+  it("a day moved and the read FAILS: the old record is kept, the failure reported, and the page says its readings are of the old day and hides the hours, tiles and band", async () => {
+    rereadVisit.mockRejectedValue(new Error("offline"));
+    const { saved } = mountState({ visitSources: { source: {} as never } });
+    openEdit();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    const v2 = saved[0]!.visits.find((v) => v.id === "v2")!;
+    expect([v2.visitedAt, v2.reading, v2.weather]).toEqual([RICH.visits[1]!.visitedAt - 86_400_000, RICH.visits[1]!.reading, RICH.visits[1]!.weather]);
+    expect(screen.getByTestId("visit-stale").textContent).toContain("not this visit's day");
+    expect(screen.queryByTestId("visit-summary")).toBeNull();
+    expect(screen.queryByTestId("legend-ramp")).toBeNull();
+    expect(screen.queryByTestId("visit-cell-flow-at")).toBeNull();
+  });
+
+  it("removing a visit goes back to the spot only when the save worked; a failed save stays on the visit and says so", async () => {
+    let fail = true;
+    mountState({}, async () => { if (fail) throw new Error("disk full"); });
+    fireEvent.click(screen.getByTestId("visit-card-v2"));
+    const remove = async () => {
+      fireEvent.click(screen.getByTestId("page-more"));
+      fireEvent.click(screen.getByTestId("menu-remove"));
+      await act(async () => { fireEvent.click(screen.getByLabelText("Confirm remove visit").querySelector("button[aria-label='Remove']")!); });
+    };
+    await remove();
+    expect(screen.getByTestId("visit-title")).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fail = false;
+    await remove();
+    expect(screen.getByTestId("spot-title")).toBeTruthy();
+  });
+});
+
+describe("<SpotHost> the spot's name (T1317 review)", () => {
+  it.each([["  Name  ", "Name"], ["   ", ""], ["", ""]])("saves %j as %j: trimmed, and a cleared name is untitled", async (typed, saved) => {
+    const { saved: out } = mountState();
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    fireEvent.change(screen.getByLabelText("Name this spot"), { target: { value: typed } });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(out[0]!.title).toBe(saved);
   });
 });

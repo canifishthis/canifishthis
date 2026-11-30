@@ -48,6 +48,8 @@ export interface VisitPageProps {
   back: string; onBack: () => void;
   dayFlow?: { view: DayFlowView | null; onAsk: (() => void) | null };
   onRefresh?: () => void; refreshing?: boolean;
+  /** read the day's record again (the page says its record is of another day) */
+  onReread?: () => void;
   /** the ⋯ rows: remove this visit (the spot has another), report a problem */
   onRemove?: () => void; onReport?: () => void;
   error: string | null;
@@ -131,7 +133,13 @@ export function VisitPage(p: VisitPageProps) {
         </View>
       )}
 
-      {!editing && <VisitSummaryCard summary={vm.summary} palette={palette} theme={p.theme} />}
+      {!editing && vm.stale && (
+        <View testID="visit-stale" accessibilityRole="alert" style={{ gap: 10, padding: 14, borderRadius: palette.r.box, backgroundColor: palette.tint }}>
+          <Text style={{ ...TYPE.small, color: palette.ink }}>{vm.stale}</Text>
+          {p.onReread && <Button palette={palette} kind="small" label={W.visit.readAgain} onPress={p.onReread} />}
+        </View>
+      )}
+      {!editing && !vm.stale && <VisitSummaryCard summary={vm.summary} palette={palette} theme={p.theme} />}
 
       <Block palette={palette} title={W.visit.notes}>
         {editing && p.onNotes ? (

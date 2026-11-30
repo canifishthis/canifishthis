@@ -6,7 +6,7 @@
 import { createElement, forwardRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Platform } from "react-native";
+import { PixelRatio, Platform } from "react-native";
 import { SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
 import { spotPageView, visitPageView } from "@app/ui";
 import type { Spot, Visit } from "@app/data/spots";
@@ -211,5 +211,24 @@ describe("Save rides above the iPhone keyboard (T723) in every text field of the
     const id = fields.map((f) => f.inputAccessoryViewID).find(Boolean) as string;
     fireEvent.click(screen.getByTestId(`${id}-save`));
     expect(save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("at the largest text size (T1317 review)", () => {
+  it("the table's cells and names grow with the text, and the four tiles go two by two", () => {
+    const AT = Date.UTC(2026, 10, 28, 14, 30);
+    const v: Visit = { ...visit(1), visitedAt: AT, weather: { tempC: 6, windKph: 8, windDir: null, rain3h: null, pressureHpa: 1012, code: 3, at: "2026-11-28T07:00", window: null } };
+    const s = spot([v]);
+    const draw = () => render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(s, "v1", NOW)} record={visitSpot(s, "v1")} back="x" onBack={() => {}}
+                                          error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    const width = () => (screen.getByTestId("visit-cell-air-at").getAttribute("style") ?? "").match(/width: (\d+)px/)?.[1];
+    const wrap = () => screen.getByTestId("visit-tiles").getAttribute("style") ?? "";
+    draw();
+    expect([width(), wrap().includes("flex-wrap: wrap")]).toEqual(["56", false]);
+    cleanup();
+    const spy = vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
+    draw();
+    expect([width(), wrap().includes("flex-wrap: wrap")]).toEqual(["73", true]);
+    spy.mockRestore();
   });
 });

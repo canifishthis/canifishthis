@@ -11,7 +11,7 @@ import { now, shiftVisitDay, spotBack, spotReportWhere, type ReportWhere } from 
 import type { MutableRefObject } from "react";
 import { useState } from "react";
 import { View } from "react-native";
-import { nextRating, parkingHere, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
+import { nextRating, parkingHere, rereadVisit, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
          useSpotShare, visitPageView, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
 import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withVisit, type FolderStore, type Spot } from "@app/data/spots";
 import type { AddVisitOptions } from "@app/ui";
@@ -37,7 +37,7 @@ const same = (a?: Point | null, b?: Point | null) => (a?.lat ?? null) === (b?.la
 
 export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlow, photos, onSaveSpot, onDeleteSpot,
                            onRefreshSpots, refreshing, show, onAddVisit, tiles, theme, locate, names, folders: folderStore,
-                           onReport, sharePort }: {
+                           onReport, sharePort, visitSources }: {
   viewing: Spot; spotEdit: ReturnType<typeof useSpotEdit>; nav: ShellNav; palette: Palette;
   camera: MutableRefObject<Camera>;
   like: ReturnType<typeof useLikeVisit>; dayFlow: DayFlowBlock;
@@ -50,7 +50,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   show: (s: Spot) => void;
   /**
    * (T1317) "+ Add a visit": the add flow, entered at its step 3 for this spot (the Shell's route). Absent: no button.
-   * `visitSources` (the Shell's old wire) is no longer read: this host reads no visit.
+   * `visitSources`: what a visit's day change reads the day with (`rereadVisit`); absent, a changed day keeps its old record, said as such.
    */
   onAddVisit?: (id: string) => void;
   visitSources?: AddVisitOptions | null;
@@ -89,9 +89,22 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
     || (visitEdit !== null && (visitEdit.visitedAt !== shown.visitedAt || visitEdit.rating !== shown.rating
                                || visitEdit.clarity !== shown.clarity || visitEdit.notes !== shown.notes
                                || photoEdit.refs.join("\n") !== shown.photos.join("\n")));
-  const saveOr = async (next: Spot) => {
-    try { await onSaveSpot!(next); setSpotError(null); }
-    catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e)); }
+  /** Save; true only when it was written (a caller that goes on after it goes on only then) */
+  const saveOr = async (next: Spot): Promise<boolean> => {
+    try { await onSaveSpot!(next); setSpotError(null); return true; }
+    catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e)); return false; }
+  };
+  /**
+   * (T1317 review) A VISIT'S DAY CHANGED: its record is read again for the new day (`rereadVisit`). A read that fails or finds nothing
+   * (offline) is reported and the OLD record is kept, which the visit's page says is of another day and hides (`visitPageView`).
+   */
+  const reread = async (spot: Spot, id: string, at: number): Promise<Spot> => {
+    if (!visitSources) return spot;
+    try {
+      const r = await rereadVisit(spot, id, at, visitSources);
+      if (!r.ok) reportFailure(new Error("A visit's day was changed and its readings could not be read again"));
+      return r.spot;
+    } catch (e) { reportFailure(e); return spot; }
   };
   // an unsaved edit's added photos go with it; after a save there are none left to delete
   const endSpotEdit = () => { setEdit(null); setParkingNotice(null); setPickingFolder(null); };
@@ -145,7 +158,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               onSave={edit && onSaveSpot ? async () => {
                 try {
                   const { parking: _was, ...rest } = viewing;
-                  const base: Spot = { ...rest, ...(edit.parking ? { parking: edit.parking } : {}), title: edit.title || viewing.title,
+                  const base: Spot = { ...rest, ...(edit.parking ? { parking: edit.parking } : {}), title: edit.title.trim(),
                                        about: edit.about, updatedAt: now() };
                   await onSaveSpot(moveSpot(base, folders, edit.folder));
                   setEdit(null); setParkingNotice(null); setSpotError(null);
@@ -189,10 +202,10 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                photoStore={photos?.store} back={spotLabel(viewing)} onBack={() => setShownVisit(null)}
                dayFlow={dayFlow} onRefresh={onRefreshSpots && (() => onRefreshSpots())} refreshing={refreshing}
                onRemove={onSaveSpot && viewing.visits.length > 1 ? async () => {
-                 await saveOr(removeVisit(viewing, openId));
-                 setShownVisit(null);
+                 if (await saveOr(removeVisit(viewing, openId))) setShownVisit(null);
                } : undefined}
                onReport={report} error={errorLine}
+               onReread={onSaveSpot && visitSources ? async () => { await saveOr(await reread(viewing, shown.visitId, shown.visitedAt)); } : undefined}
                edit={visitEdit} dirty={dirty} photoEdit={visitEdit ? photoEdit : undefined}
                onEdit={onSaveSpot && (() => {
                  setVisitEdit({ visitedAt: shown.visitedAt, rating: shown.rating, clarity: shown.clarity, notes: shown.notes });
@@ -201,9 +214,11 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                })}
                onSave={visitEdit && onSaveSpot ? async () => {
                  try {
-                   await onSaveSpot(withVisit({ ...viewing, updatedAt: now() }, shown.visitId,
-                                              { ...shown, visitedAt: visitEdit.visitedAt, rating: visitEdit.rating, clarity: visitEdit.clarity,
-                                                notes: visitEdit.notes, photos: [...photoEdit.refs] }));
+                   let next = withVisit({ ...viewing, updatedAt: now() }, shown.visitId,
+                                        { ...shown, visitedAt: visitEdit.visitedAt, rating: visitEdit.rating, clarity: visitEdit.clarity,
+                                          notes: visitEdit.notes, photos: [...photoEdit.refs] });
+                   if (visitEdit.visitedAt !== shown.visitedAt) next = await reread(next, shown.visitId, visitEdit.visitedAt);
+                   await onSaveSpot(next);
                    photoEdit.committed();
                    setVisitEdit(null); setSpotError(null);
                    if (pendingTab) goTab(pendingTab);

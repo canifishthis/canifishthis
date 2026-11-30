@@ -2,30 +2,34 @@
  * (T1317, owner 2026-11-30: "will start by showing the far right with hour before and after and now") THE ONE TABLE, drawn from
  * `visitTable` (core, from the visit's frozen record): a pinned column of row names, the days of the week before and then the hour
  * before / at / after scrolling sideways, OPENING scrolled to the far right (the hours), the visit's own hour highlighted. A cell the
- * record does not hold is a dash and is read aloud as "not recorded".
+ * record does not hold is drawn empty and is read aloud as "not recorded".
  */
 import { useRef } from "react";
 import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { Text } from "../Text";
 import { SPOT_PAGE_WORDS as W, type VisitTable } from "@app/core";
-import { TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
+import { useScaleUpTo } from "../textScale";
 import type { Palette } from "../theme";
 
 const NAME_W = 74;
 const CELL_W = 56;
 const ROW_H = 30;
+/** (T1317 review) the cells grow with the system text size, up to the app's label cap, so a larger figure is whole, never cut */
 
 export function VisitTableView({ table, palette }: { table: VisitTable; palette: Palette }) {
+  const k = useScaleUpTo(LABEL_SCALE);
+  const NAME = Math.round(NAME_W * k), CELL = Math.round(CELL_W * k), ROW = Math.round(ROW_H * k);
   const scroller = useRef<ScrollViewInstance | null>(null);
   const head = { ...TYPE.caption, fontSize: 11, textAlign: "center", color: palette.sub } as const;
   return (
     <View testID="visit-table" accessibilityLabel={W.visit.tableLabel} style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.line }}>
         {/* the pinned names */}
-        <View style={{ width: NAME_W, borderRightWidth: 1, borderColor: palette.ink }}>
-          <View style={{ height: ROW_H }} />
+        <View style={{ width: NAME, borderRightWidth: 1, borderColor: palette.ink }}>
+          <View style={{ height: ROW }} />
           {table.rows.map((r) => (
-            <View key={r.key} style={{ height: ROW_H, justifyContent: "center" }}>
+            <View key={r.key} style={{ height: ROW, justifyContent: "center" }}>
               <Text numberOfLines={1} style={{ ...TYPE.small, color: palette.ink }}>{`${r.label}`}</Text>
             </View>
           ))}
@@ -34,9 +38,9 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
                     // OPEN ON THE HOURS: once the content is laid out, the far right
                     onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
           <View>
-            <View style={{ flexDirection: "row", height: ROW_H, alignItems: "center" }}>
+            <View style={{ flexDirection: "row", height: ROW, alignItems: "center" }}>
               {table.cols.map((c) => (
-                <View key={c.key} style={{ width: CELL_W, height: ROW_H, justifyContent: "center",
+                <View key={c.key} style={{ width: CELL, height: ROW, justifyContent: "center",
                                            borderLeftWidth: c.group === "hour" && c.key === "before" ? 1 : 0, borderColor: palette.ink,
                                            backgroundColor: c.at ? palette.tint : "transparent" }}>
                   <Text numberOfLines={1} style={{ ...head, fontWeight: c.at ? "700" : "400", color: c.at ? palette.ink : palette.sub }}>{c.head}</Text>
@@ -44,12 +48,12 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
               ))}
             </View>
             {table.rows.map((r) => (
-              <View key={r.key} testID={`visit-table-row-${r.key}`} style={{ flexDirection: "row", height: ROW_H, alignItems: "center" }}>
+              <View key={r.key} testID={`visit-table-row-${r.key}`} style={{ flexDirection: "row", height: ROW, alignItems: "center" }}>
                 {r.cells.map((cell, i) => {
                   const c = table.cols[i]!;
                   return (
                     <View key={c.key} testID={`visit-cell-${r.key}-${c.key}`} accessible accessibilityLabel={r.said[i]}
-                          style={{ width: CELL_W, height: ROW_H, justifyContent: "center",
+                          style={{ width: CELL, height: ROW, justifyContent: "center",
                                    borderLeftWidth: c.group === "hour" && c.key === "before" ? 1 : 0, borderColor: palette.ink,
                                    backgroundColor: c.at ? palette.tint : "transparent" }}>
                       <Text aria-hidden style={{ ...TYPE.figure, fontSize: 13, textAlign: "center", color: cell === "" ? palette.faint : palette.ink }}>

@@ -4,7 +4,7 @@
  * cards newest first); a visit's page holds that day (stars, clarity, the summary, notes, photos, the one table, the two
  * folds last). The older words of the spot screen stay in `spotWords.ts`; only what these two pages add is here.
  */
-import { bcFields, pad2, spotDay } from "./day";
+import { bcFields, pad2, spotDay, spotIsoDay } from "./day";
 import { monthAbbr } from "./flow";
 import { SPOT_WORDS } from "./spotWords";
 import { CLARITY, RATING } from "./spotVisits";
@@ -52,7 +52,7 @@ export const SPOT_PAGE_WORDS = {
     close: "Close the menu",
   },
   /** the folder picker opened by Move to folder */
-  folderPick: { title: "Move to folder", none: "Not in a folder", cancel: "Cancel",
+  folderPick: { title: "Move to folder", cancel: "Cancel",
                 failed: "The folders could not be read, so this spot was not moved." },
   /** what the share sends: said under the buttons when the water has no page */
   /** the visit card */
@@ -64,8 +64,6 @@ export const SPOT_PAGE_WORDS = {
        stars === null ? "day not rated" : `day ${stars} of ${RATING.max} stars`,
        clarity === null ? "clarity not said" : `water ${clarity} of ${CLARITY.max} (${CLARITY.words[clarity - 1]})`,
        flow].filter((x): x is string => !!x).join(", ") + ".",
-    photos: (n: number): string => (n === 1 ? "1 photo" : `${n} photos`),
-    noNotes: "No notes.",
   },
   /** a visit's page */
   visit: {
@@ -98,6 +96,10 @@ export const SPOT_PAGE_WORDS = {
     rows: { flow: { label: "Flow", unit: "m³/s" }, air: { label: "Air", unit: "°C" }, rain: { label: "Rain", unit: "mm" },
             wind: { label: "Wind", unit: "km/h" }, cloud: { label: "Cloud", unit: "%" },
             pressure: { label: "Pressure", unit: "hPa" } },
+    /** the record on the page is of another day than the visit's (its day was changed and the readings could not be read again) */
+    staleDay: (day: string): string =>
+      `The readings below are for ${spotIsoDay(day)}, not this visit's day. They could not be read again, so the hours and the summary are not shown.`,
+    readAgain: "Read the day again",
     blank: "—",
     notRecorded: "not recorded",
   },
