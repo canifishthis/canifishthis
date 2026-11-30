@@ -4,6 +4,8 @@
 # expo-location, react-native-svg, react-android, the MapLibre AAR, WorkManager, Room, Gson, OkHttp) still apply; these
 # cover what they miss. (T1027) expo-notifications, expo-task-manager, expo-background-task and pdfiumandroid are the
 # exception: R8 skips their own rules (whole-package keeps) and rules 8-10 below restate what they need.
+# (T1330) `reloadAppAsync` (the data update's restart, apps/mobile envStore.native.ts) needs no rule here: expo's own
+# consumer rule keeps the reflection path it reaches; one reload is walked on an R8 release build (34b).
 # AGP 8+ runs R8 in FULL mode: a `-keep class X` keeps X's name but NOT its no-argument constructor, which is the T250 crash.
 #
 # Resource shrinking (android.enableShrinkResourcesInReleaseBuilds) stays OFF: React Native resolves the JS bundle's images,

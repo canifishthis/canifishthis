@@ -1,11 +1,10 @@
 # T1267 — Depth: the vector zips into SOURCE, hash-checked; the frozen accepted placings file
 
-Status: IN REVIEW — code (725b614a8, d64b8de39, ffc214880) and the freeze (c6d40d956: 322 rows from fitter v5, main 0574ac7b8, and the 04:25 marks) on their branches, in the PR lane; owner: see ## Owner
+Status: DONE — shipped in 0.10.0: code 725b614a8 d64b8de39 ffc214880 c6d40d956 (the freeze; the rows since then are T1295's); the seven unnamed lakes go on in T1296 (J)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1267 | Depth: the vector zips into SOURCE, hash-checked; the frozen accepted placings file | IN REVIEW — owner: see ## Owner | 725b614a8 d64b8de39 ffc214880 c6d40d956 | PRs (code, then the freeze); owner: his look at the 3 adjustments beyond the 5 % stretch, the 5 lakes with no FWA name, the 167 unmarked review charts |
-
+| T1267 | Depth: the vector zips into SOURCE, hash-checked; the frozen accepted placings file | DONE | 725b614a8 d64b8de39 ffc214880 c6d40d956 | —; the seven unnamed lakes: T1296 J |
 Source: owner 2026-11-28, "we want the vector maps in for it" (0.10.0); his rule: nothing of a lake's depth ships without
 its placing in the frozen curated file. Which placings, his words: "every high one plus all the ones i review. in the
 end it should be all of them" and "Ship them with the high ones". Parent T201 (the order, the licence); the fitter is
@@ -62,7 +61,7 @@ unmarked, 12 not placed, 5 with no FWA name (no registry item), 2 older surveys,
 
 ## Owner
 
-- [ ] 2026-11-28 — Depth lines for 0.10.0, three looks: (A) his three adjustments beyond the fitter's 5 % stretch, applied
+- [x] 2026-11-28 — Depth lines for 0.10.0, three looks: (A) his three adjustments beyond the fitter's 5 % stretch, applied
   exactly as saved: Abruzzi x0.84, Green 00028901 x0.81, Fire x1.11; (B) five charts whose lakes FWA does not name, so
   no depth ships for them: Beaver 00020301, Robinson 00163001, Sawmill 00205501, Summit 00235601, Campbell 00305501;
-  (C) the 167 review charts still unmarked on the page. Default: (A) ships as saved, (B) held out, (C) wait for his marks.
+  (C) the 167 review charts still unmarked on the page. Default: (A) ships as saved, (B) held out, (C) wait for his marks. → "now for q1) A they all look right q2) A - assuming they matched then yes to all. q3)A -all of it." (2026-11-30)

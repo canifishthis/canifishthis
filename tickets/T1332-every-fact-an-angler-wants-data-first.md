@@ -61,7 +61,7 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [x] 2026-11-30 — Coho, chum, sockeye, pink (not book species) in "Fish seen here"? → "yes salmon should show in fish
   seen here list" (2026-11-30). Also: "another thing that we want to do while in info card (T1301 C ...)": the UI chat.
 - [x] 2026-11-30 — Brotli / zstd for these facts (-11 % / -6 %, a new decoder) → "maybe brotli and zstd will help with
-  other parts of the app though so this could be a future ticket to look at" (2026-11-30): T1330; gzip here.
+  other parts of the app though so this could be a future ticket to look at" (2026-11-30): T1335 (was T1330, renumbered: main took T1330); gzip here.
 - [x] 2026-11-30 — Release files: three by licence, or one? → "it shoul djust be a single release file i think" and
   "should handle credits the same way we have handled other credits in the past? communicate with the data reformat chat
   too" (2026-11-30): ONE file `water-facts`, each source credited on the Credits page + NOTICE as before.

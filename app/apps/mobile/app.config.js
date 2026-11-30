@@ -39,9 +39,15 @@ if (production && require("./plugins/with-r8").r8OffReason() !== null) {
 
 // (T420) with MLN_LOCAL_MAVEN set, MapLibre's own plugin is told the local SDK version (with-local-maplibre.js adds the repo)
 const localMaplibre = process.env.MLN_LOCAL_MAVEN ? require("./plugins/with-local-maplibre").localVersion(process.env.MLN_LOCAL_MAVEN) : null;
-const withLocalMaplibreVersion = (plugins) => !localMaplibre ? plugins : plugins.map((p) =>
+// (T1326) every iPhone build carries the pinned MapLibre iOS release (app/tools/maplibre-ios/pin.env), whatever the
+// platform being configured: the binding's ios.nativeVersion becomes the Podfile's $MLRN_NATIVE_VERSION (its own 6.31.0 otherwise)
+const iosPin = Object.fromEntries(readFileSync(join(__dirname, "../../tools/maplibre-ios/pin.env"), "utf8").split("\n")
+  .map((l) => /^([A-Z_]+)=(\S+)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2]]));
+if (!iosPin.MLN_IOS_VERSION) throw new Error("app.config.js: app/tools/maplibre-ios/pin.env names no MLN_IOS_VERSION");
+const withLocalMaplibreVersion = (plugins) => plugins.map((p) =>
   Array.isArray(p) && p[0] === "@maplibre/maplibre-react-native"
-    ? [p[0], { ...p[1], android: { ...p[1]?.android, nativeVersion: localMaplibre } }] : p);
+    ? [p[0], { ...p[1], ios: { ...p[1]?.ios, nativeVersion: iosPin.MLN_IOS_VERSION },
+        ...(localMaplibre ? { android: { ...p[1]?.android, nativeVersion: localMaplibre } } : {}) }] : p);
 
 // (T739) No Android push (owner 2026-11-16 12:08, on Firebase: "we dont want this right now"): no `google-services.json`,
 // no Firebase config here; push is iPhone only (APNs, `src/pushToken.ios.ts`).

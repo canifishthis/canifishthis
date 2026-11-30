@@ -34,8 +34,8 @@ def _the_layers(request):
         need(request, "source", SOURCE.fwa_gpkg, GPKG_HINT)
         if not (_has(pd_.LAYER) and _has("streams")):
             pytest.fail(f"missing source: the {pd_.LAYER} and streams layers in "
-                        f"{SOURCE.fwa_gpkg} — make it with: "
-                        f"python -m data.fetch_data --layers pfma_areas", pytrace=False)
+                        f"{SOURCE.fwa_gpkg} — restore it with: "
+                        f"python -m pipeline.tools.source_pins fetch", pytrace=False)
 
 
 def test_basin_is_a_prefix_of_the_watershed_code():

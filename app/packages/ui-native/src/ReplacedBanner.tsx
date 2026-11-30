@@ -1,8 +1,8 @@
 /**
  * (T1016) THIS PAGE IS OLDER THAN WHAT THE SERVER SERVES, said once: a slim bar over the app (the slow / offline bar's
  * look, `NetBanner`) with the line and its one action (core `REPLACED_WORDS`, picked by `@app/ui` `useReplacedNotice`).
- * Pressing it does the action: the data notice puts the live release in use (the app's in-session apply), the code
- * notice reloads the page. Nothing when no notice is raised.
+ * Pressing it does the action: the data notice reloads the page onto the live release (the app's one restart, T1330),
+ * the code notice reloads the page. Nothing when no notice is raised.
  */
 import { View } from "react-native";
 import type { ReplacedNotice } from "@app/ui";

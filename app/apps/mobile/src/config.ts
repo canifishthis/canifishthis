@@ -13,10 +13,11 @@
  * and feed join on section and station ids, and a mixed set colours nothing.
  */
 import { Platform } from "react-native";
-import { APP_ENVS, IMAGERY, resolveAppVersion, versionLine, type AppEnv } from "@app/core";
+import { APP_ENVS, IMAGERY, resolveAppVersion, UPDATE_WORDS, versionLine, type AppEnv } from "@app/core";
 import { imageryTiles } from "@app/map/colours";
 import { crashUrlFor, endpointsFor, pushUrlFor, reportUrlFor, resolveChannel, resolveEnv, UPDATE_CHANNELS, type UpdateChannel } from "./env";
 import { channelStore, envStore, restart } from "./envStore";
+import { sayStuck } from "./restartStuck";
 import { onEmulator } from "./emulator";
 
 const SWITCHABLE = __DEV__ || process.env.EXPO_PUBLIC_ENV_SWITCH === "1";
@@ -89,7 +90,7 @@ export const MENU_INFO = {
     about: { env: APP_ENV.env, built: APP_ENV.built, origin: APP_ENV.origin, switchable: APP_ENV.switchable },
     // (T423) a choice kept earlier but not yet in force (an installed build reads it on the next start)
     pending: SWITCHABLE ? storedEnv() : null,
-    pick: (env: AppEnv) => { envStore.write(env); if (env !== APP_ENV.env) restart(); },
+    pick: (env: AppEnv) => { envStore.write(env); if (env !== APP_ENV.env) restart({ stuck: sayStuck(UPDATE_WORDS.restartStuckChoice) }); },
   },
 } as const;
 
@@ -121,5 +122,5 @@ export const PUSH_URL = pushUrlFor(REPORT_URL);
 /** (T251) Pick the update channel (a switchable build): kept, applied on the next start. Throws when it cannot be kept (T423). */
 export function pickChannel(c: string): void {
   channelStore.write(c);
-  if (c !== UPDATE_CHANNEL) restart();
+  if (c !== UPDATE_CHANNEL) restart({ stuck: sayStuck(UPDATE_WORDS.restartStuckChoice) });
 }

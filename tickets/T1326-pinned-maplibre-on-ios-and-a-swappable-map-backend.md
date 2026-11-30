@@ -3,7 +3,7 @@ Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1326 | The pinned MapLibre on iPhone too, behind a swappable map backend | OPEN | — | FIRST in the next build, before any Mapbox swap: measure iOS, pin it, one backend seam |
+| T1326 | The pinned MapLibre on iPhone too, behind a swappable map backend | OPEN | — | iOS pin to ios-v7.1.0 built (PR open); owner's first iPhone build proves it compiles; the swappable backend moved to a new agent |
 
 Owner 2026-11-29: "But the map libre build needs to be on iOS too.... It is all mobile apps it is on", then: "this Is something very important to do next build. Even if mapbox swaps in we want to do this fix first so that it is a swappable backend in case we need to pivot from mapbox."
 Found at the 0.10.0 production build: only Android carries the pinned MapLibre (`app/tools/maplibre-android/pin.env`, T978: upstream main 13.7.1-main.3a6b955 for the feature-state fix, upstream PR 4919). The iPhone build links the binding's own MapLibre iOS 6.31.0 by Swift Package (`@maplibre/maplibre-react-native` 11.5.0), unpinned by us and never measured for the same defect ("iOS never carried the patch", T893). 0.9.0 and 0.10.0 (47) shipped to TestFlight that way.
@@ -47,3 +47,31 @@ Acceptance is revised accordingly: "the measurement is kept with the ticket" is 
 - Heavy jobs collide (pod install, xcodebuild): all go through `scripts/heavy.sh`, one at a time.
 
 **5. Size and model.** Size L, about 10 files. Sonnet: the app seam, the engine folder, `Map.native.tsx`, `adapters/native.ts`, tests and docs. Opus: `pin.env`, `build-ios-testflight.sh` and the iOS guard (a release gate).
+
+## Change of plan (owner 2026-11-29, after the build chat stopped on the plan)
+
+The build chat found the plan's iOS pin unbuildable and stopped; the owner then ruled:
+- **iOS pin = `ios-v7.1.0`, not the Android commit.** iOS MapLibre is a prebuilt Swift package fetched by exact release
+  (`maplibre-gl-native-distribution`, 6.31.0 in the binding's own podspec); no iOS package was ever cut from Android's
+  3a6b955 (an unreleased main commit), so "the same commit" meant compiling the framework from source. `ios-v7.1.0`
+  (2026-11-25) is ahead of 9cf8446d (the feature-state fix, upstream PR #4919, in its release notes) and of 3a6b955, so the
+  iPhone gets the fix. Pin: `app/tools/maplibre-ios/pin.env`; app.config.js passes it as the binding's `ios.nativeVersion`
+  (the Podfile's `$MLRN_NATIVE_VERSION`); `build-ios-testflight.sh` refuses a Podfile and an archive (Package.resolved,
+  `app/tools/check-resolved-maplibre.mjs`) naming another version. Both platforms now have the fix, by different
+  routes: Android a main commit, iPhone a release.
+- **The swappable backend (plan items 3 and the engine files) is OUT of this ticket**: a new agent takes it, with
+  `refactor/T1154-engine-switch` (two unreviewed commits: `EXPO_PUBLIC_MAP_ENGINE` validation) and the Mapbox decision.
+- **The Info.plist check** no longer needs a hand-set `MLN_LOCAL_MAVEN`: its config read names itself
+  (`CANIFISHTHIS_CONFIG_READ_ONLY=ios-built-plist-check`, set inside `check-built-plist.mjs`) and the Android guard stands
+  aside for that read only.
+- **The distribute step already runs** in `build-ios-testflight.sh` (after the version files, unless `--no-distribute`);
+  the ticket's "stops after the upload" was stale. A test pins it.
+- **Android has a release with the fix too:** `android-v13.8.0` (2026-11-26) is ahead of 9cf8446d. Android's pin could
+  move from the main commit to that tag (`app/tools/maplibre-android/pin.env` says how); not done here.
+
+Revised acceptance: an iPhone build names its pinned MapLibre (7.1.0) and refuses another; the owner's build runs the map
+and he confirms it works. **Unverified:** nothing here compiled iOS. The binding's patch
+(`patches/@maplibre__maplibre-react-native@11.5.0.patch`, 9 iOS files incl. its own tile-id code) was written against MapLibre
+iOS 6.31 and iOS 7 is a major version (needs iOS 15.5+, the app targets 16.4; `Mapbox.h` is gone, the binding imports
+`MapLibre.h`): the owner's `scripts/heavy.sh ios-build 20 -- deploy/staging/build-ios-testflight.sh --no-upload` is the first
+compile. A compile error there is reported, not worked around.

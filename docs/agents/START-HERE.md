@@ -15,7 +15,7 @@ A new chat reads, in order:
    - `docs/agents/restart/hardening.md`: the hardening build chat (T1164, T1167, T1073, T1163, T1168, T1156, T1166).
    - `docs/agents/restart/map-engine.md`: the map engine build chat (T1154, the engine seam).
    - Not yet moved into `restart/` (their chats edit them where they are): `docs/agents/RESTART-repo-move-chat.md`,
-     `docs/agents/RESTART-store-content-chat.md`; `docs/agents/RESTART-091-chat.md` is closed (0.10.0 shipped);
+     `docs/agents/RESTART-store-content-chat.md`;
      the iOS release chat is retired (2026-11-25), its hand-over is `docs/agents/RESTART-ios-release-chat.md`.
 3. What changed last: the top entry of `docs/agents/STATUS.md`.
 4. The work: `docs/views/LEDGER.md` (rows in work; closed rows `views/DONE.md`) and `docs/views/OWNER.md`

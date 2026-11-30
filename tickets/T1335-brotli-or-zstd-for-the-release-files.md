@@ -1,10 +1,10 @@
-# T1330 — Brotli or zstd for the release files: measure what a second decoder would save across the app
+# T1335 — Brotli or zstd for the release files: measure what a second decoder would save across the app
 
 Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1330 | Brotli or zstd for the release files: measure what a second decoder would save across the app | OPEN | — | measure every release file and the tiles' transfer under brotli / zstd vs gzip -9, against the decoder's cost |
+| T1335 | Brotli or zstd for the release files: measure what a second decoder would save across the app | OPEN | — | measure every release file and the tiles' transfer under brotli / zstd vs gzip -9, against the decoder's cost |
 
 Source: owner 2026-11-30, on the T1332 size study (water facts: brotli -11 %, zstd -6 % over gzip -9; a brotli decoder
 carries a ~120 K dictionary): "maybe brotli and zstd will help with other parts of the app though so this could be a

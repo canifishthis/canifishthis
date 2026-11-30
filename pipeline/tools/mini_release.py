@@ -142,7 +142,7 @@ def _pt(x, y):
 # ------------------------------------------------------------------------------------------------- the GeoPackages
 
 def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
-    """Write `fwa.gpkg` and `coast.gpkg` from the world into `out_dir` (created; existing files replaced). The layers,
+    """Write `world.gpkg` and `world_coast.gpkg` from the world into `out_dir` (created; existing files replaced). The layers,
     columns and dtypes are FWA's (`pipeline.atlas.fwa` normalises them on read exactly as it does the real file)."""
     import geopandas as gpd
     import pandas as pd
@@ -150,7 +150,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
     world = world or load_world()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    fwa, coast = out_dir / "fwa.gpkg", out_dir / "coast.gpkg"
+    fwa, coast = out_dir / "world.gpkg", out_dir / "world_coast.gpkg"   # the old one-file layout (T1333 2e moves it)
     for p in (fwa, coast, out_dir / "obstacles.gpkg"):
         if p.exists():
             p.unlink()

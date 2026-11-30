@@ -560,7 +560,7 @@ def build_registry(graph: StreamGraph, prof=None, pinned: dict[str, str] | None 
                                                city_mouths=city_mouths or ())
         except Exception as exc:                      # noqa: BLE001 — re-raised, never swallowed
             raise SystemExit(f"registry: drainage areas could not be built ({exc}) — DFO section E's tidal scopes "
-                             "need the PFMA layer: python -m data.fetch_data --layers pfma_areas") from exc
+                             "need the PFMA layer of the pinned gpkg: python -m pipeline.tools.source_pins fetch") from exc
         if basins:
             drain: dict[str, list[StreamNode]] = defaultdict(list)
             for n in graph.nodes.values():

@@ -99,8 +99,8 @@ export const APPLY_WORDS = {
 
 /**
  * (T746) The line for applying the release `release` (its `data_release` id): the id hashed (FNV-1a, 32-bit) to one of
- * `APPLY_WORDS.lines`. Picked by the release, never at random, so one apply says one line from start to end, the cold
- * start's boot screen and the in-session curtain say the same for the same release, and a test is deterministic. No id
+ * `APPLY_WORDS.lines`. Picked by the release, never at random, so one apply says one line from start to end, the boot
+ * screen says the same for the same release on every launch that opens it, and a test is deterministic. No id
  * (not known): the first line.
  */
 export function applyLine(release: string | null | undefined): string {

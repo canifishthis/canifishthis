@@ -11,11 +11,11 @@
  *            defect). A pointer that does not answer: the 404 as it is; a chunk asked again with no answer: reported
  *            as the line's (`network`). No look holds a report longer than `LOOK_MS`.
  *   refresh  (owner 2026-11-24, "Always auto refresh") a verdict refreshes the page BY ITSELF, at once, typing or not, once
- *            its report is on the line (core `failuresSent`): data → the live release put in use through the app's ONE
- *            in-session apply (`loadLiveRelease`: the update service stages it, the app's `apply` boots onto it — no
- *            second loader); code → the page reloaded (`reloadOnce`: the new site, and with it the live release).
- *            At most ONE automatic refresh per verdict (kind + release) per page life, and one reload per page code
- *            across reloads (a one-shot marker that survives the reload): no loop.
+ *            its report is on the line (core `failuresSent`): data → the page reloaded onto the live release (T1330: the
+ *            app's one restart, `reloadOncePerRelease`: at most once per release this session); code → the page reloaded
+ *            (`reloadOnce`: the new site, and with it the live release). At most ONE automatic refresh per verdict (kind +
+ *            release) per page life, and one reload per page code or release across reloads (a one-shot marker in the
+ *            session's storage that survives the reload): no loop.
  *   notice   one line and one action (core `REPLACED_WORDS`), only when the automatic refresh could not be made (nothing
  *            staged, a reload that would loop, the marker unkept): the failure shown, its action the same refresh by
  *            hand, and reported as a defect (`REFRESH_NOT_MADE`).
@@ -23,7 +23,6 @@
 import { useSyncExternalStore } from "react";
 import { isEnvironment, missingChunk, notFoundUrl, refreshNotMade, replacedError, reportFailure, REPLACED_WORDS,
          type ReplacedKind } from "@app/core";
-import type { UpdateService } from "@app/data";
 import type { ReplacedProbe } from "@app/data/release";
 
 /** What is raised: the kind, and (data) the release this page had open when it was found replaced. */
@@ -39,8 +38,8 @@ export interface ReplacedState {
 
 /** What the state needs from the app to refresh by itself. */
 export interface ReplacedRefresh {
-  /** make the automatic refresh of `r`: resolves null once it is made (data: the app's apply started — what follows is
-   *  the apply's own, said and reported there, T555; code: the page reloading), else why it could not be made */
+  /** make the automatic refresh of `r`: resolves null once it is made (the page reloading: data onto the live release,
+   *  code onto the new site), else why it could not be made */
   refresh(r: ReplacedRaised): Promise<string | null>;
   /** every report so far on the line (core `failuresSent`): waited for first, so a reload does not lose the report */
   sent(): Promise<void>;
@@ -87,6 +86,45 @@ export const RELOADED_FROM_KEY = "canifishthis.t1016.reloadedFrom";
 /** (T1016 review) at most this many automatic reloads in one browser session, whatever the codes */
 export const RELOADS_PER_SESSION = 3;
 
+/** (T1330) the data verdict's marker: every release this session reloaded FROM because the server no longer serves it */
+export const RELOADED_FOR_RELEASE_KEY = "canifishthis.t1330.reloadedFromRelease";
+
+/** The list a marker keeps, or why it cannot be read (null: no marker yet). */
+function markerList(s: SessionStore, key: string): string[] | string {
+  const kept = s.getItem(key);
+  const from: unknown = kept === null ? [] : JSON.parse(kept);
+  if (!Array.isArray(from) || !from.every((x) => typeof x === "string"))
+    return `the marker that stops a reload loop holds something else (${kept})`;
+  return from;
+}
+
+/**
+ * (T1330) THE DATA VERDICT'S AUTOMATIC RELOAD, AT MOST ONCE PER RELEASE PER SESSION (the in-memory guard of the
+ * in-session apply it replaces, kept in the session's storage so it survives the reload). `release`: the release this
+ * page had open when its files were found gone. A release this session already reloaded from (the reload came back on
+ * it: a cached manifest, a stale edge) does not reload again (why, returned); nor past `RELOADS_PER_SESSION`. A store that
+ * cannot be read, written or parsed: no reload (it could loop), why returned. Null: reloading now (`reload`).
+ */
+export function reloadOncePerRelease(o: { store: () => SessionStore; release: string | null; reload: () => void }): string | null {
+  if (!o.release) return "the release this page had open is not known, so a reload could not be told from a loop";
+  try {
+    const s = o.store();
+    const from = markerList(s, RELOADED_FOR_RELEASE_KEY);
+    if (typeof from === "string") return from;
+    if (from.includes(o.release))
+      return `this page reloaded once already from release ${o.release} and its files are still gone`;
+    if (from.length >= RELOADS_PER_SESSION)
+      return `this session reloaded ${from.length} times already (${from.join(", ")}); no more automatic reloads`;
+    const next = JSON.stringify([...from, o.release]);
+    s.setItem(RELOADED_FOR_RELEASE_KEY, next);
+    if (s.getItem(RELOADED_FOR_RELEASE_KEY) !== next) return "the marker that stops a reload loop did not keep";
+  } catch (x) {
+    return `the marker that stops a reload loop could not be kept (${x instanceof Error ? x.message : String(x)})`;
+  }
+  o.reload();
+  return null;
+}
+
 /**
  * (T1016) THE CODE VERDICT'S AUTOMATIC RELOAD, AT MOST ONCE PER PAGE CODE PER SESSION. `entry`: this page's entry script.
  * The session store keeps EVERY entry this session reloaded from, across reloads: a page whose code already reloaded once
@@ -99,10 +137,8 @@ export function reloadOnce(o: { store: () => SessionStore; entry: string | null;
   if (!o.entry) return "this page's code is not known (no entry script), so a reload could not be told from a loop";
   try {
     const s = o.store();
-    const kept = s.getItem(RELOADED_FROM_KEY);
-    const from: unknown = kept === null ? [] : JSON.parse(kept);
-    if (!Array.isArray(from) || !from.every((x) => typeof x === "string"))
-      return `the marker that stops a reload loop holds something else (${kept})`;
+    const from = markerList(s, RELOADED_FROM_KEY);
+    if (typeof from === "string") return from;
     if (from.includes(o.entry))
       return `this page reloaded once already from this code (${o.entry}) and the chunk is still missing`;
     if (from.length >= RELOADS_PER_SESSION)
@@ -202,8 +238,8 @@ export interface ReplacedNotice { readonly kind: ReplacedKind; readonly line: st
                                   readonly a11y: string; readonly act: () => void }
 
 /**
- * The notice for the release in use (`release`): a data notice raised for another release (the one just replaced by the
- * apply) is not shown. `act`: the kind's one action.
+ * The notice for the release in use (`release`): a data notice raised for another release is not shown. `act`: the
+ * kind's one action (both reload the page, by hand).
  */
 export function useReplacedNotice(state: ReplacedState | null, release: string | null,
                                   act: Record<ReplacedKind, () => void>): ReplacedNotice | null {
@@ -214,29 +250,3 @@ export function useReplacedNotice(state: ReplacedState | null, release: string |
 }
 const noSub = () => () => {};
 const none = () => null;
-
-/**
- * THE DATA NOTICE'S ACTION: the live release put in use through the app's one in-session apply. Ready already (the
- * update service staged it): applied now. Else the service is asked (a manual check: its failure is shown on the sync
- * icon) and the apply follows the moment its download is ready; a check that stages nothing, or a download that fails,
- * ends the wait (the notice stays, its action can be pressed again). `ended`: null once applied, else why not (the
- * automatic refresh's answer, `ReplacedRefresh.refresh`).
- */
-export function loadLiveRelease(u: Pick<UpdateService, "snapshot" | "subscribe" | "check">, apply: () => void,
-                                ended: (why: string | null) => void = () => {}): void {
-  const phase = () => u.snapshot().release?.phase ?? null;
-  if (phase() === "ready") { apply(); ended(null); return; }
-  let checked = false, done = false;
-  /** once per press: applied when ready, else the wait ends once the check is in and nothing is downloading */
-  const look = () => {
-    if (done) return;
-    const p = phase();
-    if (p === "ready") { done = true; off(); apply(); ended(null); }
-    else if (checked && p !== "downloading" && p !== "waiting-wifi") {
-      done = true; off();
-      ended(`the update service staged no newer release (its release phase: ${p ?? "none"})`);
-    }
-  };
-  const off = u.subscribe(look);
-  void u.check({ manual: true, feeds: false }).finally(() => { checked = true; look(); });
-}

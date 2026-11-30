@@ -1,6 +1,6 @@
 # T219 — bathymetry: trace contours from the open scanned charts for the top-fished lakes
 
-Status: POSTPONED (deferred, owner 2026-11-05; T437 aligned with the ledger) — was: OPEN. Not to be implemented yet (owner 2026-10-27).
+Status: POSTPONED (deferred, owner 2026-11-05; T437 aligned with the ledger) — was: OPEN. Not to be implemented yet (owner 2026-10-27). Owner 2026-11-30: "C is something we want to do in the future but not for a little bit."
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

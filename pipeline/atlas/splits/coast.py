@@ -425,8 +425,8 @@ class CoastGeometry:
         import shapely
         from pathlib import Path
         if not Path(gpkg).exists():
-            raise SystemExit(f"coast: {gpkg} is missing — `PYTHONPATH=. python data/fetch_data.py --layers fwa_rivers "
-                             "fwa_land` writes it")
+            raise SystemExit(f"coast: {gpkg} is missing — `PYTHONPATH=. python -m pipeline.tools.source_pins fetch` restores the pinned "
+                             "file")
         land = pyogrio.read_dataframe(gpkg, layer="land", bbox=bbox, columns=[])
         riv = pyogrio.read_dataframe(gpkg, layer="rivers", bbox=bbox, columns=["BLUE_LINE_KEY"])
         if bbox is None and (land.empty or riv.empty):

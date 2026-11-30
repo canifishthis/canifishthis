@@ -21,7 +21,7 @@ from shapely.geometry import Point, Polygon, LineString
 from shapely.ops import polygonize, linemerge
 from tqdm import tqdm
 
-from pipeline.common import source_dates
+from pipeline.common import licence, source_dates
 from pipeline.common.curated import SOURCE
 
 logger = logging.getLogger(__name__)
@@ -184,33 +184,36 @@ def _layer_rows(gpkg: Path, layer: str) -> int:
     return int(pyogrio.read_info(gpkg, layer=layer)["features"])
 
 
-def record_layer_day(cfg: dict, name: str, gpkg_out: Path, osm_day: "str | None" = None) -> None:
-    """T561: write the fetched layer's SOURCE day into the sidecar beside its GeoPackage
-    (`pipeline.common.source_dates`; the release dates the FWA from it, never from `gpkg_contents.last_change`).
-    Types that write no GeoPackage layer, or whose source states no day (our R2 copy of the tidal boundary), record
-    nothing."""
+def record_layer_day(cfg: dict, osm_day: "str | None" = None) -> None:
+    """T561: write the fetched layer's SOURCE day into the sidecar beside its own file (`cfg["dest"]`,
+    `pipeline.common.source_dates`; the release dates the FWA from it, never from `gpkg_contents.last_change`), with
+    the file's licence record (T1333). A type that writes no GeoPackage layer records the licence alone: every fetched
+    file has its `<stem>.source.json`."""
     import datetime
 
     t = cfg["type"]
     today = datetime.date.today().isoformat()
+    dest, layer = Path(cfg["dest"]), cfg.get("layer")
 
-    def rec(gpkg: Path, layer: str, day, basis: str) -> None:
+    def rec(day, basis: str) -> None:
         # T561 item 3: the layer's row count as fetched, which `source_pins pin` holds against the previous pin
-        source_dates.record(gpkg, layer, day, basis, rows=_layer_rows(gpkg, layer))
+        source_dates.record(dest, layer, day, basis, rows=_layer_rows(dest, layer), licence=cfg["licence"])
     if t == "WFS":
-        rec(gpkg_out, name, today, f"live DataBC WFS {cfg['source']}, the fetch day")
-    elif t == "WFS_FILE":
-        rec(gpkg_out.parent / cfg["dest"], cfg["layer"], today, f"live DataBC WFS {cfg['source']}, the fetch day")
+        rec(today, f"live DataBC WFS {cfg['source']}, the fetch day")
     elif t == "PARCEL_FABRIC":
-        rec(gpkg_out, f"{name}_crown", _http_day(cfg["url"], _PARCEL_DAY_HEADER),
-            f"ParcelMap BC bulk download {cfg['url']} {_PARCEL_DAY_HEADER}")
+        rec(_http_day(cfg["url"], _PARCEL_DAY_HEADER), f"ParcelMap BC bulk download {cfg['url']} {_PARCEL_DAY_HEADER}")
     elif t in ("FWA_GDB", "FWA_STREAMS"):
-        rec(gpkg_out, name, _http_day(cfg["ftp"], _FWA_DAY_HEADER), f"FWA publication: {cfg['ftp']} {_FWA_DAY_HEADER}")
-    elif t == "FWA_GDB_FILE":
-        rec(gpkg_out.parent / cfg["dest"], cfg["as"], _http_day(cfg["ftp"], _FWA_DAY_HEADER),
-            f"FWA publication: {cfg['ftp']} {_FWA_DAY_HEADER}")
+        rec(_http_day(cfg["ftp"], _FWA_DAY_HEADER), f"FWA publication: {cfg['ftp']} {_FWA_DAY_HEADER}")
     elif t.startswith("OVERPASS_"):
-        rec(gpkg_out, name, osm_day, "OpenStreetMap via Overpass, osm3s.timestamp_osm_base")
+        rec(osm_day, "OpenStreetMap via Overpass, osm3s.timestamp_osm_base")
+    elif t == "R2_GPKG":
+        # our copy states no source day of its own: the day it was put on R2, said as such
+        rec(_http_day(cfg["url"], _PARCEL_DAY_HEADER), f"our R2 copy {cfg['url']} {_PARCEL_DAY_HEADER} (the day it "
+                                                         f"was uploaded; built by data/build_tidal_boundary.py)")
+    elif t == "R2_FILE":
+        pass            # our basemap copy: `bc.pmtiles.source.json`, the basemap build's own record, dates and credits it
+    else:
+        source_dates.record_licence(dest, cfg["licence"])
 
 
 # ==========================================
@@ -219,7 +222,7 @@ def record_layer_day(cfg: dict, name: str, gpkg_out: Path, osm_day: "str | None"
 
 
 def fetch_wfs_paginated(
-    short_name, type_name, gpkg_path, temp_dir, sort_field="OBJECTID", property_names=None
+    short_name, type_name, gpkg_path, temp_dir, sort_field="OBJECTID"
 ):
     print(f"\n[WFS] Fetching: {short_name} ({type_name})")
     start_index = 0
@@ -238,9 +241,6 @@ def fetch_wfs_paginated(
             "startIndex": start_index,
             "sortBy": sort_field,
         }
-        if property_names:
-            # T1332: ask only for the named columns (a source that must not carry some, e.g. a tenure operator's phone)
-            params["propertyName"] = ",".join(property_names)
         url = f"https://openmaps.gov.bc.ca/geo/pub/ows?{urllib.parse.urlencode(params)}"
         try:
             chunk = gpd.read_file(url)
@@ -294,8 +294,7 @@ def fetch_parcel_fabric(
     Every remaining parcel — Private included — is dissolved into one merged
     polygon per ``OWNER_TYPE`` (Private, Crown Provincial, Crown Agency,
     Federal, Local Government, First Nations, Untitled Provincial, Mixed
-    Ownership, Unclassified), written to a single ``{short_name}_crown``
-    layer. Individual parcel-level boundaries aren't kept for Private either
+    Ownership, Unclassified), written to the one layer ``short_name``. Individual parcel-level boundaries aren't kept for Private either
     — for a province-wide "is this land private" advisory, only the
     ownership category matters, not the ~1.29M individual property lines,
     so this collapses what would otherwise be well over a million slivers
@@ -310,15 +309,15 @@ def fetch_parcel_fabric(
         gdb_path, layer=gdb_layer, engine="pyogrio",
         where=f"PARCEL_CLASS NOT IN ({noise_list})",
     )
-    _require_rows(len(parcels_gdf), f"'{short_name}_crown' parcels")
+    _require_rows(len(parcels_gdf), f"'{short_name}' parcels")
     if parcels_gdf.crs and parcels_gdf.crs.to_epsg() != 3005:
         parcels_gdf = parcels_gdf.to_crs(epsg=3005)
 
     print(f"  Dissolving {len(parcels_gdf):,} parcels by OWNER_TYPE (Private included)...")
     dissolved = parcels_gdf.dissolve(by="OWNER_TYPE", as_index=False)
     dissolved = dissolved[["OWNER_TYPE", "geometry"]]
-    dissolved.to_file(gpkg_path, layer=f"{short_name}_crown", driver="GPKG", engine="pyogrio")
-    print(f"  ✅ '{short_name}_crown': {len(dissolved)} merged polygon(s) "
+    dissolved.to_file(gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio")
+    print(f"  ✅ '{short_name}': {len(dissolved)} merged polygon(s) "
           f"(from {len(parcels_gdf):,} source parcels)")
 
 
@@ -803,137 +802,6 @@ out skel qt;
     return _osm_base_day(raw)
 
 
-def fetch_overpass_water_access(short_name: str, gpkg_path: Path) -> str:
-    """Fetch OSM physical water-access points across BC via Overpass.
-
-    Combines every point-of-interest tag relevant to "can I get to the
-    water, and what's there when I do" into one layer, distinguished by a
-    ``poi_type`` column:
-
-    - ``leisure=slipway``   — boat launch/ramp
-    - ``man_made=pier``     — dock/pier
-    - ``leisure=fishing``   — designated fishing platform/spot
-
-    Marina (``leisure=marina``) deliberately excluded — not relevant to
-    "can I get to the water to fish" (a marina is boat moorage, not a
-    fishing access point), so it was dropped as noise rather than kept as
-    a fourth category.
-
-    Not a permission/regulation layer — BC's own regulations already cover
-    where fishing is allowed, so this is deliberately just the physical
-    infrastructure. Almost all features are nodes; piers occasionally come
-    through as a way (the structure's outline/edge).
-    """
-    print(f"\n[OVERPASS] Fetching water access points for BC...")
-
-    query = """
-[out:json][timeout:180];
-area["ISO3166-2"="CA-BC"]["admin_level"="4"]->.bc;
-(
-  node["leisure"="slipway"](area.bc);
-  way["leisure"="slipway"](area.bc);
-  node["man_made"="pier"](area.bc);
-  way["man_made"="pier"](area.bc);
-  node["leisure"="fishing"](area.bc);
-  way["leisure"="fishing"](area.bc);
-);
-out body;
->;
-out skel qt;
-"""
-
-    print("  -> Querying Overpass API (this may take a minute)...")
-    raw = _overpass_query(query, "water access")
-
-    elements = raw.get("elements", [])
-    nodes = {e["id"]: e for e in elements if e["type"] == "node"}
-
-    def _poi_type(tags):
-        if tags.get("leisure") == "slipway":
-            return "boat_launch"
-        if tags.get("man_made") == "pier":
-            return "pier"
-        if tags.get("leisure") == "fishing":
-            return "fishing_platform"
-        return None
-
-    def _way_coords(way_element):
-        return [
-            (nodes[nid]["lon"], nodes[nid]["lat"])
-            for nid in way_element.get("nodes", [])
-            if nid in nodes
-        ]
-
-    def _tags_to_record(osm_id, tags, geom, osm_type, poi_type):
-        return {
-            "osm_id": str(osm_id),
-            "osm_type": osm_type,
-            "poi_type": poi_type,
-            "name": tags.get("name", tags.get("alt_name", "")),
-            "access": tags.get("access", ""),
-            "mooring": tags.get("mooring", ""),
-            "fee": tags.get("fee", ""),
-            "surface": tags.get("surface", ""),
-            "motorboat": tags.get("motorboat", ""),
-            "trailer": tags.get("trailer", ""),
-            "operator": tags.get("operator", ""),
-            "geometry": geom,
-        }
-
-    # A feature carrying a private-access signal isn't a real public water
-    # access point, even though it's tagged with the right leisure/man_made
-    # kind — e.g. a private dock: `man_made=pier, access=private,
-    # mooring=private`. Checked both `access` (the general OSM access tag)
-    # and `mooring` (boat-mooring-specific, can be set without a matching
-    # `access` tag) so a private mooring doesn't slip through either way.
-    _PRIVATE_ACCESS_VALUES = {"private", "no"}
-
-    def _is_publicly_accessible(tags):
-        if tags.get("access") in _PRIVATE_ACCESS_VALUES:
-            return False
-        if tags.get("mooring") in _PRIVATE_ACCESS_VALUES:
-            return False
-        return True
-
-    records = []
-    dropped_private = 0
-    for el in elements:
-        tags = el.get("tags", {})
-        poi_type = _poi_type(tags)
-        if poi_type is None:
-            continue
-        if not _is_publicly_accessible(tags):
-            dropped_private += 1
-            continue
-        if el["type"] == "node":
-            geom = Point(el["lon"], el["lat"])
-        elif el["type"] == "way":
-            coords = _way_coords(el)
-            if len(coords) < 2:
-                continue
-            geom = LineString(coords)
-        else:
-            continue
-        records.append(_tags_to_record(el["id"], tags, geom, el["type"], poi_type))
-
-    if dropped_private:
-        print(f"  Dropped {dropped_private:,} private-access water access points "
-              f"(access=private/no or mooring=private/no)")
-
-    _require_rows(len(records), "water access features")
-
-    gdf = gpd.GeoDataFrame(records, crs="EPSG:4326")
-    gdf = gdf.to_crs(epsg=3005)
-
-    for col in gdf.columns:
-        if col != "geometry" and gdf[col].apply(lambda x: isinstance(x, list)).any():
-            gdf[col] = gdf[col].apply(str)
-
-    gdf.to_file(gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio")
-    print(f"  ✅ '{short_name}' written ({len(gdf)} water access feature(s))")
-    return _osm_base_day(raw)
-
-
 def fetch_overpass_waterfalls(short_name: str, gpkg_path: Path) -> str:
     """Fetch OSM waterfall points/ways across BC via Overpass.
 
@@ -1101,8 +969,7 @@ def fetch_bathymetry_pdfs(
     short_name: str,
     csv_path: Path,
     dest_dir: Path,
-    gpkg_path: "Path | None" = None,
-    poly_layer: str = "bathymetry_polygons",
+    sheets: "tuple[Path, str]",
 ) -> None:
     """Bulk-download every WSA bathymetric survey map PDF into ``dest_dir``.
 
@@ -1110,8 +977,8 @@ def fetch_bathymetry_pdfs(
     missed:
 
       * the reference CSV produced by the ``bathymetry_maps`` download, and
-      * the ``bathymetry_polygons`` survey-map-sheets layer in the gpkg
-        (``WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW``).
+      * the sheet footprints (``sheets``: ``SOURCE.require("bathymetry_sheet_footprints")``,
+        ``WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW``).
 
     The two catalogues do not fully overlap (each lists ~90 sheets the other
     omits), so relying on either alone leaves gaps.  Every map is keyed on the
@@ -1159,20 +1026,11 @@ def fetch_bathymetry_pdfs(
         raise KeyError(f"Bathymetry CSV missing expected column: {url_col}")
     csv_added = _harvest(df[url_col], "csv")
 
-    poly_added = 0
-    if gpkg_path is not None and Path(gpkg_path).exists():
-        try:
-            available = set(fiona.listlayers(str(gpkg_path)))
-        except Exception:
-            available = set()
-        if poly_layer in available:
-            poly = gpd.read_file(str(gpkg_path), layer=poly_layer, ignore_geometry=True)
-            if url_col in poly.columns:
-                poly_added = _harvest(poly[url_col], "polygons")
-            else:
-                print(f"  ⚠️  '{poly_layer}' has no {url_col} column; skipping.")
-        else:
-            print(f"  ⚠️  Layer '{poly_layer}' not in gpkg; using CSV only.")
+    sheets_path, sheets_layer = sheets
+    poly = gpd.read_file(str(sheets_path), layer=sheets_layer, ignore_geometry=True)
+    if url_col not in poly.columns:
+        raise KeyError(f"{sheets_path} layer {sheets_layer!r} has no {url_col} column")
+    poly_added = _harvest(poly[url_col], "polygons")
 
     print(
         f"  [PDF] {len(seen)} unique maps "
@@ -1666,7 +1524,7 @@ def fetch_r2_file(name, url, dest_path):
 BUILD_ASSETS_BASE_URL = "https://build.canifishthis.ca"
 
 
-def fetch_parsing_backup(config):
+def fetch_parsing_backup():
     """Restore the backed-up synopsis extraction from the build-assets bucket.
 
     Downloads the expensive-to-regenerate raw synopsis extraction so the pipeline can be
@@ -1684,513 +1542,258 @@ def fetch_parsing_backup(config):
     subprocess.run([sys.executable, "-m", "pipeline.tools.source_pins", "fetch"], check=True)
 
 
-# ==========================================
-# T1332 WATER FACTS: one file per source under data/source/<topic>/, never the main gpkg. `pipeline.atlas.water_facts.
-# schema.SOURCES` names each file, layer and `--layers` key. Every one writes to `<dest>.tmp` and renames (a failed
-# fetch leaves the old file), raises on an empty or partial answer, and records `<dest>.source.json` (a gpkg's is the
-# layer-day sidecar `record_layer_day` writes).
-# ==========================================
+#: The GeoPackage-writing types: each entry names the file it writes (`dest`, a `SOURCE` field) and the layer in it
+#: (`layer`, a `SOURCE_LAYERS` name). The other types write one plain file or folder at `dest`.
+GPKG_TYPES = ("WFS", "PARCEL_FABRIC", "FWA_GDB", "FWA_STREAMS", "R2_GPKG", "OVERPASS_ABORIGINAL",
+              "OVERPASS_LAND_ACCESS", "OVERPASS_WATERFALLS")
 
 
-def _sha256_file(path: Path) -> str:
-    import hashlib
-
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 22), b""):
-            h.update(block)
-    return h.hexdigest()
+#: types that decide for themselves whether to download (HYDAT against its release date) or are cheap and always
+#: refreshed (the station roster, the sheets): `--missing-only` never skips them
+SELF_GATED = ("HYDAT", "HYDRO_STATIONS", "BATHY_SHEETS")
 
 
-def _md5_file(path: Path) -> str:
-    import hashlib
-
-    h = hashlib.md5()  # noqa: S324 - Zenodo publishes md5 checksums; this only compares against them
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 22), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
-def _record_file(dest: Path, url: str, licence: str, basis_day: "str | None" = None, rows: "int | None" = None,
-                 sha256: "str | None" = None, **extra) -> None:
-    """`<dest>.source.json` (beside the file, like bc.pmtiles.source.json): where it came from, its day, bytes, sha256,
-    licence. `basis_day` is the day the SOURCE states for its data when it states one, else the fetch day."""
-    import datetime
-
-    dest = Path(dest)
-    rec = {"upstream_url": url, "licence": licence, "fetched_at": datetime.date.today().isoformat(),
-           "source_day": basis_day or datetime.date.today().isoformat(), "bytes": dest.stat().st_size,
-           "sha256": sha256 or _sha256_file(dest), **({} if rows is None else {"rows": int(rows)}), **extra}
-    p = dest.with_name(dest.name + ".source.json")
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
-
-
-def _write_json_atomic(dest: Path, doc) -> None:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_name(dest.name + ".tmp")
-    tmp.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
-    os.replace(tmp, dest)
-
-
-def _get_json(url: str, what: str, timeout: int = 120, retries: int = 3) -> dict:
-    """GET a JSON answer with the repo's User-Agent, retrying a transient server error; anything else raises."""
-    last: "Exception | None" = None
-    for attempt in range(1, retries + 1):
-        req = urllib.request.Request(url, headers={"User-Agent": _DOWNLOAD_USER_AGENT})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except Exception as e:  # noqa: BLE001
-            last = e
-            transient = (e.code in (429, 500, 502, 503, 504)) if isinstance(e, urllib.error.HTTPError) else \
-                isinstance(e, (urllib.error.URLError, TimeoutError))
-            if attempt < retries and transient:
-                time.sleep(5 * attempt)
-                continue
-            break
-    raise RuntimeError(f"{what}: fetch failed: {last}") from last
-
-
-def fetch_wfs_own_file(layer: str, type_name: str, dest: Path, temp_dir, property_names=None) -> None:
-    """A WFS type into a gpkg of its own (one layer), written beside it and renamed over `dest` only when whole."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_name(dest.stem + ".tmp.gpkg")
-    tmp.unlink(missing_ok=True)
-    fetch_wfs_paginated(layer, type_name, tmp, temp_dir, property_names=property_names)
-    if not tmp.exists():
-        raise RuntimeError(f"{type_name}: the WFS returned nothing — refusing to call that a fetch")
-    _require_rows(_layer_rows(tmp, layer), type_name)
-    os.replace(tmp, dest)
-
-
-_BCPARKS_API = "https://bcparks.api.gov.bc.ca/api/"
-# The BC Parks API (OGL-BC; terms https://bcparks.api.gov.bc.ca/ "API Terms of Use": credit the source). Build time
-# only: the app never calls it. (endpoint, the relation the row names, that relation's name field)
-_BCPARKS_LISTS = (("park-facilities", "facilityType", "facilityName"),
-                  ("park-activities", "activityType", "activityName"),
-                  ("park-camping-types", "campingType", "campingTypeName"))
-
-
-def _bcparks_pages(endpoint: str, params: dict) -> list:
-    rows: list = []
-    page = 1
-    while True:
-        q = {**params, "pagination[page]": page, "pagination[pageSize]": 100}
-        doc = _get_json(_BCPARKS_API + endpoint + "?" + urllib.parse.urlencode(q), f"BC Parks {endpoint} p{page}")
-        rows += doc["data"]
-        if page >= doc["meta"]["pagination"]["pageCount"]:
-            break
-        page += 1
-        time.sleep(0.3)
-    return rows
-
-
-def fetch_bc_parks(name: str, dest: Path) -> None:
-    """The BC Parks API: protected areas, and their facilities, activities and camping types, in one JSON file."""
-    print(f"\n[BC Parks API] {name}")
-    pa = {"populate[protectedArea][fields][0]": "orcs", "populate[protectedArea][fields][1]": "protectedAreaName"}
-    doc: dict = {}  # keyed by API endpoint name, each value that endpoint's list as the API returns it
-    for endpoint, rel, rel_name in _BCPARKS_LISTS:
-        params = {**pa, f"populate[{rel}][fields][0]": rel_name, "fields[0]": "name", "fields[1]": "isActive",
-                  "fields[2]": "description"}
-        doc[endpoint] = rows = _bcparks_pages(endpoint, params)
-        _require_rows(len(rows), f"BC Parks {endpoint}")
-    doc["protected-areas"] = rows = _bcparks_pages(
-        "protected-areas", {"fields[0]": "orcs", "fields[1]": "protectedAreaName", "fields[2]": "latitude",
-                            "fields[3]": "longitude", "fields[4]": "type", "fields[5]": "url"})
-    _require_rows(len(rows), "BC Parks protected-areas")
-    _write_json_atomic(dest, doc)
-    _record_file(dest, _BCPARKS_API, "OGL-BC", rows=sum(len(v) for v in doc.values()),
-                 lists={k: len(v) for k, v in doc.items()})
-
-
-_OSM_ACCESS_QUERY = """[out:json][timeout:300];
-area["ISO3166-2"="CA-BC"]["admin_level"="4"]->.bc;
-(
-  nwr["leisure"="slipway"](area.bc);
-  nwr["man_made"="pier"](area.bc);
-  nwr["leisure"="fishing"](area.bc);
-  nwr["leisure"="marina"](area.bc);
-  nwr["tourism"="camp_site"](area.bc);
-  nwr["waterway"="waterfall"](area.bc);
-);
-out tags center;"""
-
-
-def fetch_osm_access(name: str, dest: Path) -> None:
-    """An Overpass snapshot of B.C.'s slipways, piers, fishing platforms, marinas, campsites and waterfalls: every tag,
-    way / relation centres. Kept whole (Overpass `osm3s` header and all) so the base day travels with it."""
-    print(f"\n[Overpass] {name}")
-    raw = _overpass_query(_OSM_ACCESS_QUERY, name, timeout=400)
-    _require_rows(len(raw["elements"]), name)
-    day = _osm_base_day(raw)
-    _write_json_atomic(dest, raw)
-    _record_file(dest, _OVERPASS_URL, "ODbL-1.0", basis_day=day, rows=len(raw["elements"]),
-                 basis="OpenStreetMap via Overpass, osm3s.timestamp_osm_base")
-
-
-_CABD_API = "https://cabd-web.azurewebsites.net/cabd-api/features/fishways?filter=province_territory_code:eq:bc"
-
-
-def fetch_cabd_fishways(name: str, dest: Path) -> None:
-    """The Canadian Aquatic Barriers Database's B.C. fishways (GeoJSON, CC BY-NC-SA 4.0), one file."""
-    print(f"\n[CABD API] {name}")
-    doc = _get_json(_CABD_API + "&filterop=and&format=geojson", name)
-    feats = doc.get("features")
-    if doc.get("type") != "FeatureCollection" or not isinstance(feats, list):
-        raise RuntimeError(f"{name}: not a GeoJSON FeatureCollection")
-    _require_rows(len(feats), name)
-    _write_json_atomic(dest, doc)
-    _record_file(dest, _CABD_API, "CC-BY-NC-SA-4.0", rows=len(feats),
-                 data_version=(doc.get("metadata") or {}).get("data_version"))
-
-
-def fetch_zenodo_file(name: str, record: str, fname: str, dest: Path) -> None:
-    """One file of a Zenodo record, verified against the md5 the record publishes. A file already in place is KEPT when
-    its md5 matches (the streams lane's copy was placed by hand); a wrong one is never silently kept."""
-    print(f"\n[Zenodo] {name}: record {record} / {fname}")
-    meta = _get_json(f"https://zenodo.org/api/records/{record}", name)
-    entry = next((f for f in meta["files"] if f["key"] == fname), None)
-    if entry is None:
-        raise RuntimeError(f"{name}: Zenodo record {record} has no file {fname!r}")
-    algo, _, want = entry["checksum"].partition(":")
-    if algo != "md5":
-        raise RuntimeError(f"{name}: Zenodo states a {algo!r} checksum, expected md5")
-    url = entry["links"]["self"]
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists():
-        if _md5_file(dest) != want:
-            raise RuntimeError(f"{name}: {dest} exists but its md5 is not Zenodo's {want} — delete it to re-download")
-        print(f"  {dest.name} already present, md5 {want} verified — skipping download")
-    else:
-        tmp = dest.with_name(dest.name + ".tmp")
-        _download_with_progress(url, tmp, desc=dest.name)
-        if _md5_file(tmp) != want:
-            tmp.unlink()
-            raise RuntimeError(f"{name}: downloaded {fname} does not match Zenodo's md5 {want}")
-        os.replace(tmp, dest)
-    sidecar = dest.with_name(dest.name + ".source.json")
-    if not sidecar.exists():
-        _record_file(dest, url, "CC0-1.0", basis_day=str(meta["metadata"]["publication_date"]),
-                     doi=meta.get("doi"), zenodo_record=record, md5=want)
-
-
-def fetch_zip_member(name: str, url: str, dest: Path) -> None:
-    """A big GeoPackage the Province serves zipped: download, extract the one member named like `dest`, rename into
-    place, delete the zip. SKIPPED when `dest` is already there (6.7 GB; like `fetch_r2_file`)."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 0:
-        print(f"\n[{name}] {dest.name} already present — skipping download")
-    else:
-        print(f"\n[{name}] downloading {url}")
-        z = dest.with_name(dest.name + ".zip.tmp")
-        _download_with_progress(url, z, desc=z.name)
-        tmp = dest.with_name(dest.name + ".tmp")
-        with zipfile.ZipFile(z) as zf:
-            with zf.open(dest.name) as src, open(tmp, "wb") as out:
-                shutil.copyfileobj(src, out, 1 << 22)
-        z.unlink()
-        os.replace(tmp, dest)
-    if not dest.with_name(dest.name + ".source.json").exists():
-        _record_file(dest, url, "OGL-BC", basis_day=_http_day(url, "Last-Modified"))
-
-
-
-def _layer_already_fetched(name: str, cfg: dict, gpkg_out: Path, existing_layers: set) -> bool:
-    """Best-effort "has this already been fetched" check, for --missing-only.
-
-    Most dataset types write a single gpkg layer named after the dataset key
-    — those are checked against ``existing_layers``. A few write to plain
-    files or split into multiple layers, so those types get their own check.
-    """
-    t = cfg["type"]
-    if t == "PARCEL_FABRIC":
-        return f"{name}_crown" in existing_layers
-    if t in ("R2_FILE", "CSV_DOWNLOAD", "OSM_PLACES", "BC_PARKS", "OSM_SNAPSHOT", "CABD_FISHWAYS", "ZENODO_FILE",
-             "ZIP_MEMBER"):
-        dest = gpkg_out.parent / cfg["dest"]
-        return dest.exists() and dest.stat().st_size > 0
-    if t == "WFS_FILE":
-        dest = gpkg_out.parent / cfg["dest"]
+def _layer_already_fetched(cfg: dict) -> bool:
+    """Best-effort "has this already been fetched" check, for --missing-only: a GeoPackage entry's layer is in its
+    `dest`; a plain file is there and not empty; a folder holds something."""
+    dest = Path(cfg["dest"])
+    if cfg["type"] in SELF_GATED:
+        return False
+    if cfg["type"] in GPKG_TYPES:
         return dest.exists() and cfg["layer"] in set(fiona.listlayers(dest))
-    if t == "FWA_GDB_FILE":
-        dest = gpkg_out.parent / cfg["dest"]
-        return dest.exists() and cfg["as"] in set(fiona.listlayers(dest))
-    if t == "PDF_BULK":
-        dest_dir = gpkg_out.parent / cfg["dest_dir"]
-        return dest_dir.exists() and any(dest_dir.iterdir())
-    return name in existing_layers
+    if cfg["type"] == "PDF_BULK":
+        return dest.exists() and any(dest.iterdir())
+    return dest.exists() and dest.stat().st_size > 0
+
+
+# The FWA packages left the GeoBC FTP (its FWA_Public folder holds only FWA_README.pdf, 2026-08-21) for the
+# government object store; same zips, same 2024 data (T416, 2026-11-05).
+FWA_PUBLIC = "https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public"
+FTP_FWA = f"{FWA_PUBLIC}/FWA_BC.zip"
+FTP_STR = f"{FWA_PUBLIC}/FWA_STREAM_NETWORKS_SP.zip"
+
+# BC Data Catalogue — ParcelMap BC bulk File Geodatabase download (all ~2.49M parcels province-wide, ~358MB). Same
+# bulk download+extract pattern as FTP_FWA/FTP_STR above, just over HTTPS.
+PARCEL_FABRIC_ZIP = ("https://pub.data.gov.bc.ca/datasets/4cf233c2-f020-4f7a-9b87-1923252fbc24/"
+                     "pmbc_parcel_fabric_poly_svw.zip")
+
+# BC Data Catalogue — "Bathymetry Open Reference Table and Maps" (one row per bathymetric survey map, with the PDF map
+# URL). Tabular CSV, saved to data/.
+BATHY_CSV_URL = ("https://catalogue.data.gov.bc.ca/dataset/1427d389-cd21-4fe2-8ed9-282d9bdcb7e2/"
+                 "resource/d1d89c2e-1994-4f7d-a269-55b40e26067d/download/"
+                 "bathyopenreferencetableandmapsaug22_2023final.csv")
+
+#: a BC Data Catalogue record's page
+CATALOGUE = "https://catalogue.data.gov.bc.ca/dataset/"
+
+
+def _bc(slug: str, what: str) -> dict:
+    """The OGL-BC record of a Province dataset (its catalogue page `slug`)."""
+    return licence.source_licence("OGL-BC", licence.PROVINCE, CATALOGUE + slug, what)
+
+
+def _osm(what: str) -> dict:
+    return licence.source_licence("ODbL-1.0", licence.OSM, licence.OSM_COPYRIGHT, what)
+
+
+#: (T1333) ONE RECORD PER FILE: a file of several layers carries one `_licence`, whichever layer is fetched last
+FWA_LICENCE = licence.source_licence(
+    "OGL-BC", licence.PROVINCE,
+    "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater",
+    "every layer: the Freshwater Atlas (streams, lakes, wetlands, manmade waterbodies, named watersheds, watershed "
+    "groups)")
+FWA_COAST_LICENCE = licence.source_licence(
+    "OGL-BC", licence.PROVINCE,
+    "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater",
+    "every layer: the Freshwater Atlas river polygons and assessment watersheds")
+
+
+def _fwa(gdb_layer: str, layer: str) -> dict:
+    return {"type": "FWA_GDB", "ftp": FTP_FWA, "source": gdb_layer, "dest": SOURCE.fwa, "layer": layer,
+            "licence": FWA_LICENCE}
+
+
+def datasets() -> dict:
+    """EVERY SOURCE `fetch_data.py` fetches, keyed by what `--layers` takes (a GeoPackage entry: its layer's name).
+
+    (T1333) Each entry names its `dest` (a GeoPackage entry: the `SOURCE` field of its own file, one file per upstream
+    dataset, `curated.SOURCE_LAYERS`; never a shared gpkg) and its `licence` (`pipeline.common.licence.source_licence`:
+    what the file's `<stem>.source.json` records). A new source is one entry here and one `Source` field."""
+    return {
+        # Aboriginal / Indigenous lands from OpenStreetMap (Overpass API)
+        "aboriginal_lands": {"type": "OVERPASS_ABORIGINAL", "dest": SOURCE.aboriginal_lands,
+                             "layer": "aboriginal_lands", "licence": _osm("the `aboriginal_lands` layer")},
+        # Land with restrictive public access from OpenStreetMap (Overpass API): private protected areas / nature
+        # reserves (e.g. watersheds) plus any area tagged access=private|permissive|permit|destination|customers|no.
+        "restricted_access_areas": {"type": "OVERPASS_LAND_ACCESS", "dest": SOURCE.restricted_access_areas,
+                                    "layer": "restricted_access_areas",
+                                    "licence": _osm("the `restricted_access_areas` layer")},
+        # ParcelMap BC — parcel-level land ownership. Bulk File Geodatabase download (~358MB, all 2.49M parcels), same
+        # pattern as FWA_BC.zip. fetch_parcel_fabric() drops condo/road/interest noise classes at read-time and
+        # dissolves every remaining parcel — Private included — into one merged polygon per OWNER_TYPE. The open view
+        # (`parcelmap-bc-parcel-fabric`) is OGL-BC; the "fully attributed" record (Protected A) is never used.
+        "parcels_by_owner_type": {"type": "PARCEL_FABRIC", "url": PARCEL_FABRIC_ZIP,
+                                  "source": "PMBC_PARCEL_FABRIC_POLY_SVW", "dest": SOURCE.parcels_by_owner_type,
+                                  "layer": "parcels_by_owner_type",
+                                  "licence": _bc("parcelmap-bc-parcel-fabric", "the `parcels_by_owner_type` layer")},
+        # OSM waterfalls (waterway=waterfall), mostly points with occasional short ways marking the falls location on
+        # a stream.
+        "waterfalls": {"type": "OVERPASS_WATERFALLS", "dest": SOURCE.waterfalls, "layer": "waterfalls",
+                       "licence": _osm("the `waterfalls` layer")},
+        # T173 FISH OBSTACLES — the obstacle map layer's three sources (pipeline/deliver/tiles/obstacles.py), each a
+        # file of its own. FISS obstacles and BC Dams are OGL-BC (checked 2026-10-28). PSCIS shows "Access Only" on
+        # the catalogue; the owner treats it as OGL-BC (2026-10-28, Q165 — decisions.md). Small: ~25k + ~20k points
+        # + ~2.5k crest lines.
+        "fiss_obstacles": {"type": "WFS", "source": "WHSE_FISH.FISS_OBSTACLES_PNT_SP", "dest": SOURCE.fiss_obstacles,
+                           "layer": "fiss_obstacles",
+                           "licence": _bc("provincial-obstacles-to-fish-passage", "the `fiss_obstacles` layer")},
+        # BC Dams (Water Resources Information System, public view): 2,490 crest lines with DAM_NAME, DAM_FUNCTION,
+        # DAM_OPERATION_CODE, DAM_HEIGHT, CREST_LENGTH.
+        "dams": {"type": "WFS", "source": "WHSE_WATER_MANAGEMENT.WRIS_DAMS_PUBLIC_SVW", "dest": SOURCE.dams,
+                 "layer": "dams", "licence": _bc("bc-dams", "the `dams` layer")},
+        "pscis_crossings": {"type": "WFS", "source": "WHSE_FISH.PSCIS_ASSESSMENT_SVW", "dest": SOURCE.pscis_crossings,
+                            "layer": "pscis_crossings",
+                            "licence": _bc("pscis-assessments", "the `pscis_crossings` layer")},
+        "wildlife_management_areas": {"type": "WFS", "source": "WHSE_TANTALIS.TA_WILDLIFE_MGMT_AREAS_SVW",
+                                      "dest": SOURCE.wildlife_management_areas, "layer": "wildlife_management_areas",
+                                      "licence": _bc("tantalis-wildlife-management-areas",
+                                                     "the `wildlife_management_areas` layer")},
+        "wildlife_management_units": {"type": "WFS", "source": "WHSE_WILDLIFE_MANAGEMENT.WAA_WILDLIFE_MGMT_UNITS_SVW",
+                                      "dest": SOURCE.wildlife_management_units, "layer": "wildlife_management_units",
+                                      "licence": _bc("wildlife-management-units",
+                                                     "the `wildlife_management_units` layer")},
+        "provincial_parks": {"type": "WFS", "source": "WHSE_TANTALIS.TA_PARK_ECORES_PA_SVW",
+                             "dest": SOURCE.provincial_parks, "layer": "provincial_parks",
+                             "licence": _bc("bc-parks-ecological-reserves-and-protected-areas",
+                                            "the `provincial_parks` layer")},
+        # "Access Only" on its record; the Province told the owner it is OGL-BC, labelled wrong (T1333, 2026-11-30):
+        # credited as OGL-BC, an accepted risk. The same holds for historic_sites, bathymetry_sheet_footprints and
+        # fishery_management_areas.
+        "national_parks": {"type": "WFS", "source": "WHSE_ADMIN_BOUNDARIES.CLAB_NATIONAL_PARKS",
+                           "dest": SOURCE.national_parks, "layer": "national_parks",
+                           "licence": _bc("national-parks-of-canada-within-british-columbia",
+                                          "the `national_parks` layer")},
+        "historic_sites": {"type": "WFS", "source": "WHSE_HUMAN_CULTURAL_ECONOMIC.HIST_HISTORIC_ENVIRONMNT_PA_SV",
+                           "dest": SOURCE.historic_sites, "layer": "historic_sites",
+                           "licence": _bc("historic_places_public_view", "the `historic_sites` layer")},
+        "lakes": _fwa("FWA_LAKES_POLY", "lakes"),
+        "wetlands": _fwa("FWA_WETLANDS_POLY", "wetlands"),
+        "manmade_waterbodies": _fwa("FWA_MANMADE_WATERBODIES_POLY", "manmade_waterbodies"),
+        # The NAMED watersheds: 11,580 nested basins covering 2.68M km2 of a 945,000 km2 province, because a named
+        # watershed contains its tributaries'. They answer "what is this river's catchment".
+        "named_watersheds": _fwa("FWA_NAMED_WATERSHEDS_POLY", "named_watersheds"),
+        # THE PROVINCE AS A COMPLETE, NON-OVERLAPPING COVER — 246 polygons, 948,072 km2, which is British Columbia.
+        # It is what the zoomed-out Conditions field is drawn on: "what ground is this". Streams and lakes already
+        # carry `WATERSHED_GROUP_CODE`, so a gauge's group is a lookup rather than a point-in-polygon.
+        "watershed_groups": _fwa("FWA_WATERSHED_GROUPS_POLY", "watershed_groups"),
+        "streams": {"type": "FWA_STREAMS", "ftp": FTP_STR, "dest": SOURCE.fwa, "layer": "streams",
+                    "licence": FWA_LICENCE},
+        # T678 THE COAST, for the atlas's coast-crossing tidal cut (`pipeline.atlas.splits.coast`): the FWA river
+        # polygons (the double-line rivers a creek crosses into) and the FWA land mass (the assessment watersheds tile
+        # the land; outside them is the sea).
+        "river_polygons": {"type": "FWA_GDB", "ftp": FTP_FWA, "source": "FWA_RIVERS_POLY", "dest": SOURCE.fwa_coast,
+                           "layer": "river_polygons",
+                           "licence": FWA_COAST_LICENCE},
+        "assessment_watersheds": {"type": "FWA_GDB", "ftp": FTP_FWA, "source": "FWA_ASSESSMENT_WATERSHEDS_POLY",
+                                  "dest": SOURCE.fwa_coast, "layer": "assessment_watersheds",
+                                  "licence": FWA_COAST_LICENCE},
+        # DFO's tidal boundary: built in the repo from DFO's pages (data/build_tidal_boundary.py), served from R2.
+        "tidal_boundary": {"type": "R2_GPKG", "url": "https://build.canifishthis.ca/DFO_TIDAL_BOUNDARY.gpkg",
+                           "source": "tidal_boundary", "dest": SOURCE.tidal_boundary, "layer": "tidal_boundary",
+                           "licence": licence.source_licence(
+                               "OGL-Canada-2.0", licence.DFO,
+                               "https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",
+                               "the `tidal_boundary` layer (built from DFO's pages, data/build_tidal_boundary.py)")},
+        # The PACIFIC FISHERY MANAGEMENT AREAS — the same DFO geography the tidal boundary is dissolved from, but with
+        # its Area numbers intact: "WHICH Pacific Fishery Management Area", which is what DFO Region 6 section E
+        # scopes by ("all streams flowing into tidal water Area 5"). The STAT AREA layer, not the subareas one (that
+        # one is not on the public WFS). 171 polygons, 49 distinct MANAGEMENT_AREA values; **120 of them are
+        # MANAGEMENT_AREA 0** — land and filler, which any consumer must drop. Published by GeoBC.
+        "fishery_management_areas": {"type": "WFS", "source": "WHSE_ADMIN_BOUNDARIES.DFO_PFMA_STAT_AREA_BDRY_SP",
+                                     "dest": SOURCE.fishery_management_areas, "layer": "fishery_management_areas",
+                                     "licence": _bc("dfo-statistical-areas-boundaries",
+                                                    "the `fishery_management_areas` layer")},
+        # The bathymetric survey map SHEET footprints (keyed by WATERBODY_IDENTIFIER): a paper map exists here.
+        "bathymetry_sheet_footprints": {"type": "WFS", "source": "WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW",
+                                        "dest": SOURCE.bathymetry_sheet_footprints,
+                                        "layer": "bathymetry_sheet_footprints",
+                                        "licence": _bc("bathymetric-maps", "the `bathymetry_sheet_footprints` layer")},
+        # Protomaps basemap tiles (OSM-derived). Not produced by the pipeline — downloaded from our R2 data domain so
+        # local dev / deploy can serve the map background at /bc.pmtiles.
+        "basemap": {"type": "R2_FILE", "url": "https://data.canifishthis.ca/bc.pmtiles", "dest": SOURCE / "bc.pmtiles",
+                    "licence": licence.source_licence("ODbL-1.0", licence.PROTOMAPS,
+                                                      "https://protomaps.com", "the basemap tiles")},
+        "bathymetry_maps": {"type": "CSV_DOWNLOAD", "url": BATHY_CSV_URL, "dest": SOURCE / "wsa_bathymetry_maps.csv",
+                            "licence": _bc("1427d389-cd21-4fe2-8ed9-282d9bdcb7e2", "the whole table")},
+        # Bulk download of every survey map PDF referenced by bathymetry_maps and the sheet footprints, gitignored,
+        # later mirrored to R2 under bathymetry/ by scripts/seed-r2.sh. Runs after both (their files must exist).
+        "bathymetry_pdfs": {"type": "PDF_BULK", "csv": SOURCE / "wsa_bathymetry_maps.csv",
+                            "dest": SOURCE / "bathymetry_pdfs",
+                            "licence": _bc("bathymetric-maps", "every survey map PDF")},
+        # The OSM gazetteer: everywhere a person might type when they mean "near here", incorporated and
+        # unincorporated. CHECKED IN — the Overpass query walks the province in quarters and takes minutes, so it runs
+        # once and the result travels with the repo. Delete the file to re-query. Two consumers: the `place` tile
+        # layer (labels) and the bundler's place_water precompute (what water is near this town).
+        "osm_places": {"type": "OSM_PLACES", "dest": SOURCE / "bc_places.json", "licence": _osm("every place")},
+        # OUT — ECCC's gauge roster. Cheap (two requests) but it travels with the repo so a build is reproducible
+        # offline. Consumer: the bundler's gauge-shed pass, which decides which water can be told what its flow is.
+        "hydrometric_stations": {"type": "HYDRO_STATIONS", "dest": SOURCE / "bc_hydrometric_stations.json",
+                                 "licence": licence.source_licence("OGL-Canada-2.0", licence.ECCC,
+                                                                   "https://wateroffice.ec.gc.ca", "every station")},
+        # OUT — the national daily-flow archive. Yearly, ~266 MB, and the ONLY source of the percentile envelope.
+        # Gated on the release date so a rebuild does not re-pull it; see fetch_hydat.
+        "hydat": {"type": "HYDAT", "dest": SOURCE / "hydat.sqlite3",
+                  "licence": licence.source_licence("OGL-Canada-2.0", licence.ECCC,
+                                                    "https://wateroffice.ec.gc.ca", "the whole archive")},
+        # OUT — the SECOND bathymetry source. Neither it nor wsa_bathymetry_maps.csv is complete on its own; see
+        # fetch_bathymetry_sheets.
+        "bathymetry_sheets": {"type": "BATHY_SHEETS", "dest": SOURCE / "bc_bathymetry_sheets.json",
+                              "licence": _bc("bathymetric-maps", "every sheet")},
+    }
+
+
+def _fetch(cfg: dict, name: str, temp_dir: Path) -> "str | None":
+    """Fetch one DATASETS entry into its `dest`; the OSM base day for an Overpass entry, else None."""
+    t, dest = cfg["type"], Path(cfg["dest"])
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if t == "WFS":
+        fetch_wfs_paginated(cfg["layer"], cfg["source"], dest, temp_dir)
+    elif t == "PARCEL_FABRIC":
+        fetch_parcel_fabric(cfg["layer"], cfg["url"], cfg["source"], dest, temp_dir)
+    elif t == "FWA_GDB":
+        extract_gdb_layer(cfg["layer"], cfg["ftp"], cfg["source"], dest, temp_dir)
+    elif t == "FWA_STREAMS":
+        combine_streams(cfg["layer"], cfg["ftp"], dest, temp_dir)
+    elif t == "R2_GPKG":
+        fetch_r2_gpkg_layer(cfg["layer"], cfg["url"], cfg["source"], dest)
+    elif t == "OVERPASS_ABORIGINAL":
+        return fetch_overpass_aboriginal_lands(cfg["layer"], dest)
+    elif t == "OVERPASS_LAND_ACCESS":
+        return fetch_overpass_land_access(cfg["layer"], dest)
+    elif t == "OVERPASS_WATERFALLS":
+        return fetch_overpass_waterfalls(cfg["layer"], dest)
+    elif t == "R2_FILE":
+        fetch_r2_file(name, cfg["url"], dest)
+    elif t == "CSV_DOWNLOAD":
+        fetch_csv_download(name, cfg["url"], dest)
+    elif t == "PDF_BULK":
+        fetch_bathymetry_pdfs(name, Path(cfg["csv"]), dest, SOURCE.require("bathymetry_sheet_footprints"))
+    elif t == "OSM_PLACES":
+        fetch_osm_places(name, dest)
+    elif t == "HYDRO_STATIONS":
+        fetch_hydrometric_stations(name, dest)
+    elif t == "HYDAT":
+        fetch_hydat(name, dest)
+    elif t == "BATHY_SHEETS":
+        fetch_bathymetry_sheets(name, dest)
+    else:
+        raise ValueError(f"{name}: no fetch type {t!r}")
+    return None
 
 
 def main():
-    gpkg_out = SOURCE.fwa_gpkg
     temp_dir = SOURCE.fetch_temp
-
-    # The FWA packages left the GeoBC FTP (its FWA_Public folder holds only FWA_README.pdf, 2026-08-21) for the
-    # government object store; same zips, same 2024 data (T416, 2026-11-05).
-    FWA_PUBLIC = "https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public"
-    FTP_FWA = f"{FWA_PUBLIC}/FWA_BC.zip"
-    FTP_STR = f"{FWA_PUBLIC}/FWA_STREAM_NETWORKS_SP.zip"
-
-    # BC Data Catalogue — ParcelMap BC bulk File Geodatabase download (all
-    # ~2.49M parcels province-wide, ~358MB). Same bulk download+extract
-    # pattern as FTP_FWA/FTP_STR above, just over HTTPS.
-    PARCEL_FABRIC_ZIP = (
-        "https://pub.data.gov.bc.ca/datasets/4cf233c2-f020-4f7a-9b87-1923252fbc24/"
-        "pmbc_parcel_fabric_poly_svw.zip"
-    )
-
-    # BC Data Catalogue — "Bathymetry Open Reference Table and Maps" (one row per
-    # bathymetric survey map, with the PDF map URL).  Tabular CSV, saved to data/.
-    BATHY_CSV_URL = (
-        "https://catalogue.data.gov.bc.ca/dataset/1427d389-cd21-4fe2-8ed9-282d9bdcb7e2/"
-        "resource/d1d89c2e-1994-4f7d-a269-55b40e26067d/download/"
-        "bathyopenreferencetableandmapsaug22_2023final.csv"
-    )
-
-    DATASETS = {
-        # Aboriginal / Indigenous lands from OpenStreetMap (Overpass API)
-        "aboriginal_lands": {
-            "type": "OVERPASS_ABORIGINAL",
-        },
-        # Land with restrictive public access from OpenStreetMap (Overpass API):
-        # private protected areas / nature reserves (e.g. watersheds) plus any
-        # area tagged access=private|permissive|permit|destination|customers|no.
-        "land_access": {
-            "type": "OVERPASS_LAND_ACCESS",
-        },
-        # OSM physical water-access points — boat launches, docks/piers,
-        # designated fishing platforms. Not a permission layer (BC's
-        # own regulations already cover where fishing is allowed) — just the
-        # physical "can I get to the water, and what's there" infrastructure.
-        "water_access_points": {
-            "type": "OVERPASS_WATER_ACCESS",
-        },
-        # BC Forest Service Roads (active/deactivated/gated status) — sourced
-        # from DataBC rather than OSM since BC's backcountry road network is
-        # far more complete/authoritative there than OSM tagging.
-        "forest_service_roads": {
-            "type": "WFS",
-            "source": "WHSE_FOREST_TENURE.FTEN_ROAD_SECTION_LINES_SVW",
-        },
-        # ParcelMap BC — parcel-level land ownership. Bulk File Geodatabase
-        # download (~358MB, all 2.49M parcels), same pattern as FWA_BC.zip
-        # above. fetch_parcel_fabric() drops condo/road/interest noise
-        # classes at read-time and dissolves every remaining parcel —
-        # Private included — into one merged polygon per OWNER_TYPE,
-        # writing a single "{name}_crown" layer. Still a heavier pull than
-        # most layers here, same as `streams` — included in every run by
-        # default, not gated behind `--layers`.
-        "land_parcels": {
-            "type": "PARCEL_FABRIC",
-            "url": PARCEL_FABRIC_ZIP,
-            "layer": "PMBC_PARCEL_FABRIC_POLY_SVW",
-        },
-        # OSM waterfalls (waterway=waterfall), mostly points with occasional
-        # short ways marking the falls location on a stream.
-        "waterfalls": {
-            "type": "OVERPASS_WATERFALLS",
-        },
-        # Provincial Obstacles to Fish Passage (FISS): falls/dams/etc. as points, with
-        # OBSTACLE_NAME, GAZETTED_NAME, HEIGHT and the Watershed-Atlas 50k code
-        # (NEW_WATERSHED_CODE, joinable to streams.WATERSHED_CODE_50K). Point source for
-        # falls-anchored splits (e.g. Hunlen Falls) and future client display (replacing OSM
-        # waterfalls). See pipeline/docs/04.
-        "obstacles": {"type": "WFS", "source": "WHSE_FISH.FISS_OBSTACLES_PNT_SP"},
-        # BC Dams (Water Resources Information System, public view) — every dam the Province regulates or has on file,
-        # 2,490 CREST LINES (2,488 LineString + 2 MultiLineString, 2026-10-23) with DAM_NAME, DAM_FUNCTION (Main /
-        # Conversion / Saddle / Outlet / Spillway), DAM_OPERATION_CODE (Active 2,080; Breached, Not Constructed,
-        # Decommissioned, Deactivated, Removed, Application), DAM_HEIGHT, CREST_LENGTH. Licence: Open Government
-        # Licence – British Columbia (catalogue "BC Dams", bd632217-35f9-4d01-8e57-a6dbc454f236). Consumer (T154):
-        # handoff/PLAN/sloughs/v2/dams.py matches each dam to the FWA lines/polygons it sits on, and the T148 revise's
-        # R2 reads that ("a widening behind a dam reads as a lake"). Small (~2.4 MB of GeoJSON, one WFS page).
-        "dams": {"type": "WFS", "source": "WHSE_WATER_MANAGEMENT.WRIS_DAMS_PUBLIC_SVW"},
-        # T173 FISH OBSTACLES — the map layer's two sources, into a gpkg of their own
-        # (data/source/fish_obstacles/fish_obstacles.gpkg, layers `fiss` and `dams`; EPSG:3005), never the main gpkg.
-        # Both Open Government Licence – British Columbia (catalogue 35bbac7c-2e2f-4587-9108-f4aa1e862809 "Provincial
-        # Obstacles to Fish Passage"; bd632217-35f9-4d01-8e57-a6dbc454f236 "BC Dams"), checked 2026-10-28. PSCIS
-        # (stream-crossing assessments, 7ecfafa6-5e18-48cd-8d9b-eae5b5ea2881 "PSCIS Assessments") shows "Access Only" on
-        # the catalogue; the owner treats it as OGL-BC (2026-10-28, Q165 — decisions.md). pipeline/deliver/tiles/obstacles.py
-        # reads these three into the atlas's `obstacle` layer. Small: ~25k + ~20k points + ~2.5k crest lines.
-        "fish_obstacles_fiss": {"type": "WFS_FILE", "source": "WHSE_FISH.FISS_OBSTACLES_PNT_SP",
-                                "dest": "fish_obstacles/fish_obstacles.gpkg", "layer": "fiss"},
-        "fish_obstacles_dams": {"type": "WFS_FILE", "source": "WHSE_WATER_MANAGEMENT.WRIS_DAMS_PUBLIC_SVW",
-                                "dest": "fish_obstacles/fish_obstacles.gpkg", "layer": "dams"},
-        "fish_obstacles_pscis": {"type": "WFS_FILE", "source": "WHSE_FISH.PSCIS_ASSESSMENT_SVW",
-                                 "dest": "fish_obstacles/fish_obstacles.gpkg", "layer": "pscis"},
-        # ---- T1332 WATER FACTS: one file per source under data/source/<topic>/ (schema.SOURCES names each). ----
-        # `own_file`: the gpkg holds this layer only, written aside and renamed (never the main gpkg).
-        # Known BC Fish Observations, whole (~382k points), the columns the species table reads. OGL-BC.
-        "fish_observations": {"type": "WFS_FILE", "source": "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP", "own_file": True,
-                              "dest": "fish_observations/fish_observations.gpkg", "layer": "obs",
-                              "fields": ["FISH_OBSERVATION_POINT_ID", "WBODY_ID", "SPECIES_CODE", "POINT_TYPE_CODE",
-                                         "OBSERVATION_DATE", "AGENCY_NAME", "SOURCE", "ACTIVITY_CODE",
-                                         "LIFE_STAGE_CODE", "SPECIES_NAME", "WATERBODY_IDENTIFIER", "WATERBODY_TYPE",
-                                         "GAZETTED_NAME", "NEW_WATERSHED_CODE", "GEOMETRY"]},
-        # Lake Inventory Surveys (depths, Secchi, shoal, elevation, report link), ~8.7k rows. OGL-BC.
-        "lake_surveys": {"type": "WFS_FILE", "source": "WHSE_FISH.FISS_LAKE_SURVEYS_SVW", "own_file": True,
-                         "dest": "lake_surveys/lake_surveys.gpkg", "layer": "surveys"},
-        # Recreation Sites and Trails BC points. WITHOUT the operator name and phone fields (a person's contact
-        # details never enter the repo): the columns are asked for by name. OGL-BC.
-        "rec_sites": {"type": "WFS_FILE", "source": "WHSE_FOREST_TENURE.FTEN_REC_SITE_POINTS_SVW", "own_file": True,
-                      "dest": "rec_sites/rec_sites.gpkg", "layer": "sites",
-                      "fields": ["FOREST_FILE_ID", "FEATURE_CODE", "SITE_LOCATION", "PROJECT_NAME", "NUM_CAMP_SITES",
-                                 "RECREATION_MAINTAIN_STD_CODE", "MAINTAIN_STD_DESC", "DRIVING_DIRECTIONS",
-                                 "CLOSURE_DESCRIPTION", "PROJECT_DESCRIPTION", "ACTIVITY1", "ACTIVITY_DESC1",
-                                 "ACTIVITY2", "ACTIVITY_DESC2", "ACTIVITY3", "ACTIVITY_DESC3", "MORE_ACTIVITY_IND",
-                                 "ACCESS1", "ACCESS_DESC1", "SUB_ACCESS1", "SUB_ACCESS_DESC1", "ACCESS2",
-                                 "ACCESS_DESC2", "SUB_ACCESS2", "SUB_ACCESS_DESC2", "ACCESS3", "ACCESS_DESC3",
-                                 "SUB_ACCESS3", "SUB_ACCESS_DESC3", "MORE_ACCESS_IND",
-                                 *[f"{k}{i}" for i in range(1, 11) for k in ("STRUCTURE", "STRUCTURE_DESC")],
-                                 "MORE_STRUCTURE_IND", "PROJECT_ESTABLISHED_DATE", "RECREATION_DISTRICT_CODE",
-                                 "REC_DISTRICT_CODE_DESC", "GEOMETRY", "OBJECTID"]},
-        # BC Parks API, build time only (the app never calls it). OGL-BC: credit the source.
-        "bc_parks": {"type": "BC_PARKS", "dest": "bc_parks/bc_parks.json"},
-        # Overpass snapshot of public water-access features and waterfalls, all tags. ODbL (its own release file).
-        "osm_access": {"type": "OSM_SNAPSHOT", "dest": "osm_access/osm_access.json"},
-        # FWA obstructions (falls, rapids, dams) with their own blue line + route measure. OGL-BC.
-        "fwa_obstructions": {"type": "WFS_FILE", "source": "WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP", "own_file": True,
-                             "dest": "fwa_obstructions/fwa_obstructions.gpkg", "layer": "obstructions"},
-        # The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store): skipped when
-        # the file is there, as `regs.steelhead.known_waters` (MODEL_URL) already reads it.
-        "habitat_access": {"type": "ZIP_MEMBER",
-                           "url": "https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip",
-                           "dest": "steelhead/freshwater_fish_habitat_accessibility_MODEL.gpkg"},
-        # Weller et al. 2023 modelled stream thermalscapes, CC0, Zenodo 8048298 (Dryad refuses automated clients). The
-        # zip stays zipped (1.8 GB), read in place; md5 checked against the record.
-        "thermalscapes": {"type": "ZENODO_FILE", "record": "8048298", "file": "bc_stream_thermalscapes.gdb.zip",
-                          "dest": "thermalscapes/bc_stream_thermalscapes.gdb.zip"},
-        # CABD (aquaticbarriers.ca) B.C. fishways, CC BY-NC-SA 4.0 (kept in its own release file).
-        "cabd_fishways": {"type": "CABD_FISHWAYS", "dest": "cabd/cabd_fishways.json"},
-        "wma": {"type": "WFS", "source": "WHSE_TANTALIS.TA_WILDLIFE_MGMT_AREAS_SVW"},
-        "wmu": {
-            "type": "WFS",
-            "source": "WHSE_WILDLIFE_MANAGEMENT.WAA_WILDLIFE_MGMT_UNITS_SVW",
-        },
-        "parks_bc": {"type": "WFS", "source": "WHSE_TANTALIS.TA_PARK_ECORES_PA_SVW"},
-        "parks_nat": {"type": "WFS", "source": "WHSE_ADMIN_BOUNDARIES.CLAB_NATIONAL_PARKS"},
-        "historic_sites": {"type": "WFS", "source": "WHSE_HUMAN_CULTURAL_ECONOMIC.HIST_HISTORIC_ENVIRONMNT_PA_SV"},
-        "lakes": {"type": "FWA_GDB", "ftp": FTP_FWA, "layer": "FWA_LAKES_POLY"},
-        "wetlands": {"type": "FWA_GDB", "ftp": FTP_FWA, "layer": "FWA_WETLANDS_POLY"},
-        "manmade": {"type": "FWA_GDB", "ftp": FTP_FWA, "layer": "FWA_MANMADE_WATERBODIES_POLY"},
-        "watersheds": {"type": "FWA_GDB", "ftp": FTP_FWA, "layer": "FWA_NAMED_WATERSHEDS_POLY"},
-        # THE PROVINCE AS A COMPLETE, NON-OVERLAPPING COVER — 246 polygons, 948,072 km2,
-        # which is British Columbia. It is what the zoomed-out Conditions field is drawn on.
-        #
-        # NOT `watersheds` above, which is a different thing despite the name: the NAMED
-        # watersheds are 11,580 nested basins covering 2.68M km2 of a 945,000 km2 province,
-        # because a named watershed contains its tributaries'. They answer "what is this
-        # river's catchment"; these answer "what ground is this". Streams and lakes already
-        # carry `WATERSHED_GROUP_CODE`, so a gauge's group is a lookup rather than a
-        # point-in-polygon.
-        "watershed_groups": {"type": "FWA_GDB", "ftp": FTP_FWA,
-                             "layer": "FWA_WATERSHED_GROUPS_POLY"},
-        "streams": {"type": "FWA_STREAMS", "ftp": FTP_STR},
-        # T678 THE COAST, for the atlas's coast-crossing tidal cut (`pipeline.atlas.splits.coast`): the FWA river
-        # polygons (the double-line rivers a creek crosses into) and the FWA land mass (the assessment watersheds tile
-        # the land; outside them is the sea). In their OWN GeoPackage, `SOURCE.coast_gpkg`, so adding them never
-        # moves the main gpkg's stamp, which every shipped atlas records as an input. The dest is the absolute path the
-        # atlas reads (`gpkg_out.parent / dest` is that path), never a second spelling of its name.
-        "fwa_rivers": {"type": "FWA_GDB_FILE", "ftp": FTP_FWA, "layer": "FWA_RIVERS_POLY",
-                       "dest": SOURCE.coast_gpkg, "as": "rivers"},
-        "fwa_land": {"type": "FWA_GDB_FILE", "ftp": FTP_FWA, "layer": "FWA_ASSESSMENT_WATERSHEDS_POLY",
-                     "dest": SOURCE.coast_gpkg, "as": "land"},
-        "tidal_boundary": {
-            "type": "R2_GPKG",
-            "url": "https://build.canifishthis.ca/DFO_TIDAL_BOUNDARY.gpkg",
-            "layer": "tidal_boundary",
-        },
-        # The PFMA AREAS — the same DFO geography the tidal boundary is dissolved from, but
-        # with its Area numbers intact. `tidal_boundary` answers "is this water tidal"; this
-        # answers "WHICH Pacific Fishery Management Area", which is what DFO Region 6 section E
-        # scopes by ("all streams flowing into tidal water Area 5").
-        #
-        # This is the STAT AREA layer, not the subareas one. Section E names Areas (3, 4, 5, 6),
-        # so Areas are the right granularity — and the subarea layer
-        # (WHSE_ADMIN_BOUNDARIES.DFO_PFMA_SUBAREAS_SP) is NOT published on the public WFS: it is
-        # an order-form "Custom Download" and the WFS answers "Feature type unknown".
-        #
-        # 171 polygons, 49 distinct MANAGEMENT_AREA values. **120 of them are MANAGEMENT_AREA 0**
-        # — land and filler, which any consumer must drop, or every stream in BC lands in "Area 0".
-        "pfma_areas": {
-            "type": "WFS",
-            "source": "WHSE_ADMIN_BOUNDARIES.DFO_PFMA_STAT_AREA_BDRY_SP",
-        },
-        # Protomaps basemap tiles (OSM-derived). Not produced by the pipeline —
-        # downloaded from our R2 data domain so local dev / deploy can serve the
-        # map background at /bc.pmtiles.
-        "basemap": {
-            "type": "R2_FILE",
-            "url": "https://data.canifishthis.ca/bc.pmtiles",
-            "dest": "bc.pmtiles",
-        },
-        "bathymetry_maps": {
-            "type": "CSV_DOWNLOAD",
-            "url": BATHY_CSV_URL,
-            "dest": "wsa_bathymetry_maps.csv",
-        },
-        # Bulk download of every survey map PDF referenced by bathymetry_maps.
-        # Saved to data/bathymetry_pdfs/ (gitignored) and later mirrored to R2
-        # under bathymetry/ by scripts/seed-r2.sh.  Must run after
-        # bathymetry_maps so the reference CSV already exists.
-        "bathymetry_pdfs": {
-            "type": "PDF_BULK",
-            "csv": "wsa_bathymetry_maps.csv",
-            "dest_dir": "bathymetry_pdfs",
-        },
-        # Spatial companion to bathymetry_maps: the survey polygons (lake outlines)
-        # from the BC Geographic Warehouse, keyed by WATERBODY_IDENTIFIER.  Enables
-        # the spatial best-overlap tier in the anglerinfo match chain.
-        "bathymetry_polygons": {
-            "type": "WFS",
-            "source": "WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW",
-        },
-        # DIGITISED bathymetry — the georeferenced depth CONTOUR polygons, one
-        # per depth band per lake (WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP).  This is a
-        # different dataset from `bathymetry_polygons`, which is only the survey
-        # SHEET footprints: that one tells you a paper map exists, this one is the
-        # depth data itself.  Becomes the `contours` layer in the atlas tiles, so a
-        # digitised lake shows real depth offline instead of a PDF you have to
-        # download.  Catalogue: 493fb840-1909-489e-91c8-1c9ce9ccee9c
-        "bathymetry_contours": {
-            "type": "WFS",
-            "source": "WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP",
-        },
-        # The OSM gazetteer: everywhere a person might type when they mean "near here",
-        # incorporated and unincorporated. Saved to data/bc_places.json, WHICH IS CHECKED
-        # IN — the Overpass query walks the province in quarters and takes minutes, so it
-        # runs once and the result travels with the repo. Delete the file to re-query.
-        #
-        # Two consumers: the `place` tile layer (labels) and the bundler's place_water
-        # precompute (what water is near this town).
-        "osm_places": {
-            "type": "OSM_PLACES",
-            "dest": "bc_places.json",
-        },
-        # OUT — ECCC's gauge roster. Cheap (two requests) but it travels with the repo so
-        # a build is reproducible offline. Consumer: the bundler's gauge-shed pass, which
-        # decides which water can be told what its flow is.
-        "hydrometric_stations": {
-            "type": "HYDRO_STATIONS",
-            "dest": "bc_hydrometric_stations.json",
-        },
-        # OUT — the national daily-flow archive. Yearly, ~266 MB, and the ONLY source of
-        # the percentile envelope. Gated on the release date so a rebuild does not re-pull
-        # it; see fetch_hydat.
-        "hydat": {
-            "type": "HYDAT",
-            "dest": "hydat.sqlite3",
-        },
-        # OUT — the SECOND bathymetry source. Neither it nor wsa_bathymetry_maps.csv is
-        # complete on its own; see fetch_bathymetry_sheets.
-        "bathymetry_sheets": {
-            "type": "BATHY_SHEETS",
-            "dest": "bc_bathymetry_sheets.json",
-        },
-    }
+    DATASETS = datasets()
     parser = argparse.ArgumentParser(description="BC Fresh Water Data Fetcher")
     parser.add_argument("--layers", nargs="+", help="Explicitly list layers to fetch")
     parser.add_argument(
@@ -2223,12 +1826,15 @@ def main():
         temp_dir.mkdir(parents=True)
 
     if args.add_parsing_data:
-        fetch_parsing_backup(config)
+        fetch_parsing_backup()
         print("\n✅ Parsing data restored from backup!")
         return
 
     # Filtering Logic
     if args.layers:
+        if unknown := sorted(set(args.layers) - set(DATASETS)):
+            # (T1333) an unknown name was skipped without a word, and the run said "complete"
+            sys.exit(f"--layers: no such source {', '.join(unknown)}; the sources are {', '.join(sorted(DATASETS))}")
         to_fetch = {k: v for k, v in DATASETS.items() if k in args.layers}
     else:
         to_fetch = DATASETS.copy()
@@ -2242,12 +1848,8 @@ def main():
             to_fetch.pop("streams", None)
 
     if args.missing_only:
-        existing_layers = set(fiona.listlayers(gpkg_out)) if gpkg_out.exists() else set()
         before = set(to_fetch)
-        to_fetch = {
-            k: v for k, v in to_fetch.items()
-            if not _layer_already_fetched(k, v, gpkg_out, existing_layers)
-        }
+        to_fetch = {k: v for k, v in to_fetch.items() if not _layer_already_fetched(v)}
         skipped = before - set(to_fetch)
         if skipped:
             print(f"--missing-only: skipping {len(skipped)} already-fetched layer(s): "
@@ -2257,66 +1859,9 @@ def main():
     for name, cfg in tqdm(
         to_fetch.items(), total=len(to_fetch), desc="Datasets", unit="layer"
     ):
-        osm_day = None
         try:
-            if cfg["type"] == "WFS":
-                fetch_wfs_paginated(name, cfg["source"], gpkg_out, temp_dir)
-            elif cfg["type"] == "WFS_FILE":
-                dest = gpkg_out.parent / cfg["dest"]
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                if cfg.get("own_file"):
-                    fetch_wfs_own_file(cfg["layer"], cfg["source"], dest, temp_dir, cfg.get("fields"))
-                else:
-                    fetch_wfs_paginated(cfg["layer"], cfg["source"], dest, temp_dir)
-            elif cfg["type"] == "PARCEL_FABRIC":
-                fetch_parcel_fabric(name, cfg["url"], cfg["layer"], gpkg_out, temp_dir)
-            elif cfg["type"] == "FWA_GDB":
-                extract_gdb_layer(name, cfg["ftp"], cfg["layer"], gpkg_out, temp_dir)
-            elif cfg["type"] == "FWA_GDB_FILE":
-                extract_gdb_layer(cfg["as"], cfg["ftp"], cfg["layer"], gpkg_out.parent / cfg["dest"], temp_dir)
-            elif cfg["type"] == "FWA_STREAMS":
-                combine_streams(name, cfg["ftp"], gpkg_out, temp_dir)
-            elif cfg["type"] == "R2_GPKG":
-                fetch_r2_gpkg_layer(name, cfg["url"], cfg["layer"], gpkg_out)
-            elif cfg["type"] == "R2_FILE":
-                fetch_r2_file(name, cfg["url"], gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "CSV_DOWNLOAD":
-                fetch_csv_download(name, cfg["url"], gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "PDF_BULK":
-                fetch_bathymetry_pdfs(
-                    name,
-                    gpkg_out.parent / cfg["csv"],
-                    gpkg_out.parent / cfg["dest_dir"],
-                    gpkg_path=gpkg_out,
-                    poly_layer=cfg.get("poly_layer", "bathymetry_polygons"),
-                )
-            elif cfg["type"] == "OVERPASS_ABORIGINAL":
-                osm_day = fetch_overpass_aboriginal_lands(name, gpkg_out)
-            elif cfg["type"] == "OVERPASS_LAND_ACCESS":
-                osm_day = fetch_overpass_land_access(name, gpkg_out)
-            elif cfg["type"] == "OVERPASS_WATER_ACCESS":
-                osm_day = fetch_overpass_water_access(name, gpkg_out)
-            elif cfg["type"] == "OVERPASS_WATERFALLS":
-                osm_day = fetch_overpass_waterfalls(name, gpkg_out)
-            elif cfg["type"] == "BC_PARKS":
-                fetch_bc_parks(name, gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "OSM_SNAPSHOT":
-                fetch_osm_access(name, gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "CABD_FISHWAYS":
-                fetch_cabd_fishways(name, gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "ZENODO_FILE":
-                fetch_zenodo_file(name, cfg["record"], cfg["file"], gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "ZIP_MEMBER":
-                fetch_zip_member(name, cfg["url"], gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "OSM_PLACES":
-                fetch_osm_places(name, gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "HYDRO_STATIONS":
-                fetch_hydrometric_stations(name, gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "HYDAT":
-                fetch_hydat(name, gpkg_out.parent / cfg["dest"])
-            elif cfg["type"] == "BATHY_SHEETS":
-                fetch_bathymetry_sheets(name, gpkg_out.parent / cfg["dest"])
-            record_layer_day(cfg, name, gpkg_out, osm_day)
+            osm_day = _fetch(cfg, name, temp_dir)
+            record_layer_day(cfg, osm_day)
         except Exception as e:
             # One layer's failure never stops the others, but the run fails at the end (T416: it used to exit 0).
             print(f"❌ Error on {name}: {e}")

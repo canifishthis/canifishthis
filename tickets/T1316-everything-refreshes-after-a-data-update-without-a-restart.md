@@ -1,9 +1,9 @@
 # T1316 — After a data update everything follows the new release, with no app restart
-Status: OPEN
+Status: DONE 7424f5ce7 (#447)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1316 | After a data update everything follows the new release, with no app restart | OPEN | 063312480 | Runs fixed + tested (feed asked per atlas drawn); left: run `release-follow` on the emulator (owner/heavy.sh), audit the other readers (depth, search, freshness page) |
+| T1316 | After a data update everything follows the new release, with no app restart | DONE | 7424f5ce7 cbd34e239 c359e7a18 | Runs fixed (merged #447); the no-restart goal moved: updates now apply by restarting (T1330), the live design is T1331 |
 
 Owner 2026-11-29 (Play Internal build 45): "the update was done but basically what happened is the add needed to be restarted then the new runs was there working. So we need to add a ticket for next release to properly refresh everything after an update happens etc.."
 Seen at the 0.10.0 staging update: the data update finished, yet Runs said "Run timing is out of date for this map, so it isn't drawn." until the app was restarted. Likely (not yet proven): after the swap some readers still hold the old release; the run-timing pairing reads the map version the session started with (`packages/ui/src/runTiming.ts`, `i.tiles`), while the server's run timing is the new map's.

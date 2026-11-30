@@ -26,7 +26,7 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
     |- RegsStore (regs/store.ts): water + regs-<region> + regs-sid; core regs/ composes a page, ui-native regs/ draws it
     |- water facts (T1332: loader.waterFacts, the `water-facts` file by manifest presence, core waterFacts.ts
     |    from its generated contract) -> ui useWaterFacts(source, ord); no screen reads it yet
-    |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring; run timing (feed/runtiming.ts) is asked per atlas drawn (T1316)
+    |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring; a staged update is put in use by restarting the app (T1330, ui resume.ts)
     |- offline (release/offline.ts): More -> Offline maps; the satellite kept by region (release/offlineImagery.ts, by
     |    the offline method of the imagery provider in use: core imagery.ts `IMAGERY`, Esri's "none")
     `-> @app/ui hooks -> @app/ui-native screens -> apps/mobile App.tsx

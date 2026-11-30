@@ -1,8 +1,8 @@
 /**
- * (T741) A LAUNCH decodes the paint in long slices (`LAUNCH_SLICE_MS`: the boot screen is all there is); an update applied
- * while the map is on screen (`keepReplaced`) and every other caller keep `SLICE_MS`. Pinned at the three joints: the boot's
- * choice (`paintSliceFor`) and the loader handing the choice to the decoder; the boot's open path asking with it is
- * `tools/launch-slice.test.ts` (a source read: packages/data may not import node:fs).
+ * (T741) A LAUNCH decodes the paint in long slices (`LAUNCH_SLICE_MS`: the boot screen is all there is; T1330: every open
+ * of a held set is a launch); every other caller keeps `SLICE_MS`. Pinned here at the loader handing the choice to the
+ * decoder; the boot's open path asking with it is `tools/launch-slice.test.ts` (a source read: packages/data may not
+ * import node:fs).
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -16,7 +16,6 @@ vi.mock("@app/core", async (orig) => {
 });
 
 const { LAUNCH_SLICE_MS, SLICE_MS } = await import("@app/core");
-const { paintSliceFor } = await import("./boot");
 const { releaseLoader } = await import("./loader");
 const { parseManifest } = await import("../manifest");
 
@@ -29,10 +28,7 @@ const m = parseManifest({
 const open = async () => { throw new Error("no database in this test"); };
 
 describe("(T741) the launch's paint slice", () => {
-  it("a launch asks for the long slice; an update applied with the map on screen keeps the short one", () => {
-    expect(paintSliceFor({})).toEqual({ sliceMs: LAUNCH_SLICE_MS });
-    expect(paintSliceFor({ keepReplaced: false })).toEqual({ sliceMs: LAUNCH_SLICE_MS });
-    expect(paintSliceFor({ keepReplaced: true })).toEqual({ sliceMs: SLICE_MS });
+  it("the launch's slice is the long one, the default the short one", () => {
     expect(SLICE_MS).toBe(8);
     expect(LAUNCH_SLICE_MS).toBeLessThan(50);                       // under a long task; far under the 300 ms stall limit
   });

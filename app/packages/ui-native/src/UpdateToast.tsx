@@ -1,6 +1,7 @@
 /**
- * (T231) "UPDATED TO <date>": said for a few seconds when a downloaded release is put in use at a safe moment (the
- * reader on a map with nothing open, or back from the background), so what is on screen never changes unannounced.
+ * (T231) "UPDATED TO <date>": said for a few seconds when a downloaded release was put in use (T1330: by the restart
+ * before this launch, asked or on a return from the background), so what is on screen never changes unannounced. (T1330)
+ * A restart that did not happen says "close and reopen" here too (core `UPDATE_WORDS.restartStuck`).
  * A small card low over the map, above the tab bar; polite live region; tap to dismiss. The words are `@app/core`
  * `updatedToast`'s.
  */
