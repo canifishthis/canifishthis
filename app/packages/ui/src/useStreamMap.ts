@@ -71,8 +71,9 @@ export function useStreamMap(o: {
   const model = useMemo((): StreamMapModel | null => {
     if (!got || ord === null) return null;
     const view = streamMapView(facts, { stem: got.stem, lakeName });
-    return view ? { view, stem: got.stem, box: got.box, key: `${ord}:${got.stem?.blk ?? "-"}` } : null;
-  }, [got, facts, lakeName, ord]);
+    // the key names the release's store too: a new release while the card is up re-reads the marks
+    return view ? { view, stem: got.stem, box: got.box, key: `${store ? idOf(store) : "-"}:${ord}:${got.stem?.blk ?? "-"}` } : null;
+  }, [got, facts, lakeName, ord, store]);
   if (ord === null || store === null || facts === null) return { state: "ready", value: null, error: null };
   if (read.state !== "ready") return read;
   return { state: "ready", value: model, error: null };

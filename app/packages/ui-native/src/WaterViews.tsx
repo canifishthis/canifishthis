@@ -241,7 +241,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
   // DRAWN WHOLE (T508): the pane is held until the section is known and the run timing in, or why not
   // (T1332) and the water's facts and its stream map card, so neither moves the page in after it is shown
-  usePaneReady(section === null ? !waiting : !runs.loading && factsRead.state !== "loading" && streamMap.state !== "loading");
+  // (an unnamed reach, item null, asks no facts: its read never starts, so it is not waited on)
+  usePaneReady(section === null ? !waiting
+    : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading");
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
   const inSection = { alignItems: "center", paddingVertical: 8 } as const;
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
@@ -267,6 +269,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     ({ key, question, answer, sub, modelled: false, label: INFO_CARD_WORDS.tileLabel(question, answer, sub, false) });
   const base = answers?.tiles ?? [];
   const hasDeep = base.some((t) => t.key === "deep");   // a "How deep?" tile already says the depth and year
+  // the Depth chart fold leaves out its own deepest line and year only when the tile says THE SAME figure (the chart's);
+  // a tile with a survey's depth is another fact, and the fold keeps the chart's
+  const tileIsChart = hasDeep && facts?.lake?.max_depth_source === "chart";
   const chartCells = chart && !hasDeep ? [
     ...(deepM ? [cell("deep", W.deepestShort, deepM, deepFt ?? null)] : []),
     ...(chart.year ? [cell("year", W.year, chart.year, null)] : []),
@@ -288,6 +293,10 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <WaterInset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
+          {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
+          {section !== null && factsRead.state === "failed" && (
+            <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />
+          )}
           {section !== null && tileCells.length > 0 && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={answers?.caption ?? null} palette={palette} />
           )}
@@ -307,8 +316,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && chart && (
             <InfoSection testID="info-depth" title={W.depthTitle} palette={palette}
                          summary={[chart.deepest, chart.year].filter(Boolean).join(" · ") || null}>
-              {chart.deepest && !hasDeep && <InfoRow testID="info-depth-deepest" label={W.deepest} value={chart.deepest} palette={palette} />}
-              {chart.year && !hasDeep && <InfoRow testID="info-depth-year" label={W.year} value={chart.year} palette={palette} />}
+              {chart.deepest && !tileIsChart && <InfoRow testID="info-depth-deepest" label={W.deepest} value={chart.deepest} palette={palette} />}
+              {chart.year && !tileIsChart && <InfoRow testID="info-depth-year" label={W.year} value={chart.year} palette={palette} />}
               {chart.units && <InfoRow testID="info-depth-units" label={W.units} value={chart.units} palette={palette} />}
               <Text style={{ ...TYPE.small, color: palette.sub }}>{W.note}</Text>
               {onShowOnMap && box && (

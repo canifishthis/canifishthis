@@ -8,7 +8,7 @@
  *     in the body (those are the map card's), the fold in the river's words.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -97,7 +97,7 @@ describe("a stream", () => {
     const tiles = await screen.findByTestId("info-tiles");
     expect(["big", "august", "seaRun"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
       "How big?Small river40 km long", "August water?17 °Cat the mouthModelled", "Sea-run fish get up?Lower 33.6 kmsalmon to 16.1 kmModelled"]);
-    expect(tiles.textContent).toContain("Reach is modelled from known barriers, not fish counted.");
+    expect(within(tiles).getByTestId("info-tiles-caption").textContent).toBe("Reach is modelled from known barriers, not fish counted.");
     expect(screen.getByTestId("info-more-toggle").textContent).toBe("More about this riverDrains 320 km² · 1 m to 1,634 m · 1 named rapids");
     expect(screen.queryByText(/can reach|Along the/)).toBeNull();
     expect(screen.queryByTestId("info-depth-map")).toBeNull();

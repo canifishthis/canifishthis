@@ -12,10 +12,14 @@ import type { StreamMapModel } from "@app/ui";
 import { LIGHT } from "../theme";
 
 vi.mock("../MiniMap", () => ({
-  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[] }; height?: number; bare?: boolean; creditsChip?: boolean }) => (
-    <View><Text testID="mini-map">{JSON.stringify({ info: p.info, water: p.waterLine?.sections, height: p.height, bare: p.bare, chip: p.creditsChip })}</Text></View>
+  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[] }; height?: number; bare?: boolean; creditsChip?: boolean; onError?: (e: Error) => void }) => (
+    <View><Text testID="mini-map">{JSON.stringify({ info: p.info, water: p.waterLine?.sections, height: p.height, bare: p.bare, chip: p.creditsChip })}</Text>
+      <Text testID="mini-map-fail" onPress={() => p.onError?.(new Error("info marks: lines refused"))}>fail</Text></View>
   ),
 }));
+// (W46) the card's map failures are REPORTED (`mapError`, recorded here) and said
+const reported = vi.hoisted(() => [] as string[]);
+vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()), mapError: (e: Error) => { reported.push(e.message); } }));
 const { StreamMapCard } = await import("./StreamMapCard");
 afterEach(cleanup);
 
@@ -93,5 +97,17 @@ describe("(T1332) the stream map card", () => {
     expect(screen.queryByTestId("stream-map-card-words")).toBeNull();
     expect(screen.getByTestId("stream-along-1").textContent).toBe("1Dam: Weir0.4 km · 2 m high");
     expect(screen.getByTestId("stream-map-card-open").textContent).toBe("Open on the Info mapThe whole creek on the big map, with its fish runs");
+  });
+});
+
+describe("(T1332 review, W46) a failure of the card's map", () => {
+  it("is reported and said under the map; the words and the list stay", () => {
+    reported.length = 0;
+    render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} />);
+    expect(screen.queryByTestId("stream-map-card-map-failed")).toBeNull();
+    fireEvent.click(screen.getByTestId("mini-map-fail"));
+    expect(screen.getByTestId("stream-map-card-map-failed").textContent).toBe("Part of this map could not be drawn. That is a fault, not missing data.");
+    expect(reported).toEqual(["info marks: lines refused"]);
+    expect(screen.getByTestId("stream-map-card-along")).toBeTruthy();
   });
 });

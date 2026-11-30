@@ -59,7 +59,11 @@ describe("useStreamMap", () => {
     expect(result.current.state).toBe("loading");
     await waitFor(() => expect(result.current.state).toBe("ready"));
     const m = result.current.value!;
-    expect(m.key).toBe("2855:7");
+    // the key: the store's identity in this session, the water, its stem's blue line
+    expect(m.key).toMatch(/^\d+:2855:7$/);
+    const other = renderHook(() => useStreamMap({ store: { ...store }, lines, ord: ORD, facts: REACH, lakeName }));
+    await waitFor(() => expect(other.result.current.state).toBe("ready"));
+    expect(other.result.current.value!.key).not.toBe(m.key);
     expect(m.stem!.spans.map((s) => s.sid)).toEqual([1, 2, 3]);
     expect(m.stem!.off).toEqual([9]);
     expect(m.view.map).toBe(true);

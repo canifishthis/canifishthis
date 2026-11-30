@@ -25,7 +25,9 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
     |- WaterSource (release/source.ts): core, near, paint, conditions, flow-area
     |- RegsStore (regs/store.ts): water + regs-<region> + regs-sid; core regs/ composes a page, ui-native regs/ draws it
     |- water facts (T1332: loader.waterFacts, the `water-facts` file by manifest presence, core waterFacts.ts
-    |    from its generated contract) -> ui useWaterFacts(source, ord); (stage C maps) ui useWaterStreamMap (the item's
+    |    from its generated contract) -> ui useItemFacts(source, store, item) (the item's ord, then useWaterFacts) ->
+    |    WaterInfo: core infoTiles / fishSeen / moreAbout / runsTable (F5) drawn by ui-native info/InfoTiles, FishSeen,
+    |    MoreAbout, RunsTable; a failed read is said there (INFO_CARD_WORDS.factsFailed); (stage C maps) ui useWaterStreamMap (the item's
     |    ord and its stem's lake names from core, then useStreamMap: the main stem from navRows + lines + partLengths, core
     |    streamMapView) -> ui-native info/StreamMapCard in WaterInfo; a lake's `access_points` -> InfoPanels DepthMap (an
     |    uncharted lake with some gets that map too: core lakeGetsPinnedMap); both drawn by map `info-marks.ts` (MapProps.info: reach line and numbers cut from the tiles'

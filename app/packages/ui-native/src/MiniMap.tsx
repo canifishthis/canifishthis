@@ -11,6 +11,7 @@ import type { SectionKey } from "@app/core";
 import { Platform, View } from "react-native";
 import { Text } from "./Text";
 import { Map, type Camera, type MapProps, type TileEndpoints } from "@app/map";
+import { mapError } from "@app/ui";
 import { TYPE } from "./type";
 import { useSwipeShield } from "./ViewSwipe";
 import { usePaneMap } from "./shell/paneReveal";
@@ -27,7 +28,7 @@ const OWN_TOUCHES = (Platform.OS === "web" ? { touchAction: "none" } : {}) as ob
 
 export function MiniMap({ at, palette, theme, camera, height = 190, view = "plain",
                           hint, standing, highlight, marker, pins, bare, groups,
-                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info }: {
+                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info, onError = mapError }: {
   at: TileEndpoints; palette: Palette; theme: string; camera: Camera;
   height?: number; view?: string; hint?: string;
   /** Standings through the colouring engine's channel (the route map) — see MapProps.standing. */
@@ -55,6 +56,9 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   creditsChip?: boolean;
   /** (T1332) the Info card's marks: a stream's reach line and numbers, a lake's access marks — see MapProps.info. */
   info?: MapProps["info"];
+  /** (T1332 review, W46) the map's failures (its tiles, the Info marks): REPORTED by default (`mapError`); a card that
+   *  also says it passes its own */
+  onError?: (e: Error) => void;
   /** Replaces the fixed height — e.g. `{ flexGrow: 1 }` to take what the list leaves. */
   style?: object;
 }) {
@@ -68,7 +72,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
       <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
            basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
-           onDrawn={onDrawn} />
+           onDrawn={onDrawn} onError={onError} />
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,
                        paddingVertical: 7, paddingHorizontal: 13,

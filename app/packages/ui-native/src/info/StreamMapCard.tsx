@@ -11,17 +11,18 @@
  * line, no number placed: the model's `view.map` false) shows its words and its list alone; with nothing to say there is no
  * model and no card (AGENTS 32). Text at the app's TYPE sizes; the number badges as the map draws them (13 px).
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { fitCamera, INFO_MAP_WORDS, type AlongRow } from "@app/core";
-import type { StreamMapModel } from "@app/ui";
+import { mapError, type StreamMapModel } from "@app/ui";
+import { ErrorState } from "../ErrorState";
 import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
 import { InfoLink } from "../InfoPanels";
 import { round, SPACE, type Palette } from "../theme";
-import { TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
 
 export const STREAM_MAP_HEIGHT = 220;
 /** The width the camera is framed for (the card's narrowest phone, as the pinned lake map's), and its padding. */
@@ -32,7 +33,8 @@ function Badge({ n, ink, paper }: { n: number; ink: string; paper: string }) {
   return (
     <View style={{ width: 26, height: 26, borderRadius: round(26), backgroundColor: ink, borderWidth: 2, borderColor: paper,
                    alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 16, color: paper }}>{n}</Text>
+      {/* the disc is fixed (as the map draws it): its number grows with the reader's text size only as far as it still fits */}
+      <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 16, color: paper }}>{n}</Text>
     </View>
   );
 }
@@ -78,6 +80,9 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
   const shade = reachKeyColours(theme);
   const { ink, paper } = infoMarkColours(theme);
   const showMap = view.map && !!tiles && !!camera;
+  // (W46) a map failure is reported AND said under the map, never a map quietly missing its reach line or numbers
+  const [failed, setFailed] = useState(false);
+  const onError = (e: Error) => { mapError(e); setFailed(true); };
   return (
     <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, backgroundColor: palette.card,
                                    overflow: "hidden" }}>
@@ -85,9 +90,10 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
         <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
               style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
           <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls
-                   view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} />
+                   view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} />
         </View>
       )}
+      {showMap && failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-map-failed`} />}
       <View style={{ padding: SPACE.s3, gap: SPACE.s2 }}>
         {showMap && view.reach && (
           <View testID={`${testID}-key`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
@@ -97,7 +103,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
                 <Text style={{ ...TYPE.small, color: palette.ink }}>{l.words}</Text>
               </View>
             ))}
-            <Text style={{ ...TYPE.micro, color: palette.sub, textTransform: "uppercase" }}>{view.modelled}</Text>
+            <Text style={{ ...TYPE.small, color: palette.sub, textTransform: "uppercase" }}>{view.modelled}</Text>
           </View>
         )}
         {view.words && (

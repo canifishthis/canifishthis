@@ -48,7 +48,11 @@ describe("the F5 table", () => {
     expect([button("CO").getAttribute("aria-expanded"), screen.queryByTestId("runs-lanes")]).toEqual(["false", null]);
     fireEvent.click(button("CO"));
     expect(button("CO").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("runs-lane-other").textContent).toContain("Run");
+    expect(screen.getByTestId("runs-lane-other").textContent).toBe("RunIn the water: spawning or surveyed here · Passing throughJFMAMJJASOND"
+      + "Enters fresh water Sep 11 – Oct 11, peak Sep 27Enters fresh water Sep 11 – Oct 12, peak Sep 20Enters fresh water Sep 19 – Oct 21, peak Oct 11"
+      + "Lillooet · Passes through hereNo countsFraser Canyon · Spawns in this watershedNo countsLower Thompson · Passes through hereNo counts"
+      + "South Thompson · Passes through hereNo countsNorth Thompson · Passes through hereNo countsInterior Fraser · Passes through hereNo counts"
+      + "Lower Fraser · Passes through hereNo counts");
     fireEvent.click(button("CH"));
     expect(screen.getAllByTestId("runs-lanes").length).toBe(2);
     fireEvent.click(button("CO"));
@@ -61,13 +65,14 @@ describe("the F5 table", () => {
     const lanes = within(screen.getByTestId("runs-lanes"));
     expect(["early", "early summer", "summer", "late", "other"].map((s) => within(lanes.getByTestId(`runs-lane-${s}`)).getAllByText(/./)[0]!.textContent))
       .toEqual(["Early", "Early summer", "Summer", "Late", "Other"]);
-    expect(lanes.getByTestId("runs-lane-early").textContent).toContain("Enters fresh water");
+    expect(lanes.getByTestId("runs-lane-early").textContent).toBe("EarlyPassing throughJFMAMJJASONDEnters fresh water Jun 30 – Jul 24, peak Jul 10"
+      + "Takla-Trembleur-Early Stuart (cyclic) · Passes through hereNo counts");
   });
   it("DFO counts show as the run rows showed them, and a run without counts says so", () => {
     draw(englishmanRiver());
     fireEvent.click(button("CH"));
-    expect(screen.getByTestId("runs-counts").textContent).toContain("Total spawners");
-    expect(screen.getByTestId("runs-counts").textContent).toContain("Latest count 313 (2025)");
+    expect(screen.getByTestId("runs-counts").textContent).toBe("Total spawners2014–2025Latest count 313 (2025)Recent counts are lower than the years before"
+      + "Adult spawners2014–2025Latest count 306 (2025)Recent counts are lower than the years before");
     cleanup();
     draw(englishmanRiver());
     fireEvent.click(button("CM"));

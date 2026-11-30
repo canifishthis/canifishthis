@@ -12,7 +12,9 @@ import { hitProps, MIN_HIT } from "./regs/hit";
 import { round, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { MiniMap } from "./MiniMap";
-import { mapModes } from "@app/ui";
+import { mapError, mapModes } from "@app/ui";
+import { ErrorState } from "./ErrorState";
+import { LABEL_SCALE } from "./type";
 import type { Camera, MapProps, TileEndpoints } from "@app/map";
 import { accessKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { infoMarkColours } from "@app/map/colours";
@@ -104,13 +106,17 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
                        [access, sections]);
   const key = accessKey(access);
   const { ink, paper } = infoMarkColours(theme);
+  // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
+  const [failed, setFailed] = useState(false);
+  const onError = (e: Error) => { mapError(e); setFailed(true); };
   return (
     <View testID={testID} style={{ borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View accessibilityLabel={label} style={{ height: DEPTH_MAP_HEIGHT, overflow: "hidden" }}>
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare creditsChip zoomControls view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-                 waterLine={{ sections }} info={info} />
+                 waterLine={{ sections }} info={info} onError={onError} />
       </View>
+      {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
       {key.length > 0 && (
         <View testID={`${testID}-access-key`} accessibilityLabel={`${INFO_MAP_WORDS.accessKey}: ${key.map((k) => k.words).join(", ")}`}
               style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
@@ -119,7 +125,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
             <View key={k.kind} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
               <View style={{ width: 22, height: 22, borderRadius: round(22), backgroundColor: ink, borderWidth: 2, borderColor: paper,
                              alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ ...TYPE.bodyStrong, fontSize: 12, lineHeight: 15, color: paper }}>{k.letter}</Text>
+                <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, fontSize: 12, lineHeight: 15, color: paper }}>{k.letter}</Text>
               </View>
               <Text style={{ ...TYPE.small, color: palette.ink }}>{k.words}</Text>
             </View>

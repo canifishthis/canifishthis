@@ -22,6 +22,8 @@ export const INFO_CARD_WORDS = {
   /** the mark on an OpenStreetMap value, and the credit said wherever one is shown */
   osmMark: "†",
   osmCredit: "† © OpenStreetMap contributors.",
+  /** the water-facts file is there and could not be read: said in place of the tiles, never an empty page (W46) */
+  factsFailed: "This water's facts could not be read. That is a fault, not missing data.",
 
   tiles: {
     deep: "How deep?",

@@ -30,6 +30,8 @@ export const INFO_MAP_WORDS = {
   lakeAccessMap: "Map of this lake: its public launches, docks and campgrounds",
   /** a stream map card whose release files could not be read (a fault, as the lake depth line says it) */
   streamFailed: "This map could not be read. That is a fault, not missing data.",
+  /** the card's map reported a failure (its tiles, or the marks read onto it: reach line, numbers, access marks) */
+  mapFailed: "Part of this map could not be drawn. That is a fault, not missing data.",
 } as const;
 
 /**
