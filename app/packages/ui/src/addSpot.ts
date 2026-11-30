@@ -40,6 +40,8 @@ export interface AddSpotOptions extends CaptureOptions {
   visitOf: string | null;
   spots: readonly Spot[];
   locate: Locate | null;
+  /** A count that goes up each time the app returns to the front: the permission is read again. */
+  resumed?: number;
   /** The folders to offer (the folders file's list); throws when it cannot be read. Absent: none. */
   loadFolders?: () => Folder[];
   /** Awaited: a rejection is shown and the page stays as it is. */
@@ -75,7 +77,9 @@ export interface AddSpotApi {
   coords: CoordsResult | null;
   useCoords(): void;
   /** the map's picks */
+  /** Tap a water: it lights whole. A read that fails is reported and said (`pickError`), never left as "No water picked". */
   pickWater(source: Pick<WaterSource, "waterFor" | "water">, section: SectionId): Promise<void>;
+  pickError: string | null;
   pickPoint(p: LatLon): void;
   /** the map pick done, from step 1: on to step 2 once there is a pin AND a water */
   pickDone(): void;
@@ -120,6 +124,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [here, setHere] = useState<LatLon | null>(null);
   const [mineError, setMineError] = useState<string | null>(null);
   const [mineBusy, setMineBusy] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
   const [coordsText, setCoordsText] = useState("");
   const [title, setTitle] = useState("");
   const [about, setAbout] = useState("");
@@ -139,20 +144,24 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     catch (e) { reportFailure(e); return { list: [], error: W.foldersUnreadable }; }
   });
 
-  // The phone's permission, read without a prompt; granted, where it is (once) so the saved spots can say how far
+  /*
+   * The phone's permission, read without a prompt — on open and each time the app comes back to the front (`o.resumed`: the
+   * reader may have changed it in Settings meanwhile). The location itself is read ONLY when the reader presses At my
+   * location ("uses the phone's location once"); the saved spots then say how far they are from that fix, else nothing.
+   */
   const locate = o.locate;
   useEffect(() => {
     if (!locate) { setPermission("unavailable"); return; }
     let alive = true;
-    locate.permission().then(async (p) => {
-      if (!alive) return;
-      setPermission(p);
-      if (p !== "granted") return;
-      try { const f = await locate.here(); if (alive) setHere({ lat: f.lat, lon: f.lon }); }
-      catch (e) { reportFailure(e); }                       // no distance is said (never a guess); a refusal is not reported
-    }, (e) => { reportFailure(e); if (alive) setPermission("unavailable"); });
+    locate.permission().then((p) => { if (alive) setPermission(p); },
+                             (e) => { reportFailure(e); if (alive) setPermission("unavailable"); });
     return () => { alive = false; };
-  }, [locate]);
+  }, [locate, o.resumed]);
+
+  // An answer that arrives after the reader moved on (another way, another step, left) is dropped
+  const moved = useRef(0);
+  useEffect(() => { moved.current++; }, [view, nav.step]);
+  useEffect(() => () => { moved.current++; }, []);
 
   const target = useMemo(() => (nav.visitOf === null ? null : o.spots.find((s) => s.id === nav.visitOf) ?? null), [nav.visitOf, o.spots]);
   const gone = nav.visitOf !== null && target === null;
@@ -164,7 +173,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
              line: W.spotLine(spot.waterName, km === null ? null : W.away(distanceText(km))) };
   }), [o.spots, here]);
 
-  const held = about.trim() !== "" || notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null
+  const held = coordsText.trim() !== "" || about.trim() !== "" || notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null
     || parking !== null || folder !== null || (title.trim() !== "" && title !== (water?.name ?? ""));
   const cancel = () => { void cap.cancel(); o.onCancel(); };
   const leave = () => (held ? setAsking(true) : cancel());
@@ -195,13 +204,17 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       if (!locate) return;
       setMineError(null);
       setMineBusy(true);
+      const mine = moved.current;
       try {
         const f = await locate.here();
+        if (moved.current !== mine) return;
         // (T864) a fix far outside B.C. starts no spot there (the map cannot show it): said, the other two ways still work
         if (!nearBC(f)) { setMineError(MY_LOCATION.far); return; }
+        setHere({ lat: f.lat, lon: f.lon });
         toWater({ lat: f.lat, lon: f.lon }, f);
       } catch (e) {
         reportFailure(e);
+        if (moved.current !== mine) return;
         const refused = refusedLine(e);
         setMineError(refused === MY_LOCATION.denied ? refused : SPOTS_MENU.noLocation);
       } finally { setMineBusy(false); }
@@ -209,7 +222,12 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     visitTo: (id) => { setView({ kind: "steps" }); setNav({ step: 3, visitOf: id, picked: true }); },
     allSpots: o.onAllSpots,
     useCoords: () => { if (coords?.ok) toWater(coords.point, null); },
-    pickWater: async (source, section) => setWater(await pickedWater(source, section)),
+    pickWater: async (source, section) => {
+      setPickError(null);
+      try { setWater(await pickedWater(source, section)); }
+      catch (e) { reportFailure(e); setPickError(W.pickFailed); }
+    },
+    pickError,
     pickPoint: (p) => { setPoint(p); setFix(null); },
     pickDone: () => { if (point && water) { setView({ kind: "steps" }); setNav((n) => addNext(n)); } },
     title, setTitle, about, setAbout, parking, setParking, folder, setFolder,

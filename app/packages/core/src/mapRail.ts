@@ -39,7 +39,7 @@ export const MY_LOCATION = {
    * Spots tab's "At my location" and a spot's "Parking: here", which start nothing from a far fix.
    */
   far: "You're outside British Columbia. This app only covers B.C. waters, so your location won't help here — the map " +
-       "and regulations still work.",
+       `and regulations still work. ${LOCATION_WHILE_OPEN}`,
 } as const;
 
 /** The Spots tab (T48; the rail's Spots menu before it): your saved spots, and the ways to add one. */

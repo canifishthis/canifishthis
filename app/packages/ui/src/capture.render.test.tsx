@@ -154,6 +154,22 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     expect(f.removed).toEqual(refs);
   });
 
+  it("(review) a visit to a saved spot saves the photos added, its stars and its clarity, filed under the visit's own id", async () => {
+    const first = mount();
+    const made: Spot[] = [];
+    await act(async () => { await first.out.api!.recordSpot(water, point, SPOT, VISIT, async (s) => { made.push(s); }); });
+    cleanup();
+    const f = photos();
+    const { out } = mount({ photos: f.photos });
+    await act(async () => { await out.api!.photos.add("library"); });
+    const next: Spot[] = [];
+    await act(async () => { await out.api!.recordVisit(made[0]!, { notes: "again", rating: 3, clarity: 4 }, async (s) => { next.push(s); }); });
+    const added = next[0]!.visits.find((v) => v.id !== made[0]!.visits[0]!.id)!;
+    expect([added.photos, added.rating, added.clarity, added.notes]).toEqual([[`photos/${added.id}-1.jpg`], 3, 4, "again"]);
+    // and the first visit's own record is untouched
+    expect(next[0]!.visits.find((v) => v.id === made[0]!.visits[0]!.id)!.photos).toEqual([]);
+  });
+
   it("a draft cancelled and begun again is a new spot with a new id", async () => {
     const { out } = mount({ photos: photos().photos });
     const a: Spot[] = [], b: Spot[] = [];

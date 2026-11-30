@@ -9,6 +9,7 @@ import type { Camera, TileEndpoints } from "@app/map";
 import type { AddSpotApi } from "@app/ui";
 import { Text } from "../Text";
 import { Button } from "../Button";
+import { ErrorState } from "../ErrorState";
 import { MapScreen } from "../MapScreen";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
@@ -43,6 +44,7 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
           {wantsWater && <Text testID="add-pick-chose" style={{ ...TYPE.bodyStrong, fontSize: 13.5, color: palette.accent }}>
             {add.water ? `${W.pickChose}: ${add.water.name ?? W.unnamedWater}` : W.pickNoWater}</Text>}
           {p && <Text style={{ ...TYPE.small, color: palette.sub }}>{latLon(p)}</Text>}
+          {add.pickError !== null && <ErrorState palette={palette} message={add.pickError} />}
           {advancing && !ready && <Text testID="add-pick-need" style={{ ...TYPE.small, color: palette.sub }}>{W.pickNeed}</Text>}
         </View>
         <View style={{ flexDirection: "row", gap: 10 }}>

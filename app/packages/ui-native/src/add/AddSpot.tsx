@@ -29,6 +29,7 @@ import { VisitStep } from "./VisitStep";
 import { CoordsView } from "./CoordsView";
 import { PickView } from "./PickView";
 import { Busy } from "../SpotCapture";
+import { useResumed } from "../shell/useResumed";
 
 export interface AddSpotProps {
   /** (T901) the web notice's "Join the test" emails this contact address */
@@ -64,9 +65,11 @@ export function AddSpot(props: AddSpotProps) {
 function AddSpotPage(props: AddSpotProps) {
   const { palette, tiles, theme, camera, source } = props;
   const locate = props.locate ?? null;
+  // the app came back to the front: the location permission is read again (the reader may have changed it in Settings)
+  const resumed = useResumed();
   const add = useAddSpot({
     source, weather: props.weather, feed: props.feed, photos: props.photos, history: props.history,
-    at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate,
+    at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed,
     ...(props.loadFolders ? { loadFolders: props.loadFolders } : {}),
     onSaved: props.onSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
   });
@@ -103,9 +106,10 @@ function AddSpotPage(props: AddSpotProps) {
   return (
     <KeyboardAvoidingView behavior={Platform.select({ ios: undefined, default: "height" })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
       {stepTitle}
+      {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
+      {add.asking && <View style={{ paddingHorizontal: GUTTER }}><Confirm palette={palette} kind="draft" onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                   contentContainerStyle={{ padding: GUTTER, paddingTop: 12, gap: 18, paddingBottom: 40 }}>
-        {add.asking && <Confirm palette={palette} kind="draft" onCancel={add.keepAdding} onConfirm={add.discard} />}
         {view.kind === "coords" ? <CoordsView palette={palette} add={add} tiles={tiles} theme={theme} />
           : nav.step === 1 ? <WhereStep palette={palette} add={add} photoStore={props.photos?.store} />
           : nav.step === 2 ? <SpotStep palette={palette} add={add} tiles={tiles} theme={theme} locate={locate} onNext={add.next} />

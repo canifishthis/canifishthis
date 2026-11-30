@@ -52,6 +52,8 @@ export const ADD_SPOT_WORDS = {
   pickWaterDo: "Pick the water",
   pickWaterChange: "Change the water",
   pickUseWater: "Use this water",
+  /** the water tapped could not be read (the release is unreadable): said, and the tap can be made again */
+  pickFailed: "The water you tapped could not be read, so it was not picked. Tap it again.",
 
   // 2 The spot
   moveThePin: "Move the pin",

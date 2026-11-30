@@ -11,6 +11,11 @@ describe("parseCoordinates: decimal degrees", () => {
     ["49.0975 -121.9671", pt(49.0975, -121.9671)],
     ["  49.0975,-121.9671  ", pt(49.0975, -121.9671)],
     ["49.0975 N 121.9671 W", pt(49.0975, -121.9671)],
+    ["49,0975 -121,9671", pt(49.0975, -121.9671)],
+    ["49,0975 N 121,9671 W", pt(49.0975, -121.9671)],
+    ["49,0975, -121,9671", pt(49.0975, -121.9671)],
+    ["49.0975, \u2212121.9671", pt(49.0975, -121.9671)],
+    ["49.0975\u2013121.9671", pt(49.0975, -121.9671)],
     ["49.0975N, 121.9671W", pt(49.0975, -121.9671)],
     ["N49.0975 W121.9671", pt(49.0975, -121.9671)],
     ["121.9671 W, 49.0975 N", pt(49.0975, -121.9671)],
@@ -22,6 +27,9 @@ describe("parseCoordinates: decimal degrees", () => {
 describe("parseCoordinates: degrees and decimal minutes", () => {
   it.each([
     [`49°5.85'N 121°58.03'W`, pt(49.0975, -121.967167)],
+    [`49°5'51"N 121°58'2"W`, pt(49.0975, -121.967222)],
+    ["49 5 51 N, 121 58 2 W", pt(49.0975, -121.967222)],
+    ["49 5 51 -121 58 2", pt(49.0975, -121.967222)],
     ["49 5.85 N, 121 58.03 W", pt(49.0975, -121.967167)],
     ["49 5.85 -121 58.03", pt(49.0975, -121.967167)],
     [`49°5.85′, -121°58.03′`, pt(49.0975, -121.967167)],
@@ -33,8 +41,14 @@ describe("parseCoordinates: refused with words", () => {
   it.each([
     ["", ADD_COORD_WORDS.empty],
     ["   ", ADD_COORD_WORDS.empty],
-    ["Vedder River", ADD_COORD_WORDS.unreadable],
-    ["49.1x, -121.9", ADD_COORD_WORDS.unreadable],
+    ["Vedder River", ADD_COORD_WORDS.badCharacter("V")],
+    ["49.0975 / -121.9", ADD_COORD_WORDS.badCharacter("/")],
+    ["49,0975,-121,9671,5", ADD_COORD_WORDS.commaAmbiguous],
+    ["49,5 121,9", ADD_COORD_WORDS.westless],
+    ["49 5.5 51 N 121 58 2 W", ADD_COORD_WORDS.wholeMinutes],
+    ["49 5 61 N 121 58 2 W", ADD_COORD_WORDS.badSeconds],
+    ["49 5 51 N 121 58 2", ADD_COORD_WORDS.letters],
+    ["49.1x, -121.9", ADD_COORD_WORDS.badCharacter("X")],
     ["49., -121.9", ADD_COORD_WORDS.unreadable],
     ["49.0975", ADD_COORD_WORDS.needTwo],
     ["49.0975, -121.9, 5", ADD_COORD_WORDS.needTwo],
@@ -54,12 +68,17 @@ describe("parseCoordinates: refused with words", () => {
   ])("%j", (text, why) => { expect(parseCoordinates(text)).toEqual({ ok: false, why }); });
 
   it("pins the words whole", () => {
-    expect(ADD_COORD_WORDS).toEqual({
+    const { badCharacter, ...words } = ADD_COORD_WORDS;
+    expect(badCharacter("V")).toBe(`I cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`);
+    expect(words).toEqual({
       empty: "Type the coordinates, like 49.0975, -121.9671 or 49°5.85'N 121°58.03'W.",
       unreadable: "That is not coordinates I can read. Try 49.0975, -121.9671 or 49°5.85'N 121°58.03'W.",
       needTwo: "A point needs a latitude and a longitude: two numbers, or two sets of degrees and minutes.",
       badMinutes: "Minutes run from 0 up to, but not including, 60.",
       wholeDegrees: "With minutes, the degrees are a whole number (49°5.85').",
+      wholeMinutes: "With seconds, the minutes are a whole number (49°5'51\").",
+      badSeconds: "Seconds run from 0 up to, but not including, 60.",
+      commaAmbiguous: "A comma between digits could be a decimal comma or the space between the two numbers. Write decimals with a point (49.0975, -121.9671).",
       badLat: "Latitude runs from -90 to 90.",
       badLon: "Longitude runs from -180 to 180.",
       letters: "Say one latitude (N or S) and one longitude (E or W).",
@@ -131,6 +150,7 @@ describe("the add flow's words, pinned whole (AGENTS 33)", () => {
       pickNeed: "Pick the water to go on: the gauge and the readings come from it.", pickPoint: "Tap the exact place", pickPointMove: "Tap where the pin goes",
       pickChose: "Water picked", pickNoWater: "No water picked", pickWaterDo: "Pick the water", pickWaterChange: "Change the water",
       pickUseWater: "Use this water",
+      pickFailed: "The water you tapped could not be read, so it was not picked. Tap it again.",
       moveThePin: "Move the pin", unnamedWater: "Water not picked", name: "Name", nameHint: "Name this spot",
       about: "About this spot", aboutHint: "How to get in, where fish hold, what to bring. Stays with the spot, not with a day.",
       folder: "Folder", folderLabel: "Choose the folder", folderNone: "Not in a folder",

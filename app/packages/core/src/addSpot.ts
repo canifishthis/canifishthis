@@ -13,6 +13,12 @@ export const ADD_COORD_WORDS = {
   needTwo: "A point needs a latitude and a longitude: two numbers, or two sets of degrees and minutes.",
   badMinutes: "Minutes run from 0 up to, but not including, 60.",
   wholeDegrees: "With minutes, the degrees are a whole number (49°5.85').",
+  wholeMinutes: "With seconds, the minutes are a whole number (49°5'51\").",
+  badSeconds: "Seconds run from 0 up to, but not including, 60.",
+  /** a letter or mark that is none of digits, N S E W, a minus, a point, ° ' " */
+  badCharacter: (c: string) => `I cannot read "${c}" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`,
+  /** a comma between digits and no point anywhere: a decimal comma or a separator, and neither reading gave a point */
+  commaAmbiguous: "A comma between digits could be a decimal comma or the space between the two numbers. Write decimals with a point (49.0975, -121.9671).",
   badLat: "Latitude runs from -90 to 90.",
   badLon: "Longitude runs from -180 to 180.",
   letters: "Say one latitude (N or S) and one longitude (E or W).",
@@ -33,7 +39,7 @@ interface Part { nums: string[]; letter: "N" | "S" | "E" | "W" | null }
 function partOf(tokens: readonly string[]): Part | null {
   const letters = tokens.filter((t) => /^[NSEW]$/.test(t));
   const nums = tokens.filter((t) => !/^[NSEW]$/.test(t));
-  if (letters.length > 1 || nums.length < 1 || nums.length > 2) return null;
+  if (letters.length > 1 || nums.length < 1 || nums.length > 3) return null;
   return { nums, letter: (letters[0] as Part["letter"]) ?? null };
 }
 
@@ -43,11 +49,18 @@ function degrees(p: Part): number | string {
   const neg = first.startsWith("-");
   const lead = Math.abs(Number(first));
   let deg = lead;
-  if (p.nums.length === 2) {
+  if (p.nums.length >= 2) {
     if (!/^[-+]?\d+$/.test(first)) return ADD_COORD_WORDS.wholeDegrees;
     const min = Number(p.nums[1]);
     if (p.nums[1]!.startsWith("-") || p.nums[1]!.startsWith("+") || !(min >= 0 && min < 60)) return ADD_COORD_WORDS.badMinutes;
     deg = lead + min / 60;
+    if (p.nums.length === 3) {
+      // degrees, minutes and seconds: the minutes are whole
+      if (!/^\d+$/.test(p.nums[1]!)) return ADD_COORD_WORDS.wholeMinutes;
+      const sec = Number(p.nums[2]);
+      if (p.nums[2]!.startsWith("-") || p.nums[2]!.startsWith("+") || !(sec >= 0 && sec < 60)) return ADD_COORD_WORDS.badSeconds;
+      deg += sec / 3600;
+    }
   }
   const southWest = p.letter === "S" || p.letter === "W";
   if (neg && (p.letter === "N" || p.letter === "E")) return ADD_COORD_WORDS.signClash;
@@ -55,20 +68,39 @@ function degrees(p: Part): number | string {
 }
 
 /**
- * THE POINT A READER TYPED. Decimal degrees ("49.0975, -121.9671", "49.0975 N 121.9671 W") or degrees and decimal
- * minutes ("49°5.85'N 121°58.03'W", "49 5.85 N, 121 58.03 W"); a minus sign or S / W makes a hemisphere negative; N / E
+ * THE POINT A READER TYPED. Decimal degrees ("49.0975, -121.9671", "49.0975 N 121.9671 W"), degrees and decimal
+ * minutes ("49°5.85'N 121°58.03'W", "49 5.85 N, 121 58.03 W") or degrees, minutes and seconds ("49°5'51"N 121°58'2"W");
+ * decimal commas where they are unambiguous ("49,0975 -121,9671": no point anywhere, a comma between digits, a space
+ * between the two numbers); the Unicode minus. A minus sign or S / W makes a hemisphere negative; N / E
  * may stand before or after its numbers. Without letters the first part is the latitude. Refused, with words: nothing
  * typed, something unreadable, a part that is not a latitude and a longitude, minutes of 60 or more, out of range, a
  * longitude that is east or without a hemisphere in B.C. (never guessed), and any point outside B.C. and its margin.
+ * A comma between digits with no point anywhere is read as a decimal comma first; if that reads nothing, as a separator;
+ * if neither does, it is named as ambiguous.
  */
 export function parseCoordinates(text: string): CoordsResult {
-  const raw = text.trim();
+  const raw = text.trim().replace(/[\u2212\u2012\u2013\u2014]/g, "-");
   if (raw === "") return refuse(ADD_COORD_WORDS.empty);
+  if (!raw.includes(".") && /\d,\d/.test(raw)) {
+    const decimal = parseText(raw.replace(/(\d),(\d)/g, "$1.$2"));
+    if (decimal.ok) return decimal;
+    const separator = parseText(raw);
+    if (separator.ok) return separator;
+    // the decimal reading got as far as a latitude and a longitude and was refused for what they are (west, out of range,
+    // outside B.C.): say that; only a reading that makes no point either way is "ambiguous"
+    const structural: readonly string[] = [ADD_COORD_WORDS.unreadable, ADD_COORD_WORDS.needTwo, ADD_COORD_WORDS.letters];
+    return structural.includes(decimal.why) ? refuse(ADD_COORD_WORDS.commaAmbiguous) : decimal;
+  }
+  return parseText(raw);
+}
+
+function parseText(raw: string): CoordsResult {
   // degree, minute and second marks are only separators; whatever is left once every number and letter is taken out must
   // be spaces and commas, else it is not coordinates ("49.", "--5", "49.1x")
   const clean = raw.replace(/[°º˚'’‘′"”“″]/g, " ").replace(/;/g, ",").toUpperCase();
   const TOKEN = /[NSEW]|[-+]?\d+(?:\.\d+)?/g;
-  if (/[^\s,]/.test(clean.replace(TOKEN, " "))) return refuse(ADD_COORD_WORDS.unreadable);
+  const left = clean.replace(TOKEN, " ").match(/[^\s,]/);
+  if (left) return refuse(/[-+.]/.test(left[0]) ? ADD_COORD_WORDS.unreadable : ADD_COORD_WORDS.badCharacter(left[0]));
   const tokens = clean.match(TOKEN) ?? [];
   if (tokens.length === 0) return refuse(ADD_COORD_WORDS.unreadable);
 
@@ -88,7 +120,7 @@ export function parseCoordinates(text: string): CoordsResult {
       groups = [tokens.slice(0, cut), tokens.slice(cut)];
     } else if (letters.length === 0) {
       const nums = tokens.length;
-      if (nums !== 2 && nums !== 4) return refuse(ADD_COORD_WORDS.needTwo);
+      if (nums !== 2 && nums !== 4 && nums !== 6) return refuse(ADD_COORD_WORDS.needTwo);
       groups = [tokens.slice(0, nums / 2), tokens.slice(nums / 2)];
     } else {
       return refuse(ADD_COORD_WORDS.letters);

@@ -62,14 +62,14 @@ const FAR = SAVED("far", "Railway pool", 49.5, -121.5, "Vedder River");
 const granted = (at = { lat: 49.0975, lon: -121.9671 }): Locate =>
   ({ permission: async () => "granted", here: async () => at });
 
-interface Opts { palette?: Palette; spots?: Spot[]; locate?: Locate | null; at?: { lat: number; lon: number } | null;
+interface Opts { source?: ReturnType<typeof makeFixtureSource>; palette?: Palette; spots?: Spot[]; locate?: Locate | null; at?: { lat: number; lon: number } | null;
                  visitOf?: string | null; folders?: { id: string; name: string }[] }
 function mount(o: Opts = {}) {
   const saved: Spot[] = [];
   const calls: string[] = [];
   render(
     <GestureHandlerRootView>
-      <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={o.palette ?? LIGHT} theme="light"
+      <AddSpot source={o.source ?? makeFixtureSource()} tiles={{} as never} palette={o.palette ?? LIGHT} theme="light"
                camera={{ lon: -121.9, lat: 49.1, zoom: 10 }} at={o.at ?? null} visitOf={o.visitOf ?? null}
                spots={o.spots ?? [FAR, NEAR]} locate={o.locate ?? null}
                {...(o.folders ? { loadFolders: () => o.folders! } : {})}
@@ -95,9 +95,15 @@ const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise
 const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
 
 describe("step 1, Where", () => {
-  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) three ways to say where, then the saved spots for another visit, nearest first, with the distance", async (_n, palette) => {
+  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) three ways to say where, then the saved spots for another visit, nearest first once the phone has said where it is", async (_n, palette) => {
     mount({ palette, locate: granted() });
     await settle();
+    // the location is read only when the row is pressed ("uses the phone's location once"): not yet, so no distance
+    expect([...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent))
+      .toEqual(["Railway poolVedder River+ Visit", "Crossing tailoutVedder River+ Visit"]);
+    await act(async () => { fireEvent.click(id("add-mine")); });
+    await settle();
+    press("Cancel");               // the water pick: back to step 1, the fix kept for the distances
     expect([step(), id("add-steps").textContent, screen.getByRole("heading", { name: "Where is the new spot?" }).textContent,
             ["add-mine", "add-pick", "add-coords"].map((t) => id(t).textContent),
             [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent),
@@ -143,7 +149,7 @@ describe("Enter coordinates", () => {
       [null, "Found 49.0975, -121.9672", "pin 49.0975,-121.967167"],
       ["Longitude in British Columbia is west. Write it with a minus (-121.9671) or with W (121.9671 W).", null, null],
       ["That point is outside British Columbia. This app only covers B.C. waters.", null, null],
-      ["That is not coordinates I can read. Try 49.0975, -121.9671 or 49°5.85'N 121°58.03'W.", null, null]]);
+      [`I cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`, null, null]]);
     // Use this point: on to step 2 with the point set
     type("add-coords-field", "49.0975, -121.9671");
     press("Use this point");
@@ -424,5 +430,103 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
     as("android");
     await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     expect(screen.queryByTestId("add-next-bar-next")).toBeNull();
+  });
+});
+
+describe("review fixes (T1315)", () => {
+  it("a water that cannot be read is reported and said, the pick stays open and can be tapped again (never a stuck 'No water picked')", async () => {
+    const { setFailureSink } = await import("@app/core");
+    const reported: unknown[] = [];
+    const undo = setFailureSink((e) => reported.push(e));
+    const base = makeFixtureSource();
+    let broken = true;
+    const source = { ...base, waterFor: async (s: never) => { if (broken) throw new Error("release unreadable"); return base.waterFor(s); } } as typeof base;
+    mount({ at: { lat: 49.1, lon: -121.9 }, source });
+    await settle();
+    press("tap lower");
+    await settle();
+    const said = [screen.getByRole("alert").textContent, id("add-pick-chose").textContent, reported.length];
+    broken = false;
+    press("tap lower");
+    await settle();
+    undo();
+    expect([said, id("add-pick-chose").textContent, screen.queryByRole("alert")]).toEqual([
+      ["The water you tapped could not be read, so it was not picked. Tap it again.", "No water picked", 1],
+      "Water picked: Chilliwack River", null]);
+  });
+
+  it("the discard question is drawn outside the scrolling page, so Back and Cancel never look dead on a long step 3", async () => {
+    mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    press("tap lower");
+    await settle();
+    press("Next");
+    press("Next");
+    type("add-notes", "typed");
+    press("Back");
+    press("Back");
+    press("Cancel");
+    const ask = screen.getByLabelText("Discard this spot?");
+    const scrolling: string[] = [];
+    for (let e: HTMLElement | null = ask; e && e !== id("add-page"); e = e.parentElement) {
+      const o = getComputedStyle(e).overflowY;
+      if (o === "auto" || o === "scroll") scrolling.push(o);
+    }
+    expect(scrolling).toEqual([]);
+  });
+
+  it("the permission is read on open and again each time the app comes back to the front; the location itself is not read until the row is pressed", async () => {
+    let asked = 0, read = 0;
+    const locate: Locate = { permission: async () => { asked++; return "granted"; }, here: async () => { read++; return { lat: 49.1, lon: -121.9 }; } };
+    mount({ locate });
+    await settle();
+    const opened = [asked, read];
+    const visibility = (state: "hidden" | "visible") => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    };
+    visibility("hidden");
+    visibility("visible");
+    await settle();
+    expect([opened, [asked, read]]).toEqual([[1, 0], [2, 0]]);
+  });
+
+  it("At my location far outside B.C.: nothing starts, the far line (with 'only while the app is open') is said, step 1 stays", async () => {
+    const { MY_LOCATION } = await import("@app/core");
+    mount({ locate: granted({ lat: 43.65, lon: -79.38 }) });
+    await settle();
+    await act(async () => { fireEvent.click(id("add-mine")); });
+    await settle();
+    expect([step(), screen.getByRole("alert").textContent, screen.queryByTestId("map-pin")]).toEqual([1, MY_LOCATION.far, null]);
+    expect(MY_LOCATION.far).toMatch(/The app uses your location only while it is open\.$/);
+  });
+
+  it("a fix that arrives after the reader went to another way is dropped: they are not moved on", async () => {
+    let release: (f: { lat: number; lon: number }) => void = () => {};
+    const late = new Promise<{ lat: number; lon: number }>((r) => { release = r; });
+    mount({ locate: { permission: async () => "granted", here: () => late } });
+    await settle();
+    await act(async () => { fireEvent.click(id("add-mine")); });
+    press("Enter coordinates");
+    await act(async () => { release({ lat: 49.1, lon: -121.9 }); await late; });
+    await settle();
+    expect([screen.queryByTestId("add-coords-field") !== null, screen.queryByTestId("map-pin"), screen.queryByTestId("add-pick-use")])
+      .toEqual([true, null, null]);
+  });
+
+  it("typed coordinates alone hold the page (leaving asks), and so do notes alone", async () => {
+    const { calls } = mount();
+    await settle();
+    press("Enter coordinates");
+    type("add-coords-field", "49.1, -121.9");
+    press("Back");
+    press("Cancel");
+    const coordsAsk = [screen.queryByLabelText("Discard this spot?") !== null, calls.length];
+    cleanup();
+    const second = mount({ visitOf: "near" });
+    await settle();
+    type("add-notes", "typed");
+    press("Back");
+    expect([coordsAsk, screen.queryByLabelText("Discard this spot?") !== null, second.calls]).toEqual([[true, 0], true, []]);
   });
 });

@@ -28,6 +28,8 @@ describe("the map rail's words", () => {
       LOCATION_WHILE_OPEN: "The app uses your location only while it is open.",
     });
     // (T1315, owner: "every location service item ... only when app is open") the two lines a refused or lost fix says
+    expect(MY_LOCATION.far).toBe("You're outside British Columbia. This app only covers B.C. waters, so your location won't help here — "
+      + "the map and regulations still work. The app uses your location only while it is open.");
     expect([MY_LOCATION.denied, MY_LOCATION.noFix]).toEqual([
       "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.",
       "Your location could not be found. Try again outside, or check location is on. The app uses your location only while it is open.",
