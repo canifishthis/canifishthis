@@ -179,6 +179,10 @@ export const INFO_CARD_WORDS = {
     /** NEW (screen reader): the fish row */
     label: (name: string, now: string, lanes: readonly string[]) => `${name}. ${now}. ${lanes.join("; ")}.`,
     lane: (name: string, months: string) => `${name}: ${months}`,
+    /** NEW: the day the table's line marks, said under the table ("Sep 13–17") */
+    dayMark: (days: string) => `Black line: ${days}`,
+    /** NEW (screen reader): the day line on a lane's bar */
+    dayAt: (days: string) => `Day shown: ${days}`,
   },
 
   access: {

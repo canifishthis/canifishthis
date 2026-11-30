@@ -49,9 +49,9 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
                           depth: true, water: [12], lakes: true, bare: true, chip: true });
     // the credits stay behind the (c) button: the bare map is handed it, and a look with the Depth colouring on credits "Lake depth"
     // (credits.ts `creditLines`, pinned in packages/map T1269.tint-credit.test.ts)
-    expect(screen.getByTestId("info-key-strip").textContent).toContain("61 m");
-    expect(screen.getByTestId("info-key-strip").textContent).toContain("200 ft");
-    expect(screen.getByTestId("info-key-strip").textContent).toContain("1971");
+    expect(screen.getByTestId("info-tiles").textContent).toContain("61 m");
+    expect(screen.getByTestId("info-tiles").textContent).toContain("200 ft");
+    expect(screen.getByTestId("info-tiles").textContent).toContain("1971");
     expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft");
     expect(screen.getByTestId("info-depth-units").textContent).toBe("Chart lines numbered inFeet");
   });
@@ -87,12 +87,14 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
 });
 
 describe("(T1297) no map without a chart: a lake with no depth lines, and a stream", () => {
-  it("a lake with only a chart sheet: no map, no key strip, its Depth line said, its size and kind in About", async () => {
+  it("a lake with only a chart sheet: no map, its Depth line said, its size a tile (T1332) and its kind in About", async () => {
     mount(source("lake", [13]));
     await screen.findByTestId("info-about");
-    expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-key-strip"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null, null]);
+    expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null]);
     expect(screen.getByTestId("info-depth-fact").textContent).toBe("A depth chart exists for this lake, but no lines are drawn");
-    expect(screen.getByTestId("info-area").textContent).toBe("Surface area1,234 ha · 3,049 acres");
+    // (T1332) the size is an answer tile now, never a second row in About
+    expect(screen.getByTestId("info-tile-big").textContent).toBe("How big?1,234 ha3,049 acres");
+    expect(screen.queryByTestId("info-area")).toBeNull();
   });
   it("a stream: no map, no Depth section at all, no area row; kind and the links", async () => {
     mount(source("stream", [12], null));

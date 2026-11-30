@@ -1,0 +1,74 @@
+/**
+ * (T1332, owner's pick "B+A") THE ANSWER TILES as drawn, from core's `infoTiles` on literal facts: a lake with all its facts,
+ * the MODELLED tag inside a modelled tile, the OpenStreetMap credit under the grid; and the TEXT-SIZE LAYOUT (owner: "good
+ * for bad eyes too"): three a row at the default size, two at a larger text size, one at the largest, the words wrapping
+ * inside the tile and never cut (no tile text is set to one line or clipped).
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { PixelRatio } from "react-native";
+import { infoTiles, type InfoWater, type WaterFactsOf } from "@app/core";
+import { LIGHT } from "../theme";
+import { InfoTileGrid } from "./InfoTiles";
+import { tileColumns } from "./layout";
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+const facts = (over: Partial<WaterFactsOf>): WaterFactsOf =>
+  ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
+     access_osm: null, falls_osm: [], fishways: [], ...over });
+const LAKE: InfoWater = {
+  kind: "lake", areaHa: 500,
+  facts: facts({
+    lake: { max_depth: 56.4, max_depth_source: "survey", max_depth_year: 1960, mean_depth: null, mean_depth_year: null, secchi: 9,
+            secchi_year: 1978, shoal_pct: null, shoal_year: null, elevation: null, shoreline: null, survey_report: null },
+    access: { launches: 3, launch_type: "gravel", road: "2wd", camp_sites: 40, park_camping: null, dock: null },
+  }),
+};
+const RIVER: InfoWater = {
+  kind: "stream", areaHa: null,
+  facts: facts({
+    stream: { size_word: "small river", order: null, length: 39.9, drainage: null, mouth_elev: null, source_rise: null, aug_temp_mouth: 16.8,
+              aug_temp_warmest: 0 },
+    reach: { salmon: "lower", salmon_km: 16.1, salmon_dam_below: false, steelhead: "lower", steelhead_km: 33.6, steelhead_dam_below: false },
+  }),
+};
+const draw = (w: InfoWater, scale = 1) => {
+  vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
+  const t = infoTiles(w)!;
+  return render(<InfoTileGrid testID="tiles" tiles={t.tiles} caption={t.caption} palette={LIGHT} />);
+};
+
+describe("the answer tiles", () => {
+  it("a lake with its facts: each tile reads question, answer and sub line, in the owner's order", () => {
+    draw(LAKE);
+    expect(["deep", "big", "clear", "launch", "road", "camping"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
+      "How deep?56 m185 ft · 1960", "How big?500 ha1,236 acres", "How clear?9 m30 ft · Secchi · 1978",
+      "Launch?3 publicgravel", "Road in?2WD", "Camping?40 sitesrec site"]);
+  });
+  it("a modelled tile carries its MODELLED tag inside it, a measured one does not; the caption is under the grid", () => {
+    draw(RIVER);
+    expect(screen.getByTestId("info-tile-august").textContent).toContain("Modelled");
+    expect(screen.getByTestId("info-tile-seaRun").textContent).toContain("Modelled");
+    expect(screen.queryByTestId("info-tile-big-modelled")).toBeNull();
+    expect(screen.getByTestId("tiles-caption").textContent).toBe("Reach is modelled from known barriers, not fish counted.");
+  });
+  it("each tile is read whole by a screen reader (core's line)", () => {
+    draw(RIVER);
+    expect(screen.getByTestId("info-tile-seaRun").getAttribute("aria-label")).toBe(infoTiles(RIVER)!.tiles.at(-1)!.label);
+  });
+});
+
+describe("the text size", () => {
+  it("columns by the phone's font scale: 3 at 1x, 2 from 1.15x, 1 from 1.5x", () => {
+    expect([1, 1.14, 1.15, 1.3, 1.49, 1.5, 2].map(tileColumns)).toEqual([3, 3, 2, 2, 2, 1, 1]);
+  });
+  it("the tiles' width follows it: a third of the row, then a half, then the whole row; no tile text is cut to a line", () => {
+    const widths = [1, 1.3, 2].map((s) => { const r = draw(LAKE, s); const w = screen.getByTestId("info-tile-deep").style.width; r.unmount(); return w; });
+    expect(widths).toEqual(["31%", "48%", "100%"]);
+    draw(LAKE, 2);
+    const tile = screen.getByTestId("info-tile-deep");
+    expect(tile.querySelectorAll("[style*='-webkit-line-clamp'], [style*='text-overflow: ellipsis']").length).toBe(0);
+    expect(tile.style.overflow).not.toBe("hidden");
+  });
+});

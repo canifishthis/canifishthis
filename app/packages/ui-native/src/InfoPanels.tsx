@@ -1,7 +1,6 @@
 /**
  * (T1297, owner 2026-11-29) THE PARTS OF A WATER'S INFO TAB, laid out the way the app's other cards are: a FOLDING SECTION (the
- * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), a KEY STRIP
- * (the few numbers an angler wants first), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
+ * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
  * shared style). Nothing here reads data: `WaterInfo` hands it words and numbers.
  */
 import { useState, type ReactNode } from "react";
@@ -35,7 +34,7 @@ export function InfoSection({ title, summary, open: first = true, palette, testI
                  style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT }}>
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
-          {!open && summary ? <Text numberOfLines={2} style={{ ...TYPE.caption, color: palette.sub }}>{summary}</Text> : null}
+          {!open && summary ? <Text numberOfLines={2} style={{ ...TYPE.small, color: palette.sub }}>{summary}</Text> : null}
         </View>
         <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
       </Pressable>
@@ -45,13 +44,18 @@ export function InfoSection({ title, summary, open: first = true, palette, testI
 }
 
 /** One labelled fact: the label quiet, the value strong; they wrap under each other when the text is large. */
-export function InfoRow({ label, value, palette, testID }: { label: string; value: string; palette: Palette; testID?: string }) {
+export function InfoRow({ label, value, sub = null, palette, testID }: {
+  label: string; value: string; /** a quiet line under the value (a survey year) */ sub?: string | null; palette: Palette; testID?: string;
+}) {
   return (
     <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline",
                                    columnGap: SPACE.s3, rowGap: 2, paddingVertical: SPACE.s1,
                                    borderTopWidth: 1, borderTopColor: palette.line }}>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{label}</Text>
-      <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1, textAlign: "right" }}>{value}</Text>
+      <View style={{ flexShrink: 1, alignItems: "flex-end" }}>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.ink, textAlign: "right" }}>{value}</Text>
+        {sub ? <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "right" }}>{sub}</Text> : null}
+      </View>
     </View>
   );
 }
@@ -66,27 +70,10 @@ export function InfoLink({ label, hint, icon = "next", onPress, palette, testID 
                         borderTopWidth: 1, borderTopColor: palette.line }}>
       <View style={{ flex: 1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{label}</Text>
-        {hint ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{hint}</Text> : null}
+        {hint ? <Text style={{ ...TYPE.small, color: palette.sub }}>{hint}</Text> : null}
       </View>
       <Icon name={icon} colour={palette.sub} size={16} />
     </Pressable>
-  );
-}
-
-/** The key strip: up to three cells, each a strong value over a quiet label; the cells wrap at a large text size. */
-export function KeyStrip({ cells, palette, testID }: {
-  cells: readonly { label: string; value: string; sub?: string | null }[]; palette: Palette; testID: string;
-}) {
-  return (
-    <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.s2 }}>
-      {cells.map((c) => (
-        <View key={c.label} style={{ ...card(palette), flexGrow: 1, flexBasis: 96, padding: SPACE.s3, gap: 2 }}>
-          <Text style={{ ...TYPE.micro, color: palette.sub }}>{c.label}</Text>
-          <Text style={{ ...TYPE.figureBig, color: palette.ink }}>{c.value}</Text>
-          {c.sub ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{c.sub}</Text> : null}
-        </View>
-      ))}
-    </View>
   );
 }
 

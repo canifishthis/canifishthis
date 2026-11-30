@@ -13,18 +13,18 @@
  *               whichever way the frame was reached (a search, a step, a list pick, a reload). An
  *               unnamed reach (no registry item) is a frame with `item: null` offering this view and its Regulations
  *               (T53); titled here with the store's name for it, as its Regulations page is.
- *   Info        (T1189, owner 2026-11-28) the water's runs: the body of the Runs map's old bottom sheet (`RunsBody`), for the
- *               section this card is about. A lake's depth and stocking facts are lane (ii)'s, into this same view.
+ *   Info        (T1189, owner 2026-11-28) the water's runs for the section this card is about; (T1332, owner 2026-11-30, "B+A") its
+ *               answer tiles, the fish seen, the runs as ONE table for the river (F5), and a shut "More about this lake / river".
  *   Map         the water framed and lit on the map (`focusFor`, the search's framing); the parts and their steps
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
 import { useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { waterNoun, areaWords, conditionsOpening, fitCamera, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, RUN_WORDS, runSheet, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
+import { waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, infoTiles, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import type { Horizon, PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
-import { frameBasinAsk, useBasinDays, useFrameView, useMapEntries, useRegsStore, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterLine,
+import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterLine,
          useWaterName, useWaterPlace } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -32,8 +32,11 @@ import { Selectable } from "./Text";
 import { AccessNoticeBlock } from "./regs/AccessNoticeBlock";
 import { PartsOthers, Place } from "./regs/RegsHeader";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
-import { RunsBody } from "./RunsBody";
-import { DepthMap, DEPTH_MAP_HEIGHT, InfoLink, InfoRow, InfoSection, KeyStrip } from "./InfoPanels";
+import { DepthMap, DEPTH_MAP_HEIGHT, InfoLink, InfoRow, InfoSection } from "./InfoPanels";
+import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
+import { FishSeenSection } from "./info/FishSeen";
+import { MoreAboutFold } from "./info/MoreAbout";
+import { RunsTableView } from "./info/RunsTable";
 import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
@@ -215,9 +218,16 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const mapCamera = useMemo(() => (box ? fitCamera(box, 15, 340, DEPTH_MAP_HEIGHT, 24) : null), [box]);
   const waterKind = sheet.state === "ready" ? sheet.value?.kind ?? null : null;
   const areaHa = sheet.state === "ready" ? sheet.value?.areaHa ?? null : null;
+  // (T1332) the water's facts (the release's water-facts file: none in an older release, then no tiles, fish or fold)
+  const facts = useItemFacts(source, store.value ?? null, item).value;
+  const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }), [waterKind, areaHa, facts]);
+  const fish = useMemo(() => fishSeen(facts?.species), [facts]);
+  const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }), [waterKind, areaHa, facts]);
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
     ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad) : null),
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad]);
+  // (T1332, F5) the river's runs as ONE table (every species the water has, from `runSheet`'s rows: one load path, T369)
+  const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
   // DRAWN WHOLE (T508): the pane is held until the section is known and the run timing in, or why not
   usePaneReady(section === null ? !waiting : !runs.loading);
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
@@ -227,7 +237,10 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     // (T1297) a failed load is a quiet line inside its own section, never the page
     : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed" />
     : runs.loading || !runs.facts ? <LoadingState palette={palette} size={64} label={RUN_WORDS.loading} style={inSection} />
-    : vm ? <RunsBody vm={vm} palette={palette} theme={theme} fishImages={fishImages} />
+    : table ? <RunsTableView table={table} fishImages={fishImages} palette={palette} />
+    // a water with no run of the chosen species: said (as the run rows said it), with the source's credit
+    : vm ? <>{vm.noneOfSpecies && line(vm.noneOfSpecies, "info-none-of-species")}
+             <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{vm.credit}</Text></>
     : line(RUN_WORDS.noSpeciesChosen, "info-no-species");   // (T1189 PROPOSAL) never a heading over nothing
   const pageBody = section === null
     ? failed ? <ErrorState palette={palette} size="body" message={failed.message} />
@@ -236,12 +249,18 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     : null;
   const W = LAKE_INFO_WORDS;
   const [deepM, deepFt] = chart?.deepest ? chart.deepest.split(" · ") : [null, null];
-  const [areaHaWords, areaAc] = areaHa ? areaWords(areaHa).split(" · ") : [null, null];
-  const strip = chart ? [
-    ...(deepM ? [{ label: W.deepestShort, value: deepM, sub: deepFt }] : []),
-    ...(chart.year ? [{ label: W.year, value: chart.year }] : []),
-    ...(areaHaWords ? [{ label: W.area, value: areaHaWords, sub: areaAc }] : []),
+  const [areaHaWords] = areaHa ? areaWords(areaHa).split(" · ") : [null, null];
+  // the answer tiles are core's (the water's facts); a release with no water facts keeps the lake chart's own figures, drawn as tiles
+  const cell = (key: string, question: string, answer: string, sub: string | null): TileCell =>
+    ({ key, question, answer, sub, modelled: false, label: INFO_CARD_WORDS.tileLabel(question, answer, sub, false) });
+  const base = answers?.tiles ?? [];
+  const hasDeep = base.some((t) => t.key === "deep");   // a "How deep?" tile already says the depth and year
+  const chartCells = chart && !hasDeep ? [
+    ...(deepM ? [cell("deep", W.deepestShort, deepM, deepFt ?? null)] : []),
+    ...(chart.year ? [cell("year", W.year, chart.year, null)] : []),
   ] : [];
+  const tileCells: readonly TileCell[] = [...chartCells, ...base];
+  const hasBig = base.some((t) => t.key === "big");
   const noun = waterKind ? waterNoun(waterKind, "page") : null;      // the one noun (T116), a value in a row: capitalised
   const kindWord = noun ? noun.charAt(0).toUpperCase() + noun.slice(1) : null;
   const pinned = chart && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
@@ -256,17 +275,23 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <WaterInset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
-          {section !== null && strip.length > 0 && <KeyStrip testID="info-key-strip" cells={strip} palette={palette} />}
+          {section !== null && tileCells.length > 0 && (
+            <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={answers?.caption ?? null} palette={palette} />
+          )}
+          {section !== null && waterKind === "stream" && (
+            <>{/* T1332 U-map: <StreamMapCard …/> goes here (a stream's 220 px map card: reach line, "Along the river", legend) */}</>
+          )}
+          {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} />}
           {section !== null && (
             <InfoSection testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}>{runsBody}</InfoSection>
           )}
           {section !== null && chart && (
             <InfoSection testID="info-depth" title={W.depthTitle} palette={palette}
                          summary={[chart.deepest, chart.year].filter(Boolean).join(" · ") || null}>
-              {chart.deepest && <InfoRow testID="info-depth-deepest" label={W.deepest} value={chart.deepest} palette={palette} />}
-              {chart.year && <InfoRow testID="info-depth-year" label={W.year} value={chart.year} palette={palette} />}
+              {chart.deepest && !hasDeep && <InfoRow testID="info-depth-deepest" label={W.deepest} value={chart.deepest} palette={palette} />}
+              {chart.year && !hasDeep && <InfoRow testID="info-depth-year" label={W.year} value={chart.year} palette={palette} />}
               {chart.units && <InfoRow testID="info-depth-units" label={W.units} value={chart.units} palette={palette} />}
-              <Text style={{ ...TYPE.caption, color: palette.sub }}>{W.note}</Text>
+              <Text style={{ ...TYPE.small, color: palette.sub }}>{W.note}</Text>
               {onShowOnMap && box && (
                 <InfoLink testID="info-show-on-map" icon="map" label={W.showOnMap} hint={W.showOnMapHint} palette={palette}
                           onPress={() => onShowOnMap(box)} />
@@ -282,11 +307,12 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
                 : <Text testID={`info-depth-${depth.state}`} style={{ ...TYPE.small, color: palette.sub }}>{depth.line}</Text>}
             </View>
           )}
-          {section !== null && (kindWord || areaHaWords || onView) && (
+          {section !== null && more && <MoreAboutFold fold={more} palette={palette} />}
+          {section !== null && (kindWord || (areaHaWords && !hasBig) || onView) && (
             <InfoSection key={chart ? "charted" : "plain"} testID="info-about" title={W.aboutTitle} palette={palette} open={!chart}
-                         summary={[kindWord, areaHaWords].filter(Boolean).join(" · ") || null}>
+                         summary={[kindWord, hasBig ? null : areaHaWords].filter(Boolean).join(" · ") || null}>
               {kindWord && <InfoRow testID="info-kind" label={W.kind} value={kindWord} palette={palette} />}
-              {areaHa && <InfoRow testID="info-area" label={W.area} value={areaWords(areaHa)} palette={palette} />}
+              {areaHa && !hasBig && <InfoRow testID="info-area" label={W.area} value={areaWords(areaHa)} palette={palette} />}
               {onView && <InfoLink testID="info-to-rules" label={W.toRules} palette={palette} onPress={() => onView("regs")} />}
               {onView && <InfoLink testID="info-to-conditions" label={W.toConditions} palette={palette} onPress={() => onView("conditions")} />}
             </InfoSection>

@@ -1,0 +1,102 @@
+/**
+ * (T1332 stage C, owner's pick "B+A") THE WATER CARD'S INFO TAB AS A PAGE, on literal facts (the hook that reads the release and
+ * the run sheet are stubbed to hand them over; the words are core's):
+ *   - a lake with everything: the tiles, then "Fish seen here" (open), then "Fish runs here" as one table, then one SHUT "More about
+ *     this lake" fold (its summary line when shut; the survey report is an outbound link);
+ *   - a lake with no facts: no tile, no fish, no fold, and nothing says "none" (AGENTS 32);
+ *   - a stream: its tiles, a marked place for the stream map card right after them, no reach sentences and no "Along the river"
+ *     in the body (those are the map card's), the fold in the river's words.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { RunSheetVM, WaterFactsOf } from "@app/core";
+import type { ItemId, SectionId } from "@app/data";
+import { makeFixtureSource } from "@app/data/fixture";
+import { LIGHT } from "../theme";
+import { fraserHope } from "./fixtures";
+
+const held = vi.hoisted(() => ({ facts: null as unknown, vm: null as unknown }));
+vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
+  useItemFacts: () => ({ state: "ready", value: held.facts, error: null }) }));
+vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), runSheet: () => held.vm }));
+const opened = vi.hoisted(() => [] as string[]);
+vi.mock("../openLink", () => ({ openLink: async (u: string) => { opened.push(u); } }));
+const { WaterInfo } = await import("../WaterViews");
+
+afterEach(() => { cleanup(); opened.length = 0; });
+
+const facts = (over: Partial<WaterFactsOf>): WaterFactsOf =>
+  ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
+     access_osm: null, falls_osm: [], fishways: [], ...over });
+const LAKE_FACTS = facts({
+  lake: { max_depth: 56.4, max_depth_source: "survey", max_depth_year: 1960, mean_depth: 24.5, mean_depth_year: 1960, secchi: 9,
+          secchi_year: 1978, shoal_pct: 6, shoal_year: 1978, elevation: 187, shoreline: 16.8, survey_report: 1234 },
+  access: { launches: 3, launch_type: "gravel", road: "2wd", camp_sites: 40, park_camping: null, dock: null },
+  species: [{ sp: "KO", last_year: 2016, spawn: false }, { sp: "RB", last_year: 2016, spawn: true }],
+});
+const RIVER_FACTS = facts({
+  stream: { size_word: "small river", order: null, length: 39.9, drainage: 320, mouth_elev: 1, source_rise: 1633, aug_temp_mouth: 16.8,
+            aug_temp_warmest: 0 },
+  reach: { salmon: "lower", salmon_km: 16.1, salmon_dam_below: false, steelhead: "lower", steelhead_km: 33.6, steelhead_dam_below: false },
+  species: [{ sp: "CO", last_year: 2022, spawn: true }],
+  rapids: [{ km: 12.3, name: "Ledge Rapids" }],
+});
+const WATER = "gnis:w" as ItemId;
+const source = (kind: string, areaHa: number | null) => ({
+  ...makeFixtureSource(),
+  water: async () => ({ item: WATER, name: "Test Water", kind, sections: [12 as unknown as SectionId], areaHa }),
+});
+const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 51 } as never;
+const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: RunSheetVM | null = null) => {
+  held.facts = f; held.vm = vm;
+  return render(<WaterInfo source={source(kind, areaHa) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered />);
+};
+
+describe("a lake with everything", () => {
+  it("tiles, fish seen (open), the runs table, then the shut fold, in that order", async () => {
+    mount("lake", 500, LAKE_FACTS, fraserHope());
+    await screen.findByTestId("info-tiles");
+    const order = ["info-tiles", "info-fish", "info-runs", "info-more"].map((id) => screen.getByTestId(id));
+    order.slice(1).forEach((el, i) => expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+    expect(screen.getByTestId("info-fish-toggle").getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Spawning seen.");
+    expect(screen.getByTestId("info-fish-caption").textContent).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
+    expect(screen.getByTestId("runs-table")).toBeTruthy();
+  });
+  it("More about this lake is shut and says what is inside; opened, the survey report leaves the app", async () => {
+    mount("lake", 500, LAKE_FACTS);
+    const toggle = await screen.findByTestId("info-more-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.textContent).toBe("More about this lakeAverage 25 m · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByTestId("info-more-report"));
+    await waitFor(() => expect(opened).toEqual(["http://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=1234"]));
+  });
+  it("a fish's lanes open under it on a tap (the opened state is the card's)", async () => {
+    mount("lake", 500, LAKE_FACTS, fraserHope());
+    fireEvent.click(await screen.findByTestId("runs-fish-CO"));
+    expect(screen.getByTestId("runs-fish-CO").getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("a lake with no facts", () => {
+  it("draws no tile, no fish and no fold, and says none of them is missing", async () => {
+    mount("lake", null, null);
+    await screen.findByTestId("info-runs");
+    expect([screen.queryByTestId("info-tiles"), screen.queryByTestId("info-fish"), screen.queryByTestId("info-more")]).toEqual([null, null, null]);
+    expect(screen.queryByText(/none|unknown|not known/i)).toBeNull();
+  });
+});
+
+describe("a stream", () => {
+  it("its tiles and modelled caption, the fold in the river's words, and no reach sentences or Along-the-river in the body", async () => {
+    mount("stream", null, RIVER_FACTS);
+    const tiles = await screen.findByTestId("info-tiles");
+    expect(["big", "august", "seaRun"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
+      "How big?Small river40 km long", "August water?17 °Cat the mouthModelled", "Sea-run fish get up?Lower 33.6 kmsalmon to 16.1 kmModelled"]);
+    expect(tiles.textContent).toContain("Reach is modelled from known barriers, not fish counted.");
+    expect(screen.getByTestId("info-more-toggle").textContent).toBe("More about this riverDrains 320 km² · 1 m to 1,634 m · 1 named rapids");
+    expect(screen.queryByText(/can reach|Along the/)).toBeNull();
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+  });
+});
