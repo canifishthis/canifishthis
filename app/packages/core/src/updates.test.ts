@@ -153,5 +153,6 @@ describe("the downloaded-data popup (T1330)", () => {
 
   it("the stuck restart's line, whole", () => {
     expect(UPDATE_WORDS.restartStuck).toBe("The app could not restart by itself. Close and reopen it to use the new data.");
+    expect(UPDATE_WORDS.restartStuckChoice).toBe("The app could not restart by itself. Close and reopen it to use your new choice.");
   });
 });

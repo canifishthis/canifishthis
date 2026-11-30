@@ -30,14 +30,15 @@ export const channelStore = {
   },
 };
 
-export function restart(stuck: (e: Error) => void = () => {}): boolean {
+export function restart(o: { stuck: (e: Error) => void; asked?: () => void }): boolean {
   // (T1330) never from the background: the activity a reload needs may be gone (the call rejects, or does nothing)
   if (AppState.currentState !== "active") {
     const e = new Error(`restart: asked while the app is ${AppState.currentState}, not in the foreground`);
     reportFailure(e);
-    stuck(e);
+    o.stuck(e);
     return false;
   }
-  watchRestart(() => reloadAppAsync("a data update or a development switch"), stuck);
+  o.asked?.();
+  watchRestart(() => reloadAppAsync("a data update or a development switch"), o.stuck);
   return true;
 }

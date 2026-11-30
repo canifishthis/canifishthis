@@ -100,6 +100,8 @@ export const UPDATE_WORDS = {
   popup: { text: "New data has been downloaded.", apply: "Apply now", later: "Later" },
   /** (T1330) the app asked to restart and is still running (`watchRestart`): the reader's way, said on the toast */
   restartStuck: "The app could not restart by itself. Close and reopen it to use the new data.",
+  /** (T1330 review) the same, after a development switch (the environment, the update channel) */
+  restartStuckChoice: "The app could not restart by itself. Close and reopen it to use your new choice.",
 } as const;
 
 /** (T1330) The downloaded-data popup: its sentence and its two buttons. */

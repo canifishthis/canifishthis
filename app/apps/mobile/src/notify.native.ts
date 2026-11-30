@@ -32,7 +32,7 @@ import { platformLine } from "@app/ui-native";
 import * as BackgroundTask from "expo-background-task";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
-import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, NOTIFY_WORDS, now, reportFailure, versionHeaders } from "@app/core";
+import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringExternalFlow, NOTIFY_WORDS, now, reportFailure, versionHeaders } from "@app/core";
 import { createCheckSources, createNotifySettings, createPushRegistrar, runBackgroundCheck, runWake, versionedFetch,
          type Notice, type NotifyData, type UpdateService } from "@app/data";
 import { openHeldCopyStore, openNotifyStore, openPushStore } from "@app/data/spots";
@@ -149,7 +149,8 @@ export const notifications: NotifyControls | null = {
     permission: async () => permissionOf(await Notifications.getPermissionsAsync()),
     ask: async () => {
       await ensureChannels();   // Android 13+: the dialog shows only once a channel exists
-      return permissionOf(await Notifications.requestPermissionsAsync());
+      // (T1330 review) the permission dialog is the phone's own flow: its return is not a return from the background
+      return permissionOf(await duringExternalFlow(() => Notifications.requestPermissionsAsync()));
     },
     openSettings: () => { Linking.openSettings().catch(reportFailure); },
     schedule: async (active) => {

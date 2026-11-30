@@ -14,8 +14,9 @@ export const channelStore = {
 };
 
 /** (T1330) The page loaded again: a reload always happens, so nothing is watched (`stuck` is never told). */
-export function restart(_stuck?: (e: Error) => void): boolean {
+export function restart(o: { stuck: (e: Error) => void; asked?: () => void }): boolean {
   if (typeof window === "undefined") return false;
+  o.asked?.();
   window.location.reload();
   return true;
 }

@@ -19,7 +19,7 @@ import { useFonts } from "expo-font";
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
-         versionLine, createFeedGate, failuresSent, now as clockNow } from "@app/core";
+         versionLine, createFeedGate, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, followSavedItems, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
@@ -48,6 +48,7 @@ import { trimOnPressure } from "./memoryTrim";
 import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced";
 // (T1330) a downloaded release is put in use by restarting the app; where the reader was is kept across it
 import { restart } from "./envStore";
+import { setRestartStuckSink } from "./restartStuck";
 import { RESUME_OPENS, resumeStore } from "./resumeNote";
 import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
 import { releaseSplash } from "./splash";
@@ -332,7 +333,7 @@ export default function App() {
     const bg = backgroundDownloads;
     if (!bg?.notificationsAllowed || !bg.askNotifications || await bg.notificationsAllowed()) return;
     setAskingNotify(true);
-    try { await bg.askNotifications(); } finally { setAskingNotify(false); }
+    try { await duringExternalFlow(() => bg.askNotifications!()); } finally { setAskingNotify(false); }
   }, []);
   const mobileGate = useMemo((): MobileDataGate | null => WEB ? null : {
     decide: async (bytes) => {
@@ -463,17 +464,25 @@ export default function App() {
   // (T739) a push wake-up checks through this service (it starts a newer release's download when the setting allows)
   useEffect(() => { setWakeUpdates(updates); return () => setWakeUpdates(null); }, [updates]);
   const [toast, setToast] = useState<string | null>(null);
+  // (T1330 review) a restart that did not happen, asked from outside React (the development switches), said on the toast
+  useEffect(() => setRestartStuckSink(setToast), []);
   /**
    * (T1330) THE ONE RESTART. Where the reader is (the Shell's last word: `place`) and the set in use go in the resume
-   * note, then the app starts again (`restart`, watched: still running, the toast says "close and reopen", reported). A
-   * note that cannot be written is reported and the restart goes on (the app then opens on the map).
+   * note, written only once the restart is really asked (`asked`: past its foreground check), then the app starts again
+   * (`restart`, watched). A restart refused or still not made (`stuck`, reported by it) says "close and reopen" on the
+   * toast, and its note is taken back, so a later cold start never reads a stale `before`. A note that cannot be
+   * written or taken back is reported (the app then opens on the map, or as any launch).
    */
   const restartNow = useCallback(() => {
-    try {
-      resumeStore.put(resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
-                                                  bootedRef.current?.held ?? null, clockNow())));
-    } catch (e) { reportFailure(e); }
-    restart(() => setToast(UPDATE_WORDS.restartStuck));
+    const note = resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
+                                             bootedRef.current?.held ?? null, clockNow()));
+    restart({
+      asked: () => { try { resumeStore.put(note); } catch (e) { reportFailure(e); } },
+      stuck: () => {
+        try { resumeStore.take(); } catch (e) { reportFailure(e); }
+        setToast(UPDATE_WORDS.restartStuck);
+      },
+    });
   }, []);
   /** (T1330) A staged update put in use: only while the update service holds one ready. */
   const restartForUpdate = useCallback(() => {
@@ -485,12 +494,17 @@ export default function App() {
   useEffect(() => {
     let was = AppState.currentState;
     // (T723 G2) from the BACKGROUND only: iOS's "inactive" (Control Center, a permission alert) is not a return
-    const sub = AppState.addEventListener("change", (st) => { if (returnedFromBackground(was, st)) restartForUpdate(); was = st; });
+    // (T1330 review) and never from one of the phone's own flows (a permission dialog, the camera or the photo picker,
+    // the share chooser): Android puts the app in the background for those too (core `inExternalFlow`)
+    const sub = AppState.addEventListener("change", (st) => {
+      if (returnedFromBackground(was, st) && !inExternalFlow()) restartForUpdate();
+      was = st;
+    });
     return () => sub.remove();
   }, [restartForUpdate]);
   // THE LAUNCH THAT APPLIED A SET: told to the service, and said ("Updated to …") — one rule (`bootSaid`) for every
-  // launch. (T585 F12) A cold start that opens a set staged earlier applies it too; (T1330) the resume note's set says
-  // whether this launch is the restart for an update (a rollback then names the refused release).
+  // launch. (T585 F12) A cold start that opens a set staged earlier applies it too; (T1330) the web's restart is told by
+  // the resume note's set; a rollback names the refused release, which this session then never offers again.
   const said = useRef(false);
   useEffect(() => {
     if (boot.state !== "ready" || said.current) return;
