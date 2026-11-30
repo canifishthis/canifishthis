@@ -58,6 +58,9 @@ describe("the Info foot's body", () => {
     render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" bottom={0} />));
     expect(screen.getByTestId("legend-depth-past-shore").textContent).toBe("Chart reaches past the Atlas shore");
     expect(DEPTH_PAST_SHORE).toBe("Chart reaches past the Atlas shore");
+    // its swatch is the dotted Atlas outline the map draws inside the chart (`lake_uncharted__edge`), in the chart shore's ink, never a solid line
+    const swatch = screen.getByTestId("legend-depth-past-shore").querySelector("[data-testid=swatch-dotted]");
+    expect(swatch, "a dotted line swatch").not.toBeNull();
     const none = [...screen.getAllByTestId("legend-entry")].find((e) => e.textContent === "No depth lines")!;
     const grey = (resolveTheme("light") as Record<string, string>)["color.survey.none"]!;
     const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;

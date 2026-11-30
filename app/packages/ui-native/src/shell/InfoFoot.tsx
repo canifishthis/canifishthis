@@ -134,8 +134,8 @@ export function DepthKey({ col, palette, phone, theme }: { col: MapColouring; pa
         <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
         {/* (T1289) the colour bands under the lines: their 13 steps, metres and feet, and the "Not charted" hatch */}
         <DepthBandKey palette={palette} />
-        {/* (T1294, owner 2026-11-30: "A only") the chart is drawn as it is; this line says why it can pass the dotted Atlas shore */}
-        <LegendCount palette={palette} colour={palette.sub} line tight entryId="legend-depth-past-shore" label={DEPTH_PAST_SHORE} />
+        {/* (T1294, owner 2026-11-30: "A only") the chart is drawn as it is; this line says why it can pass the dotted Atlas shore: its swatch is that dotted outline, the line the angler sees running inside the chart */}
+        <LegendCount palette={palette} colour={palette.chartShore} line dotted tight entryId="legend-depth-past-shore" label={DEPTH_PAST_SHORE} />
       </View>
     </LegendStrip>
   );
