@@ -1,6 +1,7 @@
 // (T287) NO FREEZE WHEN AN UPDATE LANDS: a new release on the test channel (same files, a new id: `test-updates.mjs
 // release`, so the phone copies and re-checks every file it holds), checked for with "Check now", then the map panned
-// while it downloads and stages, and again after it is applied at the next pause. The test-bed build logs every JS-thread
+// while it downloads and stages, and again after it is applied at the next pause (T1330: the app RESTARTS onto it; the
+// step times the restart, from the return to the map drawn on the new release). The test-bed build logs every JS-thread
 // stall over 50 ms (`[stall]`, apps/mobile index.js); each phase's stalls go into the step note, with the app's
 // `[download]` / `[setup]` lines, and the whole log into `T287-<phase>.txt` beside the report. A benchmark: a stall over
 // 100 ms fails the step (the ticket: no long task over 50 ms; 50–100 is reported).
@@ -8,7 +9,7 @@
 //   node app/tools/testbed/run.mjs update-freeze          (FREEZE_PAN_S=n seconds of panning per phase, default 60)
 import fs from 'node:fs';
 import path from 'node:path';
-import { coldStart, openLog, toMap } from './common.mjs';
+import { appUp, coldStart, openLog, toMap } from './common.mjs';
 
 const PAN_S = Number(process.env.FREEZE_PAN_S ?? 60);
 
@@ -33,7 +34,7 @@ async function panAndRead(ctx, s, phase) {
   const log = jsLog(ctx);
   fs.writeFileSync(path.join(ctx.dir, `T287-${phase}.txt`), log.map((x) => `${x.at} ${x.line}`).join('\n'));
   const stalls = log.filter((x) => x.line.startsWith('[stall] ')).map((x) => JSON.parse(x.line.slice(8)));
-  // what the app said in the second before a stall ended (`[work]` timed decodes, `[swap]`, `[setup]`), MapLibre's noise left out
+  // what the app said in the second before a stall ended (`[work]` timed decodes, `[setup]`), MapLibre's noise left out
   const around = (t) => log.filter((x) => !/^\[(stall|pan)\]|Mbgl|MapLibre/.test(x.line) && x.at > t - 1000 && x.at <= t + 50)
     .map((x) => x.line.slice(0, 80)).slice(-3).join(' / ');
   const big = [...stalls].sort((a, b) => b.ms - a.ms).slice(0, 5);
@@ -66,7 +67,7 @@ export const updateFreeze = {
       ctx.flow('updates-log-action', { ACTION: 'check' });
       await toMap(ctx);
       const r = await panAndRead(ctx, PAN_S, 'stage');
-      // (T287) the map left still: the swap may land now (the Shell waits for a still map), where no one is panning
+      // the map left still (T1330: nothing is applied while the reader looks at the map; the popup may come up)
       ctx.device.logcatClear();
       await ctx.device.sleep(8000);
       const idle = await panAndRead(ctx, 0, 'still');
@@ -76,54 +77,21 @@ export const updateFreeze = {
       if (r.worst > 100) throw new Error(note);
       return note;
     });
-    await ctx.step('applied at the next pause, then pan', async () => {
+    await ctx.step('applied at the next pause: the app restarts onto it (time to the map), then pan', async () => {
       await toMap(ctx);
       ctx.device.logcatClear();
-      ctx.device.background(); await ctx.device.sleep(3000); ctx.device.launch();
+      ctx.device.background(); await ctx.device.sleep(3000);
+      const t0 = Date.now();
+      // (T1330) the return restarts the app: the boot screen, then the map on the new release
+      await appUp(ctx, { ms: 120_000 });
+      const toMapMs = Date.now() - t0;
       const r = await panAndRead(ctx, Math.min(PAN_S, 30), 'apply');
       openLog(ctx);
       const head = ctx.device.screenText().find((x) => /release r-/.test(x)) ?? '';
-      if (id && !head.includes(id)) throw new Error(`not applied (${head}) · ${r.note}`);
+      if (id && !head.includes(id)) throw new Error(`not applied (${head}) · ${toMapMs} ms to the map · ${r.note}`);
       if (r.worst > 100) throw new Error(r.note);
-      return `${head} · ${r.note}`;
+      return `${head} · ${toMapMs} ms from the return to the map (host clock) · ${r.note}`;
     });
-    // (T746 §4) THE CURTAIN ON THE SCREEN, light then dark. A release that changes a data file and the rule book (bg-update's
-    // `data-book`) is a real apply; its way back (`reset`) is the dark look. After Check now the app's own log is polled every
-    // ~0.4 s (the JS log: `[swap] curtain up` / `down`); at "up" the screen is photographed at once, three times. The curtain is
-    // drawn only after 300 ms and kept at least 400 ms (T746), so a frame or two is what there is to catch. Frames are kept as
-    // `T746-curtain-<mode>-<n>.png`, the swap lines as `T746-curtain-<mode>.txt`, beside the report.
-    for (const mode of ['light', 'dark']) {
-      await ctx.step(`T746 curtain, ${mode}: a new release applied, the curtain photographed when the log says it is up`, async () => {
-        const d = ctx.device;
-        d.sh(`cmd uimode night ${mode === 'dark' ? 'yes' : 'no'}`);
-        await toMap(ctx);
-        const rid = (mode === 'light' ? ctx.updates('data-book') : ctx.updates('reset'))?.data_release ?? null;
-        d.logcatClear();
-        openLog(ctx);
-        ctx.flow('updates-log-action', { ACTION: 'check' });
-        // the Developer page is a window of its own ABOVE the Shell, which draws the curtain: the map must be the screen
-        // (the update stages for ~50 s, then the Shell applies it when the map has been still ~3 s)
-        await toMap(ctx);
-        const frames = [], swap = [];
-        let up = null, down = null;
-        const end = Date.now() + 300_000;
-        while (Date.now() < end && !down) {
-          const lines = d.adb(['logcat', '-d', '-v', 'epoch', '-t', '60', '-s', 'ReactNativeJS:*']).toString().split('\n')
-            .map((l) => { const m = /^\s*(\d+)\.(\d{3})\s.*?ReactNativeJS:\s?(.*)$/.exec(l); return m ? { at: Number(m[1]) * 1000 + Number(m[2]), line: m[3] } : null; })
-            .filter((x) => x && /^\[swap\] (apply|curtain|the new set)/.test(x.line));
-          for (const x of lines) if (!swap.some((y) => y.at === x.at && y.line === x.line)) swap.push(x);
-          if (!up && swap.some((x) => /curtain up/.test(x.line))) {
-            up = swap.find((x) => /curtain up/.test(x.line));
-            for (let i = 1; i <= 3; i++) { const f = path.join(ctx.dir, `T746-curtain-${mode}-${i}.png`); d.screenshot(f); frames.push(f); }
-          }
-          down = swap.find((x) => /curtain down/.test(x.line)) ?? null;
-          await d.sleep(300);   // poll interval: the app's log
-        }
-        fs.writeFileSync(path.join(ctx.dir, `T746-curtain-${mode}.txt`), swap.map((x) => `${x.at} ${x.line}`).join('\n'));
-        if (!up) throw new Error(`no "[swap] curtain up" within 5 min of Check now (swap lines: ${swap.map((x) => x.line.slice(0, 40)).join(' / ') || 'none'})`);
-        return `${rid}: curtain up ${up.at}${down ? `, down ${down.at} (${down.at - up.at} ms)` : ', no down line'}; ${frames.length} frames`;
-      });
-    }
     ctx.device.sh('cmd uimode night no');
     await ctx.step('test channel back to live staging', async () => { ctx.updates('reset'); }, { shot: false });
   },
