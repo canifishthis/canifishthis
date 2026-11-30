@@ -13,4 +13,6 @@ export declare function usePrewarmRegs(loader: ReleaseLoader | null): void;
  * read instead of starting a download, a verify and a parse of ~6 MB. The web (`prewarm.web.ts`): nothing (it fetches
  * nothing unasked).
  */
-export declare function usePrewarmRuns(source: RunTimingSource | null | undefined, paired: boolean): void;
+export declare function usePrewarmRuns(source: RunTimingSource | null | undefined, paired: boolean,
+                                   /** (T1316) the tiles' section handles: a new release reads Runs ahead again */
+                                   drawn?: string | null): void;

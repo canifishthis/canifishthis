@@ -1,10 +1,9 @@
 # T1301 — Info map: the toggle stays put, the chart always shows, runs look better
-Status: OPEN
+Status: OPEN — A and B in the T1296 batch, lane M (the Info map); C (the runs look) stays here
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1301 | Info map: the toggle stays put, the chart always shows, runs look better | OPEN | — | after 0.10.0: A, B, C; looks go to the owner as pictures first |
-
+| T1301 | Info map: the toggle stays put, the chart always shows, runs look better | OPEN — A, B in T1296 (lane M) | — | C: the runs look, options with pictures; A and B in T1296 |
 Owner 2026-11-29 (for a future release): "for info when switching from depth to runs the toggle should stay in same
 place. Also the chart in info should always show the chart even if on main map it wouldn't at the zoom (could also
 not show other streams if it helps) this is for future release. Also we want to improve the run appreance then too..."

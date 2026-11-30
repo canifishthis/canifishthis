@@ -201,9 +201,8 @@ export const RESTART_DIR = "docs/agents/restart";
 export const RESTART_MAX = BUDGETS.restart[0];
 export const START_HERE_MAX = BUDGETS.startHere[0];
 /** (T1081) The restart pages of chats that were running when the scheme began; their chats edit them where they are, so
- *  these four paths (and only these) are tolerated until the rename commit moves them into restart/ and this list goes. */
+ *  these three paths (and only these) are tolerated until the rename commit moves them into restart/ and this list goes. */
 export const LEGACY_RESTART = [
-  "docs/agents/RESTART-091-chat.md",
   "docs/agents/RESTART-repo-move-chat.md",
   "docs/agents/RESTART-store-content-chat.md",
   "docs/agents/RESTART-ios-release-chat.md",

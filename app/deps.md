@@ -58,8 +58,8 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
   reaches it through `native/engine.ts`) (listed in `apps/mobile` too for autolinking; needs a development build, not Expo Go). PATCHED
   (`patches/@maplibre__maplibre-react-native@11.5.0.patch`): per-tile feature-id events for the colouring engine, batched
   feature-states, stretchable images, a still-tap event, safe rejection of calls before the map is ready. Android builds
-  use a local MapLibre Native build of one pinned upstream commit (`tools/maplibre-android/pin.env`). Bump the binding
-  only with the patch re-applied and the emulator and simulator pans re-run. Android `vulkan` variant is provisional.
+  use a local MapLibre Native build of one pinned upstream commit (`tools/maplibre-android/pin.env`); iPhone builds pin a MapLibre iOS release (`tools/maplibre-ios/pin.env`, T1326).
+  Bump the binding only with the patch re-applied and the emulator and simulator pans re-run. Android `vulkan` variant is provisional.
 - `pmtiles` — the `pmtiles://` protocol: one archive read by byte range, from R2 on the web and local storage on the phone.
 - `@protomaps/basemaps` — the OSM basemap style, so the ground looks like every other OSM map.
 - `expo-sqlite` — the native bundle driver (opens a database from bytes).

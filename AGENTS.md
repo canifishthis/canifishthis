@@ -22,13 +22,14 @@ A2. **Back up `data/curated/regulations/synopsis/region-*.json` before writing t
 A3. **Prefix shell commands with `rtk`** (it passes through when it has no filter). A run that gates a decision (a
     test suite you will report as green) runs unfiltered: `rtk proxy <cmd>`, since rtk once reported a clean suite
     while two tests failed.
-A4. **Run `graphify query "<question>"` before grepping the codebase.**
+A4. **For a broad "where is / how does" question, try `graphify query "<question>"` first.** The graph is a map as old
+    as its last `graphify update .`, never evidence: confirm in the source. A known file or symbol is read directly.
 A5. **Kill only what you started** (its PID, its port); never `pkill` / `killall` by pattern (one took down the
     owner's tile server). **Heavy jobs go only through `scripts/heavy.sh`** (rule 18).
 A6. **Commit only your own paths: `git commit -- <paths>`.** Several agents share a checkout; `git add -A` or a bare
     `git commit` takes another lane's half-done edits. Never commit store images.
-A7. **`CONFIRM_PROD` is typed only by the owner, unless he says so in that chat, that time only, for one named step**
-    (owner 2026-11-22, confirmed 2026-11-25). No agent sets it otherwise, in any form (`<r-id>` for
+A7. **`CONFIRM_PROD` is typed only by the owner, unless he says so in that chat, that time only, for one named step.**
+    No agent sets it otherwise, in any form (`<r-id>` for
     `pipeline release --prod`, `canifishthis.ca` for the deploy scripts), for anything production: site, data,
     feeds worker, store builds, the Play production track.
 A8. **Never touch the owner's review marks** (`data/curated/review/marks.jsonl`): only the review app appends to them.
@@ -40,8 +41,7 @@ Also binding everywhere: `main` is protected and every change reaches it through
 
 ## Working style
 
-42. **Measure before asserting.** Every number in the docs is reproducible; several "obvious" designs here were
-    killed by one measurement (the hash id, auto-including straddlers, parallelism in the reach builder).
+42. **Measure before asserting.** Every number in the docs is reproducible; a measurement beats an "obvious" design.
 44. **Report honestly what you did not verify.** An unverified claim is worse than a known gap. Say "scaffolded, not
     run" when that is what happened.
 W45. **Spend the owner's credits on the work, not on a long context.** Every turn re-reads the conversation. Start a
@@ -80,7 +80,7 @@ W47. **`main` is the protected trunk; every change reaches it through a pull req
       an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push.
       Hooks queue on one machine lock; `BEFORE_PUSH_NO_LOCK="<reason>"` runs beside it, the reason printed.
     - **Once before opening a PR** (and before a push of substance to it) run `scripts/before_pr.sh --title "<the PR title>"`; open the PR
-      only on its `before-pr: PASS` line (docs-only = every changed path is prose in ci_paths' docs area alone: check-tickets and docs tests; any other path or file kind, a new top-level non-markdown file, an empty or uncomputable diff: full gate, T1281). Read the PR's mutation report (report-only) before asking for review.
+      only on its `before-pr: PASS` line (docs-only = every changed path is prose in ci_paths' docs area alone: check-tickets and docs tests; any other path or file kind, a new top-level non-markdown file, an empty or uncomputable diff: full gate). Read the PR's mutation report (report-only) before asking for review.
     - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A
       fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**
@@ -115,7 +115,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       `pipeline/tests/smoke.py`, no hand list); Tier 2 `scripts/test-full.sh` through `scripts/heavy.sh`, at
       milestones or before a merge. Test what changed while iterating; whole suites once at the end.
     - A plain `pytest` is CI's no-data tier; its NOT RUN line (hidden by rtk's filter: `rtk proxy` shows it) counts the
-      data tests left out. With builds, Tier 0 adds `--with-data` (T1193). `slow` tests, where the determinism and
+      data tests left out. With builds, Tier 0 adds `--with-data`. `slow` tests, where the determinism and
       full-build guards live, are left out either way: Tier 2 runs `-m slow` explicitly. Runner scripts source
       `scripts/test-env.sh`.
     - **Heavy jobs** (atlas build, reach run, `pipeline.deliver`, tile builds, full pytest, emulators and simulators)
@@ -180,18 +180,18 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 
 ## The data model
 
-5. **`item_id` is durable across a rebuild (99.88%); `section_id` is not (94%).** Anything crossing a version
+5. **`item_id` is durable across a rebuild; `section_id` is not.** Anything crossing a version
     boundary (live feeds, deep links, saved pins, bathymetry sheets) binds to `item_id`. **`section_id` and
     `dense_id` never leave the bundle**: not in a URL, a saved preference, a feed or an API contract. A PLACE (FWA
     stream key + distance along it) is durable and links may carry it. The exported section id stays
-    `{blk}:{measure}`; a hash form bought one id in 49,542. Reopen only with a re-anchoring build showing more than
-    2 points of improvement.
-6. **A durable id is not a durable answer.** 15% of surviving items changed their section list in one rebuild.
+    `{blk}:{measure}` (a hash form was measured and bought nothing). Reopen only with a re-anchoring build showing
+    more than 2 points of improvement.
+6. **A durable id is not a durable answer.** A surviving item's section list can change in a rebuild.
     Never cache a resolved section list across bundle versions; re-resolve.
-8. **`rule_id` is unique only WITHIN an entry** (49 collide corpus-wide). Every table keys on
+8. **`rule_id` is unique only WITHIN an entry.** Every table keys on
     `(entry_id, rule_id)`, never on `rule_id` alone.
 9. **`includes_tributaries` is three-valued.** On a rule, `None` inherits the entry's value. Reading only the
-    rule's own field finds 132 tributary rules; the real number is 554.
+    rule's own field misses most tributary rules.
 
 ## Resolution: where a rule applies
 
@@ -199,8 +199,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     route measure; splitting happens upstream in the sectionizer from `data/curated/waters/cuts.json`. If
     resolution could split, editing a regulation would silently change geometry.
 11. **Reaches resolve by ROUTE MEASURE on the cut's own blue line, never by a flow walk.** A `between` across two
-    blue lines is the intersection of two half-lines. (A flow walk returned 36 of the Chilliwack's 39 sections for
-    both `upstream_of` and `downstream_of` the same cut.)
+    blue lines is the intersection of two half-lines. (A flow walk returns nearly the same sections for
+    `upstream_of` and `downstream_of` one cut.)
 12. **The builder never decides where a regulation applies; it reports and the curator decides.** Silent widening
     is a defect, even in the "safe" direction of over-closing.
     - A DETACHED piece (reaching its water only through a lake, other water or the sea) is placed by its flow path
@@ -222,7 +222,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     - A complement ("all other parts") is op `rest` with its `siblings`; a sibling that does not bind leaves it
       `complement_unknown`, never the whole water. A DFO place's rest may name its own bounds and places left out,
       and answers after them.
-    - An area rule with a carve-out no cut expresses stays unbound unless `outside_items` subtracts the excepted
+    - An area rule with a carve-out no cut expresses stays unbound unless its own `outside_items` subtracts the excepted
       lakes. A `within(area)` holds every lake the polygon touches: check them, take a mostly-outside one out.
     - A licensing record with no extents takes its entry's at placement; what `tributary_excludes` removes goes to
       the excluded water's own designation, and anything unheld is reported, never re-widened.
@@ -236,18 +236,18 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     also stops every walk through that lake, `build.A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`). A rule
     bound to its WHOLE water climbs through the lake that water flows out of
     (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, RULINGS T18); a stretch rule stops at the lake at its top
-    (a stream is not a tributary of itself), as does a licensing record; a DFO place walks as the rows do (T1177).
+    (a stream is not a tributary of itself), as does a licensing record; a DFO place walks as the rows do.
 16. **The review app and the builder share one implementation.** `entry_reaches` calls `pipeline.atlas.reach.classify`
     (pinned by `test_review_reaches.py`). Never give the review app its own resolver: it is where a human signs off,
     so divergence stays invisible until an angler hits it.
-43. **Do not build parallelism into the reach builder.** The whole corpus resolves in about 0.1 s.
+43. **Do not build parallelism into the reach builder.** The whole corpus resolves in well under a second.
 
 ## The app (`app/`)
 
 22. **`packages/core` has no React and no platform imports; `packages/ui` may import `react` but never `react-dom`
     or `react-native`.** Enforced by `app/tools/check-boundaries.mjs`: fix your code, never weaken the gate.
 23. **Status is rendered by ONE function in `core/`, never re-implemented per surface.** Navigation may differ
-    between phone and desktop; the answer may not. (Nine status surfaces in four vocabularies is how it drifted.)
+    between phone and desktop; the answer may not.
 24. **Hooks are shared; components are not.** A hook returns data, so it runs under both renderers.
 25. **Logic never lives in a component**; it lives in `core/` or a hook. A layout that wants to duplicate logic has
     it in the wrong place.
@@ -273,7 +273,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     the feed's own index. A figure that is not available renders as NOTHING: "we have not asked" and "there are
     none" are different claims, and only one is safe to show.
 33. **Assert the whole composed string, never the fragment you interpolated.** A regex over a substring you
-    supplied cannot fail (it passed while "It a major branch of it." shipped on 97.7% of gauged sections).
+    supplied cannot fail (one passed while a broken sentence shipped).
     Sentences are composed in `core/`, where a test pins the finished string.
 34. **`accessibilityState` is dead; use the ARIA props.** react-native-web ignores it silently. `aria-checked`
     (role=radio), `aria-selected` (role=tab) and `aria-disabled` work on both targets; `app/tools/check-platform.mjs`
@@ -354,8 +354,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       classified, nor is anything above it; it carries the unit below only as a "may need" (`licensing.CarriedUnit`).
       Only a designation that reaches its tributaries claims a walked section above it.
     - A joining water with its own row that signs pull into a cut goes with it only to its first lake
-      (`reach.build._stem_to_first_lake`). A water the book puts outside an area its polygon touches is stated once,
-      in `areas.json` `outside_items`, never on a rule or in a reader.
+      (`reach.build._stem_to_first_lake`). A water the book puts outside a CUT area (park, reserve) its polygon touches
+      is stated once, on the area (`area_closures.json` `outside_items`); a rule's own carve-out is its extent's (13).
     - Strict lift: a zone closure and a water's row both apply (the union of their closed dates). A row beats a zone
       closure only by a printed exemption, or a dated release, opening or quota inside it: those dates, those fish.
       An exemption carries to a neighbouring region only where the water has no entry there (G3; never when
@@ -381,7 +381,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     file names a section.
 59. **Boundaries are cut once, at the source; the build only asserts.**
     - The B.C. outline is the exact union of the `wmu` units, never simplified or buffered; every other area is
-      clipped to it. How an area is cut is `areas.json` `cut`: `"clean"` (parks, reserves) or `"first_last"`.
+      clipped to it. How an area is cut is `data/curated/waters/area_closures.json` `cut`: `"clean"` (parks, reserves) or `"first_last"`.
     - A STRADDLER CARRIES BOTH REGIONS' RULES (RULINGS Z4), the stricter per fish. One function answers region
       membership, `registry.regions.region_sections` (`test_one_region_membership.py`); the home region is display
       only.

@@ -24,7 +24,7 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
   download, release/bgDownload.ts, never in the app, T1310; web: fetch on first need, prefetch the region in view when idle)
     |- WaterSource (release/source.ts): core, near, paint, conditions, flow-area
     |- RegsStore (regs/store.ts): water + regs-<region> + regs-sid; core regs/ composes a page, ui-native regs/ draws it
-    |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring
+    |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring; run timing (feed/runtiming.ts) is asked per atlas drawn (T1316)
     |- offline (release/offline.ts): More -> Offline maps; the satellite kept by region (release/offlineImagery.ts, by
     |    the offline method of the imagery provider in use: core imagery.ts `IMAGERY`, Esri's "none")
     `-> @app/ui hooks -> @app/ui-native screens -> apps/mobile App.tsx

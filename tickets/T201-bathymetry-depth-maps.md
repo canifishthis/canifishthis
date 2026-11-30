@@ -1,11 +1,10 @@
 # T201 — bathymetry: feed the prepared Depth mode and draw contours
 
-Status: OPEN — the vector depth maps are wanted IN 0.10.0 (owner 2026-11-28, below); the gate is the lake-matching checks (T1188, his look). Was: start soon, next after the re-cut work (2026-11-26); before that, next after closed testing.
+Status: DONE — the vector depth lines and bands shipped in 0.10.0 (c7b10e71f a9c4b7316 e532450c9 0d7f43006: the freeze, the tiles, the lake facts); every chart left, and T218, is T1296
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T201 | bathymetry: feed the prepared Depth mode, depth charts in the Lake tab; NEXT AFTER CLOSED TESTING, second (plan: docs/research/bathymetry.md; reuse bathymetry/propose.py, PDFs first, vector contours later) | OPEN — vector depth maps in 0.10.0 (owner 2026-11-28); gate: the lake-matching checks (T1188) | — | the vector depth lines on the map for the lakes whose placing he passed; which lakes is to ask; where the permission is written; the depth v1 pick |
-
+| T201 | bathymetry: feed the prepared Depth mode, depth charts in the Lake tab; NEXT AFTER CLOSED TESTING, second (plan: docs/research/bathymetry.md; reuse bathymetry/propose.py, PDFs first, vector contours later) | DONE | c7b10e71f a9c4b7316 e532450c9 0d7f43006 | —; every chart left: T1296 |
 Source: owner 2026-10-25 ("at the end, alongside the stocked and bathy maps"); decisions.md "OWNER 2026-10-21 — lake
 Stocked / Depth modes: prepared, not fed yet"; T158 (tiles carry no contour layer — a follow-up of its own).
 
@@ -70,11 +69,11 @@ has passed (T1188's review page); which lakes (the `high` class only, or `high` 
 
 ## Owner
 
-- [ ] 2026-11-25 — Picks (defaults first): depth v1 = the PDF card plus a tint / add max and mean depth (needs the licence) / contours; the look: chart card plus tint.
+- [x] 2026-11-25 — Picks (defaults first): depth v1 = the PDF card plus a tint / add max and mean depth (needs the licence) / contours; the look: chart card plus tint. → "we want the vector maps in for it" (2026-11-28)
 - [x] 2026-11-26 — The licence for the Province's vector lake maps, and when → "we have the license permission for this all vector lake maps. so that is not an issue. ... update the ticket and set it to start soon." (2026-11-26; full words above)
-- [ ] 2026-11-26 — Where the permission for the vector lake maps is written, so the credits page can cite it. You said "I will find it later" (2026-11-26).
+- [x] 2026-11-26 — Where the permission for the vector lake maps is written, so the credits page can cite it. You said "I will find it later" (2026-11-26). → "An email or letter" (2026-11-28); its date and sender are T1270's open line
 - [x] 2026-11-26 — A refit trial of the poor and loose placings → "Start it now" (2026-11-26)
-- [ ] 2026-11-28 — The vector depth lines in 0.10.0: which lakes get them, the `high` class only or `high` plus every lake you mark Right on the review page (T1188)? Not yet asked; nothing ships without your look at each placing.
+- [x] 2026-11-28 — The vector depth lines in 0.10.0: which lakes get them, the `high` class only or `high` plus every lake you mark Right on the review page (T1188)? Not yet asked; nothing ships without your look at each placing. → "t201 answer now is all." (2026-11-30)
 
 ## 2026-11-26: the fitter work is T1188
 The owner's reorientation idea and "no stretch except small ones" are T1188 (wider rigid search, two-lake fit, flagged small stretches); T201 keeps the order, the licence and the ship decision.
