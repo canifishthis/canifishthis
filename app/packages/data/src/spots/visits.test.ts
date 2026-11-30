@@ -8,7 +8,7 @@ import { percentileInBand, type Band } from "@app/core";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { captureSpot } from "./capture";
 import { refreshSpot, needsRefresh, refreshReason } from "./refresh";
-import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, spotOf, spotVisits,
+import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotVisits,
          visitIdOf, visitSpot, withVisit } from "./visits";
 import { allPhotos } from "./photos";
 import { answerFrom } from "../panel";
@@ -232,5 +232,28 @@ describe("(T310) parking is the spot's, notes and photos are each visit's", () =
     expect(edited.parking).toEqual(P);
     expect(spotVisits(edited).find((v) => v.id === "v2")!.notes).toBe("Edited");
     expect("parking" in spotVisits(edited)[0]!).toBe(false);                 // not a visit field: never copied into one
+  });
+});
+
+describe("rereadVisitRecord — a visit's day was changed (T1317 review)", () => {
+  const saved = () => captureSpot({ source: SRC, weather: sky, at: { lat: 49.1, lon: -121.96 }, item: null,
+    section: 1 as SectionId, waterName: "Chilliwack River", title: "", now: NOW, visitedAt: NOW,
+    feed: { index: async () => LIVE }, id: () => "s1" }).then(spotOf);
+  const mine = async () => { const s = await saved(); const v = s.visits[0]!; return { ...s, visits: [{ ...v, notes: "mine", rating: 3, clarity: 2, photos: ["photos/s1-1.jpg"] }] }; };
+
+  it("replaces the record for the new day and keeps the visit's id, notes, photos and ratings", async () => {
+    const spot = await mine();
+    const day = NOW - 86_400_000;
+    const r = await rereadVisitRecord(spot, "s1", { source: SRC, weather: { at: async () => ({ tempC: 2 }) as never, days: async () => [] }, visitedAt: day, now: NOW });
+    expect(r.ok).toBe(true);
+    expect(r.spot.visits[0]).toMatchObject({ id: "s1", visitedAt: day, notes: "mine", rating: 3, clarity: 2, photos: ["photos/s1-1.jpg"], weather: { tempC: 2 } });
+  });
+
+  it("reading no weather at all (offline) keeps the OLD record with the new day, and says it was not read", async () => {
+    const spot = await mine();
+    const day = NOW - 86_400_000;
+    const r = await rereadVisitRecord(spot, "s1", { source: SRC, weather: { at: async () => null as never, days: async () => null }, visitedAt: day, now: NOW });
+    expect(r.ok).toBe(false);
+    expect(r.spot.visits[0]).toMatchObject({ visitedAt: day, weather: spot.visits[0]!.weather });
   });
 });

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { isRating, RATING, setVisitHour, shiftVisitDay, starsText, VISIT_WORDS, visitDateText, visitSteps,
          type VisitSteps, reportFailure } from "@app/core";
 import type { WaterSource } from "@app/data";
-import { addVisit, captureVisit, spotVisits, visitSpot, withVisit, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
+import { addVisit, captureVisit, rereadVisitRecord, spotVisits, visitSpot, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
 import { spotSaveFailed } from "./spots";
 
 export interface VisitChipVM {
@@ -112,20 +112,8 @@ export function useAddVisit(opts: AddVisitOptions | null): AddVisitApi {
   };
 }
 
-/**
- * (T1317 review) A VISIT'S DAY WAS CHANGED: read the record again for the new day, through the same capture a backdated visit uses
- * (`captureVisit`: the archive's weather and week, the day's gauge mean from HYDAT or the feed). The visit keeps its id, notes, photos
- * and ratings; only the record (reading, weather, week, panel, flow) is replaced. `ok` false: nothing of the weather could be read
- * (offline, or no source), so the OLD record is kept and the caller says so: the page then hides what is of the old day.
- */
+/** (T1317 review) A VISIT'S DAY WAS CHANGED: its record read again for the new day (`rereadVisitRecord`, @app/data/spots); `ok` false: nothing could be read, the old record kept. */
 export async function rereadVisit(spot: Spot, id: string, visitedAt: number, opts: AddVisitOptions): Promise<{ spot: Spot; ok: boolean }> {
-  const t = (opts.now ?? Date.now)();
-  const got = await captureVisit(spot, { source: opts.source, weather: opts.weather, feed: opts.feed,
-                                         ...(opts.history ? { history: opts.history } : {}), visitedAt, now: t });
-  const ok = got.weather !== null || (got.leadUp?.weather ?? null) !== null;
-  const now = visitSpot(spot, id);
-  if (!ok) return { spot: withVisit(spot, id, { ...now, visitedAt }), ok };
-  return { spot: withVisit(spot, id, { ...now, visitedAt, reading: got.reading, weather: got.weather, panel: got.panel,
-                                       panelDay: got.panelDay, leadUp: got.leadUp, dayFlow: got.dayFlow ?? null,
-                                       ...(got.smallWater ? { smallWater: got.smallWater } : {}) }), ok };
+  return rereadVisitRecord(spot, id, { source: opts.source, weather: opts.weather, feed: opts.feed,
+                                       ...(opts.history ? { history: opts.history } : {}), visitedAt, now: (opts.now ?? Date.now)() });
 }

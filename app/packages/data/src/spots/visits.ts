@@ -182,3 +182,23 @@ async function readingNow(source: CaptureInput["source"], station: string, now: 
     return { station, discharge: null, level: null, percentile: null, at: null };
   }
 }
+
+/** the fields of a visit that are the record of its day */
+const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater"] as const;
+
+/**
+ * (T1317 review) A VISIT'S DAY WAS CHANGED: read the record again for the new day, through the same capture a backdated visit uses
+ * (`captureVisit`: the archive's weather and week, the day's gauge mean from HYDAT or the feed). The visit keeps its id, notes, photos
+ * and ratings; only the record (reading, weather, week, panel, flow) is replaced. `ok` false: nothing of the weather could be read
+ * (offline, or no source), so the OLD record is kept with the new day and the caller says so: the page then hides what is of the old day.
+ */
+export async function rereadVisitRecord(spot: Spot, id: string, input: CaptureVisitInput & { visitedAt: number }): Promise<{ spot: Spot; ok: boolean }> {
+  const got = await captureVisit(spot, input);
+  const ok = got.weather !== null || (got.leadUp?.weather ?? null) !== null;
+  const was = visitSpot(spot, id);
+  if (!ok) return { spot: withVisit(spot, id, { ...was, visitedAt: input.visitedAt }), ok };
+  // the record's fields, taken whole from the read (a field the read did not find is cleared, never kept from the old day)
+  const record = Object.fromEntries(REREAD_FIELDS.map((k) => [k, (got as unknown as Loose)[k]]).filter(([, v]) => v !== undefined));
+  const rest = Object.fromEntries(Object.entries(was).filter(([k]) => !(REREAD_FIELDS as readonly string[]).includes(k)));
+  return { spot: withVisit(spot, id, { ...rest, ...record, visitedAt: input.visitedAt, dayFlow: got.dayFlow ?? null } as VisitSpot), ok };
+}
