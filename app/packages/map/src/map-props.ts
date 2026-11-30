@@ -170,10 +170,11 @@ export interface MapProps {
    */
   show?: readonly string[];
   /**
-   * (T1332, owner 2026-11-30) HOLD THE CAMERA TO THIS BOX [w, s, e, n] (an Info card's water, core `infoMapLock`): a pan or a
-   * zoom out stops at its edge. Absent: the province's bounds, as every map.
+   * (T1332, owner 2026-11-30) HOLD THE CAMERA AROUND A WATER (an Info card's, core `infoMapLock`): `box` [w, s, e, n] bounds
+   * the camera (the web keeps the whole view in it; a phone's binding, the camera's centre) and `minZoom` stops a zoom out
+   * on both. Absent: the province's bounds and the app's least zoom, as every map.
    */
-  lockTo?: readonly [number, number, number, number] | null;
+  lockTo?: { readonly box: readonly [number, number, number, number]; readonly minZoom: number } | null;
   /** Which toggleable layer groups are on. Absent means "leave the style's default". */
   groups?: Record<string, boolean>;
   initial: Camera;

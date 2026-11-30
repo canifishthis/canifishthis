@@ -82,7 +82,8 @@ export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<
       const hit = clusterTap(m.queryRenderedFeatures(e.point, { layers }) as never);
       if (!hit) return;
       const src = m.getSource(hit.source) as maplibregl.GeoJSONSource | undefined;
-      if (!src) return;
+      // (W46) a cluster drawn from a source the map no longer has: said, never a tap that quietly does nothing
+      if (!src) { onError?.(new Error(`info marks: a tapped cluster's source ${hit.source} is gone`)); return; }
       src.getClusterExpansionZoom(hit.clusterId)
         .then((zoom) => m.easeTo({ center: [hit.lon, hit.lat], zoom }))
         .catch((err: unknown) => onError?.(err instanceof Error ? err : new Error(String(err))));

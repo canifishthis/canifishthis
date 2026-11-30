@@ -114,8 +114,8 @@ describe("(T1332 review, W46) a failure of the card's map", () => {
 });
 
 describe("(T1332, owner) the card's map is held to its water", () => {
-  it("handed core's lock for its water's box in a 220 px card", () => {
+  it("handed core's lock for its water's box, framed as the card frames it (340 x 220, 28 px in, at most z15)", () => {
     render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} />);
-    expect(JSON.parse(screen.getByTestId("mini-map-lock").textContent!)).toEqual(infoMapLock([-124.6, 49.2, -124.26, 49.33], 220));
+    expect(JSON.parse(screen.getByTestId("mini-map-lock").textContent!)).toEqual(infoMapLock([-124.6, 49.2, -124.26, 49.33], { maxZoom: 15, width: 340, height: 220, pad: 28 }));
   });
 });

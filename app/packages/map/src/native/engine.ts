@@ -92,8 +92,8 @@ export interface EngineViewProps {
   /** How many zooms below the shown one are also loaded, as placeholders; -1 is the engine's own. */
   prefetchDelta: number;
   initial: { center: [number, number]; zoom: number };
-  /** (T1332) the camera's bounds [w, s, e, n] (an Info card's water, `MapProps.lockTo`); null: the province's */
-  lockTo: readonly [number, number, number, number] | null;
+  /** (T1332) the camera held around an Info card's water (`MapProps.lockTo`); null: the province's bounds, the app's least zoom */
+  lockTo: { readonly box: readonly [number, number, number, number]; readonly minZoom: number } | null;
   onPress(e: EnginePress): void;
   onTapUp?: (e: EnginePress) => void;
   onLongPress?: (e: EnginePress) => void;

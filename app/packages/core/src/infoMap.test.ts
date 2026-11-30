@@ -3,7 +3,8 @@
  * (Englishman River: salmon to 16.1 km, steelhead to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessMarkLetter, accessNeedsOsmCredit, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessMarkLetter, accessNeedsOsmCredit, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
 import type { WaterFactsOf } from "./waterFacts";
@@ -120,20 +121,29 @@ describe("the stream's numbers, clustered", () => {
 });
 
 describe("(T1332, owner) an Info card's map is held to its water", () => {
-  it("the box shaped to the card at its widest, then half its span again each side; it always holds the water", async () => {
-    const { infoMapLock } = await import("./infoMap");
-    // a long, narrow lake (north-south) in a 168 px card: widened east-west until its shape is 800 x 168, then padded
-    const lake = [-121.95, 49.45, -121.90, 49.60] as const;
-    const [w, s, e, n] = infoMapLock(lake, 168);
-    expect([w < lake[0], s < lake[1], e > lake[2], n > lake[3]]).toEqual([true, true, true, true]);
-    const my = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180 / Math.PI;
-    expect((e - w) / (my(n) - my(s))).toBeCloseTo(800 / 168, 6);
-    // the padded span is twice the shaped one: the lake's height, doubled, in Mercator
-    expect(my(n) - my(s)).toBeCloseTo(2 * (my(49.60) - my(49.45)), 6);
-    // a long east-west river in a 220 px card: heightened instead, padded the same way
-    const river = [-124.6, 49.2, -124.26, 49.33] as const;
-    const [rw, rs, re, rn] = infoMapLock(river, 220);
-    expect((re - rw) / (my(rn) - my(rs))).toBeCloseTo(800 / 220, 6);
-    expect([rw < river[0], rs < river[1], re > river[2], rn > river[3]]).toEqual([true, true, true, true]);
-  });
+  // the view a card shows, fitted as the card fits it, at `width` px: [w, s, e, n]
+  const view = (box: readonly [number, number, number, number], fit: { maxZoom: number; width: number; height: number; pad: number },
+                width: number) => {
+    const c = fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad);
+    const perPx = 1 / (512 * 2 ** c.zoom), cx = (c.lon + 180) / 360;
+    const y = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
+    const lat = (v: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * v))) * 180) / Math.PI;
+    const cy = y(c.lat);
+    return [(cx - (width / 2) * perPx) * 360 - 180, lat(cy + (fit.height / 2) * perPx), (cx + (width / 2) * perPx) * 360 - 180, lat(cy - (fit.height / 2) * perPx)];
+  };
+  const inside = (v: number[], b: readonly number[]) => v[0]! >= b[0]! && v[1]! >= b[1]! && v[2]! <= b[2]! && v[3]! <= b[3]!;
+  const LAKE = { maxZoom: 15, width: 340, height: 168, pad: 24 }, STREAM = { maxZoom: 15, width: 340, height: 220, pad: 28 };
+  const waters: [string, readonly [number, number, number, number], typeof LAKE][] = [
+    ["a long east-west lake (Francois)", [-126.1, 53.97, -124.95, 54.07], LAKE],
+    ["a long north-south lake (Chehalis)", [-121.95, 49.45, -121.90, 49.60], LAKE],
+    ["a long east-west river", [-125.0, 49.30, -124.0, 49.36], STREAM],
+    ["a pond under the fit's zoom cap", [-122.3, 49.30, -122.2995, 49.3002], LAKE],
+  ];
+  for (const [what, box, fit] of waters)
+    it(`${what}: the fitted view lies inside the lock on a phone and on the widest card; it holds the water`, () => {
+      const lock = infoMapLock(box, fit);
+      expect([inside(view(box, fit, 340), lock.box), inside(view(box, fit, INFO_MAP_WIDEST), lock.box), inside([...box], lock.box)])
+        .toEqual([true, true, true]);
+      expect(lock.minZoom).toBeCloseTo(fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad).zoom - 1, 9);
+    });
 });

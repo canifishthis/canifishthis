@@ -851,7 +851,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
           .catch((e: unknown) => { report(e); return []; }) ?? [], source);
         if (!hit) continue;
         const src = (hit.source === INFO_CLUSTER_LAYERS["t1332-info-access-cluster"] ? accessSource : numberSource).current;
-        const zoom = await src?.getClusterExpansionZoom(hit.clusterId).catch((e: unknown) => { report(e); return null; });
+        // (W46) no handle on the source that drew it: said, never a tap that quietly does nothing
+        if (!src) { report(new Error(`info marks: no handle on the tapped cluster's source ${hit.source}`)); return; }
+        const zoom = await src.getClusterExpansionZoom(hit.clusterId).catch((e: unknown) => { report(e); return null; });
         if (zoom != null) renderer.easeTo({ lon: hit.lon, lat: hit.lat, zoom }, { duration: cameraMs(300) });
         return;
       }

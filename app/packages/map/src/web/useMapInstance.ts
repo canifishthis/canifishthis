@@ -61,16 +61,6 @@ export function useMapInstance(refs: WebMapRefs,
   // `theme` would repaint the pill in the theme the map was built with after every light / dark / cvd switch
   const themeNow = useRef(theme);
   themeNow.current = theme;
-  // (T1332, owner 2026-11-30) A MAP HELD TO ITS WATER (`lockTo`, an Info card's): the camera's bounds are that box, else the
-  // province's (`CAMERA_BOUNDS`, set at construction); set again when the water changes
-  const lockKey = lockTo ? lockTo.join(",") : "";
-  const locked = useRef(false);
-  useEffect(() => {
-    const m = map.current;
-    if (!m || (!lockTo && !locked.current)) return;   // a map never held keeps the bounds it was made with
-    locked.current = !!lockTo;
-    m.setMaxBounds((lockTo ? [[lockTo[0], lockTo[1]], [lockTo[2], lockTo[3]]] : CAMERA_BOUNDS) as unknown as maplibregl.LngLatBoundsLike);
-  }, [lockKey, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -88,14 +78,15 @@ export function useMapInstance(refs: WebMapRefs,
       // either there is no data, only ragged tile edges and bare paper. See CAMERA_BOUNDS.
       // IN, the camera goes past the tiles (z18) and MapLibre overzooms each source from
       // its own deepest zoom, which the source declares (runtime-style) — CAMERA_MAX_ZOOM.
-      minZoom: MIN_ZOOM,
+      // (T1332) an Info card's map is made held to its water (`lockTo`; changes: the effect at the end)
+      minZoom: lockTo ? lockTo.minZoom : MIN_ZOOM,
       maxZoom: CAMERA_MAX_ZOOM,
       // (T1252) EVERY zoom past a source's own deepest is OVERZOOMED from that tile, as GL 5 and the phone do. GL 6
       // defaults this to 4: with the camera at 18 and the archives at 13 it SLICES each z13 tile into z14 children from
       // z14 up (measured on Cultus Lake at z14: its name drawn 3 times, the park's 5, 14 atlas range requests; GL 5 and
       // this: 2, 4, 8), changing what a tap or a label query finds, on the web only. `undefined` is GL's "never slice".
       zoomLevelsToOverscale: undefined,
-      maxBounds: CAMERA_BOUNDS as unknown as maplibregl.LngLatBoundsLike,
+      maxBounds: (lockTo ? lockBounds(lockTo.box) : CAMERA_BOUNDS) as unknown as maplibregl.LngLatBoundsLike,
       // (T424) the credits are OURS (`MapCredits`, credits.ts): one chip and card, the phone's component — the renderer's
       // own control is off, so the web and the phone cannot list or look different
       attributionControl: false,
@@ -268,4 +259,19 @@ export function useMapInstance(refs: WebMapRefs,
     // `initial` is a starting camera, not a controlled one; re-reading it here would yank
     // the map back to it on every render.
   },[at.atlas, at.basemap, at.glyphs, at.sprite, at.assets]);
+  // (T1332, owner 2026-11-30) A MAP HELD TO ITS WATER (`lockTo`, an Info card's), after the map above is made: a new water
+  // moves the hold, and a lock taken away gives back the province's bounds and the app's least zoom. A map never held is
+  // not touched (its bounds are the constructor's)
+  const lockKey = lockTo ? `${lockTo.box.join(",")}|${lockTo.minZoom}` : "";
+  const locked = useRef(!!lockTo);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || (!lockTo && !locked.current)) return;
+    locked.current = !!lockTo;
+    m.setMinZoom(lockTo ? lockTo.minZoom : MIN_ZOOM);
+    m.setMaxBounds((lockTo ? lockBounds(lockTo.box) : CAMERA_BOUNDS) as unknown as maplibregl.LngLatBoundsLike);
+  }, [lockKey, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
 }
+
+/** A [w, s, e, n] box as GL's bounds, [[w, s], [e, n]]. */
+const lockBounds = (b: readonly [number, number, number, number]) => [[b[0], b[1]], [b[2], b[3]]];

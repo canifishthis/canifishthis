@@ -195,7 +195,9 @@ export function clusterTap(features: readonly Rendered[], source?: string):
     { readonly source: string; readonly clusterId: number; readonly lon: number; readonly lat: number } | null {
   for (const f of features) {
     const src = source ?? (f.layer?.id ? INFO_CLUSTER_LAYERS[f.layer.id] : undefined);
-    const id = f.properties?.cluster_id;
+    // a phone's bridge may hand a number as a string (Android sends feature ids that way)
+    const raw = f.properties?.cluster_id;
+    const id = typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : raw;
     const g = f.geometry as { readonly type?: string; readonly coordinates?: unknown } | null | undefined;
     const c = g?.type === "Point" && Array.isArray(g.coordinates) ? g.coordinates as readonly unknown[] : null;
     if (src && typeof id === "number" && c && typeof c[0] === "number" && typeof c[1] === "number")

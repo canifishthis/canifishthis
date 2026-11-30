@@ -77,8 +77,8 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, pix
       onDidFinishRenderingMapFully={onRenderedFully}
       onDidFailLoadingMap={onFail}
     >
-      <Camera ref={binding.camera} initialViewState={initial} minZoom={MIN_ZOOM} maxZoom={CAMERA_MAX_ZOOM}
-              maxBounds={(lockTo ?? MAX_BOUNDS) as never} />
+      <Camera ref={binding.camera} initialViewState={initial} minZoom={lockTo ? lockTo.minZoom : MIN_ZOOM} maxZoom={CAMERA_MAX_ZOOM}
+              maxBounds={(lockTo ? lockTo.box : MAX_BOUNDS) as never} />
       <VectorSource id="atlas" ref={atlasAttached}>
         <HeldLabels store={hold} ids={adopted.atlas} now={heldNow.atlas} />
       </VectorSource>

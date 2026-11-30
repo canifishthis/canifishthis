@@ -134,5 +134,9 @@ describe("(T1332, owner's C) a tap on a cluster", () => {
     const { clusterTap } = await import("./info-marks");
     expect(clusterTap([{ properties: { cluster_id: 3 }, geometry: pt(-125, 50) }], INFO_ACCESS_SOURCE))
       .toEqual({ source: INFO_ACCESS_SOURCE, clusterId: 3, lon: -125, lat: 50 });
+    // Android's bridge may send the id as a string: read as the number it is; anything else is no cluster
+    expect(clusterTap([{ properties: { cluster_id: "12" }, geometry: pt(-125, 50) }], INFO_ACCESS_SOURCE))
+      .toEqual({ source: INFO_ACCESS_SOURCE, clusterId: 12, lon: -125, lat: 50 });
+    expect(clusterTap([{ properties: { cluster_id: "x1" }, geometry: pt(-125, 50) }], INFO_ACCESS_SOURCE)).toBeNull();
   });
 });

@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useImperativeHandle, type ReactNode } from "react";
 import { DeviceEventEmitter } from "react-native";
-import { MAP_GESTURES, fitCamera, fitZoomLimit, fitZoomOf, setFailureSink } from "@app/core";
+import { CAMERA_BOUNDS, MIN_ZOOM, MAP_GESTURES, fitCamera, fitZoomLimit, fitZoomOf, setFailureSink } from "@app/core";
 import type { MapProps } from "./map-props";
 import type { StatusIndex } from "@app/core";
 import { maplibreGestures, nativeMapGestures } from "./gestures";
@@ -66,6 +66,7 @@ class FakeGl {
   getLayer(id: string) { return this.style.layers.find((l) => l.id === id); }
   /** (T1332) a map held to a water's box (`lockTo`) */
   setMaxBounds(b: unknown) { log.push(`bounds ${JSON.stringify(b)}`); return this; }
+  setMinZoom(z: number) { log.push(`minZoom ${z}`); return this; }
   getSource(id: string) { return { setData: (d: unknown) => { web.data[id] = d; } }; }
   /** (T317) the point marks' runtime sources and layers, over the style's */
   addSource(id: string, s: { data: unknown }) { web.data[id] = s.data; this.style.sources[id] = s; }
@@ -351,16 +352,26 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
   });
 
   it("(T1332, owner) `lockTo` holds the camera to the water's box; a map without it keeps the province's", async () => {
-    const r = render(<P.Map {...base({ data: undefined, lockTo: [-125.7, 49.95, -125.3, 50.15] })} />);
+    const lock = { box: [-125.7, 49.95, -125.3, 50.15] as const, minZoom: 9 };
+    const r = render(<P.Map {...base({ data: undefined, lockTo: lock })} />);
     await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
-    if (platform === "native") expect(native.camera!.maxBounds).toEqual([-125.7, 49.95, -125.3, 50.15]);
-    else await waitFor(() => expect(log).toContain("bounds [[-125.7,49.95],[-125.3,50.15]]"));
+    if (platform === "native") expect([native.camera!.maxBounds, native.camera!.minZoom]).toEqual([[-125.7, 49.95, -125.3, 50.15], 9]);
+    else expect([web.opts!.maxBounds, web.opts!.minZoom]).toEqual([[[-125.7, 49.95], [-125.3, 50.15]], 9]);   // made held
+    // a NEW water moves the hold (the web: the map is not made again)
+    r.rerender(<P.Map {...base({ data: undefined, lockTo: { box: [-124, 49, -123, 50], minZoom: 8 } })} />);
+    if (platform === "native") await waitFor(() => expect([native.camera!.maxBounds, native.camera!.minZoom]).toEqual([[-124, 49, -123, 50], 8]));
+    else await waitFor(() => expect(log).toEqual(expect.arrayContaining(["minZoom 8", "bounds [[-124,49],[-123,50]]"])));
     r.unmount();
     log.length = 0;
+    // a map never held: the province's bounds and the app's least zoom, and nothing set after
     render(<P.Map {...base({ data: undefined })} />);
     await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
-    if (platform === "native") expect(native.camera!.maxBounds).not.toEqual([-125.7, 49.95, -125.3, 50.15]);
-    else expect(log.filter((l) => l.startsWith("bounds"))).toEqual([]);
+    const province = [CAMERA_BOUNDS[0][0], CAMERA_BOUNDS[0][1], CAMERA_BOUNDS[1][0], CAMERA_BOUNDS[1][1]];
+    if (platform === "native") expect([native.camera!.maxBounds, native.camera!.minZoom]).toEqual([province, MIN_ZOOM]);
+    else {
+      expect([web.opts!.maxBounds, web.opts!.minZoom]).toEqual([CAMERA_BOUNDS, MIN_ZOOM]);
+      expect(log.filter((l) => l.startsWith("bounds") || l.startsWith("minZoom"))).toEqual([]);
+    }
   });
 
   it("a tap asks a 24 px box, streams first, and answers the section as a number (Android sends a string)", async () => {

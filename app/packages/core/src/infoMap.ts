@@ -13,6 +13,7 @@ import { alongTheRiver, type AlongRiver } from "./infoAlong";
 import { infoNoun } from "./infoCard";
 import { reachDraw, reachWords, type ReachDraw, type ReachWords, type Stem, type StemPoint } from "./infoReach";
 import { INFO_CARD_WORDS } from "./infoWords";
+import { fitCamera } from "./ladder";
 import type { WaterFactsOf } from "./waterFacts";
 
 const AW = INFO_CARD_WORDS.access;
@@ -127,24 +128,26 @@ export function streamMapView(facts: WaterFactsOf | null, o: { readonly stem: St
 }
 
 /**
- * (T1332, owner 2026-11-30: "lock the bbox of the map around the waterbody") THE BOX AN INFO CARD'S MAP IS HELD TO: the
- * water's box [w, s, e, n] first widened (or heightened) to the SHAPE of the card's map at its widest (`INFO_MAP_WIDEST`
- * by `heightPx`, in the map's own Mercator measure), then given half its span again on every side (at least
- * `MIN_LOCK_PAD` degrees). A long, narrow lake in a wide, short card would otherwise be held to a box narrower than the
- * view that fits it, and the map would zoom in to obey (seen on Chehalis Lake). A pan or a zoom out stops around the water.
+ * (T1332, owner 2026-11-30: "lock the bbox of the map around the waterbody") WHAT AN INFO CARD'S MAP IS HELD TO. The card
+ * frames its water with `fitCamera(box, maxZoom, width, height, pad)`; the lock is THAT VIEW drawn at the card's widest
+ * (`INFO_MAP_WIDEST` px by its height, same centre, same zoom), then doubled (half its span again on every side), with a
+ * zoom-out floor one level under the fit. So the fitted view lies inside the box on any card up to the widest, whatever
+ * the water's shape (a box shaped from the water alone cut the ends off a long east-west lake), and the map stops around
+ * the water: on the web the whole view stays in the box; a phone's binding holds the camera's centre in it, and both stop
+ * zooming out at `minZoom`.
  */
-export const MIN_LOCK_PAD = 0.01;
-/** The widest an Info card's map is drawn, px (a tablet's column): the lock is shaped for it, so a narrower card fits too. */
 export const INFO_MAP_WIDEST = 800;
-const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
-const mercLat = (y: number) => (360 / Math.PI) * Math.atan(Math.exp((y * Math.PI) / 180)) - 90;
-export function infoMapLock(box: readonly [number, number, number, number], heightPx: number):
-    readonly [number, number, number, number] {
-  const [w, s, e, n] = box;
-  const aspect = INFO_MAP_WIDEST / heightPx;
-  const cx = (w + e) / 2, cy = (mercY(s) + mercY(n)) / 2;
-  let dx = e - w, dy = mercY(n) - mercY(s);
-  if (dx < dy * aspect) dx = dy * aspect; else dy = dx / aspect;
-  const px = Math.max(dx, 2 * MIN_LOCK_PAD), py = Math.max(dy, 2 * MIN_LOCK_PAD);   // the span, then half of it each side
-  return [cx - px, Math.max(mercLat(cy - py), -85), cx + px, Math.min(mercLat(cy + py), 85)];
+export interface InfoMapLock { readonly box: readonly [number, number, number, number]; readonly minZoom: number }
+const worldY = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
+const worldLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+export function infoMapLock(box: readonly [number, number, number, number],
+                            fit: { readonly maxZoom: number; readonly width: number; readonly height: number; readonly pad: number }): InfoMapLock {
+  const cam = fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad);
+  const perPx = 1 / (512 * 2 ** cam.zoom);                              // world (0..1) per px at the fitted zoom
+  const cx = (cam.lon + 180) / 360, cy = worldY(cam.lat);
+  const hw = INFO_MAP_WIDEST * perPx, hh = fit.height * perPx;          // the widest view's half-span, doubled
+  return {
+    box: [(cx - hw) * 360 - 180, Math.max(worldLat(Math.min(cy + hh, 1)), -85), (cx + hw) * 360 - 180, Math.min(worldLat(Math.max(cy - hh, 0)), 85)],
+    minZoom: cam.zoom - 1,
+  };
 }

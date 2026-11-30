@@ -80,9 +80,9 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     mount(source("stream", [12], null));
     expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
   });
-  it("(T1332, owner) the pinned map is held to the lake: core's lock for its box in the 168 px map", async () => {
+  it("(T1332, owner) the pinned map is held to the lake: core's lock for its box, framed as the map frames it (340 x 168, 24 px in, at most z15)", async () => {
     mount(source("lake", [12]));
-    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, 168));
+    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, { maxZoom: 15, width: 340, height: 168, pad: 24 }));
   });
   it("Show on map hands over the water's box", async () => {
     const seen: unknown[] = [];
