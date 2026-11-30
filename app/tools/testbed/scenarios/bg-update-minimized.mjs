@@ -85,6 +85,7 @@ export const bgUpdateMinimized = {
       await d.sleep(20_000);
       onCell = proxy.bytes - before;
       if (onCell > 200_000) throw new Error(`${onCell} bytes went through the line on mobile data in 20 s: the Wi-Fi-only downloads did not wait`);
+      await toMap(ctx);                               // the bell is on the map's top bar, not on the Updates log page
       ctx.flow('open-bell');
       const row = await ctx.waitText(/New regulations waiting for Wi-Fi/, 10_000);
       shot('1-bell-waiting');
