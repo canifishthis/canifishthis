@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { startCrashStub, stubPosts as posts } from '../lib/crash-stub.mjs';
-import { appUp, coldStart, openLog, toMap } from './common.mjs';
+import { coldStart, openLog, restartSeen, toMap } from './common.mjs';
 
 const PORT = Number(process.env.TESTBED_STUB_PORT ?? 39256);
 const BAD = /could ?n.t|could not|went wrong|failed|error|refused|was replaced/i;
@@ -54,9 +54,10 @@ export const retireSwap = {
       }, { stop: true });
       await ctx.step('applied at the next pause (background, back): the app restarts, and Cultus Lake comes back, no error', async () => {
         ctx.device.background(); await ctx.device.sleep(3000); ctx.device.launch();
-        // (T1330) the restart's boot screen, then the water the resume note names (a water page has no tab bar: the
-        // first-run sheets are not expected after a restart, so the page's own name is what is waited for)
-        await ctx.waitText(/Cultus Lake/, 120_000).catch(async () => { await appUp(ctx, { launch: false, ms: 30_000 }); });
+        // (T1330) the restart's boot screen comes and goes FIRST (the page before the restart is gone), then the water
+        // the resume note names must be back: the page read below is the new launch's, never the old one
+        await restartSeen(ctx);
+        await ctx.waitText(/Cultus Lake/, 60_000);
         await ctx.device.sleep(3000);
         const w = clean(ctx, 'after the restart');
         if (!w.some((x) => /Cultus Lake/.test(x))) throw new Error(`not on Cultus Lake's page after the restart: ${w.slice(0, 10).join(' | ')}`);

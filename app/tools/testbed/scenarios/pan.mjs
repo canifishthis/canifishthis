@@ -6,7 +6,7 @@
 //   node app/tools/testbed/run.mjs pan          (PAN_SWIPES=n, default 16; PAN_ROUNDS=n, default 2)
 import fs from 'node:fs';
 import path from 'node:path';
-import { appUp, coldStart, openLog, toMap } from './common.mjs';
+import { appUp, coldStart, openLog, restartSeen, toMap } from './common.mjs';
 import { capture, LAKE } from './spots.mjs';
 import { cameraTo } from './perf.mjs';
 import { applyLab, parseLab } from '../lib/lab.mjs';
@@ -110,7 +110,8 @@ export const pan = {
         if (/staged/.test(row)) {
           await toMap(ctx);
           ctx.device.background(); await ctx.device.sleep(3000); ctx.device.launch();
-          await appUp(ctx, { launch: false, ms: 120_000 });   // (T1330) the return restarts the app onto the release
+          await restartSeen(ctx);                            // (T1330) the return restarts the app onto the release
+          await appUp(ctx, { launch: false, ms: 120_000 });
           openLog(ctx);
           await ctx.waitText(/Release, applied/, 30_000);
         }

@@ -9,7 +9,7 @@
 //   node app/tools/testbed/run.mjs update-freeze          (FREEZE_PAN_S=n seconds of panning per phase, default 60)
 import fs from 'node:fs';
 import path from 'node:path';
-import { appUp, coldStart, openLog, toMap } from './common.mjs';
+import { appUp, coldStart, openLog, restartSeen, toMap } from './common.mjs';
 
 const PAN_S = Number(process.env.FREEZE_PAN_S ?? 60);
 
@@ -82,15 +82,17 @@ export const updateFreeze = {
       ctx.device.logcatClear();
       ctx.device.background(); await ctx.device.sleep(3000);
       const t0 = Date.now();
-      // (T1330) the return restarts the app: the boot screen, then the map on the new release
-      await appUp(ctx, { ms: 120_000 });
+      ctx.device.launch();
+      // (T1330) the return restarts the app: its boot screen must come and go before anything is timed or read
+      const seen = await restartSeen(ctx);
+      await appUp(ctx, { launch: false, ms: 120_000 });
       const toMapMs = Date.now() - t0;
       const r = await panAndRead(ctx, Math.min(PAN_S, 30), 'apply');
       openLog(ctx);
       const head = ctx.device.screenText().find((x) => /release r-/.test(x)) ?? '';
       if (id && !head.includes(id)) throw new Error(`not applied (${head}) · ${toMapMs} ms to the map · ${r.note}`);
       if (r.worst > 100) throw new Error(r.note);
-      return `${head} · ${toMapMs} ms from the return to the map (host clock) · ${r.note}`;
+      return `${head} · boot screen ${seen.bootAfterMs} ms after the return, gone at ${seen.drawnMs} ms · ${toMapMs} ms to the map (host clock) · ${r.note}`;
     });
     ctx.device.sh('cmd uimode night no');
     await ctx.step('test channel back to live staging', async () => { ctx.updates('reset'); }, { shot: false });
