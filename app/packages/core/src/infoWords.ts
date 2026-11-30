@@ -1,0 +1,195 @@
+/**
+ * (T1332 stage C) THE INFO CARD'S WORDS, every one: the answer tiles (owner's pick "B+A", 2026-11-30), "Fish seen here",
+ * the sea-run reach (R3), "Along the river", the fish runs table (F5) and its lanes (G1), the "More about this …" fold
+ * and the access marks' cluster badges. The sentences are composed by `infoCard.ts`, `infoReach.ts`, `infoAlong.ts`,
+ * `infoRuns.ts` and `infoAccess.ts` from these, and their tests pin each finished string (AGENTS 33).
+ *
+ * The looks page the owner picked from (T1332 ## Owner) holds most of them word for word; a word that page did not have
+ * is marked NEW here, for the owner's review.
+ */
+
+/** A count and its noun: "1 launch", "3 launches". */
+const counted = (n: number, one: string, many: string): string =>
+  `${n.toLocaleString("en-CA")} ${n === 1 ? one : many}`;
+
+/** "a", "a and b", "a, b and c". */
+const listWords = (xs: readonly string[]): string =>
+  xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
+export const INFO_CARD_WORDS = {
+  /** the MODELLED tag a tile (August water, sea-run reach) and the reach legend carry */
+  modelled: "Modelled",
+  /** the mark on an OpenStreetMap value, and the credit said wherever one is shown */
+  osmMark: "†",
+  osmCredit: "† © OpenStreetMap contributors.",
+
+  tiles: {
+    deep: "How deep?",
+    big: "How big?",
+    clear: "How clear?",
+    launch: "Launch?",
+    road: "Road in?",
+    camping: "Camping?",
+    august: "August water?",
+    seaRun: "Sea-run fish get up?",
+    /** NEW: the deepest figure is the chart's deepest line (no survey holds one) */
+    chartLine: "deepest charted line",
+    secchi: "Secchi",
+    lengthKm: (km: string) => `${km} km long`,
+    atMouth: "at the mouth",
+    /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
+    warmest: (c: number) => `warmest ${c} °C`,
+    publicLaunches: (n: number) => `${n.toLocaleString("en-CA")} public`,
+    /** NEW: a public dock / marina at the water, said under the launches */
+    dockToo: "dock too",
+    marinaToo: "marina too",
+    road2wd: "2WD",
+    road4wd: "4WD",
+    /** NEW: Rec Sites' "trail or boat access only" */
+    roadTrail: "Trail or boat",
+    sites: (n: number) => counted(n, "site", "sites"),
+    recSite: "rec site",
+    /** NEW: a BC Parks campground at the water (no site count in the data) */
+    parkCampground: "Campground",
+    bcParks: "BC Parks",
+    bcParksToo: "BC Parks campground too",
+    /** the caption under an access tile: what was asked, and whose */
+    accessSubjects: { launch: "launch", road: "road", camping: "camping" },
+    accessCaption: (subjects: readonly string[], sources: readonly string[]) => {
+      const s = listWords(subjects);
+      const head = s.charAt(0).toUpperCase() + s.slice(1);
+      return sources.length ? `${head}: public sites only, ${listWords(sources)}.` : `${head}: public sites only.`;
+    },
+    recSitesSource: "BC Recreation Sites and Trails",
+    bcParksSource: "BC Parks",
+  },
+
+  /** the screen reader's one line for a tile: its question, answer and sub line, and MODELLED when it is */
+  tileLabel: (question: string, answer: string, sub: string | null, modelled: boolean) =>
+    `${question} ${answer}.${sub ? ` ${sub.charAt(0).toUpperCase()}${sub.slice(1)}.` : ""}${modelled ? " Modelled." : ""}`,
+
+  fish: {
+    title: "Fish seen here",
+    head: "Fish",
+    lastSeen: "last seen",
+    spawning: "spawning",
+    caption: "Seen in Known BC Fish Observations. A fish not listed may still be here.",
+    /** NEW (screen reader) */
+    label: (name: string, year: number | null, spawn: boolean) =>
+      `${name}.${year !== null ? ` Last seen ${year}.` : ""}${spawn ? " Spawning seen." : ""}`,
+  },
+
+  reach: {
+    whole: (noun: string) => `Whole ${noun}`,
+    lower: (km: string) => `Lower ${km} km`,
+    /** NEW: a lower limit the model puts off the main stem (no km to say) */
+    lowerPart: "Lower part",
+    cannot: "Cannot get up",
+    /** the nearer fish's own limit, under the farther one's */
+    to: (fish: string, km: string) => `${fish} to ${km} km`,
+    /** NEW */
+    toPart: (fish: string) => `${fish}: lower part`,
+    /** NEW */
+    cannotSub: (fish: string) => `${fish} cannot get up`,
+    /** NEW: both fish reach the same */
+    both: "salmon and steelhead",
+    /** NEW: one fish answered by the model, the other not */
+    onlyModelled: (fish: string, other: string) => `${fish} (${other} not modelled)`,
+    salmon: "salmon",
+    steelhead: "steelhead",
+    /** the reach in sentences (the looks' reach body), one per answered fish */
+    line: {
+      whole: (fish: string, noun: string) => `${fish} can reach the whole ${noun}.`,
+      lower: (fish: string, km: string) => `${fish} can reach the lower ${km} km.`,
+      /** NEW */
+      lowerPart: (fish: string, noun: string) => `${fish} can reach a lower part of this ${noun}.`,
+      none: (fish: string, noun: string) => `${fish} cannot get up this ${noun}.`,
+    },
+    dam: "A dam stands on the way up; the model counts only natural barriers.",
+    note: "Reach is modelled from known barriers, not fish counted.",
+    /** the map card's legend: the dark shade, the light one */
+    legend: { both: "salmon and steelhead", steelheadOnly: "steelhead only", salmonOnly: "salmon only",
+              salmon: "salmon", steelhead: "steelhead" },
+  },
+
+  along: {
+    title: (noun: string) => `Along the ${noun}`,
+    km: (km: string) => `${km} km`,
+    throughLake: (name: string) => `Runs through ${name}`,
+    /** NEW: a lake on the main stem core has no name for */
+    throughALake: "Runs through a lake",
+    falls: "Falls",
+    dam: "Dam",
+    fishway: "Fishway",
+    named: (kind: string, name: string) => `${kind}: ${name}`,
+    high: (m: number) => `${m} m high`,
+    fallsSub: "falls",
+    caption: "Distance from the mouth along the main stem. Fishways: not a complete list.",
+    summary: { falls: (n: number) => `${n} falls`, dams: (n: number) => counted(n, "dam", "dams"),
+               fishways: (n: number) => counted(n, "fishway", "fishways"), lakes: (n: number) => counted(n, "lake", "lakes") },
+    /** NEW (screen reader) */
+    label: (n: number, km: string, words: string, sub: string | null) => `${n}. ${km} km from the mouth: ${words}${sub ? `, ${sub}` : ""}.`,
+  },
+
+  more: {
+    title: (noun: string) => `More about this ${noun}`,
+    meanDepth: "Average depth",
+    elevation: "Elevation",
+    shoreline: "Shoreline",
+    shoal: "Shallow shoal",
+    shoalValue: (pct: number) => `${pct}% of the lake`,
+    survey: (year: number) => `${year} survey`,
+    report: "Lake survey report",
+    /** NEW */
+    dock: "Public dock",
+    marina: "Public marina",
+    yes: "Yes",
+    drainage: "Drainage area",
+    atMouth: (m: string) => `${m} m at the mouth`,
+    atSource: (m: string) => `${m} m at the source`,
+    /** NEW */
+    rapids: "Rapids",
+    fromMouth: (km: string) => `${km} km from the mouth`,
+    summary: {
+      mean: (m: string) => `Average ${m} m`,
+      shoal: (pct: number) => `shoal ${pct}%`,
+      elevation: (m: string) => `elevation ${m} m`,
+      shoreline: (km: string) => `shoreline ${km} km`,
+      report: "survey report",
+      dock: "public dock",
+      marina: "public marina",
+      drains: (area: string) => `Drains ${area} km²`,
+      rise: (mouth: string, source: string) => `${mouth} m to ${source} m`,
+      rapids: (n: number) => `${n} named rapids`,
+    },
+  },
+
+  runs: {
+    title: "Fish runs here",
+    caption: "Tap a fish for its runs: dates, spawning or passing, DFO counts.",
+    /** the season key's names (the colours are named, never a swatch alone) */
+    season: { "early": "early", "spring": "spring", "early summer": "early summer", "summer": "summer", "fall": "fall",
+              "late": "late", "winter": "winter", "other": "no season given" },
+    /** the one lane of a fish whose runs carry no season */
+    run: "Run",
+    other: "Other",
+    monthLetters: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const,
+    /** NEW: a lane in every month */
+    allYear: "all year",
+    /** NEW (screen reader): the fish row */
+    label: (name: string, now: string, lanes: readonly string[]) => `${name}. ${now}. ${lanes.join("; ")}.`,
+    lane: (name: string, months: string) => `${name}: ${months}`,
+  },
+
+  access: {
+    /** a single mark's kind; a cluster's counts */
+    kind: { launch: "boat launch", dock: "dock", marina: "marina", camp: "campground" },
+    count: {
+      launch: (n: number) => counted(n, "launch", "launches"),
+      dock: (n: number) => counted(n, "dock", "docks"),
+      marina: (n: number) => counted(n, "marina", "marinas"),
+      camp: (n: number) => counted(n, "campground", "campgrounds"),
+    },
+    sep: " · ",
+  },
+} as const;

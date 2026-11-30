@@ -1,0 +1,142 @@
+/**
+ * (T1332 stage C, R3) The sea-run reach: its tile and sentences (whole strings, AGENTS 33), the main stem measured from
+ * the mouth, and what the map draws — whole sections by id, the sections a limit cuts as pieces. The stems are literals
+ * built here: the Englishman River's main-stem measures as the 0.10.0 release holds them (`lines` + `part_section.m`),
+ * with this test's own section numbers.
+ */
+import { describe, expect, it } from "vitest";
+import { mainStem, reachDraw, reachTile, reachWords, SNAP_M, stemPoint, type StemSection } from "./infoReach";
+import type { ReachRow } from "./waterFacts.generated";
+
+const reach = (o: Partial<ReachRow>): ReachRow => ({ salmon: null, salmon_km: null, salmon_dam_below: null, steelhead: null,
+                                                      steelhead_km: null, steelhead_dam_below: null, ...o });
+const ENGLISHMAN = reach({ salmon: "lower", salmon_km: 16.1, salmon_dam_below: false, steelhead: "lower", steelhead_km: 33.6,
+                           steelhead_dam_below: false });
+
+/** Englishman River's line sections: six on its main stem (a gap at 39.2 km is a polygon of the river), two side lines. */
+const MAIN = 354153615;
+const ENGLISHMAN_LINES: StemSection[] = [
+  { sid: 11, blk: MAIN, from: 0, to: 1334, length: 1335 },
+  { sid: 12, blk: MAIN, from: 1334, to: 4306, length: 2971 },
+  { sid: 13, blk: MAIN, from: 4306, to: 15599, length: 11289 },
+  { sid: 14, blk: MAIN, from: 15599, to: 15699, length: 100 },
+  { sid: 15, blk: MAIN, from: 15699, to: 39231, length: 23502 },
+  { sid: 16, blk: MAIN, from: 39377, to: 39895, length: 518 },
+  { sid: 21, blk: 354088140, from: 0, to: 537, length: 538 },
+  { sid: 22, blk: 354088758, from: 0, to: null, length: 814 },
+];
+
+describe("the sea-run tile (R3)", () => {
+  const t = (r: ReachRow, noun = "river") => { const x = reachTile(r, noun)!; return [x.question, x.answer, x.sub, x.modelled]; };
+
+  it("two lower limits: the farther answers, the nearer under it", () => {
+    expect(t(ENGLISHMAN)).toEqual(["Sea-run fish get up?", "Lower 33.6 km", "salmon to 16.1 km", true]);
+    expect(reachTile(ENGLISHMAN, "river")!.label).toBe("Sea-run fish get up? Lower 33.6 km. Salmon to 16.1 km. Modelled.");
+  });
+
+  it("whole, none, the same for both, one fish unanswered, a limit off the main stem", () => {
+    expect(t(reach({ salmon: "whole", steelhead: "whole" }), "creek")).toEqual(["Sea-run fish get up?", "Whole creek", "salmon and steelhead", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: 2.6, steelhead: "whole" }))).toEqual(["Sea-run fish get up?", "Whole river", "salmon to 2.6 km", true]);
+    expect(t(reach({ salmon: "none", steelhead: "lower", steelhead_km: 2.8 }))).toEqual(["Sea-run fish get up?", "Lower 2.8 km", "salmon cannot get up", true]);
+    expect(t(reach({ salmon: "none", steelhead: "none" }))).toEqual(["Sea-run fish get up?", "Cannot get up", "salmon and steelhead", true]);
+    expect(t(reach({ steelhead: "lower", steelhead_km: 1375.2 }))).toEqual(["Sea-run fish get up?", "Lower 1,375.2 km", "steelhead (salmon not modelled)", true]);
+    expect(t(reach({ salmon: "whole" }))).toEqual(["Sea-run fish get up?", "Whole river", "salmon (steelhead not modelled)", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }))).toEqual(["Sea-run fish get up?", "Whole river", "salmon: lower part", true]);
+    expect(reachTile(reach({}), "river")).toBeNull();
+    expect(reachTile(null, "river")).toBeNull();
+  });
+});
+
+describe("the reach in sentences", () => {
+  it("one per answered fish, salmon first; the dam said when one stands below; the note always", () => {
+    expect(reachWords(ENGLISHMAN, "river")).toEqual({
+      lines: ["Salmon can reach the lower 16.1 km.", "Steelhead can reach the lower 33.6 km."], dam: null,
+      note: "Reach is modelled from known barriers, not fish counted." });
+    expect(reachWords(reach({ salmon: "whole", salmon_dam_below: true, steelhead: "none" }), "creek")).toEqual({
+      lines: ["Salmon can reach the whole creek.", "Steelhead cannot get up this creek."],
+      dam: "A dam stands on the way up; the model counts only natural barriers.",
+      note: "Reach is modelled from known barriers, not fish counted." });
+    expect(reachWords(reach({ steelhead: "lower", steelhead_km: null }), "river")!.lines)
+      .toEqual(["Steelhead can reach a lower part of this river."]);
+    expect(reachWords(null, "river")).toBeNull();
+  });
+});
+
+describe("the main stem", () => {
+  it("the key carrying the most length, measured from the water's lowest measure on it, mouth first", () => {
+    const s = mainStem(ENGLISHMAN_LINES)!;
+    expect(s.blk).toBe(MAIN);
+    expect(s.spans.map((x) => [x.sid, x.lo, x.hi])).toEqual([
+      [11, 0, 1334], [12, 1334, 4306], [13, 4306, 15599], [14, 15599, 15699], [15, 15699, 39231], [16, 39377, 39895]]);
+    expect(s.off).toEqual([21, 22]);
+  });
+
+  it("a water whose mouth is part-way up its line measures from there; an open section ends at its length", () => {
+    const s = mainStem([{ sid: 3, blk: 7, from: 2500, to: null, length: 7300 }])!;
+    expect(s.spans).toEqual([{ sid: 3, lo: 0, hi: 7300 }]);
+  });
+
+  it("a main-stem section with no known end: not measured (null), never guessed; no section: null", () => {
+    expect(mainStem([{ sid: 3, blk: 7, from: 0, to: 900, length: 900 }, { sid: 4, blk: 7, from: 900, to: null, length: null }])).toBeNull();
+    expect(mainStem([])).toBeNull();
+  });
+
+  it("a km becomes a section and a fraction; within 50 m of an end it is that end; in a gap or past the top, none", () => {
+    const s = mainStem(ENGLISHMAN_LINES)!;
+    expect(SNAP_M).toBe(50);
+    expect(stemPoint(s, 2.8)).toEqual({ sid: 12, f: (2800 - 1334) / 2972 });
+    expect(stemPoint(s, 15.7)).toEqual({ sid: 15, f: 0 });       // 1 m above section 15's start
+    expect(stemPoint(s, 4.3)).toEqual({ sid: 12, f: 1 });        // 6 m below 12's top: 12 ends there (it comes first)
+    expect(stemPoint(s, 39.3)).toBeNull();                       // the polygon between 39,231 m and 39,377 m
+    expect(stemPoint(s, 39.2)).toEqual({ sid: 15, f: 1 });
+    expect(stemPoint(s, 40.1)).toBeNull();
+    expect(stemPoint(s, 0)).toEqual({ sid: 11, f: 0 });
+  });
+});
+
+describe("drawing the reach (R3)", () => {
+  it("Englishman: four sections dark whole; the long section both limits fall in is cut into a dark and a light piece", () => {
+    const d = reachDraw(ENGLISHMAN, mainStem(ENGLISHMAN_LINES)!)!;
+    expect(d.dark).toEqual([11, 12, 13, 14]);
+    expect(d.light).toEqual([]);
+    expect(d.pieces.map((p) => [p.sid, p.shade, Number(p.from.toFixed(4)), Number(p.to.toFixed(4))])).toEqual([
+      [15, "dark", 0, 0.017], [15, "light", 0.017, 0.7607]]);
+    expect(d.legend).toEqual([{ shade: "dark", words: "salmon and steelhead" }, { shade: "light", words: "steelhead only" }]);
+  });
+
+  it("a limit within 50 m of a section end snaps to it: whole sections, no sliver", () => {
+    const d = reachDraw(reach({ salmon: "lower", salmon_km: 15.6, steelhead: "lower", steelhead_km: 39.2 }), mainStem(ENGLISHMAN_LINES)!)!;
+    expect([d.dark, d.light, d.pieces]).toEqual([[11, 12, 13], [14, 15], []]);
+  });
+
+  it("a stream of one section: the reach is a piece of it (a tile filter alone could not draw it)", () => {
+    const stem = mainStem([{ sid: 5, blk: 9, from: 0, to: null, length: 7300 }])!;
+    const d = reachDraw(reach({ salmon: "lower", salmon_km: 2.6, steelhead: "lower", steelhead_km: 2.8 }), stem)!;
+    expect([d.dark, d.light]).toEqual([[], []]);
+    expect(d.pieces.map((p) => [p.shade, Number(p.from.toFixed(4)), Number(p.to.toFixed(4))]))
+      .toEqual([["dark", 0, 0.3562], ["light", 0.3562, 0.3836]]);
+  });
+
+  it("whole for both: every section dark, side lines too; steelhead whole past salmon: the side lines light", () => {
+    const stem = mainStem(ENGLISHMAN_LINES)!;
+    const both = reachDraw(reach({ salmon: "whole", steelhead: "whole" }), stem)!;
+    expect([both.dark, both.light, both.pieces, both.legend]).toEqual(
+      [[11, 12, 13, 14, 15, 16, 21, 22], [], [], [{ shade: "dark", words: "salmon and steelhead" }]]);
+    const st = reachDraw(reach({ salmon: "lower", salmon_km: 4.306, steelhead: "whole" }), stem)!;
+    expect([st.dark, st.light]).toEqual([[11, 12], [13, 14, 15, 16, 21, 22]]);
+  });
+
+  it("one fish answered: its reach dark, named alone; salmon none: all light, steelhead only", () => {
+    const stem = mainStem(ENGLISHMAN_LINES)!;
+    expect(reachDraw(reach({ steelhead: "lower", steelhead_km: 4.306 }), stem)!.legend).toEqual([{ shade: "dark", words: "steelhead" }]);
+    const none = reachDraw(reach({ salmon: "none", steelhead: "lower", steelhead_km: 4.306 }), stem)!;
+    expect([none.dark, none.light, none.legend]).toEqual([[], [11, 12], [{ shade: "light", words: "steelhead only" }]]);
+  });
+
+  it("nothing to draw: no answer, both none, a lower limit with no km", () => {
+    const stem = mainStem(ENGLISHMAN_LINES)!;
+    expect(reachDraw(reach({}), stem)).toBeNull();
+    expect(reachDraw(reach({ salmon: "none", steelhead: "none" }), stem)).toBeNull();
+    expect(reachDraw(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }), stem)).toBeNull();
+  });
+});

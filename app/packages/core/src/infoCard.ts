@@ -1,0 +1,329 @@
+/**
+ * (T1332 stage C) THE INFO CARD'S FACTS, worded: what the release's water facts (`waterFacts.ts`, one water's
+ * `WaterFactsOf`) say of one water, as the owner picked it on 2026-11-30 ("B+A"): ANSWER TILES (a question, a big answer,
+ * a sub line; MODELLED where the figure is a model's), then "Fish seen here", then (rank 4) one shut "More about this
+ * lake / river" fold. The reach tile is `infoReach.ts`'s; the runs table `infoRuns.ts`'s; "Along the river" is
+ * `infoAlong.ts`'s.
+ *
+ * ABSENCE (AGENTS 32): a fact the data does not hold makes NO tile, row or line — never "none", "unknown" or a dash. A
+ * water with no facts at all gets null from every function here, and the card draws nothing for it.
+ *
+ * ACCESS (`access` Rec Sites / BC Parks, OGL; `access_osm` OpenStreetMap, ODbL): two tables, combined only here, at
+ * display. A tile that uses an OSM value carries `osm` and the † mark, and the caption then ends with the OSM credit.
+ */
+import { areaWords, depthWords } from "./lakeFacts";
+import { INFO_CARD_WORDS } from "./infoWords";
+import { reachTile, reachWords } from "./infoReach";
+import type { WaterFactsOf } from "./waterFacts";
+import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessRow, type LakeRow, type SpeciesRow, type StreamRow }
+  from "./waterFacts.generated";
+
+const W = INFO_CARD_WORDS;
+const FT_PER_M = 1 / 0.3048;
+
+/** One answer tile. `sub` null: no sub line. `modelled`: the MODELLED tag is drawn inside it. `osm`: an OpenStreetMap
+ *  value is in it (the † is already in the words; the caption carries the credit). */
+export interface InfoTile {
+  readonly key: "deep" | "big" | "clear" | "launch" | "road" | "camping" | "august" | "seaRun";
+  readonly question: string;
+  readonly answer: string;
+  readonly sub: string | null;
+  readonly modelled: boolean;
+  readonly osm: boolean;
+  /** the screen reader's line for the tile */
+  readonly label: string;
+}
+
+/** The tiles in order (3 a row, wrapping) and the caption under them (null: none). */
+export interface InfoTiles {
+  readonly tiles: readonly InfoTile[];
+  readonly caption: string | null;
+}
+
+/** What the card is about: the water's kind (core `item.kind`), its area (core `item.area_ha`) and its facts. */
+export interface InfoWater {
+  readonly kind: string | null;
+  readonly areaHa: number | null;
+  readonly facts: WaterFactsOf | null;
+}
+
+/** The water's own noun for the card's words: "lake"; a stream's from its size word ("creek", "river"), else "stream". */
+export function infoNoun(kind: string | null, stream: StreamRow | null): string {
+  if (kind === "lake") return "lake";
+  const w = stream?.size_word ?? null;
+  return w ? w.split(" ").pop()! : "stream";
+}
+
+/** A km as the card says it: "16.1", "1,375", "0.4" (the data's 0.1 km steps). */
+export const kmText = (km: number): string =>
+  (Math.round(km * 10) / 10).toLocaleString("en-CA", { maximumFractionDigits: 1 });
+
+/** A depth in metres as the tiles say it: whole from 10 m, one decimal under (`depthWords`' rule). */
+const metresText = (m: number): string => (m >= 10 ? String(Math.round(m)) : String(Math.round(m * 10) / 10));
+const feetText = (m: number): string => `${Math.round(m * FT_PER_M).toLocaleString("en-CA")} ft`;
+const join = (xs: readonly (string | null | undefined | false)[]): string | null => {
+  const s = xs.filter((x): x is string => typeof x === "string" && x.length > 0).join(" · ");
+  return s || null;
+};
+
+function tile(key: InfoTile["key"], question: string, answer: string, sub: string | null, modelled = false, osm = false): InfoTile {
+  return { key, question, answer, sub, modelled, osm, label: W.tileLabel(question, answer, sub, modelled) };
+}
+
+// ---- access: Rec Sites / BC Parks + OSM, combined at display ---------------------------------------------------------
+
+const LAUNCH_RANK = WATER_FACTS_ENUMS.launch_type;
+const best = (a: AccessRow["launch_type"], b: AccessRow["launch_type"]): AccessRow["launch_type"] =>
+  a === null ? b : b === null ? a : LAUNCH_RANK.indexOf(a) >= LAUNCH_RANK.indexOf(b) ? a : b;
+
+interface AccessTiles { readonly tiles: InfoTile[]; readonly caption: string | null; readonly dock: boolean | "osm";
+                        readonly marina: boolean | "osm" }
+
+function accessTiles(a: AccessRow | null, o: AccessOsmRow | null): AccessTiles {
+  const T = W.tiles;
+  const tiles: InfoTile[] = [];
+  const subjects: string[] = [];
+  let rec = false, parks = false, osm = false;
+  const recN = a?.launches ?? 0, osmN = o?.launches ?? 0;
+  const dock: boolean | "osm" = a?.dock ? true : o?.dock ? "osm" : false;
+  const marina: boolean | "osm" = o?.marina ? "osm" : false;
+  if (recN + osmN > 0) {
+    const type = best(recN ? a!.launch_type : null, osmN ? o!.launch_type : null);
+    const usesOsm = osmN > 0 || dock === "osm" || marina === "osm";
+    tiles.push(tile("launch", T.launch, T.publicLaunches(recN + osmN),
+      join([type, dock && T.dockToo, marina && T.marinaToo, usesOsm && W.osmMark]), false, usesOsm));
+    subjects.push(T.accessSubjects.launch);
+    rec ||= recN > 0 || dock === true;
+    osm ||= usesOsm;
+  }
+  if (a?.road) {
+    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, null));
+    subjects.push(T.accessSubjects.road);
+    rec = true;
+  }
+  const sites = a?.camp_sites ?? 0;
+  if (sites > 0) {
+    tiles.push(tile("camping", T.camping, T.sites(sites), join([T.recSite, a?.park_camping && T.bcParksToo])));
+    subjects.push(T.accessSubjects.camping);
+    rec = true;
+    parks ||= a?.park_camping === true;
+  } else if (a?.park_camping) {
+    tiles.push(tile("camping", T.camping, T.parkCampground, T.bcParks));
+    subjects.push(T.accessSubjects.camping);
+    parks = true;
+  }
+  const launchShown = tiles.some((t) => t.key === "launch");
+  const sources: string[] = [...(rec ? [T.recSitesSource] : []), ...(parks ? [T.bcParksSource] : [])];
+  const caption = subjects.length
+    ? [T.accessCaption(subjects, sources), osm ? W.osmCredit : null].filter(Boolean).join(" ") : null;
+  // a dock or marina with no launch: not lost, it goes to the "More about" fold
+  return { tiles, caption, dock: launchShown ? false : dock, marina: launchShown ? false : marina };
+}
+
+// ---- tiles -----------------------------------------------------------------------------------------------------------
+
+function lakeTiles(l: LakeRow | null, areaHa: number | null): InfoTile[] {
+  const T = W.tiles;
+  const out: InfoTile[] = [];
+  if (l?.max_depth) {
+    const chart = l.max_depth_source === "chart";
+    out.push(tile("deep", T.deep, `${metresText(l.max_depth)} m`,
+      join([feetText(l.max_depth), l.max_depth_year !== null && String(l.max_depth_year), chart && T.chartLine])));
+  }
+  if (areaHa) {
+    const [ha, acres] = areaWords(areaHa).split(" · ");
+    out.push(tile("big", T.big, ha!, acres ?? null));
+  }
+  if (l?.secchi) {
+    out.push(tile("clear", T.clear, `${metresText(l.secchi)} m`,
+      join([feetText(l.secchi), T.secchi, l.secchi_year !== null && String(l.secchi_year)])));
+  }
+  return out;
+}
+
+function streamTiles(s: StreamRow | null): InfoTile[] {
+  const T = W.tiles;
+  const out: InfoTile[] = [];
+  const len = s?.length ? T.lengthKm(s.length < 10 ? kmText(s.length) : Math.round(s.length).toLocaleString("en-CA")) : null;
+  if (s?.size_word) out.push(tile("big", T.big, s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1), len));
+  else if (len) out.push(tile("big", T.big, len, null));
+  if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
+    const mouth = Math.round(s.aug_temp_mouth);
+    const warm = s.aug_temp_warmest !== null ? Math.round(s.aug_temp_mouth + s.aug_temp_warmest) : mouth;
+    out.push(tile("august", T.august, `${mouth} °C`, join([T.atMouth, warm > mouth && T.warmest(warm)]), true));
+  }
+  return out;
+}
+
+/**
+ * THE ANSWER TILES of one water, in the owner's order. Lake: How deep? / How big? / How clear? / Launch? / Road in? /
+ * Camping?. Stream: How big? / August water? (MODELLED) / Sea-run fish get up? (MODELLED, R3), then any Launch? /
+ * Road in? / Camping? the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
+ * tile at all (no facts, or a kind the card does not word).
+ */
+export function infoTiles(w: InfoWater): InfoTiles | null {
+  const f = w.facts;
+  if (!f && !(w.kind === "lake" && w.areaHa)) return null;
+  const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null);
+  const captions: string[] = [];
+  let tiles: InfoTile[];
+  if (w.kind === "lake") {
+    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa), ...acc.tiles];
+  } else if (w.kind === "stream") {
+    const noun = infoNoun(w.kind, f?.stream ?? null);
+    const reach = reachTile(f?.reach ?? null, noun);
+    tiles = [...streamTiles(f?.stream ?? null), ...(reach ? [reach] : []), ...acc.tiles];
+    const rw = reach ? reachWords(f?.reach ?? null, noun) : null;
+    if (rw) captions.push(rw.dam ?? rw.note);
+  } else {
+    return null;
+  }
+  if (acc.caption) captions.push(acc.caption);
+  return tiles.length ? { tiles, caption: captions.length ? captions.join(" ") : null } : null;
+}
+
+// ---- fish seen here ------------------------------------------------------------------------------------------------
+
+type Code = SpeciesRow["sp"];
+
+/** Every fish the water facts can list, as the card names it (the book's names; DV is the one fish it is, AGENTS 45;
+ *  the salmon by their full names, as the looks). */
+export const FISH_SEEN_NAMES: Readonly<Record<Code, string>> = {
+  RB: "Rainbow trout", ST: "Steelhead", CT: "Cutthroat trout", GB: "Brown trout", DV: "Dolly Varden / bull trout",
+  LT: "Lake trout", EB: "Brook trout", LW: "Lake whitefish", MW: "Mountain whitefish", LMB: "Largemouth bass",
+  SMB: "Smallmouth bass", KO: "Kokanee", GR: "Arctic grayling", BB: "Burbot", WSG: "White sturgeon",
+  BCB: "Black crappie", NP: "Northern pike", YP: "Yellow perch", WP: "Walleye", GE: "Goldeye", IN: "Inconnu",
+  CRA: "Crayfish", CH: "Chinook salmon", CO: "Coho salmon", SK: "Sockeye salmon", PK: "Pink salmon", CM: "Chum salmon",
+};
+
+export interface FishSeenRow {
+  /** the species code: the fish art's key (the regulations' `FISH` manifest) */
+  readonly code: Code;
+  readonly name: string;
+  readonly spawning: boolean;
+  /** the newest dated observation; null: every record undated (no year is drawn) */
+  readonly lastYear: number | null;
+  readonly label: string;
+}
+
+export interface FishSeen {
+  readonly title: string;
+  /** the list's two column heads */
+  readonly head: string;
+  readonly lastSeen: string;
+  /** the tag a spawning row carries */
+  readonly spawningTag: string;
+  readonly rows: readonly FishSeenRow[];
+  readonly caption: string;
+}
+
+/**
+ * "FISH SEEN HERE": a row per species the observations hold, salmon included (owner 2026-11-30: "yes salmon should show
+ * in fish seen here list"), IN THE CONTRACT'S SPECIES ORDER — the book's (p.80) then the five salmon, chinook first
+ * (`schema.SPECIES`), the order the release sorts the table in and the looks page drew. Null: no fish listed (no section).
+ */
+export function fishSeen(species: readonly SpeciesRow[] | null | undefined): FishSeen | null {
+  if (!species || species.length === 0) return null;
+  const order = WATER_FACTS_ENUMS.species as readonly string[];
+  const rows = [...species].sort((a, b) => order.indexOf(a.sp) - order.indexOf(b.sp)).map((s): FishSeenRow => ({
+    code: s.sp, name: FISH_SEEN_NAMES[s.sp], spawning: s.spawn, lastYear: s.last_year,
+    label: W.fish.label(FISH_SEEN_NAMES[s.sp], s.last_year, s.spawn),
+  }));
+  return { title: W.fish.title, head: W.fish.head, lastSeen: W.fish.lastSeen, spawningTag: W.fish.spawning, rows,
+           caption: W.fish.caption };
+}
+
+// ---- more about this lake / river (rank 4) ---------------------------------------------------------------------------
+
+export interface MoreRow {
+  readonly key: string;
+  readonly label: string;
+  /** null: the row is a link only (`url`) */
+  readonly value: string | null;
+  readonly sub: string | null;
+  /** an outside page the row opens (the survey report) */
+  readonly url: string | null;
+  readonly osm: boolean;
+}
+
+export interface MoreFold {
+  readonly title: string;
+  /** the shut fold's one line */
+  readonly summary: string;
+  readonly rows: readonly MoreRow[];
+}
+
+/** The Province's lake survey report (ACAT), by its reportId. */
+export const surveyReportUrl = (id: number): string =>
+  `http://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=${id}`;
+
+const row = (key: string, label: string, value: string | null, sub: string | null = null, url: string | null = null,
+             osm = false): MoreRow => ({ key, label, value, sub, url, osm });
+const metresFeet = (m: number): string => `${Math.round(m).toLocaleString("en-CA")} m · ${feetText(m)}`;
+
+/**
+ * THE "MORE ABOUT THIS …" FOLD (rank 4, shut): a lake's average depth, elevation, shoreline, shoal share and survey report
+ * (each with its survey year where the data has one), and a public dock / marina no launch tile carried; a stream's
+ * drainage area, elevation mouth → source and named rapids. Null: none of these held.
+ */
+export function moreAbout(w: InfoWater): MoreFold | null {
+  const f = w.facts;
+  if (!f) return null;
+  const M = W.more, S = M.summary;
+  const rows: MoreRow[] = [];
+  const sum: string[] = [];
+  if (w.kind === "lake") {
+    const l = f.lake;
+    if (l?.mean_depth) {
+      rows.push(row("mean", M.meanDepth, depthWords(l.mean_depth), l.mean_depth_year !== null ? M.survey(l.mean_depth_year) : null));
+      sum.push(S.mean(metresText(l.mean_depth)));
+    }
+    if (l?.shoal_pct !== null && l?.shoal_pct !== undefined) {
+      rows.push(row("shoal", M.shoal, M.shoalValue(l.shoal_pct), l.shoal_year !== null ? M.survey(l.shoal_year) : null));
+      sum.push(S.shoal(l.shoal_pct));
+    }
+    if (l?.elevation !== null && l?.elevation !== undefined) {
+      rows.push(row("elevation", M.elevation, metresFeet(l.elevation)));
+      sum.push(S.elevation(l.elevation.toLocaleString("en-CA")));
+    }
+    if (l?.shoreline) {
+      rows.push(row("shoreline", M.shoreline, `${kmText(l.shoreline)} km`));
+      sum.push(S.shoreline(kmText(l.shoreline)));
+    }
+    const acc = accessTiles(f.access, f.access_osm);
+    if (acc.dock) {
+      rows.push(row("dock", M.dock, acc.dock === "osm" ? `${M.yes} ${W.osmMark}` : M.yes, null, null, acc.dock === "osm"));
+      sum.push(S.dock);
+    }
+    if (acc.marina) {
+      rows.push(row("marina", M.marina, `${M.yes} ${W.osmMark}`, null, null, true));
+      sum.push(S.marina);
+    }
+    if (l?.survey_report !== null && l?.survey_report !== undefined) {
+      rows.push(row("report", M.report, null, null, surveyReportUrl(l.survey_report)));
+      sum.push(S.report);
+    }
+  } else if (w.kind === "stream") {
+    const s = f.stream;
+    if (s?.drainage) {
+      const area = s.drainage.toLocaleString("en-CA", { maximumSignificantDigits: 2 });
+      rows.push(row("drainage", M.drainage, `${area} km²`));
+      sum.push(S.drains(area));
+    }
+    if (s?.mouth_elev !== null && s?.mouth_elev !== undefined) {
+      const mouth = s.mouth_elev.toLocaleString("en-CA");
+      const source = s.source_rise !== null ? (s.mouth_elev + s.source_rise).toLocaleString("en-CA") : null;
+      rows.push(row("elevation", M.elevation, M.atMouth(mouth), source !== null ? M.atSource(source) : null));
+      if (source !== null) sum.push(S.rise(mouth, source));
+    }
+    for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(r.km))));
+    if (f.rapids.length) sum.push(S.rapids(f.rapids.length));
+  } else {
+    return null;
+  }
+  const osm = rows.some((r) => r.osm);
+  return rows.length
+    ? { title: M.title(infoNoun(w.kind, f.stream)), summary: [sum.join(" · "), osm ? W.osmCredit : null].filter(Boolean).join(" "), rows }
+    : null;
+}
+

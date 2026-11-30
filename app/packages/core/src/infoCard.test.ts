@@ -1,0 +1,200 @@
+/**
+ * (T1332 stage C) The Info card's tiles, fish list and "More about" fold, each finished string pinned whole (AGENTS 33).
+ * The waters are literals shaped as the release holds them (the looks page's Brewster Lake, Mosquito Lake, Englishman
+ * River, Cowichan River, Anderson Creek: 0.10.0 water facts), never read from a release.
+ */
+import { describe, expect, it } from "vitest";
+import { fishSeen, infoNoun, infoTiles, moreAbout, surveyReportUrl, type InfoWater } from "./infoCard";
+import type { WaterFactsOf } from "./waterFacts";
+
+/** A water with no facts in any table; a test fills the ones it needs. */
+function facts(over: Partial<WaterFactsOf> = {}): WaterFactsOf {
+  return { species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null,
+           access: null, access_osm: null, falls_osm: [], fishways: [], ...over };
+}
+const lakeRow = (o: Partial<NonNullable<WaterFactsOf["lake"]>>): NonNullable<WaterFactsOf["lake"]> => ({
+  max_depth: null, max_depth_source: null, max_depth_year: null, mean_depth: null, mean_depth_year: null, secchi: null,
+  secchi_year: null, shoal_pct: null, shoal_year: null, elevation: null, shoreline: null, survey_report: null, ...o });
+const streamRow = (o: Partial<NonNullable<WaterFactsOf["stream"]>>): NonNullable<WaterFactsOf["stream"]> => ({
+  size_word: null, order: null, length: null, drainage: null, mouth_elev: null, source_rise: null, aug_temp_mouth: null,
+  aug_temp_warmest: null, ...o });
+
+const BREWSTER: InfoWater = {
+  kind: "lake", areaHa: 500,
+  facts: facts({
+    lake: lakeRow({ max_depth: 56.4, max_depth_source: "survey", max_depth_year: 1960, mean_depth: 24.5, mean_depth_year: 1960,
+                    secchi: 9, secchi_year: 1978, shoal_pct: 6, shoal_year: 1978, elevation: 187, shoreline: 16.8,
+                    survey_report: 1234 }),
+    access: { launches: 3, launch_type: "gravel", road: "2wd", camp_sites: 40, park_camping: null, dock: null },
+    species: [{ sp: "KO", last_year: 2016, spawn: false }, { sp: "DV", last_year: 2016, spawn: false },
+              { sp: "RB", last_year: 2016, spawn: false }, { sp: "CT", last_year: 2016, spawn: false }],
+  }),
+};
+
+const ENGLISHMAN: InfoWater = {
+  kind: "stream", areaHa: null,
+  facts: facts({
+    stream: streamRow({ size_word: "small river", length: 39.9, drainage: 320, mouth_elev: 1, source_rise: 1633,
+                        aug_temp_mouth: 16.8, aug_temp_warmest: 0 }),
+    reach: { salmon: "lower", salmon_km: 16.1, salmon_dam_below: false, steelhead: "lower", steelhead_km: 33.6,
+             steelhead_dam_below: false },
+  }),
+};
+
+const words = (w: InfoWater) => infoTiles(w)!.tiles.map((t) => [t.question, t.answer, t.sub, t.modelled]);
+
+describe("info tiles (B+A)", () => {
+  it("a surveyed lake with Rec Sites access: the six tiles in the owner's order, and whose access it is", () => {
+    const t = infoTiles(BREWSTER)!;
+    expect(words(BREWSTER)).toEqual([
+      ["How deep?", "56 m", "185 ft · 1960", false],
+      ["How big?", "500 ha", "1,236 acres", false],
+      ["How clear?", "9 m", "30 ft · Secchi · 1978", false],
+      ["Launch?", "3 public", "gravel", false],
+      ["Road in?", "2WD", null, false],
+      ["Camping?", "40 sites", "rec site", false],
+    ]);
+    expect(t.caption).toBe("Launch, road and camping: public sites only, BC Recreation Sites and Trails.");
+    expect(t.tiles[0]!.label).toBe("How deep? 56 m. 185 ft · 1960.");
+  });
+
+  it("Rec Sites and OpenStreetMap launches add up, the best surface wins, and the OSM credit is said", () => {
+    const t = infoTiles({ kind: "lake", areaHa: 604, facts: facts({
+      lake: lakeRow({ max_depth: 62, max_depth_year: 1984, max_depth_source: "survey" }),
+      access: { launches: 1, launch_type: "gravel", road: null, camp_sites: 11, park_camping: null, dock: null },
+      access_osm: { launches: 2, launch_type: "concrete", marina: null, dock: true },
+    }) })!;
+    expect(t.tiles.map((x) => [x.question, x.answer, x.sub, x.osm])).toEqual([
+      ["How deep?", "62 m", "203 ft · 1984", false],
+      ["How big?", "604 ha", "1,493 acres", false],
+      ["Launch?", "3 public", "concrete · dock too · †", true],
+      ["Camping?", "11 sites", "rec site", false],
+    ]);
+    expect(t.caption).toBe("Launch and camping: public sites only, BC Recreation Sites and Trails. † © OpenStreetMap contributors.");
+  });
+
+  it("a depth from the chart says so; a BC Parks campground with no site count; a shallow lake keeps its decimal", () => {
+    expect(words({ kind: "lake", areaHa: null, facts: facts({
+      lake: lakeRow({ max_depth: 7.4, max_depth_source: "chart", secchi: 3.25, secchi_year: 1990 }),
+      access: { launches: null, launch_type: null, road: "trail_or_boat", camp_sites: null, park_camping: true, dock: null },
+    }) })).toEqual([
+      ["How deep?", "7.4 m", "24 ft · deepest charted line", false],
+      ["How clear?", "3.3 m", "11 ft · Secchi · 1990", false],
+      ["Road in?", "Trail or boat", null, false],
+      ["Camping?", "Campground", "BC Parks", false],
+    ]);
+    expect(infoTiles({ kind: "lake", areaHa: null, facts: facts({
+      access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) })!.caption)
+      .toBe("Camping: public sites only, BC Recreation Sites and Trails and BC Parks.");
+  });
+
+  it("a stream: size and main-stem length, August water MODELLED, the sea-run reach (R3), and the reach's note", () => {
+    const t = infoTiles(ENGLISHMAN)!;
+    expect(words(ENGLISHMAN)).toEqual([
+      ["How big?", "Small river", "40 km long", false],
+      ["August water?", "17 °C", "at the mouth", true],
+      ["Sea-run fish get up?", "Lower 33.6 km", "salmon to 16.1 km", true],
+    ]);
+    expect(t.caption).toBe("Reach is modelled from known barriers, not fish counted.");
+    expect(t.tiles[1]!.label).toBe("August water? 17 °C. At the mouth. Modelled.");
+  });
+
+  it("a short creek keeps its decimal; a warmer reach upstream is said; a dam below the limit is said", () => {
+    const t = infoTiles({ kind: "stream", areaHa: null, facts: facts({
+      stream: streamRow({ size_word: "creek", length: 7.3, aug_temp_mouth: 14.6, aug_temp_warmest: 2.2 }),
+      reach: { salmon: "whole", salmon_km: null, salmon_dam_below: true, steelhead: "whole", steelhead_km: null,
+               steelhead_dam_below: true },
+    }) })!;
+    expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([
+      ["Creek", "7.3 km long"], ["15 °C", "at the mouth · warmest 17 °C"], ["Whole creek", "salmon and steelhead"]]);
+    expect(t.caption).toBe("A dam stands on the way up; the model counts only natural barriers.");
+  });
+
+  it("absent is nothing (AGENTS 32): no tile for a fact the data does not hold, null for no facts at all", () => {
+    expect(infoTiles({ kind: "stream", areaHa: null, facts: null })).toBeNull();
+    expect(infoTiles({ kind: "stream", areaHa: null, facts: facts() })).toBeNull();
+    expect(infoTiles({ kind: "wetland", areaHa: 12, facts: facts() })).toBeNull();
+    // a lake no survey and no access names: its area alone (core ships it)
+    expect(words({ kind: "lake", areaHa: 12.4, facts: null })).toEqual([["How big?", "12 ha", "31 acres", false]]);
+    // a stream with a length but no size word: the length answers
+    expect(words({ kind: "stream", areaHa: null, facts: facts({ stream: streamRow({ length: 125.4 }) }) }))
+      .toEqual([["How big?", "125 km long", null, false]]);
+  });
+});
+
+describe("fish seen here", () => {
+  it("the contract's species order, DV as one fish, salmon in the list, the caption whole", () => {
+    const f = fishSeen([
+      { sp: "CM", last_year: 1999, spawn: true }, { sp: "ST", last_year: 2014, spawn: false },
+      { sp: "DV", last_year: null, spawn: false }, { sp: "RB", last_year: 2018, spawn: false },
+      { sp: "CH", last_year: 2001, spawn: true },
+    ])!;
+    expect(f.rows.map((r) => [r.code, r.name, r.lastYear, r.spawning])).toEqual([
+      ["RB", "Rainbow trout", 2018, false], ["ST", "Steelhead", 2014, false], ["DV", "Dolly Varden / bull trout", null, false],
+      ["CH", "Chinook salmon", 2001, true], ["CM", "Chum salmon", 1999, true],
+    ]);
+    expect([f.title, f.head, f.lastSeen, f.spawningTag]).toEqual(["Fish seen here", "Fish", "last seen", "spawning"]);
+    expect(f.caption).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
+    expect(f.rows.map((r) => r.label)).toEqual([
+      "Rainbow trout. Last seen 2018.", "Steelhead. Last seen 2014.", "Dolly Varden / bull trout.",
+      "Chinook salmon. Last seen 2001. Spawning seen.", "Chum salmon. Last seen 1999. Spawning seen.",
+    ]);
+  });
+
+  it("no fish listed: no list at all (never \"none\")", () => {
+    expect(fishSeen([])).toBeNull();
+    expect(fishSeen(null)).toBeNull();
+  });
+});
+
+describe("more about this water (rank 4)", () => {
+  it("a lake: average depth, shoal, elevation, shoreline, the survey report; each with its year; the one-line summary", () => {
+    const m = moreAbout(BREWSTER)!;
+    expect(m.title).toBe("More about this lake");
+    expect(m.summary).toBe("Average 25 m · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
+    expect(m.rows.map((r) => [r.label, r.value, r.sub, r.url])).toEqual([
+      ["Average depth", "25 m · 80 ft", "1960 survey", null],
+      ["Shallow shoal", "6% of the lake", "1978 survey", null],
+      ["Elevation", "187 m · 614 ft", null, null],
+      ["Shoreline", "16.8 km", null, null],
+      ["Lake survey report", null, null, "http://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=1234"],
+    ]);
+  });
+
+  it("a stream: drainage, elevation mouth → source, named rapids", () => {
+    const m = moreAbout({ kind: "stream", areaHa: null, facts: facts({
+      stream: streamRow({ size_word: "river", drainage: 1200, mouth_elev: 1, source_rise: 163 }),
+      rapids: [{ km: 12.3, name: "Holt Creek Rapids" }],
+    }) })!;
+    expect(m.title).toBe("More about this river");
+    expect(m.summary).toBe("Drains 1,200 km² · 1 m to 164 m · 1 named rapids");
+    expect(m.rows.map((r) => [r.label, r.value, r.sub])).toEqual([
+      ["Drainage area", "1,200 km²", null],
+      ["Elevation", "1 m at the mouth", "164 m at the source"],
+      ["Rapids", "Holt Creek Rapids", "12.3 km from the mouth"],
+    ]);
+  });
+
+  it("a dock or marina with no launch tile is not lost: it is a row, OSM-credited", () => {
+    const m = moreAbout({ kind: "lake", areaHa: 40, facts: facts({
+      access_osm: { launches: null, launch_type: null, marina: true, dock: true } }) })!;
+    expect(m.rows.map((r) => [r.label, r.value, r.osm])).toEqual([["Public dock", "Yes †", true], ["Public marina", "Yes †", true]]);
+    expect(m.summary).toBe("public dock · public marina † © OpenStreetMap contributors.");
+  });
+
+  it("small drainages keep two figures; nothing held is no fold", () => {
+    const m = moreAbout({ kind: "stream", areaHa: null, facts: facts({ stream: streamRow({ drainage: 0.47 }) }) })!;
+    expect(m.rows[0]!.value).toBe("0.47 km²");
+    expect(m.title).toBe("More about this stream");
+    expect(moreAbout({ kind: "lake", areaHa: 40, facts: facts() })).toBeNull();
+    expect(moreAbout({ kind: "lake", areaHa: 40, facts: null })).toBeNull();
+  });
+});
+
+describe("the water's noun", () => {
+  it("from the size word; a lake is a lake; no size word: stream", () => {
+    expect([infoNoun("stream", streamRow({ size_word: "large creek" })), infoNoun("stream", streamRow({ size_word: "small river" })),
+            infoNoun("lake", null), infoNoun("stream", null)]).toEqual(["creek", "river", "lake", "stream"]);
+    expect(surveyReportUrl(7)).toBe("http://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=7");
+  });
+});
