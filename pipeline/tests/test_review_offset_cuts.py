@@ -41,7 +41,7 @@ def test_a_set_override_moves_or_reanchors_the_proposed_cut():
                                "marks": []}], [mv])[0]["split"].measure == 1500.0
     park = M.NewSplit(**{**WEIR, "anchor": "area_boundary", "area": "X PARK", "area_end": "downstream"})
     rec, _ = P.split_record(park, _Src(), sid="x", provenance="p")
-    assert rec["anchor"] == {"type": "area_boundary", "area_layer": "parks_bc", "area_name": "X PARK",
+    assert rec["anchor"] == {"type": "area_boundary", "area_layer": "provincial_parks", "area_name": "X PARK",
                              "area_name_field": "PROTECTED_LANDS_NAME", "side": "downstream"}
     off = M.NewSplit(ref="s", anchor="split", split_id="s1", offset_m=-50)
     rec, _ = P.split_record(off, _Src(), sid="x", provenance="p")

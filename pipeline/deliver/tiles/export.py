@@ -986,7 +986,7 @@ def _require_membership(graph) -> None:
             "Refusing to ship tiles that look right and answer wrong.")
 
 
-def export_admin(gpkg: str, out_dir: Path) -> dict:
+def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
     """Administrative geography, driven entirely by ``pipeline/areas.json``.
 
     The exporter states no selector of its own. Each area def already says which gpkg layer,
@@ -1004,10 +1004,10 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
     from pipeline.atlas.splits.area_splits import (load_area_attrs, load_area_polys,
                                                    load_area_split_defs)
 
-    from pipeline.atlas.fwa import FWADataAccessor
+    from pipeline.atlas.fwa import FWADataAccessor, source_tree
 
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
-    fwa = FWADataAccessor(gpkg)
+    fwa = FWADataAccessor(source_tree(source))     # (T1333) the area layers' source tree (`--source`)
     writers: dict[str, tuple] = {}
 
     def writer_for(lname: str):

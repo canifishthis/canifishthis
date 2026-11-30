@@ -1,6 +1,6 @@
 """T667 slice 8, step 2b: the deliver inputs the mini release names, and their LIVE DEFAULTS, unchanged.
 
-The tile step (`--obstacles`, `--no-archive`, the admin areas from `--gpkg`) and the bundle step (`--source`, `--clim`,
+The tile step (`--obstacles`, `--no-archive`, the admin areas from `--source`, T1333) and the bundle step (`--source`, `--clim`,
 `--dfo-typed`, `--dfo-cache`) each take an input a flag did not move before; with no flag each reads exactly what it
 read before. The pins below are the live defaults; each was proved to bite by planting the old or a wrong default
 (the ticket's "Slice 8, step 2b/3 built" lists the mutations)."""
@@ -47,14 +47,15 @@ def test_a_sidecar_with_no_archive_names_no_tile_version(tmp_path, monkeypatch):
         "0123456789abcdef.0123456789ab"
 
 
-def test_the_admin_areas_are_drawn_from_the_export_gpkg(tmp_path, monkeypatch):
+def test_the_admin_areas_are_drawn_from_the_export_source_tree(tmp_path, monkeypatch):
     """The tile export drew the CONFIGURED gpkg's areas whatever `--gpkg` said: the mini atlas got the province's nine
-    regions over its two. Now `export_admin(gpkg)` reads that file (the default `--gpkg` is the configured one)."""
+    regions over its two. Now `export_admin(gpkg, source=DIR)` reads the area layers from that source tree (T1333; the
+    default `--source` is the configured root) and the rest from `gpkg`."""
     from pipeline.deliver.tiles import export
     monkeypatch.setenv("CURATED_ROOT", str(M.CURATED_TREE))
-    fwa, _ = M.write_inputs(tmp_path / "in")
+    src, fwa = M.write_inputs(tmp_path / "in")
     (tmp_path / "layers").mkdir()                                   # the tile step makes it (`__main__`)
-    counts = export.export_admin(str(fwa), tmp_path / "layers")
+    counts = export.export_admin(str(fwa), tmp_path / "layers", source=src)
     regions = [json.loads(x)["properties"]["region_id"] for x in
                (tmp_path / "layers" / "region.geojsonl").read_text().splitlines() if x.strip()]
     assert sorted(regions) == ["1", "1", "2", "2"]          # the areas.json def's two, then the wmu dissolve's two

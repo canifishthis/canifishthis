@@ -231,11 +231,11 @@ def lower_fraser(request):
     import pipeline.atlas.build as b
     from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
     from pipeline.tests.conftest import need, GPKG_HINT
-    need(request, "source", b._DEFAULT_GPKG, GPKG_HINT)
+    need(request, "source", b.SOURCE.fwa, GPKG_HINT)
     bbox = (1238000.0, 464000.0, 1316000.0, 490000.0)      # Widgeon Slough (Pitt) to Maria Slough
-    fwa = b.FWADataAccessor(b._DEFAULT_GPKG)
+    fwa = b.FWADataAccessor(b.SOURCE)
     lake_kind = b.get_lake_wbk_kind(fwa, bbox)
-    fids = load_stream_fids(b._DEFAULT_GPKG, bbox=bbox)
+    fids = load_stream_fids(b.SOURCE, bbox=bbox)
     from pipeline.atlas.graph.prune import nv_blks
     from pipeline.tests import under_test
     curated = nv_blks(load_name_variants(under_test.curated().waters.name_variants))     # as the build passes them

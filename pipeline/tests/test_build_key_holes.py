@@ -693,7 +693,8 @@ def test_finding2_the_record_machinery_is_not_the_atlas_s_code(scratch):
 
 def test_finding3_the_atlas_module_records_what_its_own_imports_read(scratch):
     """`python -m pipeline.atlas.build` starts the recorder before the module's imports: the config values they read
-    (curated paths, the generated tree, the gpkg's `source.fwa_gpkg`) and the config loader module are in its trace."""
+    (curated paths, the generated tree) and the config loader module are in its trace. (T1333) The one-file gpkg
+    (`source.fwa_gpkg`) is never among them: the atlas reads a file per dataset, when it builds."""
     probe = textwrap.dedent("""
         import json, runpy, sys
         sys.argv = ["pipeline.atlas.build", "--help"]
@@ -710,7 +711,8 @@ def test_finding3_the_atlas_module_records_what_its_own_imports_read(scratch):
                          text=True)
     seen = json.loads(got.stdout.strip().splitlines()[-1])
     assert "pipeline/common/curated.py" in seen["modules"] and "pipeline/atlas/build.py" in seen["modules"]
-    assert "source.fwa_gpkg" in seen["config"]
+    assert {"curated.waters.cuts", "generated.atlas.builds"} <= set(seen["config"])
+    assert "source.fwa_gpkg" not in seen["config"]
     assert seen["config"], "the atlas module's imports read config.yaml before any value was recorded"
 
 
@@ -910,7 +912,9 @@ STAGE_RUN = textwrap.dedent("""
 
 #: stage -> (its module and sub-command, one deeper read of its run, the config key that read is)
 STAGE_READS = {
-    "atlas": (["pipeline.atlas.build"], "from pipeline.atlas import inputs\ninputs.default_path('curated:waters.areas')",
+    # (T1333) + one source file the build reads (`source.fwa` and the root it is under, `roots.source`)
+    "atlas": (["pipeline.atlas.build"], "from pipeline.atlas import inputs\ninputs.default_path('curated:waters.areas')"
+                                        "\ninputs.default_path('source:fwa')",
               "curated.waters.area_closures"),
     "reach": (["pipeline.atlas.reach.cli"],
               "from pipeline.atlas.reach.dfo_salmon import load_tidal_calls\nload_tidal_calls()",
@@ -977,7 +981,8 @@ def test_pr5_the_atlas_is_behind_only_for_a_config_key_it_read(scratch, config_c
     atlas.mkdir()
     I.write_meta(atlas, {"input_hashes": {}, I.CODE: I.code_stamp(tr)})
     read = set(I.read_meta(atlas)[I.CODE]["config"])
-    assert {"curated.waters.cuts", "curated.waters.area_closures", "source.fwa_gpkg"} <= read
+    assert {"curated.waters.cuts", "curated.waters.area_closures", "source.fwa", "roots.source"} <= read
+    assert "source.fwa_gpkg" not in read                    # (T1333) the one-file gpkg is no atlas read
     assert not read & {"curated", "generated", "*"}, sorted(read)
     assert I.code_behind(atlas) == []
     _edit_unread(config_copy, read)
@@ -989,8 +994,10 @@ def test_pr5_the_atlas_is_behind_only_for_a_config_key_it_read(scratch, config_c
     assert SC.config_now(["curated.waters.area_closures"]) == {"curated.waters.area_closures": "missing"}
     assert I.code_behind(atlas) == ["config key curated.waters.area_closures (code: config): no longer in config.yaml "
                                     "or pipeline/common/curated.py (renamed or deleted since the atlas was built)"]
-    config_copy("source.fwa_gpkg", "other.gpkg")            # a key config.yaml states is named as config.yaml's
-    assert I.code_behind(atlas)[-1] == "config.yaml source.fwa_gpkg (code: config): changed since the atlas was built"
+    config_copy("source.fwa_gpkg", "other.gpkg")            # (T1333) stated in config.yaml, never read by the atlas
+    assert len(I.code_behind(atlas)) == 1
+    config_copy("roots.source", "t1333/elsewhere")           # a key config.yaml states is named as config.yaml's
+    assert I.code_behind(atlas)[-1] == "config.yaml roots.source (code: config): changed since the atlas was built"
 
 
 def test_pr5_the_recorded_set_does_not_depend_on_the_run(scratch):

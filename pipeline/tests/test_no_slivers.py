@@ -54,7 +54,8 @@ def _inner():
     """The exact B.C. outline, 1 m in."""
     from pipeline.atlas.splits.bc_boundary import load_outline
     from pipeline.common.curated import SOURCE
-    return load_outline(need(None, "source", SOURCE.fwa_gpkg, GPKG_HINT)).buffer(-1.0)
+    need(None, "source", SOURCE.wildlife_management_units, GPKG_HINT)
+    return load_outline(SOURCE).buffer(-1.0)
 
 
 def _pieces(blk: str):

@@ -23,7 +23,7 @@ from pipeline.atlas.fwa import FWADataAccessor
 from pipeline.common.curated import CURATED, SOURCE
 from pipeline.tests.conftest import need, GPKG_HINT
 
-_DATA = str(SOURCE.fwa_gpkg)
+_DATA = SOURCE                  # (T1333) the source tree
 _needs_data = pytest.mark.needs_source
 
 
@@ -31,7 +31,7 @@ _needs_data = pytest.mark.needs_source
 def _the_gpkg(request):
     """A test marked `needs_source` FAILS without the gpkg, naming the command that fetches it."""
     if request.node.get_closest_marker("needs_source"):
-        need(request, "source", _DATA, GPKG_HINT)
+        need(request, "source", SOURCE.fwa, GPKG_HINT)
 
 
 def _frames_equal(whole, chunks) -> tuple[bool, str]:
@@ -57,10 +57,10 @@ def _frames_equal(whole, chunks) -> tuple[bool, str]:
 
 @_needs_data
 @pytest.mark.parametrize("layer,chunk", [
-    ("wmu", 50),        # 225 rows: several seams
-    ("wmu", 225),       # EXACTLY the row count: the off-by-one boundary
-    ("wmu", 1000),      # bigger than the layer: one chunk, no seam
-    ("manmade", 500),   # a second layer, different column mix
+    ("wildlife_management_units", 50),        # 225 rows: several seams
+    ("wildlife_management_units", 225),       # EXACTLY the row count: the off-by-one boundary
+    ("wildlife_management_units", 1000),      # bigger than the layer: one chunk, no seam
+    ("manmade_waterbodies", 500),   # a second layer, different column mix
 ])
 def test_chunked_read_matches_whole_layer(layer, chunk):
     fwa = FWADataAccessor(_DATA)
@@ -86,8 +86,8 @@ def test_dtypes_survive_an_all_null_chunk():
     """`_normalize_columns` runs per chunk now. If a column is entirely null inside one chunk it can
     infer a different dtype there, and the concatenated result would disagree with a whole read."""
     fwa = FWADataAccessor(_DATA)
-    whole = fwa.get_layer("wmu")
-    chunks = list(fwa.iter_layer("wmu", chunk_size=17))    # odd size: nulls land mid-chunk
+    whole = fwa.get_layer("wildlife_management_units")
+    chunks = list(fwa.iter_layer("wildlife_management_units", chunk_size=17))    # odd size: nulls land mid-chunk
     import pandas as pd
     joined = pd.concat(chunks, ignore_index=True)
     assert {c: str(t) for c, t in joined.dtypes.items()} == {c: str(t) for c, t in whole.dtypes.items()}
