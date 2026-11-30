@@ -73249,5 +73249,131 @@
     "note": "DFO's Region 6 name for the FWA-UNNAMED line into Sheldens Bay (blue line 360846083, wsc 950-016367, Moresby Island); an ASSUMPTION the owner accepted 2026-10-29 at low confidence (pipeline/docs/GOTCHAS.md, 'Sheldens Creek is a name we assumed'). Moved here from found_names.json 2026-11-17 (T806): a found name is a label and never groups lines (registry.mined), so the line was item blk:360846083 beside the hand-drawn estuary channel (added stream -2400000001, same code), which carries its own name and was item wsc:950-016367 — two 'Sheldens Creek' items. As a name variant the line and the channel are ONE item, wsc:950-016367, the way an FWA line and an added channel sharing a code already are (Kask's Camp Creek wsc:900-053873: the FWA line named by a graph name, the channel by its own). display:true so the stream carries the name."
    }
   ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329311240"
+   ]
+  },
+  "names": [
+   {
+    "name": "Beaver Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1296 J (from T1267): the name printed on provincial bathymetric chart 00020301 (title block \"BEAVER LAKE\", drawn 1984-11-30), whose placing is on this lake (one of five that fit on their own, at 0.92 to 0.96 overlap). The Freshwater Atlas leaves the lake unnamed, so it had no registry item; no same-named lake lies within 30 km. Owner 2026-11-30: \"A - assuming they matched then yes to all\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00020301.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328984331"
+   ]
+  },
+  "names": [
+   {
+    "name": "Robinson Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1296 J (from T1267): the name printed on provincial bathymetric chart 00163001 (title block \"ROBINSON LAKE\", drawn 1990-02-09), whose placing is on this lake (one of five that fit on their own, at 0.92 to 0.96 overlap). The Freshwater Atlas leaves the lake unnamed, so it had no registry item; no same-named lake lies within 30 km. Owner 2026-11-30: \"A - assuming they matched then yes to all\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00163001.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329343382"
+   ]
+  },
+  "names": [
+   {
+    "name": "Sawmill Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1296 J (from T1267): the name printed on provincial bathymetric chart 00205501 (title block \"SAWMILL LAKE\", drawn 1986-08-29), whose placing is on this lake (one of five that fit on their own, at 0.92 to 0.96 overlap). The Freshwater Atlas leaves the lake unnamed, so it had no registry item; no same-named lake lies within 30 km. Owner 2026-11-30: \"A - assuming they matched then yes to all\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00205501.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328964608"
+   ]
+  },
+  "names": [
+   {
+    "name": "Summit Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1296 J (from T1267): the name printed on provincial bathymetric chart 00235601 (title block \"SUMMIT LAKE\", drawn 1992-09-30), whose placing is on this lake (one of five that fit on their own, at 0.92 to 0.96 overlap). The Freshwater Atlas leaves the lake unnamed, so it had no registry item; no same-named lake lies within 30 km. Owner 2026-11-30: \"A - assuming they matched then yes to all\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00235601.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329524137"
+   ]
+  },
+  "names": [
+   {
+    "name": "Campbell Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1296 J (from T1267): the name printed on provincial bathymetric chart 00305501 (title block \"CAMPBELL LAKE\", drawn 1986-07-01), whose placing is on this lake (one of five that fit on their own, at 0.92 to 0.96 overlap). The Freshwater Atlas leaves the lake unnamed, so it had no registry item; no same-named lake lies within 30 km. Owner 2026-11-30: \"A - assuming they matched then yes to all\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00305501.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329060834"
+   ]
+  },
+  "names": [
+   {
+    "name": "Long Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1296 J (from T1267): the name printed on provincial bathymetric chart 00284701 (title block \"LONG LAKE\", drawn 1992-09-29), whose placing is on this lake (marked Right by the owner). The Freshwater Atlas leaves the lake unnamed, so it had no registry item; no same-named lake lies within 30 km. Owner 2026-11-30: \"A - assuming they matched then yes to all\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00284701.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329156062"
+   ]
+  },
+  "names": [
+   {
+    "name": "Island Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1296 J (from T1267): the name printed on provincial bathymetric chart 00153801 (title block \"ISLAND LAKE\", drawn 1993-03-16), whose placing is on this lake (marked Right by the owner). The Freshwater Atlas leaves the lake unnamed, so it had no registry item; no same-named lake lies within 30 km. Owner 2026-11-30: \"A - assuming they matched then yes to all\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00153801.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-11-30"
+   }
+  ]
  }
 ]
