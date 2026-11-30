@@ -332,7 +332,9 @@ def _world(tmp_path):
         {"type": "node", "id": 7, "lat": lat, "lon": lon, "tags": {"waterway": "waterfall", "name": "Osm Falls"}},
         {"type": "node", "id": 8, "lat": lat, "lon": lon, "tags": {"leisure": "slipway"}}]}))
     to_83 = Transformer.from_crs(3005, 4617, always_xy=True)
-    lon, lat = to_83.transform(4650, 5)
+    # 4,170 m along (km 42), clear of a 0.1 km edge: at 4650 (4,150 m, exactly half) CI's PROJ, which shifts NAD83 to
+    # CSRS by a fraction of a metre where the Mac's ballpark does not, read it as km 41
+    lon, lat = to_83.transform(4670, 5)
     cabd = tmp_path / "cabd.json"
     cabd.write_text(json.dumps({"crs": "EPSG:4617", "features": [
         {"geometry": {"type": "Point", "coordinates": [lon, lat]},
