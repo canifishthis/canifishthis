@@ -110,4 +110,40 @@ describe("httpRunTiming", () => {
     expect(onNew?.facts.handles).toBe("h2");
     expect(store.text).not.toBe(kept);
   });
+
+  it("(T1316) a set held for one atlas is asked again once the device draws another", async () => {
+    const files: Record<string, Uint8Array | string> = { "index.json": JSON.stringify(index), "runs-a.json.gz": runs,
+                                                         "paint-b.json.gz": paint };
+    const calls: string[] = [];
+    const src = httpRunTiming("o", memStore(), serve(files, calls), { ttlMs: 60 * 60_000, now: () => 0 });
+    expect((await src.latest("h"))?.facts.handles).toBe("h");
+    // the data update lands: the origin now serves the set bound to the new atlas, inside the hour
+    const paint2 = enc.encode(new TextDecoder().decode(paint).replace('"section_handles":"h"', '"section_handles":"h2"'));
+    Object.assign(files, { "index.json": JSON.stringify({ ...index, section_handles: "h2",
+      files: { ...index.files, paint: { url: "paint-c.json.gz", bytes: paint2.length, sha256: sha256Hex(paint2) } } }),
+      "paint-c.json.gz": paint2 });
+    expect((await src.latest("h"))?.facts.handles).toBe("h");     // same atlas: held, no new ask
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(1);
+    expect((await src.latest("h2"))?.facts.handles).toBe("h2");   // the release changed: asked again
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(2);
+  });
+
+  it("(T1316) a read still in flight for the old atlas never answers the new one", async () => {
+    const files: Record<string, Uint8Array | string> = { "index.json": JSON.stringify(index), "runs-a.json.gz": runs,
+                                                         "paint-b.json.gz": paint };
+    let release: () => void = () => {};
+    const gate = new Promise<void>((ok) => { release = ok; });
+    const inner = serve(files);
+    const slow = (async (u: string, o?: RequestInit) => { const r = inner(u, o); await gate; return r; }) as unknown as typeof fetch;
+    const src = httpRunTiming("o", memStore(), slow);
+    const early = src.latest("h");                // the idle prewarm, still reading
+    const paint2 = enc.encode(new TextDecoder().decode(paint).replace('"section_handles":"h"', '"section_handles":"h2"'));
+    Object.assign(files, { "index.json": JSON.stringify({ ...index, section_handles: "h2",
+      files: { ...index.files, paint: { url: "paint-c.json.gz", bytes: paint2.length, sha256: sha256Hex(paint2) } } }),
+      "paint-c.json.gz": paint2 });
+    const late = src.latest("h2");                // the release changed meanwhile
+    release();
+    expect((await early)?.facts.handles).toBe("h");
+    expect((await late)?.facts.handles).toBe("h2");
+  });
 });

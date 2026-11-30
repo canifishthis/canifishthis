@@ -7,11 +7,12 @@
 import { useMemo } from "react";
 import type { WaterSource } from "@app/data";
 import { useAsync } from "./async";
+import { sourceKey } from "./conditionsColour";
 
 const NONE: ReadonlyMap<string, string> = new Map();
 
 export function useStationNames(source: Pick<WaterSource, "gaugePoints"> | null | undefined): ReadonlyMap<string, string> {
-  const points = useAsync(async () => source!.gaugePoints(), "station-names", !!source);
+  const points = useAsync(async () => source!.gaugePoints(), `station-names:${source ? sourceKey(source) : 0}`, !!source)   // (T1316) per release: a swap re-reads;
   return useMemo(() => (points.state === "ready" ? new Map(points.value.map((g) => [g.station as string, g.name])) : NONE),
                  [points]);
 }
