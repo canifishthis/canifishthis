@@ -32,7 +32,7 @@ import { openSpots } from "./store.native";
 
 describe("spots on a phone (T446): a save is on disk when it returns", () => {
   it("a spot put is read back by a fresh store", async () => {
-    await openSpots().put({ id: "a", title: "a", visits: [{ id: "a", visitedAt: 1, photos: [] }] } as unknown as Spot);
+    await openSpots().put({ id: "a", title: "a", about: "", folder: null, visits: [{ id: "a", visitedAt: 1, notes: "", photos: [] }] } as unknown as Spot);
     expect((await openSpots().list()).map((s) => s.id)).toEqual(["a"]);
     expect([...disk.keys()].filter((k) => k.endsWith("spots-v2.spots"))).toEqual(["doc/spots/spots-v2.spots"]);
   });

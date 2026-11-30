@@ -1,7 +1,7 @@
 /** P01: useSpots awaits every write and hands a failure back, said whole; the list never empties on a bad file. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { leadUpDays } from "@app/core";
+import { leadUpDays, setFailureSink } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { needsRefresh, openSpotsWith, refreshSpot, spotOf, type Spot, type SpotsFs } from "@app/data/spots";
 import { spotSaveFailed, useRefreshOnReconnect, useSpots, type OnlineLike, type SpotsStoreLike } from "./spots";
@@ -87,6 +87,23 @@ describe("useSpots (P01)", () => {
     expect(back.visits[0]!.leadUp!.backfilled).toBe(true);
     const listed = out.api!.spots;
     expect(listed.state === "ready" && needsRefresh(listed.value[0]!)).toBe(false);
+  });
+
+  it("(T1317) a patch the store refuses is reported, and the refresh goes on with the next spot", async () => {
+    const reported: unknown[] = [];
+    const stop = setFailureSink((e) => { reported.push(e); });
+    const all = [{ id: "a", updatedAt: 1 }, { id: "b", updatedAt: 1 }] as Spot[];
+    const patched: string[] = [];
+    const out: { api?: ReturnType<typeof useSpots> } = {};
+    render(<Probe store={store({ list: async () => all, patch: async (id) => {
+      if (id === "a") throw new Error("a spot must hold at least one visit, each with an id, a day and its photos");
+      patched.push(id);
+    } })} out={out} />);
+    await settle();
+    await act(async () => { await out.api!.refresh(async (s) => ({ ...s, updatedAt: 2 })); });
+    expect(patched).toEqual(["b"]);
+    expect(reported.map((e) => (e as Error).message)).toEqual(["a spot must hold at least one visit, each with an id, a day and its photos"]);
+    stop();
   });
 
   it("a corrupt store is an error the reader sees, never an empty list", async () => {

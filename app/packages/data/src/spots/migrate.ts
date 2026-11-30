@@ -11,7 +11,8 @@
  * (photos that are not a list read as none, notes null as ""), and whatever does not fit is CARRIED verbatim in `kept`
  * on its spot or `visitKept` on its visit (a key no app of ours wrote, notes that are not text, photos that are not
  * references); a visit with no id or day is kept under a derived id (`<spot id>-v<n>`) and the spot's `createdAt`; a
- * second visit with an id already taken is renamed (`<id>-2`); an entry that is not a spot at all stays in the old file.
+ * second visit (or spot) with an id already taken is renamed (`<id>-2`); an entry that is not a spot at all stays in the
+ * old file.
  *
  * THE OLD SHAPE (T294 to 0.10.0): a spot's own fields ARE its first visit (from `visitedAt` to `panelDay`, with `notes`,
  * `photos` and `rating`), `visits` the later ones, `visitId` the first visit's own id once a later one had been promoted
@@ -180,11 +181,20 @@ function convertOld(raw: Raw, n: number, said: string[]): Spot {
   return spot as unknown as Spot;
 }
 
-/** A spot in the new shape: an id, no day of its own, and at least one visit, each with an id, a day and photos. */
+/** The old shape's first-visit fields: a spot holding any of them is an old spot, whatever else it holds. */
+const OLD_ONLY = ["visitedAt", "notes", "photos", "reading", "weather", "trace", "panel", "leadUp", "dayFlow", "panelDay",
+                  "rating", "regulation", "smallWater", "visitId", "section"];
+
+/**
+ * A spot in the new shape, EXACTLY: an id, `about` (text) and `folder` (an id or null), none of the old shape's
+ * first-visit fields, and at least one visit, each with an id, a day, notes and photos.
+ */
 export function isNewSpot(raw: unknown): raw is Spot {
-  return isObj(raw) && !("visitedAt" in raw) && typeof raw.id === "string" && Array.isArray(raw.visits)
-    && raw.visits.length > 0
-    && raw.visits.every((v) => isObj(v) && typeof v.id === "string" && typeof v.visitedAt === "number" && Array.isArray(v.photos));
+  return isObj(raw) && typeof raw.id === "string" && typeof raw.about === "string"
+    && (raw.folder === null || typeof raw.folder === "string") && !OLD_ONLY.some((k) => k in raw)
+    && Array.isArray(raw.visits) && raw.visits.length > 0
+    && raw.visits.every((v) => isObj(v) && typeof v.id === "string" && typeof v.visitedAt === "number"
+                              && typeof v.notes === "string" && Array.isArray(v.photos));
 }
 
 /**
@@ -199,6 +209,15 @@ export function convertSpots(old: unknown): Converted {
     if (isNewSpot(raw)) spots.push(raw);
     else if (!isObj(raw)) said.push(`entry ${n + 1} is not a spot: left in the old file`);
     else spots.push(convertOld(raw, n, said));
+  });
+  // a second spot with an id already taken: renamed after it, the same way every time (`<id>-2` …); its visits, and so
+  // the names its photos are filed under, are unchanged
+  const taken = new Set<string>();
+  spots.forEach((sp, i) => {
+    let id = sp.id;
+    for (let k = 2; taken.has(id); k++) id = `${sp.id}-${k}`;
+    if (id !== sp.id) { said.push(`two spots ${sp.id}: the later kept as ${id}`); spots[i] = { ...sp, id }; }
+    taken.add(id);
   });
   return { spots, said };
 }

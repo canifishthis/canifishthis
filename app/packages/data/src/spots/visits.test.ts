@@ -118,6 +118,23 @@ describe("visits on a spot", () => {
   });
 });
 
+describe("(T1317) what the conversion carried survives every write", () => {
+  const KEPT = { mood: "great", n: [1, { x: 2 }] }, VKEPT = { notes: 7, extra: { y: [3] } };
+  const carried: Spot = { ...OLD, kept: KEPT, visits: [{ ...VISIT1, visitKept: VKEPT }, later("v1", T(20), { weather: null, visitKept: { z: 1 } })] };
+  const keys = (s: Spot) => [s.kept, s.visits.map((v) => v.visitKept)];
+
+  it("an edit, a rating, a refresh and a spot read as a visit and back keep `kept` and `visitKept` whole", async () => {
+    expect(visitSpot(carried, "s1").visitKept).toEqual(VKEPT);
+    expect(visitSpot(carried, "s1").kept).toEqual(KEPT);
+    const edited = withVisit(carried, "s1", { ...visitSpot(carried, "s1"), notes: "edited" });
+    const rated = rateVisit(edited, "v1", 4, T(22));
+    const refreshed = await refreshSpot(rated, { at: async () => ({ tempC: 3 }) as never });
+    for (const s of [edited, rated, refreshed]) expect(keys(s)).toEqual([KEPT, [VKEPT, { z: 1 }]]);
+    expect(refreshed.visits[1]!.weather).toEqual({ tempC: 3 });
+    expect(keys(spotOf(visitSpot(carried, "s1")))).toEqual([KEPT, [VKEPT]]);
+  });
+});
+
 describe("a refresh fills each visit as of its own day", () => {
   it("asks the weather for the later visit's own instant and writes it to that visit only", async () => {
     const s = addVisit({ ...OLD, visits: [{ ...VISIT1, leadUp: { weather: [], station: null, gauge: null } }] },

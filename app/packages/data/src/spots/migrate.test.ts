@@ -222,6 +222,26 @@ describe("no lock-out (T1317 review): every oddity converts, is carried, and is 
                               "entry 3 is not a spot: left in the old file"]);
   });
 
+  it("an old entry with no day of its own but a visits list is still an old spot: converted, its notes and photos kept", () => {
+    const { visitedAt: _d, ...o }: Raw = { ...old("app-one.spots")[0]!, visits: [later()] };
+    const got = convertSpots([o]);
+    const n = got.spots[0]!;
+    expect([n.about, n.visits.map((v) => v.id), allPhotos(n)]).toEqual(["Two on a bead under the rapids.",
+      ["spot_one", "visit_late"], ["photos/spot_one-1-mwhy.jpg"]]);
+    expect(n).not.toHaveProperty("notes");
+    expect(got.said).toEqual(["spot spot_one has no day: kept with the spot's"]);
+  });
+
+  it("two spots with one id: the later renamed, the same way every time, its visits and photo names unchanged", () => {
+    const a = old("app-one.spots")[0]!;
+    const got = convertSpots([a, { ...a, photos: ["photos/spot_one-9-zz.jpg"] }, a]);
+    expect(got.spots.map((s) => [s.id, s.visits[0]!.id, s.visits[0]!.photos])).toEqual([
+      ["spot_one", "spot_one", ["photos/spot_one-1-mwhy.jpg"]], ["spot_one-2", "spot_one", ["photos/spot_one-9-zz.jpg"]],
+      ["spot_one-3", "spot_one", ["photos/spot_one-1-mwhy.jpg"]]]);
+    expect(got.said).toEqual(["two spots spot_one: the later kept as spot_one-2", "two spots spot_one: the later kept as spot_one-3"]);
+    expect(convertSpots(got.spots)).toEqual({ spots: got.spots, said: [] });
+  });
+
   it("only a list that is not one is refused", () => {
     expect(() => convertSpots({ spots: [] })).toThrow("The saved spots could not be converted: the file is not a list.");
   });
@@ -314,14 +334,47 @@ describe("the store converts an older app's file once (T1317)", () => {
     expect(fs.files.has(NEW) || fs.files.has(MARK)).toBe(false);                 // no new file, no marker
   });
 
-  it("converted once, never again: a lost new file and .bak read as the v1 store's did (said once), never the old file", async () => {
+  it("converted once: a new file SET ASIDE (said then) leaves no spots, as the v1 store did; the old file is not read", async () => {
     const fs = memFs({ [OLD]: file("app-one.spots") });
     await open(fs).list();
     fs.files.set(NEW, "[{\"id\":");
     fs.files.delete(`${NEW}.bak`);
     await expect(open(fs).list()).rejects.toThrow("kept as spots-v2.spots.corrupt-99");
+    expect(fs.files.get(`${NEW}.set-aside`)).toBe(`${NEW}.corrupt-99`);
+    reported = [];
     expect(await open(fs).list()).toEqual([]);
+    expect(reported).toEqual([]);
     expect(fs.files.get(`${NEW}.corrupt-99`)).toBe("[{\"id\":");
+    // the next save starts the new file again; the note goes with it
+    await open(fs).put(conv(old("app-three.spots"))[0]!);
+    expect(fs.files.has(`${NEW}.set-aside`)).toBe(false);
+  });
+
+  it("converted once, then the new file GONE with nothing set aside (a backup without it): the old file read again, said", async () => {
+    const fs = memFs({ [OLD]: file("app-one.spots") });
+    await open(fs).list();
+    for (const n of [NEW, `${NEW}.bak`, `${NEW}.writing`]) fs.files.delete(n);
+    reported = [];
+    expect((await open(fs).list()).map((x) => x.id)).toEqual(["spot_one"]);
+    expect(reported).toEqual(["Spots: spots-v2.spots was gone after the conversion, with nothing set aside; the older "
+      + "app's file (spots.spots) is read again"]);
+    expect(fs.files.has(NEW)).toBe(true);
+  });
+
+  it("(T1317 review) remove takes one spot of two once sharing an id, and only that spot's photos", async () => {
+    const a = old("app-one.spots")[0]!;
+    const fs = memFs({ [OLD]: JSON.stringify([a, { ...a, photos: ["photos/spot_one-9-zz.jpg"] }]) });
+    const removed: string[] = [];
+    await open(fs).list();
+    await open(fs, removed).remove("spot_one-2");
+    expect((await open(fs).list()).map((x) => x.id)).toEqual(["spot_one"]);
+    expect(removed).toEqual(["photos/spot_one-9-zz.jpg"]);
+    // a photo two spots hold is never deleted with one of them
+    const shared = memFs({ [OLD]: JSON.stringify([a, a]) });
+    const gone: string[] = [];
+    await open(shared).list();
+    await open(shared, gone).remove("spot_one-2");
+    expect(gone).toEqual([]);
   });
 
   it("a whole .writing of the new file that the reader refuses is kept aside and said, never removed", async () => {

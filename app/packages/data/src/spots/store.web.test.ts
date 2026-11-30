@@ -103,6 +103,21 @@ describe("(T1317, T1334) spots and folders in a browser", () => {
       expect(m.get("canifishthis.folders.v1")).toBe("[{\"id\":\"f\",\"name\":\"Lakes\"}]");
       m.set("canifishthis.folders.v1", "{torn");
       expect(() => openFolders().load()).toThrow(/The spot folders could not be read/);
+      // (T1317 review) converted, then the new key gone with nothing set aside: the old key read again, and said
+      const said: unknown[] = [];
+      const stop = setFailureSink((e) => { said.push(e); });
+      m.delete("canifishthis.spots.v2");
+      m.delete("canifishthis.spots.v2.bak");
+      expect((await openSpots().list()).map((x) => x.id)).toEqual(["o"]);
+      expect(said.map((e) => (e as Error).message)).toEqual(["Spots: canifishthis.spots.v2 was gone after the conversion, "
+        + "with nothing set aside; the older app's file (canifishthis.spots.v1) is read again"]);
+      // set aside (unreadable, said then): no spots, the old key not read
+      m.set("canifishthis.spots.v2", "{torn");
+      await expect(openSpots().list()).rejects.toThrow(/kept as canifishthis\.spots\.v2\.corrupt-/);
+      m.delete("canifishthis.spots.v2.bak");
+      expect(await openSpots().list()).toEqual([]);
+      expect(said).toHaveLength(1);
+      stop();
     } finally {
       Object.defineProperty(globalThis, "localStorage", { value: was, configurable: true });
     }

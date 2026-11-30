@@ -23,7 +23,8 @@ function memFs(init: Record<string, string> = {}) {
 }
 
 /** The least a stored spot is (T1317): an id and one visit, with a day and a photo list. */
-const spot = (id: string, title = id) => ({ id, title, visits: [{ id, visitedAt: 1, photos: [] }] } as unknown as Spot);
+const spot = (id: string, title = id) =>
+  ({ id, title, about: "", folder: null, visits: [{ id, visitedAt: 1, notes: "", photos: [] }] } as unknown as Spot);
 const ids = (s: Spot[]) => s.map((x) => x.id);
 
 describe("the spots store core (P01)", () => {
@@ -31,14 +32,14 @@ describe("the spots store core (P01)", () => {
     const fs = memFs({ "s.json": "{not json" });
     const store = openSpotsWith(fs, "s.json", () => 42);
     await expect(store.put(spot("a"))).rejects.toBeInstanceOf(SpotsCorrupt);
-    expect([...fs.files.entries()]).toEqual([["s.json.corrupt-42", "{not json"]]);
+    expect([...fs.files.entries()]).toEqual([["s.json.corrupt-42", "{not json"], ["s.json.set-aside", "s.json.corrupt-42"]]);
   });
 
   it("(T307) an EMPTY recovery copy is not read as no spots: kept aside and SpotsCorrupt raised (T446 emptied files)", async () => {
     const fs = memFs({ "s.json.bak": "" });
     const store = openSpotsWith(fs, "s.json", () => 7);
     await expect(store.list()).rejects.toBeInstanceOf(SpotsCorrupt);
-    expect([...fs.files.keys()]).toEqual(["s.json.bak.corrupt-7"]);
+    expect([...fs.files.keys()]).toEqual(["s.json.bak.corrupt-7", "s.json.set-aside"]);
     await store.put(spot("a"));                         // the next save is not wedged
     expect(ids(await store.list())).toEqual(["a"]);
   });
@@ -47,7 +48,7 @@ describe("the spots store core (P01)", () => {
     const fs = memFs({ "s.json.bak": "{not json" });
     const store = openSpotsWith(fs, "s.json", () => 7);
     await expect(store.put(spot("a"))).rejects.toBeInstanceOf(SpotsCorrupt);
-    expect([...fs.files.keys()]).toEqual(["s.json.bak.corrupt-7"]);
+    expect([...fs.files.keys()]).toEqual(["s.json.bak.corrupt-7", "s.json.set-aside"]);
     await store.put(spot("a"));                         // the next save is not wedged
     expect(ids(await store.list())).toEqual(["a"]);
   });
@@ -86,8 +87,8 @@ describe("the spots store core (P01)", () => {
     const store = openSpotsWith(memFs(), "s.json");
     await store.put(spot("a", "old"));
     await store.put(spot("a", "edited"));
-    await store.patch("a", (s) => ({ ...s, weather: "filled" } as unknown as Spot));
-    expect(await store.get("a")).toEqual({ ...spot("a", "edited"), weather: "filled" });
+    await store.patch("a", (s) => ({ ...s, updatedAt: 5 }));
+    expect(await store.get("a")).toEqual({ ...spot("a", "edited"), updatedAt: 5 });
   });
 
   it("a save keeps the previous file as .bak", async () => {
