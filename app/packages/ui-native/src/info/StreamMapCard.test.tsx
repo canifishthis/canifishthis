@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text, View } from "react-native";
-import { mainStem, streamMapView, type WaterFactsOf } from "@app/core";
+import { infoMapLock, mainStem, streamMapView, type WaterFactsOf } from "@app/core";
 import type { StreamMapModel } from "@app/ui";
 import { LIGHT } from "../theme";
 
@@ -114,9 +114,8 @@ describe("(T1332 review, W46) a failure of the card's map", () => {
 });
 
 describe("(T1332, owner) the card's map is held to its water", () => {
-  it("handed the water's box with half its span again each side", () => {
+  it("handed core's lock for its water's box in a 220 px card", () => {
     render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} />);
-    const [w, s, e, n] = JSON.parse(screen.getByTestId("mini-map-lock").textContent!) as number[];
-    [w, s, e, n].forEach((v, i) => expect(v).toBeCloseTo([-124.77, 49.135, -124.09, 49.395][i]!, 9));
+    expect(JSON.parse(screen.getByTestId("mini-map-lock").textContent!)).toEqual(infoMapLock([-124.6, 49.2, -124.26, 49.33], 220));
   });
 });

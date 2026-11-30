@@ -229,7 +229,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const box = useWaterBox(source, lakeMap ? item : null);
   const mapCamera = useMemo(() => (box ? fitCamera(box, 15, 340, DEPTH_MAP_HEIGHT, 24) : null), [box]);
   // (owner 2026-11-30) the pinned map is held to the lake: a pan or a zoom out stops around it
-  const mapLock = useMemo(() => (box ? infoMapLock(box) : null), [box]);
+  const mapLock = useMemo(() => (box ? infoMapLock(box, DEPTH_MAP_HEIGHT) : null), [box]);
   // (T1332 U-map, M2 + R3) A STREAM'S MAP CARD: its sea-run reach and what is along it, on the release's own lines
   const lines = useReleaseLines(loader);
   const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null });

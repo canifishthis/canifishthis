@@ -81,7 +81,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
   const { ink, paper } = infoMarkColours(theme);
   const showMap = view.map && !!tiles && !!camera;
   // (owner 2026-11-30) the map is held to this water: a pan or a zoom out stops around it
-  const lock = useMemo(() => (box ? infoMapLock(box) : null), [box]);
+  const lock = useMemo(() => (box ? infoMapLock(box, STREAM_MAP_HEIGHT) : null), [box]);
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its reach line or numbers
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };

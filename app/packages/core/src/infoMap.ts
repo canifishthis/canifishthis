@@ -128,12 +128,23 @@ export function streamMapView(facts: WaterFactsOf | null, o: { readonly stem: St
 
 /**
  * (T1332, owner 2026-11-30: "lock the bbox of the map around the waterbody") THE BOX AN INFO CARD'S MAP IS HELD TO: the
- * water's box [w, s, e, n] with half its span again on every side (at least `MIN_LOCK_PAD` degrees), so the card's first,
- * fitted view lies inside it and a pan or a zoom out never leaves the water.
+ * water's box [w, s, e, n] first widened (or heightened) to the SHAPE of the card's map at its widest (`INFO_MAP_WIDEST`
+ * by `heightPx`, in the map's own Mercator measure), then given half its span again on every side (at least
+ * `MIN_LOCK_PAD` degrees). A long, narrow lake in a wide, short card would otherwise be held to a box narrower than the
+ * view that fits it, and the map would zoom in to obey (seen on Chehalis Lake). A pan or a zoom out stops around the water.
  */
 export const MIN_LOCK_PAD = 0.01;
-export function infoMapLock(box: readonly [number, number, number, number]): readonly [number, number, number, number] {
+/** The widest an Info card's map is drawn, px (a tablet's column): the lock is shaped for it, so a narrower card fits too. */
+export const INFO_MAP_WIDEST = 800;
+const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+const mercLat = (y: number) => (360 / Math.PI) * Math.atan(Math.exp((y * Math.PI) / 180)) - 90;
+export function infoMapLock(box: readonly [number, number, number, number], heightPx: number):
+    readonly [number, number, number, number] {
   const [w, s, e, n] = box;
-  const px = Math.max((e - w) / 2, MIN_LOCK_PAD), py = Math.max((n - s) / 2, MIN_LOCK_PAD);
-  return [w - px, Math.max(s - py, -85), e + px, Math.min(n + py, 85)];
+  const aspect = INFO_MAP_WIDEST / heightPx;
+  const cx = (w + e) / 2, cy = (mercY(s) + mercY(n)) / 2;
+  let dx = e - w, dy = mercY(n) - mercY(s);
+  if (dx < dy * aspect) dx = dy * aspect; else dy = dx / aspect;
+  const px = Math.max(dx, 2 * MIN_LOCK_PAD), py = Math.max(dy, 2 * MIN_LOCK_PAD);   // the span, then half of it each side
+  return [cx - px, Math.max(mercLat(cy - py), -85), cx + px, Math.min(mercLat(cy + py), 85)];
 }

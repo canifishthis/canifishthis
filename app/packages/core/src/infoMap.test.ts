@@ -120,10 +120,20 @@ describe("the stream's numbers, clustered", () => {
 });
 
 describe("(T1332, owner) an Info card's map is held to its water", () => {
-  it("the water's box with half its span again each side; a tiny water at least 0.01 degrees", async () => {
+  it("the box shaped to the card at its widest, then half its span again each side; it always holds the water", async () => {
     const { infoMapLock } = await import("./infoMap");
-    const near = (got: readonly number[], want: number[]) => got.forEach((v, i) => expect(v).toBeCloseTo(want[i]!, 9));
-    near(infoMapLock([-125.6, 50.0, -125.4, 50.1]), [-125.7, 49.95, -125.3, 50.15]);
-    near(infoMapLock([-122.3, 49.30, -122.299, 49.3005]), [-122.31, 49.29, -122.289, 49.3105]);
+    // a long, narrow lake (north-south) in a 168 px card: widened east-west until its shape is 800 x 168, then padded
+    const lake = [-121.95, 49.45, -121.90, 49.60] as const;
+    const [w, s, e, n] = infoMapLock(lake, 168);
+    expect([w < lake[0], s < lake[1], e > lake[2], n > lake[3]]).toEqual([true, true, true, true]);
+    const my = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180 / Math.PI;
+    expect((e - w) / (my(n) - my(s))).toBeCloseTo(800 / 168, 6);
+    // the padded span is twice the shaped one: the lake's height, doubled, in Mercator
+    expect(my(n) - my(s)).toBeCloseTo(2 * (my(49.60) - my(49.45)), 6);
+    // a long east-west river in a 220 px card: heightened instead, padded the same way
+    const river = [-124.6, 49.2, -124.26, 49.33] as const;
+    const [rw, rs, re, rn] = infoMapLock(river, 220);
+    expect((re - rw) / (my(rn) - my(rs))).toBeCloseTo(800 / 220, 6);
+    expect([rw < river[0], rs < river[1], re > river[2], rn > river[3]]).toEqual([true, true, true, true]);
   });
 });

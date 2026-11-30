@@ -10,7 +10,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
-import { decodeLakeFacts, type LakeFacts } from "@app/core";
+import { decodeLakeFacts, infoMapLock, type LakeFacts } from "@app/core";
 import { STYLE_META } from "@app/map";
 import { DEPTH_CARD_GROUPS } from "./InfoPanels";
 import type { ItemId, SectionId } from "@app/data";
@@ -80,10 +80,9 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     mount(source("stream", [12], null));
     expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
   });
-  it("(T1332, owner) the pinned map is held to the lake: its box with half its span again each side", async () => {
+  it("(T1332, owner) the pinned map is held to the lake: core's lock for its box in the 168 px map", async () => {
     mount(source("lake", [12]));
-    const [w, s, e, n] = JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!) as number[];
-    [w, s, e, n].forEach((v, i) => expect(v).toBeCloseTo([-122.6, 49.25, -122.2, 49.45][i]!, 9));
+    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, 168));
   });
   it("Show on map hands over the water's box", async () => {
     const seen: unknown[] = [];
