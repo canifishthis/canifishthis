@@ -95,3 +95,6 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
   (2026-11-30), meaning this chat; the spot-design chat ran it first at his word (#468, 12 tickets, -532 lines).
 - [x] 2026-11-30 — access_points puts water-facts at 238,869 B, over its 235,000 gate (names cost most of it): keep
   names and raise the gate, or drop names? → "Keep names, gate 250,000" (2026-11-30): gate 250,000 in release/build.py.
+- [x] 2026-11-30 — Info UI pictures: no local release can show water facts (no core `items_digest` before T1332) → "C: web
+  pictures now, device later" (2026-11-30): web shots from a scratch copy of the release (the one true `items_digest` row
+  added there only); the device shots of clustering and the dashed reach line wait for the 0.11.0 data release.
