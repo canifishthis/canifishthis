@@ -341,9 +341,10 @@ describe("the style adapter (platform-free: one implementation, tested for what 
     // (T1289) a lake's fill and shore carry the depth bands' zoom step (`edgeClears`) in every mode, flat outside the
     // Depth colouring: the same opacity on both sides of it, read here as that one opacity
     const unstep = (v: unknown) => {
-      if (!(Array.isArray(v) && v[0] === "interpolate" && v[3] === 10.999)) return v;
-      expect(v[4]).toEqual(v[6]);
-      return v[4];
+      // (T1307) a zoom STEP at the bands' zoom (`step`, input, default, stop, out): the same opacity either side
+      if (!(Array.isArray(v) && v[0] === "step" && v[3] === 11)) return v;
+      expect(v[2]).toEqual(v[4]);
+      return v[2];
     };
     const dimmed = (base: unknown, k: number) => ["case", water, ["*", base, k], base];
     const seen: Record<string, unknown> = {};
