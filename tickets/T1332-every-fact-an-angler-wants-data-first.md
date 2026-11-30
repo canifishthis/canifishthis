@@ -65,6 +65,10 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [x] 2026-11-30 — Release files: three by licence, or one? → "it shoul djust be a single release file i think" and
   "should handle credits the same way we have handled other credits in the past? communicate with the data reformat chat
   too" (2026-11-30): ONE file `water-facts`, each source credited on the Credits page + NOTICE as before.
+- [x] 2026-11-30 — One file vs the T1333 rule ("an ODbL file ... never merged into an OGL file"): three files, one file
+  without OSM / CABD, or one file with all? → "all other data for fetching is not split by license so it feels weird for
+  this one to be. instead we watn consistency." (2026-11-30): ONE file, all tables, as core's OSM `place` table:
+  the OSM tables (`access_osm`, `falls_osm`) listed by entry in data/LICENSE-ODbL.md, CABD credited per source.
 - [x] 2026-11-30 — The app now reads a new release file after 0.10.0 shipped (app-reads check): A set app.json to 0.11.0
   now (the number `release --cut` computes; a one-time W48 exception), B wait for the cut. → A "Set 0.11.0 now"; owner:
   "we need the new data in to make ore changes we want in 0.11.0" (2026-11-30).
