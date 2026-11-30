@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import ladder
+from .depth_zoom import DEPTH_START_ZOOM
 
 
 @dataclass(frozen=True)
@@ -206,7 +207,7 @@ WATER: tuple[LayerSpec, ...] = (
             "still no id, no highlight, no regulation, no search.",
     ),
     LayerSpec(
-        name="depth_contour", geometry="line", ladder="contour", minzoom=11,
+        name="depth_contour", geometry="line", ladder="contour", minzoom=DEPTH_START_ZOOM,
         attrs=("item", "depth_m", "index", "banded"),
         why="(T1268) The lake depth lines of the Province's 2001 vector depth sheets, ONLY those whose placing is "
             "frozen in data/curated/bathymetry/placings.json (`pipeline.bathymetry.placed_contours`): placed by "
@@ -220,7 +221,7 @@ WATER: tuple[LayerSpec, ...] = (
             "(retired, T1268) and those apps draw no depth lines.",
     ),
     LayerSpec(
-        name="depth_band", geometry="polygon", ladder="none", minzoom=11, decorative=True,
+        name="depth_band", geometry="polygon", ladder="none", minzoom=DEPTH_START_ZOOM, decorative=True,
         attrs=("colour_m",),
         why="(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum "
             "showing depth\"; option A, a blue ramp, darker = deeper) THE DEPTH COLOUR BANDS: each placed chart's own "

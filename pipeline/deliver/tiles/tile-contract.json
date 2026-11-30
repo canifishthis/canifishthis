@@ -111,7 +111,7 @@
       "featureId": "item",
       "decorative": false,
       "mvtId": false,
-      "minzoom": 11,
+      "minzoom": 8,
       "maxzoom": 13,
       "ladder": "contour",
       "flows": null
@@ -124,7 +124,7 @@
       "featureId": null,
       "decorative": true,
       "mvtId": false,
-      "minzoom": 11,
+      "minzoom": 8,
       "maxzoom": 13,
       "ladder": "none",
       "flows": null

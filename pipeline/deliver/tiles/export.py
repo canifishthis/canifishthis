@@ -1187,6 +1187,7 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
         print(f"  {'depth_contour':<16} <- making the placed depth lines: {why}", flush=True)
         placed_contours.make(frozen, build_dir=build_dir, out=placed, inputs=inputs)
         lines = placed_contours.require_current(placed, inputs=inputs)
+    from pipeline.deliver.tiles import depth_zoom
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
     write, close = _writer(out_dir, spec)
     nbytes = 0
@@ -1195,24 +1196,36 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
             nbytes += len(raw)
             f = orjson.loads(raw)
             p = f["properties"]
+            line = LineString(f["geometry"]["coordinates"])
+            geo = _to4326(line, tf)
             # each line's zoom and index: the per-sheet ladder on its NATIVE unit (`ladder.sheet_ladder`), decided once
-            # by the placed-lines step from the whole sheet's levels
-            write(_to4326(LineString(f["geometry"]["coordinates"]), tf),
-                  {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
-                   # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
-                   "banded": 1 if p["banded"] else None},
-                  max(int(p["minzoom"]), spec.minzoom))
+            # by the placed-lines step from the whole sheet's levels; (T1301 B) an index line from the depth layers'
+            # first zoom, and no line before it is a pixel long (`depth_zoom.line_zoom`)
+            z = depth_zoom.line_zoom(int(p["minzoom"]), bool(p["index"]), line.length, geo["coordinates"][0][1],
+                                     spec.maxzoom)
+            write(geo, {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
+                        # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
+                        "banded": 1 if p["banded"] else None}, z)
     n = close()
     print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
-    # (T1289) the bands: every feature drawn from the lines' first zoom, carrying only the depth its colour stands for
+    # (T1289) the bands, carrying only the depth its colour stands for; (T1301 B) each PART its own feature, from the
+    # zoom it is a pixel across, a lake's largest part from the layers' first zoom (`depth_zoom.band_part_zooms`)
     from shapely.geometry import shape
     write, close = _writer(out_dir, band_spec)
     nbytes = 0
+    by_item: dict = {}
     with (lines.parent / "bands.geojsonl").open("rb") as fh:
         for raw in fh:
             nbytes += len(raw)
             f = orjson.loads(raw)
-            write(_to4326(shape(f["geometry"]), tf), {"colour_m": f["properties"]["colour_m"]}, band_spec.minzoom)
+            g = shape(f["geometry"])
+            for part in (list(g.geoms) if hasattr(g, "geoms") else [g]):
+                lat = tf.transform(*part.exterior.coords[0])[1]
+                by_item.setdefault(f["properties"]["item"], []).append(
+                    (part.area, lat, (part, f["properties"]["colour_m"])))
+    for item in sorted(by_item):
+        for z, (part, colour) in depth_zoom.band_part_zooms(by_item[item], band_spec.maxzoom):
+            write(_to4326(part, tf), {"colour_m": colour}, z)
     nb = close()
     print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
     return {"depth_contour": n, "depth_band": nb}
