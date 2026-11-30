@@ -498,20 +498,25 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       vi.restoreAllMocks();
     });
 
-  it("(T1310) a phone with the system's downloader never fetches the map assets file by file: a manifest without their pack fails with words",
+  it("(T1310) an update whose map assets did not change keeps the folder the phone holds: staged on the system's downloader, nothing fetched in the app",
     async () => {
-      const r1 = fixtureRelease("plain");
+      // the 2026-11-30 emulator run: refusing the assets step on a phone failed EVERY such update ("no way to fetch them"):
+      // it runs on every install, keeping or copying the folder, and fetches only files missing from it
+      const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
       const v1 = tileVersion(r1, "aaaaaaaaaaaa");
-      const at = withTiles(r1, v1, { id: "map-assets-1", body: { "fonts/a/0-255.pbf": "glyphs" } });   // no pack
-      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at, []));
+      const body = { "fonts/a/0-255.pbf": "glyphs" };
+      const at1 = withTiles(r1, v1, { id: "map-assets-1", body }), at2 = withTiles(r2, v1, { id: "map-assets-1", body });
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at2, []));
       const app: string[] = [];
-      const booting = bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
-                                    platform: phoneBg(fs, dm.native), fetch: releaseFetch(BASE, at, app), background: dm.native });
-      booting.catch(() => {});
+      const boot = (f: typeof fetch, platform: ReleasePlatform) => bootRelease({ manifestUrl: `${BASE}manifest.json`,
+        releaseBase: BASE, wasmBase: "", platform, fetch: f, manifestTimeoutMs: 1000, deferUpdate: true, background: dm.native });
+      await boot(releaseFetch(BASE, at1, []), phone(fs));               // installed, its map assets with it
+      const session = await boot(releaseFetch(BASE, at2, app), phoneBg(fs, dm.native));
+      const staging = session.stage(session.latest!, undefined, { metered: true });
       await settle(() => dm.jobs.size > 0);
       await dm.run();
-      await expect(booting).rejects.toThrow(/assets map-assets-1: no way to fetch them/);
-      expect(app.filter((u) => u.includes("map-assets-1"))).toEqual([]);
+      expect(await staging).toMatchObject({ kind: "staged", held: { assets: "map-assets-1" } });
+      expect(app).toEqual([`${BASE}manifest.json`]);
     });
 
   it("(T585 F12) a set staged earlier is APPLIED by the cold start that opens it — said once — and web and phone end on one data_release",

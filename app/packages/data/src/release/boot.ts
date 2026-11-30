@@ -401,12 +401,6 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       throw new Error(`the system's downloader would not take the download: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
-  /**
-   * (T1310) The phone's install fetches nothing in the app: the map assets come in their pack (a big file, every manifest
-   * the pipeline writes has one); a manifest without it fails with words ("no way to fetch them"), never ~780 requests
-   * from the app. Only a build without the system's downloader (none ships) fetches them file by file.
-   */
-  const assetsRaw = dev.background ? undefined : rawFetch(f);
   /** (T272) A first run's last install progress, and its second stage's open steps (none on a later launch). */
   let last: Progress | null = null;
   let openStep: (done: number) => void = () => {};
@@ -440,7 +434,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     await handOver(latest, old, metered);
     o.onStage?.("install");
     held = await install(latest, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk,
-                         () => writeHeld(dev.fs, PREVIOUS, old), assetsRaw, dev.look);
+                         () => writeHeld(dev.fs, PREVIOUS, old), rawFetch(f), dev.look);
   }
   if (!held) {
     if (!latest) throw new BootError(`first run: the manifest could not be read (${unread ?? "no answer"})`, true);
@@ -471,7 +465,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       if (!downAt && p.of > 0 && p.bytes >= p.of) { downAt = clockNow(); console.info(`[setup] downloaded in ${downAt - t0} ms`); }
       last = p;
       o.onProgress?.(p);
-    }, dev.toDisk, undefined, assetsRaw, dev.look);
+    }, dev.toDisk, undefined, rawFetch(f), dev.look);
     console.info(`[setup] installed ${clockNow() - (downAt || t0)} ms after the last byte`);
     // (T272) THE SECOND STAGE goes on through opening the set: the manifest, paint, core (the steps below)
     const p = last as Progress | null;    // set by the callback above
@@ -599,7 +593,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       await handOver(next, now, remetered ?? so.metered ?? true);
       stagingOf = next;
       const h = await install(next, dev.fs, dev.download, o.releaseBase, now, onProgress, dev.toDisk,
-                              () => writeHeld(dev.fs, PREVIOUS, now), assetsRaw, dev.look);
+                              () => writeHeld(dev.fs, PREVIOUS, now), rawFetch(f), dev.look);
       // (T722 F6) after each install: what it made (a new tile folder, the new rule book) is marked with the rest
       await outOfBackup(o.noBackup, dev, next);
       staged = h;
