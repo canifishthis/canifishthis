@@ -660,6 +660,9 @@ class Generated(_Tree):
     bundle: Annotated[Path, At("bundle")]
     #: A deliverable: the tiles stage's output (`pipeline.deliver.tiles`).
     tiles: Annotated[Path, At("tiles")]
+    #: (T1332) The facts stage's sidecar (`pipeline.atlas.water_facts`): the fetched per-water sources linked to the
+    #: atlas's waters, one directory per atlas build (`water_facts.sqlite`, `report.json`); the deliver step packs it.
+    water_facts: Annotated[Path, At("water_facts")]
     #: The added-streams review artifacts (`pipeline.atlas.waters.added_streams`): the mapcheck / verify_map html, the
     #: demo gpkg, the OSM candidates.
     added_streams: Annotated[Path, At("added_streams")]
@@ -1270,7 +1273,7 @@ def _load_generated_under(config: Path | None, root: Path) -> Generated:
 
 #: what `make_generated_root` never copies: the build products (gigabytes each; one atlas build is 10 GB) and the run-timing
 #: base. A sandbox that needs a build names the one it serves (`CURATION_BUILD`, `vintage.Target`).
-BUILD_PRODUCTS = ("atlas", "reaches", "bundle", "tiles", "side", "runtiming")
+BUILD_PRODUCTS = ("atlas", "reaches", "bundle", "tiles", "water_facts", "side", "runtiming")
 
 
 def _generated_names(block: dict, at: str = "") -> list[str]:
