@@ -50,6 +50,8 @@ export * from "./basin";
 export * from "./basinDays";
 export * from "./forecastRow";
 export * from "./lakeColour";
+// (T1332) one water's facts (the Info tab's data; no UI yet)
+export * from "./useWaterFacts";
 export * from "./salmonColour";
 export * from "./runTiming";
 export * from "./release";

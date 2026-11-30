@@ -28,6 +28,20 @@ export interface CaptureOptions {
 /** The water picked on the map. `section` is used to look things up while capturing and is never stored. */
 export interface CaptureWater { section: SectionId; item: ItemId | null; name: string | null }
 
+/**
+ * (T1317) A water picked on the map: the tapped section's water, and EVERY section of it to light. The tile's feature
+ * is one section; lighting only that left a long stream looking like a short one, and the reader could not tell which
+ * water they had chosen (owner 2026-11-29). A tap that belongs to no water lights just what was tapped.
+ */
+export interface PickedWater extends CaptureWater { lit: readonly SectionId[] }
+
+export async function pickedWater(source: Pick<WaterSource, "waterFor" | "water">, section: SectionId): Promise<PickedWater> {
+  const found = await source.waterFor(section);
+  const whole = found ? await source.water(found.item) : null;
+  const lit = whole && whole.sections.length > 0 ? whole.sections : [section];
+  return { section, item: found?.item ?? null, name: found?.name ?? null, lit };
+}
+
 export interface CaptureSpotApi {
   /** When they were there. Starts at now: the common case, and a default nobody has to touch. */
   visitedAt: number;

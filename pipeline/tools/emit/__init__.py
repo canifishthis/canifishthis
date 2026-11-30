@@ -18,6 +18,9 @@ source, never typed twice.
                    the committed trout fixture release — the app's trout reader reproduces them, T810 V-py)
     gear_words     app/packages/core/src/gearWords.generated.ts            (what a terminal-attachment count is called: the
                    labels', the Gear tab's and the Methods tab's one noun, T1085)
+    water_facts    app/packages/core/src/waterFacts.generated.ts            (the water facts contract, T1332)
+                   + app/fixtures/water-facts/                             (its one shared fixture: input -> the three
+                   release files the encoder writes + the decoded values both sides must reach)
 
 Each still runs alone: `python -m pipeline.tools.emit.<name> [--check]`.
 """

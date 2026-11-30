@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { runGauges } from "../../src/gauges/publish";
+import { parseShard } from "../../src/gauges/shards";
 import { compareTrees, dirStore, fixtureFetch, loadRecording, readTree, runPython, seedInto } from "./node";
 
 export async function parity(fixtures: string, notify?: string) {
@@ -68,6 +69,18 @@ if (isMain && process.argv[2]) {
  *   (index.json `forecastIssuedAt` was one until T557 removed Python's second key: it is compared as is.) */
 export function normalizeIntended(py: Map<string, string>, ts: Map<string, string>): string[] {
   const notes: string[] = [];
+  // (T1337) the station files are in shards now (shards/<hex>.json): laid back out as <station>.json, the files the Python
+  // writes, over whatever per-station seed files the run did not touch (the migration reads them, nothing rewrites them)
+  const shardKeys = [...ts.keys()].filter((k) => /^shards\/[0-9a-f]{2}\.json$/.test(k)).sort();
+  if (shardKeys.length) {
+    for (const k of [...ts.keys()]) if (/^\d{2}[A-Z]{2}\d{3}\.json$/.test(k)) ts.delete(k);
+    let n = 0;
+    for (const k of shardKeys) {
+      for (const [st, text] of Object.entries(parseShard(k, ts.get(k)!))) { ts.set(`${st}.json`, text); n++; }
+      ts.delete(k);
+    }
+    notes.push(`shards: ${shardKeys.length} shard object(s) laid out as ${n} station file(s)`);
+  }
   const th = ts.get("priv/temp_history.json");
   if (th !== undefined) {
     if (ts.has("temp_history.json")) throw new Error("temp_history.json is still published");

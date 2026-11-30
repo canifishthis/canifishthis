@@ -1,0 +1,61 @@
+{
+ "about": "(T1332) THE WATER FACTS SHARED FIXTURE's input, written by hand: an invented sidecar (rows in sidecar form, item_id first, an enum by its member's name), its waters by ord (`items`: [item_id, kind], ord = index), and the chart depths the release's lake-facts would give (`charts`: item_id -> [deepest line in 0.1 m, survey year or null]). `python -m pipeline.tools.emit.water_facts` writes the three .bin files and expected.json from it.",
+ "handles": "0123456789abcdef",
+ "items": [
+  ["fixture:alpha-creek", "stream"],
+  ["fixture:beta-lake", "lake"],
+  ["fixture:gamma-river", "stream"],
+  ["fixture:delta-lake", "lake"],
+  ["fixture:epsilon-marsh", "wetland"],
+  ["fixture:zeta-creek", "stream"],
+  ["fixture:eta-lake", "lake"],
+  ["fixture:theta-slough", "stream"],
+  ["fixture:iota-creek", "stream"],
+  ["fixture:kappa-lake", "lake"],
+  ["fixture:lambda-creek", "stream"]
+ ],
+ "charts": {"fixture:delta-lake": [212, 1975], "fixture:eta-lake": [95, null], "fixture:beta-lake": [400, 1990]},
+ "tables": {
+  "species": [
+   ["fixture:alpha-creek", "RB", 121, 1], ["fixture:alpha-creek", "CT", null, 0],
+   ["fixture:beta-lake", "RB", 124, 0], ["fixture:beta-lake", "KO", 110, 0],
+   ["fixture:gamma-river", "RB", 99, 0], ["fixture:gamma-river", "CH", 123, 1], ["fixture:gamma-river", "CO", 118, 1],
+   ["fixture:zeta-creek", "DV", 101, 0], ["fixture:lambda-creek", "CM", 125, 1]
+  ],
+  "reach": [
+   ["fixture:alpha-creek", "lower", 123, 1, "none", null, null],
+   ["fixture:gamma-river", "whole", null, 0, "whole", null, 0],
+   ["fixture:theta-slough", null, null, null, "lower", 7, 0]
+  ],
+  "falls": [
+   ["fixture:alpha-creek", 5, "Little Falls", null],
+   ["fixture:gamma-river", 52, "Big Falls", 12], ["fixture:gamma-river", 310, null, 6]
+  ],
+  "dams": [["fixture:zeta-creek", 0, "Zeta Dam", 15]],
+  "rapids": [["fixture:gamma-river", 140, "Hells Gate Rapids"]],
+  "stream": [
+   ["fixture:alpha-creek", "creek", 3, 87, 215, 120, 450, 142, 21],
+   ["fixture:gamma-river", "large river", 7, 12045, 542, 5, 1800, 168, 40],
+   ["fixture:theta-slough", "small creek", 1, 12, null, 2, -3, null, null]
+  ],
+  "stream_lakes": [
+   ["fixture:gamma-river", 80, "fixture:delta-lake"], ["fixture:gamma-river", 200, "fixture:beta-lake"]
+  ],
+  "lake": [
+   ["fixture:beta-lake", 455, null, 98, 160, 98, 52, 98, 30, 99, 812, 123, 4321],
+   ["fixture:delta-lake", null, null, null, 80, 101, null, null, null, null, -4, 52, null]
+  ],
+  "access": [
+   ["fixture:beta-lake", 2, "concrete", "2wd", 24, 1, 1],
+   ["fixture:gamma-river", null, null, "4wd", null, null, 0]
+  ],
+  "access_osm": [["fixture:beta-lake", 1, "gravel", 1, 0]],
+  "falls_osm": [["fixture:alpha-creek", 44, "Osm Falls", 8]],
+  "fishways": [["fixture:gamma-river", 60, "Gamma Fishway"], ["fixture:gamma-river", 75, null]]
+ },
+ "coding_vectors": [
+  [0, 1, 1, 0, 1, 0, 0, 0, 1],
+  [3, null, 300, 70000, null, 0, 5],
+  [100, 90, 95, null, 120, 4294967295]
+ ]
+}

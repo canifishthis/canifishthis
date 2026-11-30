@@ -12,8 +12,8 @@ Nothing here reads the live FWA files or the live curated tree:
     `data/source` (T1333: one file per dataset, `SOURCE_LAYERS` names), in FWA's own columns and types (the layers
     `pipeline.atlas` reads: streams, lakes, wetlands, manmade_waterbodies, named_watersheds,
     wildlife_management_units, fishery_management_areas, the area layers; the coast: assessment_watersheds,
-    river_polygons), so the atlas build and the tile step (T1333 2b) run over them UNCHANGED. The stage T1333 has not
-    moved yet (the bundle) reads its layers from the old one-file layout, written beside it (`LEGACY`);
+    river_polygons), so the atlas build and the tile step (T1333 2b) run over them UNCHANGED. The bundle reads its copy
+    of the same tree (`write_source`);
   * every stage runs as its own production command (`pipeline.atlas.build`, `pipeline.atlas.reach.cli`, ...) with
     `CURATED_ROOT` pointed at the mini tree (T422: the one switch that moves the whole curated tree, never a file) and
     `--source` / `--out` at the scratch files. `pipeline build` itself is NOT the driver: its preflight
@@ -51,6 +51,8 @@ FIXTURE = REPO_ROOT / "pipeline" / "tests" / "fixtures" / "mini"
 WORLD = FIXTURE / "world.json"
 CURATED_TREE = FIXTURE / "curated"
 CLAIMS = FIXTURE / "claims.json"
+#: (T1332) the invented water facts (sidecar rows by item_id), written through the facts stage's own writer
+WATER_FACTS = FIXTURE / "water_facts.json"
 FORMAT = "mini-world/1"
 
 #: FWA's full watershed code is 21 groups: the root then 20 six-digit groups, zero-padded
@@ -142,22 +144,10 @@ def _pt(x, y):
 
 # ------------------------------------------------------------------------------------------------- the GeoPackages
 
-#: (T1333 2a) THE OLD ONE-FILE LAYOUT the stage not yet moved reads (the bundle's copied gpkg, `write_source`):
-#: {source layer: the layer's old name in `LEGACY_GPKG`}. Written beside the source tree from the same rows. 2b took
-#: out the layers only the tile step read (the units, the parcels, the tidal polygon, the obstacles file); 2c shrinks
-#: it again, and step 5 deletes it.
-LEGACY_GPKG = "world.gpkg"
-LEGACY = {
-    **{n: n for n in ("streams", "lakes", "wetlands", "watershed_groups", "aboriginal_lands")},
-    "manmade_waterbodies": "manmade", "named_watersheds": "watersheds", "fishery_management_areas": "pfma_areas",
-    "restricted_access_areas": "land_access",
-}
-
-
-def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
+def write_inputs(out_dir: Path, world: dict | None = None) -> Path:
     """Write the world's source files into `out_dir` (created; existing files replaced): the source tree `out_dir/source`
-    (T1333: `SOURCE.under` it reads every layer by its `SOURCE_LAYERS` name) and the old one-file layout beside it
-    (`LEGACY`). Returns (the source tree's directory, the legacy gpkg). The columns and dtypes are FWA's
+    (T1333: `SOURCE.under` it reads every layer by its `SOURCE_LAYERS` name). Returns the source tree's directory. The
+    columns and dtypes are FWA's
     (`pipeline.atlas.fwa` normalises them on read exactly as it does the real files)."""
     import geopandas as gpd
     import pandas as pd
@@ -169,11 +159,10 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
     tree = SOURCE.under(src)
     if src.exists():
         shutil.rmtree(src)
-    (out_dir / LEGACY_GPKG).unlink(missing_ok=True)
     nan = float("nan")
 
     def write(layer, rows, geoms, dtypes, geometry_type=None):
-        """`layer` into its file of the source tree, and into the legacy file under its old name (`LEGACY`)."""
+        """`layer` into its file of the source tree."""
         df = pd.DataFrame(rows, columns=list(dtypes))
         for col, dt in dtypes.items():
             df[col] = df[col].astype(dt)
@@ -182,8 +171,6 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         path, name = tree.layer(layer)
         path.parent.mkdir(parents=True, exist_ok=True)
         gdf.to_file(path, layer=name, driver="GPKG", engine="pyogrio", **kw)
-        if layer in LEGACY:
-            gdf.to_file(out_dir / LEGACY_GPKG, layer=LEGACY[layer], driver="GPKG", engine="pyogrio", **kw)
 
     # --- streams
     stream_cols = {
@@ -337,7 +324,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
                      "GA02850000", g.length, g.area])
         geoms.append(g)
     write("river_polygons", rows, geoms, wb_cols)
-    return src, out_dir / LEGACY_GPKG
+    return src
 
 
 # ------------------------------------------------------------------------------------- the fetched and fed inputs
@@ -391,10 +378,11 @@ def synopsis_pages(world: dict) -> list[tuple[list[str], str]]:
             for n in range(1, max(syn["printed_pages"]) + 1)]
 
 
-def write_source(out_dir: Path, fwa: Path, world: dict | None = None) -> dict[str, Path]:
+def write_source(out_dir: Path, source: Path, world: dict | None = None) -> dict[str, Path]:
     """The FETCHED and FED inputs the deliver steps read, invented, into `out_dir` (`bundle --source / --clim /
     --dfo-typed / --dfo-cache`, `release --source / --dfo-rules`): the source tree (`source/`: the station roster,
-    the places, the B.C. outline, the synopsis, HYDAT, the FWA gpkg), the gauge envelope and an empty DFO salmon
+    the places, the B.C. outline, the synopsis, HYDAT, and the layer files of `source`, the scratch source tree
+    `write_inputs` made), the gauge envelope and an empty DFO salmon
     feed. Returns {name: path}. Every value comes from `world.json`; nothing is copied from the live tree."""
     import shutil as _sh
     import sqlite3
@@ -407,7 +395,8 @@ def write_source(out_dir: Path, fwa: Path, world: dict | None = None) -> dict[st
     out_dir = Path(out_dir)
     src = out_dir / "source"
     src.mkdir(parents=True, exist_ok=True)
-    _sh.copyfile(fwa, SOURCE.under(src).fwa_gpkg)
+    for folder in sorted(p for p in Path(source).iterdir() if p.is_dir()):   # the layout's folders (T1333)
+        _sh.copytree(folder, src / folder.name)
     roster = [{"station": g["station"], "name": g["name"], "lon": lonlat(world, *g["at"])[0],
                "lat": lonlat(world, *g["at"])[1], "realtime": speaks_now(g), "active": may_speak(g),
                "area_km2": g["area_km2"]} for g in world["gauges"]]
@@ -485,14 +474,13 @@ def _env() -> dict:
     return env
 
 
-def stage_commands(out: Path, source: Path, fwa: Path) -> list[tuple[str, list[str]]]:
+def stage_commands(out: Path, source: Path) -> list[tuple[str, list[str]]]:
     """Every stage, as the production command it is, pointed at `out` (ORDER IS THE BUILD). The deliver steps are
     `pipeline.deliver all`'s own, in its order, each named its inputs (`write_source`); `all` itself is not the driver:
     it promotes into canonical homes, keeps a step cache beside its out-dir and reads the released tiles + basemap
     (route (a), T667 slice 8: this release ships no tiles and no basemap). The tile step writes only its layer files
     (`--no-archive`): the bundle measures section access against them (T54). `source`: the scratch source tree
-    (`--source`, T1333: the atlas and the tile step); `fwa`: the legacy one-file gpkg the bundle still reads (`LEGACY`,
-    copied into its fed source tree by `write_source`).
+    (`--source`, T1333: the atlas and the tile step; the bundle reads its copy in the fed source tree, `write_source`).
     The export and the answers are held to the mini corpus's own claims (`fixtures/mini/claims.json`,
     `pipeline.deliver.export.claims`); the release ships no basemap and no synopsis. The answers hold the trout section
     (required since the T810 cutover, ticket L): the card gate runs its proof (J) here, as fast-fail's `--check` does.
@@ -501,6 +489,7 @@ def stage_commands(out: Path, source: Path, fwa: Path) -> list[tuple[str, list[s
     atlas, reaches, tiles, d, fed = out / "atlas", out / "reaches", out / "tiles", out / "deliver", out / "fed"
     b = str(d / "bundle.sqlite")
     dlv = py + ["pipeline.deliver"]
+    facts = out / "facts"
     return [
         ("atlas", py + ["pipeline.atlas.build", "--source", str(source), "--full",
                         "--no-gauge-splits", "--out", str(atlas)]),
@@ -508,6 +497,9 @@ def stage_commands(out: Path, source: Path, fwa: Path) -> list[tuple[str, list[s
         ("check_curated", py + ["pipeline.tools.audit.check_curated", "--waters", "--registry",
                                 str(atlas / "registry.json")]),
         ("reach", py + ["pipeline.atlas.reach.cli", "--build", str(atlas), "--out", str(reaches)]),
+        # (T1332) the water facts sidecar: the facts stage's builders read fetched sources the mini world has none of, so
+        # the invented rows (`fixtures/mini/water_facts.json`) go through the stage's own writer, linked on this atlas
+        ("facts_invented", py + ["pipeline.tools.mini_release", "--facts-sidecar", str(atlas), str(facts)]),
         ("tiles", py + ["pipeline.deliver.tiles", "--build", str(atlas), "--source", str(source),
                         "--out", str(tiles), "--reaches", str(reaches), "--no-archive", "--no-release"]),
         ("bundle", dlv + ["bundle", "--build", str(atlas), "--reaches", str(reaches), "--tiles", str(tiles),
@@ -525,12 +517,43 @@ def stage_commands(out: Path, source: Path, fwa: Path) -> list[tuple[str, list[s
         # (T1269) the lake facts from the tiles' placed depth lines (`deliver all`'s own step)
         ("lake_facts", dlv + ["lake_facts", "--bundle", b, "--tiles", str(tiles), "--build", str(atlas),
                               "--out", str(d / "lake-facts.bin")]),
+        # (T1332) the water facts packed against the bundle's ords (`deliver all`'s own step)
+        ("water_facts", dlv + ["water_facts", "--bundle", b, "--lake-facts", str(d / "lake-facts.bin"),
+                               "--facts", str(facts), "--out-dir", str(d)]),
         ("release", dlv + ["release", "--bundle", b, "--store", str(d / "regs.sqlite"), "--status-index",
                            str(d / "status_index.bin"), "--export-dir", str(d), "--out-root", str(out / "release"),
-                           "--lake-facts", str(d / "lake-facts.bin"), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
+                           "--lake-facts", str(d / "lake-facts.bin"), "--water-facts", str(d), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
                            "--no-synopsis", "--source", str(fed / "source"),
                            "--dfo-rules", str(fed / "feeds" / "dfo_salmon" / "rules")]),
     ]
+
+
+def write_facts_sidecar(atlas: Path, out: Path, rows_file: Path = WATER_FACTS) -> Path:
+    """(T1332) The mini world's facts sidecar: the invented rows of `rows_file` held to the contract (`check_rows`, as
+    the stage's runner holds every builder's) and written by the stage's own writer, linked on `atlas` (its handles and
+    registry), so `deliver water_facts` refuses or packs it exactly as it would the build's."""
+    from pipeline.atlas.water_facts import schema as S
+    from pipeline.atlas.water_facts.__main__ import write
+    from pipeline.atlas.water_facts.base import Built
+    from pipeline.atlas.water_facts.index import AtlasIndex
+    from pipeline.deliver.water_facts import sort_rows
+    doc = json.loads(Path(rows_file).read_text(encoding="utf-8"))
+    ix = AtlasIndex(atlas)
+    tables = {}
+    for t in S.TABLES:
+        rows = []
+        for r in doc["tables"].get(t.name, []):
+            v = list(r)
+            for i, c in enumerate(t.columns, 1):
+                if c.kind == "enum" and isinstance(v[i], str):
+                    v[i] = S.ENUMS[c.enum].index(v[i])
+            rows.append(tuple(v))
+        tables[t.name] = sort_rows(t, rows)
+    bad = [p for t in S.TABLES for p in S.check_rows(t, tables[t.name], ix.kind)]
+    if bad:
+        raise SystemExit(f"mini release: {rows_file} is not the contract's:\n  " + "\n  ".join(bad[:20]))
+    built = {b: Built({t.name: tables[t.name] for t in S.TABLES if t.builder == b}) for b in sorted({t.builder for t in S.TABLES})}
+    return write(Path(out), ix, built, {"sources_read": "", "invented": str(Path(rows_file).relative_to(REPO_ROOT))})
 
 
 def build(out: Path, stop_after: str | None = None, trace: Path | None = None) -> dict:
@@ -545,14 +568,14 @@ def build(out: Path, stop_after: str | None = None, trace: Path | None = None) -
         shutil.rmtree(out)
     (out / "logs").mkdir(parents=True)
     t0 = time.perf_counter()
-    source, fwa = write_inputs(out / "inputs")
-    write_source(out / "fed", fwa)
+    source = write_inputs(out / "inputs")
+    write_source(out / "fed", source)
     (out / "deliver").mkdir()
     # the atlas build makes its --out only when it has a curated cut (`cut_curated`); its coast record is written
     # either way, so with no cut it died writing coast_owner.json. A writer may create its directory (AGENTS 41).
     (out / "atlas").mkdir()
     took = {"inputs": round(time.perf_counter() - t0, 1)}
-    for name, cmd in stage_commands(out, source, fwa):
+    for name, cmd in stage_commands(out, source):
         log = out / "logs" / f"{name}.log"
         t = time.perf_counter()
         with log.open("w", encoding="utf-8") as fh:
@@ -857,6 +880,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--twice", action="store_true", help="build twice (DIR/a, DIR/b) and refuse unless digests agree")
     ap.add_argument("--stop-after", help="stop after this stage (atlas, check_curated, reach, tiles, bundle, verdicts, status_index)")
     ap.add_argument("--inputs", type=Path, help="only write the FWA-shaped GeoPackages into this directory")
+    ap.add_argument("--facts-sidecar", nargs=2, type=Path, metavar=("ATLAS", "OUT"),
+                    help="(T1332) write the mini world's invented water facts sidecar, linked on ATLAS, into OUT")
     ap.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"),
                     help="digest two finished builds and refuse unless they agree (reads only)")
     ap.add_argument("--check", action="store_true",
@@ -872,9 +897,12 @@ def main(argv: list[str] | None = None) -> int:
             return (check if a.check else write)(a.release_dir, Path(t) / "build")
     if a.compare:
         return _compare(*(digests(d) for d in a.compare))
+    if a.facts_sidecar:
+        print(f"mini release: wrote {write_facts_sidecar(*a.facts_sidecar)}")
+        return 0
     if a.inputs:
-        source, fwa = write_inputs(a.inputs)
-        print(f"wrote the source tree {source} and the legacy {fwa} ({fwa.stat().st_size:,} B)")
+        source = write_inputs(a.inputs)
+        print(f"wrote the source tree {source}")
         return 0
     if not a.build:
         ap.error("give --build DIR (scratch) or --inputs DIR")

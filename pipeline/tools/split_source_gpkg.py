@@ -47,6 +47,10 @@ RENAMES = {
     "fish_obstacles": [("fiss", "fiss_obstacles"), ("dams", "dams"), ("pscis", "pscis_crossings")],
 }
 
+#: (T1332) layers fetched straight into their own file by `data/fetch_data.py`: never a layer of an old file, so
+#: nothing to copy. With RENAMES' targets they make up `SOURCE_LAYERS`, so a forgotten rename still fails the test.
+FETCHED_INTO_THE_LAYOUT = frozenset({"fish_observations", "fwa_obstructions", "lake_surveys", "rec_sites"})
+
 
 def _old(field: str) -> Path:
     # the obstacles file was never a named source file (it is replaced by three, `bc/`): its one old spelling

@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import type { WaterSource, SectionId } from "@app/data";
 import type { Spot } from "@app/data/spots";
-import { useCaptureSpot, type CaptureOptions } from "./capture";
+import { pickedWater, useCaptureSpot, type CaptureOptions } from "./capture";
 
 afterEach(cleanup);
 const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
@@ -160,5 +160,23 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     const refs = [...out.api!.photos.refs];
     await act(async () => { await out.api!.cancel(); });
     expect(f.removed).toEqual(refs);
+  });
+});
+
+describe("pickedWater (T1317): the pick step lights the whole water, not the tapped section", () => {
+  const stream = source({
+    waterFor: async (s: SectionId) => (s === (11 as SectionId) ? { item: "gnis:1", name: "Long Creek", kind: "stream" } : null),
+    water: async () => ({ sections: [10, 11, 12, 13] as SectionId[] }),
+  } as unknown as Partial<WaterSource>);
+
+  it("a tap on one section of a stream lights every section of that water", async () => {
+    const w = await pickedWater(stream, 11 as SectionId);
+    expect(w).toMatchObject({ section: 11, item: "gnis:1", name: "Long Creek" });
+    expect(w.lit).toEqual([10, 11, 12, 13]);
+  });
+
+  it("a section that belongs to no water lights only what was tapped", async () => {
+    const w = await pickedWater(stream, 99 as SectionId);
+    expect(w).toEqual({ section: 99, item: null, name: null, lit: [99] });
   });
 });

@@ -9,6 +9,12 @@ Plain summary for the owner, updated as work lands. Newest at the top. Ticket nu
 ---
 
 
+## 2026-11-30: the water facts are in (data only, no new screen yet)
+- Every per-water fact from the research (fish seen, falls and dams, how far salmon reach, lake surveys, public
+  launches and docks, stream size and modelled summer temperature) is now fetched, built and shipped as one release
+  file the app can read (T1332, PR #467). Nothing shows on screen yet: the Info screen work is next (stage C).
+- The app is numbered 0.11.0 for this, as you chose.
+
 ## 2026-11-29: 0.10.0 shipped
 - Production: the data (r-cdf4f2afe5fe, tag v0.10.0), the website and the feeds worker are on 0.10.0. You gave
   permission for that production run for 0.10.0 only; every later release is yours to confirm again.

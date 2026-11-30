@@ -16,7 +16,8 @@ from pipeline.common import licence, source_dates
 from pipeline.common.curated import SOURCE, SOURCE_LAYERS, Source
 
 #: the folder of each publisher and licence, and the licence every file in it carries (owner 2026-11-30, option B)
-FOLDER_LICENCE = {"fwa": "OGL-BC", "bc": "OGL-BC", "parcelmap": "OGL-BC", "osm": "ODbL-1.0", "dfo": "OGL-Canada-2.0"}
+FOLDER_LICENCE = {"fwa": "OGL-BC", "bc": "OGL-BC", "parcelmap": "OGL-BC", "osm": "ODbL-1.0", "dfo": "OGL-Canada-2.0",
+                  "cabd": "CC-BY-NC-SA-4.0", "zenodo": "CC0-1.0"}
 
 
 def _licence_key(rec: dict) -> str:
@@ -37,7 +38,10 @@ def test_every_layer_names_a_file_of_the_layout():
     for layer, field in SOURCE_LAYERS.items():
         assert field in Source.model_fields, (layer, field)
         assert _folder(getattr(SOURCE, field)) in FOLDER_LICENCE, (layer, field)
-    in_layout = {f for f in Source.model_fields if _folder(getattr(SOURCE, f)) in FOLDER_LICENCE}
+    # the GeoPackages of the layout are the layers' files; a plain file (a JSON, a zip) is a dataset of its own, named
+    # by its `datasets()` entry (`test_every_plain_file_is_one_entry`)
+    in_layout = {f for f in Source.model_fields
+                 if _folder(getattr(SOURCE, f)) in FOLDER_LICENCE and str(getattr(SOURCE, f)).endswith(".gpkg")}
     assert in_layout == set(SOURCE_LAYERS.values())
 
 
@@ -85,7 +89,7 @@ def test_every_entry_states_its_licence_and_the_folder_says_the_same(entries):
 
 #: the publisher every file in a folder names (`licence.PROVINCE` etc.)
 FOLDER_PUBLISHER = {"fwa": licence.PROVINCE, "bc": licence.PROVINCE, "parcelmap": licence.PROVINCE,
-                    "osm": licence.OSM, "dfo": licence.DFO}
+                    "osm": licence.OSM, "dfo": licence.DFO, "cabd": licence.CWF, "zenodo": licence.WELLER}
 
 
 def test_one_file_holds_one_licence_record(entries):
@@ -107,8 +111,22 @@ def test_an_entry_that_writes_no_layer_writes_no_gpkg():
     here)."""
     gpkgs = {getattr(SOURCE, f) for f in Source.model_fields if str(getattr(SOURCE, f)).endswith(".gpkg")}
     for key, cfg in F.datasets().items():
-        if cfg["type"] not in F.GPKG_TYPES:
+        if cfg["type"] == "ZIP_MEMBER":   # (T1332) a download of a file outside the layout (steelhead/), skip-when-present
+            assert _folder(Path(cfg["dest"])) not in FOLDER_LICENCE, key
+        elif cfg["type"] not in F.GPKG_TYPES:
             assert not str(cfg["dest"]).endswith(".gpkg") and Path(cfg["dest"]) not in gpkgs, key
+
+
+def test_every_plain_file_is_one_entry():
+    """(T1332) A JSON or a zip of the layout: one `Source` field, one entry writing exactly it, in its folder's licence
+    (the file's own `_licence` record is its sidecar's)."""
+    plain = {f for f in Source.model_fields if _folder(getattr(SOURCE, f)) in FOLDER_LICENCE
+             and not str(getattr(SOURCE, f)).endswith(".gpkg")}
+    assert plain == {"parks_api", "access_points", "fishways", "thermalscapes"}
+    for f in plain:
+        (key, cfg), = [(k, c) for k, c in F.datasets().items() if Path(c["dest"]) == getattr(SOURCE, f)]
+        assert _licence_key(cfg["licence"]) == FOLDER_LICENCE[_folder(getattr(SOURCE, f))], key
+        assert cfg["licence"]["publisher"] == FOLDER_PUBLISHER[_folder(getattr(SOURCE, f))], key
 
 
 def test_the_removed_layers_are_fetched_no_more():

@@ -1,7 +1,7 @@
 // T225 port of pipeline/gauges/feed/publish.py (the spec): `publish()` and `main()`'s orchestration as one Worker-safe
 // job, `runGauges`. Network only through `deps.fetch`, storage only through two Stores (no node: imports):
-//   feed  — the PUBLISHED prefix (feeds/live/): index.json, <station>.json, clim.json (input, written by the yearly
-//           HYDAT tier in Python)
+//   feed  — the PUBLISHED prefix (feeds/live/): index.json, shards/<hex>.json (the 16 objects the <station>.json files
+//           are served from, T1337), clim.json (input, written by the yearly HYDAT tier in Python)
 //   priv  — never served: runs/ (append-only, see skill.ts), temp_history.json, notified.json (`<out>.notified.json`),
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
@@ -10,6 +10,7 @@ import { dayPicks, forecastDays, modelName, stationChange, type Rank } from "./c
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
+import { StationShards, stationsKnown } from "./shards";
 import { appendRuns, type DeletableStore } from "./skill";
 import { addDays, centreWall, DAY_MS, dayMs, dayOf, HOUR, hours, instant, wallIso, yday } from "./time";
 import { readingCurrent } from "../../../../packages/core/src/freshness";
@@ -399,7 +400,7 @@ export function mergeDaily(previous: unknown[][], fresh: Means, year: number, mo
 
 export interface GaugeDeps {
   fetch: Fetch;
-  /** the published prefix (feeds/live/): index.json, <station>.json, clim.json, temp_history.json */
+  /** the published prefix (feeds/live/): index.json, shards/<hex>.json (the station files), clim.json, temp_history.json */
   feed: Store;
   /** never served: runs/<YYYY-MM>.jsonl, notified.json, roster.json */
   priv: DeletableStore;
@@ -434,6 +435,9 @@ export interface GaugeSummary {
   /** `deferred` (T633 item 8): records with a gap whose refill was not asked (before DAILY_NOT_BEFORE_UTC_H) */
   archive: { asked: number; filled: number; deferred?: number };
   runArchive: Record<string, any>;
+  /** (T1337) the stations whose file this run made (sorted), and how many shard objects that wrote */
+  stationFiles: string[];
+  shardsWritten: number;
   gapsBeyondWindow: Record<string, string[][]>;
   listSource: "eccc" | "roster";
   forecastRuns: number;
@@ -617,11 +621,13 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     const today = dayOf(centreWall(now));
     reuse = !!(fstate && fstate.rev === rev(GAUGE_REV) && fstate.day === today && sig && sameSig(sig, fstate.sig));
   }
+  // (T1337) the station files are kept in 16 shard objects (shards.ts); one write per shard at the end of the run
+  const shards = new StationShards(feed, { migrate: { stations: () => stationsKnown(feed, ids) }, log });
   const files = new Map<string, Promise<Prev | null>>();
   const stationFile = (st: string): Promise<Prev | null> => {
     let p = files.get(st);
     if (!p) {
-      p = feed.get(`${st}.json`).then((t) => {
+      p = shards.station(st).then((t) => {
         // (T994 #5) a file that is stored but does not read FAILS the run (publish.py `previous` too): read as "nothing", the
         // station's year-to-date daily record was rewritten from today's two days
         const f = stationFileOf(st, t);
@@ -670,7 +676,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     }
   }
 
-  const summary = await publish({ partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, now, listed: listed_, drift: drift_, roster: rosterName, log, sleep, stationFile, aware, reuse, meter: deps.meter });
+  const summary = await publish({ partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, now, listed: listed_, drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
   const runs = Object.values(fcast).reduce((n, v) => n + Object.keys(v).length, 0);
   log(`  ✅ ${summary.answered}/${summary.asked} answered, ${summary.withPercentile} with a rank in the record; ${runs} model runs across ${Object.keys(fcast).length} stations`);
   for (const n of summary.maintenance) if (n.kind === "hydat") log(`  ⚠️  A NEWER HYDAT IS OUT: ${n.latest} (envelope is on ${n.current}, noticed ${n.since}). Refresh with: ${n.action}`);
@@ -740,6 +746,8 @@ interface PublishArgs {
   log: (s: string) => void;
   sleep: (ms: number) => Promise<void>;
   stationFile: (st: string) => Promise<Prev | null>;
+  /** (T1337) where this run's station files are written (one object per shard, at the end) */
+  shards: StationShards;
   aware: boolean;
   reuse?: boolean;
   meter?: Meter;
@@ -967,15 +975,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   log(`  water temperature: ${temps.size} of ${got.length} stations  (${Object.keys(tEnv).length} now have enough history for an envelope)`);
 
   const index: Record<string, any> = {};
+  const made: string[] = []; // the stations whose file this run made (their shards are written once, below)
   const obs: Record<string, unknown[]> = {};
   let newest: string | null = null;
-  // station files are PUT as they are made, 8 at a time, never buffered (17 MB for the province)
-  const inflight = new Set<Promise<void>>();
-  const put = async (k: string, body: string) => {
-    while (inflight.size >= WORKERS) await Promise.race(inflight);
-    const p: Promise<void> = feed.put(k, body, JSON_CT).finally(() => inflight.delete(p));
-    inflight.add(p);
-  };
   for (const r of got) {
     const st = r.station;
     const t0 = temps.get(st);
@@ -1079,7 +1081,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       ...(stChange ? { change: stChange } : {}),
     });
     if (reuseF) text = text.replace(JSON.stringify(FC), () => prevFile!.forecastsText!); // the stored block, verbatim
-    await put(`${st}.json`, text);
+    await a.shards.put(st, text);
+    made.push(st);
     const newRows = (r.recent ?? []).filter((row: any) => now - Date.parse(row[0]) <= OBS_WINDOW_MS);
     if (newRows.length) obs[st] = newRows;
     if (prevFile) delete prevFile.forecastsText;
@@ -1102,7 +1105,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       };
     }
   }
-  await Promise.all(inflight);
+  // (T1337) the station files, one conditional write per shard a station changed in
+  const shardsWritten = await a.shards.flush();
+  log(`  shards   ${shardsWritten} shard object(s) written for ${got.length - unchanged.size} station file(s)`);
   // ROBUSTNESS (owner 2026-10-28, change-aware runs only; the Python drops them): a station asked but not answered this
   // run keeps its last good index entry, marked `stale` (+ `staleSince`), for up to CARRY_MAX_MS of observation age;
   // its station file is untouched and its cache entry kept (next run asks with the same validators).
@@ -1179,6 +1184,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },
     runArchive: archived,
+    stationFiles: made.sort(),
+    shardsWritten,
     gapsBeyondWindow: beyondWindow,
     ...(a.aware ? { failed, carried, indexKept } : {}),
     ...(rankDrop ? { rankDrop } : {}),

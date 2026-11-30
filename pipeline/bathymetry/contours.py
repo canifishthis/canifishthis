@@ -31,25 +31,33 @@ IOU_MIN = 0.8
 SENTINEL_DEPTH = 99999          # the layer's "deepest area" polygon, not a depth
 DEPTH_FIELDS = ("LAKE_MEAN_DEPTH_M", "LAKE_MAX_DEPTH_M", "LAKE_SURFACE_AREA_SQM", "LAKE_VOLUME_CUBM",
                 "LAKE_LITTORAL_AREA_SQM", "LAKE_SURFACE_ELEVATION_M", "LAKE_SURVEY_DATE", "LAKE_MAP_SCALE")
+#: (T1333) the source layers a chart's lake is read from (`SOURCE_LAYERS` names)
+LAKE_LAYERS = ("lakes", "manmade_waterbodies")
 
 
 def default_dir() -> Path:
     return Path.home() / "data-offgit" / "bc-bathymetry-contours"
 
 
-def fwa_lakes(where: str) -> List[dict]:
-    """FWA lake polygons (lakes + manmade layers) matching an SQL `where`, read by index (seconds, not the full scan)."""
+def fwa_lakes(where: str, source=None) -> List[dict]:
+    """FWA lake polygons (the `LAKE_LAYERS`) matching an SQL `where`, read by index (seconds, not the full scan).
+    `source`: the source tree (default `SOURCE`, the configured root; `SOURCE.under(dir)` for another); a missing file
+    or layer raises naming its fetch (`require`). Each row's `layer` is its kind as the proposals record it
+    (`propose.KIND`: lakes | manmade)."""
     import pyogrio
+    from pipeline.bathymetry.propose import KIND
     from pipeline.common.curated import SOURCE
-    gpkg = SOURCE.fwa_gpkg
+    tree = SOURCE if source is None else source
     out = []
-    for layer in ("lakes", "manmade"):
-        df = pyogrio.read_dataframe(gpkg, layer=layer, where=where,
+    for name in LAKE_LAYERS:
+        path, layer = tree.require(name)
+        df = pyogrio.read_dataframe(path, layer=layer, where=where,
                                     columns=["WATERBODY_KEY", "WATERBODY_KEY_GROUP_CODE_50K", "GNIS_ID_1", "GNIS_NAME_1",
                                              "GNIS_NAME_2", "GNIS_NAME_3", "AREA_HA"])
         for r in df.itertuples():
             code = r.WATERBODY_KEY_GROUP_CODE_50K           # pandas gives NaN (a float) for an empty cell
-            out.append({"layer": layer, "wbk": int(r.WATERBODY_KEY), "code": code.strip() if isinstance(code, str) else "",
+            out.append({"layer": KIND[layer], "wbk": int(r.WATERBODY_KEY),
+                        "code": code.strip() if isinstance(code, str) else "",
                         "names": [n for n in (r.GNIS_NAME_1, r.GNIS_NAME_2, r.GNIS_NAME_3) if isinstance(n, str) and n],
                         "gnis_id": int(r.GNIS_ID_1) if r.GNIS_ID_1 == r.GNIS_ID_1 and r.GNIS_ID_1 else None,
                         "geometry": r.geometry})

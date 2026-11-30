@@ -1,0 +1,411 @@
+"""(T1332) The access builder: public launches, road access, campgrounds and docks at a water, in two tables by licence,
+combined only at display: `access` (Rec Sites + BC Parks, OGL) and `access_osm` (OpenStreetMap, ODbL).
+
+Owner: "make sure lakes only have public marina/dock etc." Every point is matched to a water by the radii in
+`access_geo` (the access lane's), then:
+
+REC SITES (all public): per water, the sites with a "Boat Launch" structure (count, best surface), a "Dock ..."
+structure, NUM_CAMP_SITES summed, the easiest road access (SUB_ACCESS 2WD / motorhome, then 4WD; else ACCESS trail or
+boat-in).
+
+BC PARKS camping: a park with an active camping-type record (the API) is tied to waters through OGL data only (the
+lane's "clean option"): the waters of the Rec Sites points inside the park polygon, else the one atlas lake its polygon
+comes within PARK_TOUCH_M of; a park touching several lakes and holding no Rec Sites point is not tied (counted).
+
+OSM (the public rule, the lane's `analyse.py`, tightened by review): access / mooring / boat private or no, or
+"private" in the name: dropped; customers / permit / members, or a club's name (yacht / boat club): restricted. An
+unnamed, untagged slipway with a private parcel within PRIVATE_NEAR_M and not in a park: dropped (a home's ramp);
+slipways and fishing platforms otherwise kept. A MARINA or a PIER is kept only on a PUBLIC SIGNAL: access / operator
+public, fishing=yes (a pier), inside a park, or named (not a resort name) with no private parcel within PRIVATE_NEAR_M.
+A pier or fishing platform within PART_OF_M of a kept-class slipway or marina is part of it (not a dock of its own). A
+slipway with a Rec Sites launch within DEDUPE_M is that launch (Rec Sites first).
+OSM campsites are dropped (private RV parks mixed in).
+
+A row with every value empty is not written; a count of 0 and a flag not seen are absent (None), never "none".
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter, defaultdict
+from typing import Dict, List, Optional
+
+from pipeline.atlas.water_facts import schema as S
+from pipeline.atlas.water_facts.access_geo import Pt, match_points, nearest_distance
+from pipeline.atlas.water_facts.base import Built, Sources
+from pipeline.atlas.water_facts.index import AtlasIndex
+
+DEDUPE_M = 150.0
+PART_OF_M = 100.0
+PRIVATE_NEAR_M = 30.0
+PARK_TOUCH_M = 50.0
+
+LT = {n: i for i, n in enumerate(S.LAUNCH_TYPE)}
+RD = {n: i for i, n in enumerate(S.ROAD)}
+
+# ---- Rec Sites ----------------------------------------------------------------------------------------------------
+REC_LAUNCH = re.compile(r"boat launch", re.I)
+
+
+def rec_launch_type(structures: List[str]) -> Optional[int]:
+    """The best launch surface a site's structures name, or None (a launch of no stated surface)."""
+    s = " ".join(x for x in structures if REC_LAUNCH.search(x)).lower()
+    for word, t in (("concrete", "concrete"), ("gravel", "gravel"), ("cartop", "cartop")):
+        if word in s:
+            return LT[t]
+    return None
+
+
+def rec_road(access: List[str], sub: List[str]) -> Optional[int]:
+    """The easiest road access a site lists: 2WD / motorhome, then 4WD, else trail or boat-in; None when none."""
+    if any(x in ("2 Wheel Drive", "Motorhome") for x in sub):
+        return RD["2wd"]
+    if "4 Wheel Drive" in sub:
+        return RD["4wd"]
+    if any(x.startswith(("Trail", "Boat")) for x in access):
+        return RD["trail_or_boat"]
+    return None
+
+
+def _strs(rec: dict, stem: str, n: int) -> List[str]:
+    return [v for v in (rec.get(f"{stem}{i}") for i in range(1, n + 1)) if isinstance(v, str) and v]
+
+
+# ---- OSM ----------------------------------------------------------------------------------------------------------
+PRIVATE = {"private", "no", "employees", "residents", "unknown"}
+RESTRICTED = {"customers", "permit", "members", "permissive_customers", "delivery", "destination_customers"}
+PUBLICV = {"yes", "public", "permissive", "designated", "official"}
+PUB_OP = re.compile(r"regional district|city of|district of|town of|village of|municipal|bc parks|parks canada|"
+                    r"recreation sites|rec sites|ministry|government|province|small craft|fisheries and oceans|"
+                    r"\bdfo\b|first nation|band\b|county|township|harbour authority|port authority", re.I)
+PRIV_NAME = re.compile(r"\bprivate\b|\bstrata\b|\bresidents?\b|\bmembers\b", re.I)
+#: a club's marina, launch or pier is its members' (Kelowna Yacht Club, Riondel Boat Club), never public
+CLUB_NAME = re.compile(r"\bclub\b", re.I)
+COMM_NAME = re.compile(r"\bresort\b|\blodge\b|\bmotel\b|\binn\b|\byacht club\b|\bboat club\b|\bcabins?\b|"
+                       r"\bcampground\b|\brv\b", re.I)
+#: OSM surface -> launch type
+SURFACE = {"concrete": "concrete", "paved": "concrete", "asphalt": "concrete", "concrete:plates": "concrete",
+           "gravel": "gravel", "fine_gravel": "gravel", "compacted": "gravel", "unpaved": "gravel",
+           "pebblestone": "gravel", "dirt": "cartop", "ground": "cartop", "grass": "cartop", "sand": "cartop",
+           "earth": "cartop"}
+
+
+def osm_kind(t: dict) -> Optional[str]:
+    if t.get("leisure") == "slipway":
+        return "boat_launch"
+    if t.get("leisure") == "marina":
+        return "marina"
+    if t.get("leisure") == "fishing":
+        return "fishing_platform"
+    if t.get("man_made") == "pier":
+        return "pier"
+    if t.get("tourism") == "camp_site":
+        return "campsite"
+    return None
+
+
+def osm_access(t: dict) -> str:
+    """private / restricted / public_tag / public_operator / untagged."""
+    a = t.get("access", "")
+    if a in PRIVATE or t.get("mooring") in {"private", "no"} or t.get("boat") in {"private", "no"}:
+        return "private"
+    if PRIV_NAME.search(t.get("name", "")):
+        return "private"
+    if a in RESTRICTED or t.get("boat") in RESTRICTED:
+        return "restricted"
+    if a in PUBLICV or t.get("boat") in PUBLICV or t.get("ownership") in {"public", "municipal", "national", "state"}:
+        return "public_tag"
+    if t.get("operator:type") in {"government", "public", "community"} or PUB_OP.search(t.get("operator", "")):
+        return "public_operator"
+    return "untagged"
+
+
+def osm_decide(kind: str, t: dict, *, in_park: bool, near_launch: bool, near_private: bool) -> tuple:
+    """(decision, reason): decision keep / drop / restricted / part_of. Owner: "make sure lakes only have public
+    marina/dock etc.": a marina or a pier ships only on a PUBLIC SIGNAL, never for want of a private tag."""
+    a = osm_access(t)
+    name = t.get("name", "")
+    if kind == "campsite":
+        return "drop", "campsite: OSM campsites dropped (private RV parks mixed in)"
+    if a == "private":
+        return "drop", "access/mooring private or no, or 'private' in the name"
+    if a == "restricted":
+        return "restricted", "access customers/permit/members"
+    if CLUB_NAME.search(name):
+        return "restricted", f"{kind}: a club's (members only)"
+    if kind == "boat_launch":
+        if a == "untagged" and not name and near_private and not in_park:
+            return "drop", f"launch: unnamed, untagged, a private parcel within {PRIVATE_NEAR_M:.0f} m, not in a park"
+        return "keep", f"launch: not private ({a})"
+    if near_launch and kind in ("pier", "fishing_platform"):
+        return "part_of", f"{kind}: within {PART_OF_M:.0f} m of a public launch or marina (part of it)"
+    if kind == "fishing_platform":
+        return "keep", f"fishing platform: not private ({a})"
+    # a marina or a pier: a public signal
+    if a in ("public_tag", "public_operator"):
+        return "keep", f"{kind}: access/operator says public"
+    if kind == "pier" and t.get("fishing") in ("yes", "designated"):
+        return "keep", "pier: fishing=yes"
+    if in_park:
+        return "keep", f"{kind}: inside a park"
+    if name and not COMM_NAME.search(name) and not near_private:
+        return "keep", f"{kind}: named, no private parcel within {PRIVATE_NEAR_M:.0f} m"
+    if name:
+        return "drop", f"{kind}: named but a resort name or a private parcel within {PRIVATE_NEAR_M:.0f} m"
+    return "drop", f"{kind}: no public signal"
+
+
+def osm_points(doc: dict):
+    """[(sid, kind, lon, lat, tags)] of the access features of an Overpass response, by sid."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("elements"), list):
+        raise ValueError("water facts: osm_access is not an Overpass response (no `elements` list)")
+    out = []
+    for e in doc["elements"]:
+        t = e.get("tags") or {}
+        k = osm_kind(t)
+        if k is None:
+            continue
+        if e["type"] == "node":
+            lon, lat = e["lon"], e["lat"]
+        elif "center" in e:
+            lon, lat = e["center"]["lon"], e["center"]["lat"]
+        else:
+            raise ValueError(f"water facts: osm_access {e['type']} {e['id']} has no centre (fetch with `out center`)")
+        out.append((f"osm:{e['type'][0]}{e['id']}", k, float(lon), float(lat), t))
+    out.sort(key=lambda r: r[0])
+    return out
+
+
+# ---- BC Parks -----------------------------------------------------------------------------------------------------
+def orcs_key(v) -> Optional[str]:
+    if v is None or (isinstance(v, float) and v != v) or str(v).strip() == "":
+        return None
+    return str(int(str(v).strip()))
+
+
+def camping_parks(doc: dict) -> set:
+    """ORCS of the parks with an active camping-type record."""
+    rows = doc.get("park-camping-types") if isinstance(doc, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("water facts: bc_parks has no `park-camping-types` list")
+    return {orcs_key(x["protectedArea"]["orcs"]) for x in rows
+            if x.get("isActive") and isinstance(x.get("protectedArea"), dict) and x["protectedArea"].get("orcs")}
+
+
+def build(ix: AtlasIndex, src: Sources) -> Built:
+    import pyogrio
+    from pyproj import Transformer
+    from shapely import STRtree
+    from shapely.geometry import Point
+    rep: Counter = Counter()
+
+    # ---- the points -------------------------------------------------------------------------------------------
+    rs = pyogrio.read_dataframe(src.path("rec_sites"), layer=src.layer("rec_sites"))
+    if rs.crs is None:
+        raise ValueError(f"water facts: {src.path('rec_sites')} has no CRS")
+    rs = rs.to_crs(3005)
+    rec = []
+    for r, g in zip(rs.drop(columns="geometry").to_dict("records"), rs.geometry.tolist()):
+        if g is None or g.is_empty:
+            rep["rec: site without a point"] += 1
+            continue
+        rec.append(dict(sid=f"rec:{r['FOREST_FILE_ID']}", x=g.x, y=g.y, name=r.get("PROJECT_NAME") or "",
+                        structures=_strs(r, "STRUCTURE_DESC", 10), access=_strs(r, "ACCESS_DESC", 3),
+                        sub=_strs(r, "SUB_ACCESS_DESC", 3), camps=int(r.get("NUM_CAMP_SITES") or 0)))
+    rec.sort(key=lambda r: r["sid"])
+    rep["rec: sites"] = len(rec)
+    T = Transformer.from_crs(4326, 3005, always_xy=True)
+    osm = []
+    for sid, k, lon, lat, t in osm_points(json.loads(src.path("osm_access").read_text(encoding="utf-8"))):
+        x, y = T.transform(lon, lat)
+        osm.append(dict(sid=sid, kind=k, x=x, y=y, name=t.get("name", ""), tags=t))
+    rep["osm: features"] = len(osm)
+    pts = [Pt(p["sid"], p["x"], p["y"], p["name"]) for p in rec + osm]
+    items, why = match_points(pts, ix, src)
+    for p, iid, w in zip(rec + osm, items, why):
+        p["item"] = iid
+        rep[f"{p['sid'].split(':')[0]}: {w or 'matched'}"] += 1
+
+    # ---- parks: polygons by ORCS, a point's parks -------------------------------------------------------------
+    pk = pyogrio.read_dataframe(src.path("bc_parks_polygons"), layer=src.layer("bc_parks_polygons"),
+                                columns=["ORCS_PRIMARY"])
+    if pk.crs is None or pk.crs.to_epsg() != 3005:
+        pk = pk.to_crs(3005)
+    pk["orcs"] = [orcs_key(v) for v in pk["ORCS_PRIMARY"]]
+    pk = pk[pk["orcs"].notna()].dissolve(by="orcs").sort_index()
+    park_orcs = pk.index.tolist()
+    park_geom = pk.geometry.tolist()
+    tree = STRtree(park_geom)
+
+    def parks_at(x, y) -> List[str]:
+        p = Point(x, y)
+        return sorted(park_orcs[i] for i in tree.query(p, predicate="intersects"))
+
+    for p in rec + osm:
+        p["parks"] = parks_at(p["x"], p["y"])
+
+    # ---- OSM: private parcels, then the public rule -----------------------------------------------------------
+    priv = nearest_distance(src, "private_parcels", [Pt(p["sid"], p["x"], p["y"], p["name"]) for p in osm],
+                            PRIVATE_NEAR_M)
+    for p, d in zip(osm, priv):
+        p["priv"] = d
+    rep.update(classify_osm(osm, rec, {i: w.name for i, w in ix.waters.items()}))
+    ogl = rec_per_water(rec)
+
+    # ---- BC Parks camping, tied by OGL data only --------------------------------------------------------------
+    camp = camping_parks(json.loads(src.path("bc_parks").read_text(encoding="utf-8")))
+    rep["parks: with active camping"] = len(camp)
+    rep["parks: with active camping, no polygon"] = len(camp - set(park_orcs))
+    by_park = defaultdict(set)
+    for p in rec:
+        if p["item"] is not None:
+            for o in p["parks"]:
+                by_park[o].add(p["item"])
+    lake_near = _park_lakes(ix, src, {o: g for o, g in zip(park_orcs, park_geom) if o in camp and o not in by_park})
+    for o in sorted(camp & set(park_orcs)):
+        if by_park.get(o):
+            ws, how = by_park[o], "a Rec Sites point inside the park"
+        elif len(lake_near.get(o, ())) == 1:
+            ws, how = lake_near[o], "the one atlas lake the park touches"
+        else:
+            rep["parks: camping not tied, " + ("touches no lake" if not lake_near.get(o)
+                                               else "touches several lakes")] += 1
+            continue
+        rep[f"parks: camping tied by {how}"] += 1
+        for i in ws:
+            ogl[i]["park_camping"] = 1
+
+    odb = osm_per_water(osm)
+    access_rows, osm_rows, empty = rows_of(ogl, odb)
+    rep["access: water with no value (not written)"] = empty
+    for name, rows in (("access", access_rows), ("access_osm", osm_rows)):
+        cols = [c.name for c in S.TABLE[name].columns]
+        for i, c in enumerate(cols):
+            for kind in ("lake", "stream"):
+                rep[f"{name}.{c}.{kind}"] = sum(1 for r in rows if r[i + 1] is not None and ix.kind[r[0]] == kind)
+    return Built(tables={"access": access_rows, "access_osm": osm_rows}, report=dict(sorted(rep.items())))
+
+
+def classify_osm(osm: List[dict], rec: List[dict], item_name: Dict[str, str]) -> Counter:
+    """Sets each OSM point's `decision` (keep / drop / restricted / part_of / same_as_rec) by the public rule; a
+    point carries x, y (EPSG:3005), kind, tags, name, item, parks (the parks it stands in) and priv (the distance to
+    the nearest private parcel within PRIVATE_NEAR_M, or None). Returns the count per (kind, reason)."""
+    from shapely import STRtree
+    from shapely.geometry import Point
+    rep: Counter = Counter()
+    launch_class = [p for p in osm if p["kind"] in ("boat_launch", "marina")
+                    and osm_access(p["tags"]) in ("public_tag", "public_operator", "untagged")]
+    lt = STRtree([Point(p["x"], p["y"]) for p in launch_class]) if launch_class else None
+    rec_launch = [p for p in rec if any(REC_LAUNCH.search(s) for s in p["structures"])]
+    rt = STRtree([Point(p["x"], p["y"]) for p in rec_launch]) if rec_launch else None
+    for p in osm:
+        pt = Point(p["x"], p["y"])
+        d = p["priv"]
+        near_launch = bool(lt is not None and p["kind"] in ("pier", "fishing_platform")
+                           and len(lt.query(pt, predicate="dwithin", distance=PART_OF_M)))
+        dec, reason = osm_decide(p["kind"], p["tags"], in_park=bool(p["parks"]), near_launch=near_launch,
+                                 near_private=d is not None and d <= PRIVATE_NEAR_M)
+        if dec == "keep" and p["kind"] == "boat_launch" and rt is not None \
+                and len(rt.query(pt, predicate="dwithin", distance=DEDUPE_M)):
+            dec, reason = "same_as_rec", f"launch: a Rec Sites launch within {DEDUPE_M:.0f} m (Rec Sites first)"
+        if dec == "keep" and p["kind"] == "fishing_platform" and (
+                p["sid"].startswith("osm:r") or (p["name"] and p["item"] and p["name"] == item_name.get(p["item"]))):
+            dec, reason = "drop", "fishing area: a relation or named as the water (not a platform)"
+        p["decision"] = dec
+        rep[f"osm.{p['kind']}: {reason}"] += 1
+    return rep
+
+
+def rec_per_water(rec: List[dict]) -> Dict[str, dict]:
+    """Rec Sites' facts per water (points carrying `item`, structures, access, sub, camps)."""
+    ogl: Dict[str, dict] = defaultdict(lambda: dict(launches=0, launch_type=None, road=None, camp_sites=0,
+                                                   park_camping=None, dock=None))
+    for p in rec:
+        if p["item"] is None:
+            continue
+        w = ogl[p["item"]]
+        if any(REC_LAUNCH.search(s) for s in p["structures"]):
+            w["launches"] += 1
+            t = rec_launch_type(p["structures"])
+            if t is not None:
+                w["launch_type"] = t if w["launch_type"] is None else max(w["launch_type"], t)
+        if any(s.startswith("Dock") for s in p["structures"]):
+            w["dock"] = 1
+        w["camp_sites"] += max(0, p["camps"])
+        r = rec_road(p["access"], p["sub"])
+        if r is not None:
+            w["road"] = r if w["road"] is None else min(w["road"], r)
+    return ogl
+
+
+def osm_per_water(osm: List[dict]) -> Dict[str, dict]:
+    """OSM's facts per water, from the kept points."""
+    odb: Dict[str, dict] = defaultdict(lambda: dict(launches=0, launch_type=None, marina=None, dock=None))
+    for p in osm:
+        if p["item"] is None or p["decision"] != "keep":
+            continue
+        w = odb[p["item"]]
+        if p["kind"] == "boat_launch":
+            w["launches"] += 1
+            t = SURFACE.get(p["tags"].get("surface", ""))
+            if t is not None:
+                w["launch_type"] = LT[t] if w["launch_type"] is None else max(w["launch_type"], LT[t])
+        elif p["kind"] == "marina":
+            w["marina"] = 1
+        elif p["kind"] in ("pier", "fishing_platform"):
+            w["dock"] = 1
+    return odb
+
+
+def _nz(v):
+    return v if v else None
+
+
+def rows_of(ogl: Dict[str, dict], odb: Dict[str, dict]):
+    """(access rows, access_osm rows, waters with no value) sorted by item; a count of 0 is absent."""
+    access_rows, osm_rows, empty = [], [], 0
+    for iid in sorted(ogl):
+        w = ogl[iid]
+        row = (iid, _nz(w["launches"]), w["launch_type"], w["road"], _nz(w["camp_sites"]), w["park_camping"],
+               w["dock"])
+        if any(v is not None for v in row[1:]):
+            access_rows.append(row)
+        else:
+            empty += 1
+    for iid in sorted(odb):
+        w = odb[iid]
+        row = (iid, _nz(w["launches"]), w["launch_type"], w["marina"], w["dock"])
+        if any(v is not None for v in row[1:]):
+            osm_rows.append(row)
+    return access_rows, osm_rows, empty
+
+
+def _park_lakes(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
+    """{orcs: the atlas lakes whose FWA polygon comes within PARK_TOUCH_M of the park} (lakes + manmade layers)."""
+    from pipeline.atlas.water_facts.access_geo import load, wbk_items
+    from pipeline.atlas.water_facts.streams_lines import open_ro
+    owner = {w: i for w, i in wbk_items(ix).items() if ix.kind[i] == "lake"}
+    out: Dict[str, set] = defaultdict(set)
+    for key in ("fwa_lakes", "fwa_manmade"):
+        con = open_ro(src.path(key))
+        try:
+            hits = {}
+            for o, g in sorted(parks.items()):
+                x0, y0, x1, y1 = g.bounds
+                fids = [r[0] for r in con.execute(
+                    f'select r.id from "rtree_{src.layer(key)}_geom" r join "{src.layer(key)}" t on t.fid = r.id '
+                    f'where r.maxx>=? and r.minx<=? and r.maxy>=? and r.miny<=? and t.WATERBODY_KEY in '
+                    f'(select value from json_each(?)) order by r.id',
+                    (x0 - PARK_TOUCH_M, x1 + PARK_TOUCH_M, y0 - PARK_TOUCH_M, y1 + PARK_TOUCH_M,
+                     json.dumps(sorted(owner))))]
+                hits[o] = fids
+        finally:
+            con.close()
+        rows = load(src, key, [f for v in hits.values() for f in v], ["WATERBODY_KEY"])
+        for o, fids in hits.items():
+            g = parks[o]
+            for f in fids:
+                lg, r = rows[f]
+                if lg.distance(g) <= PARK_TOUCH_M:
+                    out[o].add(owner[int(r["WATERBODY_KEY"])])
+    return out
