@@ -38,6 +38,8 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--build", default=str(GENERATED.build()),
                     help="a completed build dir (graph.pkl, geometries.pkl, registry.json)")
     ap.add_argument("--gpkg", default=str(SOURCE.fwa_gpkg))
+    # (T1333 2a) the source tree the area layers are read from (`export_admin`; default: the configured source root)
+    ap.add_argument("--source", default=None, metavar="DIR")
     ap.add_argument("--reaches", type=Path, default=None,
                     help="(T1241) the reach run the side channels bound like their river are cut from "
                          "(`tiles/calm.py`; default: generated.reaches/<the build's name>, the run the build makes)")
@@ -125,7 +127,7 @@ def main() -> None:
 
     counts: dict[str, int] = {}
     print("admin geography")
-    counts |= export.export_admin(a.gpkg, layer_dir)
+    counts |= export.export_admin(a.gpkg, layer_dir, source=a.source)
     # (T1268) the frozen depth placings' lines only; the placed set lives beside THIS build's tiles (`placed_home`)
     counts |= export.export_contours(layer_dir, build_dir, placed=placed_home(out_dir))
     # THE FIELD, for the zooms where a river is a hairline — see tiles/basins.py. Grouped

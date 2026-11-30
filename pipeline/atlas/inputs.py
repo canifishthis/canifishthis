@@ -18,12 +18,15 @@ VALUES: `sha256:<hex>` of the file's bytes, except
   - `curated:waters.cuts` is `anchors:<hex>`, the digest of every cut's ANCHOR (`splits.anchor_digests`, the record
     `split_anchors.json` already keeps, T133): a label, note or confidence edit moves no cut and reaches the bundle
     through `splits.resolved.json` / the sidecars, so it is no reason to refuse;
-  - `source:fwa_gpkg` and `source:fwa_coast` are `sha256:<hex>` of the file's bytes too (T1223; 10.2 GB and 0.6 GB),
-    through the stage keys' cache (`pipeline.common.source_hash`: hashed once per size, mtime, ctime and inode). This
-    module only READS that cache (the live one, `source_hash.live_cache()`): `check`, `behind` and the atlas build
-    write nothing there. A miss is hashed in memory: the gpkg is in the cache once a `pipeline build` has keyed its
-    stages, so the warning every plan prints rehashes at most the coast file (0.6 GB, under a second). An atlas built
-    before T1223 records `stamp:<size>:<mtime>` here: it reads behind on both (`behind` says why) and is rebuilt;
+  - a `source:<field>` key (`SOURCE_KEYS`) is `sha256:<hex>` of the bytes of one fetched source file, the `Source`
+    field it names (T1223; T1333: one key per file the atlas reads, never the old one-file gpkg), through the stage
+    keys' cache (`pipeline.common.source_hash`: hashed once per size, mtime, ctime and inode). This module only READS
+    that cache (the live one, `source_hash.live_cache()`): `check`, `behind` and the atlas build write nothing there.
+    A miss is hashed in memory. The files: the FWA (`fwa`), its coast (`fwa_coast`), the management units and DFO's
+    Areas (always read), and the file of every fetched layer `area_closures.json` names (derived from that file,
+    `area_source_keys`, so a new area layer cannot go unkeyed). An atlas built before T1223 records
+    `stamp:<size>:<mtime>` here, and one built before T1333 records the one-file gpkg (`RETIRED_SOURCE_KEY`): both read
+    behind on every source key (`behind` says why) and are rebuilt;
   - `not read (<flag>)` when the build was told to skip the file (`--no-splits`, `--no-added-lakes`, …): an atlas
     built without a curated input is behind it.
 
@@ -65,18 +68,54 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.slough_calls": "build_registry (`registry.flowing.fold_confirmed_sloughs`)",
     # owner 2026-11-13 (Gagnon Creek): ponds the owner keeps as lakes, left out of the widening fold
     "curated:waters.pond_calls": "build_registry (`registry.flowing.fold_widening_ponds` kept_lakes)",
-    "source:fwa_gpkg": "every FWA layer (`--gpkg`)",
+    # (T1333) one key per fetched source file the build reads (`SOURCE_KEYS`; `--source` moves them all)
+    "source:fwa": "every FWA layer: streams, lakes, wetlands, manmade_waterbodies, named_watersheds (`--source`)",
+    "source:wildlife_management_units": "the units: `mus`, the B.C. outline, the regions (`border`, `bc_boundary`)",
+    "source:fishery_management_areas": "build_registry (`pfma_drainage.basin_areas`: DFO's Areas the basins drain to)",
     # T678 (recorded from the promotion of the first coast-cut atlas, full_t678b, 2026-11-12, by `--backfill`)
     "curated:waters.tidal_split_authority": "cut_shores (`splits.coast.load_authority`: which splits are DFO-written)",
     "curated:waters.shore_held": "cut_shores (`splits.coast_held.load`: the owner's rulings on single lines)",
     # T1199 review: the owner's calls on edge water the closure cutter leaves open (cutter + area-cut gate G6)
     "curated:waters.area_edge_calls": "cut_closure_areas + mark_membership (`splits.area_edge_calls.load`)",
-    "source:fwa_coast": "cut_shores (`splits.coast.CoastGeometry`: FWA river polygons + land mass)",
+    "source:fwa_coast": "cut_shores (`splits.coast.CoastGeometry`: river_polygons + assessment_watersheds)",
     # T1229: an override naming a waterbody key FWA leaves nameless makes that item, named by its `name_verbatim`
     "curated:regulations.book_name_links": "build_registry (`registry.build.pinned_by_override`)",
     # T1242 (ruling E31): the braid loops the map build keeps by name; every other creek-less loop is removed
     "curated:waters.loop_exemptions": "prune_graph (`graph.prune.loop_keeps`, the creek-less braid loop pass)",
 }
+
+def _cut_area_layers(node) -> list[str]:
+    """The `area_layer` of every `area_boundary` anchor in the cuts file (a cut's anchor states it, `SplitAnchor`)."""
+    if isinstance(node, dict):
+        own = [node["area_layer"]] if node.get("type") == "area_boundary" and node.get("area_layer") else []
+        return own + [x for v in node.values() for x in _cut_area_layers(v)]
+    if isinstance(node, list):
+        return [x for v in node for x in _cut_area_layers(v)]
+    return []
+
+
+def area_source_keys(defs: list[dict] | None = None, cuts=None) -> dict[str, str]:
+    """(T1333) {`source:<Source field>`: what reads it} for the file of every fetched layer an `area_closures.json` def
+    names (`layer`; a def drawn from a curated `file` is `curated:waters.added_areas`) and every layer an `area_boundary`
+    cut of `cuts.json` names (`area_layer`). Derived from the files, so a new area layer cannot go unkeyed; an unknown
+    layer raises naming the file it is in (loud at import: a bad curated name stops every build, never one atlas)."""
+    from pipeline.common.curated import SOURCE_LAYERS
+    if defs is None:
+        defs = json.loads(Path(CURATED.waters.area_closures).read_text(encoding="utf-8")).get("areas", [])
+    if cuts is None:
+        cuts = json.loads(Path(CURATED.waters.cuts).read_text(encoding="utf-8"))
+    named = [("area_closures.json", ad.get("id"), ad["layer"], "cut_areas") for ad in defs if ad.get("layer")]
+    named += [("cuts.json", "area_boundary", lyr, "area cuts") for lyr in _cut_area_layers(cuts)]
+    layers: dict[str, set] = {}
+    for where, what, layer, reader in named:
+        if layer not in SOURCE_LAYERS:
+            raise KeyError(f"{where} {what!r}: no source layer {layer!r} (pipeline.common.curated.SOURCE_LAYERS)")
+        layers.setdefault(f"source:{SOURCE_LAYERS[layer]}", set()).add(layer)
+    return {k: f"cut_areas (the area layer{'s' if len(v) > 1 else ''} {', '.join(sorted(v))})"
+            for k, v in sorted(layers.items())}
+
+
+ATLAS_INPUTS.update({k: v for k, v in area_source_keys().items() if k not in ATLAS_INPUTS})
 
 #: (T1229) inputs listed after atlases were recorded: an atlas recorded before one says so (`behind`), never "changed"
 LISTED_AFTER: dict[str, str] = {"curated:regulations.book_name_links": "T1229, 2026-11-27",
@@ -93,8 +132,12 @@ NOT_ATLAS_INPUTS: dict[str, str] = {
                                          "is the atlas input",
 }
 
-#: (T1223) the two big source files, recorded by content through `pipeline.common.source_hash` (read-only here)
-SOURCE_KEYS = ("source:fwa_gpkg", "source:fwa_coast")
+#: (T1223, T1333) the fetched source files, recorded by content through `pipeline.common.source_hash` (read-only here)
+SOURCE_KEYS = tuple(k for k in ATLAS_INPUTS if k.startswith("source:"))
+#: (T1333) the one-file gpkg every atlas built before the split recorded (`source:fwa_gpkg`): such an atlas read none of
+#: today's source files, so it is behind on every source key (`behind` says why) and never backfilled
+RETIRED_SOURCE_KEY = "source:fwa_gpkg"
+SPLIT = "T1333, 2026-11-30"
 #: (T1223) how an atlas built before T1223 recorded them (size + mtime): never compared, only named by `behind`
 OLD_STAMP = "stamp:"
 
@@ -118,20 +161,22 @@ def curated_path(key: str) -> Path:
     return Path(v)
 
 
+def source_path(key: str, tree=None) -> Path:
+    """The file a `source:<field>` key names under `tree` (default: `SOURCE`, the configured source root)."""
+    from pipeline.common.curated import SOURCE
+    return Path(getattr(SOURCE if tree is None else tree, key.split(":", 1)[1]))
+
+
 def default_path(key: str) -> Path:
-    if key == "source:fwa_gpkg":
-        from pipeline.common.curated import SOURCE
-        return SOURCE.fwa_gpkg
-    if key == "source:fwa_coast":
-        from pipeline.common.curated import SOURCE
-        return SOURCE.coast_gpkg
+    if key.startswith("source:"):
+        return source_path(key)
     return curated_path(key)
 
 
 def digest(key: str, path: Path) -> str:
     """One input's digest (module docstring, VALUES). A missing file raises (AGENTS 37)."""
     path = Path(path)
-    if key in SOURCE_KEYS:
+    if key.startswith("source:"):
         from pipeline.common import source_hash
         return "sha256:" + source_hash.sha256(path, cache=source_hash.live_cache(), root=REPO_ROOT, persist=False)
     data = path.read_bytes()
@@ -147,7 +192,7 @@ def not_read(flag: str) -> str:
 
 
 def digests(paths: dict[str, Path | str | None] | None = None) -> dict[str, str]:
-    """{key: digest} for every `ATLAS_INPUTS` key. `paths` overrides a key's file (a `--splits` / `--gpkg` flag), or
+    """{key: digest} for every `ATLAS_INPUTS` key. `paths` overrides a key's file (a `--splits` / `--source` flag), or
     names the flag that skipped it (`not_read`, as a string starting "not read")."""
     paths = paths or {}
     out = {}
@@ -163,8 +208,10 @@ def digests(paths: dict[str, Path | str | None] | None = None) -> dict[str, str]
 def build_paths(args) -> dict[str, Path | str | None]:
     """The files `pipeline.atlas.build` reads under `args` (its own flags), for `digests`."""
     from pipeline.atlas.registry import flowing
-    # both FWA files as the build was told (`--gpkg`, `--coast-gpkg`: T667 slice 8; each defaults to the config's)
-    out: dict[str, Path | str | None] = {"source:fwa_gpkg": Path(args.gpkg), "source:fwa_coast": Path(args.coast_gpkg)}
+    from pipeline.atlas.fwa import source_tree
+    # every source file under the tree the build was told (`--source`: T1333; T667 slice 8; default: the config's)
+    tree = source_tree(getattr(args, "source", None))
+    out: dict[str, Path | str | None] = {k: source_path(k, tree) for k in ATLAS_INPUTS if k.startswith("source:")}
     if args.no_splits:
         out["curated:waters.cuts"] = not_read("--no-splits")
         out["curated:waters.tidal"] = not_read("--no-splits")
@@ -228,14 +275,17 @@ def behind(build_dir: Path, now: dict[str, str] | None = None) -> list[str]:
             continue
         name = default_path(key).name
         how = REBUILD
-        if have is None and key in LISTED_AFTER:
+        if key.startswith("source:") and RETIRED_SOURCE_KEY in rec:
+            out.append(f"{name} ({key}): the atlas read the one-file gpkg ({RETIRED_SOURCE_KEY}), not this file of its "
+                       f"own ({SPLIT}) — rebuild: {how}")
+        elif have is None and key in LISTED_AFTER:
             out.append(f"{name} ({key}): the atlas was recorded before this input was listed ({LISTED_AFTER[key]}) — "
                        f"rebuild: {how}")
         elif have is None:
             out.append(f"{name} ({key}): the atlas records no digest of it — rebuild: {how}")
         elif have.startswith("not read"):
             out.append(f"{name} ({key}): the atlas was built without it, {have} — rebuild: {how}")
-        elif key in SOURCE_KEYS and have.startswith(OLD_STAMP):
+        elif key.startswith("source:") and have.startswith(OLD_STAMP):
             out.append(f"{name} ({key}): recorded by size and mtime (an atlas built before T1223), not by content — "
                        f"rebuild: {how}")
         else:
@@ -494,7 +544,9 @@ def backfill(build_dir: Path, *, log=print) -> tuple[dict[str, str], list[str]]:
     # coast inputs on the first coast-cut atlas) is proven and added
     for key in missing:
         path = default_path(key)
-        if key in SOURCE_KEYS:
+        if key.startswith("source:") and RETIRED_SOURCE_KEY in have:
+            why = None                  # (T1333) built from the one-file gpkg: it read none of today's source files
+        elif key.startswith("source:"):
             why = f"mtime {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))} before the build" \
                 if path.stat().st_mtime <= ts else None
         else:

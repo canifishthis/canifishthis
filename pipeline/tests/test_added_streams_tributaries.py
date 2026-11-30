@@ -21,8 +21,9 @@ from pipeline.atlas.graph.names import resolve_names
 from pipeline.atlas.waters.added_streams.build_dataset import to_graph_inputs
 from pipeline.atlas.waters.added_streams.ingest import attach_connectors
 from pipeline.tests.conftest import need, GPKG_HINT
+from pipeline.common.curated import SOURCE
 
-_DATA = b._DEFAULT_GPKG
+_DATA = SOURCE                  # (T1333) the source tree
 _needs_data = pytest.mark.needs_source
 
 
@@ -30,7 +31,7 @@ _needs_data = pytest.mark.needs_source
 def _the_gpkg(request):
     """A test marked `needs_source` FAILS without the gpkg, naming the command that fetches it."""
     if request.node.get_closest_marker("needs_source"):
-        need(request, "source", _DATA, GPKG_HINT)
+        need(request, "source", SOURCE.fwa, GPKG_HINT)
 
 # Distinctive municipal creeks we minted for the Burnaby/Deer Lake cluster; each must resolve as a
 # tributary (transitive ancestor) of the Brunette. Named, non-fragment streams -> stable to assert.

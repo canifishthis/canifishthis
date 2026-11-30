@@ -4757,11 +4757,11 @@
   "note": "Synopsis lists 'STRATHCONA PARK WATERS' in Region 1. Applies to all streams and lakes within Strathcona Provincial Park. Layer: TA_PARK_ECORES_PA_SVW, ID field: ADMIN_AREA_SID.",
   "admin_targets": [
    {
-    "layer": "parks_bc",
+    "layer": "provincial_parks",
     "feature_id": "1125"
    },
    {
-    "layer": "parks_bc",
+    "layer": "provincial_parks",
     "feature_id": "1127"
    }
   ],
@@ -4779,7 +4779,7 @@
   "note": "Synopsis lists 'CRESTON VALLEY WILDLIFE MANAGEMENT AREA (CVWMA) WATERS' in Region 4 MU 4-6. Applies to all streams and lakes within Creston Valley Wildlife Management Area. Layer: WLS_WILDLIFE_MGMT_AREA_SVW, ID field: ADMIN_AREA_SID. Permit requirement is now a zone regulation (zone_r4_creston_valley_wma_permit).",
   "admin_targets": [
    {
-    "layer": "wma",
+    "layer": "wildlife_management_areas",
     "feature_id": "5364"
    }
   ],
@@ -4797,7 +4797,7 @@
   "note": "Synopsis lists 'KIKOMUN CREEK PARK (all lakes in the park)' in Region 4 MU 4-22. Regulations apply specifically to lakes within Kikomun Creek Provincial Park. Layer: TA_PARK_ECORES_PA_SVW, ID field: ADMIN_AREA_SID.",
   "admin_targets": [
    {
-    "layer": "parks_bc",
+    "layer": "provincial_parks",
     "feature_id": "793"
    }
   ],
@@ -4818,7 +4818,7 @@
   "note": "Synopsis lists 'BOWRON LAKE Park waters other than Bowron Lake' in Region 5 MU 5-16. Applies to all streams and lakes within Bowron Lake Provincial Park, excluding Bowron Lake itself. Layer: TA_PARK_ECORES_PA_SVW, ID field: ADMIN_AREA_SID.",
   "admin_targets": [
    {
-    "layer": "parks_bc",
+    "layer": "provincial_parks",
     "feature_id": "519"
    }
   ],
@@ -4854,7 +4854,7 @@
   "note": "Regulation specifies 'LIARD RIVER WATERSHED (see map on page 63)' in MU 7-53. FWA NAMED WATERSHED: Named Watershed ID 5, Object ID 6422089. Layer: FWA_NAMED_WORKSHEDS_POLY, ID field: NAMED_WATERSHED_ID.",
   "admin_targets": [
    {
-    "layer": "watersheds",
+    "layer": "named_watersheds",
     "feature_id": "5"
    }
   ],

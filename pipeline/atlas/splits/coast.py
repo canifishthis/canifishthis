@@ -416,21 +416,20 @@ def coast_rule(graph: StreamGraph, *, tidal, e1450: Mapping[str, float], edge: C
 
 
 class CoastGeometry:
-    """THE FWA COAST the coast cut reads (`fetch_data.py` fwa_rivers / fwa_land into `fwa_coast.gpkg`): the
+    """THE FWA COAST the coast cut reads (`SOURCE.fwa_coast`: `assessment_watersheds` and `river_polygons`): the
     land mass (the assessment watersheds tile the land; what lies outside them is the sea) and the river polygons by
-    blue line. A missing file or layer is refused (AGENTS 37): a coast with no land would read every line as sea."""
+    blue line. `source`: the source tree (`SOURCE`, `SOURCE.under(dir)`, T1333). A missing file or layer is refused
+    (AGENTS 37, `source.require`): a coast with no land would read every line as sea."""
 
-    def __init__(self, gpkg, bbox=None):
+    def __init__(self, source, bbox=None):
         import pyogrio
         import shapely
-        from pathlib import Path
-        if not Path(gpkg).exists():
-            raise SystemExit(f"coast: {gpkg} is missing — `PYTHONPATH=. python -m pipeline.tools.source_pins fetch` restores the pinned "
-                             "file")
-        land = pyogrio.read_dataframe(gpkg, layer="land", bbox=bbox, columns=[])
-        riv = pyogrio.read_dataframe(gpkg, layer="rivers", bbox=bbox, columns=["BLUE_LINE_KEY"])
+        land_path, land_layer = source.require("assessment_watersheds")
+        riv_path, riv_layer = source.require("river_polygons")
+        land = pyogrio.read_dataframe(land_path, layer=land_layer, bbox=bbox, columns=[])
+        riv = pyogrio.read_dataframe(riv_path, layer=riv_layer, bbox=bbox, columns=["BLUE_LINE_KEY"])
         if bbox is None and (land.empty or riv.empty):
-            raise SystemExit(f"coast: {gpkg} holds no land or no river polygon")
+            raise SystemExit(f"coast: {land_path} holds no land or no river polygon")
         self.land = [g for g in land.geometry if g is not None and not g.is_empty]
         self.land_tree = shapely.STRtree(self.land)
         self.rivers = [g for g in riv.geometry]

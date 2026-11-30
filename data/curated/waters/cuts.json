@@ -1271,7 +1271,7 @@
      "kind": "area_boundary",
      "anchor": {
       "type": "area_boundary",
-      "area_layer": "parks_bc",
+      "area_layer": "provincial_parks",
       "area_name": "LITTLE QUALICUM FALLS PARK",
       "area_name_field": "PROTECTED_LANDS_NAME",
       "side": "downstream"
@@ -3793,7 +3793,7 @@
      "kind": "area_boundary",
      "anchor": {
       "type": "area_boundary",
-      "area_layer": "parks_bc",
+      "area_layer": "provincial_parks",
       "area_name": "GARIBALDI PARK",
       "area_name_field": "PROTECTED_LANDS_NAME",
       "wsc_descendants": true
@@ -6655,7 +6655,7 @@
      "kind": "area_boundary",
      "anchor": {
       "type": "area_boundary",
-      "area_layer": "parks_bc",
+      "area_layer": "provincial_parks",
       "area_name": "HAMBER PARK",
       "area_name_field": "PROTECTED_LANDS_NAME",
       "wsc_descendants": true
@@ -6712,7 +6712,7 @@
      "kind": "area_boundary",
      "anchor": {
       "type": "area_boundary",
-      "area_layer": "parks_bc",
+      "area_layer": "provincial_parks",
       "area_name": "TWEEDSMUIR PARK",
       "area_name_field": "PROTECTED_LANDS_NAME",
       "wsc_descendants": true,
@@ -6862,7 +6862,7 @@
      "kind": "area_boundary",
      "anchor": {
       "type": "area_boundary",
-      "area_layer": "parks_bc",
+      "area_layer": "provincial_parks",
       "area_name": "PINNACLES PARK",
       "area_name_field": "PROTECTED_LANDS_NAME",
       "wsc_descendants": true,

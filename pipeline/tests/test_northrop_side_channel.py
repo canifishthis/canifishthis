@@ -21,11 +21,11 @@ NORTHROP, STAVE, RECEIVER = "-2300000000", "356362384", "356193720"
 
 @pytest.fixture(scope="module")
 def graph(request):
-    need(request, "source", b._DEFAULT_GPKG, GPKG_HINT)
+    need(request, "source", b.SOURCE.fwa, GPKG_HINT)
     bbox = (1259000.0, 468000.0, 1264000.0, 474000.0)
-    fwa = b.FWADataAccessor(b._DEFAULT_GPKG)
+    fwa = b.FWADataAccessor(b.SOURCE)
     lake_kind, lake_names = b.get_lake_wbk_kind(fwa, bbox), b.get_lake_names(fwa, bbox)
-    fids = load_stream_fids(b._DEFAULT_GPKG, bbox=bbox)
+    fids = load_stream_fids(b.SOURCE, bbox=bbox)
     data = json.loads(b._ADDED_STREAMS_JSON.read_text(encoding="utf-8"))
     add = [s for s in data["streams"] if str(s["blk"]) == NORTHROP]
     add_fids, specs = to_graph_inputs(add)

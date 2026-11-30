@@ -21,9 +21,10 @@ def test_a_missing_pfma_layer_stops_the_registry_naming_the_fetch(monkeypatch):
     from pipeline.atlas.splits import pfma_drainage
 
     def gone(*_a, **_kw):
-        raise FileNotFoundError("no layer pfma_areas")
+        raise FileNotFoundError("no layer fishery_management_areas")
     monkeypatch.setattr(pfma_drainage, "basin_areas", gone)
-    with pytest.raises(SystemExit, match="PFMA layer of the pinned gpkg: python -m pipeline.tools.source_pins fetch"):
+    with pytest.raises(SystemExit, match=r"fishery management areas \(`fishery_management_areas`\) and the FWA streams: "
+                                         r"python -m pipeline.tools.source_pins fetch"):
         build_registry(StreamGraph(), pinned={})
 
 

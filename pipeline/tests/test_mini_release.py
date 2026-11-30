@@ -1,6 +1,7 @@
-"""T667 slice 8: the mini release's INPUTS (an invented FWA-shaped GeoPackage + coast pair, from the committed
-`pipeline/tests/fixtures/mini/world.json`) and the atlas build's input flags it needs (`--gpkg` reaching the area
-layers and the drainage areas, `--coast-gpkg`). No live data: every gpkg here is written into `tmp_path`."""
+"""T667 slice 8: the mini release's INPUTS (an invented source tree in the layout of `data/source`, T1333, and the
+legacy one-file gpkg the stages not yet moved read, from the committed `pipeline/tests/fixtures/mini/world.json`) and
+the atlas build's input flag it needs (`--source` reaching the area layers, the drainage areas and the coast). No live
+data: every gpkg here is written into `tmp_path`."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +10,7 @@ import json
 import pyogrio
 import pytest
 
+from pipeline.common.curated import SOURCE
 from pipeline.tools import mini_release as M
 
 
@@ -52,21 +54,29 @@ def test_codes_are_fwa_width():
     assert M.full_wsc(w, north["wsc"], north.get("wsc_root")).startswith("200-990006")
 
 
-def test_the_gpkg_carries_every_layer_and_column_the_atlas_reads(inputs):
+def test_the_source_tree_carries_every_layer_and_column_the_atlas_reads(inputs):
+    """(T1333) each world layer in its own file, by its `SOURCE_LAYERS` name (`SOURCE.require` finds each; the mini
+    world has no parks, historic sites, WMAs or bathymetry sheets); the legacy one-file gpkg carries the old names of
+    the layers the stages not yet moved read (`M.LEGACY`)."""
+    from pipeline.atlas.fwa import FWADataAccessor
     from pipeline.atlas.graph.blk_chains import _STREAM_COLUMNS
-    fwa, coast = inputs
-    layers = {n for n, _ in pyogrio.list_layers(fwa)}
-    assert {"streams", "lakes", "wetlands", "manmade", "watersheds", "wmu", "tidal_boundary", "pfma_areas"} <= layers
-    assert set(_STREAM_COLUMNS) <= set(pyogrio.read_info(fwa, layer="streams")["fields"])
-    assert {"WILDLIFE_MGMT_UNIT_ID", "REGION_RESPONSIBLE_ID"} <= set(pyogrio.read_info(fwa, layer="wmu")["fields"])
-    assert {n for n, _ in pyogrio.list_layers(coast)} == {"land", "rivers"}
-    assert "BLUE_LINE_KEY" in pyogrio.read_info(coast, layer="rivers")["fields"]
-    assert fwa.stat().st_size < 1_000_000 and coast.stat().st_size < 1_000_000
+    src, legacy = inputs
+    tree = SOURCE.under(src)
+    assert set(FWADataAccessor(tree).layer_names) == set(M.LEGACY) | {"assessment_watersheds", "river_polygons"}
+    for layer in FWADataAccessor(tree).layer_names:
+        assert tree.require(layer)[0].parent.parent == src            # its own file, in its folder of the tree
+    fields = lambda layer: set(pyogrio.read_info(tree.layer(layer)[0], layer=layer)["fields"])   # noqa: E731
+    assert set(_STREAM_COLUMNS) <= fields("streams")
+    assert {"WILDLIFE_MGMT_UNIT_ID", "REGION_RESPONSIBLE_ID"} <= fields("wildlife_management_units")
+    assert {n for n, _ in pyogrio.list_layers(SOURCE.under(src).fwa_coast)} == {"assessment_watersheds", "river_polygons"}
+    assert "BLUE_LINE_KEY" in fields("river_polygons")
+    assert {n for n, _ in pyogrio.list_layers(legacy)} == {old for f, old in M.LEGACY.values() if f == M.LEGACY_GPKG}
+    assert legacy.stat().st_size < 1_000_000 and SOURCE.under(src).fwa.stat().st_size < 1_000_000
 
 
 def test_the_streams_read_back_as_fwa_features_mouth_first(inputs):
     from pipeline.atlas.graph.blk_chains import load_stream_fids
-    rows = load_stream_fids(str(inputs[0]))
+    rows = load_stream_fids(SOURCE.under(inputs[0]))
     river = sorted((r for r in rows if r.blk == "900000001"), key=lambda r: r.down_m)
     assert [round(r.down_m) for r in river] == [0, 3000, 5000, 6000, 11000, 16000, 19000, 25000, 26000, 27000, 31000,
                                                 33000, 37000]       # 3000 / 5000: the creek-less braid's ends (T1242)
@@ -77,62 +87,67 @@ def test_the_streams_read_back_as_fwa_features_mouth_first(inputs):
     assert mock.wsc == "920-123456-222222"
 
 
-def test_area_polygons_come_from_the_builds_own_gpkg(inputs, tmp_path):
+def test_area_polygons_come_from_the_builds_own_source_tree(inputs, tmp_path):
     """`load_area_polys` read the CONFIGURED gpkg whatever the build was given: the mini atlas got the province's
-    regions. Now it reads the accessor's file — and clips to THAT file's outline (the mini world sits inside the real
-    province, so only the mini outline cuts this watershed)."""
+    regions. Now it reads the accessor's source tree — and clips to THAT tree's outline (the mini world sits inside the
+    real province, so only the mini outline cuts this watershed)."""
     from pipeline.atlas.fwa import FWADataAccessor
     from pipeline.atlas.splits.area_splits import load_area_polys
     w = json.loads(M.WORLD.read_text(encoding="utf-8"))
     w["watersheds"][0]["box"] = [0, -10000, 60000, 10000]              # 10 km past the mini outline (x = 50 km)
-    fwa, _ = M.write_inputs(tmp_path / "wide", w)
-    acc = FWADataAccessor(fwa)
-    regions = load_area_polys(acc, {"id": "regions", "layer": "wmu", "name_field": "REGION_RESPONSIBLE_ID",
-                                    "which": "all"})
+    src, _ = M.write_inputs(tmp_path / "wide", w)
+    acc = FWADataAccessor(SOURCE.under(src))
+    regions = load_area_polys(acc, {"id": "regions", "layer": "wildlife_management_units",
+                                    "name_field": "REGION_RESPONSIBLE_ID", "which": "all"})
     assert sorted(regions) == ["1", "2"]
-    ws = load_area_polys(acc, {"id": "ws", "layer": "watersheds", "name_field": "GNIS_NAME", "which": "all"})
+    ws = load_area_polys(acc, {"id": "ws", "layer": "named_watersheds", "name_field": "GNIS_NAME", "which": "all"})
     minx, _, maxx, _ = ws["Fixture River"].bounds
     assert (maxx - minx) == pytest.approx(50000)                       # clipped to the mini outline, not the live one
 
 
-def test_the_drainage_areas_read_the_gpkg_the_registry_is_given(monkeypatch, inputs):
+def test_the_drainage_areas_read_the_source_tree_the_registry_is_given(monkeypatch, inputs):
     from pipeline.atlas.registry import build_registry
     from pipeline.atlas.splits import pfma_drainage
     from pipeline.common.models import StreamGraph
     seen = []
-    monkeypatch.setattr(pfma_drainage, "basin_areas", lambda areas, gpkg, **kw: seen.append(gpkg) or {})
-    build_registry(StreamGraph(), pinned={}, gpkg=str(inputs[0]))
+    monkeypatch.setattr(pfma_drainage, "basin_areas", lambda areas, source, **kw: seen.append(source) or {})
+    tree = SOURCE.under(inputs[0])
+    build_registry(StreamGraph(), pinned={}, source=tree)
     build_registry(StreamGraph(), pinned={})
-    assert seen == [str(inputs[0]), pfma_drainage._GPKG]               # the default is the configured file, as before
+    assert seen == [tree, SOURCE]                                      # the default is the configured tree, as before
 
 
 def test_the_mini_basin_drains_to_its_invented_area(inputs):
     from pipeline.atlas.splits import pfma_drainage
-    assert pfma_drainage.basin_areas(pfma_drainage.MINTED_AREAS, str(inputs[0]), city_mouths=()) == {"920-123456-": 29}
+    assert pfma_drainage.basin_areas(pfma_drainage.MINTED_AREAS, SOURCE.under(inputs[0]), city_mouths=()) \
+        == {"920-123456-": 29}
 
 
-def test_the_atlas_input_flags_default_to_the_configured_files():
+def test_the_atlas_source_flag_defaults_to_the_configured_tree():
+    """(T1333) one `--source DIR` for every layer; with none, the configured source root (`SOURCE` itself)."""
     from pipeline.atlas import build
-    from pipeline.common.curated import SOURCE
+    from pipeline.atlas.fwa import source_tree
     a = build._parse_args(["--full"])
-    assert a.gpkg == str(SOURCE.fwa_gpkg) and a.coast_gpkg == str(SOURCE.coast_gpkg)
-    b = build._parse_args(["--full", "--gpkg", "/x/fwa.gpkg", "--coast-gpkg", "/x/coast.gpkg"])
-    assert (b.gpkg, b.coast_gpkg) == ("/x/fwa.gpkg", "/x/coast.gpkg")
+    assert a.source is None and source_tree(a.source) is SOURCE
+    b = build._parse_args(["--full", "--source", "/x"])
+    assert b.source == "/x" and source_tree(b.source).fwa == SOURCE.under("/x").fwa
     assert isinstance(b, argparse.Namespace)
+    with pytest.raises(SystemExit):
+        build._parse_args(["--full", "--gpkg", "/x/fwa.gpkg"])          # the one-file flags are gone
 
 
 def test_a_digest_ignores_the_clock_and_the_scratch_path(tmp_path):
-    a = {"build_ts": "2026-11-14T10:00:00", "input_hashes": {"source:fwa_gpkg": "stamp:1:2"}, "n": 1}
-    b = {"build_ts": "2026-11-14T11:00:00", "input_hashes": {"source:fwa_gpkg": "stamp:1:9"}, "n": 1}
+    a = {"build_ts": "2026-11-14T10:00:00", "input_hashes": {"source:fwa": "stamp:1:2"}, "n": 1}
+    b = {"build_ts": "2026-11-14T11:00:00", "input_hashes": {"source:fwa": "stamp:1:9"}, "n": 1}
     na = M._normalised("atlas/graph.pkl.meta.json", json.dumps(a).encode(), tmp_path)
     nb = M._normalised("atlas/graph.pkl.meta.json", json.dumps(b).encode(), tmp_path)
     assert na == nb
     nc = M._normalised("atlas/graph.pkl.meta.json", json.dumps(dict(b, n=2)).encode(), tmp_path)
     assert nc != nb                                                    # a real difference still shows
     # (T1223) the source files by content: the scratch gpkg's bytes move each run; a curated digest still shows
-    c = {"input_hashes": {"source:fwa_gpkg": "sha256:" + "1" * 64, "source:fwa_coast": "sha256:" + "2" * 64,
+    c = {"input_hashes": {"source:fwa": "sha256:" + "1" * 64, "source:fwa_coast": "sha256:" + "2" * 64,
                           "curated:waters.areas": "sha256:" + "3" * 64}}
-    d = {"input_hashes": {"source:fwa_gpkg": "sha256:" + "4" * 64, "source:fwa_coast": "sha256:" + "5" * 64,
+    d = {"input_hashes": {"source:fwa": "sha256:" + "4" * 64, "source:fwa_coast": "sha256:" + "5" * 64,
                           "curated:waters.areas": "sha256:" + "3" * 64}}
     nd = M._normalised("atlas/graph.pkl.meta.json", json.dumps(d).encode(), tmp_path)
     assert M._normalised("atlas/graph.pkl.meta.json", json.dumps(c).encode(), tmp_path) == nd
@@ -146,12 +161,12 @@ def test_the_build_refuses_a_directory_inside_the_fixture_or_the_data_tree():
 
 
 def test_a_gpkg_is_compared_by_its_features_not_its_pages(tmp_path):
-    a, _ = M.write_inputs(tmp_path / "a")
-    b, _ = M.write_inputs(tmp_path / "b")
+    _, a = M.write_inputs(tmp_path / "a")
+    _, b = M.write_inputs(tmp_path / "b")
     assert M._gpkg_content(a) == M._gpkg_content(b)
     w = json.loads(M.WORLD.read_text(encoding="utf-8"))
     w["streams"][0]["z"] = [2, 401]                                    # one vertex height moved
-    c, _ = M.write_inputs(tmp_path / "c", w)
+    _, c = M.write_inputs(tmp_path / "c", w)
     assert M._gpkg_content(c) != M._gpkg_content(a)
 
 
@@ -169,7 +184,7 @@ def test_the_fed_inputs_are_written_from_the_world_alone(tmp_path):
     from pipeline.regs.dfo_salmon.fetch import ALL_SLUGS, PAGES
     from pipeline.regs.dfo_salmon.typed import FORMAT
     w = M.load_world()
-    fwa, _ = M.write_inputs(tmp_path / "in")
+    _, fwa = M.write_inputs(tmp_path / "in")
     got = M.write_source(tmp_path / "fed", fwa)
     roster = json.loads((got["source"] / "bc_hydrometric_stations.json").read_text())
     match = json.loads((M.CURATED_TREE / "gauges" / "matches.json").read_text())["stations"]
@@ -190,14 +205,14 @@ def test_a_build_that_writes_a_live_path_is_refused(tmp_path, monkeypatch):
     watched = tmp_path / "live"
     watched.mkdir()
     monkeypatch.setattr(M, "watched_dirs", lambda: [watched])
-    monkeypatch.setattr(M, "write_inputs", lambda d: (d / "fwa.gpkg", d / "coast.gpkg"))
+    monkeypatch.setattr(M, "write_inputs", lambda d: (d / "source", d / "world.gpkg"))
     monkeypatch.setattr(M, "write_source", lambda d, fwa: {})
     import sys
     touch = [sys.executable, "-c", f"open({str(watched / 'x')!r}, 'w').write('1')"]
-    monkeypatch.setattr(M, "stage_commands", lambda out, fwa, coast: [("toucher", touch)])
+    monkeypatch.setattr(M, "stage_commands", lambda out, source, fwa: [("toucher", touch)])
     with pytest.raises(SystemExit, match=r"changed 1 live path"):
         M.build(tmp_path / "out")
-    monkeypatch.setattr(M, "stage_commands", lambda out, fwa, coast: [("quiet", [sys.executable, "-c", "1"])])
+    monkeypatch.setattr(M, "stage_commands", lambda out, source, fwa: [("quiet", [sys.executable, "-c", "1"])])
     assert set(M.build(tmp_path / "out2")) == {"inputs", "quiet"}
 
 

@@ -68,11 +68,11 @@ def test_no_city_stream_is_minted_on_an_fwa_line_past_its_mouth():
 
 @pytest.fixture(scope="module")
 def graph(request):
-    need(request, "source", b._DEFAULT_GPKG, GPKG_HINT)
+    need(request, "source", b.SOURCE.fwa, GPKG_HINT)
     bbox = (612000.0, 916000.0, 619000.0, 923000.0)
-    fwa = b.FWADataAccessor(b._DEFAULT_GPKG)
+    fwa = b.FWADataAccessor(b.SOURCE)
     lake_kind, lake_names = b.get_lake_wbk_kind(fwa, bbox), b.get_lake_names(fwa, bbox)
-    fids = load_stream_fids(b._DEFAULT_GPKG, bbox=bbox)
+    fids = load_stream_fids(b.SOURCE, bbox=bbox)
     add_fids, specs = to_graph_inputs([_estuary()])
     fids += add_fids
     chains = resolve_names(build_blk_chains(fids, lake_kind), fids, curated_blks=())

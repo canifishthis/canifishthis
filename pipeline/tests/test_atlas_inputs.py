@@ -35,8 +35,8 @@ def gpkg(tmp_path):
     return p
 
 
-#: the two source files (no FWA file in a test: the stand-in file is hashed for both)
-SOURCES = ("source:fwa_gpkg", "source:fwa_coast")
+#: the source files (T1333: one key per file the atlas reads; no FWA file in a test: the stand-in file is hashed for each)
+SOURCES = I.SOURCE_KEYS
 
 
 def _src(gpkg) -> dict:
@@ -102,15 +102,61 @@ def test_an_atlas_recorded_before_an_input_was_listed_says_so(tmp_path, gpkg):
 
 def test_build_paths_follow_the_build_flags(gpkg):
     import argparse
-    a = argparse.Namespace(gpkg=str(gpkg), coast_gpkg="/x/coast.gpkg", no_splits=True, splits=None,
+    from pipeline.common.curated import SOURCE
+    a = argparse.Namespace(source="/x", no_splits=True, splits=None,
                            name_variants=None, no_added_lakes=False, added_lakes="/x/lakes.geojson",
                            no_added_streams=True, added_streams=None)
     got = I.build_paths(a)
-    assert got["source:fwa_gpkg"] == Path(str(gpkg)) and got["source:fwa_coast"] == Path("/x/coast.gpkg")
+    # (T1333) every source key is its file under the `--source` tree
+    assert {k: got[k] for k in SOURCES} == {k: Path(getattr(SOURCE.under("/x"), k.split(":", 1)[1])) for k in SOURCES}
+    assert got["source:fwa"] == SOURCE.under("/x").fwa and got["source:fwa_coast"] == SOURCE.under("/x").fwa_coast
+    assert {k: v for k, v in I.build_paths(argparse.Namespace(**dict(vars(a), source=None))).items()
+            if k in SOURCES} == {k: I.default_path(k) for k in SOURCES}          # no flag: the configured files
     assert got["curated:waters.cuts"] == got["curated:waters.tidal"] == "not read (--no-splits)"
     assert got["curated:waters.added_streams"] == "not read (--no-added-streams)"
     assert got["curated:waters.added_lakes"] == Path("/x/lakes.geojson")
     assert "curated:waters.name_variants" not in got     # the default file
+
+
+def test_an_atlas_built_from_the_one_file_gpkg_is_behind_on_every_source_file(tmp_path, gpkg, monkeypatch):
+    """(T1333) An atlas recorded under the one-file gpkg's key (`source:fwa_gpkg`) read none of today's source files:
+    it reads behind on each, saying why (never "records no digest", never a crash), and the backfill proves none."""
+    now = I.digests(_src(gpkg))
+    rec = {k: v for k, v in now.items() if not k.startswith("source:")}
+    rec[I.RETIRED_SOURCE_KEY] = "sha256:" + "1" * 64
+    rec["source:fwa_coast"] = "sha256:" + "2" * 64                  # the old coast key: the same name, another file
+    d = _atlas(tmp_path, rec)
+    got = I.behind(d, now)
+    assert [g.split(" (")[1].split(")")[0] for g in got] == list(SOURCES)
+    assert all(f"the atlas read the one-file gpkg ({I.RETIRED_SOURCE_KEY}), not this file of its own" in g for g in got)
+    monkeypatch.setattr(I, "default_path", lambda key: gpkg if key in SOURCES else I.curated_path(key))
+    os.utime(gpkg, (0, 0))                                          # older than the build: the mtime proof would pass
+    _got, unproven = I.backfill(d, log=lambda *_: None)
+    assert sorted(u.split(" (")[1].rstrip(")") for u in unproven) == sorted(k for k in SOURCES if k not in rec)
+
+
+def test_every_area_layer_and_area_cut_layer_is_keyed_by_its_file():
+    """(T1333) The atlas key holds the file of every fetched layer `area_closures.json` names (derived from the file:
+    `area_source_keys`) and of every layer an `area_boundary` cut names (`get_area_polys`); each resolves through
+    `SOURCE.layer` (an old one-file name does not)."""
+    from pipeline.common.curated import SOURCE, SOURCE_LAYERS
+    areas = json.loads(Path(CURATED.waters.area_closures).read_text(encoding="utf-8"))["areas"]
+    layers = {a["layer"] for a in areas if a.get("layer")}
+    cuts = json.loads(Path(CURATED.waters.cuts).read_text(encoding="utf-8"))
+    from pipeline.atlas.splits.splits import split_index
+    layers |= {sp["anchor"]["area_layer"] for sp in split_index(cuts).values()
+               if (sp.get("anchor") or {}).get("area_layer")}
+    assert layers, "no area layer named: the test reads nothing"
+    for layer in sorted(layers):
+        SOURCE.layer(layer)                                             # a known name (raises otherwise)
+        assert f"source:{SOURCE_LAYERS[layer]}" in I.ATLAS_INPUTS, f"{layer}: its file is no atlas input"
+    with pytest.raises(KeyError, match="no source layer 'parks_bc'"):
+        I.area_source_keys([{"id": "x", "layer": "parks_bc"}], cuts={})
+    # (2a review) a cut's own area layer is keyed even when no areas def names it: derived, never by coincidence
+    cut = {"waterbodies": [{"splits": [{"anchor": {"type": "area_boundary", "area_layer": "waterfalls"}}]}]}
+    assert set(I.area_source_keys([], cuts=cut)) == {"source:waterfalls"}
+    with pytest.raises(KeyError, match=r"cuts.json 'area_boundary': no source layer 'parks_bc'"):
+        I.area_source_keys([], cuts={"x": [{"type": "area_boundary", "area_layer": "parks_bc"}]})
 
 
 def test_a_cut_label_is_not_a_cut_but_its_anchor_is(tmp_path):
@@ -375,3 +421,24 @@ def test_a_failed_second_rename_restores_the_served_atlas(tmp_path, monkeypatch)
     with pytest.raises(OSError, match="disk said no"):
         PR.promote(cand, target=target, tiles=tmp_path / "tiles", bundle=tmp_path / "b.sqlite", log=lambda *_: None)
     assert (target / "registry.json").exists() and not (tmp_path / "full.prev").exists() and cand.exists()
+
+
+
+def test_a_missing_source_file_is_never_an_empty_layer(tmp_path):
+    """(T1333 2a review, W46) the one-file gpkg was always whole; the split files can go missing one at a time: a
+    reader asking `has_layer` of a missing FILE is told so (raises naming its fetch), never "no such layer" (which
+    read as an empty park, no units, no wetlands). A present file without the layer is False."""
+    import sqlite3
+
+    from pipeline.atlas.fwa import FWADataAccessor
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(tmp_path)
+    with pytest.raises(FileNotFoundError, match=r"provincial_parks\.gpkg is missing; fetch it"):
+        FWADataAccessor(tree).has_layer("provincial_parks")
+    tree.fwa.parent.mkdir(parents=True)
+    with sqlite3.connect(tree.fwa) as db:
+        db.execute("CREATE TABLE gpkg_contents (table_name TEXT)")
+        db.execute("INSERT INTO gpkg_contents VALUES ('streams')")
+    fwa = FWADataAccessor(tree)
+    assert fwa.has_layer("streams") and not fwa.has_layer("wetlands")
+    assert fwa.layer_names == ["streams"]                       # a listing of the tree: what a scratch tree has
