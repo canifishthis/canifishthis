@@ -276,3 +276,22 @@ def test_missing_only_skips_a_layer_its_own_file_holds_and_never_a_self_gated_so
     ran = _run_main(monkeypatch, "--missing-only", "--layers", "wildlife_management_units", "provincial_parks",
                     "hydat")
     assert ran == ["provincial_parks", "hydat"]
+
+
+def test_a_plain_file_records_its_licence_beside_itself_keeping_what_its_sidecar_held(tmp_path):
+    dest = tmp_path / "bc_places.json"
+    source_dates.record(dest, "kept", "2026-01-01", "an earlier record", rows=1)
+    F.record_layer_day({"type": "OSM_PLACES", "dest": dest, "licence": _LIC})
+    assert source_dates.read_licence(dest) == _LIC
+    assert source_dates.day(dest, "kept") == "2026-01-01"                 # the layers it held stay
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["bc_places.source.json"]
+
+
+def test_our_r2_copy_is_dated_by_its_upload_and_says_so(tmp_path, monkeypatch):
+    seen = _head(monkeypatch, {"Last-Modified": "Sun, 12 Jul 2026 20:52:58 GMT"})
+    g = tmp_path / "tidal_boundary.gpkg"
+    F.record_layer_day(_cfg("R2_GPKG", g, "tidal_boundary", url="https://r2/T.gpkg"))
+    assert seen == [("HEAD", "https://r2/T.gpkg")]
+    rec = source_dates.read(g)["tidal_boundary"]
+    assert rec["date"] == "2026-07-12" and "the day it was uploaded" in rec["basis"]
+    assert source_dates.read_licence(g) == _LIC
