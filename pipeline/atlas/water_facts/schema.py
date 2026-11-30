@@ -202,10 +202,10 @@ TABLES: Tuple[Table, ...] = (
         C("mean_depth", "uint", "0.1 m"), C("mean_depth_year", "uint", "year - 1900"),
         C("secchi", "uint", "0.1 m", doc="water clarity"), C("secchi_year", "uint", "year - 1900"),
         C("shoal_pct", "uint", "1 %", doc="littoral share"), C("shoal_year", "uint", "year - 1900"),
-        C("elevation", "int", "1 m", doc="FWA lake line Z"),
+        C("elevation", "int", "1 m", doc="FWA: the Z of the lake's streams at its outlet (the polygons carry no Z)"),
         C("shoreline", "uint", "0.1 km", doc="FWA GEOMETRY_Length"),
         C("survey_report", "uint", "ACAT reportId (the app holds the URL prefix)"),
-    ), ("lake_surveys", "fwa_lakes"), "lakes", kinds=("lake",),
+    ), ("lake_surveys", "fwa_lakes", "fwa_manmade", "fwa_streams"), "lakes", kinds=("lake",),
         doc="Max depth (rank 1), mean depth and elevation (2), Secchi (3), shoal %, shoreline, report link (4). "
             "Each survey value is the LATEST survey holding it, with that survey's year. Sentinels dropped: max "
             "> 520 m, mean >= 9999 or > max, Secchi >= 99.9 or > 40 m. Area ships already (item.area_ha)."),
@@ -218,7 +218,8 @@ TABLES: Tuple[Table, ...] = (
         C("camp_sites", "uint", "count", doc="Rec Sites NUM_CAMP_SITES at the water"),
         C("park_camping", "bool", doc="a BC Parks campground at the water"),
         C("dock", "bool", doc="a public dock (Rec Sites)"),
-    ), ("rec_sites", "bc_parks"), "access",
+    ), ("rec_sites", "bc_parks", "bc_parks_polygons", "fwa_lakes", "fwa_manmade", "fwa_wetlands", "fwa_streams"),
+        "access",
         doc="Public launch (rank 1 on lakes), road access and campground (2), dock (3). Public only (owner: \"make "
             "sure lakes only have public marina/dock etc.\"). A row with every value empty is not written."),
     Table("access_osm", "water-facts-osm", ODBL, False, (
@@ -226,7 +227,8 @@ TABLES: Tuple[Table, ...] = (
         C("launch_type", "enum", enum="launch_type"),
         C("marina", "bool", doc="a public leisure=marina"),
         C("dock", "bool", doc="a pier / fishing platform with a public signal, not part of a launch or marina"),
-    ), ("osm_access", "rec_sites"), "access",
+    ), ("osm_access", "rec_sites", "bc_parks_polygons", "private_parcels", "fwa_lakes", "fwa_manmade", "fwa_wetlands",
+        "fwa_streams"), "access",
         doc="OSM's share of access: launches Rec Sites lacks, public marinas (rank 4), public piers (3)."),
     Table("falls_osm", "water-facts-osm", ODBL, True, (
         C("km", "uint", KM, required=True), C("name", "str"), C("height_m", "uint", "1 m"),
@@ -309,10 +311,18 @@ SOURCES: Tuple[Source, ...] = (
     # read from the FWA GeoPackage the atlas already reads (no fetch of their own)
     Source("fwa_streams", "<SOURCE.fwa_gpkg>", "streams", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
            "the atlas's own source: stream order, Z, waterbody key on the main stem"),
-    Source("fwa_watersheds", "<SOURCE.fwa_gpkg>", "named_watersheds", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+    Source("fwa_watersheds", "<SOURCE.fwa_gpkg>", "watersheds", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
            "FWA named watersheds AREA_HA"),
     Source("fwa_lakes", "<SOURCE.fwa_gpkg>", "lakes", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
-           "lake line Z, GEOMETRY_Length"),
+           "lake polygons (GEOMETRY_Length; they carry no Z: a lake's elevation is its streams' outlet Z)"),
+    Source("fwa_manmade", "<SOURCE.fwa_gpkg>", "manmade", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+           "manmade waterbodies (reservoirs: Williston, Koocanusa ...), the lakes' columns"),
+    Source("fwa_wetlands", "<SOURCE.fwa_gpkg>", "wetlands", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+           "wetland polygons (access matching)"),
+    Source("bc_parks_polygons", "<SOURCE.fwa_gpkg>", "parks_bc", OGL, f"{_OGL_CREDIT}: BC Parks", "fwa",
+           "park polygons in the main gpkg: the BC Parks camping tie and the in-a-park public signal"),
+    Source("private_parcels", "<SOURCE.fwa_gpkg>", "land_parcels_private", OGL, f"{_OGL_CREDIT}: ParcelMap BC",
+           "fwa", "private parcels in the main gpkg: the access public rule (a private parcel within 30 m / 2 m)"),
 )
 SOURCE_BY_KEY = {s.key: s for s in SOURCES}
 assert len(SOURCE_BY_KEY) == len(SOURCES)

@@ -60,6 +60,23 @@ def test_a_changed_input_reruns_its_stage_and_what_depends_on_it(world):
     assert _runs() == ["deliver"]
 
 
+def test_the_water_facts_rerun_alone_and_deliver_reads_them_by_content(world, tmp_path):
+    # (T1332) the facts stage reads only the atlas and its sources: an edit there reruns it and nothing it does not
+    # read; deliver keys the sidecar BY CONTENT, so it is re-keyed after facts runs, never planned on its run
+    k, _o, seal = world
+    seal()
+    k["facts"]["in"] = "edited"
+    assert _runs() == ["facts"]
+    assert "facts" in B.READS_CONTENT["deliver"] and "facts" not in B.DEPENDS["deliver"]
+    assert B.facts_digest(tmp_path, missing_ok=True) is None       # only the plan may find it missing
+    with pytest.raises(SystemExit, match="water_facts.sqlite"):
+        B.facts_digest(tmp_path)
+    (tmp_path / "water_facts.sqlite").write_bytes(b"a")
+    a = B.facts_digest(tmp_path)
+    (tmp_path / "water_facts.sqlite").write_bytes(b"b")
+    assert B.facts_digest(tmp_path) != a
+
+
 def test_a_missing_output_reruns_the_stage(world):
     _k, outs, seal = world
     seal()
