@@ -820,7 +820,9 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
         o.release.remeter(true).catch((e: unknown) => {
           stagedMetered = false;
           emit({ source: "release", kind: "failed", error: said(e), errorClass: errorClassOf(said(e), false), note: "mobile data" });
-          if (release) release = failSource(release, said(e), false);
+          // shown (the release's error, the sync badge) and reported, here at the catch (failSource's two halves)
+          reportFailure(new Error(`update: ${said(e)}`));
+          if (release) release = { ...release, error: said(e), offline: false, failedAt: now(), failures: release.failures + 1 };
           rephase();
           publish();
         });
