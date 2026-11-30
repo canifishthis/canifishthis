@@ -10,29 +10,18 @@ Source: owner 2026-11-30: "maybe all data should be split by license instead?", 
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
 holds 22 layers from FWA, DataBC WFS, OpenStreetMap, ParcelMap BC and a repo-built DFO boundary.
 
-## Findings (2026-11-30): per layer in #452. Five layers are "Access Only" on their record (OGL-BC by the owner's
-answer below); four have no reader and go (step 5); the atlas key hashed the whole 10.2 GB file.
+## Findings (2026-11-30): per layer in #452 (five "Access Only" = OGL-BC, below; four with no reader go)
 
-## Target (B, decided 2026-11-30: the industry-standard raw layout, one immutable file per upstream dataset)
-One file per dataset under a folder per publisher and licence, each with its own `<stem>.source.json` (date, basis,
-rows, and a `_licence` record in the T235 shape: spdx/name, attribution, url, publisher), pin, credit and refetch:
-`fwa/fwa.gpkg` (the six FWA layers, one file: same zip, date and licence; `fwa_coast.gpkg` moves in as `fwa/coast.gpkg`),
-`bc/<layer>.gpkg` (parks_bc, parks_nat, historic_sites, wma, wmu, bathymetry_polygons, pfma_areas: OGL-BC),
-`osm/<layer>.gpkg` (aboriginal_lands, land_access, waterfalls, and T1332's fresh access snapshot: ODbL),
-`parcelmap/owner_type.gpkg`, `dfo/tidal_boundary.gpkg`. Deleted, not moved (owner: "remove all the stale data"):
-`forest_service_roads`, `water_access_points`, `land_parcels_private`, `osm_admin_boundaries` (1.19 GB) and the dead
-fetcher entries. A guard test fails any file under `data/source/` that no `Source` field, pin or fetch entry names.
-"Handled" for each file: fetched alone by `data/fetch_data.py`; dated in its source.json; pinned alone in `pins.json`;
-credited in NOTICE and `licences.ts` (a test fails a source.json whose publisher has no row); one entry in the release
-`sources` block. Release and tile OUTPUTS are not split by licence (owner via T1332, 2026-11-30: "all other data for
-fetching is not split by license so it feels weird for this one to be. instead we watn consistency"): an
-OSM-derived table or layer is listed by entry in `data/LICENSE-ODbL.md`, as core's `place` table is.
+## Target (B, decided 2026-11-30: one immutable file per upstream dataset, a folder per publisher and licence)
+The layout is `data/README.md` "The layout of `source/`"; old -> new names `split_source_gpkg.RENAMES`. Deleted, not moved
+(owner: "remove all the stale data"): `forest_service_roads`, `water_access_points`, `land_parcels_private`,
+`osm_admin_boundaries` and the dead fetcher entries. "Handled": fetched alone, dated and licensed in its source.json,
+pinned alone, credited in NOTICE and `licences.ts`, one entry in the release `sources` block. Release and tile OUTPUTS
+are not split by licence (owner via T1332, 2026-11-30: "all other data for fetching is not split by license so it feels
+weird for this one to be. instead we watn consistency"): an OSM-derived table is listed in `data/LICENSE-ODbL.md`.
 
 ## Work (each step a PR; parity proved at each reader step)
-0. Contract (before T1332's FETCH lane): `curated.Source` gains one field per file and one table `SOURCE_LAYERS` (layer →
-   file); `SOURCE.layer("wmu")` raises on an unknown name. DATASETS entries gain `dest` + `licence`.
-1. Fetcher writes the new files. First run copies each layer from the old gpkg (same features, source days carried
-   over) so parity can hold; a refresh is the normal fetch afterwards.
+0-1. Done (#458, #461): the contract (`SOURCE_LAYERS`, `SOURCE.require`, `datasets()` dest + licence) and the copy.
 2. Readers move, one stage per PR, to `SOURCE.layer(...)`: no literal path (AGENTS 36), no new-then-old fallback (W46).
    (a) atlas (build, fwa, area_splits, pfma_drainage, blk_chains, bc_boundary, border; `ATLAS_INPUTS` one key per file
    read); (b) tiles (export, basins, tidal, obstacles); (c) bathymetry, gauges, runtiming; (d) review backend, regs and

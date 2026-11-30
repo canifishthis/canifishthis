@@ -1,9 +1,7 @@
 # Restart: the source-split chat (T1333)
 
-Lead on Opus; step-2 reader stages go to sub-agents on disjoint files (at most 3); heavy jobs stay in the lead's lane,
-one at a time through `scripts/heavy.sh`; a second read-only Opus agent reviews each diff before it merges. Work in
-`~/dev/personal/wt-T1333` (a worktree of `origin/main`), never the main checkout. Plan, owner answers and step rows:
-`tickets/T1333-split-the-big-gpkg-by-source-and-licence.md`; the layout: `data/README.md`.
+Lead on Opus; sub-agents on disjoint files (at most 3); heavy jobs in the lead's lane through `scripts/heavy.sh`; a
+read-only Opus review before each merge. Plan, answers, rows: `tickets/T1333-split-the-big-gpkg-by-source-and-licence.md`.
 
 ## State
 
