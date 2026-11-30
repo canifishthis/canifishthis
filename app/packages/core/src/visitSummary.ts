@@ -43,8 +43,8 @@ export interface FlowSummary {
   trend: string | null;
   /** "normal for late Nov" — the band's middle word */
   normal: string;
-  /** the visit's place on the flow band (0–1), null: the band is not drawn */
-  percentile: number | null;
+  /** where the visit sat on the flow band (0–1), null: the band is not drawn */
+  mark: number | null;
   /** the standing in the band's own short word ("Low"), for the visit card's pill; null with no percentile */
   word: string | null;
 }
@@ -72,7 +72,7 @@ export function flowSummary(r: Pick<SummaryRecord, "visitedAt" | "flow" | "flowB
     head: W.flowOf(figureIn(r.flow.discharge, "discharge"), "m³/s"),
     trend: t === null ? null : GAUGE_PAGE_WORDS.trend[t],
     normal: W.normalFor(r.visitedAt),
-    percentile: p,
+    mark: p,
     word: p === null ? null : bandShort(standing(p)),
   };
 }

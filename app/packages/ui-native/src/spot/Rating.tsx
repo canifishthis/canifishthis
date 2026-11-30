@@ -4,17 +4,15 @@
  * word for the clarity (core `CLARITY`) is said aloud and written beside the drops on the visit's page.
  */
 import { View } from "react-native";
-import Svg, { Path } from "react-native-svg";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { SPOT_PAGE_WORDS, VISIT_WORDS } from "@app/core";
 import type { ClarityVM, StarsVM } from "@app/ui";
 import { LABEL_SCALE } from "../type";
 import type { Palette } from "../theme";
+import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
 
-/** Lucide's droplet (the app's icon set), 24 × 24 */
-const DROP = "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z";
 
 export function Stars({ vm, palette, size = 16, onPress, testID }: {
   vm: StarsVM; palette: Palette; size?: number; onPress?: (n: number) => void; testID?: string;
@@ -47,11 +45,9 @@ export function Stars({ vm, palette, size = 16, onPress, testID }: {
   );
 }
 
+/** a drop of the app's icon set: filled when lit, outlined when not */
 const Drop = ({ on, palette, size }: { on: boolean; palette: Palette; size: number }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path d={DROP} stroke={on ? palette.live : palette.faint} strokeWidth={2} strokeLinejoin="round"
-          fill={on ? palette.live : "none"} />
-  </Svg>
+  <Icon name="droplet" colour={on ? palette.live : palette.faint} fill={on ? palette.live : undefined} size={size} />
 );
 
 export function Drops({ vm, palette, size = 14, onPress, testID }: {
@@ -60,7 +56,7 @@ export function Drops({ vm, palette, size = 14, onPress, testID }: {
   if (!onPress) {
     return (
       <View testID={testID} accessibilityRole="image" accessibilityLabel={vm.label} style={{ flexDirection: "row", gap: 3 }}>
-        {vm.drops.map((d) => <View key={d.n} aria-hidden><Drop on={d.on} palette={palette} size={size} /></View>)}
+        {vm.drops.map((d) => <View key={d.n}><Drop on={d.on} palette={palette} size={size} /></View>)}
       </View>
     );
   }

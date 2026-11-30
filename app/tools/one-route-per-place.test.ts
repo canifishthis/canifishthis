@@ -113,8 +113,7 @@ const SCREENS: Record<string, string | null> = {
   SpotsScreen: null, SpotCapture: null, MoreScreen: null, MenuHost: null,
   GlossaryPage: null, SourcesPage: null, AboutPage: null, ReportPage: null,
   SearchSheet: null, TopBar: null, LayersSheet: null, SpotPickBanner: null, SpotDropSheet: null,
-  SpotScreen: "the capture's details step (SpotCapture) is the spot form in `mode=\"draft\"` — a form being filled, not a saved "
-    + "spot's screen; a saved spot is reached only through the Shell's `openSpot` route",
+  SpotScreen: null,
   TabBar: "the bottom bar is drawn under the browse body and under an open spot (two screens, one bar each) — a tab change "
     + "is one action per screen, reduced by the one route",
   DaySheet: "\"Which day?\" is one sheet asked from two screens (the map's calendar button and the regs page's date pill); "

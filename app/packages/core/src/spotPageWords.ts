@@ -6,6 +6,7 @@
  */
 import { bcFields, pad2, spotDay } from "./day";
 import { monthAbbr } from "./flow";
+import { SPOT_WORDS } from "./spotWords";
 import { CLARITY, RATING } from "./spotVisits";
 
 export const SPOT_PAGE_WORDS = {
@@ -14,7 +15,7 @@ export const SPOT_PAGE_WORDS = {
   moreVisit: "More about this visit",
   /** the three buttons under the name */
   map: "Map", parking: "Parking", share: "Share",
-  mapLabel: "Show this spot on the map",
+  mapLabel: SPOT_WORDS.showOnMap,
   parkingLabel: "Directions to the parking, in your maps app",
   noParkingLabel: "No parking was added to this spot",
   shareLabel: "Share this water",

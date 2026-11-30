@@ -13,7 +13,7 @@ const rec: SummaryRecord = {
 describe("visitSummary", () => {
   it("is the flow with its trend and the band's word, then four weather tiles", () => {
     const s = visitSummary(rec);
-    expect(s.flow).toEqual({ head: "Flow 42 m³/s", trend: "falling", normal: "normal for late Nov", percentile: 0.2, word: s.flow!.word });
+    expect(s.flow).toEqual({ head: "Flow 42 m³/s", trend: "falling", normal: "normal for late Nov", mark: 0.2, word: s.flow!.word });
     expect(s.flow!.word).toBeTruthy();
     expect(s.tiles.map((t) => [t.top, t.sub])).toEqual([["6°", "80% cloud"], ["10 mm", "3 days"], ["1012", "rising"], ["8", "km/h"]]);
     expect(s.tiles[1]!.said).toBe("Rain over the 3 days before: 10 mm");

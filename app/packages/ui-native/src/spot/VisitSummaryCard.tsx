@@ -30,11 +30,11 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
               </View>
             )}
           </View>
-          {f.percentile !== null ? (
-            <LegendRamp palette={palette} stops={flowRampStops(theme)} marks={[f.percentile]} title=""
+          {f.mark !== null ? (
+            <LegendRamp palette={palette} stops={flowRampStops(theme)} marks={[f.mark]} title=""
                         low={FLOW_LEGEND.low} mid={f.normal} high={FLOW_LEGEND.high} counted={false}
                         tickLabel={(_n, at) => GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(at))}
-                        describe={`${FLOW_LEGEND.scale(FLOW_LEGEND.title.discharge, FLOW_LEGEND.low, FLOW_LEGEND.high, f.normal)}. ${GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(f.percentile))}`} />
+                        describe={`${FLOW_LEGEND.scale(FLOW_LEGEND.title.discharge, FLOW_LEGEND.low, FLOW_LEGEND.high, f.normal)}. ${GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(f.mark))}`} />
           ) : null}
         </View>
       ) : (
