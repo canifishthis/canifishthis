@@ -103,7 +103,10 @@ export function casingPaint(streamWidth: unknown, tokens: Tokens): Record<string
            "line-opacity": OUTLINE_SHOWN };
   if (edgeLook(tokens)) {
     // look C: the part is edged in the ground's colour; an in-season casing stays on the OTHER parts, lowered
-    paint["line-color"] = ["case", ON, tokens["color.selection.edge"], tokens["color.ui.attention"]];
+    // (T1317, owner 2026-11-29: the picked water "is barely visible") the ground-coloured edge is the PART's (the water's
+    // map dims everything around it, so the edge reads there); a tapped / picked water (`selected`, no `part`) has no dimmed
+    // neighbour, so in dark its casing stays the highlight ring, as light's is
+    paint["line-color"] = ["case", PART, tokens["color.selection.edge"], SELECTED, outlineColour(tokens), ON, tokens["color.selection.edge"], tokens["color.ui.attention"]];
     paint["line-opacity"] = ["case", ON, 1, ["all", INSEASON, WATER], Number(tokens["opacity.selection.casing.others"]), OUTLINE_SHOWN];
   }
   paint["line-opacity"] = casedOnly(paint["line-opacity"]);
