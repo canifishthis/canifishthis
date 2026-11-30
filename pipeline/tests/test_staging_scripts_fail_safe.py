@@ -710,7 +710,7 @@ def gate_tree(tmp_path):
     t = tmp_path / "repo"
     for rel in ("deploy/staging/build-apk.sh", "deploy/staging/build-ios-testflight.sh", "deploy/lib/build-links.sh",
                 "deploy/lib/gradle-watch.sh",
-                "scripts/ci_paths.py", "app/tools/maplibre-android/pin.env"):
+                "scripts/ci_paths.py", "app/tools/maplibre-android/pin.env", "app/tools/maplibre-ios/pin.env"):
         (t / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, t / rel)
     # (T978 review) build-apk has no stock escape any more: a stand-in of the pinned repo (an AAR holding an arm64

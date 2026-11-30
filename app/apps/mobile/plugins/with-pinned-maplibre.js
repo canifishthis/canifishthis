@@ -5,7 +5,7 @@
  * android`, an EAS build — reached the binding's STOCK SDK from Maven Central without a word (T512: ~6 fps on a Pixel).
  *
  * Runs as an Android mod, so only an Android prebuild (EAS, `expo prebuild --platform android`, `expo run:android`) meets
- * it; the iPhone build never does (its MapLibre is the iOS pod's, T893). Then:
+ * it; the iPhone build never does (its MapLibre is pinned by app/tools/maplibre-ios/pin.env, T1326). Then:
  *   - PRODUCTION (EXPO_PUBLIC_APP_ENV=production or the EAS production profile) without the pinned repo: REFUSED, the fix
  *     named. A production Android build is made by deploy/prod/build-apk.sh, which sets it.
  *   - any other build: a WARNING, never a stop (chosen: `pnpm android` in a fresh checkout has no built AAR, and refusing
@@ -15,6 +15,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { withGradleProperties } = require("expo/config-plugins");
 
+const READ_ONLY_REASON = "ios-built-plist-check";
 const PIN = join(__dirname, "../../../tools/maplibre-android/pin.env");
 
 /** { MLN_COMMIT, MLN_VERSION } from pin.env */
@@ -48,6 +49,9 @@ function maplibreProblem({ production, repo, version, pin }) {
 module.exports = function withPinnedMaplibre(config, { production } = {}) {
   // gradle.properties: an Android mod `expo config --type introspect` runs too (app/tools/r8-config.test.ts reads it)
   return withGradleProperties(config, (c) => {
+    // (T1326) the iPhone build's Info.plist check only READS the config (`expo config --type introspect`, which runs this Android
+    // mod too); it builds no Android, so it names itself and this guard stands aside for that read alone
+    if (process.env.CANIFISHTHIS_CONFIG_READ_ONLY === READ_ONLY_REASON) return c;
     const repo = process.env.MLN_LOCAL_MAVEN || null;
     const version = repo ? require("./with-local-maplibre").localVersion(repo) : null;
     const problem = maplibreProblem({ production: !!production, repo, version, pin: readPin() });
@@ -59,3 +63,4 @@ module.exports = function withPinnedMaplibre(config, { production } = {}) {
 module.exports.readPin = readPin;
 module.exports.maplibreProblem = maplibreProblem;
 module.exports.PIN = PIN;
+module.exports.READ_ONLY_REASON = READ_ONLY_REASON;
