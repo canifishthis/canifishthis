@@ -55,7 +55,7 @@ SPAWN = frozenset({"S", "SPL", "SPM", "SPE"})
 #: the earliest year a record may carry (FISS holds a few 1000s and 9990s)
 YEAR_MIN = 1850
 #: the FWA polygon sources a WATERBODY_IDENTIFIER may name (all three in the main gpkg; their layers are the contract's)
-WATERBODY_SOURCES = ("fwa_lakes", "fwa_wetlands", "fwa_manmade")
+WATERBODY_SOURCES = ("lakes", "wetlands", "manmade_waterbodies")
 
 
 def fold(code: Optional[str]) -> Optional[str]:
@@ -178,12 +178,12 @@ _COLUMNS = ("FISH_OBSERVATION_POINT_ID", "WATERBODY_TYPE", "SPECIES_CODE", "OBSE
 
 def read_observations(src: Sources) -> Tuple[List[tuple], int]:
     """(every record as `_COLUMNS`, in id order; the year the source was fetched)."""
-    path, layer = src.path("fiss_observations"), src.layer("fiss_observations")
+    path, layer = src.path("fish_observations"), src.layer("fish_observations")
     day = source_dates.day(path, layer)
     if not day:
         raise FileNotFoundError(f"water facts: {source_dates.sidecar(path)} records no fetch day for layer {layer!r} "
                                 f"(a record dated after it is a typo) — fetch it: python data/fetch_data.py --layers "
-                                f"{S.SOURCE_BY_KEY['fiss_observations'].fetch}")
+                                f"{S.SOURCE_BY_KEY['fish_observations'].fetch}")
     con = open_ro(path)
     try:
         rows = con.execute(f"select {', '.join(_COLUMNS)} from \"{layer}\" "
@@ -196,8 +196,8 @@ def read_observations(src: Sources) -> Tuple[List[tuple], int]:
 def build(ix: AtlasIndex, src: Sources) -> Built:
     rep: Counter = Counter()
     records, latest = read_observations(src)
-    fwa = src.path("fwa_streams")
-    weights, every_code = stream_code_weights(ix, fwa, src.layer("fwa_streams"))
+    fwa = src.path("streams")
+    weights, every_code = stream_code_weights(ix, fwa, src.layer("streams"))
     paths = {src.path(k) for k in WATERBODY_SOURCES}
     if len(paths) != 1:
         raise ValueError(f"water facts species: the waterbody layers are in several files {sorted(map(str, paths))}")

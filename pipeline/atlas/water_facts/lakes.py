@@ -44,7 +44,7 @@ SHARE_MIN = 0.8
 #: an ACAT report link: ...viewReport.do?reportId=<n>
 REPORT_ID = re.compile(r"reportId=(\d+)")
 
-FWA_LAYERS = ("fwa_lakes", "fwa_manmade")
+FWA_LAYERS = ("lakes", "manmade_waterbodies")
 SURVEY_COLUMNS = ["LAKE_SURVEY_ID", "WATERBODY_IDENTIFIER", "GAZETTED_NAME", "SURVEY_DATE", "MAXIMUM_DEPTH",
                   "MEAN_DEPTH", "SECCHI_DEPTH", "SURFACE_AREA", "LITTORAL_AREA", "PERCENT_LITTORAL_AREA",
                   "ACAT_REPORT_URL"]
@@ -186,7 +186,7 @@ def outlet_z(src: Sources, wbks: set) -> Dict[int, float]:
     """{wbk: the outlet's Z} from the lake's own stream segments (WATERBODY_KEY = wbk): on the blue line holding the
     most of them (ties: the lower key), the lowest segment's lower end Z."""
     segs = defaultdict(list)
-    for s in scan(src.path("fwa_streams"), src.layer("fwa_streams"), wbks=wbks):
+    for s in scan(src.path("streams"), src.layer("streams"), wbks=wbks):
         if s.wbk in wbks:
             segs[s.wbk].append(s)
     out = {}

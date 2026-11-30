@@ -292,7 +292,7 @@ def _world(tmp_path):
          "geometry": Point(3000, -500)},                                         # on line 400: no water
         {"FISH_OBSTACLE_POINT_ID": 6, "OBSTACLE_NAME": "Falls", "HEIGHT": 9.0, "SURVEY_DATE": None,
          "geometry": Point(3250, 10)},                                           # in the lake on the river's line
-    ], crs=3005).to_file(ob, layer="fiss", driver="GPKG", engine="pyogrio")
+    ], crs=3005).to_file(ob, layer="fiss_obstacles", driver="GPKG", engine="pyogrio")
     gpd.GeoDataFrame([
         {"WRIS_DP_SYSID": 1, "DAM_FILE_NUMBER": "D1", "DAM_NAME": "Big Dam", "DAM_HEIGHT": 25.0,
          "DAM_OPERATION_CODE": "Active", "DAM_FUNCTION": "Main", "COMMISSIONED_YEAR": 1960.0,
@@ -348,7 +348,7 @@ def _world(tmp_path):
         (3, 300, 0, 1500, "NATURAL_BARRIER", "INFERRED", 0)])
     con.commit()
     con.close()
-    return ix, Sources({"fwa_streams": fwa, "fish_obstacles_fiss": ob, "fish_obstacles_dams": ob,
+    return ix, Sources({"streams": fwa, "fiss_obstacles": ob, "dams": ob,
                         "fwa_obstructions": obs, "osm_access": osm, "cabd_fishways": cabd, "habitat_access": model})
 
 

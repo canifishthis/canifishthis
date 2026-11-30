@@ -148,7 +148,7 @@ TABLES: Tuple[Table, ...] = (
         C("sp", "enum", enum="species", required=True),
         C("last_year", "uint", "year - 1900", doc="newest dated observation; None: every record undated"),
         C("spawn", "bool", required=True, doc="a spawning stage seen (S, SPL, SPM, SPE)"),
-    ), ("fiss_observations", "fwa_streams", "fwa_lakes", "fwa_wetlands", "fwa_manmade"), "species", order=("sp",),
+    ), ("fish_observations", "streams", "lakes", "wetlands", "manmade_waterbodies"), "species", order=("sp",),
         doc="Fish seen here (rank 1), last year seen (2), spawning seen (4). Known BC Fish Observations; stocking "
             "release records dropped; habitat-model observations not used (a subset)."),
 
@@ -165,12 +165,12 @@ TABLES: Tuple[Table, ...] = (
             "Rules tab's steelhead stamp."),
     Table("falls", "water-facts", OGL, True, (
         C("km", "uint", KM, required=True), C("name", "str"), C("height_m", "uint", "1 m"),
-    ), ("fish_obstacles_fiss", "fwa_obstructions"), "barriers", order=("km", "name"), kinds=("stream",),
+    ), ("fiss_obstacles", "fwa_obstructions"), "barriers", order=("km", "name"), kinds=("stream",),
         doc="Falls (rank 2), shown when named or >= 5 m; FISS position + height, FWA name. One falls from several "
             "sources: 100 m on one line, or the same name within 1 km. A falls leaning on OSM goes to falls_osm."),
     Table("dams", "water-facts", OGL, True, (
         C("km", "uint", KM, required=True), C("name", "str"), C("height_m", "uint", "1 m"),
-    ), ("fish_obstacles_dams", "fish_obstacles_fiss", "fwa_obstructions"), "barriers", order=("km", "name"),
+    ), ("dams", "fiss_obstacles", "fwa_obstructions"), "barriers", order=("km", "name"),
         kinds=("stream",),
         doc="Dams (rank 2): WRIS first; an unnamed FISS / FWA dam only with no WRIS dam within 600 m."),
     Table("rapids", "water-facts", OGL, True, (
@@ -189,12 +189,12 @@ TABLES: Tuple[Table, ...] = (
         C("source_rise", "int", "1 m", doc="source elevation minus mouth_elev (negative on some sloughs)"),
         C("aug_temp_mouth", "uint", "0.1 degC", doc="MODELLED mean August water temperature 2001-2020 at the mouth"),
         C("aug_temp_warmest", "uint", "0.1 degC", doc="the warmest reach's, minus aug_temp_mouth (>= 0)"),
-    ), ("fwa_streams", "fwa_watersheds", "thermalscapes"), "streams", kinds=("stream",),
+    ), ("streams", "named_watersheds", "thermalscapes"), "streams", kinds=("stream",),
         doc="Size word (rank 1), main-stem length (1), August temperature (2, labelled modelled), drainage area and "
             "elevations (4). Flows into, gauged since and named tributaries ship already (water_exit, gauge_stats)."),
     Table("stream_lakes", "water-facts", OGL, True, (
         C("km", "uint", KM, required=True), C("lake", "item", required=True),
-    ), ("fwa_streams",), "streams", order=("km", "lake"), kinds=("stream",),
+    ), ("streams",), "streams", order=("km", "lake"), kinds=("stream",),
         doc="Lakes it runs through (rank 3): FWA WATERBODY_KEY on the main stem, mouth first."),
 
     # ---- lakes (Build B) ----------------------------------------------------------------------------------------
@@ -209,7 +209,7 @@ TABLES: Tuple[Table, ...] = (
         C("elevation", "int", "1 m", doc="FWA: the Z of the lake's streams at its outlet (the polygons carry no Z)"),
         C("shoreline", "uint", "0.1 km", doc="FWA GEOMETRY_Length"),
         C("survey_report", "uint", "ACAT reportId (the app holds the URL prefix)"),
-    ), ("lake_surveys", "fwa_lakes", "fwa_manmade", "fwa_streams"), "lakes", kinds=("lake",),
+    ), ("lake_surveys", "lakes", "manmade_waterbodies", "streams"), "lakes", kinds=("lake",),
         doc="Max depth (rank 1), mean depth and elevation (2), Secchi (3), shoal %, shoreline, report link (4). "
             "Each survey value is the LATEST survey holding it, with that survey's year. Sentinels dropped: max "
             "> 520 m, mean >= 9999 or > max, Secchi >= 99.9 or > 40 m. Area ships already (item.area_ha)."),
@@ -222,7 +222,7 @@ TABLES: Tuple[Table, ...] = (
         C("camp_sites", "uint", "count", doc="Rec Sites NUM_CAMP_SITES at the water"),
         C("park_camping", "bool", doc="a BC Parks campground at the water"),
         C("dock", "bool", doc="a public dock (Rec Sites)"),
-    ), ("rec_sites", "bc_parks", "bc_parks_polygons", "fwa_lakes", "fwa_manmade", "fwa_wetlands", "fwa_streams"),
+    ), ("rec_sites", "bc_parks", "provincial_parks", "lakes", "manmade_waterbodies", "wetlands", "streams"),
         "access",
         doc="Public launch (rank 1 on lakes), road access and campground (2), dock (3). Public only (owner: \"make "
             "sure lakes only have public marina/dock etc.\"). A row with every value empty is not written."),
@@ -231,12 +231,12 @@ TABLES: Tuple[Table, ...] = (
         C("launch_type", "enum", enum="launch_type"),
         C("marina", "bool", doc="a public leisure=marina"),
         C("dock", "bool", doc="a pier / fishing platform with a public signal, not part of a launch or marina"),
-    ), ("osm_access", "rec_sites", "bc_parks_polygons", "private_parcels", "fwa_lakes", "fwa_manmade", "fwa_wetlands",
-        "fwa_streams"), "access",
+    ), ("osm_access", "rec_sites", "provincial_parks", "parcels_by_owner_type", "lakes", "manmade_waterbodies", "wetlands",
+        "streams"), "access",
         doc="OSM's share of access: launches Rec Sites lacks, public marinas (rank 4), public piers (3)."),
     Table("falls_osm", "water-facts", ODBL, True, (
         C("km", "uint", KM, required=True), C("name", "str"), C("height_m", "uint", "1 m"),
-    ), ("osm_access", "fish_obstacles_fiss", "fwa_obstructions"), "barriers", order=("km", "name"), kinds=("stream",),
+    ), ("osm_access", "fiss_obstacles", "fwa_obstructions"), "barriers", order=("km", "name"), kinds=("stream",),
         doc="A shown falls whose position, name or height leans on OSM."),
 
     # ---- CABD (Build A) -----------------------------------------------------------------------------------------
@@ -265,19 +265,18 @@ def file_tables(file: str) -> Tuple[Table, ...]:
 
 @dataclass(frozen=True)
 class Source:
-    """A fetched source file the contract names. `dest` says WHERE: `<SOURCE.field>` (T1333: a `curated.Source` field, and
-    for a GeoPackage layer of the layout its layer from `curated.SOURCE_LAYERS`: no second table of paths here), or a
-    path under the source root (the files T1333 step 2 has not moved). `layer` is only for a file outside the layout."""
+    """A fetched source the contract names. A GeoPackage layer of the T1333 layout is keyed by its layer's name
+    (`curated.SOURCE_LAYERS`) and has no `dest`: its file comes from `SOURCE.layer(key)`, no second table of paths
+    here. Any other source has `dest`, a `curated.Source` field (`<SOURCE.field>`), and `layer` only for a GeoPackage
+    outside the layout (the habitat model's `model_access`)."""
     key: str
-    dest: str
+    dest: Optional[str]
     #: layer inside dest (a gpkg outside `SOURCE_LAYERS`) or None
     layer: Optional[str]
     licence: str
     #: the credit line, for the Credits page and NOTICE, word for word
     credit: str
-    #: the `data/fetch_data.py --layers` key (a `datasets()` entry) that fetches it. (T1333 step 0) the main-gpkg and
-    #: fish_obstacles layers are now fetched into per-dataset files under data/source/{fwa,bc,parcelmap}/; this names that
-    #: entry, and T1333 step 2 moves these readers onto those files (`SOURCE.require`). A key no entry has is refused by
+    #: the `data/fetch_data.py --layers` key (a `datasets()` entry) that fetches it. A key no entry has is refused by
     #: test_fetch_water_facts.py, so a missing-file message never names a fetch that does not exist
     fetch: str
     doc: str = ""
@@ -288,30 +287,33 @@ def _field(name: str) -> str:
     return f"<SOURCE.{name}>"
 
 
+def _layout(key: str, licence: str, credit: str, doc: str) -> Source:
+    """A GeoPackage layer of the layout: keyed, fetched and read by its `SOURCE_LAYERS` name."""
+    return Source(key, None, None, licence, credit, key, doc)
+
+
+#: the `OWNER_TYPE` of the one `parcels_by_owner_type` polygon the access rule reads (T1333: the parcel-level layer
+#: was deleted as stale; the dissolved polygon covers the same ground, and a distance to it is the nearest parcel's)
+PRIVATE_OWNER = "Private"
 _OGL_CREDIT = "Contains information licensed under the Open Government Licence – British Columbia"
+_FWA = f"{_OGL_CREDIT}: Freshwater Atlas"
 
 SOURCES: Tuple[Source, ...] = (
-    Source("fiss_observations", _field("fish_observations"), None, OGL,
-           f"{_OGL_CREDIT}: Known BC Fish Observations and BC Fish Distributions", "fish_observations",
-           "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, whole (~382k points)"),
-    Source("lake_surveys", _field("lake_surveys"), None, OGL,
-           f"{_OGL_CREDIT}: Lake Inventory Surveys (FISS)", "lake_surveys", "WHSE_FISH.FISS_LAKE_SURVEYS_SVW"),
-    Source("rec_sites", _field("rec_sites"), None, OGL,
-           f"{_OGL_CREDIT}: Recreation Sites and Trails BC", "rec_sites",
-           "Rec Sites points, structures, access; NO operator or phone fields"),
+    _layout("fish_observations", OGL, f"{_OGL_CREDIT}: Known BC Fish Observations and BC Fish Distributions",
+            "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, whole (~382k points)"),
+    _layout("lake_surveys", OGL, f"{_OGL_CREDIT}: Lake Inventory Surveys (FISS)", "WHSE_FISH.FISS_LAKE_SURVEYS_SVW"),
+    _layout("rec_sites", OGL, f"{_OGL_CREDIT}: Recreation Sites and Trails BC",
+            "Rec Sites points, structures, access; NO operator or phone fields"),
     Source("bc_parks", _field("parks_api"), None, OGL,
            f"{_OGL_CREDIT}: BC Parks", "parks_api",
            "BC Parks API (protected areas, facilities, camping types), fetched at build time only, never live"),
     Source("osm_access", _field("access_points"), None, ODBL, "© OpenStreetMap contributors", "access_points",
            "Overpass snapshot: slipways, marinas, piers, fishing platforms, waterfalls (all tags + way/relation "
-           "centres); replaces the stale gpkg `water_access_points` for these facts"),
-    Source("fish_obstacles_fiss", "fish_obstacles/fish_obstacles.gpkg", "fiss", OGL,
-           f"{_OGL_CREDIT}: FISS Obstacles", "fiss_obstacles", "already fetched for the obstacles layer (T173)"),
-    Source("fish_obstacles_dams", "fish_obstacles/fish_obstacles.gpkg", "dams", OGL,
-           f"{_OGL_CREDIT}: BC Dams (WRIS)", "dams", "already fetched for the obstacles layer (T173)"),
-    Source("fwa_obstructions", _field("fwa_obstructions"), None, OGL,
-           f"{_OGL_CREDIT}: Freshwater Atlas Obstructions", "fwa_obstructions",
-           "WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP (falls, rapids, dams; carries its own blue line + measure)"),
+           "centres)"),
+    _layout("fiss_obstacles", OGL, f"{_OGL_CREDIT}: FISS Obstacles", "also the obstacles tile layer's (T173)"),
+    _layout("dams", OGL, f"{_OGL_CREDIT}: BC Dams (WRIS)", "also the obstacles tile layer's (T173)"),
+    _layout("fwa_obstructions", OGL, f"{_OGL_CREDIT}: Freshwater Atlas Obstructions",
+            "WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP (falls, rapids, dams; carries its own blue line + measure)"),
     Source("habitat_access", _field("habitat_access"), "model_access", OGL,
            f"{_OGL_CREDIT}: Freshwater fish habitat accessibility model (Province of B.C.)", "habitat_access",
            "the Province's copy (bchamp object store) of the salmon / steelhead accessibility model per segment, "
@@ -322,44 +324,37 @@ SOURCES: Tuple[Source, ...] = (
     Source("cabd_fishways", _field("fishways"), None, CABD,
            "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)", "fishways",
            "CABD API, B.C. fishways"),
-    # read from the FWA GeoPackage the atlas already reads (no fetch of their own)
-    Source("fwa_streams", "<SOURCE.fwa_gpkg>", "streams", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "streams",
-           "the atlas's own source: stream order, Z, waterbody key on the main stem"),
-    Source("fwa_watersheds", "<SOURCE.fwa_gpkg>", "watersheds", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "named_watersheds",
-           "FWA named watersheds AREA_HA"),
-    Source("fwa_lakes", "<SOURCE.fwa_gpkg>", "lakes", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "lakes",
-           "lake polygons (GEOMETRY_Length; they carry no Z: a lake's elevation is its streams' outlet Z)"),
-    Source("fwa_manmade", "<SOURCE.fwa_gpkg>", "manmade", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "manmade_waterbodies",
-           "manmade waterbodies (reservoirs: Williston, Koocanusa ...), the lakes' columns"),
-    Source("fwa_wetlands", "<SOURCE.fwa_gpkg>", "wetlands", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "wetlands",
-           "wetland polygons (access matching)"),
-    Source("bc_parks_polygons", "<SOURCE.fwa_gpkg>", "parks_bc", OGL, f"{_OGL_CREDIT}: BC Parks", "provincial_parks",
-           "park polygons in the main gpkg: the BC Parks camping tie and the in-a-park public signal"),
-    Source("private_parcels", "<SOURCE.fwa_gpkg>", "land_parcels_private", OGL, f"{_OGL_CREDIT}: ParcelMap BC",
-           "parcels_by_owner_type", "private parcels in the main gpkg: the access public rule (a private parcel within "
-           "30 m / 2 m)"),
+    # the atlas's own sources
+    _layout("streams", OGL, _FWA, "stream order, Z, waterbody key on the main stem"),
+    _layout("named_watersheds", OGL, _FWA, "FWA named watersheds AREA_HA"),
+    _layout("lakes", OGL, _FWA, "lake polygons (GEOMETRY_Length; they carry no Z: a lake's elevation is its streams' "
+            "outlet Z)"),
+    _layout("manmade_waterbodies", OGL, _FWA, "manmade waterbodies (reservoirs: Williston, Koocanusa ...), the lakes' "
+            "columns"),
+    _layout("wetlands", OGL, _FWA, "wetland polygons (access matching)"),
+    _layout("provincial_parks", OGL, f"{_OGL_CREDIT}: BC Parks",
+            "park polygons: the BC Parks camping tie and the in-a-park public signal"),
+    _layout("parcels_by_owner_type", OGL, f"{_OGL_CREDIT}: ParcelMap BC",
+            f"its {PRIVATE_OWNER!r} polygon (every private parcel, dissolved): the access public rule (a private "
+            "parcel within 30 m / 2 m)"),
 )
 SOURCE_BY_KEY = {s.key: s for s in SOURCES}
 assert len(SOURCE_BY_KEY) == len(SOURCES)
 assert all(k in SOURCE_BY_KEY for t in TABLES for k in t.sources), "a table names an undeclared source"
-#: the FWA gpkg sources: their path is `SOURCE.fwa_gpkg`, the stage keys them by the gpkg's stamp
-FWA_GPKG = "<SOURCE.fwa_gpkg>"
+assert all((s.dest is None) == (s.key in SOURCE_LAYERS) for s in SOURCES), \
+    "a layout layer is keyed by its SOURCE_LAYERS name and has no dest; any other source has one"
 
 
 def source_path(s: Source) -> Path:
-    """The file a source is read from: a `curated.Source` field of the layout (T1333), else a path under the source root."""
-    if s.dest.startswith("<SOURCE.") and s.dest.endswith(">"):
-        return Path(getattr(SOURCE, s.dest[len("<SOURCE."):-1]))
-    return Path(SOURCE / s.dest)
+    """The file a source is read from: its layout layer's file, else its `curated.Source` field."""
+    if s.dest is None:
+        return Path(SOURCE.layer(s.key)[0])
+    return Path(getattr(SOURCE, s.dest[len("<SOURCE."):-1]))
 
 
 def source_layer(s: Source) -> Optional[str]:
-    """The layer inside it: from `curated.SOURCE_LAYERS` when the file is a layer of the layout (the field is named for
-    its layer), else the source's own `layer`."""
-    field = s.dest[len("<SOURCE."):-1] if s.dest.startswith("<SOURCE.") else None
-    if field in SOURCE_LAYERS and s.dest != FWA_GPKG:
-        return SOURCE.layer(field)[1]
-    return s.layer
+    """The layer inside it: a layout layer's own name, else the source's own `layer`."""
+    return s.key if s.dest is None else s.layer
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The sidecar (water_facts.sqlite): one SQLite table per Table, `item_id TEXT NOT NULL` first, then the columns as

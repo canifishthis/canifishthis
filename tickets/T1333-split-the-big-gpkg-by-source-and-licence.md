@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — lane worktree `~/dev/personal/wt-T1333`; steps 0-1 merged (#458, #461); 2a #465 and 2b #470 merged (atlas identical, bindings unchanged, 23 tile layers byte-identical); 2c #472, 2d in review; step 4 pins uploaded
+Status: IN PROGRESS — steps 0-2c merged (#458, #461, #465, #470, #472); 2d #473 (the water facts read the layout too) and step 4 pins #475 queued; next 3a
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971 | steps 2c-2d in review; 4 pins uploaded (PR next); then 3 one source registry (after T1332), 5 removal, 6 the refetch (T1336 split off) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971 | step 2d + 4 pins in the queue; then 3a one source registry, 3b the TS emitter, the fresh-clone proof, 5 removal, 6 the refetch (T1336 split off) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)

@@ -36,15 +36,15 @@ def test_every_schema_source_is_one_datasets_entry_at_its_source_field():
     from pipeline.atlas.water_facts import schema as S
 
     entries = fd.datasets()
-    # the sources on the T1333 layout (named by a SOURCE field); the main-gpkg and fish_obstacles readers move in its step 2
-    ported = {s.key: s for s in S.SOURCES if s.dest.startswith("<SOURCE.") and s.dest != S.FWA_GPKG}
-    assert set(ported) == {"fiss_observations", "lake_surveys", "rec_sites", "bc_parks", "osm_access", "fwa_obstructions",
-                           "habitat_access", "thermalscapes", "cabd_fishways"}
-    for key, s in ported.items():
+    # every source is on the T1333 layout: a layout layer by its SOURCE_LAYERS name, any other by its SOURCE field
+    for key, s in S.SOURCE_BY_KEY.items():
         assert Path(entries[s.fetch]["dest"]) == S.source_path(s), key
         assert entries[s.fetch]["licence"]["spdx" if "spdx" in entries[s.fetch]["licence"] else "name"], key
-    for layer in ("fish_observations", "lake_surveys", "rec_sites", "fwa_obstructions"):
-        assert SOURCE_LAYERS[layer] == layer and entries[layer]["layer"] == layer
+        if s.dest is None:
+            assert s.fetch == key and entries[key]["layer"] == key == S.source_layer(s), key
+    assert {k for k, s in S.SOURCE_BY_KEY.items() if s.dest is not None} == {
+        "bc_parks", "osm_access", "habitat_access", "thermalscapes", "cabd_fishways"}
+    ported = S.SOURCE_BY_KEY
     # the habitat model stays where `regs.steelhead.known_waters` reads it
     assert S.source_path(ported["habitat_access"]) == SOURCE.habitat_access
     assert SOURCE.habitat_access.parts[-2:] == ("steelhead", "freshwater_fish_habitat_accessibility_MODEL.gpkg")
