@@ -20,7 +20,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot } from "@app/data/spots";
 import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture } from "@app/data/release/node";
 import { HOME, type Route } from "@app/ui";
@@ -58,10 +58,11 @@ beforeAll(() => {
 
 const CHILLIWACK = "gnis:8634" as ItemId;
 const VISIT = new Date(2026, 7, 30, 9).getTime();
-const SPOT: Spot = {
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
-};
+const SPOT: Spot = spotOf({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
+  waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
+  reading: null, weather: null, trace: null, panel: null,
+});
 // (T517) on the part this scan was written on: the Chilliwack's closed-all-year "100 m below the Slesse → the Ecological
 // Reserve" (part_ix 3 in river order; it was part 0, the default, before T517 renumbered the parts mouth first)
 const WATER = (view: "regs" | "conditions" | "map", tab: "map" | "conditions" = "map"): Route =>

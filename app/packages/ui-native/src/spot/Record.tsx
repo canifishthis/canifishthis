@@ -4,7 +4,7 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { DAY_PANEL_WORDS, savedGauges, spotReadingFigure, visitDay, type Spot } from "@app/data/spots";
+import { DAY_PANEL_WORDS, savedGauges, spotReadingFigure, visitDay, type VisitSpot } from "@app/data/spots";
 import { SPOT_RECORD_WORDS, weatherFigure } from "@app/core";
 import { DonorPanel } from "../DonorPanel";
 import { TYPE, typeAt } from "../type";
@@ -14,7 +14,7 @@ import { Window } from "./WeatherWindow";
 
 /** "What the water was doing": the frozen donor panel, the day's own gauges, or the spot's own reading. */
 export function WaterRecord({ spot, palette, names }: {
-  spot: Spot; palette: Palette;
+  spot: VisitSpot; palette: Palette;
   /** (T819 item 7) the release's station names: the reading's station is named, its code after it */
   names?: ReadonlyMap<string, string>;
 }) {
@@ -90,7 +90,7 @@ export function WaterRecord({ spot, palette, names }: {
 }
 
 /** The weather recorded with the spot: the figures, the window around the visit, when it was observed. */
-export function WeatherRecord({ spot, palette }: { spot: Spot; palette: Palette }) {
+export function WeatherRecord({ spot, palette }: { spot: VisitSpot; palette: Palette }) {
   const w = spot.weather;
   return (
     <Block palette={palette} title={SPOT_RECORD_WORDS.weather}>

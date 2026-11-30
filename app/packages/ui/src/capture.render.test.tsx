@@ -77,12 +77,13 @@ describe("useCaptureSpot", () => {
       .toBe(`Sun 30 Aug 2 pm|0||This spot was not saved (offline). It is still on screen; try again.`);
   });
 
-  it("saves the draft with the title and notes typed, and a failed save is said whole", async () => {
+  it("saves the draft with the title and the about text typed (the one text field is the spot's description), and a failed save is said whole", async () => {
     const { out, r } = mount();
     await act(async () => { await out.api!.capture(water, point, ""); });
     const saved: Spot[] = [];
     await act(async () => { await out.api!.save("Tamihi run", "two on a bead", async (s) => { saved.push(s); }); });
-    expect([saved[0]!.title, saved[0]!.notes, saved[0]!.updatedAt]).toEqual(["Tamihi run", "two on a bead", NOW]);
+    expect([saved[0]!.title, saved[0]!.about, saved[0]!.visits[0]!.notes, saved[0]!.updatedAt])
+      .toEqual(["Tamihi run", "two on a bead", "", NOW]);
     await act(async () => { await out.api!.save("", "", async () => { throw new Error("disk full"); }); });
     expect(r.container.textContent).toBe(
       `Sun 30 Aug 2 pm|0|Chilliwack River|This spot was not saved (disk full). It is still on screen; try again.`);
@@ -114,7 +115,7 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     await act(async () => { await out.api!.photos.add("library"); });
     const saved: Spot[] = [];
     await act(async () => { await out.api!.save("", "", async (s) => { saved.push(s); }); });
-    expect(saved[0]!.photos).toEqual([`photos/${id}-1.jpg`]);
+    expect(saved[0]!.visits[0]!.photos).toEqual([`photos/${id}-1.jpg`]);
     expect(JSON.stringify(saved[0])).not.toMatch(/"section"|file:\/\//);
   });
 
@@ -139,7 +140,7 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     await act(async () => { await out.api!.capture(water, point, ""); });
     const saved: Spot[] = [];
     await act(async () => { await out.api!.save("", "", async (s) => { saved.push(s); }); });
-    expect({ id: saved[0]!.id, photos: saved[0]!.photos }).toEqual({ id: first, photos: [`photos/${first}-1.jpg`] });
+    expect({ id: saved[0]!.id, photos: saved[0]!.visits[0]!.photos }).toEqual({ id: first, photos: [`photos/${first}-1.jpg`] });
   });
 
   it("a draft cancelled and captured again is a new spot with a new id", async () => {

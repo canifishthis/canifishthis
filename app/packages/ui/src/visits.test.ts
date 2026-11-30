@@ -3,7 +3,7 @@
  * whole view on fixed inputs: three rated visits, one unrated left out, nothing rated falls back to one visit.
  */
 import { describe, expect, it } from "vitest";
-import { addVisit, rateVisit, type LikeFetched, type Spot, type Visit } from "@app/data/spots";
+import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
 import { likeVisitView } from "./likeVisit";
 import { nextRating, visitsView } from "./visits";
 
@@ -16,13 +16,13 @@ const leadUp = (rain: number) => ({ station: "08MH016", gauge: null,
 const reading = (p: number, t: number) => ({ station: "08MH016", discharge: 41.2, level: null, percentile: p, at: new Date(t).toISOString() });
 
 /** The first visit, Sun 30 Aug: flow 42nd, 14°, 3 mm before — the coming days below are the same. Rated 5. */
-const FIRST: Spot = {
-  id: "s1", createdAt: at(7, 30), updatedAt: at(7, 30), visitedAt: at(7, 30), lat: 49.1, lon: -121.96, item: null,
-  waterName: "Chilliwack River", title: "Tamihi", notes: "", photos: [], trace: null, panel: null,
-  reading: reading(0.42, at(7, 30)), weather: weather(14), leadUp: leadUp(3), rating: 5,
-};
+const FIRST = spotOf({
+  id: "s1", visitId: "s1", createdAt: at(7, 30), updatedAt: at(7, 30), visitedAt: at(7, 30), lat: 49.1, lon: -121.96,
+  item: null, waterName: "Chilliwack River", title: "Tamihi", about: "", folder: null, notes: "", photos: [], trace: null,
+  panel: null, reading: reading(0.42, at(7, 30)), weather: weather(14), leadUp: leadUp(3), rating: 5, clarity: null,
+});
 const visit = (id: string, t: number, p: number, temp: number, rating: number | null): Visit => ({
-  id, createdAt: t, visitedAt: t, rating, notes: "", photos: [], trace: null, panel: null,
+  id, createdAt: t, visitedAt: t, rating, clarity: null, notes: "", photos: [], trace: null, panel: null,
   reading: reading(p, t), weather: weather(temp), leadUp: leadUp(3) });
 /** Sat 12 Sep: flow 80th (38 points higher than the coming days), rated 2. Sat 3 Oct: 18°, rated 4. Sat 10 Oct: not rated. */
 const SPOT = [visit("v1", at(8, 12), 0.8, 14, 2), visit("v2", at(9, 3), 0.42, 18, 4), visit("v3", at(9, 10), 0.42, 14, null)]

@@ -16,7 +16,7 @@ import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot } from "@app/data/spots";
 import { HOME, type Locate, type Route, type SystemBack } from "@app/ui";
 import type { MapSpots } from "@app/map";
 import { LIGHT } from "./theme";
@@ -71,10 +71,11 @@ beforeAll(async () => {
 });
 
 const VISIT = new Date(2026, 7, 30, 23, 30).getTime();
-const TAMIHI: Spot = {
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
-};
+const TAMIHI: Spot = spotOf({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
+  waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
+  reading: null, weather: null, trace: null, panel: null,
+});
 
 /** Android's back, as `BackHandler` reaches the one back: what it returns is whether the app handled it. */
 let androidBack: () => boolean = () => false;

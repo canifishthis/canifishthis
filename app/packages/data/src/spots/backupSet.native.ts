@@ -13,13 +13,12 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { BACKUP_PHOTO_EDGE, BACKUP_PHOTO_FORMAT, BACKUP_PHOTO_QUALITY } from "@app/core";
 import type { Spot } from "./model";
 import { syncBackupSetWith, type BackupFiles, type BackupSync } from "./backupSync";
+import { RECORDS } from "./backupRecords";
 
-/** The files besides photos the cloud set holds (the plugin's SPOTS + SETTINGS): their bytes are counted first. */
+/** The files besides photos the cloud set holds: `./backupRecords` `RECORDS`. */
 /** Core's format as the manipulator names it (WebP: Android `Bitmap.CompressFormat.WEBP`, iOS `SDWebImageWebPCoder`). */
 const SAVE_FORMAT = { webp: SaveFormat.WEBP }[BACKUP_PHOTO_FORMAT];
 
-const RECORDS = ["spots.spots", "spots.spots.bak", "layers.json", "notify.json", "low-data.txt", "crash-reports.txt",
-  "run-species.json", "first-run.txt", "walkthrough.txt"];
 
 function backupFiles(): BackupFiles {
   const spots = new Directory(Paths.document, "spots");
