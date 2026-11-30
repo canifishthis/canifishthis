@@ -214,8 +214,8 @@ export const keyboardIos = {
       d.geo(LAKE.lon, LAKE.lat);
       ctx.flow('tap-point', { POINT: TABS.spots });
       await d.sleep(1500);
-      // (T819 item 11) with spots saved, the ways to add sit behind the header's Add (`spots-add`)
-      if (d.hasId('spots-add') && !d.hasId('spots-adds')) { ctx.flow('tap-id', { ID: 'spots-add' }); await d.sleep(1000); }
+      // (T1315) Add (`spots-add`) opens the add page, whose first step offers "At my location"
+      if (d.hasId('spots-add')) { ctx.flow('tap-id', { ID: 'spots-add' }); await d.sleep(1000); }
       ctx.flow('tap-text', { TEXT: 'At my location' });
       await d.sleep(3000);
       await captureIos(ctx);

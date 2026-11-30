@@ -126,16 +126,10 @@ const PLACES: { place: string; route: Route; pushed: boolean; loader?: boolean; 
   { place: "Spot", route: { ...HOME, spot: "s1" }, pushed: true },
   { place: "Spot, editing", route: { ...HOME, spot: "s1" }, pushed: true, go: () => click("Edit spot") },
   { place: "Spot, delete asked", route: { ...HOME, spot: "s1" }, pushed: true, go: () => click("Delete spot") },
-  { place: "Adding: pick the water", route: { ...HOME, adding: { at: null } }, pushed: true },
-  { place: "Adding: the exact spot", route: { ...HOME, adding: { at: null } }, pushed: true,
-    go: async () => { await click("tap the map"); await named("Chilliwack River"); await click("Next"); } },
-  { place: "Adding: when", route: { ...HOME, adding: { at: null } }, pushed: true,
-    go: async () => { await click("tap the map"); await named("Chilliwack River"); await click("Next"); await click("tap a point"); await click("Next"); } },
-  { place: "Adding: details", route: { ...HOME, adding: { at: null } }, pushed: true,
-    go: async () => {
-      await click("tap the map"); await named("Chilliwack River"); await click("Next"); await click("tap a point"); await click("Next"); await click("Next");
-      await until(() => screen.queryByPlaceholderText("Name this spot") !== null);
-    } },
+  { place: "Adding: 1 Where", route: { ...HOME, adding: { at: null, visitOf: null } }, pushed: true },
+  { place: "Adding: 2 The spot", route: { ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } }, pushed: true },
+  { place: "Adding: 3 This visit", route: { ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } }, pushed: true,
+    go: async () => { await click("Next"); await until(() => screen.queryByTestId("add-notes") !== null); } },
   { place: "Search open", route: HOME, pushed: true,
     go: async () => { act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); }); await until(() => screen.queryByLabelText("Close search") !== null); } },
   { place: "Layers sheet", route: HOME, pushed: true, go: () => click("Layers") },

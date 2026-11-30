@@ -1,0 +1,53 @@
+/**
+ * (T1315) Pick on the map, for the add page: tap the water (the whole water lights, `pickedWater`) and the exact place
+ * (a tap on the water is the place too); `only` narrows it to Move the pin ("point") or to the water ("water").
+ */
+import { View } from "react-native";
+import { ADD_SPOT_WORDS as W, latLon, SPOT_CAPTURE_WORDS as CW, type SectionKey } from "@app/core";
+import type { SectionId, WaterSource } from "@app/data";
+import type { Camera, TileEndpoints } from "@app/map";
+import type { AddSpotApi } from "@app/ui";
+import { Text } from "../Text";
+import { Button } from "../Button";
+import { MapScreen } from "../MapScreen";
+import { TYPE } from "../type";
+import type { Palette } from "../theme";
+
+export function PickView({ palette, add, only, source, tiles, theme, camera }: {
+  palette: Palette; add: AddSpotApi; only: "both" | "point" | "water";
+  source: Pick<WaterSource, "waterFor" | "water">; tiles: TileEndpoints; theme: string; camera: Camera;
+}) {
+  const wantsWater = only !== "point";
+  const wantsPoint = only !== "water";
+  const p = add.point;
+  const start: Camera = p ? { lat: p.lat, lon: p.lon, zoom: Math.max(camera.zoom, 14) } : camera;
+  const title = only === "point" ? W.pickPointMove : add.water === null && wantsWater ? W.pickWater : W.pickPoint;
+  const ready = (!wantsWater || add.water !== null) && (!wantsPoint || p !== null);
+  // a tap on the water names it, and (where the map says where) is the place as well
+  const onFeature = (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
+    if (!wantsWater) return;
+    void add.pickWater(source, Number(featureId) as SectionId);
+    if (wantsPoint && lat !== undefined && lon !== undefined) add.pickPoint({ lat, lon });
+  };
+  return (
+    <View style={{ flex: 1 }}>
+      <MapScreen at={tiles} palette={palette} theme={theme} camera={start} view="plain"
+                 onPressFeature={onFeature}
+                 onMapPoint={wantsPoint ? (lat, lon) => add.pickPoint({ lat, lon }) : undefined}
+                 highlight={add.water ? add.water.lit : []} marker={p} />
+      <View style={{ backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line, padding: 16, gap: 12 }}>
+        <View style={{ gap: 3 }}>
+          <Text accessibilityRole="header" style={{ ...TYPE.name, fontSize: 17, color: palette.ink }}>{title}</Text>
+          {wantsWater && <Text testID="add-pick-chose" style={{ ...TYPE.bodyStrong, fontSize: 13.5, color: palette.accent }}>
+            {add.water ? `${W.pickChose}: ${add.water.name ?? W.unnamedWater}` : W.pickNoWater}</Text>}
+          {wantsPoint && p && <Text style={{ ...TYPE.small, color: palette.sub }}>{latLon(p)}</Text>}
+        </View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button palette={palette} label={CW.cancel} kind="ghost" onPress={() => add.setView({ kind: "steps" })} />
+          <Button palette={palette} label={only === "both" ? W.next : only === "point" ? W.coordsUse : W.pickUseWater} testID="add-pick-use"
+                  onPress={ready ? () => (only === "both" ? add.pickDone() : add.setView({ kind: "steps" })) : undefined} />
+        </View>
+      </View>
+    </View>
+  );
+}

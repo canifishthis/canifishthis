@@ -22,11 +22,11 @@ describe("parkingHere", () => {
   });
   it("a refusal sets nothing and says location is off (the line that carries Open Settings)", async () => {
     expect(await parkingHere(make(async () => { throw environmentError(new Error("location permission refused")); })))
-      .toEqual({ parking: null, notice: "Location is off for this app. Turn it on in your device settings, then tap again." });
+      .toEqual({ parking: null, notice: "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open." });
   });
   it("no fix sets nothing and says so, with no Settings line", async () => {
     expect(await parkingHere(make(async () => { throw new Error("timed out"); })))
-      .toEqual({ parking: null, notice: "Could not find your location." });
+      .toEqual({ parking: null, notice: "Could not find your location. The app uses your location only while it is open." });
   });
   it("a refusal is not reported (it is the environment's); a defect is", async () => {
     const seen: unknown[] = [];
@@ -36,7 +36,7 @@ describe("parkingHere", () => {
       expect(seen).toEqual([]);
       const defect = new Error("boom");
       expect(await parkingHere(make(async () => { throw defect; })))
-        .toEqual({ parking: null, notice: "Could not find your location." });
+        .toEqual({ parking: null, notice: "Could not find your location. The app uses your location only while it is open." });
       expect(seen).toEqual([defect]);
     } finally { undo(); }
   });

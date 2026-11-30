@@ -1,0 +1,88 @@
+/**
+ * (T1315, owner 2026-11-30: design B, "its own page, three steps") THE ADD FLOW'S WORDS: the step bar, the three steps'
+ * headings, the three ways to say where, the saved spots for another visit, the spot's form and the visit's. One table,
+ * so the page and its tests say the same; what is shared with other screens stays in its own table (`SPOT_WORDS`,
+ * `CLARITY`, `RATING`, `FOLDER_WORDS`).
+ */
+
+export const ADD_SPOT_WORDS = {
+  title: "Add",
+  /** the step bar, in order */
+  steps: ["1 Where", "2 The spot", "3 This visit"],
+  /** a screen reader's name for one step ("2 The spot, step 2 of 3, current"): it carries the words the step shows */
+  stepLabel: (n: number, name: string, now: boolean) => `${name}, step ${n} of 3${now ? ", current" : ""}`,
+  cancel: "Cancel", back: "Back", next: "Next",
+
+  // 1 Where
+  where: "Where is the new spot?",
+  mine: "At my location",
+  /** the row's detail: the phone's location is read once, and only while the app is open (T1315 #3) */
+  mineDetail: "Uses the phone's location once, only while the app is open",
+  mineBusy: "Finding your location…",
+  pick: "Pick on the map",
+  pickDetail: "Tap the water, then the exact place",
+  coords: "Enter coordinates",
+  coordsDetail: "Decimal degrees, or degrees and minutes",
+  /** the saved spots, for another visit */
+  another: "Or another visit to a saved spot",
+  visit: "+ Visit",
+  visitLabel: (title: string) => `Add a visit to ${title}`,
+  allSpots: "All saved spots",
+  allSpotsLabel: "All saved spots",
+  /** a saved spot's line: its water, and how far it is from the phone only where the phone has said (never invented) */
+  spotLine: (water: string | null, away: string | null) => [water, away].filter((x) => x).join(" · "),
+  away: (distance: string) => `${distance} away`,
+
+  // Enter coordinates
+  coordsTitle: "Enter coordinates",
+  coordsHint: "Type a latitude and a longitude, like 49.0975, -121.9671 or 49°5.85'N 121°58.03'W",
+  coordsField: "Coordinates",
+  coordsUse: "Use this point",
+  /** the point, said, once it parses */
+  coordsFound: (text: string) => `Found ${text}`,
+
+  // Pick on the map
+  pickWater: "Tap the stream or lake your spot is on",
+  pickPoint: "Tap the exact place",
+  pickPointMove: "Tap where the pin goes",
+  pickChose: "Water picked",
+  pickNoWater: "No water picked",
+  pickWaterDo: "Pick the water",
+  pickWaterChange: "Change the water",
+  pickUseWater: "Use this water",
+
+  // 2 The spot
+  moveThePin: "Move the pin",
+  unnamedWater: "Water not picked",
+  name: "Name",
+  nameHint: "Name this spot",
+  about: "About this spot",
+  aboutHint: "How to get in, where fish hold, what to bring. Stays with the spot, not with a day.",
+  folder: "Folder",
+  folderLabel: "Choose the folder",
+  folderNone: "Not in a folder",
+  /** the folders file could not be read: said, and the spot is kept out of a folder meanwhile */
+  foldersUnreadable: "Your folders could not be read, so this spot will not be put in one.",
+
+  // 3 This visit
+  when: "When were you there?",
+  pickDay: "Pick a day…",
+  /** the day's text under the chips, once a day is picked by the arrows */
+  earlierDay: "Earlier day", laterDay: "Later day",
+  arrived: (hour: string) => `Arrived about ${hour}`,
+  earlierHour: "Earlier hour", laterHour: "Later hour",
+  rate: "How good was the day?",
+  clarity: "Water clarity",
+  rateLabel: (n: number, word: string) => `${n} of 5, ${word}`,
+  rateClear: (n: number) => `${n} stars, press again to clear`,
+  clarityLabel: (n: number, word: string) => `${n} of 5 drops, ${word}`,
+  notes: "What happened this day",
+  notesHint: "What you caught, what worked, what the water was doing",
+  save: "Save spot and visit",
+  saveVisit: "Save visit",
+  reading: "Reading the water",
+  /** a visit asked for a spot that is gone (deleted while this page was open) */
+  spotGone: "That spot is no longer saved, so the visit could not be added.",
+  /** said under the day */
+  recorded: "The weather and the flow are recorded for this day.",
+} as const;

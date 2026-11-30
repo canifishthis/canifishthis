@@ -1,0 +1,129 @@
+/**
+ * (T1315, owner 2026-11-30: design B) ADDING A SPOT: its own page, three steps — 1 Where · 2 The spot · 3 This visit —
+ * with a step bar. Top-left is Cancel on step 1 and Back on 2 and 3; back (‹, the system's, the iOS edge swipe) walks the
+ * steps and never loses what was typed (`useAddSpot` holds it all; this only draws one step at a time). The long press
+ * on the map enters at step 2 with the pin set; "Add a visit" on a spot's page, and "+ Visit" on step 1, at step 3.
+ * It replaces SpotCapture's steps and the Spots list's unfolding Add rows.
+ */
+import { ScrollView, View, KeyboardAvoidingView, Platform } from "react-native";
+import { ADD_SPOT_WORDS as W, addBackIsCancel, type LatLon } from "@app/core";
+import type { WaterSource } from "@app/data";
+import type { Spot, HydatDaily, WeatherSource, Folder } from "@app/data/spots";
+import { useAddSpot, type Locate, type SpotPhotos } from "@app/ui";
+import type { Camera, TileEndpoints } from "@app/map";
+import { Text } from "../Text";
+import { Pressable } from "../Pressable";
+import { Button } from "../Button";
+import { ErrorState } from "../ErrorState";
+import { Icon } from "../icons";
+import { WebSpotsNotice, webSpotsNotice } from "../WebSpotsNotice";
+import { Confirm } from "../spot/Confirm";
+import { ParkingPick } from "../spot/ParkingPick";
+import { TYPE } from "../type";
+import { hitProps } from "../regs/hit";
+import { GUTTER, type Palette } from "../theme";
+import { StepBar } from "./StepBar";
+import { WhereStep } from "./WhereStep";
+import { SpotStep } from "./SpotStep";
+import { VisitStep } from "./VisitStep";
+import { CoordsView } from "./CoordsView";
+import { PickView } from "./PickView";
+import { Busy } from "../SpotCapture";
+
+export interface AddSpotProps {
+  /** (T901) the web notice's "Join the test" emails this contact address */
+  contact?: string | null;
+  source: WaterSource;
+  weather?: WeatherSource;
+  /** The live index, so the estimate is frozen as the reader saw it. */
+  feed?: { index(): Promise<any> };
+  tiles: TileEndpoints;
+  palette: Palette;
+  theme: string;
+  camera: Camera;
+  /** The point the page was started at (a long press), or none. */
+  at?: (LatLon & { accuracy?: number }) | null;
+  /** A visit to this saved spot: opens at step 3. */
+  visitOf?: string | null;
+  spots: readonly Spot[];
+  locate?: Locate | null;
+  loadFolders?: () => Folder[];
+  photos?: SpotPhotos;
+  history?: { hydat?: HydatDaily; online?: () => boolean };
+  onCancel: () => void;
+  onAllSpots: () => void;
+  /** Awaited: a rejection is shown and the page stays open (P01). */
+  onSaved: (spot: Spot) => void | Promise<void>;
+}
+
+/** (T302) On the web a spot is not saved here: the notice that spots live in the phone app, and the way back. */
+export function AddSpot(props: AddSpotProps) {
+  return webSpotsNotice() ? <WebSpotsNotice palette={props.palette} onDone={props.onCancel} contact={props.contact ?? null} /> : <AddSpotPage {...props} />;
+}
+
+function AddSpotPage(props: AddSpotProps) {
+  const { palette, tiles, theme, camera, source } = props;
+  const locate = props.locate ?? null;
+  const add = useAddSpot({
+    source, weather: props.weather, feed: props.feed, photos: props.photos, history: props.history,
+    at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate,
+    ...(props.loadFolders ? { loadFolders: props.loadFolders } : {}),
+    onSaved: props.onSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
+  });
+  const { nav, view } = add;
+
+  // the maps the page shows over its steps (each hands back to the steps)
+  if (view.kind === "pick")
+    return <PickView palette={palette} add={add} only={view.only} source={source} tiles={tiles} theme={theme} camera={camera} />;
+  if (view.kind === "parking")
+    return <ParkingPick palette={palette} tiles={tiles} theme={theme}
+                        camera={{ ...(add.parking ?? add.point ?? camera), zoom: 15 }} point={add.parking}
+                        onPoint={add.setParking} onCancel={() => add.setView({ kind: "steps" })}
+                        onUse={() => add.setView({ kind: "steps" })} />;
+  if (add.cap.busy) return <Busy palette={palette} label={W.reading} />;
+
+  const cancelWord = addBackIsCancel(nav);
+  const visitSave = nav.visitOf !== null;
+  const stepTitle = (
+    <>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 4, gap: 8 }}>
+        <Pressable {...hitProps({ w: 80, h: 44 })} onPress={view.kind === "steps" ? (cancelWord ? add.cancel : add.back) : add.back}
+                   accessibilityRole="button" accessibilityLabel={cancelWord && view.kind === "steps" ? W.cancel : W.back}
+                   testID="add-back" style={{ minHeight: 44, minWidth: 44, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 2 }}>
+          <Icon name={cancelWord && view.kind === "steps" ? "close" : "back"} colour={palette.accent} size={20} />
+          <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{cancelWord && view.kind === "steps" ? W.cancel : W.back}</Text>
+        </Pressable>
+        <Text accessibilityRole="header" style={{ ...TYPE.name, color: palette.ink, flex: 1, textAlign: "center", paddingRight: 80 }}>
+          {W.title}</Text>
+      </View>
+      <StepBar palette={palette} step={nav.step} />
+    </>
+  );
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.select({ ios: undefined, default: "height" })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
+      {stepTitle}
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+                  contentContainerStyle={{ padding: GUTTER, paddingTop: 12, gap: 18, paddingBottom: 40 }}>
+        {add.asking && <Confirm palette={palette} kind="draft" onCancel={add.keepAdding} onConfirm={add.discard} />}
+        {view.kind === "coords" ? <CoordsView palette={palette} add={add} tiles={tiles} theme={theme} />
+          : nav.step === 1 ? <WhereStep palette={palette} add={add} photoStore={props.photos?.store} />
+          : nav.step === 2 ? <SpotStep palette={palette} add={add} tiles={tiles} theme={theme} locate={locate} onNext={add.next} />
+          : add.gone ? <ErrorState palette={palette} size="body" message={W.spotGone} />
+          : <VisitStep palette={palette} add={add} photoStore={props.photos?.store}
+                       saveLabel={visitSave ? W.saveVisit : W.save} onSave={() => void add.save()} />}
+        {add.cap.error ? <ErrorState palette={palette} message={add.cap.error} /> : null}
+      </ScrollView>
+      {view.kind === "steps" && nav.step === 2 && (
+        <View style={{ padding: GUTTER, borderTopWidth: 1, borderTopColor: palette.line }}>
+          <Button palette={palette} label={W.next} onPress={add.next} testID="add-next" />
+        </View>
+      )}
+      {view.kind === "steps" && nav.step === 3 && !add.gone && (
+        <View style={{ flexDirection: "row", gap: 10, padding: GUTTER, borderTopWidth: 1, borderTopColor: palette.line }}>
+          <Button palette={palette} label={visitSave ? W.saveVisit : W.save} onPress={() => void add.save()} busy={add.cap.busy} testID="add-save" />
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}

@@ -73,7 +73,7 @@ describe("crashWhere (T352): the open water and its pane, from the route", () =>
     expect(crashWhere(HOME)).toEqual({ ...NO_WHERE, route: "map" });
     expect(crashWhere({ ...HOME, search: true })).toEqual({ ...NO_WHERE, route: "map", sheet: "search" });
     expect(crashWhere({ ...HOME, tab: "spots", spot: "s1" })).toEqual({ ...NO_WHERE, route: "spots", sheet: "spot" });
-    expect(crashWhere({ ...HOME, adding: { at: null } })).toEqual({ ...NO_WHERE, route: "map", sheet: "adding" });
+    expect(crashWhere({ ...HOME, adding: { at: null, visitOf: null } })).toEqual({ ...NO_WHERE, route: "map", sheet: "adding" });
     const w = { mode: "water", stack: [{ ...frame, item: "x" }, { ...frame, whole: true }], from: HOME } as unknown as Route;
     expect(crashWhere(w)).toEqual({ route: "water", water: "356308001", view: "conditions", part: 2, whole: true, sheet: null });
     expect(crashWhere({ ...(w as object), spot: "s1" } as Route).sheet).toBe("spot");
