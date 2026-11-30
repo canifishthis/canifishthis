@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as efs from "expo-file-system";
 import * as manip from "expo-image-manipulator";
 import { syncBackupSet } from "./backupSet.native";
+import { RECORDS } from "./backupRecords";
 import type { Spot } from "./model";
 
 vi.mock("expo-file-system", () => {
@@ -98,6 +99,13 @@ function wipeToTheCloudSet() {
 }
 
 beforeEach(() => { disk.clear(); made.clear(); calls.length = 0; sizes.clear(); });
+
+describe("(T1317) the records the backup counts first", () => {
+  it("hold the spots file, its .bak, the converted marker, the folders, and one release more the old file and its .bak", () => {
+    expect(RECORDS.slice(0, 6)).toEqual(["spots-v2.spots", "spots-v2.spots.bak", "spots-v2.converted", "folders.json",
+                                         "spots.spots", "spots.spots.bak"]);
+  });
+});
 
 describe("syncBackupSet on a phone (T732)", () => {
   it("ENCODING: a 12 MP photo's copy is 1280 px on its long edge, WebP at quality 0.75, named <original>.webp", async () => {

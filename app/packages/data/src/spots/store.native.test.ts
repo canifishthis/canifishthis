@@ -44,6 +44,7 @@ describe("spots on a phone (T446): a save is on disk when it returns", () => {
     expect((await openSpots().list()).map((s) => [s.id, s.about, s.visits[0]!.photos])).toEqual([["o", "Park here.", ["photos/o-1.jpg"]]]);
     expect(disk.get("doc/spots/spots.spots")).toBe(old);
     expect(JSON.parse(disk.get("doc/spots/spots-v2.spots")!)[0].about).toBe("Park here.");
+    expect(disk.has("doc/spots/spots-v2.converted")).toBe(true);           // never converted again
   });
 });
 

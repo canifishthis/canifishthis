@@ -15,14 +15,14 @@
  * (`accountedFor`), every photo reference is unchanged, converting twice is converting once, and the store converts an
  * old file (or a restored backup) into a new one without ever changing the old.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import simRated from "../../dev/spots/sim-rated.json";
 import simPhotos from "../../dev/spots/sim-photos.json";
 import simCaptured from "../../dev/spots/sim-captured.json";
 import appOne from "../../dev/spots/app-one.json";
 import appThree from "../../dev/spots/app-three.json";
 import appPromoted from "../../dev/spots/app-promoted.json";
-import { isRating } from "@app/core";
+import { isRating, setFailureSink } from "@app/core";
 import { convertSpots, readSpots } from "./migrate";
 import { openSpotsWith, SpotsCorrupt, type SpotsFs } from "./core";
 import { allPhotos } from "./photos";
@@ -35,6 +35,12 @@ const SAVED: Record<string, unknown> = { "sim-rated.spots": simRated, "sim-photo
 const file = (name: string) => JSON.stringify(SAVED[name]);
 const FILES = Object.keys(SAVED);
 const old = (name: string) => JSON.parse(file(name)) as Raw[];
+const conv = (x: unknown) => convertSpots(x).spots;
+
+let reported: string[] = [];
+const stop = setFailureSink((e) => { reported.push(e instanceof Error ? e.message : String(e)); });
+afterEach(() => { reported = []; });
+void stop;
 
 const OLD_HANDLES: Raw = (() => {
   const s = old("app-one.spots")[0]!;
@@ -59,14 +65,15 @@ function handless(r: Raw): { trace: unknown; panel: unknown } {
 function accountedFor(o: Raw, n: Spot): void {
   const nn = n as unknown as Raw;
   const visits = n.visits as unknown as Raw[];
+  const promoted = o.visitId !== undefined;
   const firstId = (o.visitId ?? o.id) as string;
   const first = visits.find((v) => v.id === firstId)!;
   const later = (o.visits ?? []) as Raw[];
   const seen = new Set<string>();
   const at = (k: string) => { seen.add(k); return o[k]; };
   for (const k of FIELDS_OF_THE_SPOT) if (k in o) expect(nn[k], k).toEqual(at(k));
-  expect(n.about).toBe(at("notes") ?? "");
-  expect(first.notes).toBe("");
+  // an unpromoted spot's notes are its `about`; a promoted first visit keeps its own
+  expect([n.about, first.notes]).toEqual(promoted ? ["", at("notes") ?? ""] : [at("notes") ?? "", ""]);
   for (const k of RECORD) if (k in o && k !== "trace" && k !== "panel") expect(first[k], k).toEqual(at(k));
   expect(first.trace).toEqual(handless(o).trace);
   expect(first.panel).toEqual(handless(o).panel);
@@ -85,7 +92,8 @@ function accountedFor(o: Raw, n: Spot): void {
   }
   at("visits"); at("visitId"); at("trace"); at("panel"); at("section");
   expect(Object.keys(o).filter((k) => !seen.has(k))).toEqual([]);           // every old field has been looked at
-  // what starts new: no clarity said, in no folder; visits oldest first, never empty
+  // nothing carried on a clean file; no clarity said, in no folder; visits oldest first, never empty
+  expect([nn.kept, ...visits.map((v) => v.visitKept)].filter((k) => k !== undefined)).toEqual([]);
   expect(visits.map((v) => v.clarity)).toEqual(visits.map(() => null));
   expect(n.folder).toBeNull();
   expect(visits.map((v) => v.visitedAt)).toEqual([...visits.map((v) => v.visitedAt as number)].sort((a, b) => a - b));
@@ -98,28 +106,29 @@ describe("the conversion, on saved files: every field accounted for, every photo
   for (const name of FILES) {
     it(name, () => {
       const before = old(name);
-      const after = convertSpots(before);
+      const { spots: after, said } = convertSpots(before);
+      expect(said).toEqual([]);                                                  // a clean file says nothing
       expect(after.map((s) => s.id)).toEqual(before.map((s) => s.id));
       after.forEach((n, i) => {
         accountedFor(before[i]!, n);
         expect(allPhotos(n).sort()).toEqual(oldPhotos(before[i]!).sort());
       });
-      expect(JSON.stringify(convertSpots(JSON.parse(JSON.stringify(after))))).toBe(JSON.stringify(after));  // twice = once
-      expect(readSpots(JSON.parse(JSON.stringify(after)))).toEqual(after);                                  // the new file reads it
+      expect(JSON.stringify(conv(JSON.parse(JSON.stringify(after))))).toBe(JSON.stringify(after));  // twice = once
+      expect(readSpots(JSON.parse(JSON.stringify(after)))).toEqual(after);                       // the new file reads it
     });
   }
 
   it("a spot from before visits (simulator): one visit, its id the spot's, its rating and its words kept", () => {
-    const [n] = convertSpots(old("sim-rated.spots"));
+    const [n] = conv(old("sim-rated.spots"));
     expect(n!.visits.map((v) => [v.id, v.rating, v.notes])).toEqual([["play-spot", 4, ""]]);
     expect(n!.about).toBe("Fished the tail-out below the bridge from 7 to 10. Three rainbow on a small pheasant tail, "
       + "one bull trout on a streamer. Water a little tea-coloured, still dropping.");
-    const [p] = convertSpots(old("sim-photos.spots"));
+    const [p] = conv(old("sim-photos.spots"));
     expect(p!.visits[0]!.photos).toEqual(["photos/l6-a.jpg", "photos/l6-b.jpg", "photos/l6-c.jpg"]);
   });
 
   it("three visits: oldest first (the backdated one first), the first visit's notes the spot's, the others their own", () => {
-    const [n] = convertSpots(old("app-three.spots"));
+    const [n] = conv(old("app-three.spots"));
     expect(n!.visits.map((v) => [v.id, v.rating, v.notes, v.photos])).toEqual([
       ["visit_back", 2, "Backdated: blown out.", ["photos/visit_back-1-b1.jpg"]],
       ["spot_three", 4, "", ["photos/spot_three-1-a1.jpg"]],
@@ -128,47 +137,100 @@ describe("the conversion, on saved files: every field accounted for, every photo
     expect([n!.visits[0]!.dayFlow?.state, n!.visits[0]!.panelDay]).toEqual(["filled", { state: "day", date: "2026-10-20" }]);
   });
 
-  it("a promoted first visit keeps the id its photos are filed under (`visitId`); its notes became the spot's", () => {
-    const [n] = convertSpots(old("app-promoted.spots"));
+  it("a promoted first visit keeps its id (its photos are filed under it) AND its own notes; the spot's about is empty", () => {
+    const [n] = conv(old("app-promoted.spots"));
     expect(n!.visits.map((v) => [v.id, v.notes, v.photos])).toEqual([
-      ["visit_back", "", ["photos/visit_back-1-b1.jpg"]], ["visit_late", "Evening: one on a streamer.", []]]);
-    expect(n!.about).toBe("Backdated: blown out.");
+      ["visit_back", "Backdated: blown out.", ["photos/visit_back-1-b1.jpg"]], ["visit_late", "Evening: one on a streamer.", []]]);
+    expect(n!.about).toBe("");
     expect(n).not.toHaveProperty("visitId");
+  });
+
+  it("a later visit at the same instant as the first sorts after it (the first visit first)", () => {
+    const one = old("app-one.spots")[0]!;
+    const [n] = conv([{ ...one, visits: [{ ...(old("app-three.spots")[0]!.visits as Raw[])[1]!, visitedAt: one.visitedAt }] }]);
+    expect(n!.visits.map((v) => v.id)).toEqual(["spot_one", "visit_late"]);
+  });
+
+  it("a rating outside 1–5 (or not whole) reads as not rated, as the 0.10.0 screen read it", () => {
+    const one = old("app-one.spots")[0]!;
+    expect([0, 6, 2.5, "4", null, 5].map((rating) => conv([{ ...one, rating }])[0]!.visits[0]!.rating))
+      .toEqual([null, null, null, null, null, 5]);
   });
 
   it("section handles are dropped (the trace keeps its count); the warning goes on every visit; a regulation carries", () => {
     const later = { ...(old("app-three.spots")[0]!.visits as Raw[])[1]!, section: 9, trace: { station: "08MH001", path: [1, 2] } };
-    const [n] = convertSpots([{ ...OLD_HANDLES, visits: [later] }]);
+    const [n] = conv([{ ...OLD_HANDLES, visits: [later] }]);
     accountedFor({ ...OLD_HANDLES, visits: [later] }, n!);
-    const text = JSON.stringify(n);
-    expect(text).not.toMatch(/"section"|"path"|"route"/);
+    expect(JSON.stringify(n)).not.toMatch(/"section"|"path"|"route"/);
     expect(n!.visits.map((v) => (v.trace as unknown as Raw).reaches)).toEqual([4, 2]);
     expect(n!.visits.map((v) => v.smallWater)).toEqual(["Tamihi Creek is small next to its gauge.", "Tamihi Creek is small next to its gauge."]);
     expect(n!.visits.find((v) => v.id === "spot_one")!.regulation).toEqual(OLD_HANDLES.regulation);
     expect(n!.visits.find((v) => v.id === "visit_late")).not.toHaveProperty("regulation");
   });
-
-  it("photos stored as null (S1 read it as none) are none; nothing else is guessed", () => {
-    const [n] = convertSpots([{ ...old("app-one.spots")[0]!, photos: null }]);
-    expect(n!.visits[0]!.photos).toEqual([]);
-  });
 });
 
-describe("the conversion refuses what it cannot carry, by name (nothing quietly cut short)", () => {
+describe("no lock-out (T1317 review): every oddity converts, is carried, and is said", () => {
   const one = () => old("app-one.spots")[0]!;
   const later = () => (old("app-three.spots")[0]!.visits as Raw[])[1]!;
-  it.each([
-    ["a key no app wrote", [{ ...one(), mood: "great" }], 'spot spot_one holds "mood", unknown to this app'],
-    ["a later visit's unknown key", [{ ...one(), visits: [{ ...later(), clarity: 3 }] }], `spot spot_one's visit 1 holds "clarity", unknown to this app`],
-    ["a visit that is not one", [{ ...one(), visits: [3] }], "spot spot_one's visit 1 is not a visit"],
-    ["visits not a list", [{ ...one(), visits: "nope" }], "spot spot_one's visits are not a list"],
-    ["two visits with one id", [{ ...one(), visits: [{ ...later(), id: "spot_one" }] }], "spot spot_one has two visits with one id"],
-    ["notes that are not text", [{ ...one(), notes: 7 }], "spot spot_one's notes are not text"],
-    ["photos that are not a list", [{ ...one(), photos: "photos/x.jpg" }], "spot spot_one's photos are not a list"],
-    ["a spot with no day", [{ ...one(), visitedAt: "today" }], "entry 1 has no id or day"],
-    ["not a list", { spots: [] }, "the file is not a list"],
-  ])("%s", (_what, input, said) => {
-    expect(() => convertSpots(input)).toThrow(`The saved spots could not be converted: ${said}.`);
+
+  it("as 0.10.0 tolerated: photos null or not a list read as none, notes null as \"\"; what is not text is kept", () => {
+    const got = convertSpots([{ ...one(), photos: "photos/x.jpg", notes: null, visits: [{ ...later(), notes: 7, photos: [null, "photos/v.jpg"] }] }]);
+    const n = got.spots[0]!;
+    expect([n.about, n.visits[0]!.photos, n.visits[0]!.visitKept]).toEqual(["", [], { photos: "photos/x.jpg" }]);
+    expect([n.visits[1]!.notes, n.visits[1]!.photos, n.visits[1]!.visitKept]).toEqual(["", ["photos/v.jpg"], { notes: 7, photos: [null] }]);
+    expect(got.said).toEqual([
+      "spot spot_one's photos are not a list: kept as they were",
+      "spot spot_one's visit 1's notes are not text: kept as they were",
+      "spot spot_one's visit 1 holds a photo entry that is not a reference: kept as it was"]);
+    expect(conv([{ ...one(), photos: null }])[0]!.visits[0]!.photos).toEqual([]);
+  });
+
+  it("a key no app of ours wrote is carried verbatim on its spot or visit, and said naming both", () => {
+    const got = convertSpots([{ ...one(), kept: { a: [1, { b: 2 }] }, visits: [{ ...later(), mood: "great" }] }]);
+    const n = got.spots[0]!;
+    expect([n.kept, n.visits[1]!.visitKept]).toEqual([{ kept: { a: [1, { b: 2 }] } }, { mood: "great" }]);
+    expect(got.said).toEqual(['spot spot_one holds "kept", unknown to this app: carried as it was',
+                              `spot spot_one's visit 1 holds "mood", unknown to this app: carried as it was`]);
+    expect(conv(JSON.parse(JSON.stringify(got.spots)))).toEqual(got.spots);    // carried untouched through a round trip
+  });
+
+  it("a visit with no id or no day is kept (a derived id, the spot's createdAt); one that is not a visit stays on the spot", () => {
+    const o = one();
+    const got = convertSpots([{ ...o, visits: [{ notes: "no id", visitedAt: 5, photos: [] }, { id: "v-nd", notes: "no day", photos: [] }, 3] }]);
+    const n = got.spots[0]!;
+    expect(n.visits.map((v) => [v.id, v.visitedAt, v.notes])).toEqual([
+      ["spot_one-v2", 5, "no id"], ["spot_one", o.visitedAt, ""], ["v-nd", o.createdAt, "no day"]]);
+    expect(o.createdAt).toBe(o.visitedAt);                                       // the tie keeps the first visit first
+    expect(n.kept).toEqual({ visits: [3] });
+    expect(got.said).toEqual(["spot spot_one's visit 1 has no id: kept as spot_one-v2",
+      "spot spot_one's visit 2 has no day: kept with the spot's", "spot spot_one's visit 3 is not a visit: kept as it was"]);
+    expect(conv(JSON.parse(JSON.stringify(got.spots)))).toEqual(got.spots);
+  });
+
+  it("two visits with one id: the later renamed, the same way every time", () => {
+    const got = convertSpots([{ ...one(), visits: [{ ...later(), id: "spot_one" }, { ...later(), id: "spot_one", visitedAt: 9e12 }] }]);
+    expect(got.spots[0]!.visits.map((v) => v.id)).toEqual(["spot_one", "spot_one-2", "spot_one-3"]);
+    expect(got.said).toEqual(["spot spot_one has two visits spot_one: the later kept as spot_one-2",
+                              "spot spot_one has two visits spot_one: the later kept as spot_one-3"]);
+  });
+
+  it("a spot with no id is kept under one; visits not a list are kept on it; an entry that is not a spot stays in the old file", () => {
+    const { id: _id, ...noId } = one();
+    const got = convertSpots([noId, { ...one(), visits: "nope" }, 3]);
+    expect(got.spots.map((s) => [s.id, s.kept])).toEqual([["spot-1", undefined], ["spot_one", { visits: "nope" }]]);
+    expect(got.said).toEqual(["entry 1 has no id: kept as spot spot-1", "spot spot_one's visits are not a list: kept as they were",
+                              "entry 3 is not a spot: left in the old file"]);
+  });
+
+  it("only a list that is not one is refused", () => {
+    expect(() => convertSpots({ spots: [] })).toThrow("The saved spots could not be converted: the file is not a list.");
+  });
+
+  it("the new file's reader refuses a spot of the old shape, and a spot with no visit", () => {
+    const n = conv([one()])[0]!;
+    expect(() => readSpots([one()])).toThrow("The saved spots could not be converted: entry 1 is not a spot.");
+    expect(() => readSpots([n, { ...n, visits: [] }])).toThrow("entry 2 is not a spot");
+    expect(() => readSpots({})).toThrow("the file is not a list");
   });
 });
 
@@ -186,9 +248,9 @@ function memFs(init: Record<string, string> = {}) {
   };
   return fs;
 }
-const NEW = "spots-v2.spots", OLD = "spots.spots";
+const NEW = "spots-v2.spots", OLD = "spots.spots", MARK = "spots-v2.converted";
 const open = (fs: SpotsFs, removed: string[] = []) =>
-  openSpotsWith(fs, NEW, () => 99, { remove: async (r) => { removed.push(r); } }, OLD);
+  openSpotsWith(fs, NEW, () => 99, { remove: async (r) => { removed.push(r); } }, { name: OLD, marker: MARK });
 
 describe("the store converts an older app's file once (T1317)", () => {
   it("an old backup restored onto a phone (old file, no new one) converts on its first load; the old is untouched", async () => {
@@ -196,8 +258,9 @@ describe("the store converts an older app's file once (T1317)", () => {
     const fs = memFs({ [OLD]: three, [`${OLD}.bak`]: one });
     const removed: string[] = [];
     const store = open(fs, removed);
-    expect(await store.list()).toEqual(convertSpots(JSON.parse(three)));
-    expect(JSON.parse(fs.files.get(NEW)!)).toEqual(convertSpots(JSON.parse(three)));
+    expect(await store.list()).toEqual(conv(JSON.parse(three)));
+    expect(JSON.parse(fs.files.get(NEW)!)).toEqual(conv(JSON.parse(three)));
+    expect(fs.files.get(MARK)).toBe("99");
     expect([fs.files.get(OLD), fs.files.get(`${OLD}.bak`)]).toEqual([three, one]);
     // a save after it: the new file only; no photo deleted by the conversion or the save of the same visits
     await store.put({ ...(await store.get("spot_three"))!, title: "Renamed" });
@@ -206,11 +269,18 @@ describe("the store converts an older app's file once (T1317)", () => {
     expect((await open(fs).get("spot_three"))!.title).toBe("Renamed");
   });
 
+  it("each oddity the conversion carried is reported once, naming the spot and the key", async () => {
+    const fs = memFs({ [OLD]: JSON.stringify([{ ...old("app-one.spots")[0]!, mood: "great" }]) });
+    expect((await open(fs).get("spot_one"))!.kept).toEqual({ mood: "great" });
+    await open(fs).list();
+    expect(reported).toEqual(['Spots converted: spot spot_one holds "mood", unknown to this app: carried as it was']);
+  });
+
   it("once the new file exists only it is read: an old file beside it is never converted again", async () => {
-    const fs = memFs({ [OLD]: file("app-three.spots"), [NEW]: JSON.stringify(convertSpots(old("app-one.spots"))) });
+    const fs = memFs({ [OLD]: file("app-three.spots"), [NEW]: JSON.stringify(conv(old("app-one.spots"))) });
     expect((await open(fs).list()).map((s) => s.id)).toEqual(["spot_one"]);
     for (const n of [`${NEW}.writing`, `${NEW}.bak`]) {
-      const only = memFs({ [OLD]: file("app-three.spots"), [n]: JSON.stringify(convertSpots(old("app-one.spots"))) });
+      const only = memFs({ [OLD]: file("app-three.spots"), [n]: JSON.stringify(conv(old("app-one.spots"))) });
       expect((await open(only).list()).map((s) => s.id)).toEqual(["spot_one"]);
     }
   });
@@ -228,33 +298,67 @@ describe("the store converts an older app's file once (T1317)", () => {
   });
 
   it.each([
-    ["does not parse", "[{\"id\":\"s1\",\"visitedAt\":"],
-    ["holds what cannot be carried", JSON.stringify([{ ...old("app-one.spots")[0]!, mood: "great" }])],
-  ])("an old file that %s: kept as it is, a copy aside once, and said on EVERY load, so no save can hide it", async (_w, bad) => {
-    const fs = memFs({ [OLD]: bad });
+    ["the file", OLD, "[{\"id\":\"s1\",\"visitedAt\":"],
+    ["the file", OLD, "{\"spots\":[]}"],
+    ["a whole .writing", `${OLD}.writing`, "{\"spots\":[]}"],
+  ])("an old %s that is not a list: kept as it is, a copy aside once, said on EVERY load, so no save can hide it", async (_w, at, bad) => {
+    const fs = memFs({ [at]: bad, ...(at === OLD ? {} : { [OLD]: file("app-one.spots") }) });
     const store = open(fs);
     const err = await store.list().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(SpotsCorrupt);
     const kept = (err as SpotsCorrupt).keptAt;
-    expect(kept).toMatch(/^spots\.spots\.corrupt-[0-9a-f]{8}$/);
-    expect([fs.files.get(OLD), fs.files.get(kept)]).toEqual([bad, bad]);
+    expect(kept).toMatch(new RegExp(`^${at.replace(/\./g, "\\.")}\\.corrupt-[0-9a-f]{8}$`));
+    expect([fs.files.get(at), fs.files.get(kept)]).toEqual([bad, bad]);
     await expect(store.list()).rejects.toThrow(SpotsCorrupt);
-    await expect(store.put(convertSpots(old("app-one.spots"))[0]!)).rejects.toThrow(SpotsCorrupt);
-    expect([...fs.files.keys()].sort()).toEqual([OLD, kept].sort());             // no new file, one copy
+    await expect(store.put(conv(old("app-one.spots"))[0]!)).rejects.toThrow(SpotsCorrupt);
+    expect(fs.files.has(NEW) || fs.files.has(MARK)).toBe(false);                 // no new file, no marker
   });
 
-  it("a new file that cannot be read is kept aside and said; the next load converts the old file again (nothing lost)", async () => {
-    const fs = memFs({ [OLD]: file("app-one.spots"), [NEW]: "[{\"id\":" });
+  it("converted once, never again: a lost new file and .bak read as the v1 store's did (said once), never the old file", async () => {
+    const fs = memFs({ [OLD]: file("app-one.spots") });
+    await open(fs).list();
+    fs.files.set(NEW, "[{\"id\":");
+    fs.files.delete(`${NEW}.bak`);
     await expect(open(fs).list()).rejects.toThrow("kept as spots-v2.spots.corrupt-99");
-    expect((await open(fs).list()).map((s) => s.id)).toEqual(["spot_one"]);
+    expect(await open(fs).list()).toEqual([]);
     expect(fs.files.get(`${NEW}.corrupt-99`)).toBe("[{\"id\":");
   });
 
+  it("a whole .writing of the new file that the reader refuses is kept aside and said, never removed", async () => {
+    const bad = JSON.stringify([{ id: "x", visits: [] }]);
+    const fs = memFs({ [`${NEW}.writing`]: bad, [MARK]: "1" });
+    await expect(open(fs).list()).rejects.toThrow("kept as spots-v2.spots.writing.corrupt-99");
+    expect(fs.files.get(`${NEW}.writing.corrupt-99`)).toBe(bad);
+  });
+
+  it("put refuses a spot the reader would refuse: nothing saved, no photo deleted", async () => {
+    const fs = memFs({ [OLD]: file("app-one.spots") });
+    const removed: string[] = [];
+    const store = open(fs, removed);
+    const before = fs.files.get(NEW);
+    const s = (await store.get("spot_one"))!;
+    await expect(store.put({ ...s, visits: [] })).rejects.toThrow(
+      "a spot must hold at least one visit, each with an id, a day and its photos");
+    await expect(store.patch("spot_one", (x) => ({ ...x, visits: [] }))).rejects.toThrow("a spot must hold");
+    expect([fs.files.get(NEW) === before || fs.files.get(NEW) === JSON.stringify([s]), removed]).toEqual([true, []]);
+    expect((await store.get("spot_one"))!.visits[0]!.photos).toEqual(s.visits[0]!.photos);
+  });
+
+  it("a conversion the device cannot store is said whole, never a bare storage error; nothing changed", async () => {
+    const fs = memFs({ [OLD]: file("app-one.spots") });
+    const write = fs.write;
+    fs.write = (n, t) => { if (n.startsWith(NEW)) throw new Error("QuotaExceededError"); write(n, t); };
+    await expect(open(fs).list()).rejects.toThrow("Your saved spots could not be moved to this version's file: this device "
+      + "would not store them (QuotaExceededError). Nothing was changed; they are still in spots.spots.");
+    expect([...fs.files.keys()]).toEqual([OLD]);
+  });
+
   it("every new field round-trips through the new file", async () => {
-    const [s] = convertSpots([OLD_HANDLES]);
+    const [s] = conv([OLD_HANDLES]);
     const full: Spot = { ...s!, about: "Park at the gate.", folder: "folder_a", parking: { lat: 49.1, lon: -121.9 },
-                         visits: s!.visits.map((v) => ({ ...v, rating: 3, clarity: 5 })) };
-    const fs = memFs();
+                         kept: { mood: "great" },
+                         visits: s!.visits.map((v) => ({ ...v, rating: 3, clarity: 5, visitKept: { x: [1] } })) };
+    const fs = memFs({ [MARK]: "1" });
     await open(fs).put(full);
     expect(await open(fs).get(full.id)).toEqual(full);
   });

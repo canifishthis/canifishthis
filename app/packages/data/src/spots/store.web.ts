@@ -38,7 +38,7 @@ export function openSpots(): SpotsStore {
     remove: (n) => { ls().removeItem(n); },
   };
   // a spot deleted takes its photos with it (S1); the photos themselves are in IndexedDB
-  return openSpotsWith(fs, KEY, Date.now, openPhotos(), OLD_KEY);
+  return openSpotsWith(fs, KEY, Date.now, openPhotos(), { name: OLD_KEY, marker: `${KEY}.converted` });
 }
 
 /** (T1334) The spot folders, one key of their own; storage refused THROWS (`./folders`), never "no folders". */

@@ -2,24 +2,30 @@
  * Reading spots written by an older app, and THE ONE-TIME CONVERSION to the stored shape of T1317 (a spot + its visits).
  *
  * OWNER 2026-11-30: "B: rewrite once into spot + visits list", and the approved rule: NO saved spot, visit or photo may
- * be lost. So the conversion is PURE (old list in, new list out, `convertSpots`), the store writes its answer to a NEW
- * file and never changes the old one (`./core`), and every field an older app ever wrote is accounted for here, one by
- * one (`OLD_SPOT`, `OLD_VISIT`): carried, moved, or dropped for a stated reason. Anything else is REFUSED loudly
- * (`SpotsUnconvertible`): the old file stays as it is and the reader is told, never a spot quietly cut short.
+ * be lost. So the conversion is PURE (old list in, new list and what it had to say out, `convertSpots`), the store
+ * writes its answer to a NEW file and never changes the old one (`./core`), and every field an older app ever wrote is
+ * accounted for here, one by one (`OLD_SPOT`, `OLD_VISIT`): carried, moved, or dropped for a stated reason.
+ *
+ * NOTHING LOCKS A PERSON OUT. Only a file that is not JSON or not a list is refused (the store keeps it and says so).
+ * Every other oddity converts and is SAID (`said`, which the store reports): what 0.10.0 tolerated stays tolerated
+ * (photos that are not a list read as none, notes null as ""), and whatever does not fit is CARRIED verbatim in `kept`
+ * on its spot or `visitKept` on its visit (a key no app of ours wrote, notes that are not text, photos that are not
+ * references); a visit with no id or day is kept under a derived id (`<spot id>-v<n>`) and the spot's `createdAt`; a
+ * second visit with an id already taken is renamed (`<id>-2`); an entry that is not a spot at all stays in the old file.
  *
  * THE OLD SHAPE (T294 to 0.10.0): a spot's own fields ARE its first visit (from `visitedAt` to `panelDay`, with `notes`,
  * `photos` and `rating`), `visits` the later ones, `visitId` the first visit's own id once a later one had been promoted
  * into the fields. THE RULES:
  *   - the first visit keeps the id its photos are filed under (`visitId ?? id`); no photo reference changes;
- *   - the first visit's notes become the spot's `about` (owner: "Move into the description"), and it starts with notes
- *     ""; later visits keep theirs;
- *   - `rating` carries as the screen read it (a rating, else null); `clarity` and `folder` start null;
+ *   - an UNPROMOTED spot's notes (its first visit's) become the spot's `about` (owner: "Move into the description") and
+ *     that visit starts with notes ""; a PROMOTED spot (`visitId` set: its fields are a later visit moved up) has
+ *     `about` "" and that visit keeps its own notes; later visits keep theirs;
+ *   - `rating` carries as the screen read it (1–5, else null); `clarity` and `folder` start null;
  *   - `smallWater` was the spot's and the page laid it over EVERY visit (`visitSpot`, 0.10.0), so every visit gets it;
  *   - `section`, a trace's `path` and a panel row's `route` are section handles, dropped as they always were on load
  *     (AGENTS 5; the trace keeps its reach count); `regulation` (before 2026-09-23) is carried onto the first visit.
  *
- * A list already in the new shape (no `visitedAt` on the spot) is checked and returned as it is, so converting twice is
- * converting once.
+ * A spot already in the new shape (`isNewSpot`) is kept as it is, so converting twice is converting once.
  */
 import { isRating } from "@app/core";
 import type { PanelAnswer } from "../panel";
@@ -34,7 +40,7 @@ export function stripRoutes(p: PanelAnswer): PanelAnswer {
 type Raw = Record<string, unknown>;
 const isObj = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** A spot list that cannot be converted without losing something: the old file is kept as it is (`./core`). */
+/** A list that is not one (an old file that is not a list, or a new file's spot that is not a spot): kept and said. */
 export class SpotsUnconvertible extends Error {
   constructor(what: string) {
     super(`The saved spots could not be converted: ${what}.`);
@@ -42,11 +48,11 @@ export class SpotsUnconvertible extends Error {
   }
 }
 
-/** Every key a spot of an older app holds, and where it goes. */
+/** Every key a spot of an older app holds, and where it goes (keys quoted: a map of names, never a write of one). */
 const OLD_SPOT = {
   "id": "spot", "createdAt": "spot", "updatedAt": "spot", "lat": "spot", "lon": "spot", "item": "spot", "waterName": "spot",
   "title": "spot", "parking": "spot",
-  "notes": "about",
+  "notes": "about (unpromoted), or the promoted first visit's notes",
   "visitedAt": "visit", "photos": "visit", "reading": "visit", "weather": "visit", "trace": "visit", "panel": "visit",
   "leadUp": "visit", "dayFlow": "visit", "panelDay": "visit", "rating": "visit", "regulation": "visit",
   "smallWater": "every visit",
@@ -59,8 +65,10 @@ const OLD_VISIT = new Set(["id", "visitedAt", "createdAt", "notes", "photos", "r
                            "leadUp", "dayFlow", "panelDay", "rating", "section"]);
 
 /** The record keys copied as they are (only when present: a key that was not there is not added). */
-const RECORD = ["visitedAt", "createdAt", "reading", "weather", "trace", "panel", "leadUp", "dayFlow", "panelDay",
-                "regulation"] as const;
+const RECORD = ["createdAt", "reading", "weather", "trace", "panel", "leadUp", "dayFlow", "panelDay", "regulation"] as const;
+
+/** What a conversion gives: the spots, and a line for each oddity it carried (the store reports each). */
+export interface Converted { spots: Spot[]; said: string[] }
 
 /** One record's section handles dropped: `section`, a trace's `path` (its count kept), a panel row's `route`. */
 function clean(raw: Raw): Raw {
@@ -75,90 +83,129 @@ function clean(raw: Raw): Raw {
   return rec;
 }
 
-const text = (v: unknown, what: string): string => {
-  if (v === undefined) return "";
-  if (typeof v !== "string") throw new SpotsUnconvertible(`${what}'s notes are not text`);
-  return v;
-};
+/** Notes as text: null or absent is "" (0.10.0 read it so); anything else is kept as it was, and said. */
+function notesOf(v: unknown, kept: Raw, at: string, said: string[]): string {
+  if (typeof v === "string") return v;
+  if (v !== undefined && v !== null) { kept.notes = v; said.push(`${at}'s notes are not text: kept as they were`); }
+  return "";
+}
 
-/** A record's photos. None stored (absent, or null as an early app could leave it: S1 read both as none) is none. */
-const photoList = (v: unknown, what: string): string[] => {
+/** Photos as references: not a list reads as none (0.10.0); anything that is not a reference is kept, and said. */
+function photosOf(v: unknown, kept: Raw, at: string, said: string[]): string[] {
   if (v === undefined || v === null) return [];
-  if (!Array.isArray(v) || !v.every((r) => typeof r === "string")) throw new SpotsUnconvertible(`${what}'s photos are not a list`);
-  return [...v] as string[];
-};
-
-/** One old record (the spot's own fields, or a later visit) as a visit of the new shape. */
-function visitOf(raw: Raw, id: string, notes: string, what: string, smallWater: unknown): Raw {
-  const rec = clean(raw);
-  const v: Raw = { id };
-  for (const k of RECORD) if (k in rec) v[k] = rec[k];
-  v.notes = notes;
-  v.photos = photoList(rec.photos, what);
-  v.rating = isRating(rec.rating) ? rec.rating : null;
-  v.clarity = null;
-  if (smallWater !== undefined) v.smallWater = smallWater;
-  return v;
-}
-
-function convertOld(raw: Raw, where: string): Spot {
-  const id = raw.id;
-  if (typeof id !== "string" || typeof raw.visitedAt !== "number") throw new SpotsUnconvertible(`${where} has no id or day`);
-  const what = `spot ${id}`;
-  for (const k of Object.keys(raw)) if (!(k in OLD_SPOT)) throw new SpotsUnconvertible(`${what} holds "${k}", unknown to this app`);
-  const firstId = raw.visitId === undefined ? id : raw.visitId;
-  if (typeof firstId !== "string") throw new SpotsUnconvertible(`${what}'s first visit has no id`);
-  const smallWater = raw.smallWater;
-
-  const later = raw.visits === undefined ? [] : raw.visits;
-  if (!Array.isArray(later)) throw new SpotsUnconvertible(`${what}'s visits are not a list`);
-  const visits: Raw[] = [visitOf(raw, firstId, "", what, smallWater)];
-  later.forEach((v, n) => {
-    const at = `${what}'s visit ${n + 1}`;
-    if (!isObj(v) || typeof v.id !== "string" || typeof v.visitedAt !== "number") throw new SpotsUnconvertible(`${at} is not a visit`);
-    for (const k of Object.keys(v)) if (!OLD_VISIT.has(k)) throw new SpotsUnconvertible(`${at} holds "${k}", unknown to this app`);
-    visits.push(visitOf(v, v.id, text(v.notes, at), at, smallWater));
-  });
-  if (new Set(visits.map((v) => v.id)).size !== visits.length) throw new SpotsUnconvertible(`${what} has two visits with one id`);
-
-  const spot: Raw = {};
-  for (const [k, to] of Object.entries(OLD_SPOT)) if (to === "spot" && k in raw) spot[k] = raw[k];
-  spot.about = text(raw.notes, what);
-  spot.folder = null;
-  // oldest first; a tie keeps the first visit first (a stable sort)
-  spot.visits = visits.sort((a, b) => (a.visitedAt as number) - (b.visitedAt as number));
-  return spot as unknown as Spot;
-}
-
-/** A spot in the new shape, checked: an id, and at least one visit, each with an id, a day and a photo list. */
-function checkNew(raw: Raw, where: string): Spot {
-  if (typeof raw.id !== "string") throw new SpotsUnconvertible(`${where} has no id`);
-  const what = `spot ${raw.id}`;
-  if (!Array.isArray(raw.visits) || raw.visits.length === 0) throw new SpotsUnconvertible(`${what} has no visits`);
-  for (const v of raw.visits) {
-    if (!isObj(v) || typeof v.id !== "string" || typeof v.visitedAt !== "number" || !Array.isArray(v.photos))
-      throw new SpotsUnconvertible(`${what} holds a visit that is not one`);
-  }
-  return raw as unknown as Spot;
+  if (!Array.isArray(v)) { kept.photos = v; said.push(`${at}'s photos are not a list: kept as they were`); return []; }
+  const odd = v.filter((r) => typeof r !== "string");
+  if (odd.length) { kept.photos = odd; said.push(`${at} holds a photo entry that is not a reference: kept as it was`); }
+  return v.filter((r): r is string => typeof r === "string");
 }
 
 /**
- * THE CONVERSION: a spot list as an older app stored it (parsed JSON) in, the same spots in the T1317 shape out. Pure;
- * throws `SpotsUnconvertible` rather than lose anything. A spot already in the new shape is checked and kept as it is.
+ * One old record (the spot's own fields, or a later visit) as a visit of the new shape. `day`: its `visitedAt`, or the
+ * spot's `createdAt` when it has none (its own value kept). `extra`: keys no app of ours wrote, carried.
  */
-export function convertSpots(old: unknown): Spot[] {
-  if (!Array.isArray(old)) throw new SpotsUnconvertible("the file is not a list");
-  return old.map((raw, n) => {
-    if (!isObj(raw)) throw new SpotsUnconvertible(`entry ${n + 1} is not a spot`);
-    return "visitedAt" in raw ? convertOld(raw, `entry ${n + 1}`) : checkNew(raw, `entry ${n + 1}`);
-  });
+function visitOf(raw: Raw, id: string, notes: unknown, at: string, smallWater: unknown, dayFallback: number,
+                 extra: Raw, said: string[]): Raw {
+  const rec = clean(raw);
+  const kept: Raw = { ...extra };
+  const v: Raw = { id };
+  if (typeof rec.visitedAt === "number") v.visitedAt = rec.visitedAt;
+  else {
+    v.visitedAt = dayFallback;
+    if ("visitedAt" in rec) kept.visitedAt = rec.visitedAt;
+    said.push(`${at} has no day: kept with the spot's`);
+  }
+  for (const k of RECORD) if (k in rec) v[k] = rec[k];
+  v.notes = notesOf(notes, kept, at, said);
+  v.photos = photosOf(rec.photos, kept, at, said);
+  v.rating = isRating(rec.rating) ? rec.rating : null;
+  v.clarity = null;
+  if (smallWater !== undefined) v.smallWater = smallWater;
+  if (Object.keys(kept).length) v.visitKept = kept;
+  return v;
 }
 
-/** The new file's list, checked: every spot in the new shape (one of the old shape there is a fault, said). */
+function convertOld(raw: Raw, n: number, said: string[]): Spot {
+  const id = typeof raw.id === "string" ? raw.id : `spot-${n + 1}`;
+  const what = `spot ${id}`;
+  const spotKept: Raw = {};
+  if (typeof raw.id !== "string") { if ("id" in raw) spotKept.id = raw.id; said.push(`entry ${n + 1} has no id: kept as ${what}`); }
+  const firstExtra: Raw = {};
+  for (const k of Object.keys(raw)) {
+    if (k in OLD_SPOT) continue;
+    spotKept[k] = raw[k];
+    said.push(`${what} holds "${k}", unknown to this app: carried as it was`);
+  }
+  const promoted = raw.visitId !== undefined && raw.visitId !== null;
+  const firstId = typeof raw.visitId === "string" ? raw.visitId : id;
+  if (promoted && typeof raw.visitId !== "string") { spotKept.visitId = raw.visitId; said.push(`${what}'s first visit id is not text: kept as it was`); }
+  const day = typeof raw.createdAt === "number" ? raw.createdAt : 0;
+
+  // the first visit: the spot's own fields (a promoted one keeps its notes; an unpromoted one's are the spot's `about`)
+  const visits: Raw[] = [visitOf(raw, firstId, promoted ? raw.notes : undefined, what, raw.smallWater, day, firstExtra, said)];
+
+  const later = raw.visits === undefined || raw.visits === null ? [] : raw.visits;
+  if (!Array.isArray(later)) { spotKept.visits = later; said.push(`${what}'s visits are not a list: kept as they were`); }
+  const notVisits: unknown[] = [];
+  (Array.isArray(later) ? later : []).forEach((v, i) => {
+    const at = `${what}'s visit ${i + 1}`;
+    if (!isObj(v)) { notVisits.push(v); said.push(`${at} is not a visit: kept as it was`); return; }
+    const vid = typeof v.id === "string" ? v.id : `${id}-v${i + 2}`;
+    const extra: Raw = {};
+    if (typeof v.id !== "string") { if ("id" in v) extra.id = v.id; said.push(`${at} has no id: kept as ${vid}`); }
+    for (const k of Object.keys(v)) {
+      if (OLD_VISIT.has(k)) continue;
+      extra[k] = v[k];
+      said.push(`${at} holds "${k}", unknown to this app: carried as it was`);
+    }
+    visits.push(visitOf(v, vid, v.notes, at, raw.smallWater, day, extra, said));
+  });
+  if (notVisits.length) spotKept.visits = notVisits;
+  // a second visit with an id already taken: renamed after it, the same way every time (`<id>-2`, `-3` …)
+  const taken = new Set<string>();
+  for (const v of visits) {
+    const was = v.id as string;
+    let vid = was;
+    for (let k = 2; taken.has(vid); k++) vid = `${was}-${k}`;
+    if (vid !== was) { v.id = vid; said.push(`${what} has two visits ${was}: the later kept as ${vid}`); }
+    taken.add(vid);
+  }
+
+  const spot: Raw = { id };
+  for (const [k, to] of Object.entries(OLD_SPOT)) if (to === "spot" && k !== "id" && k in raw) spot[k] = raw[k];
+  spot.about = promoted ? "" : notesOf(raw.notes, spotKept, what, said);
+  spot.folder = null;
+  // oldest first; a tie keeps the first visit first (a stable sort)
+  spot.visits = visits.sort((a, b) => (a.visitedAt as number) - (b.visitedAt as number));
+  if (Object.keys(spotKept).length) spot.kept = spotKept;
+  return spot as unknown as Spot;
+}
+
+/** A spot in the new shape: an id, no day of its own, and at least one visit, each with an id, a day and photos. */
+export function isNewSpot(raw: unknown): raw is Spot {
+  return isObj(raw) && !("visitedAt" in raw) && typeof raw.id === "string" && Array.isArray(raw.visits)
+    && raw.visits.length > 0
+    && raw.visits.every((v) => isObj(v) && typeof v.id === "string" && typeof v.visitedAt === "number" && Array.isArray(v.photos));
+}
+
+/**
+ * THE CONVERSION: a spot list as an older app stored it (parsed JSON) in, the same spots in the T1317 shape out, with a
+ * line for every oddity carried. Pure. Throws `SpotsUnconvertible` only for a list that is not one; an entry that is
+ * not a spot at all (not an object) is said and stays in the old file: no screen ever showed it.
+ */
+export function convertSpots(old: unknown): Converted {
+  if (!Array.isArray(old)) throw new SpotsUnconvertible("the file is not a list");
+  const spots: Spot[] = [], said: string[] = [];
+  old.forEach((raw, n) => {
+    if (isNewSpot(raw)) spots.push(raw);
+    else if (!isObj(raw)) said.push(`entry ${n + 1} is not a spot: left in the old file`);
+    else spots.push(convertOld(raw, n, said));
+  });
+  return { spots, said };
+}
+
+/** The new file's list, checked: every spot in the new shape (one that is not is a fault, said by the store). */
 export function readSpots(v: unknown): Spot[] {
   if (!Array.isArray(v)) throw new SpotsUnconvertible("the file is not a list");
-  return v.map((raw, n) => {
-    if (!isObj(raw) || "visitedAt" in raw) throw new SpotsUnconvertible(`entry ${n + 1} is not a spot`);
-    return checkNew(raw, `entry ${n + 1}`);
-  });
+  v.forEach((raw, n) => { if (!isNewSpot(raw)) throw new SpotsUnconvertible(`entry ${n + 1} is not a spot`); });
+  return v as Spot[];
 }

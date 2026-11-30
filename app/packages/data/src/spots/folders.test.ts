@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { FOLDER_WORDS } from "@app/core";
-import { createFolder, deleteFolder, moveSpot, openFoldersWith, parseFolders, renameFolder, type Folder } from "./folders";
+import { createFolder, deleteFolder, deleteFolderSaved, folderOf, moveSpot, openFoldersWith, parseFolders, renameFolder,
+         type Folder } from "./folders";
 import type { Spot } from "./model";
 
 const spot = (id: string, folder: string | null): Spot => ({ id, createdAt: 1, updatedAt: 1, lat: 49, lon: -121, item: null,
@@ -54,6 +55,46 @@ describe("folders (pure)", () => {
     expect(moveSpot({ ...s, folder: "f1" }, two, null, 5).folder).toBeNull();
     expect(moveSpot(s, two, null, 5)).toBe(s);
     expect(() => moveSpot(s, two, "gone")).toThrow("That folder is no longer there.");
+  });
+});
+
+describe("folderOf: an unknown or missing folder is Not in a folder", () => {
+  const two: Folder[] = [{ id: "f1", name: "Steelhead" }, { id: "f2", name: "Lakes" }];
+  it("reads the folder a spot is in; a folder id no longer there, or none, is null", () => {
+    expect(folderOf({ folder: "f2" }, two)).toEqual({ id: "f2", name: "Lakes" });
+    expect([folderOf({ folder: "gone" }, two), folderOf({ folder: null }, two),
+            folderOf({} as { folder: string | null }, two)]).toEqual([null, null, null]);
+  });
+});
+
+describe("deleting a folder on disk: the spots first, then folders.json", () => {
+  const setup = () => {
+    let all = [spot("a", "f1"), spot("b", "f2"), spot("c", "f1")];
+    const log: string[] = [];
+    let text: string | null = JSON.stringify([{ id: "f1", name: "Steelhead" }, { id: "f2", name: "Lakes" }]);
+    let failSave = false;
+    const spots = {
+      list: async () => all,
+      patch: async (id: string, change: (s: Spot) => Spot) => { log.push(`spot ${id}`); all = all.map((s) => (s.id === id ? change(s) : s)); },
+    };
+    const folders = openFoldersWith({ read: () => text, write: (t) => { if (failSave) throw new Error("disk full"); log.push("folders"); text = t; } });
+    return { spots, folders, log, get all() { return all; }, fail: () => { failSave = true; } };
+  };
+
+  it("moves its spots to Not in a folder, then drops it from the list", async () => {
+    const t = setup();
+    await deleteFolderSaved(t.spots, t.folders, "f1", 7);
+    expect(t.log).toEqual(["spot a", "spot c", "folders"]);
+    expect(t.all.map((s) => [s.id, s.folder])).toEqual([["a", null], ["b", "f2"], ["c", null]]);
+    expect(t.folders.load()).toEqual([{ id: "f2", name: "Lakes" }]);
+  });
+
+  it("a failed folders write leaves an empty folder, never a lost spot", async () => {
+    const t = setup();
+    t.fail();
+    await expect(deleteFolderSaved(t.spots, t.folders, "f1", 7)).rejects.toThrow("disk full");
+    expect(t.all.map((s) => s.folder)).toEqual([null, "f2", null]);
+    expect(t.folders.load().map((f) => f.id)).toEqual(["f1", "f2"]);
   });
 });
 

@@ -234,7 +234,7 @@ describe("a spot saved before the lead-up existed", () => {
 
   /** the old spot as the store loads it (converted), read as its one visit */
   const load = async () => visitSpot((await openSpotsWith(memFs(JSON.stringify([old])), "s.json", undefined, undefined,
-                                                          "old.spots").get("old"))!, "old");
+                                                          { name: "old.spots", marker: "s.converted" }).get("old"))!, "old");
 
   it("loads as it was, with no lead-up", async () => {
     const s = await load();

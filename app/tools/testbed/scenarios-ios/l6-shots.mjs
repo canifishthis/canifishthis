@@ -108,6 +108,7 @@ export const t836Ios = {
         visits: [{ id: 'l6-photos', createdAt: now, visitedAt: now, notes: '', photos: refs, reading: null, weather: null,
                    trace: null, panel: null, rating: null, clarity: null }] };
       fs.writeFileSync(path.join(root, 'spots-v2.spots'), JSON.stringify([spot]));
+      fs.writeFileSync(path.join(root, 'spots-v2.converted'), 'seeded');   // never a conversion over the seed
       return `${refs.length} photos`;
     });
     for (const look of LOOKS) {

@@ -97,11 +97,33 @@ describe("(T1317, T1334) spots and folders in a browser", () => {
       expect((await openSpots().list()).map((x) => [x.id, x.about])).toEqual([["o", "Park here."]]);
       expect(m.get("canifishthis.spots.v1")).toBe(old);
       expect(JSON.parse(m.get("canifishthis.spots.v2")!)[0].visits[0].id).toBe("o");
+      expect(m.has("canifishthis.spots.v2.converted")).toBe(true);
       expect(openFolders().load()).toEqual([]);
       openFolders().save([{ id: "f", name: "Lakes" }]);
       expect(m.get("canifishthis.folders.v1")).toBe("[{\"id\":\"f\",\"name\":\"Lakes\"}]");
       m.set("canifishthis.folders.v1", "{torn");
       expect(() => openFolders().load()).toThrow(/The spot folders could not be read/);
+    } finally {
+      Object.defineProperty(globalThis, "localStorage", { value: was, configurable: true });
+    }
+  });
+
+  it("an old list too big for the browser to store again: said whole, the old key untouched, nothing half written", async () => {
+    const { m, s } = fakeStorage();
+    const set = s.setItem.bind(s);
+    (s as { setItem: Storage["setItem"] }).setItem = (k, v) => {
+      if (k.startsWith("canifishthis.spots.v2")) throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      set(k, v);
+    };
+    const was = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", { value: s, configurable: true });
+    try {
+      const { openSpots } = await import("./store.web");
+      const old = JSON.stringify([{ id: "o", title: "t", notes: "", visitedAt: 3, photos: [] }]);
+      m.set("canifishthis.spots.v1", old);
+      await expect(openSpots().list()).rejects.toThrow("Your saved spots could not be moved to this version's file: this "
+        + "device would not store them (The quota has been exceeded.). Nothing was changed; they are still in canifishthis.spots.v1.");
+      expect([...m.entries()]).toEqual([["canifishthis.spots.v1", old]]);
     } finally {
       Object.defineProperty(globalThis, "localStorage", { value: was, configurable: true });
     }

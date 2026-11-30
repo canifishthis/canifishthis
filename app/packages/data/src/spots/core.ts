@@ -10,17 +10,21 @@
  *   - A CORRUPT FILE IS KEPT, NEVER OVERWRITTEN. It is renamed to `<name>.corrupt-<time>` and `SpotsCorrupt` is thrown,
  *     so the next save cannot write over the only copy of someone's notes, and the reader is told.
  *   - (T1317) AN OLDER APP'S FILE IS CONVERTED ONCE, NEVER CHANGED. With no file of this store's at all (nor its
- *     `.writing` or `.bak`), the older app's file (`legacy`: its `.writing`, the file, its `.bak`, as above) is read,
- *     converted (`./migrate` `convertSpots`, pure) and SAVED to this store; from then on only this store's file is read.
- *     The old file, its `.writing` and `.bak` are never renamed, written or removed. One that does not parse or convert
- *     is COPIED aside (`<old>.corrupt-<hash of its text>`, once) and `SpotsCorrupt` is thrown on EVERY load: no save can
- *     happen (each save loads first), so no new file can ever hide the unconverted spots without a word. The conversion
- *     deletes no photo (it is no save of a spot).
+ *     `.writing` or `.bak`) and no MARKER (`legacy.marker`), the older app's file (`legacy.name`: its `.writing`, the
+ *     file, its `.bak`, as above) is read, converted (`./migrate` `convertSpots`, pure), SAVED to this store, and the
+ *     marker written; each oddity the conversion carried is reported. With the marker, the old file is never read
+ *     again: a lost or unreadable new file behaves exactly as the v1 store's did (kept aside, said once). The old file,
+ *     its `.writing` and `.bak` are never renamed, written or removed. One that is not JSON or not a list is COPIED
+ *     aside (`<old>.corrupt-<hash of its text>`, once) and `SpotsCorrupt` is thrown on EVERY load: no save can happen
+ *     (each save loads first), so no new file can hide the unconverted spots without a word. A conversion that cannot
+ *     be stored (the browser's quota) says so the same way. The conversion deletes no photo (it is no save of a spot).
+ *   - A SPOT IS CHECKED BEFORE IT IS SAVED: one the reader would refuse (no visit) is refused, nothing saved or deleted.
  *   - WRITES ARE SERIALISED (`queue.ts`). `patch` re-reads inside the queue and changes a spot only if it is still
  *     there, so a refresh that finishes after a delete never brings the spot back.
  */
 import type { Spot, SpotStore } from "./model";
-import { convertSpots, readSpots } from "./migrate";
+import { reportFailure } from "@app/core";
+import { convertSpots, isNewSpot, readSpots, type Converted } from "./migrate";
 import { serialised } from "./queue";
 import { allPhotos, photosDropped, type PhotoStore } from "./photos";
 
@@ -35,8 +39,8 @@ export interface SpotsFs {
 }
 
 export class SpotsCorrupt extends Error {
-  constructor(readonly keptAt: string, cause: unknown) {
-    super(`The saved spots could not be read. The file was kept as ${keptAt} and nothing was overwritten.`);
+  constructor(readonly keptAt: string, cause: unknown, said?: string) {
+    super(said ?? `The saved spots could not be read. The file was kept as ${keptAt} and nothing was overwritten.`);
     this.name = "SpotsCorrupt";
     (this as { cause?: unknown }).cause = cause;
   }
@@ -62,8 +66,17 @@ const hashOf = (text: string): string => {
  * that will not delete is left behind rather than failing a save that already happened: an orphaned file costs space,
  * a failed save costs a record.
  */
+/** (T1317) The older app's spots file, read once to convert, and the marker that says it has been. */
+export interface LegacySpots { name: string; marker: string }
+
+/** A spot the reader would refuse is never saved. */
+const checked = (spot: Spot): Spot => {
+  if (!isNewSpot(spot)) throw new Error("a spot must hold at least one visit, each with an id, a day and its photos");
+  return spot;
+};
+
 export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Date.now,
-                              photos?: Pick<PhotoStore, "remove">, legacy?: string): SpotsStore {
+                              photos?: Pick<PhotoStore, "remove">, legacy?: LegacySpots): SpotsStore {
   const writing = `${name}.writing`, bak = `${name}.bak`;
   const queue = serialised();
   const drop = async (refs: readonly string[]) => {
@@ -72,7 +85,17 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
 
   const load = (): Spot[] => {
     if (fs.exists(writing)) {
-      try { return parse(fs.read(writing)); } catch { fs.remove(writing); }    // a torn write: the old file still holds
+      const text = fs.read(writing);
+      let parsed: unknown = undefined;
+      try { parsed = JSON.parse(text); } catch { fs.remove(writing); }           // a torn write: the old file still holds
+      if (parsed !== undefined) {
+        // a WHOLE write the reader refuses is no torn write: kept aside and said, never removed
+        try { return readSpots(parsed); } catch (e) {
+          const keptAt = `${writing}.corrupt-${now()}`;
+          fs.rename(writing, keptAt);
+          throw new SpotsCorrupt(keptAt, e);
+        }
+      }
     }
     if (fs.exists(name)) {
       let text = "";
@@ -92,22 +115,25 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
         throw new SpotsCorrupt(keptAt, e);
       }
     }
-    return legacy ? convertLegacy(legacy) : [];
+    // PRECEDENCE: this store's files, then (never once converted: the marker) the older app's. Accepted (T1317 review):
+    // what a downgraded app, or a browser tab still on the older app, writes to the old file afterwards is not read.
+    if (!legacy || fs.exists(legacy.marker)) return [];
+    return convertLegacy(legacy);
   };
 
   /** The older app's list, converted and saved here (the header's rules); none at all: no spots yet. */
-  const convertLegacy = (old: string): Spot[] => {
+  const convertLegacy = ({ name: old, marker }: LegacySpots): Spot[] => {
     /** The copy aside (once per text) and the error that says where it is. */
     const refused = (file: string, text: string, e: unknown): SpotsCorrupt => {
       const keptAt = `${file}.corrupt-${hashOf(text)}`;
       if (!fs.exists(keptAt)) fs.write(keptAt, text);
       return new SpotsCorrupt(keptAt, e);
     };
-    const from = (file: string): Spot[] => {
+    const from = (file: string): Converted => {
       const text = fs.read(file);
       try { return convertSpots(JSON.parse(text)); } catch (e) { throw refused(file, text, e); }
     };
-    let spots: Spot[] | null = null;
+    let spots: Converted | null = null;
     if (fs.exists(`${old}.writing`)) {
       // the older app's save that did not finish: the newest list when it is whole (it re-read it so); torn, its file holds
       const text = fs.read(`${old}.writing`);
@@ -120,8 +146,15 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
     if (!spots && fs.exists(old)) spots = from(old);
     if (!spots && fs.exists(`${old}.bak`)) spots = from(`${old}.bak`);
     if (!spots) return [];
-    save(spots);
-    return spots;
+    try { save(spots.spots); } catch (e) {
+      // (T1317 review item 10) a browser's quota, a full phone: said whole, never a bare storage error
+      throw new SpotsCorrupt(old, e, "Your saved spots could not be moved to this version's file: this device would not "
+        + `store them (${e instanceof Error ? e.message : String(e)}). Nothing was changed; they are still in ${old}.`);
+    }
+    fs.write(marker, String(now()));
+    // every oddity carried is said once (W46): the conversion runs once
+    for (const line of spots.said) reportFailure(new Error(`Spots converted: ${line}`));
+    return spots.spots;
   };
 
   const save = (spots: Spot[]): void => {
@@ -134,6 +167,7 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
     list: () => queue(async () => load()),
     get: (id) => queue(async () => load().find((s) => s.id === id) ?? null),
     put: (spot) => queue(async () => {
+      checked(spot);
       const all = load();
       const i = all.findIndex((s) => s.id === spot.id);
       // T294: every visit's photos, so a visit removed (or a photo dropped from any visit) takes its files with it
@@ -152,7 +186,7 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
       const all = load();
       const i = all.findIndex((s) => s.id === id);
       if (i < 0) return;                                           // deleted meanwhile: never resurrected
-      all[i] = change(all[i]!);
+      all[i] = checked(change(all[i]!));
       save(all);
     }),
   };

@@ -243,6 +243,7 @@ export const auditFixes = {
         visits: [{ id: 'audit-spot-1', createdAt: now, visitedAt: now, notes: '', photos: [], reading: null, weather: null,
                    trace: null, panel: null, rating: null, clarity: null }] };
       fs.writeFileSync(path.join(dir, 'spots-v2.spots'), JSON.stringify([spot]));
+      fs.writeFileSync(path.join(dir, 'spots-v2.converted'), 'seeded');   // never a conversion over the seed
       await coldStart(ctx);
       ctx.flow('tab', { TAB: 'Spots' }); await d.sleep(2500);
       ctx.flow('tap-text', { TEXT: 'Audit spot.*' }); await d.sleep(2500);

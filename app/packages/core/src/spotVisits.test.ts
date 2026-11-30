@@ -34,7 +34,7 @@ describe("the rating scale (owner: default 1–5 stars)", () => {
 
 describe("the clarity scale (T1317, owner: \"5 drops with words\")", () => {
   it("is 1–5 drops with a word each; only whole numbers in range are a clarity", () => {
-    expect(CLARITY).toEqual({ max: 5, words: ["Muddy", "Murky", "Tinted", "Clear", "Very clear"] });
+    expect(CLARITY).toEqual({ max: 5, words: ["Blown out", "Dirty", "Stained", "Fair", "Gin clear"] });
     expect([1, 5].map(isClarity)).toEqual([true, true]);
     expect([0, 6, 2.5, null, "4", undefined].map(isClarity)).toEqual([false, false, false, false, false, false]);
   });

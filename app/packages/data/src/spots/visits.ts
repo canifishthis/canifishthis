@@ -15,11 +15,12 @@ import type { CaptureInput, WeatherSource } from "./capture";
 
 /** The fields that are one visit's record (all of `Visit` but its id). Everything else on a spot belongs to the spot. */
 export const VISIT_FIELDS = ["visitedAt", "createdAt", "notes", "photos", "reading", "weather", "trace", "panel",
-                             "smallWater", "leadUp", "dayFlow", "panelDay", "rating", "clarity", "regulation"] as const;
+                             "smallWater", "leadUp", "dayFlow", "panelDay", "rating", "clarity", "regulation",
+                             "visitKept"] as const;
 
 /** The spot's own facts, out of a stored spot or a spot read as a visit. */
 export const SPOT_FACTS = ["id", "updatedAt", "lat", "lon", "item", "waterName", "title", "about", "parking",
-                           "folder"] as const;
+                           "folder", "kept"] as const;
 
 type Loose = Record<string, unknown>;
 

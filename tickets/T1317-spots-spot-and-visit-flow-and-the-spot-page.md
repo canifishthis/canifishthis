@@ -30,10 +30,10 @@ Design (owner picks 2026-11-30, pictures `T1317-shots/page-A.png`, `visit-summar
 - B: hourly flow, hourly rain/wind and daily cloud/pressure were never saved: capture keeps them from now on (hourly flow only
   inside the live feed's window); older visits keep blank cells.
 Built (data lane): `spots-v2.spots` (web key `canifishthis.spots.v2`), the pure `convertSpots` (`spots/migrate.ts`) pinned on
-saved files (`packages/data/dev/spots/`); old file never changed. Decisions: visit-1 notes → `about`; `smallWater` on every
-visit (and a new visit takes the first's); `regulation` (pre 09-23) carried; any other key, a bad visit or two visit ids
-refused (`SpotsUnconvertible`); an unreadable or refused old file is copied aside once and SAID ON EVERY LOAD (no save until
-fixed). Clarity words (core `CLARITY`, a proposal): Muddy, Murky, Tinted, Clear, Very clear. Old file leaves the backup: T1338.
+saved files (`packages/data/dev/spots/`); old file never changed. Decisions: visit-1 notes → `about` (unpromoted only); `smallWater` on every
+visit (and a new visit takes the first's); `regulation` (pre 09-23) carried; any other key or odd visit is
+carried in `kept`/`visitKept` and reported (review 11-30: no lock-out); only a non-JSON / non-list old file is kept aside
+and said on every load; a marker (`spots-v2.converted`) stops any reconversion. Clarity words: owner's B. Old file: T1338.
 Depends: T1315, T1189 (the forecast row's look), T1334 (folders, same release). T1318 reads the ratings later. Size: L.
 Owner: picked 2026-11-30 (## Owner). Default: n/a.
 

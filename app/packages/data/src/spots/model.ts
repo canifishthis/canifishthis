@@ -223,6 +223,8 @@ export interface Spot {
   folder: string | null;
   /** EVERY visit, the first included, oldest first by `visitedAt`. Never empty: a spot's last visit goes with it. */
   visits: Visit[];
+  /** What the conversion found on an older app's spot and could not place (a key no app of ours wrote), kept verbatim. */
+  kept?: Record<string, unknown>;
 }
 
 /**
@@ -276,6 +278,8 @@ export interface Visit {
    * so nothing a person's phone holds is thrown away; nothing reads it.
    */
   regulation?: unknown;
+  /** What the conversion found on an older app's visit and could not place, kept verbatim (`./migrate`); nothing reads it. */
+  visitKept?: Record<string, unknown>;
 }
 
 /** The spot's own facts: everything but its visits. */

@@ -22,6 +22,8 @@ import { openPhotos } from "./photoStore.native";
 const NAME = "spots-v2.spots";
 /** The file every app before 0.11.0 wrote: read once to convert (`core.ts`), never changed (kept in the backup a release). */
 const OLD_NAME = "spots.spots";
+/** Written once the old file has been converted: from then on it is never read again (`core.ts`). */
+const MARKER = "spots-v2.converted";
 
 /** The file rules (atomic save, recovery, a corrupt file kept aside, one write at a time) are `core.ts`'s; this only
  *  says how to touch a file on the phone. */
@@ -38,7 +40,7 @@ export function openSpots(): SpotsStore {
     remove: (n) => { const f = at(n); if (f.exists) f.delete(); },
   };
   // a spot deleted takes its photos with it (S1)
-  return openSpotsWith(fs, NAME, Date.now, openPhotos(), OLD_NAME);
+  return openSpotsWith(fs, NAME, Date.now, openPhotos(), { name: OLD_NAME, marker: MARKER });
 }
 
 /**

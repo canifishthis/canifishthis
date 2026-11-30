@@ -118,7 +118,7 @@ describe("a spot saved before section ids were removed (owner 2026-10-20)", () =
 
   it("loads without the section, with the trace's reach count in place of its handles", async () => {
     const fs = memFs({ "old.json": JSON.stringify([legacy]) });
-    expect(await openSpotsWith(fs, "s.json", Date.now, undefined, "old.json").get("old")).toEqual({
+    expect(await openSpotsWith(fs, "s.json", Date.now, undefined, { name: "old.json", marker: "s.converted" }).get("old")).toEqual({
       id: "old", title: "Tamihi run", item: "it_42", lat: 49.09, lon: -121.96, about: "", folder: null,
       visits: [{ id: "old", visitedAt: 5, notes: "", photos: [], rating: null, clarity: null,
                  trace: { station: "08MH001", stationName: "Vedder", trust: "good", reaches: 3, metres: null,
@@ -129,7 +129,7 @@ describe("a spot saved before section ids were removed (owner 2026-10-20)", () =
 
   it("writes no section handle to the new file", async () => {
     const fs = memFs({ "old.json": JSON.stringify([legacy]) });
-    await openSpotsWith(fs, "s.json", Date.now, undefined, "old.json").put(spot("new"));
+    await openSpotsWith(fs, "s.json", Date.now, undefined, { name: "old.json", marker: "s.converted" }).put(spot("new"));
     expect(fs.files.get("s.json")).not.toMatch(/section|"path"|424[234]/);
   });
 });

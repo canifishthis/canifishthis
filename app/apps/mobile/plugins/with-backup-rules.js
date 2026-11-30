@@ -32,7 +32,7 @@ const { withAndroidManifest, withDangerousMod, AndroidConfig } = require("expo/c
 /** Paths under the app's files folder (expo-file-system `Paths.document` = Context.getFilesDir()). */
 // (T1317) the spots file (+ its `.bak`) and the folders; the file every app before 0.11.0 wrote (converted once, never
 // changed) stays one release more, so a phone restored from an older backup still converts it (T1338 drops it)
-const SPOTS = ["spots/spots-v2.spots", "spots/spots-v2.spots.bak", "spots/folders.json",
+const SPOTS = ["spots/spots-v2.spots", "spots/spots-v2.spots.bak", "spots/spots-v2.converted", "spots/folders.json",
                "spots/spots.spots", "spots/spots.spots.bak"];
 /** The reader's settings (`packages/data/src/spots/store.native.ts`): small files the reader would miss on a new phone. */
 const SETTINGS = [

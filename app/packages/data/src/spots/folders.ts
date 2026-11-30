@@ -10,6 +10,7 @@
  */
 import { FOLDER_WORDS, now as clockNow } from "@app/core";
 import type { Spot } from "./model";
+import type { SpotsStore } from "./core";
 
 export interface Folder { id: string; name: string }
 
@@ -52,6 +53,11 @@ export function renameFolder(folders: readonly Folder[], id: string, name: strin
   return folders.map((f) => (f.id === id ? { id, name: n } : f));
 }
 
+/** The folder a spot is in, read against the folders there are: an unknown or missing id is null ("Not in a folder"). */
+export function folderOf(spot: Pick<Spot, "folder">, folders: readonly Folder[]): Folder | null {
+  return spot.folder === null || spot.folder === undefined ? null : folders.find((f) => f.id === spot.folder) ?? null;
+}
+
 /** A folder deleted: its spots go to "Not in a folder" (folder null), every one kept. */
 export function deleteFolder(folders: readonly Folder[], spots: readonly Spot[], id: string,
                              now: number = clockNow()): { folders: Folder[]; spots: Spot[] } {
@@ -92,4 +98,18 @@ export function openFoldersWith(fs: FoldersFs): FolderStore {
     // never over a file that cannot be read: it is read first, and an unreadable one throws
     save: (folders) => { load(); fs.write(JSON.stringify(folders)); },
   };
+}
+
+/**
+ * A folder deleted, ON DISK: THE SPOTS ARE WRITTEN FIRST (each moved to "Not in a folder", through `patch`: a spot changed
+ * meanwhile keeps its change), THEN `folders.json`. A failure between the two leaves the folder listed and empty, never a
+ * spot pointing at nothing it cannot be found by; and `folderOf` reads any unknown id as "Not in a folder" anyway.
+ */
+export async function deleteFolderSaved(spots: Pick<SpotsStore, "list" | "patch">, store: FolderStore, id: string,
+                                        now: number = clockNow()): Promise<void> {
+  const folders = store.load();                     // an unreadable folders file stops it here: nothing written
+  for (const s of await spots.list()) {
+    if (s.folder === id) await spots.patch(s.id, (cur) => (cur.folder === id ? { ...cur, folder: null, updatedAt: now } : cur));
+  }
+  store.save(deleteFolder(folders, [], id, now).folders);
 }

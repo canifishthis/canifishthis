@@ -18,6 +18,7 @@ describe("with-backup-rules", () => {
 <full-backup-content>
   <include domain="file" path="spots/spots-v2.spots"/>
   <include domain="file" path="spots/spots-v2.spots.bak"/>
+  <include domain="file" path="spots/spots-v2.converted"/>
   <include domain="file" path="spots/folders.json"/>
   <include domain="file" path="spots/spots.spots"/>
   <include domain="file" path="spots/spots.spots.bak"/>
@@ -40,6 +41,7 @@ describe("with-backup-rules", () => {
   <cloud-backup>
     <include domain="file" path="spots/spots-v2.spots"/>
     <include domain="file" path="spots/spots-v2.spots.bak"/>
+    <include domain="file" path="spots/spots-v2.converted"/>
     <include domain="file" path="spots/folders.json"/>
     <include domain="file" path="spots/spots.spots"/>
     <include domain="file" path="spots/spots.spots.bak"/>
@@ -55,6 +57,7 @@ describe("with-backup-rules", () => {
   <device-transfer>
     <include domain="file" path="spots/spots-v2.spots"/>
     <include domain="file" path="spots/spots-v2.spots.bak"/>
+    <include domain="file" path="spots/spots-v2.converted"/>
     <include domain="file" path="spots/folders.json"/>
     <include domain="file" path="spots/spots.spots"/>
     <include domain="file" path="spots/spots.spots.bak"/>
