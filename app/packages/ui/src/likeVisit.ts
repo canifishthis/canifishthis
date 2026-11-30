@@ -7,7 +7,7 @@
  * chooses which, in order.
  */
 import { useEffect, useMemo, useState } from "react";
-import { isRating, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
+import { isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
          likeVisitHead, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
          visitDateText } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
@@ -22,6 +22,8 @@ export interface LikeDayVM {
   sub: string;
   /** "82%", or a dash. */
   score: string;
+  /** (T1317) how alike, 0-1 (the likeness over 100, or the predicted rating over the scale): the forecast-row tile's place on its ramp; null with no score */
+  fraction?: number | null;
   /** "Very similar" / "Similar" / "Different"; null with no score. */
   read: string | null;
   /** why flow is not in the score ("No flow forecast for this day: scored on the weather only.") — T284; "low-water model" when ELF forecast the day's flow (T171). */
@@ -91,7 +93,7 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
   const days = scored.map((p): LikeDayVM => {
     const h = likeDayHead(p.date, now);
     const rests = p.value === null ? PREDICT_WORDS.noScore : PREDICT_WORDS.restsOn(p.rests);
-    return { date: p.date, top: h.top, sub: h.sub, score: predictText(p),
+    return { date: p.date, top: h.top, sub: h.sub, score: predictText(p), fraction: p.value === null ? null : p.value / RATING.max,
              read: p.value === null ? null : ratingWord(p.value),
              basis: p.far ? `${rests}. ${PREDICT_WORDS.far}` : rests,
              best: p.date === bestDate,
@@ -132,7 +134,7 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number)
   const bestDate = top === null ? null : scored.find((d) => d.score === top)!.date;
   const vms = scored.map((d): LikeDayVM => {
     const h = likeDayHead(d.date, now);
-    return { date: d.date, top: h.top, sub: h.sub, score: likeScoreText(d),
+    return { date: d.date, top: h.top, sub: h.sub, score: likeScoreText(d), fraction: d.score === null ? null : d.score / 100,
              read: d.read ? LIKE_WORDS.reads[d.read] : null,
              // under the score: "weather only" with no flow, "low-water model" when ELF forecast the flow (T171)
              basis: d.basis === "weather" ? d.note ?? LIKE_WORDS.weatherOnly : d.caveat === LIKE_WORDS.carried ? LIKE_WORDS.carried : d.caveat ? LIKE_WORDS.lowWater : null,

@@ -125,7 +125,7 @@ const PLACES: { place: string; route: Route; pushed: boolean; loader?: boolean; 
     go: async () => { await until(() => screen.queryByTestId("regs-date") !== null); await act(async () => { fireEvent.click(screen.getByTestId("regs-date")); }); } },
   { place: "Spot", route: { ...HOME, spot: "s1" }, pushed: true },
   { place: "Spot, editing", route: { ...HOME, spot: "s1" }, pushed: true, go: () => click("Edit spot") },
-  { place: "Spot, delete asked", route: { ...HOME, spot: "s1" }, pushed: true, go: () => click("Delete spot") },
+  { place: "Spot, delete asked", route: { ...HOME, spot: "s1" }, pushed: true, go: async () => { await click("More about this spot"); await click("Delete spot. With its 1 visit and photos"); } },
   { place: "Adding: pick the water", route: { ...HOME, adding: { at: null } }, pushed: true },
   { place: "Adding: the exact spot", route: { ...HOME, adding: { at: null } }, pushed: true,
     go: async () => { await click("tap the map"); await named("Chilliwack River"); await click("Next"); } },
