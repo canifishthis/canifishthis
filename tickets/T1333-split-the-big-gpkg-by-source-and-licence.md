@@ -59,3 +59,4 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A.
 - [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
 - [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
+- [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)
