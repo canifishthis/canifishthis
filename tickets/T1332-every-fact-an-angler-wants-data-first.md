@@ -62,6 +62,12 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
   seen here list" (2026-11-30). Also: "another thing that we want to do while in info card (T1301 C ...)": the UI chat.
 - [x] 2026-11-30 — Brotli / zstd for these facts (-11 % / -6 %, a new decoder) → "maybe brotli and zstd will help with
   other parts of the app though so this could be a future ticket to look at" (2026-11-30): T1330; gzip here.
+- [x] 2026-11-30 — Release files: three by licence, or one? → "it shoul djust be a single release file i think" and
+  "should handle credits the same way we have handled other credits in the past? communicate with the data reformat chat
+  too" (2026-11-30): ONE file `water-facts`, each source credited on the Credits page + NOTICE as before.
+- [x] 2026-11-30 — The app now reads a new release file after 0.10.0 shipped (app-reads check): A set app.json to 0.11.0
+  now (the number `release --cut` computes; a one-time W48 exception), B wait for the cut. → A "Set 0.11.0 now"; owner:
+  "we need the new data in to make ore changes we want in 0.11.0" (2026-11-30).
 - [ ] 2026-11-30 — Thermalscapes period: 2001-20 (recent), 1981-2000, or a future scenario. Default: 2001-20.
 - [ ] 2026-11-30 — The rank-5 drop list in SPEC.md (gradient, magnitude, culvert counts, lake pH / O2 / temperature /
   colour, fee / trailer / motor tags). Default: dropped.

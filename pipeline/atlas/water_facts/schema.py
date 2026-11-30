@@ -10,8 +10,8 @@ THE DATA FLOW (IMPLEMENT.md "the clean way", the obstacles layer's pattern):
     data/fetch_data.py  ->  SOURCE/<topic>/...          RAW, one file per source with its *.source.json (`SOURCES`)
     facts stage         ->  GENERATED.water_facts/      LINKED: the raw files + the atlas registry -> one sidecar,
                             water_facts.sqlite           keyed by item_id (durable, AGENTS 5), values QUANTISED here
-    deliver water_facts ->  bundle dir / *.bin           PACKED: item_id -> core's `item.ord`, three files by licence
-    release             ->  water-facts[-osm|-cabd]      registered in `release/contract.FILES` (OPTIONAL)
+    deliver water_facts ->  bundle dir / water-facts.bin PACKED: item_id -> core's `item.ord`, ONE file
+    release             ->  water-facts                  registered in `release/contract.FILES` (OPTIONAL)
     app                 ->  core/src/waterFacts.ts       decoded, `WaterSource.waterFacts()`, a `@app/ui` hook; no UI
 
 The sidecar never holds an `ord`: ords are assigned by the bundle (`deliver/bundle/build.py`, the only place) and are
@@ -46,11 +46,12 @@ CC0 = "CC0-1.0"                # thermalscapes (Weller et al. 2023, Zenodo 80482
 ODBL = "ODbL-1.0"              # OpenStreetMap: share-alike stays on its own file (T1119)
 CABD = "CC-BY-NC-SA-4.0"       # Canadian Aquatic Barriers Database (owner 2026-11-30: used, non-commercial)
 
-#: {release file name: (format, licences it may hold)}. NEVER merged: a table lives in exactly one file, by licence
+#: {release file name: (format, licences it may hold)}. ONE FILE (owner 2026-11-30: "it shoul djust be a single release
+#: file"): a COLLECTION of separate tables, never merged rows. Each table keeps its own licence (`Table.licence`) and each
+#: source its credit on the Credits page and in NOTICE, as every earlier source ("handle credits the same way we have
+#: handled other credits in the past"): the OSM tables stay ODbL and the CABD fishways BY-NC-SA inside it.
 RELEASE_FILES: dict[str, tuple[str, frozenset]] = {
-    "water-facts": ("water-facts/1", frozenset({OGL, CC0})),
-    "water-facts-osm": ("water-facts-osm/1", frozenset({ODBL})),
-    "water-facts-cabd": ("water-facts-cabd/1", frozenset({CABD})),
+    "water-facts": ("water-facts/1", frozenset({OGL, CC0, ODBL, CABD})),
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -222,7 +223,7 @@ TABLES: Tuple[Table, ...] = (
         "access",
         doc="Public launch (rank 1 on lakes), road access and campground (2), dock (3). Public only (owner: \"make "
             "sure lakes only have public marina/dock etc.\"). A row with every value empty is not written."),
-    Table("access_osm", "water-facts-osm", ODBL, False, (
+    Table("access_osm", "water-facts", ODBL, False, (
         C("launches", "uint", "count", doc="public OSM slipways no Rec Sites launch stands within 150 m of"),
         C("launch_type", "enum", enum="launch_type"),
         C("marina", "bool", doc="a public leisure=marina"),
@@ -230,13 +231,13 @@ TABLES: Tuple[Table, ...] = (
     ), ("osm_access", "rec_sites", "bc_parks_polygons", "private_parcels", "fwa_lakes", "fwa_manmade", "fwa_wetlands",
         "fwa_streams"), "access",
         doc="OSM's share of access: launches Rec Sites lacks, public marinas (rank 4), public piers (3)."),
-    Table("falls_osm", "water-facts-osm", ODBL, True, (
+    Table("falls_osm", "water-facts", ODBL, True, (
         C("km", "uint", KM, required=True), C("name", "str"), C("height_m", "uint", "1 m"),
     ), ("osm_access", "fish_obstacles_fiss", "fwa_obstructions"), "barriers", order=("km", "name"), kinds=("stream",),
         doc="A shown falls whose position, name or height leans on OSM."),
 
     # ---- CABD (Build A) -----------------------------------------------------------------------------------------
-    Table("fishways", "water-facts-cabd", CABD, True, (
+    Table("fishways", "water-facts", CABD, True, (
         C("km", "uint", KM, required=True), C("name", "str"),
     ), ("cabd_fishways",), "barriers", order=("km", "name"), kinds=("stream",),
         doc="Fishways (rank 3), NOT A COMPLETE LIST (owner 2026-11-30): one listed is a fishway; none listed is no "
@@ -401,7 +402,7 @@ def check_rows(t: Table, rows: list, item_kind: dict) -> list:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# THE RELEASE FILES (water-facts/1, water-facts-osm/1, water-facts-cabd/1): one layout, little-endian, varints LEB128
+# THE RELEASE FILE (water-facts/1): little-endian, varints LEB128
 # (`deliver/binary.py`). Measured as the size lane's "columnar" (size/scripts/wfpack.py); gzip -9 in the release.
 #
 #   magic     b"BCWF"
