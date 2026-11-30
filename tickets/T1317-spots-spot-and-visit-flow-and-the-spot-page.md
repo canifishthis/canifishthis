@@ -40,3 +40,4 @@ Owner: picked 2026-11-30 (## Owner). Default: n/a.
 - [x] 2026-11-30 — Clarity rating: 5 drops with words / 3 steps → "5 drops with words" (2026-11-30)
 - [x] 2026-11-30 — Today's visit-1 notes: stay on visit 1 / move into the spot's description → "spot should have its own descript with parking etc seperate from visit. so first time addign a spot it has spot info then adds the visit." and "Move into the description" (2026-11-30)
 - [x] 2026-11-30 — Which release: after 0.11.0 / inside 0.11.0 → "Inside 0.11.0" (2026-11-30)
+- [x] 2026-11-30 — A in dark: the picked water gets the pink highlight ring; the browse map's tapped water too (A) or the pick step only (B)? (pictures: the pick step light/dark, before/after) → "A: Ring everywhere (Recommended)" (2026-11-30)
