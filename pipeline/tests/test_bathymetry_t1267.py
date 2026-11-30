@@ -567,3 +567,21 @@ def test_the_committed_files_are_whole():
     # a scale bar is never evidence
     assert not [s for s, r in units.items() if "scale bar" in r["where"].lower()]
 
+
+
+def test_albert_head_lagoon_enters_from_the_run_of_record_once_its_999_arcs_are_recoded(tmp_path, monkeypatch):
+    """T1296 K: Albert Head Lagoon 00019301 is a `high` placing of the run of record (never on the review page, so no
+    mark), held only by its 999 arcs. The owner's recode (NO_DATA_RECODE, "Recode them, ship") lets the freeze take it
+    from the run of record; without the recode it stays held by its code."""
+    env = _Env(tmp_path)
+    _zip(env.dir, "00019301.zip", values=(1.0, 999.0))            # a 999 arc inside the 1 m ring: the 1.5 m line
+    run = [_row("00019301", "high")]
+    monkeypatch.setattr(P, "NO_DATA_RECODE", {})
+    _frozen, held = _freeze(env, run)
+    assert held["added"] == [] and held["held_out"]["depth_code_unproven"][0]["sheet"] == "00019301"
+    monkeypatch.undo()
+    assert "00019301" in P.NO_DATA_RECODE
+    frozen, took = _freeze(env, run)
+    assert took["added"] == ["00019301"] and took["held_out"] == {}
+    assert frozen["placings"][0]["accepted_as"] == "high"
+    assert P.contour_values(env.dir / "00019301.zip", "test.e00") == [1.0, 1.5]

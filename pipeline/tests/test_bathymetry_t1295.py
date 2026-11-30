@@ -394,3 +394,68 @@ def test_the_solver_gives_back_a_smoothed_spline_exactly_from_its_own_nodes():
     back = P.tps_warp(X, P.apply_warp(X, w0), ext)
     grid = np.column_stack([a.ravel() for a in np.meshgrid(np.linspace(0, 1000, 30), np.linspace(0, 1000, 30))])
     assert np.abs(P.apply_warp(grid, back) - P.apply_warp(grid, w0)).max() < 1e-6
+
+
+def test_a_follow_up_export_lies_over_the_frozen_file_and_names_each_chart_it_overrode(tmp_path):
+    """T1296: lane R's follow-up export carries only its own charts. A row it does not carry stays as frozen; each
+    carried chart that already shipped is listed by id with the placing it lay over and whether it moved it."""
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    frozen = P.empty_file()
+    same = _old_row(PLAIN, ex, env)
+    moved = _old_row(OG, ex, env, dx=ex["charts"][OG]["affine"][4] + 40.0)
+    other = dict(_old_row(PLAIN, ex, env), sheet="00000009", lakes=[{"wbk": "wbk:9", "item": "wbk:9"}])
+    frozen["placings"] = [copy.deepcopy(same), copy.deepcopy(moved), other]
+    ex["verified"] = {"scope": "follow-up: only these charts"}
+    frozen, rep = _freeze(env, ex, frozen=frozen)
+    assert rep["scope"] == "follow-up: only these charts"
+    assert [(o["sheet"], o["outcome"]) for o in rep["overrides"]] == [(PLAIN, "kept"), (OG, "replaced")]
+    assert rep["overrides"][1]["over"].startswith("marks freeze") and rep["overrides"][1]["by"] == ex["asof"]
+    assert next(r for r in frozen["placings"] if r["sheet"] == "00000009") == other
+
+
+def test_two_exports_layer_in_the_stated_order_the_later_winning_each_override_named(tmp_path):
+    """T1296: the 2327 export is the base and the 0221 follow-up lies over it (owner's word via the coordinator): one
+    stated layering, both exports named, the follow-up's placing winning where both carry a chart."""
+    base = _export()
+    env = _Env(tmp_path, base)
+    follow = copy.deepcopy(base)
+    follow["charts"] = {OG: copy.deepcopy(base["charts"][OG])}
+    follow["accepted"] = 1
+    follow["asof"] = "2026-11-30T09:21:46Z"
+    follow["charts"][OG]["affine"][4] += 25.0                      # the later placing, 25 m east
+    for p in follow["charts"][OG]["check"]:
+        p["albers"][0] += 25.0
+    frozen = P.empty_file()
+    rep = P.freeze_layers(frozen, [("2327", base, "a"), ("0221", follow, "b")], units={}, sheets_meta={},
+                          items=_items(base), zip_of=env.zip_of, today="2026-11-30", by="test")
+    assert rep["order"] == ["2327", "0221"] and [l["export"] for l in rep["layers"]] == ["2327", "0221"]
+    assert sorted(rep["layers"][0]["added"]) == sorted(base["charts"])
+    o = rep["layers"][1]["overrides"]
+    assert [(x["sheet"], x["outcome"], x["max_shift_m"]) for x in o] == [(OG, "replaced", 25.0)]
+    assert o[0]["over"] == f"placed-export/1 {base['asof']}" and o[0]["by"] == follow["asof"]
+    og = next(r for r in frozen["placings"] if r["sheet"] == OG)
+    assert og["placement"]["affine"] == follow["charts"][OG]["affine"]
+
+
+def test_a_chart_the_owner_ruled_out_is_never_frozen_and_never_held_for_later(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    natalkuz = "00296001"
+    assert natalkuz in P.RULED_OUT
+    ex["charts"][natalkuz] = dict(copy.deepcopy(ex["charts"][PLAIN]))
+    ex["accepted"] = 5
+    _frozen, rep = _freeze(env, ex)
+    assert rep["ruled_out"] == [{"sheet": natalkuz, "why": P.RULED_OUT[natalkuz]}]
+    assert natalkuz not in rep["added"] and not any(natalkuz == h["sheet"] for v in rep["held_out"].values() for h in v)
+
+
+def test_a_chart_whose_lines_hold_no_depth_line_is_held(tmp_path):
+    """T1296: Lower Arrow 00295001's coverage has shore and land arcs only: nothing to draw, so it is held by name."""
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    c = ex["charts"][PLAIN]
+    with zipfile.ZipFile(env.dir / c["source"]["zip"], "w") as z:
+        z.writestr(c["source"]["lines_e00"][0], _e00([p["native"] for p in c["check"]], depths=()))
+    _frozen, rep = _freeze(env, ex)
+    assert rep["held_out"]["no_depth_lines"] == [{"sheet": PLAIN}]

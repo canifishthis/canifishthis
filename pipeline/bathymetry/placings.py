@@ -648,6 +648,12 @@ def sheet_facts(sheet: str, zname: str, cov: str, lakes: Sequence[str], *, zip_o
     reason (units stated twice / unread, a no-data depth code, a lake with no single registry item). One rule set for
     both freezes (the marks freeze and the placed export, T1295)."""
     zpath, zsha = zip_of(zname)
+    # (T1296) a chart whose lines coverage holds no depth line draws nothing (no line, no band): held, not shipped
+    # empty (Lower Arrow 00295001: shore and land arcs only)
+    values = contour_values(zpath, cov)
+    if not values:
+        hold("no_depth_lines", sheet)
+        return None
     # --- units
     unit, words = e00_units(zpath, cov)
     if unit == "both":
@@ -669,7 +675,6 @@ def sheet_facts(sheet: str, zname: str, cov: str, lakes: Sequence[str], *, zip_o
             unit = row["unit"]
             ev = {"from": "printed chart", "words": row["words"], "where": row["where"], "page": row["page"],
                   "pdf": row["pdf"]}
-    values = contour_values(zpath, cov)
     bad = [v for v in values if v in NO_DATA_DEPTHS]
     if bad:
         hold("depth_code_unproven", sheet, codes=bad, levels=values)
@@ -886,8 +891,10 @@ PLACED_FORMAT = "placed-export/1"
 #: frozen file (withdrawn), `problems` the export's own notes on charts it CARRIES [{id, problem}] (recorded, never a
 #: hold: those charts are frozen like the rest; T1289 review, the owner: "any i accepted already where a bend improves
 #: even more is still aproved."); `frame`,
-#: `frame_proof`, `affine`, `verified`, `prior_exports` its own words (recorded, never read as rules). The file is
-#: COMPLETE, not a delta. Any other field is refused.
+#: `frame_proof`, `affine`, `verified`, `prior_exports` its own words (recorded, never read as rules). An export lies
+#: OVER the frozen file: a complete one or (T1296) a follow-up carrying only its own charts (its `verified.scope` says
+#: so); either way a row it does not carry stays as frozen, and each carried chart that had a shipping row is listed
+#: in the report's `overrides` (the placing it lay over, kept or replaced). Any other field is refused.
 PLACED_TOP = frozenset({"format", "asof", "marks", "accepted", "frame", "frame_proof", "removed", "prior_exports",
                         "affine", "problems", "verified", "charts"})
 PLACED_CHART = frozenset({"verdict", "by", "saved_at", "note", "title", "on_lakes", "lake_names", "target", "source",
@@ -899,6 +906,11 @@ FRAME_VERTEX_TOLERANCE = 1e-6
 #: value is refused by name until it is understood.
 PLACED_TARGETS = ("main",)
 PLACED_BY = ("owner", "claude-on-owner-word")
+#: (T1296) CHARTS THE OWNER RULED OUT: never frozen, whatever an export carries; listed in the report's `ruled_out`,
+#: never among the charts held for later
+RULED_OUT: Mapping[str, str] = {
+    "00296001": "Natalkuz L. (review page 206, marked Unsure): ruled out by the owner, 2026-11-30 (T1296 A)",
+}
 #: the three check points the page computed must land within this of where this module puts them (metres)
 CHECK_TOLERANCE_M = 0.05
 CHECK_POINTS = 3
@@ -1270,7 +1282,11 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
         else:
             removed_absent.append(r["id"])
 
+    ruled_out = []
     for sheet, c in sorted(charts.items()):
+        if sheet in RULED_OUT:
+            ruled_out.append({"sheet": sheet, "why": RULED_OUT[sheet]})
+            continue
         if c["verdict"] not in ACCEPT_MARKS:
             hold("verdict_not_accepting", sheet, verdict=c["verdict"])
             continue
@@ -1329,7 +1345,7 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
             "_zpath": facts["zpath"],
         })
     cands = one_survey_per_lake(cands, have, withdraw, hold)
-    added, replaced, agrees, re_accepted = [], [], [], []
+    added, replaced, agrees, re_accepted, overrides = [], [], [], [], []
     for cand in cands:
         zpath = cand.pop("_zpath")
         old = have.get(cand["sheet"])
@@ -1341,6 +1357,13 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
             box = sheet_box(zpath, cand["coverage"])
             pts = np.array([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]], float)
             shift = float(np.max(np.hypot(*(place_row(pts, cand) - place_row(pts, old)).T)))
+            # (T1296) THE LAYERING, by chart: a placed export lies OVER the frozen file (a follow-up export carries only
+            # its own charts; every other row stays as frozen). Each chart it carries that already had a shipping row
+            # is listed with the placing it lay over and whether it moved it: which file won is never hidden
+            overrides.append({"sheet": cand["sheet"], "over": _origin(old), "by": export.get("asof"),
+                              "max_shift_m": round(shift, 3),
+                              "outcome": "kept" if shift <= POSE_AGREE_M and cand["lakes"] == old["lakes"]
+                              else "replaced"})
             if shift <= POSE_AGREE_M and cand["lakes"] == old["lakes"]:
                 agrees.append({"sheet": cand["sheet"], "max_shift_m": round(shift, 3)})
                 continue
@@ -1354,6 +1377,8 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
     frozen["placings"].sort(key=lambda r: r["sheet"])
     ship = shipping(frozen)
     return {"added": added, "replaced": replaced, "re_accepted": re_accepted, "agrees": agrees,
+            "overrides": overrides, "ruled_out": ruled_out, "scope": (export.get("verified") or {}).get("scope")
+            if isinstance(export.get("verified"), Mapping) else None,
             "kept_not_in_export": sorted(k for k, v in have.items() if is_shipping(v) and k not in charts),
             # rows a mark accepted that the (complete) export neither carries nor removes: kept, listed to be asked
             "marked_rows_not_in_export": sorted(k for k, v in have.items() if is_shipping(v) and k not in charts
@@ -1370,6 +1395,14 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
             "policy": {"CHECK_TOLERANCE_M": CHECK_TOLERANCE_M, "POSE_AGREE_M": POSE_AGREE_M,
                        "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED,
                        "NOFOLD_GRID": NOFOLD_GRID, "NOFOLD_SCALE": NOFOLD_SCALE, "NO_DATA_RECODE": NO_DATA_RECODE}}
+
+
+def _origin(row: Mapping) -> str:
+    """Where a frozen row's placing came from: its placed export (`placed-export/1 <asof>`) or the marks freeze."""
+    pf = row.get("placed_from")
+    if pf:
+        return f"{pf.get('format')} {pf.get('asof')}"
+    return f"marks freeze ({row.get('accepted_as')}, {row.get('accepted_on')})"
 
 
 def one_survey_per_lake(cands: List[dict], have: Mapping[str, dict], withdraw, hold) -> List[dict]:
@@ -1438,29 +1471,43 @@ def _dump(d: dict) -> str:
     return json.dumps(d, indent=1, ensure_ascii=False) + "\n"
 
 
+def freeze_layers(frozen: dict, exports: Sequence[Tuple[str, Mapping, str]], **kw) -> dict:
+    """(T1296) THE STATED LAYERING: each placed export `(name, export, sha256)` frozen over the result of the one before,
+    in the order given (a base export, then the follow-ups over it), the later one winning where both carry a chart.
+    Returns {"layers": [{"export": name, ...its freeze_placed report}], "counts": the last layer's counts}; each
+    layer's `overrides` names every chart it laid over a shipping row, and which export that row came from."""
+    layers = []
+    for name, export, sha in exports:
+        rep = freeze_placed(frozen, export, export_sha256=sha, **kw)
+        layers.append(dict(rep, export=name))
+    return {"layers": layers, "order": [n for n, _e, _s in exports], "counts": layers[-1]["counts"] if layers else {}}
+
+
 def _freeze_placed_cli(a, path: Path, frozen: dict) -> int:
     from pipeline.common.curated import GENERATED, SOURCE
     from pipeline.common import curated_write
     from pipeline.bathymetry import vectors
-    export = json.loads(a.placed.read_text(encoding="utf-8"))
     sheets_meta = {s["map_image_filename"][:8]: s
                    for s in json.loads((SOURCE / "bc_bathymetry_sheets.json").read_text(encoding="utf-8"))}
-    reg = json.loads(GENERATED.registry().read_text(encoding="utf-8"))["items"]
-    report = freeze_placed(frozen, export, export_sha256=file_sha256(a.placed),
-                           units=load_units(), sheets_meta=sheets_meta, items=lake_items(reg),
+    rp = Path(a.build) / "registry.json" if a.build else GENERATED.registry()
+    if not rp.is_file():
+        raise SystemExit(f"{rp}: no registry; the atlas build is not complete")
+    reg = json.loads(rp.read_text(encoding="utf-8"))["items"]
+    exports = [(str(p), json.loads(p.read_text(encoding="utf-8")), file_sha256(p)) for p in a.placed]
+    report = freeze_layers(frozen, exports, units=load_units(), sheets_meta=sheets_meta, items=lake_items(reg),
                            zip_of=lambda n: (vectors.zip_path(n), vectors.zip_sha256(n)),
                            today=a.today or dt.date.today().isoformat(), by=a.by)
-    report["placed"] = str(a.placed)
     out = GENERATED.mkdir("bathymetry") / "placings_report.json"
     out.write_text(_dump(report), encoding="utf-8")
-    print(json.dumps(report["counts"], indent=1))
+    for layer in report["layers"]:
+        print(layer["export"], json.dumps(layer["counts"]))
     print(f"report: {out}")
     if a.dry_run:
         print("dry run: the frozen file is unchanged")
         return 0
     curated_write.write(path, _dump(frozen), tool="pipeline.bathymetry.placings", by=a.by,
-                        source=f"--freeze --placed {a.placed.name}: +{len(report['added'])} "
-                               f"~{len(report['replaced'])}")
+                        source="--freeze --placed " + " then ".join(Path(p).name for p in a.placed) + ": "
+                               + "; ".join(f"+{len(l['added'])} ~{len(l['replaced'])}" for l in report["layers"]))
     print(f"wrote {path} ({len(frozen['placings'])} rows)")
     return 0
 
@@ -1474,8 +1521,12 @@ def main(argv=None) -> int:
     ap.add_argument("--run-label", help="the run of record's name (e.g. v5)")
     ap.add_argument("--run-commit", help="the commit whose fitter made the run of record (recorded on its rows)")
     ap.add_argument("--marks", type=Path, help="the owner's marks export (marks-<date>.json)")
-    ap.add_argument("--placed", type=Path, help="(T1295) a placed export (placed-export/1: one absolute placing per "
-                                                "accepted chart); takes the place of --marks / --page")
+    ap.add_argument("--placed", type=Path, action="append", default=[],
+                    help="(T1295) a placed export (placed-export/1: one absolute placing per accepted chart); takes the "
+                         "place of --marks / --page. (T1296) Given more than once: each laid over the one before, in "
+                         "order (`freeze_layers`)")
+    ap.add_argument("--build", type=Path, default=None,
+                    help="(T1296) the atlas build whose registry names the lakes (default: the configured build)")
     ap.add_argument("--page", action="append", default=[],
                     help="LABEL,PAGE_DATA_DIR,REFIT_JSON[,FROM_TIME,UNTIL_TIME|showing@TIME]: a run the review page "
                          "showed and its window; without the two times the window is read from the marks export's "
