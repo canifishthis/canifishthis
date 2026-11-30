@@ -33,7 +33,7 @@ export const INFO_CARD_WORDS = {
     road: "Road in?",
     camping: "Camping?",
     august: "August water?",
-    seaRun: "Sea-run fish get up?",
+    seaRun: "How far up?",
     /** NEW: the deepest figure is the chart's deepest line (no survey holds one) */
     chartLine: "deepest charted line",
     secchi: "Secchi",
@@ -83,32 +83,33 @@ export const INFO_CARD_WORDS = {
 
   reach: {
     whole: (noun: string) => `Whole ${noun}`,
-    lower: (km: string) => `Lower ${km} km`,
+    lower: (km: string) => `Up to ${km} km`,
     /** NEW: a lower limit the model puts off the main stem (no km to say) */
     lowerPart: "Lower part",
-    cannot: "Cannot get up",
+    cannot: "Cannot swim up",
     /** the nearer fish's own limit, under the farther one's */
-    to: (fish: string, km: string) => `${fish} to ${km} km`,
+    to: (fish: string, km: string) => `${fish} up to ${km} km`,
     /** NEW */
-    toPart: (fish: string) => `${fish}: lower part`,
+    toPart: (fish: string) => `${fish}: only the lower part`,
     /** NEW */
-    cannotSub: (fish: string) => `${fish} cannot get up`,
+    cannotSub: (fish: string) => `${fish} cannot swim up`,
     /** NEW: both fish reach the same */
     both: "salmon and steelhead",
     /** NEW: one fish answered by the model, the other not */
     onlyModelled: (fish: string, other: string) => `${fish} (${other} not modelled)`,
     salmon: "salmon",
     steelhead: "steelhead",
-    /** the reach in sentences (the looks' reach body), one per answered fish */
-    line: {
-      whole: (fish: string, noun: string) => `${fish} can reach the whole ${noun}.`,
-      lower: (fish: string, km: string) => `${fish} can reach the lower ${km} km.`,
-      /** NEW */
-      lowerPart: (fish: string, noun: string) => `${fish} can reach a lower part of this ${noun}.`,
-      none: (fish: string, noun: string) => `${fish} cannot get up this ${noun}.`,
+    /** (owner 2026-11-30 "B: a small table", "readable for someone with ESL") the reach as a small table: a heading, then
+     *  one row per answered fish, salmon first ("Salmon" | "Up to 16.1 km"); plain words, no idioms */
+    table: {
+      title: "How far fish can swim up",
+      whole: (noun: string) => `The whole ${noun}`,
+      upTo: (km: string) => `Up to ${km} km`,
+      lowerPart: "Only the lower part",
+      none: "Cannot swim up",
     },
-    dam: "A dam stands on the way up; the model counts only natural barriers.",
-    note: "Reach is modelled from known barriers, not fish counted.",
+    dam: (noun: string) => `There is a dam on this ${noun}. Fish may not get past it. The model does not count dams.`,
+    note: "This is a model from known barriers. It is not a count of fish.",
     /** the map card's legend: the dark shade, the light one */
     legend: { both: "salmon and steelhead", steelheadOnly: "steelhead only", salmonOnly: "salmon only",
               salmon: "salmon", steelhead: "steelhead" },
@@ -116,17 +117,18 @@ export const INFO_CARD_WORDS = {
 
   along: {
     title: (noun: string) => `Along the ${noun}`,
-    km: (km: string) => `${km} km`,
-    throughLake: (name: string) => `Runs through ${name}`,
-    /** NEW: a lake on the main stem core has no name for */
-    throughALake: "Runs through a lake",
+    /** (owner 2026-11-30 "B") the list's km column: its heading, then each row's km on the right */
+    kmHead: "km from the mouth",
+    /** a row: the thing's name (or what it is), then what it is and how high in small words under it */
     falls: "Falls",
     dam: "Dam",
     fishway: "Fishway",
-    named: (kind: string, name: string) => `${kind}: ${name}`,
+    /** NEW: a lake on the main stem core has no name for */
+    aLake: "A lake",
+    kind: { falls: "falls", dam: "dam", fishway: "fishway" },
+    throughLake: (noun: string) => `the ${noun} flows through it`,
     high: (m: number) => `${m} m high`,
-    fallsSub: "falls",
-    caption: "Distance from the mouth along the main stem. Fishways: not a complete list.",
+    caption: "Some fishways may be missing from this list.",
     summary: { falls: (n: number) => `${n} falls`, dams: (n: number) => counted(n, "dam", "dams"),
                fishways: (n: number) => counted(n, "fishway", "fishways"), lakes: (n: number) => counted(n, "lake", "lakes") },
     /** NEW (screen reader) */

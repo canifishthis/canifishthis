@@ -1,6 +1,6 @@
 /**
  * (T1332 stage C, owner's pick R3, 2026-11-30) HOW FAR SEA-RUN FISH GET UP A STREAM: ONE line, dark where salmon and
- * steelhead both get, light where only steelhead go on; one tile "Sea-run fish get up?" (the farther limit, the nearer
+ * steelhead both get, light where only steelhead go on; one tile "How far up?" (the farther limit, the nearer
  * under it), MODELLED (the Province's habitat accessibility model, `reach` table: the models differ on purpose, 15 % vs
  * 20 % gradient). And WHERE ON THE MAP: the main stem measured from the mouth, so a km of the water facts (a reach limit,
  * a falls) becomes a place on the water's own sections — no new data.
@@ -45,8 +45,8 @@ const reachOf = (a: Answer): number => (a.kind === "none" ? 0 : a.kind === "whol
 const same = (a: Answer, b: Answer) => a.kind === b.kind && a.km === b.km;
 
 /**
- * THE TILE "Sea-run fish get up?": the farther answer ("Lower 33.6 km", "Whole river", "Cannot get up"), the nearer
- * fish's under it ("salmon to 16.1 km"), MODELLED. Null: the model answered neither fish.
+ * THE TILE "How far up?": the farther answer ("Up to 33.6 km", "Whole river", "Cannot swim up"), the nearer
+ * fish's under it ("salmon up to 16.1 km"), MODELLED. Null: the model answered neither fish.
  */
 export function reachTile(r: ReachRow | null, noun: string): InfoTile | null {
   const as = answers(r);
@@ -65,8 +65,10 @@ export function reachTile(r: ReachRow | null, noun: string): InfoTile | null {
 }
 
 export interface ReachWords {
-  /** one sentence per answered fish, salmon first ("Salmon can reach the lower 16.1 km.") */
-  readonly lines: readonly string[];
+  /** the small table's heading ("How far fish can swim up") */
+  readonly title: string;
+  /** one row per answered fish, salmon first: { fish: "Salmon", value: "Up to 16.1 km" } */
+  readonly rows: readonly { readonly fish: string; readonly value: string }[];
   /** a dam stands below a modelled limit: said, since the model counts only natural barriers */
   readonly dam: string | null;
   /** what the figures are */
@@ -77,13 +79,12 @@ export interface ReachWords {
 export function reachWords(r: ReachRow | null, noun: string): ReachWords | null {
   const as = answers(r);
   if (!as.length) return null;
-  const L = R.line;
-  const lines = as.map((a) => {
-    const fish = a.fish === "salmon" ? "Salmon" : "Steelhead";
-    return a.kind === "whole" ? L.whole(fish, noun) : a.kind === "none" ? L.none(fish, noun)
-      : a.km !== null ? L.lower(fish, km1(a.km)) : L.lowerPart(fish, noun);
-  });
-  return { lines, dam: r!.salmon_dam_below || r!.steelhead_dam_below ? R.dam : null, note: R.note };
+  const T = R.table;
+  const rows = as.map((a) => ({
+    fish: a.fish === "salmon" ? "Salmon" : "Steelhead",
+    value: a.kind === "whole" ? T.whole(noun) : a.kind === "none" ? T.none : a.km !== null ? T.upTo(km1(a.km)) : T.lowerPart,
+  }));
+  return { title: T.title, rows, dam: r!.salmon_dam_below || r!.steelhead_dam_below ? R.dam(noun) : null, note: R.note };
 }
 
 // ---- the main stem ---------------------------------------------------------------------------------------------------

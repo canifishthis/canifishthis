@@ -157,7 +157,7 @@ function streamTiles(s: StreamRow | null): InfoTile[] {
 
 /**
  * THE ANSWER TILES of one water, in the owner's order. Lake: How deep? / How big? / How clear? / Launch? / Road in? /
- * Camping?. Stream: How big? / August water? (MODELLED) / Sea-run fish get up? (MODELLED, R3), then any Launch? /
+ * Camping?. Stream: How big? / August water? (MODELLED) / How far up? (MODELLED, R3), then any Launch? /
  * Road in? / Camping? the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
  * tile at all (no facts, or a kind the card does not word).
  */

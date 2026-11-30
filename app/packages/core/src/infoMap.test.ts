@@ -1,6 +1,6 @@
 /**
  * (T1332 stage C, M2) The Info card's maps as data: the pinned lake map's rule, the access key, and the stream map card
- * (Englishman River: salmon to 16.1 km, steelhead to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
+ * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
 import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessMarkLetter, accessNeedsOsmCredit, lakeGetsPinnedMap, streamMapView } from "./infoMap";
@@ -66,8 +66,9 @@ describe("the stream's map card (M2 + R3)", () => {
     const v = streamMapView(ENGLISHMAN, { stem: ENGLISHMAN_STEM, lakeName: () => null })!;
     expect(v.map).toBe(true);
     expect(v.noun).toBe("river");
-    expect(v.words).toEqual({ lines: ["Salmon can reach the lower 16.1 km.", "Steelhead can reach the lower 33.6 km."], dam: null,
-                              note: "Reach is modelled from known barriers, not fish counted." });
+    expect(v.words).toEqual({ title: "How far fish can swim up",
+                              rows: [{ fish: "Salmon", value: "Up to 16.1 km" }, { fish: "Steelhead", value: "Up to 33.6 km" }], dam: null,
+                              note: "This is a model from known barriers. It is not a count of fish." });
     expect(v.reach!.dark).toEqual([56957, 56958, 56959, 56960]);
     expect(v.reach!.light).toEqual([]);
     expect(v.reach!.pieces).toEqual([
@@ -78,10 +79,10 @@ describe("the stream's map card (M2 + R3)", () => {
     expect(v.marks).toEqual([{ n: 1, at: { sid: 56961, f: 0 } },
                             { n: 2, at: { sid: 56961, f: expect.closeTo((16100 - 15699) / 23532, 9) } }]);
     expect(v.along!.rows.map((r) => r.label)).toEqual([
-      "1. 15.7 km from the mouth: Englishman River Falls, falls.",
+      "1. 15.7 km from the mouth: Englishman River Falls.",
       "2. 16.1 km from the mouth: Falls, 9 m high.",
     ]);
-    expect(v.along!.caption).toBe("Distance from the mouth along the main stem. Fishways: not a complete list.");
+    expect(v.along!.caption).toBe("Some fishways may be missing from this list.");
     expect(v.modelled).toBe("Modelled");
   });
 
@@ -90,7 +91,7 @@ describe("the stream's map card (M2 + R3)", () => {
     expect(v.reach).toBeNull();
     expect(v.marks).toEqual([]);
     expect(v.map).toBe(false);
-    expect(v.words!.lines).toHaveLength(2);
+    expect(v.words!.rows).toHaveLength(2);
     expect(v.along!.rows.map((r) => r.at)).toEqual([null, null]);
   });
 
@@ -108,7 +109,7 @@ describe("the map cards' words", () => {
   it("whole strings", () => {
     expect(INFO_MAP_WORDS.open).toBe("Open on the Info map");
     expect(INFO_MAP_WORDS.openHint("river")).toBe("The whole river on the big map, with its fish runs");
-    expect(INFO_MAP_WORDS.streamMap("creek")).toBe("Map of this creek: how far sea-run fish get up, and what is along it");
+    expect(INFO_MAP_WORDS.streamMap("creek")).toBe("Map of this creek: how far sea-run fish swim up, and what is along it");
   });
 });
 

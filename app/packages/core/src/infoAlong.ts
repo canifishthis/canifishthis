@@ -25,8 +25,11 @@ export interface AlongRow {
   readonly key: string;
   readonly kind: AlongKind;
   readonly km: number;
-  readonly kmWords: string;
+  /** the km column's figure ("15.7"; the column's heading says what it is, `kmHead`) */
+  readonly kmText: string;
+  /** the thing's name, or what it is when it has none ("Skutz Falls", "Dam"); an OSM one marked † */
   readonly words: string;
+  /** what it is and how high, in small words ("falls, 10 m high"); a name that already says it is not told again */
   readonly sub: string | null;
   readonly osm: boolean;
   /** a lake row's water (core `item.ord`), to open it */
@@ -41,6 +44,8 @@ export interface AlongRiver {
   readonly summary: string;
   readonly rows: readonly AlongRow[];
   readonly caption: string;
+  /** the km column's heading ("km from the mouth") */
+  readonly kmHead: string;
 }
 
 /**
@@ -50,34 +55,38 @@ export interface AlongRiver {
 export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: number) => string | null; stem: Stem | null }):
     AlongRiver | null {
   if (!f) return null;
-  type Raw = Omit<AlongRow, "n" | "at" | "label" | "kmWords">;
+  type Raw = Omit<AlongRow, "n" | "at" | "label" | "kmText">;
   const raw: Raw[] = [];
-  const height = (h: number | null) => (h !== null ? A.high(h) : null);
+  const noun = infoNoun("stream", f.stream);
+  // (owner 2026-11-30 "B", plain English) the name, then what it is ("falls", unless the name says it) and how high
+  const sub = (kind: "falls" | "dam" | "fishway", name: string | null, h: number | null): string | null => {
+    const parts = [name && !name.toLowerCase().includes(A.kind[kind]) ? A.kind[kind] : null, h !== null ? A.high(h) : null]
+      .filter((x): x is string => x !== null);
+    return parts.length ? parts.join(", ") : null;
+  };
   for (const [rows, osm] of [[f.falls, false], [f.falls_osm, true]] as const) {
     for (const r of rows) {
       raw.push({ key: `falls:${r.km}:${r.name ?? ""}:${osm ? "osm" : ""}`, kind: "falls", km: r.km, osm, lake: null,
-                 words: `${r.name ?? A.falls}${osm ? ` ${INFO_CARD_WORDS.osmMark}` : ""}`,
-                 sub: height(r.height_m) ?? (r.name ? A.fallsSub : null) });
+                 words: `${r.name ?? A.falls}${osm ? ` ${INFO_CARD_WORDS.osmMark}` : ""}`, sub: sub("falls", r.name, r.height_m) });
     }
   }
   for (const r of f.dams) {
     raw.push({ key: `dam:${r.km}:${r.name ?? ""}`, kind: "dam", km: r.km, osm: false, lake: null,
-               words: r.name ? A.named(A.dam, r.name) : A.dam, sub: height(r.height_m) });
+               words: r.name ?? A.dam, sub: sub("dam", r.name, r.height_m) });
   }
   for (const r of f.fishways) {
     raw.push({ key: `fishway:${r.km}:${r.name ?? ""}`, kind: "fishway", km: r.km, osm: false, lake: null,
-               words: r.name ? A.named(A.fishway, r.name) : A.fishway, sub: null });
+               words: r.name ?? A.fishway, sub: sub("fishway", r.name, null) });
   }
   for (const r of f.stream_lakes) {
     const name = o.lakeName(r.lake);
     raw.push({ key: `lake:${r.km}:${r.lake}`, km: r.km, kind: "lake" as const, osm: false, lake: r.lake,
-               words: name ? A.throughLake(name) : A.throughALake, sub: null });
+               words: name ?? A.aLake, sub: A.throughLake(noun) });
   }
   if (!raw.length) return null;
   raw.sort((a, b) => a.km - b.km || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.words.localeCompare(b.words));
   const rows = raw.map((r, i): AlongRow => {
-    const kmWords = A.km(kmText(r.km));
-    return { ...r, n: i + 1, kmWords, at: o.stem ? stemPoint(o.stem, r.km) : null,
+    return { ...r, n: i + 1, kmText: kmText(r.km), at: o.stem ? stemPoint(o.stem, r.km) : null,
              label: A.label(i + 1, kmText(r.km), r.words.replace(` ${INFO_CARD_WORDS.osmMark}`, ""), r.sub) };
   });
   const count = (k: AlongKind) => rows.filter((r) => r.kind === k).length;
@@ -86,5 +95,5 @@ export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: numbe
                    count("fishway") && S.fishways(count("fishway")), count("lake") && S.lakes(count("lake"))]
     .filter((x): x is string => typeof x === "string").join(" · ");
   const caption = rows.some((r) => r.osm) ? `${A.caption} ${INFO_CARD_WORDS.osmCredit}` : A.caption;
-  return { title: A.title(infoNoun("stream", f.stream)), summary, rows, caption };
+  return { title: A.title(noun), summary, rows, caption, kmHead: A.kmHead };
 }

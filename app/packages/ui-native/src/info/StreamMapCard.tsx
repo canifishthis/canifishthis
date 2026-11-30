@@ -56,8 +56,10 @@ function AlongRowView({ row, ink, paper, palette }: { row: AlongRow; ink: string
       <Badge n={row.n} ink={ink} paper={paper} />
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{row.words}</Text>
-        <Text style={{ ...TYPE.small, color: palette.sub }}>{row.sub ? `${row.kmWords} · ${row.sub}` : row.kmWords}</Text>
+        {row.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{row.sub}</Text>}
       </View>
+      {/* (owner 2026-11-30 "B: a small table") the km on the right, under the list's "km from the mouth" */}
+      <Text style={{ ...TYPE.bodyStrong, color: palette.ink, fontVariant: ["tabular-nums"], textAlign: "right" }}>{row.kmText}</Text>
     </View>
   );
 }
@@ -106,19 +108,31 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
                 <Text style={{ ...TYPE.small, color: palette.ink }}>{l.words}</Text>
               </View>
             ))}
-            <Text style={{ ...TYPE.small, color: palette.sub, textTransform: "uppercase" }}>{view.modelled}</Text>
           </View>
         )}
+        {/* (owner 2026-11-30 "B: a small table", plain English) how far each fish swims up: a row each, MODELLED on its heading */}
         {view.words && (
           <View testID={`${testID}-words`} style={{ gap: 2 }}>
-            {view.words.lines.map((l) => <Text key={l} style={{ ...TYPE.body, color: palette.ink }}>{l}</Text>)}
-            {view.words.dam && <Text testID={`${testID}-dam`} style={{ ...TYPE.body, color: palette.ink }}>{view.words.dam}</Text>}
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{view.words.note}</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s2 }}>
+              <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{view.words.title}</Text>
+              <Text style={{ ...TYPE.small, color: palette.sub, textTransform: "uppercase" }}>{view.modelled}</Text>
+            </View>
+            {view.words.rows.map((r) => (
+              <View key={r.fish} testID={`${testID}-reach-${r.fish}`} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between",
+                                                                            columnGap: SPACE.s2, paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
+                <Text style={{ ...TYPE.body, color: palette.ink }}>{r.fish}</Text>
+                <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.value}</Text>
+              </View>
+            ))}
+            {view.words.dam && <Text testID={`${testID}-dam`} style={{ ...TYPE.body, color: palette.ink, paddingTop: SPACE.s1 }}>{view.words.dam}</Text>}
           </View>
         )}
         {view.along && (
           <View testID={`${testID}-along`} style={{ gap: 2 }}>
-            <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{view.along.title}</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: SPACE.s2 }}>
+              <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{view.along.title}</Text>
+              <Text style={{ ...TYPE.small, color: palette.sub }}>{view.along.kmHead}</Text>
+            </View>
             {view.along.rows.map((r) => <AlongRowView key={r.key} row={r} ink={ink} paper={paper} palette={palette} />)}
             <Text testID={`${testID}-caption`} style={{ ...TYPE.small, color: palette.sub, paddingTop: SPACE.s1 }}>{view.along.caption}</Text>
           </View>

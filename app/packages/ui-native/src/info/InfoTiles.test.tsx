@@ -48,9 +48,9 @@ describe("the answer tiles", () => {
   });
   it("a modelled tile carries its MODELLED tag inside it, a measured one does not; the caption is under the grid", () => {
     draw(RIVER);
-    expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["August water?17 °Cat the mouthModelled", "Sea-run fish get up?Lower 33.6 kmsalmon to 16.1 kmModelled"]);
+    expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["August water?17 °Cat the mouthModelled", "How far up?Up to 33.6 kmsalmon up to 16.1 kmModelled"]);
     expect(screen.queryByTestId("info-tile-big-modelled")).toBeNull();
-    expect(screen.getByTestId("tiles-caption").textContent).toBe("Reach is modelled from known barriers, not fish counted.");
+    expect(screen.getByTestId("tiles-caption").textContent).toBe("This is a model from known barriers. It is not a count of fish.");
   });
   it("each tile is read whole by a screen reader (core's line)", () => {
     draw(RIVER);

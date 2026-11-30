@@ -59,18 +59,16 @@ describe("(T1332) the stream map card", () => {
     expect(map.info.reach.pieces.map((p: { sid: number; shade: string }) => `${p.sid}:${p.shade}`)).toEqual(["56961:dark", "56961:light"]);
     expect(map.info.marks.map((m: { n: number; at: { sid: number } }) => `${m.n}@${m.at.sid}`)).toEqual(["1@56961", "2@56961", "3@56961"]);
     expect(screen.getByTestId("stream-map-card-map").getAttribute("aria-label"))
-      .toBe("Map of this river: how far sea-run fish get up, and what is along it");
-    expect(screen.getByTestId("stream-map-card-key").textContent).toBe("salmon and steelheadsteelhead onlyModelled");
+      .toBe("Map of this river: how far sea-run fish swim up, and what is along it");
+    expect(screen.getByTestId("stream-map-card-key").textContent).toBe("salmon and steelheadsteelhead only");
+    // (owner 2026-11-30 "B: a small table", plain English) a row per fish, MODELLED on the heading; the dam in short sentences
     expect(screen.getByTestId("stream-map-card-words").textContent).toBe(
-      "Salmon can reach the lower 16.1 km.Steelhead can reach the lower 33.6 km."
-      + "A dam stands on the way up; the model counts only natural barriers."
-      + "Reach is modelled from known barriers, not fish counted.");
-    expect(screen.getByTestId("stream-along-1").getAttribute("aria-label")).toBe("1. 15.7 km from the mouth: Englishman River Falls, falls.");
-    expect(screen.getByTestId("stream-along-1").textContent).toBe("1Englishman River Falls15.7 km · falls");
-    expect(screen.getByTestId("stream-along-2").textContent).toBe("2Little Qualicum Falls †16.1 km · 9 m high");
-    expect(screen.getByTestId("stream-along-3").textContent).toBe("3Fishway16.2 km");
-    expect(screen.getByTestId("stream-map-card-caption").textContent)
-      .toBe("Distance from the mouth along the main stem. Fishways: not a complete list. † © OpenStreetMap contributors.");
+      "How far fish can swim upModelledSalmonUp to 16.1 kmSteelheadUp to 33.6 km"
+      + "There is a dam on this river. Fish may not get past it. The model does not count dams.");
+    expect(screen.getByTestId("stream-along-1").getAttribute("aria-label")).toBe("1. 15.7 km from the mouth: Englishman River Falls.");
+    expect(screen.getByTestId("stream-map-card-along").textContent).toBe(
+      "Along the riverkm from the mouth1Englishman River Falls15.72Little Qualicum Falls †9 m high16.13Fishway16.2"
+      + "Some fishways may be missing from this list. † © OpenStreetMap contributors.");
     expect(screen.getByTestId("stream-map-card-open").textContent).toBe("Open on the Info mapThe whole river on the big map, with its fish runs");
     fireEvent.click(screen.getByTestId("stream-map-card-open"));
     expect(opened).toEqual(["info"]);
@@ -80,8 +78,8 @@ describe("(T1332) the stream map card", () => {
     render(<StreamMapCard model={model(ENGLISHMAN, null)} tiles={{} as never} theme="light" palette={LIGHT} />);
     expect(screen.queryByTestId("mini-map")).toBeNull();
     expect(screen.queryByTestId("stream-map-card-key")).toBeNull();
-    expect(screen.getByTestId("stream-map-card-words").textContent).toContain("Salmon can reach the lower 16.1 km.");
-    expect(screen.getByTestId("stream-along-1").textContent).toBe("1Englishman River Falls15.7 km · falls");
+    expect(screen.getByTestId("stream-map-card-reach-Salmon").textContent).toBe("SalmonUp to 16.1 km");
+    expect(screen.getByTestId("stream-along-1").textContent).toBe("1Englishman River Falls15.7");
     expect(screen.queryByTestId("stream-map-card-open")).toBeNull();
   });
 
@@ -96,7 +94,7 @@ describe("(T1332) the stream map card", () => {
                           tiles={{} as never} theme="light" palette={LIGHT} onOpen={() => undefined} />);
     expect(screen.queryByTestId("mini-map")).toBeNull();
     expect(screen.queryByTestId("stream-map-card-words")).toBeNull();
-    expect(screen.getByTestId("stream-along-1").textContent).toBe("1Dam: Weir0.4 km · 2 m high");
+    expect(screen.getByTestId("stream-along-1").textContent).toBe("1Weirdam, 2 m high0.4");
     expect(screen.getByTestId("stream-map-card-open").textContent).toBe("Open on the Info mapThe whole creek on the big map, with its fish runs");
   });
 });

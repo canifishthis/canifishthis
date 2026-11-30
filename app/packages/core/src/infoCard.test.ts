@@ -93,9 +93,9 @@ describe("info tiles (B+A)", () => {
     expect(words(ENGLISHMAN)).toEqual([
       ["How big?", "Small river", "40 km long", false],
       ["August water?", "17 °C", "at the mouth", true],
-      ["Sea-run fish get up?", "Lower 33.6 km", "salmon to 16.1 km", true],
+      ["How far up?", "Up to 33.6 km", "salmon up to 16.1 km", true],
     ]);
-    expect(t.caption).toBe("Reach is modelled from known barriers, not fish counted.");
+    expect(t.caption).toBe("This is a model from known barriers. It is not a count of fish.");
     expect(t.tiles[1]!.label).toBe("August water? 17 °C. At the mouth. Modelled.");
   });
 
@@ -107,7 +107,7 @@ describe("info tiles (B+A)", () => {
     }) })!;
     expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([
       ["Creek", "7.3 km long"], ["15 °C", "at the mouth · warmest 17 °C"], ["Whole creek", "salmon and steelhead"]]);
-    expect(t.caption).toBe("A dam stands on the way up; the model counts only natural barriers.");
+    expect(t.caption).toBe("There is a dam on this creek. Fish may not get past it. The model does not count dams.");
   });
 
   it("absent is nothing (AGENTS 32): no tile for a fact the data does not hold, null for no facts at all", () => {

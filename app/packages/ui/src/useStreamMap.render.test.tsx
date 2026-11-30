@@ -111,7 +111,7 @@ describe("the lakes on the stem, named from core (useWaterStreamMap)", () => {
     expect(result.current.state).toBe("loading");
     await waitFor(() => expect(result.current.state).toBe("ready"));
     const first = result.current.value!;
-    expect(first.view.along!.rows.map((r) => r.words)).toEqual(["Runs through a lake", "Runs through Mud Lake", "Runs through Mud Lake"]);
+    expect(first.view.along!.rows.map((r) => r.words)).toEqual(["A lake", "Mud Lake", "Mud Lake"]);
     rerender();
     expect(result.current.value).toBe(first);
   });

@@ -24,7 +24,7 @@ export const INFO_MAP_WORDS = {
   /** the link's second line, the water's noun ("river", "creek") */
   openHint: (noun: string) => `The whole ${noun} on the big map, with its fish runs`,
   /** the stream map's screen-reader label */
-  streamMap: (noun: string) => `Map of this ${noun}: how far sea-run fish get up, and what is along it`,
+  streamMap: (noun: string) => `Map of this ${noun}: how far sea-run fish swim up, and what is along it`,
   /** the lake map's access key heading, read before its kinds */
   accessKey: "On the map",
   /** the screen-reader label of an UNCHARTED lake's pinned map (M2: there for its access marks; it has no depth lines) */

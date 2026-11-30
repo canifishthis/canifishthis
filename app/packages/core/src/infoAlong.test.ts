@@ -24,24 +24,24 @@ const COWICHAN = facts({
 const STEM = mainStem([{ sid: 1, blk: 5, from: 0, to: 30000, length: 30000 }, { sid: 2, blk: 5, from: 30000, to: 49900, length: 19900 }]);
 
 describe("along the river", () => {
-  it("mouth first, numbered, each with its km, words and sub line; the caption with the OSM credit", () => {
+  it("mouth first, numbered: the name, what it is and how high in plain words (a name that says it is not told again), the km on the right; the caption with the OSM credit", () => {
     const a = alongTheRiver(COWICHAN, { lakeName: (o) => (o === LAKE_ORD ? "Cowichan Lake" : null), stem: STEM })!;
     expect(a.title).toBe("Along the river");
     expect(a.summary).toBe("2 falls · 1 dam · 1 fishway · 1 lake");
-    expect(a.rows.map((r) => [r.n, r.kmWords, r.words, r.sub, r.osm])).toEqual([
-      [1, "29.8 km", "Marie Canyon Falls †", "20 m high", true],
-      [2, "34.1 km", "Fishway: Skutz Falls fishway 1", null, false],
-      [3, "34.2 km", "Skutz Falls", "5 m high", false],
-      [4, "49.9 km", "Dam: Cowichan Lake Weir", "4 m high", false],
-      [5, "49.9 km", "Runs through Cowichan Lake", null, false],
+    expect(a.rows.map((r) => [r.n, r.kmText, r.words, r.sub, r.osm])).toEqual([
+      [1, "29.8", "Marie Canyon Falls †", "20 m high", true],
+      [2, "34.1", "Skutz Falls fishway 1", null, false],
+      [3, "34.2", "Skutz Falls", "5 m high", false],
+      [4, "49.9", "Cowichan Lake Weir", "dam, 4 m high", false],
+      [5, "49.9", "Cowichan Lake", "the river flows through it", false],
     ]);
-    expect(a.caption).toBe("Distance from the mouth along the main stem. Fishways: not a complete list. † © OpenStreetMap contributors.");
+    expect([a.kmHead, a.caption]).toEqual(["km from the mouth", "Some fishways may be missing from this list. † © OpenStreetMap contributors."]);
     expect(a.rows.map((r) => r.label)).toEqual([
       "1. 29.8 km from the mouth: Marie Canyon Falls, 20 m high.",
-      "2. 34.1 km from the mouth: Fishway: Skutz Falls fishway 1.",
+      "2. 34.1 km from the mouth: Skutz Falls fishway 1.",
       "3. 34.2 km from the mouth: Skutz Falls, 5 m high.",
-      "4. 49.9 km from the mouth: Dam: Cowichan Lake Weir, 4 m high.",
-      "5. 49.9 km from the mouth: Runs through Cowichan Lake.",
+      "4. 49.9 km from the mouth: Cowichan Lake Weir, dam, 4 m high.",
+      "5. 49.9 km from the mouth: Cowichan Lake, the river flows through it.",
     ]);
     expect(a.rows[4]!.lake).toBe(LAKE_ORD);
   });
@@ -59,16 +59,17 @@ describe("along the river", () => {
                             { lakeName: () => null, stem: null })!;
     expect(a.title).toBe("Along the stream");
     expect(a.summary).toBe("1 falls · 1 dam · 1 fishway · 1 lake");
-    expect(a.rows.map((r) => [r.kmWords, r.words, r.sub])).toEqual([
-      ["0.4 km", "Dam", null], ["0.4 km", "Fishway", null], ["2.1 km", "Falls", "12 m high"], ["5 km", "Runs through a lake", null]]);
-    expect(a.caption).toBe("Distance from the mouth along the main stem. Fishways: not a complete list.");
+    expect(a.rows.map((r) => [r.kmText, r.words, r.sub])).toEqual([
+      ["0.4", "Dam", null], ["0.4", "Fishway", null], ["2.1", "Falls", "12 m high"], ["5", "A lake", "the stream flows through it"]]);
+    expect(a.caption).toBe("Some fishways may be missing from this list.");
     expect(alongTheRiver(facts({}), { lakeName: () => null, stem: null })).toBeNull();
     expect(alongTheRiver(null, { lakeName: () => null, stem: null })).toBeNull();
   });
 
-  it("a named falls with no height says it is a falls", () => {
-    const a = alongTheRiver(facts({ falls: [{ km: 15.7, name: "Englishman River Lower Falls", height_m: null }] }),
-                            { lakeName: () => null, stem: null })!;
-    expect(a.rows.map((r) => [r.words, r.sub])).toEqual([["Englishman River Lower Falls", "falls"]]);
+  it("a name that says what it is is not told again; a name that does not, is (plain English, owner 2026-11-30)", () => {
+    const a = alongTheRiver(facts({ falls: [{ km: 15.7, name: "Englishman River Lower Falls", height_m: null }, { km: 20, name: "The Chute", height_m: 3 }],
+                                    dams: [{ km: 30, name: "Old Dam", height_m: null }] }), { lakeName: () => null, stem: null })!;
+    expect(a.rows.map((r) => [r.words, r.sub])).toEqual([
+      ["Englishman River Lower Falls", null], ["The Chute", "falls, 3 m high"], ["Old Dam", null]]);
   });
 });

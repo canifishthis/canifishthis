@@ -30,34 +30,33 @@ describe("the sea-run tile (R3)", () => {
   const t = (r: ReachRow, noun = "river") => { const x = reachTile(r, noun)!; return [x.question, x.answer, x.sub, x.modelled]; };
 
   it("two lower limits: the farther answers, the nearer under it", () => {
-    expect(t(ENGLISHMAN)).toEqual(["Sea-run fish get up?", "Lower 33.6 km", "salmon to 16.1 km", true]);
-    expect(reachTile(ENGLISHMAN, "river")!.label).toBe("Sea-run fish get up? Lower 33.6 km. Salmon to 16.1 km. Modelled.");
+    expect(t(ENGLISHMAN)).toEqual(["How far up?", "Up to 33.6 km", "salmon up to 16.1 km", true]);
+    expect(reachTile(ENGLISHMAN, "river")!.label).toBe("How far up? Up to 33.6 km. Salmon up to 16.1 km. Modelled.");
   });
 
   it("whole, none, the same for both, one fish unanswered, a limit off the main stem", () => {
-    expect(t(reach({ salmon: "whole", steelhead: "whole" }), "creek")).toEqual(["Sea-run fish get up?", "Whole creek", "salmon and steelhead", true]);
-    expect(t(reach({ salmon: "lower", salmon_km: 2.6, steelhead: "whole" }))).toEqual(["Sea-run fish get up?", "Whole river", "salmon to 2.6 km", true]);
-    expect(t(reach({ salmon: "none", steelhead: "lower", steelhead_km: 2.8 }))).toEqual(["Sea-run fish get up?", "Lower 2.8 km", "salmon cannot get up", true]);
-    expect(t(reach({ salmon: "none", steelhead: "none" }))).toEqual(["Sea-run fish get up?", "Cannot get up", "salmon and steelhead", true]);
-    expect(t(reach({ steelhead: "lower", steelhead_km: 1375.2 }))).toEqual(["Sea-run fish get up?", "Lower 1,375.2 km", "steelhead (salmon not modelled)", true]);
-    expect(t(reach({ salmon: "whole" }))).toEqual(["Sea-run fish get up?", "Whole river", "salmon (steelhead not modelled)", true]);
-    expect(t(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }))).toEqual(["Sea-run fish get up?", "Whole river", "salmon: lower part", true]);
+    expect(t(reach({ salmon: "whole", steelhead: "whole" }), "creek")).toEqual(["How far up?", "Whole creek", "salmon and steelhead", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: 2.6, steelhead: "whole" }))).toEqual(["How far up?", "Whole river", "salmon up to 2.6 km", true]);
+    expect(t(reach({ salmon: "none", steelhead: "lower", steelhead_km: 2.8 }))).toEqual(["How far up?", "Up to 2.8 km", "salmon cannot swim up", true]);
+    expect(t(reach({ salmon: "none", steelhead: "none" }))).toEqual(["How far up?", "Cannot swim up", "salmon and steelhead", true]);
+    expect(t(reach({ steelhead: "lower", steelhead_km: 1375.2 }))).toEqual(["How far up?", "Up to 1,375.2 km", "steelhead (salmon not modelled)", true]);
+    expect(t(reach({ salmon: "whole" }))).toEqual(["How far up?", "Whole river", "salmon (steelhead not modelled)", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }))).toEqual(["How far up?", "Whole river", "salmon: only the lower part", true]);
     expect(reachTile(reach({}), "river")).toBeNull();
     expect(reachTile(null, "river")).toBeNull();
   });
 });
 
-describe("the reach in sentences", () => {
-  it("one per answered fish, salmon first; the dam said when one stands below; the note always", () => {
-    expect(reachWords(ENGLISHMAN, "river")).toEqual({
-      lines: ["Salmon can reach the lower 16.1 km.", "Steelhead can reach the lower 33.6 km."], dam: null,
-      note: "Reach is modelled from known barriers, not fish counted." });
-    expect(reachWords(reach({ salmon: "whole", salmon_dam_below: true, steelhead: "none" }), "creek")).toEqual({
-      lines: ["Salmon can reach the whole creek.", "Steelhead cannot get up this creek."],
-      dam: "A dam stands on the way up; the model counts only natural barriers.",
-      note: "Reach is modelled from known barriers, not fish counted." });
-    expect(reachWords(reach({ steelhead: "lower", steelhead_km: null }), "river")!.lines)
-      .toEqual(["Steelhead can reach a lower part of this river."]);
+describe("the reach as a small table (owner 2026-11-30 \"B\", plain English)", () => {
+  it("a row per answered fish, salmon first; the dam said in short sentences when one stands below; the note always", () => {
+    const NOTE = "This is a model from known barriers. It is not a count of fish.";
+    expect(reachWords(ENGLISHMAN, "river")).toEqual({ title: "How far fish can swim up",
+      rows: [{ fish: "Salmon", value: "Up to 16.1 km" }, { fish: "Steelhead", value: "Up to 33.6 km" }], dam: null, note: NOTE });
+    expect(reachWords(reach({ salmon: "whole", salmon_dam_below: true, steelhead: "none" }), "creek")).toEqual({ title: "How far fish can swim up",
+      rows: [{ fish: "Salmon", value: "The whole creek" }, { fish: "Steelhead", value: "Cannot swim up" }],
+      dam: "There is a dam on this creek. Fish may not get past it. The model does not count dams.", note: NOTE });
+    expect(reachWords(reach({ steelhead: "lower", steelhead_km: null }), "river")!.rows)
+      .toEqual([{ fish: "Steelhead", value: "Only the lower part" }]);
     expect(reachWords(null, "river")).toBeNull();
   });
 });
