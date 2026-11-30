@@ -195,10 +195,10 @@ def test_a_placed_set_whose_outlines_were_stamped_on_the_one_file_gpkg_reads_sta
     with pytest.raises(PC.StalePlacedContours, match=r"outlines: stamped against the one-file gpkg \(sha256:old\), "
                                                      r"before the source split .*read from source:fwa now"):
         PC.require_current(tmp_path, inputs=now)
-    assert PC.stale_reasons(dict(now, outlines={"source:fwa": "sha256:a"}), now) == [
+    assert PC.outline_stale_reasons(dict(now, outlines={"source:fwa": "sha256:a"}), now) == [
         "outlines: source:fwa sha256:a -> sha256:new"]
-    assert PC.stale_reasons(None, now) == ["no inputs recorded (None)"]
-    assert PC.stale_reasons(now, now) == []
+    assert PC.outline_stale_reasons(None, now) == ["no inputs recorded (None)"]
+    assert PC.outline_stale_reasons(now, now) == []
 
 
 def test_the_outlines_are_keyed_on_exactly_the_files_they_are_read_from(tmp_path):
