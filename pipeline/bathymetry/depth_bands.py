@@ -359,7 +359,8 @@ def _drop_lone_straight_vertices(bands: Dict[int, object]) -> Tuple[Dict[int, ob
     neighbours, is dropped. Where a band's edge runs beside its neighbour's straight edge with a point only it has (a
     5 mm gap on Mayer, left by the triangulation), the 1 cm rounding after placing (`place_bands`) pushes that point
     across the neighbour's edge, the bands overlap by a sliver and the placed coverage is refused. Dropping it moves the
-    shape by less than the rounding does; a vertex two bands share is kept. Returns (bands, vertices dropped)."""
+    shape by less than the rounding does; a vertex two bands share is kept, and so is every vertex of a polygon the drop
+    would make invalid (Prospect Lake 00149001: a hole touching its shell there). Returns (bands, vertices dropped)."""
     import shapely
     from collections import Counter
     seen = Counter()
@@ -389,7 +390,14 @@ def _drop_lone_straight_vertices(bands: Dict[int, object]) -> Tuple[Dict[int, ob
 
     out = {}
     for k, g in bands.items():
-        polys = [shapely.Polygon(ring(p.exterior.coords), [ring(r.coords) for r in p.interiors]) for p in _parts(g)]
+        polys = []
+        for p in _parts(g):
+            before = dropped
+            q = shapely.Polygon(ring(p.exterior.coords), [ring(r.coords) for r in p.interiors])
+            if not q.is_valid:              # (Prospect Lake 00149001) a hole touching its shell there: kept as it was
+                dropped = before
+                q = p
+            polys.append(q)
         out[k] = shapely.MultiPolygon(polys) if len(polys) != 1 or g.geom_type == "MultiPolygon" else polys[0]
     return out, dropped
 
