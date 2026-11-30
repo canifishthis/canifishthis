@@ -197,6 +197,7 @@ T196	SEO: page performance budget + Lighthouse CI gate	DROPPED — merged into T
 T197	SEO: outreach kit (drafts only, no sending; no bots or link schemes)	DONE 11-05	1c4dd582, 435ce2d8		owner sends by hand after prod (OWNER-TODO)	closed-2026	
 T198	SEO: .com to .ca 301, HSTS, Search Console/Bing wiring, measurement	DROPPED — merged into T404 (PRODUCTION.md runbook holds the owner steps); code done 21a2d17ff, b1a5c7fa8 (2026-11-09 audit)	21a2d17ff, b1a5c7fa8, 1c4dd582, 435ce2d8		owner: www.canifishthis.ca keeps path, Search Console/Bing, prod deploy (OWNER-TODO)	closed-2026	
 T199	run timing in the app: its own feed (GH workflow → R2 `runtiming/`, paint index bound to the live atlas) + a Run timing map mode (species row, month from the day strip, passage dashed, tap sheet, offline capture)	DROPPED — merged into T412 (2026-11-05)	318a07dd		owner: run feeds-runtiming.yml once on GH (secrets exist); rebuild the base after each atlas promote; data refinement (step 2) + native device run not done	closed-2026	
+T201	bathymetry: feed the prepared Depth mode, depth charts in the Lake tab; NEXT AFTER CLOSED TESTING, second (plan: docs/research/bathymetry.md; reuse bathymetry/propose.py, PDFs first, vector contours later)	DONE	c7b10e71f a9c4b7316 e532450c9 0d7f43006		—; every chart left: T1296	closed-2026	
 T202	tile size optimizations (basemap z13 options, attributes, precision, simplification)	DONE	d4589cb5 (basemap), aeba83ca b17dfa1f (atlas)		basemap 918.4 → 274.5 MB (z13 + roads rebuild, wetland dropped, fills/coast on a coarser grid); atlas 239.3 → 176.1 MB (MVT-id only, lake attrs, 2048/1024 grids, mu z12 overzoom … (detail: ticket file)	closed-2026	T202-regulation-audit b6b5000e171023c9 basemap-pre-T202-20260925
 T203	app UI: jumpy "Flows into" chip over navigation, search always lands on the map, amber highlight	DONE	4430d1875, 4ccacfeef, 715ecc46a		items 1-3 built; 4-5 (Kanaka end labels, non-adjacent stretches) need release data: one mark per meeting point + part stretches - see ticket Outcome	closed-2026	
 T204	a part's separate stretches and a mark at every place two parts meet (T203 items 4–5)	DONE	9e0960ec	r-8b43fb267199	built in r-8b43fb267199 (Kanaka: bridge + falls marks, 610 stretch rows); owner phone check	closed-2026	
@@ -827,6 +828,9 @@ T1050	Methods: "Ice fishing" repeats the Gear tab's line and hook counts (Dick L
 T1056	Harrison Lake shows a hatchery-only lake trout rule: is it right?	DROPPED — duplicate (answered 2026-11-23, PR #85)			—	closed-2026	e034e473bf96ab93
 T1058	A production Android build hangs for an hour after BUILD SUCCESSFUL (Gradle daemon out of Metaspace)	DONE	551cb1ce8, e01373329, 44be58a34, b2ae0ee3d		planning chat 2026-11-24	closed-2026	
 T1059	`scripts/ci_status.py --strict` says "no finished run" when the green run is on an ancestor more than 30 runs back	DONE	87e1783a3, 34c35758a		planning chat 2026-11-24	closed-2026	
+T1068	T1027 leftovers: scheduled notifications across an update, the `offline` bench step, a cold-start stall	DROPPED	—		owner 2026-11-30: dropped; item 1 is built (R8 keep rule 8), the rest is low	closed-2026	
+T1069	A Kildala-style polygon route is written in 10 pieces	DROPPED	—		owner 2026-11-30: dropped; an investigation with nothing known to show on screen	closed-2026	
+T1070	Timing-dependent app tests: `chart.render.test.tsx` waits a fixed 30 ms; vitest times out under load	DROPPED	—		owner 2026-11-30: dropped; the flaky tests are T1300 (item D holds the chart test) and T1274	closed-2026	
 T1076	The release runbook's "reshoot store pictures" step cannot be followed: the tool needs a store-shots build of the site	DONE	9df3a6922	0.9.0	0.9.0 chat 2026-11-24	closed-2026	
 T1080	A new owner to-do page: markdown only, short, open items only (the artifact page is retired)	DONE	2b2221278		—	closed-2026	
 T1083	The web start link refuses `wsc:` item ids, yet the app writes them into its own URL (reload and share fail)	DONE — HIGH, on production 0.9.0; fixed for 0.10.0 (lane L24)	e65bc413c, 887e21735	0.9.0	0.9.1 chat 2026-11-24	closed-2026	
@@ -842,6 +846,7 @@ T1127	The store push scripts upload every picture in a size folder, leftovers in
 T1139	An unattended release keeps the Mac awake	DROPPED			—	closed-2026	
 T1145	The game-fish status bar and its "Open" word take the same open colour as the salmon bar	DONE — game-fish bar, word, pill, legend swatch and date dot use palette.salmon.open (code 1052c20af, bb023867c; pictures in T1145-shots/, owner to look)	1052c20af, bb023867c		owner looks at T1145-shots; other palette.open users (YesNoList, OfflinePage, LayersSheet) left as found	closed-2026	
 T1146	Side channels with no main stem that the river's own rule does not reach become nameless parts	DONE	9f0856154, 312e728d0		—	closed-2026	
+T1188	Bathymetry fitter: no stretch except small ones; flag the lakes a stretch would help; a reorientation trial	DONE	faffa736c 650ffca68 dc41894a4 d67b29eac 86ecef17a c2236b915 11d11a483		—; left-over charts: T1296	closed-2026	T1188-chart-names-as-variants T1188-shore-and-depth-lines
 T1201	Larger system text: every screen holds up ("SALMON" wrapped in the mode switch, "CONDITIONS" was cut in the tab bar)	DONE	96f0c05a5, a8bf48d97, 9a395059d		—	closed-2026	
 T1202	A water with no salmon shows "Salmon · DFO · Open today"	DROPPED — the owner: leave it as it is (2026-11-26)	—		—	closed-2026	
 T1207	A water closed all year to salmon and game fish shows one schedule, not two (splits again when they differ)	DONE	1821b3426, 9c29340a0, 917bc9f94, d1702d634, d720e63ad		—	closed-2026	
@@ -851,10 +856,17 @@ T1210	Lake and river names zoomed out: a label layer in our tiles (one point per
 T1211	A floating "Map key" over the map, and the words "Its own rules / Region rules only"	DONE	284b425c6, 1e0c1d490, 9a6f2cbe5		—	closed-2026	
 T1213	two chart render tests off the wall clock	DONE	bda55c4, 89a38ad, 16b61b7f1		—	closed-2026	
 T1214	A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint)	DONE	aae28d6d7, e57dbbe04		—; never on a phone	closed-2026	
+T1267	Depth: the vector zips into SOURCE, hash-checked; the frozen accepted placings file	DONE	725b614a8 d64b8de39 ffc214880 c6d40d956		—; the seven unnamed lakes: T1296 J	closed-2026	T1267-freeze-v5-placings
+T1268	Depth: the placed depth lines and the tiles' depth_contour layer	DONE	d002358c3 ea8e54c3b 5cc1cf077 88d440ce1 662c085fd 64468cc8b a9c4b7316 1381ec86b b0c61acd5 5d00dee72		—	closed-2026	
+T1269	Depth lines drawn and labelled, and the map key, on web and phone	DONE	223016e06 ad6881b62 76e40d713 4e5a63058 e532450c9 1f202b32f a0ec5dcea ce730bd11 bcc8f05e1		—; item 7 by T1297	closed-2026	
 T1281	A docs-only PR runs the docs tests, not the whole gate	DONE	3b32a66e8		nothing; CI areas looser than the local rule: owner proposal open	closed-2026	
 T1283	The Conditions row: plain words, a quiet gauge note, one fixed height	DONE	966d19ed8, 809569b50, 2017d14f1		—; owner's look at the words is on the pictures sent 2026-11-28 and on staging; not seen on a real map or phone	closed-2026	
 T1284	Change colouring is back: one Change cell ends the forecast row	DONE	119bd0f36, 809569b50, 854ba35a9		—; the request walk's Change moment not restored; Change on with no forecast lights no cell; the key is on the map (owner: "when change is toggled the legend for what the colors means should be on the map like the run colors")	closed-2026	
 T1285	The Rules tab: the two family lines and the fold are removed	DONE	5f63f5375		—	closed-2026	
+T1288	Depth lives on the Info map only	DONE	ae5b88f26 9f3ae6c5f		—	closed-2026	
+T1289	Depth as a colour spectrum, charts shown in full	DONE	0aaaaa890 ea18e64d0 8dde7afee 5e21bebec 8a613f7e0 614f9d6a2 1994d9cc8 103fd39f1 92cafbd72 1592a65b0 19f53f4a7 a17036de2		—; artefacts T1296 H	closed-2026	
 T1290	The Layers button shows no "1" badge after Conditions Level / Temp	DONE	ae5b88f26		—	closed-2026	
 T1291	CI paths: outreach pages, loose Python files and three app-test inputs	DONE	6cde4c0cb		—; CI is still looser for docs / tickets files that are not .md, .py or a claim: the note in scripts/ci_paths.py says exactly that	closed-2026	
 T1293	A depth label shows metres and feet	DONE	ff42fa6fd		—; a label expression ("3 m / 10 ft"), no new tile field	closed-2026	
+T1295	The depth freeze takes the review page's absolute placings	DONE	e3f718068 c7b10e71f 7b464fbe4 0d9516dc3		—; held charts: T1296 G	closed-2026	
+T1316	After a data update everything follows the new release, with no app restart	DONE	7424f5ce7 cbd34e239 c359e7a18		Runs fixed (merged #447); the no-restart goal moved: updates now apply by restarting (T1330), the live design is T1331	closed-2026	
