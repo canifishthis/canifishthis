@@ -464,6 +464,20 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(app).toEqual([`${BASE}manifest.json`]);
       await session.remeter!(true);                                          // nothing in flight: nothing queued
       expect(dm.log.filter((l) => l.startsWith("enqueue")).length).toBe(8);
+
+      // an opt-in BEFORE the stage's own hand-over (it prunes and checks room first) is the rule that hand-over uses: the
+      // jobs are queued once, for mobile data, never Wi-Fi only after the reader said Download now
+      const fs2 = memFs(), dm2 = systemDm(fs2, releaseFetch(BASE, at2, []));
+      await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs2),
+                          fetch: releaseFetch(BASE, at1, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm2.native });
+      const early = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phoneBg(fs2, dm2.native),
+                                        fetch: releaseFetch(BASE, at2, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm2.native });
+      const staging2 = early.stage(early.latest!, undefined, { metered: false });
+      await early.remeter!(true);
+      await settle(() => dm2.jobs.size === 4);
+      expect(dm2.log.map((l) => l.split(" ")[2])).toEqual(["metered", "metered", "metered", "metered"]);
+      await dm2.run();
+      expect(await staging2).toMatchObject({ kind: "staged", held: { release: id2 } });
     });
 
   it("(T1310) a queue the system's downloader refuses fails the update with words; the app downloads nothing itself",

@@ -279,7 +279,7 @@ describe("the release", () => {
     const staged: string[] = [];
     // (T1310) staged at once as Wi-Fi-only system downloads (the stage stays in flight: they wait for Wi-Fi)
     const s = createUpdateService({ feeds: [], fetch: o.fetch, network: { online: () => true, metered: () => true },
-      release: { manifestUrl: M, held: () => heldOf(m1),
+      release: { manifestUrl: M, system: () => true, held: () => heldOf(m1),
                  stage: (m, _on, so) => { staged.push(`${m.data_release} ${so.metered ? "metered" : "wifi-only"}`); return new Promise(() => {}); } } });
     await s.check(); await flush();
     expect(staged).toEqual(["r2 wifi-only"]);
@@ -293,7 +293,7 @@ describe("the release", () => {
     const ev: UpdateEvent[] = [];
     const s = createUpdateService({ feeds: [], fetch: o.fetch, onEvent: (e) => ev.push(e),
       network: { online: () => true, metered: () => true },
-      release: { manifestUrl: M, held: () => heldOf(m2), stage: () => new Promise(() => {}) } });   // waits for Wi-Fi
+      release: { manifestUrl: M, system: () => true, held: () => heldOf(m2), stage: () => new Promise(() => {}) } });   // waits for Wi-Fi
     await s.check(); await flush();
     expect(s.snapshot().release).toMatchObject({ phase: "waiting-wifi", target: "r3", updatedAt: null });
     s.applied("r2", { from: "r1" });
@@ -302,7 +302,7 @@ describe("the release", () => {
     expect(ev.at(-1)).toMatchObject({ source: "release", kind: "applied", before: "r1", after: "r2" });
     // and with nothing later pending it is the plain applied: current, no target
     const s2 = createUpdateService({ feeds: [], fetch: origin({ [M]: JSON.stringify(m2) }).fetch,
-      release: { manifestUrl: M, held: () => heldOf(m2), stage: async () => OK } });
+      release: { manifestUrl: M, system: () => true, held: () => heldOf(m2), stage: async () => OK } });
     await s2.check(); await flush();
     s2.applied("r2", { from: "r1" });
     expect(s2.snapshot().release).toMatchObject({ phase: "current", target: null });
@@ -367,7 +367,7 @@ describe("the release", () => {
     const store = memStore();
     const s = createUpdateService({ feeds: [], fetch: o.fetch, store,
       network: { online: () => true, metered: () => metered, subscribe: (on) => { subs.push(on); return () => {}; } },
-      release: { manifestUrl: M, held: () => heldOf(m1),
+      release: { manifestUrl: M, system: () => true, held: () => heldOf(m1),
                  stage: (m, on, so) => { staged.push(`${m.tiles.current!.id!} ${so.metered ? "metered" : "wifi-only"}`); progress = on;
                                          return new Promise((r) => { done = () => r(OK); }); },
                  remeter: async (on) => { remetered.push(on); } } });
@@ -397,7 +397,7 @@ describe("the release", () => {
     const staged2: string[] = [];
     const s2 = createUpdateService({ feeds: [], fetch: o.fetch,
       network: { online: () => true, metered: () => metered, subscribe: (on) => { subs.push(on); return () => {}; } },
-      release: { manifestUrl: M, held: () => heldOf(m1), stage: (m) => { staged2.push(m.tiles.current!.id!); return new Promise(() => {}); } } });
+      release: { manifestUrl: M, system: () => true, held: () => heldOf(m1), stage: (m) => { staged2.push(m.tiles.current!.id!); return new Promise(() => {}); } } });
     s2.start();
     await flush(); await flush();
     expect(s2.snapshot().release!.phase).toBe("waiting-wifi");
@@ -409,6 +409,39 @@ describe("the release", () => {
     s2.stop();
   });
 
+  it("(T1310) without the system's downloader (the spec does not say `system`) a big update on mobile data is HELD, never downloaded in the app over it", async () => {
+    const m1 = manifest("r1", { tiles: "v1" });
+    const big = manifest("r1", { tiles: "v2", tileBytes: 500_000_000 });
+    const staged: string[] = [];
+    const s = createUpdateService({ feeds: [], fetch: origin({ [M]: JSON.stringify(big) }).fetch,
+      network: { online: () => true, metered: () => true },
+      release: { manifestUrl: M, held: () => heldOf(m1), stage: async (m) => { staged.push(m.data_release); return OK; } } });
+    await s.check(); await flush();
+    expect(staged).toEqual([]);
+    expect(s.snapshot().release).toMatchObject({ phase: "waiting-wifi", progress: { bytes: 0, of: 500_000_000 } });
+  });
+
+  it("(T1310) a Wi-Fi-only stage that outlives the release interval does not check every second: its next check is an interval away", async () => {
+    const m1 = manifest("r1", { tiles: "v1" });
+    const big = manifest("r1", { tiles: "v2", tileBytes: 500_000_000 });
+    const c = clock();
+    const set: number[] = [];
+    let checks = 0;
+    const o = origin({ [M]: JSON.stringify(big) });
+    const counted: typeof fetch = (async (u: RequestInfo | URL, i?: RequestInit) => { checks++; return o.fetch(u, i); }) as typeof fetch;
+    const s = createUpdateService({ feeds: [], fetch: counted, now: c.now,
+      timers: { set: (_fn, ms) => { set.push(ms); return set.length; }, clear: () => {} },
+      network: { online: () => true, metered: () => true },
+      release: { manifestUrl: M, system: () => true, held: () => heldOf(m1), stage: () => new Promise(() => {}) } });
+    s.start();
+    await flush(); await flush();
+    expect(s.snapshot().release!.phase).toBe("waiting-wifi");
+    c.advance(4 * 3_600_000);                                     // four hours waiting for Wi-Fi, past the 3 h interval
+    await s.check({ release: true }); await flush();
+    expect(set.at(-1)).toBe(3 * 3_600_000);                       // MUTATION PIN: 1000 (a check every second) before
+    expect(checks).toBe(1);                                       // the stage in flight read nothing again
+  });
+
   it("(T1310) a failed opt-in (the system would not take the files again) is said and reported; the stage keeps waiting for Wi-Fi", async () => {
     const m1 = manifest("r1", { tiles: "v1" });
     const big = manifest("r1", { tiles: "v2", tileBytes: 500_000_000 });
@@ -417,7 +450,7 @@ describe("the release", () => {
     try {
       const s = createUpdateService({ feeds: [], fetch: origin({ [M]: JSON.stringify(big) }).fetch,
         network: { online: () => true, metered: () => true },
-        release: { manifestUrl: M, held: () => heldOf(m1), stage: () => new Promise(() => {}),
+        release: { manifestUrl: M, system: () => true, held: () => heldOf(m1), stage: () => new Promise(() => {}),
                    remeter: async () => { throw new Error("the system's downloader would not take the download: no"); } } });
       await s.check(); await flush();
       s.allowMetered(true);
@@ -473,7 +506,7 @@ describe("the release", () => {
     net.setMode({ low: true, why: "cellular", offline: false });
     const staged: string[] = [];
     const s = createUpdateService({ feeds: [], fetch: o.fetch, network: phoneNetwork(conn, net),
-      release: { manifestUrl: M, held: () => heldOf(m1),
+      release: { manifestUrl: M, system: () => true, held: () => heldOf(m1),
                  stage: (m, _on, so) => { staged.push(`${m.tiles.current!.id!} ${so.metered ? "metered" : "wifi-only"}`); return new Promise(() => {}); } } });
     s.start();
     await flush(); await flush();
@@ -486,6 +519,11 @@ describe("the release", () => {
     net.setMode({ low: false, why: null, offline: false });
     await flush();
     expect(staged).toEqual(["v2 wifi-only"]);
+    // back onto mobile data mid-download: it says it waits for Wi-Fi again (NetInfo's metered event, both ways)
+    cell = true;
+    meter.forEach((f) => f(true));
+    await flush();
+    expect(s.snapshot().release!.phase).toBe("waiting-wifi");
     s.stop();
   });
 

@@ -177,9 +177,10 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
   /** the last mobile-data choice (`queue`'s); an update's job started by `fill` uses it too */
   let metered = true;
 
-  const enqueue = (url: string, bytes: number) => {
+  /** `rule`: may it use mobile data (default: the last `queue`'s choice) */
+  const enqueue = (url: string, bytes: number, rule = metered) => {
     const n = noteFor(kinds.get(url), bytes);
-    return bg.enqueue(url, nameFor(url, bytes), n.title, n.text, metered);
+    return bg.enqueue(url, nameFor(url, bytes), n.title, n.text, rule);
   };
 
   /** (T1310) a file's job as `follow` tracks it: its id now, and how often it was queued again (never reset) */
@@ -187,6 +188,13 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
 
   /** A job that failed, vanished or brought the wrong bytes: queued again in the system, `tries` times, then thrown. */
   const failedAgain = async (url: string, st: Followed, bad: string, job: BgJob | null, total: number) => {
+    if (!job) {
+      // (T1310) gone because `queue` is re-queueing it (remove, then enqueue: two calls a poll can fall between): looked
+      // at once more; the job it made is followed — no second download of the file, and no failure counted
+      await wait(Math.max(pollMs, 250));
+      const made = (await bg.jobs()).find((j) => j.url === url && j.status !== "failed" && j.id !== st.id) ?? null;
+      if (made) { st.id = made.id; console.info(`[download] ${url}: queued again meanwhile; following that download`); return; }
+    }
     if (++st.failures > tries) throw new Error(`${url}: the download ${bad}`);
     console.warn(`[download] ${url}: the download ${bad}; queued again (${st.failures})`);
     if (job) await bg.remove(job.id);
@@ -266,7 +274,6 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
 
   return {
     async queue(items, allowMetered) {
-      metered = allowMetered;
       const jobs = await bg.jobs();
       for (const it of items) {
         kinds.set(it.url, it.file);
@@ -274,7 +281,10 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
         const job = jobs.find((j) => j.url === it.url) ?? null;
         if (job?.status === "done" && !stale(job)) continue;                      // claimed when the install reaches it
         if (await fs.size(it.path) === it.bytes) continue;                        // in place (verified by the install)
-        if (!it.whole && !job && await fs.size(`${it.path}.part`) > 0) continue;  // an older app's .part: resumed as before
+        // (T1310) an older app's .part with no job is queued here like any other file (its bytes are not resumed in the
+        // app: `fill` follows the job and the job's file replaces the .part), so closing the app now still downloads it
+        if (!it.whole && !job && await fs.size(`${it.path}.part`) > 0)
+          console.info(`[download] ${it.url}: a .part of ${await fs.size(`${it.path}.part`)} bytes with no system download (an older app's); queued in the system download manager from zero`);
         if (job && job.status !== "failed" && !stale(job) && serves(job, allowMetered)) continue;
         if (job) {
           // (T756 / T760, W46) never a silent restart: what is thrown away, and why (the bench reads this line)
@@ -284,14 +294,18 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
           console.info(`[download] ${it.url}: queued again from zero (was ${job.status}, ${Math.max(0, job.bytes)} of ${it.bytes} bytes): ${why}`);
           await bg.remove(job.id);
         }
-        await enqueue(it.url, it.bytes);
+        await enqueue(it.url, it.bytes, allowMetered);
       }
+      // (T1310) the rule `follow` keeps to (T756) moves only once every file is queued under it: a queue that throws part
+      // way leaves the earlier rule, as the service's own state does
+      metered = allowMetered;
     },
 
     fill: async (url, part, have, total, onBytes, onRewrite) => {
       const first = (await bg.jobs()).find((j) => j.url === url) ?? null;
-      // (T1310) ONE PATH: a .part an older app left with no job is not resumed in the app; the system downloads it whole
-      if (!first && have > 0) console.info(`[download] ${url}: a .part of ${have} bytes with no system download (an older app's); queued in the system download manager from zero`);
+      // (T1310) ONE PATH: a .part an older app left with no job (and not queued: a build without `queue` first) is not
+      // resumed in the app; the system downloads it whole
+      if (!first && have > 0) console.info(`[download] ${url}: a .part of ${have} bytes with no system download; queued in the system download manager from zero`);
       onRewrite?.();                                         // the job's file replaces whatever is in the .part
       const st: Followed = { id: first?.id ?? await enqueue(url, total), failures: 0, requeued: 0 };
       await follow(url, st, total, true, onBytes);

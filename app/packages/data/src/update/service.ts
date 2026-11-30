@@ -65,6 +65,12 @@ export interface ReleaseSpec {
    * downloader again with `metered` (a phone's `Booted.remeter`). Absent: nothing was queued (the web).
    */
   remeter?(metered: boolean): Promise<void>;
+  /**
+   * (T1310) Are this stage's downloads the system's (a phone with the system downloader: Wi-Fi-only jobs wait for Wi-Fi by
+   * themselves)? Only then is a big update on mobile data staged at once; otherwise it is held, as before (an in-app
+   * download would go over mobile data). Absent: false.
+   */
+  system?(): boolean;
   /** The bytes this device would fetch for `m` (default: `installBytes`, the install's own count — changed files, tiles, mask,
    *  basemap AND the rule book; T555: one function for the mobile-data gate and the first install's). */
   need?(m: Manifest, held: Held): number;
@@ -110,8 +116,9 @@ export function phoneNetwork(c: PhoneConnectivity, net: ModeSource, extra: { off
     expensive: () => c.metered?.() ?? false,
     subscribe: (on) => {
       const a = c.subscribe(on);
-      // off a metered connection (onto Wi-Fi): a download held for Wi-Fi looks again
-      const b = c.watchMetered?.((m) => { if (!m) on(true); });
+      // off a metered connection (onto Wi-Fi): a download held for Wi-Fi looks again; (T1310) onto one: a stage on
+      // Wi-Fi-only jobs says it waits for Wi-Fi again (`rephase`)
+      const b = c.watchMetered?.(() => on(true));
       let low = net.mode().low;
       const d = net.subscribeMode((m) => { if (low && !m.low) on(true); low = m.low; });
       return () => { a(); b?.(); d(); };
@@ -527,7 +534,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
         relSeen = null;          // the next check reads the manifest whole and tries again
         reschedule();
       },
-    ).finally(() => { staging = null; publish(); });
+    ).finally(() => { staging = null; reschedule(); publish(); });
   }
 
   /**
@@ -558,7 +565,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     const held = spec.held();
     if (!held) return;
     const need = spec.need ? spec.need(pending, held) : installBytes(pending, held);
-    if (need > P.bigBytes && metered() && !allowMetered && !expensive()) {
+    if (need > P.bigBytes && metered() && !allowMetered && (!expensive() || !spec.system?.())) {
       if (release.phase !== "waiting-wifi" || release.target !== pending.data_release) {
         release = { ...release, phase: "waiting-wifi", target: pending.data_release, targetDate: manifestDate(pending),
                     progress: { bytes: 0, of: need } };
@@ -657,7 +664,10 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       : Infinity;
     if (release) {
       const last = (release.error ? release.failedAt : release.checkedAt) ?? 0;
-      nextReleaseAt = release.failures > 0 ? t + backoff(release.failures, P.releaseEveryMs)
+      // (T1310) a stage in flight (a Wi-Fi-only one can wait for hours) reads nothing, so its check is due an interval
+      // after now — never "overdue" every second against a `checkedAt` that cannot move under it
+      nextReleaseAt = staging ? t + P.releaseEveryMs
+        : release.failures > 0 ? t + backoff(release.failures, P.releaseEveryMs)
         : Math.max(t, last + P.releaseEveryMs);
     } else nextReleaseAt = Infinity;
     if (timer !== null) timers.clear(timer);

@@ -179,7 +179,8 @@ export interface Booted {
   stage(m: Manifest, onProgress?: (p: Progress) => void, o?: StageOptions): Promise<StageOutcome>;
   /**
    * (T1310) Native: hand the files of the stage in flight to the system's downloader again under another mobile-data rule
-   * (the reader opted in while it waited for Wi-Fi). Absent on the web (nothing queued); a no-op with nothing in flight.
+   * (the reader opted in while it waited for Wi-Fi). Present only on a phone with the system's downloader (its presence
+   * is that answer, `ReleaseSpec.system`); a no-op with nothing in flight.
    */
   remeter?(metered: boolean): Promise<void>;
   /** (T231) The manifest this launch read from the server (the web's is `manifest`), or null (offline): the update
@@ -573,8 +574,11 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   let staging: Promise<Held> | null = null;
   // an update whenever ANY part of the set moved — data files, tiles, mask, basemap, assets — unless it was refused, or
   // is the set this launch rolled back from and will retry (already installed, still the pointer's)
-  /** (T1310) the manifest the stage in flight downloads (`remeter` hands its files over again), or null */
+  /** (T1310) the manifest the stage in flight downloads, once its files are handed over (`remeter` hands them over
+   *  again), or null */
   let stagingOf: Manifest | null = null;
+  /** (T1310) an opt-in that came before the stage's own hand-over: that hand-over uses it */
+  let remetered: boolean | null = null;
   const stage = async (next: Manifest, onProgress: (p: Progress) => void = () => {}, so: StageOptions = {}): Promise<StageOutcome> => {
     if (staging) return { kind: "staged", held: await staging };
     const target = pointerFor(next);
@@ -592,7 +596,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       if (replaced) { await prune(dev.fs, replaced.h, replaced.m, now, set.m); replaced = null; }
       await checkRoom(next, now, dev.space, await jobsOf(o.background));
       // (T912) everything it downloads handed to the system's downloader first: closing the app no longer stops it
-      await handOver(next, now, so.metered ?? true);
+      await handOver(next, now, remetered ?? so.metered ?? true);
+      stagingOf = next;
       const h = await install(next, dev.fs, dev.download, o.releaseBase, now, onProgress, dev.toDisk,
                               () => writeHeld(dev.fs, PREVIOUS, now), assetsRaw, dev.look);
       // (T722 F6) after each install: what it made (a new tile folder, the new rule book) is marked with the rest
@@ -600,8 +605,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       staged = h;
       return h;
     })();
-    stagingOf = next;
-    staging.then(() => { staging = null; stagingOf = null; }, () => { staging = null; stagingOf = null; });
+    const over = () => { staging = null; stagingOf = null; remetered = null; };
+    staging.then(over, over);
     return { kind: "staged", held: await staging };
   };
   /**
@@ -609,7 +614,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
    * jobs: its files are handed to the system again under the new rule (`queue` keeps a job that serves it, queues the
    * rest again; `fill` / `fetch` switch a kept Wi-Fi-only job that still waits, T756). Nothing in flight: nothing to do.
    */
-  const remeter = async (metered: boolean) => { if (stagingOf) await handOver(stagingOf, now, metered); };
+  const remeter = async (metered: boolean) => {
+    if (stagingOf) await handOver(stagingOf, now, metered);
+    else if (staging) remetered = metered;           // its own hand-over has not run yet: it takes this rule
+  };
   /** the launch's own update: the set installed for the next launch; an unreadable release is its failure, as before */
   const heldOf = (r: StageOutcome): Held | null => {
     if (r.kind === "unreadable") throw new ReleaseError(r.reason);
@@ -621,7 +629,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   const loader = withLiveSalmon(set.loader, o.salmonFeed);
   return { manifest: set.m, held: now, loader, paint: set.paint,
            source: makeReleaseSource(loader, { feed: o.feed }),
-           locate: (path) => dev.fileUri(`release/${path}`), update, rolledBack, applied, stage, remeter, latest };
+           locate: (path) => dev.fileUri(`release/${path}`), update, rolledBack, applied, stage,
+           ...(dev.background ? { remeter } : {}), latest };
 }
 
 /**

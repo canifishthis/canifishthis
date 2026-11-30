@@ -250,13 +250,44 @@ describe("background (T298): the system's downloader carries the big files", () 
     fs.files.set("f.part", BODY.slice(0, 4));
     const bg = background(dm, fs, { pollMs: 0 });
     await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "f" }], true);
-    expect(log).toEqual([]);                                     // queue leaves it to the install, as before
+    // queued at once like every other file (MUTATION PIN: it was left for the install to resume in the app)
+    expect(log.map((l) => l.split(" ")[0])).toEqual(["enqueue"]);
     await partDownload({ ...fs, hash: (p) => dm.sha256(fs.uri(p)) }, bg.fill)(URL, "f", want);
     expect(fs.files.get("f")).toEqual(BODY);
     expect(log.map((l) => l.split(" ")[0])).toEqual(["enqueue", "claim"]);
     expect(said[0]).toBe(`[download] ${URL}: a .part of 4 bytes with no system download (an older app's); queued in the system download manager from zero`);
     vi.restoreAllMocks();
   });
+});
+
+describe("(T1310) a poll that falls between queue's remove and enqueue", () => {
+  it("follows the job queue made for the url: no second download of the file, no failure counted", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fs = memFs();
+    const jobs: BgJob[] = [{ id: 1, url: URL, status: "running", reason: 0, bytes: 3, total: BODY.length, metered: false }];
+    const log: string[] = [];
+    let polls = 0;
+    const dm: BackgroundNative = {
+      // poll 2: job 1 was removed and job 2 not yet enqueued (queue re-queueing it under mobile data)
+      jobs: async () => {
+        polls++;
+        if (polls === 2) return [];
+        if (polls === 3) jobs.splice(0, jobs.length, { id: 2, url: URL, status: "running", reason: 0, bytes: 0, total: BODY.length, metered: true });
+        if (polls >= 4) jobs[0] = { ...jobs[0]!, status: "done", bytes: BODY.length };
+        return jobs.map((j) => ({ ...j }));
+      },
+      enqueue: async () => { log.push("enqueue"); return 9; },
+      remove: async (id) => { log.push(`remove ${id}`); },
+      claim: async (id, to) => { log.push(`claim ${id}`); fs.files.set(to.replace("file:///doc/", ""), BODY); },
+      sha256: async (uri) => sha256Hex(fs.files.get(uri.replace("file:///doc/", ""))!),
+    };
+    const bg = background(dm, fs, { pollMs: 0, tries: 0 });     // tries 0: a counted failure would throw
+    await partDownload({ ...fs, hash: (p) => dm.sha256(fs.uri(p)) }, bg.fill)(URL, "f", want);
+    expect(log).toEqual(["claim 2"]);
+    expect(fs.files.get("f")).toEqual(BODY);
+    vi.restoreAllMocks();
+  }, 10_000);
 });
 
 describe("(T722) a relaunch re-attaches a job already part way down", () => {
