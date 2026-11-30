@@ -201,7 +201,7 @@ const source = (live: Series | null, over: Partial<WaterSource> = {}): WaterSour
       asked.push(a);
       return a[1] === "72h" && live ? ({ fetchedAt: 1, value: live } as Aged<Series>) : null;
     },
-    gaugeParameters: async () => [],
+    gaugeParameters: async () => ["discharge"],
     traceToGauge: async () => [], lakeInfo: async () => null, stockingHistory: async () => [],
     ...over,
   } as unknown as WaterSource & { asked: unknown[][] };
@@ -272,6 +272,14 @@ describe("a new visit carries the new readings, through the store, and reads the
     const lag = await captureSpot({ ...base, source: source(series(VISITED - 5 * HOUR, VISITED - 90 * 60_000)), now: VISITED,
                                     visitedAt: VISITED });
     expect(lag.flowHours).toEqual(empty);
+    // a station that measures no flow (level only): no hours will ever come, so none are kept
+    const level = await captureSpot({ ...base, source: source(null, { gaugeParameters: async () => ["level"] }), now: VISITED,
+                                      visitedAt: VISITED });
+    expect("flowHours" in level).toBe(false);
+    // its quantities unreadable: kept, as any unread hour
+    const unread = await captureSpot({ ...base, now: VISITED, visitedAt: VISITED,
+      source: source(null, { gaugeParameters: async () => { throw new Error("release busy"); } }) });
+    expect(unread.flowHours).toEqual(empty);
     // no lead station: nothing to fill, no hours
     const none = await captureSpot({ ...base, source: source(null, { panelsFor: async () => new Map() }), now: VISITED,
                                      visitedAt: VISITED });
