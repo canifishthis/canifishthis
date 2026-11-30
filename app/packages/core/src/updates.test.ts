@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { dataVM, syncVM, type DataInput } from "./more";
 import { updateLogText, updateLogVM } from "./updateLog";
-import { bellLabel, failedSources, failureWords, offlineDataLine, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
+import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, offlineDataLine, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
          type UpdateSourceInput } from "./updates";
 
 const NOW = Date.parse("2026-10-28T20:00:00Z");
@@ -131,5 +131,27 @@ describe("(T253) the background prefetch in words", () => {
     expect(updateLogText([{ at, source: "prefetch", kind: "paused", note: "slow" }],
                          { version: "v", platform: "web", env: "local", origin: "o", channel: "live", release: null }, at))
       .toContain("prefetch | paused | slow");
+  });
+});
+
+describe("the downloaded-data popup (T1330)", () => {
+  it("says the whole sentence and its two buttons while a release is ready, once per release", () => {
+    expect(dataUpdatePopupVM({ phase: "ready", target: "r-b" }, null))
+      .toEqual({ text: "New data has been downloaded.", apply: "Apply now", later: "Later" });
+    // Later put off THIS release: nothing until a newer one is staged
+    expect(dataUpdatePopupVM({ phase: "ready", target: "r-b" }, "r-b")).toBeNull();
+    expect(dataUpdatePopupVM({ phase: "ready", target: "r-c" }, "r-b"))
+      .toEqual({ text: "New data has been downloaded.", apply: "Apply now", later: "Later" });
+  });
+
+  it("nothing while the release is not ready (downloading, waiting, in use) or there is none", () => {
+    for (const phase of ["current", "waiting-wifi", "downloading", "app-too-old"] as const)
+      expect(dataUpdatePopupVM({ phase, target: "r-b" }, null)).toBeNull();
+    expect(dataUpdatePopupVM({ phase: "ready", target: null }, null)).toBeNull();
+    expect(dataUpdatePopupVM(null, null)).toBeNull();
+  });
+
+  it("the stuck restart's line, whole", () => {
+    expect(UPDATE_WORDS.restartStuck).toBe("The app could not restart by itself. Close and reopen it to use the new data.");
   });
 });

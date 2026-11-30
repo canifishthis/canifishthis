@@ -1,10 +1,13 @@
 /**
  * (T232) The development environment switch on a phone: a small file of its own (never inside the release or the spots
- * file), read synchronously at start. A failed write THROWS (T423): the page shows and reports it. A JS reload applies it in a `__DEV__` build; an installed internal build is
- * closed and reopened (About says so).
+ * file), read synchronously at start. A failed write THROWS (T423): the page shows and reports it. (T1330) The app's own
+ * restart (`restart`, below) applies it, in every build; when the restart does not happen, About still says it is used
+ * from the next start.
  */
-import { DevSettings } from "react-native";
+import { AppState } from "react-native";
+import { reloadAppAsync } from "expo";
 import { Directory, File, Paths } from "expo-file-system";
+import { reportFailure, watchRestart } from "@app/core";
 
 const dir = () => new Directory(Paths.document, "settings");
 const file = () => new File(dir(), "app-env.txt");
@@ -27,8 +30,14 @@ export const channelStore = {
   },
 };
 
-export function restart(): boolean {
-  if (!__DEV__) return false;
-  DevSettings.reload();
+export function restart(stuck: (e: Error) => void = () => {}): boolean {
+  // (T1330) never from the background: the activity a reload needs may be gone (the call rejects, or does nothing)
+  if (AppState.currentState !== "active") {
+    const e = new Error(`restart: asked while the app is ${AppState.currentState}, not in the foreground`);
+    reportFailure(e);
+    stuck(e);
+    return false;
+  }
+  watchRestart(() => reloadAppAsync("a data update or a development switch"), stuck);
   return true;
 }
