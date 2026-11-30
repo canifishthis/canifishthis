@@ -558,6 +558,12 @@ def test_the_committed_files_are_whole():
     frozen = P.load(cur.bathymetry.placings)
     assert frozen["schema"] == P.SCHEMA and frozen["_about"]
     units = P.load_units(cur.bathymetry.sheet_units)
-    assert units and all(r["words"] and r["page"] == 1 and r["pdf"] == f"{s}.pdf" for s, r in units.items())
+    # the words are on the sheet's own PDF, or (T1296 G, owner 2026-11-30: Moffat and Parrott, "Feet, ship both") on
+    # another sheet of the SAME chart (the first six digits are the chart, the last two its sheet), named in `where`
+    assert units and all(r["words"] and r["page"] == 1 for r in units.values())
+    assert all(r["pdf"] == f"{s}.pdf" or (r["pdf"][:6] == s[:6] and r["pdf"][:8] in r["where"])
+               for s, r in units.items())
+    assert sorted(s for s, r in units.items() if r["pdf"] != f"{s}.pdf") == ["00041901", "00194901"]
     # a scale bar is never evidence
     assert not [s for s, r in units.items() if "scale bar" in r["where"].lower()]
+

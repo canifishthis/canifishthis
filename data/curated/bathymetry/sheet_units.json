@@ -69,6 +69,17 @@
    "note": "Handwritten values with foot marks. Scale bar labelled Feet (not used)."
   },
   {
+   "sheet": "00041901",
+   "unit": "feet",
+   "words": "MAX. DEPTH 48 FT. ; MEAN DEPTH 16.2 FT.",
+   "where": "STATISTICS AT TIME OF SURVEY block, on the chart's sheet 2 of 2 (00041902), the other Moffat lake (199.8 acres). Sheet 1 (00041901.pdf) prints MAX. DEPTH 30 FT., under the vector file's deepest line 45, so it holds only one of the two lakes",
+   "page": 1,
+   "pdf": "00041902.pdf",
+   "deepest_contour": 45.0,
+   "read": "visual read of the PDF page (crop of the statistics block), 2026-11-30, T1296 lane D; owner 2026-11-30 from the pictures: \"Feet, ship both\"",
+   "note": "Handwritten values with FT. The block also prints ELEVATION 4381 FT. and AREA, 20 FT. CONTOUR."
+  },
+  {
    "sheet": "00083001",
    "unit": "feet",
    "words": "MAX. DEPTH 17 FT. ; MEAN DEPTH 12.5 FT.",
@@ -374,6 +385,17 @@
    "deepest_contour": 80.0,
    "read": "visual read of the PDF page (crops of the title block, the full page where the crop missed), 2026-11-28, depth data lane T1267",
    "note": "Handwritten with foot marks on depths. No scale bar crop for this sheet. Title block not in crop."
+  },
+  {
+   "sheet": "00194901",
+   "unit": "feet",
+   "words": "MAX. DEPTH 117 FT. ; MEAN DEPTH 52 FT.",
+   "where": "STATISTICS AT TIME OF SURVEY block, on the chart's sheet 2 of 2 (00194902), another of the Parrott lakes (908 acres). Sheet 1 (00194901.pdf) prints MAX. DEPTH 90 FT. and 57 FT. for lakes 1 and 2, under the vector file's deepest line 110",
+   "page": 1,
+   "pdf": "00194902.pdf",
+   "deepest_contour": 110.0,
+   "read": "visual read of the PDF page (crop of the statistics block), 2026-11-30, T1296 lane D; owner 2026-11-30 from the pictures: \"Feet, ship both\"",
+   "note": "Typed values. The block also prints ELEVATION APPROX. 2,800 FT. and AREA, 20 FT. CONTOUR 748 ACRE."
   },
   {
    "sheet": "00198701",
