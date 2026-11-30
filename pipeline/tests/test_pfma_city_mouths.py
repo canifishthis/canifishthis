@@ -1,30 +1,35 @@
 """(T1246, owner 2026-11-27 "Fix it properly now") A city creek with its own tidal mouth takes the DFO Area its mouth lies
-in; a city mouth on the line between two Areas is refused by name; an FWA basin keeps its own answer. On a GeoPackage
-the test builds: two Areas side by side (28 west, 29 east) and one FWA river."""
+in; a city mouth on the line between two Areas is refused by name; an FWA basin keeps its own answer. On a source tree
+the test builds (T1333: `SOURCE.under(tmp_path)`): two Areas side by side (28 west, 29 east) and one FWA river."""
 
 from __future__ import annotations
+
+import os
 
 import geopandas as gpd
 import pytest
 from shapely.geometry import LineString, box
 
 from pipeline.atlas.splits import pfma_drainage as P
+from pipeline.common.curated import SOURCE
 from pipeline.common.models import NodeKind, StreamGraph, StreamNode
 
 
 @pytest.fixture
 def gpkg(tmp_path):
-    path = str(tmp_path / "mini.gpkg")
+    tree = SOURCE.under(tmp_path)
+    for layer in (P.LAYER, "streams"):
+        tree.layer(layer)[0].parent.mkdir(parents=True, exist_ok=True)
     areas = gpd.GeoDataFrame({"MANAGEMENT_AREA": [28, 29, 0]},
                              geometry=[box(0, 0, 1000, 1000), box(1000, 0, 2000, 1000), box(0, 1000, 2000, 3000)],
                              crs=3005)
-    areas.to_file(path, layer=P.LAYER, driver="GPKG")
+    areas.to_file(tree.layer(P.LAYER)[0], layer=P.LAYER, driver="GPKG")
     # an FWA river whose mouth (its first point, measure 0) lies in Area 29
     streams = gpd.GeoDataFrame({"FWA_WATERSHED_CODE": ["900-100000-000000"], "DOWNSTREAM_ROUTE_MEASURE": [0.0]},
                                geometry=[LineString([(1500, 900), (1500, 1500)])], crs=3005)
-    streams.to_file(path, layer="streams", driver="GPKG")
-    yield path
-    P._CACHE.pop(f"{path}|all", None)
+    streams.to_file(tree.layer("streams")[0], layer="streams", driver="GPKG")
+    yield tree
+    P._CACHE.pop(f"{os.fspath(tree)}|all", None)
 
 
 def _creek(blk, wsc, mouth, receiver="tidal"):
@@ -100,10 +105,11 @@ def test_the_city_mouths_change_no_fwa_basins_area(request):
     import json
     from pipeline.tests.conftest import GPKG_HINT, need
     from pipeline.tests import under_test
-    need(request, "source", P._GPKG, GPKG_HINT)
+    need(request, "source", P.SOURCE.layer(P.LAYER)[0], GPKG_HINT)
+    need(request, "source", P.SOURCE.fwa, GPKG_HINT)
     streams = json.loads(under_test.curated().waters.added_streams.read_text("utf-8"))["streams"]
-    without = P.basin_areas(P.MINTED_AREAS, P._GPKG, city_mouths=())
-    withc = P.basin_areas(P.MINTED_AREAS, P._GPKG, city_mouths=P.city_tidal_mouths(streams))
+    without = P.basin_areas(P.MINTED_AREAS, P.SOURCE, city_mouths=())
+    withc = P.basin_areas(P.MINTED_AREAS, P.SOURCE, city_mouths=P.city_tidal_mouths(streams))
     assert {b: withc[b] for b in without} == without
     added = {b: a for b, a in withc.items() if b not in without}
     assert added and all(b.startswith("900-") for b in added)       # the city creeks' own basins, nothing else

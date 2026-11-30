@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import collections
 import logging
+import os
 from typing import Dict, Iterable, Optional
 
 from pipeline.common.curated import SOURCE
@@ -61,9 +62,7 @@ from pipeline.common.utils import wsc as _wsc
 
 logger = logging.getLogger(__name__)
 
-_GPKG = str(SOURCE.fwa_gpkg)
-
-LAYER = "pfma_areas"
+LAYER = "fishery_management_areas"
 AREA_FIELD = "MANAGEMENT_AREA"
 #: The Areas DFO Region 6 section E names. Others exist; these are the ones a rule asks for.
 SECTION_E_AREAS = (3, 4, 5, 6)
@@ -118,7 +117,7 @@ CITY_MOUTH_ON_AN_AREA_LINE = "refuse"
 
 #: `basin_areas` reads the whole province, so memoise it: a second call in the same process (the
 #: report, a test, a build step) costs nothing.
-_CACHE: Dict[str, dict] = {}   # {gpkg|all: {"fwa": {basin: (distance, area)}, "areas": polygons}}
+_CACHE: Dict[str, dict] = {}   # {source dir|all: {"fwa": {basin: (distance, area)}, "areas": polygons}}
 
 
 def area_id(area: int) -> str:
@@ -167,7 +166,14 @@ def city_tidal_mouths(streams: Iterable[dict]) -> list[tuple[str, float, float, 
     return sorted(out)
 
 
-def basin_areas(areas: Iterable[int] = SECTION_E_AREAS, gpkg: str = _GPKG, *,
+def _read(source, layer: str, **kw):
+    """`layer` of the source tree (`source.require`: its file must exist and hold it), as a GeoDataFrame."""
+    import geopandas as gpd
+    path, name = source.require(layer)
+    return gpd.read_file(path, layer=name, **kw)
+
+
+def basin_areas(areas: Iterable[int] = SECTION_E_AREAS, source=SOURCE, *,
                 city_mouths: Iterable[tuple[str, float, float, str]]) -> Dict[str, int]:
     """`{basin prefix -> area number}` for every basin draining into one of `areas`.
 
@@ -181,20 +187,23 @@ def basin_areas(areas: Iterable[int] = SECTION_E_AREAS, gpkg: str = _GPKG, *,
 
     ``city_mouths`` (`city_tidal_mouths`, required: a build with no added streams passes ``()``): the city creeks'
     own mouths, candidates beside the FWA mouths (T1246).
+
+    ``source``: the source tree the Areas (`fishery_management_areas`) and the streams are read from (T1333: `SOURCE`,
+    or `SOURCE.under(dir)`).
     """
     import geopandas as gpd
     from shapely.geometry import Point
 
     want = set(areas)
-    key = f"{gpkg}|all"
+    key = f"{os.fspath(source)}|all"
     if key not in _CACHE:
-        every = gpd.read_file(gpkg, layer=LAYER, engine="pyogrio")
+        every = _read(source, LAYER, engine="pyogrio")
         every = every[every[AREA_FIELD] > 0]
         if every.empty:
             raise ValueError(f"{LAYER} carries no real Area polygons — only MANAGEMENT_AREA 0?")
 
         # Only the mouths: one row per blue line, province-wide, ~1.6M rows in a few seconds.
-        mouths = gpd.read_file(gpkg, layer="streams", where="DOWNSTREAM_ROUTE_MEASURE = 0",
+        mouths = _read(source, "streams", where="DOWNSTREAM_ROUTE_MEASURE = 0",
                                columns=["FWA_WATERSHED_CODE"], engine="pyogrio")
         mouths["_basin"] = mouths["FWA_WATERSHED_CODE"].map(basin_of)
         mouths = mouths[mouths["_basin"].notna()]
@@ -257,7 +266,7 @@ def area_of(watershed_code: str, basins: Dict[str, int]) -> Optional[int]:
     return basins.get(basin) if basin else None
 
 
-def waters_in_area(area: int, gpkg: str = _GPKG, named_only: bool = True):
+def waters_in_area(area: int, source=SOURCE, named_only: bool = True):
     """Every water draining into one Area — the reverse of `basin_areas`.
 
     This is the question a curator actually asks ("what does section E's Area 5 rule reach?"), and
@@ -266,12 +275,12 @@ def waters_in_area(area: int, gpkg: str = _GPKG, named_only: bool = True):
     """
     import geopandas as gpd
 
-    basins = basin_areas((area,), gpkg, city_mouths=())   # FWA's waters (the reverse lookup lists FWA names)
-    every = gpd.read_file(gpkg, layer=LAYER, engine="pyogrio")
+    basins = basin_areas((area,), source, city_mouths=())   # FWA's waters (the reverse lookup lists FWA names)
+    every = _read(source, LAYER, engine="pyogrio")
     every = every[every[AREA_FIELD] == area]
     if every.empty:
         raise ValueError(f"{LAYER} carries no polygon for Area {area}")
-    st = gpd.read_file(gpkg, layer="streams", bbox=tuple(every.total_bounds), engine="pyogrio")
+    st = _read(source, "streams", bbox=tuple(every.total_bounds), engine="pyogrio")
     st = st.assign(basin=st["FWA_WATERSHED_CODE"].map(basin_of))
     hit = st[st["basin"].isin(basins)]
     if named_only:
@@ -281,7 +290,7 @@ def waters_in_area(area: int, gpkg: str = _GPKG, named_only: bool = True):
             .sort_values("GNIS_NAME").reset_index(drop=True))
 
 
-def report(areas: Iterable[int] = SECTION_E_AREAS, gpkg: str = _GPKG) -> str:
+def report(areas: Iterable[int] = SECTION_E_AREAS, source=SOURCE) -> str:
     """What a curator reads before this membership is trusted.
 
     AGENTS: the builder never decides where a regulation applies — it reports, and the curator
@@ -290,15 +299,15 @@ def report(areas: Iterable[int] = SECTION_E_AREAS, gpkg: str = _GPKG) -> str:
     """
     import geopandas as gpd
 
-    basins = basin_areas(areas, gpkg, city_mouths=())     # FWA's named basins only
+    basins = basin_areas(areas, source, city_mouths=())     # FWA's named basins only
     counts = collections.Counter(basins.values())
     lines = [f"{len(basins):,} basins drain into Areas {sorted(counts)}"]
     for a in sorted(counts):
         lines.append(f"  Area {a}: {counts[a]:>6,} basins  ->  {area_id(a)}")
 
-    every = gpd.read_file(gpkg, layer=LAYER, engine="pyogrio")
+    every = _read(source, LAYER, engine="pyogrio")
     every = every[every[AREA_FIELD].isin(set(areas))]
-    st = gpd.read_file(gpkg, layer="streams", bbox=tuple(every.total_bounds), engine="pyogrio")
+    st = _read(source, "streams", bbox=tuple(every.total_bounds), engine="pyogrio")
     named = st.dropna(subset=["GNIS_NAME"]).copy()
     named["_a"] = named["FWA_WATERSHED_CODE"].map(lambda c: area_of(c, basins))
     lines += ["", "named waters, by the Area their basin drains into:"]

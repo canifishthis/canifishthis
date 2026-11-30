@@ -30,7 +30,7 @@ from pipeline.atlas.build import get_lake_wbk_kind
 from pipeline.common.curated import CURATED, SOURCE
 
 ROOT = get_config().project_root
-_DATA = str(SOURCE.fwa_gpkg)
+_DATA = SOURCE                  # (T1333) the source tree the FWA layers are read from
 _TR = Transformer.from_crs(4326, 3005, always_xy=True)
 
 

@@ -15,9 +15,11 @@ from shapely.geometry import Polygon, box
 from pipeline.atlas.splits import bc_boundary, border
 
 
-def test_paths_sit_next_to_the_gpkg():
-    assert bc_boundary.boundary_path("/data/bc.gpkg") == Path("/data/bc_boundary.geojson")
-    assert bc_boundary.exact_path("/data/bc.gpkg") == Path("/data/bc_boundary.exact.wkb")
+def test_paths_sit_at_the_root_of_the_source_tree():
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(Path("/src"))
+    assert bc_boundary.boundary_path(tree) == Path("/src/bc_boundary.geojson")
+    assert bc_boundary.exact_path(tree) == Path("/src/bc_boundary.exact.wkb")
 
 
 def test_the_union_is_exact_and_shares_every_unit_edge():
@@ -44,24 +46,28 @@ def test_an_invalid_coverage_is_refused_not_buffered_shut():
 
 def test_the_cache_round_trips_exact_doubles(tmp_path, monkeypatch):
     """WKB, not GeoJSON: a GeoJSON round trip rounds coordinates, and a rounded outline no longer
-    coincides with the regions' edges. The cache is keyed by the gpkg it was made from."""
-    gpkg = tmp_path / "bc.gpkg"
-    gpkg.write_bytes(b"x")
+    coincides with the regions' edges. The cache is keyed by the units file it was made from."""
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(tmp_path)
+    units = tree.layer(bc_boundary.UNITS)[0]
+    units.parent.mkdir(parents=True)
+    units.write_bytes(b"x")
     poly = Polygon([(0.1234567890123, 0), (10, 0.98765432109876), (10, 10), (0, 10)])
     calls = []
     monkeypatch.setattr(bc_boundary, "wmu_outline", lambda p: (calls.append(p) or poly, "EPSG:3005"))
-    first = bc_boundary.load_outline(gpkg)
-    second = bc_boundary.load_outline(gpkg)
+    first = bc_boundary.load_outline(tree)
+    second = bc_boundary.load_outline(tree)
     assert len(calls) == 1, "the second load reads the cache"
     assert shapely.equals_exact(first, poly, 0.0) and shapely.equals_exact(second, poly, 0.0)
-    gpkg.write_bytes(b"xy")                                     # a different gpkg: recomputed
-    bc_boundary.load_outline(gpkg)
+    assert bc_boundary.exact_path(tree).is_file()                # at the tree's root
+    units.write_bytes(b"xy")                                    # a different units file: recomputed
+    bc_boundary.load_outline(tree)
     assert len(calls) == 2
 
 
 def test_bc_outline_reads_the_exact_outline(tmp_path, monkeypatch):
     class _Fwa:
-        gpkg_path = tmp_path / "bc.gpkg"
+        tree = object()
     poly = box(0, 0, 5, 5)
     monkeypatch.setattr(bc_boundary, "load_outline", lambda p: poly)
     assert border.bc_outline(_Fwa()) is poly
@@ -72,6 +78,5 @@ def test_the_real_units_are_a_valid_coverage_and_the_outline_has_no_holes():
     """Measured 2026-10-06: 225 units, 0 invalid, a valid coverage, one polygon with no holes."""
     from pipeline.common.curated import SOURCE
 
-    gpkg = SOURCE.fwa_gpkg
-    out, _ = bc_boundary.wmu_outline(gpkg)
+    out, _ = bc_boundary.wmu_outline(SOURCE)
     assert out is not None and out.geom_type == "Polygon" and not out.interiors

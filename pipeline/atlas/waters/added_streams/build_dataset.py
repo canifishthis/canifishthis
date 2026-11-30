@@ -38,7 +38,7 @@ from pipeline.common.utils import wsc as _wsc
 from pipeline.common.models import BlkChain
 from pipeline.common.names import compact_key
 from pipeline.common import fwa_edge_types
-from pipeline.common.curated import CURATED, GENERATED, SOURCE
+from pipeline.common.curated import CURATED, GENERATED
 
 _TO_ALBERS = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True)
 _CONNECT_TOL = 80.0        # a novel mouth must be within this of its receiver / the tidal boundary
@@ -720,16 +720,17 @@ APPROVED_LAKE_NAMES_BY_SOURCE: dict[str, tuple] = {
 RELIABLE_SOURCES: set = {"manual"}
 
 
-def approved_lake_polys(gpkg, bbox, source: str) -> list:
+def approved_lake_polys(tree, bbox, source: str) -> list:
     """FWA lake/manmade polygons (EPSG:3005) whose GNIS name is approved for ``source`` as a drainage
-    node. Empty when the source has no approved lakes (squamish/port_moody) — no lake nodes are formed."""
+    node. Empty when the source has no approved lakes (squamish/port_moody) — no lake nodes are formed. ``tree``: the
+    source tree the FWA layers are read from (`SOURCE`, `SOURCE.under(dir)`; T1333)."""
     names = {n.strip().lower() for n in APPROVED_LAKE_NAMES_BY_SOURCE.get(source, ())}
     if not names:
         return []
     from pipeline.atlas.fwa import FWADataAccessor
-    fwa = FWADataAccessor(gpkg)
+    fwa = FWADataAccessor(tree)
     out = []
-    for lyr in ("lakes", "manmade"):
+    for lyr in ("lakes", "manmade_waterbodies"):
         gdf = fwa.get_layer(lyr, columns=["GNIS_NAME_1", "GNIS_NAME_2", "geometry"], bbox=bbox)
         for g, n1, n2 in zip(gdf.geometry, gdf["GNIS_NAME_1"], gdf["GNIS_NAME_2"]):
             if g is not None and {str(n1 or "").strip().lower(),
@@ -1514,17 +1515,17 @@ def _report_md(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-# ---------------------------------------------------------------- gpkg-loading wrapper + CLI
+# ---------------------------------------------------------------- source-loading wrapper + CLI
 
-def _load_fwa(gpkg, bbox):
+def _load_fwa(tree, bbox):
     from pipeline.atlas.fwa import FWADataAccessor
     from pipeline.atlas.build import get_lake_wbk_kind
     from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
-    fwa = FWADataAccessor(gpkg)
-    fids = load_stream_fids(gpkg, bbox=bbox)
+    fwa = FWADataAccessor(tree)
+    fids = load_stream_fids(tree, bbox=bbox)
     lake_kind = get_lake_wbk_kind(fwa, bbox=bbox)
     chains = build_blk_chains(fids, lake_kind)
-    lakes = _polys(fwa, ("lakes", "manmade"), bbox)
+    lakes = _polys(fwa, ("lakes", "manmade_waterbodies"), bbox)
     tidal = _geoms(fwa, "tidal_boundary", bbox)
     return chains, LakeIndex(lakes), tidal, fids, lake_kind
 
@@ -1541,8 +1542,8 @@ def _geoms(fwa, layer, bbox):
     """Every geometry of `layer` in `bbox`. NOT OPTIONAL (plan 2.13): the tidal boundary decides which added streams
     end at the sea, and an empty list read as "no tidal water anywhere" — a missing layer stops the build, naming the
     fetch; an empty bbox is an empty list, as it always was."""
-    if layer not in fwa.layer_names:
-        raise SystemExit(f"added streams: no `{layer}` layer in {fwa.gpkg_path} — "
+    if not fwa.has_layer(layer):
+        raise SystemExit(f"added streams: no `{layer}` layer in {fwa.tree.layer(layer)[0]} — "
                          f"restore the pinned file: python -m pipeline.tools.source_pins fetch")
     gdf = fwa.get_layer(layer, columns=["geometry"], bbox=bbox)
     return [g for g in gdf.geometry if g is not None]
@@ -1551,7 +1552,7 @@ def _geoms(fwa, layer, bbox):
 _SOURCE_BLK_SPAN = 100_000_000    # each source's minted blks live in a disjoint band, offset by this per source
 
 
-def _resolve_source(source: str, gpkg: str, pad: float):
+def _resolve_source(source: str, tree, pad: float):
     """Resolve ONE municipal source in its OWN bbox — identical to what mapcheck renders, so the
     frozen artifact matches the vetted maps (a combined bbox cross-contaminates: a Burnaby creek can pick up a
     Squamish coastal code). Unconfirmed features are dropped, exactly as the maps do."""
@@ -1566,8 +1567,8 @@ def _resolve_source(source: str, gpkg: str, pad: float):
     pts = [_TO_ALBERS.transform(x, y) for f in features for x, y in f["geometry"]["coordinates"]]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     bbox = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
-    chains, lake_index, tidal, _, _ = _load_fwa(gpkg, bbox)
-    approved = approved_lake_polys(gpkg, bbox, source)
+    chains, lake_index, tidal, _, _ = _load_fwa(tree, bbox)
+    approved = approved_lake_polys(tree, bbox, source)
     streams, candidates, report = resolve_and_mint(
         features, chains, lake_index, tidal,
         exclude_wsc=FWA_EXCLUDE_BY_SOURCE.get(source, ()), approved_lakes=approved,
@@ -1687,7 +1688,7 @@ def _keep_previous_blks(streams: list[dict], name_variants: list[dict], previous
     return len(taken)
 
 
-def build(sources: list[str], gpkg: str, pad: float = 3000.0, out_dir: Optional[Path] = None) -> Path:
+def build(sources: list[str], tree, pad: float = 3000.0, out_dir: Optional[Path] = None) -> Path:
     all_streams: list[dict] = []
     all_candidates: list = []
     exclude: list[str] = []
@@ -1700,7 +1701,7 @@ def build(sources: list[str], gpkg: str, pad: float = 3000.0, out_dir: Optional[
     input_dropped: list = []
     input_kept: dict = {}
     for k, source in enumerate(sources):
-        streams, candidates, report = _resolve_source(source, gpkg, pad)
+        streams, candidates, report = _resolve_source(source, tree, pad)
         _offset_added_blks(streams, report["name_variants"], k * _SOURCE_BLK_SPAN)   # keep blks disjoint per source
         all_streams += streams
         all_candidates += candidates
@@ -1739,9 +1740,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build the minted additional-streams dataset.")
     ap.add_argument("sources", nargs="*", default=["burnaby"],
                     help="municipal sources (default: burnaby)")
-    ap.add_argument("--gpkg", default=None)
+    ap.add_argument("--source", default=None, metavar="DIR",
+                    help="the source tree the FWA layers are read from (default: the configured source root)")
     args = ap.parse_args()
-    build(args.sources or ["burnaby"], args.gpkg or SOURCE.fwa_gpkg)
+    from pipeline.atlas.fwa import source_tree
+    build(args.sources or ["burnaby"], source_tree(args.source))
 
 
 if __name__ == "__main__":

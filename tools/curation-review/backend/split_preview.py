@@ -38,7 +38,7 @@ OUTLINE_TOL_M = 25.0
 def _fwa():
     from pipeline.atlas.fwa import FWADataAccessor
     from pipeline.common.curated import SOURCE
-    return FWADataAccessor(str(SOURCE.fwa_gpkg))
+    return FWADataAccessor(SOURCE)
 
 
 def _sources():
@@ -108,7 +108,7 @@ def _chains(where: str, bbox: Optional[tuple]):
     from pipeline.atlas.fwa import get_lake_wbk_kind
     from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
     fwa = _fwa()
-    fids = load_stream_fids(str(fwa.gpkg_path), bbox=bbox, where=where or None)
+    fids = load_stream_fids(fwa.tree, bbox=bbox, where=where or None)
     return tuple(build_blk_chains(fids, get_lake_wbk_kind(fwa, bbox)))
 
 

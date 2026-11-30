@@ -3,8 +3,8 @@ at first-enter/last-exit, then flag the inside reaches (in_areas). Unlike splits
 anchors (scoped to ONE system via applies_to), these apply to every stream in the polygon.
 
 Consumed by the graph build; a `within(area)` reg binds to the inside sections at match time.
-Selector per area: name_field, plus EITHER a fetched gpkg `layer` (with which:"all" or a SQL
-`where`) OR a curated `file` of hand-drawn polygons — see `load_area_polys`.
+Selector per area: name_field, plus EITHER a fetched source `layer` (a `SOURCE_LAYERS` name, with which:"all" or a
+SQL `where`) OR a curated `file` of hand-drawn polygons — see `load_area_polys`.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from pipeline.atlas.splits.anchors import _area_transition_measures
 from pipeline.common.curated import CURATED, SOURCE
 
 ROOT = get_config().project_root
-_GPKG = str(SOURCE.fwa_gpkg)
 
 
 #: The cut modes an area may declare (`areas.json` `cut`; see its `_cut_policy`).
@@ -80,7 +79,7 @@ def apply_remap(g, name_field: str, remap: dict | None, layer: str = "") -> None
 def mu_region_table(bbox=None) -> dict[str, str]:
     """``{"6-13": "1", "2-18": "2", ...}`` — which region administers each management unit.
 
-    THE SAME TWO INPUTS THE REGION POLYGONS ARE DISSOLVED FROM: the `wmu` layer's
+    THE SAME TWO INPUTS THE REGION POLYGONS ARE DISSOLVED FROM: the `wildlife_management_units` layer's
     ``REGION_RESPONSIBLE_ID`` and the curated `remap` beside it in `areas.json`. Derived here
     rather than re-typed, because a second copy of "Haida Gwaii is Region 1" is a second thing
     to forget: the source layer still files MUs 6-12 and 6-13 under Region 6, and reading it
@@ -105,7 +104,8 @@ def mu_region_table(bbox=None) -> dict[str, str]:
                 "columns": ["WILDLIFE_MGMT_UNIT_ID", rd["name_field"]]}
     if bbox is not None:
         kw["bbox"] = tuple(bbox)
-    g = gpd.read_file(_GPKG, layer=rd["layer"], **kw)
+    path, layer = SOURCE.require(rd["layer"])
+    g = gpd.read_file(path, layer=layer, **kw)
     apply_remap(g, rd["name_field"], rd.get("remap"), rd["layer"])
     return {str(k): str(v).upper()
             for k, v in zip(g["WILDLIFE_MGMT_UNIT_ID"], g[rd["name_field"]])
@@ -152,12 +152,13 @@ def load_area_attrs(area_def: dict) -> dict:
 
 def clips_to_bc(area_def: dict) -> bool:
     """Is this area clipped to the B.C. outline? Every area is, except one drawn FROM the units the
-    outline is made of (`layer: wmu` — the regions and the MU groups): those ARE the coverage, and
-    clipping them would only re-node edges that already coincide with the outline exactly."""
-    return area_def.get("layer") != "wmu"
+    outline is made of (`layer: wildlife_management_units` — the regions and the MU groups): those ARE the coverage,
+    and clipping them would only re-node edges that already coincide with the outline exactly."""
+    from pipeline.atlas.splits.bc_boundary import UNITS
+    return area_def.get("layer") != UNITS
 
 
-def _clip_to_bc(g, area_def: dict, gpkg: str) -> None:
+def _clip_to_bc(g, area_def: dict, source) -> None:
     """CLIP AN AREA TO THE B.C. OUTLINE, in place (BOUND round, 2026-10-06).
 
     A B.C. regulation stops at the border, and so does every area it is written for. A park, a
@@ -173,9 +174,9 @@ def _clip_to_bc(g, area_def: dict, gpkg: str) -> None:
     import shapely
 
     from pipeline.atlas.splits.bc_boundary import load_outline
-    outline = load_outline(gpkg)
+    outline = load_outline(source)
     if outline is None:
-        raise RuntimeError("no B.C. outline (wmu layer) to clip areas to")
+        raise RuntimeError("no B.C. outline (wildlife_management_units layer) to clip areas to")
     shapely.prepare(outline)
     geoms = list(g.geometry)
     for i, geom in enumerate(geoms):
@@ -191,22 +192,22 @@ def _clip_to_bc(g, area_def: dict, gpkg: str) -> None:
 
 def load_area_polys(fwa, area_def: dict, bbox=None) -> dict:
     """{key -> (Multi)Polygon} for one area def. `where` filters the layer (e.g. ecological reserves
-    within parks_bc); absent `where` = the whole layer.
+    within provincial_parks); absent `where` = the whole layer.
 
     Two modes:
       * Named-area (default): union every row sharing a ``name_field`` value into one polygon, keyed
         by that name — one logical area, possibly multipart (parks, ecological reserves, historic sites).
       * Per-feature (``per_feature: true``): every row is its OWN polygon, keyed by a unique readable
-        key ``"{name or label_default} [{id_field}]"``. Used for land_access, where each parcel is an
+        key ``"{name or label_default} [{id_field}]"``. Used for restricted_access_areas, where each parcel is an
         independent closure — unioning the (mostly nameless) parcels by name would collapse thousands
         of unrelated province-wide slivers into one polygon and wreck the first-enter/last-exit cutter.
     """
     import geopandas as gpd
 
-    # THE GPKG IS THE CALLER'S (T667 slice 8): the atlas build hands its accessor (`--gpkg`, the mini release's invented
-    # one), so the layer and the outline it is clipped to come from the build's own file; the tile export passes None
-    # and reads the configured file, as before.
-    gpkg = str(fwa.gpkg_path) if fwa is not None else _GPKG
+    # THE SOURCE TREE IS THE CALLER'S (T667 slice 8, T1333): the atlas build hands its accessor (`--source`, the mini
+    # release's invented tree), so the layer and the outline it is clipped to come from the build's own files; a caller
+    # passing None reads the configured source root, as before.
+    source = fwa.tree if fwa is not None else SOURCE
     kw: dict = {"engine": "pyogrio"}
     if area_def.get("where"):
         kw["where"] = area_def["where"]
@@ -236,12 +237,13 @@ def load_area_polys(fwa, area_def: dict, bbox=None) -> dict:
     else:
         if bbox is not None:
             kw["bbox"] = tuple(bbox)
-        g = gpd.read_file(gpkg, layer=area_def["layer"], **kw)
+        path, layer = source.require(area_def["layer"])
+        g = gpd.read_file(path, layer=layer, **kw)
     nf = area_def["name_field"]
     out: dict = {}
     if g.empty:
         return out
-    _clip_to_bc(g, area_def, gpkg)
+    _clip_to_bc(g, area_def, source)
 
     if area_def.get("combine"):
         # ONE POLYGON FOR A GROUP OF UNITS, because that is the shape the regulation has.

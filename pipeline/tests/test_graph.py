@@ -19,7 +19,7 @@ from pipeline.atlas.graph.graph import ancestors, build_stream_graph
 from pipeline.common.curated import CURATED, SOURCE
 from pipeline.tests.conftest import need, GPKG_HINT
 
-_DATA = str(SOURCE.fwa_gpkg)
+_DATA = SOURCE                  # (T1333) the source tree
 _needs_data = pytest.mark.needs_source
 
 
@@ -27,7 +27,7 @@ _needs_data = pytest.mark.needs_source
 def _the_gpkg(request):
     """A test marked `needs_source` FAILS without the gpkg, naming the command that fetches it."""
     if request.node.get_closest_marker("needs_source"):
-        need(request, "source", _DATA, GPKG_HINT)
+        need(request, "source", SOURCE.fwa, GPKG_HINT)
 
 
 def _fid(fid, blk, wsc, coords, down_m, up_m, gnis_name="", wbk="", edge_type="1000"):
