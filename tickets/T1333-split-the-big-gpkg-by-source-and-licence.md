@@ -62,3 +62,4 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)
 - [x] 2026-11-30 — The water-facts inputs have no pins (a fresh clone stops at `facts`). → "this chat can pin them", "make sure it has proper format too" (2026-11-30): moved into the layout, then pinned
 - [x] 2026-11-30 — Credit words. → "we should have credits all combine and generate the credits page from the licenses under rthe hood so they never diverge" (2026-11-30): each dataset says what it shows; a credit row is composed from its datasets
+- [x] 2026-11-30 — The lake depth vector charts' licence. → "fopr license change the vector charts from written permission to access only is acceptable risk and we assume nder simialr ogl bcbc data catalogue" (2026-11-30): OGL-BC, as the other Access Only layers
