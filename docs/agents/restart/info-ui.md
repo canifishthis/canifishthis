@@ -6,7 +6,7 @@ idioms, no small type).
 
 ## Where it is (2026-11-30, late)
 - Branch `feat/T1332-info-ui`, worktree `~/dev/personal/wt-T1332-ui`, code complete and committed, merged with origin/main,
-  NOT pushed (the previous push failed). The main checkout has another chat's uncommitted `tickets/T219` edit: never touch it.
+  NOT pushed (the previous push failed). The main checkout has another chat's uncommitted T219 ticket edit: never touch it.
 - Built: answer tiles, Fish seen, the runs table (F5), More about; the river map card (reach line, numbered marks, "Along
   the river" as a small table, "Open on the Info map"); access marks on the lake map (an uncharted lake with access points
   gets the map); clusters wear letters only and a tap zooms to the split; every Info map is held to its water
