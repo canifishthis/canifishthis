@@ -122,11 +122,11 @@ def inputs_now(placings_path: Optional[Path] = None, hashes_path: Optional[Path]
 
 
 #: (T1333) a placed set made before the split recorded its outlines as ONE stamp, the one-file gpkg's (a string): it
-#: read none of the files the outlines are read from now, so it is stale, and says so (`stale_reasons`)
+#: read none of the files the outlines are read from now, so it is stale, and says so (`outline_stale_reasons`)
 SPLIT = "T1333, 2026-11-30"
 
 
-def stale_reasons(got: Optional[Mapping], want: Mapping) -> List[str]:
+def outline_stale_reasons(got: Optional[Mapping], want: Mapping) -> List[str]:
     """Why a placed set's recorded `inputs` are not the inputs now, one reason per differing key (empty: current)."""
     if not isinstance(got, Mapping):
         return [f"no inputs recorded ({got!r})"]
@@ -169,7 +169,7 @@ def require_current(directory: Optional[Path] = None, *, inputs: Optional[dict] 
     want = inputs or inputs_now()
     if got != want:
         raise StalePlacedContours(f"{d}: placed from other inputs than the frozen placings now "
-                                  f"({'; '.join(stale_reasons(got, want))}); remake them: {COMMAND}")
+                                  f"({'; '.join(outline_stale_reasons(got, want))}); remake them: {COMMAND}")
     return lines
 
 
