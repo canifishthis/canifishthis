@@ -1,11 +1,10 @@
 # T1188 — Bathymetry fitter: no stretch except small ones; flag the lakes a stretch would help; a reorientation trial
 
-Status: OPEN — the fitter merged in #386 (faffa736c, 2026-11-28); the vector depth maps are now wanted in 0.10.0 (T201, owner 2026-11-28); owner: see ## Owner (his look at each placing)
+Status: DONE — the fitter (faffa736c, #386) and v5 (faffa736c 650ffca68 dc41894a4 d67b29eac 86ecef17a c2236b915 11d11a483); his look is his 193 marks, frozen by T1295; item 6 done by T1267-T1270; the rest is T1296
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1188 | Bathymetry fitter: no stretch except small ones; flag the lakes a stretch would help; a reorientation trial | OPEN — fitter merged (#386); depth maps wanted in 0.10.0 (T201); owner: see ## Owner | faffa736c (#386); v5 shore joins + depth lines (this PR) | his look on the review page; the review page moved to the v5 placings; item 6 (T201's order) |
-
+| T1188 | Bathymetry fitter: no stretch except small ones; flag the lakes a stretch would help; a reorientation trial | DONE | faffa736c 650ffca68 dc41894a4 d67b29eac 86ecef17a c2236b915 11d11a483 | —; left-over charts: T1296 |
 Source: the owner on the bathymetry sample page, 2026-11-26: "It seems like a lot of the poor ones could be reoriented to match better? Not all but
 definitely some. Then others like elk lake one need to be reoriented then it also matches 2 lakes. This could be considered for actually implementing
 them?" And on the refit trial: "no stretch except small ones and for the bigger stretch items maybe flag the items it would have helped and give a how it
@@ -147,4 +146,4 @@ Severity: low (feature). Model: Opus. Size: M-L.
 
 ## Owner
 
-- [ ] 2026-11-26 — Look at the flagged-stretch list and the reorientation results before any lake ships; the matching checks are why you asked to wait. Default: nothing ships.
+- [x] 2026-11-26 — Look at the flagged-stretch list and the reorientation results before any lake ships; the matching checks are why you asked to wait. Default: nothing ships. → "yes my marks mean it is right and proven" (2026-11-28)

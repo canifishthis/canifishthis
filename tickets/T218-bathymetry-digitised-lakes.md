@@ -1,11 +1,10 @@
 # T218 — bathymetry: ship depth figures + contours for the already-digitised lakes
 
-Status: POSTPONED (deferred, owner 2026-11-05; T437 aligned with the ledger) — was: OPEN. Not to be implemented yet (owner 2026-10-27).
+Status: OPEN — in the T1296 batch (owner 2026-11-30, "q1) B"): it ships where it adds a lake the Province's vector charts lack. Was POSTPONED (owner 2026-11-05).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T218 | bathymetry: ship depth figures + contours for the 28 already-digitised lakes (OGL-BC layer) | POSTPONED (deferred, owner 2026-11-05) | — | not yet (owner 2026-10-27); after T201/T158 |
-
+| T218 | bathymetry: ship depth figures + contours for the 28 already-digitised lakes (OGL-BC layer) | OPEN — in the T1296 batch (owner 2026-11-30) | — | lane D of T1296: the lakes no vector chart covers |
 Source: owner 2026-10-27 on T201's research (docs/research/bathymetry.md). The "Bathymetric Maps of Surveyed
 Lakes" layer is in the BC Data Catalogue, so it is OGL-BC; no licence email needed.
 
