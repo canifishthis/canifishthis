@@ -21,6 +21,40 @@ def odbl(applies_to: str) -> dict:
             "url": ODBL_URL, "source": OSM_COPYRIGHT, "notice": NOTICE}
 
 
+#: (T1333) THE LICENCES A FETCHED SOURCE FILE MAY CARRY: the `_licence` record of each file under `data/source/` that
+#: `data/fetch_data.py` writes (its DATASETS entry's `licence`, copied into its `<stem>.source.json`). `spdx` where SPDX
+#: has an id, else `name`; `attribution` is the licence's own required words, verbatim (NOTICE says the same).
+LICENCES = {
+    "OGL-BC": {"name": "Open Government Licence - British Columbia",
+               "attribution": "Contains information licensed under the Open Government Licence - British Columbia.",
+               "url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/"
+                      "open-government-licence-bc"},
+    "OGL-Canada-2.0": {"spdx": "OGL-Canada-2.0",
+                       "attribution": "Contains information licensed under the Open Government Licence - Canada.",
+                       "url": "https://open.canada.ca/en/open-government-licence-canada"},
+    "ODbL-1.0": {"spdx": "ODbL-1.0", "attribution": "© OpenStreetMap contributors", "url": ODBL_URL,
+                 "notice": NOTICE},
+}
+
+#: the publishers a source file's record may name (each gets its NOTICE section and its app credit row, T1333 step 3)
+PROVINCE = "Province of British Columbia"
+DFO = "Fisheries and Oceans Canada"
+ECCC = "Environment and Climate Change Canada"
+OSM = "OpenStreetMap contributors"
+PROTOMAPS = "Protomaps; OpenStreetMap contributors"
+
+
+def source_licence(licence: str, publisher: str, source: str, applies_to: str) -> dict:
+    """(T1333) The `_licence` record of one fetched source file, in the shape `odbl` gave the OSM files (T235): the
+    licence (`LICENCES`, refused when unknown), who publishes the data, `source` the dataset's own page, `applies_to`
+    what in the file it covers. A record, never read by a build (as `odbl`)."""
+    if licence not in LICENCES:
+        raise ValueError(f"no licence {licence!r}: one of {', '.join(LICENCES)} (pipeline.common.licence.LICENCES)")
+    if not (publisher and source and applies_to):
+        raise ValueError(f"a {licence} record names its publisher, its source page and what it applies to")
+    return {**LICENCES[licence], "publisher": publisher, "source": source, "applies_to": applies_to}
+
+
 def entries(doc: Any, key: str) -> list:
     """The list a licensed file holds under `key` (`{"_licence": ..., key: [...]}`). A bare list (the shape before the
     record, and a test's fixture) passes through. A dict without `key` raises: never an empty list."""

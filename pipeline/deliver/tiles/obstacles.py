@@ -57,7 +57,7 @@ from pathlib import Path
 
 from pipeline.common.curated import SOURCE
 
-#: The fetched file (`python data/fetch_data.py --layers fish_obstacles_fiss fish_obstacles_dams fish_obstacles_pscis`).
+#: The pinned file (`python -m pipeline.tools.source_pins fetch`; T1333 moves this reader to `bc/fiss_obstacles`, `bc/dams`, `bc/pscis_crossings`).
 GPKG = "fish_obstacles/fish_obstacles.gpkg"
 
 #: Every type a mark can have. The app's words (`@app/core` obstacles.ts `OBSTACLE_TYPES`) are held equal to this.
@@ -252,9 +252,8 @@ def build(gpkg: Path, *, show=PSCIS_SHOW, types=PSCIS_TYPES) -> list[dict]:
     from pyproj import Transformer
 
     if not Path(gpkg).exists():
-        raise SystemExit(f"{gpkg}: no fish obstacles — fetch them first:\n"
-                         "    PYTHONPATH=\"$PWD\" .venv/bin/python data/fetch_data.py "
-                         "--layers fish_obstacles_fiss fish_obstacles_dams fish_obstacles_pscis")
+        raise SystemExit(f"{gpkg}: no fish obstacles — restore the pinned file:\n"
+                         "    PYTHONPATH=\"$PWD\" .venv/bin/python -m pipeline.tools.source_pins fetch")
     f = gpd.read_file(gpkg, layer="fiss", engine="pyogrio")
     d = gpd.read_file(gpkg, layer="dams", engine="pyogrio")
     for g in (f, d):
@@ -272,8 +271,8 @@ def build(gpkg: Path, *, show=PSCIS_SHOW, types=PSCIS_TYPES) -> list[dict]:
 
     import fiona
     if "pscis" not in set(fiona.listlayers(gpkg)):
-        raise SystemExit(f"{gpkg}: no `pscis` layer — fetch it:\n"
-                         "    PYTHONPATH=\"$PWD\" .venv/bin/python data/fetch_data.py --layers fish_obstacles_pscis")
+        raise SystemExit(f"{gpkg}: no `pscis` layer — restore the pinned file:\n"
+                         "    PYTHONPATH=\"$PWD\" .venv/bin/python -m pipeline.tools.source_pins fetch")
     pg = gpd.read_file(gpkg, layer="pscis", engine="pyogrio")
     if pg.crs is None or pg.crs.to_epsg() != 3005:
         raise SystemExit(f"{gpkg}: expected EPSG:3005, got {pg.crs}")
