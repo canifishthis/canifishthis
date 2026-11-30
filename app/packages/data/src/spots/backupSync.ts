@@ -60,16 +60,13 @@ export interface BackupSync {
 
 const PREFIX = "photos/";
 
-/** Every photo the spots hold, with its visit's time (a spot's own photos are its first visit's). */
+/** Every photo the spots hold, with its visit's time. */
 export function spotPhotos(spots: readonly Spot[]): BackupPhoto[] {
   const out = new Map<string, number>();
   const add = (refs: readonly string[] | undefined, at: number) => {
     for (const r of refs ?? []) if (isPhotoRef(r) && !out.has(r)) out.set(r, at);
   };
-  for (const s of spots) {
-    add(s.photos, s.visitedAt);
-    for (const v of s.visits ?? []) add(v.photos, v.visitedAt);
-  }
+  for (const s of spots) for (const v of s.visits) add(v.photos, v.visitedAt);
   return [...out].map(([ref, at]) => ({ ref, at, bytes: 0 }));
 }
 

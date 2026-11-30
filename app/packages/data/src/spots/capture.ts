@@ -12,7 +12,7 @@ import { freezeTrace, leadUpDays, localDate, readingCurrentNow, reported, report
 import { answerFrom } from "../panel";
 import { leadOver, smallWaterText, speakerFor, speaks, type Speaker } from "../standing";
 import type { ItemId, WaterSource, SectionId, StationId } from "../index";
-import type { DailyWeather, Spot, SpotReading, SpotWeather } from "./model";
+import type { DailyWeather, SpotReading, SpotWeather, Visit, VisitSpot } from "./model";
 import { leadUpFor } from "./leadup";
 import { capturePanelOnDay, fillDayFlow, livePanel, pendingPanel, type DayFlowPorts } from "./dayFlow";
 import type { WeatherAhead } from "./likeVisit";
@@ -79,7 +79,7 @@ type LeadRows = ReturnType<typeof answerFrom>["rows"];
 
 /** The estimate as the app had it, or null when there is no feed or no panel. */
 async function panelFor(source: WaterSource, section: SectionId | null, feed: CaptureInput["feed"],
-                        date: string): Promise<Pick<Spot, "panel" | "panelDay"> & { levelRows?: LeadRows }> {
+                        date: string): Promise<Pick<Visit, "panel" | "panelDay"> & { levelRows?: LeadRows }> {
   if (!feed || !section) return { panel: null };
   try {
     const [panels, idx] = await Promise.all([source.panelsFor([section]),
@@ -98,7 +98,11 @@ async function panelFor(source: WaterSource, section: SectionId | null, feed: Ca
   }
 }
 
-export async function captureSpot(raw: CaptureInput): Promise<Spot> {
+/**
+ * A NEW SPOT, read as its one visit (T1317): the spot's facts and its first visit's record, the visit's id the spot's (its
+ * photos are filed under it, as a first visit's always were). `spotOf` (`./visits`) makes the stored spot of it.
+ */
+export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
   // (T307) offline the network asks are not made, flaky they are cut short: the spot saves with what the device holds
   const input: CaptureInput = { ...raw, ...fastPorts(raw, raw.history?.online) } as CaptureInput;
   const { source, at, item, section, waterName } = input;
@@ -148,10 +152,11 @@ export async function captureSpot(raw: CaptureInput): Promise<Spot> {
     leadUpFor(source, input.weather, at, lead, leadUpDays(visitedAt), input.feed),
   ]);
 
-  const spot: Spot = {
+  const id = input.id?.() ?? `spot_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const spot: VisitSpot = {
     panel,
     ...onDay,
-    id: input.id?.() ?? `spot_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    id, visitId: id,
     createdAt: now, updatedAt: now, visitedAt,
     lat: at.lat, lon: at.lon,
     item, waterName,
@@ -159,7 +164,8 @@ export async function captureSpot(raw: CaptureInput): Promise<Spot> {
     // date and what the water was doing — and "Untitled spot" is a placeholder pretending
     // to be a name. The list falls back to the water or the coordinates, which are true.
     title: input.title || waterName || "",
-    notes: "", photos: [],
+    about: "", folder: null,
+    notes: "", photos: [], rating: null, clarity: null,
     reading, weather, trace, leadUp,
     // the warning, frozen with the estimate it is about (T823)
     ...(smallText ? { smallWater: smallText } : {}),
@@ -170,7 +176,7 @@ export async function captureSpot(raw: CaptureInput): Promise<Spot> {
 
 /** The section's panel with each member's daily mean on the trip day (Q161); a failed lookup freezes no panel. */
 async function panelOnTripDay(source: WaterSource, section: SectionId | null, date: string, ports: DayFlowPorts):
-  Promise<Pick<Spot, "panel" | "panelDay">> {
+  Promise<Pick<Visit, "panel" | "panelDay">> {
   if (!section) return { panel: null };
   try {
     const panels = await source.panelsFor([section]);

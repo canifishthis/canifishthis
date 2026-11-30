@@ -188,9 +188,12 @@ const RT_INDEX = parseRunTimingIndex({ format: "runtiming-index/1", built_at: "2
 const FEED: RunTimingSource = { latest: async () => ({ facts: new RunTimingFacts(RT_INDEX, RUNS, RT_PAINT), from: "live" }) };
 
 const VISIT = new Date(2026, 7, 30, 23, 30).getTime();
+// (T1317) the stored shape: a spot with its visits
 const SPOTS = [{
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "Two coho on a spinner, the water low and clear.", photos: [], reading: null, weather: null, trace: null, panel: null,
+  id: "s1", createdAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null, waterName: null, title: "Tamihi run",
+  about: "", folder: null,
+  visits: [{ id: "s1", createdAt: VISIT, visitedAt: VISIT, notes: "Two coho on a spinner, the water low and clear.", photos: [],
+             reading: null, weather: null, trace: null, panel: null, rating: null, clarity: null }],
 }] as never;
 const WATER = (view: "regs" | "conditions" | "info" | "map", item = "gnis:8634"): Route =>
   ({ mode: "water", stack: [{ item: item as never, part: null, tapSid: null, at: null, view }], from: HOME });

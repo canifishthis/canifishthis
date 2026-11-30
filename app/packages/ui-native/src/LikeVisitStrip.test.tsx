@@ -5,15 +5,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { LikeVisitView } from "@app/ui";
-import type { Spot } from "@app/data/spots";
+import type { VisitSpot } from "@app/data/spots";
 import { SpotScreen } from "./SpotScreen";
 import { DARK, LIGHT, type Palette } from "./theme";
 
 afterEach(cleanup);
 
 const VISIT = new Date(2026, 7, 30, 9).getTime();
-const spot: Spot = { id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675,
-  item: null, waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null,
+const spot: VisitSpot = { id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675,
+  item: null, waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, visitId: "s1", notes: "", photos: [], reading: null, weather: null, trace: null,
   panel: null };
 
 const VIEW: LikeVisitView = {

@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot, type VisitSpot } from "@app/data/spots";
 import { spotsMenu, type LocatePermission } from "@app/ui";
 import { SpotsScreen } from "./SpotsScreen";
 import { SpotDropSheet } from "./SpotDropSheet";
@@ -20,10 +20,10 @@ afterEach(() => { vi.useRealTimers(); });
 
 // LOCAL parts: the list dates a spot by the reader's own day (P12b), so the test must not depend on the zone it runs in.
 const VISIT = new Date(2026, 7, 30, 23, 30).getTime();
-const spot = (over: Partial<Spot> = {}): Spot => ({
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0,
+const spot = (over: Partial<VisitSpot> = {}): Spot => spotOf({
+  id: "s1", visitId: over.id ?? "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0,
   lat: 49.0974, lon: -121.9675, item: null, waterName: null,
-  title: "Tamihi run", notes: "", photos: [],
+  title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
   reading: null, weather: null, trace: null, panel: null, ...over,
 });
 

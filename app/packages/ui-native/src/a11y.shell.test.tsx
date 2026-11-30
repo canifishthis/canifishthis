@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
-import type { Spot } from "@app/data/spots";
+import { spotOf, visitSpot, type Spot } from "@app/data/spots";
 import { clearPanelCache, HOME, LayoutWidthContext, type Route } from "@app/ui";
 import type { Panel, SectionId, WaterSource } from "@app/data";
 import { LIGHT } from "./theme";
@@ -31,10 +31,11 @@ const { Shell } = await import("./Shell");
 afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 
 const VISIT = new Date(2026, 7, 30, 23, 30).getTime();
-const TAMIHI: Spot = {
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
-};
+const TAMIHI: Spot = spotOf({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
+  waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
+  reading: null, weather: null, trace: null, panel: null,
+});
 
 function mount(start: Route, width: number, extra: Record<string, unknown> = {}) {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
@@ -181,7 +182,7 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     const day = (date: string, best: boolean) => ({ date, top: "Sat", sub: "31 Oct", score: "72%", read: "Similar",
       basis: "weather only", best, reasons: ["Air temperature: 4° cooler", "Wind: 3 km/h calmer"], label: "Sat, 31 Oct: 72%, similar to your visit.", why: [], lead: "Air temperature: 4° cooler" });
     const photo = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
-    render(<SpotScreen spot={{ ...TAMIHI, notes: "Three rainbow below the bridge.", photos: ["photos/s1-1.png", "photos/s1-2.png"] }}
+    render(<SpotScreen spot={{ ...visitSpot(TAMIHI, "s1"), notes: "Three rainbow below the bridge.", photos: ["photos/s1-1.png", "photos/s1-2.png"] }}
       palette={LIGHT} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} onShowOnMap={() => {}}
       photoStore={{ uri: async () => photo }}
       likeVisit={{ mode: "like", best: "Closest to your visit", hint: null,
@@ -211,15 +212,15 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     const { SpotScreen } = await import("./SpotScreen");
     const { visitsView } = await import("@app/ui");
     const { addVisit } = await import("@app/data/spots");
-    const t = TAMIHI.visitedAt;
-    const v = (id: string, d: number, rating: number) => ({ id, createdAt: t + d, visitedAt: t + d, rating, notes: "",
+    const t = TAMIHI.visits[0]!.visitedAt;
+    const v = (id: string, d: number, rating: number) => ({ id, createdAt: t + d, visitedAt: t + d, rating, clarity: null, notes: "",
       photos: [], reading: null, weather: null, trace: null, panel: null });
-    const spot = addVisit(addVisit({ ...TAMIHI, rating: 5 }, v("v1", 86400e3 * 10, 2)), v("v2", 86400e3 * 20, 4));
+    const spot = addVisit(addVisit(spotOf({ ...visitSpot(TAMIHI, "s1"), rating: 5 }), v("v1", 86400e3 * 10, 2)), v("v2", 86400e3 * 20, 4));
     const day = (date: string, best: boolean) => ({ date, top: "Sat", sub: "31 Oct", score: "4.2★", read: "Good",
       basis: "From 3 rated visits", best, reasons: ["Most like your 5★ visit on 30 Aug (84% alike)", "Flow: the same"],
       label: "Sat, 31 Oct: about 4.2 of 5, good, from 3 rated visits.", why: [], lead: "Flow: the same" });
     let rated: number | null = null;
-    render(<SpotScreen spot={{ ...TAMIHI, rating: 5 }} palette={LIGHT} onBack={() => {}} onEdit={() => {}} onDelete={() => {}}
+    render(<SpotScreen spot={{ ...visitSpot(TAMIHI, "s1"), rating: 5 }} palette={LIGHT} onBack={() => {}} onEdit={() => {}} onDelete={() => {}}
       visits={visitsView(spot, TAMIHI.id, Date.now())} onPickVisit={() => {}} onRate={(n) => { rated = n; }}
       onAddVisit={() => {}} onRemoveVisit={() => {}}
       likeVisit={{ mode: "predict", best: "Best going by your ratings", hint: null, heading: "Like your visit?",
