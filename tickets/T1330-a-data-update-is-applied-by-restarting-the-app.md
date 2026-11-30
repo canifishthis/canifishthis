@@ -1,0 +1,26 @@
+# T1330 — A data update is applied by restarting the app, and the live-swap code goes
+Status: OPEN
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1330 | A data update is applied by restarting the app, and the live-swap code goes | OPEN | — | build: restart pair, the apply flow, the popup, the removals, testbed rewrites |
+
+Owner 2026-11-30: "lets just do forced restart and remove a lot of the other code that made it confusing before. then we could add a ticket for future with other idea that removes the need for a restart". Rulings the same day: native restart (A: no new package, see Plan); restart only on "Apply now" and on return from background, never while the reader looks at the map, plus a popup that says the new data is downloaded with Apply now and Later (B); close PR #447 (it had already merged: this PR reverts its code).
+Why: a release applied inside a running session left about 30 readers on the old release (T1316's audit: fixed `useAsync` keys over a release-bound source, feeds held for an hour). One fresh JS context makes the whole class impossible. The no-restart design is T1331.
+Acceptance: with a staged release, "Apply now" and a return from background restart the app; the next launch is on the new release, Runs draws, More > Data names it; the open water and its view come back; a release that fails to open rolls back with the existing banner.
+Depends: T1310. Size: L. Owner: no. Default: n/a.
+
+## Plan
+Planned 2026-11-30 (read-only agent pass on origin/main 12d09d8c1 + #447; nothing run).
+
+**Restart.** `reloadAppAsync` from `expo` (58.0.19, expo-modules-core 58.0.26, RN 0.88 bridgeless) reloads a release build on Android, iOS and web; no new dependency, no new keep rule (expo's own consumer rule keeps the reflection path). `envStore.native.ts` `restart()` (dev-only today) becomes `reloadAppAsync(reason)` plus a watchdog: JS still alive after about 5 s is shown ("close and reopen") and reported (W46: the native call returns silently when it cannot reload). Call it only in the foreground. Add a note to the `r8-keep-rules.pro` header and `(and reloadAppAsync)` to the `expo` line of deps.md; walk one reload on an R8 release build (34b). The env and channel switches then work on internal builds too.
+
+**Apply flow.** Triggers: "Apply now" and return from background. The Shell's still-map trigger is removed. A popup (core composes the sentence, rule 25/33): "New data has been downloaded." with Apply now and Later, shown once per staged release while the phase is `ready`. `restartForUpdate()`: phase must be `ready`, write the resume note, `restart()`. Cold start already installs and applies a staged release (`stage()`, T585 F12) and rolls back a failed open with the existing banner. Web: the data verdict reloads once per release (a sessionStorage marker keeps the loop guard that was in memory), no `loadLiveRelease`.
+
+**Resume note.** One `OpenRequest`-shaped note (appLinkOpen.ts: item/view/part/fit/day/horizon/regs) written before the restart (native: a file beside settings/app-env.txt; web: sessionStorage), replayed once through `applyAppLink`/`setOpenRequest` (one load path). Web also keeps a `before` marker so "Updated to" is still said.
+
+**Removals** (each checked by knip): App.tsx `generation`, `applying`/`applyTarget`, `[swap]` probe lines, `applyCurtain`; ui `boot.ts` generation/again branches, `warmLike`, `retire`, `useApplyCurtain`; data `release/boot.ts` `keepReplaced`, `paintSliceFor` (use LAUNCH_SLICE_MS), `bootSaid` generation/applyError inputs (keep the `applied` path and the web `before` branch); `loader.ts` `retire`, `warmLike`, `adoptDecoded` if unused; ui-native `ApplyCurtain.tsx` and its exports/props, and the two guard tests naming it; `replaced.ts` `loadLiveRelease`. Revert #447's code (run-timing `latest(handles)`, the per-atlas key, prewarm `drawn`, the `sourceKey` keys in notify/stationNames, `release-follow.mjs`). Keep the other per-release key code (harmless, one source per context). Tests: delete or rewrite those pinning the swap (boot.render, bootRetry, warm, launchSlice, loader retire/adopt, ApplyCurtain, LoaderLine, release-boot 452-509/551/583/805, launch-slice, replaced). New: restart watchdog, resume note consumed once, `bootSaid` without generation, no second restart after an applied boot, popup string pinned whole.
+
+**Testbed.** `big-update` and `bg-update` keep their "next pause" step (expect the boot screen, toast after); `update-freeze` measures time-to-map after the restart; `retire-swap` becomes "applied with a water page open: it comes back"; `release-follow` becomes "update, restart, Runs draws, More > Data names it"; run on an R8 build through `scripts/heavy.sh`.
+
+**Risks.** Rollback when both the new set and PREVIOUS fail to open (existing boot-failed page; test near release-boot 805); restart never from the background (the activity may be absent: it rejects); native singletons outlive a JS reload (bg-download, memory-trim, notifications): two restarts in a row then `notify-fire` and `feeds`; MapLibre may hold the old pmtiles open across the reload (safe to delete on Linux; walk in `big-update`); iOS compiles through the same call, no device work.
