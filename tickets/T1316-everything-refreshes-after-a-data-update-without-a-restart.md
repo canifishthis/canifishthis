@@ -3,7 +3,7 @@ Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1316 | After a data update everything follows the new release, with no app restart | OPEN | — | next release: find every reader that holds the old release, one refresh path, a device-driver flow |
+| T1316 | After a data update everything follows the new release, with no app restart | OPEN | 063312480 | Runs fixed + tested (feed asked per atlas drawn); left: run `release-follow` on the emulator (owner/heavy.sh), audit the other readers (depth, search, freshness page) |
 
 Owner 2026-11-29 (Play Internal build 45): "the update was done but basically what happened is the add needed to be restarted then the new runs was there working. So we need to add a ticket for next release to properly refresh everything after an update happens etc.."
 Seen at the 0.10.0 staging update: the data update finished, yet Runs said "Run timing is out of date for this map, so it isn't drawn." until the app was restarted. Likely (not yet proven): after the swap some readers still hold the old release; the run-timing pairing reads the map version the session started with (`packages/ui/src/runTiming.ts`, `i.tiles`), while the server's run timing is the new map's.
@@ -57,3 +57,6 @@ The audit (Work step 1) fills the list of readers: tiles and style, stores, run-
 - Q3 A: an Android emulator flow only.
 
 **Size and model.** M, about 13 files. Sonnet (app and tests; no regulation data, pipeline or release gate).
+
+## Built
+Run timing: `latest(handles)` re-asks when the held set is for another atlas; `useRunTiming` keys its read by the atlas drawn (loading, then the new set, never "out of date" between); prewarm re-reads per atlas. Salmon and in-season feeds are not bound to an atlas, so unchanged. Scenario `release-follow` written, NOT run. No "Restart to finish" line built: the audit of the remaining readers (depth, search, freshness page) was not done, so no part is proven unable to follow.
