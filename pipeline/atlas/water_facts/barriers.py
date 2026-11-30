@@ -4,7 +4,8 @@ reach up it (`reach`, `falls`, `falls_osm`, `dams`, `rapids`, `fishways`). The m
 
 PLACING A POINT. Every point is snapped to the nearest FWA line within `barriers_fwa.SNAP_M` (100 m); an FWA obstruction
 carries its own blue line and route measure. The water is the stream item whose section holds that measure
-(`AtlasIndex.item_at`); a point on a line no stream owns places nothing. Its km is its distance from the item's mouth
+(`AtlasIndex.item_at`); a point on a line no stream owns, or in a lake the line runs through (`LakeParts`: a
+river's section reaches across a lake on its line), places nothing. Its km is its distance from the item's mouth
 along the water (`barriers_fwa.Stems`), in 0.1 km.
 
 FALLS (`merge_falls`). FISS falls (the obstacles layer's reading and dedupe: `deliver.tiles.obstacles`), FWA "Falls" and
@@ -32,6 +33,7 @@ Every record dropped is counted by reason in the report. Deterministic: every in
 """
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import re
@@ -319,8 +321,31 @@ def read_model(src: Sources, blks: Iterable[int]) -> Dict[int, List[tuple]]:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: Stems, rep: Counter) -> List[Placed]:
-    """Each feature on its stream item, or counted by why not."""
+class LakeParts:
+    """Which parts of the FWA lines run through a lake of the atlas: the segments whose WATERBODY_KEY is a lake or
+    wetland water's (`AtlasIndex.lakes_by_wbk`). A stream section runs to the next section on its line, so a river's
+    section reaches across a lake on its line; a point there is in the lake, not on the river."""
+
+    def __init__(self, lines: Dict[int, List[Line]], lake_wbks: Iterable[int]):
+        wb = set(lake_wbks)
+        self.parts: Dict[int, List[Tuple[float, float]]] = {}
+        for blk, segs in lines.items():
+            ps = sorted((s.drm, s.end) for s in segs if s.wbk is not None and s.wbk in wb)
+            if ps:
+                self.parts[blk] = ps
+
+    def __call__(self, blk: int, m: float) -> bool:
+        ps = self.parts.get(blk)
+        if not ps:
+            return False
+        j = bisect.bisect_right(ps, (m, _LINE_END)) - 1
+        return j >= 0 and ps[j][0] <= m < ps[j][1]
+
+
+def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: Stems, rep: Counter,
+          in_lake=lambda blk, m: False) -> List[Placed]:
+    """Each feature on its stream item, or counted by why not. `in_lake(blk, m)`: the place is in a lake on the line
+    (`LakeParts`)."""
     located = []
     for f in features:
         if f.blk is not None:
@@ -337,6 +362,9 @@ def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: 
             continue
         if ix.kind[iid] != "stream":
             rep[f"{f.src} {f.kind}: on a {ix.kind[iid]}'s line"] += 1
+            continue
+        if in_lake(blk, m):
+            rep[f"{f.src} {f.kind}: in a lake on its stream's line"] += 1
             continue
         located.append((f, iid, blk, m))
     stems.prepare((iid, blk) for _, iid, blk, _ in located)
@@ -527,8 +555,9 @@ def reach_class(spans: Dict[int, List[Tuple[float, Optional[float]]]], segs: Dic
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def _main_stems(ix: AtlasIndex, src: Sources, rep: Counter) -> Dict[str, Tuple[int, float]]:
-    """{stream item: (main stem, mouth measure)}: the streams builder's main stem (`streams.main_stem`)."""
+def _main_stems(ix: AtlasIndex, src: Sources, rep: Counter) -> Tuple[Dict[str, Tuple[int, float]], LakeParts]:
+    """({stream item: (main stem, mouth measure)}, the lake parts of their lines): the streams builder's main stem
+    (`streams.main_stem`)."""
     spans_by = ix.stream_spans_by_item
     items = sorted(i for i, w in ix.waters.items() if w.kind == "stream" and spans_by.get(i))
     lines: Dict[int, List[Line]] = defaultdict(list)
@@ -541,13 +570,13 @@ def _main_stems(ix: AtlasIndex, src: Sources, rep: Counter) -> Dict[str, Tuple[i
             rep["streams: no FWA line (an added stream)"] += 1
             continue
         out[iid] = (main, min(a for a, _ in spans_by[iid][main]))
-    return out
+    return out, LakeParts(lines, ix.lakes_by_wbk)
 
 
 def build(ix: AtlasIndex, src: Sources) -> Built:
     rep: Counter = Counter()
     spans_by = ix.stream_spans_by_item
-    main = _main_stems(ix, src, rep)
+    main, in_lake = _main_stems(ix, src, rep)
     snapper = Snapper(src.path("fwa_streams"), src.layer("fwa_streams"))
     try:
         stems = Stems(spans_by, main, snapper)
@@ -556,7 +585,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         osm = read_osm_falls(src, rep)
         cabd = read_cabd_fishways(src, rep)
         feats = sorted(fiss + wris + fwa + osm + cabd, key=lambda f: (f.src, f.kind, f.fid))
-        placed = place(feats, ix, snapper, stems, rep)
+        placed = place(feats, ix, snapper, stems, rep, in_lake)
     finally:
         snapper.close()
     by_kind: Dict[str, List[Placed]] = defaultdict(list)
@@ -606,5 +635,5 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     return Built(tables=tables, report=report)
 
 
-__all__ = ["build", "merge_falls", "merge_dams", "merge_named", "reach_class", "rows", "osm_height", "q_km",
+__all__ = ["LakeParts", "build", "merge_falls", "merge_dams", "merge_named", "reach_class", "rows", "osm_height", "q_km",
            "Feature", "Placed", "Merged", "Reach", "clusters", "shown"]

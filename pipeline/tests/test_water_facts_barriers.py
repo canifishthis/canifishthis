@@ -150,22 +150,24 @@ def test_reach_limit_on_the_main_stem_and_the_dam_below():
 
 # ---- the network: snap, km from the mouth ---------------------------------------------------------------------------
 def _streams_gpkg(path, lines):
-    """lines: [(blk, drm, coords, magnitude, watershed_key)] -> a gpkg `streams` layer (EPSG:3005, with its R-tree)."""
+    """lines: [(blk, drm, coords, magnitude, watershed_key[, waterbody_key])] -> a gpkg `streams` layer (EPSG:3005,
+    with its R-tree)."""
     import geopandas as gpd
     from shapely.geometry import LineString
     recs = []
-    for k, (blk, drm, coords, mag, ws) in enumerate(lines):
+    for k, (blk, drm, coords, mag, ws, *wbk) in enumerate(lines):
         g = LineString(coords)
         recs.append({"LINEAR_FEATURE_ID": k + 1, "BLUE_LINE_KEY": blk, "DOWNSTREAM_ROUTE_MEASURE": float(drm),
                      "LENGTH_METRE": g.length, "EDGE_TYPE": 1000, "STREAM_ORDER": 3, "STREAM_MAGNITUDE": mag,
-                     "WATERBODY_KEY": None, "WATERSHED_KEY": ws, "geometry": g})
+                     "WATERBODY_KEY": wbk[0] if wbk else None, "WATERSHED_KEY": ws, "geometry": g})
     gpd.GeoDataFrame(recs, crs=3005).to_file(path, layer="streams", driver="GPKG", engine="pyogrio")
     return path
 
 
 #: a river (line 100, west to east from x=0), a side line 300 leaving it at x=2000 and running north, an unnamed
-#: line 400 joining it at x=3000 from the south (no water owns it)
-NETWORK = [(100, 0, [(0, 0), (2000, 0)], 20, 100), (100, 2000, [(2000, 0), (5000, 0)], 15, 100),
+#: line 400 joining it at x=3000 from the south (no water owns it); the river runs through lake 55 from 3200 to 3400
+NETWORK = [(100, 0, [(0, 0), (2000, 0)], 20, 100), (100, 2000, [(2000, 0), (3200, 0)], 15, 100),
+           (100, 3200, [(3200, 0), (3400, 0)], 15, 100, 55), (100, 3400, [(3400, 0), (5000, 0)], 15, 100),
            (300, 0, [(2000, 0), (2000, 1500)], 3, 300), (400, 0, [(3000, -10), (3000, -900)], 1, 400)]
 
 
@@ -178,7 +180,8 @@ def _ix(tmp_path, items, handles):
 
 
 RIVER = [{"id": "gnis:1", "name": "Big River", "kind": "stream", "section_ids": ["100:500", "300:0"]},
-         {"id": "gnis:9", "name": "Below", "kind": "stream", "section_ids": ["100:0"]}]
+         {"id": "gnis:9", "name": "Below", "kind": "stream", "section_ids": ["100:0"]},
+         {"id": "wbk:55", "name": "Mid Lake", "kind": "lake", "section_ids": ["lake:55"], "ref_ids": ["wbk:55"]}]
 HANDLES = ["100:0", "100:500", "300:0"]
 
 
@@ -193,6 +196,14 @@ def test_snap_within_100_m(tmp_path):
         assert s.mouths([300, 400]) == {300: (2000.0, 0.0), 400: (3000.0, -10.0)}
     finally:
         s.close()
+
+
+def test_lake_parts_of_a_line():
+    from pipeline.atlas.water_facts.streams_lines import Line
+    seg = lambda drm, ln, wbk: Line(100, None, drm, ln, 1000, 3, 5, wbk, 100, None, None)  # noqa: E731
+    lp = B.LakeParts({100: [seg(0, 500, None), seg(500, 200, 55), seg(700, 300, 66)]}, [55])
+    assert [lp(100, m) for m in (499.9, 500, 650, 699.9, 700, 800)] == [False, True, True, True, False, False]
+    assert not lp(200, 600)
 
 
 def test_km_from_the_mouth_along_the_water(tmp_path):
@@ -226,6 +237,8 @@ def _world(tmp_path):
          "geometry": Point(1000, 0)},                                            # not an obstacle kept
         {"FISH_OBSTACLE_POINT_ID": 5, "OBSTACLE_NAME": "Falls", "HEIGHT": 6.0, "SURVEY_DATE": None,
          "geometry": Point(3000, -500)},                                         # on line 400: no water
+        {"FISH_OBSTACLE_POINT_ID": 6, "OBSTACLE_NAME": "Falls", "HEIGHT": 9.0, "SURVEY_DATE": None,
+         "geometry": Point(3300, 10)},                                           # in the lake on the river's line
     ], crs=3005).to_file(ob, layer="fiss", driver="GPKG", engine="pyogrio")
     gpd.GeoDataFrame([
         {"WRIS_DP_SYSID": 1, "DAM_FILE_NUMBER": "D1", "DAM_NAME": "Big Dam", "DAM_HEIGHT": 25.0,
@@ -291,6 +304,7 @@ def test_build_end_to_end(tmp_path):
     r = b.report
     assert r["fiss falls: on a line no water owns there"] == 1 and r["fiss: not an obstacle the map keeps"] == 1
     assert r["fwa rapids: placed on a side line of its water"] == 1
+    assert r["fiss falls: in a lake on its stream's line"] == 1
     assert r["fwa: Sinkhole"] == 1 and r["rapids: unnamed"] == 1 and r["wris: not a standing main dam"] == 1
     assert r["dams: an unnamed dam within 600 m of a WRIS dam"] == 1
     assert r["falls: not shown (unnamed, under 5 m or no height)"] == 1
