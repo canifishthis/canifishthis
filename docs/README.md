@@ -34,12 +34,11 @@ skip them. Tickets are in `../tickets/` (`../tickets/README.md`). Rules for work
 ## For agent chats: `agents/` (skip it unless you run a chat)
 | page | what |
 |---|---|
-| `agents/START-HERE.md` | a new chat's first page: what to read, in order (`START-HERE.md` here is a one-line pointer) |
+| `agents/START-HERE.md` | a new chat's first page: what to read, in order |
 | `agents/restart/*.md`, `agents/RESTART-*.md` | one short restart page per live chat |
 | `agents/ROADMAP-after-0.9.0.md` | the chats in order, and their prompts |
 | `agents/STATUS.md` | where things stand: the release state, newest entry first |
 | `agents/INBOX.md` | the owner's notes for Claude to turn into tickets |
-| `agents/OWNER-PHONE.md` | the phone checks the owner can run |
 | `agents/START-HERE-ios.md`, `agents/RESTART-ios-release-chat.md` | the iOS chat's start and hand-over pages |
 
 ## Stores and the sites
