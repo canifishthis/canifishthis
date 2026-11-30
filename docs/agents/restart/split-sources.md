@@ -4,18 +4,12 @@ Lead on Opus; sub-agents on disjoint files (at most 3); heavy jobs in the lead's
 read-only Opus review before each merge. Plan, answers, rows: `tickets/T1333-split-the-big-gpkg-by-source-and-licence.md`.
 
 ## State
+- Steps 0-1 merged: `SOURCE_LAYERS`, `SOURCE.require`, `fetch_data.datasets()`; all 24 layers copied, proved identical.
+  The `.gpkg` files are in the MAIN checkout's `data/source/<folder>/`, linked into each worktree; sidecars in git.
+- Step 2: a branch per stage, `refactor/T1333-2{a,b,c,d}-*` (worktrees `wt-T1333-2a`..`-2d`), all merged on
+  `refactor/T1333-2-integration` (`wt-T1333-int`, never pushed; 2e's commits live there). Proved: atlas IDENTICAL,
+  no binding changed, all 23 tile layers byte-identical. PRs in order 2a, then 2b, 2c, 2d, 2e.
 
-- Step 0 (the contract: `curated.SOURCE_LAYERS`, `SOURCE.require`, `fetch_data.datasets()`) merged.
-- Step 1: `pipeline/tools/split_source_gpkg.py` copied all 24 layers, proved identical (rows, columns, index,
-  metadata). The `.gpkg` files live in the MAIN checkout's `data/source/<folder>/`; a worktree links each one; their
-  `.source.json` sidecars are in git. The old files stay until step 5.
-- Step 2: each stage on its own branch `refactor/T1333-2{a,b,c,d}-*` (worktrees `wt-T1333-2a`..`-2d`), all merged for
-  the combined proof on `refactor/T1333-2-integration` (`wt-T1333-int`, never pushed; 2e is its own commits there).
-  2a proved: atlas parity IDENTICAL, `reach.binding_diff` no binding changed. PRs go in order 2a, 2b, 2c, 2d, 2e.
-
-## Left, in order
-
-2b tiles, 2c bathymetry/gauges/runtiming, 2d regs + audit tools (the habitat model moves to `bc/`), 2e the mini
-release and tests; 3 credits; 4 pins (the upload needs the owner's yes); 5 removal + the orphan guard; 6 the refetch
-(its binding diff to the owner first). T1332 (main checkout) wants a word before `pipeline/build.py` `sources()` /
-`deliver_sources`, NOTICE or `licences.ts` change.
+## Left
+2b-2e PRs; the habitat model to `bc/` after T1332 merges; 3 credits; 4 pins (upload needs the owner's yes); 5 removal +
+orphan guard; 6 the refetch (binding diff to the owner first). Tell T1332 before `build.py` / NOTICE / `licences.ts`.
