@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -50,9 +51,11 @@ def local(rel: str) -> Path:
 
 
 def key_of(p: Path) -> str:
-    """A file's pin key: its path under data/source, or `generated/<path>` under data/generated (else refused)."""
-    p = p.resolve()
-    for root, prefix in ((Path(SOURCE).resolve(), ""), (GENERATED_ROOT.resolve(), GENERATED_PREFIX)):
+    """A file's pin key: its path under data/source, or `generated/<path>` under data/generated (else refused). The path
+    as named, never its link's target (T1333: a worktree links each source file to the main checkout's; the key is
+    where the file sits in the tree, `data/source/fwa/fwa.gpkg` -> `fwa/fwa.gpkg`)."""
+    p = Path(os.path.abspath(p))
+    for root, prefix in ((Path(os.path.abspath(SOURCE)), ""), (Path(os.path.abspath(GENERATED_ROOT)), GENERATED_PREFIX)):
         if p.is_relative_to(root):
             return prefix + p.relative_to(root).as_posix()
     raise SystemExit(f"pins: {p} is under neither {SOURCE} nor {GENERATED_ROOT}")
@@ -106,7 +109,7 @@ def fetch() -> int:
 def pin(paths: list[str], upstream: str | None, accept_drop: bool = False) -> int:
     man = load() if MANIFEST.exists() else {"files": {}}
     for raw in paths:
-        p = Path(raw).resolve()
+        p = Path(os.path.abspath(raw))
         rel = key_of(p)
         layers = source_dates.read(p)
         old_layers = man["files"].get(rel, {}).get("layer_dates")
@@ -120,7 +123,9 @@ def pin(paths: list[str], upstream: str | None, accept_drop: bool = False) -> in
         digest = sha256(p)
         key = f"source/{digest[:16]}/{p.name}"
         print(f"  ↑ {rel} -> {BUCKET}/{key}")
-        subprocess.run(["rclone", "copyto", "--s3-no-check-bucket", str(p), f"{BUCKET}/{key}"], check=True)
+        # `--copy-links`: a linked source file (a worktree's) is uploaded as its bytes; without it rclone skips a link
+        subprocess.run(["rclone", "copyto", "--copy-links", "--s3-no-check-bucket", str(p), f"{BUCKET}/{key}"],
+                       check=True)
         old = man["files"].get(rel, {})
         man["files"][rel] = {"bytes": p.stat().st_size, "sha256": digest, "url": f"{BASE_URL}/{key}",
                              "upstream": upstream or old.get("upstream", "")}
