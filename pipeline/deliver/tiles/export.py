@@ -722,7 +722,7 @@ def wetland_is_drawn(nid: str, node, owners: "Owners") -> bool:
     return bool((node.display_name or "").strip() or node.name_tuples)
 
 
-def export_waterbodies(build_dir: Path, gpkg: str, out_dir: Path, *, route_zooms: dict[str, int | None],
+def export_waterbodies(build_dir: Path, out_dir: Path, *, route_zooms: dict[str, int | None],
                        tidal: frozenset = frozenset(), tidal_geoms: list | None = None) -> dict:
     """Standing water — from the graph, exactly like streams.
 
@@ -986,10 +986,29 @@ def _require_membership(graph) -> None:
             "Refusing to ship tiles that look right and answer wrong.")
 
 
-def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
-    """Administrative geography, driven entirely by ``pipeline/areas.json``.
+#: (T1333) the fetched source layers `export_admin` reads beyond the areas defs' own (`SOURCE_LAYERS` names): the
+#: management units (`mu`, `region`, and the B.C. outline every area is clipped to) and the dissolved title fabric
+#: (`parcel`)
+MU_LAYER, PARCEL_LAYER = "wildlife_management_units", "parcels_by_owner_type"
+#: (T1333) the FWA outlines `export_contours` fits its depth lines into when it remakes the placed set
+#: (`pipeline.bathymetry.placed_contours.LAKE_LAYERS`, read from the configured source root): in the stage key so a
+#: refreshed outline reruns the tiles
+DEPTH_OUTLINE_LAYERS = ("lakes", "manmade_waterbodies")
 
-    The exporter states no selector of its own. Each area def already says which gpkg layer,
+
+def admin_area_layers(defs: list[dict] | None = None) -> set[str]:
+    """(T1333) The fetched source layers `export_admin` reads for the areas defs it draws: each drawn def's `layer` (a
+    def with a `tile_layer`; one drawn from a curated `file` reads that file, not a source layer)."""
+    from pipeline.atlas.splits.area_splits import load_area_split_defs
+    return {ad["layer"] for ad in (load_area_split_defs() if defs is None else defs)
+            if ad.get("tile_layer") and ad.get("layer")}
+
+
+def export_admin(out_dir: Path, source=None) -> dict:
+    """Administrative geography, driven entirely by ``pipeline/areas.json``, read from the source tree `source` (its
+    directory; None: the configured source root, T1333).
+
+    The exporter states no selector of its own. Each area def already says which source layer,
     which name field and which ``where`` clause makes that area, and the graph build uses the
     SAME def to stamp ``in_areas``; the def's ``tile_layer`` says which tile layer its polygons
     are drawn in. So a park is one definition, used twice, and the boundary you see is by
@@ -1007,7 +1026,8 @@ def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
     from pipeline.atlas.fwa import FWADataAccessor, source_tree
 
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
-    fwa = FWADataAccessor(source_tree(source))     # (T1333) the area layers' source tree (`--source`)
+    tree = source_tree(source)                     # (T1333) every layer below is read from it (`--source`)
+    fwa = FWADataAccessor(tree)
     writers: dict[str, tuple] = {}
 
     def writer_for(lname: str):
@@ -1034,8 +1054,8 @@ def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
                              f"in pipeline/deliver/tiles/layers.py")
         spec = BY_NAME[lname]
         write = writer_for(lname)
-        # THE EXPORT'S OWN GPKG (T667 slice 8): `--gpkg` (default: the configured file, as before), so the areas drawn
-        # are the ones the atlas built from that file cut at — not the province's, under an invented world
+        # THE EXPORT'S OWN SOURCE TREE (T667 slice 8, T1333): `--source` (default: the configured root), so the areas
+        # drawn are the ones the atlas built from those files cut at — not the province's, under an invented world
         polys = load_area_polys(fwa, ad)
         # DRAWN, BUT ONLY THESE (T202, owner 2026-10-27): `tile_names` keeps the named areas in the tile and leaves the
         # rest of the def cut and stamped but undrawn — the WMAs, where only Creston Valley carries a regulation. A
@@ -1089,7 +1109,8 @@ def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
     # Management units: geography, not a regulated area, so not in areas.json.
     spec = BY_NAME["mu"]
     write = writer_for("mu")
-    gdf = gpd.read_file(gpkg, layer="wmu", engine="pyogrio")
+    path, layer = tree.require(MU_LAYER)
+    gdf = gpd.read_file(path, layer=layer, engine="pyogrio")
     if gdf.crs and gdf.crs.to_epsg() != 3005:
         gdf = gdf.to_crs(3005)
     for _, row in gdf.iterrows():
@@ -1103,7 +1124,7 @@ def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
         write(_to4326(g, tf),
               {"mu_id": str(row.get("WILDLIFE_MGMT_UNIT_ID") or "").strip()},
               spec.minzoom)
-    print(f"  {'mu':<16} <- {'wmu (geography)':<26} {len(gdf):>6,}")
+    print(f"  {'mu':<16} <- {'units (geography)':<26} {len(gdf):>6,}")
 
     # And the same fabric dissolved one level up. Eight regions, unioned from the units, so
     # the low-zoom map has a shape a person can navigate by instead of 225 boundaries no
@@ -1123,13 +1144,13 @@ def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
                    "name": display(str(part.get(rnm) or "").strip())},
                   spec.minzoom)
             n_reg += 1
-    print(f"  {'region':<16} <- {'wmu dissolved by region':<26} {n_reg:>6,}")
+    print(f"  {'region':<16} <- {'units dissolved by region':<26} {n_reg:>6,}")
 
     # Private land: same reasoning as `mu`. Nothing regulates fishing by who holds title, so
     # it is not an area — but you still have to cross the ground to reach the water.
     #
-    # THE DISSOLVED LAYER, NOT THE PARCELS. `land_parcels_private` is 1,290,764 individual
-    # lots and 297 MiB of raw geometry; `land_parcels_crown` is the same fabric already
+    # THE DISSOLVED LAYER, NOT THE PARCELS. The parcel-level fabric is 1,290,764 individual
+    # lots and 297 MiB of raw geometry; `parcels_by_owner_type` is the same fabric already
     # unioned into one polygon per ownership class, which is the only form that can ship.
     #
     # AND ONLY THE PRIVATE ONE. Writing all nine classes produced a 308 MB layer file —
@@ -1137,7 +1158,8 @@ def export_admin(gpkg: str, out_dir: Path, source=None) -> dict:
     # of British Columbia, which is its default state and not news. See layers.py.
     spec = BY_NAME["parcel"]
     write = writer_for("parcel")
-    gdf = gpd.read_file(gpkg, layer="land_parcels_crown", engine="pyogrio")
+    path, layer = tree.require(PARCEL_LAYER)
+    gdf = gpd.read_file(path, layer=layer, engine="pyogrio")
     if gdf.crs and gdf.crs.to_epsg() != 3005:
         gdf = gdf.to_crs(3005)
     n_priv = 0

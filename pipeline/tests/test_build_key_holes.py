@@ -511,10 +511,10 @@ def _tiles_build(tmp: Path, monkeypatch) -> Path:
     from pipeline.atlas.splits import coast as C
     (build / "shore_cuts.json").write_text('{"rule": "' + C.RULE + '", "runs": []}')
     C.write_record(build, {}, {})
-    gpkg = tmp / "fwa.gpkg"
-    gpkg.write_bytes(b"x")
-    monkeypatch.setattr(B, "sources", lambda: {"gpkg": gpkg})
-    monkeypatch.setattr(B, "obstacles_source", lambda: tmp / "fish_obstacles.gpkg")
+    fwa = tmp / "fwa.gpkg"
+    fwa.write_bytes(b"x")
+    monkeypatch.setattr(B, "tiles_sources", lambda: {"source:fiss_obstacles": tmp / "fiss_obstacles.gpkg",
+                                                     "source:fwa": fwa})
     monkeypatch.setattr(B, "MANIFEST", tmp / "build-manifest.json")          # no record: the stage's roots
     return build
 

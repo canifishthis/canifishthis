@@ -519,24 +519,28 @@ def test_the_tiles_stage_key_is_geometry_only(tmp_path, monkeypatch):
     coast_cut = '{"rule": "' + C.RULE + '", "runs": []}'
     (build / "shore_cuts.json").write_text(coast_cut)
     C.write_record(build, {}, {})
-    gpkg = tmp_path / "fwa.gpkg"
-    gpkg.write_bytes(b"x")
-    monkeypatch.setattr(B, "sources", lambda: {"gpkg": gpkg})
-    obstacles = tmp_path / "fish_obstacles.gpkg"
-    monkeypatch.setattr(B, "obstacles_source", lambda: obstacles)
+    fwa = tmp_path / "fwa.gpkg"
+    fwa.write_bytes(b"x")
+    obstacles = tmp_path / "fiss_obstacles.gpkg"
+    monkeypatch.setattr(B, "tiles_sources", lambda: {"source:fiss_obstacles": obstacles, "source:fwa": fwa})
     vec = tmp_path / "bathymetry_vectors.sha256.json"
     vec.write_text("{}")
     monkeypatch.setattr(B, "depth_vectors_source", lambda: vec)
     # (T1171) the tool versions and the manifest are the test's own (test_build_key_holes.py pins the tools part)
     monkeypatch.setattr(B, "tool_versions", lambda: {"tippecanoe": "tippecanoe v0 (fake)"})
     monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")
-    assert B.tiles_key(build)["obstacles"] is None          # (T173) not fetched: the stage runs and names the fetch
+    # (T173, T1333) a source file not fetched: the stage runs and its reader names the fetch
+    assert B.tiles_key(build)["source:fiss_obstacles"] is None
     obstacles.write_bytes(b"x")
     before = B.tiles_key(build)
     # (T1229) `area_files`: every file an areas def names by `file` (the sign zones), by content
     # (T1268) the frozen depth placings (curated, by content) and the vector zips' hash list
-    assert set(before) == {"handles", "gpkg", "areas", "area_files", "code", "tools", "obstacles", "tidal_record",
-                           "depth_placings", "depth_vectors"}
+    # (T1333) a `source:<Source field>` part per fetched source file (`tiles_sources`), never the one-file gpkg
+    assert set(before) == {"handles", "source:fiss_obstacles", "source:fwa", "areas", "area_files", "code", "tools",
+                           "tidal_record", "depth_placings", "depth_vectors"}
+    obstacles.write_bytes(b"y")                              # a refetched source file: the tiles rerun
+    assert B.tiles_key(build) != before
+    obstacles.write_bytes(b"x")
     (build / "registry.json").write_text('{"items": {"renamed": 1}}')
     assert B.tiles_key(build) == before
     # (T166 -> T678) a new tidal section in the atlas's record takes a piece off the map: the tiles rerun
@@ -550,6 +554,29 @@ def test_the_tiles_stage_key_is_geometry_only(tmp_path, monkeypatch):
     (build / "shore_cuts.json").write_text(coast_cut)
     (build / "section_handles.txt").write_text("blk:1:0\nblk:1:50\nblk:1:100\n")      # new sids: new geometry
     assert B.tiles_key(build) != before
+
+
+def test_the_tiles_key_holds_the_file_of_every_source_layer_a_tile_reader_opens():
+    """(T1333) `tiles_sources` is derived from the readers' own layer names (`tiles.source_layers`): the units, the
+    parcels, the watershed groups, the tidal polygon, the three obstacle files, the depth lines' lake outlines and the
+    layer of every DRAWN areas def; one `source:<Source field>` per file, never the one-file gpkg or a file no tile
+    reader opens."""
+    import pipeline.build as B
+    from pipeline.common.curated import SOURCE_LAYERS
+    from pipeline.deliver.tiles import source_layers
+    defs = [{"id": "a", "layer": "provincial_parks", "tile_layer": "park"},
+            {"id": "b", "layer": "historic_sites", "not_drawn": "a test"},          # cut, never drawn: not read
+            {"id": "c", "file": "added_areas.geojson", "tile_layer": "sign_zone"}]  # a curated file: no source layer
+    assert source_layers(defs) == ("dams", "fiss_obstacles", "lakes", "manmade_waterbodies", "parcels_by_owner_type",
+                                   "provincial_parks", "pscis_crossings", "tidal_boundary", "watershed_groups",
+                                   "wildlife_management_units")
+    got = B.tiles_sources()
+    assert set(got) == {f"source:{SOURCE_LAYERS[n]}" for n in source_layers()}
+    assert {"source:fwa", "source:wildlife_management_units", "source:parcels_by_owner_type", "source:tidal_boundary",
+            "source:fiss_obstacles", "source:dams", "source:pscis_crossings"} <= set(got)
+    assert not set(got) & {"source:fwa_gpkg", "source:fwa_coast", "source:fishery_management_areas",
+                           "source:bathymetry_sheet_footprints", "source:waterfalls"}
+    assert list(got) == sorted(got)
 
 
 @pytest.mark.slow
