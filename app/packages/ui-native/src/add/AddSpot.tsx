@@ -48,6 +48,8 @@ export interface AddSpotProps {
   visitOf?: string | null;
   spots: readonly Spot[];
   locate?: Locate | null;
+  /** The map's last known fix, if held (orders the saved spots without a read). */
+  lastFix?: LatLon | null;
   loadFolders?: () => Folder[];
   photos?: SpotPhotos;
   history?: { hydat?: HydatDaily; online?: () => boolean };
@@ -69,7 +71,7 @@ function AddSpotPage(props: AddSpotProps) {
   const resumed = useResumed();
   const add = useAddSpot({
     source, weather: props.weather, feed: props.feed, photos: props.photos, history: props.history,
-    at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed,
+    at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed, lastFix: props.lastFix ?? null,
     ...(props.loadFolders ? { loadFolders: props.loadFolders } : {}),
     onSaved: props.onSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
   });

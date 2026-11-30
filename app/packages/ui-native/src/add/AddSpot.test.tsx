@@ -98,12 +98,8 @@ describe("step 1, Where", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) three ways to say where, then the saved spots for another visit, nearest first once the phone has said where it is", async (_n, palette) => {
     mount({ palette, locate: granted() });
     await settle();
-    // the location is read only when the row is pressed ("uses the phone's location once"): not yet, so no distance
-    expect([...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent))
-      .toEqual(["Railway poolVedder River+ Visit", "Crossing tailoutVedder River+ Visit"]);
-    await act(async () => { fireEvent.click(id("add-mine")); });
-    await settle();
-    press("Cancel");               // the water pick: back to step 1, the fix kept for the distances
+    // permission already granted: one read on entering step 1 orders the spots; the reader is not moved and nothing is pre-filled
+    expect([step(), screen.queryByTestId("map-pin")]).toEqual([1, null]);
     expect([step(), id("add-steps").textContent, screen.getByRole("heading", { name: "Where is the new spot?" }).textContent,
             ["add-mine", "add-pick", "add-coords"].map((t) => id(t).textContent),
             [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent),
@@ -116,7 +112,15 @@ describe("step 1, Where", () => {
       "OR ANOTHER VISIT TO A SAVED SPOT", "All saved spots"]);
   });
 
-  it("no distance is said when the phone has not said where it is (never made up); the spots stay in the order given", async () => {
+  it("not granted (asked-not-yet or refused): no read at all, no distance said (never made up), the spots stay in the order given", async () => {
+    for (const permission of ["prompt", "denied"] as const) {
+      let reads = 0;
+      mount({ locate: { permission: async () => permission, here: async () => { reads++; return { lat: 49.0975, lon: -121.9671 }; } } });
+      await settle();
+      expect([permission, reads, [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent)]).toEqual([
+        permission, 0, ["Railway poolVedder River+ Visit", "Crossing tailoutVedder River+ Visit"]]);
+      cleanup();
+    }
     mount({ locate: { permission: async () => "prompt", here: async () => ({ lat: 0, lon: 0 }) } });
     await settle();
     expect([...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent)).toEqual([
@@ -433,6 +437,28 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
   });
 });
 
+describe("the saved spots' distances", () => {
+  it("granted: the app's last known fix orders them with no read; without one, one read does; neither moves the reader or sets the point", async () => {
+    let reads = 0;
+    const locate: Locate = { permission: async () => "granted", here: async () => { reads++; return { lat: 49.0975, lon: -121.9671 }; } };
+    const rows = () => [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent);
+    render(
+      <GestureHandlerRootView>
+        <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }}
+                 spots={[FAR, NEAR]} locate={locate} lastFix={{ lat: 49.5, lon: -121.5 }}
+                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} />
+      </GestureHandlerRootView>);
+    await settle();
+    const held = [reads, rows()];
+    cleanup();
+    mount({ locate });
+    await settle();
+    expect([held, reads, rows(), step(), screen.queryByTestId("map-pin")]).toEqual([
+      [0, ["Railway poolVedder River · 10 m away+ Visit", "Crossing tailoutVedder River · 56 km away+ Visit"]],
+      1, ["Crossing tailoutVedder River · 10 m away+ Visit", "Railway poolVedder River · 56 km away+ Visit"], 1, null]);
+  });
+});
+
 describe("review fixes (T1315)", () => {
   it("a water that cannot be read is reported and said, the pick stays open and can be tapped again (never a stuck 'No water picked')", async () => {
     const { setFailureSink } = await import("@app/core");
@@ -475,7 +501,7 @@ describe("review fixes (T1315)", () => {
     expect(scrolling).toEqual([]);
   });
 
-  it("the permission is read on open and again each time the app comes back to the front; the location itself is not read until the row is pressed", async () => {
+  it("the permission is read on open and again each time the app comes back to the front; granted, the fix is read ONCE (never again on a return)", async () => {
     let asked = 0, read = 0;
     const locate: Locate = { permission: async () => { asked++; return "granted"; }, here: async () => { read++; return { lat: 49.1, lon: -121.9 }; } };
     mount({ locate });
@@ -488,7 +514,7 @@ describe("review fixes (T1315)", () => {
     visibility("hidden");
     visibility("visible");
     await settle();
-    expect([opened, [asked, read]]).toEqual([[1, 0], [2, 0]]);
+    expect([opened, [asked, read]]).toEqual([[1, 1], [2, 1]]);
   });
 
   it("At my location far outside B.C.: nothing starts, the far line (with 'only while the app is open') is said, step 1 stays", async () => {

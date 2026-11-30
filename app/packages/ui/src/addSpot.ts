@@ -42,6 +42,8 @@ export interface AddSpotOptions extends CaptureOptions {
   locate: Locate | null;
   /** A count that goes up each time the app returns to the front: the permission is read again. */
   resumed?: number;
+  /** The app's last known fix (the map's my-location), if it holds one: used to order the saved spots before any read. */
+  lastFix?: LatLon | null;
   /** The folders to offer (the folders file's list); throws when it cannot be read. Absent: none. */
   loadFolders?: () => Folder[];
   /** Awaited: a rejection is shown and the page stays as it is. */
@@ -146,8 +148,10 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
 
   /*
    * The phone's permission, read without a prompt — on open and each time the app comes back to the front (`o.resumed`: the
-   * reader may have changed it in Settings meanwhile). The location itself is read ONLY when the reader presses At my
-   * location ("uses the phone's location once"); the saved spots then say how far they are from that fix, else nothing.
+   * reader may have changed it in Settings meanwhile). Where it is ALREADY granted, the fix is taken once (the map's last
+   * known one when the app holds it, else one read) to order the saved spots nearest first and say how far; never asking,
+   * never moving the reader or setting the point (only the At my location row does that, when pressed). Not granted: no
+   * read and no distances.
    */
   const locate = o.locate;
   useEffect(() => {
@@ -157,6 +161,16 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
                              (e) => { reportFailure(e); if (alive) setPermission("unavailable"); });
     return () => { alive = false; };
   }, [locate, o.resumed]);
+
+  const lastFix = o.lastFix ?? null;
+  useEffect(() => {
+    if (permission !== "granted" || !locate || here !== null) return;
+    if (lastFix) { setHere({ lat: lastFix.lat, lon: lastFix.lon }); return; }
+    let alive = true;
+    locate.here().then((f) => { if (alive) setHere({ lat: f.lat, lon: f.lon }); },
+                       (e) => { reportFailure(e); });          // no distance is said (never a guess); a refusal is not reported
+    return () => { alive = false; };
+  }, [permission, locate, here, lastFix]);
 
   // An answer that arrives after the reader moved on (another way, another step, left) is dropped
   const moved = useRef(0);
