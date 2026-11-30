@@ -62,9 +62,14 @@ step's output; nothing is promoted unless every step and the vintage check pass)
    cutover). Compare two releases' answers with `python -m pipeline.tools.audit.answers_diff <A> <B>` (T809; reads across
    the cutover).
 6. `card_check` — `deliver/answers/card_check.py`: every number on every card proved (problems must be 0).
-7. `store` — `deliver/store/` → `regs.sqlite` in staging only (P20: never kept; `--debug-json` keeps a copy).
+7. `store` — `deliver/store/` → `regs.sqlite` in staging only (P20: never kept; `--debug-json` keeps a copy). Then
+   `lake_facts` (`deliver/lake_facts.py` → `lake-facts.bin`) and (T1332) `water_facts` (`deliver/water_facts.py`: the
+   facts stage's sidecar, `--facts DIR` or `GENERATED.water_facts/<atlas>`, refused when partial, overridden or another
+   atlas's; item_id → this bundle's ords; a lake with no surveyed depth takes the chart's deepest line from lake-facts →
+   `water-facts.bin`, `water-facts-osm.bin`, `water-facts-cabd.bin`, the layout `atlas/water_facts/schema.py`'s).
 8. `release` — `deliver/release/` (`build.py`, `paint.py`, `shards.py`, `manifest.py`) → the shipped set: paint,
-   access, core, near, water, `regs-<region>` ×9, `regs-sid`, conditions, flow-area, salmon (T211: DFO salmon per chain
+   access, core (+ T1332 `meta.items_digest`), near, water, `regs-<region>` ×9, `regs-sid`, conditions, flow-area,
+   lake-facts, water-facts ×3 (T1332, OPTIONAL, pinned to handles + items digest), salmon (T211: DFO salmon per chain
    and day, `deliver/salmon.py`; placed by the reach run's `dfo_salmon.jsonl.gz`, `atlas/reach/dfo_salmon.py`; T573: a place's closed areas are
    locations of their own, `regs/dfo_salmon/closures.build_pieces` / `resolve_closures`; T761: a "rest of" place —
    its bounds and listed places `regs/dfo_salmon/entries.rest_listing` / `answers_before`, bound by `atlas/reach/build._build_rest`,
@@ -89,8 +94,8 @@ step's output; nothing is promoted unless every step and the vintage check pass)
 | DFO salmon | `regs/dfo_salmon/` | [`README`](../regs/dfo_salmon/README.md) |
 | gauge matches | `gauges/generate/` (`match.py`, `promote.py`) | REVIEWED data: promote station by station (AGENTS 38) |
 | live gauge feed | `gauges/feed/publish.py` (+ `forecast.py`, `change.py`, `notify.py`) | the feed the app polls; `scripts/dev-build.sh`, `scripts/update-hydat.sh` |
-| generated app code | `tools/emit/` (`calendar`, `gauge_policy`, `pack`) + `deliver/answers/model --check` | `--check` in `pnpm check` and CI |
-| the mini release | `tools/mini_release.py` (+ `fixtures/mini/`, `deliver/export/claims.py`) | T667 slice 8: the real chain atlas → release on an invented world, no live data; `--check` (CI) / `--write` keep `app/packages/data/dev/mini-release/`; the export held to the mini corpus's own claims (`--claims`) |
+| generated app code | `tools/emit/` (`calendar`, `gauge_policy`, `pack`, `water_facts`: T1332's contract + its shared fixture `app/fixtures/water-facts/`) + `deliver/answers/model --check` | `--check` in `pnpm check` and CI |
+| the mini release | `tools/mini_release.py` (+ `fixtures/mini/`, `deliver/export/claims.py`) | T667 slice 8: the real chain atlas → release on an invented world, no live data; `--check` (CI) / `--write` keep `app/packages/data/dev/mini-release/`; the export held to the mini corpus's own claims (`--claims`); (T1332) its water facts invented (`fixtures/mini/water_facts.json`, stage `facts_invented` through the facts stage's writer), packed by the real `water_facts` step |
 | water rules map | `tools/water_map/` (`python -m pipeline.tools.water_map "<water>" [--mode salmon\|freshwater\|both] [--date] [--release] [--focus KM-KM]`) | T853: the Nass-style labelled PNG of any water's system from a release on disk (answers via `province_store` + `encode.tap`, salmon via `decode_files`, lines from the tile layers); read-only, writes PNGs to `--out` |
 | audits | `tools/audit/` (`build_parity.py`, `check_curated.py` — `--waters` is the fast hand-edit check, the build's first step, …) | read-only reports |
 | basemap | `deliver/tiles/basemap.py` (+ `basemap_roads.py`) | the OSM ground: clip, filter to what the style draws (T85, T202), cap at z13 with the z13 roads rebuilt from z14 so trail/FSR names survive (T202; zoom audit gates the build), release as `data/release/basemap/<id>/` + `tiles/basemap.meta.json` (T75); the release names it |

@@ -48,6 +48,8 @@ FIXTURE = REPO_ROOT / "pipeline" / "tests" / "fixtures" / "mini"
 WORLD = FIXTURE / "world.json"
 CURATED_TREE = FIXTURE / "curated"
 CLAIMS = FIXTURE / "claims.json"
+#: (T1332) the invented water facts (sidecar rows by item_id), written through the facts stage's own writer
+WATER_FACTS = FIXTURE / "water_facts.json"
 FORMAT = "mini-world/1"
 
 #: FWA's full watershed code is 21 groups: the root then 20 six-digit groups, zero-padded
@@ -475,6 +477,7 @@ def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[st
     atlas, reaches, tiles, d, fed = out / "atlas", out / "reaches", out / "tiles", out / "deliver", out / "fed"
     b = str(d / "bundle.sqlite")
     dlv = py + ["pipeline.deliver"]
+    facts = out / "facts"
     return [
         ("atlas", py + ["pipeline.atlas.build", "--gpkg", str(fwa), "--coast-gpkg", str(coast), "--full",
                         "--no-gauge-splits", "--out", str(atlas)]),
@@ -482,6 +485,9 @@ def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[st
         ("check_curated", py + ["pipeline.tools.audit.check_curated", "--waters", "--registry",
                                 str(atlas / "registry.json")]),
         ("reach", py + ["pipeline.atlas.reach.cli", "--build", str(atlas), "--out", str(reaches)]),
+        # (T1332) the water facts sidecar: the facts stage's builders read fetched sources the mini world has none of, so
+        # the invented rows (`fixtures/mini/water_facts.json`) go through the stage's own writer, linked on this atlas
+        ("facts_invented", py + ["pipeline.tools.mini_release", "--facts-sidecar", str(atlas), str(facts)]),
         ("tiles", py + ["pipeline.deliver.tiles", "--build", str(atlas), "--gpkg", str(fwa), "--out", str(tiles),
                         "--reaches", str(reaches),
                         "--no-archive", "--no-release", "--obstacles", str(fwa.parent / "obstacles.gpkg")]),
@@ -500,12 +506,43 @@ def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[st
         # (T1269) the lake facts from the tiles' placed depth lines (`deliver all`'s own step)
         ("lake_facts", dlv + ["lake_facts", "--bundle", b, "--tiles", str(tiles), "--build", str(atlas),
                               "--out", str(d / "lake-facts.bin")]),
+        # (T1332) the water facts packed against the bundle's ords (`deliver all`'s own step)
+        ("water_facts", dlv + ["water_facts", "--bundle", b, "--lake-facts", str(d / "lake-facts.bin"),
+                               "--facts", str(facts), "--out-dir", str(d)]),
         ("release", dlv + ["release", "--bundle", b, "--store", str(d / "regs.sqlite"), "--status-index",
                            str(d / "status_index.bin"), "--export-dir", str(d), "--out-root", str(out / "release"),
-                           "--lake-facts", str(d / "lake-facts.bin"), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
+                           "--lake-facts", str(d / "lake-facts.bin"), "--water-facts", str(d), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
                            "--no-synopsis", "--source", str(fed / "source"),
                            "--dfo-rules", str(fed / "feeds" / "dfo_salmon" / "rules")]),
     ]
+
+
+def write_facts_sidecar(atlas: Path, out: Path, rows_file: Path = WATER_FACTS) -> Path:
+    """(T1332) The mini world's facts sidecar: the invented rows of `rows_file` held to the contract (`check_rows`, as
+    the stage's runner holds every builder's) and written by the stage's own writer, linked on `atlas` (its handles and
+    registry), so `deliver water_facts` refuses or packs it exactly as it would the build's."""
+    from pipeline.atlas.water_facts import schema as S
+    from pipeline.atlas.water_facts.__main__ import write
+    from pipeline.atlas.water_facts.base import Built
+    from pipeline.atlas.water_facts.index import AtlasIndex
+    from pipeline.deliver.water_facts import sort_rows
+    doc = json.loads(Path(rows_file).read_text(encoding="utf-8"))
+    ix = AtlasIndex(atlas)
+    tables = {}
+    for t in S.TABLES:
+        rows = []
+        for r in doc["tables"].get(t.name, []):
+            v = list(r)
+            for i, c in enumerate(t.columns, 1):
+                if c.kind == "enum" and isinstance(v[i], str):
+                    v[i] = S.ENUMS[c.enum].index(v[i])
+            rows.append(tuple(v))
+        tables[t.name] = sort_rows(t, rows)
+    bad = [p for t in S.TABLES for p in S.check_rows(t, tables[t.name], ix.kind)]
+    if bad:
+        raise SystemExit(f"mini release: {rows_file} is not the contract's:\n  " + "\n  ".join(bad[:20]))
+    built = {b: Built({t.name: tables[t.name] for t in S.TABLES if t.builder == b}) for b in sorted({t.builder for t in S.TABLES})}
+    return write(Path(out), ix, built, {"sources_read": "", "invented": str(Path(rows_file).relative_to(REPO_ROOT))})
 
 
 def build(out: Path, stop_after: str | None = None, trace: Path | None = None) -> dict:
@@ -833,6 +870,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--twice", action="store_true", help="build twice (DIR/a, DIR/b) and refuse unless digests agree")
     ap.add_argument("--stop-after", help="stop after this stage (atlas, check_curated, reach, tiles, bundle, verdicts, status_index)")
     ap.add_argument("--inputs", type=Path, help="only write the FWA-shaped GeoPackages into this directory")
+    ap.add_argument("--facts-sidecar", nargs=2, type=Path, metavar=("ATLAS", "OUT"),
+                    help="(T1332) write the mini world's invented water facts sidecar, linked on ATLAS, into OUT")
     ap.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"),
                     help="digest two finished builds and refuse unless they agree (reads only)")
     ap.add_argument("--check", action="store_true",
@@ -848,6 +887,9 @@ def main(argv: list[str] | None = None) -> int:
             return (check if a.check else write)(a.release_dir, Path(t) / "build")
     if a.compare:
         return _compare(*(digests(d) for d in a.compare))
+    if a.facts_sidecar:
+        print(f"mini release: wrote {write_facts_sidecar(*a.facts_sidecar)}")
+        return 0
     if a.inputs:
         fwa, coast = write_inputs(a.inputs)
         print(f"wrote {fwa} ({fwa.stat().st_size:,} B) and {coast} ({coast.stat().st_size:,} B)")

@@ -1,5 +1,5 @@
 """python -m pipeline.deliver.release [--bundle FILE] --store FILE [--status-index FILE] [--export-dir DIR]
-                                    [--out-root DIR] [--data-release ID] [--lake-facts FILE]
+                                    [--out-root DIR] [--data-release ID] [--lake-facts FILE] [--water-facts DIR]
                                     [--tiles DIR] [--tiles-release-root DIR] [--reports DIR] [--previous DIR]
 
 Writes `<out-root>/<data_release>/` (default `data/release/`), prints the sizes and fails on a size gate."""
@@ -39,6 +39,10 @@ def main(argv=None) -> int:
     ap.add_argument("--lake-facts", type=Path, default=None,
                     help="(T1269) the lakes/2 file `deliver all`'s lake_facts step wrote (pipeline/deliver/lake_facts.py), "
                          "shipped as `lake-facts`; none given: the release ships none")
+    ap.add_argument("--water-facts", type=Path, default=None,
+                    help="(T1332) the directory `deliver all`'s water_facts step wrote water-facts.bin, "
+                         "water-facts-osm.bin and water-facts-cabd.bin into (pipeline/deliver/water_facts.py); none "
+                         "given: the release ships none")
     ap.add_argument("--synopsis", type=Path, default=None,
                     help="the synopsis PDF this release ships for the highlighted 'open the PDF' (T215; default: the repo copy)")
     # (T667 slice 8) a release cut for tests on invented data (the mini release) names its fetched inputs and ships no
@@ -81,7 +85,7 @@ def main(argv=None) -> int:
     handles = dict(sqlite3.connect(f"file:{a.bundle}?mode=ro", uri=True).execute("SELECT k, v FROM meta"))[
         "section_handles"]
     d = B.build(bundle=a.bundle, store=a.store, status_index=a.status_index, export_dir=a.export_dir,
-                out_root=a.out_root, data_release=a.data_release, lakes=a.lake_facts,
+                out_root=a.out_root, data_release=a.data_release, lakes=a.lake_facts, water_facts=a.water_facts,
                 synopsis=syn if syn is not None and syn.exists() else None, reports=a.reports, previous=a.previous,
                 tiles=tiles_block(a.tiles_release_root, handles, a.tiles / "atlas.meta.json"),
                 # T75: the released basemap (its sidecar beside the tiles), so a native install can fetch the ground

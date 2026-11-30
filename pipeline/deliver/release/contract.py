@@ -10,6 +10,7 @@ from __future__ import annotations
 from pipeline.deliver import lake_facts as LF
 from pipeline.deliver import method as METHOD
 from pipeline.deliver import salmon as SALMON
+from pipeline.deliver import water_facts as WF
 from pipeline.deliver.release import packed as PACKED
 from pipeline.deliver.release import paint as PAINT
 from pipeline.deliver.release import shards as SH
@@ -63,7 +64,10 @@ def region_tables(sections=()) -> dict:
 #: (T679 #8) `flow-own` too: built only once `packed.SHIP_OWN_GAUGE_FLAG` is on; its absence is "decide as before".
 #: (T973) `cw-through` too: app 0.8.4 reads it; an older app's contract does not know it, so it reads nothing new and
 #: never shows a carried unit as a plain requirement. Absent: no "may need" note anywhere.
-OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through"})
+#: (T1332) the water facts' three files (one per licence, `water_facts.FILES`): `deliver all`'s water_facts step builds
+#: them into every release from now; optional so an app built before them still reads the release, and each read by its
+#: presence in the manifest (the app's `waterFacts`), never by catching an error.
+OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES})
 
 #: {file: {"format", "kind": "sqlite" | "bin", "tables": {table: [columns]}}}
 FILES = {
@@ -88,6 +92,9 @@ FILES = {
     "access": {"format": PAINT.ACCESS_FORMAT, "kind": "bin", "tables": {}},
     # (T1269) the lake modes' values: per lake section, survey state and last stocked day (pipeline/deliver/lake_facts.py)
     LF.RELEASE_FILE: {"format": LF.FORMAT, "kind": "bin", "tables": {}},
+    # (T1332) the water facts, per water (core `item.ord`), one file per licence (OGL + CC0, ODbL, CC BY-NC-SA): the
+    # contract is pipeline/atlas/water_facts/schema.py, the writer pipeline/deliver/water_facts.py
+    **{f: {"format": WF.FORMATS[f], "kind": "bin", "tables": {}} for f in WF.FILES},
     # (T211) the DFO salmon: per chain of DFO locations and day, the species' verdicts, gear lines and map status; each
     # placed section's chain (a section in no run: the UNLISTED chain, closed). The Salmon card and the Salmon colouring.
     "salmon": {"format": SALMON.FORMAT, "kind": "bin", "tables": {}},
@@ -293,6 +300,10 @@ UNITS = {
              "(sid ascending) LEB128 sid delta, u8 survey (0 none, 1 sheet, 2 digitised), LEB128 stocked day+1 "
              "(0 never), LEB128 deepest charted line in cm (0 none), LEB128 survey year (0 unknown), u8 chart units "
              "(0 none, 1 metres, 2 feet); days since 1900-01-01 (pipeline/deliver/lake_facts.py)",
+    **{f: f"{WF.FORMATS[f]}: 'BCWF', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, LEB128 n_items, "
+          "the string table, then per table (its id in the file) the ord column and every column in its least-gzip coding; "
+          "the layout and every table's columns and units: pipeline/atlas/water_facts/schema.py (pipeline/deliver/water_facts.py)"
+       for f in WF.FILES},
     "salmon": "salmon/4: 'BCSA', u8 4, 8 bytes section_handles, u32le JSON length + UTF-8 JSON (credit, default, "
               "regions (+ the header notes, the bucket's quota tree, T356 shared + sizes), verdicts (+ T332 an open day's "
               "quota tree, T356 c a header closure; u 1: both regions' words, no number; T796 f 1 on a closed verdict from "

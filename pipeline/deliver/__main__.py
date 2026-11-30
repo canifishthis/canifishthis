@@ -9,7 +9,9 @@
     python -m pipeline.deliver store [--bundle FILE] [--export-dir DIR] [--out FILE] [--blobs CODEC]
     python -m pipeline.deliver export [--bundle FILE] [--out FILE]
     python -m pipeline.deliver lake_facts [--bundle FILE] [--tiles DIR] [--build DIR] [--out FILE]
+    python -m pipeline.deliver water_facts --lake-facts FILE [--bundle FILE] [--facts DIR] --out-dir DIR
     python -m pipeline.deliver all --out-dir DIR [--build DIR] [--reaches DIR] [--entries DIR] [--tiles DIR] [--debug-json]
+                                            [--facts DIR]     (T1332: the water facts sidecar's directory)
                                             [--hold-latest]   (T408: the new release waits in CANDIDATE)
                                             [--no-step-cache] (T522: run every step; default reuses unchanged ones)
 
@@ -169,12 +171,15 @@ def canonical_homes(debug: bool = False) -> dict:
     has no home (P20): it is kept only with `debug` (`--debug-json`), at `store.DEBUG_OUT`."""
     from pipeline.deliver.answers.card_check import STAMP_NAME
     from pipeline.deliver.store import DEBUG_OUT
+    from pipeline.deliver import water_facts as WF
     from pipeline.deliver.export.contract import OUT as _EXPORT_OUT
     b, r = GENERATED.bundle, _EXPORT_OUT.parent
     return {"bundle.sqlite": b / "bundle.sqlite", "verdicts.sqlite": b / "verdicts.sqlite",
             "status_index.bin": b / "status_index.bin",
             # (T1269) the release's `lake-facts` (the Depth colouring's survey values), beside the bundle it was cut against
             "lake-facts.bin": b / "lake-facts.bin",
+            # (T1332) the release's three water facts files, beside the bundle whose ords they are keyed by
+            **{WF.bin_name(f): b / WF.bin_name(f) for f in WF.FILES},
             # (owner 2026-10-29) the continuation links the gate held, beside the bundle that listed them
             "continuations_held.json": b / "continuations_held.json",
             "ui-rules-export.json": _EXPORT_OUT, "ui-rules-guide.json": r / "ui-rules-guide.json",
@@ -255,6 +260,13 @@ def _all(a) -> int:
         # placed depth lines THESE tiles drew (their placed set, `tiles.__main__.placed_home`), cut against this bundle
         _step(["lake_facts", "--bundle", str(bundle), "--tiles", str(a.tiles or GENERATED.tiles),
                *(["--build", str(a.build)] if a.build else []), "--out", str(d / "lake-facts.bin")])
+        # (T1332) THE WATER FACTS: the facts stage's sidecar packed against THIS bundle's ords, the lakes with no
+        # surveyed depth taking the chart's deepest line from the lake facts just written. NOT a reused step (as
+        # lake_facts): it reads the sidecar through SQLite, which the recorder cannot key, and it takes seconds; the
+        # build's deliver stage is keyed by the sidecar's content (`build.facts_digest`). No --facts: the sidecar of the
+        # atlas the bundle names (`water_facts_dir`), resolved by the step from the bundle it packs against.
+        _step(["water_facts", "--bundle", str(bundle), "--lake-facts", str(d / "lake-facts.bin"),
+               *(["--facts", str(a.facts)] if getattr(a, "facts", None) else []), "--out-dir", str(d)])
         # THE SHIPPED SET (P08): data/release/<data_release>/, from the files just made
         rel_root = (dest / "release") if dest else ROOTS.release
         tiles = ["--tiles", str(a.tiles), "--tiles-release-root", str(rel_root)] if a.tiles else []
@@ -263,7 +275,8 @@ def _all(a) -> int:
         prev = previous_args(rel_root)
         _step(["release", "--bundle", str(bundle), "--store", str(d / "regs.sqlite"), "--status-index",
                str(d / "status_index.bin"), "--export-dir", str(d), "--out-root", str(d / "release"),
-               "--reports", str(reports), "--lake-facts", str(d / "lake-facts.bin"), *tiles, *prev])
+               "--reports", str(reports), "--lake-facts", str(d / "lake-facts.bin"), "--water-facts", str(d),
+               *tiles, *prev])
         # (T202) THE BASEMAP THE RELEASE NAMES LIVES BESIDE THE RELEASES (data/release/basemap/<id>/, T75), not in this
         # staging folder, which holds only the new r-* folder. The vintage check resolves the manifest's basemap url
         # under the staging release, so it is shown the released basemaps there; only r-* folders are promoted below.
@@ -323,6 +336,20 @@ def _all(a) -> int:
         return 0
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def water_facts_dir(bundle: Path) -> Path:
+    """(T1332) The facts stage's home for the atlas `bundle` was cut from (`GENERATED.water_facts / <its build name>`,
+    the bundle's `meta.build`): where `water_facts` reads the sidecar when no --facts names one. Not checked here: the
+    step refuses a missing or another atlas's sidecar, naming the command that makes it."""
+    import sqlite3
+    from pipeline.common import section_handles as SHD
+    con = sqlite3.connect(f"file:{bundle}?mode=ro", uri=True)
+    try:
+        meta = dict(con.execute("SELECT k, v FROM meta"))
+    finally:
+        con.close()
+    return Path(GENERATED.water_facts) / SHD.build_of_bundle(meta).name
 
 
 def previous_args(rel_root: Path) -> list:
@@ -396,6 +423,14 @@ def main(argv=None) -> int:
     lf.add_argument("--build", type=Path, default=None,
                     help="the atlas whose handle table the bundle carries (default: the bundle's own, meta.build)")
     lf.add_argument("--out", type=Path, default=GENERATED.bundle / "lake-facts.bin")
+    wf = sub.add_parser("water_facts", help="(T1332) the release's three water facts files from the facts sidecar, "
+                                            "keyed by the bundle's ords (pipeline/deliver/water_facts.py)")
+    wf.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
+    wf.add_argument("--lake-facts", type=Path, required=True,
+                    help="the same release's lake-facts (lakes/2): a lake with no surveyed depth takes its chart's")
+    wf.add_argument("--facts", type=Path, default=None,
+                    help="the facts sidecar's directory (default: GENERATED.water_facts/<the bundle's atlas name>)")
+    wf.add_argument("--out-dir", type=Path, required=True, help="where water-facts[-osm|-cabd].bin are written")
     sub.add_parser("release", help="the shipped set: data/release/<data_release>/ (P08); its own flags: "
                                    "python -m pipeline.deliver.release --help")
     st = sub.add_parser("store", help="the regs store (regs.sqlite) from the answers + export pair — a debug copy: "
@@ -425,6 +460,8 @@ def main(argv=None) -> int:
     al.add_argument("--debug-json", action="store_true",
                     help="also keep the regs store the release was cut from (regs.sqlite: in --out-dir, else "
                          "pipeline.deliver.store.DEBUG_OUT); by default none is kept (P20)")
+    al.add_argument("--facts", type=Path, default=None,
+                    help="(T1332) the water facts sidecar's directory (default: GENERATED.water_facts/<atlas name>)")
     al.add_argument("--no-step-cache", action="store_true",
                     help="(T522) run every step and keep none (default: a step whose inputs are unchanged is reused "
                          "from <out-dir parent or data/generated>/deliver-cache)")
@@ -434,7 +471,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.step in (None, "all"):
         if a.step is None:
-            a.build = a.reaches = a.entries = a.tiles = None
+            a.build = a.reaches = a.entries = a.tiles = a.facts = None
             a.out_dir = None
             a.debug_json = False
             a.hold_latest = False
@@ -490,6 +527,19 @@ def main(argv=None) -> int:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_bytes(raw)
         print(f"pipeline.deliver lake_facts: {json.dumps(rep, sort_keys=True)} -> {a.out}")
+    elif a.step == "water_facts":
+        import json
+        from pipeline.atlas.water_facts.schema import SIDECAR_NAME
+        from pipeline.deliver import water_facts as WF
+        facts = a.facts if a.facts is not None else water_facts_dir(a.bundle)
+        try:
+            out, rep = WF.make(bundle=a.bundle, sidecar=Path(facts) / SIDECAR_NAME, lake_facts=a.lake_facts)
+        except WF.WaterFactsError as e:
+            raise SystemExit(f"pipeline.deliver water_facts: {e}")
+        a.out_dir.mkdir(parents=True, exist_ok=True)
+        for f, raw in out.items():
+            (a.out_dir / WF.bin_name(f)).write_bytes(raw)
+        print(f"pipeline.deliver water_facts: {json.dumps(rep, sort_keys=True)} -> {a.out_dir}")
     return 0
 
 

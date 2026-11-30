@@ -162,6 +162,17 @@ export const TROUT_FIXTURE_ROOT = resolve(__dirname, "../../../../../fixtures/tr
 export const openTroutFixture = (tamper: ReleaseTamper = {}): ReleaseLoader =>
   openReleaseDir(regsFixtureDir(join(TROUT_FIXTURE_ROOT, "regs-release")), tamper);
 
+/**
+ * (T1332) THE WATER FACTS SHARED FIXTURE (`app/fixtures/water-facts/`, written by `python -m pipeline.tools.emit.water_facts`
+ * from its `input.json`, never by hand): the three release files the pipeline's encoder writes, and `expected.json`, what
+ * the app's decoder must make of them (the pipeline's `test_water_facts.py` holds the encoder to the same bytes).
+ */
+export function waterFactsFixture(): { bytes(file: string): Uint8Array; expected: unknown } {
+  const root = resolve(__dirname, "../../../../../fixtures/water-facts");
+  return { bytes: (file) => new Uint8Array(readFileSync(join(root, `${file}.bin`))),
+           expected: JSON.parse(readFileSync(join(root, "expected.json"), "utf8")) as unknown };
+}
+
 /** (T369) One stream section's line as the fixture lists it: [handle, stream key, from m, to m). */
 export type LineRow = readonly [number, number, number, number];
 

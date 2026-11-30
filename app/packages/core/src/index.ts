@@ -20,6 +20,8 @@ export * from "./status";
 export * from "./statusIndex";
 export * from "./access";
 export * from "./lakeFacts";
+// (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
+export * from "./waterFacts";
 export * from "./salmon";
 export * from "./salmonFeed";
 export * from "./salmonIssues";
