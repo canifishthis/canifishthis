@@ -382,7 +382,8 @@ What: ECCC hydrometric stations and HYDAT (data/source/bc_hydrometric_stations.j
       and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts.
 {_lic("OGL-Canada-2.0")}
 {_words("OGL-Canada-2.0")}
-Note: DFO's salmon regulation pages are not under this licence: item 17.""", ("OGL-Canada-2.0",)),
+Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
+      regulation pages" below.""", ("OGL-Canada-2.0",)),
     NoticeSection("cities", "City open-data licences (stream layers and local names)", f"""\
 Where: data/source/municipal/ (abbotsford_streams, burnaby_waterways, port_moody_esa_streams,
        squamish_watercourses .geojson) and data derived from them under data/curated/waters/.
@@ -409,9 +410,9 @@ Note: the permission covers use in the free app; it is not a licence to redistri
 What: data/source/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
       2026-11-27 (its revision of 2026-08-25; fetch record beside it).
-Terms: Crown copyright, Province of British Columbia ({BC_COPYRIGHT}). No licence was found for the PDF itself.
-       UNRESOLVED: it is NOT known to be under the OGL-BC; do not assume it is. The copy is not byte-identical to
-       the gov.bc.ca file.""", ("BC-Copyright",)),
+Terms: Crown copyright, Province of British Columbia ({BC_COPYRIGHT}).
+       No licence was found for the PDF itself. UNRESOLVED: it is NOT known to be under the OGL-BC; do not assume
+       it is. The copy is not byte-identical to the gov.bc.ca file.""", ("BC-Copyright",)),
     NoticeSection("lucide", "Lucide icons -- ISC licence", f"""\
 What: 18 icon paths copied into app/packages/ui-native/src/icons.tsx.
 Where: app/LICENSES/lucide.txt (lucide-static v0.460.0).
