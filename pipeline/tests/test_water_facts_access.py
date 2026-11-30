@@ -168,9 +168,10 @@ def test_osm_points_and_parks_shapes():
 #: launches and roads here: a point in reach of an atlas lake and of an unlisted pond or marsh is the lake's (191 Rec
 #: Sites points the lane left unmatched, by name all right: "Buckhorn Lake" at Buckhorn Lake), streams by the atlas's
 #: own sections. Fewer park campgrounds: BC Parks is tied by OGL data only (the lane's "clean option").
-MEASURED = {("launch", "lake"): 669, ("launch", "stream"): 70, ("road", "lake"): 721, ("road", "stream"): 190,
+#: Marinas 9 / 6 since review (lane 23 / 9): a marina needs a public signal and a club's is members-only.
+MEASURED = {("launch", "lake"): 657, ("launch", "stream"): 65, ("road", "lake"): 721, ("road", "stream"): 190,
             ("camp", "lake"): 766, ("camp", "stream"): 147, ("dock", "lake"): 175, ("dock", "stream"): 25,
-            ("marina", "lake"): 22, ("marina", "stream"): 13}
+            ("marina", "lake"): 9, ("marina", "stream"): 6}
 TOLERANCE = 0.05
 FACTS_HINT = "python -m pipeline build (the facts stage: python -m pipeline.atlas.water_facts)"
 
