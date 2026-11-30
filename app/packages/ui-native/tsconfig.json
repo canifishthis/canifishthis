@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "outDir": "dist", "rootDir": "src", "jsx": "react-jsx" },
-  "include": ["src", "src/regs/fixtures/*.json", "src/water/fixtures/*.json"]
+  "include": ["src", "src/regs/fixtures/*.json", "src/water/fixtures/*.json", "src/info/fixtures/*.json"]
 }
