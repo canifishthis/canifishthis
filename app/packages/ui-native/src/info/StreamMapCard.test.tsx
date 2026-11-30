@@ -27,7 +27,7 @@ const STEM = mainStem([
   { sid: 56959, blk: 1, from: 4306, to: 15599, length: 11293 }, { sid: 56960, blk: 1, from: 15599, to: 15699, length: 100 },
   { sid: 56961, blk: 1, from: 15699, to: 39231, length: 23532 }, { sid: 349, blk: 2, from: 0, to: 900, length: 900 },
 ]);
-const RIVER = { size_word: "river", order: 5, length: 39.9, drainage: null, mouth_elev: 1, source_rise: 600, aug_temp_mouth: null,
+const RIVER: NonNullable<WaterFactsOf["stream"]> = { size_word: "river", order: 5, length: 39.9, drainage: null, mouth_elev: 1, source_rise: 600, aug_temp_mouth: null,
                 aug_temp_warmest: null };
 const ENGLISHMAN = facts({
   stream: RIVER,
