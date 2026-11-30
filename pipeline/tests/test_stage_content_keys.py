@@ -208,7 +208,7 @@ def test_every_stage_is_guarded():
     """A new build stage, or a new mini chain stage, is placed here or the guard says so."""
     assert set(STAGE_MODULES) | set(NOT_GUARDED) == set(B.STAGES) | {"atlas"}
     from pipeline.tools import mini_release as M
-    names = [n for n, _ in M.stage_commands(Path("o"), Path("f"), Path("c"))]
+    names = [n for n, _ in M.stage_commands(Path("o"), Path("s"))]
     placed = [n for ns in _mini_stages().values() for n in ns] + list(NOT_A_STAGE)
     assert sorted(names) == sorted(placed)
     assert set(B.NOT_CONTENT_KEYED) == set(STAGE_MODULES) - {"atlas"}

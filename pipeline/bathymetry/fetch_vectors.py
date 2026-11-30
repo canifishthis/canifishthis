@@ -1,8 +1,8 @@
 """Fetch the Province's 2001 vector depth files (zips of ArcInfo `.e00`) into `SOURCE.bathymetry_vectors` (T634 item 3;
 T1267: the git-ignored source folder, its committed sha256 list `SOURCE.bathymetry_vectors_sha256`).
 
-WHAT IS FETCHED. Every sheet the sheet layer (`WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW`, our gpkg layer
-`bathymetry_polygons`) flags `VECTORIZED_FLAG = Y`. Two names are tried per sheet: the layer's own `VECTOR_FILE_URL`
+WHAT IS FETCHED. Every sheet the sheet layer (`WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW`, our source layer
+`bathymetry_sheet_footprints`) flags `VECTORIZED_FLAG = Y`. Two names are tried per sheet: the layer's own `VECTOR_FILE_URL`
 (it names sheet 1's zip for every sheet of a multi-sheet lake: 697 flagged sheets, 513 distinct URLs) and the zip named
 after the sheet's own image (`MAP_IMAGE_FILENAME`, 684 distinct). Both live on the same FIDQ address as the open PDFs.
 
@@ -33,13 +33,19 @@ BASE = "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename="
 AGENT = "Mozilla/5.0 (compatible)"
 PAUSE_S = 0.5
 REFUSED = {403, 429}
+#: (T1333) the chart sheets' footprints (BATH_SURVEY_MAP_SHEETS_SVW), a `SOURCE_LAYERS` name: codes, titles, zips, outlines
+SHEETS = "bathymetry_sheet_footprints"
 
 
-def sheets(gpkg: Path) -> list[dict]:
-    """Every flagged sheet, with both candidate zip names. Sorted, so a rerun walks the same order."""
+def sheets(source=None) -> list[dict]:
+    """Every flagged sheet, with both candidate zip names. Sorted, so a rerun walks the same order. `source`: the source
+    tree (default `SOURCE`, the configured root; `SOURCE.under(dir)` for another); a missing file or layer raises
+    naming its fetch (`require`)."""
     import fiona
+    from pipeline.common.curated import SOURCE
+    path, layer = (SOURCE if source is None else source).require(SHEETS)
     out = []
-    with fiona.open(gpkg, layer="bathymetry_polygons") as src:
+    with fiona.open(path, layer=layer) as src:
         for f in src:
             p = f["properties"]
             if p["VECTORIZED_FLAG"] != "Y":
@@ -109,7 +115,8 @@ def check_report(out: Path) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, help="defaults to SOURCE.bathymetry_vectors (git-ignored)")
-    ap.add_argument("--gpkg", type=Path, help="defaults to config fetch.output_gpkg")
+    ap.add_argument("--source", type=Path, default=None, metavar="DIR",
+                    help="the source tree whose sheet footprints name the zips (default: the configured source root)")
     ap.add_argument("--check", action="store_true", help="check the zips against the committed list; no network")
     ap.add_argument("--write-hashes", action="store_true",
                     help="rewrite the committed hash list from the zips on disk (a deliberate new fetch only)")
@@ -129,9 +136,7 @@ def main(argv=None) -> int:
         return 0
     if a.check:
         return check_report(out)
-    if a.gpkg is None:
-        a.gpkg = SOURCE.fwa_gpkg
-    rows = sheets(a.gpkg)
+    rows = sheets(SOURCE if a.source is None else SOURCE.under(a.source))
     out.mkdir(parents=True, exist_ok=True)
     _write_json(out / "sheets.json", rows)
     names = sorted({r["url_zip"] for r in rows} | {r["image_zip"] for r in rows})

@@ -18,8 +18,8 @@ off is kept, flagged `takes_a_coded_lake`. Two sheets on one lake are legitimate
 same chart code: Carp Lake and Mahood's two surveys today).
 
 Inputs: the 2001 vector zips (`SOURCE.bathymetry_vectors`, hash-checked; `--vec-dir` for another folder), the sheet list
-(`fetch_vectors.sheets(SOURCE.fwa_gpkg)`: zip -> codes, titles), the chart proposals (`GENERATED.bathymetry /
-proposals.json`: code -> candidate lakes) and the FWA lakes (`SOURCE.fwa_gpkg`).
+(`fetch_vectors.sheets(SOURCE)`: zip -> codes, titles), the chart proposals (`GENERATED.bathymetry /
+proposals.json`: code -> candidate lakes) and the FWA lakes (`contours.LAKE_LAYERS`, through `SOURCE.require`).
 Outputs, under `GENERATED.bathymetry` (machine output, rewritten freely):
     refit.json         the counts after each step, the lists, one row per sheet
     refit.csv          one row per sheet: classes before / after, rotation, mirror, scale, IoU, flags
@@ -65,19 +65,24 @@ REASONS = ("fitted_on_depth_line", "shore_joined_straight", "depth_lines_outside
 SETTLE_ROUNDS = 6
 
 
-def near_lakes_from(gpkg):
-    """(bounds, pad) -> wbk -> {"geom", "name", "layer"}: the FWA lakes (lakes + manmade layers) in the padded box,
-    each lake's parts joined."""
+def near_lakes_from(source):
+    """(bounds, pad) -> wbk -> {"geom", "name", "layer"}: the FWA lakes (`contours.LAKE_LAYERS`) of the source tree
+    `source` (`SOURCE`, or `SOURCE.under(dir)`) in the padded box, each lake's parts joined; `layer` is the lake's kind
+    (`propose.KIND`). A missing file or layer raises here, naming its fetch (`require`), before any box is read."""
+    from pipeline.bathymetry.contours import LAKE_LAYERS
+    from pipeline.bathymetry.propose import KIND
+    reads = [source.require(name) for name in LAKE_LAYERS]
+
     def near(bounds, pad):
         import pyogrio
         from shapely.ops import unary_union
         minx, miny, maxx, maxy = bounds
         bb = (minx - pad, miny - pad, maxx + pad, maxy + pad)
         got: Dict[int, dict] = {}
-        for layer in ("lakes", "manmade"):
-            df = pyogrio.read_dataframe(gpkg, layer=layer, bbox=bb, columns=["WATERBODY_KEY", "GNIS_NAME_1"])
+        for path, layer in reads:
+            df = pyogrio.read_dataframe(path, layer=layer, bbox=bb, columns=["WATERBODY_KEY", "GNIS_NAME_1"])
             for r in df.itertuples():
-                e = got.setdefault(int(r.WATERBODY_KEY), {"layer": layer, "g": [],
+                e = got.setdefault(int(r.WATERBODY_KEY), {"layer": KIND[layer], "g": [],
                                                           "name": r.GNIS_NAME_1 if isinstance(r.GNIS_NAME_1, str) else None})
                 e["g"].append(r.geometry)
         return {w: {"geom": unary_union(e.pop("g")), **e} for w, e in sorted(got.items())}
@@ -136,7 +141,7 @@ def job(j):
     from pipeline.common.curated import SOURCE
     rows = place_more._one((zpath, codes, cands, geoms))
     lakes = {w: wkb.loads(g) for w, g in geoms.items()}
-    near = near_lakes_from(SOURCE.fwa_gpkg)
+    near = near_lakes_from(SOURCE)
     shapes = {}
     for r in rows:
         if r.get("state") != "fitted":
@@ -505,7 +510,7 @@ def main(argv=None) -> int:
     zdir = a.vec_dir.expanduser() if a.vec_dir else vectors.default_folder()
     zips = zip_names(zdir)
     z2c, z2t = defaultdict(set), defaultdict(set)
-    for s in sheet_list(SOURCE.fwa_gpkg):
+    for s in sheet_list(SOURCE):
         z2c[s["image_zip"]].add(s["wbid"])
         if s.get("title"):
             z2t[s["image_zip"]].add(s["title"])

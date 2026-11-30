@@ -37,7 +37,7 @@ differently and comparing them invented mismatches (Jessie, Twin).
 OUTPUT: `GENERATED.bathymetry/proposals.json` (machine output, rewritten freely). The frozen file is written only
 by `pipeline.bathymetry.accept`, on the owner's word.
 
-    python -m pipeline.bathymetry.propose            # heavy-ish: reads the gpkg (via scripts/heavy.sh)
+    python -m pipeline.bathymetry.propose            # heavy-ish: reads the lake layers (via scripts/heavy.sh)
 """
 from __future__ import annotations
 
@@ -51,6 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
+from pipeline.bathymetry.fetch_vectors import SHEETS
 from pipeline.deliver.lake_facts import core
 
 NEAR_M = 100.0
@@ -60,6 +61,11 @@ CIRCULAR_SOURCES = frozenset({"bathymetry", "stocking"})
 #: layer (its outline, title or code) carries this flag; confirm before any production publish. The first pass's
 #: `in_open_table: false` HOLD is lifted: those ids take the normal rules.
 LICENCE_FLAG = "owner says OGL, catalogue says Access Only, unconfirmed"
+#: (T1333) the source layer a lake polygon is read from (`SOURCE_LAYERS`) -> its kind as the proposals and the fitters
+#: record it (`LakePoly.layer`, an offer's and a fitted lake's `layer`). The kinds are the names the layers had before
+#: the split, kept so that no proposal or placing written before it reads differently (`pipeline.atlas.fwa` keeps
+#: `manmade` as a kind the same way).
+KIND = {"lakes": "lakes", "manmade_waterbodies": "manmade", "wetlands": "wetlands"}
 _LEADING = re.compile(r"^(lake|l)\s+")
 
 
@@ -81,7 +87,7 @@ class SheetRow:
 
 @dataclass
 class LakePoly:
-    layer: str                     # lakes | manmade | wetlands
+    layer: str                     # its kind (`KIND`): lakes | manmade | wetlands
     code: str
     wbk: int
     gnis: Tuple[Tuple[Optional[int], Optional[str]], ...]
@@ -329,13 +335,16 @@ def _sheet_no(text: Optional[str]) -> Optional[int]:
     return int(m.group(1))
 
 
-def read_inputs(gpkg: Path, open_csv: Path):
-    """Sheets (layer + open table) and the FWA polygons carrying any chart code. Reads the 10 GB gpkg: minutes."""
+def read_inputs(source, open_csv: Path):
+    """Sheets (the `SHEETS` layer + the open table) and the FWA polygons carrying any chart code (the `KIND` layers),
+    from the source tree `source` (`SOURCE`, or `SOURCE.under(dir)`): a missing file or layer raises naming its fetch
+    (`require`). Reads the whole lake and wetland layers: minutes."""
     import fiona
     from shapely.geometry import shape
 
     sheets: List[SheetRow] = []
-    with fiona.open(gpkg, layer="bathymetry_polygons") as src:
+    path, layer = source.require(SHEETS)
+    with fiona.open(path, layer=layer) as src:
         for f in src:
             p = f["properties"]
             sheets.append(SheetRow(code=(p["WATERBODY_IDENTIFIER"] or "").strip() or None,
@@ -363,15 +372,16 @@ def read_inputs(gpkg: Path, open_csv: Path):
                                    in_layer=False, in_open=True, wsc=r["WATERSHED_CODE_WSA_50K"] or None))
     codes = {s.code for s in sheets if s.code}
     polys: List[LakePoly] = []
-    for layer in ("lakes", "manmade", "wetlands"):
-        with fiona.open(gpkg, layer=layer) as src:
+    for name, kind in KIND.items():
+        path, layer = source.require(name)
+        with fiona.open(path, layer=layer) as src:
             for f in src:
                 p = f["properties"]
                 code = (p["WATERBODY_KEY_GROUP_CODE_50K"] or "").strip()
                 if code not in codes:
                     continue
                 g = shape(f["geometry"])
-                polys.append(LakePoly(layer, code, int(p["WATERBODY_KEY"]),
+                polys.append(LakePoly(kind, code, int(p["WATERBODY_KEY"]),
                                       tuple((p[f"GNIS_ID_{k}"], p[f"GNIS_NAME_{k}"]) for k in (1, 2, 3)),
                                       g.area, g.bounds, p["WATERSHED_CODE_50K"]))
     return sheets, polys
@@ -395,7 +405,6 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="chart -> lake proposals (T634)")
     ap.add_argument("--release", type=Path, help="a release directory (default: the one data/release/LATEST names)")
     a = ap.parse_args(argv)
-    gpkg = SOURCE.fwa_gpkg
     from pipeline.deliver.release.manifest import live
     rel = a.release or live(ROOTS.release)
     cores = sorted(p for p in Path(rel).glob("core-*.sqlite.gz") if p.name.count("-") == 1)
@@ -407,9 +416,12 @@ def main(argv=None) -> int:
             shutil.copyfileobj(src, dst)
         app = read_app(db)
     variants = json.loads(Path(CURATED.waters.name_variants).read_text())
-    sheets, polys = read_inputs(gpkg, SOURCE / "wsa_bathymetry_maps.csv")
+    sheets, polys = read_inputs(SOURCE, SOURCE / "wsa_bathymetry_maps.csv")
     out = propose(sheets, polys, variants, app)
-    out["inputs"] = {"release": Path(rel).name, "gpkg": gpkg.name, "open_table": "wsa_bathymetry_maps.csv"}
+    # (T1333) each layer read, and its file under the source root (was the one-file gpkg's name, `gpkg`)
+    root = Path(SOURCE._dir())
+    out["inputs"] = {"release": Path(rel).name, "open_table": "wsa_bathymetry_maps.csv",
+                     "source": {n: Path(SOURCE.layer(n)[0]).relative_to(root).as_posix() for n in (SHEETS, *KIND)}}
     dest = accept.proposals_path("charts")
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(".tmp")

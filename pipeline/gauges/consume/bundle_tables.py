@@ -44,17 +44,19 @@ def hydat_station_names(hydat: Path, stations: list) -> dict:
         raise SystemExit(f"gauge names: {len(missing)} stations not in HYDAT (e.g. {missing[:3]})")
     return {s: got[s] for s in stations}
 
-def _area_model(gpkg: Path) -> AreaModel:
-    """Magnitude -> catchment area, fitted per basin from the named watersheds.
+def _area_model(source) -> AreaModel:
+    """Magnitude -> catchment area, fitted per basin from the named watersheds (the `named_watersheds` layer of the
+    source tree `source`, `SOURCE.under(data_dir)`; a missing file or layer raises naming its fetch).
 
     THE SAME 11,580 POLYGONS THE MAP ALREADY DRAWS, and the reason to fit against them
     rather than against the gauges is that they measure area directly instead of inferring
     it through a station's own catchment: 5.7 times the sample, and splittable by basin, so
     a wet coastal drainage and a dry plateau stop sharing one constant.
     """
-    with sqlite3.connect(f"file:{gpkg}?mode=ro", uri=True) as gp:
+    path, layer = source.require("named_watersheds")
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as gp:
         pts = [(a * 0.01, m, w) for a, m, w in gp.execute(
-            "SELECT AREA_HA, STREAM_MAGNITUDE, FWA_WATERSHED_CODE FROM watersheds "
+            f'SELECT AREA_HA, STREAM_MAGNITUDE, FWA_WATERSHED_CODE FROM "{layer}" '
             "WHERE AREA_HA > 0 AND STREAM_MAGNITUDE > 0 AND FWA_WATERSHED_CODE IS NOT NULL")]
     return fit_area_model(pts)
 
@@ -364,7 +366,7 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
         raise SystemExit("section_panel: gauge_stats is empty — clim.json carries no record "
                          "lengths")
     else:
-        model = _area_model(SOURCE.under(data_dir).fwa_gpkg)
+        model = _area_model(SOURCE.under(data_dir))
         # REGULATED STATIONS ARE PASSED THROUGH, NOT FILTERED OUT HERE.
         #
         # The regulation flag travels with the donor and `panel.eligible` decides what it
@@ -461,9 +463,9 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # shapes. The tile carries a bare `basin_id`; this is what turns it into a reading.
     try:
         from pipeline.gauges.consume.basins import gauged_groups, roster
-        from pipeline.deliver.tiles.basins import groups as _groups
+        from pipeline.deliver.tiles.basins import LAYER as _GROUPS, groups as _groups
 
-        _frame = _groups(str(SOURCE.under(data_dir).fwa_gpkg))
+        _frame = _groups(str(SOURCE.under(data_dir).require(_GROUPS)[0]))
         # EVERY station with a coordinate, live or not. Which of them is transmitting is the
         # feed's business and changes every half hour; this file must not encode it.
         #
