@@ -749,12 +749,12 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(JSON.parse(new TextDecoder().decode(fs.files.get(POINTER)!)).release).toBe(first.held.release);
       expect([...fs.files.keys()].some((k) => k.startsWith(`release/${m2.data_release}/`))).toBe(false);
       expect(fs.files.has("release/previous")).toBe(false);
-      // (T555 item 1, T585 F12) a rollback applied NOTHING: never "Updated to"; (T1330) the restart for an update (its
-      // resume note's set) names the refused release
+      // (T555 item 1, T585 F12) a rollback applied NOTHING: never "Updated to"; (T1330 review) every rollback names the
+      // refused release, a restart for an update (its resume note's set) or a cold start alike
       expect(back.applied).toBeNull();
-      expect(bootSaid({ booted: back, before: null })).toEqual({ kind: "nothing" });
-      expect(bootSaid({ booted: back, before: first.held }))
-        .toEqual({ kind: "not-applied", refused: m2.data_release, reason: back.rolledBack!.reason });
+      for (const before of [null, first.held])
+        expect(bootSaid({ booted: back, before }))
+          .toEqual({ kind: "not-applied", refused: m2.data_release, reason: back.rolledBack!.reason });
 
       // the next launch opens the old set as its own (nothing more to say), and the refused set is not fetched again
       const log: string[] = [];

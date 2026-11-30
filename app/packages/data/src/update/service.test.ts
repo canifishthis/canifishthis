@@ -14,7 +14,7 @@ import type { Held, Manifest } from "../manifest";
 import { MANIFEST_FORMAT } from "../pack.generated";
 import { checkObject } from "./check";
 import type { StageOutcome } from "../manifest";
-import { createUpdateService, phoneNetwork, releaseMoved, type FeedSpec, type UpdateStore } from "./service";
+import { createUpdateService, phoneNetwork, releaseMoved, UPDATE_POLICY, type FeedSpec, type UpdateStore } from "./service";
 import { installBytes } from "../release/install";
 import { createNet } from "../net";
 
@@ -464,6 +464,37 @@ describe("the release", () => {
     s.applied("r2", { from: "r1" });
     await s.check(); await flush();
     expect([staged, s.snapshot().release?.phase, s.snapshot().release?.target]).toEqual([[], "current", null]);
+    s.stop();
+  });
+
+  it("(T1330 review) a launch that went back from a release: never 'ready' again this session, named, nothing to restart onto", async () => {
+    // the phone rolled back from r2 for this launch only (IO, not a proven defect): r2 is still installed, so its stage
+    // answers "waiting" — before the fix that was "ready", the popup, and a restart on every return
+    const m1 = manifest("r1"), m2 = manifest("r2");
+    const o = origin({ [M]: JSON.stringify(m2) });
+    let back: (() => void) | null = null;
+    const c = clock();
+    const staged: string[] = [];
+    const s = createUpdateService({ feeds: [], fetch: o.fetch, now: c.now, timers: c.timers,
+      lifecycle: { subscribe: (on) => { back = on; return () => {}; } },
+      release: { manifestUrl: M, held: () => heldOf(m1),
+                 stage: async (m) => { staged.push(m.data_release); return { kind: "waiting" } as StageOutcome; } } });
+    const phases: string[] = [];
+    s.subscribe(() => { const r = s.snapshot().release; if (r && phases.at(-1) !== r.phase) phases.push(r.phase); });
+    // as App.tsx runs it: the boot's manifest seeds the service and it starts (a stage in flight), then the boot is said
+    s.seedRelease(m2);
+    s.start();
+    s.notApplied("r2", "the paint would not open");
+    await flush();
+    expect(s.snapshot().release).toMatchObject({ phase: "current", refused: "r2", target: null });
+    // a later return to the app, and a manual check: never staged again, never ready
+    c.advance(UPDATE_POLICY.foregroundAfterMs.release + 1);
+    back!();
+    await flush();
+    await s.check({ manual: true }); await flush();
+    expect(s.snapshot().release).toMatchObject({ phase: "current", refused: "r2" });
+    expect(phases).not.toContain("ready");
+    expect(staged.length).toBeLessThanOrEqual(1);              // at most the stage already in flight at the start
     s.stop();
   });
 

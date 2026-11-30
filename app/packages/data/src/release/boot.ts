@@ -582,10 +582,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
  *   applied       a set that replaced another was opened for the first time: the service is told (`applied`) and the
  *                 reader is ("Updated to …"). Native: the boot's own word (`Booted.applied`), whichever launch it was.
  *                 The web holds no set between visits: it counts when the set it opens is not the one its note kept.
- *   not-applied   the restart for an update went back to the set it had (`rolledBack`): the service names the refused
- *                 release, so it does not offer it again this session.
- *   nothing       an ordinary start; a launch's rollback with no update asked (the banner and the service's own check
- *                 say it); a restart onto the set already in use — never "Updated to".
+ *   not-applied   the launch went back to the set it had (`rolledBack`), after a restart for an update or not: the
+ *                 service names the refused release and (T1330 review) offers it to no restart again this session — a
+ *                 set kept to be tried again would otherwise be "ready" at once, and every return restart onto it.
+ *   nothing       an ordinary start; a restart onto the set already in use — never "Updated to".
  */
 export type BootSaid =
   | { kind: "applied"; release: string; from: string | null }
@@ -595,10 +595,7 @@ export function bootSaid(i: { booted: Pick<Booted, "manifest" | "held" | "rolled
                               /** the set in use when the restart for an update was asked (its resume note's); null: none */
                               before: Held | null }): BootSaid {
   const b = i.booted;
-  if (b.rolledBack) {
-    return i.before !== null ? { kind: "not-applied", refused: b.rolledBack.refused ?? "unknown", reason: b.rolledBack.reason }
-      : { kind: "nothing" };
-  }
+  if (b.rolledBack) return { kind: "not-applied", refused: b.rolledBack.refused ?? "unknown", reason: b.rolledBack.reason };
   if (b.applied) return { kind: "applied", release: b.manifest.data_release, from: b.applied.from };
   // the web's restart: the set it opens is not the one it held (the install's own `sameSet`)
   if (i.before !== null && !sameSet(i.before, b.held))

@@ -379,6 +379,12 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
   let staging: Promise<void> | null = null;
   /** releases already reported as refused (a refusal is reported once, not at every check) */
   const refusedSeen = new Set<string>();
+  /**
+   * (T1330 review) releases THIS LAUNCH went back from (`notApplied`): one kept to be tried again is still installed, so
+   * its stage answers "waiting" — it would be "ready" at once, popped up, and every return from the background would
+   * restart onto it again. None is offered again this session (the next cold start tries it); a newer release is.
+   */
+  const wentBack = new Set<string>();
 
   const okFeed = (id: FeedId, changed: boolean) => {
     const t = now(), was = feeds.get(id)!;
@@ -469,7 +475,10 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     }, { metered: need <= P.bigBytes || allowMetered }).then(
       (out) => {
         const bytes = release!.progress?.of ?? 0, ms = now() - t0;
-        if (out.kind === "staged" || out.kind === "waiting") {
+        if ((out.kind === "staged" || out.kind === "waiting") && wentBack.has(m.data_release)) {
+          // (T1330 review) the set this launch went back from: named, never offered (a stage started before the boot said so)
+          settleRefused(m.data_release, "this launch went back from it", true);
+        } else if (out.kind === "staged" || out.kind === "waiting") {
           emit({ source: "release", kind: "staged", bytes, ms, before: from, after: m.data_release,
                  ...(out.kind === "waiting" ? { note: "already installed" } : {}) });
           release = { ...release!, phase: "ready", refused: null, progress: null, error: null, failedAt: null, offline: false,
@@ -520,6 +529,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
   function maybeStage(): void {
     const spec = o.release;
     if (!spec || !pending || !release || staging || release.phase === "ready") return;
+    if (wentBack.has(pending.data_release)) { pending = null; return; }
     const held = spec.held();
     if (!held) return;
     const need = spec.need ? spec.need(pending, held) : installBytes(pending, held);
@@ -565,7 +575,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       const g = gate(m);
       const moved = releaseMoved(held, m);
       if (!g.ok && moved) tooOld = { m, need: g.need };
-      pending = moved && g.ok ? m : null;
+      pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       emit(tooOld ? { source: "release", kind: "app-too-old", status: r.status, bytes: r.got, ms: now() - t0, before,
                       after: m.data_release, note: `needs app ≥ ${tooOld.need}` }
         : { source: "release", kind: moved ? "changed" : "unchanged", status: r.status, bytes: r.got, ms: now() - t0,
@@ -712,7 +722,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       seeded = true;
       const held = o.release?.held();
       const moved = !!held && releaseMoved(held, m), g = gate(m);
-      pending = moved && g.ok ? m : null;
+      pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       const t = now();
       release = { ...release, checkedAt: t };
       if (moved && !g.ok) {
@@ -744,6 +754,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     notApplied(refused, why) {
       if (!release) return;
       // boot reported the rollback itself (`reportFailure`) and the app shows its banner: this is the service's state
+      wentBack.add(refused);
       settleRefused(refused, why, true);
       relSeen = null;
       publish();
