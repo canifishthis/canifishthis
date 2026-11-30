@@ -68,6 +68,7 @@ import json
 import sqlite3
 import urllib.request
 import zipfile
+from pathlib import Path
 
 import pandas as pd
 
@@ -454,7 +455,7 @@ def fetch() -> tuple[str, str]:
     d.mkdir(parents=True, exist_ok=True)
     manifest = d / "fetched.json"
     got = json.loads(manifest.read_text()) if manifest.exists() else {}
-    gpkg = d / "freshwater_fish_habitat_accessibility_MODEL.gpkg"
+    gpkg = Path(SOURCE.habitat_access)      # (T1332) its Source field; data/fetch_data.py fetches it too (`habitat_access`)
     if not gpkg.exists():
         z = d / "model.gpkg.zip"
         print(f"downloading the accessibility model (~3 GB) -> {z}")

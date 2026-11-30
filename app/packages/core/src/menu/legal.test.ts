@@ -98,6 +98,18 @@ describe("Sources and licences (T235)", () => {
     expect(row("burnaby").licenceUrl).toBe("https://data.burnaby.ca/pages/open-government-licence");
     expect(row("abbotsford").licenceUrl).toBe("https://opendata-abbotsford.hub.arcgis.com/pages/city-of-abbotsford-open-data-licence");
   });
+  it("(T1332) each water-facts source is listed with its schema credit, word for word", () => {
+    const w = Object.fromEntries(LICENCE_ROWS.map((r) => [r.k, [r.licence, r.wording]]));
+    const ogl = "Contains information licensed under the Open Government Licence – British Columbia";
+    expect(w.fishobs).toEqual(["oglBc", `${ogl}: Known BC Fish Observations and BC Fish Distributions`]);
+    expect(w.lakesurveys).toEqual(["oglBc", `${ogl}: Lake Inventory Surveys (FISS)`]);
+    expect(w.recsites).toEqual(["oglBc", `${ogl}: Recreation Sites and Trails BC`]);
+    expect(w.bcparks).toEqual(["oglBc", `${ogl}: BC Parks`]);
+    expect(w.fwaobstructions).toEqual(["oglBc", `${ogl}: Freshwater Atlas Obstructions`]);
+    expect(w.habitataccess).toEqual(["oglBc", `${ogl}: Freshwater fish habitat accessibility model (Province of B.C.)`]);
+    expect(w.thermalscapes).toEqual(["cc0", "Stream thermalscapes: Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298"]);
+    expect(w.cabd).toEqual(["ccBySaNc", "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)"]);
+  });
   it("(owner 2026-10-28) links the ODbL files on GitHub, and credits OpenStreetMap for the no-access land", () => {
     const osm = licencesVM().rows.find((r) => r.k === "osm")!;
     expect(osm.files).toBe(ODBL_FILES);

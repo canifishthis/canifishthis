@@ -61,7 +61,8 @@ function surveyedEdgeExpr(theme: string): unknown {
   return ["match", ["feature-state", "survey"],
           "digitised", sh(t, t["color.survey.digitised"]),
           "sheet", sh(t, t["color.survey.sheet"]),
-          t["color.water.mapped"]];
+          // (T1307) a lake with no chart is the neutral grey, its edge that grey shaded like the others
+          sh(t, t["color.survey.none"])];
 }
 
 describe("a lake's outline follows its fill", () => {

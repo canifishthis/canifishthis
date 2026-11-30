@@ -24,6 +24,8 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
   web: fetch on first need, prefetch the region in view when idle)
     |- WaterSource (release/source.ts): core, near, paint, conditions, flow-area
     |- RegsStore (regs/store.ts): water + regs-<region> + regs-sid; core regs/ composes a page, ui-native regs/ draws it
+    |- water facts (T1332: loader.waterFacts, the `water-facts` file by manifest presence, core waterFacts.ts
+    |    from its generated contract) -> ui useWaterFacts(source, ord); no screen reads it yet
     |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring; a staged update is put in use by restarting the app (T1330, ui resume.ts)
     |- offline (release/offline.ts): More -> Offline maps; the satellite kept by region (release/offlineImagery.ts, by
     |    the offline method of the imagery provider in use: core imagery.ts `IMAGERY`, Esri's "none")
@@ -48,6 +50,7 @@ than what is served is told so (`apps/mobile/src/replaced.web.ts`, ui `replaced.
 | `fixtures/golden/` | release-backed regs oracles: `taps.json`, `page-oracle.json` | `node app/tools/regs-recut/sync.mjs` (the release re-cuts them, AGENTS W46) |
 | `fixtures/reference/` | page v36 (html, js) and the calendar copy, frozen: the parity oracle | `python -m pipeline.tools.emit.calendar` (calendar only) |
 | `fixtures/map-style/composed.json` | the phone's and the web's composed map styles, byte for byte (T1154) | `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts` |
+| `fixtures/water-facts/` | (T1332) the water facts' ONE shared fixture: `input.json` (an invented sidecar) → the release file the pipeline's encoder writes + `expected.json` (decoded, units applied); `test_water_facts.py` and `data/src/release/waterFacts.test.ts` both pin it | `python -m pipeline.tools.emit.water_facts` (`--check` in `pnpm check`) |
 | `fixtures/trout/`, `fixtures/reader-states.json`, `fixtures/dfo-feed-*.json` | test inputs for the trout table, the reader tool, the DFO feed | by hand |
 
 ## Gates (`pnpm check` = `check:fast` then `test`; the order is `package.json` `scripts.check`)

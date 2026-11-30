@@ -28,6 +28,12 @@ source/runtiming/dfo/
 # Steelhead evidence (pipeline/regs/steelhead/known_waters.py): the accessibility model (6.6 GB)
 # and ~17,000 DataBC records, both re-fetched by the script when missing.
 source/steelhead/
+# T1332: the water facts' fetched plain files (`fetch_data.py`, `atlas.water_facts.schema.SOURCES`), re-fetched when
+# missing; their *.source.json beside them ARE tracked
+source/bc/parks_api.json
+source/osm/access_points.json
+source/cabd/fishways.json
+source/zenodo/*.zip
 # The pinned Protomaps glyphs + sprites (P18, pipeline/deliver/tiles/assets.py): a fetch away, 13 MB.
 source/map-assets/
 *.gpkg
