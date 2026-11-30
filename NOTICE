@@ -102,7 +102,7 @@ here relicenses it. This is a record of what the repository contains, not legal 
       Trails BC (no operator or phone fields fetched); BC Parks (BC Parks API); Freshwater Atlas Obstructions;
       Freshwater fish habitat accessibility model (Province of B.C.).
     - OpenStreetMap (slipways, marinas, piers, fishing platforms, campsites, waterfalls; Overpass snapshot,
-      data/source/osm_access/): ODbL 1.0, see item 1. Attribution: (c) OpenStreetMap contributors.
+      data/source/osm/access_points.json): ODbL 1.0, see item 1. Attribution: (c) OpenStreetMap contributors.
     - Stream thermalscapes: Weller, J.D. et al. (2023), CC0 1.0, Zenodo 10.5281/zenodo.8048298
       (https://creativecommons.org/publicdomain/zero/1.0/).
     - Canadian Aquatic Barriers Database, Canadian Wildlife Federation (fishways, data/source/cabd/):

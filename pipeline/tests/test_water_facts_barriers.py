@@ -260,7 +260,7 @@ def _world(tmp_path):
          "ROUTE_MEASURE": 2600.0, "geometry": Point(2600, 0)},
         {"OBSTRUCTION_ID": 15, "OBSTRUCTION_TYPE": "Falls", "GNIS_NAME": "Low Falls", "BLUE_LINE_KEY": 100,
          "ROUTE_MEASURE": 200.0, "geometry": Point(200, 0)},                     # below the mouth: the water below
-    ], crs=3005).to_file(obs, layer="obstructions", driver="GPKG", engine="pyogrio")
+    ], crs=3005).to_file(obs, layer="fwa_obstructions", driver="GPKG", engine="pyogrio")
     from pyproj import Transformer
     to_ll = Transformer.from_crs(3005, 4326, always_xy=True)
     lon, lat = to_ll.transform(3500, 10)
@@ -319,7 +319,7 @@ def test_build_deterministic(tmp_path):
 def test_a_missing_source_raises(tmp_path):
     ix, src = _world(tmp_path)
     src.overrides["osm_access"] = tmp_path / "gone.json"
-    with pytest.raises(FileNotFoundError, match="fetch_data.py --layers osm_access"):
+    with pytest.raises(FileNotFoundError, match="fetch_data.py --layers access_points"):
         B.build(ix, src)
 
 

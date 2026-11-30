@@ -357,7 +357,7 @@ def facts_key(build_dir: Path, m: dict | None = None) -> dict:
     root = Path(ROOTS.source)
     files = {}                                       # one stamp per FILE (several sources share one gpkg)
     for src in WF.SOURCES:
-        p = Path(SOURCE.fwa_gpkg) if src.dest == WF.FWA_GPKG else Path(SOURCE / src.dest)
+        p = WF.source_path(src)
         files[str(p.relative_to(root)) if p.is_relative_to(root) else str(p)] = p
     return {"handles": digest_for(build_dir), "registry": registry_digest_for(build_dir),
             "sources": {k: (stamp(p) if p.exists() else None) for k, p in sorted(files.items())},

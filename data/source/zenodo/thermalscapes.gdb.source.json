@@ -1,0 +1,17 @@
+{
+  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "spdx": "CC0-1.0",
+    "attribution": "Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "publisher": "Weller, J.D. et al. (2023)",
+    "source": "https://zenodo.org/records/8048298",
+    "applies_to": "the whole file"
+  },
+  "layers": {
+    "thermalscapes": {
+      "date": "2023-06-16",
+      "basis": "Zenodo record 8048298 (10.5061/dryad.bzkh189fk) bc_stream_thermalscapes.gdb.zip, md5 6431caa6af87c68ffd23eeade05f761e, the publication date"
+    }
+  }
+}

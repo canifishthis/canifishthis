@@ -101,11 +101,11 @@ def _world(tmp_path, obs):
     con.close()
     o = tmp_path / "obs.gpkg"
     con = sqlite3.connect(o)
-    con.execute(f"create table obs ({', '.join(SP._COLUMNS)})")
-    con.executemany(f"insert into obs values ({', '.join('?' * len(SP._COLUMNS))})", obs)
+    con.execute(f"create table fish_observations ({', '.join(SP._COLUMNS)})")
+    con.executemany(f"insert into fish_observations values ({', '.join('?' * len(SP._COLUMNS))})", obs)
     con.commit()
     con.close()
-    source_dates.record(o, "obs", "2026-11-30", "a test", rows=len(obs))
+    source_dates.record(o, "fish_observations", "2026-11-30", "a test", rows=len(obs))
     return ix, Sources({"fiss_observations": o, "fwa_streams": fwa, "fwa_lakes": fwa, "fwa_wetlands": fwa,
                         "fwa_manmade": fwa})
 

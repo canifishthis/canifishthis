@@ -1,0 +1,19 @@
+{
+  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "spdx": "ODbL-1.0",
+    "attribution": "\u00a9 OpenStreetMap contributors",
+    "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "notice": "data/LICENSE-ODbL.md",
+    "publisher": "OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "applies_to": "every element of the file"
+  },
+  "layers": {
+    "access_points": {
+      "date": "2026-11-30",
+      "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
+      "rows": 22686
+    }
+  }
+}

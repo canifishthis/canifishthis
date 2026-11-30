@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Dict, List
 
 from pipeline.atlas.water_facts import schema as S
-from pipeline.common.curated import SOURCE
 
 
 @dataclass
@@ -30,10 +29,8 @@ class Sources:
         s = S.SOURCE_BY_KEY[key]
         if key in self.overrides:
             p = Path(self.overrides[key])
-        elif s.dest == S.FWA_GPKG:
-            p = Path(SOURCE.fwa_gpkg)
         else:
-            p = Path(SOURCE / s.dest)
+            p = S.source_path(s)
         if not p.exists():
             raise FileNotFoundError(f"water facts: source {key!r} is missing: {p} — fetch it: "
                                     f"python data/fetch_data.py --layers {s.fetch}")
@@ -41,4 +38,4 @@ class Sources:
         return p
 
     def layer(self, key: str) -> str | None:
-        return S.SOURCE_BY_KEY[key].layer
+        return S.source_layer(S.SOURCE_BY_KEY[key])

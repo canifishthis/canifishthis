@@ -34,6 +34,13 @@ LICENCES = {
                        "url": "https://open.canada.ca/en/open-government-licence-canada"},
     "ODbL-1.0": {"spdx": "ODbL-1.0", "attribution": "© OpenStreetMap contributors", "url": ODBL_URL,
                  "notice": NOTICE},
+    # (T1332) the water facts' two other sources
+    "CC0-1.0": {"spdx": "CC0-1.0", "attribution": "Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298",
+                "url": "https://creativecommons.org/publicdomain/zero/1.0/"},
+    "CC-BY-NC-SA-4.0": {"spdx": "CC-BY-NC-SA-4.0",
+                        "attribution": "Canadian Aquatic Barriers Database, Canadian Wildlife Federation "
+                                       "(CC BY-NC-SA 4.0)",
+                        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"},
 }
 
 #: the publishers a source file's record may name (each gets its NOTICE section and its app credit row, T1333 step 3)
@@ -42,6 +49,8 @@ DFO = "Fisheries and Oceans Canada"
 ECCC = "Environment and Climate Change Canada"
 OSM = "OpenStreetMap contributors"
 PROTOMAPS = "Protomaps; OpenStreetMap contributors"
+WELLER = "Weller, J.D. et al. (2023)"
+CWF = "Canadian Wildlife Federation"
 
 
 def source_licence(licence: str, publisher: str, source: str, applies_to: str) -> dict:
