@@ -24,7 +24,7 @@ from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
-from pipeline.common.curated import GENERATED
+from pipeline.common.curated import GENERATED, SOURCE
 
 import preverify
 import reuse
@@ -938,11 +938,12 @@ def words_tributaries(loc: dict, water: dict | None) -> dict:
 
 @lru_cache(maxsize=1)
 def _name_look(_registry_id: int):
-    """the suggester's registry-by-name lookup (no FWA file: only names are asked), one per served registry"""
+    """the suggester's registry-by-name lookup (only names are asked; the source tree is the configured one), one per
+    served registry"""
     from pipeline.regs.dfo_salmon import suggest as SG
     reg = {i: {"id": i, "name": it.name, "kind": it.kind, "ref_ids": list(it.ref_ids)}
            for i, it in reuse._registry().items() if not i.startswith("area:")}
-    return SG.FwaLookup(reg, "")
+    return SG.FwaLookup(reg, SOURCE)
 
 
 #: ENTRY B PER PLACE (T573): the closure entries derived from the stored rows (`dfo_salmon.closures`), proposals only.

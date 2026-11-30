@@ -76,14 +76,21 @@ def test_rec_sites_road_and_launch_type():
 
 
 # ---- Rec Sites first, piers part of a launch, the rows ------------------------------------------------------------
+def _ll(x, y):
+    """An invented lon / lat for a test point at metres (x, y): only the points' rows read it."""
+    return -120.0 + x / 100_000, 50.0 + y / 100_000
+
+
 def _osm(sid, kind, x, y, item="wbk:1", tags=None, name=""):
-    return dict(sid=sid, kind=kind, x=x, y=y, item=item, tags=dict(tags or {}, **({"name": name} if name else {})),
-                name=name, parks=[], priv=None)
+    lon, lat = _ll(x, y)
+    return dict(sid=sid, kind=kind, x=x, y=y, lon=lon, lat=lat, item=item,
+                tags=dict(tags or {}, **({"name": name} if name else {})), name=name, parks=[], priv=None)
 
 
-def _rec(sid, x, y, item="wbk:1", structures=(), camps=0, access=(), sub=()):
-    return dict(sid=sid, x=x, y=y, item=item, structures=list(structures), camps=camps, access=list(access),
-                sub=list(sub), name="", parks=[])
+def _rec(sid, x, y, item="wbk:1", structures=(), camps=0, access=(), sub=(), name=""):
+    lon, lat = _ll(x, y)
+    return dict(sid=sid, x=x, y=y, lon=lon, lat=lat, item=item, structures=list(structures), camps=camps,
+                access=list(access), sub=list(sub), name=name, parks=[])
 
 
 def _world():
@@ -135,12 +142,60 @@ def test_rows_drop_the_empty_and_absent_zero():
     assert not S.check_rows(S.TABLE["access_osm"], orows, kind)
 
 
+def _points(world=None):
+    rec, osm = world or _world()
+    A.classify_osm(osm, rec, {"wbk:1": "One Lake", "gnis:9": "Nine River"})
+    rows, orows, _ = A.rows_of(A.rec_per_water(rec), A.osm_per_water(osm))
+    return rows, orows, A.points_of(rec, osm)
+
+
+def test_the_points_are_the_counted_points():
+    """Stage C: one row per point the counts count. rec:1 (a launch, a dock, 12 camp sites) is three points at its
+    centre; osm:n1 is the Rec Sites launch (150 m) and osm:n3 part of n2's launch (100 m): no points; the campsite and
+    the named fishing relation are dropped; rec:2 holds nothing."""
+    L, D, M, C = (S.ACCESS_KIND.index(k) for k in ("launch", "dock", "marina", "camp"))
+    REC, OSM = S.ACCESS_SOURCE.index("rec"), S.ACCESS_SOURCE.index("osm")
+    rows, orows, (points, merged) = _points()
+    assert merged == 0
+    assert points == [
+        ("gnis:9", M, -11991000, 5000000, None, OSM, None),
+        ("wbk:1", L, -12000000, 5000000, None, REC, None),
+        ("wbk:1", D, -12000000, 5000000, None, REC, None),
+        ("wbk:1", C, -12000000, 5000000, None, REC, 12),
+        ("wbk:1", L, -11999849, 5000000, None, OSM, None),
+        ("wbk:1", D, -11999600, 5000000, None, OSM, None)]
+    assert A.agreement_problems(rows, orows, points) == []
+    kind = {"wbk:1": "lake", "gnis:9": "stream"}
+    assert not S.check_rows(S.TABLE["access_points"], points, kind)
+
+
+def test_a_point_the_counts_do_not_count_is_named():
+    rows, orows, (points, _) = _points()
+    assert A.agreement_problems(rows, orows, points[:-1]) == ["wbk:1: dock/osm counted 1, points 0"]
+    extra = points + [("wbk:1", S.ACCESS_KIND.index("camp"), 1, 1, "Far Camp", S.ACCESS_SOURCE.index("rec"), 3)]
+    assert A.agreement_problems(rows, orows, extra) == ["wbk:1: camp_sites counted 12, points 15"]
+    assert A.agreement_problems(rows, orows, points + [("wbk:7", 0, 1, 1, None, 1, None)]) == \
+        ["wbk:7: launch/osm counted 0, points 1"]
+
+
+def test_points_name_and_place():
+    """A point's name is its site's / tag's (absent when none); its place is in 1e-5 degrees, half away from zero;
+    two sites of one water at one place, kind and name are one row (sites summed, counted)."""
+    assert [A.deg5(v) for v in (-120.123455, -120.123454, 49.000005, 0.0)] == [-12012346, -12012345, 4900001, 0]
+    rec = [_rec("rec:1", 0, 0, structures=["Boat Launch"], camps=4, name="Twin Site"),
+           _rec("rec:2", 0, 0, camps=6, name="Twin Site")]
+    pts, merged = A.points_of(rec, [])
+    assert merged == 1
+    assert [(r[1], r[4], r[6]) for r in pts] == [(S.ACCESS_KIND.index("launch"), "Twin Site", None),
+                                                 (S.ACCESS_KIND.index("camp"), "Twin Site", 10)]
+
+
 def test_rows_are_deterministic():
     def run(order):
         rec, osm = _world()
         osm = [osm[i] for i in order]
         A.classify_osm(osm, rec, {})
-        return A.rows_of(A.rec_per_water(rec), A.osm_per_water(osm))
+        return A.rows_of(A.rec_per_water(rec), A.osm_per_water(osm)), A.points_of(rec[::-1], osm)
     assert run(range(7)) == run(reversed(range(7)))
 
 
@@ -204,3 +259,78 @@ def test_real_access_coverage_near_the_measured(request):
         check_access_coverage(access_coverage(con, AtlasIndex(atlas).kind))
     finally:
         con.close()
+
+
+#: the points of the same first run (stage C, 2026-11-30): {(kind, source, water kind): points}. A Rec Sites site is
+#: one launch / dock / camp point each; OSM's are the kept slipways, marinas, piers and fishing platforms.
+MEASURED_POINTS = {("launch", "rec", "lake"): 588, ("launch", "rec", "stream"): 22, ("launch", "osm", "lake"): 244,
+                   ("launch", "osm", "stream"): 72, ("dock", "rec", "lake"): 108, ("dock", "rec", "stream"): 1,
+                   ("dock", "osm", "lake"): 127, ("dock", "osm", "stream"): 93, ("marina", "osm", "lake"): 12,
+                   ("marina", "osm", "stream"): 7, ("camp", "rec", "lake"): 786, ("camp", "rec", "stream"): 199}
+
+
+@pytest.mark.needs_atlas
+def test_real_points_agree_with_the_counts(request):
+    """Every water's counts in `access` / `access_osm` are its points in `access_points` (the builder refuses a run
+    that disagrees; this holds the sidecar on disk to it), and the points sit near the first run's."""
+    from collections import Counter
+
+    from pipeline.atlas.water_facts.index import AtlasIndex
+    atlas = under_test.atlas(request)
+    db = need(request, "atlas", under_test.generated().water_facts / atlas.name / S.SIDECAR_NAME, FACTS_HINT)
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        rows = {t: [tuple(r) for r in con.execute(f"select * from {t}")]
+                for t in ("access", "access_osm", "access_points")}
+    finally:
+        con.close()
+    assert A.agreement_problems(rows["access"], rows["access_osm"], rows["access_points"]) == []
+    kind = AtlasIndex(atlas).kind
+    got = Counter((S.ACCESS_KIND[r[1]], S.ACCESS_SOURCE[r[5]], kind[r[0]]) for r in rows["access_points"])
+    for key, n in MEASURED_POINTS.items():
+        assert abs(got[key] - n) <= max(5, TOLERANCE * n), (key, got[key], n)
+
+
+def _parcels(path, rows, crs=3005):
+    import geopandas as gpd
+    gpd.GeoDataFrame({"OWNER_TYPE": [r[0] for r in rows]}, geometry=[r[1] for r in rows], crs=crs).to_file(
+        path, layer="parcels_by_owner_type", driver="GPKG", engine="pyogrio")
+
+
+def test_private_distance_is_the_nearest_part_of_the_private_polygon_only(tmp_path):
+    """(T1333) The private-parcel rule reads the dissolved Private polygon: a point's distance is its nearest part's,
+    inside a part is 0, beyond the radius is None, and another owner type's polygon never counts."""
+    from shapely.geometry import MultiPolygon, box
+
+    from pipeline.atlas.water_facts.access_geo import Pt, private_distance
+    from pipeline.atlas.water_facts.base import Sources
+    gpkg = tmp_path / "parcels.gpkg"
+    _parcels(gpkg, [("Crown Provincial", MultiPolygon([box(500, 0, 600, 100)])),
+                    ("Private", MultiPolygon([box(0, 0, 100, 100), box(200, 0, 300, 100), box(0, 145, 100, 200)]))])
+    pts = [Pt("a", 110, 50, ""), Pt("b", 190, 50, ""), Pt("c", 50, 50, ""), Pt("d", 400, 50, ""),
+           Pt("e", 490, 50, ""), Pt("f", 160, 50, ""), Pt("g", 50, 120, "")]    # g: two parts in reach, 20 m and 25 m
+    src = Sources({"parcels_by_owner_type": gpkg})
+    assert private_distance(src, pts, 30.0) == [10.0, 10.0, 0.0, None, None, None, 20.0]
+    assert private_distance(src, [], 30.0) == []
+
+
+def test_private_distance_refuses_a_file_without_one_private_polygon(tmp_path):
+    from shapely.geometry import box
+
+    from pipeline.atlas.water_facts.access_geo import Pt, private_distance
+    from pipeline.atlas.water_facts.base import Sources
+    gpkg = tmp_path / "parcels.gpkg"
+    _parcels(gpkg, [("Crown Provincial", box(0, 0, 10, 10))])
+    with pytest.raises(ValueError, match="want one 'Private' polygon"):
+        private_distance(Sources({"parcels_by_owner_type": gpkg}), [Pt("a", 0, 0, "")], 30.0)
+
+
+def test_private_distance_refuses_a_polygon_not_in_bc_albers(tmp_path):
+    from shapely.geometry import box
+
+    from pipeline.atlas.water_facts.access_geo import Pt, private_distance
+    from pipeline.atlas.water_facts.base import Sources
+    gpkg = tmp_path / "parcels.gpkg"
+    _parcels(gpkg, [("Private", box(-120, 50, -119, 51))], crs=4326)
+    with pytest.raises(ValueError, match="EPSG:3005"):
+        private_distance(Sources({"parcels_by_owner_type": gpkg}), [Pt("a", 0, 0, "")], 30.0)

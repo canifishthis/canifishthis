@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — lane worktree `~/dev/personal/wt-T1333`; step 0 merged (#458), step 1 merged (#461); step 2a in review (atlas parity IDENTICAL, bindings unchanged); 2b-2e next
+Status: IN PROGRESS — steps 0-2c merged (#458, #461, #465, #470, #472); 2d #473 (the water facts read the layout too) and step 4 pins #475 queued; next 3a
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971 | step 2a in review; 2b-2e (tiles, bathymetry/gauges, tools, release) next; then 3 credits, 4 pins, 5 removal, 6 the refetch (T1336 split off) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971 | step 2d + 4 pins in the queue; then 3a one source registry, 3b the TS emitter, the fresh-clone proof, 5 removal, 6 the refetch (T1336 split off) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
@@ -26,7 +26,8 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
    (a) atlas (build, fwa, area_splits, pfma_drainage, blk_chains, bc_boundary, border; `ATLAS_INPUTS` one key per file
    read); (b) tiles (export, basins, tidal, obstacles); (c) bathymetry, gauges, runtiming; (d) review backend, regs and
    audit tools; (e) `mini_release` and the tests.
-3. Credits: NOTICE, `licences.ts`, the manifest `sources` block, `data/LICENSE-ODbL.md`; the publisher-row test.
+3. EVERY source one way (owner 11-30: "make sure all sources are formatted the same way and used all the way into the
+   front end in the same way"): one Python registry -> generated TS: NOTICE, `licences.ts`, map credits, manifest `sources`.
 4. Pins: upload each file, pin it; `scripts/bootstrap.sh` fetches them all; a fresh clone builds (T1172's proof).
 5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`), the four dead layers' code paths
    (`AREA_LAYERS` `osm_admin_boundaries`, the dead DATASETS entries) and the old file; the orphan-file guard goes in.
@@ -55,4 +56,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   (2026-11-30): kept, credited OGL-BC. Also: "remove all the stale data. we want a clean fresh state." (steps 5-6)
 - [ ] 2026-11-30 — T1332's schema reads `land_parcels_private` (1.29 M parcels) for its access rule; you said delete it.
   A: T1332 uses the Private polygon of `parcelmap/parcels_by_owner_type` (every private parcel, dissolved: the same
-  ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A.
+  ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A. A built in #473: every facts table identical row for row (no angler-visible change).
+- [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
+- [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
+- [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)

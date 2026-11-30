@@ -196,10 +196,10 @@ def read_thermal(src: Sources, lfids: set) -> Tuple[Dict[int, float], Dict[str, 
 
 def read_watersheds(src: Sources, blks: set) -> Dict[int, float]:
     """{BLUE_LINE_KEY: AREA_HA} of the FWA named watersheds on the wanted lines."""
-    con = open_ro(src.path("fwa_watersheds"))
+    con = open_ro(src.path("named_watersheds"))
     try:
         out: Dict[int, float] = {}
-        for blk, area in con.execute(f'select BLUE_LINE_KEY, AREA_HA from "{src.layer("fwa_watersheds")}" order by fid'):
+        for blk, area in con.execute(f'select BLUE_LINE_KEY, AREA_HA from "{src.layer("named_watersheds")}" order by fid'):
             if blk is None or int(blk) not in blks or area is None:
                 continue
             if int(blk) in out:
@@ -217,7 +217,7 @@ def q(v: Optional[float], step: float) -> Optional[int]:
 def read_lines(src: Sources, blks: set) -> Dict[int, List[Line]]:
     """{blk: [segment, ...] by measure} of the wanted blue lines."""
     lines: Dict[int, List[Line]] = defaultdict(list)
-    for s in scan(src.path("fwa_streams"), src.layer("fwa_streams"), blks=blks):
+    for s in scan(src.path("streams"), src.layer("streams"), blks=blks):
         lines[s.blk].append(s)
     for v in lines.values():
         v.sort(key=lambda s: (s.drm, s.lfid or 0))

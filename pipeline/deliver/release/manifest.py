@@ -192,7 +192,7 @@ def sources_block(data_dir, *, synopsis_title: str, dfo_rules) -> dict:
 
       synopsis   the printed edition (its title; the repo PDF carries no date of its own)
       dfo        the newest "Date modified" on the DFO region salmon pages the federal rules were parsed from
-      fwa        the FWA publication the streams layer is from (`bc_fisheries_data.source.json`, written by the fetch:
+      fwa        the FWA publication the streams layer is from (`fwa/fwa.source.json`, written by the fetch:
                  `pipeline.common.source_dates`) — never the day the layer was written into the GeoPackage
                  (`gpkg_contents.last_change`, T561: it showed a 2024 FWA as 2026 and hid the app's stale notice)
       basemap    the OpenStreetMap replication the Protomaps basemap was cut from (`bc.pmtiles` metadata)
