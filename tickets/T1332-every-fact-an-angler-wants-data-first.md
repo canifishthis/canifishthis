@@ -98,3 +98,6 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [x] 2026-11-30 — Info UI pictures: no local release can show water facts (no core `items_digest` before T1332) → "C: web
   pictures now, device later" (2026-11-30): web shots from a scratch copy of the release (the one true `items_digest` row
   added there only); the device shots of clustering and the dashed reach line wait for the 0.11.0 data release.
+- [x] 2026-11-30 — Info tab pictures (claude.ai/artifact/JDQPoL1s52532ofanigXuM) and the new words; cluster words ran off
+  the map on Chehalis → "C: no words on clusters" (2026-11-30): the pictures and words as shown; a cluster is its letters
+  badge alone, and a tap on it zooms in until the marks separate.
