@@ -5,7 +5,7 @@
  * one-line keys) edits this file and not the Shell, `BrowseHost` or `MapLegend`.
  */
 import { DepthBandKey } from "./DepthBandKey";
-import { depthKeyWords, depthLegend, infoFootRoom, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, NO_INFO_FOOT_HEIGHTS, RUN_WORDS, slotsFor, withFootHeight,
+import { DEPTH_PAST_SHORE, depthKeyWords, depthLegend, infoFootRoom, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, NO_INFO_FOOT_HEIGHTS, RUN_WORDS, slotsFor, withFootHeight,
          type InfoFootHeights, type InfoSegment } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useMemo, useState } from "react";
@@ -21,6 +21,7 @@ import { legendColour } from "../LayersSheet";
 import { useCoachTarget } from "../CoachMarks";
 import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { round, type Palette } from "../theme";
+import { resolveTheme } from "@app/map";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 
@@ -112,24 +113,29 @@ export function RunsLegend({ col, palette, theme, fishImages }: { col: MapColour
   );
 }
 
+/** (T1307) the colour the Depth colouring gives a lake with no chart: the key's "No depth lines" swatch is what the map draws. */
+const unchartedColour = (theme: string): string => (resolveTheme(theme) as Record<string, string>)["color.survey.none"]!;
+
 /**
  * (T1189 lane ii) THE INFO MAP'S DEPTH FOOT: the Depth colouring's key (the Layers sheet's, in the strip's few words: lines drawn, a chart
  * with no lines only where the release has one, none) and the depth lines' own entries (they draw with it). (T1288, owner: "© only")
  * The credit is the map's own © list's (`MAP_KEY.depthCredit`, shown while depth is drawn), not a second line here.
  */
-export function DepthKey({ col, palette, phone }: { col: MapColouring; palette: Palette; phone: boolean }) {
+export function DepthKey({ col, palette, phone, theme }: { col: MapColouring; palette: Palette; phone: boolean; theme: string }) {
   const legend = depthLegend(col.depthSegment.sheets);
   const keyWords = depthKeyWords(col.depthSegment.sheets);
   return (
     <LegendStrip palette={palette} wrap card={!phone}>
       {legend.map((r, i) => (
-        <LegendCount key={r.label} palette={palette} colour={legendColour(palette, r.swatch)} label={keyWords[i] ?? r.label} />
+        <LegendCount key={r.label} palette={palette} colour={r.swatch.kind === "neutral" ? unchartedColour(theme) : legendColour(palette, r.swatch)} label={keyWords[i] ?? r.label} />
       ))}
       <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
         <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={MAP_KEY.depthLine.line} />
         <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
         {/* (T1289) the colour bands under the lines: their 13 steps, metres and feet, and the "Not charted" hatch */}
         <DepthBandKey palette={palette} />
+        {/* (T1294, owner 2026-11-30: "A only") the chart is drawn as it is; this line says why it can pass the dotted Atlas shore */}
+        <LegendCount palette={palette} colour={palette.sub} line tight entryId="legend-depth-past-shore" label={DEPTH_PAST_SHORE} />
       </View>
     </LegendStrip>
   );
@@ -196,13 +202,13 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
           measured by a copy that is drawn nowhere (not seen, not read aloud, not touched) while Runs is shown and it has not been seen. */}
       <View testID="info-foot-body" style={{ minHeight: infoFootRoom(seen), backgroundColor: phone ? palette.card : undefined }}>
         <View onLayout={heard(picked)}>
-          {picked === "depth" ? <DepthKey col={col} palette={palette} phone={phone} />
+          {picked === "depth" ? <DepthKey col={col} palette={palette} phone={phone} theme={theme} />
             : <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
         </View>
         {picked === "runs" && seen.depth === 0 && (
           <View testID="info-foot-measure" aria-hidden pointerEvents="none" importantForAccessibility="no-hide-descendants"
                 style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0 }} onLayout={heard("depth")}>
-            <DepthKey col={col} palette={palette} phone={phone} />
+            <DepthKey col={col} palette={palette} phone={phone} theme={theme} />
           </View>
         )}
       </View>

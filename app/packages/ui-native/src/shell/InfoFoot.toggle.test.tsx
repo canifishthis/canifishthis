@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, render, screen } from "@testing-library/react";
-import { infoFootRoom, NO_INFO_FOOT_HEIGHTS, withFootHeight } from "@app/core";
+import { DEPTH_PAST_SHORE, infoFootRoom, NO_INFO_FOOT_HEIGHTS, withFootHeight } from "@app/core";
+import { resolveTheme } from "@app/map";
 import { LayoutWidthContext } from "@app/ui";
 import { InfoFoot } from "./InfoFoot";
 import { LIGHT } from "../theme";
@@ -51,5 +52,15 @@ describe("the Info foot's body", () => {
     cleanup();
     render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" bottom={0} />));
     expect(screen.queryByTestId("info-foot-measure")).toBeNull();
+  });
+
+  it("(T1294, T1307) the Depth key says the chart can pass the Atlas shore, and its no-chart swatch is the map's grey", () => {
+    render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" bottom={0} />));
+    expect(screen.getByTestId("legend-depth-past-shore").textContent).toBe("Chart reaches past the Atlas shore");
+    expect(DEPTH_PAST_SHORE).toBe("Chart reaches past the Atlas shore");
+    const none = [...screen.getAllByTestId("legend-entry")].find((e) => e.textContent === "No depth lines")!;
+    const grey = (resolveTheme("light") as Record<string, string>)["color.survey.none"]!;
+    const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
+    expect(getComputedStyle(none.firstElementChild as Element).backgroundColor).toBe(rgb(grey));
   });
 });

@@ -1012,8 +1012,9 @@
           }
         },
         "missing": {
-          "token": "color.lake.fill"
+          "token": "color.survey.none"
         },
+        "$comment_missing": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no chart is the neutral grey (`color.survey.none`, the ungauged grey), no longer the water blue: the charted colour and the no-chart colour told apart on the dark map (they were 2.3 apart as swatches). Its key entry is \"No depth lines\" (InfoFoot `DepthKey`).",
         "data": {
           "provider": "lakes",
           "field": "survey"
@@ -2019,8 +2020,10 @@
           }
         },
         "missing": {
-          "token": "color.water.mapped"
+          "token": "color.survey.none",
+          "shade": "shade.lake.edge"
         },
+        "$comment_missing": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no chart is the neutral grey (`color.survey.none`, the ungauged grey), no longer the water blue: the charted colour and the no-chart colour told apart on the dark map (they were 2.3 apart as swatches). Its key entry is \"No depth lines\" (InfoFoot `DepthKey`).",
         "data": {
           "provider": "lakes",
           "field": "survey"
@@ -3472,6 +3475,7 @@
       ],
       "color.survey.digitised": "#101E4D",
       "color.survey.sheet": "#7B3294",
+      "color.survey.none": "#8E8E8E",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -3733,6 +3737,7 @@
       ],
       "color.survey.digitised": "#6F7FFF",
       "color.survey.sheet": "#FF8A4C",
+      "color.survey.none": "#39434B",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -3994,6 +3999,7 @@
       ],
       "color.survey.digitised": "#122A8F",
       "color.survey.sheet": "#C2410C",
+      "color.survey.none": "#D5D5D5",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
@@ -4544,6 +4550,11 @@
       "type": "color",
       "themeable": true,
       "$comment": "A scanned sheet exists but was never traced. Still a surveyed lake."
+    },
+    "color.survey.none": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no depth chart under the Depth colouring: the neutral grey of `color.water.ungauged` (light and dark take it by reference), so a charted lake and an uncharted one are told apart for every reader. The colour-blind look's grey is a mid grey of its own: the pale cream depth lines of that look are lost on the light ungauged grey (status-colours-distinct.test.ts holds it)."
     },
     "color.ui.run-species.steelhead": {
       "type": "color",
