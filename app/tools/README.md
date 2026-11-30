@@ -20,8 +20,7 @@ top-level `.mjs` is named below (`pipeline/tests/test_readmes_name_every_tool.py
 | `check-size.mjs` | the docs size budgets, with their exception maps (run by `check-tickets.mjs`) |
 | `check-commits.mjs` | Conventional Commits: the commit-msg hook, `before_push.py`, docs-ci (config: `commitlint.config.mjs`) |
 | `vitest-shards.mjs` | every test file runs in exactly one of CI's vitest shards |
-| `check-resolved-maplibre.mjs` | the iPhone archive resolved the MapLibre iOS release `maplibre-ios/pin.env` names (the TestFlight build runs it) |
-| `check-built-plist.mjs` | the built `Info.plist` declares what the app config declares (the TestFlight build runs it) |
+| `check-built-plist.mjs`, `check-resolved-maplibre.mjs` | the built `Info.plist` declares what the app config declares; the archive resolved the MapLibre iOS release `maplibre-ios/pin.env` names (the TestFlight build runs both) |
 | `check-store-pages.mjs` | the store-button flags match the public store pages (by hand, needs the network: `pnpm store-pages`) |
 | `r8-report.mjs` | R8's scores for an Android release build (`deploy/staging/build-apk.sh` runs it) |
 
