@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: OPEN — plan written 2026-11-30 (inventory tables in #452); both owner calls answered 2026-11-30; next: step 0
+Status: IN PROGRESS — lane worktree `~/dev/personal/wt-T1333`; step 0 (the contract) in review; next: step 1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | OPEN | — | step 0 (the layout contract, before T1332's fetch lane), then steps 1-6 (6 = the fresh refetch, its diff to the owner) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | — | step 0 (contract) in review; then 1 (the copy out of the old gpkg), 2a-e readers, 3 credits, 4 pins, 5 removal, 6 the refetch (its diff to the owner) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
@@ -55,6 +55,15 @@ credited in NOTICE and `licences.ts` (a test fails a source.json whose publisher
    change, not a refactor: a side build, the binding diff against live (AGENTS 63) and the release's `--accept-diff`
    list go to the owner before it ships.
 
+## Layer names (owner 2026-11-30: "you could make layer names consistnet while tou are at it too. so they are easier to read etc.")
+snake_case, a plural noun for one feature, no publisher or licence in it (the folder says it); a one-dataset file is
+named for its layer. Renamed: `manmade` → `manmade_waterbodies`, `watersheds` → `named_watersheds`, coast `rivers` →
+`river_polygons`, `land` → `assessment_watersheds`, `parks_bc` → `provincial_parks`, `parks_nat` → `national_parks`,
+`wma` / `wmu` → `wildlife_management_areas` / `_units`, `bathymetry_polygons` → `bathymetry_sheet_footprints`,
+`pfma_areas` → `fishery_management_areas`, `land_access` → `restricted_access_areas`, `land_parcels_crown` →
+`parcels_by_owner_type`; fish_obstacles' `fiss` / `dams` / `pscis` → `bc/fiss_obstacles`, `bc/dams`,
+`bc/pscis_crossings` (one file each, option B). The rest keep their names. Step 2a renames `area_closures.json` `layer`.
+
 ## Acceptance
 Each reader step: a side build (never live, AGENTS 17) and `build_parity.py` against live shows 0 changed items and 0
 boundaries lost, the reach run's per-rule bindings are identical (AGENTS 63), and the tile layers' feature counts and
@@ -70,3 +79,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   Default: A. → "all of the access only layers when I asked the government they said they are under the OGL too just
   labelled wrong. so yes they are acceptable risk. this is the survery charts too for bathy map stuff and stocking."
   (2026-11-30): kept, credited OGL-BC. Also: "remove all the stale data. we want a clean fresh state." (steps 5-6)
+- [ ] 2026-11-30 — T1332's schema reads `land_parcels_private` (1.29 M parcels) for its access rule; you said delete it.
+  A: T1332 uses the Private polygon of `parcelmap/parcels_by_owner_type` (every private parcel, dissolved: the same
+  ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A.

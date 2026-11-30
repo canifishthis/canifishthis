@@ -1,0 +1,114 @@
+"""T1333 step 0: THE SOURCE LAYOUT CONTRACT. One file per upstream dataset, in a folder per publisher and licence; one
+table finds a layer's file (`curated.SOURCE_LAYERS`, read as `SOURCE.layer` / `SOURCE.require`); one DATASETS entry in
+`data/fetch_data.py` fetches each layer into that file and states its licence. The fetcher, the readers and the credits
+cannot disagree about where a layer is or what licence it carries.
+"""
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from data import fetch_data as F
+from pipeline.common import licence, source_dates
+from pipeline.common.curated import SOURCE, SOURCE_LAYERS, Source
+
+#: the folder of each publisher and licence, and the licence every file in it carries (owner 2026-11-30, option B)
+FOLDER_LICENCE = {"fwa": "OGL-BC", "bc": "OGL-BC", "parcelmap": "OGL-BC", "osm": "ODbL-1.0", "dfo": "OGL-Canada-2.0"}
+
+
+def _licence_key(rec: dict) -> str:
+    return rec.get("spdx") or next(k for k, v in licence.LICENCES.items() if v.get("name") == rec.get("name"))
+
+
+def _folder(path: Path) -> str:
+    return path.relative_to(SOURCE._dir()).parts[0]
+
+
+@pytest.fixture(scope="module")
+def entries() -> dict:
+    return {k: v for k, v in F.datasets().items() if v["type"] in F.GPKG_TYPES}
+
+
+def test_every_layer_names_a_file_of_the_layout():
+    """Each layer's file is a `Source` field under a publisher/licence folder; no file there is left without a layer."""
+    for layer, field in SOURCE_LAYERS.items():
+        assert field in Source.model_fields, (layer, field)
+        assert _folder(getattr(SOURCE, field)) in FOLDER_LICENCE, (layer, field)
+    in_layout = {f for f in Source.model_fields if _folder(getattr(SOURCE, f)) in FOLDER_LICENCE}
+    assert in_layout == set(SOURCE_LAYERS.values())
+
+
+def test_a_layer_resolves_to_its_file_and_an_unknown_one_raises():
+    assert SOURCE.layer("lakes") == (SOURCE.fwa, "lakes")
+    assert SOURCE.layer("wildlife_management_units") == (SOURCE.wildlife_management_units, "wildlife_management_units")
+    with pytest.raises(KeyError, match="no source layer 'wmu'"):
+        SOURCE.layer("wmu")                                     # the old name: never a guess at a file
+
+
+def _gpkg(path: Path, *layers: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE gpkg_contents (table_name TEXT)")
+    db.executemany("INSERT INTO gpkg_contents VALUES (?)", [(x,) for x in layers])
+    db.commit()
+    db.close()
+
+
+def test_a_reader_requires_its_file_and_its_layer(tmp_path):
+    tree = SOURCE.under(tmp_path)
+    with pytest.raises(FileNotFoundError, match=r"fwa/fwa\.gpkg is missing; fetch it: .*--layers lakes"):
+        tree.require("lakes")
+    _gpkg(tree.fwa, "streams")
+    with pytest.raises(LookupError, match=r"holds no such layer \(it holds streams\)"):
+        tree.require("lakes")
+    assert tree.require("streams") == (tree.fwa, "streams")
+
+
+def test_every_gpkg_entry_writes_its_layer_into_its_own_file(entries):
+    """One entry per layer, keyed by the layer's name (what `--layers` takes and `SOURCE.require` prints)."""
+    assert set(entries) == set(SOURCE_LAYERS)
+    for key, cfg in entries.items():
+        assert cfg["layer"] == key
+        assert (Path(cfg["dest"]), key) == SOURCE.layer(key)
+
+
+def test_every_entry_states_its_licence_and_the_folder_says_the_same(entries):
+    for key, cfg in F.datasets().items():
+        rec = cfg["licence"]
+        assert rec == licence.source_licence(_licence_key(rec), rec["publisher"], rec["source"], rec["applies_to"])
+    for key, cfg in entries.items():
+        assert _licence_key(cfg["licence"]) == FOLDER_LICENCE[_folder(Path(cfg["dest"]))], key
+
+
+def test_one_file_holds_one_licence_and_one_publisher(entries):
+    """A file is never a mix (an ODbL layer merged into an OGL file is what the split exists to stop)."""
+    by_file: dict = {}
+    for cfg in entries.values():
+        rec = cfg["licence"]
+        by_file.setdefault(Path(cfg["dest"]), set()).add((_licence_key(rec), rec["publisher"]))
+    assert {f: s for f, s in by_file.items() if len(s) != 1} == {}
+
+
+def test_the_removed_layers_are_fetched_no_more():
+    """Owner 2026-11-30: "remove all the stale data". Deleted, never moved."""
+    gone = {"forest_service_roads", "water_access_points", "land_parcels_private", "osm_admin_boundaries", "obstacles",
+            "bathymetry_contours"}
+    assert gone & (set(F.datasets()) | set(SOURCE_LAYERS)) == set()
+
+
+def test_an_unknown_licence_or_an_unnamed_publisher_is_refused():
+    with pytest.raises(ValueError, match="no licence 'CC-BY'"):
+        licence.source_licence("CC-BY", licence.PROVINCE, "https://x", "all")
+    with pytest.raises(ValueError, match="names its publisher"):
+        licence.source_licence("OGL-BC", "", "https://x", "all")
+
+
+def test_a_files_licence_record_survives_each_layer_recorded(tmp_path):
+    g = tmp_path / "fwa.gpkg"
+    rec = licence.source_licence("OGL-BC", licence.PROVINCE, "https://x", "every layer")
+    source_dates.record(g, "lakes", "2024-03-26", "FWA publication", rows=3, licence=rec)
+    source_dates.record(g, "streams", "2024-03-26", "FWA publication", rows=4)
+    assert source_dates.read_licence(g) == rec
+    assert set(source_dates.read(g)) == {"lakes", "streams"}

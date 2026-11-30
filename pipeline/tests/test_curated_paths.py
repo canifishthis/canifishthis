@@ -328,7 +328,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 87 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 104 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == {"source.fwa_gpkg"}          # the file's one path
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -486,7 +486,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 87                     # +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json
+        assert len(leaves) == 104                    # +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -786,6 +786,23 @@ FROZEN_NAMES = {
     "source.fetch_temp": "temp_bc_data",
     "source.bathymetry_vectors": "bathymetry_vectors",
     "source.bathymetry_vectors_sha256": "bathymetry_vectors.sha256.json",
+    "source.fwa": "fwa/fwa.gpkg",
+    "source.fwa_coast": "fwa/coast.gpkg",
+    "source.provincial_parks": "bc/provincial_parks.gpkg",
+    "source.national_parks": "bc/national_parks.gpkg",
+    "source.historic_sites": "bc/historic_sites.gpkg",
+    "source.wildlife_management_areas": "bc/wildlife_management_areas.gpkg",
+    "source.wildlife_management_units": "bc/wildlife_management_units.gpkg",
+    "source.bathymetry_sheet_footprints": "bc/bathymetry_sheet_footprints.gpkg",
+    "source.fishery_management_areas": "bc/fishery_management_areas.gpkg",
+    "source.fiss_obstacles": "bc/fiss_obstacles.gpkg",
+    "source.dams": "bc/dams.gpkg",
+    "source.pscis_crossings": "bc/pscis_crossings.gpkg",
+    "source.aboriginal_lands": "osm/aboriginal_lands.gpkg",
+    "source.restricted_access_areas": "osm/restricted_access_areas.gpkg",
+    "source.waterfalls": "osm/waterfalls.gpkg",
+    "source.parcels_by_owner_type": "parcelmap/parcels_by_owner_type.gpkg",
+    "source.tidal_boundary": "dfo/tidal_boundary.gpkg",
     "curated.waters.cuts": "waters/cuts.json",
     "curated.waters.name_variants": "waters/name_variants.json",
     "curated.waters.found_names": "waters/found_names.json",

@@ -22,6 +22,17 @@ python data/fetch_data.py --help     # the BC Freshwater Atlas layers and the ot
 
 then re-pin what changed with `python -m pipeline.tools.source_pins pin PATH` (it uploads the bytes; the owner's step).
 
+## The layout of `source/` (T1333)
+
+One file per upstream dataset, in a folder per publisher and licence: `fwa/` the Freshwater Atlas and `bc/` the
+Province's other layers (OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC), `dfo/` DFO
+(OGL-Canada). Beside each file, `<stem>.source.json` holds each layer's upstream day, basis and rows, and the file's
+`_licence`. A layer name is snake_case, a plural noun for one feature, with no publisher or licence in it; a
+one-dataset file is named for its layer. Code reads a layer as `SOURCE.require("lakes")` (the table is
+`pipeline.common.curated.SOURCE_LAYERS`); `fetch_data.py --layers lakes` refreshes one. A new source is one
+`fetch_data.py` `datasets()` entry (its `dest` and `licence`) plus one `Source` field. The one-file
+`bc_fisheries_data.gpkg` is being retired by T1333's steps.
+
 ## Notes on `source/`
 
 The book is `source/fishing_synopsis.pdf`; validate against nothing else (`python -m pipeline.tools.one_book` fails on a second full book anywhere under `source/`, even renamed: by name, or by size and pages; CI holds the tracked files only, so there it checks those, and a machine with `source/official/` filled is checked on the whole folder). The region PDFs (gov.bc.ca's per-region chapters) are not kept: nothing reads them and there is no fetch (T1156). `source/fishing_synopsis.2026-08.pdf` is the Province's revision of the book (edited 2026-08-25), kept beside it for the extraction checks (T1190) and the by-hand adoption (T1179); nothing builds from it; `fishing_synopsis.2026-08.source.json` says where and when it was fetched.

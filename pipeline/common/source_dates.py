@@ -49,6 +49,15 @@ def read(gpkg) -> Optional[Dict[str, dict]]:
     return layers
 
 
+def read_licence(gpkg) -> Optional[dict]:
+    """(T1333) The file's `_licence` record, or None when the sidecar or the record is absent."""
+    p = sidecar(gpkg)
+    if not p.is_file():
+        return None
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    return doc.get("_licence") if isinstance(doc, dict) else None
+
+
 def day(gpkg, layer: str) -> Optional[str]:
     """The recorded upstream day of `layer`, or None when the sidecar or the layer is not recorded."""
     layers = read(gpkg)
@@ -56,8 +65,10 @@ def day(gpkg, layer: str) -> Optional[str]:
     return rec["date"] if rec else None
 
 
-def record(gpkg, layer: str, date: str, basis: str, rows: Optional[int] = None) -> None:
-    """Record (replace) one layer's upstream day (and its row count); the file is rewritten whole, sorted, atomically."""
+def record(gpkg, layer: str, date: str, basis: str, rows: Optional[int] = None,
+           licence: Optional[dict] = None) -> None:
+    """Record (replace) one layer's upstream day (and its row count); the file is rewritten whole, sorted, atomically.
+    `licence` (T1333): the file's `_licence` record (`pipeline.common.licence.source_licence`), replacing any before."""
     if not _DATE.match(date or ""):
         raise ValueError(f"source dates: {layer}: {date!r} is not YYYY-MM-DD")
     if not basis:
@@ -65,9 +76,10 @@ def record(gpkg, layer: str, date: str, basis: str, rows: Optional[int] = None) 
     layers = dict(read(gpkg) or {})
     layers[layer] = {"date": date, "basis": basis, **({} if rows is None else {"rows": int(rows)})}
     p = sidecar(gpkg)
+    held = licence if licence is not None else read_licence(gpkg)
     tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps({"_about": ABOUT, "layers": dict(sorted(layers.items()))}, indent=2) + "\n",
-                   encoding="utf-8")
+    tmp.write_text(json.dumps({"_about": ABOUT, **({} if held is None else {"_licence": held}),
+                               "layers": dict(sorted(layers.items()))}, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, p)
 
 
