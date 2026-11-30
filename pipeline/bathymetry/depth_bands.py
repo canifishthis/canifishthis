@@ -75,10 +75,18 @@ MIN_PART_M2 = 200.0
 SIMPLIFY_M = 2.0
 #: output coordinates (EPSG:3005 metres) rounded to this many decimals
 ROUND = 2
-#: THE SHEETS WHOSE BANDS MAY BE REFUSED, as (sheet, reason) pairs: curated, EMPTY today (Boy Lake, the one sheet the
-#: 484-row freeze refused, is held out of the freeze on the owner's word). Any other refusal, and every error, fails the
-#: producer (`placed_contours.bands_failed`; the release chat 2026-11-29). In the policy digest: adding one remakes the set
-EXPECTED_REFUSALS: Tuple[Tuple[str, str], ...] = ()
+#: THE SHEETS WHOSE BANDS MAY BE REFUSED, as (sheet, reason) pairs: curated (Boy Lake, the one sheet the 484-row freeze
+#: refused, is held out of the freeze on the owner's word). Any other refusal, and every error, fails the producer
+#: (`placed_contours.bands_failed`; the release chat 2026-11-29). In the policy digest: adding one remakes the set.
+#: (T1296 A) The five charts the owner placed by hand whose own shore never closes (ticket T1296 A: "No closed
+#: shoreline"): their lines ship, their bands cannot be cut (no water to cut) and are refused by name, never guessed
+EXPECTED_REFUSALS: Tuple[Tuple[str, str], ...] = (
+    ("00021201", "no_shore_ring"),      # Black Lake
+    ("00042001", "no_shore_ring"),      # Nitinat Lake
+    ("00097901", "no_shore_ring"),      # Stave Lake
+    ("00277301", "no_shore_ring"),      # Johnston Lake
+    ("00285701", "no_shore_ring"),      # Bear Lake
+)
 #: a sheet is refused (lines only) when more than this share (percent) of its depth lines' length lies outside its own
 #: water: its bands would leave those lines on bare land
 REFUSE_OUTSIDE_PCT = 5.0
