@@ -61,6 +61,14 @@ def credit_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES,
         if c.licence not in licences:
             out.append(f"credit {c.k}: licence {c.licence!r}")
         out += [f"credit {c.k}: publisher {p!r}" for p, _ in c.publisher if p not in publishers]
+        # a further licence of a row is a real one, not the row's own, and says the words that licence asks for
+        for lic, words in c.also:
+            if lic not in licences:
+                out.append(f"credit {c.k}: also-licence {lic!r}")
+            elif lic == c.licence:
+                out.append(f"credit {c.k}: also-licence {lic!r} is the row's own")
+            elif words != licences[lic].attribution:
+                out.append(f"credit {c.k}: also-licence {lic!r} words {words!r} are not the licence's")
     return out
 
 
@@ -325,6 +333,23 @@ def test_a_broken_dataset_is_reported(change, says):
 ])
 def test_a_dataset_under_another_licences_row_or_section_is_reported(key, licence, says):
     assert any(says in p for p in dataset_problems(_with(R.DATASETS, key, licence=licence)))
+
+
+@pytest.mark.parametrize("also, says", [
+    ((("Nope-1.0", "x"),), "also-licence 'Nope-1.0'"),
+    ((("Canada-Terms", None),), "also-licence 'Canada-Terms' is the row's own"),
+    ((("OGL-Canada-2.0", None),), "also-licence 'OGL-Canada-2.0' words None are not the licence's"),
+    ((("OGL-Canada-2.0", "Contains information."),), "are not the licence's"),
+])
+def test_a_rows_further_licence_must_be_real_and_say_its_words(also, says):
+    problems = credit_problems(credits=_with(R.CREDITS, "dfo", also=also))
+    assert any(says in p for p in problems), problems
+
+
+def test_a_rows_further_licences_reach_the_credit_rows():
+    dfo = next(r for r in R.credit_rows() if r["k"] == "dfo")
+    assert dfo["also"] == [{"licence": "OGL-Canada-2.0", "wording": R.LICENCES["OGL-Canada-2.0"].attribution,
+                            "url": R.LICENCES["OGL-Canada-2.0"].url}]
 
 
 def test_a_section_that_drops_its_licences_url_is_reported():

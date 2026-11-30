@@ -880,5 +880,7 @@ def compose_files(k: str, datasets=None) -> Tuple[Tuple[str, Optional[str]], ...
 def credit_rows() -> list:
     """THE CREDITS PAGE's licence list, whole, in its order: what step 3b emits for the app."""
     return [{"k": c.k, "name": c.name, "from": c.publisher_text, "shows": compose_shows(c.k), "licence": c.licence,
-             "wording": c.wording, "url": c.url, "files": compose_files(c.k)}
+             "wording": c.wording, "url": c.url, "files": compose_files(c.k),
+             # a row spanning further licences carries each with its words and text, so the page credits every one
+             "also": [{"licence": lic, "wording": words, "url": LICENCES[lic].url} for lic, words in c.also]}
             for c in CREDITS.values()]
