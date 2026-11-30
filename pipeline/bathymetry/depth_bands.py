@@ -90,7 +90,7 @@ REFUSE_UNDECIDED_PCT = 0.5
 
 def policy() -> dict:
     return {"VERSION": VERSION, "DENSIFY_M": DENSIFY_M, "CONFORM_ROUNDS": CONFORM_ROUNDS,
-            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "GAP_CLOSE_M": GAP_CLOSE_M, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "THIN_GAP_M": THIN_GAP_M, "THIN_REPORT_PCT": THIN_REPORT_PCT,
+            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "GAP_CLOSE_M": GAP_CLOSE_M, "LONE_VERTEX_M": LONE_VERTEX_M, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "THIN_GAP_M": THIN_GAP_M, "THIN_REPORT_PCT": THIN_REPORT_PCT,
             "EXPECTED_REFUSALS": [list(e) for e in EXPECTED_REFUSALS], "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
             "ROUND": ROUND, "REFUSE_OUTSIDE_PCT": REFUSE_OUTSIDE_PCT, "REFUSE_COVER_PCT": REFUSE_COVER_PCT,
             "REFUSE_UNDECIDED_PCT": REFUSE_UNDECIDED_PCT}
@@ -349,6 +349,51 @@ def _absorb_small(bands: Dict[int, object]) -> Tuple[Dict[int, object], int, flo
     return out, moved, moved_area
 
 
+#: (T1296) (sheet metres) a vertex only ONE band has, lying within this of the straight line between its two neighbours,
+#: is dropped: the output's own rounding (`ROUND`, 1 cm), so the shape moves by less than the rounding moves it anyway
+LONE_VERTEX_M = 0.01
+
+
+def _drop_lone_straight_vertices(bands: Dict[int, object]) -> Tuple[Dict[int, object], int]:
+    """(T1296, Mayer Lake 00183701) A vertex ONE band has, within `LONE_VERTEX_M` of the straight line between its two
+    neighbours, is dropped. Where a band's edge runs beside its neighbour's straight edge with a point only it has (a
+    5 mm gap on Mayer, left by the triangulation), the 1 cm rounding after placing (`place_bands`) pushes that point
+    across the neighbour's edge, the bands overlap by a sliver and the placed coverage is refused. Dropping it moves the
+    shape by less than the rounding does; a vertex two bands share is kept. Returns (bands, vertices dropped)."""
+    import shapely
+    from collections import Counter
+    seen = Counter()
+    for g in bands.values():
+        for p in _parts(g):
+            for r in [p.exterior, *p.interiors]:
+                seen.update(set(r.coords[:-1]))
+    dropped = 0
+
+    def ring(coords):
+        nonlocal dropped
+        pts = list(coords[:-1])
+        if len(pts) <= 3:
+            return list(coords)
+        keep = []
+        for i, v in enumerate(pts):
+            a, c = pts[i - 1], pts[(i + 1) % len(pts)]
+            ux, uy, wx, wy = v[0] - a[0], v[1] - a[1], c[0] - a[0], c[1] - a[1]
+            span = math.hypot(wx, wy)
+            off = abs(ux * wy - uy * wx) / span if span else math.inf          # v's distance from the line a-c
+            inside = 0 < ux * wx + uy * wy < span * span                       # v lies between a and c along it
+            if seen[v] == 1 and off <= LONE_VERTEX_M and inside:
+                dropped += 1
+                continue
+            keep.append(v)
+        return keep + keep[:1] if len(keep) >= 3 else list(coords)
+
+    out = {}
+    for k, g in bands.items():
+        polys = [shapely.Polygon(ring(p.exterior.coords), [ring(r.coords) for r in p.interiors]) for p in _parts(g)]
+        out[k] = shapely.MultiPolygon(polys) if len(polys) != 1 or g.geom_type == "MultiPolygon" else polys[0]
+    return out, dropped
+
+
 def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
     """One sheet's bands in SHEET coordinates: ([{k, lo, hi, open, geom}], info). lo / hi are NATIVE depths (the
     sheet's unit). Raises `Refused` with the reason when the sheet cannot be banded."""
@@ -506,6 +551,7 @@ def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
     ks = sorted(bands)
     simple = shapely.coverage_simplify(np.asarray([bands[k] for k in ks], dtype=object), SIMPLIFY_M)
     bands = {k: g for k, g in zip(ks, simple) if not g.is_empty and g.area > 0}
+    bands, lone = _drop_lone_straight_vertices(bands)
     covered = sum(g.area for g in bands.values())
     cover_pct = 100 * covered / water_area
     if cover_pct < REFUSE_COVER_PCT:
@@ -519,7 +565,7 @@ def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
             "multi": int((mx - mn >= 2).sum()), "vertex_conflicts": conflicts,
             "line_stretches_not_followed_pct": round(100 * missing_m / cons_m, 3) if cons_m else 0.0,
             "conform_rounds": rounds,
-            "gaps_closed": len(chords),
+            "gaps_closed": len(chords), "lone_vertices_dropped": lone,
             "gaps_closed_m": round(sum(math.dist(a, b) for _v, (a, b) in chords), 1),
             "undecided_pct": round(100 * undecided_area / water_area, 4),
             "small_parts": tiny_before, "small_parts_moved": moved, "small_moved_m2": round(moved_area, 1),

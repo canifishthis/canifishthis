@@ -420,3 +420,20 @@ def test_a_chord_is_never_laid_across_another_line_or_past_the_gap_limit():
     near = [(10.0, [(1, 500), (100, 500)]), (10.0, [(300, 500), (999, 500)])]
     assert DB.gap_chords(near, water) == [(10.0, ((100.0, 500.0), (300.0, 500.0)))]
     assert DB.gap_chords(near, water) == DB.gap_chords(list(reversed(near)), water)     # the same whatever the order
+
+
+def test_a_lone_vertex_within_the_rounding_of_its_neighbours_line_is_dropped_a_shared_one_kept():
+    """T1296, Mayer Lake 00183701: band 1 carried a point 5 mm off band 0's straight edge; after placing and the 1 cm
+    rounding it crossed that edge and the placed coverage was refused. A point only one band has, within LONE_VERTEX_M of
+    its neighbours' line, goes; a point two bands share stays, and a real corner stays."""
+    import shapely
+    a = shapely.Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
+    b = shapely.Polygon([(10, 0), (20, 0), (20, 10), (10, 10), (10.005, 5)])          # 5 mm off the shared edge
+    c = shapely.Polygon([(20, 0), (30, 0), (30, 10), (20, 10), (20.5, 5)])            # a real 50 cm corner
+    out, n = DB._drop_lone_straight_vertices({0: a, 1: b, 2: c})
+    assert n == 1 and (10.005, 5.0) not in out[1].exterior.coords and (20.5, 5.0) in out[2].exterior.coords
+    assert out[0].equals(a) and shapely.coverage_is_valid([out[0], out[1], out[2]])
+    shared = {0: shapely.Polygon([(0, 0), (10, 0), (10, 5), (10, 10), (0, 10)]),
+              1: shapely.Polygon([(10, 0), (20, 0), (20, 10), (10, 10), (10, 5)])}
+    kept, n = DB._drop_lone_straight_vertices(shared)
+    assert n == 0 and (10.0, 5.0) in kept[0].exterior.coords and (10.0, 5.0) in kept[1].exterior.coords
