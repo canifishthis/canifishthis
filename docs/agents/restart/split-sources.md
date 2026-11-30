@@ -11,8 +11,9 @@ one at a time through `scripts/heavy.sh`; a second read-only Opus agent reviews 
 - Step 1: `pipeline/tools/split_source_gpkg.py` copied all 24 layers, proved identical (rows, columns, index,
   metadata). The `.gpkg` files live in the MAIN checkout's `data/source/<folder>/`; a worktree links each one; their
   `.source.json` sidecars are in git. The old files stay until step 5.
-- Step 2a (atlas readers, `FWADataAccessor` on a source tree, `--source DIR`) is on branch
-  `refactor/T1333-2a-atlas-readers`, awaiting its side-build proof (`build_parity.py`, `reach.binding_diff`).
+- Step 2: each stage on its own branch `refactor/T1333-2{a,b,c,d}-*` (worktrees `wt-T1333-2a`..`-2d`), all merged for
+  the combined proof on `refactor/T1333-2-integration` (`wt-T1333-int`, never pushed; 2e is its own commits there).
+  2a proved: atlas parity IDENTICAL, `reach.binding_diff` no binding changed. PRs go in order 2a, 2b, 2c, 2d, 2e.
 
 ## Left, in order
 
