@@ -41,7 +41,7 @@ hand-started `maplibre-android.yml`), checks sha256 and size, unpacks it, and re
   version, is refused; any other config only warns.
 - The test bed may build an experiment AAR with `MLN_LOCAL_MAVEN=<repo> TESTBED_APK_TAG=<tag>`; its stamp says
   `LOCAL AAR ... not the pin`.
-- iOS is not affected: it uses MapLibre's iOS pod.
+- iOS has its own pin, a released Swift package: `app/tools/maplibre-ios/pin.env` (T1326).
 
 ## Moving the pin
 

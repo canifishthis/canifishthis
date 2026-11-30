@@ -30,6 +30,12 @@
 # --production), then scripts/fast-fail.sh, whose "changed" is everything since the last upload (app/dist/ios/last-sha).
 # heavy.sh runs no fast-fail of its own: this script does.
 #
+# (T1326) THE MAPLIBRE THE iPHONE CARRIES is named in app/tools/maplibre-ios/pin.env (ios-v7.1.0, which has the feature-state
+# fix Android's pin exists for): app.config.js hands it to the binding (ios.nativeVersion → the Podfile's $MLRN_NATIVE_VERSION),
+# this script refuses a Podfile (after prebuild and pod install) that names another version, and an archive whose resolved Swift package
+# (maplibre-gl-native-distribution, Package.resolved) is another version or revision. The Info.plist check sets what its
+# config read needs itself (check-built-plist.mjs); no hand-set MLN_LOCAL_MAVEN.
+#
 # Secrets (never committed), in ~/.canifishthis/:
 #   ios-team-id           the 10-character Team ID (developer.apple.com → Membership details)
 #   asc-api-key.json      {"key_id": "…", "issuer_id": "…", "key_path": "/Users/…/AuthKey_<key_id>.p8"} — App Store Connect →
@@ -76,6 +82,9 @@ if has --production && ! has --precheck && [[ "${CONFIRM_PROD:-}" != canifishthi
 fi
 SECRETS=$HOME/.canifishthis
 M=app/apps/mobile
+# (T1326) the pinned MapLibre iOS release: MLN_IOS_VERSION, MLN_IOS_COMMIT
+# shellcheck source=../../app/tools/maplibre-ios/pin.env
+source app/tools/maplibre-ios/pin.env
 # (T993 plan 5) the gates and their escapes, shared with build-apk.sh
 source deploy/lib/build-links.sh
 build_reasons build-ios-testflight "$@"
@@ -163,6 +172,7 @@ if [[ -n $DRY ]]; then
   echo "[dry-run] $ENV build of committed HEAD $SHA_FULL: version $VER, build $BUILD_NO (app.json $APP_BUILD, last uploaded $LAST)"
   for f in "$TEAM_FILE" "$KEY_FILE"; do [[ -s $f ]] && echo "[dry-run] found $f" || echo "[dry-run] MISSING $f (see the header)"; done
   echo "[dry-run] git worktree add --detach \$WT $SHA_FULL; (cd \$WT/app && pnpm install --offline --frozen-lockfile)"
+  echo "[dry-run] MapLibre iOS pinned to $MLN_IOS_VERSION (app/tools/maplibre-ios/pin.env): the Podfile and the archive's resolved package are refused if they name another"
   echo "[dry-run] set expo.ios.buildNumber=$BUILD_NO in the worktree's app.json; expo prebuild -p ios --no-install; pod install"
   echo "[dry-run] xcodebuild archive -workspace ios/<Name>.xcworkspace -scheme <Name> -configuration Release -destination generic/platform=iOS"
   echo "          DEVELOPMENT_TEAM=<team> CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates -authenticationKey{Path,ID,IssuerID}"
@@ -200,12 +210,19 @@ cd "$M"
 npx expo prebuild --platform ios --no-install
 echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
 (cd ios && LANG=en_US.UTF-8 pod install) 2>&1 | tee -a "$LOG" | tail -5
+# (T1326) the Podfile hands the binding the pinned MapLibre iOS version, and nothing else (its own default is 6.31.0)
+grep -qF "\$MLRN_NATIVE_VERSION = \"$MLN_IOS_VERSION\"" ios/Podfile \
+  || { echo "build-ios-testflight: ios/Podfile does not set \$MLRN_NATIVE_VERSION = \"$MLN_IOS_VERSION\" (app/tools/maplibre-ios/pin.env, T1326); refusing — the build would carry the binding's stock MapLibre" >&2; exit 1; }
 WS=$(ls -d ios/*.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
 ARCHIVE=$WT/$M/ios/build/$SCHEME.xcarchive
 t0=$(date +%s)
 xcodebuild archive -workspace "$WS" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" "${SIGN[@]}" >>"$LOG" 2>&1 \
   || { echo "xcodebuild archive failed ($LOG):" >&2; grep -E "error:|BUILD FAILED|ARCHIVE FAILED" "$LOG" | head -30 >&2; exit 1; }
+# (T1326) the archive resolved exactly the pinned MapLibre iOS package: Package.resolved names its version and revision
+RESOLVED=$(find "$WT/$M/ios" -name Package.resolved -not -path '*/Pods/*' 2>/dev/null | head -1)
+[[ -n $RESOLVED ]] || { echo "build-ios-testflight: no Package.resolved under $M/ios to prove the MapLibre iOS package against; refusing (T1326)" >&2; exit 1; }
+node "$REPO/app/tools/check-resolved-maplibre.mjs" "$RESOLVED" "$MLN_IOS_VERSION" "$MLN_IOS_COMMIT" || exit 1
 # (T1163) the BUILT Info.plist declares every background mode and usage string the app config does
 node "$REPO/app/tools/check-built-plist.mjs" "$(ls -d "$ARCHIVE"/Products/Applications/*.app | head -1)/Info.plist" || exit 1
 if has --unsigned; then
