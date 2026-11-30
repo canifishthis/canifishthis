@@ -519,10 +519,14 @@ def test_the_tiles_stage_key_is_geometry_only(tmp_path, monkeypatch):
     coast_cut = '{"rule": "' + C.RULE + '", "runs": []}'
     (build / "shore_cuts.json").write_text(coast_cut)
     C.write_record(build, {}, {})
-    fwa = tmp_path / "fwa.gpkg"
-    fwa.write_bytes(b"x")
-    obstacles = tmp_path / "fiss_obstacles.gpkg"
-    monkeypatch.setattr(B, "tiles_sources", lambda: {"source:fiss_obstacles": obstacles, "source:fwa": fwa})
+    # every file the real tile readers open (`tiles_sources`), each a scratch file: the key must hold every one
+    real = B.tiles_sources()
+    files = {k: tmp_path / f"{k.split(':', 1)[1]}.gpkg" for k in real}
+    for k, f in files.items():
+        if k != "source:fiss_obstacles":
+            f.write_bytes(b"x")
+    obstacles = files["source:fiss_obstacles"]
+    monkeypatch.setattr(B, "tiles_sources", lambda: files)
     vec = tmp_path / "bathymetry_vectors.sha256.json"
     vec.write_text("{}")
     monkeypatch.setattr(B, "depth_vectors_source", lambda: vec)
@@ -536,8 +540,12 @@ def test_the_tiles_stage_key_is_geometry_only(tmp_path, monkeypatch):
     # (T1229) `area_files`: every file an areas def names by `file` (the sign zones), by content
     # (T1268) the frozen depth placings (curated, by content) and the vector zips' hash list
     # (T1333) a `source:<Source field>` part per fetched source file (`tiles_sources`), never the one-file gpkg
-    assert set(before) == {"handles", "source:fiss_obstacles", "source:fwa", "areas", "area_files", "code", "tools",
-                           "tidal_record", "depth_placings", "depth_vectors"}
+    assert set(before) == {"handles", *real, "areas", "area_files", "code", "tools", "tidal_record", "depth_placings",
+                           "depth_vectors"}
+    for k, f in files.items():                               # and each one moves it (a dropped file would not)
+        f.write_bytes(b"changed")
+        assert B.tiles_key(build) != before, k
+        f.write_bytes(b"x")
     obstacles.write_bytes(b"y")                              # a refetched source file: the tiles rerun
     assert B.tiles_key(build) != before
     obstacles.write_bytes(b"x")
@@ -882,3 +890,33 @@ def test_the_temp_dir_tippecanoe_records_never_reaches_the_tile_version():
     live = {"generator_options": "tile-join -o /r/tiles/atlas.pmtiles a"}
     assert normalised_metadata(side, Path("/r/side/x/tiles/atlas.pmtiles")) == \
         normalised_metadata(live, Path("/r/tiles/atlas.pmtiles"))
+
+
+def test_every_layer_a_tile_reader_opens_is_one_the_key_names():
+    """(T1333) the tiles key holds the files of `tiles.source_layers()`, the readers' own constants: a NEW
+    `.require(X)` in a tile reader whose X is not among them would read a file the key never stamps. Each call's
+    argument is a module constant, resolved here; the one loop variable (`obstacles`' `for layer in LAYERS`) is its
+    constant's members."""
+    import ast
+    import importlib
+    from pipeline.deliver.tiles import source_layers
+    every = set(source_layers([{"id": "x", "layer": n, "tile_layer": "t"}
+                               for n in ("provincial_parks", "national_parks", "historic_sites",
+                                         "wildlife_management_areas", "aboriginal_lands", "restricted_access_areas")]))
+    LOOP = {("obstacles", "layer"): "LAYERS"}
+    seen = []
+    for f in sorted((ROOT / "pipeline/deliver/tiles").glob("*.py")):
+        mod = importlib.import_module(f"pipeline.deliver.tiles.{f.stem}") if f.stem != "__init__" else None
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "require"):
+                continue
+            arg = node.args[0]
+            if isinstance(arg, ast.Constant):
+                names = {arg.value}
+            else:
+                const = LOOP.get((f.stem, arg.id), arg.id)
+                val = getattr(mod, const)
+                names = set(val) if isinstance(val, (tuple, list, set, frozenset)) else {val}
+            seen.append(f.stem)
+            assert names <= every, f"{f.name}:{node.lineno}: {sorted(names - every)} not in tiles.source_layers()"
+    assert sorted(set(seen)) == ["basins", "export", "obstacles", "tidal"]      # the scan saw the readers it guards
