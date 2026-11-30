@@ -49,7 +49,10 @@ NOT_GUARDED = {"inseason": "made only when missing (`build.MADE_WHEN_MISSING`), 
 #: here, and must become a part of its key, `build.curated_parts`)
 NO_CURATED_READS = {"facts": "the water facts read the atlas and the fetched sources only (`atlas.water_facts`)"}
 #: the mini chain's stages (`mini_release.stage_commands`) that are no build stage
-NOT_A_STAGE = {"check_curated": "the preflight's audit (`build.preflight`), in the `pipeline build` process"}
+NOT_A_STAGE = {"check_curated": "the preflight's audit (`build.preflight`), in the `pipeline build` process",
+               "facts_invented": "(T1332) the invented world's facts sidecar, written from a fixture through the runner's "
+                                 "`write`: the mini has no fetched sources, so the `facts` stage's builders never run "
+                                 "there (the stage is held by its own flag parse and `NO_CURATED_READS`)"}
 
 #: SITES THAT REACH A CURATED LEAF BY A COMPUTED NAME: {(module, function): what that leaf is and what keys it}
 DYNAMIC = {
@@ -99,7 +102,8 @@ def _leaves(trace: SC.Trace) -> set[str]:
 
 def _mini_stages() -> dict[str, tuple[str, ...]]:
     from pipeline.deliver.__main__ import CACHED_STEPS
-    return {"atlas": ("atlas",), "reach": ("reach",), "tiles": ("tiles",), "deliver": (*CACHED_STEPS, "lake_facts", "release")}
+    return {"atlas": ("atlas",), "reach": ("reach",), "tiles": ("tiles",), "deliver": (*CACHED_STEPS, "lake_facts", "water_facts",
+                                                                                          "release")}
 
 
 @pytest.fixture(scope="module")

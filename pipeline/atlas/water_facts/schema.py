@@ -332,8 +332,8 @@ FWA_GPKG = "<SOURCE.fwa_gpkg>"
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The sidecar (water_facts.sqlite): one SQLite table per Table, `item_id TEXT NOT NULL` first, then the columns as
-# INTEGER (uint, int, bool, enum: the stored integer) or TEXT (str, item: an item_id); NULL = absent. Primary key
-# (item_id, *order) (one-row tables: item_id). `meta(k, v)`: format, section_handles, registry (the atlas digests it was
+# INTEGER (uint, int, bool, enum: the stored integer) or TEXT (str, item: an item_id); NULL = absent. One-row tables:
+# primary key item_id; many-row tables: a plain table (their (item_id, *order) is unique by `check_rows`, NULLs allowed). `meta(k, v)`: format, section_handles, registry (the atlas digests it was
 # linked on), and `source:<key>` = the stamp of every source file read.
 # ---------------------------------------------------------------------------------------------------------------------
 
@@ -342,8 +342,11 @@ def sidecar_ddl(t: Table) -> str:
     cols = ["item_id TEXT NOT NULL"] + [
         f"\"{c.name}\" {'TEXT' if c.kind in ('str', 'item') else 'INTEGER'}{' NOT NULL' if c.required else ''}"
         for c in t.columns]
-    pk = ", ".join(["item_id", *(f'"{o}"' for o in t.order)])
-    return f"CREATE TABLE {t.name} ({', '.join(cols)}, PRIMARY KEY ({pk})) WITHOUT ROWID"
+    if not t.many:
+        return f"CREATE TABLE {t.name} ({', '.join(cols)}, PRIMARY KEY (item_id)) WITHOUT ROWID"
+    # a many-row table's order may hold an absent value (an unnamed falls): a WITHOUT ROWID key would make it NOT NULL,
+    # so it is a plain table; its key's uniqueness and order are `check_rows`' (SQLite's UNIQUE lets NULLs repeat)
+    return f"CREATE TABLE {t.name} ({', '.join(cols)})"
 
 
 #: the largest value a stored integer may take per kind (a uint beyond it is a quantisation bug, refused)
