@@ -275,7 +275,10 @@ class Source:
     licence: str
     #: the credit line, for the Credits page and NOTICE, word for word
     credit: str
-    #: the `data/fetch_data.py --layers` key that writes it (several sources may share one file, each its own layer)
+    #: the `data/fetch_data.py --layers` key (a `datasets()` entry) that fetches it. (T1333 step 0) the main-gpkg and
+    #: fish_obstacles layers are now fetched into per-dataset files under data/source/{fwa,bc,parcelmap}/; this names that
+    #: entry, and T1333 step 2 moves these readers onto those files (`SOURCE.require`). A key no entry has is refused by
+    #: test_fetch_water_facts.py, so a missing-file message never names a fetch that does not exist
     fetch: str
     doc: str = ""
 
@@ -303,9 +306,9 @@ SOURCES: Tuple[Source, ...] = (
            "Overpass snapshot: slipways, marinas, piers, fishing platforms, waterfalls (all tags + way/relation "
            "centres); replaces the stale gpkg `water_access_points` for these facts"),
     Source("fish_obstacles_fiss", "fish_obstacles/fish_obstacles.gpkg", "fiss", OGL,
-           f"{_OGL_CREDIT}: FISS Obstacles", "fish_obstacles_fiss", "already fetched for the obstacles layer (T173)"),
+           f"{_OGL_CREDIT}: FISS Obstacles", "fiss_obstacles", "already fetched for the obstacles layer (T173)"),
     Source("fish_obstacles_dams", "fish_obstacles/fish_obstacles.gpkg", "dams", OGL,
-           f"{_OGL_CREDIT}: BC Dams (WRIS)", "fish_obstacles_dams", "already fetched for the obstacles layer (T173)"),
+           f"{_OGL_CREDIT}: BC Dams (WRIS)", "dams", "already fetched for the obstacles layer (T173)"),
     Source("fwa_obstructions", _field("fwa_obstructions"), None, OGL,
            f"{_OGL_CREDIT}: Freshwater Atlas Obstructions", "fwa_obstructions",
            "WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP (falls, rapids, dams; carries its own blue line + measure)"),
@@ -320,20 +323,21 @@ SOURCES: Tuple[Source, ...] = (
            "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)", "fishways",
            "CABD API, B.C. fishways"),
     # read from the FWA GeoPackage the atlas already reads (no fetch of their own)
-    Source("fwa_streams", "<SOURCE.fwa_gpkg>", "streams", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+    Source("fwa_streams", "<SOURCE.fwa_gpkg>", "streams", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "streams",
            "the atlas's own source: stream order, Z, waterbody key on the main stem"),
-    Source("fwa_watersheds", "<SOURCE.fwa_gpkg>", "watersheds", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+    Source("fwa_watersheds", "<SOURCE.fwa_gpkg>", "watersheds", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "named_watersheds",
            "FWA named watersheds AREA_HA"),
-    Source("fwa_lakes", "<SOURCE.fwa_gpkg>", "lakes", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+    Source("fwa_lakes", "<SOURCE.fwa_gpkg>", "lakes", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "lakes",
            "lake polygons (GEOMETRY_Length; they carry no Z: a lake's elevation is its streams' outlet Z)"),
-    Source("fwa_manmade", "<SOURCE.fwa_gpkg>", "manmade", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+    Source("fwa_manmade", "<SOURCE.fwa_gpkg>", "manmade", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "manmade_waterbodies",
            "manmade waterbodies (reservoirs: Williston, Koocanusa ...), the lakes' columns"),
-    Source("fwa_wetlands", "<SOURCE.fwa_gpkg>", "wetlands", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "fwa",
+    Source("fwa_wetlands", "<SOURCE.fwa_gpkg>", "wetlands", OGL, f"{_OGL_CREDIT}: Freshwater Atlas", "wetlands",
            "wetland polygons (access matching)"),
-    Source("bc_parks_polygons", "<SOURCE.fwa_gpkg>", "parks_bc", OGL, f"{_OGL_CREDIT}: BC Parks", "fwa",
+    Source("bc_parks_polygons", "<SOURCE.fwa_gpkg>", "parks_bc", OGL, f"{_OGL_CREDIT}: BC Parks", "provincial_parks",
            "park polygons in the main gpkg: the BC Parks camping tie and the in-a-park public signal"),
     Source("private_parcels", "<SOURCE.fwa_gpkg>", "land_parcels_private", OGL, f"{_OGL_CREDIT}: ParcelMap BC",
-           "fwa", "private parcels in the main gpkg: the access public rule (a private parcel within 30 m / 2 m)"),
+           "parcels_by_owner_type", "private parcels in the main gpkg: the access public rule (a private parcel within "
+           "30 m / 2 m)"),
 )
 SOURCE_BY_KEY = {s.key: s for s in SOURCES}
 assert len(SOURCE_BY_KEY) == len(SOURCES)

@@ -23,11 +23,21 @@ def _sidecar(dest: Path) -> dict:
     return json.loads(source_dates.sidecar(dest).read_text())
 
 
+def test_every_schema_source_names_a_fetch_that_exists():
+    """(T1332 review) the missing-file message (`base.Sources.path`) tells the reader to run `--layers <fetch>`: every
+    source's `fetch` is a `datasets()` key, never one no entry has (a filter on it once let a wrong key pass)."""
+    from pipeline.atlas.water_facts import schema as S
+
+    entries = fd.datasets()
+    assert sorted(s.key for s in S.SOURCES if s.fetch not in entries) == []
+
+
 def test_every_schema_source_is_one_datasets_entry_at_its_source_field():
     from pipeline.atlas.water_facts import schema as S
 
     entries = fd.datasets()
-    ported = {s.key: s for s in S.SOURCES if s.dest != S.FWA_GPKG and s.fetch in entries}
+    # the sources on the T1333 layout (named by a SOURCE field); the main-gpkg and fish_obstacles readers move in its step 2
+    ported = {s.key: s for s in S.SOURCES if s.dest.startswith("<SOURCE.") and s.dest != S.FWA_GPKG}
     assert set(ported) == {"fiss_observations", "lake_surveys", "rec_sites", "bc_parks", "osm_access", "fwa_obstructions",
                            "habitat_access", "thermalscapes", "cabd_fishways"}
     for key, s in ported.items():

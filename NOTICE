@@ -107,4 +107,5 @@ here relicenses it. This is a record of what the repository contains, not legal 
       (https://creativecommons.org/publicdomain/zero/1.0/).
     - Canadian Aquatic Barriers Database, Canadian Wildlife Federation (fishways, data/source/cabd/):
       CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/ . Used non-commercially (owner ruling
-      2026-11-30); share-alike stays on the CABD release file, never merged with other data.
+      2026-11-30). It ships as its own table (`fishways`) inside the release file `water-facts`, a collection of
+      separately licensed tables (owner 2026-11-30: one file, as other mixed files): the licence applies to that table.

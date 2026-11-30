@@ -236,8 +236,16 @@ def unzigzag(z: int) -> int:
     return (z >> 1) ^ -(z & 1)
 
 
+#: (T1332 review) the widest byte plane the app's decoder reads (`waterFacts.ts`: a JS number holds 6 bytes exactly);
+#: the contract's values fit in 5 (uint <= 2**32 - 1, zigzagged int <= 2**33)
+MAX_PLANE_WIDTH = 6
+
+
 def _width(m: int) -> int:
-    return max(1, (m.bit_length() + 7) // 8)
+    w = max(1, (m.bit_length() + 7) // 8)
+    if w > MAX_PLANE_WIDTH:
+        raise ValueError(f"water facts: a value {m} needs {w} byte planes, the app reads at most {MAX_PLANE_WIDTH}")
+    return w
 
 
 def _planes(xs: Sequence[int], w: int) -> bytes:
@@ -340,7 +348,7 @@ def _read_bits(r: _Reader, n: int) -> List[bool]:
 
 def _read_planes(r: _Reader, n: int) -> List[int]:
     w = r.u8()
-    if not 1 <= w <= 8:
+    if not 1 <= w <= MAX_PLANE_WIDTH:
         raise ValueError(f"{r.what}: plane width {w}")
     b = r.take(w * n)
     return [sum(b[p * n + i] << (8 * p) for p in range(w)) for i in range(n)]
