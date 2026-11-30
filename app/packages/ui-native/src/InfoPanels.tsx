@@ -10,7 +10,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { Icon, type IconName } from "./icons";
 import { hitProps, MIN_HIT } from "./regs/hit";
-import { SPACE, type Palette } from "./theme";
+import { round, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { MiniMap } from "./MiniMap";
 import { mapModes } from "@app/ui";
@@ -130,7 +130,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
                        paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>
           {key.map((k) => (
             <View key={k.kind} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
-              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ink, borderWidth: 2, borderColor: paper,
+              <View style={{ width: 22, height: 22, borderRadius: round(22), backgroundColor: ink, borderWidth: 2, borderColor: paper,
                              alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ ...TYPE.bodyStrong, fontSize: 12, lineHeight: 15, color: paper }}>{k.letter}</Text>
               </View>

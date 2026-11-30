@@ -20,7 +20,7 @@ import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
 import { InfoLink } from "../InfoPanels";
-import { SPACE, type Palette } from "../theme";
+import { round, SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 
 export const STREAM_MAP_HEIGHT = 220;
@@ -30,7 +30,7 @@ const FRAME_W = 340, FRAME_PAD = 28, FRAME_MAX_ZOOM = 15;
 /** A number in a dark disc, as the map draws it (`info-marks.ts`: 11 px radius, a 2 px paper ring, 13 px text). */
 function Badge({ n, ink, paper }: { n: number; ink: string; paper: string }) {
   return (
-    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: ink, borderWidth: 2, borderColor: paper,
+    <View style={{ width: 26, height: 26, borderRadius: round(26), backgroundColor: ink, borderWidth: 2, borderColor: paper,
                    alignItems: "center", justifyContent: "center" }}>
       <Text style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 16, color: paper }}>{n}</Text>
     </View>
@@ -41,9 +41,9 @@ function Badge({ n, ink, paper }: { n: number; ink: string; paper: string }) {
 function Swatch({ colour, dashed }: { colour: string; dashed: boolean }) {
   return dashed ? (
     <View style={{ flexDirection: "row", gap: 3, width: 26 }}>
-      {[0, 1, 2].map((i) => <View key={i} style={{ width: 6, height: 5, borderRadius: 1, backgroundColor: colour }} />)}
+      {[0, 1, 2].map((i) => <View key={i} style={{ width: 6, height: 5, backgroundColor: colour }} />)}
     </View>
-  ) : <View style={{ width: 26, height: 5, borderRadius: 3, backgroundColor: colour }} />;
+  ) : <View style={{ width: 26, height: 5, backgroundColor: colour }} />;
 }
 
 function AlongRowView({ row, ink, paper, palette }: { row: AlongRow; ink: string; paper: string; palette: Palette }) {
