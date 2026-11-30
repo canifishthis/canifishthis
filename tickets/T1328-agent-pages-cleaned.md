@@ -3,7 +3,7 @@ Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1328 | Agent pages cleaned: stale facts, history and dead pages out of AGENTS.md and docs/agents | OPEN | — | this PR; then `docs/agents/RESTART-091-chat.md` goes with its line in `LEGACY_RESTART` (a code change, its own PR) |
+| T1328 | Agent pages cleaned: stale facts, history and dead pages out of AGENTS.md and docs/agents | OPEN | — | PR #444 (the pages) and the follow-up PR that deletes `docs/agents/RESTART-091-chat.md` with its line in `LEGACY_RESTART` |
 
 Owner 2026-11-29: "do a quick review of the file and try to clena it up please to remove agent poisoning"; asked what
 that covers, he picked stale or wrong facts, bloat and history, over-strict wording, contradictions; "Trim in place";

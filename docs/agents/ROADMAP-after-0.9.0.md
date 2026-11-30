@@ -94,7 +94,7 @@ the strategy and his words. In order:
 |---|---|---|
 | P planning | `bc-freshwater-fishing-regulations-8e` | this file + the ledger; it alone numbers tickets (from T1055) |
 | 1 ship 0.9.0 | `bc-freshwater-fishing-regulations-37` | `docs/NEXT-SESSION-2026-11-24-after-090.md` (chat finished 2026-11-24) |
-| 2 0.9.1 follow-ups | `bc-freshwater-fishing-regulations-56` | `docs/agents/RESTART-091-chat.md` |
+| 2 0.9.1 follow-ups | `bc-freshwater-fishing-regulations-56` | closed (0.10.0 shipped 2026-11-29); its page is in git history |
 | 5i iOS full release | RETIRED 2026-11-25 by the owner; its leftovers (the privacy page check, his three submit clicks, the T1071 record, the T996 push proof) are the planning chat's. Was `bc-freshwater-fishing-regulations-06` (started 2026-11-24 23:10) | `docs/agents/RESTART-ios-release-chat.md`; the paste-from page is `docs/ios/APP-STORE-SUBMISSION.md` |
 | S store content | CLOSED 2026-11-25 by the owner; PR #256 (T1134) is finished by the repo-move chat, PR #238 (T1072) waits for his look at frame 3. Was `bc-freshwater-fishing-regulations-a1` (started 2026-11-24 ~23:30) | `docs/agents/RESTART-store-content-chat.md` |
 | 3 repo move | `bc-freshwater-fishing-regulations-38` (started 2026-11-25 13:12; the move is DONE and checked 2026-11-25 15:55, the merge queue is on, T1062 is built; left: PR #256's fix, then T1120 and T1131) | `docs/agents/RESTART-repo-move-chat.md`; prep in the repo-move folder beside it |
