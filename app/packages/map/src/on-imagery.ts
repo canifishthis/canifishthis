@@ -172,7 +172,10 @@ export function waterOnImagery(layerId: string, paint: Record<string, unknown>, 
   if (IMAGERY_FILLS.includes(layerId) && paint["fill-opacity"] !== undefined)
     return { ...paint, "fill-opacity": timesRamp(paint["fill-opacity"], fillFade(num(tokens, "opacity.imagery.fill"))) };
   if (layerId === IMAGERY_LAKE_OUTLINE && paint["line-width"] !== undefined)
-    return { ...paint, "line-width": timesRamp(paint["line-width"], IMAGERY_LAKE_EDGE) };
+    return { ...paint, "line-width": timesRamp(paint["line-width"], IMAGERY_LAKE_EDGE),
+             // (T1307) the outline's opacity carries the same bands-zoom step as the fill's (`paint.ts` `fromZoom`); over imagery it is
+             // merged to the ramp it was, so the satellite style is byte for byte what it was (a test pins it against the recorded one)
+             ...(isZoomCurve(paint["line-opacity"]) ? { "line-opacity": compose([paint["line-opacity"]], [], ([v]) => v) } : {}) };
   return paint;
 }
 

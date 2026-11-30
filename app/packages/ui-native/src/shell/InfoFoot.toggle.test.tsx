@@ -7,7 +7,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
-import { cleanup, render, screen } from "@testing-library/react";
+// react-native-web reads a view's layout from a ResizeObserver and offsetHeight; jsdom has neither, so the feet are given heights here
+const HEIGHTS: Record<string, number> = vi.hoisted(() => ({ "info-foot-runs": 118, "info-foot-depth": 133, "info-foot-measure": 133 }));
+vi.hoisted(() => {
+  (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+    constructor(private cb: (e: { target: Element }[]) => void) {}
+    observe(el: Element) { queueMicrotask(() => this.cb([{ target: el }])); }
+    unobserve() {} disconnect() {}
+  };
+});
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { DEPTH_PAST_SHORE, infoFootRoom, NO_INFO_FOOT_HEIGHTS, withFootHeight } from "@app/core";
 import { resolveTheme } from "@app/map";
 import { LayoutWidthContext } from "@app/ui";
@@ -15,6 +24,8 @@ import { InfoFoot } from "./InfoFoot";
 import { LIGHT } from "../theme";
 
 afterEach(cleanup);
+const heightOf = (el: Element): number => HEIGHTS[el.getAttribute("data-testid") ?? ""] ?? 0;
+Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get(this: HTMLElement) { return heightOf(this); } });
 
 describe("the room the Info foot keeps", () => {
   it("is the taller of the two feet seen, whichever is shown, so the picker over it stands still", () => {
@@ -65,5 +76,26 @@ describe("the Info foot's body", () => {
     const grey = (resolveTheme("light") as Record<string, string>)["color.survey.none"]!;
     const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
     expect(getComputedStyle(none.firstElementChild as Element).backgroundColor).toBe(rgb(grey));
+  });
+
+  const room = () => (screen.getByTestId("info-foot-body") as HTMLElement).style.minHeight;
+  it("starting on Depth and switching to Runs, the foot keeps the same room: the picker over it does not move", async () => {
+    const view = (p: "runs" | "depth") => at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" bottom={0} />);
+    const { rerender } = render(view("depth"));
+    await waitFor(() => expect(room()).toBe("133px"));
+    rerender(view("runs"));
+    await waitFor(() => expect(screen.getByTestId("info-foot-runs")).toBeTruthy());
+    expect([room(), heightOf(screen.getByTestId("info-foot-runs"))]).toEqual(["133px", 118]);   // the shorter Runs foot stands in the Depth key's room
+    rerender(view("depth"));
+    expect(room()).toBe("133px");
+  });
+
+  it("starting on Runs, the unseen Depth key is measured by the hidden copy before any switch; the copy carries none of the real key's test ids", async () => {
+    render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" bottom={0} />));
+    const copy = screen.getByTestId("info-foot-measure");   // drawn until its height is in
+    const ids = [...copy.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid"));
+    expect(ids.filter((i) => ["legend-depth-lines", "legend-depth-past-shore", "legend-depth-line", "legend-depth-index", "legend-entry"].includes(i!))).toEqual([]);
+    await waitFor(() => expect(room()).toBe("133px"));
+    expect(screen.queryByTestId("info-foot-measure")).toBeNull();   // and gone once measured
   });
 });

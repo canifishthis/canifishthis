@@ -5,8 +5,12 @@
  * Under the Depth colouring a charted lake's fill is cleared where its colour bands begin (`depth_band`'s minzoom). The clear was an
  * `interpolate` from `from - 0.001` to `from`; MapLibre builds a paint value that reads feature-state per integer zoom and blends the two
  * levels round the camera, so the colour thinned over the whole zoom below the bands (0.6 at z10, 0.15 at z10.75) and was gone before they
- * drew. It is a `step` now: the same fill up to the bands' zoom, none from it. Pinned here at every zoom 0 to 22 in steps of a quarter,
- * through MapLibre's own evaluator on the paint the app hands the renderer (`paintFor`), for the fill and the shore, in every theme.
+ * drew. It is a `step` now.
+ *
+ * WHAT GUARDS WHAT. The blend between integer zooms is the renderer's; MapLibre's evaluator (used by the sweep below) holds the colour
+ * under an interpolate too, so THE SWEEP CANNOT FAIL if the step goes back to a ramp. The guard against that is the strict shape check: the
+ * expression is one outermost zoom `step` with exactly one stop, at exactly the bands' zoom, the held value below it and 0 from it, so any
+ * smooth ramp fails there. The sweep (zooms 0-22 in quarters, every theme, fill and shore) pins the values the step yields.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -47,11 +51,17 @@ describe("(T1307) the colour holds until the bands draw", () => {
         for (const state of [{ survey: "sheet" }, {}]) for (const z of ZOOMS) expect(at(expr, group, prop, z, state), `${JSON.stringify(state)} z${z}`).toBe(held);
       });
 
-  it("the clear is one outermost zoom STEP, not an interpolate (MapLibre blends feature-state paint between integer zooms)", () => {
+  it("the clear is ONE outermost zoom STEP, at exactly the bands' zoom: the held value below it, 0 from it (a smooth ramp fails here)", () => {
     for (const t of THEMES)
-      for (const [id, prop] of [["lake", "fill-opacity"], ["lake__edge", "line-opacity"]] as const) {
-        const expr = paintFor(id, "surveyed", resolveTheme(t))[prop] as unknown[];
-        expect([t, id, expr[0], JSON.stringify(expr[1]), expr[3]]).toEqual([t, id, "step", '["zoom"]', BANDS_FROM]);
+      for (const [id, group, prop] of [["lake", "paint_fill", "fill-opacity"], ["lake__edge", "paint_line", "line-opacity"]] as const) {
+        const tk = resolveTheme(t);
+        const expr = paintFor(id, "surveyed", tk)[prop] as unknown[];
+        const held = at(paintFor(id, "plain", tk)[prop] ?? 1, group, prop, 5, {});
+        expect([t, id, expr[0], JSON.stringify(expr[1]), expr[3], expr.length], `${t} ${id}`)
+          .toEqual([t, id, "step", '["zoom"]', BANDS_FROM, 5]);
+        // the step's two outputs, read as what a charted lake wears: the held value below the stop, 0 at it
+        const out = (e: unknown) => at(e, group, prop, 0, { survey: "digitised" });
+        expect([out(expr[2]), out(expr[4])], `${t} ${id}`).toEqual([held, 0]);
       }
   });
 });
