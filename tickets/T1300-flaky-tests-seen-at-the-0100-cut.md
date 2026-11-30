@@ -3,7 +3,7 @@ Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1300 | Fix the flaky tests seen at the 0.10.0 cut | OPEN | — | A, B, C below |
+| T1300 | Fix the flaky tests seen at the 0.10.0 cut | OPEN | — | A, B, C, D below |
 
 Source: owner, 2026-11-29, after a CI rerun at the 0.10.0 release run: "Add ticket to fix flaky tests like that".
 Each one stopped the release run once; A and C passed untouched on a rerun, B needed a setting. See also T1274 (B: WaterScreen timeouts).
@@ -22,6 +22,9 @@ Each one stopped the release run once; A and C passed untouched on a rerun, B ne
 ## C. `scripts/heavy.sh` timing step in fast-fail
 - Seen: one fast-fail step failed on timing in the release rehearsal of 2026-11-28 and passed on rerun (log lost
   with the chat's scratchpad if not copied). Reproduce first; drop this item if it cannot be reproduced.
+## D. `chart.render.test.tsx` waits a fixed time (from T1070, dropped 2026-11-30)
+- `app/packages/ui/src/chart.render.test.tsx` waits with a fixed `setTimeout`; replace it with a condition wait. Under
+  load vitest also printed "Timeout calling onTaskUpdate": find why (worker count under `heavy.sh`?).
 ## Acceptance
 A and B pass 20 runs in a row beside a CPU hog, with no timeout raised and no retry added. A lane never just raises
 a timeout or adds a retry to get green.
