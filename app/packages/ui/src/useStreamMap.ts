@@ -77,3 +77,46 @@ export function useStreamMap(o: {
   if (read.state !== "ready") return read;
   return { state: "ready", value: model, error: null };
 }
+
+/**
+ * The names of the lakes a stream runs through (its `stream_lakes` rows' core ords), read from core (`store.item`): the
+ * name the release gives each, a blank one none ("Runs through a lake"). Each lake is asked once.
+ */
+export async function stemLakeNames(store: Pick<RegsStore, "item">, facts: Pick<WaterFactsOf, "stream_lakes">): Promise<ReadonlyMap<number, string>> {
+  const out = new Map<number, string>();
+  for (const ord of [...new Set(facts.stream_lakes.map((r) => r.lake))].sort((a, b) => a - b)) {
+    const name = (await store.item(ord)).name.trim();
+    if (name) out.set(ord, name);
+  }
+  return out;
+}
+
+/** A sync lookup over names read once: the same function for the same names, so the card is not rebuilt for nothing. */
+export const lakeNameLookup = (names: ReadonlyMap<number, string>) => (ord: number): string | null => names.get(ord) ?? null;
+
+/**
+ * (T1332, M2 + R3) A WATER'S STREAM MAP CARD by its ITEM, as the Info view asks it: the release's ord of `item`
+ * (`store.itemOrd`) and the names of the lakes on its stem (`stemLakeNames`), then `useStreamMap`. The card waits for
+ * both, so a lake is never first "a lake" and then named. No store, item or facts: ready, no card.
+ */
+export function useWaterStreamMap(o: {
+  store: Pick<RegsStore, "navRows" | "partLengths" | "itemOrd" | "item"> | null;
+  lines: Pick<LineReads, "hasLines" | "sectionLine"> | null;
+  item: string | null;
+  facts: WaterFactsOf | null;
+}): Async<StreamMapModel | null> {
+  const { store, lines, item, facts } = o;
+  const asked = store !== null && item !== null && facts !== null;
+  const lakes = facts ? facts.stream_lakes.map((r) => r.lake).join(",") : "";
+  const pre = useAsync(async () => {
+    const ord = await store!.itemOrd(item!);
+    return { ord, names: ord === null ? new Map<number, string>() : await stemLakeNames(store!, facts!) };
+  }, `stream-water:${store ? idOf(store) : ""}:${item}:${lakes}`, asked);
+  const got = pre.state === "ready" ? pre.value : null;
+  const lakeName = useMemo(() => lakeNameLookup(got?.names ?? new Map()), [got]);
+  const map = useStreamMap({ store, lines, ord: got?.ord ?? null, facts, lakeName });
+  if (!asked) return { state: "ready", value: null, error: null };
+  if (pre.state === "failed") return pre;
+  if (pre.state === "loading") return pre;
+  return map;
+}

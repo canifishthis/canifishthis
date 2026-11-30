@@ -4,30 +4,32 @@
  *   - a lake with everything: the tiles, then "Fish seen here" (open), then "Fish runs here" as one table, then one SHUT "More about
  *     this lake" fold (its summary line when shut; the survey report is an outbound link);
  *   - a lake with no facts: no tile, no fish, no fold, and nothing says "none" (AGENTS 32);
- *   - a stream: its tiles, a marked place for the stream map card right after them, no reach sentences and no "Along the river"
+ *   - a stream: its tiles, its map card right after them (T1332 U-map), no reach sentences and no "Along the river"
  *     in the body (those are the map card's), the fold in the river's words.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { RunSheetVM, WaterFactsOf } from "@app/core";
+import { streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { fraserHope } from "./fixtures";
 
-const held = vi.hoisted(() => ({ facts: null as unknown, vm: null as unknown }));
+const held = vi.hoisted(() => ({ facts: null as unknown, vm: null as unknown, stream: { state: "ready", value: null, error: null } as unknown }));
 vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
-  useItemFacts: () => ({ state: "ready", value: held.facts, error: null }) }));
+  useItemFacts: () => ({ state: "ready", value: held.facts, error: null }),
+  // (T1332 U-map) the stream map card's model (its read from the release is `useStreamMap.render.test.tsx`'s)
+  useWaterStreamMap: () => held.stream }));
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), runSheet: () => held.vm }));
 const opened = vi.hoisted(() => [] as string[]);
 vi.mock("../openLink", () => ({ openLink: async (u: string) => { opened.push(u); } }));
 const { WaterInfo } = await import("../WaterViews");
 
-afterEach(() => { cleanup(); opened.length = 0; });
+afterEach(() => { cleanup(); opened.length = 0; held.stream = { state: "ready", value: null, error: null }; });
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf =>
   ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-     access_osm: null, falls_osm: [], fishways: [], ...over });
+     access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 const LAKE_FACTS = facts({
   lake: { max_depth: 56.4, max_depth_source: "survey", max_depth_year: 1960, mean_depth: 24.5, mean_depth_year: 1960, secchi: 9,
           secchi_year: 1978, shoal_pct: 6, shoal_year: 1978, elevation: 187, shoreline: 16.8, survey_report: 1234 },
@@ -47,9 +49,10 @@ const source = (kind: string, areaHa: number | null) => ({
   water: async () => ({ item: WATER, name: "Test Water", kind, sections: [12 as unknown as SectionId], areaHa }),
 });
 const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 51 } as never;
-const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: RunSheetVM | null = null) => {
+const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: RunSheetVM | null = null,
+               over: Record<string, unknown> = {}) => {
   held.facts = f; held.vm = vm;
-  return render(<WaterInfo source={source(kind, areaHa) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered />);
+  return render(<WaterInfo source={source(kind, areaHa) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered {...over} />);
 };
 
 describe("a lake with everything", () => {
@@ -98,5 +101,37 @@ describe("a stream", () => {
     expect(screen.getByTestId("info-more-toggle").textContent).toBe("More about this riverDrains 320 km² · 1 m to 1,634 m · 1 named rapids");
     expect(screen.queryByText(/can reach|Along the/)).toBeNull();
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
+  });
+});
+
+describe("(T1332 U-map) a stream's map card", () => {
+  const BOX = [-124.6, 49.2, -124.26, 49.33] as const;
+  const model = () => ({ stem: null, box: BOX, key: "2855:7",
+                         view: streamMapView(RIVER_FACTS, { stem: null, lakeName: () => null })! });
+  it("right after the tiles, before the fish; Open on the Info map hands over the water's box", async () => {
+    held.stream = { state: "ready", value: model(), error: null };
+    const seen: unknown[] = [];
+    mount("stream", null, RIVER_FACTS, null, { onShowStream: (b: unknown) => seen.push(b) });
+    const card = await screen.findByTestId("stream-map-card");
+    const tiles = screen.getByTestId("info-tiles");
+    expect(tiles.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(screen.getByTestId("info-fish")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByTestId("stream-map-card-open"));
+    expect(seen).toEqual([BOX]);
+  });
+  it("nothing to say: no card; still reading: no card; a failed read: the fault said in its place, the page kept", async () => {
+    mount("stream", null, RIVER_FACTS);
+    await screen.findByTestId("info-tiles");
+    expect(screen.queryByTestId("stream-map-card")).toBeNull();
+    cleanup();
+    held.stream = { state: "loading", value: null, error: null };
+    mount("stream", null, RIVER_FACTS);
+    await screen.findByTestId("info-tiles");
+    expect(screen.queryByTestId("stream-map-card")).toBeNull();
+    cleanup();
+    held.stream = { state: "failed", value: null, error: new Error("lines: refused") };
+    mount("stream", null, RIVER_FACTS);
+    expect((await screen.findByTestId("stream-map-failed")).textContent).toBe("This map could not be read. That is a fault, not missing data.");
+    expect(screen.getByTestId("info-tiles")).toBeTruthy();
   });
 });

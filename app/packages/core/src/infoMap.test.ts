@@ -10,7 +10,7 @@ import type { WaterFactsOf } from "./waterFacts";
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-  access_osm: null, falls_osm: [], fishways: [], ...over });
+  access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 
 const LAUNCH: AccessPoint = { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7 };
 const CAMP: AccessPoint = { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6 };

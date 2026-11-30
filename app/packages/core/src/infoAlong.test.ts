@@ -9,7 +9,7 @@ import type { WaterFactsOf } from "./waterFacts";
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-  access_osm: null, falls_osm: [], fishways: [], ...over });
+  access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 
 const LAKE_ORD = 4242;
 const COWICHAN = facts({

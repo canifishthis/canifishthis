@@ -26,6 +26,10 @@ export const INFO_MAP_WORDS = {
   streamMap: (noun: string) => `Map of this ${noun}: how far sea-run fish get up, and what is along it`,
   /** the lake map's access key heading, read before its kinds */
   accessKey: "On the map",
+  /** the screen-reader label of an UNCHARTED lake's pinned map (M2: there for its access marks; it has no depth lines) */
+  lakeAccessMap: "Map of this lake: its public launches, docks and campgrounds",
+  /** a stream map card whose release files could not be read (a fault, as the lake depth line says it) */
+  streamFailed: "This map could not be read. That is a fault, not missing data.",
 } as const;
 
 /**

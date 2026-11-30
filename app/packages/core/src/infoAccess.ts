@@ -7,29 +7,22 @@
  * (`osm` below), as everywhere an OSM row is shown.
  *
  * THE DATA (lane D, after PR #473): a many-row `access_points` table in the water facts — kind launch | dock | marina |
- * camp, lon / lat at 1e-5 degrees, name, source rec | osm, camp_sites. It is not in the contract yet: `AccessPoint` is
- * that agreed shape, held here until the generated row type replaces it.
+ * camp, lon / lat at 1e-5 degrees, name, source rec | osm, camp_sites. `AccessPoint` IS the contract's generated row
+ * (`AccessPointsRow`): one shape, typed once (AGENTS 40).
  *
  * The cluster's counts are MapLibre's: `ACCESS_CLUSTER_PROPERTIES` (plain JSON expressions, no map import) sums each
  * kind per cluster; `accessClusterWords` words a cluster from those sums.
  */
 import { INFO_CARD_WORDS } from "./infoWords";
+import type { AccessPointsRow } from "./waterFacts.generated";
 
 const AW = INFO_CARD_WORDS.access;
 
-export type AccessKind = "launch" | "dock" | "marina" | "camp";
+/** One public access point: the water facts' `access_points` row. */
+export type AccessPoint = AccessPointsRow;
+export type AccessKind = AccessPoint["kind"];
 /** The kinds in the badge's and the legend's order. */
 export const ACCESS_KINDS: readonly AccessKind[] = ["launch", "dock", "marina", "camp"];
-
-/** One public access point (the agreed `access_points` row). */
-export interface AccessPoint {
-  readonly kind: AccessKind;
-  readonly lon: number;
-  readonly lat: number;
-  readonly name: string | null;
-  readonly source: "rec" | "osm";
-  readonly camp_sites: number | null;
-}
 
 /** A mark's properties, as the map layer reads them (`name` and `sites` absent when the data has none). */
 export interface AccessMarkProps {

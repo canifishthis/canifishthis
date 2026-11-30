@@ -21,7 +21,7 @@ afterEach(cleanup);
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-  access_osm: null, falls_osm: [], fishways: [], ...over });
+  access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 const STEM = mainStem([
   { sid: 56957, blk: 1, from: 0, to: 1334, length: 1334 }, { sid: 56958, blk: 1, from: 1334, to: 4306, length: 2972 },
   { sid: 56959, blk: 1, from: 4306, to: 15599, length: 11293 }, { sid: 56960, blk: 1, from: 15599, to: 15699, length: 100 },

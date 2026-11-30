@@ -16,7 +16,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf =>
   ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-     access_osm: null, falls_osm: [], fishways: [], ...over });
+     access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 const LAKE: InfoWater = {
   kind: "lake", areaHa: 500,
   facts: facts({

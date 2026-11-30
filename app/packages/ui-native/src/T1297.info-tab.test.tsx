@@ -15,14 +15,20 @@ import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "./theme";
 
-type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean };
+type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean;
+              info?: { access: readonly { kind: string }[] | null } | null };
 vi.mock("./MiniMap", () => ({
   MiniMap: (p: Stub) => (
-    <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare, chip: p.creditsChip })}</Text></View>
+    <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare, chip: p.creditsChip })}</Text>
+      {p.info?.access && <Text testID="mini-map-access">{p.info.access.map((a) => a.kind).join(",")}</Text>}</View>
   ),
 }));
+// (T1332) the water's facts handed over (the release read is the hook's own test's); null: a release with none
+const held = vi.hoisted(() => ({ facts: null as unknown }));
+vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
+  useItemFacts: () => ({ state: "ready", value: held.facts, error: null }) }));
 const { WaterInfo } = await import("./WaterViews");
-afterEach(cleanup);
+afterEach(() => { cleanup(); held.facts = null; });
 
 const H = "d768d6e135e62b99";
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
@@ -101,5 +107,38 @@ describe("(T1297) no map without a chart: a lake with no depth lines, and a stre
     await screen.findByTestId("info-about");
     expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-depth"), screen.queryByTestId("info-area")]).toEqual([null, null, null]);
     expect(screen.getByTestId("info-kind").textContent).toBe("Kind of waterRiver");
+  });
+});
+
+describe("(T1332, M2) a lake's public access points on its pinned map", () => {
+  const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
+    lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
+  const POINTS = [
+    { kind: "launch", lon: -122.41, lat: 49.35, name: "North launch", source: "rec", camp_sites: null },
+    { kind: "camp", lon: -122.40, lat: 49.36, name: "Lakeside", source: "rec", camp_sites: 40 },
+  ];
+  it("an UNCHARTED lake with access points gets the pinned map: the marks handed to it, the key naming the kinds, no depth wording", async () => {
+    held.facts = facts(POINTS);
+    mount(source("lake", [13]));
+    expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
+    expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds")).toBeTruthy();
+    expect(screen.queryByTestId("info-show-on-map")).toBeNull();
+  });
+  it("a CHARTED lake keeps its depth map and its marks; an uncharted lake with none has no map; a stream's points are not a lake map", async () => {
+    held.facts = facts(POINTS);
+    mount(source("lake", [12]));
+    expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    expect(screen.getByLabelText("Depth chart map of this lake")).toBeTruthy();
+    cleanup();
+    held.facts = facts([]);
+    mount(source("lake", [13]));
+    await screen.findByTestId("info-about");
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+    cleanup();
+    held.facts = facts(POINTS);
+    mount(source("stream", [12], null));
+    await screen.findByTestId("info-about");
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
   });
 });

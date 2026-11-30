@@ -10,7 +10,7 @@ import type { WaterFactsOf } from "./waterFacts";
 /** A water with no facts in any table; a test fills the ones it needs. */
 function facts(over: Partial<WaterFactsOf> = {}): WaterFactsOf {
   return { species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null,
-           access: null, access_osm: null, falls_osm: [], fishways: [], ...over };
+           access: null, access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over };
 }
 const lakeRow = (o: Partial<NonNullable<WaterFactsOf["lake"]>>): NonNullable<WaterFactsOf["lake"]> => ({
   max_depth: null, max_depth_source: null, max_depth_year: null, mean_depth: null, mean_depth_year: null, secchi: null,

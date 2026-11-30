@@ -6,11 +6,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { WaterFactsOf } from "@app/core";
 import { LINE_OPEN } from "@app/data/regs/place";
-import { stemSections, useStreamMap } from "./useStreamMap";
+import { lakeNameLookup, stemLakeNames, stemSections, useStreamMap, useWaterStreamMap } from "./useStreamMap";
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-  access_osm: null, falls_osm: [], fishways: [], ...over });
+  access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 
 const ORD = 2855;
 /** Two parts: the lower river (sections 1, 2) and the upper (3, a tributary's section 9 that is the water's too). */
@@ -79,5 +79,55 @@ describe("useStreamMap", () => {
     const noOrd = renderHook(() => useStreamMap({ store: counting, lines, ord: null, facts: REACH, lakeName }));
     expect(noOrd.result.current).toEqual({ state: "ready", value: null, error: null });
     expect(asked).toEqual([]);
+  });
+});
+
+describe("the lakes on the stem, named from core (useWaterStreamMap)", () => {
+  afterEach(cleanup);
+  /** core: the river (ord 2855, item "gnis:1"), a named lake (40), a lake the release leaves blank (41) */
+  const ITEMS: Record<number, string> = { 40: "Mud Lake", 41: "  " };
+  const askedItems: number[] = [];
+  const core = { ...store, itemOrd: async (id: string) => (id === "gnis:1" ? ORD : null),
+                 item: async (ord: number) => { askedItems.push(ord); return { name: ITEMS[ord] ?? "" } as never; } };
+  const THROUGH = facts({ stream_lakes: [{ km: 2, lake: 41 }, { km: 9, lake: 40 }, { km: 12, lake: 40 }] });
+
+  it("each lake asked once, a blank name none; the lookup is null for a lake it was not given", async () => {
+    askedItems.length = 0;
+    const names = await stemLakeNames(core, THROUGH);
+    expect([...names]).toEqual([[40, "Mud Lake"]]);
+    expect(askedItems).toEqual([40, 41]);
+    const look = lakeNameLookup(names);
+    expect(look(40)).toBe("Mud Lake");
+    expect(look(41)).toBeNull();
+    expect(look(7)).toBeNull();
+  });
+
+  it("the card by item: the lake rows say the named lake by name and the blank one as a lake; the lookup is stable", async () => {
+    const { result, rerender } = renderHook(() => useWaterStreamMap({ store: core, lines, item: "gnis:1", facts: THROUGH }));
+    expect(result.current.state).toBe("loading");
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    const first = result.current.value!;
+    expect(first.view.along!.rows.map((r) => r.words)).toEqual(["Runs through a lake", "Runs through Mud Lake", "Runs through Mud Lake"]);
+    rerender();
+    expect(result.current.value).toBe(first);
+  });
+
+  it("an item the release does not hold, or no item / store / facts: ready null", async () => {
+    const gone = renderHook(() => useWaterStreamMap({ store: core, lines, item: "nope", facts: THROUGH }));
+    await waitFor(() => expect(gone.result.current.state).toBe("ready"));
+    expect(gone.result.current.value).toBeNull();
+    expect(renderHook(() => useWaterStreamMap({ store: core, lines, item: null, facts: THROUGH })).result.current)
+      .toEqual({ state: "ready", value: null, error: null });
+    expect(renderHook(() => useWaterStreamMap({ store: null, lines, item: "gnis:1", facts: THROUGH })).result.current)
+      .toEqual({ state: "ready", value: null, error: null });
+    expect(renderHook(() => useWaterStreamMap({ store: core, lines, item: "gnis:1", facts: null })).result.current)
+      .toEqual({ state: "ready", value: null, error: null });
+  });
+
+  it("a lake core cannot read: failed, never a nameless card", async () => {
+    const broken = { ...core, item: async () => { throw new Error("core: no item 40"); } };
+    const { result } = renderHook(() => useWaterStreamMap({ store: broken, lines, item: "gnis:1", facts: THROUGH }));
+    await waitFor(() => expect(result.current.state).toBe("failed"));
+    expect(result.current.error!.message).toBe("core: no item 40");
   });
 });
