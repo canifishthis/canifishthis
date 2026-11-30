@@ -327,7 +327,8 @@ describe("the store converts an older app's file once (T1317)", () => {
     const err = await store.list().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(SpotsCorrupt);
     const kept = (err as SpotsCorrupt).keptAt;
-    expect(kept).toMatch(new RegExp(`^${at.replace(/\./g, "\\.")}\\.corrupt-[0-9a-f]{8}$`));
+    const prefix = `${at}.corrupt-`;
+    expect([kept.startsWith(prefix), kept.slice(prefix.length)]).toEqual([true, expect.stringMatching(/^[0-9a-f]{8}$/)]);
     expect([fs.files.get(at), fs.files.get(kept)]).toEqual([bad, bad]);
     await expect(store.list()).rejects.toThrow(SpotsCorrupt);
     await expect(store.put(conv(old("app-one.spots"))[0]!)).rejects.toThrow(SpotsCorrupt);
