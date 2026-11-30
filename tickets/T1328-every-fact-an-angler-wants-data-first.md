@@ -1,51 +1,22 @@
 # T1328 — Every fact an angler wants about a water: gather the data first, streams first
 
-Status: OPEN — inventory done 2026-11-29 (below); next: lane 1 (facts already on disk) into one per-water release file
+Status: OPEN — research lanes 2026-11-30 (below); next: the data spec (rank, one source per fact, size, compression)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1328 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | — | lane 1 (facts on disk) → `water-facts` release file; lane 2 (open fetches); the UI proposals (T1297 pass) after; owner: see ## Owner |
+| T1328 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | — | the data spec from the five research lanes, then an implementing agent, then the Info UI agent |
 
 Source: owner 2026-11-29, during the Info tab pass (T1297, T1301, T1307, T1288, T1298): "we want to first get all the
 missing data including stuff not on the list if there is obviously good info to have. especially about streams too since
 they dont have much data yet. then we will do ui proposals". The Info UI pass waits for this; its look then goes to him
 as proposals (whole options).
 
-## What the Info tab has today
-Lakes: area, deepest charted line, chart year, chart units (491 charted). Streams: run timing only. Measured on the
-0.10.0 bundle: 7,598 lakes, 12,147 streams.
-
-## Lane 1 — facts already on disk (no fetch)
-| fact | waters | where it is now |
-|---|---|---|
-| Stream length | S, 12,131 | bundle `section_length` (not shipped as a figure) |
-| Upstream drainage area | S | bundle `section_panel.area_km2` (ships in `flow-area`, read only by Conditions) |
-| Flows into; named tributaries / inflows | S + L | `water_exit` (ships), reversed for inflows (4,477 S / 3,775 L receive one) |
-| Steelhead water | S, 6,880 | `steelhead_known` (a regs attribute today) |
-| Nearest town, regions, MUs | S + L | `item_near`, `item_area` (ship in core; Info does not show them) |
-| Gauge on the water, record years | S | `gauge`, `gauge_stats` (record years not shipped) |
-| Stream order, magnitude | S | atlas `graph.pkl` `stream_order`; `section_gauge.mag` |
-| Elevation at mouth and source; gradient | S (L at outlet) | FWA gpkg `streams` line Z, real metres (checked: Elk River 251.6 → 253.6 m); FWA `GRADIENT` is empty in our copy, so computed |
-| Waterfalls on the stream | S | gpkg `waterfalls`, 2,411 (OSM, some with height) |
-| Barriers on the stream | S | `source/fish_obstacles/fish_obstacles.gpkg` (FISS 24.8K) + PSCIS (map layer today) |
-| Salmon / steelhead species observed | S, 6,518 blue lines | habitat model gpkg `observations` (CO ST CH CM SK PK) |
-| Lake shoreline length; elevation | L | gpkg `lakes.GEOMETRY_Length`; outlet node Z |
-| Boat launches, marinas, fishing platforms | L | gpkg `water_access_points` (OSM: 742 launch, 208 marina, 42 platform, 15,712 pier; fee, surface, trailer, motorboat) — T1119 / T1298 |
-
-## Lane 2 — open sources to fetch (licence read on each catalogue record, 2026-11-29)
-| source | fact | licence |
-|---|---|---|
-| Known BC Fish Observations (`FISS_FISH_OBSRVTN_PNT_SP`) | every species seen, life stage, last seen; 382,527 points (138,757 on lakes) | OGL-BC |
-| Lake Inventory Surveys (`FISS_LAKE_SURVEYS_SVW`) | max and mean depth, elevation, clarity, oxygen, temperature, survey date; 8,663 surveys | OGL-BC |
-| Recreation sites subset (`FTEN_REC_SITE_POINTS_SVW`) | campsites, boat launches (409 cartop, 276 gravel), 134 docks, 682 angling sites | OGL-BC (drop operator name / phone) |
-| FWA Obstructions (`FWA_OBSTRUCTIONS_SP`) | falls, rapids, dams; 32,541 | OGL-BC |
-| BC stream thermalscapes (Weller et al. 2023, Dryad) | mean August water temperature, modelled, by FWA line | CC0 |
-| Fish habitat accessibility model (Province copy) | salmon/steelhead reach, modelled spawning and rearing habitat | OGL-BC (on disk in part) |
-
-## Lane 3 — gated or later
-Stocking (T200: the matching is reviewed with the owner first); depth sheets for 2,744 lakes (T201: owner accepts the
-matches); BC Parks facilities (API has its own terms, unread); HydroLAKES estimated mean depth (model, CC-BY). No open
-source: ice-off dates, forest road status (Access Only).
+## Research (2026-11-29/30)
+Info today: lakes area + deepest charted line, year, units (491 charted); streams run timing only (0.10.0: 7,598 lakes,
+12,147 streams). Inventory of what we hold, then five lanes, each `data/generated/research/T1328/<lane>/report.md`
+(main checkout, git-ignored): `species` (FISS observations), `barriers` (falls, dams, reach, fishways, CABD), `lakes`
+(Lake Inventory Surveys, FWA), `access` (public launches, docks, Rec Sites, BC Parks), `streams` (length, size, drainage,
+elevation, gradient, thermalscapes). Each fact there has coverage, overlap, licence, size and an angler rank.
 
 ## Owner 2026-11-30: how the spec is made
 Verbatim: "some stuff isnt important to most people. so we should rank how much a user would like to know about it then
@@ -78,3 +49,10 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [x] 2026-11-29 — August stream temperature is MODELLED (thermalscapes), not measured. A show it labelled
   "modelled"; B leave it out. Default: A. → "im not sure what it is but sounds like it could be useful?" (2026-11-30):
   kept in the study, explained to him; whether it ships is decided with the rest of the spec
+- [x] 2026-11-30 — CABD (aquaticbarriers.ca): its docs say CC BY-SA 4.0, its downloads say CC BY-NC-SA 4.0 (non-commercial).
+  → "we are allowed to use it ... we are non commerical anyways" (2026-11-30). Used under BY-NC-SA: kept in its own table
+  (share-alike stays on that part), credited "Canadian Aquatic Barriers Database, Canadian Wildlife Federation".
+- [x] 2026-11-30 — Fishways from CABD (61 on 44 streams), tie to T635. → "yes to this but the list is not comprehensive"
+  (2026-11-30). Shipped as a fact with that said: a fishway listed is a fishway; none listed is not a claim of none (AGENTS 32).
+- [x] 2026-11-30 — The name variants every lane found → "add all these to a ticket with enough info an agent could later
+  help me go through them all" (2026-11-30): T1329.
