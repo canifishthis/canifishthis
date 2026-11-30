@@ -1209,7 +1209,7 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
     n = close()
     print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
     # (T1289) the bands, carrying only the depth its colour stands for; (T1301 B) each PART its own feature, from the
-    # zoom it is a pixel across, a lake's largest part from the layers' first zoom (`depth_zoom.band_part_zooms`)
+    # zoom it is a pixel across, a lake's largest part from the layers' first zoom (`depth_zoom.band_features`)
     from shapely.geometry import shape
     write, close = _writer(out_dir, band_spec)
     nbytes = 0
@@ -1223,9 +1223,11 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
                 lat = tf.transform(*part.exterior.coords[0])[1]
                 by_item.setdefault(f["properties"]["item"], []).append(
                     (part.area, lat, (part, f["properties"]["colour_m"])))
-    for item in sorted(by_item):
-        for z, (part, colour) in depth_zoom.band_part_zooms(by_item[item], band_spec.maxzoom):
-            write(_to4326(part, tf), {"colour_m": colour}, z)
+    # (T1296) a lake's largest part at every zoom from the first, grown where tippecanoe would drop it
+    # (`depth_zoom.largest_part_zooms`). `item` is not a tile attribute of the bands (`_writer` cuts it); it is passed
+    # so a measurement that adds it to the spec can tell which lake a drawn band belongs to
+    for item, colour, g, lo, hi in depth_zoom.band_features(by_item, band_spec.maxzoom):
+        write(_to4326(g, tf), {"colour_m": colour, "item": item}, lo, hi)
     nb = close()
     print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
     return {"depth_contour": n, "depth_band": nb}
