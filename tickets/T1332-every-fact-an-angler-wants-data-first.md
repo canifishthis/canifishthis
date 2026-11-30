@@ -105,3 +105,6 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
   an Info card's map is held to its water (the box with half its span again each side, core `infoMapLock`, `MapProps.lockTo`).
   "why is everything satellite? should default not satellite": the default is Map (works offline); the test browser had a
   saved Satellite pick, so the pictures were retaken on Map.
+- [x] 2026-11-30 — The 0.11.0 staging data release: water facts alone first, or with the depth data (T1296, #463)? → "A: one
+  release, both" (2026-11-30): a NEW chat cuts ONE staging release after this PR, #463 and the T1333 water-facts input pins
+  have landed; it tells the live chats before LATEST moves, and takes the phone shots this stage owes.
