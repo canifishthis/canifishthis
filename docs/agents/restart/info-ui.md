@@ -18,8 +18,8 @@ idioms, no small type).
 - Pictures (web, Map ground): claude.ai/artifact/JDQPoL1s52532ofanigXuM v2. They predate the river card's new words.
 
 ## A local release with water facts, for pictures
-`data/generated/t1332-scratch-release/` in this worktree (git-ignored): `release/` (LATEST r-8a311d28c70b = the main
-checkout's r-cdf4f2afe5fe plus a packed `water-facts` with `access_points` and the one true core `items_digest` row: owner
+`data/generated/t1332-scratch-release/` in this worktree (git-ignored): `release/` (its own LATEST: the main
+checkout's local release plus a packed `water-facts` with `access_points` and the one true core `items_digest` row: owner
 pick "C: web pictures now, device later"), `facts/` (the sidecar), and the pictures page's HTML. To show it:
 - Tile server, from the MAIN checkout's app (it reads main's tiles):
   `cd ~/dev/personal/BC-freshwater-fishing-regulations/app && RELEASE_ROOT=~/dev/personal/wt-T1332-ui/data/generated/t1332-scratch-release/release node tools/serve-tiles.mjs` (:39217).
