@@ -193,7 +193,15 @@ def run(skip_upload: bool = False, skip_copy: bool = False):
         gdf_final = gpd.read_file(DFO_GPKG, layer="tidal_boundary", engine="pyogrio")
         dest.parent.mkdir(parents=True, exist_ok=True)
         gdf_final.to_file(dest, layer=dest_layer, driver="GPKG", engine="pyogrio")
-        logger.info(f"  ✅ Wrote {dest}")
+        # (T1333) the file's sidecar: the day it was built here, its row and its licence, as every fetched file has
+        import datetime
+
+        from data.fetch_data import datasets
+        from pipeline.common import source_dates
+        source_dates.record(dest, dest_layer, datetime.date.today().isoformat(),
+                            "built in the repo from DFO's pages by data/build_tidal_boundary.py, the build day",
+                            rows=len(gdf_final), licence=datasets()["tidal_boundary"]["licence"])
+        logger.info(f"  ✅ Wrote {dest} and its sidecar")
 
     # ── Step 9: upload to R2 ─────────────────────────────────────────────────
     if not skip_upload:

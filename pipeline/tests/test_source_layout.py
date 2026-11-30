@@ -62,7 +62,7 @@ def test_a_reader_requires_its_file_and_its_layer(tmp_path):
     with pytest.raises(FileNotFoundError, match=r"fwa/fwa\.gpkg is missing; fetch it: .*--layers lakes"):
         tree.require("lakes")
     _gpkg(tree.fwa, "streams")
-    with pytest.raises(LookupError, match=r"holds no such layer \(it holds streams\)"):
+    with pytest.raises(FileNotFoundError, match=r"holds no such layer \(it holds streams\)"):
         tree.require("lakes")
     assert tree.require("streams") == (tree.fwa, "streams")
 

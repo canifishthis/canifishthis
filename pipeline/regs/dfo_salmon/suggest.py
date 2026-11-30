@@ -1550,11 +1550,10 @@ def run(out_dir: Path = OUT_DIR, *, marks_path: Optional[Path] = None, tree=None
             if needs_suggestion(loc, w) or tributary_form_differs(
                 loc, water_of(list((w or {}).get("item_ids") or []), registry), look,
                 heading=loc.get("heading"), water_flag=None)]
-    if isinstance(look, FwaLookup):
-        names = set()
-        for _lid, loc, w in todo:
-            names |= {m.group(1) for m in TRIB_RE.finditer((loc.get("source_text") or {}).get("specific_area") or "")}
-        look.prime_mouths([h["id"] for n in names for h in look.stream(n)])
+    names = set()
+    for _lid, loc, w in todo:
+        names |= {m.group(1) for m in TRIB_RE.finditer((loc.get("source_text") or {}).get("specific_area") or "")}
+    look.prime_mouths([h["id"] for n in names for h in look.stream(n)])
     hp = Path(hunt_path or HUNT_PATH)
     hunt = json.loads(hp.read_text()) if hp.exists() else {}
     slugs = {lid: s for lid, (s, _l, _w) in D.locations().items()}

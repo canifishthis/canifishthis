@@ -297,7 +297,7 @@ def polygon_edge(r: dict) -> dict:
     empty = {"type": "FeatureCollection", "features": []}
     g = _polygon()
     c = (r.get("polygon") or {}).get("coord") or r["proposed"]["coord"]
-    if g is None or not c:
+    if not c:
         return empty
     from dfo import _to_albers
     x, y = _to_albers()(*c)

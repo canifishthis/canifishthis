@@ -1468,7 +1468,8 @@ class _SourceTree(_Lazy):
 
     def require(self, name: str) -> tuple[Path, str]:
         """`layer(name)` for a READER: its file must exist and hold the layer, or this raises naming the file and the
-        commands that make it. Never a fallback to another file (W46)."""
+        commands that make it. Never a fallback to another file (W46). Both are FileNotFoundError, a missing input, so a
+        caller that turns one into its 503 (the review backend) turns the other too."""
         path, layer = self.layer(name)
         fetch = (f"`python -m pipeline.tools.source_pins fetch` (the pinned copy) or "
                  f"`python data/fetch_data.py --layers {layer}` (upstream)")
@@ -1480,7 +1481,7 @@ class _SourceTree(_Lazy):
         finally:
             db.close()
         if layer not in held:
-            raise LookupError(f"source layer {layer!r}: {path} holds no such layer (it holds {', '.join(sorted(held))}); "
+            raise FileNotFoundError(f"source layer {layer!r}: {path} holds no such layer (it holds {', '.join(sorted(held))}); "
                               f"fetch it: {fetch}")
         return path, layer
 
