@@ -145,7 +145,7 @@ TABLES: Tuple[Table, ...] = (
         C("sp", "enum", enum="species", required=True),
         C("last_year", "uint", "year - 1900", doc="newest dated observation; None: every record undated"),
         C("spawn", "bool", required=True, doc="a spawning stage seen (S, SPL, SPM, SPE)"),
-    ), ("fiss_observations",), "species", order=("sp",),
+    ), ("fiss_observations", "fwa_streams", "fwa_lakes", "fwa_wetlands", "fwa_manmade"), "species", order=("sp",),
         doc="Fish seen here (rank 1), last year seen (2), spawning seen (4). Known BC Fish Observations; stocking "
             "release records dropped; habitat-model observations not used (a subset)."),
 
