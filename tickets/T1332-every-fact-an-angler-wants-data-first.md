@@ -72,3 +72,5 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [ ] 2026-11-30 — Rank-4 fields (drainage, elevations, rapids, shoreline): A keep (203 KB), B drop (~150 KB). Default: A.
 - [ ] 2026-11-30 — The spec lives outside git (the docs budget is full): A raise the budget 100 lines and put it here; B
   keep it in `research/T1332/` (git-ignored). Default: B.
+- [x] 2026-11-30 — The PR is 127 lines over the docs budget; the planning chat is closed. Who archives? → "You run it"
+  (2026-11-30): the owner runs the closed-ticket archive pass on main; this PR waits on auto-merge.
