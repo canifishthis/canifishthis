@@ -108,3 +108,7 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [x] 2026-11-30 — The 0.11.0 staging data release: water facts alone first, or with the depth data (T1296, #463)? → "A: one
   release, both" (2026-11-30): a NEW chat cuts ONE staging release after this PR, #463 and the T1333 water-facts input pins
   have landed; it tells the live chats before LATEST moves, and takes the phone shots this stage owes.
+- [x] 2026-11-30 — The river map card's words read "very very clunky" → "B: a small table" (2026-11-30): the reach as rows
+  (fish, how far up, modelled), the list one line per thing with its km on the right; "remember make it readable for
+  someone with ESL" (short plain sentences, no idioms); "pictures should show run timing stuff too want to see all parts
+  of a page for info".
