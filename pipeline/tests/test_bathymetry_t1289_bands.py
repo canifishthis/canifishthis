@@ -70,8 +70,8 @@ def test_mutation_a_shoal_read_as_deeper_would_put_it_in_the_open_band(monkeypat
     """Without the across-the-line rule (every flat region on the deeper side) the shoal is drawn deep."""
     real = DB._flat_sides
 
-    def deeper(simp, nb, lv, flat, cons, P):
-        side, d, und = real(simp, nb, lv, flat, cons, P)
+    def deeper(simp, nb, lv, flat, cons, P, ends=None):
+        side, d, und = real(simp, nb, lv, flat, cons, P, ends=ends)
         side[flat] = 1
         return side, d, und
     monkeypatch.setattr(DB, "_flat_sides", deeper)
@@ -390,10 +390,13 @@ def test_a_long_narrow_arm_is_filled_only_near_the_chart():
 
 def _notched(open_deep: bool):
     """Trout Lake 00150501's wedge in small: the 10 line open over its north side (where the chart printed its number),
-    and the 5 line's own notch reaching into that gap, 20 m above it."""
+    and the 5 line's own notch reaching into that gap, 20 m above it. (T1296 ring analysis) The line's south side is
+    toothed, so its 400 m gap is 12 % of its 3233 m: within SELF_JOIN_MAX_SHARE, so it closes on itself (the same gap
+    of a plain 1200 m square is a refused self-lobe, `test_bathymetry_t1296_rings`)."""
     out = [(0, SHORE, [(0, 0), (1000, 0), (1000, 1000)]), (0, SHORE, [(1000, 1000), (0, 1000), (0, 0)]),
            (-5.0, "HA", [(100, 100), (900, 100), (900, 900), (550, 900), (500, 720), (450, 900), (100, 900), (100, 100)])]
-    deep = [(300, 700), (300, 300), (700, 300), (700, 700)]
+    teeth = [(300 + 25 * i, 300 if i % 2 == 0 else 150) for i in range(17)]
+    deep = [(300, 700)] + teeth + [(700, 700)]
     return out + [(-10.0, "HA", deep if open_deep else deep + [(300, 700)])]
 
 
@@ -406,9 +409,11 @@ def test_a_gap_a_shallower_line_reaches_into_closes_along_the_line_s_own_ends():
 
 
 def test_mutation_without_the_chord_the_shallower_band_paints_a_wedge_into_the_deep_water(monkeypatch):
-    monkeypatch.setattr(DB, "gap_chords", lambda deep_arcs, water: [])
+    monkeypatch.setattr(DB, "GAP_CLOSE_M", 0.0)              # no greedy join ...
+    monkeypatch.setattr(DB, "CONFLICT_ROUNDS", 0)            # ... and no conflict join (T1296 ring analysis)
+    whole = _areas(DB.sheet_bands(_notched(open_deep=False))[0])[(10.0, None, True)]
     areas = _areas(DB.sheet_bands(_notched(open_deep=True))[0])
-    assert areas[(10.0, None, True)] < 400**2 - 50_000            # the open band lost a wedge to the 5-10 band
+    assert areas[(10.0, None, True)] < whole - 50_000            # the open band lost a wedge to the 5-10 band
 
 
 def test_a_chord_is_never_laid_across_another_line_or_past_the_gap_limit():
