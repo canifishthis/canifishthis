@@ -14,7 +14,7 @@ from pipeline.tests.conftest import need
 
 
 def _decide(kind, tags, **kw):
-    args = dict(in_park=False, near_launch=False, in_private=False, near_private=False)
+    args = dict(in_park=False, near_launch=False, near_private=False)
     args.update(kw)
     return A.osm_decide(kind, tags, **args)[0]
 
@@ -26,10 +26,24 @@ def _decide(kind, tags, **kw):
     ("boat_launch", {"name": "Private Launch"}, {}, "drop"),
     ("boat_launch", {"access": "customers"}, {}, "restricted"),
     ("boat_launch", {}, {}, "keep"),                                          # no access tag: assumed public
-    ("boat_launch", {}, {"in_private": True}, "drop"),                         # unnamed, untagged, in a parcel
-    ("boat_launch", {}, {"in_private": True, "in_park": True}, "keep"),
-    ("boat_launch", {"name": "Town Launch"}, {"in_private": True}, "keep"),
-    ("marina", {}, {}, "keep"),
+    ("boat_launch", {}, {"near_private": True}, "drop"),                       # unnamed, untagged, a parcel near
+    ("boat_launch", {}, {"near_private": True, "in_park": True}, "keep"),
+    ("boat_launch", {"name": "Town Launch"}, {"near_private": True}, "keep"),
+    ("boat_launch", {"access": "yes"}, {"near_private": True}, "keep"),
+    ("boat_launch", {"name": "Riondel Boat Club"}, {}, "restricted"),
+    # a marina: only on a public signal, never for want of a private tag
+    ("marina", {}, {}, "drop"),
+    ("marina", {}, {"near_private": True}, "drop"),
+    ("marina", {"name": "Kelowna Yacht Club"}, {}, "restricted"),
+    ("marina", {"name": "Harrison Yacht Club", "access": "yes"}, {}, "restricted"),
+    ("marina", {"name": "Town Marina"}, {}, "keep"),
+    ("marina", {"name": "Town Marina"}, {"near_private": True}, "drop"),
+    ("marina", {"name": "Lakeview Resort Marina"}, {}, "drop"),
+    ("marina", {"access": "yes"}, {}, "keep"),
+    ("marina", {"operator": "City of Kelowna"}, {}, "keep"),
+    ("marina", {}, {"in_park": True}, "keep"),
+    ("marina", {"fishing": "yes"}, {}, "drop"),                                # fishing=yes speaks for a pier only
+    ("pier", {"name": "Sailing Club Dock"}, {}, "restricted"),
     ("marina", {"access": "private"}, {}, "drop"),
     ("campsite", {"access": "yes"}, {}, "drop"),                               # OSM campsites never ship
     ("pier", {}, {}, "drop"),                                                  # no public signal
@@ -80,7 +94,7 @@ def _world():
            _osm("osm:n2", "boat_launch", 151, 0, tags={"surface": "gravel"}),     # its own launch, 151 m
            _osm("osm:n3", "pier", 240, 0, tags={"access": "yes"}),                # 89 m from n2: part of it
            _osm("osm:n4", "pier", 400, 0, tags={"access": "yes"}),                # a dock of its own
-           _osm("osm:n5", "marina", 9000, 0, item="gnis:9"),
+           _osm("osm:n5", "marina", 9000, 0, item="gnis:9", tags={"operator": "City of Nine"}),   # a public one
            _osm("osm:n6", "campsite", 9500, 0, item="gnis:9", tags={"access": "yes"}),
            _osm("osm:r7", "fishing_platform", 9900, 0, item="gnis:9")]
     return rec, osm
@@ -97,12 +111,15 @@ def test_rec_sites_first_and_part_of():
 
 
 def test_private_parcel_distances():
+    # an unnamed, untagged slipway 2.6 m from a parcel (a home's ramp, Osoyoos Lake) is no public launch; one 31 m away is
     osm = [_osm("osm:n1", "boat_launch", 0, 0), _osm("osm:n2", "boat_launch", 5000, 0),
-           _osm("osm:n3", "pier", 9000, 0, name="Town Wharf"), _osm("osm:n4", "pier", 12000, 0, name="Town Wharf")]
-    for p, d in zip(osm, (1.5, 2.5, 25.0, 35.0)):
+           _osm("osm:n3", "pier", 9000, 0, name="Town Wharf"), _osm("osm:n4", "pier", 12000, 0, name="Town Wharf"),
+           _osm("osm:n5", "marina", 15000, 0), _osm("osm:n6", "marina", 18000, 0, name="Town Marina"),
+           _osm("osm:n7", "marina", 21000, 0, name="Town Marina")]
+    for p, d in zip(osm, (2.6, 31.0, 25.0, 35.0, 15.5, 29.0, 35.0)):
         p["priv"] = d
     A.classify_osm(osm, [], {})
-    assert [p["decision"] for p in osm] == ["drop", "keep", "drop", "keep"]
+    assert [p["decision"] for p in osm] == ["drop", "keep", "drop", "keep", "drop", "drop", "keep"]
 
 
 def test_rows_drop_the_empty_and_absent_zero():

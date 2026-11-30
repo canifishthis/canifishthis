@@ -12,12 +12,13 @@ BC PARKS camping: a park with an active camping-type record (the API) is tied to
 lane's "clean option"): the waters of the Rec Sites points inside the park polygon, else the one atlas lake its polygon
 comes within PARK_TOUCH_M of; a park touching several lakes and holding no Rec Sites point is not tied (counted).
 
-OSM (the public rule, the lane's `analyse.py`): access / mooring / boat private or no, or "private" in the name:
-dropped; customers / permit / members: dropped as restricted; an unnamed, untagged slipway inside a private parcel
-(PRIVATE_IN_M) and not in a park: dropped. Slipways, marinas and fishing platforms otherwise kept. A pier is kept only
-on a PUBLIC SIGNAL: access / operator public, fishing=yes, inside a park, or named (not a resort / club name) with no
-private parcel within PRIVATE_NEAR_M. A pier or fishing platform within PART_OF_M of a kept-class slipway or marina is
-part of it (not a dock of its own). A slipway with a Rec Sites launch within DEDUPE_M is that launch (Rec Sites first).
+OSM (the public rule, the lane's `analyse.py`, tightened by review): access / mooring / boat private or no, or
+"private" in the name: dropped; customers / permit / members, or a club's name (yacht / boat club): restricted. An
+unnamed, untagged slipway with a private parcel within PRIVATE_NEAR_M and not in a park: dropped (a home's ramp);
+slipways and fishing platforms otherwise kept. A MARINA or a PIER is kept only on a PUBLIC SIGNAL: access / operator
+public, fishing=yes (a pier), inside a park, or named (not a resort name) with no private parcel within PRIVATE_NEAR_M.
+A pier or fishing platform within PART_OF_M of a kept-class slipway or marina is part of it (not a dock of its own). A
+slipway with a Rec Sites launch within DEDUPE_M is that launch (Rec Sites first).
 OSM campsites are dropped (private RV parks mixed in).
 
 A row with every value empty is not written; a count of 0 and a flag not seen are absent (None), never "none".
@@ -37,7 +38,6 @@ from pipeline.atlas.water_facts.index import AtlasIndex
 DEDUPE_M = 150.0
 PART_OF_M = 100.0
 PRIVATE_NEAR_M = 30.0
-PRIVATE_IN_M = 2.0
 PARK_TOUCH_M = 50.0
 
 LT = {n: i for i, n in enumerate(S.LAUNCH_TYPE)}
@@ -79,6 +79,8 @@ PUB_OP = re.compile(r"regional district|city of|district of|town of|village of|m
                     r"recreation sites|rec sites|ministry|government|province|small craft|fisheries and oceans|"
                     r"\bdfo\b|first nation|band\b|county|township|harbour authority|port authority", re.I)
 PRIV_NAME = re.compile(r"\bprivate\b|\bstrata\b|\bresidents?\b|\bmembers\b", re.I)
+#: a club's marina, launch or pier is its members' (Kelowna Yacht Club, Riondel Boat Club), never public
+CLUB_NAME = re.compile(r"\bclub\b", re.I)
 COMM_NAME = re.compile(r"\bresort\b|\blodge\b|\bmotel\b|\binn\b|\byacht club\b|\bboat club\b|\bcabins?\b|"
                        r"\bcampground\b|\brv\b", re.I)
 #: OSM surface -> launch type
@@ -118,9 +120,9 @@ def osm_access(t: dict) -> str:
     return "untagged"
 
 
-def osm_decide(kind: str, t: dict, *, in_park: bool, near_launch: bool, in_private: bool,
-               near_private: bool) -> tuple:
-    """(decision, reason): decision keep / drop / restricted / part_of."""
+def osm_decide(kind: str, t: dict, *, in_park: bool, near_launch: bool, near_private: bool) -> tuple:
+    """(decision, reason): decision keep / drop / restricted / part_of. Owner: "make sure lakes only have public
+    marina/dock etc.": a marina or a pier ships only on a PUBLIC SIGNAL, never for want of a private tag."""
     a = osm_access(t)
     name = t.get("name", "")
     if kind == "campsite":
@@ -129,27 +131,28 @@ def osm_decide(kind: str, t: dict, *, in_park: bool, near_launch: bool, in_priva
         return "drop", "access/mooring private or no, or 'private' in the name"
     if a == "restricted":
         return "restricted", "access customers/permit/members"
+    if CLUB_NAME.search(name):
+        return "restricted", f"{kind}: a club's (members only)"
     if kind == "boat_launch":
-        if a == "untagged" and not name and in_private and not in_park:
-            return "drop", "launch: unnamed, untagged, inside a private parcel, not in a park"
+        if a == "untagged" and not name and near_private and not in_park:
+            return "drop", f"launch: unnamed, untagged, a private parcel within {PRIVATE_NEAR_M:.0f} m, not in a park"
         return "keep", f"launch: not private ({a})"
-    if kind == "marina":
-        return "keep", f"marina: not private ({a})"
-    if near_launch:
+    if near_launch and kind in ("pier", "fishing_platform"):
         return "part_of", f"{kind}: within {PART_OF_M:.0f} m of a public launch or marina (part of it)"
     if kind == "fishing_platform":
         return "keep", f"fishing platform: not private ({a})"
+    # a marina or a pier: a public signal
     if a in ("public_tag", "public_operator"):
-        return "keep", "pier: access/operator says public"
-    if t.get("fishing") in ("yes", "designated"):
+        return "keep", f"{kind}: access/operator says public"
+    if kind == "pier" and t.get("fishing") in ("yes", "designated"):
         return "keep", "pier: fishing=yes"
     if in_park:
-        return "keep", "pier: inside a park"
+        return "keep", f"{kind}: inside a park"
     if name and not COMM_NAME.search(name) and not near_private:
-        return "keep", "pier: named, no private parcel near"
+        return "keep", f"{kind}: named, no private parcel within {PRIVATE_NEAR_M:.0f} m"
     if name:
-        return "drop", "pier: named but a resort/club name or a private parcel near"
-    return "drop", "pier: no public signal"
+        return "drop", f"{kind}: named but a resort name or a private parcel within {PRIVATE_NEAR_M:.0f} m"
+    return "drop", f"{kind}: no public signal"
 
 
 def osm_points(doc: dict):
@@ -301,7 +304,6 @@ def classify_osm(osm: List[dict], rec: List[dict], item_name: Dict[str, str]) ->
         near_launch = bool(lt is not None and p["kind"] in ("pier", "fishing_platform")
                            and len(lt.query(pt, predicate="dwithin", distance=PART_OF_M)))
         dec, reason = osm_decide(p["kind"], p["tags"], in_park=bool(p["parks"]), near_launch=near_launch,
-                                 in_private=d is not None and d <= PRIVATE_IN_M,
                                  near_private=d is not None and d <= PRIVATE_NEAR_M)
         if dec == "keep" and p["kind"] == "boat_launch" and rt is not None \
                 and len(rt.query(pt, predicate="dwithin", distance=DEDUPE_M)):
