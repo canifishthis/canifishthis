@@ -1770,7 +1770,7 @@ def check_anchor(location_id: str, ns) -> dict:
             return {"ok": True, "why": None, "area": True, "on_item": ns.on_item or items[0],
                     "coord": got["cuts"][0]["coord"], "blk": got["cuts"][0]["blk"],
                     "measure": got["cuts"][0]["measure"], "cuts": got["cuts"], "outline": got.get("outline"),
-                    "words": f"where {wname} {end} {ns.area} ({ns.area_layer or 'parks_bc'}): {got['words']}"}
+                    "words": f"where {wname} {end} {ns.area} ({ns.area_layer or 'provincial_parks'}): {got['words']}"}
         cut = got["cuts"][0]
         at = (got.get("reference") or got["cuts"])[0]       # the reference, not the offset point
         return {"ok": True, "why": None, "blk": cut["blk"], "measure": cut["measure"], "coord": cut["coord"],
