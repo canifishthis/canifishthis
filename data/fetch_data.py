@@ -1929,10 +1929,9 @@ def datasets() -> dict:
         "thermalscapes": {"type": "ZENODO_FILE", "record": "8048298", "file": "bc_stream_thermalscapes.gdb.zip",
                           "dest": SOURCE.thermalscapes},
         # The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store), the zip's one
-        # member kept byte for byte as `bc/habitat_access.gpkg` (its layer stays the Province's `model_access`):
-        # skipped when the file is there. `regs.steelhead.known_waters` reads it too.
+        # member kept byte for byte (its layer stays the Province's `model_access`): skipped when the file is there.
+        # `regs.steelhead.known_waters` reads it too.
         "habitat_access": {"type": "ZIP_MEMBER", "url": HABITAT_MODEL_ZIP,
-                           "member": "freshwater_fish_habitat_accessibility_MODEL.gpkg",
                            "dest": SOURCE.habitat_access, "layer": "model_access"},
         "lakes": _fwa("FWA_LAKES_POLY", "lakes"),
         "wetlands": _fwa("FWA_WETLANDS_POLY", "wetlands"),
@@ -2022,7 +2021,8 @@ def _fetch(cfg: dict, name: str, temp_dir: Path) -> "str | None":
     elif t == "ZENODO_FILE":
         fetch_zenodo_file(name, cfg["record"], cfg["file"], dest, cfg["licence"])
     elif t == "ZIP_MEMBER":
-        fetch_zip_member(name, cfg["url"], cfg["member"], dest, cfg["licence"], cfg.get("layer"))
+        # the zip's member is named as `dest` (a `member` names it when the layout renames the file, T1333 pin PR)
+        fetch_zip_member(name, cfg["url"], cfg.get("member", dest.name), dest, cfg["licence"], cfg.get("layer"))
     elif t == "R2_FILE":
         fetch_r2_file(name, cfg["url"], dest)
     elif t == "CSV_DOWNLOAD":

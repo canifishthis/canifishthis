@@ -39,11 +39,10 @@ def test_every_layer_names_a_file_of_the_layout():
         assert field in Source.model_fields, (layer, field)
         assert _folder(getattr(SOURCE, field)) in FOLDER_LICENCE, (layer, field)
     # the GeoPackages of the layout are the layers' files; a plain file (a JSON, a zip) is a dataset of its own, named
-    # by its `datasets()` entry (`test_every_plain_file_is_one_entry`). The one other: the habitat model, the Province's
-    # file kept byte for byte, so its layer keeps the Province's name (`model_access`) and is read by its field.
+    # by its `datasets()` entry (`test_every_plain_file_is_one_entry`)
     in_layout = {f for f in Source.model_fields
                  if _folder(getattr(SOURCE, f)) in FOLDER_LICENCE and str(getattr(SOURCE, f)).endswith(".gpkg")}
-    assert in_layout == set(SOURCE_LAYERS.values()) | {"habitat_access"}
+    assert in_layout == set(SOURCE_LAYERS.values())
 
 
 def test_a_layer_resolves_to_its_file_and_an_unknown_one_raises():
@@ -112,8 +111,8 @@ def test_an_entry_that_writes_no_layer_writes_no_gpkg():
     here)."""
     gpkgs = {getattr(SOURCE, f) for f in Source.model_fields if str(getattr(SOURCE, f)).endswith(".gpkg")}
     for key, cfg in F.datasets().items():
-        if cfg["type"] == "ZIP_MEMBER":   # (T1333) the habitat model: the Province's gpkg, whole, at its Source field
-            assert Path(cfg["dest"]) == SOURCE.habitat_access and cfg["layer"] == "model_access", key
+        if cfg["type"] == "ZIP_MEMBER":   # (T1332) a download of a file outside the layout (steelhead/) until the pin PR
+            assert _folder(Path(cfg["dest"])) not in FOLDER_LICENCE, key
         elif cfg["type"] not in F.GPKG_TYPES:
             assert not str(cfg["dest"]).endswith(".gpkg") and Path(cfg["dest"]) not in gpkgs, key
 

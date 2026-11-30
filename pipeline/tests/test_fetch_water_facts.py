@@ -45,9 +45,10 @@ def test_every_schema_source_is_one_datasets_entry_at_its_source_field():
     assert {k for k, s in S.SOURCE_BY_KEY.items() if s.dest is not None} == {
         "bc_parks", "osm_access", "habitat_access", "thermalscapes", "cabd_fishways"}
     ported = S.SOURCE_BY_KEY
-    # (T1333) the habitat model is in the layout (`bc/habitat_access.gpkg`), its layer the Province's own
+    # the habitat model stays where `regs.steelhead.known_waters` reads it until the pin PR moves it (T1333), its layer
+    # the Province's own
     assert S.source_path(ported["habitat_access"]) == SOURCE.habitat_access
-    assert SOURCE.habitat_access.parts[-2:] == ("bc", "habitat_access.gpkg")
+    assert SOURCE.habitat_access.parts[-2:] == ("steelhead", "freshwater_fish_habitat_accessibility_MODEL.gpkg")
     assert S.source_layer(ported["habitat_access"]) == "model_access"
 
 
@@ -57,7 +58,8 @@ def test_every_schema_source_takes_its_licence_and_credit_from_the_registry():
     entries = fd.datasets()
     for s in S.SOURCES:
         d = sources.DATASETS[entries[s.fetch]["dataset"]]
-        assert (s.licence, s.credit) == (d.licence, sources.CREDITS[d.credits[0]].wording), s.key
+        assert (s.licence, s.credit) == (d.licence, sources.credit_line(d.key)), s.key
+    assert S.SOURCE_BY_KEY["dams"].credit.endswith(": BC Dams (WRIS)")         # the dataset's own name kept
 
 
 def test_rec_sites_never_asks_for_operator_or_phone_fields():

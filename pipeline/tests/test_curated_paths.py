@@ -811,7 +811,7 @@ FROZEN_NAMES = {
     "source.access_points": "osm/access_points.json",
     "source.fishways": "cabd/fishways.json",
     "source.thermalscapes": "zenodo/thermalscapes.gdb.zip",
-    "source.habitat_access": "bc/habitat_access.gpkg",
+    "source.habitat_access": "steelhead/freshwater_fish_habitat_accessibility_MODEL.gpkg",
     "curated.waters.cuts": "waters/cuts.json",
     "curated.waters.name_variants": "waters/name_variants.json",
     "curated.waters.found_names": "waters/found_names.json",

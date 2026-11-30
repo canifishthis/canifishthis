@@ -22,9 +22,10 @@ table or file is one `OdbFile` row in `ODBL_BUILT` (shipped from a fetched layer
 then `python -m pipeline.tools.emit.notice`.
 
 Licences: settled by the owner 2026-11-30 ("Yes, settle as listed"): river forecasts under the Province's copyright
-terms with the River Forecast Centre's verbatim wording; the lake depth VECTOR maps by the Province's written permission
-(the app's `depthPermission.json` record), the survey sheets and PDFs OGL-BC; the PFMA areas and national parks
-OGL-BC; the Terrain Tiles credited as their sources ask. Not legal advice: the owner's decisions, recorded.
+terms with the River Forecast Centre's verbatim wording; the survey sheets and PDFs OGL-BC; the PFMA areas and national
+parks OGL-BC; the Terrain Tiles credited as their sources ask. Then the lake depth VECTOR charts: "change the vector
+charts from written permission to access only is acceptable risk and we assume under similar ogl bc data catalogue"
+(OGL-BC, like the other Access Only layers). Not legal advice: the owner's decisions, recorded.
 """
 from __future__ import annotations
 
@@ -86,8 +87,6 @@ _L = (
     Licence("Esri-Terms", "Esri Master Agreement / World Imagery terms of use",
             "https://www.esri.com/en-us/legal/terms/full-master-agreement", None, app="esri"),
     Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
-    Licence("Permission-Uncited", "Used with the publisher's permission (the written record is not cited here yet)",
-            None, None, app="permissionUncited"),
     Licence("ISC", "ISC licence", "https://lucide.dev/license", None, spdx="ISC", app="isc"),
     Licence("OGL-Abbotsford", "City of Abbotsford Open Data Licence",
             "https://opendata-abbotsford.hub.arcgis.com/pages/city-of-abbotsford-open-data-licence",
@@ -223,12 +222,17 @@ class Credit:
     url: Optional[str]
     #: a sentence about the row itself, after what it shows (when the data is updated, how it is offered)
     note: Optional[str] = None
-    #: the licence, wording and url come from a record file the app reads at run time, not from here
-    terms_from: Optional[str] = None
+    #: a row that honestly spans more licences lists each further one with the words it asks for: (licence, wording).
+    #: A dataset under the row is under `licence` or one of these (the registry test guards it)
+    also: Tuple[Tuple[str, Optional[str]], ...] = ()
 
     @property
     def publisher_text(self) -> str:
         return "; ".join(PUBLISHERS[p].display + (f" ({q})" if q else "") for p, q in self.publisher)
+
+    @property
+    def licences(self) -> Tuple[str, ...]:
+        return (self.licence, *(lic for lic, _ in self.also))
 
 
 _OGL_BC_WORDS = LICENCES["OGL-BC"].attribution
@@ -252,7 +256,8 @@ _C = (
     Credit("dfo", "Freshwater salmon sport fishing regulations", (("dfo", "DFO"),), "Canada-Terms",
            "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in "
            "affiliation with, or with the endorsement of, the Government of Canada.",
-           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html"),
+           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
+           also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # the tidal boundary, built from DFO's area pages
     Credit("fwa", "Freshwater Atlas", _P1, "OGL-BC", _OGL_BC_WORDS,
            "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater"),
     Credit("gnis", "BC Geographical Names", _P1, "OGL-BC", _OGL_BC_WORDS, "https://apps.gov.bc.ca/pub/bcgnws/"),
@@ -294,9 +299,9 @@ _C = (
     Credit("stocking", "Fish stocking records", (("province", "Fisheries Inventory"),), "OGL-BC", _OGL_BC_WORDS,
            "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-"
            "information"),
-    # (T1270) the licence, wording and url are the app's permission record's (`permissionTerms(DEPTH_PERMISSION)`)
-    Credit("depth", "Lake depth maps (vector)", _P1, "Permission", None, None,
-           terms_from="app/packages/core/src/menu/depthPermission.json"),
+    # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
+    # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record goes in 3b
+    Credit("depth", "Lake depth maps (vector)", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
     Credit("hydat", "Hydrometric data (HYDAT and real-time)", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
            "https://wateroffice.ec.gc.ca"),
     Credit("forecast", "River forecasts (CLEVER, COFFEE, ELF)", (("rfc", None),), "BC-Copyright", FORECAST_WORDS,
@@ -305,7 +310,8 @@ _C = (
            # (T347) the Centre issues on working days: said where the sources are explained
            note="River forecasts are updated on weekdays."),
     Credit("runs", "Salmon run timing", (("psf", "Pacific Salmon Explorer"), ("dfo", "NuSEDS")), "Permission",
-           "Pacific Salmon Foundation, used with permission. NuSEDS: " + _OGL_CA_WORDS, "https://www.salmonexplorer.ca"),
+           "Pacific Salmon Foundation, used with permission. NuSEDS: " + _OGL_CA_WORDS, "https://www.salmonexplorer.ca",
+           also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # NuSEDS
     Credit("weather", "Weather", (("open_meteo", None),), "CC-BY-4.0", "Weather data by Open-Meteo.com",
            "https://open-meteo.com"),
     Credit("imagery", "Satellite imagery", (("esri", None),), "Esri-Terms",
@@ -327,6 +333,8 @@ class NoticeSection:
     title: str
     #: the indented lines under the heading, as printed (a line is indented three spaces by the emitter)
     body: str
+    #: the licences of what it lists: a dataset in it is under one of these (the registry test guards it)
+    licences: Tuple[str, ...] = ()
 
 
 def _lic(i: str) -> str:
@@ -347,12 +355,12 @@ Where: the files and entries listed in data/LICENSE-ODbL.md (each carries a "_li
        data/source/municipal/osm_streams.geojson.
 Licence: Open Database License 1.0, {ODBL_URL} ; see data/LICENSE-ODbL.md.
 Attribution: {_OSM}, {OSM_COPYRIGHT} .
-Note: only the listed files and entries are under the ODbL; share-alike applies to derived databases."""),
+Note: only the listed files and entries are under the ODbL; share-alike applies to derived databases.""", ("ODbL-1.0",)),
     NoticeSection("protomaps", "Protomaps / OpenStreetMap basemap", f"""\
 What: the basemap tiles (bc.pmtiles, a Protomaps build of OpenStreetMap; the file is gitignored, not committed)
       and the style that draws them.
-Licence: ODbL 1.0 for the OSM data; see https://docs.protomaps.com/ for the Protomaps terms.
-Attribution: {_OSM}, {PUBLISHERS["protomaps"].display}."""),
+Licence: ODbL 1.0 for the OSM data ({ODBL_URL}); see https://docs.protomaps.com/ for the Protomaps terms.
+Attribution: {_OSM}, {PUBLISHERS["protomaps"].display}.""", ("ODbL-1.0",)),
     NoticeSection("bc", f"Province of British Columbia -- {LICENCES['OGL-BC'].name}", f"""\
 What: Freshwater Atlas (streams, lakes, wetlands, watersheds), GNIS names, bathymetry survey sheets, map PDFs and
       contour depths, wildlife management units and regions, provincial and national parks, ecological reserves,
@@ -365,14 +373,16 @@ Where: data/source/fwa/, bc/ and parcelmap/ (one file per dataset, each with its
 {_lic("OGL-BC")}
 {_words("OGL-BC")}
 Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access Only" on their records; the
-      Province told the owner they are under the OGL-BC (2026-11-30). The lake depth vector maps are item 15."""),
+      Province told the owner they are under the OGL-BC (2026-11-30). The lake depth vector charts (the 2001
+      vector files, data/source/bathymetry_vectors/, gitignored; their sha256 list bathymetry_vectors.sha256.json)
+      are an Access Only record too, credited as OGL-BC on the same accepted risk (owner 2026-11-30).""", ("OGL-BC",)),
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
 What: ECCC hydrometric stations and HYDAT (data/source/bc_hydrometric_stations.json, hydat.release; the sqlite
       file is gitignored), DFO tidal-area pages (data/source/dfo_tidal_areas/, saved web pages dated 2026-10-28)
-      and the tidal boundary built from them (data/source/dfo/), DFO salmon openings and run-timing data.
+      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts.
 {_lic("OGL-Canada-2.0")}
 {_words("OGL-Canada-2.0")}
-Note: DFO pages carry the DFO non-endorsement wording ("not an official version") as shown in the app."""),
+Note: DFO's salmon regulation pages are not under this licence: item 17.""", ("OGL-Canada-2.0",)),
     NoticeSection("cities", "City open-data licences (stream layers and local names)", f"""\
 Where: data/source/municipal/ (abbotsford_streams, burnaby_waterways, port_moody_esa_streams,
        squamish_watercourses .geojson) and data derived from them under data/curated/waters/.
@@ -387,33 +397,33 @@ Where: data/source/municipal/ (abbotsford_streams, burnaby_waterways, port_moody
   {_words("OGL-PortMoody")}
 - District of Squamish: {LICENCES["OGL-Squamish"].name},
   {LICENCES["OGL-Squamish"].url}
-  {_words("OGL-Squamish")}"""),
+  {_words("OGL-Squamish")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish")),
     NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
 Where: data/source/runtiming/ (three saved pages and fetched.json), data/curated/runtiming/.
 Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. Used with
        PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
 Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
-Note: the permission covers use in the free app; it is not a licence to redistribute the saved pages."""),
-    NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", """\
+Note: the permission covers use in the free app; it is not a licence to redistribute the saved pages.""", ("Permission",)),
+    NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
 What: data/source/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
       2026-11-27 (its revision of 2026-08-25; fetch record beside it).
-Terms: Crown copyright, Province of British Columbia. No licence was found for the PDF itself. UNRESOLVED: it
-       is NOT known to be under the OGL-BC; do not assume it is. The copy is not byte-identical to the
-       gov.bc.ca file."""),
+Terms: Crown copyright, Province of British Columbia ({BC_COPYRIGHT}). No licence was found for the PDF itself.
+       UNRESOLVED: it is NOT known to be under the OGL-BC; do not assume it is. The copy is not byte-identical to
+       the gov.bc.ca file.""", ("BC-Copyright",)),
     NoticeSection("lucide", "Lucide icons -- ISC licence", f"""\
 What: 18 icon paths copied into app/packages/ui-native/src/icons.tsx.
 Where: app/LICENSES/lucide.txt (lucide-static v0.460.0).
 Licence: ISC, {LICENCES["ISC"].url}
-Attribution: credited in the app (More > Sources and licences)."""),
+Attribution: credited in the app (More > Sources and licences).""", ("ISC",)),
     NoticeSection("esri", "Esri World Imagery (satellite basemap)", f"""\
 What: tiles loaded at run time while satellite is on; nothing is committed.
 Terms: Esri master agreement, {LICENCES["Esri-Terms"].url} ; credit shown on
-       the map."""),
-    NoticeSection("open_meteo", "Open-Meteo (weather)", """\
+       the map.""", ("Esri-Terms",)),
+    NoticeSection("open_meteo", "Open-Meteo (weather)", f"""\
 What: forecast data fetched at run time; nothing is committed.
-Licence: CC BY 4.0, https://open-meteo.com/en/license ; credit shown in the app."""),
+Licence: CC BY 4.0 ({LICENCES["CC-BY-4.0"].url}), https://open-meteo.com/en/license ; credit shown in the app.""", ("CC-BY-4.0",)),
     NoticeSection("code", "Third-party code", """\
 - app/patches/@maplibre__maplibre-react-native@11.5.0.patch is a patch to MapLibre React Native (MIT,
   https://github.com/maplibre/maplibre-react-native); the patch is derivative of that code and stays under its
@@ -424,34 +434,34 @@ Licence: CC BY 4.0, https://open-meteo.com/en/license ; credit shown in the app.
 No font files are committed. The app uses system fonts; nothing to attribute."""),
     NoticeSection("water_facts", "Water facts sources (T1332; fetched by data/fetch_data.py, one file each under "
                   "data/source/, gitignored data)", f"""\
-- Province of British Columbia, {LICENCES["OGL-BC"].name} (credit: "{_OGL_BC_CREDIT}: <dataset>"):
+- Province of British Columbia, {LICENCES["OGL-BC"].name}, {OGL_BC_URL} (credit: "{_OGL_BC_CREDIT}: <dataset>"):
   Known BC Fish Observations and BC Fish Distributions; Lake Inventory Surveys (FISS); Recreation Sites and
   Trails BC (no operator or phone fields fetched); BC Parks (BC Parks API); Freshwater Atlas Obstructions;
   Freshwater fish habitat accessibility model (Province of B.C.).
 - OpenStreetMap (slipways, marinas, piers, fishing platforms, campsites, waterfalls; Overpass snapshot,
-  data/source/osm/access_points.json): ODbL 1.0, see item 1. Attribution: {_OSM}.
+  data/source/osm/access_points.json): ODbL 1.0 ({ODBL_URL}), see item 1. Attribution: {_OSM}.
 - Stream thermalscapes: Weller, J.D. et al. (2023), CC0 1.0, Zenodo 10.5281/zenodo.8048298
   ({LICENCES["CC0-1.0"].url}).
 - Canadian Aquatic Barriers Database, Canadian Wildlife Federation (fishways, data/source/cabd/):
   CC BY-NC-SA 4.0, {LICENCES["CC-BY-NC-SA-4.0"].url} . Used non-commercially (owner ruling
   2026-11-30). It ships as its own table (`fishways`) inside the release file `water-facts`, a collection of
-  separately licensed tables (owner 2026-11-30: one file, as other mixed files): the licence applies to that table."""),
+  separately licensed tables (owner 2026-11-30: one file, as other mixed files): the licence applies to that table.""", ("OGL-BC", "ODbL-1.0", "CC0-1.0", "CC-BY-NC-SA-4.0")),
     NoticeSection("bc_copyright", "Province of British Columbia -- copyright terms (read live, not open-licensed)", f"""\
 What: the in-season regulation changes (read from the Province's fishing regulations page by the feeds worker and
       shown on the waters they name) and the River Forecast Centre's forecasts (CLEVER, COFFEE, ELF).
 Terms: {BC_COPYRIGHT} ; nothing is committed.
 Attribution (the forecasts', required verbatim wherever a forecast appears):
-      "{FORECAST_WORDS}\""""),
-    NoticeSection("depth_permission", "Province of British Columbia -- lake depth vector maps (written permission)", """\
-What: the Province's 2001 vector depth files (data/source/bathymetry_vectors/, gitignored; their sha256 list
-      data/source/bathymetry_vectors.sha256.json) and the depth lines placed from them.
-Terms: used with the Province's written permission (owner 2026-11-26; the record is
-       app/packages/core/src/menu/depthPermission.json). The survey sheets and PDFs are item 3."""),
+      "{FORECAST_WORDS}\"""", ("BC-Copyright",)),
     NoticeSection("terrain", "AWS Terrain Tiles (Terrarium elevation)", f"""\
 What: elevation tiles read at build time to orient the city layers' streams (pipeline/atlas/waters/added_streams/
       dem.py, cached under ~/.cache/terrarium); nothing is committed.
 Terms: {LICENCES["Terrain-Tiles"].url}
-Attribution: "{LICENCES["Terrain-Tiles"].attribution}\""""),
+Attribution: "{LICENCES["Terrain-Tiles"].attribution}\"""", ("Terrain-Tiles",)),
+    NoticeSection("dfo_terms", "Fisheries and Oceans Canada -- salmon regulation pages (terms and conditions)", f"""\
+What: DFO's freshwater salmon sport fishing regulation pages, read by the feeds worker (www.pac.dfo-mpo.gc.ca) and
+      shown as the salmon limits, closures and the Salmon map colours; nothing is committed.
+Terms: {LICENCES["Canada-Terms"].name}, {LICENCES["Canada-Terms"].url}
+Attribution: "{CREDITS["dfo"].wording}\"""", ("Canada-Terms",)),
 )
 NOTICE_SECTION = {s.id: s for s in NOTICE_SECTIONS}
 
@@ -522,6 +532,9 @@ class Dataset:
     #: False: an input the app shows nothing of directly (an evidence page, a match table): its phrase says what it
     #: does, and no credit row repeats it
     in_app: bool = True
+    #: the dataset's own name in a credit line that names it ("<the licence's words>: <title>"), where its row does
+    #: not name it already (`credit_line`)
+    title: Optional[str] = None
 
     @property
     def path(self) -> str:
@@ -566,7 +579,7 @@ _D = (
             "fishing/fishing-regulations", "BC-Copyright", "province", ("inseason",), "bc_copyright",
             shows=("banners on the waters they name, as the Province wrote them",)),
     Dataset("dfo_salmon_pages", LIVE, "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/", "Canada-Terms", "dfo",
-            ("dfo",), "canada", release_key="dfo", shows=("salmon limits and closures, the Salmon map colours",)),
+            ("dfo",), "dfo_terms", release_key="dfo", shows=("salmon limits and closures, the Salmon map colours",)),
     Dataset("dfo_tidal_areas", FILE, "dfo/tidal_area_pages/", "OGL-Canada-2.0", "dfo", ("dfo",), "canada",
             page="https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",
             covers="every saved page", now="dfo_tidal_areas", in_app=False,
@@ -578,15 +591,15 @@ _D = (
     # ---- the water and the map ----
     Dataset("fwa", FILE, _at("fwa"), "OGL-BC", "province", ("fwa", "gnis"), "bc", release_key="fwa",
             page=_FWA_PAGE, covers="every layer: the Freshwater Atlas (streams, lakes, wetlands, manmade waterbodies, "
-            "named watersheds, watershed groups)",
+            "named watersheds, watershed groups)", title="Freshwater Atlas",
             shows=("every stream, lake and wetland on the map, and their names", "official water names")),
     Dataset("fwa_coast", FILE, _at("fwa_coast"), "OGL-BC", "province", ("fwa",), "bc", page=_FWA_PAGE,
             covers="every layer: the Freshwater Atlas river polygons and assessment watersheds", in_app=False,
             shows=("where a creek crosses the coast, for the tidal cut",)),
     _bc("wildlife_management_units", "wildlife-management-units", "fwa",
-        "the regions and management units the regulations are cut by", in_app=False),
+        "the regions and management units on the map and in search"),
     _bc("fishery_management_areas", "dfo-statistical-areas-boundaries", "fwa",
-        "the DFO fishery management areas a salmon rule names", in_app=False),
+        "which waters a salmon rule's fishery management area takes in"),
     Dataset("basemap", FILE, "protomaps/basemap.pmtiles", "ODbL-1.0", "protomaps", ("protomaps", "osm"), "protomaps",
             release_key="basemap", page="https://protomaps.com", covers="the basemap tiles", now="bc.pmtiles",
             shows=("the basemap's tiles and style", "the basemap (roads, towns, land)")),
@@ -621,15 +634,15 @@ _D = (
             "mapzen", ("terrain",), "terrain",
             shows=("which way the city layers' streams flow (the ground's elevation along them)",)),
     _bc("provincial_parks", "bc-parks-ecological-reserves-and-protected-areas", "access",
-        "provincial parks and ecological reserves"),
+        "provincial parks and ecological reserves", title="BC Parks"),
     _bc("national_parks", "national-parks-of-canada-within-british-columbia", "access", "national parks"),
     _bc("historic_sites", "historic_places_public_view", "access", "historic sites"),
     _bc("wildlife_management_areas", "tantalis-wildlife-management-areas", "access", "wildlife management areas"),
     Dataset("parcels_by_owner_type", FILE, _at("parcels_by_owner_type"), "OGL-BC", "province", ("access",),
-            "bc", page=_CAT + "parcelmap-bc-parcel-fabric", covers="the `parcels_by_owner_type` layer",
+            "bc", page=_CAT + "parcelmap-bc-parcel-fabric", covers="the `parcels_by_owner_type` layer", title="ParcelMap BC",
             shows=("private land (ParcelMap BC) on the map",)),
-    _bc("fiss_obstacles", "provincial-obstacles-to-fish-passage", "obstacles", "falls"),
-    _bc("dams", "bc-dams", "obstacles", "dams"),
+    _bc("fiss_obstacles", "provincial-obstacles-to-fish-passage", "obstacles", "falls", title="FISS Obstacles"),
+    _bc("dams", "bc-dams", "obstacles", "dams", title="BC Dams (WRIS)"),
     _bc("pscis_crossings", "pscis-assessments", "obstacles", "culverts (the Fish obstacles layer)"),
     # ---- the fish and the lakes ----
     _bc("fish_observations", "known-bc-fish-observations-and-bc-fish-distributions", "fishobs",
@@ -648,9 +661,9 @@ _D = (
             shows=("whether a park campground stands at a water",)),
     _bc("fwa_obstructions", "freshwater-atlas-obstructions", "fwaobstructions", "falls, rapids and dams along a stream",
         "water_facts"),
-    Dataset("habitat_access", FILE, _at("habitat_access"), "OGL-BC", "province", ("habitataccess",), "water_facts",
+    Dataset("habitat_access", FILE, "bc/habitat_access.gpkg", "OGL-BC", "province", ("habitataccess",), "water_facts",
             page=_CAT + "freshwater-fish-habitat-accessibility-model-pacific-salmon-and-steelhead",
-            covers="the `model_access` layer",
+            covers="the `model_access` layer", now=_at("habitat_access"),
             shows=("how far up a stream salmon and steelhead are modelled to reach",)),
     _osm("access_points", _at("access_points"), "osm", "every element of the file", "boat launches, marinas and docks",
          notice="water_facts"),
@@ -663,8 +676,8 @@ _D = (
     Dataset("stocking", BUILD, "https://a100.gov.bc.ca/pub/fidq", "OGL-BC", "province", ("stocking",), "bc",
             shows=("stocked lakes",)),
     # ---- lake depth ----
-    Dataset("bathymetry_vectors", FILE, "bc_permission/bathymetry_vectors/", "Permission", "province", ("depth",),
-            "depth_permission", page="https://a100.gov.bc.ca/pub/fidq", covers="every vector depth file",
+    Dataset("bathymetry_vectors", FILE, "bc/bathymetry_vectors/", "OGL-BC", "province", ("depth",),
+            "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",
             now=_at("bathymetry_vectors"),
             shows=("depth lines, and their numbers in metres, on the lakes that have a chart",)),
     Dataset("bathymetry_maps", FILE, "bc/bathymetry_maps.csv", "OGL-BC", "province", ("depth",), "bc",
@@ -677,7 +690,7 @@ _D = (
     Dataset("bathymetry_pdfs", FILE, "bc/bathymetry_pdfs/", "OGL-BC", "province", ("depth",), "bc",
             page=_CAT + "bathymetric-maps", covers="every survey map PDF", now="bathymetry_pdfs", in_app=False,
             shows=("the survey chart PDFs the depth lines were checked against",)),
-    Dataset("bathymetry_contours", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (bathymetric contours)", "OGL-BC",
+    Dataset("bathymetry_contours", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP)", "OGL-BC",
             "province", ("depth",), "bc", shows=("a lake's depths from its chart",)),
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
@@ -693,14 +706,13 @@ _D = (
             now="bc_station_waterbody_type.json", in_app=False,
             shows=("each gauge's own water body type, which referees the gauge matching",)),
     Dataset("wateroffice_realtime", LIVE, "https://wateroffice.ec.gc.ca/services/real_time_data/", "OGL-Canada-2.0",
-            "eccc", ("hydat",), "canada", in_app=False, shows=("the same gauge readings, when the first source lags",)),
+            "eccc", ("hydat",), "canada", shows=("the water temperature at the gauges that report it",)),
     Dataset("hydat_listing", LIVE, "https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/", "OGL-Canada-2.0",
             "eccc", ("hydat",), "canada", in_app=False, shows=("whether a newer HYDAT is out",)),
     Dataset("rfc_forecasts", LIVE, "https://bcrfc.env.gov.bc.ca/", "BC-Copyright", "rfc", ("forecast",),
             "bc_copyright", shows=("forecast flows on the Conditions view",)),
     Dataset("rfc_forecast_layers", LIVE, "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services",
-            "BC-Copyright", "rfc", ("forecast",), "bc_copyright", in_app=False,
-            shows=("which stations each forecast covers, and when it was issued",)),
+            "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was issued",)),
     # ---- run timing ----
     Dataset("runtiming", FILE, "psf/run_timing/", "Permission", "psf", ("runs",), "psf",
             page="https://www.salmonexplorer.ca", covers="the saved Salmon Explorer pages and the curves parsed from "
@@ -735,7 +747,36 @@ def record(dataset: str) -> dict:
     d = DATASETS[dataset]
     if d.kind != FILE:
         raise ValueError(f"{dataset} is a {d.kind}: only a source file carries a licence record")
-    return licence_record(d.licence, d.publisher, d.page, d.covers, credit=d.credits[0])
+    out = licence_record(d.licence, d.publisher, d.page, d.covers, credit=d.credits[0])
+    if d.licence == "Permission":
+        if dataset not in _PERMISSIONS:
+            raise ValueError(f"{dataset}: a dataset used by permission says where the permission is recorded "
+                             "(sources._PERMISSIONS)")
+        out.update(_PERMISSIONS[dataset]())
+    return out
+
+
+def _psf_permission() -> dict:
+    """(T162) Run timing: PSF's permission as its fetch record states it (`runtiming/fetched.json` `permission`)."""
+    import json
+    from pipeline.common.curated import SOURCE
+    rec = json.loads((SOURCE / "runtiming" / "fetched.json").read_text(encoding="utf-8"))["permission"]
+    return {"permission": {"record": "runtiming/fetched.json `permission`", "granted": rec["granted"],
+                           "what": rec["what"]}}
+
+
+#: where each dataset used by permission records it
+_PERMISSIONS = {"runtiming": _psf_permission}
+
+
+def credit_line(dataset: str) -> str:
+    """The credit line that names one dataset (the water facts' `credit`): its row's words when the row names it
+    already, else the licence's words and the dataset's `title`."""
+    d = DATASETS[dataset]
+    words = CREDITS[d.credits[0]].wording
+    if d.title is None:
+        return words
+    return f"{LICENCES[d.licence].attribution.rstrip('.')}: {d.title}"
 
 
 def licence_record(licence: str, publisher: str, source: Optional[str], applies_to: Optional[str],
@@ -760,9 +801,11 @@ def licence_record(licence: str, publisher: str, source: Optional[str], applies_
 
 def licence_of_record(rec: dict) -> str:
     """The LICENCES id a record names (its `spdx`, else its `name`)."""
-    if rec.get("spdx"):
-        return next(k for k, v in LICENCES.items() if v.spdx == rec["spdx"])
-    return next(k for k, v in LICENCES.items() if v.name == rec.get("name"))
+    hits = [k for k, v in LICENCES.items() if (v.spdx == rec["spdx"] if rec.get("spdx") else v.name == rec.get("name"))]
+    if not hits:
+        raise ValueError(f"a licence record names no registry licence: spdx {rec.get('spdx')!r}, name "
+                         f"{rec.get('name')!r} (pipeline.common.sources.LICENCES)")
+    return hits[0]
 
 
 def dataset_at(rel: str) -> Dataset:
@@ -780,9 +823,13 @@ def dataset_at(rel: str) -> Dataset:
 
 
 def _join(phrases) -> str:
-    """"a", "a and b", "a, b and c"."""
+    """"a", "a and b", "a, b and c"; when any phrase holds a comma itself, semicolons part them: "a, x; and b"."""
     ps = list(phrases)
-    return ps[0] if len(ps) == 1 else ", ".join(ps[:-1]) + " and " + ps[-1]
+    if len(ps) == 1:
+        return ps[0]
+    if any("," in p for p in ps):
+        return "; ".join(ps[:-1]) + "; and " + ps[-1]
+    return ", ".join(ps[:-1]) + " and " + ps[-1]
 
 
 def contributions(k: str, datasets=None, committed=None) -> list:
@@ -832,5 +879,5 @@ def compose_files(k: str, datasets=None) -> Tuple[Tuple[str, Optional[str]], ...
 def credit_rows() -> list:
     """THE CREDITS PAGE's licence list, whole, in its order: what step 3b emits for the app."""
     return [{"k": c.k, "name": c.name, "from": c.publisher_text, "shows": compose_shows(c.k), "licence": c.licence,
-             "wording": c.wording, "url": c.url, "files": compose_files(c.k), "terms_from": c.terms_from}
+             "wording": c.wording, "url": c.url, "files": compose_files(c.k)}
             for c in CREDITS.values()]

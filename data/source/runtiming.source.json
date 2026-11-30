@@ -6,7 +6,12 @@
     "url": null,
     "publisher": "Pacific Salmon Foundation",
     "source": "https://www.salmonexplorer.ca",
-    "applies_to": "the saved Salmon Explorer pages and the curves parsed from them"
+    "applies_to": "the saved Salmon Explorer pages and the curves parsed from them",
+    "permission": {
+      "record": "runtiming/fetched.json `permission`",
+      "granted": "2026-10-24",
+      "what": "derived run-timing curves and CU-based reach assignments, shipped in the free app (T162)"
+    }
   },
   "layers": {
     "runtiming": {

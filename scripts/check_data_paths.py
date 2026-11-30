@@ -65,7 +65,7 @@ NAMED = {"bc_fisheries_data.gpkg": "SOURCE.fwa_gpkg", "fwa_coast.gpkg": "SOURCE.
          # (T1332) the water facts' own sources
          "fish_observations.gpkg": "SOURCE.fish_observations", "lake_surveys.gpkg": "SOURCE.lake_surveys",
          "rec_sites.gpkg": "SOURCE.rec_sites", "fwa_obstructions.gpkg": "SOURCE.fwa_obstructions",
-         "habitat_access.gpkg": "SOURCE.habitat_access"}
+         "freshwater_fish_habitat_accessibility_MODEL.gpkg": "SOURCE.habitat_access"}
 #: the schema, where the coast file's name is declared: there, and only as the string of an `At("…")`, a `NAMED`
 #: string is the declaration (anywhere else in that file it is a second spelling, as in any other file)
 DECLARES = "pipeline/common/curated.py"

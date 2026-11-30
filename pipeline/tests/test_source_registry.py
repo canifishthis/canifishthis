@@ -41,6 +41,12 @@ def dataset_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES
             out.append(f"{d.key}: says what it shows in the app, one phrase per credit row ({d.shows!r})")
         if d.notice not in sections:
             out.append(f"{d.key}: notice {d.notice!r} is not a NOTICE section")
+        elif d.licence not in sections[d.notice].licences:
+            out.append(f"{d.key}: its licence {d.licence} is not its NOTICE section {d.notice!r}'s "
+                       f"({sections[d.notice].licences})")
+        for c in set(d.credits) & set(credits):
+            if d.licence not in credits[c].licences:
+                out.append(f"{d.key}: its licence {d.licence} is not its credit row {c!r}'s ({credits[c].licences})")
         if d.kind == R.FILE and not (d.page and d.covers):
             out.append(f"{d.key}: a file names its page and what its record covers")
         if d.kind != R.FILE and (d.now or not d.where.startswith("https://")):
@@ -100,6 +106,20 @@ def sidecar_problems(datasets=R.DATASETS, root: Path = SOURCE._dir()) -> list:
     return out
 
 
+def notice_problems(sections=R.NOTICE_SECTIONS, licences=R.LICENCES) -> list:
+    """Each NOTICE section names its licences, and prints the url of each that has one."""
+    out = []
+    for sec in sections:
+        if sec.id not in ("code", "fonts") and not sec.licences:
+            out.append(f"section {sec.id}: names no licence")
+        for lic in sec.licences:
+            if lic not in licences:
+                out.append(f"section {sec.id}: licence {lic!r} is not a LICENCES id")
+            elif licences[lic].url and licences[lic].url not in sec.body:
+                out.append(f"section {sec.id}: does not print {lic}'s url")
+    return out
+
+
 # ---- the registry as it is -------------------------------------------------------------------------------------------
 
 def test_every_dataset_names_real_rows():
@@ -108,6 +128,53 @@ def test_every_dataset_names_real_rows():
 
 def test_every_credit_row_is_some_datasets_and_names_real_rows():
     assert credit_problems() == []
+
+
+def test_every_notice_section_names_and_prints_its_licences():
+    assert notice_problems() == []
+
+
+#: THE CREDITS PAGE'S ORDER: today's LICENCE_ROWS (licences.ts), plus the Terrain Tiles row (owner 2026-11-30). The pin
+#: until step 3b emits the TypeScript from the registry
+ROW_ORDER = ("synopsis", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
+             "portmoody", "squamish", "terrain", "access", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
+             "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "hydat", "forecast",
+             "runs", "weather", "imagery", "icons")
+
+
+def test_the_credit_rows_keep_the_pages_order():
+    assert tuple(R.CREDITS) == ROW_ORDER
+
+
+@pytest.mark.needs_source
+def test_every_source_file_is_where_its_dataset_says():
+    """(data) Each file dataset's file (or folder) is on this machine at its path today."""
+    missing = [f"{d.key}: {d.path}" for d in R.DATASETS.values()
+               if d.kind == R.FILE and not (SOURCE / d.path).exists()]
+    assert missing == []
+
+
+def _committed_day(path: Path) -> str:
+    import datetime
+    import subprocess
+    out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", str(path)], cwd=REPO_ROOT, capture_output=True,
+                         text=True, check=True).stdout.strip()
+    return out or datetime.date.today().isoformat()
+
+
+def test_no_sidecar_dates_a_file_later_than_it_was_recorded():
+    """A cheap guard on a made-up day: a source's day is never later than the day its record was committed (a day
+    earlier than the truth is not caught: the basis says where each came from)."""
+    late = []
+    for d in R.DATASETS.values():
+        if d.kind != R.FILE:
+            continue
+        f = SOURCE / d.path
+        layers = source_dates.read(f) or {}
+        day = _committed_day(source_dates.sidecar(f))
+        late += [f"{d.key}/{n}: {r['date']} > {day}" for n, r in layers.items() if r["date"] > day]
+        late += [f"{d.key}/{n}: basis {r['basis']!r}" for n, r in layers.items() if len(r["basis"].strip()) < 10]
+    assert late == []
 
 
 def test_every_layout_folder_is_one_publisher_and_one_licence():
@@ -176,9 +243,13 @@ def test_a_credit_rows_words_are_composed_from_its_datasets():
     row of several joins them in registry order, then its note."""
     assert R.compose_shows("synopsis") == "The regulations the app reads, and a copy of the printed book."
     assert R.compose_shows("obstacles") == "Falls, dams and culverts (the Fish obstacles layer)."
-    assert R.compose_shows("hydat") == "Gauge readings, flow history and the Conditions map."
-    assert R.compose_shows("forecast") == ("Forecast flows on the Conditions view. River forecasts are updated on "
-                                           "weekdays.")
+    assert R.compose_shows("hydat") == ("Gauge readings, flow history, the Conditions map and the water temperature "
+                                        "at the gauges that report it.")
+    assert R.compose_shows("forecast") == ("Forecast flows on the Conditions view and when each forecast was issued. "
+                                           "River forecasts are updated on weekdays.")
+    # a phrase that holds a comma: semicolons part the phrases
+    assert R.compose_shows("dfo") == ("Salmon limits and closures, the Salmon map colours; and where fresh water ends "
+                                      "and tidal water begins.")
     rows = R.credit_rows()
     assert [r["k"] for r in rows] == list(R.CREDITS) and all(r["shows"] for r in rows)
 
@@ -244,6 +315,27 @@ def _with(table: dict, key: str, **change) -> dict:
 ])
 def test_a_broken_dataset_is_reported(change, says):
     assert any(says in p for p in dataset_problems(_with(R.DATASETS, "dams", **change)))
+
+
+@pytest.mark.parametrize("key, licence, says", [
+    ("rfc_forecasts", "OGL-BC", "is not its credit row 'forecast'"),
+    ("stocking", "CC0-1.0", "is not its credit row 'stocking'"),
+    ("dfo_salmon_pages", "OGL-Canada-2.0", "is not its NOTICE section 'dfo_terms'"),
+    ("bathymetry_sheet_footprints", "ODbL-1.0", "is not its credit row 'depth'"),
+])
+def test_a_dataset_under_another_licences_row_or_section_is_reported(key, licence, says):
+    assert any(says in p for p in dataset_problems(_with(R.DATASETS, key, licence=licence)))
+
+
+def test_a_section_that_drops_its_licences_url_is_reported():
+    canada = [dataclasses.replace(s, body=s.body.replace("open.canada.ca", "x")) if s.id == "canada" else s
+              for s in R.NOTICE_SECTIONS]
+    assert "section canada: does not print OGL-Canada-2.0's url" in notice_problems(canada)
+
+
+def test_an_unknown_licence_record_is_refused_by_name():
+    with pytest.raises(ValueError, match="names no registry licence"):
+        R.licence_of_record({"name": "Some Licence"})
 
 
 def test_a_dataset_that_says_nothing_it_shows_is_reported():

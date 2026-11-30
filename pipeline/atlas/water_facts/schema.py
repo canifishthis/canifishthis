@@ -298,13 +298,13 @@ def _layout(key: str, doc: str) -> Source:
     """A GeoPackage layer of the layout: keyed, fetched and read by its `SOURCE_LAYERS` name; its licence and credit
     its file's dataset's."""
     d = _dataset(SOURCE_LAYERS[key])
-    return Source(key, None, None, d.licence, registry.CREDITS[d.credits[0]].wording, key, doc)
+    return Source(key, None, None, d.licence, registry.credit_line(d.key), key, doc)
 
 
 def _file(key: str, field: str, layer: Optional[str], fetch: str, doc: str) -> Source:
     """A source read by its `curated.Source` field; its licence and credit that file's dataset's."""
     d = _dataset(field)
-    return Source(key, _field(field), layer, d.licence, registry.CREDITS[d.credits[0]].wording, fetch, doc)
+    return Source(key, _field(field), layer, d.licence, registry.credit_line(d.key), fetch, doc)
 
 
 #: the `OWNER_TYPE` of the one `parcels_by_owner_type` polygon the access rule reads (T1333: the parcel-level layer

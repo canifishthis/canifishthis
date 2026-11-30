@@ -1,11 +1,11 @@
 {
   "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
   "_licence": {
-    "name": "Used with the publisher's written permission",
-    "attribution": null,
-    "url": null,
+    "name": "Open Government Licence – British Columbia",
+    "attribution": "Contains information licensed under the Open Government Licence – British Columbia.",
+    "url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc",
     "publisher": "Province of British Columbia",
-    "source": "https://a100.gov.bc.ca/pub/fidq",
+    "source": "https://catalogue.data.gov.bc.ca/dataset/bathymetric-maps-of-surveyed-lakes",
     "applies_to": "every vector depth file"
   },
   "layers": {
