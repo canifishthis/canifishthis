@@ -536,3 +536,31 @@ def test_a_contour_split_into_arcs_is_joined_before_the_minimum():
     pieces, st = PC.place_sheet(row, arcs, {1: box(-10, -10, 100, 10)})
     assert len(pieces) == 1 and pieces[0]["coords"][0] == (0.0, 0.0) and pieces[0]["coords"][-1] == (6 * step, 0.0)
     assert st["wbk:1"]["stubs"] == 0
+
+
+def test_the_placed_set_stamps_exactly_the_files_its_outlines_are_read_from(tmp_path, monkeypatch):
+    """(T1333) `inputs_now` stamps the FWA file the lake outlines come from (`source:fwa`, by its identity) and no
+    other: the retired one-file gpkg, or a second file, would key the placed set on what it never reads."""
+    import hashlib
+
+    import pipeline.build as B
+    from pipeline.common.curated import SOURCE
+    # the stage-key stamp keeps a cache under the generated root; here a file's identity is its bytes
+    monkeypatch.setattr(B, "stamp", lambda f: "sha256:" + hashlib.sha256(Path(f).read_bytes()).hexdigest())
+    stamp = B.stamp
+    tree = SOURCE.under(tmp_path / "source")
+    tree.fwa.parent.mkdir(parents=True)
+
+    def fwa(rows: int) -> None:                    # a GeoPackage's table of contents: what `SOURCE.require` reads
+        import sqlite3
+        tree.fwa.unlink(missing_ok=True)
+        with sqlite3.connect(tree.fwa) as db:
+            db.execute("CREATE TABLE gpkg_contents (table_name TEXT, n INTEGER)")
+            db.executemany("INSERT INTO gpkg_contents VALUES (?, ?)", [("lakes", rows), ("manmade_waterbodies", rows)])
+    fwa(1)
+    (tmp_path / "p.json").write_text("{}")
+    (tmp_path / "h.json").write_text("{}")
+    got = PC.inputs_now(tmp_path / "p.json", tmp_path / "h.json", source=tree)
+    assert got["outlines"] == {"source:fwa": stamp(tree.fwa)}
+    fwa(2)                                                                      # refetched
+    assert PC.inputs_now(tmp_path / "p.json", tmp_path / "h.json", source=tree)["outlines"] != got["outlines"]
