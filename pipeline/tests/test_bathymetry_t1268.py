@@ -185,6 +185,38 @@ def test_old_lines_are_refused_after_a_new_freeze(tmp_path):
         == tmp_path / "contours.geojsonl"
 
 
+def test_a_placed_set_whose_outlines_were_stamped_on_the_one_file_gpkg_reads_stale_with_its_reason(tmp_path):
+    """(T1333) A set placed before the source split recorded ONE outlines stamp (the old gpkg's, a string); the outlines
+    are now keyed on exactly the files they are read from (`outline_files`). Such a set is stale, never read as current
+    and never a crash, and the refusal says why."""
+    now = {"placings_sha256": "p", "vectors_sha256": "v", "outlines": {"source:fwa": "sha256:new"}, "policy": "x",
+           "version": PC.VERSION}
+    PC.write(tmp_path, *_build([_row()], {1: box(-1e3, -1e3, 1e3, 1e3)}, inputs=dict(now, outlines="sha256:old")))
+    with pytest.raises(PC.StalePlacedContours, match=r"outlines: stamped against the one-file gpkg \(sha256:old\), "
+                                                     r"before the source split .*read from source:fwa now"):
+        PC.require_current(tmp_path, inputs=now)
+    assert PC.stale_reasons(dict(now, outlines={"source:fwa": "sha256:a"}), now) == [
+        "outlines: source:fwa sha256:a -> sha256:new"]
+    assert PC.stale_reasons(None, now) == ["no inputs recorded (None)"]
+    assert PC.stale_reasons(now, now) == []
+
+
+def test_the_outlines_are_keyed_on_exactly_the_files_they_are_read_from(tmp_path):
+    """(T1333) `LAKE_LAYERS` are `SOURCE_LAYERS` names; their files (both in the FWA's) are the outlines' one key, and a
+    missing file raises naming its fetch, never a fallback."""
+    import sqlite3
+    from pipeline.common.curated import SOURCE, SOURCE_LAYERS
+    assert set(PC.LAKE_LAYERS) <= set(SOURCE_LAYERS)
+    tree = SOURCE.under(tmp_path)
+    with pytest.raises(FileNotFoundError, match="fetch it"):
+        PC.outline_files(tree)
+    tree.fwa.parent.mkdir(parents=True)
+    with sqlite3.connect(tree.fwa) as db:
+        db.execute("CREATE TABLE gpkg_contents (table_name TEXT)")
+        db.executemany("INSERT INTO gpkg_contents VALUES (?)", [(n,) for n in PC.LAKE_LAYERS])
+    assert PC.outline_files(tree) == {"source:fwa": tree.fwa}
+
+
 # ---------------------------------------------------------------------------------------------- the tiles read it
 
 def _reg(tmp_path, ids=("wbk:1", "wbk:2")):
@@ -229,7 +261,7 @@ def test_no_frozen_row_draws_an_empty_layer(tmp_path):
 
 def _fake_make(tmp_path, calls):
     """The producer as the tiles call it, on synthetic lines (no zips): the SHIPPING rows' lines only."""
-    def make(frozen, *, build_dir, out=None, gpkg=None, inputs=None):
+    def make(frozen, *, build_dir, out=None, source=None, inputs=None):
         calls.append([r["sheet"] for r in P.shipping(frozen)])
         outlines = {int(lk["wbk"].split(":")[1]): box(-1e7, -1e7, 1e7, 1e7) for r in frozen["placings"] for lk in r["lakes"]}
         PC.write(out, *PC.build(frozen, read_contours=lambda r: [(-2.0, "HA", SQUARE)], outlines=outlines, inputs=inputs))
@@ -464,12 +496,12 @@ def test_every_shipping_frozen_lake_draws_a_numbered_line(request):
     from pipeline.common.curated import SOURCE
     from pipeline.tests import under_test
     from pipeline.tests.conftest import GPKG_HINT, need
-    gpkg = need(request, "source", SOURCE.fwa_gpkg, GPKG_HINT)
+    need(request, "source", SOURCE.fwa, GPKG_HINT)
     need(request, "source", vectors.default_folder(), "python -m pipeline.bathymetry.fetch_vectors")
     frozen = P.load(under_test.curated().bathymetry.placings)
     rows = P.shipping(frozen)
     assert rows, "no shipping frozen placings: nothing to check"
-    outlines = PC.lake_outlines(gpkg, [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]])
+    outlines = PC.lake_outlines(SOURCE, [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]])
     pieces, facts, _report, _bands = PC.build(frozen, read_contours=PC.read_sheet, outlines=outlines,
                                       inputs={"placings_sha256": "under test"})
     shipping = {lk["item"] for r in rows for lk in r["lakes"]}
