@@ -1,5 +1,5 @@
 """(T1332) Spatial helpers of the access builder: a point -> the atlas water it stands at, over the FWA GeoPackage's
-own R-trees (no layer is read whole), and point -> nearby polygons (parks, private parcels).
+own R-trees (no layer is read whole), and point -> the nearest private parcel.
 
 THE MATCH RADII (the access lane's, `access/report.md`): a point is AT A LAKE within LAKE_M of its polygon, or within
 LAKE_NAMED_M when the point's own name holds the lake's GNIS name (a Rec Sites point is the site's centre, often a
@@ -25,7 +25,7 @@ STREAM_M = 100.0
 WIDE_STREAM_M = 250.0
 WIDE_EDGES = frozenset({1200, 1250})
 #: the polygon layers a lake point is matched on (wetlands: a lake item may be a wetlands-layer polygon)
-LAKE_LAYERS = ("fwa_lakes", "fwa_manmade", "fwa_wetlands")
+LAKE_LAYERS = ("lakes", "manmade_waterbodies", "wetlands")
 
 
 @dataclass(frozen=True)
@@ -109,7 +109,7 @@ def match_points(pts: Sequence[Pt], ix: AtlasIndex, src: Sources) -> Tuple[List[
                 w = r.get("WATERBODY_KEY")
                 iid = owner.get(int(w)) if w is not None and w == w else None
                 if iid is None:
-                    if key == "fwa_wetlands":            # an unlisted marsh beside a river claims no point
+                    if key == "wetlands":            # an unlisted marsh beside a river claims no point
                         continue
                     in_reach_unowned[i] = min(d, in_reach_unowned.get(i, d))
                 elif i not in best or (d, iid) < best[i]:
@@ -126,12 +126,12 @@ def match_points(pts: Sequence[Pt], ix: AtlasIndex, src: Sources) -> Tuple[List[
             rest.append(i)
     if rest:
         sub = [pts[i] for i in rest]
-        con = open_ro(src.path("fwa_streams"))
+        con = open_ro(src.path("streams"))
         try:
-            hits = rtree_hits(con, src.layer("fwa_streams"), sub, WIDE_STREAM_M)
+            hits = rtree_hits(con, src.layer("streams"), sub, WIDE_STREAM_M)
         finally:
             con.close()
-        rows = load(src, "fwa_streams", [f for v in hits.values() for f in v],
+        rows = load(src, "streams", [f for v in hits.values() for f in v],
                     ["BLUE_LINE_KEY", "DOWNSTREAM_ROUTE_MEASURE", "EDGE_TYPE"])
         for j, fids in hits.items():
             i = rest[j]
@@ -162,18 +162,28 @@ def match_points(pts: Sequence[Pt], ix: AtlasIndex, src: Sources) -> Tuple[List[
     return items, why
 
 
-def nearest_distance(src: Sources, key: str, pts: Sequence[Pt], buf: float) -> List[Optional[float]]:
-    """Per point, the distance to the nearest feature of a polygon layer within `buf`, None when none."""
-    from shapely.geometry import Point
-    con = open_ro(src.path(key))
-    try:
-        hits = rtree_hits(con, src.layer(key), pts, buf)
-    finally:
-        con.close()
-    rows = load(src, key, [f for v in hits.values() for f in v], [])
-    out: List[Optional[float]] = []
-    for i, p in enumerate(pts):
-        ds = [rows[f][0].distance(Point(p.x, p.y)) for f in hits[i]]
-        ds = [d for d in ds if d <= buf]
-        out.append(min(ds) if ds else None)
+def private_distance(src: Sources, pts: Sequence[Pt], buf: float) -> List[Optional[float]]:
+    """Per point, the distance to the nearest private parcel within `buf`, None when none: over the parts of the
+    `parcels_by_owner_type` Private polygon (every private parcel, dissolved; the distance to a union is the nearest
+    part's), under an STR-tree (the polygon is one feature, so its R-tree says nothing)."""
+    import numpy as np
+    import pyogrio
+    import shapely
+    from pipeline.atlas.water_facts.schema import PRIVATE_OWNER
+    key = "parcels_by_owner_type"
+    df = pyogrio.read_dataframe(src.path(key), layer=src.layer(key), columns=["OWNER_TYPE"],
+                                where=f"OWNER_TYPE = '{PRIVATE_OWNER}'")
+    if len(df) != 1 or df.crs is None or df.crs.to_epsg() != 3005:
+        raise ValueError(f"water facts: {src.path(key)} layer {key}: want one {PRIVATE_OWNER!r} polygon in EPSG:3005, "
+                         f"got {len(df)} row(s), {df.crs}")
+    parts = shapely.get_parts(df.geometry.values[0])
+    tree = shapely.STRtree(parts)
+    at = shapely.points([p.x for p in pts], [p.y for p in pts])
+    out: List[Optional[float]] = [None] * len(pts)
+    if not len(at):
+        return out
+    i, j = tree.query(at, predicate="dwithin", distance=buf)
+    d = shapely.distance(at[i], parts[j])
+    for k in np.argsort(-d, kind="stable"):            # the nearest written last
+        out[int(i[k])] = float(d[k])
     return out

@@ -51,7 +51,14 @@ from pipeline.regs.dfo_salmon.suggest import GENERIC, TYPE_WORDS, _norm, coords_
 ROOT = Path(__file__).resolve().parents[3]
 SUGG = GENERATED.review / "dfo-suggestions.json"
 OUT = GENERATED.review / "dfo-preverify.json"
-GPKG = SOURCE.fwa_gpkg
+
+
+def _layer(name: str) -> tuple[str, str]:
+    """`(file, layer)` of a source layer, as pyogrio takes them (`SOURCE.require`: it must be fetched)."""
+    path, layer = SOURCE.require(name)
+    return str(path), layer
+
+
 TIDAL = GENERATED.review / "tidal/tidal-candidates.json"
 API = os.environ.get("CURATION_API", "http://127.0.0.1:8787")
 CACHE = Path(os.environ.get("PREVERIFY_CACHE", Path.home() / ".cache" / "bcfish-preverify"))
@@ -222,7 +229,7 @@ class Ctx:
         import pyogrio
         k = (round(x), round(y))
         if k not in self._lakes:
-            df = pyogrio.read_dataframe(str(GPKG), layer="lakes", bbox=(x - r, y - r, x + r, y + r),
+            df = pyogrio.read_dataframe(*_layer("lakes"), bbox=(x - r, y - r, x + r, y + r),
                                         columns=["GNIS_NAME_1", "GNIS_NAME_2"])
             self._lakes[k] = df
         return self._lakes[k]
@@ -413,7 +420,7 @@ def locate(cls: str, desc: str, x: float, y: float, fam: str, own: set[str], ctx
             if name and not all(w in nm for w in name[-1:]):
                 continue
             d = r.geometry.distance(__import__("shapely").geometry.Point(x, y))   # 0 inside: a lake cut
-            cands.append((d, (x, y), f"FWA lake polygon {r.GNIS_NAME_1} (bc_fisheries_data.gpkg lakes)"))
+            cands.append((d, (x, y), f"FWA lake polygon {r.GNIS_NAME_1} (the lakes source layer)"))
         return best(cands, "FWA lake polygon by name (gpkg)", TOL_POINT)
     if cls in ("place", "sign"):
         if fam == "osm" or not words:
@@ -428,7 +435,7 @@ def fwa_mouth(words: set[str], x: float, y: float, r: float = 8000.0) -> Optiona
     from shapely import force_2d
     if not words:
         return None
-    df = pyogrio.read_dataframe(str(GPKG), layer="streams", bbox=(x - r, y - r, x + r, y + r),
+    df = pyogrio.read_dataframe(*_layer("streams"), bbox=(x - r, y - r, x + r, y + r),
                                 columns=["GNIS_NAME", "BLUE_LINE_KEY", "WATERSHED_KEY", "DOWNSTREAM_ROUTE_MEASURE"])
     df = df[df.GNIS_NAME.fillna("").map(lambda n: bool(words & set(re.findall(r"[a-z]+", _norm(n)))))]
     df = df[df.BLUE_LINE_KEY == df.WATERSHED_KEY]
@@ -628,14 +635,14 @@ def _split_coord(sid: str) -> Optional[list[float]]:
     import pyogrio
     from shapely import force_2d
     from shapely.ops import linemerge
-    con = sqlite3.connect(f"file:{GPKG}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{SOURCE.require('streams')[0]}?mode=ro", uri=True)
     rows = con.execute("select fid, DOWNSTREAM_ROUTE_MEASURE from streams where BLUE_LINE_KEY = ? and "
                        "DOWNSTREAM_ROUTE_MEASURE <= ? order by DOWNSTREAM_ROUTE_MEASURE desc limit 1",
                        (int(r["blk"]), float(r["route_measure"]))).fetchall()
     con.close()
     if not rows:
         return None
-    g = force_2d(pyogrio.read_dataframe(str(GPKG), layer="streams", fids=[rows[0][0]]).geometry.iloc[0])
+    g = force_2d(pyogrio.read_dataframe(*_layer("streams"), fids=[rows[0][0]]).geometry.iloc[0])
     if g.geom_type == "MultiLineString":
         g = linemerge(g)
     pt = g.interpolate(min(max(float(r["route_measure"]) - rows[0][1], 0.0), g.length))

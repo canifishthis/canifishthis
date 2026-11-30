@@ -50,6 +50,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+from pipeline.atlas.water_facts import schema as S
 from pipeline.atlas.water_facts.barriers_fwa import SNAP_M, Snapper, Stems
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
@@ -207,8 +208,8 @@ def _read_gdf(src: Sources, key: str):
 def read_obstacles(src: Sources, rep: Counter) -> Tuple[List[Feature], List[Feature]]:
     """(FISS falls + dams, WRIS dams): the obstacles layer's reading (`deliver.tiles.obstacles`): its FISS types,
     heights, same-point dedupe and WRIS-crest match; its kept WRIS dams, one per dam file, at the crest's midpoint."""
-    f = _read_gdf(src, "fish_obstacles_fiss")
-    d = _read_gdf(src, "fish_obstacles_dams")
+    f = _read_gdf(src, "fiss_obstacles")
+    d = _read_gdf(src, "dams")
     dams = d[d.DAM_OPERATION_CODE.isin(OB.KEEP_DAM["operation"]) & d.DAM_FUNCTION.isin(OB.KEEP_DAM["function"])]
     rep["wris: not a standing main dam"] += len(d) - len(dams)
     dams = dams.sort_values(["DAM_FILE_NUMBER", "WRIS_DP_SYSID"])
@@ -320,7 +321,8 @@ def read_cabd_fishways(src: Sources, rep: Counter) -> List[Feature]:
 def read_model(src: Sources, blks: Iterable[int]) -> Dict[int, List[tuple]]:
     """{blk: [(from_m, to_m, salmon, steelhead)]} of the habitat model's segments on `blks`."""
     want = set(blks)
-    path, layer = src.path("habitat_access"), src.layer("habitat_access")
+    # the model is outside the layout (`curated.SOURCE_LAYERS`): its own layer, as `regs.steelhead.known_waters` reads it
+    path, layer = src.path("habitat_access"), S.SOURCE_BY_KEY["habitat_access"].layer
     con = open_ro(path)
     out: Dict[int, List[tuple]] = defaultdict(list)
     try:
@@ -711,7 +713,7 @@ def _main_stems(ix: AtlasIndex, src: Sources, rep: Counter) -> Tuple[Dict[str, T
     spans_by = ix.stream_spans_by_item
     items = sorted(i for i, w in ix.waters.items() if w.kind == "stream" and spans_by.get(i))
     lines: Dict[int, List[Line]] = defaultdict(list)
-    for s in scan(src.path("fwa_streams"), src.layer("fwa_streams"), blks={b for i in items for b in spans_by[i]}):
+    for s in scan(src.path("streams"), src.layer("streams"), blks={b for i in items for b in spans_by[i]}):
         lines[s.blk].append(s)
     out = {}
     for iid in items:
@@ -727,7 +729,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     rep: Counter = Counter()
     spans_by = ix.stream_spans_by_item
     main, in_lake = _main_stems(ix, src, rep)
-    snapper = Snapper(src.path("fwa_streams"), src.layer("fwa_streams"))
+    snapper = Snapper(src.path("streams"), src.layer("streams"))
     try:
         stems = Stems(spans_by, main, snapper)
         fiss, wris = read_obstacles(src, rep)

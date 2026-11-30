@@ -11,7 +11,7 @@ freshwater / tidal boundary on the FWA stream. READ ONLY; proposals only (the ow
     #    boundary, a fishing boundary sign, or carrying a lat/lon line; each with `first_seen` (the earliest
     #    dated copy holding the same words), and `gone`: the words the previous copy had that this one lost
     .venv/bin/python -m pipeline.tools.audit.tidal_pass2 extract --cache data/source/dfo_tidal_areas/2026-11-11
-    # 3. the proposals (~1-2 min, the build gpkg's streams + the basemap's roads): each entry located on
+    # 3. the proposals (~1-2 min, the `streams` source layer + the basemap's roads): each entry located on
     #    the FWA line(s) it names or crosses, read for what it implies, and held against the T212
     #    candidate and the owner's tidal marks (never overriding a mark)
     .venv/bin/python -m pipeline.tools.audit.tidal_pass2 propose --basemap data/source/bc.pmtiles
@@ -703,11 +703,13 @@ def landmark_of(text: str) -> dict | None:
 
 
 class Streams:
-    """The build gpkg's FWA streams (read only): named blue lines near a point/line, a blue line's
+    """The source tree's FWA streams (read only): named blue lines near a point/line, a blue line's
     segments + geometry, its mouth."""
 
-    def __init__(self, gpkg: Path):
-        self.con = sqlite3.connect(f"file:{gpkg}?mode=ro", uri=True)
+    def __init__(self, tree):
+        from pipeline.tools.audit import tidal_candidates as TC
+        self.tree = tree
+        self.con = TC.ro(tree, "streams")
         self._line: dict[str, tuple] = {}
         self._areas = None
 
@@ -744,7 +746,7 @@ class Streams:
         if getattr(self, "_poly", None) is None:
             import shapely
             from pipeline.tools.audit import tidal_candidates as TC
-            self._poly = TC.load_polygon(self.con)
+            self._poly = TC.load_polygon(self.tree)
             shapely.prepare(self._poly)
         return self._poly
 
@@ -752,7 +754,12 @@ class Streams:
         if self._areas is None:
             from pipeline.tools.audit import tidal_candidates as TC
             self._areas = {}
-            for a, b in self.con.execute("select MANAGEMENT_AREA, geom from pfma_areas"):
+            areas = TC.ro(self.tree, "fishery_management_areas")
+            try:
+                rows = areas.execute("select MANAGEMENT_AREA, geom from fishery_management_areas").fetchall()
+            finally:
+                areas.close()
+            for a, b in rows:
                 g = TC._gpkg_geom(b)
                 k = str(a)
                 self._areas[k] = g if k not in self._areas else self._areas[k].union(g)
@@ -999,7 +1006,7 @@ def bears_on_tidal(implies: str, section: str | None) -> bool:
     return implies != "context" and not SHELLFISH_RE.search(section or "")
 
 
-def propose(entries_doc: dict, gpkg: Path, basemap_path: Path | None) -> dict:
+def propose(entries_doc: dict, tree, basemap_path: Path | None) -> dict:
     from pipeline.tools.audit import tidal_candidates as TC
     cands = json.loads((GENERATED.review / "tidal/tidal-candidates.json").read_text())["candidates"]
     by_blk = {str(c["blk"]): c for c in cands}
@@ -1009,7 +1016,7 @@ def propose(entries_doc: dict, gpkg: Path, basemap_path: Path | None) -> dict:
     marks = _marks()
     items = _registry_items()
     bm = TC.Basemap(basemap_path) if basemap_path and basemap_path.exists() else None
-    st = Streams(gpkg)
+    st = Streams(tree)
     ll = _lonlat()
     per_stream: dict[str, list] = defaultdict(list)
     # WORDS GONE SINCE THE PREVIOUS COPY (T678): found on the streams they named, never evidence for a point — only
@@ -1182,7 +1189,7 @@ def main(argv=None) -> None:
     a1.add_argument("--cache", type=Path, default=CACHE)
     a1.add_argument("--out", type=Path, default=OUT)
     a2 = sub.add_parser("propose")
-    a2.add_argument("--gpkg", type=Path, default=SOURCE.fwa_gpkg)
+    a2.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     a2.add_argument("--basemap", type=Path, default=None)
     a2.add_argument("--out", type=Path, default=OUT)
     a = ap.parse_args(argv)
@@ -1193,7 +1200,7 @@ def main(argv=None) -> None:
         print(json.dumps({"pages": doc["pages"], "counts": doc["counts"]}, indent=1))
     else:
         ents = json.loads((a.out / "entries.json").read_text())
-        doc = propose(ents, a.gpkg, a.basemap)
+        doc = propose(ents, SOURCE.under(a.source) if a.source else SOURCE, a.basemap)
         (a.out / "entries.json").write_text(json.dumps(ents, indent=1, ensure_ascii=False) + "\n")
         (a.out / "proposals.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         print(json.dumps(doc["counts"], indent=1))

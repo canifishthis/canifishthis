@@ -31,7 +31,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, Optional
 
 from pipeline.atlas.water_facts import schema as S
-from pipeline.atlas.water_facts.access_geo import Pt, match_points, nearest_distance
+from pipeline.atlas.water_facts.access_geo import Pt, match_points, private_distance
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
 
@@ -227,7 +227,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         rep[f"{p['sid'].split(':')[0]}: {w or 'matched'}"] += 1
 
     # ---- parks: polygons by ORCS, a point's parks -------------------------------------------------------------
-    pk = pyogrio.read_dataframe(src.path("bc_parks_polygons"), layer=src.layer("bc_parks_polygons"),
+    pk = pyogrio.read_dataframe(src.path("provincial_parks"), layer=src.layer("provincial_parks"),
                                 columns=["ORCS_PRIMARY"])
     if pk.crs is None or pk.crs.to_epsg() != 3005:
         pk = pk.to_crs(3005)
@@ -245,7 +245,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         p["parks"] = parks_at(p["x"], p["y"])
 
     # ---- OSM: private parcels, then the public rule -----------------------------------------------------------
-    priv = nearest_distance(src, "private_parcels", [Pt(p["sid"], p["x"], p["y"], p["name"]) for p in osm],
+    priv = private_distance(src, [Pt(p["sid"], p["x"], p["y"], p["name"]) for p in osm],
                             PRIVATE_NEAR_M)
     for p, d in zip(osm, priv):
         p["priv"] = d
@@ -386,7 +386,7 @@ def _park_lakes(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[
     from pipeline.atlas.water_facts.streams_lines import open_ro
     owner = {w: i for w, i in wbk_items(ix).items() if ix.kind[i] == "lake"}
     out: Dict[str, set] = defaultdict(set)
-    for key in ("fwa_lakes", "fwa_manmade"):
+    for key in ("lakes", "manmade_waterbodies"):
         con = open_ro(src.path(key))
         try:
             hits = {}

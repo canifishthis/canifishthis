@@ -204,3 +204,48 @@ def test_real_access_coverage_near_the_measured(request):
         check_access_coverage(access_coverage(con, AtlasIndex(atlas).kind))
     finally:
         con.close()
+
+
+def _parcels(path, rows, crs=3005):
+    import geopandas as gpd
+    gpd.GeoDataFrame({"OWNER_TYPE": [r[0] for r in rows]}, geometry=[r[1] for r in rows], crs=crs).to_file(
+        path, layer="parcels_by_owner_type", driver="GPKG", engine="pyogrio")
+
+
+def test_private_distance_is_the_nearest_part_of_the_private_polygon_only(tmp_path):
+    """(T1333) The private-parcel rule reads the dissolved Private polygon: a point's distance is its nearest part's,
+    inside a part is 0, beyond the radius is None, and another owner type's polygon never counts."""
+    from shapely.geometry import MultiPolygon, box
+
+    from pipeline.atlas.water_facts.access_geo import Pt, private_distance
+    from pipeline.atlas.water_facts.base import Sources
+    gpkg = tmp_path / "parcels.gpkg"
+    _parcels(gpkg, [("Crown Provincial", MultiPolygon([box(500, 0, 600, 100)])),
+                    ("Private", MultiPolygon([box(0, 0, 100, 100), box(200, 0, 300, 100), box(0, 145, 100, 200)]))])
+    pts = [Pt("a", 110, 50, ""), Pt("b", 190, 50, ""), Pt("c", 50, 50, ""), Pt("d", 400, 50, ""),
+           Pt("e", 490, 50, ""), Pt("f", 160, 50, ""), Pt("g", 50, 120, "")]    # g: two parts in reach, 20 m and 25 m
+    src = Sources({"parcels_by_owner_type": gpkg})
+    assert private_distance(src, pts, 30.0) == [10.0, 10.0, 0.0, None, None, None, 20.0]
+    assert private_distance(src, [], 30.0) == []
+
+
+def test_private_distance_refuses_a_file_without_one_private_polygon(tmp_path):
+    from shapely.geometry import box
+
+    from pipeline.atlas.water_facts.access_geo import Pt, private_distance
+    from pipeline.atlas.water_facts.base import Sources
+    gpkg = tmp_path / "parcels.gpkg"
+    _parcels(gpkg, [("Crown Provincial", box(0, 0, 10, 10))])
+    with pytest.raises(ValueError, match="want one 'Private' polygon"):
+        private_distance(Sources({"parcels_by_owner_type": gpkg}), [Pt("a", 0, 0, "")], 30.0)
+
+
+def test_private_distance_refuses_a_polygon_not_in_bc_albers(tmp_path):
+    from shapely.geometry import box
+
+    from pipeline.atlas.water_facts.access_geo import Pt, private_distance
+    from pipeline.atlas.water_facts.base import Sources
+    gpkg = tmp_path / "parcels.gpkg"
+    _parcels(gpkg, [("Private", box(-120, 50, -119, 51))], crs=4326)
+    with pytest.raises(ValueError, match="EPSG:3005"):
+        private_distance(Sources({"parcels_by_owner_type": gpkg}), [Pt("a", 0, 0, "")], 30.0)

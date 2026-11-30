@@ -93,7 +93,7 @@ def _world(tmp_path, obs):
     # code C50 runs 900 m on Smith Creek's line and 100 m on Jones Creek's; "999…" is on no water of the atlas
     con.executemany("insert into streams values (?, ?, ?, ?, ?)", [
         (1, 100, 0, 900, C50), (2, 200, 0, 100, C50), (3, 300, 0, 50, "9" * 45)])
-    for layer in ("lakes", "wetlands", "manmade"):           # the contract's layers of SP.WATERBODY_SOURCES
+    for layer in ("lakes", "wetlands", "manmade_waterbodies"):           # the contract's layers of SP.WATERBODY_SOURCES
         con.execute(f"create table {layer} (fid integer primary key, WATERBODY_KEY, WATERBODY_KEY_GROUP_CODE_50K)")
     con.executemany("insert into lakes values (?, ?, ?)", [(1, 7, "00001ABCD"), (2, 9, "00009ABCD")])
     con.execute("insert into wetlands values (1, 8, '00008ABCD')")
@@ -106,8 +106,8 @@ def _world(tmp_path, obs):
     con.commit()
     con.close()
     source_dates.record(o, "fish_observations", "2026-11-30", "a test", rows=len(obs))
-    return ix, Sources({"fiss_observations": o, "fwa_streams": fwa, "fwa_lakes": fwa, "fwa_wetlands": fwa,
-                        "fwa_manmade": fwa})
+    return ix, Sources({"fish_observations": o, "streams": fwa, "lakes": fwa, "wetlands": fwa,
+                        "manmade_waterbodies": fwa})
 
 
 def _rec(i, code, *, t="Stream", date="2001-05-05", source="FISS", act=None, wbid=None, name=None, nwc=NWC):
@@ -154,7 +154,7 @@ def test_stream_records_go_by_name_then_by_code_length(tmp_path):
 
 def test_a_missing_fetch_day_raises(tmp_path):
     ix, src = _world(tmp_path, [_rec(1, "RB")])
-    source_dates.sidecar(src.path("fiss_observations")).unlink()
+    source_dates.sidecar(src.path("fish_observations")).unlink()
     with pytest.raises(FileNotFoundError, match="fetch day"):
         SP.build(ix, src)
 
@@ -162,7 +162,7 @@ def test_a_missing_fetch_day_raises(tmp_path):
 def test_a_missing_source_raises(tmp_path):
     ix, _ = _world(tmp_path, [_rec(1, "RB")])
     with pytest.raises(FileNotFoundError, match="fetch_data.py --layers"):
-        SP.build(ix, Sources({"fiss_observations": tmp_path / "none.gpkg"}))
+        SP.build(ix, Sources({"fish_observations": tmp_path / "none.gpkg"}))
 
 
 def test_deterministic(tmp_path):
