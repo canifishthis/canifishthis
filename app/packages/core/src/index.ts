@@ -95,6 +95,10 @@ export * from "./gestures";
 export * from "./waterViews";
 export * from "./tabs";
 export * from "./spotWords";
+// (T1317) the spot page and a visit's page: their words, the one table and the summary card
+export * from "./spotPageWords";
+export * from "./visitTable";
+export * from "./visitSummary";
 export * from "./linkFailed";
 export * from "./permissions";
 export * from "./approxFix";

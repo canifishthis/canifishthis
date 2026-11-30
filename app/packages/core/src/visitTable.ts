@@ -1,0 +1,119 @@
+/**
+ * (T1317, owner 2026-11-30: "the spots conditions should have in the weather table also the flow data. This table should
+ * also contain the 1 hr before/after and now. It will then be stable to see all dates. But will start by showing the far
+ * right with hour before and after and now.") THE ONE TABLE of a visit's page, built from the visit's FROZEN RECORD.
+ *
+ * Days across (the week before, oldest first), then the hour before / at / after; the rows are Flow, Air, Rain, Wind,
+ * Cloud and Pressure. THE RULE: a cell the record does not hold is BLANK ("" here; the page draws a dash and says "not
+ * recorded" aloud), never a neighbour's value and never a guess. The record holds today: the week's daily air, rain and wind
+ * and the daily flow (`leadUp`), the three hours' air, cloud and pressure (`weather.window`), the wind at the visit's hour
+ * (`weather.windKph`) and the flow at it when the reading was taken on the day. Hourly rain and wind, daily cloud and
+ * pressure and hourly flow are not stored yet (T1317 step 4): each is ONE ENTRY in `DAY_CELLS` / `HOUR_CELLS` below, so
+ * wiring a field in later is that entry and nothing else.
+ *
+ * PURE and structural: it reads the few fields it names, so any stored visit (or a spot read as one) is accepted.
+ */
+import { bcFields, bcWeekdayAbbr, leadUpDays, pad2 } from "./day";
+import { SPOT_PAGE_WORDS } from "./spotPageWords";
+import { figure } from "./standing";
+
+interface DayAir { date: string; maxC: number | null; minC: number | null; precipMm: number | null; windMaxKph: number | null }
+interface DayFlowCell { date: string; discharge: number | null }
+interface HourSample { tempC: number | null; cloudPct: number | null; pressureHpa: number | null }
+
+/** What the table reads of a visit's record. */
+export interface TableRecord {
+  visitedAt: number;
+  weather: { tempC: number | null; windKph: number | null; pressureHpa: number | null;
+             window: { before: HourSample | null; at: HourSample | null; after: HourSample | null } | null } | null;
+  leadUp?: { weather: readonly DayAir[] | null; gauge: readonly DayFlowCell[] | null } | null;
+  /** the flow at the visit's hour in m³/s, only when the record holds one for that hour (a reading taken on the day) */
+  flowAt?: number | null;
+}
+
+export type HourKey = "before" | "at" | "after";
+export interface TableCol {
+  key: string;
+  /** "Mon 25" for a day, "7:30" for an hour */
+  head: string;
+  /** the day's full name aloud ("Monday 25"), or the hour's ("7:30, the hour of the visit") */
+  said: string;
+  group: "day" | "hour";
+  /** the visit's own hour: highlighted */
+  at: boolean;
+}
+export interface TableRow {
+  key: string;
+  label: string;
+  unit: string;
+  /** one text per column, "" = blank */
+  cells: readonly string[];
+  /** one spoken label per column: "Rain, Mon 25: 8 mm" or "Rain, Mon 25: not recorded" */
+  said: readonly string[];
+}
+export interface VisitTable {
+  cols: readonly TableCol[];
+  rows: readonly TableRow[];
+  /** where the table is when it opens: scrolled to the far right, on the hours */
+  opensAt: "end";
+  /** how many day columns precede the hours */
+  days: number;
+}
+
+const round0 = (v: number | null | undefined): string => (v === null || v === undefined || !Number.isFinite(v) ? "" : String(Math.round(v)));
+const round1 = (v: number | null | undefined): string => (v === null || v === undefined || !Number.isFinite(v) ? "" : String(Math.round(v * 10) / 10));
+
+/** Each row's day cell: from that day's air or flow entry of the week before (null: the record has none). */
+const ROW = SPOT_PAGE_WORDS.visit.rows;
+const DAY_CELLS: readonly { key: string; label: string; unit: string;
+                            of: (r: TableRecord, date: string) => string }[] = [
+  { key: "flow", ...ROW.flow,
+    of: (r, d) => { const g = r.leadUp?.gauge?.find((x) => x.date === d)?.discharge; return g === null || g === undefined ? "" : figure(g); } },
+  { key: "air", ...ROW.air,
+    of: (r, d) => { const w = r.leadUp?.weather?.find((x) => x.date === d);
+                    return w && w.maxC !== null && w.minC !== null ? `${round0(w.maxC)}/${round0(w.minC)}` : ""; } },
+  { key: "rain", ...ROW.rain, of: (r, d) => round1(r.leadUp?.weather?.find((x) => x.date === d)?.precipMm) },
+  { key: "wind", ...ROW.wind, of: (r, d) => round0(r.leadUp?.weather?.find((x) => x.date === d)?.windMaxKph) },
+  // not stored per day yet (T1317 step 4): blank until the record holds them
+  { key: "cloud", ...ROW.cloud, of: () => "" },
+  { key: "pressure", ...ROW.pressure, of: () => "" },
+];
+
+/** Each row's hour cell: before / at / after the visit. The visit's own hour also has the observation at capture. */
+const HOUR_CELLS: Record<string, (r: TableRecord, h: HourKey) => string> = {
+  flow: (r, h) => (h === "at" && r.flowAt !== null && r.flowAt !== undefined ? figure(r.flowAt) : ""),
+  air: (r, h) => round0(r.weather?.window?.[h]?.tempC ?? (h === "at" ? r.weather?.tempC : null)),
+  rain: () => "",
+  wind: (r, h) => (h === "at" ? round0(r.weather?.windKph) : ""),
+  cloud: (r, h) => round0(r.weather?.window?.[h]?.cloudPct),
+  pressure: (r, h) => round0(r.weather?.window?.[h]?.pressureHpa ?? (h === "at" ? r.weather?.pressureHpa : null)),
+};
+
+const HOUR = 3_600_000;
+
+/** "7:30" on the B.C. clock, 24 hours */
+const clock = (ms: number): string => { const f = bcFields(ms); return `${f.hour}:${pad2(f.minute)}`; };
+
+/** The visit's table. Seven days, then three hours; every row has a cell under every column. */
+export function visitTable(r: TableRecord): VisitTable {
+  const W = SPOT_PAGE_WORDS.visit;
+  const dates = leadUpDays(r.visitedAt);
+  const cols: TableCol[] = [
+    ...dates.map((d): TableCol => {
+      const ms = Date.parse(`${d}T20:00:00Z`);     // a day's weekday is read at noon-ish UTC: no zone moves the date
+      const dayNo = String(Number(d.slice(8, 10)));
+      return { key: d, head: `${bcWeekdayAbbr(ms)} ${dayNo}`, said: `${bcWeekdayAbbr(ms)} ${dayNo}`, group: "day", at: false };
+    }),
+    ...([["before", -1], ["at", 0], ["after", 1]] as const).map(([k, n]): TableCol => {
+      const t = clock(r.visitedAt + n * HOUR);
+      return { key: k, head: t, said: k === "at" ? `${t}, the visit` : k === "before" ? `${t}, the hour before` : `${t}, the hour after`,
+               group: "hour", at: k === "at" };
+    }),
+  ];
+  const rows = DAY_CELLS.map((row): TableRow => {
+    const cells = [...dates.map((d) => row.of(r, d)), ...(["before", "at", "after"] as const).map((h) => HOUR_CELLS[row.key]!(r, h))];
+    return { key: row.key, label: row.label, unit: row.unit, cells,
+             said: cells.map((c, i) => `${row.label}, ${cols[i]!.said}: ${c === "" ? W.notRecorded : `${c} ${row.unit}`}`) };
+  });
+  return { cols, rows, opensAt: "end", days: dates.length };
+}
