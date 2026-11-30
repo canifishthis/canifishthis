@@ -20,8 +20,7 @@ import { LegendCount, LegendStrip, legendCard } from "../Chrome";
 import { legendColour } from "../LayersSheet";
 import { useCoachTarget } from "../CoachMarks";
 import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
-import { round, type Palette } from "../theme";
-import { resolveTheme } from "@app/map";
+import { round, unchartedColour, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 
@@ -112,9 +111,6 @@ export function RunsLegend({ col, palette, theme, fishImages }: { col: MapColour
     </View>
   );
 }
-
-/** (T1307) the colour the Depth colouring gives a lake with no chart: the key's "No depth lines" swatch is what the map draws. */
-const unchartedColour = (theme: string): string => (resolveTheme(theme) as Record<string, string>)["color.survey.none"]!;
 
 /**
  * (T1189 lane ii) THE INFO MAP'S DEPTH FOOT: the Depth colouring's key (the Layers sheet's, in the strip's few words: lines drawn, a chart
@@ -209,7 +205,7 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
         </View>
         {picked === "runs" && seen.depth === 0 && (
           <View testID="info-foot-measure" aria-hidden pointerEvents="none" importantForAccessibility="no-hide-descendants"
-                style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0 }} onLayout={heard("depth")}>
+                style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0, overflow: "hidden" }} onLayout={heard("depth")}>
             <DepthKey col={col} palette={palette} phone={phone} theme={theme} measure />
           </View>
         )}
