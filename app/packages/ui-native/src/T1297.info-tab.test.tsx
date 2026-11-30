@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
 import { decodeLakeFacts, type LakeFacts } from "@app/core";
+import { STYLE_META } from "@app/map";
+import { DEPTH_CARD_GROUPS } from "./InfoPanels";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "./theme";
@@ -170,5 +172,12 @@ describe("(T1332 review) failures said, and the Depth chart fold beside a survey
     mount(source("lake", [12]));
     await screen.findByTestId("info-depth");
     expect([screen.queryByTestId("info-depth-deepest"), screen.queryByTestId("info-depth-year")]).toEqual([null, null]);
+  });
+});
+
+describe("(T1332 review) the pinned map names only groups the style lets a screen switch", () => {
+  it("every group it sets is toggleable (a fixed one is refused and reported, and hides nothing)", () => {
+    const toggleable = new Set(STYLE_META.groups.filter((g) => g.toggleable).map((g) => g.id));
+    expect(Object.keys(DEPTH_CARD_GROUPS).filter((g) => !toggleable.has(g))).toEqual([]);
   });
 });

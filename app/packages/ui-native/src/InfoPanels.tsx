@@ -87,7 +87,8 @@ export function InfoLink({ label, hint, icon = "next", onPress, palette, testID 
  */
 const DEPTH_CARD_LOOK = mapModes({ tab: "runs", flowParam: "discharge", horizon: 0, zoomedOut: false, paired: true, statusOk: false,
                                   water: "regulations", basemap: "map", imageryUp: true, infoDepth: true,
-                                  groups: { water: true, admin: false, protected: false, access: false, ownership: false } });
+                                  // (T1332 review) only TOGGLEABLE groups: water, admin, protected and access are fixed, and naming them is refused (a reported error, nothing hidden; as BrowseHost learned)
+                                  groups: { ownership: false } });
 export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
 export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
