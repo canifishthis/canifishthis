@@ -1,11 +1,10 @@
 # T1268 — Depth: the placed depth lines and the tiles' depth_contour layer
 
-Status: IN PROGRESS — depth data lane of the 0.10.0 finish-up chat (branch feat/T1268-depth-tiles, stacked on T1267).
+Status: DONE — shipped in 0.10.0 (d002358c3 ea8e54c3b 5cc1cf077 88d440ce1 662c085fd 64468cc8b a9c4b7316 1381ec86b b0c61acd5 5d00dee72); what is left of the charts is T1296
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1268 | Depth: the placed depth lines and the tiles' depth_contour layer | IN PROGRESS | — | built, side tiles build measured, two reviews MERGE; the PR lands after T1267 (#398) |
-
+| T1268 | Depth: the placed depth lines and the tiles' depth_contour layer | DONE | d002358c3 ea8e54c3b 5cc1cf077 88d440ce1 662c085fd 64468cc8b a9c4b7316 1381ec86b b0c61acd5 5d00dee72 | — |
 Source: owner 2026-11-28, "we want the vector maps in for it" (0.10.0). Parent T201; the frozen placings are T1267; the
 app's look, labels and key are T1269, the credit T1270. Plan: planning notes `T1188/DEPTH-IN-0100-SCOPE.md` W3 + W4.
 Contract with the app lane: the depth lane's `CONTRACT.md` (night notes 2026-11-28 finish-up).

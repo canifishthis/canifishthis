@@ -1,9 +1,9 @@
 # T1269 — Depth lines drawn and labelled, and the map key, on web and phone
 
-Status: IN PROGRESS — lane `feat/T1269-depth-lines-drawn` (finish-up chat, depth app lane); parent T201.
+Status: DONE — shipped in 0.10.0 (223016e06 ad6881b62 76e40d713 4e5a63058 e532450c9 1f202b32f a0ec5dcea ce730bd11 bcc8f05e1); item 7 (the lake card's depth facts) was built by T1297
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1269 | Depth lines drawn and labelled, and the map key, on web and phone | IN PROGRESS | — | style layers on `depth_contour`, number labels, key rows, tests, pictures; the survey tint (item 8, `feat/T1269-depth-tint`): the app_reads row; second reviews and the PRs |
+| T1269 | Depth lines drawn and labelled, and the map key, on web and phone | DONE | 223016e06 ad6881b62 76e40d713 4e5a63058 e532450c9 1f202b32f a0ec5dcea ce730bd11 bcc8f05e1 | —; item 7 by T1297 |
 Source: the owner's ruling 2026-11-28 that the Province's vector lake depth lines go IN 0.10.0, drawn on web and on the
 phone apps; plan `DEPTH-IN-0100-SCOPE.md` (planning chat notes, T1188/) work items W5 and W7. Parent: T201.
 ## Work
