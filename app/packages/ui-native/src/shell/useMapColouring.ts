@@ -213,7 +213,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const runs = useRunTiming({ source: runTiming, wanted: mapTab === "runs" || infoAsked, paired, tiles: vintage.tiles,
                               store: runSpeciesStore });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
-  usePrewarmRuns(runTiming, paired, vintage.tiles ? vintage.tiles.split(".")[0]! : null);
+  usePrewarmRuns(runTiming, paired);
   const runsShown = mapTab === "runs" && runs.feed !== null;
   const regsShown: RegsLayer = regsLayer === "salmon" && salmonOffered && salmon.feed !== null ? "salmon" : "standard";
   const salmonLoading = regsLayer === "salmon" && salmonOffered && salmon.loading;

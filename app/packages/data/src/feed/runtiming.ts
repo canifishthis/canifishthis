@@ -30,11 +30,8 @@ export interface RunTimingData {
   readonly from: "live" | "capture";
 }
 export interface RunTimingSource {
-  /**
-   * The newest whole set: fetched now, else the last captured, else null. (T1316) `handles`: the section handles of the
-   * tiles the device draws NOW (null: the device's own, `opts.handles`); a set held for another atlas is asked again, not answered from the hour's hold.
-   */
-  latest(handles?: string | null): Promise<RunTimingData | null>;
+  /** The newest whole set: fetched now, else the last captured, else null. */
+  latest(): Promise<RunTimingData | null>;
 }
 
 const RUN_TIMING_TTL_MS = 60 * 60_000;
@@ -49,7 +46,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
                                       gate?: FeedGate } = {}): RunTimingSource {
   const root = base.replace(/\/$/, "");
   const ttl = opts.ttlMs ?? RUN_TIMING_TTL_MS, now = opts.now ?? Date.now;
-  let held: { at: number; p: Promise<RunTimingData | null>; got?: string; drawn: string | null } | null = null;
+  let held: { at: number; p: Promise<RunTimingData | null> } | null = null;
   const facts = (c: Captured): RunTimingFacts | null => {
     const index = parseRunTimingIndex(c.index);
     if (!index) return null;
@@ -70,7 +67,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
   };
   const json = async (url: string, f: RunTimingIndex["files"]["runs"]): Promise<unknown> =>
     JSON.parse(decoder.decode(await fetchVerified(`${root}/${url}`, f, undefined, fetchImpl)));
-  const get = async (drawn: string | null): Promise<RunTimingData | null> => {
+  const get = async (): Promise<RunTimingData | null> => {
     // (T1013) the capture is read WHILE the index is asked for, not before it: the two waits overlap
     const wasP = captured();
     let index: RunTimingIndex | null = null;
@@ -90,7 +87,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     const was = await wasP;
     if (!index) return was ? { facts: was.facts, from: "capture" } : null;
     // (T552 item 6) a capture of the device's own atlas is kept over a set bound to another
-    const mine = drawn;
+    const mine = opts.handles?.() ?? null;
     if (mine !== null && was && was.facts.handles === mine && index.section_handles !== mine) {
       return { facts: was.facts, from: "capture" };
     }
@@ -112,18 +109,13 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     }
   };
   return {
-    latest(handles) {
-      // (T1316) the release in use: what the caller says, else the device's own (`opts.handles`)
-      const drawn = handles ?? opts.handles?.() ?? null;
-      // a set held for another atlas than the one drawn now is not the answer after a data update: asked again
-      // (a read still in flight is judged by the atlas it was started for)
-      const wrong = held !== null && drawn !== null && (held.got ?? held.drawn) !== drawn;
-      if (!held || wrong || now() - held.at > ttl) {
-        const p = get(drawn);
-        const h: NonNullable<typeof held> = { at: now(), p, drawn };
+    latest() {
+      if (!held || now() - held.at > ttl) {
+        const p = get();
+        const h = { at: now(), p };
         held = h;
         // (T552 item 5) a null answer is never held: the next ask tries again
-        void p.then((v) => { if (v === null && held === h) held = null; else if (v) h.got = v.facts.handles; });
+        void p.then((v) => { if (v === null && held === h) held = null; });
       }
       return held.p;
     },

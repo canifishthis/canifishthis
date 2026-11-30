@@ -34,12 +34,11 @@ const PREWARM_RUNS_MS = 4000;
  * the one the Runs tab asks (held for the hour, `httpRunTiming`): ONE load path, whichever asks first; the tab's first
  * open then waits for nothing that is already read. Its failures are the source's (reported there; it never rejects).
  */
-export function usePrewarmRuns(source: RunTimingSource | null | undefined, paired: boolean,
-                              drawn: string | null = null): void {
+export function usePrewarmRuns(source: RunTimingSource | null | undefined, paired: boolean): void {
   useEffect(() => {
     if (!source || !paired) return;
     let idle: number | null = null;
-    const t = setTimeout(() => { idle = requestIdleCallback(() => { void source.latest(drawn); }); }, PREWARM_RUNS_MS);
+    const t = setTimeout(() => { idle = requestIdleCallback(() => { void source.latest(); }); }, PREWARM_RUNS_MS);
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
-  }, [source, paired, drawn]);
+  }, [source, paired]);
 }
