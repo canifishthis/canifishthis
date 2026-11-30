@@ -23,6 +23,8 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
   const start: Camera = p ? { lat: p.lat, lon: p.lon, zoom: Math.max(camera.zoom, 14) } : camera;
   const title = only === "point" ? W.pickPointMove : add.water === null && wantsWater ? W.pickWater : W.pickPoint;
   const ready = (!wantsWater || add.water !== null) && (!wantsPoint || p !== null);
+  // from step 1 a point is waiting for its water: Next goes to step 2, and waits for one
+  const advancing = add.nav.step === 1;
   // a tap on the water names it, and (where the map says where) is the place as well
   const onFeature = (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     if (!wantsWater) return;
@@ -40,12 +42,13 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
           <Text accessibilityRole="header" style={{ ...TYPE.name, fontSize: 17, color: palette.ink }}>{title}</Text>
           {wantsWater && <Text testID="add-pick-chose" style={{ ...TYPE.bodyStrong, fontSize: 13.5, color: palette.accent }}>
             {add.water ? `${W.pickChose}: ${add.water.name ?? W.unnamedWater}` : W.pickNoWater}</Text>}
-          {wantsPoint && p && <Text style={{ ...TYPE.small, color: palette.sub }}>{latLon(p)}</Text>}
+          {p && <Text style={{ ...TYPE.small, color: palette.sub }}>{latLon(p)}</Text>}
+          {advancing && !ready && <Text testID="add-pick-need" style={{ ...TYPE.small, color: palette.sub }}>{W.pickNeed}</Text>}
         </View>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Button palette={palette} label={CW.cancel} kind="ghost" onPress={() => add.setView({ kind: "steps" })} />
-          <Button palette={palette} label={only === "both" ? W.next : only === "point" ? W.coordsUse : W.pickUseWater} testID="add-pick-use"
-                  onPress={ready ? () => (only === "both" ? add.pickDone() : add.setView({ kind: "steps" })) : undefined} />
+          <Button palette={palette} label={advancing ? W.next : only === "point" ? W.coordsUse : W.pickUseWater} testID="add-pick-use"
+                  onPress={ready ? () => (advancing ? add.pickDone() : add.setView({ kind: "steps" })) : undefined} />
         </View>
       </View>
     </View>

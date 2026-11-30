@@ -71,14 +71,12 @@ describe("parseCoordinates: refused with words", () => {
 });
 
 describe("the steps", () => {
-  it("opens at 1, at 2 with a point given, and at 3 for a visit to a saved spot", () => {
-    expect([addStart({ at: false, visitOf: null }), addStart({ at: true, visitOf: null }),
-            addStart({ at: false, visitOf: "s1" }), addStart({ at: true, visitOf: "s1" })])
-      .toEqual([{ step: 1, visitOf: null, picked: false }, { step: 2, visitOf: null, picked: false },
-                { step: 3, visitOf: "s1", picked: false }, { step: 3, visitOf: "s1", picked: false }]);
+  it("opens at 1 (a point given still picks its water first) and at 3 for a visit to a saved spot", () => {
+    expect([addStart({ visitOf: null }), addStart({ visitOf: "s1" })])
+      .toEqual([{ step: 1, visitOf: null, picked: false }, { step: 3, visitOf: "s1", picked: false }]);
   });
   it("Next walks 1, 2, 3 and stops; back walks 3, 2, 1 and then leaves", () => {
-    let n = addStart({ at: false, visitOf: null });
+    let n = addStart({ visitOf: null });
     const forward = [n.step]; n = addNext(n); forward.push(n.step); n = addNext(n); forward.push(n.step); n = addNext(n); forward.push(n.step);
     expect(forward).toEqual([1, 2, 3, 3]);
     const back: (number | null)[] = [];
@@ -129,7 +127,8 @@ describe("the add flow's words, pinned whole (AGENTS 33)", () => {
       coordsTitle: "Enter coordinates",
       coordsHint: "Type a latitude and a longitude, like 49.0975, -121.9671 or 49°5.85'N 121°58.03'W",
       coordsField: "Coordinates", coordsUse: "Use this point",
-      pickWater: "Tap the stream or lake your spot is on", pickPoint: "Tap the exact place", pickPointMove: "Tap where the pin goes",
+      pickWater: "Tap the stream or lake your spot is on",
+      pickNeed: "Pick the water to go on: the gauge and the readings come from it.", pickPoint: "Tap the exact place", pickPointMove: "Tap where the pin goes",
       pickChose: "Water picked", pickNoWater: "No water picked", pickWaterDo: "Pick the water", pickWaterChange: "Change the water",
       pickUseWater: "Use this water",
       moveThePin: "Move the pin", unnamedWater: "Water not picked", name: "Name", nameHint: "Name this spot",

@@ -96,6 +96,12 @@ describe("useMapRail", () => {
     expect(acts).toEqual([{ type: "addSpot" }]);
   });
 
+  it("(T1315) addVisit is the add page at step 3 for that spot: the route's addSpot with visitOf", () => {
+    const { acts, out } = rig();
+    act(() => out.r!.addVisit("s1"));
+    expect(acts).toEqual([{ type: "addSpot", visitOf: "s1" }]);
+  });
+
   it("Show goes to the Map tab, frames the spot, and moves again each time", () => {
     const { acts, out, text } = rig(null, SPOTS);
     act(() => out.r!.show({ id: "s1", lat: 49.0974, lon: -121.9675 }));

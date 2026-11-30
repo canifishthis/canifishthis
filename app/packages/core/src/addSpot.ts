@@ -128,11 +128,12 @@ export type AddStep = 1 | 2 | 3;
 export interface AddNav { step: AddStep; visitOf: string | null; picked: boolean }
 
 /**
- * WHERE THE PAGE OPENS: a visit to a saved spot at step 3; a point already given (a long press) at step 2; else step 1.
+ * WHERE THE PAGE OPENS: a visit to a saved spot at step 3; else step 1. A point already given (a long press) is still step 1:
+ * the water near it is picked before step 2 (`useAddSpot` opens the map on the point), as adding a spot always asked.
  */
-export function addStart(o: { at: boolean; visitOf: string | null }): AddNav {
+export function addStart(o: { visitOf: string | null }): AddNav {
   return o.visitOf !== null ? { step: 3, visitOf: o.visitOf, picked: false }
-    : { step: o.at ? 2 : 1, visitOf: null, picked: false };
+    : { step: 1, visitOf: null, picked: false };
 }
 
 /** One step on; the last stays. */

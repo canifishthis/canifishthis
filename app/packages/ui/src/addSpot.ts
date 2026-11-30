@@ -5,7 +5,8 @@
  * save the one hook of `./capture`.
  *
  *   1 Where     at my location (the phone's location, once, only while the app is open) · pick on the map (the whole
- *               water lights, `pickedWater`) · enter coordinates (shown on the map first) · or "+ Visit" on a saved spot
+ *               water lights, `pickedWater`) · enter coordinates (shown on the map first) — each point then taps the water
+ *               near it, and Next waits for one — · or "+ Visit" on a saved spot
  *               (nearest first from the phone when it has said where it is, else as listed and no distance said)
  *   2 The spot  the pin and its water (move either), name, about, parking, folder
  *   3 The visit day, arrival hour, how good the day was, water clarity, notes, photos — saved with the spot
@@ -76,7 +77,7 @@ export interface AddSpotApi {
   /** the map's picks */
   pickWater(source: Pick<WaterSource, "waterFor" | "water">, section: SectionId): Promise<void>;
   pickPoint(p: LatLon): void;
-  /** the map pick done (from step 1: on to step 2 with the pin and the water) */
+  /** the map pick done, from step 1: on to step 2 once there is a pin AND a water */
   pickDone(): void;
   /** Step 2 */
   title: string; setTitle(t: string): void;
@@ -109,8 +110,9 @@ export interface AddSpotApi {
 const press = (cur: number | null, n: number): number | null => (cur === n ? null : n);
 
 export function useAddSpot(o: AddSpotOptions): AddSpotApi {
-  const [nav, setNav] = useState<AddNav>(() => addStart({ at: o.at !== null, visitOf: o.visitOf }));
-  const [view, setView] = useState<AddView>({ kind: "steps" });
+  const [nav, setNav] = useState<AddNav>(() => addStart({ visitOf: o.visitOf }));
+  // a point given at the start (a long press) opens the map on it, to pick the water near it
+  const [view, setView] = useState<AddView>(() => (o.at !== null && o.visitOf === null ? { kind: "pick", only: "water" } : { kind: "steps" }));
   const [point, setPoint] = useState<LatLon | null>(o.at ? { lat: o.at.lat, lon: o.at.lon } : null);
   const [fix, setFix] = useState<Fix | null>(o.at);
   const [water, setWater] = useState<PickedWater | null>(null);
@@ -177,8 +179,9 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   // one back is one step back; at step 1 with nothing typed, the route's own back leaves (it is not a layer)
   useBackLayer(asking || view.kind !== "steps" || addBack(nav) !== null || held, () => backRef.current());
 
-  const toStep2 = (p: LatLon, w: PickedWater | null, f: Fix | null) => {
-    setPoint(p); setWater(w); setFix(f); setView({ kind: "steps" }); setNav({ ...nav, step: 2 });
+  /** A point (my location, coordinates): the map opens on it and the water near it is tapped before step 2 (the readings come from the water). */
+  const toWater = (p: LatLon, f: Fix | null) => {
+    setPoint(p); setWater(null); setFix(f); setView({ kind: "pick", only: "water" });
   };
   const coords = useMemo<CoordsResult | null>(() => (coordsText.trim() === "" ? null : parseCoordinates(coordsText)), [coordsText]);
 
@@ -196,7 +199,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
         const f = await locate.here();
         // (T864) a fix far outside B.C. starts no spot there (the map cannot show it): said, the other two ways still work
         if (!nearBC(f)) { setMineError(MY_LOCATION.far); return; }
-        toStep2({ lat: f.lat, lon: f.lon }, null, f);
+        toWater({ lat: f.lat, lon: f.lon }, f);
       } catch (e) {
         reportFailure(e);
         const refused = refusedLine(e);
@@ -205,10 +208,10 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     },
     visitTo: (id) => { setView({ kind: "steps" }); setNav({ step: 3, visitOf: id, picked: true }); },
     allSpots: o.onAllSpots,
-    useCoords: () => { if (coords?.ok) toStep2(coords.point, null, null); },
+    useCoords: () => { if (coords?.ok) toWater(coords.point, null); },
     pickWater: async (source, section) => setWater(await pickedWater(source, section)),
     pickPoint: (p) => { setPoint(p); setFix(null); },
-    pickDone: () => { if (point) toStep2(point, water, null); },
+    pickDone: () => { if (point && water) { setView({ kind: "steps" }); setNav((n) => addNext(n)); } },
     title, setTitle, about, setAbout, parking, setParking, folder, setFolder,
     folders: folderList.list, foldersError: folderList.error,
     notes, setNotes, rating, setRating: (n) => setRating(n === null ? null : press(rating, n)),

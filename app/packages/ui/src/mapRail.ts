@@ -98,6 +98,8 @@ export interface MapRail {
   continueDrop(): void;
   /** The Spots list's Add: the add page, at its first step (where). */
   add(): void;
+  /** A visit to a saved spot: the add page at its third step (the Shell hands it to a spot's page, "Add a visit"). */
+  addVisit(id: string): void;
   /**
    * "Show" — from the Spots tab's row or a spot's own screen alike (one function): the Map tab, framed on the spot with
    * its pin. The framing is made FOR the Map tab, so the move there keeps it; any later move forgets it.
@@ -187,6 +189,7 @@ export function useMapRail(go: (a: RouteAction) => void, route: Route | null = n
     cancelDrop: () => setDrop(null),
     continueDrop: () => { if (drop) addAt(drop); },
     add: () => go({ type: "addSpot" }),
+    addVisit: (id) => go({ type: "addSpot", visitOf: id }),
     show: (spot) => {
       const n = flights + 1;
       setFlights(n);

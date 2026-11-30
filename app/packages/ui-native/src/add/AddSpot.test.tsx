@@ -78,12 +78,21 @@ function mount(o: Opts = {}) {
     </GestureHandlerRootView>);
   return { saved, calls };
 }
+/** open with a point given (a long press): its water is tapped on the map, then Next is step 2 */
+async function mountAt(o: Opts) {
+  const r = mount(o);
+  await settle();
+  press("tap lower");
+  await settle();
+  press("Next");
+  return r;
+}
 const press = (name: string) => act(() => { fireEvent.click(screen.getByLabelText(name)); });
 const id = (testID: string) => screen.getByTestId(testID);
 const type = (testID: string, value: string) => act(() => { fireEvent.change(id(testID), { target: { value } }); });
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 /** which of the three steps is current, read off the step bar */
-const step = () => [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
+const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
 
 describe("step 1, Where", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) three ways to say where, then the saved spots for another visit, nearest first, with the distance", async (_n, palette) => {
@@ -138,7 +147,13 @@ describe("Enter coordinates", () => {
     // Use this point: on to step 2 with the point set
     type("add-coords-field", "49.0975, -121.9671");
     press("Use this point");
-    expect([step(), id("add-where").textContent]).toEqual([2, "Water not picked · 49.0975, -121.9671Move the pinPick the water"]);
+    // the point alone does not go on: the map opens on it and the water near it is tapped; Next waits for one
+    const waiting = [step(), screen.queryByTestId("add-pick-need")?.textContent, id("add-pick-use").getAttribute("aria-disabled")];
+    press("tap lower");
+    await settle();
+    press("Next");
+    expect(waiting).toEqual(["map", "Pick the water to go on: the gauge and the readings come from it.", "true"]);
+    expect([step(), id("add-where").textContent]).toEqual([2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water"]);
   });
 
   it("back from the coordinates is step 1 again, the text kept for the next time", async () => {
@@ -170,23 +185,68 @@ describe("Pick on the map", () => {
   });
 });
 
+describe("a point is not a spot yet: the water near it is tapped first (the rule of the old flow, restored)", () => {
+  it("a long press opens the map on the pin; Next waits for a water and says why; a tap on the water lights all of it and Next goes to step 2", async () => {
+    const source = makeFixtureSource();
+    const water = await source.water((await source.waterFor(FIXTURE_SECTIONS.lowerChilliwack))!.item);
+    mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    const waiting = [step(), id("map-pin").textContent, id("add-pick-need").textContent, id("add-pick-use").getAttribute("aria-disabled")];
+    press("Next");                                  // refused: no water yet
+    const stillWaiting = [step(), screen.queryByTestId("add-name")];
+    press("tap lower");
+    await waitFor(() => expect(id("map-lit").textContent).toBe(`lit [${water!.sections.join(",")}]`));
+    expect([waiting, stillWaiting, screen.queryByTestId("add-pick-need")]).toEqual([
+      ["map", "49.1,-121.9", "Pick the water to go on: the gauge and the readings come from it.", "true"], ["map", null], null]);
+    press("Next");
+    expect([step(), id("add-where").textContent]).toEqual([2, "Chilliwack River · 49.1000, -121.9000Move the pinChange the water"]);
+  });
+
+  it("my location, the same: the pin is down, and Next to step 2 waits for the water", async () => {
+    mount({ locate: granted({ lat: 49.2, lon: -122.0 }) });
+    await settle();
+    await act(async () => { fireEvent.click(id("add-mine")); });
+    await settle();
+    expect([step(), id("map-pin").textContent, id("add-pick-use").getAttribute("aria-disabled"), screen.queryByTestId("add-name")])
+      .toEqual(["map", "49.2,-122", "true", null]);
+  });
+
+  it("the save carries the picked water (its name and place), so the spot has its gauge to read", async () => {
+    const { saved } = mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    press("tap lower");
+    await settle();
+    press("Next");
+    press("Next");
+    press("Save spot and visit");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect([saved[0]!.waterName, saved[0]!.lat, saved[0]!.lon]).toEqual(["Chilliwack River", 49.1, -121.9]);
+  });
+
+  it("Cancel on the water pick (nothing picked) is step 1 again, the point forgotten by nothing: Where is shown", async () => {
+    mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    press("Cancel");
+    expect(step()).toBe(1);
+    expect(screen.queryByTestId("add-mine") ?? screen.queryByTestId("add-pick")).not.toBeNull();
+  });
+});
+
 describe("step 2, The spot", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the pin and its water, name, about, where you park, folder; Next", async (_n, palette) => {
-    mount({ palette, at: { lat: 49.0975, lon: -121.9671 }, folders: [{ id: "f1", name: "Steelhead" }] });
-    await settle();
+    await mountAt({ palette, at: { lat: 49.0975, lon: -121.9671 }, folders: [{ id: "f1", name: "Steelhead" }] });
     expect([step(), id("add-where").textContent, id("mini-map").textContent,
             screen.getByText("NAME").textContent, screen.getByText("ABOUT THIS SPOT").textContent,
             screen.getByText("PARKING").textContent, screen.getByText("FOLDER").textContent,
             id("add-folder").textContent, screen.getByTestId("add-next").textContent]).toEqual([
-      2, "Water not picked · 49.0975, -121.9671Move the pinPick the water", "pin 49.0975,-121.9671",
+      2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water", "pin 49.0975,-121.9671",
       "NAME", "ABOUT THIS SPOT", "PARKING", "FOLDER", "Not in a folder", "Next"]);
     press("Choose the folder: Not in a folder");
     expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Not in a folder", "Steelhead"]);
   });
 
   it("a rough phone fix is said under the pin (never blocked)", async () => {
-    mount({ at: { lat: 49.1, lon: -121.9, accuracy: 3000 } as never });
-    await settle();
+    await mountAt({ at: { lat: 49.1, lon: -121.9, accuracy: 3000 } as never });
     expect(screen.getByText("Your phone placed you only to about 3 km, so this pin may not be where you are.")).toBeTruthy();
   });
 
@@ -198,14 +258,16 @@ describe("step 2, The spot", () => {
                  onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} />
       </GestureHandlerRootView>);
     await settle();
+    press("tap lower");
+    await settle();
+    press("Next");
     expect(screen.getByText("Your folders could not be read, so this spot will not be put in one.")).toBeTruthy();
   });
 });
 
 describe("step 3, This visit", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the day chips, arrival, two ratings, notes; Save spot and visit; no 'Skip: spot only' (a spot holds a visit)", async (_n, palette) => {
-    mount({ palette, at: { lat: 49.1, lon: -121.9 } });
-    await settle();
+    await mountAt({ palette, at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     expect([step(), screen.getByText("WHEN WERE YOU THERE?").textContent,
             screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => ["Today", "Yesterday", "2 days ago", "Pick a day…"].includes(n!)),
@@ -217,8 +279,7 @@ describe("step 3, This visit", () => {
   });
 
   it("five stars and five drops, with the core words; pressing the lit one again clears it", async () => {
-    mount({ at: { lat: 49.1, lon: -121.9 } });
-    await settle();
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     press("4 of 5, Good");
     press("2 of 5 drops, Dirty");
@@ -229,8 +290,7 @@ describe("step 3, This visit", () => {
   });
 
   it("the day chips never run ahead of now: the arrows' later day is disabled on today", async () => {
-    mount({ at: { lat: 49.1, lon: -121.9 } });
-    await settle();
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     press("Pick a day…");
     expect(screen.getByLabelText("Later day").getAttribute("aria-disabled")).toBe("true");
@@ -241,8 +301,7 @@ describe("step 3, This visit", () => {
 
 describe("back keeps what was typed", () => {
   it("name, about and notes survive going back to step 1 and forward to step 3 again; Back says Back on 2 and 3", async () => {
-    mount({ at: { lat: 49.1, lon: -121.9 } });
-    await settle();
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     type("add-name", "Crossing tailout");
     type("add-about", "park at the pull-out");
     press("Next");
@@ -264,8 +323,7 @@ describe("back keeps what was typed", () => {
   });
 
   it("with typing held, Cancel on step 1 asks before it throws anything away; Keep adding stays", async () => {
-    const { calls } = mount({ at: { lat: 49.1, lon: -121.9 } });
-    await settle();
+    const { calls } = await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     type("add-about", "park at the pull-out");
     press("Back");
     press("Cancel");
@@ -348,8 +406,7 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
 
   it("iOS: the name and about fields ride the Next bar, the notes the Save bar, the coordinates its Use bar; each bar's button does the step's own job", async () => {
     as("ios");
-    mount({ at: { lat: 49.1, lon: -121.9 } });
-    await settle();
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     const step2 = [bar("add-name"), bar("add-about")];
     expect(id("add-next-bar-next").textContent).toBe("Next");
     act(() => { fireEvent.click(id("add-next-bar-next")); });
@@ -365,8 +422,7 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
 
   it("no bar on Android (its page rises with the keyboard) and none on the web", async () => {
     as("android");
-    mount({ at: { lat: 49.1, lon: -121.9 } });
-    await settle();
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     expect(screen.queryByTestId("add-next-bar-next")).toBeNull();
   });
 });

@@ -43,6 +43,8 @@ export const ADD_SPOT_WORDS = {
 
   // Pick on the map
   pickWater: "Tap the stream or lake your spot is on",
+  /** a point is down but no water yet: why Next waits (the gauge and the readings come from the water) */
+  pickNeed: "Pick the water to go on: the gauge and the readings come from it.",
   pickPoint: "Tap the exact place",
   pickPointMove: "Tap where the pin goes",
   pickChose: "Water picked",

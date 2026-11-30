@@ -149,16 +149,18 @@ describe("spots and the rail, through the Shell (T48)", () => {
     expect([handled, after, atRoot]).toEqual([true, ROOT, false]);
   });
 
-  it("Continue goes into the one add page, at the pin (step 2); back walks to step 1, then leaves it, nothing saved", () => {
+  it("Continue goes into the one add page, the map open on the pin to tap the water near it (Next waits for one); back is step 1, then leaves it, nothing saved", async () => {
     const saved = mount();
     press("hold the map");
     press("Continue");
     const added = look();
+    const disabled = screen.getByTestId("add-pick-use").getAttribute("aria-disabled");
     const back = () => { let h = false; act(() => { h = androidBack(); }); return h; };
     const first = [back(), look()];
     const second = [back(), look()];
-    expect([added, first, second, saved]).toEqual([
-      "no bar | no map | add: 2 The spot", [true, "no bar | no map | add: 1 Where"], [true, ROOT], []]);
+    expect([added, disabled, first, second, saved]).toEqual([
+      "no bar | pin 49.0974,-121.9675 · fit none · camera 49.0974,-121.9675,14 | add: map", "true",
+      [true, "no bar | no map | add: 1 Where"], [true, ROOT], []]);
   });
 
   it("the Spots tab: a spot opens over it and back returns to it; Show goes to the Map tab framed on it; back from the " +
@@ -226,15 +228,20 @@ describe("spots and the rail, through the Shell (T48)", () => {
       true]);
   });
 
-  it("At my location (granted) starts the one add page where the device is, at step 2", async () => {
+  it("At my location (granted) puts the pin where the device is, then the water near it is tapped, then step 2", async () => {
     const locate: Locate = { permission: async () => "granted", here: async () => ({ lat: 50.1, lon: -120.2 }) };
     mount({ locate, spots: [] });
     tab("Spots");
     press("Add a spot");
     await waitFor(() => expect(screen.queryByTestId("add-mine")).not.toBeNull());
     await act(async () => { fireEvent.click(screen.getByTestId("add-mine")); });
-    expect([look(), screen.getByTestId("add-where").textContent]).toEqual([
-      "no bar | no map | add: 2 The spot", "Water not picked · 50.1000, -120.2000Move the pinPick the water"]);
+    const waiting = look();
+    press("tap a water");        // the stub reports a place too; the water pick takes the water, the pin stays on the fix
+    await act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
+    press("Next");
+    expect([waiting, look(), screen.getByTestId("add-where").textContent]).toEqual([
+      "no bar | pin 50.1,-120.2 · fit none · camera 50.1,-120.2,14 | add: map", "no bar | no map | add: 2 The spot",
+      "Chilliwack River · 50.1000, -120.2000Move the pinChange the water"]);
   });
 
   it("(T864) At my location from Toronto: nothing starts, the far line is said, and no Open Settings under it", async () => {

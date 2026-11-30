@@ -565,8 +565,11 @@ describe("Android's back, surface by surface (BACK.md)", () => {
   });
 
   it("adding a spot: each back is one step back, the first step's back leaves", async () => {
-    // a long press starts at step 2 (the pin is down); Next is step 3
+    // a long press: the pin is down and the water near it is tapped (the map), then step 2, then step 3
     await mount({ ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } });
+    await click("tap the map");
+    await until(() => screen.queryAllByText("Water picked: Chilliwack River").length > 0);
+    await click("Next");
     await click("Next");
     expect(backs(4)).toEqual([
       "adding: 3 This visit · no bar",
@@ -579,6 +582,9 @@ describe("Android's back, surface by surface (BACK.md)", () => {
 
   it("adding a spot with notes typed: back never drops them unasked, going back and forward keeps them, and leaving asks", async () => {
     await mount({ ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } });
+    await click("tap the map");
+    await until(() => screen.queryAllByText("Water picked: Chilliwack River").length > 0);
+    await click("Next");
     await click("Next");
     fireEvent.change(screen.getByTestId("add-notes"), { target: { value: "fish holding below the riffle" } });
     // back to step 2 and forward again: what was typed is still there
