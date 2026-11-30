@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { liveQuantities, runGauges } from "../src/gauges/publish";
-import { dirStore, fixtureFetch, loadRecording, needPython, PY, REPO } from "../parity/gauges/node";
+import { dirStore, fixtureFetch, loadRecording, needPython, PY, REPO, readStation } from "../parity/gauges/node";
 
 const FIX = join(__dirname, "fixtures/gauges");
 type Case = [number | null, number | null, boolean];
@@ -53,7 +53,7 @@ describe("reports on a run of the recording", () => {
     const idx = JSON.parse((await feed.get("index.json"))!);
     const unranked: string[] = [];
     for (const [st, e] of Object.entries<Record<string, unknown>>(idx.stations)) {
-      const now = JSON.parse((await feed.get(`${st}.json`))!).now;
+      const now = JSON.parse((await readStation(feed, st))!).now;
       const want = (["discharge", "level"] as const).filter((q) => now[q] !== null);
       expect(e.reports, st).toEqual(want);
       expect(Object.keys(e).slice(0, 3), st).toEqual(["percentile", "parameter", "reports"]);

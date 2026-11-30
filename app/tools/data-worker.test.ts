@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error — a plain-JS worker module
 import worker from "../../deploy/staging/data-worker.js";
+import { shardKeyOfStation } from "../packages/core/src/gaugeShards";
 
 const obj = (body: string) => ({
   body, size: body.length, httpEtag: '"e1"',
@@ -119,5 +120,62 @@ describe("staging data worker: a gzip-stored file (T912)", () => {
     expect(j.headers.get("Content-Type")).toBe("application/json");
     expect(j.headers.get("Vary")).toBeNull();
     expect(j.headers.get("Content-Length")).toBeNull();
+  });
+});
+
+// (T1337) a station URL is answered by slicing the station out of its shard (the feeds worker writes 16 shards, not one object per station)
+describe("staging data worker: a gauge station's URL (T1337)", () => {
+  const TEXT = JSON.stringify({ format: 1, station: "08MH001", note: "Rivière é ☃" });
+  const shardKeyOf = shardKeyOfStation("08MH001");
+  const env = (shards: Record<string, string>) => ({
+    BUCKET: {
+      async get(k: string) { return k in shards ? { text: async () => shards[k]! } : null; },
+      async head() { return null; },
+    },
+  });
+  const ok = env({ [`feeds/live/${shardKeyOf}`]: JSON.stringify({ "08MH001": TEXT, "08MH012": "{}" }) });
+  const ask2 = (path: string, e: unknown, headers: Record<string, string> = {}, method = "GET") =>
+    worker.fetch(new Request(`https://data-staging.example${path}`, { method, headers: { "CF-Connecting-IP": "203.0.113.9", ...headers } }), e) as Promise<Response>;
+
+  it("answers the station's own text, with the headers a stored station object had", async () => {
+    const r = await ask2("/feeds/live/08MH001.json", ok);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(TEXT);
+    expect(r.headers.get("Content-Type")).toBe("application/json");
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(r.headers.get("ETag")).toMatch(/^"[0-9a-f]{32}"$/);
+  });
+  it("the ETag is of the station's bytes: the weak form comes back 304, another station in the shard changing leaves it", async () => {
+    const etag = (await ask2("/feeds/live/08MH001.json", ok)).headers.get("ETag")!;
+    expect((await ask2("/feeds/live/08MH001.json", ok, { "If-None-Match": `W/${etag}` })).status).toBe(304);
+    expect((await ask2("/feeds/live/08MH001.json", ok, { "If-None-Match": `"x", ${etag}` })).status).toBe(304);
+    expect((await ask2("/feeds/live/08MH001.json", ok, { "If-None-Match": "*" })).status).toBe(304);
+    const other = env({ [`feeds/live/${shardKeyOf}`]: JSON.stringify({ "08MH001": TEXT, "08MH012": '{"changed":1}' }) });
+    expect((await ask2("/feeds/live/08MH001.json", other, { "If-None-Match": etag })).status).toBe(304);
+    const changed = env({ [`feeds/live/${shardKeyOf}`]: JSON.stringify({ "08MH001": TEXT + " " }) });
+    expect((await ask2("/feeds/live/08MH001.json", changed, { "If-None-Match": etag })).status).toBe(200);
+  });
+  it("HEAD says the length in bytes and sends no body", async () => {
+    const r = await ask2("/feeds/live/08MH001.json", ok, {}, "HEAD");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Length")).toBe(String(new TextEncoder().encode(TEXT).length));
+    expect(await r.text()).toBe("");
+  });
+  it("a station its shard does not hold is 404 (never an empty file); a missing or unreadable shard is shown, not a 404", async () => {
+    expect((await ask2("/feeds/live/08MH027.json", ok)).status).toBe(404);
+    const gone = await ask2("/feeds/live/08MH001.json", env({}));
+    expect(gone.status).toBe(503);
+    expect(await gone.text()).toMatch(/shard does not exist/);
+    const bad = await ask2("/feeds/live/08MH001.json", env({ [`feeds/live/${shardKeyOf}`]: "{nope" }));
+    expect(bad.status).toBe(500);
+    expect(await bad.text()).toMatch(/does not parse/);
+    expect(bad.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+  it("the other keys under feeds/live/ are served as stored; a shard object is a plain key too", async () => {
+    const e = { BUCKET: bucket({ "feeds/live/index.json": '{"ok":1}', "feeds/live/clim.json": "{}" }) };
+    expect((await ask2("/feeds/live/index.json", e)).status).toBe(200);
+    expect((await ask2("/feeds/live/clim.json", e)).status).toBe(200);
+    expect((await ask2("/feeds/live/08MH001.json", { BUCKET: bucket({ "feeds/live/08MH001.json": "{}" }) })).status).toBe(503);   // the old per-station key is not served
   });
 });
