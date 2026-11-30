@@ -452,6 +452,21 @@ describe("the release", () => {
     s.stop();
   });
 
+  it("(T1330) no second restart: the launch after the restart holds the staged set, so the same manifest is never 'ready' again", async () => {
+    const m2 = manifest("r2");
+    const o = origin({ [M]: JSON.stringify(m2) });
+    const staged: string[] = [];
+    // the fresh service of the launch after the restart: the set in use IS the release the server names
+    const s = createUpdateService({ feeds: [], fetch: o.fetch,
+      release: { manifestUrl: M, held: () => heldOf(m2), stage: async (m) => { staged.push(m.data_release); return OK; } } });
+    s.seedRelease(m2);
+    s.start();
+    s.applied("r2", { from: "r1" });
+    await s.check(); await flush();
+    expect([staged, s.snapshot().release?.phase, s.snapshot().release?.target]).toEqual([[], "current", null]);
+    s.stop();
+  });
+
   it("T129: a manifest the boot just read seeds the first check (no second request at start)", async () => {
     const m1 = manifest("r1");
     const o = origin({ [M]: JSON.stringify(m1) });

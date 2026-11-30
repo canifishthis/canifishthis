@@ -14,7 +14,8 @@
  *              against the set in use. New → STAGED by the platform (`ReleaseSpec.stage`: verified downloads, written
  *              beside the set in use, which keeps working; nothing in use is swapped). A large download on a metered
  *              connection waits for Wi-Fi unless the reader allowed it (`allowMetered`). Staged → `phase: "ready"`; the
- *              app applies it at the next safe moment and says so (`applied`). One pending release at a time: a newer
+ *              app applies it by restarting (T1330: "Apply now", or a return from the background) and the launch
+ *              that opens it says so (`applied`). One pending release at a time: a newer
  *              one is staged after the pending one is applied.
  *   FAILURE    never thrown. Each source keeps its error, when it last failed, and when it last succeeded. Offline is
  *              not an error the reader is shown unless they asked (a manual check); the last good data stays in use and

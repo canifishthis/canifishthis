@@ -10,7 +10,7 @@
 import type { Manifest } from "@app/data";
 import { createReplacedProbe } from "@app/data/release";
 import { setFailureTriage } from "@app/core";
-import { reloadOnce, replacedTriage, siteProbe, type ReplacedState } from "@app/ui";
+import { reloadOnce, reloadOncePerRelease, replacedTriage, siteProbe, type ReplacedState } from "@app/ui";
 
 /** The entry script of this page (Expo's web export: `/_expo/static/js/web/<entry>-<hash>.js`), or null (a dev server). */
 function entryScript(doc: Pick<Document, "querySelectorAll">): string | null {
@@ -36,4 +36,9 @@ export function reloadPage(): void { window.location.reload(); }
  *  itself may throw in a blocked window: `reloadOnce` catches it, and does not reload) */
 export function autoReload(): string | null {
   return reloadOnce({ store: () => window.sessionStorage, entry: entryScript(document), reload: reloadPage });
+}
+
+/** (T1330) the data verdict's automatic reload, once per release: the marker in `sessionStorage` (as `autoReload`'s) */
+export function dataReload(release: string | null, restart: () => void): string | null {
+  return reloadOncePerRelease({ store: () => window.sessionStorage, release, reload: restart });
 }

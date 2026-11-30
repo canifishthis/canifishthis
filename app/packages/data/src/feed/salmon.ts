@@ -109,8 +109,8 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
  * other read is the loader's own (delegated, not copied).
  */
 /**
- * (T287) The same release facts under the same capture answer with the same object: an applied update that kept the
- * salmon files (`adoptDecoded`) hands the map the facts it is drawing, and nothing is relabelled.
+ * (T287) The same release facts under the same capture answer with the same object: a re-render over the same loader
+ * hands the map the facts it is drawing, and nothing is relabelled.
  */
 const PICKED = new WeakMap<SalmonFacts, { live: unknown; out: SalmonFacts }>();
 function picked(f: SalmonFacts, live: Parameters<typeof pickSalmon>[1]): SalmonFacts {

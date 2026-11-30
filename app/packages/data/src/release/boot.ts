@@ -21,7 +21,7 @@
  *            with no manifest the start fails and says so. No set this app cannot read is installed, opened or rolled
  *            back to.
  */
-import { LAUNCH_SLICE_MS, PaintError, releaseAllowed, reportFailure, SLICE_MS, spaceLine, StatusIndexError, UPDATE_WORDS, type AppVersion, type Paint,
+import { LAUNCH_SLICE_MS, PaintError, releaseAllowed, reportFailure, spaceLine, StatusIndexError, UPDATE_WORDS, type AppVersion, type Paint,
          now as clockNow } from "@app/core";
 import { VerifyError } from "../fetchVerified";
 import { fetchResilient, NetError, type Net } from "../net";
@@ -125,14 +125,6 @@ export interface BootOptions {
    */
   deferUpdate?: boolean;
   /**
-   * (T418) AN UPDATE APPLIED WHILE THE SET IT REPLACES IS ON SCREEN (the app's in-session apply, `useReleaseBoot`'s
-   * generation > 0): the replaced set is NOT pruned by this boot. Its tile folder — the atlas, the outside mask, the map
-   * assets (glyphs, sprites) — is what the map on screen still reads until the new set is drawn; pruned under it, every
-   * one of them failed to load (0.5.0, 2026-11-04 17:07: r-4e70 → r-5a59 changed the tile folder). It stays the
-   * PREVIOUS pointer and is pruned by the next launch, or by the next `stage` (the new set is on screen by then).
-   */
-  keepReplaced?: boolean;
-  /**
    * (T251) THE RELEASE GATE on a phone: a manifest whose `minAppVersion` is newer than this app is never installed — a
    * first run says "Update the app to get new regulations" (there is nothing older to keep); a later launch keeps the
    * held set. The web passes none: its app code is deployed with its data.
@@ -161,11 +153,11 @@ export interface Booted {
   rolledBack: RolledBack | null;
   /**
    * (T585 F12) Native: THIS BOOT IS THE FIRST TO OPEN THIS SET, which replaced the set `from` — a set staged earlier
-   * (this session, or one that ended before it was applied) is APPLIED by the boot that opens it, a cold start as much
-   * as the app's in-session apply. Null: the set opened is the one last opened (nothing was applied), a first install,
+   * (this session, or one that ended before it was applied) is APPLIED by the boot that opens it: a cold start, or
+   * (T1330) the launch after the app's restart for an update. Null: the set opened is the one last opened (nothing was applied), a first install,
    * or a rollback. The app tells the update service and the reader the same way whichever boot it was
    * (`bootSaid`): a cold start that moved the phone to a newer release no longer does it without a word. Null on the web
-   * (it holds no set between visits; its in-session apply is known by the app, which held the set before).
+   * (it holds no set between visits; the restart that applied a release is known by the set its resume note kept, T1330).
    */
   applied: { from: string | null } | null;
   /**
@@ -324,14 +316,6 @@ export async function provenDefect(e: unknown, fs: ReleaseFs, h: Held): Promise<
   }
 }
 
-/**
- * (T741) The slice a held set's paint is decoded in: a LAUNCH (nothing but the boot screen up) takes the long one; an
- * update applied in the session (`keepReplaced`: the replaced set's map is on screen, a finger may be on it) the short.
- */
-export function paintSliceFor(o: Pick<BootOptions, "keepReplaced">): { sliceMs: number } {
-  return { sliceMs: o.keepReplaced ? SLICE_MS : LAUNCH_SLICE_MS };
-}
-
 export async function bootRelease(o: BootOptions): Promise<Booted> {
   const f = o.fetch ?? fetch;
   const dev = o.platform.device(f, o.background ?? null);
@@ -487,9 +471,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
         },
       }));
     if (firstOpen(h)) o.onStage?.("apply", h.release ?? null); else o.onStage?.("paint");
-    // (T741) a launch decodes paint in long slices (the boot screen is all there is); an update applied in the session
-    // (`keepReplaced`: the map is on screen) keeps the short ones
-    const paint = await loader.paint(paintSliceFor(o));
+    // (T741) a launch decodes paint in long slices: the boot screen is all there is (T1330: every open is a launch)
+    const paint = await loader.paint({ sliceMs: LAUNCH_SLICE_MS });
     openStep(2);
     const tPaint = clockNow();
     await loader.db("core");                      // opened in place on a phone: the first file any question needs
@@ -529,16 +512,12 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     }
   }
 
-  // the set this one replaced is deleted only now: the new one has opened, decoded its paint and paired — and (T418) only
-  // when nothing still draws it: an in-session apply leaves it to the next launch or the next stage (`keepReplaced`)
-  let replaced: { h: Held; m: Manifest | null } | null = null;
+  // the set this one replaced is deleted only now: the new one has opened, decoded its paint and paired (T1330: a
+  // launch, so nothing on screen still draws the old one)
   if (!rolledBack && previous) {
-    if (!sameSet(previous, held)) {
-      const previousM = await heldManifest(dev.fs, previous).catch(() => null);
-      if (o.keepReplaced) replaced = { h: previous, m: previousM };
-      else await prune(dev.fs, previous, previousM, held, set.m);
-    }
-    if (!replaced) await dev.fs.remove(PREVIOUS);
+    if (!sameSet(previous, held))
+      await prune(dev.fs, previous, await heldManifest(dev.fs, previous).catch(() => null), held, set.m);
+    await dev.fs.remove(PREVIOUS);
   }
 
   const now = held;
@@ -569,8 +548,6 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     staging = (async () => {
       // a newer set replaces the one being retried: what of it the held set does not name goes first
       if (retrying) { await prune(dev.fs, retrying.h, retrying.m, now, set.m); retrying = null; }
-      // (T418) the set an in-session apply kept for the map that was on screen: this set has been drawn since
-      if (replaced) { await prune(dev.fs, replaced.h, replaced.m, now, set.m); replaced = null; }
       await checkRoom(next, now, dev.space, await jobsOf(o.background));
       // (T912) everything it downloads handed to the system's downloader first: closing the app no longer stops it
       await handOver(next, now, so.metered ?? true);
@@ -599,32 +576,32 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
 }
 
 /**
- * (T555 item 1, T585 F12) WHAT A FINISHED BOOT MEANS FOR THE UPDATE SERVICE AND THE READER — one rule for every boot, the
- * cold start (generation 0) and the app's in-session apply (generation > 0) alike:
+ * (T555 item 1, T585 F12, T1330) WHAT A FINISHED BOOT MEANS FOR THE UPDATE SERVICE AND THE READER — one rule for every
+ * launch. An update is applied by restarting the app (`apps/mobile` `restartForUpdate`), which keeps the set in use in
+ * its resume note (`before`, `@app/ui` `resume.ts`); a launch with no note was not asked to apply anything.
  *   applied       a set that replaced another was opened for the first time: the service is told (`applied`) and the
- *                 reader is ("Updated to …"). Native: the boot's own word (`Booted.applied`). The web holds no set
- *                 between visits, so only an in-session apply counts there, known by the set held `before` it.
- *   not-applied   an in-session apply went back to the set it had (`rolledBack`): the service names the refused release.
- *   nothing       an ordinary start; an apply that failed (said by `applyError`); a cold start's rollback (the banner and
- *                 the service's own check say it); a re-boot onto the set already in use — never "Updated to".
+ *                 reader is ("Updated to …"). Native: the boot's own word (`Booted.applied`), whichever launch it was.
+ *                 The web holds no set between visits: it counts when the set it opens is not the one its note kept.
+ *   not-applied   the restart for an update went back to the set it had (`rolledBack`): the service names the refused
+ *                 release, so it does not offer it again this session.
+ *   nothing       an ordinary start; a launch's rollback with no update asked (the banner and the service's own check
+ *                 say it); a restart onto the set already in use — never "Updated to".
  */
 export type BootSaid =
   | { kind: "applied"; release: string; from: string | null }
   | { kind: "not-applied"; refused: string; reason: string }
   | { kind: "nothing" };
-export function bootSaid(i: { generation: number; applyError?: unknown;
-                              booted: Pick<Booted, "manifest" | "held" | "rolledBack" | "applied">;
-                              /** the set in use when the in-session apply was asked (null: a cold start) */
+export function bootSaid(i: { booted: Pick<Booted, "manifest" | "held" | "rolledBack" | "applied">;
+                              /** the set in use when the restart for an update was asked (its resume note's); null: none */
                               before: Held | null }): BootSaid {
-  if (i.applyError) return { kind: "nothing" };
   const b = i.booted;
   if (b.rolledBack) {
-    return i.generation > 0 ? { kind: "not-applied", refused: b.rolledBack.refused ?? "unknown", reason: b.rolledBack.reason }
+    return i.before !== null ? { kind: "not-applied", refused: b.rolledBack.refused ?? "unknown", reason: b.rolledBack.reason }
       : { kind: "nothing" };
   }
   if (b.applied) return { kind: "applied", release: b.manifest.data_release, from: b.applied.from };
-  // the web's in-session apply: the set it boots onto is not the one it held (the install's own `sameSet`)
-  if (i.generation > 0 && i.before !== null && !sameSet(i.before, b.held))
+  // the web's restart: the set it opens is not the one it held (the install's own `sameSet`)
+  if (i.before !== null && !sameSet(i.before, b.held))
     return { kind: "applied", release: b.manifest.data_release, from: i.before.release ?? null };
   return { kind: "nothing" };
 }

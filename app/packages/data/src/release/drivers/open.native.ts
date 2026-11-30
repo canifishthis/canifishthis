@@ -40,7 +40,7 @@ function wrap(name: string, db: SQLiteDatabase): Db {
       try { return ((await one(() => db.getFirstAsync(sql, params as never), `${name}: ${sql.slice(0, 40)}`)) as unknown as Row | null) ?? undefined; }
       catch (e) { throw named(name, sql, e); }
     },
-    // (T360) awaited by the caller: a failed close is said (closeIdle / retire reject), never dropped
+    // (T360) awaited by the caller: a failed close is said (closeIdle rejects), never dropped
     close: async () => {
       try { await one(() => db.closeAsync(), `${name}: close`); }
       catch (e) { throw named(name, "close", e); }
