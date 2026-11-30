@@ -232,9 +232,11 @@ export async function flowHoursFor(source: WaterSource, station: string | null, 
   if (!station) return null;
   const empty: FlowHours = { station, before: null, at: null, after: null };
   // (T1317 review) a station that measures no flow will never fill an hour: no empty hours for it. Its quantities are
-  // the release's (`gaugeParameters`); when they cannot be read (offline), the hours are kept, as for any unread hour.
+  // the release's (`gaugeParameters`); when they cannot be read (offline) or the
+  // release lists none for it (unknown, not "no flow"), the hours are kept, as for any unread hour. A failed read is
+  // reported once, by the lead-up's read of the same station (`leadup.ts`).
   const flowless = await Promise.resolve().then(() => source.gaugeParameters(station as StationId))
-    .then((p) => !p.includes("discharge"), () => false);
+    .then((p) => p.length > 0 && !p.includes("discharge"), () => false);
   const reachable = !flowless && now - (visitedAt + HOUR_MS) <= FEED_REACH_MS;
   try {
     const got = await source.gaugeSeries(station as StationId, "72h", "discharge");
