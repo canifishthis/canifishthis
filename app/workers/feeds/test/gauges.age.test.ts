@@ -10,7 +10,7 @@ import { GAUGE_FEED_FORMAT, gaugeFeedRefusal } from "../../../packages/core/src/
 import { cardModel } from "../src/gauges/card/card";
 import { ageGate, levelOnRating, runGauges } from "../src/gauges/publish";
 import { STATION_LIST } from "../src/gauges/liveness";
-import { dirStore, fixtureFetch, loadRecording } from "../parity/gauges/node";
+import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 
 const FIX = join(__dirname, "fixtures/gauges");
 const HOUR = 3_600_000;
@@ -54,7 +54,7 @@ describe("a run three days after the recording", () => {
       expect(e.percentile, st).toBeNull();
       expect("discharge" in e || "level" in e, st).toBe(false);
       expect(typeof e.observedAt).toBe("string");
-      const file = JSON.parse((await feed.get(`${st}.json`))!);
+      const file = JSON.parse((await readStation(feed, st))!);
       expect(file.now.percentile, st).toBeNull();
     }
   });
@@ -156,7 +156,7 @@ describe("the gauge feed's format", () => {
     expect([idx.format, obs.format]).toEqual([GAUGE_FEED_FORMAT, GAUGE_FEED_FORMAT]);
     expect([gaugeFeedRefusal(idx, "index"), gaugeFeedRefusal(obs, "obs")]).toEqual([null, null]);
     for (const st of Object.keys(idx.stations)) {
-      const f = JSON.parse((await feed.get(`${st}.json`))!);
+      const f = JSON.parse((await readStation(feed, st))!);
       expect(Object.keys(f)[0], st).toBe("format");
       expect(gaugeFeedRefusal(f, "station"), st).toBeNull();
     }

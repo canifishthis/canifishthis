@@ -7,6 +7,9 @@
 // the edge decoded the passed-through gzip for it and sent it chunked, with no Content-Length and no ETag, so a cut system
 // download could never resume. Such a client gets the STORED gzip bytes as a plain octet-stream (no Content-Encoding):
 // their real length, the ETag, Range/206. The app unpacks a gzip body itself and checks the decoded bytes (verifyAsync).
+// (T1337) a gauge station's URL (feeds/live/<station>.json) is answered from the shard object that holds it (the feeds
+// worker writes 16 shards per run, not one object per station: R2 bills a write per object). Same rule on both sides.
+import { shardKeyOfStation, STATION_ID } from "../../app/packages/core/src/gaugeShards";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -40,6 +43,39 @@ function takesGzip(request) {
   }
   return gzip ?? star ?? false;
 }
+// weak comparison (RFC 9110 §13.1.2): the edge weakens our ETag to W/"…" when it gzips a response, so the app sends the
+// weak form back; strip W/ on both sides, accept a list and "*"
+const bare = (t) => t.trim().replace(/^W\//, "");
+const notModified = (request, etag) => {
+  const inm = request.headers.get("If-None-Match");
+  return !!inm && (inm.trim() === "*" || inm.split(",").map(bare).includes(bare(etag)));
+};
+const STATION_URL = /^feeds\/live\/([^/]+)\.json$/;
+const UTF8 = new TextEncoder();
+// (T1337) A STATION FILE, SLICED OUT OF ITS SHARD: the bytes the gauge run made for it, the ETag a hash of those bytes (the
+// shard's own etag would change with every station in it), the headers a stored station object had. A station its shard
+// does not hold is 404, never an empty file; a shard that is missing or does not read is shown (503 / 500, and logged).
+// A Range header is not honoured here (a station file is one small answer: the whole body, 200).
+async function stationFile(request, station, env) {
+  const key = `feeds/live/${shardKeyOfStation(station)}`;
+  const shard = await env.BUCKET.get(key);
+  const fail = (status, why) => { console.error(`${key}: ${why}`); return new Response(`${why}\n`, { status, headers: { ...CORS, "Cache-Control": "no-store" } }); };
+  if (!shard) return fail(503, "the station shard does not exist (the gauge run has not written it)");
+  let all;
+  try { all = JSON.parse(await shard.text()); } catch (e) { return fail(500, `the station shard does not parse (${e instanceof Error ? e.message : String(e)})`); }
+  const text = all && typeof all === "object" ? all[station] : undefined;
+  if (typeof text !== "string") return new Response("Not Found", { status: 404, headers: CORS });
+  const bytes = UTF8.encode(text);
+  const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const etag = `"${[...sum.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("")}"`;
+  const headers = new Headers(CORS);
+  headers.set("Content-Type", "application/json");
+  headers.set("Cache-Control", "public, max-age=300");
+  headers.set("ETag", etag);
+  if (notModified(request, etag)) return new Response(null, { status: 304, headers });
+  if (request.method === "HEAD") { headers.set("Content-Length", String(bytes.length)); return new Response(null, { status: 200, headers }); }
+  return new Response(bytes, { status: 200, headers });
+}
 export default {
   async fetch(request, env) {
     const slow = await limited(request, env);
@@ -58,6 +94,8 @@ export default {
     // private/ in the same bucket; never serve it.
     // (T249) also "./private/…", "/private/…", "PRIVATE/…" and the bare prefix: never anything that could be read as it
     if (/^[\/.]*private(\/|$)/i.test(key)) return new Response("Not Found", { status: 404, headers: CORS });
+    const sm = STATION_URL.exec(key);
+    if (sm && STATION_ID.test(sm[1])) return stationFile(request, sm[1], env);
     const range = request.headers.get("Range");
     let opts = {};
     const m = range && /^bytes=(\d+)-(\d*)$/.exec(range);
@@ -80,11 +118,7 @@ export default {
       headers.append("Vary", "Accept-Encoding");
     }
     const inm = request.headers.get("If-None-Match");
-    // weak comparison (RFC 9110 §13.1.2): the edge weakens our ETag to W/"…" when it gzips a response, so the app sends the
-    // weak form back; strip W/ on both sides, accept a list and "*"
-    const bare = (t) => t.trim().replace(/^W\//, "");
-    if (inm && !range && (inm.trim() === "*" || inm.split(",").map(bare).includes(bare(obj.httpEtag))))
-      return new Response(null, { status: 304, headers });
+    if (!range && notModified(request, obj.httpEtag)) return new Response(null, { status: 304, headers });
     if (request.method === "HEAD") { headers.set("Content-Length", String(obj.size)); return new Response(null, { status: 200, headers }); }
     let status = 200, sent = obj.size;
     if (m && obj.range) {

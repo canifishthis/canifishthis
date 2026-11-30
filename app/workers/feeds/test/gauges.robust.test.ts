@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { contentHash, newMeter, type Fetch } from "../src/io";
 import { newestForecastIssue, OBS_FILE, OBS_WINDOW_MS, runGauges } from "../src/gauges/publish";
 import { appendRuns, RUNS_STATE } from "../src/gauges/skill";
-import { dirStore, fixtureFetch, loadRecording, memStore } from "../parity/gauges/node";
+import { dirStore, fixtureFetch, loadRecording, memStore, readStation } from "../parity/gauges/node";
 
 const FIX = join(__dirname, "fixtures/gauges");
 
@@ -24,7 +24,8 @@ async function runOn(dir: string, fetch: Fetch, extra: Partial<Parameters<typeof
     fetch, feed: watched, priv, now: new Date(rec.now), roster: JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")),
     sleep: async () => {}, ...extra,
   });
-  return { s, feed, priv, puts };
+  // (T1337) the station files are made into shards: `puts` names the shards written, and `<station>.json` for each file made
+  return { s, feed, priv, puts: [...puts, ...s.stationFiles.map((st) => `${st}.json`)] };
 }
 function seeded(): string {
   const dir = mkdtempSync(join(tmpdir(), "gauges-robust-"));
@@ -42,7 +43,7 @@ describe("gauge feed fixes", () => {
     // the newest issue across every station file's forecast runs
     const idx = JSON.parse(text);
     const summary: Record<string, any> = {};
-    for (const st of Object.keys(idx.stations)) summary[st] = JSON.parse((await feed.get(`${st}.json`))!).forecasts;
+    for (const st of Object.keys(idx.stations)) summary[st] = JSON.parse((await readStation(feed, st))!).forecasts;
     expect(idx.forecastIssuedAt).toBe(newestForecastIssue(summary));
     expect(await feed.get("temp_history.json")).toBeNull();
     const hist = JSON.parse((await priv.get("temp_history.json"))!);
@@ -63,7 +64,7 @@ describe("(T315) obs.json: the run's newest rows, feed-wide", () => {
     const ids = Object.keys(obs.stations);
     expect(ids.length).toBeGreaterThan(0);
     for (const st of Object.keys(idx.stations)) {
-      const file = JSON.parse((await feed.get(`${st}.json`))!);
+      const file = JSON.parse((await readStation(feed, st))!);
       const want = (file.recent ?? []).filter((r: [string]) => now - Date.parse(r[0]) <= OBS_WINDOW_MS);
       expect(obs.stations[st] ?? []).toEqual(want);
     }
@@ -257,13 +258,13 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     expect(first.s.forecastReused).toBe(false);
     const idx1 = JSON.parse((await first.feed.get("index.json"))!);
     const withRuns = Object.keys(idx1.stations).filter((st) => idx1.stations[st].forecast);
-    const file1 = Object.fromEntries(await Promise.all(withRuns.map(async (st) => [st, JSON.parse((await first.feed.get(`${st}.json`))!)])));
+    const file1 = Object.fromEntries(await Promise.all(withRuns.map(async (st) => [st, JSON.parse((await readStation(first.feed, st))!)])));
     const second = await runOn(dir, withLayers(edit), { now: later(1) });
     expect(second.s.forecastReused).toBe(true);
     const idx2 = JSON.parse((await second.feed.get("index.json"))!);
     for (const st of withRuns) {
       for (const k of ["forecast", "ahead", "aheadDays", "change"]) expect(idx2.stations[st][k], `${st}.${k}`).toEqual(idx1.stations[st][k]);
-      const f2 = JSON.parse((await second.feed.get(`${st}.json`))!);
+      const f2 = JSON.parse((await readStation(second.feed, st))!);
       expect(f2.forecasts).toEqual(file1[st].forecasts);
       expect(f2.change).toEqual(file1[st].change);
       expect(f2.fetchedAt).not.toBe(file1[st].fetchedAt); // the file itself was republished with this run's observations

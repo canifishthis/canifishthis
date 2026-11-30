@@ -33,7 +33,7 @@
 // them): skipped, named, and the run is failed.
 //
 // What is NOT here (and why): the release (release/<id>/, release/tiles/, basemap — immutable, content-named, copied once
-// per release, by hand); feeds/live/<station>.json (rebuilt every 30 min from ECCC);
+// per release, by hand); feeds/live/shards/*.json (the station files, T1337: rebuilt every 30 min from ECCC, as the per-station objects were);
 // the curated data (git; the uncommitted review marks are the owner's to keep).
 
 import { CRASH_RETENTION_DAYS, CRASHES_PREFIX, TEST_CRASHES_PREFIX } from "./crashes";
