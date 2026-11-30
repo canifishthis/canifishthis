@@ -1,28 +1,17 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — lane worktree `~/dev/personal/wt-T1333`; step 0 (the contract) in review; next: step 1
+Status: IN PROGRESS — lane worktree `~/dev/personal/wt-T1333`; step 0 merged (#458: aba3f8fbd, eeaddb5c2, 08ab37871); step 1 (the copy) in review; next: step 2a
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | — | step 0 (contract) in review; then 1 (the copy out of the old gpkg), 2a-e readers, 3 credits, 4 pins, 5 removal, 6 the refetch (its diff to the owner) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871 | step 1 (the copy) in review; then 2a-e readers, 3 credits, 4 pins, 5 removal, 6 the refetch (its diff to the owner) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
 holds 22 layers from FWA, DataBC WFS, OpenStreetMap, ParcelMap BC and a repo-built DFO boundary.
 
-## Findings (2026-11-30; per-layer source, licence quote, size, rows, readers: the PR description)
-1. **Five layers are "Access Only" on their catalogue record, not OGL-BC:** `parks_nat` (CLAB_NATIONAL_PARKS),
-   `historic_sites` (Chilkoot only), `bathymetry_polygons` (BATH_SURVEY_MAP_SHEETS_SVW), `pfma_areas`
-   (DFO_PFMA_STAT_AREA_BDRY_SP, published by GeoBC, not DFO), `forest_service_roads`. NOTICE §3 credits the first two as
-   OGL-BC and §4 credits the PFMA as OGL-Canada from DFO's pages; the layer the registry reads is the GeoBC one.
-   Settled (## Owner): the Province told the owner these are OGL-BC, labelled wrong; credited as OGL-BC.
-2. **ParcelMap BC is clear:** the open view (`parcelmap-bc-parcel-fabric`, the bulk zip we fetch) is OGL-BC. LTSA's
-   stricter Appendix B covers LTSA's own service, not this view. The "fully attributed" record (Protected A) is never used.
-3. **Four layers have no reader:** `forest_service_roads`, `water_access_points` (T1332 replaces it), `land_parcels_private`
-   (1.29 M rows), `osm_admin_boundaries` (fetch retired; still listed in `marks.py` `AREA_LAYERS`). Dead fetcher entries:
-   `obstacles`, `dams`, `bathymetry_contours`. `fish_obstacles/` has no `*.source.json`.
-4. **The atlas key hashes the whole 10.2 GB file** (`inputs.py` `source:fwa_gpkg`): a refresh of any OSM layer moves every atlas.
-5. The release `sources` block dates only FWA among these sources.
+## Findings (2026-11-30): per layer in #452. Five layers are "Access Only" on their record (OGL-BC by the owner's
+answer below); four have no reader and go (step 5); the atlas key hashed the whole 10.2 GB file.
 
 ## Target (B, decided 2026-11-30: the industry-standard raw layout, one immutable file per upstream dataset)
 One file per dataset under a folder per publisher and licence, each with its own `<stem>.source.json` (date, basis,
@@ -57,13 +46,8 @@ OSM-derived table or layer is listed by entry in `data/LICENSE-ODbL.md`, as core
    list go to the owner before it ships.
 
 ## Layer names (owner 2026-11-30: "you could make layer names consistnet while tou are at it too. so they are easier to read etc.")
-snake_case, a plural noun for one feature, no publisher or licence in it (the folder says it); a one-dataset file is
-named for its layer. Renamed: `manmade` → `manmade_waterbodies`, `watersheds` → `named_watersheds`, coast `rivers` →
-`river_polygons`, `land` → `assessment_watersheds`, `parks_bc` → `provincial_parks`, `parks_nat` → `national_parks`,
-`wma` / `wmu` → `wildlife_management_areas` / `_units`, `bathymetry_polygons` → `bathymetry_sheet_footprints`,
-`pfma_areas` → `fishery_management_areas`, `land_access` → `restricted_access_areas`, `land_parcels_crown` →
-`parcels_by_owner_type`; fish_obstacles' `fiss` / `dams` / `pscis` → `bc/fiss_obstacles`, `bc/dams`,
-`bc/pscis_crossings` (one file each, option B). The rest keep their names. Step 2a renames `area_closures.json` `layer`.
+snake_case, a plural noun for one feature, no publisher or licence (the folder says it); a one-dataset file is named for
+its layer. Old -> new: `pipeline/tools/split_source_gpkg.py` `RENAMES` (and #458).
 
 ## Acceptance
 Each reader step: a side build (never live, AGENTS 17) and `build_parity.py` against live shows 0 changed items and 0

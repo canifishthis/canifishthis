@@ -483,6 +483,11 @@ export function ungaugedColour(theme: string): string {
   return colour(theme, "color.water.ungauged");
 }
 
+/** (T1307) the colour the Depth colouring gives a lake with no chart (`color.survey.none`): the key's "No depth lines" swatch is what the map draws. */
+export function unchartedColour(theme: string): string {
+  return colour(theme, "color.survey.none");
+}
+
 /**
  * THE EXPECTED-CHANGE RAMP (T52) as the map interpolates it: the same `standing` mode's stops in the change domain
  * (200–300, `CHANGE_RAMP_BASE` in @app/ui), each at its coded ratio, as 0–1 — falling at the left, rising at the right.
