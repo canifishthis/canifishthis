@@ -177,3 +177,41 @@ def test_real_stream_coverage_near_the_measured(request):
         con.close()
     assert len(words) == len(S.SIZE_WORDS)
     assert all(math.isfinite(n) and n > 0 for n in words.values())
+
+
+# ---- the thermalscapes zip: unpacked for the read only, never partly -------------------------------------------
+class _Src:
+    def __init__(self, z):
+        self.z = z
+
+    def path(self, key):
+        assert key == "thermalscapes"
+        return self.z
+
+
+def _zip(tmp_path, members):
+    import zipfile
+    z = tmp_path / "t.gdb.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        for n in members:
+            zf.writestr(n, b"x" * 100)
+    return z
+
+
+def test_thermal_zip_member_leaving_its_folder_is_refused(tmp_path):
+    z = _zip(tmp_path, ["a.gdb/a00000001.gdbtable", "a.gdb/../../evil.txt"])
+    with pytest.raises(ValueError, match="leaves its folder"):
+        ST.read_thermal(_Src(z), set())
+
+
+def test_thermal_unpack_raises_on_a_full_disk(tmp_path, monkeypatch):
+    import collections as co
+    z = _zip(tmp_path, ["a.gdb/a00000001.gdbtable"])
+    monkeypatch.setattr(ST.shutil, "disk_usage", lambda p: co.namedtuple("U", "total used free")(1, 1, 10))
+    with pytest.raises(OSError, match="GB free"):
+        ST.read_thermal(_Src(z), set())
+
+
+def test_thermal_zip_with_no_single_geodatabase_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="expected one"):
+        ST.read_thermal(_Src(_zip(tmp_path, ["a.gdb/x", "b.gdb/y"])), set())

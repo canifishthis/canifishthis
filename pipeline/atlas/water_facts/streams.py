@@ -22,6 +22,7 @@ Linked to the atlas's stream items through their own sections (`AtlasIndex.strea
 from __future__ import annotations
 
 import math
+import shutil
 import tempfile
 import zipfile
 from collections import Counter, defaultdict
@@ -139,7 +140,7 @@ def read_thermal(src: Sources, lfids: set) -> Tuple[Dict[int, float], Dict[str, 
     z = src.path("thermalscapes")
     out: Dict[int, float] = {}
     rep = Counter()
-    with tempfile.TemporaryDirectory(prefix="water-facts-thermal-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="water-facts-thermal-") as tmp:       # under $TMPDIR
         root = Path(tmp).resolve()
         with zipfile.ZipFile(z) as zf:
             names = zf.namelist()
@@ -147,6 +148,11 @@ def read_thermal(src: Sources, lfids: set) -> Tuple[Dict[int, float], Dict[str, 
             if len(tops) != 1:
                 raise ValueError(f"water facts: {z} holds {len(tops)} geodatabases ({tops}), expected one")
             members = [n for n in names if n.startswith(tops[0] + "/")]
+            need = sum(zf.getinfo(n).file_size for n in members)
+            free = shutil.disk_usage(root).free
+            if need > free:                        # never a partial read: a full disk raises (so does extractall)
+                raise OSError(f"water facts: unpacking {z} needs {need / 1e9:.1f} GB in {root.parent}, "
+                              f"{free / 1e9:.1f} GB free — free space in $TMPDIR")
             for n in members:
                 if root not in (root / n).resolve().parents:
                     raise ValueError(f"water facts: {z} member {n!r} leaves its folder")
