@@ -294,8 +294,29 @@ def stamp(path: Path) -> str:
     return "sha256:" + source_hash.sha256(path, cache=hashes_path(), root=REPO_ROOT, persist=PERSIST_HASHES)
 
 
+#: (T1333) the fetched source layers the deliver step reads (`SOURCE_LAYERS` names): the named watersheds the bundle fits
+#: its catchment-area model on and the watershed groups it draws its drainage field from (`gauges.consume.bundle_tables`)
+DELIVER_LAYERS = ("named_watersheds", "watershed_groups")
+
+
+def layer_files(layers) -> dict[str, Path]:
+    """(T1333) {`source:<Source field>`: its file} of each file the source layers `layers` sit in: one entry per FILE
+    (two layers of one file are one entry), never the retired one-file gpkg. An unknown layer raises (`SOURCE.layer`)."""
+    from pipeline.common.curated import SOURCE_LAYERS
+    return dict(sorted({f"source:{SOURCE_LAYERS[n]}": Path(SOURCE.layer(n)[0]) for n in layers}.items()))
+
+
+def tiles_sources() -> dict[str, Path]:
+    """(T1333) {`source:<Source field>`: its file} of every fetched source file the tiles stage reads
+    (`pipeline.deliver.tiles.source_layers`: each tile reader's own layer names)."""
+    from pipeline.deliver.tiles import source_layers
+    return layer_files(source_layers())
+
+
 def sources() -> dict:
-    return {"gpkg": SOURCE.fwa_gpkg,
+    """What the deliver step reads from the source tree: its fetched layers' files (`DELIVER_LAYERS`) and the other
+    source files, by name."""
+    return {**layer_files(DELIVER_LAYERS),
             "stations": SOURCE / "bc_hydrometric_stations.json",
             "places": SOURCE / "bc_places.json",
             "hydat": SOURCE / "hydat.sqlite3"}
@@ -303,8 +324,8 @@ def sources() -> dict:
 
 def deliver_sources(missing_ok: bool = False) -> dict:
     """What the deliver step reads from OUTSIDE the atlas and the corpus (N7, F06): every source
-    file's sha256 (`stamp`, T1220) — the raw gpkg too (the bundle fits its catchment-area model and drainage groups
-    from it)
+    file's sha256 (`stamp`, T1220) — the FWA's file too (`source:fwa`, T1333: the bundle fits its catchment-area model
+    and drainage groups from it)
     — and the gauge envelope `clim.json` by CONTENT: the `clim` stage writes it, and a rewrite need
     not change its size or time. A missing one raises; only the PLAN passes `missing_ok` (the `clim`
     stage is about to make it, and deliver is keyed again after it runs — `READS_CONTENT`)."""
@@ -577,20 +598,20 @@ def _tidal_key(build_dir: Path) -> dict:
 
 
 def tiles_key(build_dir: Path, m: dict | None = None) -> dict:
-    """P18: the tiles stage reruns only when GEOMETRY can change: the atlas's sid space (handles), the FWA source, the
-    curated areas, the tile code and (T1171) the tools that draw them (`tool_versions`). Not the registry, the corpus,
-    place names or anything a data release changes, so a data-only `pipeline build` never rebuilds (or re-ships) the
-    tiles."""
+    """P18: the tiles stage reruns only when GEOMETRY can change: the atlas's sid space (handles), the fetched source
+    files it reads (T1333: a `source:<Source field>` part per file, `tiles_sources`), the curated areas, the tile code
+    and (T1171) the tools that draw them (`tool_versions`). Not the registry, the corpus, place names or anything a
+    data release changes, so a data-only `pipeline build` never rebuilds (or re-ships) the tiles."""
     from pipeline.common.section_handles import digest_for
-    # (T173) the fish obstacles' own fetched file; missing, the key says so and the stage runs (and names the fetch)
-    ob = obstacles_source()
-    return {"handles": digest_for(build_dir), "gpkg": stamp(sources()["gpkg"]),
+    # (T173, T1333) a source file not fetched: the key says so (None) and the stage runs, and its reader raises naming
+    # the fetch (`SOURCE.require`)
+    return {"handles": digest_for(build_dir),
+            **{k: stamp(p) if p.exists() else None for k, p in tiles_sources().items()},
             # T166 -> T678: the atlas's tidal water comes off the map (its one record; the pre-T678 sidecar keys
             # `tidal` / `tidal_waters` / `inside_tidal` are retired, 2026-11-20)
             **_tidal_key(build_dir),
             **curated_parts("tiles"), "code": stage_code("tiles", m),
             "tools": tool_versions(),
-            "obstacles": stamp(ob) if ob.exists() else None,
             # (T1268) the vector zips the depth lines are drawn from, by their committed hash list's bytes
             "depth_vectors": stamp(depth_vectors_source())}
 
@@ -636,12 +657,6 @@ def depth_vectors_source() -> Path:
     """(T1268) The committed sha256 list of the vector depth zips (`SOURCE.bathymetry_vectors_sha256`): the zips the
     tiles' depth lines are drawn from, by content (`pipeline.bathymetry.vectors` proves each zip against it)."""
     return Path(SOURCE.bathymetry_vectors_sha256)
-
-
-def obstacles_source() -> Path:
-    """(T173) The fish obstacles the tiles stage reads (`pipeline.deliver.tiles.obstacles.GPKG`)."""
-    from pipeline.deliver.tiles.obstacles import GPKG
-    return Path(SOURCE / GPKG)
 
 
 @dataclass(frozen=True)

@@ -68,7 +68,7 @@ def test_the_exporters_write_lz_from_the_route_as_written(tmp_path):
     out = _atlas(tmp_path)
     route_zooms: dict = {}
     export_streams(tmp_path, out, reaches=None, route_zooms=route_zooms)
-    export_waterbodies(tmp_path, "", out, route_zooms=route_zooms)
+    export_waterbodies(tmp_path, out, route_zooms=route_zooms)
     lake, stream = (_features(out / f"{n}.geojsonl") for n in ("lake", "stream"))
     assert route_zooms == {"lake:1": stream["lake:1"]["tippecanoe"]["minzoom"], "lake:2": None, "lake:4": None,
                            "lake:5": None}
@@ -89,7 +89,7 @@ def test_the_exporters_write_lz_from_the_route_as_written(tmp_path):
 def test_a_stream_polygon_the_streams_export_did_not_report_is_refused(tmp_path):
     out = _atlas(tmp_path)
     with pytest.raises(SystemExit, match="lake:2: a stream's own polygon `export_streams` did not report"):
-        export_waterbodies(tmp_path, "", out, route_zooms={"lake:1": 9})
+        export_waterbodies(tmp_path, out, route_zooms={"lake:1": 9})
 
 
 #: a polygon 0.01 deg of longitude long (about 730 m at 49 N) and 0.0005 deg high

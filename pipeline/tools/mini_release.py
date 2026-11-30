@@ -12,11 +12,11 @@ Nothing here reads the live FWA files or the live curated tree:
     `data/source` (T1333: one file per dataset, `SOURCE_LAYERS` names), in FWA's own columns and types (the layers
     `pipeline.atlas` reads: streams, lakes, wetlands, manmade_waterbodies, named_watersheds,
     wildlife_management_units, fishery_management_areas, the area layers; the coast: assessment_watersheds,
-    river_polygons), so the atlas build runs over them UNCHANGED. The stages T1333 has not moved yet (the tiles, the
-    bundle) read the same layers from the old one-file layout, written beside it (`LEGACY`);
+    river_polygons), so the atlas build and the tile step (T1333 2b) run over them UNCHANGED. The stage T1333 has not
+    moved yet (the bundle) reads its layers from the old one-file layout, written beside it (`LEGACY`);
   * every stage runs as its own production command (`pipeline.atlas.build`, `pipeline.atlas.reach.cli`, ...) with
     `CURATED_ROOT` pointed at the mini tree (T422: the one switch that moves the whole curated tree, never a file) and
-    `--source` / `--gpkg` / `--out` at the scratch files. `pipeline build` itself is NOT the driver: its preflight
+    `--source` / `--out` at the scratch files. `pipeline build` itself is NOT the driver: its preflight
     checks the real source files and the real curated tree, and a side run links the live basemap (step 1 measured).
 
 WHAT COMES OUT: everything under `--build DIR` and nothing anywhere else. `digests(DIR)` is the determinism proof
@@ -142,18 +142,15 @@ def _pt(x, y):
 
 # ------------------------------------------------------------------------------------------------- the GeoPackages
 
-#: (T1333 2a) THE OLD ONE-FILE LAYOUT the stages not yet moved read (the tiles' `--gpkg` / `--obstacles`, the bundle's
-#: copied gpkg): {source layer: (the legacy file's name, the layer's old name)}. Written beside the source tree from
-#: the same rows; the steps that move those stages (2b, 2c) shrink it, and step 5 deletes it.
-LEGACY_GPKG, LEGACY_OBSTACLES = "world.gpkg", "obstacles.gpkg"
+#: (T1333 2a) THE OLD ONE-FILE LAYOUT the stage not yet moved reads (the bundle's copied gpkg, `write_source`):
+#: {source layer: the layer's old name in `LEGACY_GPKG`}. Written beside the source tree from the same rows. 2b took
+#: out the layers only the tile step read (the units, the parcels, the tidal polygon, the obstacles file); 2c shrinks
+#: it again, and step 5 deletes it.
+LEGACY_GPKG = "world.gpkg"
 LEGACY = {
-    **{n: (LEGACY_GPKG, n) for n in ("streams", "lakes", "wetlands", "watershed_groups", "tidal_boundary",
-                                     "aboriginal_lands")},
-    "manmade_waterbodies": (LEGACY_GPKG, "manmade"), "named_watersheds": (LEGACY_GPKG, "watersheds"),
-    "wildlife_management_units": (LEGACY_GPKG, "wmu"), "fishery_management_areas": (LEGACY_GPKG, "pfma_areas"),
-    "restricted_access_areas": (LEGACY_GPKG, "land_access"), "parcels_by_owner_type": (LEGACY_GPKG, "land_parcels_crown"),
-    "fiss_obstacles": (LEGACY_OBSTACLES, "fiss"), "dams": (LEGACY_OBSTACLES, "dams"),
-    "pscis_crossings": (LEGACY_OBSTACLES, "pscis"),
+    **{n: n for n in ("streams", "lakes", "wetlands", "watershed_groups", "aboriginal_lands")},
+    "manmade_waterbodies": "manmade", "named_watersheds": "watersheds", "fishery_management_areas": "pfma_areas",
+    "restricted_access_areas": "land_access",
 }
 
 
@@ -172,8 +169,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
     tree = SOURCE.under(src)
     if src.exists():
         shutil.rmtree(src)
-    for name in (LEGACY_GPKG, LEGACY_OBSTACLES):
-        (out_dir / name).unlink(missing_ok=True)
+    (out_dir / LEGACY_GPKG).unlink(missing_ok=True)
     nan = float("nan")
 
     def write(layer, rows, geoms, dtypes, geometry_type=None):
@@ -187,8 +183,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         path.parent.mkdir(parents=True, exist_ok=True)
         gdf.to_file(path, layer=name, driver="GPKG", engine="pyogrio", **kw)
         if layer in LEGACY:
-            file, old = LEGACY[layer]
-            gdf.to_file(out_dir / file, layer=old, driver="GPKG", engine="pyogrio", **kw)
+            gdf.to_file(out_dir / LEGACY_GPKG, layer=LEGACY[layer], driver="GPKG", engine="pyogrio", **kw)
 
     # --- streams
     stream_cols = {
@@ -307,7 +302,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         geoms.append(g)
     write("parcels_by_owner_type", rows, geoms, parcel_cols)
 
-    # --- the fish obstacles, a file each (the legacy file's three layers: `deliver.tiles.obstacles` reads it whole)
+    # --- the fish obstacles, a file each (`deliver.tiles.obstacles` reads all three)
     fiss_cols = {"FISH_OBSTACLE_POINT_ID": "int32", "OBSTACLE_NAME": "object", "GAZETTED_NAME": "object",
                  "HEIGHT": "float64", "SURVEY_DATE": "datetime64[ms]"}
     rows, geoms = [], []
@@ -496,7 +491,8 @@ def stage_commands(out: Path, source: Path, fwa: Path) -> list[tuple[str, list[s
     it promotes into canonical homes, keeps a step cache beside its out-dir and reads the released tiles + basemap
     (route (a), T667 slice 8: this release ships no tiles and no basemap). The tile step writes only its layer files
     (`--no-archive`): the bundle measures section access against them (T54). `source`: the scratch source tree
-    (`--source`, T1333); `fwa`: the legacy one-file gpkg the stages not yet moved read (`LEGACY`).
+    (`--source`, T1333: the atlas and the tile step); `fwa`: the legacy one-file gpkg the bundle still reads (`LEGACY`,
+    copied into its fed source tree by `write_source`).
     The export and the answers are held to the mini corpus's own claims (`fixtures/mini/claims.json`,
     `pipeline.deliver.export.claims`); the release ships no basemap and no synopsis. The answers hold the trout section
     (required since the T810 cutover, ticket L): the card gate runs its proof (J) here, as fast-fail's `--check` does.
@@ -512,9 +508,8 @@ def stage_commands(out: Path, source: Path, fwa: Path) -> list[tuple[str, list[s
         ("check_curated", py + ["pipeline.tools.audit.check_curated", "--waters", "--registry",
                                 str(atlas / "registry.json")]),
         ("reach", py + ["pipeline.atlas.reach.cli", "--build", str(atlas), "--out", str(reaches)]),
-        ("tiles", py + ["pipeline.deliver.tiles", "--build", str(atlas), "--gpkg", str(fwa), "--source", str(source),
-                        "--out", str(tiles), "--reaches", str(reaches),
-                        "--no-archive", "--no-release", "--obstacles", str(fwa.parent / LEGACY_OBSTACLES)]),
+        ("tiles", py + ["pipeline.deliver.tiles", "--build", str(atlas), "--source", str(source),
+                        "--out", str(tiles), "--reaches", str(reaches), "--no-archive", "--no-release"]),
         ("bundle", dlv + ["bundle", "--build", str(atlas), "--reaches", str(reaches), "--tiles", str(tiles),
                           "--out", b, "--source", str(fed / "source"), "--clim", str(fed / "feeds" / "clim.json"),
                           "--dfo-typed", str(fed / "feeds" / "dfo_salmon" / "typed"),

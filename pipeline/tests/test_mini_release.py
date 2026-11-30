@@ -57,12 +57,15 @@ def test_codes_are_fwa_width():
 def test_the_source_tree_carries_every_layer_and_column_the_atlas_reads(inputs):
     """(T1333) each world layer in its own file, by its `SOURCE_LAYERS` name (`SOURCE.require` finds each; the mini
     world has no parks, historic sites, WMAs or bathymetry sheets); the legacy one-file gpkg carries the old names of
-    the layers the stages not yet moved read (`M.LEGACY`)."""
+    the layers the stage not yet moved reads (`M.LEGACY`), and none the tile step alone read (T1333 2b)."""
     from pipeline.atlas.fwa import FWADataAccessor
     from pipeline.atlas.graph.blk_chains import _STREAM_COLUMNS
     src, legacy = inputs
     tree = SOURCE.under(src)
-    assert set(FWADataAccessor(tree).layer_names) == set(M.LEGACY) | {"assessment_watersheds", "river_polygons"}
+    tile_only = {"wildlife_management_units", "parcels_by_owner_type", "tidal_boundary", "fiss_obstacles", "dams",
+                 "pscis_crossings"}
+    assert set(FWADataAccessor(tree).layer_names) == (set(M.LEGACY) | tile_only
+                                                      | {"assessment_watersheds", "river_polygons"})
     for layer in FWADataAccessor(tree).layer_names:
         assert tree.require(layer)[0].parent.parent == src            # its own file, in its folder of the tree
     fields = lambda layer: set(pyogrio.read_info(tree.layer(layer)[0], layer=layer)["fields"])   # noqa: E731
@@ -70,7 +73,8 @@ def test_the_source_tree_carries_every_layer_and_column_the_atlas_reads(inputs):
     assert {"WILDLIFE_MGMT_UNIT_ID", "REGION_RESPONSIBLE_ID"} <= fields("wildlife_management_units")
     assert {n for n, _ in pyogrio.list_layers(SOURCE.under(src).fwa_coast)} == {"assessment_watersheds", "river_polygons"}
     assert "BLUE_LINE_KEY" in fields("river_polygons")
-    assert {n for n, _ in pyogrio.list_layers(legacy)} == {old for f, old in M.LEGACY.values() if f == M.LEGACY_GPKG}
+    assert {n for n, _ in pyogrio.list_layers(legacy)} == set(M.LEGACY.values())
+    assert sorted(p.name for p in legacy.parent.iterdir()) == sorted([M.LEGACY_GPKG, src.name])   # no obstacles file
     assert legacy.stat().st_size < 1_000_000 and SOURCE.under(src).fwa.stat().st_size < 1_000_000
 
 

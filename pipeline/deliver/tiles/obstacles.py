@@ -55,10 +55,11 @@ import math
 import re
 from pathlib import Path
 
-from pipeline.common.curated import SOURCE
-
-#: The pinned file (`python -m pipeline.tools.source_pins fetch`; T1333 moves this reader to `bc/fiss_obstacles`, `bc/dams`, `bc/pscis_crossings`).
-GPKG = "fish_obstacles/fish_obstacles.gpkg"
+#: (T1333) The three fetched source layers the marks are made from, a file each (`SOURCE_LAYERS` names): FISS, WRIS and
+#: PSCIS, in that order. Read through a source tree (`SOURCE`, or `SOURCE.under(dir)`: the tile step's `--source`); a
+#: missing file or layer raises naming its fetch (`tree.require`).
+FISS, DAMS, PSCIS = "fiss_obstacles", "dams", "pscis_crossings"
+LAYERS = (FISS, DAMS, PSCIS)
 
 #: Every type a mark can have. The app's words (`@app/core` obstacles.ts `OBSTACLE_TYPES`) are held equal to this.
 OBSTACLE_TYPES = ("falls", "cascade", "canyon", "velocity", "culvert", "dam")
@@ -245,20 +246,28 @@ def dedupe(fiss: list[dict], dam_lines: list, *, same_m: float = SAME_POINT_M, d
     return kept
 
 
-def build(gpkg: Path, *, show=PSCIS_SHOW, types=PSCIS_TYPES) -> list[dict]:
-    """Every mark, as {obstacle_id, type, name, water, height_m, source, year, lon, lat} (+ barrier, habitat, road,
-    date on PSCIS), sorted by id. `show` / `types`: the PSCIS results and crossing types drawn (a census varies them)."""
+def _read(tree, layer: str):
+    """One of `LAYERS` from `tree` (`tree.require`: the file must exist and hold it, or this raises naming the fetch),
+    held to BC Albers."""
     import geopandas as gpd
+
+    path, name = tree.require(layer)
+    g = gpd.read_file(path, layer=name, engine="pyogrio")
+    if g.crs is None or g.crs.to_epsg() != 3005:
+        raise SystemExit(f"{path} layer {name}: expected EPSG:3005, got {g.crs}")
+    return g
+
+
+def build(source=None, *, show=PSCIS_SHOW, types=PSCIS_TYPES) -> list[dict]:
+    """Every mark, as {obstacle_id, type, name, water, height_m, source, year, lon, lat} (+ barrier, habitat, road,
+    date on PSCIS), sorted by id. `source`: the source tree's directory (None: the configured source root; T1333).
+    `show` / `types`: the PSCIS results and crossing types drawn (a census varies them)."""
     from pyproj import Transformer
 
-    if not Path(gpkg).exists():
-        raise SystemExit(f"{gpkg}: no fish obstacles — restore the pinned file:\n"
-                         "    PYTHONPATH=\"$PWD\" .venv/bin/python -m pipeline.tools.source_pins fetch")
-    f = gpd.read_file(gpkg, layer="fiss", engine="pyogrio")
-    d = gpd.read_file(gpkg, layer="dams", engine="pyogrio")
-    for g in (f, d):
-        if g.crs is None or g.crs.to_epsg() != 3005:
-            raise SystemExit(f"{gpkg}: expected EPSG:3005, got {g.crs}")
+    from pipeline.atlas.fwa import source_tree
+
+    tree = source_tree(source)
+    f, d = _read(tree, FISS), _read(tree, DAMS)
 
     fiss: list[dict] = []
     for n, r in enumerate(f.sort_values("FISH_OBSTACLE_POINT_ID").itertuples(index=False)):
@@ -269,13 +278,7 @@ def build(gpkg: Path, *, show=PSCIS_SHOW, types=PSCIS_TYPES) -> list[dict]:
                      "water": _text(r.GAZETTED_NAME), "height_m": height(r.HEIGHT), "source": "fiss",
                      "year": year_of(r.SURVEY_DATE), "x": r.geometry.x, "y": r.geometry.y, "_n": n})
 
-    import fiona
-    if "pscis" not in set(fiona.listlayers(gpkg)):
-        raise SystemExit(f"{gpkg}: no `pscis` layer — restore the pinned file:\n"
-                         "    PYTHONPATH=\"$PWD\" .venv/bin/python -m pipeline.tools.source_pins fetch")
-    pg = gpd.read_file(gpkg, layer="pscis", engine="pyogrio")
-    if pg.crs is None or pg.crs.to_epsg() != 3005:
-        raise SystemExit(f"{gpkg}: expected EPSG:3005, got {pg.crs}")
+    pg = _read(tree, PSCIS)
     pscis = [m for m in (pscis_record(r) for r in pg.sort_values("STREAM_CROSSING_ID").itertuples(index=False)) if m]
 
     dams = d[d.DAM_OPERATION_CODE.isin(KEEP_DAM["operation"]) & d.DAM_FUNCTION.isin(KEEP_DAM["function"])]
@@ -306,15 +309,16 @@ def build(gpkg: Path, *, show=PSCIS_SHOW, types=PSCIS_TYPES) -> list[dict]:
     return sorted(marks, key=lambda m: m["obstacle_id"])
 
 
-def export_obstacles(out_dir: Path, gpkg: Path | None = None) -> dict:
-    """Write `obstacle.geojsonl` into the tile layer directory. Returns {"obstacle": count}."""
+def export_obstacles(out_dir: Path, source=None) -> dict:
+    """Write `obstacle.geojsonl` into the tile layer directory from the source tree `source` (its directory; None: the
+    configured source root). Returns {"obstacle": count}."""
     from pipeline.deliver.tiles.export import _writer
     from pipeline.deliver.tiles.layers import BY_NAME
     from pipeline.deliver.tiles.names import display
 
     spec = BY_NAME["obstacle"]
     write, close = _writer(Path(out_dir), spec)
-    for m in build(Path(gpkg) if gpkg else SOURCE / GPKG):
+    for m in build(source):
         props = {k: m.get(k) for k in spec.attrs}
         for k in ("name", "water", "road"):
             if props[k]:
@@ -327,7 +331,7 @@ if __name__ == "__main__":                       # a census, no files written
     import collections
     import sys
 
-    got = build(Path(sys.argv[1]) if len(sys.argv) > 1 else SOURCE / GPKG)
+    got = build(sys.argv[1] if len(sys.argv) > 1 else None)     # a source tree's directory (none: the configured)
     print(json.dumps({"marks": len(got),
                       "by_source_type": dict(sorted(collections.Counter(f"{m['source']}:{m['type']}" for m in got).items())),
                       "pscis_barrier": dict(sorted(collections.Counter(m["barrier"] for m in got if m["source"] == "pscis").items())),
