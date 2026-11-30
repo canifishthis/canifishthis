@@ -105,6 +105,15 @@ def test_a_bumped_end_still_takes_a_straight_run_on():
     assert J.refused["turning"] >= 1 and ((400.0, 500.0), (450.0, 500.0)) in _pairs(J)
 
 
+def test_a_join_meets_its_line_on_the_line_s_own_vertex_as_the_surface_keys_it():
+    """Tuya Lake 00224501: numpy's rounding put an end 1 cm off the vertex `sheet_bands` keys (Python's round:
+    6979.005 is 6979.01 to it, 6979.0 to numpy), the join met its line 1 cm short and the deep water leaked through
+    the gap (2.68 % of its line length with one band both sides; 1.35 % keyed alike)."""
+    deep = [(10.0, [(100, 500), (6979.005, 500)]), (10.0, [(7100, 500), (7400, 500)])]
+    J = DB.ring_joins(deep, box(0, 0, 8000, 1000))
+    assert _pairs(J) == {((6979.01, 500.0), (7100.0, 500.0))}
+
+
 def test_the_join_limits_are_ground_metres_divided_by_the_sheet_s_unit():
     """A 300-unit gap on a sheet of 2 m per unit is 600 ground metres: past GAP_CLOSE_M (500 m), not laid; at 1 m per
     unit it is."""
