@@ -130,7 +130,7 @@ def test_the_deliver_key_reads_only_what_deliver_can_read(monkeypatch):
 @pytest.fixture
 def inputs(tmp_path: Path, monkeypatch):
     """The files the deliver step reads from outside the atlas and the corpus, as tmp files."""
-    src = {k: tmp_path / f"{k}.bin" for k in ("gpkg", "stations", "places", "hydat")}
+    src = {k: tmp_path / f"{k.replace(':', '_')}.bin" for k in ("source:fwa", "stations", "places", "hydat")}
     for p in src.values():
         p.write_text("v1")
     clim = tmp_path / "clim.json"
@@ -164,12 +164,20 @@ def test_the_inseason_ends_are_in_the_deliver_key(monkeypatch):
 
 
 def test_a_refreshed_gpkg_changes_the_deliver_key(inputs):
-    """The bundle reads the RAW gpkg (the catchment-area fit, the drainage groups); a fetch that
+    """The bundle reads the RAW FWA file (the catchment-area fit, the drainage groups); a fetch that
     refreshed it left the bundle 'up to date' (F06)."""
     src, _ = inputs
     before = B._sha(B.deliver_sources())
-    src["gpkg"].write_text("v2, refreshed")
+    src["source:fwa"].write_text("v2, refreshed")
     assert B._sha(B.deliver_sources()) != before
+
+
+def test_the_deliver_key_holds_the_file_of_each_source_layer_the_bundle_reads():
+    """(T1333) the FWA's file (`named_watersheds`, `watershed_groups`), one `source:<Source field>` entry, never the
+    one-file gpkg; the other source files by name."""
+    got = B.sources()
+    assert list(got) == ["source:fwa", "stations", "places", "hydat"]
+    assert got["source:fwa"] == Path(B.SOURCE.fwa)
 
 
 def test_a_new_envelope_changes_the_deliver_key_even_at_the_same_size_and_time(inputs):

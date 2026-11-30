@@ -14,9 +14,9 @@ import pytest
 
 from pipeline import build as B
 
-#: the files the three keys stamp, by the name `sources()` / `obstacles_source()` give them
-FILES = {"gpkg": "fwa.gpkg", "stations": "bc_hydrometric_stations.json", "places": "bc_places.json",
-         "hydat": "hydat.sqlite3", "obstacles": "fish_obstacles.gpkg",
+#: the files the three keys stamp, by the name `sources()` / `tiles_sources()` give them (T1333: `source:<field>`)
+FILES = {"source:fwa": "fwa.gpkg", "stations": "bc_hydrometric_stations.json", "places": "bc_places.json",
+         "hydat": "hydat.sqlite3", "source:fiss_obstacles": "fiss_obstacles.gpkg",
          "depth_vectors": "bathymetry_vectors.sha256.json"}
 #: a fixed mtime (ns) for every file, so "a touch" and "the same second" are exact
 T0 = 1_700_000_000_000_000_000
@@ -56,8 +56,10 @@ def keys_in(tmp_path: Path, monkeypatch):
         monkeypatch.setattr(B, "SOURCE", src)
         monkeypatch.setattr(B, "MANIFEST", root / "generated" / "build-manifest.json")
         monkeypatch.setattr(B, "CLIM_PATH", root / "generated" / "clim.json")
-        monkeypatch.setattr(B, "sources", lambda: {k: src / FILES[k] for k in ("gpkg", "stations", "places", "hydat")})
-        monkeypatch.setattr(B, "obstacles_source", lambda: src / FILES["obstacles"])
+        monkeypatch.setattr(B, "sources", lambda: {k: src / FILES[k] for k in ("source:fwa", "stations", "places",
+                                                                                "hydat")})
+        monkeypatch.setattr(B, "tiles_sources", lambda: {k: src / FILES[k] for k in ("source:fiss_obstacles",
+                                                                                      "source:fwa")})
         monkeypatch.setattr(B, "depth_vectors_source", lambda: src / FILES["depth_vectors"])
         build = root / "atlas"
         return {"clim": B.clim_key(), "tiles": B.tiles_key(build), "deliver": B.deliver_sources()}
@@ -98,14 +100,15 @@ def test_a_touch_leaves_the_keys_alike_and_costs_one_rehash(tmp_path, keys_in, m
     real = B.hashlib.file_digest
     monkeypatch.setattr(B.hashlib, "file_digest", lambda f, alg: hashed.append(Path(f.name).name) or real(f, alg))
     assert keys_in(a) == before and hashed == []                    # unchanged: read from the cache, nothing hashed
-    gpkg = a / "source" / FILES["gpkg"]
+    gpkg = a / "source" / FILES["source:fwa"]
     os.utime(gpkg, ns=(T0 + 10**9, T0 + 10**9))                     # touch
     assert keys_in(a) == before
-    assert hashed == [FILES["gpkg"]]                                # one rehash, once (three keys read it)...
-    assert keys_in(a) == before and hashed == [FILES["gpkg"]]       # ...and then it matches
+    assert hashed == [FILES["source:fwa"]]                          # one rehash, once (two keys read it)...
+    assert keys_in(a) == before and hashed == [FILES["source:fwa"]]  # ...and then it matches
 
 
-@pytest.mark.parametrize("which", ["gpkg", "hydat", "stations", "places", "obstacles", "depth_vectors"])
+@pytest.mark.parametrize("which", ["source:fwa", "hydat", "stations", "places", "source:fiss_obstacles",
+                                   "depth_vectors"])
 def test_a_one_byte_change_moves_the_keys(tmp_path, keys_in, which):
     """Same size, and the same whole second (an mtime-in-seconds stamp cannot see it): the bytes move the key."""
     a, _b = _two(tmp_path)
@@ -117,8 +120,8 @@ def test_a_one_byte_change_moves_the_keys(tmp_path, keys_in, which):
     os.utime(p, ns=(T0 + 1, T0 + 1))
     after = keys_in(a)
     moved = {k for k in after if after[k] != before[k]}
-    want = {"gpkg": {"tiles", "deliver"}, "hydat": {"clim", "deliver"}, "stations": {"clim", "deliver"},
-            "places": {"deliver"}, "obstacles": {"tiles"}, "depth_vectors": {"tiles"}}[which]
+    want = {"source:fwa": {"tiles", "deliver"}, "hydat": {"clim", "deliver"}, "stations": {"clim", "deliver"},
+            "places": {"deliver"}, "source:fiss_obstacles": {"tiles"}, "depth_vectors": {"tiles"}}[which]
     assert moved == want
 
 
@@ -154,7 +157,7 @@ def test_an_in_place_edit_at_the_same_size_with_the_mtime_put_back_is_seen(tmp_p
     nanosecond. The hit rule also holds ctime (which `os.utime` cannot put back) and the inode: a new sha."""
     a, _b = _two(tmp_path)
     before = keys_in(a)
-    p = a / "source" / FILES["gpkg"]
+    p = a / "source" / FILES["source:fwa"]
     st = p.stat()
     with p.open("r+b") as f:                                        # in place: same inode
         f.seek(5)

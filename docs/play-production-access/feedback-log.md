@@ -51,6 +51,8 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F50 | 2026-11-26 | email | CT-3 | 0.9.0 Android | The many lines on the zoomed-out map (read as roads) made it hard to tell what everything is | T1200 #4, #5 | open (options as pictures first) | 0.10.0 (pending) |
 | F51 | 2026-11-26 | email | CT-3 | 0.9.0 Android | A water's regulations page is accurate but a lot at first glance; suggested very distinct headings or a slight colour change between sections (less so on a second look) | T890 #4 | open | 0.10.0 (pending) |
 | F52 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Another map app the tester uses is easier on the eyes and shows the water more clearly (but has no labels); the tester finds a lake by scrolling and zooming, not by search | T1200 #6, #7 | open (options as pictures first) | 0.10.0 (pending) |
+| F57 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | Asked for a way to type coordinates to create a spot | T1315 #2 | open | |
+| F58 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | With location off, asked for location only while the app is open (it already is; no line said so) | T1315 #3 | open | |
 
 ## In-app reports (Report a problem)
 
