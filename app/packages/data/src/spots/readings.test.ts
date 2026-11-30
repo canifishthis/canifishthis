@@ -6,7 +6,7 @@
  *   - an hour outside the feed's window is absent, never a neighbour, an interpolation or the day's mean;
  *   - 0 is a reading, absent/null is a blank.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { leadUpDays, setFailureSink } from "@app/core";
 import simRated from "../../dev/spots/sim-rated.json";
 import simPhotos from "../../dev/spots/sim-photos.json";
@@ -17,9 +17,10 @@ import appPromoted from "../../dev/spots/app-promoted.json";
 import { captureSpot, flowHoursIn, FLOW_SAMPLE_SLACK_MS, type WeatherSource } from "./capture";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { weatherDayPending } from "./leadup";
+import { FEED_REACH_MS, flowHoursFillable, refreshSpot } from "./refresh";
 import { visitReadings } from "./readings";
 import { captureVisit, spotOf, visitSpot, withVisit } from "./visits";
-import type { DailyWeather, Spot, SpotWeather, Visit, WeatherSample } from "./model";
+import type { DailyWeather, Spot, SpotWeather, Visit, VisitSpot, WeatherSample } from "./model";
 import type { Aged, SectionId, Series, WaterSource } from "../index";
 
 let reported: string[] = [];
@@ -214,6 +215,7 @@ const weather: WeatherSource = {
                                                            windMaxKph: 5 * i, code: 1, cloudPct: i === 0 ? 0 : 10 * i,
                                                            pressureHpa: i === 6 ? null : 1000 + i })),
 };
+const noSky: WeatherSource = { at: async () => null };
 const base = { at: { lat: 49.0974, lon: -121.9675 }, item: null, section: 1 as SectionId, waterName: "Chilliwack River",
                title: "", weather };
 
@@ -302,3 +304,57 @@ describe("visitReadings on a hand-made record", () => {
   });
 });
 
+
+// ---- a refresh fills an empty hour (lead 2026-11-30: "a refresh fills the hour after a live visit") ---------------
+
+describe("the refresh fills an empty flow hour, never a stored one, never an old visit", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  /** A visit saved at the water at VISITED, complete but for the hour after (nothing else for a refresh to do). */
+  const live = (over: Partial<VisitSpot> = {}): VisitSpot => ({
+    id: "s", visitId: "s", updatedAt: VISITED, lat: 49.1, lon: -121.9, item: null, waterName: null, title: "", about: "",
+    folder: null, createdAt: VISITED, visitedAt: VISITED, notes: "", photos: [], rating: null, clarity: null,
+    reading: null, trace: null, panel: null, weather: SKY,
+    leadUp: { weather: leadUpDays(VISITED).map((date) => ({ date, maxC: 1, minC: 0, precipMm: 0, windMaxKph: 0, code: 0 })),
+              station: null, gauge: null },
+    flowHours: { station: "08MH001", before: { at: stamp(VISITED - HOUR), discharge: 7 },
+                 at: { at: stamp(VISITED), discharge: 8 }, after: null },
+    ...over,
+  });
+  const at = (ms: number) => { vi.useFakeTimers(); vi.setSystemTime(ms); };
+
+  it("the hour after, once it is in the feed: filled from the feed's observation and marked; the stored hours kept", async () => {
+    at(VISITED + 3 * HOUR);
+    const src = source(series(VISITED - 2 * HOUR, VISITED + 2 * HOUR, () => 99));
+    const got = await refreshSpot(live(), noSky, src);
+    expect(got.flowHours).toEqual({ station: "08MH001", before: { at: stamp(VISITED - HOUR), discharge: 7 },
+      at: { at: stamp(VISITED), discharge: 8 }, after: { at: stamp(VISITED + HOUR), discharge: 99 }, backfilled: true });
+    expect(src.asked).toEqual([["08MH001", "72h", "discharge"]]);
+    // a whole spot: written back to that visit
+    const spot = await refreshSpot(spotOf(live()), noSky, src);
+    expect(spot.visits[0]!.flowHours!.after).toEqual({ at: stamp(VISITED + HOUR), discharge: 99 });
+  });
+
+  it("not in the feed yet (or a gap): the same visit back, nothing written", async () => {
+    at(VISITED + 3 * HOUR);
+    const v = live();
+    expect(await refreshSpot(v, noSky, source(series(VISITED - 2 * HOUR, VISITED + 30 * 60_000)))).toBe(v);
+  });
+
+  it("an old visit (no flowHours) is never asked, even saved at the water and still inside the feed's window", async () => {
+    at(VISITED + 3 * HOUR);
+    const { flowHours: _gone, ...old } = live();
+    const src = source(series(VISITED - 2 * HOUR, VISITED + 2 * HOUR));
+    expect(await refreshSpot(old as VisitSpot, noSky, src)).toBe(old);
+    expect(src.asked).toEqual([]);
+  });
+
+  it("an hour not yet passed, or past the feed's reach, is not asked; a full record is not asked", () => {
+    const v = live();
+    expect(flowHoursFillable(v, VISITED + 30 * 60_000)).toBe(false);          // the hour after is still ahead
+    expect(flowHoursFillable(v, VISITED + HOUR)).toBe(true);
+    expect(flowHoursFillable(v, VISITED + HOUR + FEED_REACH_MS)).toBe(true);
+    expect(flowHoursFillable(v, VISITED + HOUR + FEED_REACH_MS + 1)).toBe(false);
+    expect(flowHoursFillable(live({ flowHours: { ...v.flowHours!, after: { at: "x", discharge: 0 } } }), VISITED + 3 * HOUR))
+      .toBe(false);
+  });
+});

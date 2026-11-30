@@ -19,8 +19,8 @@
  */
 import { leadUpDays, now as clockNow } from "@app/core";
 import type { WaterSource } from "../index";
-import type { LeadUp, Spot, VisitSpot } from "./model";
-import type { WeatherSource } from "./capture";
+import type { FlowHours, LeadUp, Spot, Visit, VisitSpot } from "./model";
+import { flowHoursFor, type WeatherSource } from "./capture";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
 import { DAY_FLOW_WORDS, DAY_PANEL_WORDS, LEAD_UP_WORDS } from "./words";
@@ -97,7 +97,7 @@ export async function refreshSpot<S extends Spot | VisitSpot>(spot: S, weather: 
 async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                             feed?: FeedIndex,
                             history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<VisitSpot> {
-  if (!needsRefreshVisit(spot) && !dayFlowAskable(spot)) return spot;
+  if (!needsRefreshVisit(spot) && !dayFlowAskable(spot) && !(source && flowHoursFillable(spot))) return spot;
   let next = spot;
   if (spot.weather === null) {
     // `visitedAt`, never `createdAt`: a spot typed up a week later must be backfilled with
@@ -124,7 +124,45 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
     // for its own day; a reading taken on the trip day is never touched (`needsDayPanel`)
     next = await fillDayPanel(next, { source, ...history });
   }
+  if (source && flowHoursFillable(next)) {
+    // (T1317 B) the hour after a visit saved at the water, which had not happened yet (and any hour the feed had not
+    // published): only an empty cell, only from a real observation
+    const flowHours = await fillFlowHours(next.flowHours!, source, next.visitedAt);
+    if (flowHours !== next.flowHours) next = { ...next, flowHours };
+  }
   return next === spot ? spot : { ...next, updatedAt: clockNow() };
+}
+
+const HOUR_MS = 3600_000;
+/** How far back the feed's live series reaches (the publisher's "72 h fine"): an hour older than this is not asked. */
+export const FEED_REACH_MS = 72 * HOUR_MS;
+
+/**
+ * (T1317 B) Is an hour of the visit's flow still worth asking the live feed for? Only on a visit that HAS `flowHours`
+ * (saved by 0.11.0 or later with at least one hour inside the window): a visit without them — saved before 0.11.0, or
+ * with no hour in the window — cannot be told from the record to have been saved at the water, and is left alone. An
+ * empty hour is asked for once it has passed and while the feed still reaches it; never a stored one.
+ */
+export function flowHoursFillable(v: Pick<Visit, "visitedAt"> & { flowHours?: FlowHours }, now: number = clockNow()): boolean {
+  const fh = v.flowHours;
+  if (!fh) return false;
+  return ([[fh.before, -1], [fh.at, 0], [fh.after, 1]] as const).some(([cell, k]) => {
+    const t = v.visitedAt + k * HOUR_MS;
+    return cell === null && t <= now && now - t <= FEED_REACH_MS;
+  });
+}
+
+/**
+ * (T1317 B) The visit's empty hours filled from the live series, by the capture's own rule (`flowHoursIn`: the nearest
+ * observation within a quarter hour, inside the series' observed span). A stored hour is never overwritten; the same
+ * object back when nothing was learned.
+ */
+async function fillFlowHours(had: FlowHours, source: WaterSource, visitedAt: number): Promise<FlowHours> {
+  const got = await flowHoursFor(source, had.station, visitedAt);
+  if (!got) return had;
+  const before = had.before ?? got.before, at = had.at ?? got.at, after = had.after ?? got.after;
+  if (before === had.before && at === had.at && after === had.after) return had;
+  return { ...had, before, at, after, backfilled: true };
 }
 
 /** The week before, with only its missing halves and days fetched; null when nothing new was learned. */

@@ -142,6 +142,11 @@ export interface FlowHours {
   before: FlowSample | null;
   at: FlowSample | null;
   after: FlowSample | null;
+  /**
+   * An hour was filled in by a refresh after the visit was saved (`./refresh` `fillFlowHours`): typically the hour after
+   * a visit saved at the water, which had not happened yet. Each sample still carries the feed's own time.
+   */
+  backfilled?: true;
 }
 
 /** Where a day's mean sat in the station's envelope: a percentile (0–1), or which side of the envelope it fell off. */
