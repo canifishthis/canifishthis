@@ -13,7 +13,7 @@
  */
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { fitCamera, INFO_MAP_WORDS, type AlongRow } from "@app/core";
+import { fitCamera, INFO_MAP_WORDS, infoMapLock, type AlongRow } from "@app/core";
 import { mapError, type StreamMapModel } from "@app/ui";
 import { ErrorState } from "../ErrorState";
 import { infoMarkColours, reachKeyColours } from "@app/map/colours";
@@ -80,6 +80,8 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
   const shade = reachKeyColours(theme);
   const { ink, paper } = infoMarkColours(theme);
   const showMap = view.map && !!tiles && !!camera;
+  // (owner 2026-11-30) the map is held to this water: a pan or a zoom out stops around it
+  const lock = useMemo(() => (box ? infoMapLock(box) : null), [box]);
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its reach line or numbers
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
@@ -90,7 +92,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
         <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
               style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
           <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls
-                   view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} />
+                   view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
         </View>
       )}
       {showMap && failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-map-failed`} />}

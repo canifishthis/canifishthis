@@ -117,3 +117,22 @@ describe("the layers, coloured by token in every theme", () => {
     });
   }
 });
+
+describe("(T1332, owner's C) a tap on a cluster", () => {
+  const pt = (lon: number, lat: number) => ({ type: "Point", coordinates: [lon, lat] });
+  it("the web's query: the cluster's source from its layer, its id and where it stands; a single mark or no cluster: null", async () => {
+    const { clusterTap } = await import("./info-marks");
+    expect(clusterTap([{ layer: { id: "t1332-info-access-dot" }, properties: { kind: "launch" }, geometry: pt(-125.4, 50.0) },
+                       { layer: { id: "t1332-info-access-cluster" }, properties: { cluster_id: 7, point_count: 4 }, geometry: pt(-125.41, 50.01) }]))
+      .toEqual({ source: INFO_ACCESS_SOURCE, clusterId: 7, lon: -125.41, lat: 50.01 });
+    expect(clusterTap([{ layer: { id: "t1332-info-number-cluster" }, properties: { cluster_id: 2 }, geometry: pt(-124.3, 49.3) }]))
+      .toEqual({ source: INFO_NUMBER_SOURCE, clusterId: 2, lon: -124.3, lat: 49.3 });
+    expect(clusterTap([{ layer: { id: "t1332-info-access-dot" }, properties: { kind: "camp" }, geometry: pt(-125.4, 50.0) }])).toBeNull();
+    expect(clusterTap([])).toBeNull();
+  });
+  it("the phone's query names no layer: the source asked is the one said", async () => {
+    const { clusterTap } = await import("./info-marks");
+    expect(clusterTap([{ properties: { cluster_id: 3 }, geometry: pt(-125, 50) }], INFO_ACCESS_SOURCE))
+      .toEqual({ source: INFO_ACCESS_SOURCE, clusterId: 3, lon: -125, lat: 50 });
+  });
+});

@@ -40,7 +40,7 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, pix
                              copy: copyData, circles: { data: circleJson, layers: circleLook },
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
-                             info }: EngineViewProps) {
+                             info, lockTo }: EngineViewProps) {
   const binding = bindingRefs(refs);
   return (
     <MLMap
@@ -78,7 +78,7 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, pix
       onDidFailLoadingMap={onFail}
     >
       <Camera ref={binding.camera} initialViewState={initial} minZoom={MIN_ZOOM} maxZoom={CAMERA_MAX_ZOOM}
-              maxBounds={MAX_BOUNDS} />
+              maxBounds={(lockTo ?? MAX_BOUNDS) as never} />
       <VectorSource id="atlas" ref={atlasAttached}>
         <HeldLabels store={hold} ids={adopted.atlas} now={heldNow.atlas} />
       </VectorSource>
@@ -131,12 +131,12 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, pix
       <GeoJSONSource id={INFO_REACH_SOURCE} data={info.reach.data as never}>
         {info.reach.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
       </GeoJSONSource>
-      <GeoJSONSource id={INFO_NUMBER_SOURCE} data={info.numbers.data as never} cluster={info.numbers.cluster.cluster}
+      <GeoJSONSource ref={info.numbers.source as never} id={INFO_NUMBER_SOURCE} data={info.numbers.data as never} cluster={info.numbers.cluster.cluster}
                      clusterRadius={info.numbers.cluster.clusterRadius} clusterMaxZoom={info.numbers.cluster.clusterMaxZoom}
                      clusterProperties={info.numbers.cluster.clusterProperties as never}>
         {info.numbers.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
       </GeoJSONSource>
-      <GeoJSONSource id={INFO_ACCESS_SOURCE} data={info.access.data as never} cluster={info.access.cluster.cluster}
+      <GeoJSONSource ref={info.access.source as never} id={INFO_ACCESS_SOURCE} data={info.access.data as never} cluster={info.access.cluster.cluster}
                      clusterRadius={info.access.cluster.clusterRadius} clusterMaxZoom={info.access.cluster.clusterMaxZoom}
                      clusterProperties={info.access.cluster.clusterProperties as never}>
         {info.access.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}

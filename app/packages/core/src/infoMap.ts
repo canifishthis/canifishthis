@@ -56,25 +56,6 @@ export const accessNeedsOsmCredit = (points: readonly AccessPoint[] | null): boo
 
 // ---- the cluster badge, as the map composes it -------------------------------------------------------------------------
 
-/** A kind's noun, one and many, read off its count words ("1 launch" / "2 launches"), so the badge is the core's words. */
-const nounOf = (k: AccessKind, n: 1 | 2): string => AW.count[k](n).replace(/^\d+ /, "");
-
-/**
- * THE CLUSTER BADGE'S WORDS AS A MAP EXPRESSION, so MapLibre writes on each cluster exactly what `accessClusterWords` says of
- * its sums (`ACCESS_CLUSTER_PROPERTIES`): "3 launches · 1 campground", the kinds in order, the separator only between two.
- * Plain JSON (no map import); `@app/map` `info-marks.test.ts` evaluates it against `accessClusterWords`.
- */
-export function accessClusterText(): unknown[] {
-  const n = (k: AccessKind) => ["coalesce", ["get", ACCESS_CLUSTER_COUNT[k]], 0];
-  const parts = ACCESS_KINDS.map((k, i) => {
-    const earlier = ACCESS_KINDS.slice(0, i).map((e) => [">", n(e), 0]);
-    const sep = earlier.length ? ["case", ["any", ...earlier], AW.sep, ""] : "";
-    return ["case", [">", n(k), 0],
-            ["concat", sep, ["to-string", n(k)], " ", ["case", ["==", n(k), 1], nounOf(k, 1), nounOf(k, 2)]], ""];
-  });
-  return ["concat", ...parts];
-}
-
 /** A cluster's letters (the icons its badge draws: "BC"), as a map expression over the same sums. */
 export function accessClusterLetters(): unknown[] {
   return ["concat", ...ACCESS_KINDS.map((k) => ["case", [">", ["coalesce", ["get", ACCESS_CLUSTER_COUNT[k]], 0], 0], ACCESS_LETTER[k], ""])];
@@ -143,4 +124,16 @@ export function streamMapView(facts: WaterFactsOf | null, o: { readonly stem: St
   const reach = o.stem ? reachDraw(facts.reach, o.stem) : null;
   const marks = (along?.rows ?? []).flatMap((r) => (r.at ? [{ n: r.n, at: r.at }] : []));
   return { noun, reach, words, along, marks, map: reach !== null || marks.length > 0, modelled: INFO_CARD_WORDS.modelled };
+}
+
+/**
+ * (T1332, owner 2026-11-30: "lock the bbox of the map around the waterbody") THE BOX AN INFO CARD'S MAP IS HELD TO: the
+ * water's box [w, s, e, n] with half its span again on every side (at least `MIN_LOCK_PAD` degrees), so the card's first,
+ * fitted view lies inside it and a pan or a zoom out never leaves the water.
+ */
+export const MIN_LOCK_PAD = 0.01;
+export function infoMapLock(box: readonly [number, number, number, number]): readonly [number, number, number, number] {
+  const [w, s, e, n] = box;
+  const px = Math.max((e - w) / 2, MIN_LOCK_PAD), py = Math.max((n - s) / 2, MIN_LOCK_PAD);
+  return [w - px, Math.max(s - py, -85), e + px, Math.min(n + py, 85)];
 }

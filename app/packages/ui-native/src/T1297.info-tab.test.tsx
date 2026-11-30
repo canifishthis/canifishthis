@@ -18,11 +18,12 @@ import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "./theme";
 
 type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean;
-              info?: { access: readonly { kind: string }[] | null } | null; onError?: (e: Error) => void };
+              info?: { access: readonly { kind: string }[] | null } | null; onError?: (e: Error) => void; lockTo?: unknown };
 vi.mock("./MiniMap", () => ({
   MiniMap: (p: Stub) => (
     <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare, chip: p.creditsChip })}</Text>
       {p.info?.access && <Text testID="mini-map-access">{p.info.access.map((a) => a.kind).join(",")}</Text>}
+      <Text testID="mini-map-lock">{JSON.stringify(p.lockTo ?? null)}</Text>
       <Text testID="mini-map-fail" onPress={() => p.onError?.(new Error("tiles: refused"))}>fail</Text></View>
   ),
 }));
@@ -78,6 +79,11 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     cleanup();
     mount(source("stream", [12], null));
     expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
+  });
+  it("(T1332, owner) the pinned map is held to the lake: its box with half its span again each side", async () => {
+    mount(source("lake", [12]));
+    const [w, s, e, n] = JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!) as number[];
+    [w, s, e, n].forEach((v, i) => expect(v).toBeCloseTo([-122.6, 49.25, -122.2, 49.45][i]!, 9));
   });
   it("Show on map hands over the water's box", async () => {
     const seen: unknown[] = [];

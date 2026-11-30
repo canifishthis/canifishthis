@@ -118,3 +118,12 @@ describe("the stream's numbers, clustered", () => {
     expect(streamMarkRange(5, 5)).toBe("5");
   });
 });
+
+describe("(T1332, owner) an Info card's map is held to its water", () => {
+  it("the water's box with half its span again each side; a tiny water at least 0.01 degrees", async () => {
+    const { infoMapLock } = await import("./infoMap");
+    const near = (got: readonly number[], want: number[]) => got.forEach((v, i) => expect(v).toBeCloseTo(want[i]!, 9));
+    near(infoMapLock([-125.6, 50.0, -125.4, 50.1]), [-125.7, 49.95, -125.3, 50.15]);
+    near(infoMapLock([-122.3, 49.30, -122.299, 49.3005]), [-122.31, 49.29, -122.289, 49.3105]);
+  });
+});

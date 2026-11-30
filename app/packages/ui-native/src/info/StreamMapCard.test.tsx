@@ -12,8 +12,9 @@ import type { StreamMapModel } from "@app/ui";
 import { LIGHT } from "../theme";
 
 vi.mock("../MiniMap", () => ({
-  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[] }; height?: number; bare?: boolean; creditsChip?: boolean; onError?: (e: Error) => void }) => (
+  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[] }; height?: number; bare?: boolean; creditsChip?: boolean; onError?: (e: Error) => void; lockTo?: unknown }) => (
     <View><Text testID="mini-map">{JSON.stringify({ info: p.info, water: p.waterLine?.sections, height: p.height, bare: p.bare, chip: p.creditsChip })}</Text>
+      <Text testID="mini-map-lock">{JSON.stringify(p.lockTo ?? null)}</Text>
       <Text testID="mini-map-fail" onPress={() => p.onError?.(new Error("info marks: lines refused"))}>fail</Text></View>
   ),
 }));
@@ -109,5 +110,13 @@ describe("(T1332 review, W46) a failure of the card's map", () => {
     expect(screen.getByTestId("stream-map-card-map-failed").textContent).toBe("Part of this map could not be drawn. That is a fault, not missing data.");
     expect(reported).toEqual(["info marks: lines refused"]);
     expect(screen.getByTestId("stream-map-card-along")).toBeTruthy();
+  });
+});
+
+describe("(T1332, owner) the card's map is held to its water", () => {
+  it("handed the water's box with half its span again each side", () => {
+    render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} />);
+    const [w, s, e, n] = JSON.parse(screen.getByTestId("mini-map-lock").textContent!) as number[];
+    [w, s, e, n].forEach((v, i) => expect(v).toBeCloseTo([-124.77, 49.135, -124.09, 49.395][i]!, 9));
   });
 });

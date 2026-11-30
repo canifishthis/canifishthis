@@ -101,3 +101,7 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [x] 2026-11-30 — Info tab pictures (claude.ai/artifact/JDQPoL1s52532ofanigXuM) and the new words; cluster words ran off
   the map on Chehalis → "C: no words on clusters" (2026-11-30): the pictures and words as shown; a cluster is its letters
   badge alone, and a tap on it zooms in until the marks separate.
+- [x] 2026-11-30 — Owner on the pictures: "it should also lock the bbox of the map around the waterbody here" (2026-11-30):
+  an Info card's map is held to its water (the box with half its span again each side, core `infoMapLock`, `MapProps.lockTo`).
+  "why is everything satellite? should default not satellite": the default is Map (works offline); the test browser had a
+  saved Satellite pick, so the pictures were retaken on Map.

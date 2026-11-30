@@ -11,7 +11,8 @@
  * (`AccessPointsRow`): one shape, typed once (AGENTS 40).
  *
  * The cluster's counts are MapLibre's: `ACCESS_CLUSTER_PROPERTIES` (plain JSON expressions, no map import) sums each
- * kind per cluster; `accessClusterWords` words a cluster from those sums.
+ * kind per cluster, and the badge wears the letters of the kinds in it ("BC"). (Owner 2026-11-30, "C: no words on
+ * clusters": the words beside a cluster ran off the map; a tap on a cluster zooms in until its marks separate.)
  */
 import { INFO_CARD_WORDS } from "./infoWords";
 import type { AccessPointsRow } from "./waterFacts.generated";
@@ -78,12 +79,6 @@ export type AccessClusterCounts = Partial<Readonly<Record<"launches" | "docks" |
 /** The kinds a cluster holds, in order: the icons its badge draws. */
 export function accessClusterKinds(c: AccessClusterCounts): AccessKind[] {
   return ACCESS_KINDS.filter((k) => (c[ACCESS_CLUSTER_COUNT[k] as keyof AccessClusterCounts] ?? 0) > 0);
-}
-
-/** A cluster's badge: what is in it, "3 launches · 1 campground". */
-export function accessClusterWords(c: AccessClusterCounts): string {
-  return accessClusterKinds(c)
-    .map((k) => AW.count[k](c[ACCESS_CLUSTER_COUNT[k] as keyof AccessClusterCounts]!)).join(AW.sep);
 }
 
 /** One mark in words (its name, what it is, a campground's sites; † for an OSM mark): "Brewster Lake · campground · 40 sites". */

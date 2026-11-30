@@ -92,6 +92,8 @@ export interface EngineViewProps {
   /** How many zooms below the shown one are also loaded, as placeholders; -1 is the engine's own. */
   prefetchDelta: number;
   initial: { center: [number, number]; zoom: number };
+  /** (T1332) the camera's bounds [w, s, e, n] (an Info card's water, `MapProps.lockTo`); null: the province's */
+  lockTo: readonly [number, number, number, number] | null;
   onPress(e: EnginePress): void;
   onTapUp?: (e: EnginePress) => void;
   onLongPress?: (e: EnginePress) => void;
@@ -119,9 +121,13 @@ export interface EngineViewProps {
   pins: { data: unknown; layer: unknown };
   spots: { data: unknown; layers: Layers };
   marks: { data: unknown; layers: Layers };
-  /** (T1332) the Info card's marks: the reach line, the numbers, and the access marks in a clustered source */
-  info: { reach: { data: unknown; layers: Layers }; numbers: { data: unknown; layers: Layers; cluster: EngineCluster };
-          access: { data: unknown; layers: Layers; cluster: EngineCluster } };
+  /** (T1332) the Info card's marks: the reach line, the numbers, and the access marks in a clustered source; each clustered
+   *  source's handle (`source`), asked how far to zoom in for a tapped cluster to split (owner 2026-11-30, C) */
+  info: { reach: { data: unknown; layers: Layers }; numbers: { data: unknown; layers: Layers; cluster: EngineCluster; source: RefObject<ClusterSource | null> };
+          access: { data: unknown; layers: Layers; cluster: EngineCluster; source: RefObject<ClusterSource | null> } };
 }
+
+/** A clustered source's handle: the zoom at which a cluster splits (the binding's `GeoJSONSourceRef`). */
+export interface ClusterSource { getClusterExpansionZoom(clusterId: number): Promise<number> }
 
 export { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs } from "./maplibre";

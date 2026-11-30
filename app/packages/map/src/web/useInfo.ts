@@ -8,8 +8,8 @@
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
-import { ACCESS_CLUSTER, EMPTY_INFO, NUMBER_CLUSTER, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData, infoLayers,
-         infoOverlay, type InfoCollection } from "../info-marks";
+import { ACCESS_CLUSTER, EMPTY_INFO, NUMBER_CLUSTER, INFO_ACCESS_SOURCE, INFO_CLUSTER_LAYERS, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData,
+         clusterTap, infoLayers, infoOverlay, type InfoCollection } from "../info-marks";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
 
@@ -69,6 +69,27 @@ export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<
       put(m, INFO_NUMBER_SOURCE, lines.current.numbers, L.numbers, NUMBER_CLUSTER);
     });
   }, [theme, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // (owner 2026-11-30, C) A TAP ON A CLUSTER zooms in to where it splits: the source's own expansion zoom, on the cluster
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const onClick = (e: maplibregl.MapMouseEvent) => {
+      // only a map with Info marks asks (the browse map's taps are never slowed or touched)
+      const i = infoNow.current;
+      if (!i || (!i.marks.length && !i.access?.length)) return;
+      const layers = Object.keys(INFO_CLUSTER_LAYERS).filter((id) => m.getLayer(id));
+      if (!layers.length) return;
+      const hit = clusterTap(m.queryRenderedFeatures(e.point, { layers }) as never);
+      if (!hit) return;
+      const src = m.getSource(hit.source) as maplibregl.GeoJSONSource | undefined;
+      if (!src) return;
+      src.getClusterExpansionZoom(hit.clusterId)
+        .then((zoom) => m.easeTo({ center: [hit.lon, hit.lat], zoom }))
+        .catch((err: unknown) => onError?.(err instanceof Error ? err : new Error(String(err))));
+    };
+    m.on("click", onClick);
+    return () => { m.off("click", onClick); };
+  }, [map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
   // THE ACCESS MARKS: their own clustered source, now
   useEffect(() => {
     const m = map.current;

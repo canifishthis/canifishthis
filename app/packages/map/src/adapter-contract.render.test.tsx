@@ -64,6 +64,8 @@ class FakeGl {
   isStyleLoaded() { return web.tilesIn; }
   getStyle() { return this.style; }
   getLayer(id: string) { return this.style.layers.find((l) => l.id === id); }
+  /** (T1332) a map held to a water's box (`lockTo`) */
+  setMaxBounds(b: unknown) { log.push(`bounds ${JSON.stringify(b)}`); return this; }
   getSource(id: string) { return { setData: (d: unknown) => { web.data[id] = d; } }; }
   /** (T317) the point marks' runtime sources and layers, over the style's */
   addSource(id: string, s: { data: unknown }) { web.data[id] = s.data; this.style.sources[id] = s; }
@@ -346,6 +348,19 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     expect([b.textContent, screen.getByLabelText("Boundary: Slesse").textContent]).toEqual(["Tamihi Rapids Bridge", ""]);
     fireEvent.click(screen.getByLabelText("Boundary: Slesse"));
     expect(press.mock.calls).toEqual([[1]]);
+  });
+
+  it("(T1332, owner) `lockTo` holds the camera to the water's box; a map without it keeps the province's", async () => {
+    const r = render(<P.Map {...base({ data: undefined, lockTo: [-125.7, 49.95, -125.3, 50.15] })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    if (platform === "native") expect(native.camera!.maxBounds).toEqual([-125.7, 49.95, -125.3, 50.15]);
+    else await waitFor(() => expect(log).toContain("bounds [[-125.7,49.95],[-125.3,50.15]]"));
+    r.unmount();
+    log.length = 0;
+    render(<P.Map {...base({ data: undefined })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    if (platform === "native") expect(native.camera!.maxBounds).not.toEqual([-125.7, 49.95, -125.3, 50.15]);
+    else expect(log.filter((l) => l.startsWith("bounds"))).toEqual([]);
   });
 
   it("a tap asks a 24 px box, streams first, and answers the section as a number (Android sends a string)", async () => {

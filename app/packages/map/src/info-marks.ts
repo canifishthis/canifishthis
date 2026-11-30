@@ -2,8 +2,9 @@
  * (T1332 stage C: R3 + M2, owner 2026-11-30) THE INFO CARD'S MAP MARKS: a stream's sea-run reach line (dark where salmon
  * and steelhead both get, light and dashed where only the farther fish goes on), its "Along the river" numbers standing
  * where they are, and a lake's access marks (boat launch, dock, marina, campground) CLUSTERED by MapLibre so they never
- * overlap (owner: "make the icons like on brewster lake not overlap all weird"): a cluster wears its kinds' letters and
- * says what is in it ("3 launches · 1 campground", @app/core `accessClusterText`, the words `accessClusterWords` says).
+ * overlap (owner: "make the icons like on brewster lake not overlap all weird"): a cluster wears its kinds' letters ("BC")
+ * and no words (owner 2026-11-30, "C: no words on clusters": they ran off the map); a TAP on a cluster, of access marks or
+ * of numbers, zooms the map in to where it splits (`clusterTap`, then the source's own expansion zoom, on both maps).
  *
  * RUNTIME GEOJSON, like the route overlay and the boundary marks (`trace-overlay.ts`, `point-marks.ts`): what they draw is
  * one water's, handed in by the screen, never a tile layer, so they are not in `layers.source.json` (whose layers are the
@@ -13,7 +14,7 @@
  * Platform-free (both maps read it): the sources' data and options, and the layers' specs. The web adds them at run time
  * (`web/useInfo.ts`); the phone mounts them as `GeoJSONSource` + `Layer` (`native/maplibre/View.tsx`).
  */
-import { ACCESS_CLUSTER_PROPERTIES, accessClusterLetters, accessClusterText, accessFeatures, accessMarkLetter,
+import { ACCESS_CLUSTER_PROPERTIES, accessClusterLetters, accessFeatures, accessMarkLetter,
          STREAM_MARK_CLUSTER_PROPERTIES, streamMarkClusterText, type AccessPoint, type ReachDraw, type Stem, type StreamMark } from "@app/core";
 import { colour } from "./chrome";
 import { joinPieces, orientStem, pointAlong, sliceParts } from "./info-geometry";
@@ -119,7 +120,6 @@ const FONT = ["Noto Sans Medium"];
 /** Text sizes, px: the owner reads the card with bad eyes in mind, so never under 12. */
 export const INFO_NUMBER_TEXT = 13;
 export const INFO_LETTER_TEXT = 13;
-export const INFO_WORDS_TEXT = 13;
 
 export interface InfoLook {
   reach: { id: string; type: "line"; source: string; filter?: unknown; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
@@ -170,12 +170,36 @@ export function infoLayers(theme: string): InfoLook {
         layout: { "text-field": accessClusterLetters(), "text-font": FONT, "text-size": INFO_LETTER_TEXT,
                   "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": paper } },
-      // what is in it, beside the badge: on whichever side is free, always drawn (a cluster unnamed would be a guess)
-      { id: "t1332-info-access-cluster-words", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        layout: { "text-field": accessClusterText(), "text-font": FONT, "text-size": INFO_WORDS_TEXT,
-                  "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.35,
-                  "text-justify": "auto", "text-max-width": 14, "text-allow-overlap": true },
-        paint: { "text-color": ink, "text-halo-color": paper, "text-halo-width": 2 } },
     ],
   };
+}
+
+// ---- a tap on a cluster -------------------------------------------------------------------------------------------------
+
+/** The cluster badges' layers, each with its source: a tap on one zooms in to where it splits (owner 2026-11-30, C). */
+export const INFO_CLUSTER_LAYERS: Readonly<Record<string, string>> = {
+  "t1332-info-access-cluster": INFO_ACCESS_SOURCE,
+  "t1332-info-number-cluster": INFO_NUMBER_SOURCE,
+};
+
+/** A rendered feature as both maps hand one back from a query (web `queryRenderedFeatures`, the phone's binding). */
+interface Rendered {
+  readonly layer?: { readonly id?: string };
+  readonly properties?: Record<string, unknown> | null;
+  readonly geometry?: unknown;
+}
+
+/** The cluster a tap hit, from the features under it (the cluster badges' layers only): its source, its id and where it
+ *  stands; null when the tap is on no cluster. A phone's query does not say the layer: there `source` names the one asked. */
+export function clusterTap(features: readonly Rendered[], source?: string):
+    { readonly source: string; readonly clusterId: number; readonly lon: number; readonly lat: number } | null {
+  for (const f of features) {
+    const src = source ?? (f.layer?.id ? INFO_CLUSTER_LAYERS[f.layer.id] : undefined);
+    const id = f.properties?.cluster_id;
+    const g = f.geometry as { readonly type?: string; readonly coordinates?: unknown } | null | undefined;
+    const c = g?.type === "Point" && Array.isArray(g.coordinates) ? g.coordinates as readonly unknown[] : null;
+    if (src && typeof id === "number" && c && typeof c[0] === "number" && typeof c[1] === "number")
+      return { source: src, clusterId: id, lon: c[0], lat: c[1] };
+  }
+  return null;
 }

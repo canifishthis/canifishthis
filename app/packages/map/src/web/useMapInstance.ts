@@ -24,7 +24,7 @@ import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./r
 import type { WebMapRefs } from "./refs";
 
 type Made = Pick<MapProps, "at" | "theme" | "modes" | "gauges" | "initial" | "bare" | "zoomControls" | "onError"
-                          | "onImageryError">;
+                          | "onImageryError" | "lockTo">;
 
 /**
  * (T1005, T1252) A failure of the BROWSER or the SITE — no WebGL, GL's worker file missing — meets every map on the page
@@ -50,7 +50,7 @@ function reportWorkerOnce(e: Error, onError: MapProps["onError"]): void {
 }
 
 export function useMapInstance(refs: WebMapRefs,
-                               { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError }: Made,
+                               { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }: Made,
                                /** (T1005) told when this browser cannot draw a map (no WebGL): the map says so */
                                onUnavailable?: (why: MapUnavailableReason | null) => void) {
   const { host, map, renderer, adapter, copy, colouring, pill, refit } = refs;
@@ -61,6 +61,16 @@ export function useMapInstance(refs: WebMapRefs,
   // `theme` would repaint the pill in the theme the map was built with after every light / dark / cvd switch
   const themeNow = useRef(theme);
   themeNow.current = theme;
+  // (T1332, owner 2026-11-30) A MAP HELD TO ITS WATER (`lockTo`, an Info card's): the camera's bounds are that box, else the
+  // province's (`CAMERA_BOUNDS`, set at construction); set again when the water changes
+  const lockKey = lockTo ? lockTo.join(",") : "";
+  const locked = useRef(false);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || (!lockTo && !locked.current)) return;   // a map never held keeps the bounds it was made with
+    locked.current = !!lockTo;
+    m.setMaxBounds((lockTo ? [[lockTo[0], lockTo[1]], [lockTo[2], lockTo[3]]] : CAMERA_BOUNDS) as unknown as maplibregl.LngLatBoundsLike);
+  }, [lockKey, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = host.current;
     if (!el) return;

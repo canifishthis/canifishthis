@@ -20,7 +20,7 @@
  */
 import { useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoTiles, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
+import { waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapLock, infoTiles, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import type { Horizon, PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -228,6 +228,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const lakeMap = waterKind === "lake" && lakeGetsPinnedMap({ charted: chart !== null, access });
   const box = useWaterBox(source, lakeMap ? item : null);
   const mapCamera = useMemo(() => (box ? fitCamera(box, 15, 340, DEPTH_MAP_HEIGHT, 24) : null), [box]);
+  // (owner 2026-11-30) the pinned map is held to the lake: a pan or a zoom out stops around it
+  const mapLock = useMemo(() => (box ? infoMapLock(box) : null), [box]);
   // (T1332 U-map, M2 + R3) A STREAM'S MAP CARD: its sea-run reach and what is along it, on the release's own lines
   const lines = useReleaseLines(loader);
   const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null });
@@ -287,7 +289,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
       {pinned && (
         <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
                   label={chart ? W.map : INFO_MAP_WORDS.lakeAccessMap}
-                  sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access} />
+                  sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
+                  lockTo={mapLock} />
       )}
       <ScrollView testID="water-info" contentContainerStyle={{ flexGrow: 1 }}>
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}

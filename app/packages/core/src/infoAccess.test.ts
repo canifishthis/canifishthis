@@ -3,7 +3,7 @@
  * The points are literals of the agreed `access_points` shape (lane D builds the table after PR #473).
  */
 import { describe, expect, it } from "vitest";
-import { ACCESS_CLUSTER_PROPERTIES, accessClusterKinds, accessClusterWords, accessFeatures, accessLegend, accessMarkWords,
+import { ACCESS_CLUSTER_PROPERTIES, accessClusterKinds, accessFeatures, accessLegend, accessMarkWords,
          type AccessPoint } from "./infoAccess";
 
 const BREWSTER: AccessPoint[] = [
@@ -37,9 +37,6 @@ describe("access marks", () => {
   });
 
   it("a cluster's badge says what is in it, in the kinds' order", () => {
-    expect(accessClusterWords({ launches: 3, camps: 1 })).toBe("3 launches · 1 campground");
-    expect(accessClusterWords({ launches: 1, docks: 2, marinas: 1, camps: 2 })).toBe("1 launch · 2 docks · 1 marina · 2 campgrounds");
-    expect(accessClusterWords({ launches: 0, docks: 1 })).toBe("1 dock");
     expect(accessClusterKinds({ launches: 3, camps: 1 })).toEqual(["launch", "camp"]);
   });
 

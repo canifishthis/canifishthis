@@ -1,13 +1,12 @@
 /**
  * (T1332 M2 + R3) THE INFO CARD'S MAP MARKS, ASKED OF MAPLIBRE ITSELF: their sources and layers validate under the
  * renderer's own style spec (as `style-spec.test.ts` asks of the generated style), and a cluster's badge, composed BY the
- * map from its sums, says exactly what @app/core `accessClusterWords` says (AGENTS 33: the whole string), its letters and a
- * single mark's letter likewise.
+ * map from its sums, wears exactly the letters of the kinds in it (AGENTS 33: the whole string), a single mark its own;
+ * no layer writes words beside a cluster (owner 2026-11-30, "C: no words on clusters").
  */
 import { describe, expect, it } from "vitest";
 import { expression, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
-import { accessClusterLetters, accessClusterText, accessClusterWords, accessMarkLetter, streamMarkClusterText, streamMarkRange,
-         type AccessClusterCounts } from "@app/core";
+import { accessClusterLetters, accessMarkLetter, streamMarkClusterText, streamMarkRange, type AccessClusterCounts } from "@app/core";
 import { ACCESS_CLUSTER, NUMBER_CLUSTER, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, infoLayers } from "../packages/map/src/info-marks";
 
 const empty = { type: "FeatureCollection", features: [] };
@@ -39,14 +38,16 @@ describe("a cluster's badge, as the map writes it", () => {
     { launches: 3, camps: 1 }, { launches: 1 }, { camps: 2 }, { docks: 1, marinas: 1 }, { launches: 2, docks: 1, marinas: 3, camps: 1 },
     { marinas: 1, camps: 1 },
   ];
-  for (const c of cases)
-    it(`${JSON.stringify(c)}: "${accessClusterWords(c)}"`, () => {
-      expect(evaluate(accessClusterText(), { ...c, point_count: 2 })).toBe(accessClusterWords(c));
-    });
+  const letters = ["BC", "B", "C", "DM", "BDMC", "MC"];
+  cases.forEach((c, i) =>
+    it(`${JSON.stringify(c)}: "${letters[i]}"`, () => {
+      expect(evaluate(accessClusterLetters(), { ...c, point_count: 2 })).toBe(letters[i]);
+    }));
 
-  it("the looks' Brewster badge, whole", () => {
-    expect(evaluate(accessClusterText(), { launches: 3, camps: 1 })).toBe("3 launches · 1 campground");
-    expect(evaluate(accessClusterLetters(), { launches: 3, camps: 1 })).toBe("BC");
+  it("no layer writes words beside a cluster: its badge is its letters alone", () => {
+    for (const theme of ["light", "dark"])
+      expect(infoLayers(theme).access.filter((l) => l.type === "symbol").map((l) => l.id))
+        .toEqual(["t1332-info-access-letter", "t1332-info-access-cluster-letters"]);
   });
 
   it("a single mark's letter by its kind", () => {
