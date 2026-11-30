@@ -151,7 +151,7 @@ export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
     // S1: the seven days before the visit — daily weather and the station's daily means.
     leadUpFor(source, input.weather, at, lead, leadUpDays(visitedAt), input.feed),
     // (T1317 B) the hour before, at and after the visit, only where the live feed still holds them
-    flowHoursFor(source, lead, visitedAt),
+    flowHoursFor(source, lead, visitedAt, now),
   ]);
 
   const id = input.id?.() ?? `spot_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -216,19 +216,28 @@ export function flowHoursIn(series: Pick<Series, "at" | "values" | "parameter"> 
   return before || at || after ? { station, before, at, after } : null;
 }
 
+/** How far back the feed's live series reaches (the publisher's "72 h fine"): an hour older than this is never in it. */
+export const FEED_REACH_MS = 72 * HOUR_MS;
+
 /**
- * (T1317 B) The lead station's flow around the visit, from the live feed's series (`flowHoursIn`). Null with no station,
- * nothing in the window, or the series not readable (offline: `fastPorts` answers null): a visit must save, and a
- * missing hour is a blank cell, said as such.
+ * (T1317 B) The lead station's flow around the visit, from the live feed's series (`flowHoursIn`).
+ *
+ * (T1317 review) WHILE THE FEED CAN STILL HOLD THE VISIT'S HOURS (the hour after no older than `FEED_REACH_MS`), the
+ * answer is always kept, empty hours and all: a visit saved at the water has no hour after yet and often no hour at
+ * either (the feed lags its stations), and a read that failed, timed out or found nothing leaves the same empty hours —
+ * a refresh fills each once the feed holds it (`./refresh`). Null only with no station, or a visit older than that.
  */
-export async function flowHoursFor(source: WaterSource, station: string | null, visitedAt: number): Promise<FlowHours | null> {
+export async function flowHoursFor(source: WaterSource, station: string | null, visitedAt: number,
+                                   now: number = clockNow()): Promise<FlowHours | null> {
   if (!station) return null;
+  const empty: FlowHours = { station, before: null, at: null, after: null };
+  const reachable = now - (visitedAt + HOUR_MS) <= FEED_REACH_MS;
   try {
     const got = await source.gaugeSeries(station as StationId, "72h", "discharge");
-    return flowHoursIn(got?.value ?? null, station, visitedAt);
+    return flowHoursIn(got?.value ?? null, station, visitedAt) ?? (reachable ? empty : null);
   } catch (e) {
-    reportFailure(e);   // (T368 Q7) reported unless offline; the visit saves without the hours
-    return null;
+    reportFailure(e);   // (T368 Q7) reported unless offline; the visit saves, its hours left for a refresh
+    return reachable ? empty : null;
   }
 }
 

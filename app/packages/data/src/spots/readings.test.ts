@@ -14,10 +14,12 @@ import simCaptured from "../../dev/spots/sim-captured.json";
 import appOne from "../../dev/spots/app-one.json";
 import appThree from "../../dev/spots/app-three.json";
 import appPromoted from "../../dev/spots/app-promoted.json";
-import { captureSpot, flowHoursIn, FLOW_SAMPLE_SLACK_MS, type WeatherSource } from "./capture";
+import { captureSpot, FEED_REACH_MS, flowHoursIn, FLOW_SAMPLE_SLACK_MS, type WeatherSource } from "./capture";
+import { fastPorts } from "./fastFail";
+import { windowHours } from "./weather";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { weatherDayPending } from "./leadup";
-import { FEED_REACH_MS, flowHoursFillable, refreshSpot } from "./refresh";
+import { flowHoursFillable, needsRefresh, refreshSpot, spotWantsRefresh, windowFillable } from "./refresh";
 import { visitReadings } from "./readings";
 import { captureVisit, spotOf, visitSpot, withVisit } from "./visits";
 import type { DailyWeather, Spot, SpotWeather, Visit, VisitSpot, WeatherSample } from "./model";
@@ -248,19 +250,43 @@ describe("a new visit carries the new readings, through the store, and reads the
     const src = source(series(VISITED - 72 * HOUR, VISITED));
     const v = await captureSpot({ ...base, source: src, now: VISITED, visitedAt: VISITED - 5 * 86_400_000 });
     expect("flowHours" in v).toBe(false);
+    // the hour after just inside the feed's reach: kept (empty) for a refresh; just past it: nothing
+    const edge = (ago: number) => captureSpot({ ...base, source: source(null), now: VISITED, visitedAt: VISITED - ago });
+    expect((await edge(FEED_REACH_MS + HOUR)).flowHours).toEqual({ station: "08MH001", before: null, at: null, after: null });
+    expect("flowHours" in await edge(FEED_REACH_MS + HOUR + 1)).toBe(false);
     const r = visitReadings(v);
     expect([r.flow.before, r.flow.at, r.flow.after]).toEqual([null, null, null]);
   });
 
-  it("offline, or the series not readable: the visit saves, with no hours", async () => {
+  it("offline, the series not readable, or nothing in it yet: the visit saves with EMPTY hours, for a refresh to fill", async () => {
+    const empty = { station: "08MH001", before: null, at: null, after: null };
     const throws = source(null, { gaugeSeries: async () => { throw new Error("feed down"); } });
     const v = await captureSpot({ ...base, source: throws, now: VISITED, visitedAt: VISITED });
-    expect("flowHours" in v).toBe(false);
+    expect(v.flowHours).toEqual(empty);
     expect(reported).toContain("feed down");
     const offline = source(series(VISITED - 3 * HOUR, VISITED));
     const off = await captureSpot({ ...base, source: offline, now: VISITED, visitedAt: VISITED,
                                     history: { online: () => false } as never });
-    expect("flowHours" in off).toBe(false);
+    expect(off.flowHours).toEqual(empty);
+    // the feed lagging its station by more than an hour: no hour in the series yet, the hours kept empty
+    const lag = await captureSpot({ ...base, source: source(series(VISITED - 5 * HOUR, VISITED - 90 * 60_000)), now: VISITED,
+                                    visitedAt: VISITED });
+    expect(lag.flowHours).toEqual(empty);
+    // no lead station: nothing to fill, no hours
+    const none = await captureSpot({ ...base, source: source(null, { panelsFor: async () => new Map() }), now: VISITED,
+                                     visitedAt: VISITED });
+    expect("flowHours" in none).toBe(false);
+  });
+
+  it("(W46) a series that misses the deadline is reported, not a silent null", async () => {
+    const never = source(null, { gaugeSeries: () => new Promise<never>(() => {}) });
+    const fast = fastPorts({ source: never }, () => true, 5).source;
+    expect(await fast.gaugeSeries("08MH001" as never, "72h", "discharge")).toBeNull();
+    expect(reported).toEqual(["The gauge series for 08MH001 did not answer in 5 ms"]);
+    // offline: not asked, and nothing to report
+    reported = [];
+    expect(await fastPorts({ source: never }, () => false, 5).source.gaugeSeries("08MH001" as never, "72h")).toBeNull();
+    expect(reported).toEqual([]);
   });
 
   it("a visit added to a saved spot gets its hours the same way, from the spot's lead station", async () => {
@@ -356,5 +382,67 @@ describe("the refresh fills an empty flow hour, never a stored one, never an old
     expect(flowHoursFillable(v, VISITED + HOUR + FEED_REACH_MS + 1)).toBe(false);
     expect(flowHoursFillable(live({ flowHours: { ...v.flowHours!, after: { at: "x", discharge: 0 } } }), VISITED + 3 * HOUR))
       .toBe(false);
+  });
+});
+
+// ---- the weather window: an hour not over when saved is empty, and a refresh fills it -----------------------------
+
+describe("the weather window's hours that had not passed at the save", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const at = (ms: number) => { vi.useFakeTimers(); vi.setSystemTime(ms); };
+  const full = (tag: number): SpotWeather => ({ ...SKY, window: {
+    before: sample("2026-08-30T08:00", tag, tag), at: sample("2026-08-30T09:00", tag, tag),
+    after: sample("2026-08-30T10:00", tag, tag) } });
+  /** Saved at the water at 09:00: the hour after (10:00) had not passed, so it is empty. */
+  const saved = (): VisitSpot => ({
+    id: "w", visitId: "w", updatedAt: VISITED, lat: 49.1, lon: -121.9, item: null, waterName: null, title: "", about: "",
+    folder: null, createdAt: VISITED, visitedAt: VISITED, notes: "", photos: [], rating: null, clarity: null,
+    reading: null, trace: null, panel: null,
+    weather: { ...SKY, window: { ...full(1).window!, after: null } },
+    leadUp: { weather: leadUpDays(VISITED).map((date) => ({ date, maxC: 1, minC: 0, precipMm: 0, windMaxKph: 0, code: 0 })),
+              station: null, gauge: null },
+  });
+
+  it("filled once passed, from a fresh read; the stored hours kept; marked", async () => {
+    at(VISITED + 2 * HOUR);
+    const v = saved();
+    expect([needsRefresh(v), spotWantsRefresh(v), windowFillable(v)]).toEqual([false, true, true]);
+    const got = await refreshSpot(v, { at: async () => full(7) });
+    expect(got.weather!.window).toEqual({ ...full(1).window, after: sample("2026-08-30T10:00", 7, 7), filledIn: true });
+    expect(spotWantsRefresh(got)).toBe(false);
+  });
+
+  it("not passed yet, past the reach, an hour missing at the save itself, or an older window: never asked", () => {
+    const v = saved();
+    expect(windowFillable(v, VISITED + 30 * 60_000)).toBe(false);
+    expect(windowFillable(v, VISITED + HOUR + FEED_REACH_MS + 1)).toBe(false);
+    // the hour before was missing at the save (a hole in the service's answer), not still to come: not asked
+    expect(windowFillable({ ...v, weather: { ...SKY, window: { ...full(1).window!, before: null } } }, VISITED + 3 * HOUR)).toBe(false);
+    // an older window (no rainMm on its samples) is laid on other hours: never filled into
+    const { rainMm: _r, windKph: _w, ...oldSample } = sample("2026-08-30T08:00", 1, 1);
+    const old = { ...v, weather: { ...SKY, window: { before: oldSample, at: oldSample, after: null } } };
+    expect(windowFillable(old, VISITED + 3 * HOUR)).toBe(false);
+  });
+
+  it("a whole spot asks for a reconnect refresh while any visit has an hour to fill", () => {
+    at(VISITED + 2 * HOUR);
+    const spot = spotOf(saved());
+    expect([needsRefresh(spot), spotWantsRefresh(spot)]).toEqual([false, true]);
+    const flow = spotOf({ ...saved(), weather: full(1),
+                          flowHours: { station: "S", before: null, at: { at: "x", discharge: 3 }, after: null } });
+    expect([needsRefresh(flow), spotWantsRefresh(flow)]).toEqual([false, true]);
+    expect(spotWantsRefresh(spotOf({ ...saved(), weather: full(1) }))).toBe(false);
+  });
+});
+
+describe("visitReadings states its column times", () => {
+  it("the weather's hours: the whole hour nearest each column (the earlier on the half hour)", () => {
+    expect(windowHours(VISITED + 40 * 60_000)).toEqual([VISITED, VISITED + HOUR, VISITED + 2 * HOUR]);
+    expect(windowHours(VISITED + 30 * 60_000)).toEqual([VISITED - HOUR, VISITED, VISITED + HOUR]);
+  });
+
+  it("the hour before, the visit, the hour after: the instants both rows are read at", () => {
+    const t = VISITED + 40 * 60_000;
+    expect(visitReadings({ visitedAt: t, weather: null, leadUp: null }).hours).toEqual([t - HOUR, t, t + HOUR]);
   });
 });

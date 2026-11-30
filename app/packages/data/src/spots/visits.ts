@@ -155,7 +155,7 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
     (input.weather?.at(at.lat, at.lon, new Date(visitedAt)) ?? Promise.resolve(null)).catch(reported(null)),
     leadUpFor(input.source, input.weather, at, station, leadUpDays(visitedAt), input.feed),
     // (T1317 B) the hour before, at and after, only where the live feed still holds them
-    flowHoursFor(input.source, station, visitedAt),
+    flowHoursFor(input.source, station, visitedAt, now),
   ]);
   const visit: Visit = {
     id: input.id?.() ?? `visit_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,

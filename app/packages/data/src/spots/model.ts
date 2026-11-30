@@ -47,6 +47,11 @@ export interface WeatherWindow {
   before: WeatherSample | null;
   at: WeatherSample | null;
   after: WeatherSample | null;
+  /**
+   * (T1317 review) A refresh filled an hour that had not passed when the visit was saved (`./refresh` `fillWindow`).
+   * Absent: every sample as read at the save.
+   */
+  filledIn?: true;
 }
 
 export interface SpotWeather {
@@ -69,6 +74,11 @@ export interface SpotWeather {
    * Null when no window could be fetched. Any individual sample may also be null — the
    * first hour the archive returns for a day has no predecessor — and a null sample must
    * render as unknown, never as its neighbour's value.
+   *
+   * (T1317 review) From 0.11.0 the samples are the whole hour NEAREST the visit − 1 h, the visit and the visit + 1 h
+   * (`weather.ts` `windowHours`), and an hour not yet over when it was read is null (never the forecast's figure), filled
+   * by a refresh once it has passed. An older window is on the visit's own hour and either side, its hour after often a
+   * forecast; it is never filled into.
    */
   window: WeatherWindow | null;
   /** When this was observed. Null means it was never fetched — NOT "now". */

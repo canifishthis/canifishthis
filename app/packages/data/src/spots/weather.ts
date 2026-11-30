@@ -33,6 +33,18 @@ const isHistoric = (when: Date) => now() - when.getTime() > 36 * 3600_000;
 const VISIT_IS_NOW_MS = 3600_000;
 const isNow = (when: Date) => Math.abs(now() - when.getTime()) < VISIT_IS_NOW_MS;
 
+const HOUR_MS = 3600_000;
+
+/**
+ * (T1317 review) THE THREE HOURS A VISIT'S WINDOW HOLDS: the whole hour nearest each of the visit − 1 h, the visit and
+ * the visit + 1 h (the earlier on the half hour). B.C.'s offset is whole hours, so a UTC hour is a local one. Exported so
+ * a refresh knows which hours an empty sample stands for.
+ */
+export function windowHours(visitedAt: number): [number, number, number] {
+  const near = (t: number) => { const r = ((t % HOUR_MS) + HOUR_MS) % HOUR_MS; return t - r + (r > HOUR_MS / 2 ? HOUR_MS : 0); };
+  return [near(visitedAt - HOUR_MS), near(visitedAt), near(visitedAt + HOUR_MS)];
+}
+
 /**
  * S1: the week before a visit, one row per day. (T1317 B) With the day's mean cloud and pressure, in the same request:
  * both endpoints (forecast with `past_days`, and the archive) answer these two names (checked 2026-11-30).
@@ -164,7 +176,10 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         // a spot pinned this morning could carry a temperature but no window, which is the
         // one combination that would make the panel lie by omission. One request either
         // way; `current` rides along when it exists because it is fresher than the hour.
-        const range = `&start_date=${day(when)}&end_date=${day(when)}&hourly=${FIELDS}`;
+        // (T1317 review) the days of the hour before and the hour after too: a visit at 16:xx PDT has its hour after on
+        // the next UTC day, one at 17:xx its hour before on the previous one
+        const range = `&start_date=${day(new Date(when.getTime() - HOUR_MS))}` +
+                      `&end_date=${day(new Date(when.getTime() + HOUR_MS))}&hourly=${FIELDS}`;
         const url = historic
           ? `${ARCHIVE}?${weatherPlace(lat, lon)}${range}`
           : `${CURRENT}?${weatherPlace(lat, lon)}${range}${live ? `&current=${FIELDS}` : ""}`;
@@ -186,8 +201,13 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         // One hour of the series, or null when that hour is off the end of what came back.
         // Never clamped to a neighbour: "we do not know" and "the same as 08:00" are
         // different claims, and only one of them is true.
-        const sample = (n: number): WeatherSample | null => {
-          if (i < 0 || n < 0 || n >= times.length) return null;
+        // (T1317 review) AN HOUR NOT YET OVER WHEN THIS WAS READ is null, not the forecast's figure: a visit saved at the
+        // water would otherwise keep a prediction as its reading. A refresh fills it once it has passed (`./refresh`).
+        const asked = now();
+        const sample = (target: number): WeatherSample | null => {
+          if (target > asked) return null;
+          const n = times.findIndex((t) => t.slice(0, 13) === new Date(target).toISOString().slice(0, 13));
+          if (n < 0) return null;
           const v = (k: string) => col(k)?.[n] ?? null;
           return {
             at: times[n] ?? null, tempC: v("temperature_2m"), cloudPct: v("cloud_cover"),
@@ -196,8 +216,11 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
             rainMm: v("precipitation"), windKph: v("wind_speed_10m"),
           };
         };
+        // (T1317 review) THE COLUMNS: the whole hour nearest the visit, an hour before and an hour after (`windowHours`),
+        // the same three instants the flow is read at
+        const [hb, ha, hn] = windowHours(when.getTime());
         const win = i < 0 ? null
-          : { before: sample(i - 1), at: sample(i), after: sample(i + 1) };
+          : { before: sample(hb), at: sample(ha), after: sample(hn) };
         const cloud = { window: win };
 
         // A spot made at the water: `current` is the better instant, the window comes from the hours. Only then (T819).

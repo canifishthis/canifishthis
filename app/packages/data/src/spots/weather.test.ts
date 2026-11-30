@@ -169,6 +169,37 @@ describe("the cloud window", () => {
     expect([before!.windKph, at!.windKph, after!.windKph]).toEqual([0, 6, 7]);
   });
 
+  it("(T1317 review) asks for the days of the hour before and after: a visit near midnight UTC keeps both sides", async () => {
+    const hours = ["2026-08-30T22:00", "2026-08-30T23:00", "2026-08-31T00:00", "2026-08-31T01:00"];
+    const body = { hourly: { ...HOURLY, time: hours, temperature_2m: [20, 21, 22, 23], precipitation: [0, 0, 0, 0],
+                             wind_speed_10m: [1, 2, 3, 4], cloud_cover: [1, 2, 3, 4], pressure_msl: [1, 2, 3, 4],
+                             relative_humidity_2m: [1, 2, 3, 4], weather_code: [0, 0, 0, 0], wind_direction_10m: [0, 0, 0, 0] } };
+    const fetchImpl = vi.fn(async (_url: string) => ({ ok: true, json: async () => body }));
+    // 16:40 PDT: its hour after is on the next UTC day
+    const w = await openMeteo(fetchImpl as never).at(49, -121, new Date("2026-08-30T23:40:00Z"));
+    expect(String(fetchImpl.mock.calls[0]![0])).toContain("&start_date=2026-08-30&end_date=2026-08-31&");
+    // the whole hour nearest the visit and either side
+    expect([w!.window!.before!.at, w!.window!.at!.at, w!.window!.after!.at])
+      .toEqual(["2026-08-30T23:00", "2026-08-31T00:00", "2026-08-31T01:00"]);
+    // 17:20 PDT: its hour before is on the previous UTC day
+    await openMeteo(fetchImpl as never).at(49, -121, new Date("2026-08-31T00:20:00Z"));
+    expect(String(fetchImpl.mock.calls[1]![0])).toContain("&start_date=2026-08-30&end_date=2026-08-31&");
+  });
+
+  it("(T1317 review) a visit saved at the water keeps no forecast as a reading: an hour not yet over is empty", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-30T09:10:00Z"));
+    try {
+      const fetchImpl = vi.fn(async () => ({ ok: true, json: async () => ({ hourly: HOURLY,
+        current: { time: "2026-08-30T09:10", temperature_2m: 13 } }) }));
+      const w = await openMeteo(fetchImpl as never).at(49, -121, new Date("2026-08-30T09:10:00Z"));
+      expect([w!.window!.before?.at, w!.window!.at?.at, w!.window!.after]).toEqual(["2026-08-30T08:00", "2026-08-30T09:00", null]);
+      expect(w!.tempC).toBe(13);                                     // the live instant is still the live reading
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("takes the hour that was asked for, not the first hour of the day", async () => {
     // The bug this guards: `findIndex` returning -1 and being clamped to 0, which reports
     // midnight's sky for an afternoon visit.
@@ -278,6 +309,21 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
         expect(got!.map((d) => d.maxC)).toEqual([16, 17, 18, 19, 20, 23, 24]);
         expect(got![6]).toEqual({ date: "2026-08-29", maxC: 24, minC: 13, precipMm: 1.5, windMaxKph: 12, code: 61,
                                   cloudPct: null, pressureHpa: null });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("(T1317 B) a day the archive has only the mean cloud and pressure for is the archive's: not asked again", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 8, 6, 12));
+      try {
+        const onlyMeans = { ...empty, temperature_2m_max: [16, 17, 18, 19, 20, null, 30],
+          cloud_cover_mean: [40, 100, 0, 15, 90, 55, 60], pressure_msl_mean: [1015, 1008, 1012, 1019, 1004, 1011, 1010] };
+        const fetchImpl = vi.fn(async (url: string) => ({
+          ok: true, json: async () => ({ daily: url.includes("archive-api") ? onlyMeans : recent }) }));
+        const got = await openMeteo(fetchImpl as never).days!(49.1, -121.9, WEEK);
+        expect(got![5]).toMatchObject({ date: "2026-08-28", maxC: null, cloudPct: 55, pressureHpa: 1011 });
       } finally {
         vi.useRealTimers();
       }

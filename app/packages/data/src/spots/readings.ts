@@ -42,6 +42,12 @@ export interface AirRow extends HourCells {
 export interface VisitReadings {
   /** The week before the visit, B.C.'s days, oldest first (core `leadUpDays`): the columns of every row's `week`. */
   days: string[];
+  /**
+   * The three hour columns, epoch ms: the visit − 1 h, the visit, the visit + 1 h. The flow is the feed's observation
+   * nearest each (within a quarter hour, `FlowSample.at`); the weather the whole hour nearest each (`weather.ts`
+   * `windowHours`; its rain the hour ending then).
+   */
+  hours: [number, number, number];
   /** m³/s, discharge only. */
   flow: ReadingRow;
   /** °C. */
@@ -55,6 +61,8 @@ export interface VisitReadings {
   /** hPa. */
   pressure: ReadingRow;
 }
+
+const HOUR_MS = 3600_000;
 
 /** A stored number as a cell: absent, null, or not a finite number is a blank; 0 stays 0. */
 const cell = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -76,6 +84,7 @@ export function visitReadings(v: ReadingsRecord): VisitReadings {
   const fh = v.flowHours;
   return {
     days,
+    hours: [v.visitedAt - HOUR_MS, v.visitedAt, v.visitedAt + HOUR_MS],
     flow: {
       week: days.map((d) => cell(gDay(d)?.discharge)),
       before: cell(fh?.before?.discharge), at: cell(fh?.at?.discharge), after: cell(fh?.after?.discharge),
