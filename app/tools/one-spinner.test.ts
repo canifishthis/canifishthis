@@ -4,8 +4,8 @@
  *   - an `ActivityIndicator` anywhere in app code;
  *   - a `FishSpinner` used outside `LoadingState.tsx` (its own files and index export aside);
  *   - (T814) a `CohoLoader` the same way, and the coho asked of `LoadingState` anywhere but the start screen
- *     (apps/mobile `App.tsx` `BootScreen`) and the applying curtain (`ApplyCurtain.tsx`): owner 2026-11-17, the coho
- *     "will replace the loading circle on the splash page or curtain (it will still be used for all other loading)";
+ *     (apps/mobile `App.tsx` `BootScreen`; the applying curtain went with the in-session apply, T1330): owner 2026-11-17,
+ *     the coho "will replace the loading circle on the splash page or curtain (it will still be used for all other loading)";
  *     (T888) and one place the coho is a PICTURE, not a wait (`COHO_PICTURE`): the newer-version popup on opening, owner
  *     2026-11-18, "it should give a popup with the swimming fish and the new update list" — drawn there directly, hidden
  *     from a screen reader, never as a loading state;
@@ -40,7 +40,7 @@ const SPINNER_HOME = new Set(["packages/ui-native/src/LoadingState.tsx", "packag
                               "packages/ui-native/src/FishSpinner.native.tsx", "packages/ui-native/src/index.ts",
                               "packages/ui-native/src/CohoLoader.web.tsx", "packages/ui-native/src/CohoLoader.native.tsx"]);
 /** (T814) the only places the coho loader stands in for the circling fish */
-const COHO_HOME = ["apps/mobile/src/App.tsx", "packages/ui-native/src/ApplyCurtain.tsx"];
+const COHO_HOME = ["apps/mobile/src/App.tsx"];
 /** (T888) the only place the coho is a picture rather than a wait: the newer-version popup (owner 2026-11-18) */
 const COHO_PICTURE = new Set(["packages/ui-native/src/AppUpdatePopup.tsx"]);
 
@@ -55,7 +55,7 @@ describe("one spinner (T257)", () => {
     for (const [f, s] of files) if (!SPINNER_HOME.has(f)) expect([f, /<FishSpinner\b/.test(s)]).toEqual([f, false]);
   });
 
-  it("the CohoLoader is drawn only through LoadingState, and asked for only by the start screen and the curtain (T814)", () => {
+  it("the CohoLoader is drawn only through LoadingState, and asked for only by the start screen (T814)", () => {
     for (const [f, s] of files)
       if (!SPINNER_HOME.has(f) && !COHO_PICTURE.has(f)) expect([f, /<CohoLoader\b/.test(s)]).toEqual([f, false]);
     // (T888) the picture's place draws it, hidden from a screen reader (it is no wait to announce)
@@ -70,7 +70,7 @@ describe("one spinner (T257)", () => {
   it("every line under the coho is set as one (T852, the owner's B): in a LoaderLine, in loaderLineText, nothing typed out", () => {
     for (const f of COHO_HOME) {
       const s = files.find(([g]) => g === f)![1];
-      const all = [...s.matchAll(/<Text testID="(?:apply-line|boot-line)"[^>]*>|<SayingLine\b[^>]*\/>/g)].map((m) => m[0]);
+      const all = [...s.matchAll(/<Text testID="boot-line"[^>]*>|<SayingLine\b[^>]*\/>/g)].map((m) => m[0]);
       expect([f, all.length > 0, all.every((l) => /loaderLineText\(palette\)/.test(l)), /<LoaderLine palette=\{palette\}>/.test(s)])
         .toEqual([f, true, true, true]);
     }

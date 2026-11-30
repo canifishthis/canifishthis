@@ -1,14 +1,14 @@
-// (T360) AN APPLIED UPDATE WITH A WATER PAGE OPEN: the replaced set is retired (its SQLite connections closed, a late read
-// still answered), and the reader sees no error card and the app reports no failure. A new release on the test channel
+// (T1330, was T360's retire) AN UPDATE APPLIED WITH A WATER PAGE OPEN: IT COMES BACK. A new release on the test channel
 // (same files, a new id: `test-updates.mjs release`) is checked for and staged, Cultus Lake's page is opened, the app goes
-// to the background and back (the apply at the next pause), then the page, its Map view and the Map tab are read for any
-// failure words, and the crash stub (the worker's own handler, local: `session.sh --crash-stub`) for any report.
+// to the background and back: the app RESTARTS onto the release and its resume note opens the same water again. Then the
+// page, its Map view and the Map tab are read for any failure words, and the crash stub (the worker's own handler,
+// local: `session.sh --crash-stub`) for any report. (The file keeps its id: the stub's scenario list names it.)
 //
 //   node app/tools/testbed/run.mjs retire-swap        (stub APK; writes the STAGING test/ channel, reset at the end)
 import fs from 'node:fs';
 import path from 'node:path';
 import { startCrashStub, stubPosts as posts } from '../lib/crash-stub.mjs';
-import { coldStart, openLog, toMap } from './common.mjs';
+import { coldStart, openLog, restartSeen, toMap } from './common.mjs';
 
 const PORT = Number(process.env.TESTBED_STUB_PORT ?? 39256);
 const BAD = /could ?n.t|could not|went wrong|failed|error|refused|was replaced/i;
@@ -23,7 +23,7 @@ function clean(ctx, what) {
 
 export const retireSwap = {
   id: 'retire-swap',
-  title: 'An update applied with a water page open: no error card, no failure report (T360 retire)',
+  title: 'An update applied with a water page open: the restart brings the page back, no error, no report (T1330)',
   async run(ctx) {
     if (!process.env.TESTBED_STUB) ctx.skip('needs the stub APK: session.sh --crash-stub');
     const stub = await startCrashStub({ dir: ctx.dir, port: PORT, name: 'T360-stub' });
@@ -52,11 +52,15 @@ export const retireSwap = {
         clean(ctx, 'before the apply');
         ctx.device.logcatClear();
       }, { stop: true });
-      await ctx.step('applied at the next pause (background, back): the page as it was, no error', async () => {
+      await ctx.step('applied at the next pause (background, back): the app restarts, and Cultus Lake comes back, no error', async () => {
         ctx.device.background(); await ctx.device.sleep(3000); ctx.device.launch();
-        await ctx.device.sleep(12_000);
-        const w = clean(ctx, 'after the apply');
-        if (!w.some((x) => /Cultus Lake/.test(x))) throw new Error(`not on Cultus Lake's page: ${w.slice(0, 10).join(' | ')}`);
+        // (T1330) the restart's boot screen comes and goes FIRST (the page before the restart is gone), then the water
+        // the resume note names must be back: the page read below is the new launch's, never the old one
+        await restartSeen(ctx);
+        await ctx.waitText(/Cultus Lake/, 60_000);
+        await ctx.device.sleep(3000);
+        const w = clean(ctx, 'after the restart');
+        if (!w.some((x) => /Cultus Lake/.test(x))) throw new Error(`not on Cultus Lake's page after the restart: ${w.slice(0, 10).join(' | ')}`);
         ctx.device.screenshot(path.join(ctx.dir, 'T360-after-apply.png'));
         return w.slice(0, 6).join(' | ');
       });
@@ -65,7 +69,7 @@ export const retireSwap = {
         ctx.flow('tap-text', { TEXT: 'Rules' }); await ctx.device.sleep(3000); clean(ctx, 'Rules again');
         await toMap(ctx); await ctx.device.sleep(4000); clean(ctx, 'the Map tab');
       });
-      await ctx.step('the new release is the one in use; nothing reported; no retire line in the log', async () => {
+      await ctx.step('the new release is the one in use; nothing reported; no failure line in the log', async () => {
         const js = ctx.device.logcatJs();
         fs.writeFileSync(path.join(ctx.dir, 'T360-js.txt'), js);
         openLog(ctx);

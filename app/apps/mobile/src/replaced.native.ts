@@ -14,3 +14,8 @@ export function reloadPage(): void { throw new Error("reloadPage: a phone has no
 
 /** Never called on a phone (no verdict is raised there: no triage): a call is a defect, thrown to be shown and reported. */
 export function autoReload(): string | null { throw new Error("autoReload: a phone has no page to reload"); }
+
+/** Never called on a phone (no data verdict is raised there): a call is a defect, thrown to be shown and reported. */
+export function dataReload(_release: string | null, _restart: () => void): string | null {
+  throw new Error("dataReload: a phone has no page to reload");
+}

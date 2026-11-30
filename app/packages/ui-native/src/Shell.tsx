@@ -29,7 +29,7 @@ import { openProbe, type ItemId, type SectionId, type StationId } from "@app/dat
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { visitSpot } from "@app/data/spots";
 import { connectivity } from "./connectivity";
@@ -43,7 +43,7 @@ import { NavRail, NAV_RAIL } from "./NavRail";
 import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
 import { InSeasonNotice } from "./InSeasonNotice";
-import { ApplyCurtain } from "./ApplyCurtain";
+import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
 import { WaterViewsContext } from "./ViewSwipe";
 import { SharePortContext } from "./SharePortContext";
@@ -106,9 +106,6 @@ const TAB_BAR_ROOM = 64;
 
 /** (T234) The last notification tap opened, outside React: it outlives a remount of the Shell. */
 const openedTap = { n: 0, update: 0 };
-
-/** (T287) How long the map must stand still before a downloaded release is swapped in. */
-const APPLY_STILL_MS = 3000;
 
 /** (T254) How long low-bandwidth mode waits with nothing downloading before the map's bait & fly marks are fetched. */
 const GEAR_QUIET_MS = 15_000;
@@ -302,36 +299,15 @@ export function Shell(p: ShellProps) {
   const [bellOpen, setBellOpen] = useState(false);
   const onSync = sync?.kind === "error" ? () => setSyncErrorOpen(true) : syncState.refresh;
   /*
-   * (T231) A DOWNLOADED RELEASE IS APPLIED AT A SAFE MOMENT: nothing the reader is reading changes under them — a
-   * browse tab with no water, spot, capture or search open. The app boots onto it and says so ("Updated to …").
+   * (T1330) A DOWNLOADED RELEASE IS APPLIED BY RESTARTING THE APP, only when asked ("Apply now": the popup's, the bell's)
+   * or on the app's return from the background (App); never by the Shell on its own while the reader looks at the map
+   * (owner 2026-11-30). `safe`: nothing the reader is reading is open (a browse tab with no water, spot, capture or
+   * search), which holds the popups back.
    */
-  const releaseReady = syncState.updates?.release?.phase === "ready" ? syncState.updates.release.target : null;
   const safe = route.mode === "browse" && frame === null && openSpot === null && !adding && !searching;
-  const askedApply = useRef<string | null>(null);
-  /*
-   * (T287, owner 2026-10-29: "after a download finishes the app freezes for a tiny bit … it should update in background
-   * cleanly") AND THE READER STILL: opening the new set (its paint decoded, every screen re-keyed onto it) holds the JS
-   * thread for a few hundred ms — felt as a freeze when it lands mid-pan, the moment the download finishes. So the
-   * swap also waits for the map to have stood still `APPLY_STILL_MS` (the camera unchanged); a pan restarts the wait.
-   * Back from the background stays the other safe moment (App).
-   */
-  useEffect(() => {
-    if (!releaseReady || !safe || askedApply.current === releaseReady) return;
-    // a 250 ms poll, re-armed by setTimeout (no interval timer on the JS thread: tools/no-per-frame-animation.test.ts)
-    let seen = camera.current, still = clockNow();
-    let t: ReturnType<typeof setTimeout>;
-    const poll = () => {
-      if (camera.current !== seen) { seen = camera.current; still = clockNow(); }
-      else if (clockNow() - still >= APPLY_STILL_MS) { askedApply.current = releaseReady; p.onSafeToApply?.(); return; }
-      t = setTimeout(poll, 250);
-    };
-    t = setTimeout(poll, 250);
-    return () => clearTimeout(t);
-  }, [releaseReady, safe, p.onSafeToApply]);
   /*
    * (T263) THE BELL'S "DATA UPDATE" ROW: the release's state (waiting for Wi-Fi, downloading, ready).
-   * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" is the safe-moment
-   * apply, asked for.
+   * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" restarts the app onto it.
    */
   const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null);
   /*
@@ -344,7 +320,7 @@ export function Shell(p: ShellProps) {
   // (the hook itself is called below, once the first-run notice and the walkthrough it waits for are known: T888)
   const onReleaseAction = (kind: "download" | "apply") => {
     if (kind === "download") syncState.allowMetered?.(true);
-    else p.onSafeToApply?.();
+    else p.onApplyUpdate?.();
   };
   const barBottom = topBarBottom();
   /*
@@ -436,26 +412,25 @@ export function Shell(p: ShellProps) {
   const bellUp = (inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen;
   // (T867) opening the inbox reads what it shows: this open's "New" is what was unread now
   const { shown: inboxShown } = inbox;
-  // (T867 review) only when the sheet is in front: not under the walkthrough about to open, nor the applying curtain
-  const inboxInFront = bellUp && !guide.pending && !p.applyCurtain?.applying && !p.applyCurtain?.failed;
+  // (T867 review) only when the sheet is in front: not under the walkthrough about to open
+  const inboxInFront = bellUp && !guide.pending;
   useEffect(() => { inboxShown(inboxInFront); }, [inboxInFront, inboxShown]);
   /*
    * (T888) THE POPUP ON OPENING (a newer version, once; then the bell) waits behind the first-run notice, the walkthrough
-   * (due or under way), the bell's sheet (open, or opening by itself for an in-season notice), the applying curtain, and
-   * anything else up — as the release's safe moment (`safe`: a water, a spot, search, a pin being added), a More page,
+   * (due or under way), the bell's sheet (open, or opening by itself for an in-season notice), and anything else up — `safe` (a water, a spot, search, a pin being added), a More page,
    * Layers, the date sheet, a tapped mark's sheet (obstacle, not-fishing, runs), the drop sheet, the sync error sheet — so
    * a late check or a return to the app never stacks its window over another. The bell's sheet shown while it is due
    * (`bell`: opened from the new-version notification, say) answers that version: closing the bell pops nothing.
    */
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
     || notFishing !== undefined || rail.drop !== null || rail.picking;
+  const popupsHeld = firstRun.open || guide.open || guide.pending || bellOpen || inbox.open || sheetUp;
   const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
                                  { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
-                                   ask: p.openUpdate ?? 0, resume: resumed,
-                                   held: firstRun.open || guide.open || guide.pending || bellOpen || inbox.open
-                                     || !!p.applyCurtain?.applying || sheetUp,
-                                   bell: bellUp });
+                                   ask: p.openUpdate ?? 0, resume: resumed, held: popupsHeld, bell: bellUp });
+  // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
+  const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -820,13 +795,12 @@ export function Shell(p: ShellProps) {
       {/* (T888) a newer version, said once on opening: the coho, its bullets, Update / Not now (the bell keeps it) */}
       {appUpdate && <AppUpdatePopup popup={appUpdate.popup} palette={palette} onUpdate={appUpdate.popupUpdate}
                                     onDismiss={appUpdate.dismiss} />}
+      {/* (T1330) new data downloaded: Apply now (the app restarts onto it) / Later (the bell keeps it) */}
+      <DataUpdatePopup popup={dataPopup.popup} palette={palette} onApply={() => p.onApplyUpdate?.()} onDismiss={dataPopup.later} />
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />
       </>), closeSheets, "bottom")}
-      {/* (T746) a downloaded release being put in use: the curtain over everything, taking every tap and the back */}
-      {p.applyCurtain && <ApplyCurtain palette={palette} applying={p.applyCurtain.applying} failed={p.applyCurtain.failed}
-                                       onClose={p.applyCurtain.close} line={p.applyCurtain.line} />}
     </View>
     </SharePortContext.Provider>
     </MenuContext.Provider>

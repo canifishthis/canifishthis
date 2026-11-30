@@ -17,7 +17,7 @@ import { failuresSent, REFRESH_NOT_MADE, REPLACED_NAMES, REPLACED_WORDS, reportF
 import { createNet, sha256Hex, type Manifest } from "@app/data";
 import { createReplacedProbe } from "@app/data/release";
 import { releaseCache, releaseSource } from "@app/data/release/platform";
-import { createReplacedState, loadLiveRelease, LOOK_MS, RELOADED_FROM_KEY, RELOADS_PER_SESSION, reloadOnce, replacedTriage, siteProbe, type ReplacedRaised,
+import { createReplacedState, LOOK_MS, RELOADED_FOR_RELEASE_KEY, RELOADED_FROM_KEY, RELOADS_PER_SESSION, reloadOnce, reloadOncePerRelease, replacedTriage, siteProbe, type ReplacedRaised,
          type ReplacedState, type SessionStore } from "./replaced";
 
 const ORIGIN = "https://data.test";
@@ -168,37 +168,41 @@ describe("a tab booted on release A, then B and C published and A pruned (T1016 
     expect(names()).toEqual([REPLACED_NAMES.data, REPLACED_NAMES.data, REPLACED_NAMES.data]);
   });
 
-  it("the notice's one action is the app's in-session apply: the update service stages the live release, then apply", async () => {
-    const svc = fakeUpdates("current");
-    let applied = 0;
-    loadLiveRelease(svc, () => { applied++; });
-    expect(svc.checks).toEqual([{ manual: true, feeds: false }]);
-    expect(applied).toBe(0);
-    svc.set("downloading");
-    svc.set("ready");
-    await settle();
-    expect(applied).toBe(1);                          // once: the check's end sees "ready" too
-    expect(svc.listeners()).toBe(0);
-    // staged already: applied at once, nothing asked
-    const ready = fakeUpdates("ready");
-    loadLiveRelease(ready, () => { applied++; });
-    expect([applied, ready.checks.length]).toEqual([2, 0]);
-    // a check that stages nothing (the line down: the sync icon says it): the wait ends, nothing applied
-    const none = fakeUpdates("current");
-    loadLiveRelease(none, () => { applied++; });
-    await settle();
-    expect([applied, none.listeners()]).toEqual([2, 0]);
+  it("(T1330) the data notice's reload: once per release this session; a store that throws or does not keep never reloads", () => {
+    let reloads = 0;
+    const reload = () => { reloads++; };
+    const store = memoryStore();
+    expect(reloadOncePerRelease({ store: () => store, release: "r-aaaaaaaaaaaa", reload })).toBeNull();
+    expect(store.getItem(RELOADED_FOR_RELEASE_KEY)).toBe('["r-aaaaaaaaaaaa"]');
+    // the reload came back on the same release (a cached pointer, a stale edge): it stops
+    expect(reloadOncePerRelease({ store: () => store, release: "r-aaaaaaaaaaaa", reload })).toBe(
+      "this page reloaded once already from release r-aaaaaaaaaaaa and its files are still gone");
+    // a later release pruned under this session's page may reload once more
+    expect(reloadOncePerRelease({ store: () => store, release: "r-cccccccccccc", reload })).toBeNull();
+    expect(reloads).toBe(2);
+    const blocked = () => { throw new DOMException("The operation is insecure.", "SecurityError"); };
+    expect(reloadOncePerRelease({ store: blocked, release: "r-bbbbbbbbbbbb", reload })).toBe(
+      "the marker that stops a reload loop could not be kept (The operation is insecure.)");
+    expect(reloadOncePerRelease({ store: () => ({ getItem: () => null, setItem: () => {} }), release: "r-bbbbbbbbbbbb", reload }))
+      .toBe("the marker that stops a reload loop did not keep");
+    expect(reloadOncePerRelease({ store: () => store, release: null, reload }))
+      .toBe("the release this page had open is not known, so a reload could not be told from a loop");
+    const odd = memoryStore(); odd.setItem(RELOADED_FOR_RELEASE_KEY, '{"a":1}');
+    expect(reloadOncePerRelease({ store: () => odd, release: "r-bbbbbbbbbbbb", reload }))
+      .toBe('the marker that stops a reload loop holds something else ({"a":1})');
+    expect(reloads).toBe(2);
   });
 });
 
-describe("(T1016, owner 2026-11-24 \"Always auto refresh\") a replaced set is refreshed BY ITSELF, once", () => {
-  const dec = (b: Uint8Array) => new TextDecoder().decode(b);
-  /** the reports in the order the sink took them, and the app's apply, on one line */
+describe("(T1016, owner 2026-11-24 \"Always auto refresh\"; T1330) a replaced set reloads the page BY ITSELF, once", () => {
+  /** the reports in the order the sink took them, and the page's reload, on one line */
   let order: string[] = [];
   const watch = () => { order = []; undo.push(setFailureSink((e) => { reported.push(e); order.push(`report:${(e as Error).name}`); })); };
-  const staging = fakeUpdates;
+  /** the app's data refresh (replaced.web.ts `dataReload`) over one session's store */
+  const reloadWith = (store: SessionStore) => (r: ReplacedRaised) =>
+    Promise.resolve(reloadOncePerRelease({ store: () => store, release: r.release, reload: () => order.push("reload") }));
 
-  it("its report is in the sink first, then the app's one apply, once; the read that failed is read again on the new release", async () => {
+  it("its report is in the sink first, then the page reloads, once; a late 404 of the same set is never refreshed again", async () => {
     install();
     watch();
     origin.publish(A);
@@ -206,62 +210,39 @@ describe("(T1016, owner 2026-11-24 \"Always auto refresh\") a replaced set is re
     origin.publish(B);
     origin.publish(C);
     origin.prune("r-aaaaaaaaaaaa/", "tiles/tA.000000000001/");
-    const svc = staging("ready");                     // the update service staged C (its own check)
-    let again: Promise<string> | null = null;
-    const apply = () => { order.push("apply"); again = (async () => dec(await (await boot(C.m)).bytes("regs-3")))(); };
-    refreshWith = () => new Promise((ended) => loadLiveRelease(svc, apply, ended));
+    refreshWith = reloadWith(memoryStore());
     // two reads of A fail at once (the slice, the water file): one verdict, one refresh
-    const e1 = await failureOf(srcA.bytes("regs-3"));
-    const e2 = await failureOf(srcA.bytes("water"));
-    reportFailure(e1);
-    reportFailure(e2);
+    reportFailure(await failureOf(srcA.bytes("regs-3")));
+    reportFailure(await failureOf(srcA.bytes("water")));
     await settle(); await settle();
-    expect(order).toEqual([`report:${REPLACED_NAMES.data}`, `report:${REPLACED_NAMES.data}`, "apply"]);
-    expect(await again).toBe("r-cccccccccccc:regs-3");          // the read that failed, made again on C
+    expect(order).toEqual([`report:${REPLACED_NAMES.data}`, `report:${REPLACED_NAMES.data}`, "reload"]);
     expect([refreshes, state.get()]).toEqual([[{ kind: "data", release: "r-aaaaaaaaaaaa" }], null]);
-    // a late 404 of a read made on A, after the apply: reported as replaced, never refreshed again
     reportFailure(await failureOf(srcA.bytes("lines")));
     await settle(); await settle();
-    expect(order).toEqual([`report:${REPLACED_NAMES.data}`, `report:${REPLACED_NAMES.data}`, "apply", `report:${REPLACED_NAMES.data}`]);
+    expect(order).toEqual([`report:${REPLACED_NAMES.data}`, `report:${REPLACED_NAMES.data}`, "reload", `report:${REPLACED_NAMES.data}`]);
     expect(refreshes).toHaveLength(1);
   });
 
-  it("no loop: the same verdict again after its refresh (the apply went back to A) is never refreshed again", async () => {
+  it("no loop: the reload came back on A (a new page life, the session's marker kept): the notice, reported once", async () => {
     install();
     watch();
     origin.publish(A);
-    const srcA = await boot(A.m);
     origin.publish(C);
     origin.prune("r-aaaaaaaaaaaa/");
-    let applies = 0;
-    // the apply starts, and the boot goes back to A (T555: said and reported by the apply itself): the page is on A still
-    refreshWith = () => new Promise((ended) => loadLiveRelease(staging("ready"), () => { applies++; }, ended));
-    reportFailure(await failureOf(srcA.bytes("regs-3")));
-    await settle(); await settle();
-    reportFailure(await failureOf(srcA.bytes("regs-1")));
-    await settle(); await settle();
-    expect([applies, refreshes.length, state.get(), names()]).toEqual([1, 1, null, [REPLACED_NAMES.data, REPLACED_NAMES.data]]);
-  });
-
-  it("a refresh that could not be made (nothing staged): the notice shows the failure, reported as a defect once; never again", async () => {
-    install();
-    watch();
-    origin.publish(A);
+    const session = memoryStore();
+    session.setItem(RELOADED_FOR_RELEASE_KEY, '["r-aaaaaaaaaaaa"]');     // the page life before this one reloaded from A
+    refreshWith = reloadWith(session);
     const srcA = await boot(A.m);
-    origin.publish(C);
-    origin.prune("r-aaaaaaaaaaaa/");
-    const none = staging("current");                  // its check stages nothing
-    let applies = 0;
-    refreshWith = () => new Promise((ended) => loadLiveRelease(none, () => { applies++; }, ended));
     reportFailure(await failureOf(srcA.bytes("regs-3")));
     await settle(); await settle();
-    expect([applies, state.get(), names()]).toEqual([0, { kind: "data", release: "r-aaaaaaaaaaaa" }, [REPLACED_NAMES.data, REFRESH_NOT_MADE]]);
-    expect((reported[1] as Error).message).toBe(
-      "the automatic refresh of release r-aaaaaaaaaaaa's replaced data was not made: the update service staged no newer release (its release phase: current)");
+    expect([order, state.get(), names()]).toEqual([[`report:${REPLACED_NAMES.data}`, `report:${REFRESH_NOT_MADE}`],
+      { kind: "data", release: "r-aaaaaaaaaaaa" }, [REPLACED_NAMES.data, REFRESH_NOT_MADE]]);
+    expect((reported[1] as Error).message).toBe("the automatic refresh of release r-aaaaaaaaaaaa's replaced data was not made: "
+      + "this page reloaded once already from release r-aaaaaaaaaaaa and its files are still gone");
     reportFailure(await failureOf(srcA.bytes("regs-1")));
     await settle(); await settle();
-    expect([none.checks.length, refreshes.length, names()]).toEqual([1, 1, [REPLACED_NAMES.data, REFRESH_NOT_MADE, REPLACED_NAMES.data]]);
-    // the notice's words (core, whole): the failure said, its action the same apply by hand
+    expect([refreshes.length, names()]).toEqual([1, [REPLACED_NAMES.data, REFRESH_NOT_MADE, REPLACED_NAMES.data]]);
+    // the notice's words (core, whole): the failure said, its action the same reload by hand
     expect(REPLACED_WORDS.data).toEqual({ line: "This page’s data was replaced by a newer release.", action: "Load the new data ›", a11y: "Load the new data" });
   });
 });
@@ -512,19 +493,4 @@ describe("a chunk that is gone after a site deploy (AsyncRequireError)", () => {
 function memoryStore(): SessionStore {
   const m = new Map<string, string>();
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } };
-}
-
-/** the update service as `loadLiveRelease` reads it: its release phase, its listeners, the checks asked */
-function fakeUpdates(start: "current" | "downloading" | "ready") {
-  let phase: string = start;
-  const subs = new Set<() => void>();
-  const checks: unknown[] = [];
-  return {
-    checks,
-    listeners: () => subs.size,
-    set(p: string) { phase = p; for (const s of [...subs]) s(); },
-    snapshot: () => ({ release: { phase } }) as never,
-    subscribe(on: () => void) { subs.add(on); return () => { subs.delete(on); }; },
-    check: async (o?: unknown) => { checks.push(o); },
-  };
 }

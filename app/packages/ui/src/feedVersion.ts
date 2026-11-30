@@ -5,7 +5,8 @@
  * reload, no loading frame: each hook puts the feed's version in its `useAsync` key with its old key as `sameAs` (a
  * refresh — the last answer stays drawn until the new one is in), so scroll, selection and a chart's zoom are kept.
  *
- * A release is NOT a feed: it keeps its safe-moment apply (the Shell's `onSafeToApply`, the "Updated to …" toast).
+ * A release is NOT a feed: it is put in use by restarting the app (T1330: "Apply now" or a return from the background,
+ * then the "Updated to …" toast on the launch that opens it).
  *
  * Module state, on purpose: the feeds are one per app, and a hook deep in a panel must not need a prop threaded to it.
  */

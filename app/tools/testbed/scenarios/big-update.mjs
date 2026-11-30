@@ -1,6 +1,6 @@
 // (T255) 2. A BIG UPDATE: a new release whose download is over the metered line (the basemap's id moves: ~270 MB).
 // On mobile data it waits for Wi-Fi (sync button, More, the bell); on Wi-Fi it downloads (progress), is staged beside
-// the set in use and applied at the next pause ("Updated to …"). Then the release gate: a release that needs a newer
+// the set in use and applied at the next pause (T1330: the app restarts onto it) ("Updated to …"). Then the release gate: a release that needs a newer
 // app is refused with "Update the app"; a corrupt release fails its checksum and the data in use is kept.
 import { appUp, checkNow, logStatus, openLog, syncLabel, toBackground, toMap, coldStart } from './common.mjs';
 
@@ -55,16 +55,19 @@ export const bigUpdate = {
       ctx.flow('updates-log-action', { ACTION: 'check' });
       return ctx.waitText(/Release, staged/, 15 * 60_000);
     });
-    await ctx.step('next pause (background → foreground) → applied; the new release in use', async () => {
+    // (T1330) the return from the background RESTARTS the app onto the staged release: the boot screen, then the toast
+    await ctx.step('next pause (background → foreground) → the app restarts onto it; the new release in use', async () => {
       await toMap(ctx);
       await toBackground(ctx);
       ctx.device.launch();
-      const toast = await ctx.waitText(/^Updated to |^Data updated$/, 20_000).catch(() => null);
+      // the restart's boot screen (brief on a fast phone: a soft wait, said in the result, never a silent pass)
+      const restarted = await ctx.until(() => ctx.hasId('boot-screen'), { ms: 15_000, what: 'the restart\'s boot screen (boot-screen)', soft: true });
+      const toast = await ctx.waitText(/^Updated to |^Data updated$/, 60_000).catch(() => null);
       openLog(ctx);
       await ctx.waitText(/Release, applied/, 30_000);
       const head = ctx.device.screenText().find((w) => /release r-/.test(w)) ?? '';
       if (!head.includes(target)) throw new Error(`in use: ${head}`);
-      return `${toast ? `toast "${toast}"` : 'no toast seen'} · ${head}`;
+      return `${restarted ? 'boot screen seen' : 'no boot screen seen (a fast restart)'} · ${toast ? `toast "${toast}"` : 'no toast seen'} · ${head}`;
     });
     await ctx.step('a release that needs app 99.0.0 → "Update the app", data kept', async () => {
       ctx.updates('min-app', '99.0.0');
