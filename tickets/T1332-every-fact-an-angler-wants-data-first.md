@@ -1,10 +1,10 @@
 # T1332 — Every fact an angler wants about a water: gather the data first, streams first
 
-Status: OPEN — spec and size done 2026-11-30 (`research/T1332/SPEC.md`); next: the implementing chat (`IMPLEMENT.md`); owner: see ## Owner
+Status: OPEN — stage B (the data) landed 2026-11-30 (#467, ad27c8298); next: stage C, the Info UI chat (`research/T1332/STAGE-C.md`); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1332 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | — | implementing chat per research/T1332/IMPLEMENT.md (lead + 4 sub-agents), then the Info UI chat (with T1301 C); owner: see ## Owner |
+| T1332 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | stage B #467 ad27c8298 (6d536a380..e3b29a431; plan b92339ae1) | stage C: the Info UI chat per research/T1332/STAGE-C.md (with T1301 C); owner: see ## Owner |
 
 Source: owner 2026-11-29, during the Info tab pass (T1297, T1301, T1307, T1288, T1298): "we want to first get all the
 missing data including stuff not on the list if there is obviously good info to have. especially about streams too since
