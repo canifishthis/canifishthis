@@ -45,3 +45,4 @@ Owner: picked 2026-11-30 (## Owner). Default: n/a.
 - [x] 2026-11-30 — Clarity rating: 5 drops with words / 3 steps → "5 drops with words" (2026-11-30)
 - [x] 2026-11-30 — Today's visit-1 notes: stay on visit 1 / move into the spot's description → "spot should have its own descript with parking etc seperate from visit. so first time addign a spot it has spot info then adds the visit." and "Move into the description" (2026-11-30)
 - [x] 2026-11-30 — Which release: after 0.11.0 / inside 0.11.0 → "Inside 0.11.0" (2026-11-30)
+- [x] 2026-11-30 — The five clarity words, worst to best: A Muddy · Murky · Tinted · Clear · Very clear / B Blown out · Dirty · Stained · Fair · Gin clear / C how far you see (cm) → "B: Angler words" (2026-11-30)
