@@ -43,6 +43,7 @@ import { useFit } from "./web/useFit";
 import { useInsetLeft } from "./web/useInsetLeft";
 import { useGauges, useTrace } from "./web/useOverlays";
 import { useWaterCopy } from "./web/useWaterCopy";
+import { useInfo } from "./web/useInfo";
 import { useDrawn, useRegion, useVisible } from "./web/useVisible";
 import { useWebMapRefs } from "./web/refs";
 import { useMe } from "./web/useMe";
@@ -64,7 +65,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                      chrome,
                       onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
-                      gauges, onVisible, pins, bare, creditsChip, fit, basemap, trace, onImageryError,
+                      gauges, onVisible, pins, bare, creditsChip, fit, basemap, trace, info, onImageryError,
                       zoomControls, zoomButtons = true, insetCredits, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, spots, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   const refs = useWebMapRefs(onError);
   // (T243) the camera's own glides jump while the OS asks for reduced motion (`motion.ts`)
@@ -123,6 +124,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   const traceBox = useFit(refs, fit, highlight);
   useGauges(refs, gauges);
   useTrace(refs, { trace, at, onError }, traceBox);
+  // (T1332) the Info card's marks: a stream's reach line and numbers, a lake's clustered access marks
+  useInfo(refs, { info, at, theme, onError });
   useWaterCopy(refs, { highlight, water, waterLine, at, onError });
   useVisible(refs, onVisible);
   useRegion(refs, onRegion);

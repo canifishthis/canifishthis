@@ -9,6 +9,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
+import type { InfoMapProp } from "./info-marks";
 import type { HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 
@@ -126,6 +127,13 @@ export interface MapProps {
    * and a labelled dot per gauge. See `trace-overlay.ts`. Refetched when `key` changes.
    */
   trace?: TraceProp | null;
+  /**
+   * (T1332, the owner's M2 + R3) THE INFO CARD'S MARKS on a water's small map: a stream's sea-run reach line (dark where
+   * salmon and steelhead both get, light and dashed where only the farther fish goes on) and its "Along the river"
+   * numbers, cut out of the tiles' own lines and read again only on a new `key`; a lake's public access marks, CLUSTERED
+   * by the map so they never overlap, a cluster saying what is in it. See `info-marks.ts`. Absent or null: none drawn.
+   */
+  info?: InfoMapProp | null;
   at: TileEndpoints;
   /**
    * Any theme the style defines, not just light/dark. It used to be the pair, so the app

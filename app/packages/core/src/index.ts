@@ -29,6 +29,8 @@ export * from "./infoReach";
 export * from "./infoAlong";
 export * from "./infoRuns";
 export * from "./infoAccess";
+// (T1332 stage C, M2) the Info card's maps: the pinned lake map's rule, the stream map card, the access marks' map words
+export * from "./infoMap";
 export * from "./salmon";
 export * from "./salmonFeed";
 export * from "./salmonIssues";

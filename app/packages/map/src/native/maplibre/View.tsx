@@ -18,6 +18,7 @@ import { MARK_SOURCE, PIN_SOURCE } from "../../point-marks";
 import { COPY_SOURCE } from "../../water-copy";
 import { ME_SOURCE } from "../../me";
 import { TRACE_PINS_SOURCE, TRACE_SOURCE } from "../../trace-overlay";
+import { INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE } from "../../info-marks";
 import type { EngineViewProps } from "../engine";
 import { bindingRefs } from "./handle";
 import { HeldLabels } from "./HeldLabels";
@@ -38,7 +39,8 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, pix
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
                              copy: copyData, circles: { data: circleJson, layers: circleLook },
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
-                             spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook } }: EngineViewProps) {
+                             spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
+                             info }: EngineViewProps) {
   const binding = bindingRefs(refs);
   return (
     <MLMap
@@ -123,6 +125,21 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, pix
           they move with the map; a tap is the layers' (`onPress`, `markHit`) */}
       <GeoJSONSource id={MARK_SOURCE} data={markJson as never}>
         {markLook.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
+      </GeoJSONSource>
+      {/* (T1332) THE INFO CARD'S MARKS (`info-marks.ts`): a stream's reach line under its numbers; a lake's access marks,
+          clustered by the engine (a cluster is set when the source is made: its options are this element's props) */}
+      <GeoJSONSource id={INFO_REACH_SOURCE} data={info.reach.data as never}>
+        {info.reach.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
+      </GeoJSONSource>
+      <GeoJSONSource id={INFO_NUMBER_SOURCE} data={info.numbers.data as never} cluster={info.numbers.cluster.cluster}
+                     clusterRadius={info.numbers.cluster.clusterRadius} clusterMaxZoom={info.numbers.cluster.clusterMaxZoom}
+                     clusterProperties={info.numbers.cluster.clusterProperties as never}>
+        {info.numbers.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
+      </GeoJSONSource>
+      <GeoJSONSource id={INFO_ACCESS_SOURCE} data={info.access.data as never} cluster={info.access.cluster.cluster}
+                     clusterRadius={info.access.cluster.clusterRadius} clusterMaxZoom={info.access.cluster.clusterMaxZoom}
+                     clusterProperties={info.access.cluster.clusterProperties as never}>
+        {info.access.layers.map((l) => <Layer key={l.id} {...(l as unknown as LayerSpec)} />)}
       </GeoJSONSource>
     </MLMap>
   );
