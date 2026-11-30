@@ -20,11 +20,8 @@ The one current map of `app/`. Why the layers are shaped this way: [`README.md`]
 ## The data path (one path: the release)
 
 ```
-data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (phone: install to disk;
-  web: fetch on first need, prefetch the region in view when idle)
-    |- phone downloads: EVERY file of an install or update is a system download (release/bgDownload.ts over
-    |    modules/bg-download: Android DownloadManager, iOS background URLSession), on with the app minimized or closed;
-    |    no in-app download beside it (T1310); a big update on mobile data is queued Wi-Fi-only at once
+data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (phone: install to disk, every file a system
+  download, release/bgDownload.ts, never in the app, T1310; web: fetch on first need, prefetch the region in view when idle)
     |- WaterSource (release/source.ts): core, near, paint, conditions, flow-area
     |- RegsStore (regs/store.ts): water + regs-<region> + regs-sid; core regs/ composes a page, ui-native regs/ draws it
     |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring
