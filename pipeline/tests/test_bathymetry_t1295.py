@@ -459,3 +459,21 @@ def test_a_chart_whose_lines_hold_no_depth_line_is_held(tmp_path):
         z.writestr(c["source"]["lines_e00"][0], _e00([p["native"] for p in c["check"]], depths=()))
     _frozen, rep = _freeze(env, ex)
     assert rep["held_out"]["no_depth_lines"] == [{"sheet": PLAIN}]
+
+
+def test_only_the_named_charts_of_an_export_are_taken_and_its_removed_list_is_not_applied(tmp_path):
+    """T1296: the 2327 export re-read for Moffat and Parrott only: the rest of it (Boy Lake, held on the owner's word)
+    stays out, and a chart it does not carry is refused by name."""
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    gone = _old_row(PLAIN, ex, env)
+    ex["removed"] = [{"id": "00000009", "last_in": "x", "reason": "y"}]
+    frozen = P.empty_file()
+    frozen["placings"] = [dict(gone, sheet="00000009")]
+    rep = P.freeze_layers(frozen, [("2327", ex, "a", [OG])], units={}, sheets_meta={}, items=_items(ex),
+                          zip_of=env.zip_of, today="2026-11-30", by="test")
+    assert rep["layers"][0]["added"] == [OG] and rep["layers"][0]["only"] == [OG]
+    assert P.is_shipping(next(r for r in frozen["placings"] if r["sheet"] == "00000009"))   # removed not applied
+    with pytest.raises(ValueError, match="carries no chart"):
+        P.freeze_layers(frozen, [("2327", ex, "a", ["00000001"])], units={}, sheets_meta={}, items=_items(ex),
+                        zip_of=env.zip_of, today="2026-11-30", by="test")

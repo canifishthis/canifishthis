@@ -1220,8 +1220,11 @@ def placed_chart_problems(c) -> List[str]:
 
 def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: Mapping[str, dict],
                   sheets_meta: Mapping[str, Mapping], items: Mapping[str, List[str]], zip_of, today: str,
-                  by: str) -> dict:
-    """Every chart of a placed export (`placed-export/1`) frozen with its absolute placing (in place). A malformed
+                  by: str, only: Optional[Sequence[str]] = None) -> dict:
+    """(T1296) `only`: take ONLY these charts of the export (the whole export is still validated; its `removed` is not
+    applied, and a chart named that it does not carry is refused): a past export re-read for named charts, never for
+    the rest of it (the 2327 export carries Boy Lake, held on the owner's word, and Wright / North Cameron with the
+    second pieces he had taken off). Every chart of a placed export (`placed-export/1`) frozen with its absolute placing (in place). A malformed
     export (top fields, an unknown per-chart field, a chart id) is REFUSED WHOLE; a chart that fails its own check is
     HELD by reason and the rest freeze: a verdict that does not accept, check points this module does not reproduce
     within `CHECK_TOLERANCE_M`, a check point that is no vertex of the chart's lines coverage (the frame), a warp it
@@ -1260,6 +1263,12 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
         raise ValueError("placed export refused whole (nothing frozen): " + "; ".join(
             [str(t) for t in top] + [f"chart id {i!r}" for i in ids]
             + [f"{cid}: {p}" for cid, ps in bad.items() for p in ps]))
+    if only is not None:
+        missing = sorted(set(only) - set(charts))
+        if missing:
+            raise ValueError(f"--placed ...@{','.join(only)}: the export carries no chart {missing}")
+        charts = {k: charts[k] for k in sorted(set(only))}
+        removed = []
     have = {r["sheet"]: r for r in frozen["placings"]}
     held: Dict[str, List[dict]] = defaultdict(list)
     withdrawn: Dict[str, List[dict]] = defaultdict(list)
@@ -1377,7 +1386,8 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
     frozen["placings"].sort(key=lambda r: r["sheet"])
     ship = shipping(frozen)
     return {"added": added, "replaced": replaced, "re_accepted": re_accepted, "agrees": agrees,
-            "overrides": overrides, "ruled_out": ruled_out, "scope": (export.get("verified") or {}).get("scope")
+            "overrides": overrides, "ruled_out": ruled_out, "only": list(only) if only is not None else None,
+            "scope": (export.get("verified") or {}).get("scope")
             if isinstance(export.get("verified"), Mapping) else None,
             "kept_not_in_export": sorted(k for k, v in have.items() if is_shipping(v) and k not in charts),
             # rows a mark accepted that the (complete) export neither carries nor removes: kept, listed to be asked
@@ -1471,16 +1481,16 @@ def _dump(d: dict) -> str:
     return json.dumps(d, indent=1, ensure_ascii=False) + "\n"
 
 
-def freeze_layers(frozen: dict, exports: Sequence[Tuple[str, Mapping, str]], **kw) -> dict:
+def freeze_layers(frozen: dict, exports: Sequence[tuple], **kw) -> dict:
     """(T1296) THE STATED LAYERING: each placed export `(name, export, sha256)` frozen over the result of the one before,
     in the order given (a base export, then the follow-ups over it), the later one winning where both carry a chart.
     Returns {"layers": [{"export": name, ...its freeze_placed report}], "counts": the last layer's counts}; each
     layer's `overrides` names every chart it laid over a shipping row, and which export that row came from."""
     layers = []
-    for name, export, sha in exports:
-        rep = freeze_placed(frozen, export, export_sha256=sha, **kw)
+    for name, export, sha, *rest in exports:
+        rep = freeze_placed(frozen, export, export_sha256=sha, only=rest[0] if rest else None, **kw)
         layers.append(dict(rep, export=name))
-    return {"layers": layers, "order": [n for n, _e, _s in exports], "counts": layers[-1]["counts"] if layers else {}}
+    return {"layers": layers, "order": [e[0] for e in exports], "counts": layers[-1]["counts"] if layers else {}}
 
 
 def _freeze_placed_cli(a, path: Path, frozen: dict) -> int:
@@ -1493,7 +1503,12 @@ def _freeze_placed_cli(a, path: Path, frozen: dict) -> int:
     if not rp.is_file():
         raise SystemExit(f"{rp}: no registry; the atlas build is not complete")
     reg = json.loads(rp.read_text(encoding="utf-8"))["items"]
-    exports = [(str(p), json.loads(p.read_text(encoding="utf-8")), file_sha256(p)) for p in a.placed]
+    exports = []
+    for spec in a.placed:                       # PATH, or PATH@SHEET,SHEET (only those charts of it)
+        src, _at, only = str(spec).partition("@")
+        p = Path(src)
+        exports.append((str(p), json.loads(p.read_text(encoding="utf-8")), file_sha256(p),
+                        only.split(",") if only else None))
     report = freeze_layers(frozen, exports, units=load_units(), sheets_meta=sheets_meta, items=lake_items(reg),
                            zip_of=lambda n: (vectors.zip_path(n), vectors.zip_sha256(n)),
                            today=a.today or dt.date.today().isoformat(), by=a.by)
@@ -1506,7 +1521,7 @@ def _freeze_placed_cli(a, path: Path, frozen: dict) -> int:
         print("dry run: the frozen file is unchanged")
         return 0
     curated_write.write(path, _dump(frozen), tool="pipeline.bathymetry.placings", by=a.by,
-                        source="--freeze --placed " + " then ".join(Path(p).name for p in a.placed) + ": "
+                        source="--freeze --placed " + " then ".join(Path(str(p)).name for p in a.placed) + ": "
                                + "; ".join(f"+{len(l['added'])} ~{len(l['replaced'])}" for l in report["layers"]))
     print(f"wrote {path} ({len(frozen['placings'])} rows)")
     return 0
@@ -1524,7 +1539,7 @@ def main(argv=None) -> int:
     ap.add_argument("--placed", type=Path, action="append", default=[],
                     help="(T1295) a placed export (placed-export/1: one absolute placing per accepted chart); takes the "
                          "place of --marks / --page. (T1296) Given more than once: each laid over the one before, in "
-                         "order (`freeze_layers`)")
+                         "order (`freeze_layers`); PATH@SHEET,SHEET takes only those charts of that export")
     ap.add_argument("--build", type=Path, default=None,
                     help="(T1296) the atlas build whose registry names the lakes (default: the configured build)")
     ap.add_argument("--page", action="append", default=[],
