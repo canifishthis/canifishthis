@@ -14,8 +14,8 @@ A new chat reads, in order:
    - `docs/agents/restart/speed.md`: the speed build chat (T1144, T1161, T1135; then T1165, T1159, T1133).
    - `docs/agents/restart/hardening.md`: the hardening build chat (T1164, T1167, T1073, T1163, T1168, T1156, T1166).
    - `docs/agents/restart/map-engine.md`: the map engine build chat (T1154, the engine seam).
-   - Not yet moved into `restart/` (their chats edit them where they are): `docs/agents/RESTART-091-chat.md`,
-     `docs/agents/RESTART-repo-move-chat.md`, `docs/agents/RESTART-store-content-chat.md`;
+   - Not yet moved into `restart/` (their chats edit them where they are): `docs/agents/RESTART-repo-move-chat.md`,
+     `docs/agents/RESTART-store-content-chat.md`; `docs/agents/RESTART-091-chat.md` is closed (0.10.0 shipped);
      the iOS release chat is retired (2026-11-25), its hand-over is `docs/agents/RESTART-ios-release-chat.md`.
 3. What changed last: the top entry of `docs/agents/STATUS.md`.
 4. The work: `docs/views/LEDGER.md` (rows in work; closed rows `views/DONE.md`) and `docs/views/OWNER.md`
@@ -27,4 +27,4 @@ A new chat reads, in order:
 6. The chats, their order and prompts: `docs/agents/ROADMAP-after-0.9.0.md`; iOS: `docs/agents/START-HERE-ios.md`.
 
 Recommend a new chat at natural breaks (a release shipped, a batch done) and /compact before a heavy step; update the
-restart page first. Not restart pages: `docs/agents/INBOX.md` (the owner's notes), `docs/agents/OWNER-PHONE.md`.
+restart page first. Not a restart page: `docs/agents/INBOX.md` (the owner's notes).
