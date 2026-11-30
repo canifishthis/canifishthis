@@ -311,11 +311,11 @@ function phoneBg(fs: ReturnType<typeof memFs>, bg: BackgroundNative): ReleasePla
   };
   return {
     ...phone(fs),
-    device: (f) => {
-      const sys = background(bg, { ...part, uri: (p) => `file:///doc/${p}`, read: fs.read },
-                             async () => { throw new Error("no .part to resume here"); }, { pollMs: 0 });
+    // (T1310) one path: the system's downloader only, no in-app download beside it (install.native.ts)
+    device: () => {
+      const sys = background(bg, { ...part, uri: (p) => `file:///doc/${p}`, read: fs.read }, { pollMs: 0 });
       return {
-        fs, download: (url, e) => sys.fetch(url, e, (u, x) => fetchVerified(u, x, undefined, f)),
+        fs, download: (url, e) => sys.fetch(url, e),
         toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, sys.fill),
         background: { queue: sys.queue },
         dirUri: (p) => `file:///doc/${p}`, fileUri: (p) => `file:///doc/${p}`,
@@ -438,6 +438,66 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       const cold = await boot(offline, phone(fs));
       expect([cold.manifest.data_release, cold.held.tiles, cold.applied?.from]).toEqual([id2, v2, await idOf(r1)]);
       expect(await cold.source.water("gnis:8634" as ItemId)).not.toBeNull();
+    });
+
+  it("(T1310) the reader opts in to mobile data while an update waits on Wi-Fi-only jobs: remeter hands them to the system again, followed, never queued twice",
+    async () => {
+      const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+      const v1 = tileVersion(r1, "aaaaaaaaaaaa"), v2 = tileVersion(r2, "bbbbbbbbbbbb");
+      const at1 = withTiles(r1, v1), at2 = withTiles(r2, v2), id2 = await idOf(r2);
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at2, []));
+      const app: string[] = [];
+      const boot = (f: typeof fetch, platform: ReleasePlatform) => bootRelease({ manifestUrl: `${BASE}manifest.json`,
+        releaseBase: BASE, wasmBase: "", platform, fetch: f, manifestTimeoutMs: 1000, deferUpdate: true, background: dm.native });
+      await boot(releaseFetch(BASE, at1, []), phone(fs));
+      const session = await boot(releaseFetch(BASE, at2, app), phoneBg(fs, dm.native));
+      const staging = session.stage(session.latest!, undefined, { metered: false });
+      await settle(() => dm.jobs.size === 4);
+      expect(dm.log.every((l) => l.includes(" wifi "))).toBe(true);
+      await session.remeter!(true);
+      // nothing was down: each Wi-Fi-only job removed and queued again for mobile data (the system cannot change a job's network)
+      expect(dm.log.slice(4).filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[2])).toEqual(["metered", "metered", "metered", "metered"]);
+      expect(dm.log.slice(4).filter((l) => l.startsWith("remove")).length).toBe(4);
+      await dm.run();
+      expect(await staging).toMatchObject({ kind: "staged", held: { release: id2, tiles: v2 } });
+      expect(dm.log.filter((l) => l.startsWith("enqueue")).length).toBe(8);   // never a third job for a file
+      expect(app).toEqual([`${BASE}manifest.json`]);
+      await session.remeter!(true);                                          // nothing in flight: nothing queued
+      expect(dm.log.filter((l) => l.startsWith("enqueue")).length).toBe(8);
+    });
+
+  it("(T1310) a queue the system's downloader refuses fails the update with words; the app downloads nothing itself",
+    async () => {
+      const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, r2.dir, []));
+      const refusing: BackgroundNative = { ...dm.native, enqueue: async () => { throw new Error("the downloader is disabled"); } };
+      const app: string[] = [];
+      const boot = (f: typeof fetch, platform: ReleasePlatform) => bootRelease({ manifestUrl: `${BASE}manifest.json`,
+        releaseBase: BASE, wasmBase: "", platform, fetch: f, manifestTimeoutMs: 1000, deferUpdate: true, background: refusing });
+      await boot(releaseFetch(BASE, r1.dir, []), phone(fs));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const session = await boot(releaseFetch(BASE, r2.dir, app), phoneBg(fs, refusing));
+      // MUTATION PIN: before T1310 the failed queue was logged and the install went on in the app (every file fetched there)
+      await expect(session.stage(session.latest!, undefined, { metered: true }))
+        .rejects.toThrow("the system's downloader would not take the download: the downloader is disabled");
+      expect(app).toEqual([`${BASE}manifest.json`]);
+      vi.restoreAllMocks();
+    });
+
+  it("(T1310) a phone with the system's downloader never fetches the map assets file by file: a manifest without their pack fails with words",
+    async () => {
+      const r1 = fixtureRelease("plain");
+      const v1 = tileVersion(r1, "aaaaaaaaaaaa");
+      const at = withTiles(r1, v1, { id: "map-assets-1", body: { "fonts/a/0-255.pbf": "glyphs" } });   // no pack
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at, []));
+      const app: string[] = [];
+      const booting = bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
+                                    platform: phoneBg(fs, dm.native), fetch: releaseFetch(BASE, at, app), background: dm.native });
+      booting.catch(() => {});
+      await settle(() => dm.jobs.size > 0);
+      await dm.run();
+      await expect(booting).rejects.toThrow(/assets map-assets-1: no way to fetch them/);
+      expect(app.filter((u) => u.includes("map-assets-1"))).toEqual([]);
     });
 
   it("(T585 F12) a set staged earlier is APPLIED by the cold start that opens it — said once — and web and phone end on one data_release",

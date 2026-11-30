@@ -36,7 +36,7 @@ export const bigUpdate = {
     await ctx.step('the bell lists the update waiting', async () => {
       // (T263, ae4181e30) the bell's "Data update" row: opened, as a reader would (the closed bell shows only a count)
       ctx.flow('open-bell');
-      const row = await ctx.waitText(/New regulations ready to download — waiting for Wi-Fi/, 10_000);
+      const row = await ctx.waitText(/New regulations waiting for Wi-Fi/, 10_000);
       ctx.flow('tap-text', { TEXT: 'Done' });
       return row;
     });

@@ -124,7 +124,7 @@ describe("T263: the bell's Data update row", () => {
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} release={{ vm: v, onAction }} />);
 
   it("words and counting, per state", () => {
-    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations ready to download — waiting for Wi-Fi (120 MB).");
+    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations waiting for Wi-Fi (120 MB). They download by themselves on Wi-Fi, even with the app closed.");
     expect(vm("downloading", { bytes: 30, of: 100 }).text).toBe("Downloading new regulations… 30%");
     expect(vm("ready").text).toBe("New regulations downloaded — they'll apply next time you return to the map.");
     expect([vm("waiting-wifi").counts, vm("downloading").counts, vm("ready").counts]).toEqual([true, false, true]);

@@ -3,7 +3,7 @@ Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1310 | The data update keeps downloading while the app is in the background | OPEN | — | next release: reproduce on the emulator, then move the download to the system's downloader |
+| T1310 | The data update keeps downloading while the app is in the background | OPEN | — | next release: build the plan below (every update download through the system downloader) |
 
 Owner 2026-11-29, Play Internal build 45 (0.10.0, staging data): "the refresh data for 0.10 is not being downloaded in background when app is minimized. It should still download with system download."
 Not yet reproduced by an agent. Work: 1. find how the update's files are fetched today and why they stop when the app is minimized (JS fetch paused with the app, or a system download that is cancelled). 2. the update's files go through the system's background downloader (Android DownloadManager or WorkManager; iOS background URLSession), resume after a kill, and are verified (size, sha256) before the swap as today. 3. the progress shown on return is the real one; a failed download is said, never silent (W46).
@@ -11,36 +11,43 @@ Acceptance: start the update, minimize the app for the whole download, return: t
 Depends: none. Size: M. Owner: no. Default: n/a.
 
 ## Plan
-Planned 2026-11-29 (read-only pass; nothing run or reproduced). Owner answers: Q1 "it should update with the boot gif like when the data updates regs change that way; we just want everything to change then", Q2 A, Q3 A.
+Planned 2026-11-29, revised 2026-11-30 after step 0. Owner answers: Q1 "it should update with the boot gif like when the data updates regs change that way; we just want everything to change then", Q2 A, Q3 A; 2026-11-30 "we want all downloading to follow the same path with the system download method … minimize testing needed to verify to limit heavy lane use, make tests very directed".
 
-**What exists.** The system downloader is already built: T298/T912 queue every file of an update (data and big files) with Android's DownloadManager / the iOS background URLSession before the install starts (`boot.ts` `stage` → `handOver`, `bgDownload.ts`). `bg-update` proves a KILLED app keeps downloading. It does not test a MINIMIZED app whose process stays alive with JS frozen.
+**Step 0 (done 2026-11-30, emulator, main 0e8e207).** New scenario `bg-update-minimized`: update `data-book` (13.8 MB) on a 120 kB/s Wi-Fi line, app minimized with its process alive for the whole download plus 120 s. PASSED: both system jobs finished while away, the app logged nothing while away (React Native's Android timers stop at `onHostPause`; the poll loop sleeps, native callbacks still run), on return both files were claimed, nothing queued again, staged, then applied. **S1 is not the fault; it is dropped.** What is left is that an update can still download OUTSIDE the system downloader, and one case downloads nothing until the app is open on Wi-Fi.
 
-**Suspects (none confirmed).** S1: `fill`/`fetch` judge "stuck" by wall-clock (`clockNow() - movedAt` vs `stuckMs`/`cutWaitMs`, `bgDownload.ts:262-271, 326-328`); a frozen JS clock reads as minutes of stall, so on return the job is removed and queued again from zero. S2: a big update on a metered line waits for Wi-Fi (`service.ts:525`) with no reason on screen. S3: the job finished while JS slept and nothing claims it or moves the bar until JS runs.
+**The paths that do not go through the system downloader today (phone):**
+- P1 (S2, most likely the owner's case): an update over `bigBytes` (20 MB) on mobile data with "Ask" (the default) or "Wi-Fi only" is HELD by the service (`service.ts` `maybeStage`, phase `waiting-wifi`): nothing is queued, so nothing downloads with the app minimized or closed; it starts only when the app sees Wi-Fi in the foreground. The first install already does it right (`boot.ts` queues Wi-Fi-only jobs, `queue(false)`).
+- P2: `bgDownload.ts` `fetch` gives a data file up to an in-app download (`instead`) when its job is gone, failed, brought other bytes, was cut and did not resume in 90 s, or was parked `stuckMs`.
+- P3: `fill`'s `fallback`: an older app's `.part` with no job resumes in the app (`nativeFill`).
+- P4: `boot.ts` `handOver`: a queue that throws is logged and the install goes on in the app (every file then has no job).
+- P5: the map assets file by file (`installAssets` over `rawFetch`, ~780 requests) when a manifest has no assets pack. Every manifest the pipeline writes has the pack (`pipeline/deliver/release/manifest.py:246`), so this path is dead on a phone.
 
-**1. Angler, before and after.** Before: minimize mid-update, return, and the download restarted, stalled or showed 0 with no reason. After: the bar starts from the bytes the system already holds, the update completes or keeps going, bytes already down are never thrown away, and a wait or failure says why (W46). Q1: when the update is complete it applies through the same boot screen (the boot gif) as T1316's apply, so everything changes at once; no separate "checking" or "Updated" step.
+**1. Angler, before and after.** (Opting in to mobile data stays: Download now, or Always.) Before: on mobile data a big update said "waiting for Wi-Fi" and did nothing until the app was open on Wi-Fi; a hiccup in the system's download quietly moved that file into the app, where minimizing stops it. After: every file of an update is a system download from the moment the update starts. On mobile data with Ask or Wi-Fi only the jobs are queued Wi-Fi-only at once and start by themselves on Wi-Fi, the app open, minimized or closed (Q2 A: no change in data use, one line says so). A system download that fails is queued again in the system a few times, then the update stops with words (W46), never a silent in-app download. When it is all down the update applies as today; the boot-gif apply (Q1) is T1316's, which depends on this ticket.
 
-**2. Files.** Step 0: reproduce on the emulator with the new scenario before any fix.
-1. `app/tools/testbed/scenarios/bg-update-minimized.mjs` (new): Home with the process alive, minimized for the whole download, return; asserts no job removed or requeued, no byte count down, update complete or progressing.
-2. `app/tools/testbed/scenarios/index.mjs`: register it.
-3. `app/packages/data/src/release/bgDownload.ts`: "stuck" counts polls that ran and saw no new byte, not wall-clock across frozen JS; one fresh look at the job after a resume before any remove/requeue (S1).
-4. `app/packages/data/src/release/bgDownload.test.ts`: the new unit tests.
-5. `app/packages/data/src/update/service.ts`: on foreground return re-look at the running stage and refresh the bar; a reason for every wait (S2/S3); a finished stage applies through the T1316 boot path (Q1).
-6. `app/packages/data/src/update/service.test.ts`: pin the return refresh, the reason and the apply hand-off.
-7. `app/packages/core` `UPDATE_WORDS`: one waiting-reason line, composed in core (rule 33).
-8. `app/MAP.md`: one line on the minimize rule.
-9. This ticket: Plan, status row.
-10-11. Q3 A: `app/apps/mobile/modules/bg-download` (Kotlin and/or Swift) and its test, only if step 0 shows the fault is native. Size then ~11.
+**2. Files.**
+1. `app/packages/data/src/update/service.ts`: `maybeStage` no longer holds a big update on mobile data: it stages at once with `metered: false` (Wi-Fi-only jobs). The phase reads `waiting-wifi` while the network is metered and the setting is not Always, `downloading` otherwise (the network subscription moves it); `checkRelease` does not re-read under a stage in flight in either phase. OPTING IN STAYS (owner 2026-11-30: "user can opt into downloading on data tho"): the bell's Download now (asked first) and More → Data's Always call `setMobileData("always")`; with a stage in flight on Wi-Fi-only jobs the service asks the stage to hand its files to the system again with mobile data allowed (`ReleaseSpec.remeter`, boot's `handOver(next, now, true)`): a job with nothing down is queued again for mobile data, one with bytes is kept and switched by `fill`'s existing T756 rule; the phase moves to `downloading`.
+2. `app/packages/data/src/release/bgDownload.ts`: `fetch` never calls `inApp` for a queued file: a gone, failed, other-bytes, cut-and-not-resumed or parked job is removed and queued again (the `fill` rule, `tries`), then throws the reader's words (`INSTALL_WORDS.stuck` or a failure). `fill` drops `fallback`: a `.part` with no job is queued from zero (said in the log). The header comment says the rule: one path.
+3. `app/packages/data/src/release/drivers/install.native.ts`: `device()` passes no in-app download to `sys.fetch` / `fill` when the module is there; the no-module branch stays only for a build without the native module (none ships), said in its comment.
+4. `app/packages/data/src/release/boot.ts`: `handOver` failing fails the install or update with words (reported), never goes on in the app (P4); the phone's `install` calls pass no `raw`, so a manifest without the assets pack fails with the existing "no way to fetch them" (P5).
+5. `app/packages/core` `UPDATE_WORDS`: the waiting line: the update downloads by itself on Wi-Fi, app open or not (Q2 A), composed in core (rule 33).
+6. Tests (below). 7. `app/tools/testbed/scenarios/bg-update-minimized.mjs` + `index.mjs` (step 0's scenario, retargeted to P1); `run.mjs` `updates` passes every argument (data-book's pad); `big-update.mjs` reads the new bell line. 8. `app/MAP.md`: one line: every update download is a system download. 9. This ticket.
+Native modules: untouched (Q3 A only applied to a native fault; step 0 found none).
 
-**3. Tests.** Unit (fake clock, fake downloader): a job that moved while JS was frozen is not removed on resume; a real stall (polls ran, no byte) is still requeued; a job done while minimized is claimed and verified on return with no second download. Service: return refreshes the bar from held bytes; a Wi-Fi wait says why. Device: `bg-update-minimized`.
+**3. Tests (directed; one heavy run).** Unit, light (vitest), each pinning one path closed:
+- service: an update over `bigBytes` on mobile data with Ask stages AT ONCE with `metered: false` and reads `waiting-wifi` with the line; the network going unmetered moves it to `downloading` with no second stage; Always stages `metered: true` as today; Download now while waiting asks the stage to re-queue with mobile data (`remeter(true)`) and reads `downloading`.
+- bgDownload `fetch`: each give-up case (gone, failed, other bytes, cut 90 s, parked) queues again in the system and never calls `inApp`; past `tries` it throws the reader's words.
+- bgDownload `fill`: a `.part` with no job is queued, never the fallback.
+- boot: a `queue` that throws fails the stage with words; a phone manifest without the assets pack fails, nothing fetched file by file.
 ```
-cd app && rtk proxy pnpm --filter @app/data exec vitest run src/release/bgDownload.test.ts src/update/service.test.ts
-scripts/fast-fail.sh
-scripts/heavy.sh t1310-minimized 25 -- node app/tools/testbed/run.mjs bg-update-minimized --no-r2
+cd app && rtk proxy pnpm exec vitest run packages/data/src/update/service.test.ts packages/data/src/release/bgDownload.test.ts tools/release-boot.test.ts packages/ui-native/src/InSeason.test.tsx
 ```
-The vitest filter form is read from the repo layout; the builder confirms it. `bg-update` runs once at the end (shared code).
+(The workspace runs vitest from `app/`; `--filter @app/data exec vitest` finds no test file.) Found while building: after `remeter` the old job ids are gone, so `follow` adopts the job `queue` made for the same url instead of counting a failure and queueing a duplicate (pinned in `release-boot.test.ts`).
+Device, ONE batch (`session.sh` uninstalls the app every batch, so `install` runs first): `bg-update-minimized` retargeted to P1: the phone on mobile data (setting Ask), update `data-book` padded over 20 MB, Check now → `waiting-wifi` and the jobs queued Wi-Fi-only → minimize → Wi-Fi on (slow proxy) while away → the system downloads both files → return: claimed, nothing in the app, staged. The last step only resets the test channel (no apply: the next batch uninstalls anyway; step 0's apply step failed on bench navigation). Writes the staging test channel, so NOT `--no-r2` (the old plan's flag blocks `ctx.updates`).
+```
+scripts/heavy.sh t1310-p1 25 -- bash app/tools/testbed/session.sh --build --max-min 60 -- node app/tools/testbed/run.mjs install bg-update-minimized
+```
+Not rerun: `bg-update` (the killed-app path; its success path is unchanged, the changed failure branches are unit-pinned). `scripts/before_pr.sh` once at the end through `scripts/heavy.sh`.
 
-**4. Risks.** Guessed cause: step 0 reproduces first, plan edited if S2/S3. Loosening the stall guard: the rule stays, counts polls, a unit test pins a true stall still requeued (W46). Silent fallback to the in-app download: any switch is logged and reported. T1316 overlap: touch only the stall, return and apply hand-off paths. iOS is benched (owner 11-06): iOS covered by the shared unit tests only, said here. Emulator job is heavy: `scripts/heavy.sh`, once, `--no-r2`.
+**4. Risks.** Removing the in-app safety net: a system download that keeps failing now stops the update with words instead of finishing in the app. Accepted by the owner's one-path rule; the words and the report make it visible, and the next check tries again. T919 d's cut-and-resume depends on the data host's Range/length (live since 2026-11-22). iOS is benched (owner 11-06): the same shared code, unit tests only; its background session already honours Wi-Fi-only. T1316 overlap: this ticket touches only the download and the waiting phase, not the apply.
 
-**5. Owner answers.** Q1 apply through the boot gif, everything changes then. Q2 A: keep the Wait-for-Wi-Fi setting, add a line saying so, no change in data use. Q3 A: a native fault is fixed in the same PR.
-
-**6. Size and builder.** M, 9 files (about 11 with the native module). Sonnet builds it (app and tests; no regulation data, pipeline or release gate). Depends: none; T1316 follows it.
+**5. Size and builder.** M, ~10 files, no native code. Opus or Sonnet (app and tests; no regulation data). One heavy batch, then before_pr. Depends: none; T1316 follows it.

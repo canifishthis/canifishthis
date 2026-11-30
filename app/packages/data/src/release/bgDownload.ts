@@ -12,8 +12,8 @@
  *             an unmetered network, which both choices permit; removing it threw its bytes away (a reopen on Wi-Fi
  *             after "Wait for Wi-Fi" restarted every big file from zero).
  *   fill      `PartFill` over a job: polls it (progress), and once it is done claims its file onto the `.part`. A job
- *             that failed is queued again (a few times); one waiting for Wi-Fi is waited on. A `.part` an older app
- *             left with no job is resumed the old way (`fallback`). (T756) A Wi-Fi-only job that was kept and then
+ *             that failed is queued again (a few times); one waiting for Wi-Fi is waited on. (T1310) A `.part` an older
+ *             app left with no job is queued in the system from zero, never resumed in the app. (T756) A Wi-Fi-only job that was kept and then
  *             sits paused for `wifiWaitMs` while mobile data is allowed is queued again under the allowed rule, and the
  *             log says so: it would otherwise wait for a Wi-Fi the reader no longer asked it to wait for.
  *             (T760) A job pending, or paused for anything but a wait for a network, with no new byte for `stuckMs` is
@@ -25,18 +25,20 @@
  *             before any big file was queued — so a reader who closed the app while an update downloaded stopped all of
  *             it. `fetch` waits on such a file's job, claims it beside its install path, and verifies it (gzip or not:
  *             the data host decodes a stored gzip for a client that asks for the bytes as they are) before the install
- *             places it. A file with no job, or whose job failed, vanished, stopped moving or brought other bytes, is
- *             downloaded in the app instead, and the log says why (W46). (T919 d) A job CUT part way (paused for anything
+ *             places it. (T1310, owner 2026-11-30: "we want all downloading to follow the same path with the system
+ *             download method") It waits on the job the way `fill` does (`follow`, one loop): a file with no job is
+ *             queued now; one whose job failed, vanished, stopped moving or brought other bytes is queued AGAIN in the
+ *             system, then the update fails with words (W46) — never downloaded in the app, which stops when the app is
+ *             minimized or closed. (T919 d) A job CUT part way (paused for anything
  *             but a wait for a network: the downloader's "waiting to retry") is waited on, so the system RESUMES it: both
  *             data hosts serve a stored gzip file to a client asking for the bytes as they are with its length, ETag and
  *             Range (T912 round 3's data worker, live on staging and production, checked 2026-11-22). Before that the
  *             host sent it decoded with no length, the cut job parked "waiting to retry" for good (93 % on the emulator)
- *             and the app fetched it again from zero at once. One that has not moved again after `cutWaitMs` (the
- *             downloader's first retry is ~30-60 s) is still downloaded in the app, said in the log.
+ *             and the app fetched it again from zero at once. One that never moves again is a parked job (`stuckMs`).
  */
 import { DOWNLOAD_NOTE_WORDS, INSTALL_WORDS, now as clockNow, reportFailure } from "@app/core";
 import { verifyAsync, VerifyError } from "../fetchVerified";
-import type { Download, PartFill, PartFs } from "./install";
+import type { PartFill, PartFs } from "./install";
 
 /** One of this app's downloads, as the platform's downloader reports it. `total` is -1 until the server said. */
 export interface BgJob {
@@ -109,8 +111,8 @@ export interface Background {
   queue(items: BgItem[], metered: boolean): Promise<void>;
   /** The `PartFill` that waits on (or starts) a file's job and claims it onto the `.part`. */
   fill: PartFill;
-  /** (T912) A data file's verified bytes: from its queued job when there is one, else (or when the job fails) `inApp`. */
-  fetch(url: string, expect: { bytes: number; sha256: string }, inApp: Download): Promise<Uint8Array>;
+  /** (T912) A data file's verified bytes, from its system job (queued now when it was not); (T1310) never in the app. */
+  fetch(url: string, expect: { bytes: number; sha256: string }): Promise<Uint8Array>;
 }
 
 /**
@@ -162,22 +164,12 @@ interface BackgroundOptions {
   stuckMs?: number;
   /** (T760) how many such re-queues of one file before the install fails */
   stuckTries?: number;
-  /**
-   * (T919 d) how long an update's data-file job cut part way (paused, not waiting for a network) may sit with no new byte
-   * before the app downloads the file itself: the system's downloader retries a cut transfer after ~30-60 s and resumes
-   * it by Range.
-   */
-  cutWaitMs?: number;
 }
 
-/** (T919 d) `cutWaitMs`'s default: past the downloader's first retry of a cut transfer, well under `STUCK_MS`. */
-const CUT_WAIT_MS = 90_000;
-
 export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string): string; read(path: string): Promise<Uint8Array> },
-                           fallback: PartFill,
                            o: BackgroundOptions = {}): Background {
   const pollMs = o.pollMs ?? 500, tries = o.tries ?? 4, wifiWaitMs = o.wifiWaitMs ?? 20_000;
-  const stuckMs = o.stuckMs ?? STUCK_MS, stuckTries = o.stuckTries ?? STUCK_TRIES, cutWaitMs = o.cutWaitMs ?? CUT_WAIT_MS;
+  const stuckMs = o.stuckMs ?? STUCK_MS, stuckTries = o.stuckTries ?? STUCK_TRIES;
   /** what each url is (for a job started by `fill` itself: an update's file, or one whose job vanished) */
   const kinds = new Map<string, string>();
   /** (T912) the data files queued (`whole`), by url: where each is installed (its job is claimed beside it) */
@@ -188,6 +180,88 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
   const enqueue = (url: string, bytes: number) => {
     const n = noteFor(kinds.get(url), bytes);
     return bg.enqueue(url, nameFor(url, bytes), n.title, n.text, metered);
+  };
+
+  /** (T1310) a file's job as `follow` tracks it: its id now, and how often it was queued again (never reset) */
+  interface Followed { id: number; failures: number; requeued: number }
+
+  /** A job that failed, vanished or brought the wrong bytes: queued again in the system, `tries` times, then thrown. */
+  const failedAgain = async (url: string, st: Followed, bad: string, job: BgJob | null, total: number) => {
+    if (++st.failures > tries) throw new Error(`${url}: the download ${bad}`);
+    console.warn(`[download] ${url}: the download ${bad}; queued again (${st.failures})`);
+    if (job) await bg.remove(job.id);
+    await wait(1500 * 2 ** (st.failures - 1));
+    st.id = await enqueue(url, total);
+  };
+
+  /**
+   * (T1310) THE ONE WAIT ON A SYSTEM JOB, for a big file (`fill`) and a data file (`fetch`) alike: polls it until it is
+   * done (not claimed). `exact`: its size is checked against `total` (a big file; a data file may come gzip or decoded).
+   * A failed, gone or wrong-size job is queued again (`failedAgain`); (T756) a Wi-Fi-only job that waits while mobile data
+   * is allowed is queued to use it; (T760) one parked with no new byte for `stuckMs` is queued again, `stuckTries` times,
+   * then the install fails with the reader's words. Never an in-app download.
+   */
+  const follow = async (url: string, st: Followed, total: number, exact: boolean, onBytes?: (n: number) => void) => {
+    let said = "", pausedAt = 0;
+    // (T760) when the job's byte count last changed (or it was queued, or stopped honestly waiting)
+    let movedAt = clockNow(), lastBytes = -1;
+    for (;;) {
+      const all = await bg.jobs();
+      let job = all.find((j) => j.id === st.id) ?? null;
+      // (T1310) `queue` handed the file to the system again under another mobile-data rule (the reader opted in while it
+      // waited for Wi-Fi, `Booted.remeter`): its old job is gone and a new one has its url — followed, never counted as a
+      // failure nor queued a second time
+      const again = job ? null : all.find((j) => j.url === url && j.status !== "failed") ?? null;
+      if (again) {
+        console.info(`[download] ${url}: queued again under the new mobile-data rule; following that download`);
+        st.id = again.id; job = again; said = ""; pausedAt = 0; movedAt = clockNow(); lastBytes = -1;
+      }
+      const bad = !job ? "is gone" : job.status === "failed" ? `failed (reason ${job.reason})`
+        : exact && job.total > 0 && job.total !== total ? `is ${job.total} bytes, the manifest says ${total}`
+        : exact && job.status === "done" && job.bytes !== total ? `ended at ${job.bytes} of ${total} bytes`
+        : stale(job) ? "finished, but its file is gone (the app's data was cleared)" : null;
+      if (bad) {
+        // failed, the wrong size, or cancelled from the system's Downloads: queued again, a few times
+        await failedAgain(url, st, bad, job, total);
+        said = ""; pausedAt = 0; movedAt = clockNow(); lastBytes = -1;
+        continue;
+      }
+      if (job!.status === "done") return;
+      onBytes?.(Math.max(0, job!.bytes));
+      // (T756) a Wi-Fi-only job (kept by `queue` because it was running) that now waits, while mobile data is allowed
+      // (Android: paused; the iPhone: any status with a network-wait reason)
+      if ((job!.status === "paused" || waitsForNetwork(job!)) && !job!.metered && metered) {
+        pausedAt ||= clockNow();
+        if (clockNow() - pausedAt >= wifiWaitMs) {
+          console.info(`[download] ${url}: a Wi-Fi-only download ${doing(job!)} at ${job!.bytes} of ${total} bytes while mobile data is allowed; queued again to use it`);
+          await bg.remove(job!.id);
+          st.id = await enqueue(url, total);
+          pausedAt = 0; said = ""; movedAt = clockNow(); lastBytes = -1;
+          continue;
+        }
+      } else pausedAt = 0;
+      // (T760) a job the system has parked and does not run again (a stale row a cleared app adopted, a deferred job,
+      // the downloader's own back-off gone quiet): pending, or paused for a reason that is not a wait for a network,
+      // with no new byte for `stuckMs`: removed and queued again (its bytes are lost: a removed job cannot be resumed);
+      // `stuckTries` times, then the install fails with the reader's words, never an endless wait (W46). (T919 d) A job
+      // cut part way (paused "waiting to retry") is waited on meanwhile: the system resumes it by Range.
+      if (!parked(job!) || job!.bytes !== lastBytes) { lastBytes = job!.bytes; movedAt = clockNow(); }
+      else if (clockNow() - movedAt >= stuckMs) {
+        const still = `not moved for ${Math.round((clockNow() - movedAt) / 1000)} s (${job!.status}, reason ${job!.reason}, ${Math.max(0, job!.bytes)} of ${total} bytes)`;
+        if (++st.requeued > stuckTries) {
+          console.warn(`[download] ${url}: ${still} after ${stuckTries} times queued again; the install fails`);
+          throw new Error(INSTALL_WORDS.stuck);
+        }
+        console.info(`[download] ${url}: ${still}; removed and queued again from zero (${st.requeued} of ${stuckTries}): the system cannot resume a removed download, those bytes are lost`);
+        await bg.remove(job!.id);
+        st.id = await enqueue(url, total);
+        said = ""; movedAt = clockNow(); lastBytes = -1;
+        continue;
+      }
+      const now = doing(job!);
+      if (now !== said) { console.info(`[download] ${url}: ${now}, ${job!.bytes} of ${total} bytes`); said = now; }
+      await wait(pollMs);
+    }
   };
 
   return {
@@ -216,120 +290,40 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
 
     fill: async (url, part, have, total, onBytes, onRewrite) => {
       const first = (await bg.jobs()).find((j) => j.url === url) ?? null;
-      if (!first && have > 0) return fallback(url, part, have, total, onBytes, onRewrite);
+      // (T1310) ONE PATH: a .part an older app left with no job is not resumed in the app; the system downloads it whole
+      if (!first && have > 0) console.info(`[download] ${url}: a .part of ${have} bytes with no system download (an older app's); queued in the system download manager from zero`);
       onRewrite?.();                                         // the job's file replaces whatever is in the .part
-      let id = first?.id ?? await enqueue(url, total);
-      let failures = 0, said = "", pausedAt = 0;
-      // (T760) when the job's byte count last changed (or it was queued, or stopped honestly waiting), and how often a
-      // job of this file that did not move was queued again (never reset: a file is never queued again for ever)
-      let movedAt = clockNow(), lastBytes = -1, requeued = 0;
-      for (;;) {
-        const job = (await bg.jobs()).find((j) => j.id === id) ?? null;
-        const bad = !job ? "is gone" : job.status === "failed" ? `failed (reason ${job.reason})`
-          : job.total > 0 && job.total !== total ? `is ${job.total} bytes, the manifest says ${total}`
-          : job.status === "done" && job.bytes !== total ? `ended at ${job.bytes} of ${total} bytes`
-          : stale(job) ? "finished, but its file is gone (the app's data was cleared)" : null;
-        if (bad) {
-          // failed, the wrong size, or cancelled from the system's Downloads: queued again, a few times
-          if (++failures > tries) throw new Error(`${url}: the download ${bad}`);
-          console.warn(`[download] ${url}: the download ${bad}; queued again (${failures})`);
-          if (job) await bg.remove(job.id);
-          await wait(1500 * 2 ** (failures - 1));
-          id = await enqueue(url, total);
-          continue;
-        }
-        if (job!.status === "done") {
-          await bg.claim(id, fs.uri(part));
-          onBytes?.(total);
-          console.info(`[download] ${url}: done (system download manager), ${total} bytes`);
-          return;
-        }
-        onBytes?.(Math.max(0, job!.bytes));
-        // (T756) a Wi-Fi-only job (kept by `queue` because it was running) that now waits, while mobile data is allowed
-        // (Android: paused; the iPhone: any status with a network-wait reason)
-        if ((job!.status === "paused" || waitsForNetwork(job!)) && !job!.metered && metered) {
-          pausedAt ||= clockNow();
-          if (clockNow() - pausedAt >= wifiWaitMs) {
-            console.info(`[download] ${url}: a Wi-Fi-only download ${doing(job!)} at ${job!.bytes} of ${total} bytes while mobile data is allowed; queued again to use it`);
-            await bg.remove(job!.id);
-            id = await enqueue(url, total);
-            pausedAt = 0; said = ""; movedAt = clockNow(); lastBytes = -1;
-            continue;
-          }
-        } else pausedAt = 0;
-        // (T760) a job the system has parked and does not run again (a stale row a cleared app adopted, a deferred job,
-        // the downloader's own back-off gone quiet): pending, or paused for a reason that is not a wait for a network,
-        // with no new byte for `stuckMs`: removed and queued again (its bytes are lost: a removed job cannot be resumed);
-        // `stuckTries` times, then the install fails with the reader's words, never an endless wait (W46)
-        if (!parked(job!) || job!.bytes !== lastBytes) { lastBytes = job!.bytes; movedAt = clockNow(); }
-        else if (clockNow() - movedAt >= stuckMs) {
-          const still = `not moved for ${Math.round((clockNow() - movedAt) / 1000)} s (${job!.status}, reason ${job!.reason}, ${Math.max(0, job!.bytes)} of ${total} bytes)`;
-          if (++requeued > stuckTries) {
-            console.warn(`[download] ${url}: ${still} after ${stuckTries} times queued again; the install fails`);
-            throw new Error(INSTALL_WORDS.stuck);
-          }
-          console.info(`[download] ${url}: ${still}; removed and queued again from zero (${requeued} of ${stuckTries}): the system cannot resume a removed download, those bytes are lost`);
-          await bg.remove(job!.id);
-          id = await enqueue(url, total);
-          said = ""; movedAt = clockNow(); lastBytes = -1;
-          continue;
-        }
-        const now = doing(job!);
-        if (now !== said) { console.info(`[download] ${url}: ${now}, ${job!.bytes} of ${total} bytes`); said = now; }
-        await wait(pollMs);
-      }
+      const st: Followed = { id: first?.id ?? await enqueue(url, total), failures: 0, requeued: 0 };
+      await follow(url, st, total, true, onBytes);
+      await bg.claim(st.id, fs.uri(part));
+      onBytes?.(total);
+      console.info(`[download] ${url}: done (system download manager), ${total} bytes`);
     },
 
-    async fetch(url, expect, inApp) {
-      const to = wholes.get(url);
-      let job = to ? (await bg.jobs()).find((j) => j.url === url) ?? null : null;
-      if (!to || !job) return inApp(url, expect);                 // not queued (a first install's data file): as before
-      // (W46) never a silent switch: why the system's download was given up, then the app's own download
-      const instead = async (why: string) => {
-        console.warn(`[download] ${url}: ${why}; downloaded in the app instead`);
-        if (job) await bg.remove(job.id);
-        job = null;
-        return inApp(url, expect);
-      };
-      let movedAt = clockNow(), lastBytes = -1, pausedAt = 0, said = "";
+    async fetch(url, expect) {
+      // (T1310) ONE PATH: a data file is the system's download whether or not it was queued before the install (a held
+      // copy the install could not use is queued now); every trouble is queued again in the system, then fails with words
+      const to = wholes.get(url) ?? `release/${nameFor(url, expect.bytes)}`;
+      const job = (await bg.jobs()).find((j) => j.url === url) ?? null;
+      if (!job) console.info(`[download] ${url}: not queued before the install; queued now (system download manager)`);
+      const st: Followed = { id: job?.id ?? await enqueue(url, expect.bytes), failures: 0, requeued: 0 };
       for (;;) {
-        const id: number = job!.id;
-        job = (await bg.jobs()).find((j) => j.id === id) ?? null;
-        if (!job) return instead("its system download is gone");
-        if (job.status === "failed") return instead(`its system download failed (reason ${job.reason})`);
-        if (stale(job)) return instead("its system download finished, but its file is gone (the app's data was cleared)");
-        if (job.status === "done") {
-          const at = `${to}.dl`;
-          await bg.claim(job.id, fs.uri(at));
-          job = null;                                             // claimed: the system has forgotten it
-          let body: Uint8Array;
-          try { body = await fs.read(at); } finally { await fs.remove(at); }
-          let raw: Uint8Array;
-          try { raw = await verifyAsync(url, body, expect); }
-          catch (e) {
-            // not the manifest's bytes (or a gzip body cut short): reported (the system's downloader brought a file the
-            // host did not serve as it should), and the app's own download decides
-            reportFailure(e);
-            const why = e instanceof VerifyError ? e.message : `it would not unpack: ${e instanceof Error ? e.message : String(e)}`;
-            return instead(`its system download brought other bytes (${why})`);
-          }
+        // its size is not checked against the job's: the body may come gzip or decoded (verified below, either way)
+        await follow(url, st, expect.bytes, false);
+        const at = `${to}.dl`;
+        await bg.claim(st.id, fs.uri(at));                      // claimed: the system has forgotten it
+        let body: Uint8Array;
+        try { body = await fs.read(at); } finally { await fs.remove(at); }
+        try {
+          const raw = await verifyAsync(url, body, expect);
           console.info(`[download] ${url}: done (system download manager), ${expect.bytes} bytes`);
           return raw;
+        } catch (e) {
+          // not the manifest's bytes (or a gzip body cut short): reported, and queued again in the system (`tries`)
+          reportFailure(e);
+          const why = e instanceof VerifyError ? e.message : `it would not unpack: ${e instanceof Error ? e.message : String(e)}`;
+          await failedAgain(url, st, `brought other bytes (${why})`, null, expect.bytes);
         }
-        // the same waits as `fill`: a Wi-Fi-only job paused while mobile data is allowed, or one parked with no new byte
-        if ((job.status === "paused" || waitsForNetwork(job)) && !job.metered && metered) {
-          pausedAt ||= clockNow();
-          if (clockNow() - pausedAt >= wifiWaitMs) return instead(`a Wi-Fi-only download ${doing(job)} while mobile data is allowed`);
-        } else pausedAt = 0;
-        if (!parked(job) || job.bytes !== lastBytes) { lastBytes = job.bytes; movedAt = clockNow(); }
-        // (T919 d) cut part way (paused, not waiting for a network): waited on while the system retries and resumes it
-        else if (job.status === "paused" && clockNow() - movedAt >= cutWaitMs)
-          return instead(`its system download stopped part way (paused, reason ${job.reason}, ${Math.max(0, job.bytes)} bytes) and did not resume in ${Math.round((clockNow() - movedAt) / 1000)} s`);
-        else if (clockNow() - movedAt >= stuckMs)
-          return instead(`its system download has not moved for ${Math.round((clockNow() - movedAt) / 1000)} s (${job.status}, reason ${job.reason})`);
-        const now = doing(job);
-        if (now !== said) { console.info(`[download] ${url}: ${now}, ${Math.max(0, job.bytes)} bytes (system download manager)`); said = now; }
-        await wait(pollMs);
       }
     },
   };

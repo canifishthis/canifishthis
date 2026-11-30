@@ -74,7 +74,8 @@ export const UPDATE_WORDS = {
     /** (T263) the "Data update" section: a release of regulations, map and salmon data, by state */
     release: {
       title: "Data update",
-      waiting: (mb: number) => `New regulations ready to download — waiting for Wi-Fi (${mb} MB).`,
+      // (T1310, owner Q2 A: the Wi-Fi wait stays, a line says so) the system holds the download and starts it on Wi-Fi
+      waiting: (mb: number) => `New regulations waiting for Wi-Fi (${mb} MB). They download by themselves on Wi-Fi, even with the app closed.`,
       download: "Download now",
       confirm: (mb: number) => `Download ${mb} MB over mobile data? This sets "${UPDATE_WORDS_CELLULAR_LABEL}" to ${MOBILE_DATA_WORDS.choices.always} in More → Settings.`,
       confirmYes: "Download",

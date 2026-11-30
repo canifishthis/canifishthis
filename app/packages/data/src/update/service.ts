@@ -13,7 +13,11 @@
  *              is due, and on the button. A release is NEW when its `data_release`, tiles, basemap or map assets moved
  *              against the set in use. New → STAGED by the platform (`ReleaseSpec.stage`: verified downloads, written
  *              beside the set in use, which keeps working; nothing in use is swapped). A large download on a metered
- *              connection waits for Wi-Fi unless the reader allowed it (`allowMetered`). Staged → `phase: "ready"`; the
+ *              connection waits for Wi-Fi unless the reader allowed it (`allowMetered`): (T1310) on a phone it is STAGED AT
+ *              ONCE as Wi-Fi-only system downloads (`metered: false`), which start by themselves on Wi-Fi with the app
+ *              open, minimized or closed; `phase: "waiting-wifi"` while the phone is on mobile data. Opting in (Download
+ *              now, Always) hands them to the system again with mobile data allowed (`ReleaseSpec.remeter`). Only a slow
+ *              line that is not mobile data still HOLDS it (T254). Staged → `phase: "ready"`; the
  *              app applies it at the next safe moment and says so (`applied`). One pending release at a time: a newer
  *              one is staged after the pending one is applied.
  *   FAILURE    never thrown. Each source keeps its error, when it last failed, and when it last succeeded. Offline is
@@ -56,6 +60,11 @@ export interface ReleaseSpec {
    * must travel with it: false, its jobs wait for Wi-Fi rather than go on over mobile data once the reader leaves Wi-Fi.
    */
   stage(m: Manifest, onProgress: (bytes: number, of: number) => void, o: { metered: boolean }): Promise<StageOutcome>;
+  /**
+   * (T1310) The reader opted in to mobile data while a stage waits on Wi-Fi-only jobs: hand its files to the system's
+   * downloader again with `metered` (a phone's `Booted.remeter`). Absent: nothing was queued (the web).
+   */
+  remeter?(metered: boolean): Promise<void>;
   /** The bytes this device would fetch for `m` (default: `installBytes`, the install's own count — changed files, tiles, mask,
    *  basemap AND the rule book; T555: one function for the mobile-data gate and the first install's). */
   need?(m: Manifest, held: Held): number;
@@ -66,8 +75,13 @@ export interface UpdateStore { read(): string | null; write(text: string): void 
 
 export interface NetworkLike {
   online(): boolean;
-  /** A metered connection (cellular, a hotspot); absent: never metered (the web). */
+  /** A metered connection (cellular, a hotspot) — (T254) or a slow line; absent: never metered (the web). */
   metered?(): boolean;
+  /**
+   * (T1310) The device's own word alone: mobile data or a hotspot, NOT a slow line. A big update is staged at once on it
+   * as Wi-Fi-only system downloads; a slow line that is not mobile data still holds it (T254). Absent: `metered`.
+   */
+  expensive?(): boolean;
   subscribe?(on: (online: boolean) => void): () => void;
 }
 
@@ -93,6 +107,7 @@ export function phoneNetwork(c: PhoneConnectivity, net: ModeSource, extra: { off
   return {
     online: () => !extra.offline?.() && c.online(),
     metered: () => (c.metered?.() ?? false) || (net.mode().low && net.mode().why !== "setting"),
+    expensive: () => c.metered?.() ?? false,
     subscribe: (on) => {
       const a = c.subscribe(on);
       // off a metered connection (onto Wi-Fi): a download held for Wi-Fi looks again
@@ -455,17 +470,33 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
   }
 
   const metered = () => !!o.network?.metered?.();
+  /** (T1310) mobile data or a hotspot (not a slow line): Wi-Fi-only jobs wait on it */
+  const expensive = () => (o.network?.expensive ? o.network.expensive() : metered());
+  /** (T1310) the stage in flight may use mobile data (false: its system jobs are Wi-Fi only) */
+  let stagedMetered = true;
+  /** (T1310) a stage in flight on Wi-Fi-only jobs reads "waiting-wifi" while the phone is on mobile data */
+  const stagePhase = (): ReleasePhase => (!stagedMetered && expensive() ? "waiting-wifi" : "downloading");
+  /** (T1310) the phase of the stage in flight follows the network (told on a change, and at every progress) */
+  const rephase = () => {
+    if (!staging || !release || (release.phase !== "downloading" && release.phase !== "waiting-wifi")) return;
+    const ph = stagePhase();
+    if (ph !== release.phase) { release = { ...release, phase: ph }; publish(); }
+  };
 
   function startStage(m: Manifest, need: number): void {
     const spec = o.release!;
     if (staging || !release) return;
-    release = { ...release, phase: "downloading", target: m.data_release, targetDate: manifestDate(m),
-                progress: { bytes: 0, of: 0 } };
+    stagedMetered = need <= P.bigBytes || allowMetered;
+    const wifi = !stagedMetered && expensive();
+    release = { ...release, phase: wifi ? "waiting-wifi" : "downloading", target: m.data_release, targetDate: manifestDate(m),
+                progress: { bytes: 0, of: wifi ? need : 0 } };
     publish();
     const t0 = now(), from = spec.held()?.release ?? null;
     staging = spec.stage(m, (bytes, of) => {
-      if (release?.phase === "downloading") { release = { ...release, progress: { bytes, of } }; publish(); }
-    }, { metered: need <= P.bigBytes || allowMetered }).then(
+      if (release?.phase === "downloading" || release?.phase === "waiting-wifi") {
+        release = { ...release, phase: stagePhase(), progress: { bytes, of } }; publish();
+      }
+    }, { metered: stagedMetered }).then(
       (out) => {
         const bytes = release!.progress?.of ?? 0, ms = now() - t0;
         if (out.kind === "staged" || out.kind === "waiting") {
@@ -515,14 +546,19 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     release = { ...release, phase: "current", target: null, targetDate: null, progress: null, refused: id };
   }
 
-  /** Stage the pending manifest if the network lets it (a big download on a metered connection waits). */
+  /**
+   * Stage the pending manifest. (T1310) A big download on mobile data is staged at once as Wi-Fi-only system downloads
+   * (`startStage`: they start by themselves on Wi-Fi, the app open or not); only a slow line that is not mobile data holds
+   * it (T254: a release set on one bar would starve every answer). A stage in flight follows the network (`rephase`).
+   */
   function maybeStage(): void {
     const spec = o.release;
-    if (!spec || !pending || !release || staging || release.phase === "ready") return;
+    if (staging) { rephase(); return; }
+    if (!spec || !pending || !release || release.phase === "ready") return;
     const held = spec.held();
     if (!held) return;
     const need = spec.need ? spec.need(pending, held) : installBytes(pending, held);
-    if (need > P.bigBytes && metered() && !allowMetered) {
+    if (need > P.bigBytes && metered() && !allowMetered && !expensive()) {
       if (release.phase !== "waiting-wifi" || release.target !== pending.data_release) {
         release = { ...release, phase: "waiting-wifi", target: pending.data_release, targetDate: manifestDate(pending),
                     progress: { bytes: 0, of: need } };
@@ -538,8 +574,9 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     if (!spec || !release) return true;
     const held = spec.held();
     if (!held) return true;
-    // a release already staged waits to be applied: one pending at a time, so nothing is fetched under it
-    if (release.phase === "ready" || release.phase === "downloading") return true;
+    // a release already staged waits to be applied: one pending at a time, so nothing is fetched under it (T1310: nor
+    // under a stage in flight, "waiting-wifi" on its Wi-Fi-only jobs)
+    if (staging || release.phase === "ready" || release.phase === "downloading") return true;
     const t0 = now(), before = held.release ?? null;
     const r = await checkObject(spec.manifestUrl, relSeen, f);
     if (r.kind === "failed") {
@@ -680,7 +717,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
             feeds.set(s.id, failSource(feeds.get(s.id)!, why, true));
             emit({ source: s.id, kind: "offline", errorClass: "offline" });
           }
-          if (doRelease && release && release.phase !== "ready" && release.phase !== "downloading") {
+          if (doRelease && release && !staging && release.phase !== "ready" && release.phase !== "downloading") {
             release = failSource(release, why, true);
             emit({ source: "release", kind: "offline", errorClass: "offline" });
           }
@@ -765,7 +802,19 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       kept.allowMetered = allowMetered;
       save();
       publish();
-      if (allowMetered) maybeStage();
+      if (!allowMetered) return;
+      // (T1310) opted in while a stage waits on Wi-Fi-only jobs: its files go to the system again, mobile data allowed
+      if (staging && !stagedMetered && o.release?.remeter) {
+        stagedMetered = true;
+        rephase();
+        o.release.remeter(true).catch((e: unknown) => {
+          stagedMetered = false;
+          emit({ source: "release", kind: "failed", error: said(e), errorClass: errorClassOf(said(e), false), note: "mobile data" });
+          if (release) release = failSource(release, said(e), false);
+          rephase();
+          publish();
+        });
+      } else maybeStage();
     },
     onFeedChange(on) { feedListeners.add(on); return () => { feedListeners.delete(on); }; },
   };
