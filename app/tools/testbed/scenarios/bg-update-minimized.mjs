@@ -76,8 +76,11 @@ export const bgUpdateMinimized = {
       openLog(ctx);
       ctx.flow('updates-log-action', { ACTION: 'check' });
       await ctx.until(() => /Release: [^\n]*waiting-wifi/.test(logStatus(ctx)), { ms: 90_000, what: 'the release phase "waiting-wifi"' });
-      // the stage is under way on Wi-Fi-only jobs: the app polls them (MUTATION PIN: before T1310 nothing was queued at all)
-      await ctx.until(() => Object.values(urls).every((u) => jsLines().some((l) => l.includes(u))), { ms: 60_000, what: 'both files followed as system downloads' });
+      // the stage is under way on Wi-Fi-only jobs (MUTATION PIN: before T1310 nothing was queued at all). The install
+      // follows the data file first (the rule book is queued with it and followed after), and the Android module names
+      // its wait (T1310: DownloadManager reports such a job PENDING with reason 0, which read as stuck after 10 min)
+      const waitLine = (l) => l.includes(urls.data) && /waiting for a network \(reason 3\)/.test(l);
+      await ctx.until(() => jsLines().some(waitLine), { ms: 60_000, what: `the data file's system download "waiting for a network (reason 3)"` });
       const before = proxy.bytes;
       await d.sleep(20_000);
       onCell = proxy.bytes - before;
@@ -86,7 +89,7 @@ export const bgUpdateMinimized = {
       const row = await ctx.waitText(/New regulations waiting for Wi-Fi/, 10_000);
       shot('1-bell-waiting');
       ctx.flow('tap-text', { TEXT: 'Done' });
-      return `${row} · ${jsLines().filter((l) => /waiting for a network|paused/.test(l)).slice(0, 2).join(' · ') || '(no wait line yet)'} · ${onCell} bytes on mobile data in 20 s`;
+      return `${row} · ${jsLines().find(waitLine)} · ${onCell} bytes on mobile data in 20 s`;
     }, { stop: true });
 
     await ctx.step('minimized (Home, the process alive), then Wi-Fi on: the system downloads the whole update with the app away', async () => {
