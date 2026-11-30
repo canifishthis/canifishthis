@@ -43,7 +43,10 @@ def _missing(*_a, **_k):
 # ---------------------------------------------------------------------------------------------------- #14
 
 def _gpkg(path: Path, rows: list[tuple[int, bytes]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE gpkg_contents (table_name TEXT)")          # what `SOURCE.require` checks the layer by
+        db.execute("INSERT INTO gpkg_contents VALUES ('lakes')")
         db.execute("CREATE TABLE lakes (WATERBODY_KEY INTEGER, geom BLOB)")
         db.executemany("INSERT INTO lakes VALUES (?, ?)", rows)
 
@@ -56,13 +59,13 @@ def _blob(geom) -> bytes:
 def test_14_a_missing_geopackage_is_said_not_drawn_as_the_river(be, tmp_path, monkeypatch):
     monkeypatch.setattr(be, "SOURCE", be.SOURCE.under(tmp_path))       # the named files, under an empty tree
     be._fwa_lake_poly.cache_clear()
-    with pytest.raises(FileNotFoundError, match="bc_fisheries_data.gpkg is missing"):
+    with pytest.raises(FileNotFoundError, match="source layer .lakes.: .* is missing"):
         be._fwa_lake_poly("123")
 
 
 def test_14_only_no_row_is_none_and_a_bad_blob_raises_every_time(be, tmp_path, monkeypatch):
     from shapely.geometry import box
-    _gpkg(be.SOURCE.under(tmp_path).fwa_gpkg, [(123, _blob(box(0, 0, 1, 1))), (7, b"GP\x00\x00\x00\x00\x00\x00junk")])
+    _gpkg(be.SOURCE.under(tmp_path).fwa, [(123, _blob(box(0, 0, 1, 1))), (7, b"GP\x00\x00\x00\x00\x00\x00junk")])
     monkeypatch.setattr(be, "SOURCE", be.SOURCE.under(tmp_path))
     be._fwa_lake_poly.cache_clear()
     assert be._fwa_lake_poly("123").equals(box(0, 0, 1, 1))
