@@ -273,7 +273,9 @@ def ring_joins(deep_arcs: Sequence[Tuple[float, Sequence]], water, unit_m: float
     J = Joins(unit_m)
     by: Dict[float, list] = defaultdict(list)
     for v, p in deep_arcs:
-        by[v].append(LineString(np.round(np.asarray(p, float), 2)))
+        # rounded as `sheet_bands` keys its vertices (Python's round, not numpy's: np.round put 1 cm of Tuya's ends
+        # off their own vertex, so a join met its line 1 cm short and the surface leaked through the 1 cm gap)
+        by[v].append(LineString([(round(float(x), 2), round(float(y), 2)) for x, y in p]))
     shore = shapely.boundary(water)
     near_shore = SHORE_END_M / unit_m
     back_m = END_DIRECTION_M / unit_m
