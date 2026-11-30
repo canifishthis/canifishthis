@@ -44,7 +44,7 @@ class SplitAnchor:
     mu_b: str = ""                # mu_boundary (other side)
     tributary_blk: str = ""       # confluence: the tributary's BLK (an id, not a name)
     tributary_wsc: str = ""       # confluence: OR the tributary's WSC (trimmed) — its mouth
-    area_layer: str = ""          # area_boundary: the polygon layer (e.g. "parks_bc")
+    area_layer: str = ""          # area_boundary: the polygon layer (a SOURCE_LAYERS name, e.g. "provincial_parks")
     area_name_field: str = ""     # area_boundary: the layer field to match on (e.g. PROTECTED_LANDS_NAME)
     area_name: str = ""           # area_boundary: the value to match (e.g. "GARIBALDI PARK")
     wsc_descendants: bool = False # area_boundary: target the whole WSC subtree (prefix) not exact WSC

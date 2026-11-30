@@ -299,7 +299,7 @@ def pick(kind: str, on_item: Optional[str], ll: tuple[float, float]) -> dict:
         from pipeline.regs.review.marks import AREA_LAYERS
         fwa, hits = _fwa(), []
         for layer, field in AREA_LAYERS.items():
-            if layer not in fwa.layer_names:
+            if not fwa.has_layer(layer):
                 continue
             gdf = fwa.get_layer(layer, columns=[field], bbox=box)
             for name, g in zip(gdf[field], gdf.geometry):
@@ -324,7 +324,7 @@ def _layer_names(layer: str) -> tuple:
     from pipeline.regs.review.marks import AREA_LAYERS
     field = AREA_LAYERS[layer]
     fwa = _fwa()
-    if layer not in fwa.layer_names:
+    if not fwa.has_layer(layer):
         return ()
     gdf = fwa.get_layer(layer, columns=[field])
     seen: dict = {}

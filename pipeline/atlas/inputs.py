@@ -84,20 +84,33 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.loop_exemptions": "prune_graph (`graph.prune.loop_keeps`, the creek-less braid loop pass)",
 }
 
-def area_source_keys(defs: list[dict] | None = None) -> dict[str, str]:
+def _cut_area_layers(node) -> list[str]:
+    """The `area_layer` of every `area_boundary` anchor in the cuts file (a cut's anchor states it, `SplitAnchor`)."""
+    if isinstance(node, dict):
+        own = [node["area_layer"]] if node.get("type") == "area_boundary" and node.get("area_layer") else []
+        return own + [x for v in node.values() for x in _cut_area_layers(v)]
+    if isinstance(node, list):
+        return [x for v in node for x in _cut_area_layers(v)]
+    return []
+
+
+def area_source_keys(defs: list[dict] | None = None, cuts=None) -> dict[str, str]:
     """(T1333) {`source:<Source field>`: what reads it} for the file of every fetched layer an `area_closures.json` def
-    names (`layer`; a def drawn from a curated `file` is `curated:waters.added_areas`). Derived from the file, so a new
-    area layer cannot go unkeyed; an unknown layer raises (`SOURCE.layer`), as the build would."""
+    names (`layer`; a def drawn from a curated `file` is `curated:waters.added_areas`) and every layer an `area_boundary`
+    cut of `cuts.json` names (`area_layer`). Derived from the files, so a new area layer cannot go unkeyed; an unknown
+    layer raises naming the file it is in (loud at import: a bad curated name stops every build, never one atlas)."""
     from pipeline.common.curated import SOURCE_LAYERS
     if defs is None:
         defs = json.loads(Path(CURATED.waters.area_closures).read_text(encoding="utf-8")).get("areas", [])
+    if cuts is None:
+        cuts = json.loads(Path(CURATED.waters.cuts).read_text(encoding="utf-8"))
+    named = [("area_closures.json", ad.get("id"), ad["layer"], "cut_areas") for ad in defs if ad.get("layer")]
+    named += [("cuts.json", "area_boundary", lyr, "area cuts") for lyr in _cut_area_layers(cuts)]
     layers: dict[str, set] = {}
-    for ad in defs:
-        if ad.get("layer"):
-            if ad["layer"] not in SOURCE_LAYERS:
-                raise KeyError(f"area_closures.json {ad.get('id')!r}: no source layer {ad['layer']!r} "
-                               f"(pipeline.common.curated.SOURCE_LAYERS)")
-            layers.setdefault(f"source:{SOURCE_LAYERS[ad['layer']]}", set()).add(ad["layer"])
+    for where, what, layer, reader in named:
+        if layer not in SOURCE_LAYERS:
+            raise KeyError(f"{where} {what!r}: no source layer {layer!r} (pipeline.common.curated.SOURCE_LAYERS)")
+        layers.setdefault(f"source:{SOURCE_LAYERS[layer]}", set()).add(layer)
     return {k: f"cut_areas (the area layer{'s' if len(v) > 1 else ''} {', '.join(sorted(v))})"
             for k, v in sorted(layers.items())}
 

@@ -151,7 +151,12 @@ def test_every_area_layer_and_area_cut_layer_is_keyed_by_its_file():
         SOURCE.layer(layer)                                             # a known name (raises otherwise)
         assert f"source:{SOURCE_LAYERS[layer]}" in I.ATLAS_INPUTS, f"{layer}: its file is no atlas input"
     with pytest.raises(KeyError, match="no source layer 'parks_bc'"):
-        I.area_source_keys([{"id": "x", "layer": "parks_bc"}])
+        I.area_source_keys([{"id": "x", "layer": "parks_bc"}], cuts={})
+    # (2a review) a cut's own area layer is keyed even when no areas def names it: derived, never by coincidence
+    cut = {"waterbodies": [{"splits": [{"anchor": {"type": "area_boundary", "area_layer": "waterfalls"}}]}]}
+    assert set(I.area_source_keys([], cuts=cut)) == {"source:waterfalls"}
+    with pytest.raises(KeyError, match=r"cuts.json 'area_boundary': no source layer 'parks_bc'"):
+        I.area_source_keys([], cuts={"x": [{"type": "area_boundary", "area_layer": "parks_bc"}]})
 
 
 def test_a_cut_label_is_not_a_cut_but_its_anchor_is(tmp_path):
@@ -416,3 +421,24 @@ def test_a_failed_second_rename_restores_the_served_atlas(tmp_path, monkeypatch)
     with pytest.raises(OSError, match="disk said no"):
         PR.promote(cand, target=target, tiles=tmp_path / "tiles", bundle=tmp_path / "b.sqlite", log=lambda *_: None)
     assert (target / "registry.json").exists() and not (tmp_path / "full.prev").exists() and cand.exists()
+
+
+
+def test_a_missing_source_file_is_never_an_empty_layer(tmp_path):
+    """(T1333 2a review, W46) the one-file gpkg was always whole; the split files can go missing one at a time: a
+    reader asking `has_layer` of a missing FILE is told so (raises naming its fetch), never "no such layer" (which
+    read as an empty park, no units, no wetlands). A present file without the layer is False."""
+    import sqlite3
+
+    from pipeline.atlas.fwa import FWADataAccessor
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(tmp_path)
+    with pytest.raises(FileNotFoundError, match=r"provincial_parks\.gpkg is missing; fetch it"):
+        FWADataAccessor(tree).has_layer("provincial_parks")
+    tree.fwa.parent.mkdir(parents=True)
+    with sqlite3.connect(tree.fwa) as db:
+        db.execute("CREATE TABLE gpkg_contents (table_name TEXT)")
+        db.execute("INSERT INTO gpkg_contents VALUES ('streams')")
+    fwa = FWADataAccessor(tree)
+    assert fwa.has_layer("streams") and not fwa.has_layer("wetlands")
+    assert fwa.layer_names == ["streams"]                       # a listing of the tree: what a scratch tree has

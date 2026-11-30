@@ -67,17 +67,22 @@ class FWADataAccessor:
         return self.tree.require(layer_name)[0]
 
     def has_layer(self, layer_name: str) -> bool:
-        """Is `layer_name` (a `SOURCE_LAYERS` name: an unknown one raises) in its file, and the file there?"""
+        """Does `layer_name`'s file hold it (a `SOURCE_LAYERS` name: an unknown one raises)? Its FILE must be there:
+        a missing file raises naming its fetch (`tree.require`), never reads as "no such layer" (W46: the one-file gpkg
+        was always whole; the split files can go missing one at a time, T1333 2a review)."""
         if layer_name not in self._present:
             path, layer = self.tree.layer(layer_name)
-            self._present[layer_name] = path.is_file() and layer in _held(path)
+            if not path.is_file():
+                self.tree.require(layer_name)                       # raises: the file is missing
+            self._present[layer_name] = layer in _held(path)
         return self._present[layer_name]
 
     @property
     def layer_names(self) -> List[str]:
-        """Every `SOURCE_LAYERS` layer whose file is present and holds it."""
+        """Every `SOURCE_LAYERS` layer whose file is present and holds it: a LISTING of the tree (what a scratch tree
+        has). A reader asks `has_layer` (a missing file raises), never this."""
         from pipeline.common.curated import SOURCE_LAYERS
-        return [n for n in SOURCE_LAYERS if self.has_layer(n)]
+        return [n for n in SOURCE_LAYERS if self.tree.layer(n)[0].is_file() and self.has_layer(n)]
 
     def list_layers(
         self, with_details: bool = False
