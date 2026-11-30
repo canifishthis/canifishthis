@@ -33,8 +33,12 @@ const isHistoric = (when: Date) => now() - when.getTime() > 36 * 3600_000;
 const VISIT_IS_NOW_MS = 3600_000;
 const isNow = (when: Date) => Math.abs(now() - when.getTime()) < VISIT_IS_NOW_MS;
 
-/** S1: the week before a visit, one row per day. */
-const DAILY = "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code";
+/**
+ * S1: the week before a visit, one row per day. (T1317 B) With the day's mean cloud and pressure, in the same request:
+ * both endpoints (forecast with `past_days`, and the archive) answer these two names (checked 2026-11-30).
+ */
+const DAILY = "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code," +
+              "cloud_cover_mean,pressure_msl_mean";
 
 /**
  * How far behind real time the archive's DAILY rows are complete. Open-Meteo documents its reanalysis as days behind;
@@ -125,6 +129,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
             date, maxC: col("temperature_2m_max", i), minC: col("temperature_2m_min", i),
             precipMm: col("precipitation_sum", i), windMaxKph: col("wind_speed_10m_max", i),
             code: col("weather_code", i),
+            cloudPct: col("cloud_cover_mean", i), pressureHpa: col("pressure_msl_mean", i),
           }] : []));
         } catch (e) {
           reportFailure(e);   // (T368 Q7) not known yet; reported unless offline
@@ -137,7 +142,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
       // (owner bug 2026-10-22). Such a day, or one it left out, is asked of the forecast's `past_days` while that
       // reaches back far enough; a day neither has stays out, and the lead-up asks for it again on a refresh.
       const has = (g: DailyWeather | undefined) =>
-        !!g && [g.maxC, g.minC, g.precipMm, g.windMaxKph, g.code].some((v) => v !== null);
+        !!g && [g.maxC, g.minC, g.precipMm, g.windMaxKph, g.code, g.cloudPct, g.pressureHpa].some((v) => (v ?? null) !== null);
       const holes = days.filter((day) => !has(archived?.find((g) => g.date === day)));
       if (!holes.length || back > PAST_DAYS_MAX) return archived;
       const more = await ask(recent);
@@ -187,6 +192,8 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
           return {
             at: times[n] ?? null, tempC: v("temperature_2m"), cloudPct: v("cloud_cover"),
             pressureHpa: v("pressure_msl"), humidityPct: v("relative_humidity_2m"),
+            // (T1317 B) the hour's rain and wind, out of the series this request already carries (FIELDS)
+            rainMm: v("precipitation"), windKph: v("wind_speed_10m"),
           };
         };
         const win = i < 0 ? null

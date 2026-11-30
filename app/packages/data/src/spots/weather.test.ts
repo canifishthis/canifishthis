@@ -159,6 +159,16 @@ describe("the cloud window", () => {
     }
   });
 
+  it("(T1317 B) keeps each hour's rain and wind, out of the same request: 0 mm is a reading, a value not sent null", async () => {
+    const fetchImpl = vi.fn(async () => ({ ok: true, json: async () => ({ hourly: {
+      ...HOURLY, precipitation: [0, 0, 1.4, null, 0], wind_speed_10m: [4, 0, 6, 7, null] } }) }));
+    const w = await openMeteo(fetchImpl as never).at(49, -121, at9);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const { before, at, after } = w!.window!;
+    expect([before!.rainMm, at!.rainMm, after!.rainMm]).toEqual([0, 1.4, null]);
+    expect([before!.windKph, at!.windKph, after!.windKph]).toEqual([0, 6, 7]);
+  });
+
   it("takes the hour that was asked for, not the first hour of the day", async () => {
     // The bug this guards: `findIndex` returning -1 and being clamped to 0, which reports
     // midnight's sky for an afternoon visit.
@@ -196,8 +206,12 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
     precipitation_sum: [0, 4.2, 0, 0, 12, 3],
     wind_speed_10m_max: [10, 22, 15, 9, 31, 18],
     weather_code: [1, 61, 3, 0, 63, 80],
+    // (T1317 B) the day's mean cloud and pressure: 0 is a clear day (a reading), null a value not sent
+    cloud_cover_mean: [40, 100, 0, 15, null, 70],
+    pressure_msl_mean: [1015.2, 1008, 1012.4, 1019, 1004.1, null],
   };
-  const FIELDS = "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code";
+  const FIELDS = "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code," +
+                 "cloud_cover_mean,pressure_msl_mean";
 
   it("asks the ARCHIVE for a week long past, for exactly those days, in the place's own time", async () => {
     const fetchImpl = ok({ daily: DAILY });
@@ -224,12 +238,12 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
   it("reads each day it was given and leaves the missing one out, and a null value null", async () => {
     const got = await openMeteo(ok({ daily: DAILY }) as never).days!(49.1, -121.9, WEEK);
     expect(got).toEqual([
-      { date: "2026-08-23", maxC: 16, minC: 8, precipMm: 0, windMaxKph: 10, code: 1 },
-      { date: "2026-08-24", maxC: 17, minC: 9, precipMm: 4.2, windMaxKph: 22, code: 61 },
-      { date: "2026-08-25", maxC: 18, minC: 9, precipMm: 0, windMaxKph: 15, code: 3 },
-      { date: "2026-08-27", maxC: 20, minC: 10, precipMm: 0, windMaxKph: 9, code: 0 },
-      { date: "2026-08-28", maxC: 21, minC: 11, precipMm: 12, windMaxKph: 31, code: 63 },
-      { date: "2026-08-29", maxC: null, minC: 12, precipMm: 3, windMaxKph: 18, code: 80 },
+      { date: "2026-08-23", maxC: 16, minC: 8, precipMm: 0, windMaxKph: 10, code: 1, cloudPct: 40, pressureHpa: 1015.2 },
+      { date: "2026-08-24", maxC: 17, minC: 9, precipMm: 4.2, windMaxKph: 22, code: 61, cloudPct: 100, pressureHpa: 1008 },
+      { date: "2026-08-25", maxC: 18, minC: 9, precipMm: 0, windMaxKph: 15, code: 3, cloudPct: 0, pressureHpa: 1012.4 },
+      { date: "2026-08-27", maxC: 20, minC: 10, precipMm: 0, windMaxKph: 9, code: 0, cloudPct: 15, pressureHpa: 1019 },
+      { date: "2026-08-28", maxC: 21, minC: 11, precipMm: 12, windMaxKph: 31, code: 63, cloudPct: null, pressureHpa: 1004.1 },
+      { date: "2026-08-29", maxC: null, minC: 12, precipMm: 3, windMaxKph: 18, code: 80, cloudPct: 70, pressureHpa: null },
     ]);
   });
 
@@ -242,7 +256,8 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
     const empty = { ...DAILY, time: WEEK,
       temperature_2m_max: [16, 17, 18, 19, 20, null, null], temperature_2m_min: [8, 9, 9, 10, 11, null, null],
       precipitation_sum: [0, 4.2, 0, 0, 12, null, null], wind_speed_10m_max: [10, 22, 15, 9, 31, null, null],
-      weather_code: [1, 61, 3, 0, 63, null, null] };
+      weather_code: [1, 61, 3, 0, 63, null, null],
+      cloud_cover_mean: [40, 100, 0, 15, 90, null, null], pressure_msl_mean: [1015, 1008, 1012, 1019, 1004, null, null] };
     const recent = { time: ["2026-08-28", "2026-08-29", "2026-08-30"], temperature_2m_max: [23, 24, 25],
       temperature_2m_min: [12, 13, 14], precipitation_sum: [0, 1.5, 0], wind_speed_10m_max: [8, 12, 9],
       weather_code: [1, 61, 0] };
@@ -261,7 +276,8 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
           "https://api.open-meteo.com/v1/forecast?latitude=49.10&longitude=-121.90" + FIELDS +
           "&timezone=auto&past_days=14&forecast_days=1"]);
         expect(got!.map((d) => d.maxC)).toEqual([16, 17, 18, 19, 20, 23, 24]);
-        expect(got![6]).toEqual({ date: "2026-08-29", maxC: 24, minC: 13, precipMm: 1.5, windMaxKph: 12, code: 61 });
+        expect(got![6]).toEqual({ date: "2026-08-29", maxC: 24, minC: 13, precipMm: 1.5, windMaxKph: 12, code: 61,
+                                  cloudPct: null, pressureHpa: null });
       } finally {
         vi.useRealTimers();
       }
