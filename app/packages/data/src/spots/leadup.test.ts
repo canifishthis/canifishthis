@@ -10,7 +10,8 @@ import { captureSpot } from "./capture";
 import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
 import { weekGauge } from "./leadup";
 import { openSpotsWith, type SpotsFs } from "./core";
-import type { DailyGauge, DailyWeather, Spot } from "./model";
+import { spotOf, visitSpot } from "./visits";
+import type { DailyGauge, DailyWeather, VisitSpot as Spot } from "./model";
 import { LEAD_UP_WORDS } from "./words";
 import type { WeatherSource } from "./capture";
 import type { Aged, Parameter, WaterSource, SectionId, Series } from "../index";
@@ -217,7 +218,8 @@ describe("the lead-up keeps the quantity the feed declared (T106 review)", () =>
 
 describe("a spot saved before the lead-up existed", () => {
   const memFs = (text: string): SpotsFs => {
-    const files = new Map([["s.json", text]]);
+    // (T1317) an older app's file: converted on the first load into the store's own
+    const files = new Map([["old.spots", text]]);
     return { exists: (n) => files.has(n), read: (n) => files.get(n)!, write: (n, t) => { files.set(n, t); },
              rename: (a, b) => { files.set(b, files.get(a)!); files.delete(a); }, remove: (n) => { files.delete(n); } };
   };
@@ -230,14 +232,19 @@ describe("a spot saved before the lead-up existed", () => {
     trace: null, panel: null,
   };
 
+  /** the old spot as the store loads it (converted), read as its one visit */
+  const load = async () => visitSpot((await openSpotsWith(memFs(JSON.stringify([old])), "s.json", undefined, undefined,
+                                                          "old.spots").get("old"))!, "old");
+
   it("loads as it was, with no lead-up", async () => {
-    const s = await openSpotsWith(memFs(JSON.stringify([old])), "s.json").get("old");
-    expect(s).toEqual(old);
-    expect(s!.leadUp).toBeUndefined();
+    const s = await load();
+    const { notes, ...rest } = old;
+    expect(s).toEqual({ ...rest, visitId: "old", notes: "", about: notes, folder: null, rating: null, clarity: null });
+    expect(s.leadUp).toBeUndefined();
   });
 
   it("is offered a refresh, which fills the week from the station it recorded", async () => {
-    const s = (await openSpotsWith(memFs(JSON.stringify([old])), "s.json").get("old"))!;
+    const s = await load();
     expect(needsRefresh(s)).toBe(true);
     const got = await refreshSpot(s, weather(), source());
     expect(got.leadUp!.station).toBe("08MH001");
@@ -247,7 +254,7 @@ describe("a spot saved before the lead-up existed", () => {
   });
 
   it("a refresh with no source still fills the weather, and leaves the gauge to be asked again", async () => {
-    const s = (await openSpotsWith(memFs(JSON.stringify([old])), "s.json").get("old"))!;
+    const s = await load();
     const got = await refreshSpot(s, weather());
     expect(got.leadUp!.weather).toHaveLength(7);
     expect(got.leadUp!.gauge).toBeNull();
@@ -411,14 +418,14 @@ describe("the refresh fills the week before (owner bug 2026-10-22)", () => {
                           remove: (n) => { files.delete(n); } };
     const store = openSpotsWith(fs, "s.json");
     const s = { ...(await captureSpot({ ...base, source: early, weather: fullWeather() })), weather: { at: "x" } as never };
-    await store.put(s);
+    await store.put(spotOf(s));
     // the refresh loop `useSpots` runs (ui/spots.ts): fill each spot, write it through `patch` if it changed
     for (const cur of await store.list()) {
       const filled = await refreshSpot(cur, fullWeather(), later);
       if (filled !== cur) await store.patch(cur.id, (now) => (now.updatedAt === cur.updatedAt ? filled : now));
     }
-    const back = await openSpotsWith(fs, "s.json").get(s.id);
-    expect(back!.leadUp!.gauge!.map((d) => d.discharge)).toEqual([50, 40, 30, 25, 10, 120, 20]);
-    expect(needsRefresh(back!)).toBe(false);
+    const back = visitSpot((await openSpotsWith(fs, "s.json").get(s.id))!, s.visitId);
+    expect(back.leadUp!.gauge!.map((d) => d.discharge)).toEqual([50, 40, 30, 25, 10, 120, 20]);
+    expect(needsRefresh(back)).toBe(false);
   });
 });

@@ -9,7 +9,7 @@
  */
 import { useEffect, useState } from "react";
 import { DAY_FLOW_WORDS, dayFlowAskable, dayFlowLine, dayFlowStation, readingIsTheDays, type DayFlowAnswer,
-         type Spot } from "@app/data/spots";
+         type VisitSpot } from "@app/data/spots";
 import { isEnvironment, reportFailure } from "@app/core";
 import type { Connectivity } from "./imagery";
 
@@ -32,7 +32,7 @@ const STATUS: Readonly<Record<Phase, string | null>> =
     failed: null };
 
 /** The view, pure: null when the block has nothing to say (no station, or the reading is the day's own). */
-export function dayFlowView(spot: Spot, phase: Phase): DayFlowView | null {
+export function dayFlowView(spot: VisitSpot, phase: Phase): DayFlowView | null {
   if (!dayFlowStation(spot) || readingIsTheDays(spot)) return null;
   const askable = dayFlowAskable(spot);
   return {
@@ -48,12 +48,12 @@ export function dayFlowView(spot: Spot, phase: Phase): DayFlowView | null {
  * The block for one open spot, with its action. `ask` fills and saves the spot, resolving to what it learned (null:
  * nothing was asked). Absent `ask`: no action, the record only.
  */
-export function useDayFlow(spot: Spot | null, ask?: (spot: Spot) => Promise<DayFlowAnswer | null>,
+export function useDayFlow(spot: VisitSpot | null, ask?: (spot: VisitSpot) => Promise<DayFlowAnswer | null>,
                            connectivity?: Connectivity): { view: DayFlowView | null; onAsk: (() => void) | null } {
   const [phase, setPhase] = useState<Phase>("idle");
   const id = spot?.id ?? null;
   useEffect(() => { setPhase("idle"); }, [id]);
-  const go = async (s: Spot) => {
+  const go = async (s: VisitSpot) => {
     if (!ask) return;
     if (connectivity?.watches && !connectivity.online()) { setPhase("offline"); return; }
     setPhase("asking");

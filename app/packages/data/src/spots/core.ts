@@ -9,11 +9,18 @@
  *     Then the file itself, then `.bak`.
  *   - A CORRUPT FILE IS KEPT, NEVER OVERWRITTEN. It is renamed to `<name>.corrupt-<time>` and `SpotsCorrupt` is thrown,
  *     so the next save cannot write over the only copy of someone's notes, and the reader is told.
+ *   - (T1317) AN OLDER APP'S FILE IS CONVERTED ONCE, NEVER CHANGED. With no file of this store's at all (nor its
+ *     `.writing` or `.bak`), the older app's file (`legacy`: its `.writing`, the file, its `.bak`, as above) is read,
+ *     converted (`./migrate` `convertSpots`, pure) and SAVED to this store; from then on only this store's file is read.
+ *     The old file, its `.writing` and `.bak` are never renamed, written or removed. One that does not parse or convert
+ *     is COPIED aside (`<old>.corrupt-<hash of its text>`, once) and `SpotsCorrupt` is thrown on EVERY load: no save can
+ *     happen (each save loads first), so no new file can ever hide the unconverted spots without a word. The conversion
+ *     deletes no photo (it is no save of a spot).
  *   - WRITES ARE SERIALISED (`queue.ts`). `patch` re-reads inside the queue and changes a spot only if it is still
  *     there, so a refresh that finishes after a delete never brings the spot back.
  */
 import type { Spot, SpotStore } from "./model";
-import { fromDisk } from "./migrate";
+import { convertSpots, readSpots } from "./migrate";
 import { serialised } from "./queue";
 import { allPhotos, photosDropped, type PhotoStore } from "./photos";
 
@@ -40,11 +47,13 @@ export interface SpotsStore extends SpotStore {
   patch(id: string, change: (spot: Spot) => Spot): Promise<void>;
 }
 
-const parse = (text: string): Spot[] => {
-  const v: unknown = JSON.parse(text);
-  if (!Array.isArray(v)) throw new Error("the spots file is not a list");
-  // An older app's spots carry section ids; they are dropped on every load (./migrate, AGENTS 5).
-  return v.map(fromDisk);
+const parse = (text: string): Spot[] => readSpots(JSON.parse(text));
+
+/** A short, stable name for a text (FNV-1a, 32 bits): the same old file is copied aside once, a different one again. */
+const hashOf = (text: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, "0");
 };
 
 /**
@@ -54,7 +63,7 @@ const parse = (text: string): Spot[] => {
  * a failed save costs a record.
  */
 export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Date.now,
-                              photos?: Pick<PhotoStore, "remove">): SpotsStore {
+                              photos?: Pick<PhotoStore, "remove">, legacy?: string): SpotsStore {
   const writing = `${name}.writing`, bak = `${name}.bak`;
   const queue = serialised();
   const drop = async (refs: readonly string[]) => {
@@ -83,7 +92,36 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
         throw new SpotsCorrupt(keptAt, e);
       }
     }
-    return [];
+    return legacy ? convertLegacy(legacy) : [];
+  };
+
+  /** The older app's list, converted and saved here (the header's rules); none at all: no spots yet. */
+  const convertLegacy = (old: string): Spot[] => {
+    /** The copy aside (once per text) and the error that says where it is. */
+    const refused = (file: string, text: string, e: unknown): SpotsCorrupt => {
+      const keptAt = `${file}.corrupt-${hashOf(text)}`;
+      if (!fs.exists(keptAt)) fs.write(keptAt, text);
+      return new SpotsCorrupt(keptAt, e);
+    };
+    const from = (file: string): Spot[] => {
+      const text = fs.read(file);
+      try { return convertSpots(JSON.parse(text)); } catch (e) { throw refused(file, text, e); }
+    };
+    let spots: Spot[] | null = null;
+    if (fs.exists(`${old}.writing`)) {
+      // the older app's save that did not finish: the newest list when it is whole (it re-read it so); torn, its file holds
+      const text = fs.read(`${old}.writing`);
+      let parsed: unknown = undefined;
+      try { parsed = JSON.parse(text); } catch { /* torn: the file below is the list */ }
+      if (parsed !== undefined) {
+        try { spots = convertSpots(parsed); } catch (e) { throw refused(`${old}.writing`, text, e); }
+      }
+    }
+    if (!spots && fs.exists(old)) spots = from(old);
+    if (!spots && fs.exists(`${old}.bak`)) spots = from(`${old}.bak`);
+    if (!spots) return [];
+    save(spots);
+    return spots;
   };
 
   const save = (spots: Spot[]): void => {

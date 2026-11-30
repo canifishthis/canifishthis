@@ -18,7 +18,8 @@ import { syncBackupSetWith, type BackupFiles, type BackupSync } from "./backupSy
 /** Core's format as the manipulator names it (WebP: Android `Bitmap.CompressFormat.WEBP`, iOS `SDWebImageWebPCoder`). */
 const SAVE_FORMAT = { webp: SaveFormat.WEBP }[BACKUP_PHOTO_FORMAT];
 
-const RECORDS = ["spots.spots", "spots.spots.bak", "layers.json", "notify.json", "low-data.txt", "crash-reports.txt",
+// (T1317) the spots' file and its recovery copy, the folders; the file before 0.11.0 kept one more release (T1338)
+const RECORDS = ["spots-v2.spots", "spots-v2.spots.bak", "folders.json", "spots.spots", "spots.spots.bak", "layers.json", "notify.json", "low-data.txt", "crash-reports.txt",
   "run-species.json", "first-run.txt", "walkthrough.txt"];
 
 function backupFiles(): BackupFiles {

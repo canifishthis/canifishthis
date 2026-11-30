@@ -32,9 +32,33 @@ import { openSpots } from "./store.native";
 
 describe("spots on a phone (T446): a save is on disk when it returns", () => {
   it("a spot put is read back by a fresh store", async () => {
-    await openSpots().put({ id: "a", title: "a" } as unknown as Spot);
+    await openSpots().put({ id: "a", title: "a", visits: [{ id: "a", visitedAt: 1, photos: [] }] } as unknown as Spot);
     expect((await openSpots().list()).map((s) => s.id)).toEqual(["a"]);
-    expect([...disk.keys()].filter((k) => k.endsWith("spots.spots"))).toHaveLength(1);
+    expect([...disk.keys()].filter((k) => k.endsWith("spots-v2.spots"))).toEqual(["doc/spots/spots-v2.spots"]);
+  });
+
+  it("(T1317) the file every older app wrote, spots.spots, is converted into spots-v2.spots and never changed", async () => {
+    disk.clear();
+    const old = JSON.stringify([{ id: "o", title: "t", notes: "Park here.", visitedAt: 3, photos: ["photos/o-1.jpg"] }]);
+    disk.set("doc/spots/spots.spots", old);
+    expect((await openSpots().list()).map((s) => [s.id, s.about, s.visits[0]!.photos])).toEqual([["o", "Park here.", ["photos/o-1.jpg"]]]);
+    expect(disk.get("doc/spots/spots.spots")).toBe(old);
+    expect(JSON.parse(disk.get("doc/spots/spots-v2.spots")!)[0].about).toBe("Park here.");
+  });
+});
+
+describe("(T1334) the spot folders on a phone", () => {
+  it("none yet is none; saved whole through a .part file; an unreadable file is said, never \"no folders\"", async () => {
+    const { openFolders } = await import("./store.native");
+    const f = openFolders();
+    expect(f.load()).toEqual([]);
+    f.save([{ id: "a", name: "Steelhead" }]);
+    expect(openFolders().load()).toEqual([{ id: "a", name: "Steelhead" }]);
+    expect([...disk.keys()].filter((k) => k.includes("folders.json"))).toEqual(["doc/spots/folders.json"]);
+    disk.set("doc/spots/folders.json", "{torn");
+    expect(() => openFolders().load()).toThrow(/The spot folders could not be read/);
+    expect(() => openFolders().save([])).toThrow(/The spot folders could not be read/);
+    expect(disk.get("doc/spots/folders.json")).toBe("{torn");
   });
 });
 

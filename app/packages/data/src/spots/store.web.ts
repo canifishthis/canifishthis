@@ -12,9 +12,13 @@
 import { environmentError, now, reportOnce } from "@app/core";
 import type { HistoryText } from "../feed/history";
 import { openSpotsWith, type SpotsFs, type SpotsStore } from "./core";
+import { openFoldersWith, type FolderStore } from "./folders";
 import { openPhotos } from "./photoStore.web";
 
-const KEY = "canifishthis.spots.v1";
+/** (T1317) The spots, a spot with its visits each. */
+const KEY = "canifishthis.spots.v2";
+/** The key every app before 0.11.0 wrote: read once to convert (`core.ts`), never changed. */
+const OLD_KEY = "canifishthis.spots.v1";
 
 /** The store rules are `core.ts`'s. Here a "file" is a localStorage key. A write that the browser refuses (quota, or
  *  storage blocked in a private window) THROWS, so the save rejects and the reader is told (P01). It used to be
@@ -34,7 +38,20 @@ export function openSpots(): SpotsStore {
     remove: (n) => { ls().removeItem(n); },
   };
   // a spot deleted takes its photos with it (S1); the photos themselves are in IndexedDB
-  return openSpotsWith(fs, KEY, Date.now, openPhotos());
+  return openSpotsWith(fs, KEY, Date.now, openPhotos(), OLD_KEY);
+}
+
+/** (T1334) The spot folders, one key of their own; storage refused THROWS (`./folders`), never "no folders". */
+export function openFolders(): FolderStore {
+  const ls = (): Storage => {
+    const s = globalThis.localStorage;
+    if (!s) throw new Error("This browser is not letting the app store anything.");
+    return s;
+  };
+  return openFoldersWith({
+    read: () => ls().getItem("canifishthis.folders.v1"),
+    write: (t) => { ls().setItem("canifishthis.folders.v1", t); },
+  });
 }
 
 /**

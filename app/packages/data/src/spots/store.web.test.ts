@@ -78,3 +78,32 @@ describe("the gauges' kept week in a browser (T633 item 6)", () => {
     expect(seen.map((e) => (e as Error).message)).toEqual(["QuotaExceededError"]);
   });
 });
+
+describe("(T1317, T1334) spots and folders in a browser", () => {
+  const fakeStorage = () => {
+    const m = new Map<string, string>();
+    return { m, s: { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); },
+                     removeItem: (k: string) => { m.delete(k); } } as unknown as Storage };
+  };
+
+  it("the key every older app wrote is converted into the new key and never changed; folders have a key of their own", async () => {
+    const { m, s } = fakeStorage();
+    const was = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", { value: s, configurable: true });
+    try {
+      const { openSpots, openFolders } = await import("./store.web");
+      const old = JSON.stringify([{ id: "o", title: "t", notes: "Park here.", visitedAt: 3, photos: [] }]);
+      m.set("canifishthis.spots.v1", old);
+      expect((await openSpots().list()).map((x) => [x.id, x.about])).toEqual([["o", "Park here."]]);
+      expect(m.get("canifishthis.spots.v1")).toBe(old);
+      expect(JSON.parse(m.get("canifishthis.spots.v2")!)[0].visits[0].id).toBe("o");
+      expect(openFolders().load()).toEqual([]);
+      openFolders().save([{ id: "f", name: "Lakes" }]);
+      expect(m.get("canifishthis.folders.v1")).toBe("[{\"id\":\"f\",\"name\":\"Lakes\"}]");
+      m.set("canifishthis.folders.v1", "{torn");
+      expect(() => openFolders().load()).toThrow(/The spot folders could not be read/);
+    } finally {
+      Object.defineProperty(globalThis, "localStorage", { value: was, configurable: true });
+    }
+  });
+});

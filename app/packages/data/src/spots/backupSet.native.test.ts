@@ -89,7 +89,7 @@ const calls = (manip as unknown as { __calls: unknown[][] }).__calls;
 const sizes = (manip as unknown as { __sizes: Map<string, { width: number; height: number }> }).__sizes;
 
 const PHOTOS = "file:///doc/spots/photos", SET = "file:///doc/spots/backup-photos";
-const spot = (id: string, visitedAt: number, photos: string[]) => ({ id, visitedAt, photos }) as unknown as Spot;
+const spot = (id: string, visitedAt: number, photos: string[]) => ({ id, visits: [{ id, visitedAt, photos }] }) as unknown as Spot;
 
 /** What a cloud restore leaves: the spots folder's backed-up files only (no originals, no cache). */
 function wipeToTheCloudSet() {

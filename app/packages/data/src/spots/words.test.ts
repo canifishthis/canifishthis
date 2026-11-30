@@ -5,7 +5,7 @@
  * only match a fragment it had itself supplied.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Spot, WeatherSample } from "./model";
+import type { VisitSpot as Spot, WeatherSample } from "./model";
 import { observedLine, spotHeadline, spotPlaceLine, spotRowLines, spotTraceLine, spotWaterLine, weatherTrend } from "./words";
 
 const hour = (cloud: number | null, hPa: number | null): WeatherSample =>
@@ -93,7 +93,7 @@ describe("spotRowLines — the list row (T819 item 11): the water and the visit'
   const spot = (over: Partial<Spot> = {}): Spot => ({
     // saved minutes later the same local evening (already the next day in UTC)
     id: "s1", createdAt: new Date(2026, 7, 30, 23, 50).getTime(), visitedAt: new Date(2026, 7, 30, 23, 30).getTime(),
-    updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null, waterName: null, title: "t", notes: "", photos: [],
+    updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null, waterName: null, title: "t", notes: "", photos: [], visitId: "s1", about: "", folder: null, rating: null, clarity: null,
     reading: null, weather: null, trace: null, panel: null, ...over,
   });
   const NOW = new Date(2026, 10, 16).getTime();

@@ -235,10 +235,14 @@ export const auditFixes = {
       try { d.simctl(['privacy', d.udid(), 'grant', 'location', 'com.apple.Maps']); } catch { /* Maps may ask: closed below */ }
       const dir = path.join(d.dataDir(), 'Documents', 'spots');
       fs.mkdirSync(dir, { recursive: true });
-      const spot = { id: 'audit-spot-1', createdAt: Date.now(), updatedAt: Date.now(), visitedAt: Date.now(), lat: 49.1, lon: -121.95,
-        item: null, waterName: null, parking: { lat: 49.1005, lon: -121.9512 }, title: 'Audit spot', notes: '', photos: [],
-        reading: null, weather: null, trace: null, panel: null };
-      fs.writeFileSync(path.join(dir, 'spots.spots'), JSON.stringify([spot]));
+      // (T1317) the stored shape since 0.11.0: a spot with its visits, in spots-v2.spots (an older spots.spots is read
+      // only while no spots-v2.spots exists, so a seed there would be ignored on a simulator that ran a newer app)
+      const now = Date.now();
+      const spot = { id: 'audit-spot-1', createdAt: now, updatedAt: now, lat: 49.1, lon: -121.95,
+        item: null, waterName: null, parking: { lat: 49.1005, lon: -121.9512 }, title: 'Audit spot', about: '', folder: null,
+        visits: [{ id: 'audit-spot-1', createdAt: now, visitedAt: now, notes: '', photos: [], reading: null, weather: null,
+                   trace: null, panel: null, rating: null, clarity: null }] };
+      fs.writeFileSync(path.join(dir, 'spots-v2.spots'), JSON.stringify([spot]));
       await coldStart(ctx);
       ctx.flow('tab', { TAB: 'Spots' }); await d.sleep(2500);
       ctx.flow('tap-text', { TEXT: 'Audit spot.*' }); await d.sleep(2500);

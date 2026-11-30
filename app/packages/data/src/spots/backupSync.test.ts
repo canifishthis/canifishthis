@@ -41,8 +41,9 @@ function disk(init: { originals?: Record<string, number>; set?: Record<string, n
   return { files, originals, set, stage, calls };
 }
 
-const spot = (id: string, visitedAt: number, photos: string[], visits: Spot["visits"] = undefined) =>
-  ({ id, visitedAt, photos, visits }) as unknown as Spot;
+/** A spot whose first visit (its id the spot's) holds `photos`, then `later` visits (T1317: every visit in `visits`). */
+const spot = (id: string, visitedAt: number, photos: string[], later: { id: string; visitedAt: number; photos: string[] }[] = []) =>
+  ({ id, visits: [{ id, visitedAt, photos }, ...later] }) as unknown as Spot;
 
 let reported: unknown[] = [];
 const stop = setFailureSink((e) => { reported.push(e); });
@@ -52,7 +53,7 @@ void stop;
 describe("spotPhotos", () => {
   it("every photo the spots hold, a visit's own at its visit's time; entries from before S1 are not files", () => {
     const s = spot("a", 10, ["photos/a-1.jpg", "file:///old.jpg"],
-                   [{ visitedAt: 30, photos: ["photos/a-2.jpg"] } as NonNullable<Spot["visits"]>[number]]);
+                   [{ id: "v2", visitedAt: 30, photos: ["photos/a-2.jpg"] }]);
     expect(spotPhotos([s])).toEqual([
       { ref: "photos/a-1.jpg", at: 10, bytes: 0 }, { ref: "photos/a-2.jpg", at: 30, bytes: 0 }]);
   });

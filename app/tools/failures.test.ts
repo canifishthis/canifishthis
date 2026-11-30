@@ -173,7 +173,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/release/prefetch.ts": { n: 2, why: WARM },
   "packages/data/src/release/source.ts": { n: 1, why: `${UNCACHE} (T686: a down/2 block read that failed is dropped from the block cache)` },
   "packages/data/src/report/outbox.ts": { n: 4, why: "the outbox's own storage; offline → queued (shown: saved on this device)" },
-  "packages/data/src/spots/core.ts": { n: 2, why: "a photo that cannot be removed is an orphan, not a lost record; a torn write keeps the old file" },
+  "packages/data/src/spots/core.ts": { n: 3, why: "a photo that cannot be removed is an orphan, not a lost record; a torn write keeps the old file (ours, and an older app's `.writing`, T1317)" },
   "packages/data/src/spots/dayFlow.ts": { n: 3, why: `${UNCACHE}; a live fill stays pending, asked again by the next refresh` },
   "packages/data/src/spots/fastFail.ts": { n: 2, why: "hands the rejection on (`reject`)" },
   "packages/data/src/spots/likeVisit.ts": { n: 3, why: CACHE },

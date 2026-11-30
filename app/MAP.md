@@ -45,6 +45,7 @@ than what is served is told so (`apps/mobile/src/replaced.web.ts`, ui `replaced.
 | `packages/data/dev/regs-release/` | the regs fixture release, cut from a live one | `pnpm regs-fixture` |
 | `packages/data/dev/mini-release/` | a whole release built by the real pipeline from an invented world | `python -m pipeline.tools.mini_release --write` |
 | `packages/data/dev/feeds/` | a gauge feed for tests | `pipeline.gauges.feed.publish` |
+| `packages/data/dev/spots/` | saved spot files an older app wrote (simulators, and the 0.10.0 code), pinning the T1317 conversion | copied by hand, never regenerated |
 | `fixtures/golden/` | release-backed regs oracles: `taps.json`, `page-oracle.json` | `node app/tools/regs-recut/sync.mjs` (the release re-cuts them, AGENTS W46) |
 | `fixtures/reference/` | page v36 (html, js) and the calendar copy, frozen: the parity oracle | `python -m pipeline.tools.emit.calendar` (calendar only) |
 | `fixtures/map-style/composed.json` | the phone's and the web's composed map styles, byte for byte (T1154) | `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts` |

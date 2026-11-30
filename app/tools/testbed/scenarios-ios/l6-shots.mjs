@@ -102,9 +102,12 @@ export const t836Ios = {
         else execFileSync('sips', ['-r', String(90 * i), src, '--out', path.join(root, r)], { stdio: 'ignore' });
       });
       const now = Date.now();
-      const spot = { id: 'l6-photos', createdAt: now, updatedAt: now, visitedAt: now, lat: 49.1, lon: -121.95, item: null,
-        waterName: null, title: 'Photo spot', notes: '', photos: refs, reading: null, weather: null, trace: null, panel: null };
-      fs.writeFileSync(path.join(root, 'spots.spots'), JSON.stringify([spot]));
+      // (T1317) the stored shape since 0.11.0: a spot with its visits, in spots-v2.spots
+      const spot = { id: 'l6-photos', createdAt: now, updatedAt: now, lat: 49.1, lon: -121.95, item: null,
+        waterName: null, title: 'Photo spot', about: '', folder: null,
+        visits: [{ id: 'l6-photos', createdAt: now, visitedAt: now, notes: '', photos: refs, reading: null, weather: null,
+                   trace: null, panel: null, rating: null, clarity: null }] };
+      fs.writeFileSync(path.join(root, 'spots-v2.spots'), JSON.stringify([spot]));
       return `${refs.length} photos`;
     });
     for (const look of LOOKS) {

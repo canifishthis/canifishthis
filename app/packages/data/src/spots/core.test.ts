@@ -22,7 +22,8 @@ function memFs(init: Record<string, string> = {}) {
   return fs;
 }
 
-const spot = (id: string, title = id) => ({ id, title } as unknown as Spot);
+/** The least a stored spot is (T1317): an id and one visit, with a day and a photo list. */
+const spot = (id: string, title = id) => ({ id, title, visits: [{ id, visitedAt: 1, photos: [] }] } as unknown as Spot);
 const ids = (s: Spot[]) => s.map((x) => x.id);
 
 describe("the spots store core (P01)", () => {
@@ -86,7 +87,7 @@ describe("the spots store core (P01)", () => {
     await store.put(spot("a", "old"));
     await store.put(spot("a", "edited"));
     await store.patch("a", (s) => ({ ...s, weather: "filled" } as unknown as Spot));
-    expect(await store.get("a")).toEqual({ id: "a", title: "edited", weather: "filled" });
+    expect(await store.get("a")).toEqual({ ...spot("a", "edited"), weather: "filled" });
   });
 
   it("a save keeps the previous file as .bak", async () => {
@@ -105,10 +106,10 @@ describe("the spots store core (P01)", () => {
 });
 
 describe("a spot saved before section ids were removed (owner 2026-10-20)", () => {
-  // Spots already on people's phones carry `section` and a trace `path` of section handles. They must still load,
-  // without those, and the next save must not write them back (AGENTS 5).
+  // Spots already on people's phones carry `section` and a trace `path` of section handles. (T1317) The conversion of the
+  // older app's file drops them (AGENTS 5), and the new file never holds them.
   const legacy = {
-    id: "old", title: "Tamihi run", item: "it_42", section: 4242, lat: 49.09, lon: -121.96,
+    id: "old", title: "Tamihi run", item: "it_42", section: 4242, lat: 49.09, lon: -121.96, visitedAt: 5,
     trace: { station: "08MH001", stationName: "Vedder", trust: "good", path: [4242, 4243, 4244], metres: null,
              reachMagnitude: 40, gaugeMagnitude: 80, lon: -121.96, lat: 49.09 },
     panel: { answer: { ok: false, why: "offline" }, areaKm2: 50, routesReady: true,
@@ -116,19 +117,19 @@ describe("a spot saved before section ids were removed (owner 2026-10-20)", () =
   };
 
   it("loads without the section, with the trace's reach count in place of its handles", async () => {
-    const fs = memFs({ "s.json": JSON.stringify([legacy]) });
-    expect(await openSpotsWith(fs, "s.json").get("old")).toEqual({
-      id: "old", title: "Tamihi run", item: "it_42", lat: 49.09, lon: -121.96,
-      trace: { station: "08MH001", stationName: "Vedder", trust: "good", reaches: 3, metres: null,
-               reachMagnitude: 40, gaugeMagnitude: 80, lon: -121.96, lat: 49.09 },
-      panel: { answer: { ok: false, why: "offline" }, areaKm2: 50, routesReady: true,
-               rows: [{ station: "08MH001" }] },
+    const fs = memFs({ "old.json": JSON.stringify([legacy]) });
+    expect(await openSpotsWith(fs, "s.json", Date.now, undefined, "old.json").get("old")).toEqual({
+      id: "old", title: "Tamihi run", item: "it_42", lat: 49.09, lon: -121.96, about: "", folder: null,
+      visits: [{ id: "old", visitedAt: 5, notes: "", photos: [], rating: null, clarity: null,
+                 trace: { station: "08MH001", stationName: "Vedder", trust: "good", reaches: 3, metres: null,
+                          reachMagnitude: 40, gaugeMagnitude: 80, lon: -121.96, lat: 49.09 },
+                 panel: { answer: { ok: false, why: "offline" }, areaKm2: 50, routesReady: true, rows: [{ station: "08MH001" }] } }],
     });
   });
 
-  it("writes no section handle back on the next save", async () => {
-    const fs = memFs({ "s.json": JSON.stringify([legacy]) });
-    await openSpotsWith(fs, "s.json").put(spot("new"));
+  it("writes no section handle to the new file", async () => {
+    const fs = memFs({ "old.json": JSON.stringify([legacy]) });
+    await openSpotsWith(fs, "s.json", Date.now, undefined, "old.json").put(spot("new"));
     expect(fs.files.get("s.json")).not.toMatch(/section|"path"|424[234]/);
   });
 });

@@ -1,9 +1,9 @@
 # T1317 — Spots: a spot apart from its visits, and a clearer spot page
-Status: OPEN — design picked 2026-11-30 (## Owner); build in 0.11.0, data shape first
+Status: IN PROGRESS — the stored shape built (branch feat/T1317-spot-visits-data, unreviewed); the add flow and pages next
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1317 | Spots: a spot apart from its visits, and a clearer spot page | OPEN | — | build in 0.11.0: the stored shape (B) first, then the add flow (T1315) and the two pages, then the extra readings |
+| T1317 | Spots: a spot apart from its visits, and a clearer spot page | IN PROGRESS | — | stored shape built (review + mutation test, then PR); next the add flow (T1315), the two pages, the extra readings |
 
 Owner 2026-11-29, Play Internal build 45 (0.10.0), three screenshots; release not named. His words, by part:
 - A. Pick the water: "The highlighting of a stream when clicking "pick the water" has 2 issues one is it is barely visible. And 2 it into highlights one section not entire water."
@@ -29,6 +29,11 @@ Design (owner picks 2026-11-30, pictures `T1317-shots/page-A.png`, `visit-summar
 - A: `SpotCapture.tsx:180` highlights `[water.section]` only: highlight the whole water; check colour and width.
 - B: hourly flow, hourly rain/wind and daily cloud/pressure were never saved: capture keeps them from now on (hourly flow only
   inside the live feed's window); older visits keep blank cells.
+Built (data lane): `spots-v2.spots` (web key `canifishthis.spots.v2`), the pure `convertSpots` (`spots/migrate.ts`) pinned on
+saved files (`packages/data/dev/spots/`); old file never changed. Decisions: visit-1 notes → `about`; `smallWater` on every
+visit (and a new visit takes the first's); `regulation` (pre 09-23) carried; any other key, a bad visit or two visit ids
+refused (`SpotsUnconvertible`); an unreadable or refused old file is copied aside once and SAID ON EVERY LOAD (no save until
+fixed). Clarity words (core `CLARITY`, a proposal): Muddy, Murky, Tinted, Clear, Very clear. Old file leaves the backup: T1338.
 Depends: T1315, T1189 (the forecast row's look), T1334 (folders, same release). T1318 reads the ratings later. Size: L.
 Owner: picked 2026-11-30 (## Owner). Default: n/a.
 

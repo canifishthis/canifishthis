@@ -15,9 +15,13 @@ import { Directory, File, Paths } from "expo-file-system";
 import { now, reportFailure } from "@app/core";
 import type { HistoryText } from "../feed/history";
 import { openSpotsWith, type SpotsFs, type SpotsStore } from "./core";
+import { openFoldersWith, type FolderStore } from "./folders";
 import { openPhotos } from "./photoStore.native";
 
-const NAME = "spots.spots";
+/** (T1317) The spots, a spot with its visits each. */
+const NAME = "spots-v2.spots";
+/** The file every app before 0.11.0 wrote: read once to convert (`core.ts`), never changed (kept in the backup a release). */
+const OLD_NAME = "spots.spots";
 
 /** The file rules (atomic save, recovery, a corrupt file kept aside, one write at a time) are `core.ts`'s; this only
  *  says how to touch a file on the phone. */
@@ -34,7 +38,27 @@ export function openSpots(): SpotsStore {
     remove: (n) => { const f = at(n); if (f.exists) f.delete(); },
   };
   // a spot deleted takes its photos with it (S1)
-  return openSpotsWith(fs, NAME, Date.now, openPhotos());
+  return openSpotsWith(fs, NAME, Date.now, openPhotos(), OLD_NAME);
+}
+
+/**
+ * (T1334) The spot folders, `spots/folders.json` beside the spots file (in the backup's include list). Written atomically
+ * as `fileStore` is; a read that fails THROWS (`./folders`), never "no folders".
+ */
+export function openFolders(): FolderStore {
+  const dir = new Directory(Paths.document, "spots");
+  const file = () => new File(dir, "folders.json");
+  return openFoldersWith({
+    read: () => { const f = file(); return f.exists ? f.textSync() : null; },
+    write: (t) => {
+      if (!dir.exists) dir.create({ intermediates: true });
+      const part = new File(dir, "folders.json.part");
+      part.writeSync(t);
+      const to = file();
+      if (to.exists) to.delete();
+      part.moveSync(to);
+    },
+  });
 }
 
 /**

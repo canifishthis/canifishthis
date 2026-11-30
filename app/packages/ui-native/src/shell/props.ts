@@ -5,7 +5,7 @@ import type { Horizon, UpdateEvent, WaterView } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import type { LayerStore, Locate, PairingInput, RegsStart, Route, SpotPhotos, StatusSource, SystemBack } from "@app/ui";
-import type { DayFlowAnswer, HydatDaily, LikeStore, Spot, WeatherSource } from "@app/data/spots";
+import type { DayFlowAnswer, HydatDaily, LikeStore, Spot, VisitSpot, WeatherSource } from "@app/data/spots";
 import type { Camera, TileEndpoints } from "@app/map";
 import type { MutableRefObject } from "react";
 import type { MenuInfo } from "../menu/MenuHost";
@@ -37,7 +37,7 @@ export interface ShellProps {
    * T170: ask for one spot's visit-day flow from the day's record and save it (`fillDayFlow`); resolves to what was
    * learned (null: nothing to ask). Absent -> the spot sheet shows the record and offers no action.
    */
-  onDayFlow?: (spot: Spot) => Promise<DayFlowAnswer | null>;
+  onDayFlow?: (spot: VisitSpot) => Promise<DayFlowAnswer | null>;
   /** Q161: HYDAT's daily means, so a spot added for an earlier day reads that day's gauges. Absent: feed days only. */
   hydat?: HydatDaily;
   /** Awaited like a save: a rejection is shown and the spot stays open (P01). */

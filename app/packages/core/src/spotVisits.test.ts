@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { likeDay, type LikeConditions } from "./likeVisit";
-import { isRating, PREDICT_POWER, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, RATING,
+import { CLARITY, isClarity, isRating, PREDICT_POWER, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, RATING,
          ratingWord, VISIT_WORDS, visitDateText, type RatedLike } from "./spotVisits";
 
 const NOW = new Date(2026, 9, 22, 10).getTime();
@@ -29,6 +29,14 @@ describe("the rating scale (owner: default 1–5 stars)", () => {
     expect(VISIT_WORDS.clearLabel(4)).toBe("Rated 4 of 5. Press to clear the rating");
     expect(VISIT_WORDS.chipLabel("12 Oct", null)).toBe("Visit on 12 Oct, not rated");
     expect(VISIT_WORDS.chipLabel("12 Oct", 5)).toBe("Visit on 12 Oct, rated 5 of 5");
+  });
+});
+
+describe("the clarity scale (T1317, owner: \"5 drops with words\")", () => {
+  it("is 1–5 drops with a word each; only whole numbers in range are a clarity", () => {
+    expect(CLARITY).toEqual({ max: 5, words: ["Muddy", "Murky", "Tinted", "Clear", "Very clear"] });
+    expect([1, 5].map(isClarity)).toEqual([true, true]);
+    expect([0, 6, 2.5, null, "4", undefined].map(isClarity)).toEqual([false, false, false, false, false, false]);
   });
 });
 
