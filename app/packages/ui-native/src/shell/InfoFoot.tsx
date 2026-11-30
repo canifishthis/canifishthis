@@ -5,10 +5,11 @@
  * one-line keys) edits this file and not the Shell, `BrowseHost` or `MapLegend`.
  */
 import { DepthBandKey } from "./DepthBandKey";
-import { depthKeyWords, depthLegend, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
+import { depthKeyWords, depthLegend, infoFootRoom, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, NO_INFO_FOOT_HEIGHTS, RUN_WORDS, slotsFor, withFootHeight,
+         type InfoFootHeights, type InfoSegment } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
@@ -155,6 +156,12 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
   // the Depth cell that is not (yet) a segment: asked and not answered, or answered with a fault
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
   const choose = (k: InfoSegment) => col.chooseInfo(k);
+  // (T1301 A) the heights of the two feet as laid out: the room both keep
+  const [seen, setSeen] = useState<InfoFootHeights>(NO_INFO_FOOT_HEIGHTS);
+  const heard = (which: keyof InfoFootHeights) => (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    setSeen((s) => withFootHeight(s, which, h));
+  };
   return (
     <>
       {picked === "runs" && <RunsKey theme={theme} palette={palette} bottom={bottom} />}
@@ -184,8 +191,21 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
           <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
         </View>
       )}
-      {picked === "depth" ? <DepthKey col={col} palette={palette} phone={phone} />
-        : <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
+      {/* (T1301 A) the foot under the picker keeps the taller of the Runs and Depth feet's room, so the picker does not move on a switch.
+          The shorter foot stands at the top of it (the phone's strip keeps its card ground behind the spare room). The Depth key's height is
+          measured by a copy that is drawn nowhere (not seen, not read aloud, not touched) while Runs is shown and it has not been seen. */}
+      <View testID="info-foot-body" style={{ minHeight: infoFootRoom(seen), backgroundColor: phone ? palette.card : undefined }}>
+        <View onLayout={heard(picked)}>
+          {picked === "depth" ? <DepthKey col={col} palette={palette} phone={phone} />
+            : <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
+        </View>
+        {picked === "runs" && seen.depth === 0 && (
+          <View testID="info-foot-measure" aria-hidden pointerEvents="none" importantForAccessibility="no-hide-descendants"
+                style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0 }} onLayout={heard("depth")}>
+            <DepthKey col={col} palette={palette} phone={phone} />
+          </View>
+        )}
+      </View>
     </>
   );
 }
