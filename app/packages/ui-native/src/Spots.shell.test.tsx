@@ -15,7 +15,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot, type VisitSpot } from "@app/data/spots";
 import type { ItemId } from "@app/data";
 import { HOME, type BrowseTab, type LayerStore, type Route } from "@app/ui";
 import type { MapSpots } from "@app/map";
@@ -65,9 +65,10 @@ beforeAll(() => {
 });
 
 const VISIT = new Date(2026, 7, 30, 23, 30).getTime();
-const spot = (over: Partial<Spot>): Spot => ({
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
+const spot = (over: Partial<VisitSpot>): Spot => spotOf({
+  id: "s1", visitId: over.id ?? "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675,
+  item: null, waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "",
+  photos: [], reading: null, weather: null, trace: null, panel: null,
   ...over,
 });
 const SPOTS = [spot({}), spot({ id: "s2", title: "", waterName: "Vedder River", lat: 49.1, lon: -122.0 })];

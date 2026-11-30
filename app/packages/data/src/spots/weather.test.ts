@@ -8,12 +8,12 @@ import { describe, expect, it, vi } from "vitest";
 import { localDate } from "@app/core";
 import { openMeteo } from "./weather";
 import { needsRefresh, refreshSpot } from "./refresh";
-import type { Spot } from "./model";
+import type { VisitSpot as Spot } from "./model";
 
 const spot = (over: Partial<Spot> = {}): Spot => ({
   id: "s1", createdAt: Date.parse("2026-08-30T09:00:00Z"), visitedAt: Date.parse("2026-08-30T09:00:00Z"), updatedAt: 0,
   lat: 49.09, lon: -121.96, item: null, waterName: null,
-  title: "t", notes: "", photos: [],
+  title: "t", notes: "", photos: [], visitId: "s1", about: "", folder: null, rating: null, clarity: null,
   reading: null, weather: null, trace: null, panel: null, ...over,
 });
 

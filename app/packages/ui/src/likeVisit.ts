@@ -117,7 +117,7 @@ function comingDays(now: number, visits: readonly number[]): string[] {
 }
 
 /** One visit against the coming days (T51 / T284). */
-function likeOne(spot: Spot, f: LikeFetched, offline: boolean, now: number): LikeVisitView {
+function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number): LikeVisitView {
   const then = visitConditions(spot);
   const v = likeVisitHead(spot.visitedAt, now);
   const visit = { ...v, label: `${v.top}, ${v.sub}: the day the others are compared with.` };
@@ -171,7 +171,8 @@ export function useLikeVisit(spot: Spot | null, sources: LikeSources, store?: Li
     let live = true;
     const had = readLike(store, spot.id);
     setState({ id: spot.id, f: had, offline: false });
-    void fetchLike(spot, had, { weather, feed }, now()).then(({ fetched, offline }) => {
+    // the place and its station are every visit's; read through the latest (the one the spot opens on)
+    void fetchLike(visitSpot(spot, latestVisitId(spot)), had, { weather, feed }, now()).then(({ fetched, offline }) => {
       if (!live) return;
       writeLike(store, spot.id, fetched);
       setState({ id: spot.id, f: fetched, offline });

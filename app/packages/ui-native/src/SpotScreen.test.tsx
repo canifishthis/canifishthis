@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { PhotoEdit, VisitsView } from "@app/ui";
 import { VisitsBlock } from "./spot/Visits";
 import { SpotScreen } from "./SpotScreen";
-import type { Spot } from "@app/data/spots";
+import type { VisitSpot } from "@app/data/spots";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
@@ -21,10 +21,10 @@ afterEach(() => { vi.useRealTimers(); });
 
 // LOCAL parts, so the dated lines below read the same in any time zone the suite runs in.
 const VISIT = new Date(2026, 7, 30, 9).getTime();
-const spot = (over: Partial<Spot> = {}): Spot => ({
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0,
+const spot = (over: Partial<VisitSpot> = {}): VisitSpot => ({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0,
   lat: 49.0974, lon: -121.9675, item: null, waterName: null,
-  title: "Tamihi run", notes: "", photos: [],
+  title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
   reading: null, weather: null, trace: null, panel: null, ...over,
 });
 
@@ -95,7 +95,7 @@ describe("<SpotScreen> cloud window", () => {
   const hour = (cloud: number, hPa: number, rh = 70, t = 14) =>
     ({ at: "2026-08-30T08:00", tempC: t, cloudPct: cloud, pressureHpa: hPa,
        humidityPct: rh });
-  const w = (over: Partial<NonNullable<Spot["weather"]>> = {}) => ({
+  const w = (over: Partial<NonNullable<VisitSpot["weather"]>> = {}) => ({
     tempC: 14, windKph: 8, windDir: 210, rain3h: 0, pressureHpa: 1014, code: 3,
     window: { before: hour(35, 1014), at: hour(60, 1013), after: hour(85, 1012) },
     at: "2026-08-30T09:00", backfilled: false, ...over,

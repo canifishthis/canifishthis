@@ -19,7 +19,7 @@
  */
 import { leadUpDays, now as clockNow } from "@app/core";
 import type { WaterSource } from "../index";
-import type { LeadUp, Spot } from "./model";
+import type { LeadUp, Spot, VisitSpot } from "./model";
 import type { WeatherSource } from "./capture";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
@@ -32,13 +32,13 @@ import { spotVisits, visitSpot, withVisit } from "./visits";
  * Is anything on this spot still unknown, and worth another try? T294: on ANY of its visits — each visit is a record
  * of its own day, refreshed the same way (`./visits`).
  */
-export function needsRefresh(spot: Spot): boolean {
+export function needsRefresh(spot: Spot | VisitSpot): boolean {
   if ("visitId" in spot) return needsRefreshVisit(spot);          // a spot read as one visit: that visit
   return spotVisits(spot).some((v) => needsRefreshVisit(visitSpot(spot, v.id)));
 }
 
 /** One visit (a spot read as that visit). */
-function needsRefreshVisit(spot: Spot): boolean {
+function needsRefreshVisit(spot: VisitSpot): boolean {
   // A gauge reading that was never available is not the same as one that cannot exist:
   // a spot on water no station speaks for has `reading: null` forever, and asking again
   // will never change it. The weather, and the week before, are retryable.
@@ -51,7 +51,7 @@ function needsRefreshVisit(spot: Spot): boolean {
  * One line for the UI. Null when there is nothing outstanding. T294: a spot read as one visit (`visitSpot`) is that
  * visit's; a whole spot, its first visit that has something outstanding.
  */
-export function refreshReason(spot: Spot): string | null {
+export function refreshReason(spot: Spot | VisitSpot): string | null {
   if ("visitId" in spot) return visitReason(spot);
   for (const v of spotVisits(spot)) {
     const why = visitReason(visitSpot(spot, v.id));
@@ -60,7 +60,7 @@ export function refreshReason(spot: Spot): string | null {
   return null;
 }
 
-function visitReason(spot: Spot): string | null {
+function visitReason(spot: VisitSpot): string | null {
   if (spot.weather === null) return "No weather was recorded — it can be filled in from the day this was pinned.";
   if (leadUpUnread(spot.leadUp)) return LEAD_UP_WORDS.notRecorded;
   if (leadUpMissing(spot.leadUp)) return LEAD_UP_WORDS.someDaysPending;
@@ -78,23 +78,25 @@ function visitReason(spot: Spot): string | null {
  * `history` (T170): HYDAT and the device's online word, for the visit day's own flow (`fillDayFlow`): asked for a spot
  * whose reading is not the day's, and again while HYDAT has not published the day.
  */
-export async function refreshSpot(spot: Spot, weather: WeatherSource, source?: WaterSource,
+export async function refreshSpot<S extends Spot | VisitSpot>(spot: S, weather: WeatherSource, source?: WaterSource,
                                   feed?: FeedIndex,
-                                  history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<Spot> {
+                                  history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<S> {
+  // a spot read as one visit (a capture's draft): that visit
+  if ("visitId" in spot) return await refreshVisit(spot, weather, source, feed, history) as S;
   // T294: every visit, each as of its own day, written back to that visit alone
-  let next = spot;
+  let next: Spot = spot;
   for (const v of spotVisits(spot)) {
     const before = visitSpot(next, v.id);
     const after = await refreshVisit(before, weather, source, feed, history);
     if (after !== before) next = withVisit(next, v.id, after);
   }
-  return next === spot ? spot : { ...next, updatedAt: clockNow() };
+  return next === spot ? spot : { ...next, updatedAt: clockNow() } as S;
 }
 
 /** One visit (a spot read as that visit), as of its own day. */
-async function refreshVisit(spot: Spot, weather: WeatherSource, source?: WaterSource,
+async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                             feed?: FeedIndex,
-                            history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<Spot> {
+                            history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<VisitSpot> {
   if (!needsRefreshVisit(spot) && !dayFlowAskable(spot)) return spot;
   let next = spot;
   if (spot.weather === null) {
@@ -126,7 +128,7 @@ async function refreshVisit(spot: Spot, weather: WeatherSource, source?: WaterSo
 }
 
 /** The week before, with only its missing halves and days fetched; null when nothing new was learned. */
-async function fillLeadUp(spot: Spot, weather: WeatherSource, source?: WaterSource,
+async function fillLeadUp(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                           feed?: FeedIndex): Promise<LeadUp | null> {
   const had = spot.leadUp ?? null;
   const days = leadUpDays(spot.visitedAt);

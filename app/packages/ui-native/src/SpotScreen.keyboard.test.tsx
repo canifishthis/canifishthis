@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Platform } from "react-native";
 import { SPOT_WORDS } from "@app/core";
-import type { Spot } from "@app/data/spots";
+import type { VisitSpot } from "@app/data/spots";
 import { LIGHT } from "./theme";
 
 vi.mock("./KeyboardBar", async () => await import("./KeyboardBar.native"));
@@ -36,9 +36,9 @@ const as = (os: string) => { (Platform as { OS: string }).OS = os; };
 afterEach(() => { cleanup(); as(OS); scrolls.length = 0; fields.length = 0; });
 
 const VISIT = new Date(2026, 7, 30, 9).getTime();
-const SPOT: Spot = {
+const SPOT: VisitSpot = {
   id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null, waterName: null,
-  title: "", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
+  title: "", about: "", folder: null, rating: null, clarity: null, visitId: "s1", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
 };
 const draw = (mode: "draft" | "edit" | "view", onSave?: () => void) =>
   render(<SpotScreen spot={SPOT} palette={LIGHT} mode={mode} title="" notes="" onTitle={() => {}} onNotes={() => {}}

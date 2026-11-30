@@ -5,10 +5,10 @@
  * cannot defeat platform resolution (which is exactly what happened with the bundle
  * driver: naming the file directly handed the web build the native one).
  */
-export type { Spot, SpotReading, SpotWeather, WeatherSample, DailyWeather, DailyGauge, LeadUp, Visit } from "./model";
-// T294: a spot's visits, each rated; every visit reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
-export { addVisit, captureVisit, latestVisitId, onVisit, photoOwner, rateVisit, removeVisit, spotVisits,
-         visitIdOf, visitSpot, withVisit, type VisitSpot } from "./visits";
+export type { Spot, SpotReading, SpotWeather, WeatherSample, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
+// T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
+export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, spotOf, spotVisits,
+         visitIdOf, visitSpot, withVisit } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { captureSpot, type WeatherSource } from "./capture";
 export { openSpots, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,

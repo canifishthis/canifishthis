@@ -26,7 +26,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View, useWindowD
 import { Selectable, Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { isUntitled, needsRefresh, refreshReason, spotHeadline, spotLabel, spotPlaceLine, spotRecordSummary, spotTraceLine,
-         spotWaterLine, type PhotoStore, type Spot } from "@app/data/spots";
+         spotWaterLine, type PhotoStore, type VisitSpot } from "@app/data/spots";
 import { SPOT_WORDS as W } from "@app/core";
 import { leadUpView, useBackLayer, usePhotoUris, type DayFlowView, type LikeVisitView, type PhotoEdit,
          type VisitsView } from "@app/ui";
@@ -52,7 +52,8 @@ import { KeyboardBar } from "./KeyboardBar";
 export type SpotMode = "draft" | "view" | "edit";
 
 export interface SpotScreenProps {
-  spot: Spot;
+  /** (T1317) the spot read as the visit the page shows (`visitSpot`); a draft is the new spot's one visit */
+  spot: VisitSpot;
   palette: Palette;
   mode?: SpotMode;
   /** Draft and edit only. Absent means the fields are read-only. */
@@ -60,6 +61,9 @@ export interface SpotScreenProps {
   notes?: string;
   onTitle?: (s: string) => void;
   onNotes?: (s: string) => void;
+  /** (T1317) edit only: the spot's own description. (A draft's one text field IS the description: `notes` there.) */
+  about?: string;
+  onAbout?: (s: string) => void;
   /** view: leave the screen. draft: back to picking. edit: handled by onDiscard. */
   onBack?: () => void;
   /** (T131) view: where back goes, in words (`@app/core` `spotBack`: the tab it is over, or "Back"). Absent: Spots. */
@@ -188,16 +192,29 @@ export function SpotScreen(p: SpotScreenProps) {
 
     </Section>
   );
+  // (T1317) a draft's one text field is the spot's description (owner: "first time addign a spot it has spot info then
+  // adds the visit"); a saved spot shows its description, then the shown visit's notes
+  const draft = mode === "draft";
+  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
+                       borderColor: palette.line, borderRadius: palette.r.box, padding: 12 };
   const added = (
     <Section palette={palette} title={W.added} testID="spot-added">
-    <Block palette={palette} title={W.notes}>
+    {!draft && (spot.about.trim() !== "" || (editable && p.onAbout)) && (
+      <Block palette={palette} title={W.about}>
+        {editable && p.onAbout ? (
+          <TextInput value={p.about ?? ""} onChangeText={p.onAbout} multiline placeholder={W.aboutHint}
+                     placeholderTextColor={palette.faint} accessibilityLabel={W.about} style={inputStyle} />
+        ) : (
+          <Text selectable style={{ ...TYPE.body, color: palette.ink }}>{spot.about}</Text>
+        )}
+      </Block>
+    )}
+    <Block palette={palette} title={draft ? W.about : W.notes}>
       {editable && p.onNotes ? (
         <TextInput value={p.notes ?? ""} onChangeText={p.onNotes} multiline inputAccessoryViewID={saveBar?.notes}
-                   placeholder={W.notesHint}
-                   placeholderTextColor={palette.faint} accessibilityLabel={W.notes}
-                   style={{ ...TYPE.body, color: palette.ink, minHeight: 96,
-                            textAlignVertical: "top", borderWidth: 1,
-                            borderColor: palette.line, borderRadius: palette.r.box, padding: 12 }} />
+                   placeholder={draft ? W.aboutHint : W.notesHint}
+                   placeholderTextColor={palette.faint} accessibilityLabel={draft ? W.about : W.notes}
+                   style={inputStyle} />
       ) : spot.notes.trim() !== "" ? (
         <Text selectable style={{ ...TYPE.body, color: palette.ink }}>{spot.notes}</Text>
       ) : (

@@ -9,7 +9,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { nextRating, spotSaveFailed, useAddVisit, useBackLayer, useDayFlow, useLikeVisit, visitsView,
          reportFailure, parkingHere, tabsAsRail, useLayoutClass, type AddVisitOptions, type SpotPhotos } from "@app/ui";
-import { photoOwner, rateVisit, removeVisit, visitSpot, withVisit, type Spot } from "@app/data/spots";
+import { rateVisit, removeVisit, visitSpot, withVisit, type Spot } from "@app/data/spots";
 import { VISIT_WORDS } from "@app/core";
 import { Busy, WhenScreen } from "../SpotCapture";
 import type { Camera, TileEndpoints } from "@app/map";
@@ -59,7 +59,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   const same = (a?: { lat: number; lon: number } | null, b?: { lat: number; lon: number } | null) =>
     (a?.lat ?? null) === (b?.lat ?? null) && (a?.lon ?? null) === (b?.lon ?? null);
   const dirty = edit !== null
-    && (edit.title !== viewing.title || edit.notes !== shown.notes
+    && (edit.title !== viewing.title || edit.about !== viewing.about || edit.notes !== shown.notes
         || photoEdit.refs.join("\n") !== shown.photos.join("\n")
         || !same(edit.parking, viewing.parking));
   const saveOr = async (next: Spot) => {
@@ -109,7 +109,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                     } : undefined}
                     mode={edit ? "edit" : "view"} likeVisit={like} dayFlow={dayFlow}
                     photoStore={photos?.store} photoEdit={edit ? photoEdit : undefined}
-                    title={edit?.title} notes={edit?.notes}
+                    title={edit?.title} notes={edit?.notes} about={edit?.about}
                     parking={edit ? edit.parking : viewing.parking ?? null} parkingNotice={parkingNotice}
                     onDirections={() => { const q = viewing.parking; if (q) void openDirections(q); }}
                     onParkingPick={edit && tiles && theme ? () => setPickingParking(edit.parking ?? null) : undefined}
@@ -125,15 +125,16 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                     onParkingRemove={edit ? () => setEdit({ ...edit, parking: null }) : undefined}
                     onTitle={edit ? (t) => setEdit({ ...edit, title: t }) : undefined}
                     onNotes={edit ? (n) => setEdit({ ...edit, notes: n }) : undefined}
+                    onAbout={edit ? (a) => setEdit({ ...edit, about: a }) : undefined}
                     dirty={dirty}
                     onBack={close}
                     // (T131) the ‹ names where back goes: the tab the spot is over, or Back over a water
                     back={spotBack(route.mode === "water" ? null : TABS.find((t) => t.k === tab)!.t)}
                     onEdit={onSaveSpot && (() => {
-                      setEdit({ title: viewing.title, notes: shown.notes, parking: viewing.parking ?? null });
+                      setEdit({ title: viewing.title, about: viewing.about, notes: shown.notes, parking: viewing.parking ?? null });
                       setParkingNotice(null);
-                      // a later visit's new photos are named after the visit, the first's after the spot (as always)
-                      photoEdit.begin(photoOwner(viewing, shown.visitId), shown.photos);
+                      // (T1317) a visit's new photos are named after the visit (a converted first visit's id is the spot's)
+                      photoEdit.begin(shown.visitId, shown.photos);
                     })}
                     onDiscard={() => { endEdit(); if (pendingTab) goTab(pendingTab); }}
                     error={spotError}
@@ -143,7 +144,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                       try {
                         const { parking: _was, ...rest } = viewing;
                         await onSaveSpot(withVisit({ ...rest, ...(edit.parking ? { parking: edit.parking } : {}),
-                                                     title: edit.title || viewing.title, updatedAt: now() },
+                                                     title: edit.title || viewing.title, about: edit.about, updatedAt: now() },
                                                    shown.visitId,
                                                    { ...shown, notes: edit.notes, photos: [...photoEdit.refs] }));
                         photoEdit.committed();

@@ -27,6 +27,9 @@ export const SPOT_WORDS = {
   showOnMap: "Show on map",
   notes: "Notes",
   notesHint: "What happened, what you used, what the water looked like",
+  /** (T1317) the spot's own description, apart from any visit's notes (owner: "with parking etc seperate from visit") */
+  about: "About this spot",
+  aboutHint: "How to get there, where to stand, what to know",
   noNotes: "None.",
   save: "Save spot", saveChanges: "Save changes",
   /** (T284) the page's three headed blocks: the day as it was, what the person added, how the next days compare */
@@ -45,6 +48,17 @@ export const SPOT_WORDS = {
   parkingNoFix: "Could not find your location.",
   pickParking: "Where do you park?", pickParkingDetail: "Tap the map where you leave the car.",
   parkingUse: "Use this point",
+} as const;
+
+/**
+ * (T1334, owner 2026-11-30) SPOT FOLDERS: flat, one folder per spot; the place of a spot in none is "Not in a folder".
+ * A deleted folder's spots go there, never deleted.
+ */
+export const FOLDER_WORDS = {
+  none: "Not in a folder",
+  emptyName: "A folder needs a name.",
+  taken: (name: string) => `There is already a folder called ${name}.`,
+  gone: "That folder is no longer there.",
 } as const;
 
 /** Adding a spot: the coach's steps, the when-were-you-there page and its steppers, the way on and back. */
