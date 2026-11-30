@@ -43,8 +43,12 @@ import numpy as np
 #: shallow edge), the open band's deep edge None; the rim dropped (owner 2026-11-29), nothing with a made-up depth.
 #: 4: thin gaps (under THIN_GAP_M) between the chart's shore and the FWA shore join the band they touch. 5 (review): the
 #: chart's own islands never filled, the growth never eats an FWA island, a thin part filled only within THIN_GAP_M of
-#: the chart, the opening counts the growth, two lakes' common thin water counted once
-VERSION = 5
+#: the chart, the opening counts the growth, two lakes' common thin water counted once. 6 (T1296 H): a line's gap is
+#: closed along its own two ends (`gap_chords`)
+VERSION = 6
+#: (sheet metres) the widest gap between two free ends of one depth line that `gap_chords` closes (Trout Lake 00150501's
+#: 200 m line leaves 383 m where the chart printed its number)
+GAP_CLOSE_M = 500.0
 #: (sheet metres) every shore and depth line is densified to this spacing before it is triangulated, so the
 #: triangulation's edges follow the lines (a longer spacing lets triangles cut across close lines)
 DENSIFY_M = 10.0
@@ -86,7 +90,7 @@ REFUSE_UNDECIDED_PCT = 0.5
 
 def policy() -> dict:
     return {"VERSION": VERSION, "DENSIFY_M": DENSIFY_M, "CONFORM_ROUNDS": CONFORM_ROUNDS,
-            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "THIN_GAP_M": THIN_GAP_M, "THIN_REPORT_PCT": THIN_REPORT_PCT,
+            "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "GAP_CLOSE_M": GAP_CLOSE_M, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "THIN_GAP_M": THIN_GAP_M, "THIN_REPORT_PCT": THIN_REPORT_PCT,
             "EXPECTED_REFUSALS": [list(e) for e in EXPECTED_REFUSALS], "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
             "ROUND": ROUND, "REFUSE_OUTSIDE_PCT": REFUSE_OUTSIDE_PCT, "REFUSE_COVER_PCT": REFUSE_COVER_PCT,
             "REFUSE_UNDECIDED_PCT": REFUSE_UNDECIDED_PCT}
@@ -98,6 +102,64 @@ class Refused(Exception):
     def __init__(self, reason: str, detail: str = ""):
         super().__init__(f"{reason}: {detail}" if detail else reason)
         self.reason, self.detail = reason, detail
+
+
+def gap_chords(deep_arcs: Sequence[Tuple[float, Sequence]], water) -> List[Tuple[float, Tuple[Tuple[float, float],
+                                                                                        Tuple[float, float]]]]:
+    """(T1296 H) THE GAPS A LINE LEAVES, CLOSED BY THE LINE'S OWN ENDS. A depth line broken where the chart printed its
+    number leaves two free ends; the triangulation was meant to close the gap "as a straight run between the line's two
+    ends" (step 3), but a shallower line's vertex inside the gap (its own number's gap: Trout Lake 00150501's 160, 180
+    and 200 m lines all break at x 13450-13830) let one triangle span from that vertex across the whole deep water to
+    the far side of the line, and the band painted a straight-edged wedge of the shallower band there (owner
+    2026-11-30: "fix it by using the data better"). So the chord between the two ends is laid down as a stretch of the
+    line itself, at its level. Per level, every pair of FREE ends (an end no other piece of that level shares) at most
+    GAP_CLOSE_M apart, shortest first (ties: the ends' order), is closed when both ends are still free and its chord
+    lies in the chart's water and touches no line of any level, no shore and no chord already laid, but at its own two
+    ends (so a short piece is never closed along itself, and a nearly closed ring closes on its own ends). Returns
+    [(level, (end, end))], deterministic: ends rounded as the vertices are (0.01), levels and pairs sorted."""
+    import shapely
+    from shapely.geometry import LineString
+    from shapely.ops import linemerge, substring
+    by: Dict[float, list] = defaultdict(list)
+    for v, p in deep_arcs:
+        by[v].append(LineString(p))
+    ends: Dict[float, List[Tuple[float, float]]] = {}
+    pieces_all = []
+    for v in sorted(by):
+        m = linemerge(by[v]) if len(by[v]) > 1 else by[v][0]
+        pieces = list(m.geoms) if hasattr(m, "geoms") else [m]
+        pieces_all += pieces
+        free = [tuple(round(c, 2) for c in xy) for g in pieces if not g.is_closed for xy in (g.coords[0], g.coords[-1])]
+        ends[v] = sorted(e for e in set(free) if free.count(e) == 1)
+    if not any(len(e) >= 2 for e in ends.values()):
+        return []
+    lines = shapely.union_all(pieces_all + [shapely.boundary(water)])
+    inside = shapely.buffer(water, 0.01)
+    shapely.prepare(lines)
+    shapely.prepare(inside)
+    laid: List = []
+    out = []
+    for v in sorted(ends):
+        E = ends[v]
+        if len(E) < 2:
+            continue
+        P = np.asarray(E, float)
+        D = np.hypot(P[:, None, 0] - P[None, :, 0], P[:, None, 1] - P[None, :, 1])
+        ii, jj = np.nonzero(np.triu(D <= GAP_CLOSE_M, 1))
+        used = set()
+        for d, i, j in sorted(zip(D[ii, jj].tolist(), ii.tolist(), jj.tolist())):
+            if i in used or j in used or d <= 0:
+                continue
+            ch = LineString([E[i], E[j]])
+            if not inside.contains(ch):
+                continue
+            core = substring(ch, 0.01, d - 0.01) if d > 0.05 else None
+            if core is not None and (lines.intersects(core) or any(core.intersects(c) for c in laid)):
+                continue
+            used |= {i, j}
+            laid.append(ch)
+            out.append((v, (E[i], E[j])))
+    return out
 
 
 def interval_of(levels: Sequence[float]) -> float:
@@ -342,6 +404,9 @@ def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
         add_line(shapely.segmentize(LineString(ring.coords), DENSIFY_M).coords, 0)
     for v, p in sorted(deep_arcs, key=lambda a: (a[0], a[1][0], a[1][-1], len(a[1]))):
         add_line(shapely.segmentize(LineString(p), DENSIFY_M).coords, level_ix[v])
+    chords = gap_chords(deep_arcs, water)
+    for v, (a, b) in chords:                   # (T1296 H) each gap closed along its line's own two ends
+        add_line(shapely.segmentize(LineString([a, b]), DENSIFY_M).coords, level_ix[v])
     # a constraint is a stretch of ONE line: both ends on its level (a vertex shared with a shallower line is not)
     # a constraint is a stretch of ONE line: both ends on its level (a vertex shared with a shallower line is not)
     cons = sorted((a, b) for a, b in cons if lvl[a] == lvl[b])
@@ -454,6 +519,8 @@ def sheet_bands(contours, soundings=()) -> Tuple[List[dict], dict]:
             "multi": int((mx - mn >= 2).sum()), "vertex_conflicts": conflicts,
             "line_stretches_not_followed_pct": round(100 * missing_m / cons_m, 3) if cons_m else 0.0,
             "conform_rounds": rounds,
+            "gaps_closed": len(chords),
+            "gaps_closed_m": round(sum(math.dist(a, b) for _v, (a, b) in chords), 1),
             "undecided_pct": round(100 * undecided_area / water_area, 4),
             "small_parts": tiny_before, "small_parts_moved": moved, "small_moved_m2": round(moved_area, 1),
             "small_parts_left": tiny_after, "outside_shore_pct": out_pct, "shore_gap_m": gap,

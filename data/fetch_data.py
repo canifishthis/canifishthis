@@ -1889,12 +1889,15 @@ def main():
         # per depth band per lake (WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP).  This is a
         # different dataset from `bathymetry_polygons`, which is only the survey
         # SHEET footprints: that one tells you a paper map exists, this one is the
-        # depth data itself.  Becomes the `contours` layer in the atlas tiles, so a
-        # digitised lake shows real depth offline instead of a PDF you have to
-        # download.  Catalogue: 493fb840-1909-489e-91c8-1c9ce9ccee9c
+        # depth data itself. (T218, in T1296) A file of its own, never the big gpkg (owner 2026-11-30: each source and
+        # licence its own file): pipeline.bathymetry.digitised reads it and placed_contours draws its slices as depth
+        # LINES on the lakes no vector chart covers. 137 slices, 28 waterbodies (2026-11-30).
+        # Catalogue: 493fb840-1909-489e-91c8-1c9ce9ccee9c
         "bathymetry_contours": {
-            "type": "WFS",
+            "type": "WFS_FILE",
             "source": "WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP",
+            "dest": "lake_bathymetry/digitised.gpkg",
+            "layer": "slices",
         },
         # The OSM gazetteer: everywhere a person might type when they mean "near here",
         # incorporated and unincorporated. Saved to data/bc_places.json, WHICH IS CHECKED

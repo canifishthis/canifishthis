@@ -321,7 +321,9 @@ def test_a_failed_band_run_writes_its_report_naming_every_sheet_then_fails_and_i
     def boom_on_1(row, *a, **k):
         raise MemoryError("bands")
     inputs = {"placings_sha256": "p", "vectors_sha256": "v", "version": PC.VERSION}
-    monkeypatch.setattr(PC, "registry_ids", lambda d: {"wbk:1", "wbk:2"})
+    monkeypatch.setattr(PC, "registry_items", lambda d: [{"id": w, "ref_ids": [w]} for w in ("wbk:1", "wbk:2")])
+    from pipeline.bathymetry import digitised
+    monkeypatch.setattr(digitised, "read", lambda *a: {})                  # no digitised lake (T218) in this test
     monkeypatch.setattr(PC, "lake_outlines", lambda gpkg, wbks: {1: box(-1e7, -1e7, 1e7, 1e7), 2: box(-1e7, -1e7, 1e7, 1e7)})
     monkeypatch.setattr(PC, "read_sheet", lambda r: shore[r["sheet"]])
     monkeypatch.setattr(PC, "read_soundings", lambda r: [])
@@ -382,3 +384,39 @@ def test_a_long_narrow_arm_is_filled_only_near_the_chart():
     u = shapely.union_all([f["geom"] for f in feats])
     assert u.covers(box(1000.5, 402, 1010, 409))                       # its mouth, within 15 m: filled
     assert not u.intersects(box(1000 + DB.THIN_GAP_M + 1, 401, 2999, 410))   # beyond: uncharted
+
+
+# ---------------------------------------------------------------------------------------------- T1296 H: the wedge
+
+def _notched(open_deep: bool):
+    """Trout Lake 00150501's wedge in small: the 10 line open over its north side (where the chart printed its number),
+    and the 5 line's own notch reaching into that gap, 20 m above it."""
+    out = [(0, SHORE, [(0, 0), (1000, 0), (1000, 1000)]), (0, SHORE, [(1000, 1000), (0, 1000), (0, 0)]),
+           (-5.0, "HA", [(100, 100), (900, 100), (900, 900), (550, 900), (500, 720), (450, 900), (100, 900), (100, 100)])]
+    deep = [(300, 700), (300, 300), (700, 300), (700, 700)]
+    return out + [(-10.0, "HA", deep if open_deep else deep + [(300, 700)])]
+
+
+def test_a_gap_a_shallower_line_reaches_into_closes_along_the_line_s_own_ends():
+    """Owner 2026-11-30 on Trout Lake's straight-edged wedge: "fix it by using the data better". The gap closes along
+    the deep line's own two ends, so the bands are those of the line whole."""
+    bands, info = DB.sheet_bands(_notched(open_deep=True))
+    assert _areas(bands) == _areas(DB.sheet_bands(_notched(open_deep=False))[0])
+    assert (info["gaps_closed"], info["gaps_closed_m"]) == (1, 400.0)
+
+
+def test_mutation_without_the_chord_the_shallower_band_paints_a_wedge_into_the_deep_water(monkeypatch):
+    monkeypatch.setattr(DB, "gap_chords", lambda deep_arcs, water: [])
+    areas = _areas(DB.sheet_bands(_notched(open_deep=True))[0])
+    assert areas[(10.0, None, True)] < 400**2 - 50_000            # the open band lost a wedge to the 5-10 band
+
+
+def test_a_chord_is_never_laid_across_another_line_or_past_the_gap_limit():
+    water = box(0, 0, 1000, 1000)
+    across = [(10.0, [(100, 500), (400, 500)]), (10.0, [(600, 500), (900, 500)]), (5.0, [(500, 100), (500, 900)])]
+    assert DB.gap_chords(across, water) == []                       # the 5 line runs through the 10 line's gap
+    far = [(10.0, [(0.5, 500), (100, 500)]), (10.0, [(100 + DB.GAP_CLOSE_M + 1, 500), (999, 500)])]
+    assert DB.gap_chords(far, water) == []
+    near = [(10.0, [(1, 500), (100, 500)]), (10.0, [(300, 500), (999, 500)])]
+    assert DB.gap_chords(near, water) == [(10.0, ((100.0, 500.0), (300.0, 500.0)))]
+    assert DB.gap_chords(near, water) == DB.gap_chords(list(reversed(near)), water)     # the same whatever the order

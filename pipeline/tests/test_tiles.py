@@ -527,16 +527,20 @@ def test_the_tiles_stage_key_is_geometry_only(tmp_path, monkeypatch):
     vec = tmp_path / "bathymetry_vectors.sha256.json"
     vec.write_text("{}")
     monkeypatch.setattr(B, "depth_vectors_source", lambda: vec)
+    digitised = tmp_path / "digitised.gpkg"                 # (T218) the digitised lake depth layer's own file
+    monkeypatch.setattr(B, "depth_digitised_source", lambda: digitised)
     # (T1171) the tool versions and the manifest are the test's own (test_build_key_holes.py pins the tools part)
     monkeypatch.setattr(B, "tool_versions", lambda: {"tippecanoe": "tippecanoe v0 (fake)"})
     monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")
     assert B.tiles_key(build)["obstacles"] is None          # (T173) not fetched: the stage runs and names the fetch
+    assert B.tiles_key(build)["depth_digitised"] is None    # (T218) likewise: the placed lines name its fetch
     obstacles.write_bytes(b"x")
+    digitised.write_bytes(b"x")
     before = B.tiles_key(build)
     # (T1229) `area_files`: every file an areas def names by `file` (the sign zones), by content
     # (T1268) the frozen depth placings (curated, by content) and the vector zips' hash list
     assert set(before) == {"handles", "gpkg", "areas", "area_files", "code", "tools", "obstacles", "tidal_record",
-                           "depth_placings", "depth_vectors"}
+                           "depth_placings", "depth_vectors", "depth_digitised"}
     (build / "registry.json").write_text('{"items": {"renamed": 1}}')
     assert B.tiles_key(build) == before
     # (T166 -> T678) a new tidal section in the atlas's record takes a piece off the map: the tiles rerun

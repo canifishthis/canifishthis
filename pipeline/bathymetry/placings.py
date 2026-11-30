@@ -59,9 +59,22 @@ NEVER_MARKS = ("wrong_lake", "wrong_fit", "unsure")
 #: "hold": held out whatever the chart says;  "feet": taken as feet without reading (NOT the default).
 UNITS_UNSTATED = "read"
 #: Depth values the Province's files use as a code, not a depth. A sheet carrying one is held out: the arc data cannot
-#: prove what it stands for (Albert Head Lagoon 00019301: 14 arcs at 999 beside the 1 m line, where the chart prints
-#: 0.5 and 1.5 m lines). Flip to drop only those arcs once the owner rules them no-data.
+#: prove what it stands for, unless the owner ruled the sheet's code from its printed chart (NO_DATA_RECODE).
 NO_DATA_DEPTHS = (999.0,)
+#: (T1296 K) A PER-SHEET RECODE of a no-data code, BY POSITION, the owner's ruling from the printed chart: sheet -> the
+#: code, the depth `line` it sits beside, and the depth an arc of that code takes `outside` (shoreward of) and `inside`
+#: that line. Albert Head Lagoon 00019301: its 14 arcs at 999 lie on the printed 0.5 m and 1.5 m lines (owner
+#: 2026-11-30, from the picture of the chart: "Recode them, ship"). The `line`'s arcs are chained into ONE closed ring,
+#: end to nearest end, each gap (the printed number's space) at most RECODE_GAP_MAX native units; an arc of the code that
+#: crosses the ring, or a ring that will not close, raises (`recode_contours`); a code on a sheet not listed here stays
+#: held (NO_DATA_DEPTHS). Both readers of a sheet's arcs recode: the freeze (`contour_values`) and the placed lines
+#: (`placed_contours.read_sheet`).
+NO_DATA_RECODE: Mapping[str, Mapping[str, float]] = {
+    "00019301": {"code": 999.0, "line": 1.0, "outside": 0.5, "inside": 1.5},
+}
+#: the widest gap (native units) between two arcs of a recode's `line` that still closes its ring (Albert Head's five
+#: 1 m arcs leave 3.2 to 9.2 units where the chart prints its numbers)
+RECODE_GAP_MAX = 12.0
 #: D9 (planning chat's default): a lake two accepted surveys cover takes "newest" (the later draft date) only; "all"
 #: keeps every survey.
 SURVEYS_PER_LAKE = "newest"
@@ -337,12 +350,65 @@ def e00_units(zpath: Path, coverage: str) -> Tuple[Optional[str], Optional[str]]
     return unit, words
 
 
+class RecodeError(ValueError):
+    """A NO_DATA_RECODE that cannot be applied as ruled (the line's ring does not close, an arc crosses it)."""
+
+
+def _ring_of(arcs: List[List[Tuple[float, float]]], sheet: str, line: float) -> List[Tuple[float, float]]:
+    """The arcs chained into one closed ring, each next arc the one with the nearest free end (ties: arc order);
+    every gap at most RECODE_GAP_MAX, or RecodeError."""
+    todo = [list(map(tuple, a)) for a in arcs]
+    ring = todo.pop(0)
+    while todo:
+        end = ring[-1]
+        gap, k, rev = min([(math.dist(end, a[0]), k, False) for k, a in enumerate(todo)]
+                          + [(math.dist(end, a[-1]), k, True) for k, a in enumerate(todo)])
+        if gap > RECODE_GAP_MAX:
+            raise RecodeError(f"{sheet}: the {line} line's arcs leave a {gap:.2f} gap (RECODE_GAP_MAX {RECODE_GAP_MAX})")
+        a = todo.pop(k)
+        ring += a[::-1] if rev else a
+    if math.dist(ring[-1], ring[0]) > RECODE_GAP_MAX:
+        raise RecodeError(f"{sheet}: the {line} line does not close ({math.dist(ring[-1], ring[0]):.2f} apart)")
+    return ring + [ring[0]]
+
+
+def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
+    """A sheet's arcs (CONTOUR, FCODE, pts) with its NO_DATA_RECODE applied: each arc at the code becomes `outside` or
+    `inside` by where it lies against the `line`'s ring (sign kept: the zips store depths negative). A sheet with no
+    recode comes back unchanged. RecodeError when the ring will not close or an arc of the code crosses it."""
+    rule = NO_DATA_RECODE.get(sheet)
+    if rule is None:
+        return list(contours)
+    from shapely.geometry import LineString, Polygon
+    code, line = float(rule["code"]), float(rule["line"])
+    arcs = [list(p) for c, _f, p in contours if c not in (None, 0) and abs(float(c)) == line and len(p) >= 2]
+    if not arcs:
+        raise RecodeError(f"{sheet}: no {line} line to recode its {code} arcs by")
+    ring = Polygon(_ring_of(arcs, sheet, line))
+    if not ring.is_valid:
+        raise RecodeError(f"{sheet}: the {line} line's ring is not a simple polygon")
+    out = []
+    for c, f, p in contours:
+        if c not in (None, 0) and abs(float(c)) == code:
+            ls = LineString(p)
+            if ring.contains(ls):
+                v = float(rule["inside"])
+            elif not ls.intersects(ring):
+                v = float(rule["outside"])
+            else:
+                raise RecodeError(f"{sheet}: a {code} arc crosses its {line} line")
+            c = math.copysign(v, float(c))
+        out.append((c, f, p))
+    return out
+
+
 def contour_values(zpath: Path, coverage: str) -> List[float]:
     from pipeline.bathymetry import e00
     sh = [s for s in e00.read_zip_all(zpath) if s.lines.name == coverage]
     if len(sh) != 1:
         raise ValueError(f"{zpath}: {len(sh)} coverages named {coverage}")
-    return sorted({abs(float(c)) for c, _f, _p in sh[0].contours() if c not in (None, 0)})
+    cs = recode_contours(Path(zpath).name[:8], sh[0].contours())
+    return sorted({abs(float(c)) for c, _f, _p in cs if c not in (None, 0)})
 
 
 def sheet_box(zpath: Path, coverage: str) -> Tuple[float, float, float, float]:
@@ -854,10 +920,157 @@ def warp_terms(degree: int) -> str:
             "yn = (y - centre[1]) / spread; x_warped = sum(coeffs_x[k] * term k), y_warped likewise")
 
 
+#: (T1296 C) THE NO-FOLD WARP, a rubber sheet that cannot fold (owner 2026-11-28 on Drewry Lake 00289001: "the chart is
+#: just ditorted ... it is very close just the middle is off"; a polynomial bend cannot bring that middle in without
+#: folding at the edges). A warp whose `kind` is TPS_KIND is a THIN-PLATE SPLINE on native x,y, BEFORE the affine, the
+#: same frame as the polynomial: xn = (x - centre[0]) / spread, yn likewise; the displacement
+#: d = linear[0] + linear[1] * xn + linear[2] * yn + sum_i weights[i] * phi(|(xn, yn) - control[i]|), phi(r) = r^2 ln r
+#: (phi(0) = 0); x_warped = x + spread * d[0], y_warped = y + spread * d[1]. Its words (`kernel`, `terms`, `applied`) must
+#: be EXACTLY these. NO FOLD IS PROVEN, never taken on the export's word: the warp's Jacobian determinant, computed in
+#: closed form, must hold every local scale sqrt(det J) within NOFOLD_SCALE (det > 0 is "no fold"; the band is the
+#: page's own sanity, tpsfit.py) at a NOFOLD_GRID x NOFOLD_GRID lattice over the warp's stated `extent` (native) AND at
+#: every vertex of the chart's lines coverage, and the extent must hold every such vertex (the freeze reads the zip;
+#: `check` re-proves the lattice). The spec, for the page's export: the planning notes' review-page/v6/NOFOLD-WARP-SPEC.md.
+#: A polynomial warp (no `kind`) is read as before.
+TPS_KIND = "thin_plate_spline"
+TPS_FIELDS = frozenset({"kind", "applied", "centre", "spread", "control", "weights", "linear", "kernel", "terms",
+                        "extent"})
+TPS_KERNEL = "phi(r) = r^2 * ln(r), phi(0) = 0; r = |(xn, yn) - control[i]|, control in normalised units"
+TPS_TERMS = ("xn = (x - centre[0]) / spread, yn = (y - centre[1]) / spread; d = linear[0] + linear[1] * xn + "
+             "linear[2] * yn + sum_i weights[i] * phi(r_i); x_warped = x + spread * d[0], y_warped = y + spread * d[1]")
+TPS_MIN_CONTROL = 3
+#: the most control points one warp may carry (applying it costs vertices x control points)
+TPS_MAX_CONTROL = 2000
+#: the no-fold proof's lattice: this many samples on each side of the warp's extent (spacing = side / (NOFOLD_GRID - 1))
+NOFOLD_GRID = 257
+#: every local scale sqrt(det J) of a no-fold warp lies within this band (tpsfit.py's "sane": no fold, 0.6..1.6)
+NOFOLD_SCALE = (0.6, 1.6)
+#: points per block when a spline is evaluated (memory: block x control x 2 floats)
+_TPS_BLOCK = 1024
+
+
+def _tps_eval(w: Mapping, points, jacobian: bool = False):
+    """The spline's displaced points (n x 2, native) and, with `jacobian`, det J of the warp at each (n,)."""
+    P = np.asarray(points, float).reshape(-1, 2)
+    C = np.asarray(w["control"], float)
+    W = np.asarray(w["weights"], float)
+    lin = np.asarray(w["linear"], float)
+    c0, s = np.asarray(w["centre"], float), float(w["spread"])
+    out, dets = np.empty_like(P), np.empty(len(P))
+    for k in range(0, len(P), _TPS_BLOCK):
+        Q = (P[k:k + _TPS_BLOCK] - c0) / s
+        D = Q[:, None, :] - C[None, :, :]
+        r2 = np.einsum("mid,mid->mi", D, D)
+        pos = r2 > 0
+        lnr = np.zeros_like(r2)
+        lnr[pos] = 0.5 * np.log(r2[pos])
+        d = lin[0] + Q[:, :1] * lin[1] + Q[:, 1:] * lin[2] + (r2 * lnr) @ W
+        out[k:k + _TPS_BLOCK] = P[k:k + _TPS_BLOCK] + s * d
+        if jacobian:
+            g = np.where(pos, 2.0 * lnr + 1.0, 0.0)[..., None] * D           # grad phi in normalised units
+            J = np.einsum("mib,ia->mab", g, W) + lin[1:].T[None]             # J[a, b] = d d_a / d qn_b
+            dets[k:k + _TPS_BLOCK] = (1 + J[:, 0, 0]) * (1 + J[:, 1, 1]) - J[:, 0, 1] * J[:, 1, 0]
+    return (out, dets) if jacobian else out
+
+
+def nofold_problems(w: Mapping, points=None) -> List[str]:
+    """The no-fold proof of a spline (TPS_KIND): every local scale sqrt(det J) within NOFOLD_SCALE at the NOFOLD_GRID
+    lattice over its `extent`, and at `points` (native) when given. [] = proven."""
+    x0, y0, x1, y1 = (float(v) for v in w["extent"])
+    gx, gy = np.meshgrid(np.linspace(x0, x1, NOFOLD_GRID), np.linspace(y0, y1, NOFOLD_GRID))
+    where = [("lattice", np.column_stack([gx.ravel(), gy.ravel()]))]
+    if points is not None:
+        where.append(("chart vertices", np.asarray(points, float).reshape(-1, 2)))
+    out = []
+    lo, hi = NOFOLD_SCALE
+    for name, P in where:
+        _, det = _tps_eval(w, P, jacobian=True)
+        folds = int(np.count_nonzero(det <= 0))
+        if folds:
+            out.append(f"warp: folds (det J <= 0) at {folds} of {len(P)} {name} samples, min det {float(det.min()):.4g}")
+            continue
+        sc = np.sqrt(det)
+        if sc.min() < lo or sc.max() > hi:
+            out.append(f"warp: local scale {float(sc.min()):.3f}..{float(sc.max()):.3f} at the {name} is outside "
+                       f"NOFOLD_SCALE {lo}..{hi}")
+    return out
+
+
+def tps_problems(w: Mapping) -> List[str]:
+    """Every reason a spline (TPS_KIND) cannot be applied exactly as stated, or is not proven fold-free. [] = fine."""
+    out = [f"warp: unknown field {k}" for k in sorted(set(w) - TPS_FIELDS)]
+    out += [f"warp: lacks {k}" for k in sorted(TPS_FIELDS - set(w))]
+    if out:
+        return out
+    for k, want in (("kernel", TPS_KERNEL), ("terms", TPS_TERMS), ("applied", WARP_APPLIED)):
+        if w[k] != want:
+            out.append(f"warp: {k} {w[k]!r} is not {want!r}")
+    ctl = w["control"]
+    if not (isinstance(ctl, list) and TPS_MIN_CONTROL <= len(ctl) <= TPS_MAX_CONTROL and all(
+            isinstance(p, list) and len(p) == 2 and all(map(_num, p)) for p in ctl)):
+        out.append(f"warp: control is not {TPS_MIN_CONTROL}..{TPS_MAX_CONTROL} points [xn, yn]")
+    elif not (isinstance(w["weights"], list) and len(w["weights"]) == len(ctl) and all(
+            isinstance(p, list) and len(p) == 2 and all(map(_num, p)) for p in w["weights"])):
+        out.append(f"warp: weights are not {len(ctl)} pairs (one per control point)")
+    lin = w["linear"]
+    if not (isinstance(lin, list) and len(lin) == 3 and all(
+            isinstance(p, list) and len(p) == 2 and all(map(_num, p)) for p in lin)):
+        out.append("warp: linear is not three pairs [constant, per xn, per yn]")
+    if not (isinstance(w["centre"], list) and len(w["centre"]) == 2 and all(map(_num, w["centre"]))):
+        out.append(f"warp: centre {w['centre']!r} is not two numbers")
+    if not (_num(w["spread"]) and w["spread"] > 0):
+        out.append(f"warp: spread {w['spread']!r} is not a positive number")
+    ex = w["extent"]
+    if not (isinstance(ex, list) and len(ex) == 4 and all(map(_num, ex)) and ex[0] < ex[2] and ex[1] < ex[3]):
+        out.append(f"warp: extent {ex!r} is not [minx, miny, maxx, maxy] (native)")
+    return out or nofold_problems(w)
+
+
+def tps_warp(control, warped, extent, *, centre=None, spread=None) -> dict:
+    """THE spline an export carries (TPS_KIND), from native control points and where the warp puts them (both n x 2):
+    the one interpolating thin-plate spline through them (smoothing 0), solved here so the page and the build share one
+    formula. A spline the page fitted WITH smoothing, given its own nodes and values at them, comes back exactly (a
+    thin-plate spline is the unique interpolant of its own node values). `extent` [minx, miny, maxx, maxy] native: the
+    box the no-fold proof covers (the chart's whole lines coverage); `centre` / `spread` default to its middle and half
+    its longer side. Refuses (ValueError) a warp that folds or one this module would not apply."""
+    X = np.asarray(control, float).reshape(-1, 2)
+    Y = np.asarray(warped, float).reshape(-1, 2)
+    if X.shape != Y.shape:
+        raise ValueError("control and warped differ in shape")
+    ex = [float(v) for v in extent]
+    c0 = np.asarray(centre if centre is not None else [(ex[0] + ex[2]) / 2, (ex[1] + ex[3]) / 2], float)
+    s = float(spread if spread is not None else max(ex[2] - ex[0], ex[3] - ex[1]) / 2)
+    Q = (X - c0) / s
+    D = Q[:, None, :] - Q[None, :, :]
+    r2 = np.einsum("ijd,ijd->ij", D, D)
+    K = np.zeros_like(r2)
+    pos = r2 > 0
+    K[pos] = r2[pos] * 0.5 * np.log(r2[pos])
+    Pm = np.column_stack([np.ones(len(Q)), Q])
+    n = len(Q)
+    A = np.zeros((n + 3, n + 3))
+    A[:n, :n], A[:n, n:], A[n:, :n] = K, Pm, Pm.T
+    rhs = np.zeros((n + 3, 2))
+    rhs[:n] = (Y - X) / s
+    sol = np.linalg.solve(A, rhs)
+    w = {"kind": TPS_KIND, "applied": WARP_APPLIED, "centre": [float(c0[0]), float(c0[1])], "spread": s,
+         "control": Q.tolist(), "weights": sol[:n].tolist(), "linear": sol[n:].tolist(),
+         "kernel": TPS_KERNEL, "terms": TPS_TERMS, "extent": ex}
+    bad = tps_problems(w)
+    if bad:
+        raise ValueError("; ".join(bad))
+    return w
+
+
 def warp_problems(w) -> List[str]:
-    """Every reason this module cannot apply a warp exactly as stated. [] = it can (`apply_warp`)."""
+    """Every reason this module cannot apply a warp exactly as stated. [] = it can (`apply_warp`). A spline
+    (`kind` TPS_KIND) is judged by `tps_problems`, its no-fold proof included."""
     if not isinstance(w, Mapping):
         return [f"warp is {type(w).__name__}"]
+    if "kind" in w:
+        if w["kind"] != TPS_KIND:
+            return [f"warp: kind {w['kind']!r} is not {TPS_KIND!r} (a polynomial warp has no kind)"]
+        return tps_problems(w)
     out = [f"warp: unknown field {k}" for k in sorted(set(w) - WARP_FIELDS)]
     out += [f"warp: lacks {k}" for k in sorted(WARP_FIELDS - set(w))]
     if out:
@@ -881,8 +1094,10 @@ def warp_problems(w) -> List[str]:
 
 
 def apply_warp(points: np.ndarray, w: Mapping) -> np.ndarray:
+    if w.get("kind") == TPS_KIND:
+        return _tps_eval(w, points)
     P = np.asarray(points, float)
-    xn = (P[:, 0] - float(w["centre"][0])) / float(w["spread"])
+    xn =(P[:, 0] - float(w["centre"][0])) / float(w["spread"])
     yn = (P[:, 1] - float(w["centre"][1])) / float(w["spread"])
     cx, cy = np.asarray(w["coeffs_x"], float), np.asarray(w["coeffs_y"], float)
     X, Y = np.zeros(len(P)), np.zeros(len(P))
@@ -896,13 +1111,31 @@ def apply_warp(points: np.ndarray, w: Mapping) -> np.ndarray:
 def check_points_off_vertices(zpath: Path, coverage: str, natives: Sequence[Sequence[float]]) -> List[float]:
     """The check points that are no vertex of the coverage's arcs (`Arc.points`, as `e00.read_zip_all` reads them),
     with their distance to the nearest one. [] = every point is a vertex (the export's frame is the zip's)."""
+    V = coverage_vertices(zpath, coverage)
+    d = [float(np.min(np.hypot(*(V - np.asarray(n, float)).T))) for n in natives]
+    return [round(x, 6) for x in d] if max(d) > FRAME_VERTEX_TOLERANCE else []
+
+
+def coverage_vertices(zpath: Path, coverage: str) -> np.ndarray:
+    """Every vertex of the coverage's arcs (`Arc.points`, as `e00.read_zip_all` reads them), n x 2 native."""
     from pipeline.bathymetry import e00
     sh = [s for s in e00.read_zip_all(zpath) if s.lines.name == coverage]
     if len(sh) != 1:
         raise ValueError(f"{zpath}: {len(sh)} coverages named {coverage}")
-    V = np.array([p for a in sh[0].lines.arcs for p in a.points], float)
-    d = [float(np.min(np.hypot(*(V - np.asarray(n, float)).T))) for n in natives]
-    return [round(x, 6) for x in d] if max(d) > FRAME_VERTEX_TOLERANCE else []
+    return np.array([p for a in sh[0].lines.arcs for p in a.points], float)
+
+
+def warp_vertex_problems(zpath: Path, coverage: str, w: Mapping) -> List[str]:
+    """A spline's proof on the chart itself (TPS_KIND; [] for a polynomial): its extent holds every vertex of the lines
+    coverage, and no fold at any of them (`nofold_problems`)."""
+    if w.get("kind") != TPS_KIND:
+        return []
+    V = coverage_vertices(zpath, coverage)
+    x0, y0, x1, y1 = (float(v) for v in w["extent"])
+    out_ = int(np.count_nonzero((V[:, 0] < x0) | (V[:, 0] > x1) | (V[:, 1] < y0) | (V[:, 1] > y1)))
+    if out_:
+        return [f"warp: extent {w['extent']} leaves out {out_} of the coverage's {len(V)} vertices"]
+    return nofold_problems(w, V)
 
 
 def apply_placement(points, placement: Mapping) -> np.ndarray:
@@ -1073,6 +1306,11 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
             hold("check_point_not_a_zip_vertex", sheet, coverage=cov, distances=far,
                  tolerance=FRAME_VERTEX_TOLERANCE)
             continue
+        if w is not None:
+            wv = warp_vertex_problems(facts["zpath"], cov, w)
+            if wv:
+                hold("warp_not_applicable", sheet, problems=wv)
+                continue
         meta = sheets_meta.get(sheet) or {}
         cands.append({
             "sheet": sheet, "zip": zname, "zip_sha256": facts["zip_sha256"], "coverage": cov,
@@ -1130,7 +1368,8 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
                        "accepted_as": dict(Counter(r["accepted_as"] for r in ship)),
                        "lakes": len({lk["item"] for r in ship for lk in r["lakes"]})},
             "policy": {"CHECK_TOLERANCE_M": CHECK_TOLERANCE_M, "POSE_AGREE_M": POSE_AGREE_M,
-                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED}}
+                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED,
+                       "NOFOLD_GRID": NOFOLD_GRID, "NOFOLD_SCALE": NOFOLD_SCALE, "NO_DATA_RECODE": NO_DATA_RECODE}}
 
 
 def one_survey_per_lake(cands: List[dict], have: Mapping[str, dict], withdraw, hold) -> List[dict]:

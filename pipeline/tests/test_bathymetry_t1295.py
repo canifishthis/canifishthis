@@ -280,3 +280,117 @@ def test_a_withdrawn_row_comes_back_only_by_a_later_placing(tmp_path):
     old["withdrawn"]["mark"]["saved_at"] = "2026-11-28T00:00:00Z"            # his wrong mark came BEFORE the placing
     frozen, rep = _freeze(env, ex, frozen=frozen)
     assert rep["re_accepted"] == [PLAIN]
+
+
+# ---------------------------------------------------------------------------------------------- T1296 C: the no-fold warp
+
+def _extent(env, c):
+    V = P.coverage_vertices(env.zip_of(c["source"]["zip"])[0], c["source"]["lines_e00"][0])
+    return [float(V[:, 0].min()), float(V[:, 1].min()), float(V[:, 0].max()), float(V[:, 1].max())]
+
+
+def _spline_chart(ex, env, amp=8.0, extent=None):
+    """PLAIN bent by a gentle rubber sheet (a 6 x 6 lattice of control points over its coverage), its check points
+    recomputed through the warp then the affine, as the page computes them."""
+    c = ex["charts"][PLAIN]
+    ext = _extent(env, c)
+    gx, gy = np.meshgrid(np.linspace(ext[0], ext[2], 6), np.linspace(ext[1], ext[3], 6))
+    X = np.column_stack([gx.ravel(), gy.ravel()])
+    Y = X + amp * np.column_stack([np.sin(X[:, 1] / 150.0), np.cos(X[:, 0] / 170.0)])
+    w = P.tps_warp(X, Y, extent or ext)
+    c["warp"] = w
+    _recheck(c)
+    return c
+
+
+def _recheck(c):
+    got = P.apply_placement([p["native"] for p in c["check"]], {"affine": c["affine"], "warp": c["warp"]})
+    for p, g in zip(c["check"], got):
+        p["albers"] = [float(g[0]), float(g[1])]
+
+
+def test_a_no_fold_rubber_sheet_is_accepted_and_applied_before_the_affine(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    c = _spline_chart(ex, env)
+    assert c["warp"]["kind"] == P.TPS_KIND and P.warp_problems(c["warp"]) == []
+    flat = P.apply_placement([p["native"] for p in c["check"]], {"affine": c["affine"], "warp": None})
+    assert max(np.hypot(*(flat - np.array([p["albers"] for p in c["check"]])).T)) > 1      # the bend is real
+    frozen, rep = _freeze(env, ex)
+    assert PLAIN in rep["added"] and rep["held_out"] == {}
+    row = next(r for r in frozen["placings"] if r["sheet"] == PLAIN)
+    assert row["placement"]["warp"] == c["warp"]
+    assert np.allclose(P.place_row([p["native"] for p in c["check"]], row), [p["albers"] for p in c["check"]],
+                       atol=P.CHECK_TOLERANCE_M)
+
+
+def test_a_folded_rubber_sheet_is_held_by_name_and_check_reports_it(tmp_path, monkeypatch):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    c = _spline_chart(ex, env)
+    w = c["warp"]
+    w["weights"] = [[-40 * a, -40 * b] for a, b in w["weights"]]          # the same spline, 40x and turned inside out
+    _recheck(c)                                                           # its arithmetic consistent: only the fold
+    probs = P.warp_problems(w)
+    assert probs and "folds (det J <= 0)" in probs[0]
+    _frozen, rep = _freeze(env, ex)
+    held = rep["held_out"]["warp_not_applicable"]
+    assert [h["sheet"] for h in held] == [PLAIN] and "folds" in held[0]["problems"][0]
+    assert PLAIN not in rep["added"] and len(rep["added"]) == 3
+    with pytest.raises(ValueError, match="folds"):
+        P.tps_warp([[0, 0], [100, 0], [0, 100], [100, 100], [50, 50]],
+                   [[0, 0], [100, 0], [0, 100], [100, 100], [250, 250]], [0, 0, 100, 100])
+    # a frozen row whose spline folds is reported by --check (the lattice is re-proved there)
+    good = _spline_chart(_export(), env)
+    frozen, _ = _freeze(env, {**_export(), "charts": {PLAIN: good}, "accepted": 1})
+    from pipeline.bathymetry import vectors
+    monkeypatch.setattr(vectors, "zip_sha256", lambda n: env.zip_of(n)[1])
+    assert P.check(frozen) == []
+    frozen["placings"][0]["placement"]["warp"] = w
+    assert any("folds" in b for b in P.check(frozen))
+
+
+def test_a_rubber_sheet_whose_extent_leaves_out_a_vertex_is_held(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    ext = _extent(env, ex["charts"][PLAIN])
+    _spline_chart(ex, env, extent=[ext[0] + 50, ext[1], ext[2], ext[3]])
+    _frozen, rep = _freeze(env, ex)
+    held = rep["held_out"]["warp_not_applicable"]
+    assert [h["sheet"] for h in held] == [PLAIN] and "leaves out" in held[0]["problems"][0]
+
+
+@pytest.mark.parametrize("change, words", [
+    (lambda w: w.update(kind="rubber"), "kind 'rubber'"),
+    (lambda w: w.update(terms="some other order"), "terms"),
+    (lambda w: w.update(kernel="r^2"), "kernel"),
+    (lambda w: w.update(extra=1), "unknown field extra"),
+    (lambda w: w.pop("extent"), "lacks extent"),
+    (lambda w: w.update(weights=w["weights"][:-1]), "weights"),
+    (lambda w: w.update(control=w["control"][:2], weights=w["weights"][:2]), "control"),
+    (lambda w: w.update(extent=[5, 5, 1, 1]), "extent"),
+])
+def test_a_rubber_sheet_it_cannot_apply_exactly_is_refused_by_name(tmp_path, change, words):
+    ex = _export()
+    c = _spline_chart(ex, _Env(tmp_path, ex))
+    change(c["warp"])
+    probs = P.warp_problems(c["warp"])
+    assert probs and any(words in p for p in probs), probs
+
+
+def test_the_solver_gives_back_a_smoothed_spline_exactly_from_its_own_nodes():
+    """The spec's promise to the page: a thin-plate spline fitted WITH smoothing is the unique interpolant of its own
+    node values, so `tps_warp` on (nodes, its values there) reproduces it everywhere, not only at the nodes."""
+    rng = np.random.default_rng(1296)
+    X = rng.uniform(0, 1000, (40, 2))
+    ext = [0.0, 0.0, 1000.0, 1000.0]
+    w0 = P.tps_warp(X, X, ext)                                       # the identity, to borrow its frame
+    Q = np.asarray(w0["control"])
+    Pm = np.column_stack([np.ones(len(Q)), Q])
+    W = rng.normal(0, 2e-3, (len(Q), 2))
+    W -= Pm @ np.linalg.lstsq(Pm, W, rcond=None)[0]                  # a spline's side conditions: P^T W = 0
+    w0.update(weights=W.tolist(), linear=[[0.001, -0.002], [0.01, 0.0], [0.0, -0.01]])
+    assert P.warp_problems(w0) == []
+    back = P.tps_warp(X, P.apply_warp(X, w0), ext)
+    grid = np.column_stack([a.ravel() for a in np.meshgrid(np.linspace(0, 1000, 30), np.linspace(0, 1000, 30))])
+    assert np.abs(P.apply_warp(grid, back) - P.apply_warp(grid, w0)).max() < 1e-6

@@ -43,8 +43,9 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: 6 (T1289, T1295): no shoreline cut, every line whole and attributed to one lake (`lake_of`), a lake's arcs of one
 #: depth joined before `MIN_PIECE_M`; a row's `placement` (affine + warp) applied. 7 (T1289): the depth colour bands
 #: (`depth_bands`, its own policy in this one's digest) written beside the lines. 8 (T1289): each line says whether its
-#: chart's bands are drawn (`banded`); a warped placing's bands follow its warp (depth_bands VERSION 2)
-VERSION = 8
+#: chart's bands are drawn (`banded`); a warped placing's bands follow its warp (depth_bands VERSION 2). 9 (T1296): every
+#: line thinned to THIN_TOLERANCE_M; a sheet's ruled no-data code recoded (`placings.recode_contours`)
+VERSION = 9
 FEET = 0.3048
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
 MIN_PIECE_M = 15.0
@@ -53,8 +54,13 @@ MIN_PIECE_M = 15.0
 OUTSIDE_REPORT_PCT = 5.0
 #: how a whole line picks its one lake (the `item` the tiles carry): "most_inside_else_nearest"
 ATTRIBUTION = "most_inside_else_nearest"
-#: the size gate (rule 20a): the placed lines may not hold more vertices than this; over it the producer refuses
+#: the size gate (rule 20a): the placed lines may not hold more vertices than this; over it the producer refuses. Met by
+#: THINNING (`THIN_TOLERANCE_M`), never by raising it (T1296: 3,910,932 of it on the 483-row freeze before the thinning)
 MAX_VERTICES = 4_000_000
+#: (T1296 H, metres on the ground) every placed line is THINNED (Douglas-Peucker, `shapely.simplify` keeping the line
+#: simple) so no vertex dropped lies further than this from the line drawn: a quarter of the band edges' SIMPLIFY_M, well
+#: under a z15 pixel. The 483-row freeze's 3,910,932 vertices measured 974,739 at 0.5 m (24.9 %), 722,760 at 1 m
+THIN_TOLERANCE_M = 0.5
 #: the size gate of the bands (rule 20a): over it the producer refuses. 3,000,000 was set on 346 sheets (2.06 M); the
 #: 484-row freeze (T1295) is 40 % more sheets, the warped charts' bent edges added: the lines' own gate
 MAX_BAND_VERTICES = 4_000_000
@@ -84,8 +90,9 @@ def policy() -> dict:
     from pipeline.deliver.tiles import ladder
     return {"VERSION": VERSION, "FEET": FEET, "MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT,
             "ATTRIBUTION": ATTRIBUTION,
-            "MAX_VERTICES": MAX_VERTICES, "ROUND": ROUND, "DEPTH_DECIMALS": DEPTH_DECIMALS,
-            "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
+            "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M, "ROUND": ROUND,
+            "DEPTH_DECIMALS": DEPTH_DECIMALS, "RECODE": {k: dict(v) for k, v in sorted(_recode().items())},
+            "RECODE_GAP_MAX": _recode_gap(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
             "INDEX_LINES_MIN": ladder.INDEX_LINES_MIN, "INDEX_LINES_MAX": ladder.INDEX_LINES_MAX,
             "MIDDLE_LINES_FACTOR": ladder.MIDDLE_LINES_FACTOR, "DEPTH_ON_TOLERANCE": ladder.DEPTH_ON_TOLERANCE,
             "DEPTH_INDEX_ZOOM": ladder.DEPTH_INDEX_ZOOM, "DEPTH_MIDDLE_ZOOM": ladder.DEPTH_MIDDLE_ZOOM,
@@ -99,15 +106,18 @@ def policy_digest() -> str:
 
 
 def inputs_now(placings_path: Optional[Path] = None, hashes_path: Optional[Path] = None,
-               gpkg: Optional[Path] = None) -> dict:
+               gpkg: Optional[Path] = None, digitised_path: Optional[Path] = None) -> dict:
     """What the placed set must have been made from: the frozen file, the zips' hash list, the FWA outlines (the gpkg's
-    identity, `build.stamp`, the one the tiles key on) and the producer's policy (`policy_digest`)."""
+    identity, `build.stamp`, the one the tiles key on), (T218) the digitised lake depth layer's bytes, and the
+    producer's policy (`policy_digest`). A missing digitised layer raises, naming its fetch."""
+    from pipeline.bathymetry import digitised
     from pipeline.build import stamp
     from pipeline.common.curated import CURATED, SOURCE
     pp = Path(placings_path or CURATED.bathymetry.placings)
     hp = Path(hashes_path or SOURCE.bathymetry_vectors_sha256)
     return {"placings_sha256": hashlib.sha256(pp.read_bytes()).hexdigest(),
             "vectors_sha256": hashlib.sha256(hp.read_bytes()).hexdigest(),
+            "digitised_sha256": digitised.sha256(digitised_path),
             "outlines": stamp(Path(gpkg or SOURCE.fwa_gpkg)), "policy": policy_digest(), "version": VERSION}
 
 
@@ -142,13 +152,18 @@ class UnknownLakeItem(RuntimeError):
     pass
 
 
-def registry_ids(build_dir: Path) -> set:
-    """Every item id of the atlas build at `build_dir` (its registry.json)."""
+def registry_items(build_dir: Path) -> list:
+    """Every item of the atlas build at `build_dir` (its registry.json)."""
     import orjson
     p = Path(build_dir) / "registry.json"
     if not p.is_file():
         raise FileNotFoundError(f"{p}: no registry; the atlas build is not complete")
-    return {it["id"] for it in orjson.loads(p.read_bytes())["items"]}
+    return orjson.loads(p.read_bytes())["items"]
+
+
+def registry_ids(build_dir: Path) -> set:
+    """Every item id of the atlas build at `build_dir` (its registry.json)."""
+    return {it["id"] for it in registry_items(build_dir)}
 
 
 def require_items(rows: Iterable[Mapping], ids: set, build_dir: Path) -> None:
@@ -217,6 +232,23 @@ def depth_m(native: float, units: str) -> float:
 
 
 
+def thin(line):
+    """A placed line THINNED to THIN_TOLERANCE_M (Douglas-Peucker; the line kept simple, its two ends kept): no vertex
+    dropped lies further than that from the line kept. Deterministic (GEOS)."""
+    import shapely
+    return shapely.simplify(line, THIN_TOLERANCE_M, preserve_topology=True)
+
+
+def _recode() -> Mapping:
+    from pipeline.bathymetry.placings import NO_DATA_RECODE
+    return NO_DATA_RECODE
+
+
+def _recode_gap() -> float:
+    from pipeline.bathymetry.placings import RECODE_GAP_MAX
+    return RECODE_GAP_MAX
+
+
 def lake_of(line, lakes: List[Tuple[str, int]], outlines: Mapping[int, object]) -> str:
     """`ATTRIBUTION`: the item of the lake (of the row's `lakes`, in order) whose outline holds the most of the line; a
     line in no outline the nearest lake; a tie goes to the earlier lake of the row (the first is the chart's own)."""
@@ -246,7 +278,7 @@ def place_sheet(row: Mapping, contours: Iterable[Tuple], outlines: Mapping[int, 
     levels = [abs(float(cv)) for cv, _f, pts in contours if cv not in (None, 0) and len(pts) >= 2]
     steps = sheet_ladder(levels) if levels else None     # the sheet's own ladder, from all its levels (native unit)
     stats = {item: {"total_m": 0.0, "kept_m": 0.0, "outside_m": 0.0, "stubs": 0, "stub_m": 0.0,
-                    "index_from_deepest": None} for item, _w in lakes}
+                    "vertices_unthinned": 0, "index_from_deepest": None} for item, _w in lakes}
     groups: Dict[Tuple[str, float], list] = defaultdict(list)
     for cv, _fc, pts in contours:
         if cv in (None, 0) or len(pts) < 2:
@@ -273,20 +305,52 @@ def place_sheet(row: Mapping, contours: Iterable[Tuple], outlines: Mapping[int, 
                 st["stub_m"] += line.length
                 continue
             st["kept_m"] += line.length
+            st["vertices_unthinned"] += len(line.coords)
+            line = thin(line)
             pieces.append({"item": item, "wbk": f"wbk:{wbk[item]}", "sheet": row["sheet"], "depth_m": d,
                            "native": native, "units": row["units"], "index": index, "minzoom": z,
                            "coords": [(round(x, ROUND), round(y, ROUND)) for x, y in line.coords]})
     if EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE:
         for item, _w in lakes:
-            mine = [p for p in pieces if p["item"] == item]
-            if mine and not any(p["index"] for p in mine):
-                deepest = max(p["native"] for p in mine)
-                z, _index = depth_line_zoom(deepest, (deepest, None))      # its own index step: (z11, True)
-                for p in mine:
-                    if p["native"] == deepest:
-                        p["index"], p["minzoom"] = True, z
-                stats[item]["index_from_deepest"] = deepest
+            stats[item]["index_from_deepest"] = _index_deepest([p for p in pieces if p["item"] == item])
     return pieces, stats
+
+
+def _index_deepest(mine: List[dict]) -> Optional[float]:
+    """`EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE`: a lake's lines with no index line get their deepest level as the index
+    (z11, labelled). Returns that level, or None when the lake had one (or no line)."""
+    from pipeline.deliver.tiles.ladder import depth_line_zoom
+    if not mine or any(p["index"] for p in mine):
+        return None
+    deepest = max(p["native"] for p in mine)
+    z, _index = depth_line_zoom(deepest, (deepest, None))      # its own index step: (z11, True)
+    for p in mine:
+        if p["native"] == deepest:
+            p["index"], p["minzoom"] = True, z
+    return deepest
+
+
+def place_digitised(wbk: str, lake: Mapping) -> List[dict]:
+    """(T218) One digitised lake's depth lines (`digitised.lines`: each slice's boundary, EPSG:3005 metres already),
+    as the vector charts' are: under MIN_PIECE_M dropped, thinned (`thin`), the lake's own ladder, its deepest level
+    the index when no other is. A piece's `sheet` is `digitised:<survey id>`; never banded (lines only)."""
+    from pipeline.bathymetry import digitised
+    from pipeline.deliver.tiles.ladder import depth_line_zoom, sheet_ladder
+    levels = sorted({d for d, _g in lake["slices"]})
+    steps = sheet_ladder(levels) if levels else None
+    out = []
+    for d, line in digitised.lines(lake["slices"]):
+        if line.length < MIN_PIECE_M:
+            continue
+        z, index = depth_line_zoom(d, steps)
+        n = len(line.coords)
+        line = thin(line)
+        out.append({"unthinned": n, "item": lake["item"], "wbk": wbk, "sheet": f"digitised:{lake['id']}", "depth_m": depth_m(d, "metres"),
+                    "native": d, "units": "metres", "index": index, "minzoom": z,
+                    "coords": [(round(x, ROUND), round(y, ROUND)) for x, y in line.coords]})
+    if EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE:
+        _index_deepest(out)
+    return out
 
 
 def facts_row(row: Mapping, pieces: List[dict], item: str, wbk: str) -> dict:
@@ -302,7 +366,7 @@ def facts_row(row: Mapping, pieces: List[dict], item: str, wbk: str) -> dict:
 
 
 def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inputs: dict,
-          read_soundings=None) -> Tuple[list, dict, dict, list]:
+          read_soundings=None, digitised: Optional[Mapping[str, dict]] = None) -> Tuple[list, dict, dict, list]:
     """(pieces sorted, facts, report, bands sorted) for every SHIPPING frozen row (`placings.shipping`: a withdrawn row
     draws nothing). `read_contours(row)` -> the sheet's (CONTOUR, FCODE, pts); `read_soundings(row)` -> its (x, y,
     depth) soundings (they only say which faces of its shore are water, `place.shore_report`; none when not given).
@@ -350,7 +414,25 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                                     "outside_pct": (round(100 * s["outside_m"] / s["total_m"], 2) if s["total_m"]
                                                     else 0.0),
                                     "stubs_dropped": s["stubs"], "stub_m": round(s["stub_m"], 1),
+                                    "vertices_unthinned": s["vertices_unthinned"],
                                     "index_from_deepest": s["index_from_deepest"]}
+    # (T218) THE DIGITISED LAKES, lines only, where no vector chart is: a lake any shipping row names draws its chart's
+    # lines alone (A VECTOR CHART ALWAYS WINS, never two sets); a lake with no single registry item is listed, not drawn
+    charted = {lk["wbk"] for r in rows for lk in r["lakes"]}
+    dig = {"lakes": 0, "drawn": [], "vector_chart_wins": [], "no_single_item": []}
+    for w, lake in sorted((digitised or {}).items()):
+        dig["lakes"] += 1
+        who = {"wbk": w, "name": lake.get("name"), "survey": lake.get("id")}
+        if w in charted:
+            dig["vector_chart_wins"].append(who)
+        elif lake.get("item") is None:
+            dig["no_single_item"].append(dict(who, items=list(lake.get("items") or [])))
+        else:
+            ps = place_digitised(w, lake)
+            unthinned = sum(p.pop("unthinned") for p in ps)
+            pieces += ps
+            dig["drawn"].append(dict(who, item=lake["item"], pieces=len(ps), vertices_unthinned=unthinned,
+                                     vertices=sum(len(p["coords"]) for p in ps)))
     pieces.sort(key=lambda p: (p["item"], p["depth_m"], p["coords"][0], p["coords"][-1], len(p["coords"])))
     bands.sort(key=lambda b: (b["item"], b["sheet"], b["band"]))
     facts.sort(key=lambda f: f["item"])
@@ -360,7 +442,11 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                   reverse=True)
     report = {"inputs": inputs, "rows": len(rows), "withdrawn_not_drawn": len(frozen["placings"]) - len(rows),
               "lakes": len(facts), "pieces": len(pieces),
-              "vertices": vertices, "index_pieces": sum(1 for p in pieces if p["index"]),
+              "vertices": vertices,
+              # (T1296) the lines' vertices before `thin`, and the gate's headroom after it
+              "vertices_unthinned": (sum(v["vertices_unthinned"] for v in per_lake.values())
+                                     + sum(x["vertices_unthinned"] for x in dig["drawn"])),
+              "vertices_headroom": MAX_VERTICES - vertices, "index_pieces": sum(1 for p in pieces if p["index"]),
               "metres": round(sum(v["kept_m"] for v in per_lake.values()), 1),
               "outside_m": round(sum(v["outside_m"] for v in per_lake.values()), 1),
               # lakes whose index line is their deepest drawn level (`EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE`)
@@ -369,6 +455,8 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
               "outside_over_pct": [{"item": k, "outside_pct": pct, "sheet": per_lake[k]["sheet"],
                                     "title": per_lake[k]["title"]} for pct, k in over],
               "per_lake": dict(sorted(per_lake.items())),
+              # (T218) the digitised lakes: drawn (lines only), held by a vector chart (the overlap), no single item
+              "digitised": dict(dig, overlap=len(dig["vector_chart_wins"])),
               # T1289: the depth colour bands (`depth_bands`): every sheet banded or refused by reason
               "bands": {"sheets_banded": len(band_info), "sheets_refused": len(refused),
                         # every refusal not on the curated expected list (`depth_bands.EXPECTED_REFUSALS`, empty
@@ -392,7 +480,8 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                         "cover_pct_min": min((i["cover_pct"] for i in band_info.values()), default=None),
                         "refused": refused, "per_sheet": dict(sorted(band_info.items()))},
               "policy": {"MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT, "ATTRIBUTION": ATTRIBUTION,
-                         "MAX_VERTICES": MAX_VERTICES, "DEPTH_DECIMALS": DEPTH_DECIMALS, "FEET": FEET}}
+                         "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M,
+                         "DEPTH_DECIMALS": DEPTH_DECIMALS, "FEET": FEET}}
     if vertices > MAX_VERTICES:
         raise RuntimeError(f"placed depth contours: {vertices:,} vertices, over the gate MAX_VERTICES "
                            f"{MAX_VERTICES:,}; nothing written")
@@ -455,8 +544,10 @@ def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list 
 
 def read_sheet(row: Mapping) -> list:
     """One frozen row's depth arcs (CONTOUR, FCODE, pts) from its zip, proved against the committed list AND the sha256
-    frozen with the row (`vectors.zip_path` / `zip_sha256`); its one coverage named in the row, else it raises."""
-    return _sheet(row).contours()
+    frozen with the row (`vectors.zip_path` / `zip_sha256`); its one coverage named in the row, else it raises. A sheet
+    the owner ruled a no-data code for is recoded as the freeze read it (`placings.recode_contours`, T1296 K)."""
+    from pipeline.bathymetry.placings import recode_contours
+    return recode_contours(row["sheet"], _sheet(row).contours())
 
 
 def read_soundings(row: Mapping) -> list:
@@ -492,17 +583,25 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
     from pipeline.common.curated import SOURCE
     d = Path(out or out_dir())
     inputs = inputs or inputs_now(gpkg=gpkg)
+    from pipeline.bathymetry import digitised
     rows = placings.shipping(frozen)
-    require_items(rows, registry_ids(build_dir), build_dir)
+    reg = registry_items(build_dir)
+    require_items(rows, {it["id"] for it in reg}, build_dir)
     wbks = [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]]
     outlines = lake_outlines(Path(gpkg or SOURCE.fwa_gpkg), wbks)
+    lakes = digitised.resolve_items(digitised.read(), placings.lake_items(reg))
 
     pieces, facts, report, bands = build(frozen, read_contours=read_sheet, outlines=outlines, inputs=inputs,
-                                         read_soundings=read_soundings)
+                                         read_soundings=read_soundings, digitised=lakes)
     write(d, pieces, facts, report, bands)
     print(f"placed depth lines: {report['rows']} sheets, {report['lakes']} lakes, {report['pieces']:,} pieces, "
-          f"{report['vertices']:,} vertices; {len(report['outside_over_pct'])} lakes over {OUTSIDE_REPORT_PCT} % "
+          f"{report['vertices']:,} vertices ({report['vertices_unthinned']:,} before thinning; gate headroom "
+          f"{report['vertices_headroom']:,}); {len(report['outside_over_pct'])} lakes over {OUTSIDE_REPORT_PCT} % "
           f"outside their FWA outline (drawn whole) -> {d}", flush=True)
+    dg = report["digitised"]
+    print(f"digitised lakes (T218): {len(dg['drawn'])} drawn, {dg['overlap']} held by a vector chart, "
+          f"{len(dg['no_single_item'])} with no single registry item "
+          f"({', '.join(x['name'] or x['wbk'] for x in dg['no_single_item']) or 'none'})", flush=True)
     b = report["bands"]
     if b["errors"]:
         print(f"DEPTH BANDS: {len(b['errors'])} sheet(s) FAILED with an unforeseen error (lines only; see report.json "
