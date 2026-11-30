@@ -32,8 +32,17 @@ function at(expr: unknown, group: "paint_fill" | "paint_line", prop: string, zoo
 }
 
 describe("(T1307) the colour holds until the bands draw", () => {
-  it("the bands begin at z11, where the tiles' depth lines and bands begin", () => {
-    expect(BANDS_FROM).toBe(11);
+  it("the bands begin at z8, where the tiles' depth bands and index lines begin (T1296, owner: depth tiles from z8)", () => {
+    expect(BANDS_FROM).toBe(8);
+  });
+
+  it("ONE zoom for the whole depth look: the depth lines and the hatch start where the bands do, and the lake's clear is read from the bands' layer", () => {
+    for (const id of ["contour", "contour_index", "lake_uncharted"])
+      expect([id, style.layers.find((l) => l.id === id)!.minzoom], id).toEqual([id, BANDS_FROM]);
+    const src = JSON.parse(readFileSync(new URL("../packages/map/style/layers.source.json", import.meta.url), "utf8")) as
+      { layers: { id: string; clearIn?: { whereDrawn: string }; outline?: { clearIn?: { whereDrawn: string } } }[] };
+    const lake = src.layers.find((l) => l.id === "lake")!;
+    expect([lake.clearIn?.whereDrawn, lake.outline?.clearIn?.whereDrawn]).toEqual(["depth_band", "depth_band"]);
   });
 
   for (const t of THEMES)

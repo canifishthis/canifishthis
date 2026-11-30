@@ -3118,9 +3118,9 @@
       "wetland": 0,
       "wetland_flowing": 0,
       "under_lake": 0,
-      "depth_band": 11,
-      "contour": 11,
-      "contour_index": 11,
+      "depth_band": 8,
+      "contour": 8,
+      "contour_index": 8,
       "indigenous_land": 0,
       "indigenous_land__edge": 11,
       "indigenous_land__label": 12,
@@ -3160,7 +3160,7 @@
       "values": [
         "digitised"
       ],
-      "from": 11
+      "from": 8
     },
     "lake": {
       "mode": "surveyed",
@@ -3168,7 +3168,7 @@
       "values": [
         "digitised"
       ],
-      "from": 11
+      "from": 8
     }
   },
   "onlyWhere": {
