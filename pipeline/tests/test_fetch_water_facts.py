@@ -13,10 +13,10 @@ fd = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(fd)
 
 
-from pipeline.common import licence, source_dates
+from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE, SOURCE_LAYERS
 
-REC = licence.source_licence("OGL-BC", licence.PROVINCE, "https://x", "a test")
+REC = sources.licence_record("OGL-BC", "province", "https://x", "a test")
 
 
 def _sidecar(dest: Path) -> dict:
@@ -45,9 +45,19 @@ def test_every_schema_source_is_one_datasets_entry_at_its_source_field():
     assert {k for k, s in S.SOURCE_BY_KEY.items() if s.dest is not None} == {
         "bc_parks", "osm_access", "habitat_access", "thermalscapes", "cabd_fishways"}
     ported = S.SOURCE_BY_KEY
-    # the habitat model stays where `regs.steelhead.known_waters` reads it
+    # (T1333) the habitat model is in the layout (`bc/habitat_access.gpkg`), its layer the Province's own
     assert S.source_path(ported["habitat_access"]) == SOURCE.habitat_access
-    assert SOURCE.habitat_access.parts[-2:] == ("steelhead", "freshwater_fish_habitat_accessibility_MODEL.gpkg")
+    assert SOURCE.habitat_access.parts[-2:] == ("bc", "habitat_access.gpkg")
+    assert S.source_layer(ported["habitat_access"]) == "model_access"
+
+
+def test_every_schema_source_takes_its_licence_and_credit_from_the_registry():
+    from pipeline.atlas.water_facts import schema as S
+
+    entries = fd.datasets()
+    for s in S.SOURCES:
+        d = sources.DATASETS[entries[s.fetch]["dataset"]]
+        assert (s.licence, s.credit) == (d.licence, sources.CREDITS[d.credits[0]].wording), s.key
 
 
 def test_rec_sites_never_asks_for_operator_or_phone_fields():
@@ -145,13 +155,13 @@ def test_zip_member_skips_a_present_file_and_extracts_otherwise(tmp_path, monkey
     dest.write_bytes(b"big")
     monkeypatch.setattr(fd, "_download_with_progress", lambda *a, **k: pytest.fail("downloaded"))
     monkeypatch.setattr(fd, "_http_day", lambda url, h: "2026-01-02")
-    fd.fetch_zip_member("m", "https://x.invalid/m.gpkg.zip", dest, REC)
+    fd.fetch_zip_member("m", "https://x.invalid/m.gpkg.zip", "member.gpkg", dest, REC)
     assert dest.read_bytes() == b"big" and _sidecar(dest)["layers"]["m"]["date"] == "2026-01-02"
     dest.unlink()
 
     def dl(url, p, desc=None):
         with zipfile.ZipFile(p, "w") as z:
-            z.writestr("m.gpkg", b"fresh")
+            z.writestr("member.gpkg", b"fresh")      # (T1333) the zip's member, kept under the layout's name
     monkeypatch.setattr(fd, "_download_with_progress", dl)
-    fd.fetch_zip_member("m", "https://x.invalid/m.gpkg.zip", dest, REC)
+    fd.fetch_zip_member("m", "https://x.invalid/m.gpkg.zip", "member.gpkg", dest, REC)
     assert dest.read_bytes() == b"fresh" and not list(tmp_path.glob("*.tmp"))

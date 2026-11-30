@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 from pipeline.common.curated import SOURCE, SOURCE_LAYERS
+from pipeline.common import sources as registry
 
 from pipeline.deliver.salmon import SPECIES as SALMON_SPECIES
 from pipeline.regs.parsing.catalogue_parts.species import BOOK_SPECIES
@@ -273,6 +274,7 @@ class Source:
     dest: Optional[str]
     #: layer inside dest (a gpkg outside `SOURCE_LAYERS`) or None
     layer: Optional[str]
+    #: (T1333) its dataset's licence and its credit row's words (`pipeline.common.sources`): derived, never typed here
     licence: str
     #: the credit line, for the Credits page and NOTICE, word for word
     credit: str
@@ -287,58 +289,57 @@ def _field(name: str) -> str:
     return f"<SOURCE.{name}>"
 
 
-def _layout(key: str, licence: str, credit: str, doc: str) -> Source:
-    """A GeoPackage layer of the layout: keyed, fetched and read by its `SOURCE_LAYERS` name."""
-    return Source(key, None, None, licence, credit, key, doc)
+def _dataset(field: str) -> registry.Dataset:
+    """(T1333) The registry dataset of the file a source reads (its `curated.Source` field: one dataset per file)."""
+    return registry.DATASETS[field]
+
+
+def _layout(key: str, doc: str) -> Source:
+    """A GeoPackage layer of the layout: keyed, fetched and read by its `SOURCE_LAYERS` name; its licence and credit
+    its file's dataset's."""
+    d = _dataset(SOURCE_LAYERS[key])
+    return Source(key, None, None, d.licence, registry.CREDITS[d.credits[0]].wording, key, doc)
+
+
+def _file(key: str, field: str, layer: Optional[str], fetch: str, doc: str) -> Source:
+    """A source read by its `curated.Source` field; its licence and credit that file's dataset's."""
+    d = _dataset(field)
+    return Source(key, _field(field), layer, d.licence, registry.CREDITS[d.credits[0]].wording, fetch, doc)
 
 
 #: the `OWNER_TYPE` of the one `parcels_by_owner_type` polygon the access rule reads (T1333: the parcel-level layer
 #: was deleted as stale; the dissolved polygon covers the same ground, and a distance to it is the nearest parcel's)
 PRIVATE_OWNER = "Private"
-_OGL_CREDIT = "Contains information licensed under the Open Government Licence – British Columbia"
-_FWA = f"{_OGL_CREDIT}: Freshwater Atlas"
-
 SOURCES: Tuple[Source, ...] = (
-    _layout("fish_observations", OGL, f"{_OGL_CREDIT}: Known BC Fish Observations and BC Fish Distributions",
-            "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, whole (~382k points)"),
-    _layout("lake_surveys", OGL, f"{_OGL_CREDIT}: Lake Inventory Surveys (FISS)", "WHSE_FISH.FISS_LAKE_SURVEYS_SVW"),
-    _layout("rec_sites", OGL, f"{_OGL_CREDIT}: Recreation Sites and Trails BC",
-            "Rec Sites points, structures, access; NO operator or phone fields"),
-    Source("bc_parks", _field("parks_api"), None, OGL,
-           f"{_OGL_CREDIT}: BC Parks", "parks_api",
-           "BC Parks API (protected areas, facilities, camping types), fetched at build time only, never live"),
-    Source("osm_access", _field("access_points"), None, ODBL, "© OpenStreetMap contributors", "access_points",
-           "Overpass snapshot: slipways, marinas, piers, fishing platforms, waterfalls (all tags + way/relation "
-           "centres)"),
-    _layout("fiss_obstacles", OGL, f"{_OGL_CREDIT}: FISS Obstacles", "also the obstacles tile layer's (T173)"),
-    _layout("dams", OGL, f"{_OGL_CREDIT}: BC Dams (WRIS)", "also the obstacles tile layer's (T173)"),
-    _layout("fwa_obstructions", OGL, f"{_OGL_CREDIT}: Freshwater Atlas Obstructions",
-            "WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP (falls, rapids, dams; carries its own blue line + measure)"),
-    Source("habitat_access", _field("habitat_access"), "model_access", OGL,
-           f"{_OGL_CREDIT}: Freshwater fish habitat accessibility model (Province of B.C.)", "habitat_access",
-           "the Province's copy (bchamp object store) of the salmon / steelhead accessibility model per segment, "
-           "with its dam-downstream flags; the file `regs.steelhead.known_waters` already reads (6.7 GB)"),
-    Source("thermalscapes", _field("thermalscapes"), None, CC0,
-           "Stream thermalscapes: Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298", "thermalscapes",
-           "the Zenodo copy (Dryad refuses automated clients; md5 identical), read in place (/vsizip/)"),
-    Source("cabd_fishways", _field("fishways"), None, CABD,
-           "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)", "fishways",
-           "CABD API, B.C. fishways"),
+    _layout("fish_observations", "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, whole (~382k points)"),
+    _layout("lake_surveys", "WHSE_FISH.FISS_LAKE_SURVEYS_SVW"),
+    _layout("rec_sites", "Rec Sites points, structures, access; NO operator or phone fields"),
+    _file("bc_parks", "parks_api", None, "parks_api",
+          "BC Parks API (protected areas, facilities, camping types), fetched at build time only, never live"),
+    _file("osm_access", "access_points", None, "access_points",
+          "Overpass snapshot: slipways, marinas, piers, fishing platforms, waterfalls (all tags + way/relation centres)"),
+    _layout("fiss_obstacles", "also the obstacles tile layer's (T173)"),
+    _layout("dams", "also the obstacles tile layer's (T173)"),
+    _layout("fwa_obstructions", "WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP (falls, rapids, dams; carries its own blue line + "
+            "measure)"),
+    _file("habitat_access", "habitat_access", "model_access", "habitat_access",
+          "the Province's copy (bchamp object store) of the salmon / steelhead accessibility model per segment, with its "
+          "dam-downstream flags; the file `regs.steelhead.known_waters` already reads (6.7 GB)"),
+    _file("thermalscapes", "thermalscapes", None, "thermalscapes",
+          "the Zenodo copy (Dryad refuses automated clients; md5 identical), read in place (/vsizip/)"),
+    _file("cabd_fishways", "fishways", None, "fishways", "CABD API, B.C. fishways"),
     # the atlas's own sources
-    _layout("streams", OGL, _FWA, "stream order, Z, waterbody key on the main stem"),
-    _layout("named_watersheds", OGL, _FWA, "FWA named watersheds AREA_HA"),
-    _layout("lakes", OGL, _FWA, "lake polygons (GEOMETRY_Length; they carry no Z: a lake's elevation is its streams' "
-            "outlet Z)"),
-    _layout("manmade_waterbodies", OGL, _FWA, "manmade waterbodies (reservoirs: Williston, Koocanusa ...), the lakes' "
-            "columns"),
-    _layout("wetlands", OGL, _FWA, "wetland polygons (access matching)"),
-    _layout("provincial_parks", OGL, f"{_OGL_CREDIT}: BC Parks",
-            "park polygons: the BC Parks camping tie and the in-a-park public signal"),
-    _layout("parcels_by_owner_type", OGL, f"{_OGL_CREDIT}: ParcelMap BC",
-            f"its {PRIVATE_OWNER!r} polygon (every private parcel, dissolved): the access public rule (a private "
-            "parcel within 30 m / 2 m)"),
+    _layout("streams", "stream order, Z, waterbody key on the main stem"),
+    _layout("named_watersheds", "FWA named watersheds AREA_HA"),
+    _layout("lakes", "lake polygons (GEOMETRY_Length; they carry no Z: a lake's elevation is its streams' outlet Z)"),
+    _layout("manmade_waterbodies", "manmade waterbodies (reservoirs: Williston, Koocanusa ...), the lakes' columns"),
+    _layout("wetlands", "wetland polygons (access matching)"),
+    _layout("provincial_parks", "park polygons: the BC Parks camping tie and the in-a-park public signal"),
+    _layout("parcels_by_owner_type", f"its {PRIVATE_OWNER!r} polygon (every private parcel, dissolved): the access "
+            "public rule (a private parcel within 30 m / 2 m)"),
 )
 SOURCE_BY_KEY = {s.key: s for s in SOURCES}
+assert all(t.licence in registry.LICENCES for t in TABLES), "a table's licence is not a registry licence"
 assert len(SOURCE_BY_KEY) == len(SOURCES)
 assert all(k in SOURCE_BY_KEY for t in TABLES for k in t.sources), "a table names an undeclared source"
 assert all((s.dest is None) == (s.key in SOURCE_LAYERS) for s in SOURCES), \

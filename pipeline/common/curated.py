@@ -853,9 +853,11 @@ class Source(BaseModel):
     fishways: Annotated[Path, At("cabd/fishways.json")]
     #: (T1332) Weller et al. 2023, modelled stream thermalscapes (CC0, Zenodo 8048298), zipped, read in place.
     thermalscapes: Annotated[Path, At("zenodo/thermalscapes.gdb.zip")]
-    #: (T1332) The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store), a file of its
-    #: own where `regs.steelhead.known_waters` also reads it; its layer is `model_access`, outside the layout.
-    habitat_access: Annotated[Path, At("steelhead/freshwater_fish_habitat_accessibility_MODEL.gpkg")]
+    #: (T1332) The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store), the zip's one
+    #: member kept byte for byte (T1333: in the layout as `bc/habitat_access.gpkg`). Its layer stays the Province's own
+    #: `model_access` (renaming it would mean writing into the file), so it is not a `SOURCE_LAYERS` layer: read it
+    #: by this field. The water facts and `regs.steelhead.known_waters` read it.
+    habitat_access: Annotated[Path, At("bc/habitat_access.gpkg")]
     #: OpenStreetMap boundary=aboriginal_lands (Overpass).
     aboriginal_lands: Annotated[Path, At("osm/aboriginal_lands.gpkg")]
     #: OpenStreetMap land the public may not enter, or only with a permit (Overpass).

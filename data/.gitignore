@@ -25,8 +25,8 @@ source/runtiming/cu_tiles/
 # DFO NuSEDS (Open Government Licence – Canada, T162): 227 MB of CSV, re-fetched by pipeline.runtiming.fetch.nuseds;
 # only the parsed timings (source/runtiming/timing.json, T331) are tracked.
 source/runtiming/dfo/
-# Steelhead evidence (pipeline/regs/steelhead/known_waters.py): the accessibility model (6.6 GB)
-# and ~17,000 DataBC records, both re-fetched by the script when missing.
+# Steelhead evidence (pipeline/regs/steelhead/known_waters.py; the accessibility model is bc/habitat_access.gpkg, T1333)
+# keeps ~17,000 DataBC steelhead records here, re-fetched by the script when missing.
 source/steelhead/
 # T1332: the water facts' fetched plain files (`fetch_data.py`, `atlas.water_facts.schema.SOURCES`), re-fetched when
 # missing; their *.source.json beside them ARE tracked

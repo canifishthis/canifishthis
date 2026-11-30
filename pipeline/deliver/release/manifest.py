@@ -34,7 +34,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from pipeline.common import source_dates
+from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE
 from pipeline.deliver import lake_facts as LF
 
@@ -43,7 +43,8 @@ FORMAT = "app-manifest/2"
 #: THE SOURCES WHOSE DATE A RELEASE STATES (`sources`), in the order the app lists them (emitted to the app's
 #: pack.generated.ts). The live sources (the gauge feed, the weather, the online imagery) are dated by the app from
 #: what it fetched, the tiles by their version. Owner 2026-10-21: "the date each source of info was updated".
-SOURCE_KEYS = ("synopsis", "dfo", "fwa", "basemap", "hydat")
+#: (T1333) Each is a registry dataset's `release_key` (`pipeline.common.sources.RELEASE_KEYS`), never typed here.
+SOURCE_KEYS = sources.RELEASE_KEYS
 
 
 def manifest(data_release: str, files: Dict[str, dict], handles16: str, *, tiles: Optional[dict] = None,

@@ -1,0 +1,282 @@
+"""(T1333 step 3a) THE ONE SOURCE REGISTRY (`pipeline.common.sources`) holds together: every source file's sidecar is the
+one shape and carries its dataset's licence; every dataset names a real credit row, licence, publisher and NOTICE
+section; every credit row is some dataset's; every live feed the worker or the app reads is a dataset; and what is
+derived from the registry (the fetcher's records, the manifest's keys, NOTICE) cannot drift from it.
+
+Each guard is a function over the tables, so the guards are mutation-tested here too: a broken credit, licence,
+publisher, section or sidecar must each be reported.
+"""
+from __future__ import annotations
+
+import dataclasses
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from data import fetch_data as F
+from pipeline.common import source_dates, sources as R
+from pipeline.common.curated import REPO_ROOT, SOURCE
+
+#: the sidecar's keys: nothing else (the one shape, `source_dates`)
+SHAPE = {"_about", "_licence", "layers", "upstream"}
+
+
+# ---- the guards ------------------------------------------------------------------------------------------------------
+
+def dataset_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES, publishers=R.PUBLISHERS,
+                     sections=R.NOTICE_SECTION) -> list:
+    out = []
+    for d in datasets.values():
+        if d.kind not in (R.FILE, R.LIVE, R.BUILD):
+            out.append(f"{d.key}: kind {d.kind!r}")
+        if d.licence not in licences:
+            out.append(f"{d.key}: licence {d.licence!r} is not a LICENCES id")
+        if d.publisher not in publishers:
+            out.append(f"{d.key}: publisher {d.publisher!r} is not a PUBLISHERS id")
+        if not d.credits or set(d.credits) - set(credits):
+            out.append(f"{d.key}: credits {d.credits} are not CREDITS rows")
+        if d.notice not in sections:
+            out.append(f"{d.key}: notice {d.notice!r} is not a NOTICE section")
+        if d.kind == R.FILE and not (d.page and d.covers):
+            out.append(f"{d.key}: a file names its page and what its record covers")
+        if d.kind != R.FILE and (d.now or not d.where.startswith("https://")):
+            out.append(f"{d.key}: a {d.kind} is a URL, with no file path")
+    return out
+
+
+def credit_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES, publishers=R.PUBLISHERS) -> list:
+    used = {c for d in datasets.values() for c in d.credits}
+    out = [f"credit row {k!r} is no dataset's" for k in credits if k not in used]
+    for c in credits.values():
+        if c.licence not in licences:
+            out.append(f"credit {c.k}: licence {c.licence!r}")
+        out += [f"credit {c.k}: publisher {p!r}" for p, _ in c.publisher if p not in publishers]
+    return out
+
+
+def layout_problems(datasets=R.DATASETS) -> list:
+    """(addendum 6) A folder of the layout is one publisher and one licence: every file dataset whose target is in it
+    says the same."""
+    out, by_folder = [], {}
+    for d in datasets.values():
+        if d.kind == R.FILE:
+            folder = d.where.split("/")[0] if "/" in d.where.rstrip("/") else None
+            if folder is None:
+                out.append(f"{d.key}: its layout path {d.where!r} is in no publisher/licence folder")
+                continue
+            by_folder.setdefault(folder, set()).add((d.publisher, d.licence))
+    out += [f"folder {f}/ mixes {sorted(s)}" for f, s in by_folder.items() if len(s) != 1]
+    return out
+
+
+def sidecar_problems(datasets=R.DATASETS, root: Path = SOURCE._dir()) -> list:
+    """Every source FILE's `<stem>.source.json`: present, the one shape, dated, and its `_licence` its dataset's."""
+    out = []
+    for d in datasets.values():
+        if d.kind != R.FILE:
+            continue
+        f = root / d.path
+        side = source_dates.sidecar(f)
+        if not side.is_file():
+            out.append(f"{d.key}: no {side.name}")
+            continue
+        doc = json.loads(side.read_text(encoding="utf-8"))
+        if set(doc) - SHAPE or not {"_about", "_licence", "layers"} <= set(doc):
+            out.append(f"{d.key}: {side.name} is not the one shape ({sorted(doc)})")
+            continue
+        try:
+            layers = source_dates.read(f)
+        except SystemExit as e:
+            out.append(f"{d.key}: {e}")
+            continue
+        if not layers:
+            out.append(f"{d.key}: {side.name} dates nothing")
+        if doc["_licence"] != R.record(d.key):
+            out.append(f"{d.key}: {side.name}'s _licence is not its dataset's")
+    return out
+
+
+# ---- the registry as it is -------------------------------------------------------------------------------------------
+
+def test_every_dataset_names_real_rows():
+    assert dataset_problems() == []
+
+
+def test_every_credit_row_is_some_datasets_and_names_real_rows():
+    assert credit_problems() == []
+
+
+def test_every_layout_folder_is_one_publisher_and_one_licence():
+    assert layout_problems() == []
+
+
+def test_every_source_file_has_its_sidecar_in_the_one_shape_with_its_licence():
+    assert sidecar_problems() == []
+
+
+def test_an_odbl_file_carries_its_record_inside_and_beside_it_the_same():
+    """(T235) An OSM file in git carries `_licence` IN the file; the sidecar holds the same record."""
+    for key in ("osm_places", "osm_streams"):
+        f = SOURCE / R.DATASETS[key].path
+        assert json.loads(f.read_text(encoding="utf-8"))["_licence"] == source_dates.read_licence(f) \
+            == R.record(key), key
+
+
+def test_every_fetch_entry_is_its_datasets_file_with_its_record():
+    for key, cfg in F.datasets().items():
+        d = R.DATASETS[cfg["dataset"]]
+        assert d.kind == R.FILE and SOURCE / d.path == Path(cfg["dest"]), key
+        assert cfg["licence"] == R.record(d.key), key
+
+
+def test_the_releases_dated_sources_are_the_registrys():
+    from pipeline.deliver.release.manifest import SOURCE_KEYS
+    assert SOURCE_KEYS == R.RELEASE_KEYS == ("synopsis", "dfo", "fwa", "basemap", "hydat")
+
+
+def test_the_forecast_words_are_typed_once_in_python():
+    from pipeline.gauges.feed.forecast import ATTRIBUTION
+    assert ATTRIBUTION == R.CREDITS["forecast"].wording == R.FORECAST_WORDS
+
+
+def test_notice_and_the_odbl_page_are_generated():
+    from pipeline.tools.emit import notice
+    assert notice.main(["--check"]) == 0
+    # every section a dataset names is printed, in the registry's order
+    text = notice.render_notice()
+    heads = [line for line in text.split("\n") if re.match(r"^\d+\. ", line)]
+    assert [h.split(". ", 1)[1] for h in heads] == [s.title for s in R.NOTICE_SECTIONS]
+
+
+def test_the_odbl_page_lists_every_osm_dataset():
+    """Every OSM-derived source file is on the ODbL page (a committed file by its path, a fetched layer by its name)."""
+    from pipeline.tools.emit import notice
+    page = notice.render_odbl()
+    for d in R.DATASETS.values():
+        if d.licence == "ODbL-1.0" and d.kind == R.FILE and d.publisher == "osm":
+            name = Path(d.path).stem if d.path.endswith(".gpkg") else d.path
+            assert f"`{name}`" in page or f"`data/source/{d.path}`" in page or f"`{Path(d.path).name}`" in page, d.key
+    assert len(page.splitlines()) <= 53                      # no longer than it was (the docs budget)
+
+
+def test_the_osm_credit_rows_files_are_on_the_odbl_page():
+    listed = {f.name for f in R.ODBL_COMMITTED} | {R.ODBL_NOTICE, "data/fetch_data.py"}
+    for c in R.CREDITS.values():
+        assert {p for p, _ in c.files} <= listed, c.k
+
+
+# ---- every live feed the worker or the app reads is a dataset ---------------------------------------------------------
+
+#: (T1333 audit) each live read, the file that makes it, and its dataset: a feed added without a dataset fails the scan
+LIVE_READS = {
+    "dfo_salmon_pages": "app/workers/feeds/src/dfo/fetch.ts",
+    "inseason_notices": "app/workers/feeds/src/inseason.ts",
+    "hydrometric_realtime": "app/workers/feeds/src/gauges/publish.ts",
+    "wateroffice_realtime": "app/workers/feeds/src/gauges/publish.ts",
+    "hydat_listing": "app/workers/feeds/src/gauges/publish.ts",
+    "rfc_forecasts": "app/workers/feeds/src/gauges/forecast.ts",
+    "rfc_forecast_layers": "app/workers/feeds/src/gauges/forecast.ts",
+    "nuseds": "app/workers/feeds/src/runtiming.ts",
+    "open_meteo": "app/packages/data/src/spots/weather.ts",
+    "open_meteo_archive": "app/packages/data/src/spots/weather.ts",
+    "esri_imagery": "app/packages/map/src/endpoints.ts",
+}
+#: hosts the worker calls that carry no third-party data (its own site, GitHub, Apple push, an error-doc link, and the
+#: Province's copyright page, which the forecast credit links)
+NOT_DATA = {"canifishthis.ca", "api.github.com", "api.push.apple.com", "api.sandbox.push.apple.com",
+            "errors.pydantic.dev"}
+
+
+def _host(url: str) -> str:
+    return url.split("/")[2]
+
+
+def test_the_live_datasets_are_the_pinned_list():
+    assert {k for k, d in R.DATASETS.items() if d.kind == R.LIVE} == set(LIVE_READS)
+
+
+def test_each_live_dataset_is_read_where_the_list_says():
+    for key, rel in LIVE_READS.items():
+        where = R.DATASETS[key].where
+        src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert where.rstrip("/").split("?")[0] in src or where.rstrip("/").split("?")[0].rsplit("/", 1)[0] in src, key
+
+
+def test_every_host_the_feeds_worker_calls_is_a_dataset():
+    live = {_host(d.where) for d in R.DATASETS.values() if d.kind == R.LIVE}
+    found = set()
+    for f in (REPO_ROOT / "app/workers/feeds/src").rglob("*.ts"):
+        if f.name.endswith(".test.ts"):
+            continue
+        found |= set(re.findall(r"https://([a-zA-Z0-9.-]+)", f.read_text(encoding="utf-8")))
+    assert found - live - NOT_DATA == set()
+
+
+# ---- the guards catch what they guard (mutations) --------------------------------------------------------------------
+
+def _with(table: dict, key: str, **change) -> dict:
+    return {**table, key: dataclasses.replace(table[key], **change)}
+
+
+@pytest.mark.parametrize("change, says", [
+    ({"credits": ("nope",)}, "are not CREDITS rows"),
+    ({"licence": "CC-BY"}, "is not a LICENCES id"),
+    ({"publisher": "someone"}, "is not a PUBLISHERS id"),
+    ({"notice": "item 99"}, "is not a NOTICE section"),
+])
+def test_a_broken_dataset_is_reported(change, says):
+    assert any(says in p for p in dataset_problems(_with(R.DATASETS, "dams", **change)))
+
+
+def test_an_unused_credit_row_is_reported():
+    ds = {k: d for k, d in R.DATASETS.items() if "icons" not in d.credits}
+    assert credit_problems(ds) == ["credit row 'icons' is no dataset's"]
+
+
+def test_a_folder_of_two_licences_is_reported():
+    assert layout_problems(_with(R.DATASETS, "dams", licence="CC0-1.0")) == [
+        "folder bc/ mixes [('province', 'CC0-1.0'), ('province', 'OGL-BC')]"]
+
+
+def _tree(tmp_path: Path, key: str) -> Path:
+    """A copy of one dataset's committed sidecar in a scratch source root."""
+    d = R.DATASETS[key]
+    side = source_dates.sidecar(tmp_path / d.path)
+    side.parent.mkdir(parents=True, exist_ok=True)
+    side.write_text(source_dates.sidecar(SOURCE / d.path).read_text(encoding="utf-8"), encoding="utf-8")
+    return side
+
+
+def test_a_broken_sidecar_is_reported(tmp_path):
+    one = {"dams": R.DATASETS["dams"]}
+    side = _tree(tmp_path, "dams")
+    assert sidecar_problems(one, tmp_path) == []
+    good = json.loads(side.read_text())
+    side.write_text(json.dumps({**good, "_licence": {**good["_licence"], "url": "https://elsewhere"}}))
+    assert sidecar_problems(one, tmp_path) == ["dams: dams.source.json's _licence is not its dataset's"]
+    side.write_text(json.dumps({**good, "pages": 3}))
+    assert "is not the one shape" in sidecar_problems(one, tmp_path)[0]
+    side.write_text(json.dumps({**good, "layers": {"dams": {"date": "someday", "basis": "x"}}}))
+    assert "is not {date" in sidecar_problems(one, tmp_path)[0]
+    side.unlink()
+    assert sidecar_problems(one, tmp_path) == ["dams: no dams.source.json"]
+
+
+def test_the_odbl_page_names_each_osm_water_facts_table_from_the_schema(monkeypatch):
+    """(T1333) The access points' row is read from the water-facts schema: an ODbL table by name, and a table of mixed
+    rows (`licence_by_source`, T1332's `access_points`) by the rows whose source is OSM."""
+    from types import SimpleNamespace as T
+
+    from pipeline.atlas.water_facts import schema as S
+    from pipeline.tools.emit import notice
+    assert notice.water_facts_shipped("access_points") == (
+        "release file `water-facts`, its tables `access_osm` and `falls_osm` only (the rest of the file is "
+        "CC-BY-NC-SA-4.0 / CC0-1.0 / OGL-BC)")
+    mixed = T(name="access_points", file="water-facts", licence="OGL-BC", sources=("osm_access", "rec_sites"),
+              licence_by_source={"rec": "OGL-BC", "osm": "ODbL-1.0"})
+    monkeypatch.setattr(S, "TABLES", (mixed, *[t for t in S.TABLES if t.name == "falls_osm"]))
+    assert notice.water_facts_shipped("access_points") == (
+        "release file `water-facts`, its tables `access_points` (its rows whose `source` is `osm`) and `falls_osm` "
+        "only (the rest of the file is CC-BY-NC-SA-4.0 / CC0-1.0 / OGL-BC)")

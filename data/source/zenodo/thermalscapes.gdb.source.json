@@ -1,8 +1,8 @@
 {
-  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
   "_licence": {
     "spdx": "CC0-1.0",
-    "attribution": "Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298",
+    "attribution": "Stream thermalscapes: Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298",
     "url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "publisher": "Weller, J.D. et al. (2023)",
     "source": "https://zenodo.org/records/8048298",

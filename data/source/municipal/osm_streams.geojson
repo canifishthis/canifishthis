@@ -4,10 +4,11 @@
  "_licence": {
   "spdx": "ODbL-1.0",
   "attribution": "\u00a9 OpenStreetMap contributors",
-  "applies_to": "every feature (geometry and name): stream lines taken from OpenStreetMap",
   "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "notice": "data/LICENSE-ODbL.md",
+  "publisher": "OpenStreetMap contributors",
   "source": "https://www.openstreetmap.org/copyright",
-  "notice": "data/LICENSE-ODbL.md"
+  "applies_to": "every feature (geometry and name): stream lines taken from OpenStreetMap"
  },
  "features": [
   {

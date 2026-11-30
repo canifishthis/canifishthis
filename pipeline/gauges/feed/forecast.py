@@ -43,6 +43,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from pipeline.common.sources import FORECAST_WORDS
+
 # THE CENTRE'S CLOCK (T126). Its CSV stamps carry no zone, and they are PACIFIC STANDARD TIME all year — not UTC, and not
 # the PDT the province keeps in summer. Measured 2026-10-22 against the observed hourly readings of every CLEVER station
 # in the feed (`tests/fixtures/gauge_feed/clever_clock/`, `test_forecast_clock.py`): read as UTC-8 the forecast's own
@@ -109,13 +111,8 @@ _ARCGIS = "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services"
 
 _UA = "BC-freshwater-fishing-regulations/1.0 (+https://canifishthis.ca)"
 
-ATTRIBUTION = (
-    "Forecast data provided by the BC River Forecast Centre, "
-    "Province of British Columbia, and used under the Province's "
-    "copyright terms (https://www2.gov.bc.ca/gov/content/home/copyright). "
-    "Users should use the information on this website with caution and "
-    "at their own risk."
-)
+#: (T1333) the one source registry's (`pipeline.common.sources.FORECAST_WORDS`: the forecast credit row's words)
+ATTRIBUTION = FORECAST_WORDS
 
 # model -> where its numbers live in the service's own column names.
 #

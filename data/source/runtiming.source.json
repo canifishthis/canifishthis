@@ -1,0 +1,18 @@
+{
+  "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "name": "Used with the publisher's written permission",
+    "attribution": "Pacific Salmon Foundation, used with permission. NuSEDS: Contains information licensed under the Open Government Licence – Canada.",
+    "url": null,
+    "publisher": "Pacific Salmon Foundation",
+    "source": "https://www.salmonexplorer.ca",
+    "applies_to": "the saved Salmon Explorer pages and the curves parsed from them"
+  },
+  "layers": {
+    "runtiming": {
+      "date": "2024-09-10",
+      "basis": "PSF dataset 90 `updated` (its landing page; runtiming/fetched.json, which the parse and the feeds-runtiming workflow read), pages fetched 2026-09-08",
+      "rows": 3
+    }
+  }
+}
