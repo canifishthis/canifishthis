@@ -72,7 +72,8 @@ def test_a_sidecar_that_miscounts_the_layer_stops_the_copy(tree):
 def test_every_layer_of_the_layout_comes_from_one_old_layer():
     from pipeline.common.curated import SOURCE_LAYERS
     new = [n for moves in S.RENAMES.values() for _o, n in moves]
-    assert sorted(new) == sorted(SOURCE_LAYERS) and len(set(new)) == len(new)
+    assert len(set(new)) == len(new) and not set(new) & S.FETCHED_INTO_THE_LAYOUT
+    assert sorted(new + sorted(S.FETCHED_INTO_THE_LAYOUT)) == sorted(SOURCE_LAYERS)
 
 
 def test_a_datetime_is_copied_as_stored(tmp_path, monkeypatch):
