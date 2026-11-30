@@ -56,7 +56,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   (2026-11-30): kept, credited OGL-BC. Also: "remove all the stale data. we want a clean fresh state." (steps 5-6)
 - [ ] 2026-11-30 — T1332's schema reads `land_parcels_private` (1.29 M parcels) for its access rule; you said delete it.
   A: T1332 uses the Private polygon of `parcelmap/parcels_by_owner_type` (every private parcel, dissolved: the same
-  ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A.
+  ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A. A built in #473: every facts table identical row for row (no angler-visible change).
 - [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
 - [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
 - [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)
