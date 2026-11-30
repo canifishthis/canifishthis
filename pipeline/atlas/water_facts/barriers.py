@@ -5,13 +5,16 @@ reach up it (`reach`, `falls`, `falls_osm`, `dams`, `rapids`, `fishways`). The m
 PLACING A POINT. Every point is snapped to the nearest FWA line within `barriers_fwa.SNAP_M` (100 m); an FWA obstruction
 carries its own blue line and route measure. The water is the stream item whose section holds that measure
 (`AtlasIndex.item_at`); a point on a line no stream owns, or in a lake the line runs through (`LakeParts`: a
-river's section reaches across a lake on its line), places nothing. Its km is its distance from the item's mouth
+river's section reaches across a lake on its line), places nothing; except a WRIS dam that no line within 100 m holds,
+or that falls in a lake: it is the dam of the river leaving that lake, placed at the lake's outflow within `OUTLET_M`
+of its crest (`Outlets`). Its km is its distance from the item's mouth
 along the water (`barriers_fwa.Stems`), in 0.1 km.
 
 FALLS (`merge_falls`). FISS falls (the obstacles layer's reading and dedupe: `deliver.tiles.obstacles`), FWA "Falls" and
 OSM waterfalls are ONE falls when they sit within `MATCH_M` (100 m) of each other on one line (chained), or carry the same
 name within `SAME_NAME_M` (1 km) on one stream. Position FISS, else FWA, else OSM; name FWA, else OSM; height FISS, else
-OSM. Shown: named, or at least `SHOWN_HEIGHT_M` (5 m) high. A shown falls whose position, name or height came from OSM
+OSM. An UNNAMED falls within `UNNAMED_TO_NAMED_M` (300 m) of a named one on the same stream is that falls (the
+nearest; its position and height by the same source order). Shown: named, or at least `SHOWN_HEIGHT_M` (5 m) high. A shown falls whose position, name or height came from OSM
 goes to `falls_osm` (ODbL), every other one to `falls` (OGL).
 
 DAMS (`merge_dams`). WRIS first: each WRIS dam (a standing one, as the obstacles layer keeps them: its crest's midpoint)
@@ -20,14 +23,19 @@ within 200 m of a WRIS crest are already gone in the obstacles dedupe); the rest
 FWA where it names one, and an UNNAMED one is dropped when a WRIS dam stands within `DAM_NEAR_WRIS_M` (600 m) on the
 same stream.
 
-RAPIDS: FWA "Rapids" that carry a name, one per 100 m cluster on one line. FISHWAYS: every CABD fishway (BY-NC-SA, its
+RAPIDS: FWA "Rapids" that carry a name, one per 100 m cluster on one line, and one per name within `SAME_NAME_M` on one
+stream; a rapids carrying the name of a shipped falls within `SAME_NAME_M` on the same stream is that falls (dropped). FISHWAYS: every CABD fishway (BY-NC-SA, its
 own release file; not a complete list).
 
 REACH (`reach_class`). The Province's habitat accessibility model: its segments on the item's own sections. Per fish:
 unanswered (None) when the model covers under half the item's length; `whole` when the accessible part (OBSERVED or
 INFERRED) is at least 95 % of the modelled part; `lower` when some is accessible, with km = the top of the accessible
-part on the main stem; `none` when nothing is. `*_dam_below`: at least half of the accessible length lies above a hydro
-dam (the model's `dam_hydro_dnstr_ind`); the model counts natural barriers only, so the dam is said beside it.
+part on the main stem; `none` when nothing is. `*_dam_below` (the contract: "a dam stands below the modelled limit";
+the model counts natural barriers only): 1 when a row of this stream's `dams` stands at or below the limit's km (for
+`lower`), or anywhere on the stream (for `whole`: the limit is the stream's top), else 0; None for `none`, for an
+unanswered fish and for a `lower` whose limit is off the main stem (no km to compare).
+
+Heights are whole metres, half up, and a stated height is at least 1 m (`q_m`).
 
 Every record dropped is counted by reason in the report. Deterministic: every input is read in key order.
 """
@@ -55,8 +63,19 @@ MATCH_M = 100.0
 SAME_NAME_M = 1000.0
 #: a falls is shown when named or at least this high
 SHOWN_HEIGHT_M = 5.0
+#: an unnamed falls this close to a named one on the same stream is that falls. Measured (2026-11-30): FISS falls were
+#: placed on 1:50,000 maps; 33 unnamed falls stood 100-300 m from a named one of the same height on the same stream
+#: (Cascade Falls, Trent River Falls, Mamquam Falls, Moyie Falls), as the review found
+UNNAMED_TO_NAMED_M = 300.0
 #: an unnamed FISS / FWA dam this close to a WRIS dam on one stream is that dam
 DAM_NEAR_WRIS_M = 600.0
+#: a WRIS dam the 100 m snap leaves off every line or in a lake stands at a lake's outflow this close to its crest.
+#: Measured (2026-11-30): of the 295 such standing dams an outflow lies within 100 m of 95, 300 m of 100, 500 m of 103,
+#: 1 km of 111; every big reservoir dam (Mica, Revelstoke, Keenleyside, Bennett, John Hart, Strathcona, Cheakamus,
+#: Coquitlam, Stave Falls, Seymour Falls, Buntzen) within 71 m. Farther is a dam on another water.
+OUTLET_M = 300.0
+#: an outflow's dam is placed this far below the lake's end (on the river leaving it)
+BELOW_OUTLET_M = 0.5
 #: an OSM height outside (0, this) is no measurement (Della Falls is 440 m)
 OSM_MAX_HEIGHT_M = 500.0
 
@@ -66,8 +85,6 @@ ACCESSIBLE = ("OBSERVED", "INFERRED")
 MODELLED_SHARE = 0.5
 #: at least this share of the modelled length accessible is the whole stream
 WHOLE_SHARE = 0.95
-#: at least this share of the accessible length above a hydro dam: a dam stands below the limit
-DAM_BELOW_SHARE = 0.5
 #: an open section's end (to its line's end) for the overlap with the model's segments
 _LINE_END = float("inf")
 
@@ -99,6 +116,8 @@ class Feature:
     y: Optional[float] = None
     blk: Optional[int] = None
     m: Optional[float] = None
+    #: a WRIS dam's crest line (EPSG:3005), for the outflow it stands at (`Outlets`)
+    shape: object = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -157,8 +176,8 @@ def q_km(metres: float) -> int:
 
 
 def q_m(h: Optional[float]) -> Optional[int]:
-    """A height -> the stored whole metre, half up."""
-    return None if h is None else int(math.floor(h + 0.5))
+    """A height -> the stored whole metre, half up; a stated height is at least 1 m (never "0 m")."""
+    return None if h is None else max(1, int(math.floor(h + 0.5)))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -205,7 +224,8 @@ def read_obstacles(src: Sources, rep: Counter) -> Tuple[List[Feature], List[Feat
             continue
         seen.add(ident)
         p = r.geometry.interpolate(0.5, normalized=True)
-        wris.append(Feature("wris", ident, "dam", OB._text(r.DAM_NAME), OB.height(r.DAM_HEIGHT), p.x, p.y))
+        wris.append(Feature("wris", ident, "dam", OB._text(r.DAM_NAME), OB.height(r.DAM_HEIGHT), p.x, p.y,
+                            shape=r.geometry))
     fiss = []
     for n, r in enumerate(f.sort_values("FISH_OBSTACLE_POINT_ID").itertuples(index=False)):
         t = OB.fiss_type(r.OBSTACLE_NAME)
@@ -298,17 +318,17 @@ def read_cabd_fishways(src: Sources, rep: Counter) -> List[Feature]:
 
 
 def read_model(src: Sources, blks: Iterable[int]) -> Dict[int, List[tuple]]:
-    """{blk: [(from_m, to_m, salmon, steelhead, hydro_dam_below)]} of the habitat model's segments on `blks`."""
+    """{blk: [(from_m, to_m, salmon, steelhead)]} of the habitat model's segments on `blks`."""
     want = set(blks)
     path, layer = src.path("habitat_access"), src.layer("habitat_access")
     con = open_ro(path)
     out: Dict[int, List[tuple]] = defaultdict(list)
     try:
-        for blk, lo, hi, sal, st, hyd in con.execute(
+        for blk, lo, hi, sal, st in con.execute(
                 f"select blue_line_key, downstream_route_measure, upstream_route_measure, model_access_salmon, "
-                f"model_access_steelhead, dam_hydro_dnstr_ind from \"{layer}\""):
+                f"model_access_steelhead from \"{layer}\""):
             if blk in want and lo is not None and hi is not None:
-                out[int(blk)].append((float(lo), float(hi), sal or None, st or None, bool(hyd)))
+                out[int(blk)].append((float(lo), float(hi), sal or None, st or None))
     finally:
         con.close()
     for v in out.values():
@@ -330,32 +350,89 @@ class LakeParts:
         wb = set(lake_wbks)
         self.parts: Dict[int, List[Tuple[float, float]]] = {}
         for blk, segs in lines.items():
-            ps = sorted((s.drm, s.end) for s in segs if s.wbk is not None and s.wbk in wb)
+            ps = sorted((s.drm, s.end, s.wbk) for s in segs if s.wbk is not None and s.wbk in wb)
             if ps:
                 self.parts[blk] = ps
+
+    def outlets(self) -> List[Tuple[int, float]]:
+        """(blk, measure) where each lake's run of parts on a line ends downstream: the lake's outflow on that line (into
+        the river below, or straight into the next lake, as the Columbia leaves Kinbasket into Lake Revelstoke). A run
+        starting at the line's mouth (a line ending in the lake: an inflow) has none."""
+        out = []
+        for blk, ps in sorted(self.parts.items()):
+            prev = None
+            for a, b, wbk in ps:
+                if prev is None or wbk != prev[1] or a > prev[0] + 0.5:
+                    if a > 0.5:
+                        out.append((blk, a))
+                    prev = (b, wbk)
+                else:
+                    prev = (max(prev[0], b), wbk)
+        return out
 
     def __call__(self, blk: int, m: float) -> bool:
         ps = self.parts.get(blk)
         if not ps:
             return False
-        j = bisect.bisect_right(ps, (m, _LINE_END)) - 1
+        j = bisect.bisect_right(ps, (m, _LINE_END, _LINE_END)) - 1
         return j >= 0 and ps[j][0] <= m < ps[j][1]
 
 
+class Outlets:
+    """The lakes' outflows (`LakeParts.outlets`) that a stream water leaves by, with their points, for the WRIS dams
+    the 100 m snap cannot place: a dam on a reservoir is the dam of the river leaving it. Placed just below the outflow
+    (`BELOW_OUTLET_M`), on the outflow's own line, so never on an inflow (an inflow's line has no outflow)."""
+
+    def __init__(self, lake_parts: "LakeParts", ix: AtlasIndex, snapper: Snapper):
+        cands = []
+        for blk, a in lake_parts.outlets():
+            iid = ix.item_at(blk, a - BELOW_OUTLET_M)
+            if iid is not None and ix.kind[iid] == "stream":
+                cands.append((blk, a))
+        xy = snapper.points_at(cands)
+        self.points = [(blk, a, xy[(blk, a)]) for blk, a in cands if (blk, a) in xy]
+        self._tree = None
+        if self.points:
+            from scipy.spatial import cKDTree
+            self._tree = cKDTree([p[2] for p in self.points])
+
+    def nearest(self, shape, r: float = None) -> Optional[Tuple[int, float, float]]:
+        """(blk, measure to place at, distance) of the outflow nearest `shape` (a crest line or a point) within `r`."""
+        from shapely.geometry import Point
+        r = OUTLET_M if r is None else r
+        if self._tree is None or shape is None:
+            return None
+        c = shape.interpolate(0.5, normalized=True) if shape.geom_type != "Point" else shape
+        ks = self._tree.query_ball_point((c.x, c.y), r + shape.length)
+        best = min(((shape.distance(Point(self.points[k][2])), self.points[k][0], self.points[k][1]) for k in ks),
+                   default=None)
+        if best is None or best[0] > r:
+            return None
+        return best[1], best[2] - BELOW_OUTLET_M, best[0]
+
+
 def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: Stems, rep: Counter,
-          in_lake=lambda blk, m: False) -> List[Placed]:
+          in_lake=lambda blk, m: False, outlets: Optional[Outlets] = None) -> List[Placed]:
     """Each feature on its stream item, or counted by why not. `in_lake(blk, m)`: the place is in a lake on the line
-    (`LakeParts`)."""
+    (`LakeParts`). `outlets`: where a WRIS dam the snap leaves off every line or in a lake stands (`Outlets`)."""
     located = []
     for f in features:
+        at_outlet = False
         if f.blk is not None:
             blk, m = f.blk, f.m
         else:
             s = snapper.nearest(f.x, f.y, SNAP_M)
-            if s is None:
-                rep[f"{f.src} {f.kind}: no FWA line within {SNAP_M:g} m"] += 1
-                continue
-            blk, m = s.blk, s.measure
+            if f.src == "wris" and outlets is not None and (s is None or in_lake(s.blk, s.measure)):
+                o = outlets.nearest(f.shape if f.shape is not None else _point(f))
+                if o is not None:
+                    s, at_outlet = None, True
+                    blk, m = o[0], o[1]
+                    rep[f"{f.src} {f.kind}: at the outflow of the lake it stands on"] += 1
+            if not at_outlet:
+                if s is None:
+                    rep[f"{f.src} {f.kind}: no FWA line within {SNAP_M:g} m"] += 1
+                    continue
+                blk, m = s.blk, s.measure
         iid = ix.item_at(blk, m)
         if iid is None:
             rep[f"{f.src} {f.kind}: on a line no water owns there"] += 1
@@ -363,7 +440,7 @@ def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: 
         if ix.kind[iid] != "stream":
             rep[f"{f.src} {f.kind}: on a {ix.kind[iid]}'s line"] += 1
             continue
-        if in_lake(blk, m):
+        if not at_outlet and in_lake(blk, m):
             rep[f"{f.src} {f.kind}: in a lake on its stream's line"] += 1
             continue
         located.append((f, iid, blk, m))
@@ -378,6 +455,11 @@ def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: 
             rep[f"{f.src} {f.kind}: placed on a side line of its water"] += 1
         out.append(Placed(f, iid, blk, m, pos))
     return out
+
+
+def _point(f: Feature):
+    from shapely.geometry import Point
+    return Point(f.x, f.y)
 
 
 def clusters(placed: Iterable[Placed], match_m: float = MATCH_M) -> List[List[Placed]]:
@@ -440,6 +522,69 @@ def merge_falls(placed: Iterable[Placed], rep: Counter) -> List[Merged]:
         if f.name:
             first_of[k] = len(out)
         out.append(f)
+    return _unnamed_into_named(out, rep)
+
+
+_SRC_RANK = {"fiss": 0, "fwa": 1, "osm": 2}
+
+
+def _unnamed_into_named(falls: List[Merged], rep: Counter) -> List[Merged]:
+    """Each unnamed falls within UNNAMED_TO_NAMED_M of a named one on its stream merged into the nearest (ties: the
+    lower one); the position and the height go by the source order (FISS, FWA, OSM)."""
+    named: Dict[str, List[Tuple[float, Merged]]] = defaultdict(list)       # (its place before any merge, the falls)
+    for f in falls:
+        if f.name:
+            named[f.iid].append((f.pos, f))
+    out = []
+    for f in falls:
+        if f.name:
+            out.append(f)
+            continue
+        near = [(abs(p - f.pos), p, k) for k, (p, _n) in enumerate(named.get(f.iid, ()))
+                if abs(p - f.pos) <= UNNAMED_TO_NAMED_M]
+        if not near:
+            out.append(f)
+            continue
+        n = named[f.iid][min(near)[2]][1]
+        if _SRC_RANK[f.pos_src] < _SRC_RANK[n.pos_src]:
+            n.pos, n.pos_src = f.pos, f.pos_src
+        if f.height is not None and (n.height is None or (_SRC_RANK[f.height_src], -f.height)
+                                     < (_SRC_RANK[n.height_src], -n.height)):
+            n.height, n.height_src = f.height, f.height_src
+        n.srcs = n.srcs | f.srcs
+        rep[f"falls: an unnamed falls within {UNNAMED_TO_NAMED_M:g} m of a named one"] += 1
+    return out
+
+
+def same_name(items: List[Merged], rep: Counter, what: str) -> List[Merged]:
+    """One per name within SAME_NAME_M on one stream (the mouth-most keeps its place)."""
+    out: List[Merged] = []
+    first_of: Dict[Tuple[str, str], int] = {}
+    for f in sorted(items, key=lambda f: (f.iid, f.pos, f.name or "")):
+        k = (f.iid, _norm(f.name))
+        j = first_of.get(k) if f.name else None
+        if j is not None and f.pos - out[j].pos <= SAME_NAME_M:
+            out[j].srcs = out[j].srcs | f.srcs
+            rep[f"{what}: the same name twice within 1 km"] += 1
+            continue
+        if f.name:
+            first_of[k] = len(out)
+        out.append(f)
+    return out
+
+
+def not_a_falls(rapids: List[Merged], falls: Iterable[Merged], rep: Counter) -> List[Merged]:
+    """The rapids less those carrying the name of a falls within SAME_NAME_M on the same stream (one feature)."""
+    by: Dict[Tuple[str, str], List[float]] = defaultdict(list)
+    for f in falls:
+        if f.name:
+            by[(f.iid, _norm(f.name))].append(f.pos)
+    out = []
+    for r in rapids:
+        if any(abs(p - r.pos) <= SAME_NAME_M for p in by.get((r.iid, _norm(r.name)), ())):
+            rep["rapids: the name of a falls within 1 km"] += 1
+            continue
+        out.append(r)
     return out
 
 
@@ -513,14 +658,13 @@ def rows(merged: Iterable[Merged], with_height: bool, rep: Counter, what: str) -
 class Reach:
     cls: Optional[str]            # None | none | whole | lower
     top: Optional[float]          # the accessible part's top on the main stem (a measure), for lower
-    dam_below: Optional[bool]     # for whole / lower
 
 
 def reach_class(spans: Dict[int, List[Tuple[float, Optional[float]]]], segs: Dict[int, List[tuple]], fish: str,
                 main: int) -> Reach:
     """The model's answer for one fish on one item (module doc). `segs`: `read_model`'s, `main`: the main stem."""
     col = 2 if fish == "salmon" else 3
-    tot = modelled = acc = hydro = 0.0
+    tot = modelled = acc = 0.0
     top: Optional[float] = None
     for blk in sorted(spans):
         for a, b in spans[blk]:
@@ -535,19 +679,25 @@ def reach_class(spans: Dict[int, List[Tuple[float, Optional[float]]]], segs: Dic
                     modelled += ov
                 if v in ACCESSIBLE:
                     acc += ov
-                    if s[4]:
-                        hydro += ov
                     if blk == main:
                         t = min(s[1], b)
                         top = t if top is None else max(top, t)
     if tot <= 0 or modelled < MODELLED_SHARE * tot:
-        return Reach(None, None, None)
+        return Reach(None, None)
     if acc <= 0:
-        return Reach("none", None, None)
-    below = hydro >= DAM_BELOW_SHARE * acc
+        return Reach("none", None)
     if acc >= WHOLE_SHARE * modelled:
-        return Reach("whole", None, below)
-    return Reach("lower", top, below)
+        return Reach("whole", None)
+    return Reach("lower", top)
+
+
+def dam_below(cls: Optional[str], km: Optional[int], dam_kms: Sequence[int]) -> Optional[int]:
+    """The `*_dam_below` bit (module doc) from the reach class, its limit's km and this stream's `dams` kms."""
+    if cls == "whole":
+        return int(bool(dam_kms))
+    if cls == "lower" and km is not None:
+        return int(any(d <= km for d in dam_kms))
+    return None
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -585,7 +735,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         osm = read_osm_falls(src, rep)
         cabd = read_cabd_fishways(src, rep)
         feats = sorted(fiss + wris + fwa + osm + cabd, key=lambda f: (f.src, f.kind, f.fid))
-        placed = place(feats, ix, snapper, stems, rep, in_lake)
+        placed = place(feats, ix, snapper, stems, rep, in_lake, Outlets(in_lake, ix, snapper))
     finally:
         snapper.close()
     by_kind: Dict[str, List[Placed]] = defaultdict(list)
@@ -599,15 +749,19 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     named_rapids = [p for p in by_kind["rapids"] if p.f.name]
     rep["rapids: unnamed"] = len(by_kind["rapids"]) - len(named_rapids)
 
+    rapids = not_a_falls(same_name(merge_named(named_rapids, rep, "rapids"), rep, "rapids"), show, rep)
     tables = {
         "falls": rows([f for f in show if not f.leans_on_osm], True, rep, "falls"),
         "falls_osm": rows([f for f in show if f.leans_on_osm], True, rep, "falls_osm"),
         "dams": rows(merge_dams(by_kind["dam"], rep), True, rep, "dams"),
-        "rapids": rows(merge_named(named_rapids, rep, "rapids"), False, rep, "rapids"),
+        "rapids": rows(rapids, False, rep, "rapids"),
         "fishways": rows(merge_named(by_kind["fishway"], rep, "fishways"), False, rep, "fishways"),
     }
 
     segs = read_model(src, {b for i in main for b in spans_by[i]})
+    dam_kms: Dict[str, List[int]] = defaultdict(list)
+    for r in tables["dams"]:
+        dam_kms[r[0]].append(r[1])
     reach_rows = []
     cls = Counter()
     for iid in sorted(main):
@@ -620,8 +774,9 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
             km = q_km(max(r.top - m0, 0.0)) if r.cls == "lower" and r.top is not None else None
             if r.cls == "lower" and km is None:
                 cls[f"{fish}: lower, its accessible part off the main stem (no km)"] += 1
-            row += [None if r.cls is None else _REACH[r.cls], km,
-                    None if r.dam_below is None else int(r.dam_below)]
+            below = dam_below(r.cls, km, dam_kms.get(iid, ()))
+            cls[f"{fish}: a dam below the limit"] += below or 0
+            row += [None if r.cls is None else _REACH[r.cls], km, below]
         if row[1] is not None or row[4] is not None:
             reach_rows.append(tuple(row))
     tables["reach"] = reach_rows
@@ -635,5 +790,5 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     return Built(tables=tables, report=report)
 
 
-__all__ = ["LakeParts", "build", "merge_falls", "merge_dams", "merge_named", "reach_class", "rows", "osm_height", "q_km",
+__all__ = ["LakeParts", "Outlets", "build", "dam_below", "not_a_falls", "same_name", "merge_falls", "merge_dams", "merge_named", "reach_class", "rows", "osm_height", "q_km",
            "Feature", "Placed", "Merged", "Reach", "clusters", "shown"]

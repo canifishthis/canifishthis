@@ -35,7 +35,7 @@ def test_osm_height(v, h):
 
 def test_km_and_metres_round_half_up():
     assert [B.q_km(m) for m in (0, 49.9, 50, 149.9, 150, 12345)] == [0, 0, 1, 1, 2, 123]
-    assert [B.q_m(h) for h in (None, 0.4, 0.5, 4.49, 12.5)] == [None, 0, 1, 4, 13]
+    assert [B.q_m(h) for h in (None, 0.2, 0.4, 0.5, 4.49, 12.5)] == [None, 1, 1, 1, 4, 13]     # a stated height: >= 1 m
 
 
 def test_clusters_chain_within_100_m_on_one_line():
@@ -78,6 +78,39 @@ def test_the_same_name_within_1_km_on_one_stream_is_one_falls():
     assert rep["falls: the same name twice within 1 km"] == 1
 
 
+def test_an_unnamed_falls_near_a_named_one_is_that_falls():
+    """Cascade Creek: an unnamed FISS falls of 30 m and OSM's "Cascade Falls" of 30 m, 150 m apart, are one falls."""
+    rep = B.Counter()
+    got = B.merge_falls([_p("fiss", "falls", 6150, height=30.0), _p("osm", "falls", 6000, name="Cascade Falls"),
+                         _p("fiss", "falls", 6350, height=4.0),                        # 350 m: another one
+                         _p("fiss", "falls", 6100, iid="gnis:2", height=8.0)], rep)    # another stream
+    assert [(f.iid, f.pos, f.name, f.height) for f in got] == [
+        ("gnis:1", 6150.0, "Cascade Falls", 30.0), ("gnis:1", 6350.0, None, 4.0), ("gnis:2", 6100.0, None, 8.0)]
+    f = got[0]
+    assert (f.pos_src, f.name_src, f.height_src) == ("fiss", "osm", "fiss") and f.leans_on_osm    # the name is OSM's
+    assert rep["falls: an unnamed falls within 300 m of a named one"] == 1
+    g = B.merge_falls([_p("fwa", "falls", 1000, name="Big Falls"), _p("fiss", "falls", 1250, height=12.0)], B.Counter())
+    assert [(f.pos, f.height, f.leans_on_osm) for f in g] == [(1250.0, 12.0, False)]
+
+
+def test_rapids_one_per_name_and_never_a_falls():
+    m = lambda pos, name, iid="gnis:1": B.Merged(iid, float(pos), name, None, "fwa", "fwa", None)  # noqa: E731
+    rep = B.Counter()
+    r = B.same_name([m(21000, "Horseshoe Falls"), m(21400, "Horseshoe Falls"), m(21900, "HORSESHOE FALLS"),
+                     m(23100, "Horseshoe Falls"), m(21500, "Other Rapids"), m(21000, "Horseshoe Falls", "gnis:2")],
+                    rep, "rapids")
+    assert [(x.iid, x.pos, x.name) for x in r] == [("gnis:1", 21000.0, "Horseshoe Falls"),
+                                                  ("gnis:1", 21500.0, "Other Rapids"),
+                                                  ("gnis:1", 23100.0, "Horseshoe Falls"),
+                                                  ("gnis:2", 21000.0, "Horseshoe Falls")]
+    falls = [m(21300, "Horseshoe Falls"), m(5000, "Other Rapids")]
+    kept = B.not_a_falls(r, falls, rep)
+    assert [(x.iid, x.pos, x.name) for x in kept] == [("gnis:1", 21500.0, "Other Rapids"),
+                                                     ("gnis:1", 23100.0, "Horseshoe Falls"),
+                                                     ("gnis:2", 21000.0, "Horseshoe Falls")]
+    assert rep["rapids: the name of a falls within 1 km"] == 1 and rep["rapids: the same name twice within 1 km"] == 2
+
+
 def test_falls_shown_named_or_5_m():
     m = lambda n, h: B.Merged("i", 0.0, n, h, "fiss", None, None)  # noqa: E731
     assert B.shown(m("A Falls", None)) and B.shown(m(None, 5.0)) and not B.shown(m(None, 4.9)) \
@@ -118,34 +151,41 @@ def test_rows_sorted_none_last_and_one_row_per_key():
 
 
 # ---- reach ----------------------------------------------------------------------------------------------------------
-def _seg(lo, hi, sal, st=None, hydro=False):
-    return (float(lo), float(hi), sal, st, hydro)
+def _seg(lo, hi, sal, st=None):
+    return (float(lo), float(hi), sal, st)
 
 
 def test_reach_classes():
     spans = {100: [(0.0, 1000.0)]}
     rc = lambda segs, fish="salmon": B.reach_class(spans, {100: segs}, fish, 100)  # noqa: E731
-    assert rc([_seg(0, 1000, "INFERRED")]) == B.Reach("whole", None, False)
+    assert rc([_seg(0, 1000, "INFERRED")]) == B.Reach("whole", None)
     assert rc([_seg(0, 960, "OBSERVED"), _seg(960, 1000, "NATURAL_BARRIER")]).cls == "whole"     # 96 %
-    assert rc([_seg(0, 940, "OBSERVED"), _seg(940, 1000, "NATURAL_BARRIER")]) == B.Reach("lower", 940.0, False)
-    assert rc([_seg(0, 1000, "NATURAL_BARRIER")]) == B.Reach("none", None, None)
-    assert rc([_seg(0, 400, "INFERRED"), _seg(400, 1000, None)]) == B.Reach(None, None, None)   # 40 % modelled
+    assert rc([_seg(0, 940, "OBSERVED"), _seg(940, 1000, "NATURAL_BARRIER")]) == B.Reach("lower", 940.0)
+    assert rc([_seg(0, 1000, "NATURAL_BARRIER")]) == B.Reach("none", None)
+    assert rc([_seg(0, 400, "INFERRED"), _seg(400, 1000, None)]) == B.Reach(None, None)   # 40 % modelled
     assert rc([_seg(0, 600, "INFERRED"), _seg(600, 1000, None)]).cls == "whole"                 # 60 %, all access
     assert rc([_seg(0, 1000, "INFERRED", "NATURAL_BARRIER")], "steelhead").cls == "none"
-    assert rc([]) == B.Reach(None, None, None)
+    assert rc([]) == B.Reach(None, None)
 
 
-def test_reach_limit_on_the_main_stem_and_the_dam_below():
+def test_reach_limit_on_the_main_stem():
     spans = {100: [(0.0, 2000.0)], 300: [(0.0, None)]}
-    segs = {100: [_seg(0, 500, "INFERRED"), _seg(500, 1200, "INFERRED", hydro=True), _seg(1200, 2000, "NATURAL_BARRIER")],
+    segs = {100: [_seg(0, 1200, "INFERRED"), _seg(1200, 2000, "NATURAL_BARRIER")],
             300: [_seg(0, 900, "INFERRED"), _seg(900, 3000, "NATURAL_BARRIER")]}
-    r = B.reach_class(spans, segs, "salmon", 100)
-    assert r == B.Reach("lower", 1200.0, False)            # 700 of 2100 accessible m above a hydro dam: under half
-    segs[100][0] = _seg(0, 500, "INFERRED", hydro=True)
-    assert B.reach_class(spans, segs, "salmon", 100).dam_below is True
+    assert B.reach_class(spans, segs, "salmon", 100) == B.Reach("lower", 1200.0)
     # the accessible part only on another line: lower, no top on the main stem
     segs = {100: [_seg(0, 2000, "NATURAL_BARRIER")], 300: [_seg(0, 3000, "INFERRED")]}
-    assert B.reach_class(spans, segs, "salmon", 100) == B.Reach("lower", None, False)
+    assert B.reach_class(spans, segs, "salmon", 100) == B.Reach("lower", None)
+
+
+def test_a_dam_below_the_limit():
+    """Capilano: the model's limit at 32.5 km, Cleveland Dam at 6.1 km (the model counts natural barriers only)."""
+    assert B.dam_below("lower", 325, [61]) == 1
+    assert B.dam_below("lower", 61, [61]) == 1 and B.dam_below("lower", 60, [61]) == 0
+    assert B.dam_below("lower", 325, []) == 0
+    assert B.dam_below("whole", None, [900]) == 1 and B.dam_below("whole", None, []) == 0   # the limit is the top
+    assert B.dam_below("lower", None, [1]) is None                     # a limit off the main stem: no km to compare
+    assert B.dam_below("none", None, [1]) is None and B.dam_below(None, None, [1]) is None
 
 
 # ---- the network: snap, km from the mouth ---------------------------------------------------------------------------
@@ -165,10 +205,12 @@ def _streams_gpkg(path, lines):
 
 
 #: a river (line 100, west to east from x=0), a side line 300 leaving it at x=2000 and running north, an unnamed
-#: line 400 joining it at x=3000 from the south (no water owns it); the river runs through lake 55 from 3200 to 3400
+#: line 400 joining it at x=3000 from the south (no water owns it); the river runs through lake 55 from 3200 to 3400,
+#: and Trib Creek (line 500) flows into the lake from the north, its first 100 m inside it
 NETWORK = [(100, 0, [(0, 0), (2000, 0)], 20, 100), (100, 2000, [(2000, 0), (3200, 0)], 15, 100),
            (100, 3200, [(3200, 0), (3400, 0)], 15, 100, 55), (100, 3400, [(3400, 0), (5000, 0)], 15, 100),
-           (300, 0, [(2000, 0), (2000, 1500)], 3, 300), (400, 0, [(3000, -10), (3000, -900)], 1, 400)]
+           (300, 0, [(2000, 0), (2000, 1500)], 3, 300), (400, 0, [(3000, -10), (3000, -900)], 1, 400),
+           (500, 0, [(3300, 0), (3300, 100)], 1, 500, 55), (500, 100, [(3300, 100), (3300, 800)], 1, 500)]
 
 
 def _ix(tmp_path, items, handles):
@@ -181,8 +223,9 @@ def _ix(tmp_path, items, handles):
 
 RIVER = [{"id": "gnis:1", "name": "Big River", "kind": "stream", "section_ids": ["100:500", "300:0"]},
          {"id": "gnis:9", "name": "Below", "kind": "stream", "section_ids": ["100:0"]},
-         {"id": "wbk:55", "name": "Mid Lake", "kind": "lake", "section_ids": ["lake:55"], "ref_ids": ["wbk:55"]}]
-HANDLES = ["100:0", "100:500", "300:0"]
+         {"id": "wbk:55", "name": "Mid Lake", "kind": "lake", "section_ids": ["lake:55"], "ref_ids": ["wbk:55"]},
+         {"id": "gnis:5", "name": "Trib Creek", "kind": "stream", "section_ids": ["500:100"]}]
+HANDLES = ["100:0", "100:500", "300:0", "500:100"]
 
 
 def test_snap_within_100_m(tmp_path):
@@ -204,6 +247,16 @@ def test_lake_parts_of_a_line():
     lp = B.LakeParts({100: [seg(0, 500, None), seg(500, 200, 55), seg(700, 300, 66)]}, [55])
     assert [lp(100, m) for m in (499.9, 500, 650, 699.9, 700, 800)] == [False, True, True, True, False, False]
     assert not lp(200, 600)
+
+
+def test_a_lakes_outflows():
+    from pipeline.atlas.water_facts.streams_lines import Line
+    seg = lambda blk, drm, ln, wbk: Line(blk, None, drm, ln, 1000, 3, 5, wbk, blk, None, None)  # noqa: E731
+    lp = B.LakeParts({100: [seg(100, 0, 500, None), seg(100, 500, 200, 55), seg(100, 700, 100, 55),
+                            seg(100, 800, 300, 66), seg(100, 1100, 50, None)],
+                      200: [seg(200, 0, 100, 55), seg(200, 100, 900, None)]}, [55, 66])
+    # lake 55 leaves at 500; lake 66, upstream of it on the line, leaves straight into it at 800; inflow 200: none
+    assert lp.outlets() == [(100, 500.0), (100, 800.0)]
 
 
 def test_km_from_the_mouth_along_the_water(tmp_path):
@@ -238,7 +291,7 @@ def _world(tmp_path):
         {"FISH_OBSTACLE_POINT_ID": 5, "OBSTACLE_NAME": "Falls", "HEIGHT": 6.0, "SURVEY_DATE": None,
          "geometry": Point(3000, -500)},                                         # on line 400: no water
         {"FISH_OBSTACLE_POINT_ID": 6, "OBSTACLE_NAME": "Falls", "HEIGHT": 9.0, "SURVEY_DATE": None,
-         "geometry": Point(3300, 10)},                                           # in the lake on the river's line
+         "geometry": Point(3250, 10)},                                           # in the lake on the river's line
     ], crs=3005).to_file(ob, layer="fiss", driver="GPKG", engine="pyogrio")
     gpd.GeoDataFrame([
         {"WRIS_DP_SYSID": 1, "DAM_FILE_NUMBER": "D1", "DAM_NAME": "Big Dam", "DAM_HEIGHT": 25.0,
@@ -247,6 +300,14 @@ def _world(tmp_path):
         {"WRIS_DP_SYSID": 2, "DAM_FILE_NUMBER": "D2", "DAM_NAME": "Saddle", "DAM_HEIGHT": 5.0,
          "DAM_OPERATION_CODE": "Active", "DAM_FUNCTION": "Saddle", "COMMISSIONED_YEAR": 1960.0,
          "geometry": LineString([(4800, -50), (4800, 50)])},
+        # its crest in the lake, beside the inflow's line: the dam of the river leaving the lake, at the outflow
+        {"WRIS_DP_SYSID": 3, "DAM_FILE_NUMBER": "D3", "DAM_NAME": "Lake Dam", "DAM_HEIGHT": 0.3,
+         "DAM_OPERATION_CODE": "Active", "DAM_FUNCTION": "Main", "COMMISSIONED_YEAR": 1960.0,
+         "geometry": LineString([(3300, 40), (3310, 40)])},
+        # no line within 100 m of its crest; the lake's outflow 180 m from it
+        {"WRIS_DP_SYSID": 4, "DAM_FILE_NUMBER": "D4", "DAM_NAME": "Far Dam", "DAM_HEIGHT": None,
+         "DAM_OPERATION_CODE": "Active", "DAM_FUNCTION": "Main", "COMMISSIONED_YEAR": 1960.0,
+         "geometry": LineString([(3100, 180), (3200, 180)])},
     ], crs=3005).to_file(ob, layer="dams", driver="GPKG", engine="pyogrio")
     obs = tmp_path / "obstructions.gpkg"
     gpd.GeoDataFrame([
@@ -260,6 +321,8 @@ def _world(tmp_path):
          "ROUTE_MEASURE": 2600.0, "geometry": Point(2600, 0)},
         {"OBSTRUCTION_ID": 15, "OBSTRUCTION_TYPE": "Falls", "GNIS_NAME": "Low Falls", "BLUE_LINE_KEY": 100,
          "ROUTE_MEASURE": 200.0, "geometry": Point(200, 0)},                     # below the mouth: the water below
+        {"OBSTRUCTION_ID": 16, "OBSTRUCTION_TYPE": "Rapids", "GNIS_NAME": "Big Falls", "BLUE_LINE_KEY": 100,
+         "ROUTE_MEASURE": 1700.0, "geometry": Point(1700, 0)},                   # the falls' name 170 m on: the falls
     ], crs=3005).to_file(obs, layer="fwa_obstructions", driver="GPKG", engine="pyogrio")
     from pyproj import Transformer
     to_ll = Transformer.from_crs(3005, 4326, always_xy=True)
@@ -294,17 +357,20 @@ def test_build_end_to_end(tmp_path):
     # FISS 12 m at 1500 + the FWA name at 1530, on line 100 from the mouth at 500; Low Falls is the water below's
     assert t["falls"] == [("gnis:1", 10, "Big Falls", 12), ("gnis:9", 2, "Low Falls", None)]
     assert t["falls_osm"] == [("gnis:1", 30, "Osm Falls", None)]
-    assert t["dams"] == [("gnis:1", 41, "Big Dam", 25)]                    # 4600 - 500
+    # the two lake dams at the outflow (3200 - 500, on the river leaving the lake, never on the inflow); 0.3 m is 1 m
+    assert t["dams"] == [("gnis:1", 27, "Far Dam", None), ("gnis:1", 27, "Lake Dam", 1), ("gnis:1", 41, "Big Dam", 25)]
     assert t["rapids"] == [("gnis:1", 19, "Hell Rapids")]                  # side line: 1500 + 400
     assert t["fishways"] == [("gnis:1", 42, "Big Dam Fishway")]
     # salmon to the falls (1530 - 500 = 1.0 km); steelhead everywhere
-    assert t["reach"] == [("gnis:1", 2, 10, 0, 1, None, 0), ("gnis:9", 1, None, 0, 1, None, 0)]
+    # salmon's limit (1.0 km) below every dam: 0; steelhead's whole stream holds the dams: 1
+    assert t["reach"] == [("gnis:1", 2, 10, 0, 1, None, 1), ("gnis:9", 1, None, 0, 1, None, 0)]
     for name, rows in t.items():
         assert S.check_rows(S.TABLE[name], rows, ix.kind) == [], name
     r = b.report
     assert r["fiss falls: on a line no water owns there"] == 1 and r["fiss: not an obstacle the map keeps"] == 1
     assert r["fwa rapids: placed on a side line of its water"] == 1
     assert r["fiss falls: in a lake on its stream's line"] == 1
+    assert r["rapids: the name of a falls within 1 km"] == 1
     assert r["fwa: Sinkhole"] == 1 and r["rapids: unnamed"] == 1 and r["wris: not a standing main dam"] == 1
     assert r["dams: an unnamed dam within 600 m of a WRIS dam"] == 1
     assert r["falls: not shown (unnamed, under 5 m or no height)"] == 1

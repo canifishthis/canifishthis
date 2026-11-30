@@ -110,6 +110,28 @@ class Snapper:
         return out
 
 
+    def points_at(self, places: Iterable[Tuple[int, float]]) -> Dict[Tuple[int, float], Tuple[float, float]]:
+        """{(blk, m): (x, y)} where a segment of line blk starts at measure m (within 0.5 m): its first vertex. One
+        pass over the layer."""
+        want: Dict[int, List[float]] = {}
+        for blk, m in places:
+            want.setdefault(int(blk), []).append(float(m))
+        if not want:
+            return {}
+        out: Dict[Tuple[int, float], Tuple[float, float]] = {}
+        q = (f"select BLUE_LINE_KEY, DOWNSTREAM_ROUTE_MEASURE, geom from \"{self.layer}\" "
+             f"where BLUE_LINE_KEY in ({','.join(str(b) for b in sorted(want))}) order by fid")
+        for blk, drm, blob in self.con.execute(q):
+            if blob is None or drm is None:
+                continue
+            for m in want[int(blk)]:
+                if abs(float(drm) - m) <= 0.5 and (int(blk), m) not in out:
+                    c = shapely.get_coordinates(shapely.from_wkb(gpkg_wkb(blob)))
+                    if len(c):
+                        out[(int(blk), m)] = (float(c[0][0]), float(c[0][1]))
+        return out
+
+
 class Stems:
     """Each stream item's main stem and mouth, and any point's distance from that mouth along the water."""
 
