@@ -1,0 +1,18 @@
+{
+  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "spdx": "CC-BY-NC-SA-4.0",
+    "attribution": "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "publisher": "Canadian Wildlife Federation",
+    "source": "https://cabd-web.azurewebsites.net",
+    "applies_to": "every fishway of the file"
+  },
+  "layers": {
+    "fishways": {
+      "date": "2026-11-30",
+      "basis": "the CABD API https://cabd-web.azurewebsites.net/cabd-api/features/fishways?filter=province_territory_code:eq:bc, the fetch day (data_version {'fishways': '1.1'})",
+      "rows": 74
+    }
+  }
+}

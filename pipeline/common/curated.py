@@ -661,6 +661,9 @@ class Generated(_Tree):
     bundle: Annotated[Path, At("bundle")]
     #: A deliverable: the tiles stage's output (`pipeline.deliver.tiles`).
     tiles: Annotated[Path, At("tiles")]
+    #: (T1332) The facts stage's sidecar (`pipeline.atlas.water_facts`): the fetched per-water sources linked to the
+    #: atlas's waters, one directory per atlas build (`water_facts.sqlite`, `report.json`); the deliver step packs it.
+    water_facts: Annotated[Path, At("water_facts")]
     #: The added-streams review artifacts (`pipeline.atlas.waters.added_streams`): the mapcheck / verify_map html, the
     #: demo gpkg, the OSM candidates.
     added_streams: Annotated[Path, At("added_streams")]
@@ -829,6 +832,30 @@ class Source(BaseModel):
     dams: Annotated[Path, At("bc/dams.gpkg")]
     #: PSCIS stream-crossing assessments (PSCIS_ASSESSMENT_SVW; Access Only on its record, OGL-BC by the owner's Q165).
     pscis_crossings: Annotated[Path, At("bc/pscis_crossings.gpkg")]
+    #: (T1332) Known BC Fish Observations, whole (FISS_FISH_OBSRVTN_PNT_SP, ~382k points): the columns the species table
+    #: reads, `fish_observations`.
+    fish_observations: Annotated[Path, At("bc/fish_observations.gpkg")]
+    #: (T1332) Lake Inventory Surveys (FISS_LAKE_SURVEYS_SVW): depths, Secchi, shoal, elevation, report link.
+    lake_surveys: Annotated[Path, At("bc/lake_surveys.gpkg")]
+    #: (T1332) Recreation Sites and Trails BC points (FTEN_REC_SITE_POINTS_SVW), WITHOUT the operator name and phone
+    #: fields: a person's contact details never enter the repo.
+    rec_sites: Annotated[Path, At("bc/rec_sites.gpkg")]
+    #: (T1332) FWA obstructions (falls, rapids, dams; FWA_OBSTRUCTIONS_SP) with their own blue line and route measure.
+    fwa_obstructions: Annotated[Path, At("bc/fwa_obstructions.gpkg")]
+    #: (T1332) The BC Parks API, keyed by endpoint (facilities, activities, camping types, protected areas); a JSON of
+    #: no layer. Fetched at build time only: the app never calls it.
+    parks_api: Annotated[Path, At("bc/parks_api.json")]
+    #: (T1332) An Overpass snapshot of B.C.'s slipways, piers, fishing platforms, marinas, campsites and waterfalls, every
+    #: tag, the answer as returned (a JSON of no layer).
+    access_points: Annotated[Path, At("osm/access_points.json")]
+    #: (T1332) The Canadian Aquatic Barriers Database's B.C. fishways (GeoJSON; CC BY-NC-SA 4.0, publisher the Canadian
+    #: Wildlife Federation).
+    fishways: Annotated[Path, At("cabd/fishways.json")]
+    #: (T1332) Weller et al. 2023, modelled stream thermalscapes (CC0, Zenodo 8048298), zipped, read in place.
+    thermalscapes: Annotated[Path, At("zenodo/thermalscapes.gdb.zip")]
+    #: (T1332) The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store), a file of its
+    #: own where `regs.steelhead.known_waters` also reads it; its layer is `model_access`, outside the layout.
+    habitat_access: Annotated[Path, At("steelhead/freshwater_fish_habitat_accessibility_MODEL.gpkg")]
     #: OpenStreetMap boundary=aboriginal_lands (Overpass).
     aboriginal_lands: Annotated[Path, At("osm/aboriginal_lands.gpkg")]
     #: OpenStreetMap land the public may not enter, or only with a permit (Overpass).
@@ -853,6 +880,7 @@ SOURCE_LAYERS = {
     **{layer: layer for layer in ("provincial_parks", "national_parks", "historic_sites", "wildlife_management_areas",
                                   "wildlife_management_units", "bathymetry_sheet_footprints",
                                   "fishery_management_areas", "fiss_obstacles", "dams", "pscis_crossings",
+                                  "fish_observations", "lake_surveys", "rec_sites", "fwa_obstructions",
                                   "aboriginal_lands", "restricted_access_areas", "waterfalls", "parcels_by_owner_type",
                                   "tidal_boundary")},
 }
@@ -1331,7 +1359,7 @@ def _load_generated_under(config: Path | None, root: Path) -> Generated:
 
 #: what `make_generated_root` never copies: the build products (gigabytes each; one atlas build is 10 GB) and the run-timing
 #: base. A sandbox that needs a build names the one it serves (`CURATION_BUILD`, `vintage.Target`).
-BUILD_PRODUCTS = ("atlas", "reaches", "bundle", "tiles", "side", "runtiming")
+BUILD_PRODUCTS = ("atlas", "reaches", "bundle", "tiles", "water_facts", "side", "runtiming")
 
 
 def _generated_names(block: dict, at: str = "") -> list[str]:

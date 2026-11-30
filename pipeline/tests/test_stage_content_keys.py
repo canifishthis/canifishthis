@@ -42,11 +42,17 @@ SCRATCH = REPO_ROOT / ".test-scratch"
 #: build stage -> its production module and sub-command (`build.commands`; the atlas is started by hand, rule 17)
 STAGE_MODULES = {"atlas": ("pipeline.atlas.build",), "clim": ("pipeline.gauges.feed.climatology",),
                  "reach": ("pipeline.atlas.reach.cli",), "tiles": ("pipeline.deliver.tiles",),
-                 "deliver": ("pipeline.deliver", "all")}
+                 "facts": ("pipeline.atlas.water_facts",), "deliver": ("pipeline.deliver", "all")}
 #: stages the guard leaves out, and why
 NOT_GUARDED = {"inseason": "made only when missing (`build.MADE_WHEN_MISSING`), never rerun by its key"}
+#: (T1332) stages that read NO curated file at all: the trace must stay empty for them (a curated read appearing fails
+#: here, and must become a part of its key, `build.curated_parts`)
+NO_CURATED_READS = {"facts": "the water facts read the atlas and the fetched sources only (`atlas.water_facts`)"}
 #: the mini chain's stages (`mini_release.stage_commands`) that are no build stage
-NOT_A_STAGE = {"check_curated": "the preflight's audit (`build.preflight`), in the `pipeline build` process"}
+NOT_A_STAGE = {"check_curated": "the preflight's audit (`build.preflight`), in the `pipeline build` process",
+               "facts_invented": "(T1332) the invented world's facts sidecar, written from a fixture through the runner's "
+                                 "`write`: the mini has no fetched sources, so the `facts` stage's builders never run "
+                                 "there (the stage is held by its own flag parse and `NO_CURATED_READS`)"}
 
 #: SITES THAT REACH A CURATED LEAF BY A COMPUTED NAME: {(module, function): what that leaf is and what keys it}
 DYNAMIC = {
@@ -96,7 +102,8 @@ def _leaves(trace: SC.Trace) -> set[str]:
 
 def _mini_stages() -> dict[str, tuple[str, ...]]:
     from pipeline.deliver.__main__ import CACHED_STEPS
-    return {"atlas": ("atlas",), "reach": ("reach",), "tiles": ("tiles",), "deliver": (*CACHED_STEPS, "lake_facts", "release")}
+    return {"atlas": ("atlas",), "reach": ("reach",), "tiles": ("tiles",), "deliver": (*CACHED_STEPS, "lake_facts", "water_facts",
+                                                                                          "release")}
 
 
 @pytest.fixture(scope="module")
@@ -132,7 +139,7 @@ def covered() -> dict[str, set[str]]:
     root = _cover_tree()
     try:
         own: dict[str, set[str]] = {}
-        for st in ("clim", "reach", "tiles", "deliver"):
+        for st in ("clim", "reach", "tiles", "facts", "deliver"):
             tr = root / f"trace-{st}"
             got = subprocess.run([PY, "-c", COVER, st], check=True, cwd=REPO_ROOT, capture_output=True, text=True,
                                  env=_env(CURATED_ROOT=str(root), PIPELINE_TRACE=str(tr)))
@@ -217,6 +224,9 @@ def test_every_stage_is_guarded():
 @pytest.mark.parametrize("stage", sorted(STAGE_MODULES))
 def test_net1_every_curated_file_a_stage_records_reading_is_content_keyed(runs, covered, stage):
     read = set().union(*(_leaves(t) for t in runs[stage]))
+    if stage in NO_CURATED_READS:
+        assert not read, f"{stage} reads curated file(s) {sorted(read)}: {NO_CURATED_READS[stage]} — key them"
+        return
     assert read, f"{stage} recorded no curated read: the trace is broken"
     loose = sorted(read - covered[stage] - set(_exempt(stage)))
     assert not loose, (f"{stage} reads curated file(s) whose CONTENT is in no part of its key: {loose} — add each to "

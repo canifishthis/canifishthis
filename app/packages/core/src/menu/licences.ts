@@ -22,6 +22,9 @@ export const LICENCES = {
   canadaTerms: { label: "Government of Canada terms and conditions (non-commercial reproduction)",
                  url: "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm" },
   ccBy: { label: "Creative Commons Attribution 4.0 (CC BY 4.0)", url: "https://creativecommons.org/licenses/by/4.0/" },
+  cc0: { label: "Creative Commons Zero (CC0 1.0)", url: "https://creativecommons.org/publicdomain/zero/1.0/" },
+  ccBySaNc: { label: "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)",
+              url: "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
   esri: { label: "Esri Master Agreement / World Imagery terms of use",
           url: "https://www.esri.com/en-us/legal/terms/full-master-agreement" },
   permission: { label: "Used with the publisher's written permission", url: null },
@@ -155,6 +158,8 @@ export function permissionTerms(r: PermissionRecord): { licence: LicenceKey; wor
 }
 
 const OGL_BC_WORDS = "Contains information licensed under the Open Government Licence – British Columbia.";
+/** (T1332) the water facts' credits, word for word as `pipeline/atlas/water_facts/schema.py` SOURCES `credit` says */
+const OGL_BC_CREDIT = "Contains information licensed under the Open Government Licence – British Columbia";
 const OGL_CA_WORDS = "Contains information licensed under the Open Government Licence – Canada.";
 
 /**
@@ -216,6 +221,35 @@ export const LICENCE_ROWS: readonly LicenceRow[] = [
   { k: "obstacles", name: "Fish obstacles: FISS, WRIS dams, PSCIS crossings", from: "Province of British Columbia",
     shows: "Falls, dams and culverts (the Fish obstacles layer).", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://catalogue.data.gov.bc.ca" },
+  // (T1332) the water facts: each source's credit as schema.SOURCES says it; OpenStreetMap's is the "osm" row above
+  { k: "fishobs", name: "Known BC Fish Observations and BC Fish Distributions", from: "Province of British Columbia",
+    shows: "Which fish have been seen in a water, and when.", licence: "oglBc",
+    wording: `${OGL_BC_CREDIT}: Known BC Fish Observations and BC Fish Distributions`,
+    url: "https://catalogue.data.gov.bc.ca" },
+  { k: "lakesurveys", name: "Lake Inventory Surveys (FISS)", from: "Province of British Columbia",
+    shows: "A lake's depth, water clarity, shoal share and survey report.", licence: "oglBc",
+    wording: `${OGL_BC_CREDIT}: Lake Inventory Surveys (FISS)`, url: "https://catalogue.data.gov.bc.ca" },
+  { k: "recsites", name: "Recreation Sites and Trails BC", from: "Province of British Columbia",
+    shows: "Launches, roads in, campsites and docks at a water.", licence: "oglBc",
+    wording: `${OGL_BC_CREDIT}: Recreation Sites and Trails BC`, url: "https://catalogue.data.gov.bc.ca" },
+  { k: "bcparks", name: "BC Parks", from: "Province of British Columbia",
+    shows: "Whether a park campground stands at a water.", licence: "oglBc",
+    wording: `${OGL_BC_CREDIT}: BC Parks`, url: "https://bcparks.api.gov.bc.ca" },
+  { k: "fwaobstructions", name: "Freshwater Atlas Obstructions", from: "Province of British Columbia",
+    shows: "Falls, rapids and dams along a stream.", licence: "oglBc",
+    wording: `${OGL_BC_CREDIT}: Freshwater Atlas Obstructions`, url: "https://catalogue.data.gov.bc.ca" },
+  { k: "habitataccess", name: "Freshwater fish habitat accessibility model", from: "Province of British Columbia",
+    shows: "How far up a stream salmon and steelhead are modelled to reach.", licence: "oglBc",
+    wording: `${OGL_BC_CREDIT}: Freshwater fish habitat accessibility model (Province of B.C.)`,
+    url: "https://catalogue.data.gov.bc.ca" },
+  { k: "thermalscapes", name: "Stream thermalscapes", from: "Weller, J.D. et al. (2023)",
+    shows: "A stream's modelled August water temperature.", licence: "cc0",
+    wording: "Stream thermalscapes: Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298",
+    url: "https://doi.org/10.5281/zenodo.8048298" },
+  { k: "cabd", name: "Canadian Aquatic Barriers Database", from: "Canadian Wildlife Federation",
+    shows: "Fishways on a stream (not a complete list).", licence: "ccBySaNc",
+    wording: "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)",
+    url: "https://aquaticbarriers.ca" },
   { k: "stocking", name: "Fish stocking records", from: "Province of British Columbia (Fisheries Inventory)",
     shows: "Stocked lakes.", licence: "oglBc", wording: OGL_BC_WORDS,
     url: "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information" },

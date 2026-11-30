@@ -222,7 +222,7 @@ def record_layer_day(cfg: dict, osm_day: "str | None" = None) -> None:
 
 
 def fetch_wfs_paginated(
-    short_name, type_name, gpkg_path, temp_dir, sort_field="OBJECTID"
+    short_name, type_name, gpkg_path, temp_dir, sort_field="OBJECTID", property_names=None
 ):
     print(f"\n[WFS] Fetching: {short_name} ({type_name})")
     start_index = 0
@@ -241,6 +241,9 @@ def fetch_wfs_paginated(
             "startIndex": start_index,
             "sortBy": sort_field,
         }
+        if property_names:
+            # T1332: ask only for the named columns (a source that must not carry some, e.g. a tenure operator's phone)
+            params["propertyName"] = ",".join(property_names)
         url = f"https://openmaps.gov.bc.ca/geo/pub/ows?{urllib.parse.urlencode(params)}"
         try:
             chunk = gpd.read_file(url)
@@ -1542,6 +1545,198 @@ def fetch_parsing_backup():
     subprocess.run([sys.executable, "-m", "pipeline.tools.source_pins", "fetch"], check=True)
 
 
+# ==========================================
+# T1332 WATER FACTS: the sources the Info tab's facts are made from. Each is one file at its entry's `dest` (T1333: one
+# file per dataset, a folder per publisher and licence), written to `<dest>.tmp` and renamed (a failed fetch leaves the
+# old file), refused when empty or partial, and recorded in its `<stem>.source.json` with the file's `_licence`.
+# `pipeline.atlas.water_facts.schema.SOURCES` links each to its `Source` field.
+# ==========================================
+
+
+def _md5_file(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.md5()  # noqa: S324 - Zenodo publishes md5 checksums; this only compares against them
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 22), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _today() -> str:
+    import datetime
+
+    return datetime.date.today().isoformat()
+
+
+def _record_plain(dest: Path, day: str, basis: str, rows: "int | None", licence_rec: dict) -> None:
+    """(T1333) The sidecar of a plain file (a JSON, a zip): one record keyed by the file's own stem, with its day, its
+    basis (where it came from), its row count when it has rows, and the file's `_licence`."""
+    source_dates.record(dest, Path(dest).name.split(".")[0], day, basis, rows=rows, licence=licence_rec)
+
+
+def _write_json_atomic(dest: Path, doc) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".tmp")
+    tmp.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
+    os.replace(tmp, dest)
+
+
+def _get_json(url: str, what: str, timeout: int = 120, retries: int = 3) -> dict:
+    """GET a JSON answer with the repo's User-Agent, retrying a transient server error; anything else raises."""
+    last: "Exception | None" = None
+    for attempt in range(1, retries + 1):
+        req = urllib.request.Request(url, headers={"User-Agent": _DOWNLOAD_USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            last = e
+            transient = (e.code in (429, 500, 502, 503, 504)) if isinstance(e, urllib.error.HTTPError) else \
+                isinstance(e, (urllib.error.URLError, TimeoutError))
+            if attempt < retries and transient:
+                time.sleep(5 * attempt)
+                continue
+            break
+    raise RuntimeError(f"{what}: fetch failed: {last}") from last
+
+
+_BCPARKS_API = "https://bcparks.api.gov.bc.ca/api/"
+# The BC Parks API (OGL-BC; terms https://bcparks.api.gov.bc.ca/ "API Terms of Use": credit the source). Build time
+# only: the app never calls it. (endpoint, the relation the row names, that relation's name field)
+_BCPARKS_LISTS = (("park-facilities", "facilityType", "facilityName"),
+                  ("park-activities", "activityType", "activityName"),
+                  ("park-camping-types", "campingType", "campingTypeName"))
+
+
+def _bcparks_pages(endpoint: str, params: dict) -> list:
+    rows: list = []
+    page = 1
+    while True:
+        q = {**params, "pagination[page]": page, "pagination[pageSize]": 100}
+        doc = _get_json(_BCPARKS_API + endpoint + "?" + urllib.parse.urlencode(q), f"BC Parks {endpoint} p{page}")
+        rows += doc["data"]
+        if page >= doc["meta"]["pagination"]["pageCount"]:
+            break
+        page += 1
+        time.sleep(0.3)
+    return rows
+
+
+def fetch_parks_api(name: str, dest: Path, licence_rec: dict) -> None:
+    """The BC Parks API: protected areas, and their facilities, activities and camping types, in one JSON file keyed by
+    endpoint name, each value that endpoint's list as the API returns it."""
+    print(f"\n[BC Parks API] {name}")
+    pa = {"populate[protectedArea][fields][0]": "orcs", "populate[protectedArea][fields][1]": "protectedAreaName"}
+    doc: dict = {}
+    for endpoint, rel, rel_name in _BCPARKS_LISTS:
+        params = {**pa, f"populate[{rel}][fields][0]": rel_name, "fields[0]": "name", "fields[1]": "isActive",
+                  "fields[2]": "description"}
+        doc[endpoint] = rows = _bcparks_pages(endpoint, params)
+        _require_rows(len(rows), f"BC Parks {endpoint}")
+    doc["protected-areas"] = rows = _bcparks_pages(
+        "protected-areas", {"fields[0]": "orcs", "fields[1]": "protectedAreaName", "fields[2]": "latitude",
+                            "fields[3]": "longitude", "fields[4]": "type", "fields[5]": "url"})
+    _require_rows(len(rows), "BC Parks protected-areas")
+    _write_json_atomic(dest, doc)
+    _record_plain(dest, _today(), f"the BC Parks API {_BCPARKS_API}, the fetch day "
+                  f"({', '.join(f'{k} {len(v)}' for k, v in doc.items())})", sum(len(v) for v in doc.values()),
+                  licence_rec)
+
+
+_OSM_ACCESS_QUERY = """[out:json][timeout:300];
+area["ISO3166-2"="CA-BC"]["admin_level"="4"]->.bc;
+(
+  nwr["leisure"="slipway"](area.bc);
+  nwr["man_made"="pier"](area.bc);
+  nwr["leisure"="fishing"](area.bc);
+  nwr["leisure"="marina"](area.bc);
+  nwr["tourism"="camp_site"](area.bc);
+  nwr["waterway"="waterfall"](area.bc);
+);
+out tags center;"""
+
+
+def fetch_access_points(name: str, dest: Path, licence_rec: dict) -> None:
+    """An Overpass snapshot of B.C.'s slipways, piers, fishing platforms, marinas, campsites and waterfalls: every tag,
+    way / relation centres. Kept whole (Overpass `osm3s` header and all) so the base day travels with it."""
+    print(f"\n[Overpass] {name}")
+    raw = _overpass_query(_OSM_ACCESS_QUERY, name, timeout=400)
+    _require_rows(len(raw["elements"]), name)
+    day = _osm_base_day(raw)
+    _write_json_atomic(dest, raw)
+    _record_plain(dest, day, "OpenStreetMap via Overpass, osm3s.timestamp_osm_base", len(raw["elements"]), licence_rec)
+
+
+_CABD_API = "https://cabd-web.azurewebsites.net/cabd-api/features/fishways?filter=province_territory_code:eq:bc"
+
+
+def fetch_fishways(name: str, dest: Path, licence_rec: dict) -> None:
+    """The Canadian Aquatic Barriers Database's B.C. fishways (GeoJSON), one file."""
+    print(f"\n[CABD API] {name}")
+    doc = _get_json(_CABD_API + "&filterop=and&format=geojson", name)
+    feats = doc.get("features")
+    if doc.get("type") != "FeatureCollection" or not isinstance(feats, list):
+        raise RuntimeError(f"{name}: not a GeoJSON FeatureCollection")
+    _require_rows(len(feats), name)
+    _write_json_atomic(dest, doc)
+    version = (doc.get("metadata") or {}).get("data_version")
+    _record_plain(dest, _today(), f"the CABD API {_CABD_API}, the fetch day (data_version {version})", len(feats),
+                  licence_rec)
+
+
+def fetch_zenodo_file(name: str, record: str, fname: str, dest: Path, licence_rec: dict) -> None:
+    """One file of a Zenodo record, verified against the md5 the record publishes. A file already in place is KEPT when
+    its md5 matches (the streams lane's copy was placed by hand); a wrong one is never silently kept."""
+    print(f"\n[Zenodo] {name}: record {record} / {fname}")
+    meta = _get_json(f"https://zenodo.org/api/records/{record}", name)
+    entry = next((f for f in meta["files"] if f["key"] == fname), None)
+    if entry is None:
+        raise RuntimeError(f"{name}: Zenodo record {record} has no file {fname!r}")
+    algo, _, want = entry["checksum"].partition(":")
+    if algo != "md5":
+        raise RuntimeError(f"{name}: Zenodo states a {algo!r} checksum, expected md5")
+    url = entry["links"]["self"]
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        if _md5_file(dest) != want:
+            raise RuntimeError(f"{name}: {dest} exists but its md5 is not Zenodo's {want} — delete it to re-download")
+        print(f"  {dest.name} already present, md5 {want} verified — skipping download")
+    else:
+        tmp = dest.with_name(dest.name + ".tmp")
+        _download_with_progress(url, tmp, desc=dest.name)
+        if _md5_file(tmp) != want:
+            tmp.unlink()
+            raise RuntimeError(f"{name}: downloaded {fname} does not match Zenodo's md5 {want}")
+        os.replace(tmp, dest)
+    _record_plain(dest, str(meta["metadata"]["publication_date"]),
+                  f"Zenodo record {record} ({meta.get('doi')}) {fname}, md5 {want}, the publication date", None,
+                  licence_rec)
+
+
+def fetch_zip_member(name: str, url: str, dest: Path, licence_rec: dict, layer: "str | None" = None) -> None:
+    """A big GeoPackage the Province serves zipped: download, extract the one member named like `dest`, rename into
+    place, delete the zip. SKIPPED when `dest` is already there (6.7 GB; like `fetch_r2_file`); its record is written
+    when it has none."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not (dest.exists() and dest.stat().st_size > 0)
+    if fresh:
+        print(f"\n[{name}] downloading {url}")
+        z = dest.with_name(dest.name + ".zip.tmp")
+        _download_with_progress(url, z, desc=z.name)
+        tmp = dest.with_name(dest.name + ".tmp")
+        with zipfile.ZipFile(z) as zf:
+            with zf.open(dest.name) as src, open(tmp, "wb") as out:
+                shutil.copyfileobj(src, out, 1 << 22)
+        z.unlink()
+        os.replace(tmp, dest)
+    else:
+        print(f"\n[{name}] {dest.name} already present — skipping download")
+    if fresh or not source_dates.read(dest):
+        _record_plain(dest, _http_day(url, "Last-Modified"), f"the Province's download {url} Last-Modified",
+                      None if layer is None else _layer_rows(dest, layer), licence_rec)
+
+
 #: The GeoPackage-writing types: each entry names the file it writes (`dest`, a `SOURCE` field) and the layer in it
 #: (`layer`, a `SOURCE_LAYERS` name). The other types write one plain file or folder at `dest`.
 GPKG_TYPES = ("WFS", "PARCEL_FABRIC", "FWA_GDB", "FWA_STREAMS", "R2_GPKG", "OVERPASS_ABORIGINAL",
@@ -1676,6 +1871,63 @@ def datasets() -> dict:
         "historic_sites": {"type": "WFS", "source": "WHSE_HUMAN_CULTURAL_ECONOMIC.HIST_HISTORIC_ENVIRONMNT_PA_SV",
                            "dest": SOURCE.historic_sites, "layer": "historic_sites",
                            "licence": _bc("historic_places_public_view", "the `historic_sites` layer")},
+        # ---- T1332 WATER FACTS: the Info tab's sources (`pipeline.atlas.water_facts.schema.SOURCES` links each). ----
+        # Known BC Fish Observations, whole (~382k points), the columns the species table reads.
+        "fish_observations": {"type": "WFS", "source": "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP",
+                              "dest": SOURCE.fish_observations, "layer": "fish_observations",
+                              "fields": ["FISH_OBSERVATION_POINT_ID", "WBODY_ID", "SPECIES_CODE", "POINT_TYPE_CODE",
+                                         "OBSERVATION_DATE", "AGENCY_NAME", "SOURCE", "ACTIVITY_CODE",
+                                         "LIFE_STAGE_CODE", "SPECIES_NAME", "WATERBODY_IDENTIFIER", "WATERBODY_TYPE",
+                                         "GAZETTED_NAME", "NEW_WATERSHED_CODE", "GEOMETRY"],
+                              "licence": _bc("known-bc-fish-observations-and-bc-fish-distributions",
+                                             "the `fish_observations` layer")},
+        # Lake Inventory Surveys (depths, Secchi, shoal, elevation, report link), ~8.7k rows.
+        "lake_surveys": {"type": "WFS", "source": "WHSE_FISH.FISS_LAKE_SURVEYS_SVW", "dest": SOURCE.lake_surveys,
+                         "layer": "lake_surveys",
+                         "licence": _bc("lake-inventory-surveys", "the `lake_surveys` layer")},
+        # Recreation Sites and Trails BC points. WITHOUT the operator name and phone fields (a person's contact
+        # details never enter the repo): the columns are asked for by name.
+        "rec_sites": {"type": "WFS", "source": "WHSE_FOREST_TENURE.FTEN_REC_SITE_POINTS_SVW",
+                      "dest": SOURCE.rec_sites, "layer": "rec_sites",
+                      "fields": ["FOREST_FILE_ID", "FEATURE_CODE", "SITE_LOCATION", "PROJECT_NAME", "NUM_CAMP_SITES",
+                                 "RECREATION_MAINTAIN_STD_CODE", "MAINTAIN_STD_DESC", "DRIVING_DIRECTIONS",
+                                 "CLOSURE_DESCRIPTION", "PROJECT_DESCRIPTION", "ACTIVITY1", "ACTIVITY_DESC1",
+                                 "ACTIVITY2", "ACTIVITY_DESC2", "ACTIVITY3", "ACTIVITY_DESC3", "MORE_ACTIVITY_IND",
+                                 "ACCESS1", "ACCESS_DESC1", "SUB_ACCESS1", "SUB_ACCESS_DESC1", "ACCESS2",
+                                 "ACCESS_DESC2", "SUB_ACCESS2", "SUB_ACCESS_DESC2", "ACCESS3", "ACCESS_DESC3",
+                                 "SUB_ACCESS3", "SUB_ACCESS_DESC3", "MORE_ACCESS_IND",
+                                 *[f"{k}{i}" for i in range(1, 11) for k in ("STRUCTURE", "STRUCTURE_DESC")],
+                                 "MORE_STRUCTURE_IND", "PROJECT_ESTABLISHED_DATE", "RECREATION_DISTRICT_CODE",
+                                 "REC_DISTRICT_CODE_DESC", "GEOMETRY", "OBJECTID"],
+                      "licence": _bc("recreation-sites-subset-information-purposes-only",
+                                     "the `rec_sites` layer (no operator or phone fields)")},
+        # FWA obstructions (falls, rapids, dams) with their own blue line + route measure.
+        "fwa_obstructions": {"type": "WFS", "source": "WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP",
+                             "dest": SOURCE.fwa_obstructions, "layer": "fwa_obstructions",
+                             "licence": _bc("freshwater-atlas-obstructions", "the `fwa_obstructions` layer")},
+        # BC Parks API, build time only (the app never calls it): credit the source.
+        "parks_api": {"type": "BC_PARKS", "dest": SOURCE.parks_api,
+                      "licence": _bc("bc-parks-data-api-access", "every endpoint of the file")},
+        # Overpass snapshot of public water-access features and waterfalls, all tags.
+        "access_points": {"type": "OSM_SNAPSHOT", "dest": SOURCE.access_points,
+                          "licence": _osm("every element of the file")},
+        # CABD (aquaticbarriers.ca) B.C. fishways, CC BY-NC-SA 4.0 (non-commercial, share-alike: its own folder).
+        "fishways": {"type": "CABD_FISHWAYS", "dest": SOURCE.fishways,
+                     "licence": licence.source_licence("CC-BY-NC-SA-4.0", licence.CWF, "https://cabd-web.azurewebsites.net",
+                                                       "every fishway of the file")},
+        # Weller et al. 2023 modelled stream thermalscapes, CC0, Zenodo 8048298 (Dryad refuses automated clients). The
+        # zip stays zipped (1.8 GB), read in place; md5 checked against the record.
+        "thermalscapes": {"type": "ZENODO_FILE", "record": "8048298", "file": "bc_stream_thermalscapes.gdb.zip",
+                          "dest": SOURCE.thermalscapes,
+                          "licence": licence.source_licence("CC0-1.0", licence.WELLER, "https://zenodo.org/records/8048298",
+                                                            "the whole file")},
+        # The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store): skipped when the
+        # file is there, as `regs.steelhead.known_waters` (MODEL_URL) reads it where it is.
+        "habitat_access": {"type": "ZIP_MEMBER",
+                           "url": "https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip",
+                           "dest": SOURCE.habitat_access, "layer": "model_access",
+                           "licence": _bc("freshwater-fish-habitat-accessibility-model-pacific-salmon-and-steelhead",
+                                          "the `model_access` layer")},
         "lakes": _fwa("FWA_LAKES_POLY", "lakes"),
         "wetlands": _fwa("FWA_WETLANDS_POLY", "wetlands"),
         "manmade_waterbodies": _fwa("FWA_MANMADE_WATERBODIES_POLY", "manmade_waterbodies"),
@@ -1757,7 +2009,7 @@ def _fetch(cfg: dict, name: str, temp_dir: Path) -> "str | None":
     t, dest = cfg["type"], Path(cfg["dest"])
     dest.parent.mkdir(parents=True, exist_ok=True)
     if t == "WFS":
-        fetch_wfs_paginated(cfg["layer"], cfg["source"], dest, temp_dir)
+        fetch_wfs_paginated(cfg["layer"], cfg["source"], dest, temp_dir, property_names=cfg.get("fields"))
     elif t == "PARCEL_FABRIC":
         fetch_parcel_fabric(cfg["layer"], cfg["url"], cfg["source"], dest, temp_dir)
     elif t == "FWA_GDB":
@@ -1772,6 +2024,16 @@ def _fetch(cfg: dict, name: str, temp_dir: Path) -> "str | None":
         return fetch_overpass_land_access(cfg["layer"], dest)
     elif t == "OVERPASS_WATERFALLS":
         return fetch_overpass_waterfalls(cfg["layer"], dest)
+    elif t == "BC_PARKS":
+        fetch_parks_api(name, dest, cfg["licence"])
+    elif t == "OSM_SNAPSHOT":
+        fetch_access_points(name, dest, cfg["licence"])
+    elif t == "CABD_FISHWAYS":
+        fetch_fishways(name, dest, cfg["licence"])
+    elif t == "ZENODO_FILE":
+        fetch_zenodo_file(name, cfg["record"], cfg["file"], dest, cfg["licence"])
+    elif t == "ZIP_MEMBER":
+        fetch_zip_member(name, cfg["url"], dest, cfg["licence"], cfg.get("layer"))
     elif t == "R2_FILE":
         fetch_r2_file(name, cfg["url"], dest)
     elif t == "CSV_DOWNLOAD":

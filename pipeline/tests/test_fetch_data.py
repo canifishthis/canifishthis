@@ -186,13 +186,16 @@ def tree(tmp_path, monkeypatch):
 _WRITERS = ("fetch_wfs_paginated", "fetch_parcel_fabric", "extract_gdb_layer", "combine_streams", "fetch_r2_gpkg_layer",
             "fetch_overpass_aboriginal_lands", "fetch_overpass_land_access", "fetch_overpass_waterfalls",
             "fetch_r2_file", "fetch_csv_download", "fetch_bathymetry_pdfs", "fetch_osm_places",
-            "fetch_hydrometric_stations", "fetch_hydat", "fetch_bathymetry_sheets")
+            "fetch_hydrometric_stations", "fetch_hydat", "fetch_bathymetry_sheets",
+            # (T1332) the water facts' plain-file fetches
+            "fetch_parks_api", "fetch_access_points", "fetch_fishways", "fetch_zenodo_file", "fetch_zip_member")
 
 
 def _record_writes(monkeypatch) -> list:
     calls = []
     for fn in _WRITERS:
-        monkeypatch.setattr(F, fn, lambda *a, _fn=fn: calls.append((_fn, a)))
+        # keyword arguments are recorded as values too (T1332: a WFS fetch names the fields it asks for)
+        monkeypatch.setattr(F, fn, lambda *a, _fn=fn, **kw: calls.append((_fn, a + tuple(kw.values()))))
     return calls
 
 
