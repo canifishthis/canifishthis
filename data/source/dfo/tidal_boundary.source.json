@@ -11,7 +11,7 @@
   "layers": {
     "tidal_boundary": {
       "date": "2026-07-15",
-      "basis": "not dated at fetch; the day it was written into bc_fisheries_data.gpkg (gpkg last_change), recorded by T1333's split",
+      "basis": "not dated at fetch; the day (B.C.) it was written into bc_fisheries_data.gpkg (gpkg last_change), recorded by T1333's split",
       "rows": 1
     }
   }

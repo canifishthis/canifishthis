@@ -11,7 +11,7 @@
   "layers": {
     "dams": {
       "date": "2026-10-28",
-      "basis": "not dated at fetch; the day it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
+      "basis": "not dated at fetch; the day (B.C.) it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
       "rows": 2490
     }
   }

@@ -10,8 +10,8 @@
   },
   "layers": {
     "pscis_crossings": {
-      "date": "2026-10-29",
-      "basis": "not dated at fetch; the day it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
+      "date": "2026-10-28",
+      "basis": "not dated at fetch; the day (B.C.) it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
       "rows": 19905
     }
   }
