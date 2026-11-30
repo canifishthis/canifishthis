@@ -4,8 +4,8 @@
  * `xcodebuild archive`:
  *   node app/tools/check-resolved-maplibre.mjs <Package.resolved> <version> <tag commit>
  * Package.resolved (what Xcode resolved for the workspace) must hold exactly one `maplibre-gl-native-distribution` pin, at
- * `<version>`. The distribution repo's own commit differs from the tag's source commit, so the version is the proof; the
- * revision is printed. Exit 1, naming what differs; a missing or unreadable file, or no such pin, is a failure, never a pass.
+ * `<version>` (an exact-version package spec, so the version is the proof; the distribution repo's revision is not the
+ * tag's source commit and is not compared). Exit 1, naming what differs; a missing or unreadable file, or no such pin, is a failure, never a pass.
  */
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -25,7 +25,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const problem = resolvedProblem(JSON.parse(readFileSync(file, "utf8")), version);
     if (problem) { console.error(`FAIL ${file}: ${problem} (app/tools/maplibre-ios/pin.env, T1326)`); process.exit(1); }
-    console.log(`MapLibre iOS ${version} resolved (pin: tag commit ${commit.slice(0, 7)})`);
+    console.log(`MapLibre iOS ${version} resolved (the pin's source tag commit ${commit.slice(0, 7)})`);
   } catch (e) {
     console.error(`FAIL ${file}: ${e instanceof Error ? e.message : String(e)}`);
     process.exit(1);

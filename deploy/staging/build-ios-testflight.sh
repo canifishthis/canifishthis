@@ -33,7 +33,7 @@
 # (T1326) THE MAPLIBRE THE iPHONE CARRIES is named in app/tools/maplibre-ios/pin.env (ios-v7.1.0, which has the feature-state
 # fix Android's pin exists for): app.config.js hands it to the binding (ios.nativeVersion → the Podfile's $MLRN_NATIVE_VERSION),
 # this script refuses a Podfile (after prebuild and pod install) that names another version, and an archive whose resolved Swift package
-# (maplibre-gl-native-distribution, Package.resolved) is another version or revision. The Info.plist check sets what its
+# (maplibre-gl-native-distribution, Package.resolved) is another version. The Info.plist check sets what its
 # config read needs itself (check-built-plist.mjs); no hand-set MLN_LOCAL_MAVEN.
 #
 # Secrets (never committed), in ~/.canifishthis/:
@@ -220,7 +220,8 @@ xcodebuild archive -workspace "$WS" -scheme "$SCHEME" -configuration Release -de
   -archivePath "$ARCHIVE" "${SIGN[@]}" >>"$LOG" 2>&1 \
   || { echo "xcodebuild archive failed ($LOG):" >&2; grep -E "error:|BUILD FAILED|ARCHIVE FAILED" "$LOG" | head -30 >&2; exit 1; }
 # (T1326) the archive resolved exactly the pinned MapLibre iOS package: Package.resolved names its version and revision
-RESOLVED=$(find "$WT/$M/ios" -name Package.resolved -not -path '*/Pods/*' 2>/dev/null | head -1)
+RESOLVED=$(find "$WT/$M/ios" -name Package.resolved -not -path '*/Pods/*' | sort | head -1) \
+  || { echo "build-ios-testflight: searching $M/ios for Package.resolved failed (T1326)" >&2; exit 1; }
 [[ -n $RESOLVED ]] || { echo "build-ios-testflight: no Package.resolved under $M/ios to prove the MapLibre iOS package against; refusing (T1326)" >&2; exit 1; }
 node "$REPO/app/tools/check-resolved-maplibre.mjs" "$RESOLVED" "$MLN_IOS_VERSION" "$MLN_IOS_COMMIT" || exit 1
 # (T1163) the BUILT Info.plist declares every background mode and usage string the app config does
