@@ -1,0 +1,18 @@
+{
+  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "spdx": "OGL-Canada-2.0",
+    "attribution": "Contains information licensed under the Open Government Licence - Canada.",
+    "url": "https://open.canada.ca/en/open-government-licence-canada",
+    "publisher": "Fisheries and Oceans Canada",
+    "source": "https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",
+    "applies_to": "the `tidal_boundary` layer (built from DFO's pages, data/build_tidal_boundary.py)"
+  },
+  "layers": {
+    "tidal_boundary": {
+      "date": "2026-07-15",
+      "basis": "not dated at fetch; the day (B.C.) it was written into bc_fisheries_data.gpkg (gpkg last_change), recorded by T1333's split",
+      "rows": 1
+    }
+  }
+}
