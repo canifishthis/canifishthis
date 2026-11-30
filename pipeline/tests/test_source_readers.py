@@ -66,9 +66,34 @@ def test_no_code_names_a_retired_layer_in_python_or_in_its_sql():
     assert bad == [], "a retired source layer is still named:\n" + "\n".join(bad)
 
 
+#: the retired one-file files: `SOURCE.fwa_gpkg`, `SOURCE.coast_gpkg` and the old obstacles gpkg. Only their
+#: declaration (curated.py) and the one-off copy out of them name them, until step 5 deletes all three
+OLD_FIELDS = {"fwa_gpkg", "coast_gpkg"}
+OLD_FILE = "fish_obstacles.gpkg"
+DECLARES = "pipeline/common/curated.py"
+
+
+def test_no_reader_opens_the_retired_one_file_gpkgs():
+    """A reader that still opened the old one-file gpkg would work on a machine that has it and parity would not
+    see it (the files are identical); it breaks only when step 5 deletes it. (The 2b/2c review: two such breaks
+    passed every test.)"""
+    bad = []
+    for f, tree in _sources():
+        if f == DECLARES:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and node.attr in OLD_FIELDS:
+                bad.append(f"{f}:{node.lineno}: .{node.attr}")
+        bad += [f"{f}:{n.lineno}: {OLD_FILE}" for n in _strings(tree) if OLD_FILE in n.value]
+    assert bad == [], "code still opens a retired one-file gpkg:\n" + "\n".join(bad)
+
+
 def test_the_guard_sees_what_it_guards(tmp_path):
     """The two checks fire on the shapes they look for (a scanner that finds nothing proves nothing)."""
     tree = ast.parse('SOURCE.require("wmu")\nfwa.get_layer("lakes")\ndb.execute("SELECT * FROM pfma_areas")\n')
     calls = [n.args[0].value for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") in CALLS]
     assert [c for c in calls if c not in SOURCE_LAYERS] == ["wmu"]
     assert {m.group(1) for n in _strings(tree) for m in SQL_FROM.finditer(n.value)} & RETIRED == {"pfma_areas"}
+    old = ast.parse('gpd.read_file(SOURCE.fwa_gpkg)\np = SOURCE / "fish_obstacles" / "fish_obstacles.gpkg"\n')
+    assert [n.attr for n in ast.walk(old) if isinstance(n, ast.Attribute) and n.attr in OLD_FIELDS] == ["fwa_gpkg"]
+    assert [n.value for n in _strings(old) if OLD_FILE in n.value] == [OLD_FILE]
