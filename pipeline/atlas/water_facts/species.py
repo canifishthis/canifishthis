@@ -54,7 +54,7 @@ SP_INDEX = {c: i for i, c in enumerate(S.SPECIES)}
 SPAWN = frozenset({"S", "SPL", "SPM", "SPE"})
 #: the earliest year a record may carry (FISS holds a few 1000s and 9990s)
 YEAR_MIN = 1850
-#: the FWA polygon sources a WATERBODY_IDENTIFIER may name (all three in the main gpkg; their layers are the contract's)
+#: the FWA polygon sources a WATERBODY_IDENTIFIER may name (all three layers of fwa/fwa.gpkg)
 WATERBODY_SOURCES = ("lakes", "wetlands", "manmade_waterbodies")
 
 

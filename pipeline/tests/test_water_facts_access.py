@@ -221,11 +221,12 @@ def test_private_distance_is_the_nearest_part_of_the_private_polygon_only(tmp_pa
     from pipeline.atlas.water_facts.base import Sources
     gpkg = tmp_path / "parcels.gpkg"
     _parcels(gpkg, [("Crown Provincial", MultiPolygon([box(500, 0, 600, 100)])),
-                    ("Private", MultiPolygon([box(0, 0, 100, 100), box(200, 0, 300, 100)]))])
+                    ("Private", MultiPolygon([box(0, 0, 100, 100), box(200, 0, 300, 100), box(0, 145, 100, 200)]))])
     pts = [Pt("a", 110, 50, ""), Pt("b", 190, 50, ""), Pt("c", 50, 50, ""), Pt("d", 400, 50, ""),
-           Pt("e", 490, 50, ""), Pt("f", 160, 50, "")]
-    got = private_distance(Sources({"parcels_by_owner_type": gpkg}), pts, 30.0)
-    assert got == [10.0, 10.0, 0.0, None, None, None]
+           Pt("e", 490, 50, ""), Pt("f", 160, 50, ""), Pt("g", 50, 120, "")]    # g: two parts in reach, 20 m and 25 m
+    src = Sources({"parcels_by_owner_type": gpkg})
+    assert private_distance(src, pts, 30.0) == [10.0, 10.0, 0.0, None, None, None, 20.0]
+    assert private_distance(src, [], 30.0) == []
 
 
 def test_private_distance_refuses_a_file_without_one_private_polygon(tmp_path):
@@ -236,4 +237,15 @@ def test_private_distance_refuses_a_file_without_one_private_polygon(tmp_path):
     gpkg = tmp_path / "parcels.gpkg"
     _parcels(gpkg, [("Crown Provincial", box(0, 0, 10, 10))])
     with pytest.raises(ValueError, match="want one 'Private' polygon"):
+        private_distance(Sources({"parcels_by_owner_type": gpkg}), [Pt("a", 0, 0, "")], 30.0)
+
+
+def test_private_distance_refuses_a_polygon_not_in_bc_albers(tmp_path):
+    from shapely.geometry import box
+
+    from pipeline.atlas.water_facts.access_geo import Pt, private_distance
+    from pipeline.atlas.water_facts.base import Sources
+    gpkg = tmp_path / "parcels.gpkg"
+    _parcels(gpkg, [("Private", box(-120, 50, -119, 51))], crs=4326)
+    with pytest.raises(ValueError, match="EPSG:3005"):
         private_distance(Sources({"parcels_by_owner_type": gpkg}), [Pt("a", 0, 0, "")], 30.0)
