@@ -305,10 +305,8 @@ def test_nothing_beside_the_chart_is_written_no_rim():
 
 def test_only_a_curated_refusal_passes_and_an_error_never_does(monkeypatch):
     """The release chat 2026-11-29: a build never ships with sheets silently missing bands. A typed refusal passes only
-    for a (sheet, reason) on `depth_bands.EXPECTED_REFUSALS`; an `error` fails even when listed. (T1296 A) The list holds
-    exactly the five hand-placed charts whose own shore never closes, each for that one reason."""
-    assert DB.EXPECTED_REFUSALS == tuple((s, "no_shore_ring") for s in
-                                         ("00021201", "00042001", "00097901", "00277301", "00285701"))
+    for a (sheet, reason) on `depth_bands.EXPECTED_REFUSALS` (empty today); an `error` fails even when listed."""
+    assert DB.EXPECTED_REFUSALS == ()
     refused = [{"sheet": "00000002", "reason": "no_shore_ring"}, {"sheet": "00000003", "reason": "error"}]
     assert PC.bands_failed(refused) == ["00000002 no_shore_ring", "00000003 error"]
     monkeypatch.setattr(DB, "EXPECTED_REFUSALS", (("00000002", "no_shore_ring"), ("00000003", "error")))
