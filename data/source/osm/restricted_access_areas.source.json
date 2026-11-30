@@ -1,0 +1,19 @@
+{
+  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "spdx": "ODbL-1.0",
+    "attribution": "\u00a9 OpenStreetMap contributors",
+    "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "notice": "data/LICENSE-ODbL.md",
+    "publisher": "OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "applies_to": "the `restricted_access_areas` layer"
+  },
+  "layers": {
+    "restricted_access_areas": {
+      "date": "2026-07-22",
+      "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
+      "rows": 136
+    }
+  }
+}

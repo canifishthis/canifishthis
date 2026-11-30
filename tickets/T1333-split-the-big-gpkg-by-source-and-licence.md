@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — lane worktree `~/dev/personal/wt-T1333`; step 0 (the contract) in review; next: step 1
+Status: IN PROGRESS — lane worktree `~/dev/personal/wt-T1333`; step 0 merged (#458: aba3f8fbd, eeaddb5c2, 08ab37871); step 1 (the copy) in review; next: step 2a
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | — | step 0 (contract) in review; then 1 (the copy out of the old gpkg), 2a-e readers, 3 credits, 4 pins, 5 removal, 6 the refetch (its diff to the owner) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871 | step 1 (the copy) in review; then 2a-e readers, 3 credits, 4 pins, 5 removal, 6 the refetch (its diff to the owner) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
