@@ -334,7 +334,7 @@ def split_coords(item_ids) -> dict:
              {b.id for i in item_ids if i in reg for b in reg[i].boundaries}}
     if not lines:
         return out
-    st = gpd.read_file(str(SOURCE.fwa_gpkg), layer="streams",
+    st = gpd.read_file(str(SOURCE.require("streams")[0]), layer="streams",
                        where="BLUE_LINE_KEY IN (%s)" % ",".join(sorted(lines)),
                        engine="pyogrio").to_crs(4326).sort_values("DOWNSTREAM_ROUTE_MEASURE")
     by_line = {b: g for b, g in st.groupby(st["BLUE_LINE_KEY"].astype(str))}

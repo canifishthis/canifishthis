@@ -2119,10 +2119,7 @@ def _fwa_lake_poly(wbk: str):
     from contextlib import closing
     from shapely import wkb as _wkb
     from shapely.ops import unary_union
-    src = SOURCE.fwa_gpkg
-    if not src.exists():
-        raise FileNotFoundError(f"{src} is missing: the lake outlines on the verification map are read from it "
-                                "(fetch it with data/fetch_data.py)")
+    src, _ = SOURCE.require("lakes")          # a missing file raises, naming the fetch
     with closing(sqlite3.connect(f"file:{src}?mode=ro", uri=True)) as db:
         rows = db.execute("SELECT geom FROM lakes WHERE WATERBODY_KEY = ?", (int(wbk),)).fetchall()
     parts = []

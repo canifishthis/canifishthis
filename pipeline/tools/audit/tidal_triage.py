@@ -1,8 +1,8 @@
 """T212 follow-up — WHERE THE OWNER EDITED THE DFO TIDAL POLYGON, and which tidal candidates still need him.
 
-    # 1. the edit sites (needs the DFO build gpkg from R2 + the build gpkg's streams; ~3 min, read only)
+    # 1. the edit sites (needs the DFO build gpkg from R2 + the `streams` source layer; ~3 min, read only)
     .venv/bin/python -m pipeline.tools.audit.tidal_triage edits \
-        --dfo-gpkg <DFO_TIDAL_BOUNDARY.gpkg> --gpkg <bc_fisheries_data.gpkg> \
+        --dfo-gpkg <DFO_TIDAL_BOUNDARY.gpkg> --source <the source dir> \
         --out data/generated/review/tidal
     # 2. the triage (seconds): candidates + edit sites + web findings -> each candidate's class
     .venv/bin/python -m pipeline.tools.audit.tidal_triage triage --out data/generated/review/tidal
@@ -58,6 +58,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from pipeline.common.curated import GENERATED, SOURCE
+from pipeline.tools.audit.tidal_candidates import ro
 
 import numpy as np
 import shapely
@@ -279,7 +280,7 @@ def streams_crossed(con, line: LineString, above_m: float = STRAIGHT_ABOVE_MOUTH
     return sorted(best.values(), key=lambda s: (s["name"] is None, s["crossing_m"]))
 
 
-def edits_doc(dfo_gpkg: Path, gpkg: Path) -> dict:
+def edits_doc(dfo_gpkg: Path, tree) -> dict:
     import pyogrio
     df = pyogrio.read_dataframe(dfo_gpkg, layer=SOURCE_LAYER)
     if df.crs is None or df.crs.to_epsg() != 3005:
@@ -288,7 +289,7 @@ def edits_doc(dfo_gpkg: Path, gpkg: Path) -> dict:
     rows = [({c: r[c] for c in cols}, r.geometry) for _, r in df.iterrows()]
     sites, blind = find_edits(rows)
     ll = _to_lonlat()
-    con = sqlite3.connect(f"file:{gpkg}?mode=ro", uri=True)
+    con = ro(tree, "streams")
     out = []
     try:
         grid_lines = shapely.STRtree([LineString(s["line"]) for s in sites])
@@ -391,12 +392,12 @@ def locate_web(finding: dict, c: dict, con, basemap) -> dict:
     return {}
 
 
-def web_doc(found: list[Path], cands: dict, gpkg: Path, basemap: Path | None) -> dict:
+def web_doc(found: list[Path], cands: dict, tree, basemap: Path | None) -> dict:
     """tidal-web.json: every web finding (the research agents' files), each located on its line."""
     from pipeline.tools.audit import tidal_candidates as TC
     by_id = {c["id"]: c for c in cands["candidates"]}
     bm = TC.Basemap(basemap) if basemap and basemap.exists() else None
-    con = sqlite3.connect(f"file:{gpkg}?mode=ro", uri=True)
+    con = ro(tree, "streams")
     out, nothing, unmatched, context = [], [], [], []
     try:
         for p in found:
@@ -720,11 +721,11 @@ def main(argv=None) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("edits")
     e.add_argument("--dfo-gpkg", type=Path, required=True)
-    e.add_argument("--gpkg", type=Path, default=SOURCE.fwa_gpkg)
+    e.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     e.add_argument("--out", type=Path, default=OUT)
     w = sub.add_parser("web")
     w.add_argument("found", type=Path, nargs="+", help="research findings JSON ({findings, searched_nothing_found})")
-    w.add_argument("--gpkg", type=Path, default=SOURCE.fwa_gpkg)
+    w.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     w.add_argument("--basemap", type=Path, default=SOURCE / "bc.pmtiles")
     w.add_argument("--out", type=Path, default=OUT)
     t = sub.add_parser("triage")
@@ -732,13 +733,13 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
     if a.cmd == "web":
         cands = json.loads((a.out / "tidal-candidates.json").read_text())
-        doc = web_doc(a.found, cands, a.gpkg, a.basemap)
+        doc = web_doc(a.found, cands, SOURCE.under(a.source) if a.source else SOURCE, a.basemap)
         (a.out / "tidal-web.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         n_loc = sum(1 for f in doc["findings"] if f.get("located"))
         print(f"{len(doc['findings'])} findings, {n_loc} located -> {a.out / 'tidal-web.json'}")
         return
     if a.cmd == "edits":
-        doc = edits_doc(a.dfo_gpkg, a.gpkg)
+        doc = edits_doc(a.dfo_gpkg, SOURCE.under(a.source) if a.source else SOURCE)
         (a.out / "tidal-edits.json").write_text(json.dumps(doc, indent=1) + "\n")
         print(f"{len(doc['sites'])} edit sites -> {a.out / 'tidal-edits.json'}")
         return
