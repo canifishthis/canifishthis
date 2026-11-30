@@ -33,7 +33,7 @@ describe("the F5 table", () => {
   });
   it("the key names every season in the table, and the day line is named", () => {
     draw();
-    expect(screen.getByTestId("runs-key").textContent).toBe("earlyspringearly summersummerfalllatewinterno season givenBlack line: Sep 13–17");
+    expect(screen.getByTestId("runs-key").textContent).toBe("earlyspringearly summersummerfalllatewinterno season givenThe line marks Sep 13–17");
   });
   it("a month cell is split by the seasons in it, in their colours (Chinook in August: spring, summer, fall, other)", () => {
     draw();
