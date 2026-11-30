@@ -606,3 +606,31 @@ def test_the_seven_chart_names_are_in_the_variants_file_shown_as_the_label():
                                     if n.get("source") == "bathymetry" and n.get("display")]
            for r in rows if set(r["target"].get("wbks") or []) & set(want)}
     assert got == {w: [v] for w, v in want.items()}
+
+
+def _named_by_its_chart(graph):
+    from pipeline.atlas.graph.names import apply_name_variants
+    ref = "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00020301.pdf"
+    apply_name_variants(graph, [{"target": {"wbks": ["W"]}, "names": [
+        {"name": "Beaver Lake", "source": "bathymetry", "display": True, "note": "the chart's name", "source_ref": ref}]}])
+    return graph.nodes["lake:W"], ref
+
+
+def test_a_graph_noded_lake_takes_its_chart_s_name_shown_sourced_and_referenced():
+    """T1296 J, review of #462: all seven real lakes are GRAPH-NODED (a stream runs through each), so they are named on
+    the graph node (`apply_name_variants`), not minted by `add_curated_wbk_items`. The unnamed lake node takes the
+    chart's name as its label, its source `bathymetry` and the chart's PDF as the reference."""
+    from pipeline.tests.test_name_variants import _graph
+    g = _graph()
+    assert g.nodes["lake:W"].display_name == ""                              # the Atlas leaves it unnamed
+    node, ref = _named_by_its_chart(g)
+    assert node.display_name == "Beaver Lake"
+    assert [(t.name, t.source, t.ref) for t in node.name_tuples] == [("Beaver Lake", "bathymetry", ref)]
+
+
+def test_mutation_without_the_graph_node_path_the_lake_stays_unnamed(monkeypatch):
+    from pipeline.atlas.graph import names
+    from pipeline.tests.test_name_variants import _graph
+    monkeypatch.setattr(names, "_node_matches", lambda node, target, reach: False)
+    node, _ref = _named_by_its_chart(_graph())
+    assert node.display_name == "" and not node.name_tuples
