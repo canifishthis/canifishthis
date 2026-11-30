@@ -133,10 +133,13 @@ def test_outlet_z_is_the_lowest_segment_on_the_most_common_line(monkeypatch):
 
 
 # ---- the real facts stage -----------------------------------------------------------------------------------------
-#: SPEC.md / lakes/report.md measured coverage (0.10.0 bundle). max depth 3,042 counts the 15 chart-only lakes, which
-#: the deliver step adds: the sidecar's is the survey share.
-MEASURED = {"max_depth": 3027, "mean_depth": 2502, "secchi": 2525, "shoal_pct": 1641, "elevation": 7580,
-            "shoreline": 7581, "survey_report": 310}
+#: coverage of the facts stage's first run on the real sources (2026-11-30). The lakes lane (SPEC.md) measured max depth
+#: 3,027 from surveys (+15 chart-only, which deliver adds), mean 2,502, Secchi 2,525, shoal 1,641, elevation 7,580,
+#: shoreline 7,581, report link 310. Here: the 29 surveys over several lakes no name or overlap share picks (69 lakes)
+#: are not used (the lane used them) and the Secchi / mean sentinels are dropped (-1 % to -2 %); shoal also takes a
+#: survey's own PERCENT_LITTORAL_AREA, and pairs littoral and surface area within one survey (+98).
+MEASURED = {"max_depth": 2999, "mean_depth": 2465, "secchi": 2481, "shoal_pct": 1739, "elevation": 7580,
+            "shoreline": 7581, "survey_report": 304}
 TOLERANCE = 0.03
 FACTS_HINT = "python -m pipeline build (the facts stage: python -m pipeline.atlas.water_facts)"
 

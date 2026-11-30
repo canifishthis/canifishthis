@@ -6,7 +6,9 @@ Linked to the atlas's stream items through their own sections (`AtlasIndex.strea
   of the line (the number of sources above it, so the trunk wins over a side channel or a renamed headwater), then a
   primary flow (WATERSHED_KEY = BLUE_LINE_KEY) over a secondary one, then the item's longer part, then the lower key.
 - the MOUTH is where the item's own part of the main stem starts (its lowest section measure); every fact below is read
-  on the item's own part of the main stem only, never on the line above or below it (another water's).
+  on the item's own part of the main stem only, never on the line above or below it (another water's): the FWA
+  segments STARTING inside its sections (`own_segments`), so a tributary's connector line inside the lake it flows
+  into is not the tributary's.
 - length: the item's sections on the main stem, each to the next section's start or the line's end (FWA LENGTH_METRE).
 - order: STREAM_ORDER of the segment at the mouth; mouth_elev / source_rise: the Z of the mouth segment's first vertex
   and of the highest segment's last vertex.
@@ -96,7 +98,21 @@ def area_decode(code: int) -> float:
 
 # ---- per item ---------------------------------------------------------------------------------------------------
 def _in_spans(seg: Line, spans: List[Tuple[float, float]]) -> bool:
-    return any(seg.drm < b - EPS_M and seg.end > a + EPS_M for a, b in spans)
+    """A segment is the item's when it STARTS inside one of the item's spans (the streams lane's rule): a segment the
+    item's first section cuts part-way (a tributary's connector line inside the lake it flows into, ending at the
+    shore where the item starts) belongs below it."""
+    return any(a - EPS_M <= seg.drm < b - EPS_M for a, b in spans)
+
+
+def own_segments(segs: List[Line], spans: List[Tuple[float, float]]) -> Tuple[List[Line], bool]:
+    """(the item's segments on a line, True when the item lies inside one segment): those starting inside its spans;
+    an item no segment starts inside (shorter than the segment it lies on) owns the segment holding its start."""
+    own = [s for s in segs if _in_spans(s, spans)]
+    if own or not spans:
+        return own, False
+    m0 = min(a for a, _ in spans)
+    inside = [s for s in segs if s.drm <= m0 < s.end]
+    return inside[:1], bool(inside)
 
 
 def _closed(spans: List[Tuple[float, Optional[float]]], line_end: Optional[float]) -> Optional[List[Tuple[float, float]]]:
@@ -120,7 +136,7 @@ def main_stem(item_spans: Dict[int, List[Tuple[float, Optional[float]]]], lines:
             continue
         end = max(s.end for s in segs)
         cl = _closed(spans, end) or []
-        own = [s for s in segs if _in_spans(s, cl)]
+        own, _ = own_segments(segs, cl)
         mag = max((s.magnitude or 0 for s in own), default=0)
         primary = any(s.watershed_key == blk for s in own)
         length = sum(b - a for a, b in cl)
@@ -223,7 +239,9 @@ def stems(ix: AtlasIndex, lines: Dict[int, List[Line]], rep: Counter) -> Dict[st
             continue
         segs = lines[main]
         cl = _closed(sp[main], max(s.end for s in segs))
-        own = [s for s in segs if _in_spans(s, cl)]
+        own, inside = own_segments(segs, cl)
+        if inside:
+            rep["the item lies inside one FWA segment"] += 1
         if not own:
             rep["no FWA segment on the item's part of its main stem"] += 1
             continue
