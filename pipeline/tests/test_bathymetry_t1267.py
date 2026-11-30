@@ -561,3 +561,48 @@ def test_the_committed_files_are_whole():
     assert units and all(r["words"] and r["page"] == 1 and r["pdf"] == f"{s}.pdf" for s, r in units.items())
     # a scale bar is never evidence
     assert not [s for s, r in units.items() if "scale bar" in r["where"].lower()]
+
+
+# ---------------------------------------------------------------------------------------------- T1296 J: a chart's name
+
+def test_a_lake_named_only_by_a_bathymetry_variant_gets_one_item_and_the_freeze_takes_it(tmp_path):
+    """T1296 J (from T1267): a charted lake the Atlas leaves unnamed has no registry item, so its placing is held
+    (`no_single_registry_item`). The chart's name as a `bathymetry` variant (target `wbks`) mints ONE item, shown by that
+    name, and the freeze then takes the chart onto it. Owner 2026-11-30: "A - assuming they matched then yes to all"."""
+    from pipeline.atlas.registry.build import add_curated_wbk_items
+    from pipeline.tests.test_bathymetry_t1295 import PLAIN, _Env, _export
+    ex = _export()
+    ex["charts"] = {PLAIN: ex["charts"][PLAIN]}
+    ex["accepted"] = 1
+    env = _Env(tmp_path, ex)
+    wbk = str(ex["charts"][PLAIN]["on_lakes"][0])
+
+    def freeze(registry):
+        items = P.lake_items([{"id": it.id, "ref_ids": list(it.ref_ids)} for it in registry.values()])
+        return P.freeze_placed(P.empty_file(), ex, export_sha256="e", units={}, sheets_meta={}, items=items,
+                               zip_of=env.zip_of, today="2026-11-30", by="test")
+
+    held = freeze({})
+    assert held["added"] == [] and held["held_out"]["no_single_registry_item"] == [
+        {"sheet": PLAIN, "lake": f"wbk:{wbk}", "items": []}]
+    variant = [{"target": {"wbks": [wbk]}, "names": [{"name": "Dunlevy Lake", "source": "bathymetry", "display": True,
+                                                      "note": "the chart's name"}]}]
+    reg = add_curated_wbk_items({}, variant)
+    assert list(reg) == [f"wbk:{wbk}"] and reg[f"wbk:{wbk}"].name == "Dunlevy Lake"
+    assert [r.source for r in reg[f"wbk:{wbk}"].name_sources] == ["bathymetry"]
+    took = freeze(reg)
+    assert took["added"] == [PLAIN] and took["held_out"] == {}
+
+
+def test_the_seven_chart_names_are_in_the_variants_file_shown_as_the_label():
+    """T1296 J: the seven charted lakes the Atlas leaves unnamed, each named by its chart (source `bathymetry`, the
+    chart's PDF as its reference, shown)."""
+    rows = json.loads(under_test.curated().waters.name_variants.read_text(encoding="utf-8"))
+    want = {"329311240": ("Beaver Lake", "00020301"), "328984331": ("Robinson Lake", "00163001"),
+            "329343382": ("Sawmill Lake", "00205501"), "328964608": ("Summit Lake", "00235601"),
+            "329524137": ("Campbell Lake", "00305501"), "329060834": ("Long Lake", "00284701"),
+            "329156062": ("Island Lake", "00153801")}
+    got = {r["target"]["wbks"][0]: [(n["name"], n["source_ref"][-12:-4]) for n in r["names"]
+                                    if n.get("source") == "bathymetry" and n.get("display")]
+           for r in rows if set(r["target"].get("wbks") or []) & set(want)}
+    assert got == {w: [v] for w, v in want.items()}
