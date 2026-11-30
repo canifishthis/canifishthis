@@ -21,8 +21,8 @@ WRITES = {"bundle": ["bundle.sqlite", "continuations_held.json"],   # (8f69a2f4c
           "export": ["ui-rules-export.json", "ui-rules-guide.json"],
           "answers": ["ui-rules-answers.json"], "card_check": ["card-check.json"],
           "store": ["regs.sqlite"], "lake_facts": ["lake-facts.bin"],
-          # (T1332) the three water facts files, into the staging directory (--out-dir)
-          "water_facts": ["water-facts.bin", "water-facts-osm.bin", "water-facts-cabd.bin"], "release": []}
+          # (T1332) the water facts file, into the staging directory (--out-dir)
+          "water_facts": ["water-facts.bin"], "release": []}
 #: what a run keeps: everything but the regs store, which is the release's input only (P20, T61 2.4)
 KEPT = [f for fs in WRITES.values() for f in fs if f != "regs.sqlite"]
 

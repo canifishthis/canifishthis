@@ -164,7 +164,7 @@ export const openTroutFixture = (tamper: ReleaseTamper = {}): ReleaseLoader =>
 
 /**
  * (T1332) THE WATER FACTS SHARED FIXTURE (`app/fixtures/water-facts/`, written by `python -m pipeline.tools.emit.water_facts`
- * from its `input.json`, never by hand): the three release files the pipeline's encoder writes, and `expected.json`, what
+ * from its `input.json`, never by hand): the release file the pipeline's encoder writes, and `expected.json`, what
  * the app's decoder must make of them (the pipeline's `test_water_facts.py` holds the encoder to the same bytes).
  */
 export function waterFactsFixture(): { bytes(file: string): Uint8Array; expected: unknown } {

@@ -40,9 +40,8 @@ def main(argv=None) -> int:
                     help="(T1269) the lakes/2 file `deliver all`'s lake_facts step wrote (pipeline/deliver/lake_facts.py), "
                          "shipped as `lake-facts`; none given: the release ships none")
     ap.add_argument("--water-facts", type=Path, default=None,
-                    help="(T1332) the directory `deliver all`'s water_facts step wrote water-facts.bin, "
-                         "water-facts-osm.bin and water-facts-cabd.bin into (pipeline/deliver/water_facts.py); none "
-                         "given: the release ships none")
+                    help="(T1332) the directory `deliver all`'s water_facts step wrote water-facts.bin into "
+                         "(pipeline/deliver/water_facts.py); none given: the release ships none")
     ap.add_argument("--synopsis", type=Path, default=None,
                     help="the synopsis PDF this release ships for the highlighted 'open the PDF' (T215; default: the repo copy)")
     # (T667 slice 8) a release cut for tests on invented data (the mini release) names its fetched inputs and ships no

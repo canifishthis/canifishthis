@@ -35,8 +35,8 @@ writes paint, derives three per-water flags for search, converts the climatology
                  Stocked modes' values (lakes/2; T1269: not `lakes`, which        lake_facts step (lake_facts.py:
                  apps up to 0.9.0 read)                                           the tiles' placed depth lines)
   water-facts    (T1332) per water (core ord): fish seen, reach, falls, dams,      the facts sidecar, from `deliver
-  -osm, -cabd    the stream's size, a lake's depths, access, fishways; one file    all`'s water_facts step
-                 per licence (pipeline/atlas/water_facts/schema.py)               (pipeline/deliver/water_facts.py)
+                 the stream's size, a lake's depths, access, fishways (one file,  all`'s water_facts step
+                 owner 2026-11-30; pipeline/atlas/water_facts/schema.py)          (pipeline/deliver/water_facts.py)
 
 Every SQLite file carries a `meta` table: format, section_handles, reach_digest (+ rule_ids_sha256 and the card-gate
 stamp where they apply). Each file ships as `<name>-<sha12>.<ext>.gz` (gzip -9, no timestamp); the manifest
@@ -147,10 +147,10 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               # measured 100-220 kB)
               **{f"core-{r}": 400_000 for r in SH.REGIONS}, **{f"water-{r}": 400_000 for r in SH.REGIONS},
               "water-shared": 850_000,
-              # (T1332) the water facts: the size lane measured the columnar layout at 193,945 / 7,308 / 883 B gzip on
-              # r-cdf4f2afe5fe's items (T1332 size/report.md; its `water-facts` held two facts since dropped); gates ~15-
-              # 20 % over until a release built by the step measures them
-              "water-facts": 230_000, "water-facts-osm": 10_000, "water-facts-cabd": 2_000}
+              # (T1332) the water facts, ONE file (owner 2026-11-30): the size lane measured the columnar layout at
+              # 202,136 B gzip over its three licence files (193,945 + 7,308 + 883) on r-cdf4f2afe5fe's items (T1332
+              # size/report.md; two facts since dropped); the gate ~15 % over until a release built by the step measures it
+              "water-facts": 235_000}
 
 
 #: (T182) The release total is no longer the web's cap — a web visitor never fetches the whole release (the cold load is
@@ -710,8 +710,8 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
     written to `<reports>/<release id>/` (never shipped); None writes none (the warnings are still printed).
     `previous` (T1030): the release this one replaces (`deliver all`: the one LATEST names) — its per-water digest list
     is what `manifest.changed_waters` counts against (`water_digests.py`); None, or one that wrote no list: no count.
-    `water_facts` (T1332): the directory `deliver all`'s water_facts step wrote the three files into
-    (`<release file>.bin`, every one of them); None ships none."""
+    `water_facts` (T1332): the directory `deliver all`'s water_facts step wrote `water-facts.bin` into; None ships
+    none."""
     from pipeline.deliver.answers.card_check import STAMP_NAME, stamp_problems
     from pipeline.deliver.release import water_digests as WD
     # (T1030) read BEFORE anything is written: a rebuild into the root `previous` lies in replaces that folder
@@ -750,7 +750,7 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
             for f in WF.FILES:
                 src = Path(water_facts) / WF.bin_name(f)
                 if not src.is_file():
-                    raise ReleaseError(f"release: {src} is missing — the water_facts step writes all three: "
+                    raise ReleaseError(f"release: {src} is missing — the water_facts step writes it: "
                                        "python -m pipeline.deliver water_facts")
                 p = work / WF.bin_name(f)
                 p.write_bytes(facts_bytes(f, src.read_bytes(), base["section_handles"], digest, len(ids)))

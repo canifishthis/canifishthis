@@ -13,7 +13,7 @@ import { useWaterFacts } from "./useWaterFacts";
 
 afterEach(cleanup);
 const of = (ord: number) => ({ species: [{ sp: "RB", last_year: 2020 + ord, spawn: true }] }) as unknown as WaterFactsOf;
-const facts: WaterFacts = { handles: "h", items: "i", files: ["water-facts"], of };
+const facts: WaterFacts = { handles: "h", items: "i", of };
 const source = (f: WaterFacts | null | Error, asked: string[] = []) =>
   ({ waterFacts: async () => { asked.push("waterFacts"); if (f instanceof Error) throw f; return f; } } as unknown as WaterSource);
 

@@ -1,5 +1,6 @@
 """(T1332) THE WATER FACTS, PACKED: the facts stage's sidecar (`water_facts.sqlite`, keyed by item_id) into the release's
-three files (`water-facts`, `water-facts-osm`, `water-facts-cabd`), keyed by core's `item.ord` of THIS bundle.
+`water-facts` file (owner 2026-11-30: ONE file, every table, one string table; the credits are per source on the
+Credits page and NOTICE), keyed by core's `item.ord` of THIS bundle.
 
     python -m pipeline.deliver water_facts --bundle FILE --lake-facts FILE [--facts DIR] --out-dir DIR
 

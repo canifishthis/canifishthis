@@ -3,9 +3,8 @@
  * files say of the water with core `item.ord` = `ord` — `@app/core` `WaterFactsOf`, units applied, absent = null.
  *
  *   loading     asked, not answered yet
- *   ready null  the release ships none of the three files (an older release, the fixture): no fact to show, never "none"
- *   ready facts the water's rows (a table whose file the release does not ship is null; one it ships with no row for the
- *               water is null / [])
+ *   ready null  the release ships no water-facts file (an older release, the fixture): no fact to show, never "none"
+ *   ready facts the water's rows (a table with no row for the water is null / [])
  *   failed      a file is there and could not be read (another atlas's, malformed): a fault, reported by `useAsync`
  *
  * The files are read once per source (the source's loader holds them); `ord` null asks nothing.

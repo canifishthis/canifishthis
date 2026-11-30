@@ -12,7 +12,7 @@
  *   cross-file reads     two KEYED reads joined in code (`CROSS`), never a join across files
  *   panels, basins       paint's decoded arrays (`Paint.panelOf`, `members`, `basins`) + flow-area's target areas
  *   lake modes           `lakes` (`lakeFacts`): per lake section, surveyed and last stocked — the map's Depth / Stocked
- *   water facts          (T1332) `water-facts` + `-osm` + `-cabd` (`waterFacts`): per water ord, the Info tab's facts
+ *   water facts          (T1332) `water-facts` (`waterFacts`): per water ord, the Info tab's facts
  *   charts, stocking     no per-lake sheet or release list is shipped: `lakeInfo` null, `stockingHistory` empty,
  *                        search's `stocked` false
  *   regulations          `regulationKeys`: core → water → the key's region file (`loader.regionDb`)

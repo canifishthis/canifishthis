@@ -1,7 +1,8 @@
 /**
- * (T1332) THE WATER FACTS: the release's three files `water-facts`, `water-facts-osm`, `water-facts-cabd` (one per
- * licence, never merged) decoded into each water's facts — fish seen, salmon / steelhead reach, falls, dams, rapids, the
- * stream's size and temperature, the lakes it runs through, a lake's depths and survey, public access, fishways.
+ * (T1332) THE WATER FACTS: the release's `water-facts` file (ONE file of every table, owner 2026-11-30; the credits are
+ * per source on the Credits page) decoded into each water's facts — fish seen, salmon / steelhead reach, falls, dams,
+ * rapids, the stream's size and temperature, the lakes it runs through, a lake's depths and survey, public access,
+ * fishways.
  *
  * The contract is Python's (`pipeline/atlas/water_facts/schema.py`); everything this reads from it — the tables, their
  * columns, units, enums, the layout's constants — is GENERATED into `waterFacts.generated.ts` (AGENTS 40). The encoder
@@ -15,8 +16,8 @@
  * REFUSED (a `WaterFactsError`, never an empty answer): a wrong magic or version, another atlas's handles, another core's
  * items digest (ords are per release), an unknown table id or coding, a body that does not end where it says.
  *
- * ABSENCE (AGENTS 32): a value the file does not hold is null. A file the release does not ship makes its tables null
- * for every water ("not asked"), a file that ships them and lists nothing for the water gives null / [] ("none listed").
+ * ABSENCE (AGENTS 32): a value the file does not hold is null; a table with nothing for the water is null (one row) or
+ * [] (many). A release with no file has no `WaterFacts` at all (the source answers null: "not asked").
  */
 import {
   WATER_FACTS_CODINGS, WATER_FACTS_ENUMS, WATER_FACTS_FILES, WATER_FACTS_LAYOUT_VERSION, WATER_FACTS_MAGIC,
@@ -24,7 +25,10 @@ import {
   type WaterFactsColumn, type WaterFactsFile, type WaterFactsTable, type WaterFactsTables,
 } from "./waterFacts.generated";
 
-export { WATER_FACTS_FILES, type WaterFactsFile, type WaterFactsTables } from "./waterFacts.generated";
+export type { WaterFactsTables } from "./waterFacts.generated";
+
+/** The release file (the contract's one, `schema.RELEASE_FILES`). */
+export const WATER_FACTS_FILE: WaterFactsFile = "water-facts";
 
 export class WaterFactsError extends Error {}
 
@@ -36,17 +40,14 @@ export interface WaterFactsExpect {
   readonly nItems?: number;
 }
 
-/** One water's facts: a one-row table's row (null: none), a many-row table's rows ([]: none listed); null throughout for
- *  a table whose file the release does not ship. */
+/** One water's facts: a one-row table's row (null: none), a many-row table's rows ([]: none listed). */
 export type WaterFactsOf = {
-  readonly [K in keyof WaterFactsTables]: WaterFactsTables[K] extends readonly (infer R)[] ? readonly R[] | null : WaterFactsTables[K] | null;
+  readonly [K in keyof WaterFactsTables]: WaterFactsTables[K] extends readonly (infer R)[] ? readonly R[] : WaterFactsTables[K] | null;
 };
 
 export interface WaterFacts {
   readonly handles: string;
   readonly items: string;
-  /** the files decoded (the ones the release ships) */
-  readonly files: readonly WaterFactsFile[];
   /** the facts of the water with core `item.ord` = `ord` */
   of(ord: number): WaterFactsOf;
 }
@@ -248,22 +249,16 @@ function decodeWaterFactsFile(file: WaterFactsFile, b: Uint8Array, expect: Water
 }
 
 /**
- * The release's water facts from the files it ships (`files`: each one present; a file the manifest does not name is
- * not passed). Every file is decoded whole here, so a bad one fails the read, never a later water.
+ * The release's water facts (`water-facts`), decoded whole here, so a bad file fails the read, never a later water.
  */
-export function decodeWaterFacts(files: Partial<Record<WaterFactsFile, Uint8Array>>, expect: WaterFactsExpect): WaterFacts {
-  const shipped = (Object.keys(WATER_FACTS_FILES) as WaterFactsFile[]).filter((f) => files[f] !== undefined);
-  const tables = new Map<string, Decoded>();
-  for (const f of shipped) for (const [k, v] of decodeWaterFactsFile(f, files[f]!, expect)) tables.set(k, v);
-  const has = new Set(shipped);
+export function decodeWaterFacts(b: Uint8Array, expect: WaterFactsExpect): WaterFacts {
+  const tables = decodeWaterFactsFile(WATER_FACTS_FILE, b, expect);
   return {
     handles: expect.handles,
     items: expect.items,
-    files: shipped,
     of(ord) {
       const out: Record<string, unknown> = {};
       for (const t of WATER_FACTS_TABLES) {
-        if (!has.has(t.file)) { out[t.name] = null; continue; }
         const d = tables.get(t.name);
         const span = d?.at.get(ord);
         const rows: Record<string, Value>[] = [];

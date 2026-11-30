@@ -178,7 +178,7 @@ def canonical_homes(debug: bool = False) -> dict:
             "status_index.bin": b / "status_index.bin",
             # (T1269) the release's `lake-facts` (the Depth colouring's survey values), beside the bundle it was cut against
             "lake-facts.bin": b / "lake-facts.bin",
-            # (T1332) the release's three water facts files, beside the bundle whose ords they are keyed by
+            # (T1332) the release's water facts file, beside the bundle whose ords it is keyed by
             **{WF.bin_name(f): b / WF.bin_name(f) for f in WF.FILES},
             # (owner 2026-10-29) the continuation links the gate held, beside the bundle that listed them
             "continuations_held.json": b / "continuations_held.json",
@@ -423,14 +423,14 @@ def main(argv=None) -> int:
     lf.add_argument("--build", type=Path, default=None,
                     help="the atlas whose handle table the bundle carries (default: the bundle's own, meta.build)")
     lf.add_argument("--out", type=Path, default=GENERATED.bundle / "lake-facts.bin")
-    wf = sub.add_parser("water_facts", help="(T1332) the release's three water facts files from the facts sidecar, "
+    wf = sub.add_parser("water_facts", help="(T1332) the release's water-facts file from the facts sidecar, "
                                             "keyed by the bundle's ords (pipeline/deliver/water_facts.py)")
     wf.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
     wf.add_argument("--lake-facts", type=Path, required=True,
                     help="the same release's lake-facts (lakes/2): a lake with no surveyed depth takes its chart's")
     wf.add_argument("--facts", type=Path, default=None,
                     help="the facts sidecar's directory (default: GENERATED.water_facts/<the bundle's atlas name>)")
-    wf.add_argument("--out-dir", type=Path, required=True, help="where water-facts[-osm|-cabd].bin are written")
+    wf.add_argument("--out-dir", type=Path, required=True, help="where water-facts.bin is written")
     sub.add_parser("release", help="the shipped set: data/release/<data_release>/ (P08); its own flags: "
                                    "python -m pipeline.deliver.release --help")
     st = sub.add_parser("store", help="the regs store (regs.sqlite) from the answers + export pair — a debug copy: "

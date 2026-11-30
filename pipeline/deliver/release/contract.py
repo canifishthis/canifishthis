@@ -64,8 +64,8 @@ def region_tables(sections=()) -> dict:
 #: (T679 #8) `flow-own` too: built only once `packed.SHIP_OWN_GAUGE_FLAG` is on; its absence is "decide as before".
 #: (T973) `cw-through` too: app 0.8.4 reads it; an older app's contract does not know it, so it reads nothing new and
 #: never shows a carried unit as a plain requirement. Absent: no "may need" note anywhere.
-#: (T1332) the water facts' three files (one per licence, `water_facts.FILES`): `deliver all`'s water_facts step builds
-#: them into every release from now; optional so an app built before them still reads the release, and each read by its
+#: (T1332) the water facts (`water-facts`, ONE file, owner 2026-11-30: `water_facts.FILES`): `deliver all`'s water_facts
+#: step builds it into every release from now; optional so an app built before it still reads the release, read by its
 #: presence in the manifest (the app's `waterFacts`), never by catching an error.
 OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES})
 
@@ -92,8 +92,9 @@ FILES = {
     "access": {"format": PAINT.ACCESS_FORMAT, "kind": "bin", "tables": {}},
     # (T1269) the lake modes' values: per lake section, survey state and last stocked day (pipeline/deliver/lake_facts.py)
     LF.RELEASE_FILE: {"format": LF.FORMAT, "kind": "bin", "tables": {}},
-    # (T1332) the water facts, per water (core `item.ord`), one file per licence (OGL + CC0, ODbL, CC BY-NC-SA): the
-    # contract is pipeline/atlas/water_facts/schema.py, the writer pipeline/deliver/water_facts.py
+    # (T1332) the water facts, per water (core `item.ord`), every table in one file (owner 2026-11-30; the credits per
+    # source on the Credits page and NOTICE): the contract is pipeline/atlas/water_facts/schema.py, the writer
+    # pipeline/deliver/water_facts.py
     **{f: {"format": WF.FORMATS[f], "kind": "bin", "tables": {}} for f in WF.FILES},
     # (T211) the DFO salmon: per chain of DFO locations and day, the species' verdicts, gear lines and map status; each
     # placed section's chain (a section in no run: the UNLISTED chain, closed). The Salmon card and the Salmon colouring.

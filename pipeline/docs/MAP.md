@@ -66,10 +66,10 @@ step's output; nothing is promoted unless every step and the vintage check pass)
    `lake_facts` (`deliver/lake_facts.py` → `lake-facts.bin`) and (T1332) `water_facts` (`deliver/water_facts.py`: the
    facts stage's sidecar, `--facts DIR` or `GENERATED.water_facts/<atlas>`, refused when partial, overridden or another
    atlas's; item_id → this bundle's ords; a lake with no surveyed depth takes the chart's deepest line from lake-facts →
-   `water-facts.bin`, `water-facts-osm.bin`, `water-facts-cabd.bin`, the layout `atlas/water_facts/schema.py`'s).
+   `water-facts.bin`, ONE file of every table, the layout `atlas/water_facts/schema.py`'s).
 8. `release` — `deliver/release/` (`build.py`, `paint.py`, `shards.py`, `manifest.py`) → the shipped set: paint,
    access, core (+ T1332 `meta.items_digest`), near, water, `regs-<region>` ×9, `regs-sid`, conditions, flow-area,
-   lake-facts, water-facts ×3 (T1332, OPTIONAL, pinned to handles + items digest), salmon (T211: DFO salmon per chain
+   lake-facts, water-facts (T1332, OPTIONAL, pinned to handles + items digest), salmon (T211: DFO salmon per chain
    and day, `deliver/salmon.py`; placed by the reach run's `dfo_salmon.jsonl.gz`, `atlas/reach/dfo_salmon.py`; T573: a place's closed areas are
    locations of their own, `regs/dfo_salmon/closures.build_pieces` / `resolve_closures`; T761: a "rest of" place —
    its bounds and listed places `regs/dfo_salmon/entries.rest_listing` / `answers_before`, bound by `atlas/reach/build._build_rest`,
