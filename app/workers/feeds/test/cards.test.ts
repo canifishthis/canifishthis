@@ -1,5 +1,6 @@
 // T487: the gauge share cards — drawn in the gauge run (never per request), only when what they show can have changed;
 // their words are core's; a run that cannot draw, a card that failed and a card the site found missing reach the digest.
+import { GAUGE_SHARDS, shardKey, shardKeyOfStation, STATION_ID } from "../../../packages/core/src/gaugeShards";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -41,7 +42,19 @@ class Bucket implements CardBucket {
   async delete(k: string) { this.m.delete(k); }
   async list(o: { prefix: string }) { return { objects: [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).map((key) => ({ key })), truncated: false }; }
 }
-const feedOf = (files: Record<string, unknown>) => ({
+// (T1337) the station files are held in the feed's 16 shards (`<station>.json` keys here are laid into them)
+const feedOf = (all: Record<string, unknown>) => {
+  const files: Record<string, unknown> = {};
+  const shards: Record<string, Record<string, string>> = {};
+  for (let n = 0; n < GAUGE_SHARDS; n++) shards[shardKey(n)] = {};
+  for (const [k, v] of Object.entries(all)) {
+    const st = k.replace(/\.json$/, "");
+    if (STATION_ID.test(st)) shards[shardKeyOfStation(st)]![st] = JSON.stringify(v); else files[k] = v;
+  }
+  for (const [k, v] of Object.entries(shards)) files[k] = v;
+  return feedOver(files);
+};
+const feedOver = (files: Record<string, unknown>) => ({
   get: async (k: string) => (k in files ? JSON.stringify(files[k]) : null),
   put: async () => { throw new Error("the card run never writes the feed"); },
 });
@@ -272,7 +285,8 @@ describe("runCards", () => {
     const withClim = { ...files, "clim.json": { release: "r", stations: { "08MH001": { discharge: flat() }, "07ZZZ99": { discharge: flat() } } } };
     const b = new Bucket();
     let reads = 0;
-    const feed = { get: async (k: string) => { if (k === "clim.json") reads++; return k in withClim ? JSON.stringify((withClim as Record<string, unknown>)[k]) : null; }, put: async () => { throw new Error("no"); } };
+    const inner = feedOf(withClim);
+    const feed = { get: async (k: string) => { if (k === "clim.json") reads++; return inner.get(k); }, put: inner.put };
     const r = await runCards({ fetch: siteList(list) as never, feed, bucket: b, siteOrigin: "https://staging.example", now: new Date(NOW) });
     expect([r.drawn, reads, r.climate]).toEqual([2, 1, undefined]);
     expect(JSON.parse(String(b.m.get("feeds/cards/08MH001.json"))).normal.length).toBeGreaterThan(8);

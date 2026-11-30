@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { gaugeFeedContract } from "../../../tools/gauge-feed-contract";
 import { parseHourly, runGauges } from "../src/gauges/publish";
-import { dirStore, fixtureFetch, loadRecording } from "../parity/gauges/node";
+import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import { FEED_MIN_APP } from "../../../packages/core/src/feedFormats.generated";
 
 const FIX = join(__dirname, "fixtures/gauges");
@@ -23,7 +23,7 @@ describe("the gauge feed contract on the worker's own output", () => {
     const files: Record<string, unknown> = {};
     for (const name of ["index.json", "obs.json"]) files[name] = JSON.parse((await feed.get(name))!);
     const stations = Object.keys((files["index.json"] as { stations: object }).stations);
-    for (const st of stations) files[`${st}.json`] = JSON.parse((await feed.get(`${st}.json`))!);
+    for (const st of stations) files[`${st}.json`] = JSON.parse((await readStation(feed, st))!);
     expect(stations.length).toBeGreaterThan(10);
     expect(gaugeFeedContract(files)).toEqual([]);
     // (T676 item 2) the index names the oldest app that reads it (one table with publish.py)

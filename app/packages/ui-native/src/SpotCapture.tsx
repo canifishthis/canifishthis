@@ -31,7 +31,7 @@ import { Pressable } from "./Pressable";
 import { WebSpotsNotice, webSpotsNotice } from "./WebSpotsNotice";
 import type { WaterSource, SectionId } from "@app/data";
 import type { HydatDaily, Spot, WeatherSource } from "@app/data/spots";
-import { dayFlowView, useBackLayer, useCaptureSpot, useStationNames, type CaptureWater, type SpotPhotos } from "@app/ui";
+import { dayFlowView, useBackLayer, useCaptureSpot, useStationNames, pickedWater, type PickedWater, type SpotPhotos } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import { LoadingState } from "./LoadingState";
 import { MapScreen } from "./MapScreen";
@@ -91,7 +91,7 @@ export function SpotCapture(props: SpotCaptureProps) {
 function SpotCaptureFlow(props: SpotCaptureProps) {
   const { palette, tiles, theme, camera, source, feed } = props;
   const [step, setStep] = useState<Step>("water");
-  const [water, setWater] = useState<CaptureWater | null>(null);
+  const [water, setWater] = useState<PickedWater | null>(null);
   const [point, setPoint] = useState<{ lat: number; lon: number } | null>(props.at ?? null);
   // a spot started at a point opens the map ON it, close enough to tell one channel from the next
   const [start] = useState<Camera>(() => props.at
@@ -126,9 +126,8 @@ function SpotCaptureFlow(props: SpotCaptureProps) {
   const pickWater = async (_layer: string, featureId: SectionKey) => {
     // The tile's feature id IS the section handle — see SectionId in @app/data.
     const section = Number(featureId) as SectionId;
-    // One read for the id and the name: `waterFor` is the reach-to-water lookup.
-    const found = await source.waterFor(section);
-    setWater({ section, item: found?.item ?? null, name: found?.name ?? null });
+    // the water's id and name, and every section of it to light (T1317: the whole water, as the water page lights it)
+    setWater(await pickedWater(source, section));
   };
 
   const toDetails = async () => {
@@ -177,7 +176,7 @@ function SpotCaptureFlow(props: SpotCaptureProps) {
                    ? pickWater
                    : () => { /* step 2 takes a POINT, handled by onMapPoint below */ }}
                  onMapPoint={step === "point" ? (lat, lon) => setPoint({ lat, lon }) : undefined}
-                 highlight={water ? [water.section] : []}
+                 highlight={water ? water.lit : []}
                  marker={point} />
 
       {asking && (
