@@ -10,3 +10,40 @@ Found at the 0.10.0 production build: only Android carries the pinned MapLibre (
 Work: 1. measure the iPhone map: the feature-state cost the Android pin fixes (T512's test), pan frames (T1322), on a real iPhone. 2. pin iOS: one named MapLibre iOS version or commit in ONE pin file beside Android's, built or fetched the same way every time, and the build refuses any other (a build-id or version check on the archive, as build-apk.sh does for the AAB). 3. the swappable backend: the map engine sits behind the T1154 seam on BOTH platforms, so MapLibre stays a working backend if Mapbox comes in and a pivot back is a switch, not a rewrite; a test builds and smoke-runs each backend. 4. `deploy/staging/build-ios-testflight.sh` sets what its config check needs itself: today its Info.plist check (`expo config --type introspect`) trips the Android guard unless `MLN_LOCAL_MAVEN` is set by hand (done by hand for build 47), and the script stops after the upload without running the distribute step it documents.
 Acceptance: an iPhone build names its pinned engine and refuses another; the measurement is kept with the ticket; both backends build from one switch; the iPhone script runs clean from a fresh checkout through distribution.
 Depends: T1154 (the seam), the Mapbox decision (this goes first). Size: L. Owner: no. Default: n/a.
+
+## Plan
+
+Owner answers (2026-11-29): Q1 pin: **A**, the same upstream main commit as Android (3a6b955, MLN_VERSION 13.7.1-main.3a6b955), so both platforms run identical MapLibre. Q2 measurement: **no device bench**; others have tested the fix on iOS, so the bar is "it works", and the owner merges on that. Q3 order: **B**, pin now, measure after (the owner's run of the build is the check). Owner runs the build himself after merge.
+
+Acceptance is revised accordingly: "the measurement is kept with the ticket" is replaced by "the iPhone build runs the map and the owner confirms it works".
+
+**1. The angler sees.** Before: iPhone map on the stock MapLibre iOS 6.31.0, unpinned. After: the same MapLibre build as Android on both phones; same look and behaviour, with no change to what anglers see.
+
+**2. Files to change.**
+- `app/tools/maplibre-ios/pin.env` (new): the one iOS pin, naming the same upstream commit as Android's pin.
+- `deploy/staging/build-ios-testflight.sh`: source the pin; refuse an archive whose MapLibre build id differs (as `build-apk.sh` does for the AAB); set the Info.plist config check's inputs itself instead of a hand-set `MLN_LOCAL_MAVEN`; run the distribute step it documents.
+- `app/packages/map/src/Map.native.tsx`: take the engine from the build setting and call the engine folder, not MapLibre directly.
+- `app/packages/map/src/native/maplibre/*`: the MapLibre engine behind the existing contract, no behaviour change.
+- `app/packages/map/src/adapters/native.ts`: pick the adapter by the same build setting.
+- `app/packages/map/src/parity.test.ts`: run the op script per engine.
+- `app/layers.json`: confirm only the engine folder imports the engine package.
+- `app/deps.md`: a line for any changed MapLibre dependency.
+- `app/MAP.md`, `app/packages/map/README.md`: document the switch and the iOS pin.
+- `tickets/T1326-…md`: this plan and the revised acceptance.
+
+**3. Tests and commands.**
+- Parity, both engines: `cd app && pnpm exec vitest run packages/map/src/parity.test.ts`
+- Engine switch: `cd app && pnpm exec vitest run packages/map/src/native-style.test.ts packages/map/src/one-engine.render.test.tsx`
+- Platform gate: `cd app && pnpm run platform`
+- iOS guard, dry run only: `deploy/staging/build-ios-testflight.sh --dry-run`
+- Real iOS build (heavy, owner runs it): `scripts/heavy.sh ios-build 20 -- deploy/staging/build-ios-testflight.sh --no-upload`
+
+**4. Risks and how the plan avoids them.**
+- The T1154 engine switch (`refactor/T1154-engine-switch`) is unreviewed: review and land it as its own PR before T1326 code.
+- Upstream 3a6b955 may not build for iOS through the Expo binding: the pin is accepted only on a build that succeeds; a failure is reported, not worked around.
+- A guard gets loosened (hand-set `MLN_LOCAL_MAVEN`, `|| true`): not allowed; the fix goes in the script, with `pipefail`.
+- Distribution is outward-facing: the distribute step runs only when the owner says so.
+- Style drift between engines: the golden `app/fixtures/map-style/composed.json` stays byte-identical; the parity test catches drift.
+- Heavy jobs collide (pod install, xcodebuild): all go through `scripts/heavy.sh`, one at a time.
+
+**5. Size and model.** Size L, about 10 files. Sonnet: the app seam, the engine folder, `Map.native.tsx`, `adapters/native.ts`, tests and docs. Opus: `pin.env`, `build-ios-testflight.sh` and the iOS guard (a release gate).
