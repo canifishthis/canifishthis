@@ -574,7 +574,8 @@ def test_albert_head_lagoon_enters_from_the_run_of_record_once_its_999_arcs_are_
     mark), held only by its 999 arcs. The owner's recode (NO_DATA_RECODE, "Recode them, ship") lets the freeze take it
     from the run of record; without the recode it stays held by its code."""
     env = _Env(tmp_path)
-    _zip(env.dir, "00019301.zip", values=(1.0, 999.0))            # a 999 arc inside the 1 m ring: the 1.5 m line
+    # one 999 arc outside the 1 m ring (the 0.5 m line) and one inside it (the 1.5 m line), as on the printed chart
+    _zip(env.dir, "00019301.zip", values=(999.0, 1.0, 999.0))
     run = [_row("00019301", "high")]
     monkeypatch.setattr(P, "NO_DATA_RECODE", {})
     _frozen, held = _freeze(env, run)
@@ -584,4 +585,4 @@ def test_albert_head_lagoon_enters_from_the_run_of_record_once_its_999_arcs_are_
     frozen, took = _freeze(env, run)
     assert took["added"] == ["00019301"] and took["held_out"] == {}
     assert frozen["placings"][0]["accepted_as"] == "high"
-    assert P.contour_values(env.dir / "00019301.zip", "test.e00") == [1.0, 1.5]
+    assert P.contour_values(env.dir / "00019301.zip", "test.e00") == [0.5, 1.0, 1.5]
