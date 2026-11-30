@@ -377,8 +377,8 @@ describe("T539 the docs guard", () => {
     expect(checkDocs({ ...live(), restartPages: long })).toEqual([`${RESTART_DIR}/${names[0]} is ${long[0].text.replace(/\n+$/, '').split('\n').length} lines (max ${RESTART_MAX}): a restart page is short; the ticket and STATUS hold the detail`]);
     expect(checkDocs({ ...live(), startHere: `${docs.startHere}${"filler\n".repeat(START_HERE_MAX)}` })[0]).toMatch(new RegExp(`^START-HERE\\.md is \\d+ lines \\(max ${START_HERE_MAX}\\)`));
   });
-  it("(T1081) a restart page outside restart/ fails unless it is one of the four named legacy pages", () => {
-    expect(LEGACY_RESTART).toHaveLength(4);
+  it("(T1081) a restart page outside restart/ fails unless it is one of the three named legacy pages", () => {
+    expect(LEGACY_RESTART).toHaveLength(3);
     expect(checkDocs({ ...live(), restartFiles: [...docs.restartFiles, "docs/RESTART-new-chat.md"] })).toEqual([
       "docs/RESTART-new-chat.md is a restart page outside docs/agents/restart/ (T1081): move it there, link it from START-HERE.md (LEGACY_RESTART names the only ones left where they are)"]);
     expect(checkDocs({ ...live(), restartFiles: [...docs.restartFiles, "docs/NEXT-SESSION-2026-11-25-x.md"] })[0]).toMatch(/NEXT-SESSION-2026-11-25-x\.md is a restart page outside/);
