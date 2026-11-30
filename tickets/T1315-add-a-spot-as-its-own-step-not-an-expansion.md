@@ -11,8 +11,17 @@ Acceptance: pressing Add moves no row of the list; the flow is the same from the
 Picked (`T1315-shots/add-B.png`): Add opens its own page in three steps: 1 Where (my location; pick on the map; or a saved spot
 for another visit, nearest first), 2 The spot (name, about, parking, folder), 3 This visit (day, stars, clarity, notes, photos;
 "Skip: spot only"). The map's add and a long press on the map enter the same page; "Add a visit" on a spot page enters at 3.
+TestFlight 2026-11-29 (TF-1; ids AEZKObOxNSXc5mDUFqId3to, AMKLRcerc7YflIitaySkDeo, AP-z9VgkZD0hkerSS7v1xXU; F57, F58):
+- #2 "Option to input coordinates to create a spot?": step 1 gets a third row, Enter coordinates (decimal degrees or degrees
+  and minutes), the point shown on the map before step 2.
+- #3 "Do we have an option to turn on location services only when app is open?": the app already asks for While Using only
+  (`app/apps/mobile/app.json` locationWhenInUsePermission; Always is off), but no line says so. Every location line says it:
+  the iOS ask, core `MY_LOCATION` denied / noFix, `SPOTS_MENU` addMineAsk / mineOff / mineNone (`mapRail.ts`), the parking
+  words (`spotWords.ts`). Checked on Android and iPhone with location refused, then allowed While Using.
 Depends: T1317's stored shape. Size: M–L (it carries T1317 E, G, H). Owner: picked 2026-11-30. Default: n/a.
 
 ## Owner
 
 - [x] 2026-11-30 — The add flow: A a sheet, then pages / B its own page in three steps / C map first, one form (`T1315-shots/add-B.png`) → "B: own page, 3 steps" (2026-11-30)
+- [x] 2026-11-30 — A tester asked to type coordinates: A a third row on step 1 / B a link on the map pick / C not now → "Yes, a third row" (2026-11-30)
+- [x] 2026-11-30 — A tester thought location meant always on (the app asks While Using only): what the location-off line says → "we should make every location service item have the turn it on only when app is open." (2026-11-30)
