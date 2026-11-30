@@ -26,7 +26,8 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
    (a) atlas (build, fwa, area_splits, pfma_drainage, blk_chains, bc_boundary, border; `ATLAS_INPUTS` one key per file
    read); (b) tiles (export, basins, tidal, obstacles); (c) bathymetry, gauges, runtiming; (d) review backend, regs and
    audit tools; (e) `mini_release` and the tests.
-3. Credits: NOTICE, `licences.ts`, the manifest `sources` block, `data/LICENSE-ODbL.md`; the publisher-row test.
+3. EVERY source one way (owner 11-30: "make sure all sources are formatted the same way and used all the way into the
+   front end in the same way"): one Python registry -> generated TS: NOTICE, `licences.ts`, map credits, manifest `sources`.
 4. Pins: upload each file, pin it; `scripts/bootstrap.sh` fetches them all; a fresh clone builds (T1172's proof).
 5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`), the four dead layers' code paths
    (`AREA_LAYERS` `osm_admin_boundaries`, the dead DATASETS entries) and the old file; the orphan-file guard goes in.
