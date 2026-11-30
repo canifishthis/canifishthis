@@ -41,6 +41,7 @@ PROVINCE = "Province of British Columbia"
 DFO = "Fisheries and Oceans Canada"
 ECCC = "Environment and Climate Change Canada"
 OSM = "OpenStreetMap contributors"
+PROTOMAPS = "Protomaps; OpenStreetMap contributors"
 
 
 def source_licence(licence: str, publisher: str, source: str, applies_to: str) -> dict:

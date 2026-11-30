@@ -35,8 +35,9 @@ rows, and a `_licence` record in the T235 shape: spdx/name, attribution, url, pu
 fetcher entries. A guard test fails any file under `data/source/` that no `Source` field, pin or fetch entry names.
 "Handled" for each file: fetched alone by `data/fetch_data.py`; dated in its source.json; pinned alone in `pins.json`;
 credited in NOTICE and `licences.ts` (a test fails a source.json whose publisher has no row); one entry in the release
-`sources` block; an ODbL file feeds only ODbL-marked outputs (its own tile layer or release file, listed in
-`data/LICENSE-ODbL.md`), never merged into an OGL file.
+`sources` block. Release and tile OUTPUTS are not split by licence (owner via T1332, 2026-11-30: "all other data for
+fetching is not split by license so it feels weird for this one to be. instead we watn consistency"): an
+OSM-derived table or layer is listed by entry in `data/LICENSE-ODbL.md`, as core's `place` table is.
 
 ## Work (each step a PR; parity proved at each reader step)
 0. Contract (before T1332's FETCH lane): `curated.Source` gains one field per file and one table `SOURCE_LAYERS` (layer →

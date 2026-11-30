@@ -49,6 +49,17 @@ def read(gpkg) -> Optional[Dict[str, dict]]:
     return layers
 
 
+def record_licence(path, licence: dict) -> None:
+    """(T1333) Write the `_licence` record of a fetched file that holds no dated layer (a JSON, a CSV, a folder): its
+    sidecar holds the record and any layers it had, rewritten atomically."""
+    p = sidecar(path)
+    layers = read(path) or {}
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps({"_about": ABOUT, "_licence": licence, "layers": dict(sorted(layers.items()))},
+                              indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+
+
 def read_licence(gpkg) -> Optional[dict]:
     """(T1333) The file's `_licence` record, or None when the sidecar or the record is absent."""
     p = sidecar(gpkg)

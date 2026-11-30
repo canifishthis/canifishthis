@@ -1543,7 +1543,7 @@ def _geoms(fwa, layer, bbox):
     fetch; an empty bbox is an empty list, as it always was."""
     if layer not in fwa.layer_names:
         raise SystemExit(f"added streams: no `{layer}` layer in {fwa.gpkg_path} — "
-                         f"fetch it: python data/fetch_data.py --layers {layer}")
+                         f"restore the pinned file: python -m pipeline.tools.source_pins fetch")
     gdf = fwa.get_layer(layer, columns=["geometry"], bbox=bbox)
     return [g for g in gdf.geometry if g is not None]
 

@@ -185,10 +185,10 @@ def _layer_rows(gpkg: Path, layer: str) -> int:
 
 
 def record_layer_day(cfg: dict, osm_day: "str | None" = None) -> None:
-    """T561: write the fetched layer's SOURCE day into the sidecar beside its own GeoPackage (`cfg["dest"]`,
+    """T561: write the fetched layer's SOURCE day into the sidecar beside its own file (`cfg["dest"]`,
     `pipeline.common.source_dates`; the release dates the FWA from it, never from `gpkg_contents.last_change`), with
-    the file's licence record (T1333). Types that write no GeoPackage layer, or whose source states no day (our R2 copy
-    of the tidal boundary), record nothing."""
+    the file's licence record (T1333). A type that writes no GeoPackage layer records the licence alone: every fetched
+    file has its `<stem>.source.json`."""
     import datetime
 
     t = cfg["type"]
@@ -206,6 +206,14 @@ def record_layer_day(cfg: dict, osm_day: "str | None" = None) -> None:
         rec(_http_day(cfg["ftp"], _FWA_DAY_HEADER), f"FWA publication: {cfg['ftp']} {_FWA_DAY_HEADER}")
     elif t.startswith("OVERPASS_"):
         rec(osm_day, "OpenStreetMap via Overpass, osm3s.timestamp_osm_base")
+    elif t == "R2_GPKG":
+        # our copy states no source day of its own: the day it was put on R2, said as such
+        rec(_http_day(cfg["url"], _PARCEL_DAY_HEADER), f"our R2 copy {cfg['url']} {_PARCEL_DAY_HEADER} (the day it "
+                                                         f"was uploaded; built by data/build_tidal_boundary.py)")
+    elif t == "R2_FILE":
+        pass            # our basemap copy: `bc.pmtiles.source.json`, the basemap build's own record, dates and credits it
+    else:
+        source_dates.record_licence(dest, cfg["licence"])
 
 
 # ==========================================
@@ -791,137 +799,6 @@ out skel qt;
 
     gdf.to_file(gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio")
     print(f"  ✅ '{short_name}' written ({len(gdf)} land-access polygons)")
-    return _osm_base_day(raw)
-
-
-def fetch_overpass_water_access(short_name: str, gpkg_path: Path) -> str:
-    """Fetch OSM physical water-access points across BC via Overpass.
-
-    Combines every point-of-interest tag relevant to "can I get to the
-    water, and what's there when I do" into one layer, distinguished by a
-    ``poi_type`` column:
-
-    - ``leisure=slipway``   — boat launch/ramp
-    - ``man_made=pier``     — dock/pier
-    - ``leisure=fishing``   — designated fishing platform/spot
-
-    Marina (``leisure=marina``) deliberately excluded — not relevant to
-    "can I get to the water to fish" (a marina is boat moorage, not a
-    fishing access point), so it was dropped as noise rather than kept as
-    a fourth category.
-
-    Not a permission/regulation layer — BC's own regulations already cover
-    where fishing is allowed, so this is deliberately just the physical
-    infrastructure. Almost all features are nodes; piers occasionally come
-    through as a way (the structure's outline/edge).
-    """
-    print(f"\n[OVERPASS] Fetching water access points for BC...")
-
-    query = """
-[out:json][timeout:180];
-area["ISO3166-2"="CA-BC"]["admin_level"="4"]->.bc;
-(
-  node["leisure"="slipway"](area.bc);
-  way["leisure"="slipway"](area.bc);
-  node["man_made"="pier"](area.bc);
-  way["man_made"="pier"](area.bc);
-  node["leisure"="fishing"](area.bc);
-  way["leisure"="fishing"](area.bc);
-);
-out body;
->;
-out skel qt;
-"""
-
-    print("  -> Querying Overpass API (this may take a minute)...")
-    raw = _overpass_query(query, "water access")
-
-    elements = raw.get("elements", [])
-    nodes = {e["id"]: e for e in elements if e["type"] == "node"}
-
-    def _poi_type(tags):
-        if tags.get("leisure") == "slipway":
-            return "boat_launch"
-        if tags.get("man_made") == "pier":
-            return "pier"
-        if tags.get("leisure") == "fishing":
-            return "fishing_platform"
-        return None
-
-    def _way_coords(way_element):
-        return [
-            (nodes[nid]["lon"], nodes[nid]["lat"])
-            for nid in way_element.get("nodes", [])
-            if nid in nodes
-        ]
-
-    def _tags_to_record(osm_id, tags, geom, osm_type, poi_type):
-        return {
-            "osm_id": str(osm_id),
-            "osm_type": osm_type,
-            "poi_type": poi_type,
-            "name": tags.get("name", tags.get("alt_name", "")),
-            "access": tags.get("access", ""),
-            "mooring": tags.get("mooring", ""),
-            "fee": tags.get("fee", ""),
-            "surface": tags.get("surface", ""),
-            "motorboat": tags.get("motorboat", ""),
-            "trailer": tags.get("trailer", ""),
-            "operator": tags.get("operator", ""),
-            "geometry": geom,
-        }
-
-    # A feature carrying a private-access signal isn't a real public water
-    # access point, even though it's tagged with the right leisure/man_made
-    # kind — e.g. a private dock: `man_made=pier, access=private,
-    # mooring=private`. Checked both `access` (the general OSM access tag)
-    # and `mooring` (boat-mooring-specific, can be set without a matching
-    # `access` tag) so a private mooring doesn't slip through either way.
-    _PRIVATE_ACCESS_VALUES = {"private", "no"}
-
-    def _is_publicly_accessible(tags):
-        if tags.get("access") in _PRIVATE_ACCESS_VALUES:
-            return False
-        if tags.get("mooring") in _PRIVATE_ACCESS_VALUES:
-            return False
-        return True
-
-    records = []
-    dropped_private = 0
-    for el in elements:
-        tags = el.get("tags", {})
-        poi_type = _poi_type(tags)
-        if poi_type is None:
-            continue
-        if not _is_publicly_accessible(tags):
-            dropped_private += 1
-            continue
-        if el["type"] == "node":
-            geom = Point(el["lon"], el["lat"])
-        elif el["type"] == "way":
-            coords = _way_coords(el)
-            if len(coords) < 2:
-                continue
-            geom = LineString(coords)
-        else:
-            continue
-        records.append(_tags_to_record(el["id"], tags, geom, el["type"], poi_type))
-
-    if dropped_private:
-        print(f"  Dropped {dropped_private:,} private-access water access points "
-              f"(access=private/no or mooring=private/no)")
-
-    _require_rows(len(records), "water access features")
-
-    gdf = gpd.GeoDataFrame(records, crs="EPSG:4326")
-    gdf = gdf.to_crs(epsg=3005)
-
-    for col in gdf.columns:
-        if col != "geometry" and gdf[col].apply(lambda x: isinstance(x, list)).any():
-            gdf[col] = gdf[col].apply(str)
-
-    gdf.to_file(gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio")
-    print(f"  ✅ '{short_name}' written ({len(gdf)} water access feature(s))")
     return _osm_base_day(raw)
 
 
@@ -1671,10 +1548,17 @@ GPKG_TYPES = ("WFS", "PARCEL_FABRIC", "FWA_GDB", "FWA_STREAMS", "R2_GPKG", "OVER
               "OVERPASS_LAND_ACCESS", "OVERPASS_WATERFALLS")
 
 
+#: types that decide for themselves whether to download (HYDAT against its release date) or are cheap and always
+#: refreshed (the station roster, the sheets): `--missing-only` never skips them
+SELF_GATED = ("HYDAT", "HYDRO_STATIONS", "BATHY_SHEETS")
+
+
 def _layer_already_fetched(cfg: dict) -> bool:
     """Best-effort "has this already been fetched" check, for --missing-only: a GeoPackage entry's layer is in its
     `dest`; a plain file is there and not empty; a folder holds something."""
     dest = Path(cfg["dest"])
+    if cfg["type"] in SELF_GATED:
+        return False
     if cfg["type"] in GPKG_TYPES:
         return dest.exists() and cfg["layer"] in set(fiona.listlayers(dest))
     if cfg["type"] == "PDF_BULK":
@@ -1712,9 +1596,21 @@ def _osm(what: str) -> dict:
     return licence.source_licence("ODbL-1.0", licence.OSM, licence.OSM_COPYRIGHT, what)
 
 
-def _fwa(slug: str, gdb_layer: str, layer: str) -> dict:
+#: (T1333) ONE RECORD PER FILE: a file of several layers carries one `_licence`, whichever layer is fetched last
+FWA_LICENCE = licence.source_licence(
+    "OGL-BC", licence.PROVINCE,
+    "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater",
+    "every layer: the Freshwater Atlas (streams, lakes, wetlands, manmade waterbodies, named watersheds, watershed "
+    "groups)")
+FWA_COAST_LICENCE = licence.source_licence(
+    "OGL-BC", licence.PROVINCE,
+    "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater",
+    "every layer: the Freshwater Atlas river polygons and assessment watersheds")
+
+
+def _fwa(gdb_layer: str, layer: str) -> dict:
     return {"type": "FWA_GDB", "ftp": FTP_FWA, "source": gdb_layer, "dest": SOURCE.fwa, "layer": layer,
-            "licence": _bc(slug, f"the `{layer}` layer")}
+            "licence": FWA_LICENCE}
 
 
 def datasets() -> dict:
@@ -1780,31 +1676,27 @@ def datasets() -> dict:
         "historic_sites": {"type": "WFS", "source": "WHSE_HUMAN_CULTURAL_ECONOMIC.HIST_HISTORIC_ENVIRONMNT_PA_SV",
                            "dest": SOURCE.historic_sites, "layer": "historic_sites",
                            "licence": _bc("historic_places_public_view", "the `historic_sites` layer")},
-        "lakes": _fwa("freshwater-atlas-lakes", "FWA_LAKES_POLY", "lakes"),
-        "wetlands": _fwa("freshwater-atlas-wetlands", "FWA_WETLANDS_POLY", "wetlands"),
-        "manmade_waterbodies": _fwa("freshwater-atlas-manmade-waterbodies", "FWA_MANMADE_WATERBODIES_POLY",
-                                    "manmade_waterbodies"),
+        "lakes": _fwa("FWA_LAKES_POLY", "lakes"),
+        "wetlands": _fwa("FWA_WETLANDS_POLY", "wetlands"),
+        "manmade_waterbodies": _fwa("FWA_MANMADE_WATERBODIES_POLY", "manmade_waterbodies"),
         # The NAMED watersheds: 11,580 nested basins covering 2.68M km2 of a 945,000 km2 province, because a named
         # watershed contains its tributaries'. They answer "what is this river's catchment".
-        "named_watersheds": _fwa("freshwater-atlas-named-watersheds", "FWA_NAMED_WATERSHEDS_POLY",
-                                 "named_watersheds"),
+        "named_watersheds": _fwa("FWA_NAMED_WATERSHEDS_POLY", "named_watersheds"),
         # THE PROVINCE AS A COMPLETE, NON-OVERLAPPING COVER — 246 polygons, 948,072 km2, which is British Columbia.
         # It is what the zoomed-out Conditions field is drawn on: "what ground is this". Streams and lakes already
         # carry `WATERSHED_GROUP_CODE`, so a gauge's group is a lookup rather than a point-in-polygon.
-        "watershed_groups": _fwa("freshwater-atlas-watershed-groups", "FWA_WATERSHED_GROUPS_POLY",
-                                 "watershed_groups"),
+        "watershed_groups": _fwa("FWA_WATERSHED_GROUPS_POLY", "watershed_groups"),
         "streams": {"type": "FWA_STREAMS", "ftp": FTP_STR, "dest": SOURCE.fwa, "layer": "streams",
-                    "licence": _bc("freshwater-atlas-stream-network", "the `streams` layer")},
+                    "licence": FWA_LICENCE},
         # T678 THE COAST, for the atlas's coast-crossing tidal cut (`pipeline.atlas.splits.coast`): the FWA river
         # polygons (the double-line rivers a creek crosses into) and the FWA land mass (the assessment watersheds tile
         # the land; outside them is the sea).
         "river_polygons": {"type": "FWA_GDB", "ftp": FTP_FWA, "source": "FWA_RIVERS_POLY", "dest": SOURCE.fwa_coast,
                            "layer": "river_polygons",
-                           "licence": _bc("freshwater-atlas-rivers", "the `river_polygons` layer")},
+                           "licence": FWA_COAST_LICENCE},
         "assessment_watersheds": {"type": "FWA_GDB", "ftp": FTP_FWA, "source": "FWA_ASSESSMENT_WATERSHEDS_POLY",
                                   "dest": SOURCE.fwa_coast, "layer": "assessment_watersheds",
-                                  "licence": _bc("freshwater-atlas-assessment-watersheds",
-                                                 "the `assessment_watersheds` layer")},
+                                  "licence": FWA_COAST_LICENCE},
         # DFO's tidal boundary: built in the repo from DFO's pages (data/build_tidal_boundary.py), served from R2.
         "tidal_boundary": {"type": "R2_GPKG", "url": "https://build.canifishthis.ca/DFO_TIDAL_BOUNDARY.gpkg",
                            "source": "tidal_boundary", "dest": SOURCE.tidal_boundary, "layer": "tidal_boundary",
@@ -1829,7 +1721,7 @@ def datasets() -> dict:
         # Protomaps basemap tiles (OSM-derived). Not produced by the pipeline — downloaded from our R2 data domain so
         # local dev / deploy can serve the map background at /bc.pmtiles.
         "basemap": {"type": "R2_FILE", "url": "https://data.canifishthis.ca/bc.pmtiles", "dest": SOURCE / "bc.pmtiles",
-                    "licence": licence.source_licence("ODbL-1.0", "Protomaps; OpenStreetMap contributors",
+                    "licence": licence.source_licence("ODbL-1.0", licence.PROTOMAPS,
                                                       "https://protomaps.com", "the basemap tiles")},
         "bathymetry_maps": {"type": "CSV_DOWNLOAD", "url": BATHY_CSV_URL, "dest": SOURCE / "wsa_bathymetry_maps.csv",
                             "licence": _bc("1427d389-cd21-4fe2-8ed9-282d9bdcb7e2", "the whole table")},

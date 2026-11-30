@@ -5,6 +5,7 @@ cannot disagree about where a layer is or what licence it carries.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -82,13 +83,32 @@ def test_every_entry_states_its_licence_and_the_folder_says_the_same(entries):
         assert _licence_key(cfg["licence"]) == FOLDER_LICENCE[_folder(Path(cfg["dest"]))], key
 
 
-def test_one_file_holds_one_licence_and_one_publisher(entries):
-    """A file is never a mix (an ODbL layer merged into an OGL file is what the split exists to stop)."""
+#: the publisher every file in a folder names (`licence.PROVINCE` etc.)
+FOLDER_PUBLISHER = {"fwa": licence.PROVINCE, "bc": licence.PROVINCE, "parcelmap": licence.PROVINCE,
+                    "osm": licence.OSM, "dfo": licence.DFO}
+
+
+def test_one_file_holds_one_licence_record(entries):
+    """A file of several layers carries ONE `_licence` (the sidecar holds one; the last layer fetched would otherwise
+    decide it), and it is never a mix of licences or publishers."""
     by_file: dict = {}
     for cfg in entries.values():
-        rec = cfg["licence"]
-        by_file.setdefault(Path(cfg["dest"]), set()).add((_licence_key(rec), rec["publisher"]))
+        by_file.setdefault(Path(cfg["dest"]), set()).add(json.dumps(cfg["licence"], sort_keys=True))
     assert {f: s for f, s in by_file.items() if len(s) != 1} == {}
+
+
+def test_the_folder_names_the_publisher(entries):
+    for key, cfg in entries.items():
+        assert cfg["licence"]["publisher"] == FOLDER_PUBLISHER[_folder(Path(cfg["dest"]))], key
+
+
+def test_an_entry_that_writes_no_layer_writes_no_gpkg():
+    """Only a GeoPackage type may write a .gpkg (a plain-file type pointed at a layout file would bypass every check
+    here)."""
+    gpkgs = {getattr(SOURCE, f) for f in Source.model_fields if str(getattr(SOURCE, f)).endswith(".gpkg")}
+    for key, cfg in F.datasets().items():
+        if cfg["type"] not in F.GPKG_TYPES:
+            assert not str(cfg["dest"]).endswith(".gpkg") and Path(cfg["dest"]) not in gpkgs, key
 
 
 def test_the_removed_layers_are_fetched_no_more():
