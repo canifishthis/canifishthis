@@ -3622,6 +3622,15 @@
       ],
       "color.obstacle.mark": "#0A1116",
       "color.obstacle.ring": "#F8F8F2",
+      "color.reach.both": "#8C00FF",
+      "color.reach.farther": "#A83DFF",
+      "dash.reach.farther": [
+        1.5,
+        0.8
+      ],
+      "color.reach.casing": "#F8F8F2",
+      "color.info.mark": "#0A1116",
+      "color.info.mark.text": "#F8F8F2",
       "color.run.spawn": "#7B3294",
       "color.run.pass": "#B35806",
       "color.run.off": "#9C8FB0",
@@ -3892,6 +3901,15 @@
       ],
       "color.obstacle.mark": "#F4F8F5",
       "color.obstacle.ring": "#0A0B0D",
+      "color.reach.both": "#F07CFA",
+      "color.reach.farther": "#B03CC8",
+      "dash.reach.farther": [
+        1.5,
+        0.8
+      ],
+      "color.reach.casing": "#0A0B0D",
+      "color.info.mark": "#F4F8F5",
+      "color.info.mark.text": "#0A0B0D",
       "color.run.spawn": "#FF8A4C",
       "color.run.pass": "#FFD27A",
       "color.run.off": "#7A6E8F",
@@ -4162,6 +4180,15 @@
       ],
       "color.obstacle.mark": "#0A1116",
       "color.obstacle.ring": "#F8F8F2",
+      "color.reach.both": "#812A92",
+      "color.reach.farther": "#BB59CF",
+      "dash.reach.farther": [
+        1.5,
+        0.8
+      ],
+      "color.reach.casing": "#F8F8F2",
+      "color.info.mark": "#0A1116",
+      "color.info.mark.text": "#F8F8F2",
       "color.run.spawn": "#C2410C",
       "color.run.pass": "#D99A00",
       "color.run.off": "#9C8FB0",
@@ -5200,6 +5227,36 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T173) The halo round an obstacle's icon: the paper (an alias of `color.outside`), so the icon stands off the status-coloured line it sits on."
+    },
+    "color.reach.both": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 R3, owner 2026-11-30) A STREAM'S SEA-RUN REACH on the Info card's stream map: the DARK shade, solid, where salmon and steelhead both get (one fish answered: where that fish gets). Drawn from @app/core `reachDraw` over the water's own line (`info-marks.ts`); the card's legend swatch is this token too."
+    },
+    "color.reach.farther": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 R3) The LIGHT shade of the same line, DASHED (`dash.reach.farther`), where only the farther fish (steelhead, on most rivers) goes on: a shape and a shade apart from `color.reach.both`, so it never rests on colour alone."
+    },
+    "dash.reach.farther": {
+      "type": "dash",
+      "themeable": true,
+      "$comment": "(T1332 R3) The farther shade's dash, in line widths: the looks page's 1.5 on, 0.8 off."
+    },
+    "color.reach.casing": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 R3) The paper under the reach line, so it stands off the river and the ground it is drawn over (an alias of `color.outside`)."
+    },
+    "color.info.mark": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 M2) THE INFO CARD'S MAP MARKS: a numbered obstacle on a stream's map and an access mark (launch, dock, marina, campground; a cluster) on a lake's: the gauge dot's ink by design (an alias), no hue, so a mark never reads as a status or a reading."
+    },
+    "color.info.mark.text": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 M2) The number or letter inside an Info mark, its ring, and the halo round a cluster's words: the paper (an alias of `color.outside`)."
     },
     "color.run.spawn": {
       "type": "color",

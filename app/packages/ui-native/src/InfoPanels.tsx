@@ -3,18 +3,19 @@
  * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
  * shared style). Nothing here reads data: `WaterInfo` hands it words and numbers.
  */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { Icon, type IconName } from "./icons";
 import { hitProps, MIN_HIT } from "./regs/hit";
-import { SPACE, type Palette } from "./theme";
+import { round, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { MiniMap } from "./MiniMap";
 import { mapModes } from "@app/ui";
 import type { Camera, MapProps, TileEndpoints } from "@app/map";
-import type { SectionKey } from "@app/core";
+import { accessKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
+import { infoMarkColours } from "@app/map/colours";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -89,16 +90,42 @@ export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
 export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
 
-export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID }: {
+export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
+  /**
+   * (T1332, M2) the lake's public access points (`access_points`: launch, dock, marina, campground), drawn over the chart and
+   * CLUSTERED by the map so they never overlap (a cluster says what is in it); a key under the map names the letters. Null
+   * or none: nothing drawn, no key (an uncharted lake gets this map only with some: core `lakeGetsPinnedMap`).
+   */
+  access?: readonly AccessPoint[] | null;
 }) {
+  const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
+                       [access, sections]);
+  const key = accessKey(access);
+  const { ink, paper } = infoMarkColours(theme);
   return (
-    <View testID={testID} accessibilityLabel={label} style={{ height: DEPTH_MAP_HEIGHT, overflow: "hidden",
-                                                              borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare creditsChip zoomControls view="plain"
-               basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-               waterLine={{ sections }} />
+    <View testID={testID} style={{ borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+      <View accessibilityLabel={label} style={{ height: DEPTH_MAP_HEIGHT, overflow: "hidden" }}>
+        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare creditsChip zoomControls view="plain"
+                 basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
+                 waterLine={{ sections }} info={info} />
+      </View>
+      {key.length > 0 && (
+        <View testID={`${testID}-access-key`} accessibilityLabel={`${INFO_MAP_WORDS.accessKey}: ${key.map((k) => k.words).join(", ")}`}
+              style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
+                       paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>
+          {key.map((k) => (
+            <View key={k.kind} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+              <View style={{ width: 22, height: 22, borderRadius: round(22), backgroundColor: ink, borderWidth: 2, borderColor: paper,
+                             alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ ...TYPE.bodyStrong, fontSize: 12, lineHeight: 15, color: paper }}>{k.letter}</Text>
+              </View>
+              <Text style={{ ...TYPE.small, color: palette.ink }}>{k.words}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

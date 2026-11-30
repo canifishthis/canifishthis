@@ -1,0 +1,124 @@
+/**
+ * (T1332 stage C, the owner's M2 + R3, 2026-11-30) A STREAM'S MAP CARD on the water card's Info tab, right after its tiles
+ * (it scrolls away like any section): a 220 px map with the stream's sea-run reach line — ONE line, dark where salmon and
+ * steelhead both get, light and dashed where only the farther fish goes on — and the obstacles along it NUMBERED ON THE
+ * MAP with the same numbers in the list under it ("Along the river" folds into this card: owner, "along the river should
+ * fold into the stream image instead"); the reach in sentences, MODELLED said, a dam below said; the key; "Open on the Info
+ * map".
+ *
+ * Nothing here decides (AGENTS 25): the card is `@app/ui` `useStreamMap`'s model (core `streamMapView` over the water's
+ * facts and main stem); the map's marks are `@app/map` `info-marks.ts`'s. A stream with nothing to draw on a map (no reach
+ * line, no number placed: the model's `view.map` false) shows its words and its list alone; with nothing to say there is no
+ * model and no card (AGENTS 32). Text at the app's TYPE sizes; the number badges as the map draws them (13 px).
+ */
+import { useMemo } from "react";
+import { View } from "react-native";
+import { fitCamera, INFO_MAP_WORDS, type AlongRow } from "@app/core";
+import type { StreamMapModel } from "@app/ui";
+import { infoMarkColours, reachKeyColours } from "@app/map/colours";
+import type { MapProps, TileEndpoints } from "@app/map";
+import { Text } from "../Text";
+import { MiniMap } from "../MiniMap";
+import { InfoLink } from "../InfoPanels";
+import { round, SPACE, type Palette } from "../theme";
+import { TYPE } from "../type";
+
+export const STREAM_MAP_HEIGHT = 220;
+/** The width the camera is framed for (the card's narrowest phone, as the pinned lake map's), and its padding. */
+const FRAME_W = 340, FRAME_PAD = 28, FRAME_MAX_ZOOM = 15;
+
+/** A number in a dark disc, as the map draws it (`info-marks.ts`: 11 px radius, a 2 px paper ring, 13 px text). */
+function Badge({ n, ink, paper }: { n: number; ink: string; paper: string }) {
+  return (
+    <View style={{ width: 26, height: 26, borderRadius: round(26), backgroundColor: ink, borderWidth: 2, borderColor: paper,
+                   alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 16, color: paper }}>{n}</Text>
+    </View>
+  );
+}
+
+/** The key's line sample: solid for the dark shade, dashed for the light (as the map draws them). */
+function Swatch({ colour, dashed }: { colour: string; dashed: boolean }) {
+  return dashed ? (
+    <View style={{ flexDirection: "row", gap: 3, width: 26 }}>
+      {[0, 1, 2].map((i) => <View key={i} style={{ width: 6, height: 5, backgroundColor: colour }} />)}
+    </View>
+  ) : <View style={{ width: 26, height: 5, backgroundColor: colour }} />;
+}
+
+function AlongRowView({ row, ink, paper, palette }: { row: AlongRow; ink: string; paper: string; palette: Palette }) {
+  return (
+    <View testID={`stream-along-${row.n}`} accessible accessibilityLabel={row.label}
+          style={{ flexDirection: "row", alignItems: "flex-start", gap: SPACE.s2, paddingVertical: SPACE.s1,
+                   borderTopWidth: 1, borderTopColor: palette.line }}>
+      <Badge n={row.n} ink={ink} paper={paper} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{row.words}</Text>
+        <Text style={{ ...TYPE.small, color: palette.sub }}>{row.sub ? `${row.kmWords} · ${row.sub}` : row.kmWords}</Text>
+      </View>
+    </View>
+  );
+}
+
+export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, testID = "stream-map-card" }: {
+  model: StreamMapModel;
+  /** the main map's tiles (absent: no map is drawn, the words and the list still are) */
+  tiles?: TileEndpoints;
+  theme: string;
+  palette: Palette;
+  basemap?: MapProps["basemap"];
+  /** "Open on the Info map": the Info map on this water (absent: no link) */
+  onOpen?: () => void;
+  testID?: string;
+}) {
+  const { view, stem, box, key } = model;
+  const camera = useMemo(() => (box ? fitCamera(box, FRAME_MAX_ZOOM, FRAME_W, STREAM_MAP_HEIGHT, FRAME_PAD) : null), [box]);
+  const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null }), [key, box, stem, view]);
+  const sections = useMemo(() => [...(stem?.spans.map((s) => s.sid) ?? []), ...(stem?.off ?? [])], [stem]);
+  const shade = reachKeyColours(theme);
+  const { ink, paper } = infoMarkColours(theme);
+  const showMap = view.map && !!tiles && !!camera;
+  return (
+    <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, backgroundColor: palette.card,
+                                   overflow: "hidden" }}>
+      {showMap && (
+        <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
+              style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+          <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls
+                   view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} />
+        </View>
+      )}
+      <View style={{ padding: SPACE.s3, gap: SPACE.s2 }}>
+        {showMap && view.reach && (
+          <View testID={`${testID}-key`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
+            {view.reach.legend.map((l) => (
+              <View key={l.shade} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+                <Swatch colour={l.shade === "dark" ? shade.dark : shade.light} dashed={l.shade === "light"} />
+                <Text style={{ ...TYPE.small, color: palette.ink }}>{l.words}</Text>
+              </View>
+            ))}
+            <Text style={{ ...TYPE.micro, color: palette.sub, textTransform: "uppercase" }}>{view.modelled}</Text>
+          </View>
+        )}
+        {view.words && (
+          <View testID={`${testID}-words`} style={{ gap: 2 }}>
+            {view.words.lines.map((l) => <Text key={l} style={{ ...TYPE.body, color: palette.ink }}>{l}</Text>)}
+            {view.words.dam && <Text testID={`${testID}-dam`} style={{ ...TYPE.body, color: palette.ink }}>{view.words.dam}</Text>}
+            <Text style={{ ...TYPE.small, color: palette.sub }}>{view.words.note}</Text>
+          </View>
+        )}
+        {view.along && (
+          <View testID={`${testID}-along`} style={{ gap: 2 }}>
+            <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{view.along.title}</Text>
+            {view.along.rows.map((r) => <AlongRowView key={r.key} row={r} ink={ink} paper={paper} palette={palette} />)}
+            <Text testID={`${testID}-caption`} style={{ ...TYPE.small, color: palette.sub, paddingTop: SPACE.s1 }}>{view.along.caption}</Text>
+          </View>
+        )}
+        {onOpen && (
+          <InfoLink testID={`${testID}-open`} icon="map" label={INFO_MAP_WORDS.open} hint={INFO_MAP_WORDS.openHint(view.noun)}
+                    palette={palette} onPress={onOpen} />
+        )}
+      </View>
+    </View>
+  );
+}

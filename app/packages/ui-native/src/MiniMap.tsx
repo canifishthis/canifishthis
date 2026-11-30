@@ -27,7 +27,7 @@ const OWN_TOUCHES = (Platform.OS === "web" ? { touchAction: "none" } : {}) as ob
 
 export function MiniMap({ at, palette, theme, camera, height = 190, view = "plain",
                           hint, standing, highlight, marker, pins, bare, groups,
-                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip }: {
+                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info }: {
   at: TileEndpoints; palette: Palette; theme: string; camera: Camera;
   height?: number; view?: string; hint?: string;
   /** Standings through the colouring engine's channel (the route map) — see MapProps.standing. */
@@ -53,6 +53,8 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   lakes?: MapProps["lakes"];
   /** (T1297) the (c) credits button on a bare map — see MapProps.creditsChip. */
   creditsChip?: boolean;
+  /** (T1332) the Info card's marks: a stream's reach line and numbers, a lake's access marks — see MapProps.info. */
+  info?: MapProps["info"];
   /** Replaces the fixed height — e.g. `{ flexGrow: 1 }` to take what the list leaves. */
   style?: object;
 }) {
@@ -65,7 +67,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
                   { backgroundColor: palette.tint, overflow: "hidden" }, OWN_TOUCHES, style]}>
       <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
-           basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip}
+           basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
            onDrawn={onDrawn} />
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,

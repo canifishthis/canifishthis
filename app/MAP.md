@@ -25,7 +25,10 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
     |- WaterSource (release/source.ts): core, near, paint, conditions, flow-area
     |- RegsStore (regs/store.ts): water + regs-<region> + regs-sid; core regs/ composes a page, ui-native regs/ draws it
     |- water facts (T1332: loader.waterFacts, the `water-facts` file by manifest presence, core waterFacts.ts
-    |    from its generated contract) -> ui useWaterFacts(source, ord); no screen reads it yet
+    |    from its generated contract) -> ui useWaterFacts(source, ord); (stage C maps) ui useStreamMap (the main stem from
+    |    navRows + lines + partLengths, core streamMapView) -> ui-native info/StreamMapCard; a lake's access points ->
+    |    InfoPanels DepthMap; both drawn by map `info-marks.ts` (MapProps.info: reach line and numbers cut from the tiles'
+    |    own lines, `info-geometry.ts`; access marks clustered)
     |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring; a staged update is put in use by restarting the app (T1330, ui resume.ts)
     |- offline (release/offline.ts): More -> Offline maps; the satellite kept by region (release/offlineImagery.ts, by
     |    the offline method of the imagery provider in use: core imagery.ts `IMAGERY`, Esri's "none")

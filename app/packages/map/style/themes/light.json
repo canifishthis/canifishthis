@@ -239,6 +239,15 @@
     ],
     "color.obstacle.mark": "@color.gauge.dot",
     "color.obstacle.ring": "@color.outside",
+    "color.reach.both": "#812A92",
+    "color.reach.farther": "#BB59CF",
+    "dash.reach.farther": [
+      1.5,
+      0.8
+    ],
+    "color.reach.casing": "@color.outside",
+    "color.info.mark": "@color.gauge.dot",
+    "color.info.mark.text": "@color.outside",
     "color.run.spawn": "#C2410C",
     "color.run.pass": "#D99A00",
     "color.run.off": "#9C8FB0",

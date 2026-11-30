@@ -72,6 +72,8 @@ export type EnginePress = { nativeEvent: { point: [number, number] | { x: number
 export type EngineRegion = { nativeEvent: { center?: [number, number]; zoom?: number; userInteraction?: boolean;
                                             bounds?: [number, number, number, number] } | null };
 type Layers = readonly { id: string }[];
+/** (T1332) a clustered GeoJSON source's options, fixed when the source is made */
+type EngineCluster = { cluster: boolean; clusterRadius: number; clusterMaxZoom: number; clusterProperties: Readonly<Record<string, unknown>> };
 
 /**
  * THE ENGINE'S MAP ELEMENT (`EngineView`): every value and every handler is the shell's; the engine draws them. A handler
@@ -117,6 +119,9 @@ export interface EngineViewProps {
   pins: { data: unknown; layer: unknown };
   spots: { data: unknown; layers: Layers };
   marks: { data: unknown; layers: Layers };
+  /** (T1332) the Info card's marks: the reach line, the numbers, and the access marks in a clustered source */
+  info: { reach: { data: unknown; layers: Layers }; numbers: { data: unknown; layers: Layers; cluster: EngineCluster };
+          access: { data: unknown; layers: Layers; cluster: EngineCluster } };
 }
 
 export { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs } from "./maplibre";
