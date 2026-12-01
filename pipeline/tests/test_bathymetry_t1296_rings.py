@@ -268,6 +268,11 @@ def test_a_band_wholly_outside_the_outline_is_counted_and_in_the_report_summary(
                                            "lines_outside_outline_pct": info["lines_outside_outline_pct"],
                                            "cut_outside_outline_m2": info["cut_outside_outline_m2"],
                                            "bands_outside_outline": [10.0]}]
+    # (owner 2026-11-30, "Always keep the deepest ring") and the deepest level it took is named in the summary
+    assert rep["bands"]["deepest_level_not_drawn"] == [{"sheet": "00000001", "title": "TEST LAKE", "shallow": 10.0,
+                                                        "open": True, "why": "outside_the_fwa_outline", "lines": 2,
+                                                        "lines_m": 1760.0, "closed_lines": 1, "shallow_m": 10.0}]
+    assert rep["bands"]["levels_not_drawn"] == []
 
 
 def test_a_chart_with_no_shore_arcs_at_all_stays_refused():
@@ -380,14 +385,51 @@ def test_the_lines_are_densified_in_ground_metres(u):
 
 @pytest.mark.parametrize("u", SCALES)
 def test_a_small_part_is_measured_in_ground_square_metres(u):
-    """MIN_PART_M2: an 8 x 8 m deep hole (64 m2, under 200) is given to the band round it at any unit (200 units2 is 2
-    m2 on a sheet of 0.1 m per unit: kept)."""
-    chart = lake((-10.0, "HA", ring(500, 500, 508, 508)))
+    """MIN_PART_M2: an 8 x 8 m 5 m ring in the shore band makes a 64 m2 part of the 5-10 m band (under 200): given to the
+    band round it at any unit (200 units2 is 2 m2 on a sheet of 0.1 m per unit: kept). (Before the owner's 2026-11-30
+    ruling, "Always keep the deepest ring", this case was an 8 x 8 m DEEPEST ring; that one is kept now, below.)"""
+    chart = lake((-10.0, "HA", ring(300, 300, 700, 700)), (-5.0, "HA", ring(40, 500, 48, 508)))
     base, info = _bands_at(chart, 1.0)
-    assert info["small_parts_moved"] == 1 and (10.0, None, True) not in base
+    assert info["small_parts_moved"] == 1 and base[(5.0, 10.0, False)] == pytest.approx(800 ** 2 - 400 ** 2, abs=1)
+    assert info["levels_not_drawn"] == []
     got, ginfo = _bands_at(chart, u)
     assert ginfo["small_parts_moved"] == 1 and ginfo["small_moved_m2"] == pytest.approx(info["small_moved_m2"], rel=0.05)
     _same_areas(got, base)
+
+
+@pytest.mark.parametrize("u", (1.0,) + SCALES)
+def test_the_deepest_ring_is_kept_however_small(u):
+    """Owner 2026-11-30, "Always keep the deepest ring": a 5 m2 deepest ring (Hobson Lake 00293101's was 5.5 m2) is never
+    folded into the band round it by MIN_PART_M2: the lake's deepest stated water is drawn."""
+    side = 5 ** 0.5
+    chart = lake((-10.0, "HA", ring(500, 500, 500 + side, 500 + side)))
+    got, info = _bands_at(chart, u)
+    assert got[(10.0, None, True)] == pytest.approx(5.0, rel=0.6)     # simplified at SIMPLIFY_M, never removed
+    assert info["small_parts_moved"] == 0 and info["levels_not_drawn"] == []
+
+
+def test_mutation_without_the_deepest_exemption_the_ring_is_lost_and_named(monkeypatch):
+    real = DB._absorb_small
+    monkeypatch.setattr(DB, "_absorb_small", lambda bands, min_part, deepest=None: real(bands, min_part))
+    side = 5 ** 0.5
+    got, info = _bands_at(lake((-10.0, "HA", ring(500, 500, 500 + side, 500 + side))), 1.0)
+    assert (10.0, None, True) not in got
+    assert info["levels_not_drawn"] == [{"shallow": 10.0, "open": True, "why": "small_parts_moved", "lines": 1,
+                                         "lines_m": 8.9, "closed_lines": 1}]
+
+
+def test_a_deepest_level_printed_only_as_an_open_stroke_is_named_in_the_summary_never_invented():
+    """Beale Lake 00229401 prints 60 m only as two 4 m ticks; Bear Creek Reservoir 00096901 its 20 m as two straight
+    lines. They hold no water, so there is no open band, and the report's summary names the chart, the level and why."""
+    chart = lake((-10.0, "HA", ring(300, 300, 700, 700)), (-60.0, "HA", [(500, 500), (504, 501)]))
+    bands, info = DB.sheet_bands(chart, unit_m=1.0)
+    assert [b["lo"] for b in bands] == [0.0, 5.0, 10.0] and not any(b["open"] for b in bands)
+    assert info["levels_not_drawn"] == [{"shallow": 60.0, "open": True, "why": "no_water_beyond_the_line", "lines": 1,
+                                         "lines_m": 4.1, "closed_lines": 0}]
+    summary = DB.levels_not_drawn_summary({"00229401": info, "00000002": {"levels_not_drawn": []}},
+                                          {"00229401": "BEALE LAKE"}, True)
+    assert summary == [{"sheet": "00229401", "title": "BEALE LAKE", **info["levels_not_drawn"][0]}]
+    assert DB.levels_not_drawn_summary({"00229401": info}, {}, False) == []
 
 
 def _wavy():

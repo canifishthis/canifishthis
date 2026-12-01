@@ -558,6 +558,10 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                         "cover_pct_min": min((i["cover_pct"] for i in band_info.values()), default=None),
                         # (T1296) every open-shore sheet: its lines outside the outline, what the cut took
                         "open_shore": depth_bands.open_shore_summary(band_info, titles),
+                        # (owner 2026-11-30, "Always keep the deepest ring") every chart whose deepest level has no
+                        # band, and every other level a chart prints with no band, each with the step that lost it
+                        "deepest_level_not_drawn": depth_bands.levels_not_drawn_summary(band_info, titles, True),
+                        "levels_not_drawn": depth_bands.levels_not_drawn_summary(band_info, titles, False),
                         "refused": refused, "per_sheet": dict(sorted(band_info.items()))},
               "policy": {"MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT, "ATTRIBUTION": ATTRIBUTION,
                          "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M,

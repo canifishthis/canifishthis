@@ -18,8 +18,9 @@ WHY A FIELD AND NOT RINGS. The 2001 sheets' depth lines do not close: Isaac Lake
      edge a neighbour's side counts as is, across a stretch of the line itself as the other side (`_flat_sides`), so
      a gap closes along the straight edge between the line's two ends (a centre split drew a spike there: Isaac);
   4. each band is the union of its pieces, cut to the water, parts under `MIN_PART_M2` given to the neighbour band
-     they share the most edge with (the wedges), the whole sheet simplified as one coverage (`SIMPLIFY_M`: shared
-     edges move together, no slivers or gaps between bands), then placed by the row's placing like the lines.
+     they share the most edge with (the wedges; never a part of the open band, the deepest ring), the whole sheet
+     simplified as one coverage (`SIMPLIFY_M`: shared edges move together, no slivers or gaps between bands), then
+     placed by the row's placing like the lines.
 
 Inside the DEEPEST line the chart says only "at least this deep": that band is `open`, its deep edge unknown (None).
 
@@ -59,8 +60,10 @@ import numpy as np
 #: the depth freeze, finding 2): the surface's own constants too (DENSIFY_M, MIN_PART_M2, SIMPLIFY_M, LONE_VERTEX_M,
 #: PLACE_SEGMENT_M), so a chart is banded alike on the closed-shore path (sheet units) and the open-shore one (placed).
 #: 9 (review of lanes R and B, finding 1): `metres_per_unit` scales by the hull of the chart's DEPTH LINES, never of
-#: every arc (roads and streams placed through a warp far outside its fit put Champion Lake #3 at 0.43x its scale)
-VERSION = 9
+#: every arc (roads and streams placed through a warp far outside its fit put Champion Lake #3 at 0.43x its scale).
+#: 10 (owner 2026-11-30, "Always keep the deepest ring"): `_absorb_small` never folds a part of the open band away, and
+#: every level a chart prints with no band is named with the step that lost it (`levels_not_drawn`)
+VERSION = 10
 #: (GROUND metres since VERSION 7; sheet units before) the widest gap between two free ends of one depth line that
 #: `gap_chords` closes (Trout Lake 00150501's 200 m line leaves 383 m where the chart printed its number). Ring analysis
 #: (owner 2026-11-30, "Build it") was measured with 500 PLACED metres; a sheet's placing scales 0.095 to 12.4 m per unit
@@ -135,7 +138,8 @@ THIN_GAP_M = 15.0
 THIN_REPORT_PCT = 5.0
 #: (ground m2; sheet units2 before VERSION 8) a band part smaller than this (MIN_PART_M2 / `unit_m`**2 sheet units2) is
 #: given to the neighbour band it shares the most edge with: the wedges a gap or a flat triangle leaves (about 14 m x
-#: 14 m; at z15 a few pixels)
+#: 14 m; at z15 a few pixels). Never a part of the open band (VERSION 10, owner 2026-11-30: "Always keep the deepest
+#: ring"; 8 charts lost their deepest band to it, Hobson Lake's 5.5 m2 the smallest)
 MIN_PART_M2 = 200.0
 #: (ground m; sheet units before VERSION 8) the coverage simplification (`shapely.coverage_simplify`) of a sheet's bands
 #: (SIMPLIFY_M / `unit_m` sheet units; again in placed metres after a warp): about one z15 pixel at B.C.'s latitude,
@@ -629,9 +633,13 @@ def _parts(g) -> List:
     return []
 
 
-def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2) -> Tuple[Dict[int, object], int, float]:
+def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2,
+                  deepest: Optional[int] = None) -> Tuple[Dict[int, object], int, float]:
     """Every band part under `min_part` (MIN_PART_M2 in the bands' own units2) given to the neighbour band it shares the
-    most edge with (a part touching no other band stays). Returns (bands, parts moved, their area)."""
+    most edge with (a part touching no other band stays). Never a part of band `deepest`, the open band inside the
+    chart's deepest line (owner 2026-11-30: "Always keep the deepest ring"; Hobson Lake's 5.5 m2 and Croteau's 61 m2 were
+    folded into the band round them and the lake's deepest stated water was not drawn). Returns (bands, parts moved,
+    their area)."""
     import shapely
     from shapely.ops import unary_union
     parts = [(k, p) for k in sorted(bands) for p in _parts(bands[k])]
@@ -640,7 +648,7 @@ def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2) -> Tu
     keep: Dict[int, list] = defaultdict(list)
     moved, moved_area = 0, 0.0
     for i, (k, p) in enumerate(parts):
-        if p.area >= min_part:
+        if p.area >= min_part or k == deepest:
             keep[k].append(p)
             continue
         best = None
@@ -948,11 +956,17 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
         g = _assemble(rings[k], XY)
         if not g.is_empty:
             bands[k] = g
+    deepest = len(B) - 2                                          # the open band, inside the deepest line
+    # (owner 2026-11-30, "Always keep the deepest ring") a level the chart prints and the bands do not draw is never
+    # silent: each band lost at a step below is named with that step (`levels_not_drawn`)
+    lost: Dict[int, str] = {k: "no_water_beyond_the_line" for k in range(len(B) - 1) if k not in bands}
     tiny_before = sum(1 for g in bands.values() for p in _parts(g) if p.area < min_part)
-    bands, moved, moved_area = _absorb_small(bands, min_part)
+    bands, moved, moved_area = _absorb_small(bands, min_part, deepest=deepest)
+    lost.update({k: "small_parts_moved" for k in range(len(B) - 1) if k not in bands and k not in lost})
     ks = sorted(bands)
     simple = shapely.coverage_simplify(np.asarray([bands[k] for k in ks], dtype=object), SIMPLIFY_M / unit_m)
     bands = {k: g for k, g in zip(ks, simple) if not g.is_empty and g.area > 0}
+    lost.update({k: "simplified_away" for k in range(len(B) - 1) if k not in bands and k not in lost})
     bands, lone = _drop_lone_straight_vertices(bands, LONE_VERTEX_M / unit_m)
     covered = sum(g.area for g in bands.values())
     cover_pct = 100 * covered / water_area
@@ -967,6 +981,7 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
         outside = {"m2": round(sum(g.area for g in bands.values()) - sum(g.area for g in cut_bands.values()), 1),
                    "bands_dropped": [B[k] for k, g in sorted(cut_bands.items()) if g.is_empty or g.area <= 0]}
         bands = {k: g for k, g in cut_bands.items() if not g.is_empty and g.area > 0}
+        lost.update({k: "outside_the_fwa_outline" for k in range(len(B) - 1) if k not in bands and k not in lost})
     else:
         outside = None
     tiny_after = sum(1 for g in bands.values() for p in _parts(g) if p.area < min_part)
@@ -983,7 +998,11 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
             "undecided_pct": round(100 * undecided_area / water_area, 4),
             "small_parts": tiny_before, "small_parts_moved": moved,
             "small_moved_m2": round(moved_area * unit_m ** 2, 1),
-            "small_parts_left": tiny_after, "outside_shore_pct": out_pct, "shore_gap_m": gap,
+            "small_parts_left": tiny_after,
+            # every band the chart's levels make and the sheet does not draw: its shallow edge (native), whether it
+            # is the open (deepest) band, and the step that lost it
+            "levels_not_drawn": [_level_lost(B, k, deepest, lost[k], deep_arcs, unit_m) for k in sorted(lost)],
+            "outside_shore_pct": out_pct, "shore_gap_m": gap,
             "shore_flags": list(shore_info.get("flags") or []), "water": how,
             "lines_outside_outline_pct": outline_out_pct,
             # (open shore) the band area the cut to the outline took, and the shallow edge of every band it took whole
@@ -997,6 +1016,19 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
             "polygons": sum(len(_parts(g)) for g in bands.values()),
             "vertices": int(sum(shapely.get_num_coordinates(g) for g in bands.values()))}
     return out, info
+
+
+def _level_lost(B: Sequence[float], k: int, deepest: int, why: str, deep_arcs, unit_m: float) -> dict:
+    """One band the chart's levels make and the sheet does not draw (`levels_not_drawn`): its shallow edge (native),
+    whether it is the open band, the step that lost it, and the lines at its shallow edge (how many, their ground
+    metres, how many are closed rings). Bear Creek Reservoir 00096901, Beale 00229401, Euchiniko 00289801 and Jennings
+    00293501 print their deepest level only as open strokes (two straight lines; ticks of 4 to 9 m) holding no water:
+    no open band, named here, never invented."""
+    from shapely.geometry import LineString
+    mine = [p for v, p in deep_arcs if v == B[k]]
+    return {"shallow": B[k], "open": k == deepest, "why": why, "lines": len(mine),
+            "lines_m": round(sum(LineString(p).length for p in mine) * unit_m, 1),
+            "closed_lines": sum(1 for p in mine if len(p) >= 4 and tuple(p[0]) == tuple(p[-1]))}
 
 
 def _fill_thin_gaps(bands: Sequence[dict], placed: List, lakes: Sequence[Tuple[str, int]],
@@ -1073,6 +1105,15 @@ def open_shore_summary(band_info: Mapping[str, Mapping], titles: Mapping[str, Op
             for s, i in sorted(band_info.items()) if i.get("open_shore")]
 
 
+def levels_not_drawn_summary(band_info: Mapping[str, Mapping], titles: Mapping[str, Optional[str]],
+                             deepest: bool) -> List[dict]:
+    """(Owner 2026-11-30, "Always keep the deepest ring"; review of lanes R and B finding 2) a level a chart prints and
+    its bands do not draw is never silent: one line per band lost, for the report's summary (`deepest` True: the open
+    bands, `deepest_level_not_drawn`; False: every other, `levels_not_drawn`), sorted by sheet and depth."""
+    return [{"sheet": s, "title": titles.get(s), **e} for s, i in sorted(band_info.items())
+            for e in i.get("levels_not_drawn") or () if e["open"] == deepest]
+
+
 def colour_m(shallow_m: float, deep_m: Optional[float]) -> float:
     """The depth a band's colour stands for (metres, the map's step value): the middle of its two edges, or for the
     open band (no deep edge) its shallow edge, the deepest line. Rounded as the lines' depths are (0.1 mm)."""
@@ -1144,6 +1185,8 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
         outline = shapely.union_all([outlines[w] for _item, w in lakes])
         bands, info = sheet_bands(pc, ps, unit_m=1.0, outline=outline)
     info["unit_m"] = round(unit_m, 4)
+    info["levels_not_drawn"] = [dict(e, shallow_m=to_metres(e["shallow"], row["units"]))
+                                for e in info["levels_not_drawn"]]
     info["open_shore"] = open_shore
     warped = (row.get("placement") or {}).get("warp") is not None and open_shore is None
     placed = []
