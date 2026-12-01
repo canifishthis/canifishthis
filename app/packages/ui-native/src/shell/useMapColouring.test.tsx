@@ -109,3 +109,14 @@ describe("the book's closed halves on a cold Standard map (T1029 Q6)", () => {
     expect(asked).toEqual(["salmonHead"]);
   });
 });
+
+describe("(T1296) the Depth key's shallow line is the map's answer, and only on the Depth map", () => {
+  afterEach(cleanup);
+  it("off the Depth map a 'drawn' from the map lights nothing", async () => {
+    const { result } = renderHook(() => useMapColouring({ source, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "runs", mapDay: null, epoch: 0 }));
+    expect(result.current.depthSegment.fine).toBe(false);
+    act(() => result.current.noteDepthFine(true));
+    await waitFor(() => expect(result.current.depthSegment.fine).toBe(false));
+    expect(result.current.infoDepth).toBe(false);
+  });
+});

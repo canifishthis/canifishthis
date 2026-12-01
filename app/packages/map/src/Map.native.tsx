@@ -61,7 +61,7 @@ import { onMapZoomRequest } from "./zoom-request";
 import { nativeStyle } from "./native-style";
 import { NativeLookTracker } from "./look-drawn";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
-import { isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
+import { DEPTH_FINE_LAYERS, isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
 import { withoutEngineKeys } from "./colouring";
 import { nativeImages } from "./images";
 import { useNativeColouring, type AtlasSource } from "./native/useColouring";
@@ -123,7 +123,7 @@ const SETTLE_ASK_MS = 700;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -162,8 +162,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
 
   // Callbacks through refs: the SDK handlers are registered once, and an inline arrow from a caller must not
   // re-register them (or, for the style, swap it).
-  const cb = useRef({ onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onLongPress });
-  cb.current = { onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onLongPress };
+  const cb = useRef({ onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onDepthFine, onLongPress });
+  cb.current = { onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onVisible, onDepthFine, onLongPress };
   // (T445) a call that outlived its view (the map left, or a style load made the atlas source anew) is not a failure:
   // `goneView.ts`. Any other — a live view's included — is reported.
   const gone = useRef(new GoneViews());
@@ -461,21 +461,37 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const stale = useRef(true);
   /** The visible set last reported. */
   const lastSeen = useRef("");
+  /** (T1296) whether a very shallow lake's bands were drawn, last said (`onDepthFine`); null: not said to this listener */
+  const lastFine = useRef<boolean | null>(null);
   const reportVisible = useCallback(async () => {
-    if (!cb.current.onVisible || !rendered.current || !stale.current) return;
+    const { onVisible: seenTo, onDepthFine: fineTo } = cb.current;
+    if ((!seenTo && !fineTo) || !rendered.current || !stale.current) return;
     stale.current = false;
-    try {
-      const seen = await renderer.visible();
-      const key = seen.join(",");
-      if (seen.length && key !== lastSeen.current) { lastSeen.current = key; cb.current.onVisible?.(seen); }
-    } catch (e) { report(e); }
+    if (seenTo) {
+      try {
+        const seen = await renderer.visible();
+        const key = seen.join(",");
+        if (seen.length && key !== lastSeen.current) { lastSeen.current = key; seenTo(seen); }
+      } catch (e) { report(e); }
+    }
+    // (T1296) the Info map's Depth key asks what the map DRAWS: `false` for a screen with none (an empty one too, so a pan
+    // away clears it), said when it changes; its own ask, so a failed visible set never holds it back. The web half is
+    // `web/useVisible.ts` `useDepthFine`
+    if (fineTo) {
+      try {
+        const drawn = await renderer.drawn(DEPTH_FINE_LAYERS);
+        // the listener as it is NOW: one removed (or swapped) during the asks is never handed this answer
+        const fineNow = cb.current.onDepthFine;
+        if (fineNow === fineTo && drawn !== lastFine.current) { lastFine.current = drawn; fineNow(drawn); }
+      } catch (e) { report(e); }
+    }
   }, [report, renderer]);
   // asked again as soon as someone (new) listens: a settled map does not draw again by itself (a tab switch). (T826) BY
   // WHO LISTENS, not only whether anyone does: the Map tab zoomed in listens too (its read-ahead), so a switch to the
   // Conditions tab handed the legend's listener a map whose set it had "already said" — the bar under the Conditions map
   // had no marks and no count until a pan (iPhone, owner 2026-11-16). Both listeners are stable callbacks.
-  useEffect(() => { lastSeen.current = ""; stale.current = true; void reportVisible(); },
-            [onVisible, reportVisible]);
+  useEffect(() => { lastSeen.current = ""; lastFine.current = null; stale.current = true; void reportVisible(); },
+            [onVisible, onDepthFine, reportVisible]);
   /**
    * (T348, problem report 98935871: "the number of reaches coloured doesn't change when zoom or scroll changes") A
    * settle over tiles the map already holds need not render "fully" again, so nothing asked and the legend's count and

@@ -28,8 +28,8 @@ describe("(T1269) depth lines in the style", () => {
     expect(style.layers.filter((l) => l["source-layer"] === "contour")).toEqual([]);
   });
 
-  it("both line layers start at z11 (the tiles thin by zoom); the numbers start at z12 (10 m lines) and z13 (the rest)", () => {
-    expect([L("contour_index").minzoom, L("contour").minzoom]).toEqual([11, 11]);
+  it("both line layers start at z8, the bands' zoom (the tiles thin by zoom: index lines from z8, the rest from z12-13); the numbers start at z12 (10 m lines) and z13 (the rest)", () => {
+    expect([L("contour_index").minzoom, L("contour").minzoom]).toEqual([8, 8]);
     expect([L("contour_index__label").minzoom, L("contour__label").minzoom]).toEqual([12, 13]);
   });
 

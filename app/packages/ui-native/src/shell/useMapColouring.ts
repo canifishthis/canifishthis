@@ -4,7 +4,7 @@
  */
 import { chooseLayer, chooseShow, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
@@ -141,7 +141,10 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const lakeFile = lakeFileState(lakeColour.file);
   /** (T1189 lane ii) the Info picker's Depth segment: drawn from the release carrying depth tint data; else its file's state, said */
   const hasDepth = releaseHasDepthTint(lakeColour);
-  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0 };
+  /** (T1296) whether the map DRAWS a very shallow lake's bands on screen (`MapProps.onDepthFine`, asked only while the Info map
+   *  is on Depth): the one source of the Depth key's shallow line, so it never says what the map does not show (tiles without
+   *  `fine` draw no `depth_band_fine`, so no line) */
+  const [depthFineDrawn, noteDepthFine] = useState(false);
   /*
    * (T1288, owner 2026-11-28: "Depth will only be on the info map") THE INFO MAP'S OWN PICK (Runs | Depth): memory for the session,
    * never the saved layer choice (`saveLayers`) and never read by the Rules or Conditions map. It starts on Runs at every launch.
@@ -226,6 +229,14 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
                            basemap: layers.effective.basemap, imageryUp: imagery.up,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });
+  /** (T1296) whether the map is asked what it draws: BrowseHost's own condition for wiring `onDepthFine` (the Info tab, its
+   *  lake mode on Depth), so the answer is held exactly while it is asked */
+  const depthAsked = mapTab === "runs" && mm.modes.lake === "surveyed";
+  /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
+  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
+  // (T1296) every start or stop of the asking drops the answer (Depth picked or left, the tab changed, the pairing lost): the
+  // next ask starts afresh, and a late answer that landed while not asked never lights the line on the way back
+  useEffect(() => { noteDepthFine(false); }, [depthAsked]);
   // Esri's credit is listed exactly while its imagery is drawn (the map's own control does the same from the style)
   const credits = useMemo(() => attribution && withImageryCredit(attribution, mm.basemap, IMAGERY), [attribution, mm.basemap]);
   /*
@@ -286,7 +297,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ source, paired, statusOk, mapTab: mapTab === "map", settled });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,

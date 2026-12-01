@@ -105,6 +105,10 @@ export function tapBox(x: number, y: number): [[number, number], [number, number
  */
 export const VISIBLE_LAYERS: readonly string[] = ["stream", "lake", "lake_flowing", "wetland_flowing"];
 
+/** (T1296) The style layer of a very shallow lake's depth bands (the tiles' `fine` bands, 0.5 m steps): the Info map's key asks
+ *  whether the map DRAWS any of it on screen (`MapProps.onDepthFine`), never the lake file, so the key says what the map shows. */
+export const DEPTH_FINE_LAYERS: readonly string[] = ["depth_band_fine"];
+
 /** A rendered feature's id as a section id: an integer ≥ 0 from a number or a numeric string; else null. */
 export function sectionIdOf(id: unknown): number | null {
   if (typeof id === "number") return Number.isSafeInteger(id) && id >= 0 ? id : null;
