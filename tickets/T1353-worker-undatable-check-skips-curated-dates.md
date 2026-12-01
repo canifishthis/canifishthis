@@ -14,9 +14,10 @@ report") cannot hold.
 What it means for the angler: nothing; the banners already follow the curated dates in the app. Owner noise only.
 
 ## Work
-1. Find what the worker can read of the shipped matches (the release's in-season matches, the bundle's `from` / `to`
-   per notice id), never a copy of the curated file (AGENTS 40, 56).
-2. `undatableEvent` leaves out a row whose id the shipped matches give an `effective` (either end).
+1. The worker already reads the published links `feeds/inseason/matches.json` (`inseason.ts` ~264, `matchedWaters`
+   ~457), which carry each notice's curated `from` / `to`; never a copy of the curated file (AGENTS 40, 56).
+   `undatableEvent` runs (~190) before the links are read: move it after, or pass the links in.
+2. `undatableEvent` leaves out a row whose id the links give a curated `from` or `to`.
 3. A worker test: an undatable row with a curated `effective` is not listed; one without still is.
 
 ## Acceptance
