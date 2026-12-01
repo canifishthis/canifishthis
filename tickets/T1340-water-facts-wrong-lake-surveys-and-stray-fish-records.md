@@ -3,7 +3,7 @@ Status: OPEN
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1340 | Water facts: wrong-lake surveys and stray fish records reach the Info tab | OPEN | — | fixes 1-5 built (branch fix/T1340-facts-matching), second review, then the facts stage reruns for the release; owner: see ## Owner (proposals A and B) |
+| T1340 | Water facts: wrong-lake surveys and stray fish records reach the Info tab | OPEN | — | fixes 1-5 built, in review; left (Claude): proposals A (keep, flag "possibly private") and B (camping by distance from the campground point) as the owner picked |
 
 Source: owner 2026-11-30, on how the Info facts match a water: lake surveys "sometimes one item goes multiple lakes for
 a survery thta covers afew ? ... just be careful"; fish seen "we need to look at the matching"; "have an agent look into
@@ -61,10 +61,10 @@ Fish seen: 163 waters change, 162 rows lost, 247 gained; stream waters with fish
 3,545. The moved rows, water by water, are in the PR.
 
 ## Owner
-- [ ] 2026-11-30 — Proposal A: OSM launches/marinas/piers next to a private parcel (within 30 m) are dropped today:
+- [x] 2026-11-30 — Proposal A: OSM launches/marinas/piers next to a private parcel (within 30 m) are dropped today:
   295 points, 93 of them at 61 waters. A: keep them, flagged "possibly private" in the Info tab; B: drop as today.
-  Default: A.
-- [ ] 2026-11-30 — Proposal B: BC Parks camping reaches 109 lakes today (134 of 477 camping parks tied; 343 not:
+  Default: A. → "A: keep, flag 'possibly private' (Recommended)" (2026-11-30)
+- [x] 2026-11-30 — Proposal B: BC Parks camping reaches 109 lakes today (134 of 477 camping parks tied; 343 not:
   44 no polygon, 162 touch no lake, 137 touch several). A: every water inside the park or within 50 m of it shows
   "camping in <park>" (3,631 park-water pairs; 130 parks would reach 6+ waters); B: a distance from the campground
-  point, if the BC Parks feed has one (not checked); C: as today. Default: A.
+  point, if the BC Parks feed has one (not checked); C: as today. Default: A. → "B: distance from campground" (2026-11-30)
