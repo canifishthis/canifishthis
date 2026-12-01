@@ -44,8 +44,11 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: depth joined before `MIN_PIECE_M`; a row's `placement` (affine + warp) applied. 7 (T1289): the depth colour bands
 #: (`depth_bands`, its own policy in this one's digest) written beside the lines. 8 (T1289): each line says whether its
 #: chart's bands are drawn (`banded`); a warped placing's bands follow its warp (depth_bands VERSION 2). 9 (T1296): every
-#: line thinned to THIN_TOLERANCE_M; a sheet's ruled no-data code recoded (`placings.recode_contours`)
-VERSION = 9
+#: line thinned to THIN_TOLERANCE_M; a sheet's ruled no-data code recoded (`placings.recode_contours`). 10 (T1296, the
+#: band writer): a digitised lake (T218) is BANDED from its slices (`band_digitised`, its lines `banded`); one key over
+#: two FWA lakes split (`digitised.split`); a sheet's miscoded lines recoded by position (`placings.LEVEL_RULINGS`), and
+#: a ruled wall drawn at both its levels and banded at the deeper (`placings.band_contours`)
+VERSION = 10
 FEET = 0.3048
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
 MIN_PIECE_M = 15.0
@@ -91,8 +94,8 @@ def policy() -> dict:
     return {"VERSION": VERSION, "FEET": FEET, "MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT,
             "ATTRIBUTION": ATTRIBUTION,
             "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M, "ROUND": ROUND,
-            "DEPTH_DECIMALS": DEPTH_DECIMALS, "RECODE": {k: dict(v) for k, v in sorted(_recode().items())},
-            "RECODE_GAP_MAX": _recode_gap(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
+            "DEPTH_DECIMALS": DEPTH_DECIMALS, "DIGITISED_NEST_TRIM_MAX_M2": _nest_trim(), "RECODE": {k: dict(v) for k, v in sorted(_recode().items())},
+            "RECODE_GAP_MAX": _recode_gap(), "LEVEL_RULINGS": _level_rulings(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
             "INDEX_LINES_MIN": ladder.INDEX_LINES_MIN, "INDEX_LINES_MAX": ladder.INDEX_LINES_MAX,
             "MIDDLE_LINES_FACTOR": ladder.MIDDLE_LINES_FACTOR, "DEPTH_ON_TOLERANCE": ladder.DEPTH_ON_TOLERANCE,
             "DEPTH_INDEX_ZOOM": ladder.DEPTH_INDEX_ZOOM, "DEPTH_MIDDLE_ZOOM": ladder.DEPTH_MIDDLE_ZOOM,
@@ -200,6 +203,23 @@ def lake_outlines(gpkg: Path, wbks: Iterable[int]) -> Dict[int, object]:
     return {w: unary_union(gs) for w, gs in sorted(parts.items())}
 
 
+def outlines_in(gpkg: Path, area) -> Dict[int, object]:
+    """(T1296) WATERBODY_KEY -> FWA outline (the union over `LAKE_LAYERS`, EPSG:3005) of every lake whose water meets
+    `area` (a digitised lake's surface: the FWA lakes under it, `digitised.split`)."""
+    import pyogrio
+    from shapely.ops import unary_union
+    parts: Dict[int, list] = defaultdict(list)
+    for layer in LAKE_LAYERS:
+        df = pyogrio.read_dataframe(gpkg, layer=layer, columns=["WATERBODY_KEY"], bbox=tuple(area.bounds))
+        if df.crs is not None and df.crs.to_epsg() != 3005:
+            raise ValueError(f"{gpkg}: layer {layer} is not EPSG:3005 ({df.crs}); a box read needs the outlines' CRS")
+        for w, g in zip(df.WATERBODY_KEY, df.geometry):
+            if g is not None and not g.is_empty and w == w:
+                parts[int(w)].append(g)
+    out = {w: unary_union(gs) for w, gs in sorted(parts.items())}
+    return {w: g for w, g in out.items() if g.intersection(area).area > 0}
+
+
 def _lines(g) -> List:
     if g.is_empty:
         return []
@@ -242,6 +262,18 @@ def thin(line):
 def _recode() -> Mapping:
     from pipeline.bathymetry.placings import NO_DATA_RECODE
     return NO_DATA_RECODE
+
+
+def _nest_trim() -> float:
+    from pipeline.bathymetry.digitised import NEST_TRIM_MAX_M2
+    return NEST_TRIM_MAX_M2
+
+
+def _level_rulings() -> dict:
+    """(T1296) the per-line level rulings and their tolerances, JSON-plain (the policy digest)"""
+    from pipeline.bathymetry.placings import LEVEL_RULINGS, LINE_AT_TOL, LINE_JOIN_TOL
+    return {"rulings": {k: [dict(r, at=[list(p) for p in r["at"]]) for r in v] for k, v in sorted(LEVEL_RULINGS.items())},
+            "LINE_JOIN_TOL": LINE_JOIN_TOL, "LINE_AT_TOL": LINE_AT_TOL}
 
 
 def _recode_gap() -> float:
@@ -333,7 +365,7 @@ def _index_deepest(mine: List[dict]) -> Optional[float]:
 def place_digitised(wbk: str, lake: Mapping) -> List[dict]:
     """(T218) One digitised lake's depth lines (`digitised.lines`: each slice's boundary, EPSG:3005 metres already),
     as the vector charts' are: under MIN_PIECE_M dropped, thinned (`thin`), the lake's own ladder, its deepest level
-    the index when no other is. A piece's `sheet` is `digitised:<survey id>`; never banded (lines only)."""
+    the index when no other is. A piece's `sheet` is `digitised:<survey id>`; its bands are `band_digitised`'s."""
     from pipeline.bathymetry import digitised
     from pipeline.deliver.tiles.ladder import depth_line_zoom, sheet_ladder
     levels = sorted({d for d, _g in lake["slices"]})
@@ -351,6 +383,39 @@ def place_digitised(wbk: str, lake: Mapping) -> List[dict]:
     if EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE:
         _index_deepest(out)
     return out
+
+
+def band_digitised(wbk: str, lake: Mapping) -> Tuple[List[dict], dict]:
+    """(T1296, owner 2026-11-30 on Gwillim: "No colour bands") One digitised lake's depth colour bands, from its own
+    slices (`digitised.bands`: band d = slice d minus the next, nothing interpolated), written as a chart's are: on the
+    output grid (`ROUND`), the thin gaps to the lake's FWA outline (`lake["outline"]`) filled as on every chart (owner
+    2026-11-29: "Fill thin gaps", `depth_bands._fill_thin_gaps`), the deepest slice the open band. Returns (features,
+    info). Raises (`digitised.BandError`, `depth_bands.Refused`) on bands that do not meet edge to edge: never repaired."""
+    import numpy as np
+    import shapely
+    from pipeline.bathymetry import depth_bands, digitised
+    item = lake["item"]
+    if lake.get("outline") is None:
+        raise digitised.BandError(f"{wbk} ({lake.get('name')}): no FWA outline to band against")
+    cut, trimmed = digitised.bands(lake["surface"], lake["slices"])
+    placed = [shapely.orient_polygons(shapely.set_precision(g, 10 ** -ROUND)) for _k, _lo, _hi, g in cut]
+    bad = [f"band {k}: {shapely.is_valid_reason(g)}" for (k, _lo, _hi, _g), g in zip(cut, placed) if not g.is_valid]
+    if bad or not shapely.coverage_is_valid(np.asarray(placed, dtype=object)):
+        raise digitised.BandError(f"{wbk} ({lake.get('name')}): bands invalid on the output grid: "
+                                  f"{'; '.join(bad) or 'they no longer meet edge to edge'}")
+    w = int(wbk.split(":")[1])
+    placed, thin = depth_bands._fill_thin_gaps([{"k": k} for k, _lo, _hi, _g in cut], placed, [(item, w)],
+                                               {w: lake["outline"]})
+    out = []
+    for (k, lo, hi, _g), g in zip(cut, placed):
+        lo_m, hi_m = depth_m(lo, "metres"), (None if hi is None else depth_m(hi, "metres"))
+        out.append({"item": item, "wbk": wbk, "sheet": f"digitised:{lake['id']}", "band": k, "shallow_m": lo_m,
+                    "deep_m": hi_m, "open": hi is None, "colour_m": depth_bands.colour_m(lo_m, hi_m), "geom": g})
+    surface = lake["surface"].area
+    info = {"bands": len(out), "cover_pct": round(100 * sum(g.area for _k, _lo, _hi, g in cut) / surface, 3),
+            "nest_trimmed_m2": round(trimmed, 4), "thin_filled_m2": round(thin["m2"], 1), "band_m2": round(sum(f["geom"].area for f in out), 1),
+            "vertices": int(sum(shapely.get_num_coordinates(f["geom"]) for f in out))}
+    return out, info
 
 
 def facts_row(row: Mapping, pieces: List[dict], item: str, wbk: str) -> dict:
@@ -372,7 +437,7 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
     depth) soundings (they only say which faces of its shore are water, `place.shore_report`; none when not given).
     A sheet the bands refuse keeps its lines and is listed in the report by sheet, lake and reason (T1289)."""
     from pipeline.bathymetry import depth_bands
-    from pipeline.bathymetry.placings import shipping
+    from pipeline.bathymetry.placings import band_contours, shipping
     rows = shipping(frozen)
     pieces: List[dict] = []
     bands: List[dict] = []
@@ -384,8 +449,9 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
         ps, st = place_sheet(row, contours, outlines)
         pieces += ps
         try:
-            bs, info = depth_bands.place_bands(row, contours, read_soundings(row) if read_soundings else (),
-                                               outlines, depth_m)
+            # (T1296) a ruled wall is banded at its deeper level only (`placings.band_contours`); its lines keep both
+            bs, info = depth_bands.place_bands(row, band_contours(row["sheet"], contours),
+                                               read_soundings(row) if read_soundings else (), outlines, depth_m)
         except depth_bands.Refused as why:
             refused.append({"sheet": row["sheet"], "title": row.get("title"),
                             "items": [lk["item"] for lk in row["lakes"]], "reason": why.reason, "detail": why.detail})
@@ -416,13 +482,15 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                                     "stubs_dropped": s["stubs"], "stub_m": round(s["stub_m"], 1),
                                     "vertices_unthinned": s["vertices_unthinned"],
                                     "index_from_deepest": s["index_from_deepest"]}
-    # (T218) THE DIGITISED LAKES, lines only, where no vector chart is: a lake any shipping row names draws its chart's
-    # lines alone (A VECTOR CHART ALWAYS WINS, never two sets); a lake with no single registry item is listed, not drawn
+    # (T218) THE DIGITISED LAKES, where no vector chart is, banded from their slices (T1296) with their lines (not
+    # stroked, as on a banded chart): a lake any shipping row names draws its chart alone (A VECTOR CHART ALWAYS WINS,
+    # never two sets); a lake with no single registry item is listed, not drawn
     charted = {lk["wbk"] for r in rows for lk in r["lakes"]}
     dig = {"lakes": 0, "drawn": [], "vector_chart_wins": [], "no_single_item": []}
     for w, lake in sorted((digitised or {}).items()):
         dig["lakes"] += 1
-        who = {"wbk": w, "name": lake.get("name"), "survey": lake.get("id")}
+        who = {"wbk": w, "name": lake.get("name"), "survey": lake.get("id"),
+               **({"split_from": lake["split_from"]} if lake.get("split_from") else {})}
         if w in charted:
             dig["vector_chart_wins"].append(who)
         elif lake.get("item") is None:
@@ -430,14 +498,19 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
         else:
             ps = place_digitised(w, lake)
             unthinned = sum(p.pop("unthinned") for p in ps)
+            bs, info = band_digitised(w, lake)
+            for p in ps:
+                p["banded"] = True
             pieces += ps
+            bands += bs
             dig["drawn"].append(dict(who, item=lake["item"], pieces=len(ps), vertices_unthinned=unthinned,
-                                     vertices=sum(len(p["coords"]) for p in ps)))
+                                     vertices=sum(len(p["coords"]) for p in ps), bands=info))
     pieces.sort(key=lambda p: (p["item"], p["depth_m"], p["coords"][0], p["coords"][-1], len(p["coords"])))
     bands.sort(key=lambda b: (b["item"], b["sheet"], b["band"]))
     facts.sort(key=lambda f: f["item"])
     vertices = sum(len(p["coords"]) for p in pieces)
-    band_vertices = sum(i["vertices"] for i in band_info.values())
+    band_vertices = (sum(i["vertices"] for i in band_info.values())
+                     + sum(x["bands"]["vertices"] for x in dig["drawn"]))
     over = sorted(((v["outside_pct"], k) for k, v in per_lake.items() if v["outside_pct"] > OUTSIDE_REPORT_PCT),
                   reverse=True)
     report = {"inputs": inputs, "rows": len(rows), "withdrawn_not_drawn": len(frozen["placings"]) - len(rows),
@@ -455,8 +528,13 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
               "outside_over_pct": [{"item": k, "outside_pct": pct, "sheet": per_lake[k]["sheet"],
                                     "title": per_lake[k]["title"]} for pct, k in over],
               "per_lake": dict(sorted(per_lake.items())),
-              # (T218) the digitised lakes: drawn (lines only), held by a vector chart (the overlap), no single item
-              "digitised": dict(dig, overlap=len(dig["vector_chart_wins"])),
+              # (T218) the digitised lakes: drawn (banded from their slices, T1296), held by a vector chart (the
+              # overlap), no single item
+              "digitised": dict(dig, overlap=len(dig["vector_chart_wins"]),
+                                banded=sum(1 for x in dig["drawn"] if x["bands"]["bands"]),
+                                # (T1296) the lakes split off a key the layer filed over two FWA lakes
+                                split_off=sorted(x["wbk"] for k in ("drawn", "vector_chart_wins", "no_single_item")
+                                                 for x in dig[k] if x.get("split_from"))),
               # T1289: the depth colour bands (`depth_bands`): every sheet banded or refused by reason
               "bands": {"sheets_banded": len(band_info), "sheets_refused": len(refused),
                         # every refusal not on the curated expected list (`depth_bands.EXPECTED_REFUSALS`, empty
@@ -547,7 +625,8 @@ def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list 
 def read_sheet(row: Mapping) -> list:
     """One frozen row's depth arcs (CONTOUR, FCODE, pts) from its zip, proved against the committed list AND the sha256
     frozen with the row (`vectors.zip_path` / `zip_sha256`); its one coverage named in the row, else it raises. A sheet
-    the owner ruled a no-data code for is recoded as the freeze read it (`placings.recode_contours`, T1296 K)."""
+    the owner ruled a no-data code or a line's level for is recoded as the freeze read it (`placings.recode_contours`,
+    T1296 K and LEVEL_RULINGS)."""
     from pipeline.bathymetry.placings import recode_contours
     return recode_contours(row["sheet"], _sheet(row).contours())
 
@@ -591,7 +670,12 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
     require_items(rows, {it["id"] for it in reg}, build_dir)
     wbks = [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]]
     outlines = lake_outlines(Path(gpkg or SOURCE.fwa_gpkg), wbks)
-    lakes = digitised.resolve_items(digitised.read(), placings.lake_items(reg))
+    # (T1296) each digitised lake over the FWA lakes under it: one key filed over two lakes is split (`digitised.split`),
+    # and each lake is banded against its own FWA outline (its thin gaps filled, as on a chart)
+    found = digitised.read()
+    lakes, _splits = digitised.split(found, {w: outlines_in(Path(gpkg or SOURCE.fwa_gpkg), v["surface"])
+                                             for w, v in found.items()})
+    lakes = digitised.resolve_items(lakes, placings.lake_items(reg))
 
     pieces, facts, report, bands = build(frozen, read_contours=read_sheet, outlines=outlines, inputs=inputs,
                                          read_soundings=read_soundings, digitised=lakes)
@@ -601,7 +685,9 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
           f"{report['vertices_headroom']:,}); {len(report['outside_over_pct'])} lakes over {OUTSIDE_REPORT_PCT} % "
           f"outside their FWA outline (drawn whole) -> {d}", flush=True)
     dg = report["digitised"]
-    print(f"digitised lakes (T218): {len(dg['drawn'])} drawn, {dg['overlap']} held by a vector chart, "
+    print(f"digitised lakes (T218): {len(dg['drawn'])} drawn, {dg['banded']} banded, {len(dg['split_off'])} split off "
+          f"a shared key ({', '.join(dg['split_off']) or 'none'}) (cover "
+          f"{', '.join(str(x['bands']['cover_pct']) for x in dg['drawn']) or '-'} %), {dg['overlap']} held by a vector chart, "
           f"{len(dg['no_single_item'])} with no single registry item "
           f"({', '.join(x['name'] or x['wbk'] for x in dg['no_single_item']) or 'none'})", flush=True)
     b = report["bands"]
