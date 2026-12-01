@@ -435,13 +435,19 @@ as_ci() {
 step "changed pipeline tests pass as CI runs them (no local builds)" as_ci
 
 # caught (2026-11-09, T529): T517's re-cut made /changes 180 KB gzip (budget 30 KB), found only after a 15 min SEO build;
-# the rules-key diff of LATEST against the newest kept snapshot is ~7 s (skipped with no kept snapshot or no LATEST folder)
+# the rules-key diff of the release the NEXT site is built on against the newest kept snapshot is ~7 s (skipped with no
+# kept snapshot or no release folder). (T1351) That release is the CANDIDATE while one waits (`build --hold-latest`, the
+# release's own build), else LATEST: during the 0.11.0 release the step measured the live 0.10.0 against 0.9's snapshot
+# (6348 changed, already on the site) instead of the candidate the next site is built on.
 changes_budget() {
-  local r; r=$(cat data/release/LATEST 2>/dev/null) || { echo "   (no LATEST)"; return 0; }
+  local r
+  r=$(cat data/release/CANDIDATE 2>/dev/null) || r=""
+  [ -n "$r" ] && [ -d "data/release/$r" ] || { r=$(cat data/release/LATEST 2>/dev/null) || { echo "   (no LATEST)"; return 0; }; }
   [ -d "data/release/$r" ] && [ -d app/dist/seo-snapshots ] || { echo "   (no release folder or kept snapshot)"; return 0; }
+  echo "   release measured: $r"
   node app/tools/build-seo.mjs --release-dir "data/release/$r" --check-changes
 }
-step "data: /changes within budget (LATEST vs kept snapshot)" changes_budget
+step "data: /changes within budget (the candidate, else LATEST, vs kept snapshot)" changes_budget
 
 # (T535) the review app was outside every gate: a frontend break was found when the owner restarted the app. Its
 # frontend typechecks (tsc --noEmit, ~2.5 s) when a tools/curation-review/frontend file changed
