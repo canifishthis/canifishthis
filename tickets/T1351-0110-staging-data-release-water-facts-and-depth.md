@@ -1,10 +1,10 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — waits on three landings (below); then a NEW chat cuts it; owner: see ## Owner
+Status: OPEN — waits on two landings (below; T1333's pins landed in #495); then a NEW chat cuts it; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on T1332 stage C's PR, T1296 #463 (owner's OK of the depth bands) and T1333's water-facts input pins; then dry-run, `pipeline release --staging`, the phone checks |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on T1332 stage C's PR, T1296 #463 (owner's OK of the depth bands) (T1333's water-facts input pins: on main, #495); then dry-run, `pipeline release --staging`, the phone checks |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
@@ -13,7 +13,7 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
 - T1332 stage C, the Info UI PR (water facts on screen).
 - T1296 #463, the depth data. It merges only after the owner approves the new depth bands on pictures; its frozen
   `placings.json` (about 498 rows) waits for his OK too.
-- T1333's pins for the water-facts inputs (`rec_sites` and the others): without them a clean build's facts stage stops.
+- ~~T1333's pins for the water-facts inputs~~: on main, #495 (5175a13fc, 2026-12-01).
 
 ## What the release must do (the bathy chat's list, 2026-11-30)
 - Rebuild the placed depth set (`pipeline.bathymetry.placed_contours`; depth_bands VERSION is bumped) and the tiles: depth
