@@ -201,6 +201,23 @@ def lake_outlines(gpkg: Path, wbks: Iterable[int]) -> Dict[int, object]:
     return {w: unary_union(gs) for w, gs in sorted(parts.items())}
 
 
+def outlines_in(gpkg: Path, area) -> Dict[int, object]:
+    """(T1296) WATERBODY_KEY -> FWA outline (the union over `LAKE_LAYERS`, EPSG:3005) of every lake whose water meets
+    `area` (a digitised lake's surface: the FWA lakes under it, `digitised.split`)."""
+    import pyogrio
+    from shapely.ops import unary_union
+    parts: Dict[int, list] = defaultdict(list)
+    for layer in LAKE_LAYERS:
+        df = pyogrio.read_dataframe(gpkg, layer=layer, columns=["WATERBODY_KEY"], bbox=tuple(area.bounds))
+        if df.crs is not None and df.crs.to_epsg() != 3005:
+            raise ValueError(f"{gpkg}: layer {layer} is not EPSG:3005 ({df.crs}); a box read needs the outlines' CRS")
+        for w, g in zip(df.WATERBODY_KEY, df.geometry):
+            if g is not None and not g.is_empty and w == w:
+                parts[int(w)].append(g)
+    out = {w: unary_union(gs) for w, gs in sorted(parts.items())}
+    return {w: g for w, g in out.items() if g.intersection(area).area > 0}
+
+
 def _lines(g) -> List:
     if g.is_empty:
         return []
@@ -462,7 +479,8 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
     dig = {"lakes": 0, "drawn": [], "vector_chart_wins": [], "no_single_item": []}
     for w, lake in sorted((digitised or {}).items()):
         dig["lakes"] += 1
-        who = {"wbk": w, "name": lake.get("name"), "survey": lake.get("id")}
+        who = {"wbk": w, "name": lake.get("name"), "survey": lake.get("id"),
+               **({"split_from": lake["split_from"]} if lake.get("split_from") else {})}
         if w in charted:
             dig["vector_chart_wins"].append(who)
         elif lake.get("item") is None:
@@ -503,7 +521,10 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
               # (T218) the digitised lakes: drawn (banded from their slices, T1296), held by a vector chart (the
               # overlap), no single item
               "digitised": dict(dig, overlap=len(dig["vector_chart_wins"]),
-                                banded=sum(1 for x in dig["drawn"] if x["bands"]["bands"])),
+                                banded=sum(1 for x in dig["drawn"] if x["bands"]["bands"]),
+                                # (T1296) the lakes split off a key the layer filed over two FWA lakes
+                                split_off=sorted(x["wbk"] for k in ("drawn", "vector_chart_wins", "no_single_item")
+                                                 for x in dig[k] if x.get("split_from"))),
               # T1289: the depth colour bands (`depth_bands`): every sheet banded or refused by reason
               "bands": {"sheets_banded": len(band_info), "sheets_refused": len(refused),
                         # every refusal not on the curated expected list (`depth_bands.EXPECTED_REFUSALS`, empty
@@ -635,11 +656,13 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
     reg = registry_items(build_dir)
     require_items(rows, {it["id"] for it in reg}, build_dir)
     wbks = [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]]
+    outlines = lake_outlines(Path(gpkg or SOURCE.fwa_gpkg), wbks)
+    # (T1296) each digitised lake over the FWA lakes under it: one key filed over two lakes is split (`digitised.split`),
+    # and each lake is banded against its own FWA outline (its thin gaps filled, as on a chart)
     found = digitised.read()
-    outlines = lake_outlines(Path(gpkg or SOURCE.fwa_gpkg), wbks + [int(w.split(":")[1]) for w in found])
-    # (T1296) a digitised lake is banded against its own FWA outline (its thin gaps filled, as on a chart)
-    lakes = digitised.resolve_items({w: dict(v, outline=outlines.get(int(w.split(":")[1]))) for w, v in found.items()},
-                                    placings.lake_items(reg))
+    lakes, _splits = digitised.split(found, {w: outlines_in(Path(gpkg or SOURCE.fwa_gpkg), v["surface"])
+                                             for w, v in found.items()})
+    lakes = digitised.resolve_items(lakes, placings.lake_items(reg))
 
     pieces, facts, report, bands = build(frozen, read_contours=read_sheet, outlines=outlines, inputs=inputs,
                                          read_soundings=read_soundings, digitised=lakes)
@@ -649,7 +672,8 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: 
           f"{report['vertices_headroom']:,}); {len(report['outside_over_pct'])} lakes over {OUTSIDE_REPORT_PCT} % "
           f"outside their FWA outline (drawn whole) -> {d}", flush=True)
     dg = report["digitised"]
-    print(f"digitised lakes (T218): {len(dg['drawn'])} drawn, {dg['banded']} banded (cover "
+    print(f"digitised lakes (T218): {len(dg['drawn'])} drawn, {dg['banded']} banded, {len(dg['split_off'])} split off "
+          f"a shared key ({', '.join(dg['split_off']) or 'none'}) (cover "
           f"{', '.join(str(x['bands']['cover_pct']) for x in dg['drawn']) or '-'} %), {dg['overlap']} held by a vector chart, "
           f"{len(dg['no_single_item'])} with no single registry item "
           f"({', '.join(x['name'] or x['wbk'] for x in dg['no_single_item']) or 'none'})", flush=True)

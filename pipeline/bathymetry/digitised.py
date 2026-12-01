@@ -32,6 +32,12 @@ LAYER = "slices"
 FETCH = "python -m data.fetch_data --layers bathymetry_contours"
 #: the layer's code for a slice that is no depth (its islands)
 NO_DATA_DEPTH = 99999.0
+#: (T1296) ONE KEY, TWO LAKES (`split`): the FWA lakes' shores are cut to points this far apart (metres) and the water
+#: between them divided by nearest shore (Voronoi), so a slice is cut where two lakes meet, never along a guessed line
+SPLIT_DENSIFY_M = 5.0
+#: (percent) a deep slice's part may fall this much outside the lake that holds most of it, or the split RAISES (a deep
+#: slice spanning two lakes is no slice of either). Measured 2026-11-30: Tacheeda 0, Yellowhead 0
+SPLIT_STRADDLE_PCT = 1.0
 #: (m2) a slice may reach past the slice above it by this much digitising noise, cut to it (`bands`); more raises.
 #: Measured 2026-11-30: Bednesti 0.012, Obo 0.0013, the other 26 lakes 0
 NEST_TRIM_MAX_M2 = 1.0
@@ -144,6 +150,72 @@ def _polygons(g):
         return g
     return MultiPolygon([p for p in getattr(g, "geoms", []) if p.geom_type == "Polygon"]
                         + [q for p in getattr(g, "geoms", []) if p.geom_type == "MultiPolygon" for q in p.geoms])
+
+
+def split(lakes: Mapping[str, dict], fwa: Mapping[str, Mapping[int, object]]) -> Tuple[Dict[str, dict], List[dict]]:
+    """(T1296) ONE WATERBODY KEY, TWO LAKES: the layer files Tacheeda's and Yellowhead's slices under one key, though
+    they lie over two FWA lakes each. `fwa[w]` is every FWA lake (WATERBODY_KEY -> outline, EPSG:3005) under lake w's
+    surface, its own key among them. Each part of each deep slice belongs to the FWA lake holding most of it; a lake
+    holding one is SPLIT OFF: the water is divided by nearest FWA shore (`SPLIT_DENSIFY_M`) and every slice, the surface
+    included, cut by it, so each lake gets only the slices over its own water (an FWA lake holding no deep slice, a
+    pond under the surface's edge, takes nothing). Returns (lakes keyed by their own FWA key, each with its `outline`
+    and, split off, `split_from`; the splits [{wbk, name, into}]). RAISES on a lake whose own key has no FWA outline,
+    a deep part more than SPLIT_STRADDLE_PCT outside its lake, or a split-off key the layer files a lake of its own."""
+    import shapely
+    out: Dict[str, dict] = {}
+    splits: List[dict] = []
+    for w, lake in sorted(lakes.items()):
+        own = int(w.split(":")[1])
+        cand = dict(fwa.get(w) or {})
+        if own not in cand:
+            raise ValueError(f"{w} ({lake.get('name')}): no FWA outline under its own waterbody key")
+        holders = {own}
+        owner_of = []
+        for d, g in lake["slices"]:
+            for part in shapely.get_parts(g):
+                held = max((part.intersection(o).area, -k, k) for k, o in sorted(cand.items()))
+                k = held[2] if held[0] > 0 else min((part.distance(o), k) for k, o in sorted(cand.items()))[1]
+                holders.add(k)
+                owner_of.append((d, part, k))
+        if holders == {own}:
+            out[w] = dict(lake, outline=cand[own])
+            continue
+        region = _nearest_shore_regions({k: cand[k] for k in sorted(holders)}, lake["surface"])
+        for d, part, k in owner_of:
+            stray = part.area - part.intersection(region[k]).area
+            if stray > SPLIT_STRADDLE_PCT / 100 * part.area:
+                raise ValueError(f"{w} ({lake.get('name')}): a {d:g} m slice part lies {100 * stray / part.area:.1f} % "
+                                 f"outside FWA lake {k}, which holds most of it (SPLIT_STRADDLE_PCT "
+                                 f"{SPLIT_STRADDLE_PCT}): it spans two lakes")
+        for k in sorted(holders):
+            key = f"wbk:{k}"
+            if k != own and key in lakes:
+                raise ValueError(f"{w} ({lake.get('name')}): its slices over FWA lake {k} split off onto a key the "
+                                 "layer files a lake of its own")
+            cut = [(d, _polygons(shapely.intersection(g, region[k]))) for d, g in lake["slices"]]
+            out[key] = dict(lake, surface=_polygons(shapely.intersection(lake["surface"], region[k])),
+                            slices=[(d, g) for d, g in cut if not g.is_empty and g.area > 0], outline=cand[k],
+                            **({} if k == own else {"split_from": w}))
+        splits.append({"wbk": w, "name": lake.get("name"), "into": [f"wbk:{k}" for k in sorted(holders)]})
+    return dict(sorted(out.items())), splits
+
+
+def _nearest_shore_regions(outlines: Mapping[int, object], surface) -> Dict[int, object]:
+    """Each FWA lake's region: the plane nearer its shore than any other's (Voronoi of the shores cut to points every
+    SPLIT_DENSIFY_M), cover the surface's box. Deterministic: the points in key and ring order."""
+    import shapely
+    owner: Dict[Tuple[float, float], int] = {}
+    for k, o in sorted(outlines.items()):
+        for ring in shapely.get_rings(shapely.get_parts(o)):
+            for x, y in shapely.segmentize(ring, SPLIT_DENSIFY_M).coords:
+                owner.setdefault((round(x, 3), round(y, 3)), k)
+    pts = list(owner)
+    box = shapely.box(*surface.buffer(1000.0).bounds)
+    cells = shapely.get_parts(shapely.voronoi_polygons(shapely.MultiPoint(pts), extend_to=box, ordered=True))
+    by: Dict[int, list] = {k: [] for k in outlines}
+    for (xy, cell) in zip(pts, cells):
+        by[owner[xy]].append(cell)
+    return {k: shapely.intersection(shapely.union_all(v), box) for k, v in by.items()}
 
 
 def lines(slices) -> List[tuple]:

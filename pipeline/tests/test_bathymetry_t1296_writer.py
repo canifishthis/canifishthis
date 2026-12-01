@@ -2,6 +2,7 @@
 
 1. The T218 digitised lakes are BANDED from their own slices (owner 2026-11-30 on Gwillim: "No colour bands"): band d
    is slice d minus slice d + 1, the surface the shore band's outer edge, the deepest slice the open band.
+2. Tacheeda and Yellowhead: one key filed over two FWA lakes is split, each lake only the slices over its own water.
 
 Synthetic geometry, but for the tests marked `needs_source` (the real layer and zips).
 """
@@ -85,3 +86,72 @@ def test_every_digitised_lake_bands_at_one_hundred_percent(request):
     gwillim = lakes["wbk:329397725"]
     assert [(lo, hi) for _k, lo, hi, _g in DG.bands(gwillim["surface"], gwillim["slices"])[0]] == [
         (0.0, 10.0), (10.0, 20.0), (20.0, 30.0), (30.0, 40.0), (40.0, None)]
+
+
+# ---- 2. one key, two lakes
+
+def _two_lakes():
+    """FWA lakes 1 (0..1000) and 2 (1100..2000) joined by a channel; the layer files one surface over both under key 1,
+    a deep slice in each, and a pond (3) under the surface's edge holding no deep slice."""
+    fwa = {1: box(0, 0, 1000, 1000), 2: box(1100, 0, 2000, 1000), 3: box(2000, 0, 2010, 10)}
+    surface = shapely.union_all([box(-5, -5, 2005, 1005)])
+    slices = [(10.0, shapely.union(box(100, 100, 900, 900), box(1200, 100, 1900, 900))),
+              (20.0, box(1400, 300, 1700, 700))]
+    lake = {"id": 60, "name": "Two Lakes", "survey_date": None, "surface": surface, "slices": slices}
+    return {"wbk:1": lake}, {"wbk:1": fwa}
+
+
+def test_one_key_over_two_lakes_is_split_each_lake_its_own_slices():
+    lakes, fwa = _two_lakes()
+    got, splits = DG.split(lakes, fwa)
+    assert list(got) == ["wbk:1", "wbk:2"] and splits == [{"wbk": "wbk:1", "name": "Two Lakes",
+                                                           "into": ["wbk:1", "wbk:2"]}]
+    a, b = got["wbk:1"], got["wbk:2"]
+    assert [d for d, _g in a["slices"]] == [10.0] and [d for d, _g in b["slices"]] == [10.0, 20.0]
+    assert a["slices"][0][1].equals(box(100, 100, 900, 900)) and b["slices"][1][1].equals(box(1400, 300, 1700, 700))
+    assert "split_from" not in a and b["split_from"] == "wbk:1" and b["outline"].equals(fwa["wbk:1"][2])
+    # the surface divided at the middle of the channel (nearest shore), nothing lost, nothing twice
+    assert a["surface"].area + b["surface"].area == pytest.approx(lakes["wbk:1"]["surface"].area)
+    assert a["surface"].intersection(b["surface"]).area == pytest.approx(0.0, abs=1e-6)
+    assert a["surface"].bounds[2] == pytest.approx(1050.0) and b["surface"].bounds[0] == pytest.approx(1050.0)
+    for k in got.values():                                               # each half bands at 100 %
+        cut, _t = DG.bands(k["surface"], k["slices"])
+        assert sum(g.area for *_x, g in cut) == pytest.approx(k["surface"].area)
+
+
+def test_a_lake_over_one_fwa_lake_is_kept_whole_and_a_pond_under_its_edge_takes_nothing():
+    lakes, fwa = _two_lakes()
+    one = {"wbk:1": dict(lakes["wbk:1"], slices=[(10.0, box(100, 100, 900, 900))])}
+    got, splits = DG.split(one, fwa)
+    assert list(got) == ["wbk:1"] and splits == [] and got["wbk:1"]["surface"].equals(one["wbk:1"]["surface"])
+    assert got["wbk:1"]["outline"].equals(fwa["wbk:1"][1])
+
+
+def test_a_split_that_cannot_be_made_as_ruled_raises():
+    lakes, fwa = _two_lakes()
+    # the 10 m slice over both lakes once lake 2 holds a slice of its own (the 20 m one): no slice of either
+    across = {"wbk:1": dict(lakes["wbk:1"], slices=[(10.0, box(500, 100, 1800, 900)), (20.0, box(1400, 300, 1700, 700))])}
+    with pytest.raises(ValueError, match="spans two lakes"):
+        DG.split(across, fwa)
+    with pytest.raises(ValueError, match="no FWA outline under its own"):
+        DG.split(lakes, {"wbk:1": {2: fwa["wbk:1"][2]}})
+    with pytest.raises(ValueError, match="a lake of its own"):
+        DG.split(dict(lakes, **{"wbk:2": lakes["wbk:1"]}), {"wbk:1": fwa["wbk:1"], "wbk:2": fwa["wbk:1"]})
+
+
+@pytest.mark.needs_source
+def test_tacheeda_and_yellowhead_split_onto_their_second_lakes(request):
+    """The real layer and FWA outlines: exactly Tacheeda and Yellowhead split, each half banded at 100 %."""
+    from pipeline.common.curated import SOURCE
+    from pipeline.tests.conftest import need
+    need(request, "source", DG.source_path(), DG.FETCH)
+    need(request, "source", SOURCE.fwa_gpkg, "python -m data.fetch_data")
+    found = DG.read()
+    got, splits = DG.split(found, {w: PC.outlines_in(SOURCE.fwa_gpkg, v["surface"]) for w, v in found.items()})
+    assert splits == [{"wbk": "wbk:329468810", "name": "Tacheeda Lakes", "into": ["wbk:329468810", "wbk:329468815"]},
+                      {"wbk": "wbk:329619004", "name": "Yellowhead Lake", "into": ["wbk:329619004", "wbk:329619009"]}]
+    assert [d for d, _g in got["wbk:329468815"]["slices"]] == [10.0, 20.0, 30.0, 40.0, 50.0]
+    assert [d for d, _g in got["wbk:329468810"]["slices"]] == [10.0, 20.0, 30.0, 40.0]
+    for w in ("wbk:329468810", "wbk:329468815", "wbk:329619004", "wbk:329619009"):
+        cut, _t = DG.bands(got[w]["surface"], got[w]["slices"])
+        assert sum(g.area for *_x, g in cut) == pytest.approx(got[w]["surface"].area, rel=1e-9)
