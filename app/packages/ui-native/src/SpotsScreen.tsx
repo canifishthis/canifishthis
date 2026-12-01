@@ -12,63 +12,57 @@
 import { ErrorState } from "./ErrorState";
 import { Button } from "./Button";
 import { EmptyState } from "./EmptyState";
-import { useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { WebSpotsNotice, webSpotsNotice } from "./WebSpotsNotice";
 import { SPOTS_LIST_WORDS, SPOTS_MENU } from "@app/core";
 import type { PhotoStore } from "@app/data/spots";
-import { useBackLayer, usePhotoUris, type SpotsMenuAddKind, type SpotsMenuRow, type SpotsMenuVM } from "@app/ui";
+import { usePhotoUris, type SpotsMenuRow, type SpotsMenuVM } from "@app/ui";
 import { Icon } from "./icons";
 import { TYPE } from "./type";
 import { GUTTER, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
-import { OpenSettings } from "./OpenSettings";
 import { arrowFocusProps } from "./arrowFocus";
 
-export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, error, photoStore, backupLine, contact, onReport }: {
+export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, photoStore, backupLine, contact, onReport }: {
   /** (T901) the web notice's "Join the test": the contact address, or the Report form */
   contact?: string | null; onReport?: (ask: string) => void;
   palette: Palette; vm: SpotsMenuVM;
   onOpen: (id: string) => void;
   /** The Map tab, framed on the spot with its pin. */
   onShow: (id: string) => void;
-  onAdd: (k: SpotsMenuAddKind) => void;
+  /** Add: the add page opens (its own page, not rows in this list) */
+  onAdd: () => void;
   onRefresh?: () => void;
   refreshing?: boolean;
-  /** Something an action of this menu could not do (the location could not be read). */
-  error?: string | null;
   /** S1: where a spot's first photo is drawn from. Absent -> the row says NO PHOTO. */
   photoStore?: Pick<PhotoStore, "uri">;
   /** (T732) What the phone's backup holds (core `backupLine`): said under the list, so nothing is left out silently. */
   backupLine?: string | null;
 }) {
   // (T302) the web keeps no spots: they live in the phone app, said in the list's place (spots saved here earlier stay, unshown)
-  const [addOpen, setAddOpen] = useState(false);
-  const showAdds = addOpen || vm.rows.length === 0;
-  // back (Android, the browser, the iOS edge) closes the ways to add first, as the header's Add does
-  useBackLayer(addOpen && vm.rows.length > 0, () => setAddOpen(false));
   if (webSpotsNotice()) return <WebSpotsNotice palette={palette} contact={contact ?? null} {...(onReport ? { onReport } : {})} />;
   return (
     <View testID="spots-screen" style={{ flex: 1, backgroundColor: palette.card }}>
       <View style={{ paddingHorizontal: GUTTER, paddingTop: 16, paddingBottom: 12, flexDirection: "row", alignItems: "center",
                      gap: 12, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
         <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink, flex: 1 }}>{vm.title}</Text>
-        {/* (T819 item 11) ADD, ALWAYS IN SIGHT: a square in the header (it sank to the end of a long list); it opens the
-            ways to add at the top of the list, and back closes them */}
-        {vm.adds.length > 0 && vm.rows.length > 0 && (
-          <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => setAddOpen(!addOpen)} accessibilityRole="button"
-                     accessibilityLabel={addOpen ? SPOTS_MENU.addClose : SPOTS_MENU.addLabel} aria-expanded={addOpen}
-                     testID="spots-add"
+        {/* (T819 item 11) ADD, ALWAYS IN SIGHT: a square in the header; (T1315) it opens the add page and moves no row of the
+            list (with no spots yet the empty page's own button is the same one) */}
+        {vm.add !== null && (
+          <CoachSpot k="spots:pick">
+          <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onAdd} accessibilityRole="button"
+                     accessibilityLabel={vm.add.a11yLabel} testID="spots-add"
                      style={({ pressed }) => ({ minWidth: 44, height: 44, paddingHorizontal: 12, flexDirection: "row",
                                                 alignItems: "center", justifyContent: "center", gap: 6,
                                                 borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box,
-                                                backgroundColor: addOpen || pressed ? palette.wash : palette.card })}>
-            <Icon name={addOpen ? "close" : "spots"} colour={palette.accent} size={16} />
-            <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{SPOTS_MENU.add}</Text>
+                                                backgroundColor: pressed ? palette.wash : palette.card })}>
+            <Icon name="spots" colour={palette.accent} size={16} />
+            <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{vm.add.label}</Text>
           </Pressable>
+          </CoachSpot>
         )}
       </View>
       <ScrollView {...arrowFocusProps()}>
@@ -76,33 +70,6 @@ export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, ref
           <ErrorState palette={palette} size="body" message={vm.error} style={{ padding: 20 }} />
         )}
         {vm.empty && <EmptyState palette={palette} title={vm.empty.title} body={vm.empty.body} />}
-        {/* the ways to add: open from the header's Add, and always with no spots yet (the empty page's whole point) */}
-        {showAdds && (<View testID="spots-adds">
-        {vm.adds.map((a, i) => (
-          // (T466) the walkthrough's "Add one" rings Pick on the map
-          <CoachSpot key={a.k} k={a.k === "pick" ? "spots:pick" : `spots:${a.k}`}>
-          <Pressable {...hitProps({ w: 300, h: 46 })} onPress={() => { setAddOpen(false); onAdd(a.k); }} accessibilityRole="button" accessibilityLabel={a.label}
-                     style={({ pressed }) => ({
-                       flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13,
-                       paddingHorizontal: 20, backgroundColor: pressed ? palette.wash : palette.card,
-                       borderTopWidth: i === 0 ? 1.5 : 1, borderTopColor: i === 0 ? palette.ink : palette.line,
-                     })}>
-            <Text style={{ ...TYPE.bodyStrong, fontSize: 20, width: 22, textAlign: "center",
-                           color: palette.accent }}>+</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{a.label}</Text>
-              {a.detail ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{a.detail}</Text> : null}
-            </View>
-          </Pressable>
-          </CoachSpot>
-        ))}
-        {/* why "At my location" is not among them (refused, or none on this platform): said, never a silent gap */}
-        {vm.note !== null && (
-          <Text testID="spots-note" style={{ ...TYPE.small, fontSize: 12, color: palette.sub, paddingHorizontal: 20,
-                                             paddingTop: 10, paddingBottom: 16 }}>{vm.note}</Text>
-        )}
-        <OpenSettings palette={palette} line={vm.note} />
-        </View>)}
         {vm.stale !== null && onRefresh && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16,
                          backgroundColor: palette.tint }}>
@@ -118,10 +85,6 @@ export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, ref
           <Text testID="spots-backup" style={{ ...TYPE.small, fontSize: 12, color: palette.sub, paddingHorizontal: 20,
                                                paddingTop: 10, paddingBottom: 6 }}>{backupLine}</Text>
         ) : null}
-        {error ? (
-          <ErrorState palette={palette} message={error} style={{ paddingHorizontal: 20, paddingTop: 12 }} />
-        ) : null}
-        <OpenSettings palette={palette} line={error} />
       </ScrollView>
     </View>
   );

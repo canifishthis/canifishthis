@@ -11,7 +11,8 @@ export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit,
          visitIdOf, visitSpot, withVisit } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { captureSpot, type WeatherSource } from "./capture";
-export { openSpots, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
+export type { Folder } from "./folders";
+export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
          openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openCrashPendingStore, openCrashExitStore,
          openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";

@@ -5,7 +5,7 @@
  *
  *   browse   the four tabs (Map · Conditions · Spots · More, T48), the bottom bar shown. SEARCH is no tab: it opens over
  *            either map (`search`), from the top bar's field, and back closes it before anything else. A spot opens
- *            over the tab it was picked on (the Spots tab, or a map's long press), and adding one starts at a point when
+ *            over the tab it was picked on (the Spots tab, or a map's long press), and adding one (its own page, T1315: where, the spot, the visit) starts at a point when
  *            the reader gave one (a long press, a tap in pick mode, their location).
  *   water    one water latched (APP-PREP §0): a STACK of frames, each a water at a part and a view (regs · map ·
  *            conditions). The bottom bar is hidden. `from` is the browse state underneath, kept whole, so leaving
@@ -85,7 +85,14 @@ export interface WaterFrame {
 }
 /** A spot being added: at the point the reader gave (a long press, a tap in pick mode, their location), or none yet. */
 /** `accuracy` (metres) rides on a point that came from the phone's location: the capture says so when it is rough (T723 G5). */
-export interface AddingSpot { at: (LatLon & { accuracy?: number }) | null }
+export interface AddingSpot {
+  at: (LatLon & { accuracy?: number }) | null;
+  /**
+   * (T1315) A VISIT TO THIS SAVED SPOT: the add page opens at its step 3, and back leaves to where it came from. From a
+   * spot's own page (`spot` is that spot) the route keeps it under the page, so back is that page again; from the list, the list.
+   */
+  visitOf: SpotId | null;
+}
 export interface BrowseRoute {
   mode: "browse"; tab: BrowseTab;
   spot: SpotId | null; adding: AddingSpot | null;
@@ -184,7 +191,9 @@ export type RouteAction =
    */
   | { type: "savedSpot"; id: SpotId }
   /** Start adding a spot, at a point when one was given (a long press, a tap in pick mode, the reader's location). */
-  | { type: "addSpot"; at?: (LatLon & { accuracy?: number }) | null };
+  | { type: "addSpot"; at?: (LatLon & { accuracy?: number }) | null;
+      /** (T1315) "Add a visit" on a spot's page: the add page at its step 3 for that spot; back returns to the spot */
+      visitOf?: SpotId | null };
 
 /** The water stack holds at most this many frames (APP-PREP §0 rule 4): the oldest goes first. */
 export const STACK_CAP = 8;
@@ -262,7 +271,10 @@ export function reduce(r: Route, a: RouteAction): Route {
       // a spot opens over the map it was picked on (the rail's menu); back returns to that map
       case "openSpot": return { ...r, spot: a.id, adding: null, search: false };
       case "savedSpot": return { mode: "browse", tab: "spots", spot: a.id, adding: null, search: false };
-      case "addSpot": return { ...r, adding: { at: a.at ?? null }, spot: null, search: false };
+      // a visit from the spot's own page keeps that spot under the add page (back is its page again); from anywhere else, or
+      // a new spot, nothing stays open under it
+      case "addSpot": return { ...r, adding: { at: a.at ?? null, visitOf: a.visitOf ?? null },
+                               spot: a.visitOf && a.visitOf === r.spot ? r.spot : null, search: false };
       case "back":
         if (r.adding !== null) return { ...r, adding: null };
         if (r.spot !== null) return { ...r, spot: null };

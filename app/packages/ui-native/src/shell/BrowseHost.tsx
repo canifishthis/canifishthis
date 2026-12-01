@@ -7,7 +7,7 @@ import { useCallback, useContext, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { mapPointTap, routeWhere, spotsMenu, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type Locate, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
+import { mapPointTap, routeWhere, spotsMenu, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -36,7 +36,7 @@ const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, insetTop, insetBottom, insetCredits,
-                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, locate, me = null,
+                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, tap }: {
@@ -46,7 +46,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T1212) how far the © sits above the map's foot (`shell/FootLine.tsx` `footCreditsInset`) */
   insetCredits: number; spots: readonly Spot[]; spotsShown: boolean; spotLayer: MapSpots | undefined;
   spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
-  locate: Locate | null;
   /** (T303) my location on the map (the rail's button and the dot) */
   me?: MyLocation | null;
   photos?: SpotPhotos; loader: ReleaseLoader | null; syncState: SyncState;
@@ -96,7 +95,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * a finger is a shape the size of a valley — a reach panel for it would answer a question about one river with a
    * number about a region. The rivers come back at the handover and they are what you tap (`tapOpensWater`).
    */
-  const picking = rail.picking;
   /**
    * (T716) THE TAP'S CUE (`@app/ui` pressCue.ts): the tapped section is lit on this map the moment the finger lifts
    * (`onPressStart`), held through the open, and put out when nothing opens or (the Shell's) the map is back in front. Only where a
@@ -106,7 +104,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
   // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
   const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
-  const opensWater = () => !picking && (tab === "runs" && !infoDepth
+  const opensWater = () => (tab === "runs" && !infoDepth
     ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
     : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
   /** the view a tap on this map puts in front: the Info map's tap says Info, the Conditions map's Conditions, the Rules map's Rules */
@@ -122,11 +120,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, picking, tap, regsPrefetch, col.runsFeed, infoDepth]);
+    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth]);
   const onPressGauge = useCallback((station: string) => { regsPrefetch?.stop(); go(openGauge(station as StationId)); }, [go, regsPrefetch]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
-    // PICK ON THE MAP: a tap places the spot's pin (`onMapPoint`) and opens nothing — a water under it included
-    if (picking) return;
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
     if (!opensWater()) return;
@@ -136,7 +132,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T716) the lift's open shown, or (no lift) opened now — through the one opener either way; nothing
     // opened (overtaken, stale) puts the cue out (`tapAhead`)
     await tap.click(featureId, where(lat, lon), tapView);
-  }, [tab, flowParam, picking, col.runsFeed, regsPrefetch, tap]);
+  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {
@@ -168,15 +164,12 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T48) THE SPOTS TAB: the list, open one, Show it on the map, add one — the long press on the maps stays
     ? <SpotsScreen palette={palette} contact={menuInfo?.contact ?? null}
                    onReport={(ask) => menu.report({ ...routeWhere(route, mapDay ? dayLabel(mapDay) : null), ask })}
-                   // no location module (native today): "unavailable", so the tab says why it is not offered
-                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots,
-                                          permission: locate ? rail.permission : "unavailable" })}
+                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots })}
                    onOpen={(id) => go({ type: "openSpot", id })}
                    onShow={(id) => { const s = spots.find((x) => x.id === id); if (s) rail.show(s); }}
-                   // the two ways (owner 2026-10-22), each into the ONE capture flow at a point: where the device
-                   // is, or the Map tab in pick mode until a tap places the pin (the drop sheet then asks)
-                   onAdd={(k) => (k === "mine" ? void rail.addMine() : rail.pick())}
-                   onRefresh={onRefreshSpots} refreshing={refreshing} error={rail.error}
+                   // (T1315) Add opens the add page: where (my location, the map, coordinates), the spot, the visit
+                   onAdd={rail.add}
+                   onRefresh={onRefreshSpots} refreshing={refreshing}
                    photoStore={photos?.store} backupLine={photos?.backupLine ?? null} />
     : tab === "more"
       // (T48) THE MORE TAB: the data's freshness, the display options, the pages (each opens over it: MenuHost, a back
@@ -277,17 +270,17 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // — except in pick mode, where a tap is the spot's place and nothing else
                      // — and on a WIDE screen while search is open, a click on the map beside the panel closes search
                      // and does nothing else (owner 2026-10-22 late): no water opens under it, no pin drops
-                     onPressFeature={picking || wideSearch ? undefined : onPressFeature}
-                     onPressStart={picking || wideSearch ? undefined : onPressStart}
+                     onPressFeature={wideSearch ? undefined : onPressFeature}
+                     onPressStart={wideSearch ? undefined : onPressStart}
                      // (T173) a fish obstacle mark (drawn only while its Layers switch is on, Map tab only): its sheet,
                      // and no water opens under it
-                     onPressObstacle={picking || wideSearch || tab !== "map" ? undefined : onObstacle}
+                     onPressObstacle={wideSearch || tab !== "map" ? undefined : onObstacle}
                      // (T1194) a gauge dot (Conditions tab only; the dots on the Map tab's Temperature choice stay as they were):
                      // that gauge's own screen, asked before the water
-                     onPressGauge={gaugeTapOn({ tab, picking, wideSearch }) ? onPressGauge : undefined}
+                     onPressGauge={gaugeTapOn({ tab, wideSearch }) ? onPressGauge : undefined}
                      // (T166) tidal water, asked last (Map tab only): its sheet
                      // (T292) a sewage lagoon / tailings pond / dump (Map tab only): what it is, never regulations
-                     onPressNotFishing={picking || wideSearch || tab !== "map" ? undefined : onNotFishing}
+                     onPressNotFishing={wideSearch || tab !== "map" ? undefined : onNotFishing}
                      // and anywhere off a spot, a tap clears the selected spot's pin (T145, `mapPointTap`)
                      onMapPoint={onMapPoint}
                      onError={mapError} />

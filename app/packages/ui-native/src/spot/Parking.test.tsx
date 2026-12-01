@@ -21,7 +21,7 @@ describe("<ParkingBlock> notice", () => {
     const open = vi.fn().mockResolvedValue(undefined);
     (Linking as unknown as { openSettings: () => Promise<void> }).openSettings = open;
     render(block(MY_LOCATION.denied));
-    expect(screen.getByText("Location is off for this app. Turn it on in your device settings, then tap again.")).toBeTruthy();
+    expect(screen.getByText("Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.")).toBeTruthy();
     fireEvent.click(screen.getByText("Open Settings"));
     expect(open).toHaveBeenCalledTimes(1);
   });
