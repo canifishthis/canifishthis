@@ -37,6 +37,21 @@ export const WATER_VIEW_SHORT: { readonly [V in WaterView]: string } = {
   map: "Map",
 };
 
+/**
+ * (T1342, owner 2026-12-01 "A: Grey, still opens") WHETHER A GAUGE FITS THIS WATER, as the strip needs it: "none" only where it
+ * is KNOWN that no gauge may speak for the water; "unknown" while the fact loads or failed (rule 32: not asked is not none).
+ */
+export type ConditionsFit = "unknown" | "fits" | "none";
+
+/** What a screen reader says for the Conditions tab on a water no gauge fits (the tab still opens). */
+export const CONDITIONS_NO_GAUGE_NAME = `${WATER_VIEW_LABEL.conditions}, no gauge data`;
+
+/** One tab as the strip draws it: its screen-reader name, and whether it is drawn grey (still pressable). */
+export function viewTab(v: WaterView, fit: ConditionsFit): { name: string; grey: boolean } {
+  const grey = v === "conditions" && fit === "none";
+  return { name: grey ? CONDITIONS_NO_GAUGE_NAME : WATER_VIEW_LABEL[v], grey };
+}
+
 /** The strip's own name for a screen reader. */
 export const WATER_VIEWS_LABEL = "Views of this water";
 
