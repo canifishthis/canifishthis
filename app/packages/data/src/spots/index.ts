@@ -19,7 +19,10 @@ export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
 export { folderOf, moveSpot, type Folder, type FolderStore } from "./folders";
 export { openMeteo } from "./weather";
-export { needsRefresh, refreshReason, refreshSpot } from "./refresh";
+export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
+// T1317 B: a visit's readings for the one table (the week before, then the hour before / at / after)
+/** @public */
+export { visitReadings, type VisitReadings } from "./readings";
 export { observedLine, skyIcon, spotHeadline, spotRecordSummary, spotPlaceLine, spotTraceLine, spotWaterLine, spotReadingFigure, spotRowLines, weatherTrend, LEAD_UP_WORDS, leadUpDayLabel,
          leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugeSentence, leadUpGaugeTrend, leadUpGaugePending, leadUpQuantity,
          leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,

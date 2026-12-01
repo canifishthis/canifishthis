@@ -11,12 +11,12 @@ import { isClarity, isRating, leadUpDays, localDate, readingCurrentNow, reported
 import type { Spot, SpotFacts, Visit, VisitSpot } from "./model";
 import { leadUpFor } from "./leadup";
 import { capturePanelOnDay, dayFlowStation, fillDayFlow, livePanel, panelOfAnswer, pendingPanel, type DayFlowPorts } from "./dayFlow";
-import type { CaptureInput, WeatherSource } from "./capture";
+import { flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
 
 /** The fields that are one visit's record (all of `Visit` but its id). Everything else on a spot belongs to the spot. */
 export const VISIT_FIELDS = ["visitedAt", "createdAt", "notes", "photos", "reading", "weather", "trace", "panel",
-                             "smallWater", "leadUp", "dayFlow", "panelDay", "rating", "clarity", "regulation",
-                             "visitKept"] as const;
+                             "smallWater", "leadUp", "dayFlow", "flowHours", "panelDay", "rating", "clarity",
+                             "regulation", "visitKept"] as const;
 
 /** The spot's own facts, out of a stored spot or a spot read as a visit. */
 export const SPOT_FACTS = ["id", "updatedAt", "lat", "lon", "item", "waterName", "title", "about", "parking",
@@ -149,11 +149,13 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
       return { panel: null };                                     // a visit must save; a missing estimate is the smaller loss
     }
   })();
-  const [reading, weather, leadUp] = await Promise.all([
+  const [reading, weather, leadUp, flowHours] = await Promise.all([
     earlier || !station ? Promise.resolve(station ? { station, discharge: null, level: null, percentile: null, at: null } : null)
       : readingNow(input.source, station, now),
     (input.weather?.at(at.lat, at.lon, new Date(visitedAt)) ?? Promise.resolve(null)).catch(reported(null)),
     leadUpFor(input.source, input.weather, at, station, leadUpDays(visitedAt), input.feed),
+    // (T1317 B) the hour before, at and after, only where the live feed still holds them
+    flowHoursFor(input.source, station, visitedAt, now),
   ]);
   const visit: Visit = {
     id: input.id?.() ?? `visit_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
@@ -161,6 +163,7 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
     reading, weather, trace: first.trace ?? null, leadUp, ...panelled,
     // the same speaker's estimate, so the same warning (the page showed the spot's on every visit before T1317)
     ...(first.smallWater ? { smallWater: first.smallWater } : {}),
+    ...(flowHours ? { flowHours } : {}),
   };
   if (!earlier) return visit;
   // the trip day's own flow, through the one fill a refresh and "Get the flow for that day" use
