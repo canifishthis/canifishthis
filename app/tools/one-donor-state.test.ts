@@ -96,7 +96,6 @@ const SPELLINGS: Record<string, string> = {
  * it was read, and its percentile is shown when it has one. By file and count, so a new test there still fails.
  */
 const NOT_DONORS: Record<string, number> = {
-  "packages/data/src/spots/words.ts: percentile": 1,
   "packages/ui-native/src/spot/Record.tsx: percentile": 1,
   // (T367) the gauge card's reading: the station's own figure; its percentile places the dot on the ramp, no state
   "packages/ui-native/src/ConditionsPanel.tsx: percentile": 1,
