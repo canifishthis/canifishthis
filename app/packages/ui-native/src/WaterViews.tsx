@@ -128,7 +128,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   // (T517) the part named as the water's map names it (one name, every view)
   const mapRead = useMapEntries(loader, store.value ?? null, item);
   const entries = mapRead.entries;
-  const where = useWaterPlace(loader, source, item, section, entries?.names ?? null, entries?.places ?? null, entries?.pieces ?? null);
+  const where = useWaterPlace(loader, source, item, section, entries?.names ?? null, entries?.places ?? null, entries);
   // (T1140) the line to the other parts, as on the Regulations head: the water's Map, its list of parts open
   const views = useContext(WaterViewsContext);
   // (T377) THE WATER'S OWN WATERSHED GROUP and its days — its tap, else its own point; never the map's centre. The

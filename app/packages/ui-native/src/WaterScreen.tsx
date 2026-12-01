@@ -133,7 +133,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // page's subject (its part; an unnamed reach's section), never the tapped section, so every tap on a part says the same
   const pageItem = inputs.value?.item ?? null;
   const subject = usePageSubject(inputs.value ?? null);
-  const access = useAccessNotices(loader, store.value ?? null, subject, entries?.pieces ?? null);
+  const access = useAccessNotices(loader, store.value ?? null, subject, entries);
   // (T211) the Salmon card: DFO's salmon for (T387) the page's part, on THE day — the same card for every tap on it
   // (T692, owner 2026-11-12 "tidal card only") a TIDAL page asks no salmon: DFO's tidal rules are not in this feed, so the
   // card and bar read "Closed" over the tidal card for a water DFO does not list

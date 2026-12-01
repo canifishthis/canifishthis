@@ -33,6 +33,7 @@ import { askOnce, peekAnswer } from "./answers";
 const oneByOne = (): boolean => (globalThis as { __regsOneByOne?: boolean }).__regsOneByOne === true;
 import { useFeedVersion } from "./feedVersion";
 import { useBcToday } from "./today";
+import type { MapEntries } from "./waterMap";
 
 // ── the store ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -343,12 +344,15 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
 export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags"> | null,
                                  store: Pick<RegsStore, "navRows" | "partLengths"> | null,
                                  subject: PageSubject | null,
-                                 /** each part → the pieces of the map entry holding it (`MapEntries.pieces`); null: not read, no join */
-                                 entries: ReadonlyMap<number, readonly number[]> | null = null): Async<AccessDraw> {
+                                 /** the map's entries (`useMapEntries`): which pieces hold each part, and whether the join is known */
+                                 entries: Pick<MapEntries, "pieces" | "joinSettled"> | null = null): Async<AccessDraw> {
   const asks = !!loader && !!store && !!subject;
-  const pieces = subject?.kind === "part" ? entries?.get(subject.partIx) ?? [subject.partIx] : null;
-  return useAsync(async () => (asks ? regsAccessDraw(loader!, store!, subject!, pieces) : NO_ACCESS_DRAW),
-                  `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}:${pieces?.join(",") ?? ""}`, asks);
+  // (AGENTS 32) a part's join not yet known (entries unread, or the live salmon still being read): NOTHING is drawn — never
+  // the tapped piece's tags first and the joined entry's after
+  const waiting = subject?.kind === "part" && !(entries && entries.joinSettled);
+  const pieces = subject?.kind === "part" ? entries?.pieces.get(subject.partIx) ?? [subject.partIx] : null;
+  return useAsync(async () => (asks && !waiting ? regsAccessDraw(loader!, store!, subject!, pieces) : NO_ACCESS_DRAW),
+                  `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}:${waiting ? "wait" : pieces?.join(",") ?? ""}`, asks);
 }
 
 /** (T387) `pageSubjectOf`, held by its key: a new object only when the page's subject changes. */
@@ -517,8 +521,8 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
                               names: ReadonlyMap<number, string> | null = null,
                               /** (T1140) whether another part has other rules (`useMapEntries`): the head's line to the parts */
                               places: PartPlaces | null = null,
-                              /** (T1358) each part → the pieces of the map entry holding it (`useMapEntries`): which row the tags are */
-                              pieces: ReadonlyMap<number, readonly number[]> | null = null) {
+                              /** (T1358) the map's entries (`useMapEntries`): which row the tags are, and whether the join is known */
+                              joins: Pick<MapEntries, "pieces" | "joinSettled"> | null = null) {
   const store = useRegsStore(loader);
   const found = useRegsTarget(store.value ?? null, item, section);
   const inputs = useRegulations(store.value ?? null, found.value ?? null, null);
@@ -532,7 +536,7 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
   const others = head?.others ?? null;
   // (T387) the page's subject — its part, never the tap — so this view's notices are its Regulations page's
   const subject = usePageSubject(inp);
-  const access = useAccessNotices(loader, store.value ?? null, subject, pieces);
+  const access = useAccessNotices(loader, store.value ?? null, subject, joins);
   // (T508) SETTLED: the place label and the notices are what they will be (or cannot be read) — what a held pane waits
   // for. A disabled read stays "loading" for good, so each step's own "nothing to ask" is read as settled too.
   const failed = store.state === "failed" || found.state === "failed" || inputs.state === "failed" || access.state === "failed";
