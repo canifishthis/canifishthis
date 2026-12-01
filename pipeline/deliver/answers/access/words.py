@@ -36,20 +36,20 @@ SHARE_ALL = "All"
 SHARE_UNDER = "Under 1%"
 SHARE_ABOUT = "About {n}%"
 
-#: the sentence a tap opens: one per tag, in the tags' order. `{lead}` is the share and, in the FIRST sentence (or when
-#: the share is "All"), "of <subject>": "About 52% of this part", then "About 7%", "All of this part". `{names}` the
+#: the sentence a tap opens: one per tag, in the tags' order. `{lead}` is the share of the subject, named in EVERY
+#: sentence ("About 52% of this part", "About 7% of this part": a share after a permit sentence must never read as a
+#: share of the forest just named). `{names}` the
 #: tier's area names (no_access and permit: "A", "A and B", "A, B and C"; reserve: "A, B"). A tier whose areas are
 #: all nameless takes its `nameless` sentence (the private land always: it has no names).
 SENTENCE: Dict[str, Dict[str, str]] = {
     "no_access": {
-        "named": "{lead} is in {names}. The public may not go there. Fishing rules do not give you the right to go there.",
-        "nameless": "{lead} is on land the public may not enter. Fishing rules do not give you the right to go there."},
+        "named": "{lead} is in {names}. The public may not go there. A fishing licence does not change this.",
+        "nameless": "{lead} is on land the public may not enter. A fishing licence does not change this."},
     "permit": {"named": "{lead} is in {names}. You need a permit to go there.",
                "nameless": "{lead} is on land where you need a permit."},
     "reserve": {"named": "{lead} is on Indigenous land ({names}).", "nameless": "{lead} is on Indigenous land."},
     "private": {"named": "{lead} is on private land.", "nameless": "{lead} is on private land."},
 }
-LEAD_FIRST = "{share} of {subject}"
-LEAD_NEXT = "{share}"
+LEAD = "{share} of {subject}"
 NAME_SEP = ", "
 NAME_AND = " and "

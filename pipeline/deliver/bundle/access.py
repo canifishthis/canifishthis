@@ -198,7 +198,10 @@ def load_areas(layers: Path):
     bad = ~shapely.is_valid(arr)
     if bad.any():
         arr[bad] = shapely.make_valid(arr[bad])
-    return areas, arr, np.array(part_area, dtype=np.int64)
+    # (T1357) an area drawn as ONE valid feature has disjoint parts (a valid MultiPolygon's never overlap): its own
+    # measure is its union. Several features, or an invalid one, may overlap: `measure` unions its tier.
+    disjoint = {i for i, a in enumerate(areas) if len(found[a]) == 1 and bool(shapely.is_valid(found[a][0]))}
+    return areas, arr, np.array(part_area, dtype=np.int64), disjoint
 
 
 def _sections(layers: Path, batch: int) -> Iterator[Tuple[List[int], list]]:
@@ -237,11 +240,14 @@ def _tier_union(areas: Sequence[Area], parts, part_area, tier: str = "no_access"
     return np.array(shapely.get_parts(shapely.union_all(parts[na])), dtype=object)
 
 
-def _union_tiers(areas: Sequence[Area]) -> Tuple[str, ...]:
-    """(T1357) The tiers whose union is MEASURED: no_access always (T561), and each gentler tier of more than one area
-    (a tier of one area is its own union: `measure` copies its rows)."""
-    many = {t for t in LAND_TIERS if t != "no_access" and sum(1 for a in areas if a.tier == t) > 1}
-    return ("no_access", *(t for t in LAND_TIERS if t in many))
+def _union_tiers(areas: Sequence[Area], disjoint: set = frozenset()) -> Tuple[str, ...]:
+    """(T1357) The tiers whose union is MEASURED: no_access always (T561), and each gentler tier unless it is ONE area
+    drawn as one valid feature (`disjoint`: the dissolved private polygon, one feature in the tiles), whose own measure
+    is its union."""
+    def own(t: str) -> bool:
+        ix = [i for i, a in enumerate(areas) if a.tier == t]
+        return len(ix) == 1 and ix[0] in disjoint
+    return ("no_access", *(t for t in LAND_TIERS if t != "no_access" and not own(t)))
 
 
 def _permille(acc: List[float], total: List[float]):
@@ -278,9 +284,9 @@ def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tupl
     import shapely
     from shapely.strtree import STRtree
 
-    areas, parts, part_area = load_areas(layers)
+    areas, parts, part_area, disjoint = load_areas(layers)
     tree = STRtree(parts)
-    unions = {t: _tier_union(areas, parts, part_area, t) for t in _union_tiers(areas)}
+    unions = {t: _tier_union(areas, parts, part_area, t) for t in _union_tiers(areas, disjoint)}
     utrees = {t: (STRtree(u) if len(u) else None) for t, u in unions.items()}
     inside: Dict[Tuple[int, int], List[float]] = {}     # (sid, area) -> [line length in, polygon area in]
     inside_u: Dict[Tuple[str, int], List[float]] = {}   # (tier, sid) -> the same, inside the tier's union

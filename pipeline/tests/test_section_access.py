@@ -180,7 +180,27 @@ def test_a_share_just_under_all_is_rounded_down_for_the_tags(tmp_path):
     a, u = T.bundle_sections(db)[8]
     f = T.frame([T.Sec(None, a, u)], "section")
     assert [t["tag"] for t in f["tags"]] == ["Crosses Indigenous land", "Crosses private land"]
-    assert f["text"] == "About 99% of this section is on Indigenous land (Capilano 5). About 99% is on private land."
+    assert f["text"] == ("About 99% of this section is on Indigenous land (Capilano 5). "
+                         "About 99% of this section is on private land.")
+
+
+def test_a_private_layer_of_several_features_is_unioned(tmp_path):
+    """T1357: the tiles draw the private land as ONE dissolved feature, whose own measure is its union. Two features
+    (a source with two private rows) may overlap, so the tier is measured as a union: a section half inside both
+    pieces reads 454 (45.5%, rounded down), never their sum."""
+    tiles = _layers(tmp_path)
+    lay = tiles / "layers"
+    half = [[[-118.0, 49.0], [-117.5, 49.0], [-117.5, 50.0], [-118.0, 50.0], [-118.0, 49.0]]]
+    with (lay / "parcel.geojsonl").open("a") as fh:
+        for _ in range(2):
+            fh.write(json.dumps(_feat("Polygon", half, {}, "parcel")) + "\n")
+    with (lay / "stream.geojsonl").open("a") as fh:
+        fh.write(json.dumps(_feat("LineString", [[-118.0, 49.5], [-116.9, 49.5]], {"section_id": 8, "ord": 1},
+                                  "stream")) + "\n")
+    db = _db(named=(1, 2, 3, 4, 7, 8))
+    A.write(db, tiles, handles="abcd")
+    assert db.execute("SELECT tier, permille FROM section_land WHERE sid = 8").fetchall() == [("private", 454)]
+    assert db.execute("SELECT permille FROM section_land WHERE sid = 4 AND tier = 'private'").fetchone() == (1000,)
 
 
 def test_overlapping_reserves_count_once(tmp_path):

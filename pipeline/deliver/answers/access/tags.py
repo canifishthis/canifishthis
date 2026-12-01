@@ -104,8 +104,7 @@ def frame(secs: Sequence[Sec], subject: str, what: str = "a subject") -> dict:
         tags.append({"tier": tier, "tag": W.TAG[tier]["on" if on else "crosses"], "warn": tier in W.WARN,
                      "areas": names})
         said = share_words(share)
-        lead = (W.LEAD_FIRST.format(share=said, subject=W.SUBJECT[subject]) if not sentences or on
-                else W.LEAD_NEXT.format(share=said))
+        lead = W.LEAD.format(share=said, subject=W.SUBJECT[subject])
         said_names = W.NAME_SEP.join(names) if tier == "reserve" else _and(names) if names else ""
         sentences.append(W.SENTENCE[tier]["named" if names else "nameless"].format(lead=lead, names=said_names))
     return {"tags": tags, "text": " ".join(sentences)}

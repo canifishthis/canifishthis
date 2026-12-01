@@ -36,7 +36,7 @@ def test_the_cowichan_sentence_whole():
                            "areas": ["Cowichan 1", "Cowichan 9"]},
                           {"tier": "private", "tag": "Crosses private land", "warn": False, "areas": []}],
                  "text": "About 52% of this part is on Indigenous land (Cowichan 1, Cowichan 9). "
-                         "About 6% is on private land."}
+                         "About 6% of this part is on private land."}
 
 
 def test_no_access_and_permit_and_all_say_their_subject():
@@ -44,15 +44,15 @@ def test_no_access_and_permit_and_all_say_their_subject():
                      ("private", "", 1000), no_access=1000, permit=400, private=1000)], "water")
     assert [t["tag"] for t in f["tags"]] == ["No public access", "Permit needed", "On private land"]
     assert [t["warn"] for t in f["tags"]] == [True, False, False]
-    assert f["text"] == ("All of this water is in Coquitlam Watershed. The public may not go there. Fishing rules do "
-                         "not give you the right to go there. About 40% is in UBC Forest. You need a permit to go "
+    assert f["text"] == ("All of this water is in Coquitlam Watershed. The public may not go there. A fishing licence "
+                         "does not change this. About 40% of this water is in UBC Forest. You need a permit to go "
                          "there. All of this water is on private land.")
 
 
 def test_nameless_land_is_said_once_without_a_name():
     f = T.frame([sec(100, ("no_access", "", 300), ("permit", "", 200), no_access=300, permit=200)], "part")
-    assert f["text"] == ("About 30% of this part is on land the public may not enter. Fishing rules do not give you "
-                         "the right to go there. About 20% is on land where you need a permit.")
+    assert f["text"] == ("About 30% of this part is on land the public may not enter. A fishing licence does not "
+                         "change this. About 20% of this part is on land where you need a permit.")
     assert [t["areas"] for t in f["tags"]] == [[], []]
 
 
@@ -156,11 +156,11 @@ def test_the_bundle_gives_every_part_every_span_and_the_unnamed_sections():
     assert t.parts[(1, (0,))] == T.EMPTY and t.parts[(0, (2,))] == T.EMPTY
     # the joined span 1-3 of the water, by length: reserve 50/1000, private 30/1000
     assert t.parts[(0, (0, 1, 2))]["text"] == ("About 5% of this part is on Indigenous land (Cowichan 1). "
-                                               "About 3% is on private land.")
+                                               "About 3% of this part is on private land.")
     assert t.parts[(0, (1, 2))]["text"] == "About 3% of this part is on private land."
     assert sorted(t.sections) == [30, 31]
     assert t.sections[31]["text"] == ("About 40% of this section is in Coquitlam Watershed. The public may not go there. "
-                                      "Fishing rules do not give you the right to go there.")
+                                      "A fishing licence does not change this.")
 
 
 def test_the_file_round_trips_and_refuses_another_version():
@@ -218,8 +218,13 @@ def test_the_vectors_pin_the_sheet_waters_whole():
     from pipeline.tools.emit import access_vectors as V
     got = {c["name"]: c["frame"]["text"] for c in json.loads(V.EXPECTED.read_text())["cases"]}
     assert got["coquitlam-part-4"] == ("All of this part is in Coquitlam Watershed. The public may not go there. "
-                                       "Fishing rules do not give you the right to go there.")
-    assert got["tlell-part-2"] == "All of this part is on Indigenous land (Haida Nation). About 2% is on private land."
+                                       "A fishing licence does not change this.")
+    assert got["tlell-part-2"] == ("All of this part is on Indigenous land (Haida Nation). "
+                                   "About 2% of this part is on private land.")
+    # every share sentence names its subject: never "About 13%" after a forest, read as 13% of the forest
+    assert got["hand-span-3-pieces"] == ("About 25% of this part is in UBC Malcolm Knapp Research Forest. You need a "
+                                         "permit to go there. About 13% of this part is on Indigenous land "
+                                         "(Kakalatza 6). About 38% of this part is on private land.")
     assert got["celistown"] == "About 66% of this water is on private land."
     cases = {c["name"]: c for c in json.loads(V.INPUT.read_text())["cases"]}
     assert cases["cowichan-parts-1-2-joined"]["pieces"] == [0, 1]
