@@ -40,6 +40,16 @@ describe("spotsMenu", () => {
     });
   });
 
+  it("(T1317 E) a spot with no visit: its water and \"No visit yet\", no day, no flow, no picture; not stale", () => {
+    const bare = (over: Partial<VisitSpot>): Spot => ({ ...spot(over), visits: [] });
+    const vm = spotsMenu([bare({ waterName: "Vedder River" }), bare({ id: "s2", title: "", waterName: "Vedder River" })],
+                         { canAdd: true, canRefresh: true });
+    expect([vm.rows.map((r) => [r.title, r.lines, r.photo]), vm.stale]).toEqual([[
+      ["Tamihi run", "Vedder River\nNo visit yet", null],
+      ["Vedder River", "No visit yet", null],                 // the name is the water already: said once
+    ], null]);
+  });
+
   it("none yet: what a spot is; unreadable: said, never an empty list; no saving: no Add", () => {
     expect([spotsMenu([], { canAdd: true, canRefresh: true }).empty,
             spotsMenu([spot()], { error: "The saved spots could not be read.", canAdd: true, canRefresh: true }),

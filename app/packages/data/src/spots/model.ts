@@ -273,8 +273,14 @@ export interface Spot {
   parking?: { lat: number; lon: number };
   /** (T1334) The folder it is in (`./folders`), or null: "Not in a folder". */
   folder: string | null;
-  /** EVERY visit, the first included, oldest first by `visitedAt`. Never empty: a spot's last visit goes with it. */
+  /**
+   * EVERY visit, the first included, oldest first by `visitedAt`. MAY BE EMPTY (owner 2026-11-30, T1317 E: "user adds spot
+   * seperate from visits"): a spot saved with "Skip: spot only", or whose last visit was removed, is a spot with no visit.
+   * Everything the spot is (place, water, name, about, parking, folder, its dates) is on the spot, never read from a visit.
+   */
   visits: Visit[];
+  /** (T1317) How a visit added later reads this spot's water, on a spot with no visit of its own to read it through. */
+  gauge?: SpotGauge;
   /** What the conversion found on an older app's spot and could not place (a key no app of ours wrote), kept verbatim. */
   kept?: Record<string, unknown>;
 }
@@ -337,6 +343,24 @@ export interface Visit {
   regulation?: unknown;
   /** What the conversion found on an older app's visit and could not place, kept verbatim (`./migrate`); nothing reads it. */
   visitKept?: Record<string, unknown>;
+}
+
+/**
+ * (T1317, "Skip: spot only") HOW A VISIT READS A SPOT'S WATER when the spot has no visit to read it through. A new visit to
+ * a saved spot is read through what the spot's first visit froze (`./visits` `captureVisit`): a spot keeps no section
+ * (AGENTS 5), so a spot saved with no visit freezes the same facts here, from the water tapped when it was saved; and the
+ * last visit removed leaves its own here. Station ids, catchments and the frozen route only: no section, no reading of
+ * any day. Absent on a spot saved with its visit, and on every spot an older app wrote.
+ */
+export interface SpotGauge {
+  /** The gauge panel's members (the speaker the map and the sheet read), read again on each visit's day; null: none speaks. */
+  members: Panel | null;
+  /** The lead station, whose reading a visit takes; null: none. */
+  station: string | null;
+  /** The route to the gauge as it stood, without its section handles. */
+  trace: FrozenTrace | null;
+  /** The release's "small next to its gauge" sentence for that lead (T823), carried to each visit; absent: no warning. */
+  smallWater?: string;
 }
 
 /** The spot's own facts: everything but its visits. */

@@ -8,8 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PixelRatio, Platform } from "react-native";
 import { SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
-import { dayFlowView, spotPageView, visitPageView } from "@app/ui";
+import { dayFlowView, likeVisitView, spotPageView, visitPageView } from "@app/ui";
 import type { Spot, Visit } from "@app/data/spots";
+import { NOTHING_FETCHED } from "@app/data/spots";
 import { visitSpot } from "@app/data/spots";
 import { DARK, LIGHT, type Palette } from "../theme";
 
@@ -64,6 +65,24 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     expect(screen.getByTestId("spot-subtitle").textContent).toBe(W.subtitle("Vedder River", "Steelhead", n));
     expect(screen.getByTestId("spot-title").textContent).toBe("Crossing tailout");
     expect(screen.getByText(W.addVisit)).toBeTruthy();
+  });
+
+  it("(T1317 E) a spot with NO visit: \"Visits · 0\", + Add a visit, the line that none is saved, and the next days say they need one", () => {
+    const bare = spot([]);
+    const like = likeVisitView(bare, NOTHING_FETCHED, false, NOW);
+    render(spotPage(bare, palette, { onAddVisit: () => {}, like, onDelete: () => {} }));
+    expect(screen.getByText("VISITS · 0")).toBeTruthy();
+    expect(screen.getByTestId("spot-subtitle").textContent).toBe("Vedder River · Steelhead · 0 visits");
+    expect(screen.getByTestId("spot-visits-none").textContent).toBe("No visit is saved for this spot yet.");
+    expect(screen.getByTestId("visit-add")).toBeTruthy();
+    expect(screen.queryByTestId(/^visit-card-/)).toBeNull();
+    // the forecast row's "none" line, no tile and no made-up day; no "forecast not fetched" line (nothing is fetched)
+    expect(screen.getByTestId("spot-next-days").textContent).toContain(
+      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it.");
+    expect(screen.queryByTestId("like-age")).toBeNull();
+    expect(screen.getByTestId("spot-about").textContent).toBe("Park at the pull-out.");
+    fireEvent.click(screen.getByTestId("page-more"));
+    expect(screen.getByText("It has no visits or photos")).toBeTruthy();
   });
 
   it("a press on a card opens that visit; + Add a visit is the add flow's, with no inline path", () => {

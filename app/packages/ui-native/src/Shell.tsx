@@ -458,7 +458,8 @@ export function Shell(p: ShellProps) {
   // again when the device comes back online
   // (T294) the visit the page shows (null: the latest): the strip compares with it while no visit is rated, and the
   // day's flow is that visit's
-  const shownVisit = viewing ? visitSpot(viewing, spotEdit.shownVisit) : null;
+  // (T1317 E) a spot with no visit shows none: no visit's flow, nothing to compare with
+  const shownVisit = viewing && viewing.visits.length > 0 ? visitSpot(viewing, spotEdit.shownVisit) : null;
   const like = useLikeVisit(viewing, { weather, feed }, p.likeStore, Date.now, connectivity, shownVisit?.visitId ?? null);
   // (T819 item 7) the open spot names its gauges from the release's stations (read once; codes until they arrive)
   const stationNames = useStationNames(viewing ? source : null);

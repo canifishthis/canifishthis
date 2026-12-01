@@ -96,13 +96,13 @@ describe("useSpots (P01)", () => {
     const patched: string[] = [];
     const out: { api?: ReturnType<typeof useSpots> } = {};
     render(<Probe store={store({ list: async () => all, patch: async (id) => {
-      if (id === "a") throw new Error("a spot must hold at least one visit, each with an id, a day and its photos");
+      if (id === "a") throw new Error("a spot must hold its visits as a list (it may be empty), each with an id, a day and its photos");
       patched.push(id);
     } })} out={out} />);
     await settle();
     await act(async () => { await out.api!.refresh(async (s) => ({ ...s, updatedAt: 2 })); });
     expect(patched).toEqual(["b"]);
-    expect(reported.map((e) => (e as Error).message)).toEqual(["a spot must hold at least one visit, each with an id, a day and its photos"]);
+    expect(reported.map((e) => (e as Error).message)).toEqual(["a spot must hold its visits as a list (it may be empty), each with an id, a day and its photos"]);
     stop();
   });
 

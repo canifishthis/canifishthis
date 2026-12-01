@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
 import { likeVisitView } from "./likeVisit";
 import { nextRating, visitsView } from "./visits";
+import { nextDaysState } from "./visitPage";
 
 const NOW = new Date(2026, 9, 22, 10).getTime();
 const at = (m: number, d: number) => new Date(2026, m, d, 9, 20).getTime();
@@ -84,9 +85,18 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     expect([one.mode, one.days![0]!.score, one.days![0]!.basis]).toEqual(["predict", "5.0★", "From 1 rated visit"]);
     const none = rateVisit(rateVisit(rateVisit(SPOT, "s1", null), "v1", null), "v2", null);
     const like = likeVisitView(none, FETCHED, false, NOW, "v1");
-    expect([like.mode, like.best, like.hint, like.visit.sub]).toEqual(["like", "Closest to your visit",
+    expect([like.mode, like.best, like.hint, like.visit?.sub]).toEqual(["like", "Closest to your visit",
       "Rate your visits to see how good each coming day may be by your own ratings.", "Sat 12 Sep"]);
     expect(like.days![0]!.score).toBe("81%");
-    expect(likeVisitView(none, FETCHED, false, NOW).visit.sub).toBe("Sat 10 Oct");   // no visit shown: the latest
+    expect(likeVisitView(none, FETCHED, false, NOW).visit?.sub).toBe("Sat 10 Oct");   // no visit shown: the latest
+  });
+
+  it("(T1317 E) a spot with no visit: no day compared and nothing made up, said plainly, the forecast row's \"none\"", () => {
+    const bare = { ...SPOT, visits: [] };
+    const v = likeVisitView(bare, FETCHED, false, NOW);
+    expect([v.mode, v.visit, v.days, v.hint, v.age, v.note]).toEqual(["like", null, null, null, null,
+      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it."]);
+    expect(nextDaysState(v, "Vedder River")).toEqual({ state: "none",
+      line: "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it." });
   });
 });

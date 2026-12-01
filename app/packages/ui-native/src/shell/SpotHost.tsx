@@ -82,11 +82,12 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   // BACK on a visit's page returns to the spot's page (not a route: a layer), unless its edit is open (that has its own)
   useBackLayer(openId !== null && visitEdit === null, () => setShownVisit(null));
 
-  const shown = visitSpot(viewing, openId);
+  // the visit whose page is open; none while the spot page shows (a spot may have no visit at all, T1317 E)
+  const shown = openId !== null ? visitSpot(viewing, openId) : null;
   const ts = now();
   const dirty = (edit !== null && (edit.title !== viewing.title || edit.about !== viewing.about || edit.folder !== viewing.folder
                                    || !same(edit.parking, viewing.parking)))
-    || (visitEdit !== null && (visitEdit.visitedAt !== shown.visitedAt || visitEdit.rating !== shown.rating
+    || (visitEdit !== null && shown !== null && (visitEdit.visitedAt !== shown.visitedAt || visitEdit.rating !== shown.rating
                                || visitEdit.clarity !== shown.clarity || visitEdit.notes !== shown.notes
                                || photoEdit.refs.join("\n") !== shown.photos.join("\n")));
   /** Save; true only when it was written (a caller that goes on after it goes on only then) */
@@ -197,11 +198,12 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               )} />
   );
 
-  const visitPage = openId !== null && (
+  const visitPage = openId !== null && shown !== null && (
     <VisitPage palette={palette} theme={theme} vm={visitPageView(viewing, openId, ts)} record={shown} names={names}
                photoStore={photos?.store} back={spotLabel(viewing)} onBack={() => setShownVisit(null)}
                dayFlow={dayFlow} onRefresh={onRefreshSpots && (() => onRefreshSpots())} refreshing={refreshing}
-               onRemove={onSaveSpot && viewing.visits.length > 1 ? async () => {
+               // (T1317 E) the last visit too: the spot stays, with no visit (`removeVisit`)
+               onRemove={onSaveSpot ? async () => {
                  if (await saveOr(removeVisit(viewing, openId))) setShownVisit(null);
                } : undefined}
                onReport={report} error={errorLine}

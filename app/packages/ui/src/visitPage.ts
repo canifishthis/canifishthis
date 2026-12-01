@@ -76,6 +76,8 @@ export interface SpotPageVM {
   heading: string;
   /** every visit, newest first */
   cards: readonly VisitCardVM[];
+  /** (T1317 E) the line under the heading when the spot has no visit; null when it has one */
+  none: string | null;
 }
 
 /** The spot page's header and its visit cards, newest first. `folder`: the folder's name, null when it is in none. */
@@ -86,6 +88,7 @@ export function spotPageView(spot: Spot, folder: string | null, now: number): Sp
     subtitle: SPOT_PAGE_WORDS.subtitle(spot.waterName, folder, visits.length),
     heading: SPOT_PAGE_WORDS.visits(visits.length),
     cards: [...visits].reverse().map((v) => cardOf(spot, v.id, now)),
+    none: visits.length === 0 ? SPOT_PAGE_WORDS.visitsNone : null,
   };
 }
 

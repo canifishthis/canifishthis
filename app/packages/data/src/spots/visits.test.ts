@@ -4,11 +4,12 @@
  * a spot is. The conversion of an older app's spots is `migrate.test.ts`.
  */
 import { describe, expect, it, vi } from "vitest";
-import { percentileInBand, type Band } from "@app/core";
+import { percentileInBand, setFailureSink, type Band } from "@app/core";
+import { panelOfAnswer } from "./dayFlow";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { captureSpot } from "./capture";
 import { refreshSpot, needsRefresh, refreshReason } from "./refresh";
-import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotVisits,
+import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
          visitIdOf, visitSpot, withVisit } from "./visits";
 import { allPhotos } from "./photos";
 import { answerFrom } from "../panel";
@@ -93,11 +94,25 @@ describe("visits on a spot", () => {
     expect(withVisit(two, "gone", visitSpot(two, "v1"))).toBe(two);   // removed meanwhile: never brought back
   });
 
-  it("removes any visit, the first too, with nothing moved; the last one stays", () => {
+  it("removes any visit, the first too, with nothing moved", () => {
     expect(removeVisit(two, "v1", T(22)).visits.map((v) => v.id)).toEqual(["s1"]);
     const p = removeVisit(two, "s1", T(22));
     expect([p.id, p.about, p.updatedAt, p.visits]).toEqual(["s1", "Two on a bead.", T(22), [two.visits[1]]]);
-    expect(removeVisit(OLD, "s1")).toBe(OLD);
+    expect(p).not.toHaveProperty("gauge");                 // another visit still reads the water
+    expect(removeVisit(OLD, "gone")).toBe(OLD);
+  });
+
+  it("(T1317 E) removes the LAST visit too: the spot stays, with no visit, and keeps what a later visit reads the water through", () => {
+    const p = removeVisit(OLD, "s1", T(22));
+    const { visits: _v, updatedAt: _u, ...facts } = OLD;
+    expect(p).toEqual({ ...facts, updatedAt: T(22), visits: [],
+                        gauge: { members: null, station: "08MH001", trace: VISIT1.trace } });
+    expect([latestVisitId(p), spotVisits(p)]).toEqual([null, []]);
+    expect(() => visitSpot(p, null)).toThrow("visitSpot: spot s1 has no visit to be read as");
+    expect(() => visitIdOf(p)).toThrow("has no visit");
+    // a gauge already kept is never replaced
+    const kept = { members: PANEL, station: "08XX001", trace: null };
+    expect(removeVisit({ ...OLD, gauge: kept }, "s1", T(22)).gauge).toBe(kept);
   });
 
   it("the store deletes the photos of a removed visit, and every visit's photos with the spot", async () => {
@@ -181,6 +196,33 @@ describe("captureVisit — a new visit to a saved spot", () => {
   const saved = () => captureSpot({ source: SRC, weather: sky, at: { lat: 49.1, lon: -121.96 }, item: null,
     section: 1 as SectionId, waterName: "Chilliwack River", title: "", now: NOW, visitedAt: NOW,
     feed: { index: async () => LIVE }, id: () => "s1" }).then(spotOf);
+
+  it("(T1317 E) a spot saved with no visit (`spotOnly`): the spot's facts, no day's record, and what a later visit reads", async () => {
+    const read = await captureSpot({ source: SRC, weather: sky, at: { lat: 49.1, lon: -121.96 }, item: null,
+      section: 1 as SectionId, waterName: "Chilliwack River", title: "", now: NOW, visitedAt: NOW,
+      feed: { index: async () => LIVE }, id: () => "s1" });
+    const bare = spotOnly({ ...read, smallWater: "Small next to its gauge." });
+    expect(bare).toEqual({ id: "s1", createdAt: NOW, updatedAt: NOW, lat: 49.1, lon: -121.96, item: null, waterName: "Chilliwack River",
+                           title: "Chilliwack River", about: "", folder: null, visits: [],
+                           gauge: { members: panelOfAnswer(read.panel!), station: "08MH001", trace: read.trace, smallWater: "Small next to its gauge." } });
+    // its first visit reads the water through it, as a visit to a spot saved with its visit reads it through that visit
+    const v = await captureVisit(bare, { source: SRC, weather: sky, feed: { index: async () => LIVE }, now: NOW, id: () => "v1" });
+    const w = await captureVisit(await saved(), { source: SRC, weather: sky, feed: { index: async () => LIVE }, now: NOW, id: () => "v1" });
+    expect(v).toEqual({ ...w, smallWater: "Small next to its gauge." });
+    expect(v.reading).toMatchObject({ station: "08MH001", discharge: 11.2 });
+    expect(v.panel).toEqual(answerFrom(PANEL, LIVE, "discharge"));
+  });
+
+  it("(T1317 E) a spot with no visit and no gauge: the visit is read with none, and that is reported", async () => {
+    const reported: unknown[] = [];
+    const stop = setFailureSink((e) => { reported.push(e); });
+    const { visits: _v, ...facts } = await saved();
+    const v = await captureVisit({ ...facts, visits: [] }, { source: SRC, weather: sky, feed: { index: async () => LIVE }, now: NOW, id: () => "v1" });
+    stop();
+    expect([v.reading, v.panel, v.trace]).toEqual([null, null, null]);
+    expect(reported.map((e) => (e as Error).message)).toEqual(
+      ["captureVisit: spot s1 has no visit and no gauge, so the new visit's gauge could not be read"]);
+  });
 
   it("today: the live reading and the panel of the spot's own gauges, through answerFrom", async () => {
     const spot = await saved();

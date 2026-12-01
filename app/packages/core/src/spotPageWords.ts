@@ -37,6 +37,8 @@ export const SPOT_PAGE_WORDS = {
   aboutNone: "Nothing written about this spot yet.",
   /** "Visits · 3" */
   visits: (n: number): string => `Visits · ${n}`,
+  /** (T1317 E) under "Visits · 0": a spot saved with no visit, or whose last visit was removed */
+  visitsNone: "No visit is saved for this spot yet.",
   addVisit: "+ Add a visit",
   addVisitLabel: "Add a visit to this spot",
   /** "Vedder River · Steelhead · 3 visits": the water, its folder when it is in one, the number of visits */
@@ -50,7 +52,8 @@ export const SPOT_PAGE_WORDS = {
     report: "Report a problem",
     reportDetail: "Sends the spot's id, never its place",
     delete: "Delete spot",
-    deleteDetail: (visits: number): string => `With its ${visits === 1 ? "1 visit" : `${visits} visits`} and photos`,
+    deleteDetail: (visits: number): string =>
+      (visits === 0 ? "It has no visits or photos" : `With its ${visits === 1 ? "1 visit" : `${visits} visits`} and photos`),
     close: "Close the menu",
   },
   /** the folder picker opened by Move to folder */

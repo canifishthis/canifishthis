@@ -110,6 +110,7 @@ function AddSpotPage(props: AddSpotProps) {
       {stepTitle}
       {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
       {add.asking && <View style={{ paddingHorizontal: GUTTER }}><Confirm palette={palette} kind="draft" onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
+      {add.skipping && <Confirm palette={palette} kind="skip" onCancel={add.keepVisit} onConfirm={() => void add.skipAnyway()} />}
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                   contentContainerStyle={{ padding: GUTTER, paddingTop: 12, gap: 18, paddingBottom: 40 }}>
         {view.kind === "coords" ? <CoordsView palette={palette} add={add} tiles={tiles} theme={theme} />
@@ -127,7 +128,16 @@ function AddSpotPage(props: AddSpotProps) {
       )}
       {view.kind === "steps" && nav.step === 3 && !add.gone && (
         <View style={{ flexDirection: "row", gap: 10, padding: GUTTER, borderTopWidth: 1, borderTopColor: palette.line }}>
-          <Button palette={palette} label={visitSave ? W.saveVisit : W.save} onPress={() => void add.save()} busy={add.cap.busy} testID="add-save" />
+          {/* (T1317 E) a new spot may be saved with no visit; a visit to a saved spot has nothing to skip to */}
+          {add.canSkip && (
+            <View style={{ flex: 1 }}>
+              <Button palette={palette} kind="ghost" label={W.skip} a11yLabel={W.skipLabel} onPress={() => void add.skip()}
+                      busy={add.cap.busy} testID="add-skip" />
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Button palette={palette} label={visitSave ? W.saveVisit : W.save} onPress={() => void add.save()} busy={add.cap.busy} testID="add-save" />
+          </View>
         </View>
       )}
     </KeyboardAvoidingView>

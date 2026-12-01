@@ -242,6 +242,27 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     await remove();
     expect(screen.getByTestId("spot-title")).toBeTruthy();
   });
+
+  it("(T1317 E) the LAST visit can be removed too: the spot stays, \"Visits · 0\", with + Add a visit and the line that none is saved", async () => {
+    const { saved } = mountState({ onAddVisit: () => {} });
+    const remove = async (id: string) => {
+      fireEvent.click(screen.getByTestId(`visit-card-${id}`));
+      fireEvent.click(screen.getByTestId("page-more"));
+      fireEvent.click(screen.getByTestId("menu-remove"));
+      expect(screen.getByLabelText("Confirm remove visit").textContent).toContain("The spot stays, and so do any other visits.");
+      await act(async () => { fireEvent.click(screen.getByLabelText("Confirm remove visit").querySelector("button[aria-label='Remove']")!); });
+    };
+    await remove("v2");
+    await remove("v1");
+    const last = saved.at(-1)!;
+    expect([last.id, last.title, last.about, last.visits]).toEqual(["spot_ab12", "Crossing tailout", "Park at the pull-out.", []]);
+    expect(last.gauge).toEqual({ members: null, station: "S", trace: null });
+    expect(screen.getByTestId("spot-title").textContent).toBe("Crossing tailout");
+    expect(screen.getByText("VISITS · 0")).toBeTruthy();
+    expect(screen.getByTestId("spot-visits-none").textContent).toBe("No visit is saved for this spot yet.");
+    expect(screen.getByTestId("visit-add")).toBeTruthy();
+    expect(screen.queryByTestId(/^visit-card-/)).toBeNull();
+  });
 });
 
 describe("<SpotHost> the spot's name (T1317 review)", () => {

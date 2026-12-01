@@ -24,6 +24,12 @@ describe("spotPageView", () => {
     }
   });
 
+  it("(T1317 E) a spot with no visit: \"Visits · 0\", no card, the line that none is saved; one with visits has no such line", () => {
+    expect(spotPageView(spot([]), "Steelhead", NOW)).toEqual({ title: "Crossing tailout", subtitle: "Vedder River · Steelhead · 0 visits",
+      heading: "Visits · 0", cards: [], none: "No visit is saved for this spot yet." });
+    expect(spotPageView(spot([day(14)]), null, NOW).none).toBeNull();
+  });
+
   it("heads the page with the water, the folder and the count, and says each card whole", () => {
     const s = spot([day(14, { rating: 2, clarity: 1, notes: "Blown out." }), day(28, { rating: 4, clarity: 3, notes: "Two fish." })]);
     const v = spotPageView(s, "Steelhead", NOW);

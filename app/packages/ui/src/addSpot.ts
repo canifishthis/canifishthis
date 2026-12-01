@@ -12,8 +12,11 @@
  *   3 The visit day, arrival hour, how good the day was, water clarity, notes, photos — saved with the spot
  *
  * A VISIT TO A SAVED SPOT (route `visitOf`, or "+ Visit") is the same step 3, saved with `addVisit`; its back returns to
- * where it came from. WHAT IS NOT HERE: "Skip: spot only". A stored spot holds at least one visit (`Spot.visits` is never
- * empty), so a spot with no visit cannot be saved; the button waits on the owner's word (see the report).
+ * where it came from.
+ *
+ * (T1317 E, owner 2026-11-30: "user adds spot seperate from visits") "SKIP: SPOT ONLY" beside the save on step 3 of a NEW
+ * spot (never on a visit to a saved one): the spot from steps 1-2 saved with no visit (`recordSpotOnly`). What step 3 holds
+ * (notes, stars, clarity, photos) is the visit's and is not saved, so when any of it was put in the reader is asked first.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ADD_SPOT_WORDS as W, addBack, addNext, addStart, MY_LOCATION, nearBC, nearestFirst, distanceText, parseCoordinates,
@@ -105,6 +108,15 @@ export interface AddSpotApi {
   /** top-left: Back a step, or leave */
   back(): void;
   save(): Promise<void>;
+  /** (T1317 E) "Skip: spot only" is offered: step 3 of a new spot, never a visit to a saved one */
+  canSkip: boolean;
+  /** "Skip: spot only": saves the spot with no visit, or first asks (`skipping`) when step 3 holds anything */
+  skip(): Promise<void>;
+  /** the skip is waiting on the reader's answer: step 3's notes, stars, clarity or photos would not be saved */
+  skipping: boolean;
+  /** the skip's answers: keep the visit (stay on step 3, nothing lost), or save the spot only */
+  keepVisit(): void;
+  skipAnyway(): Promise<void>;
   /** the leave is waiting on the reader's answer */
   asking: boolean;
   keepAdding(): void;
@@ -136,6 +148,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [rating, setRating] = useState<number | null>(null);
   const [clarity, setClarity] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const cap = useCaptureSpot(o);
   const { start } = cap;
   useEffect(() => { start(); }, [start]);
@@ -187,26 +200,35 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
              line: W.spotLine(spot.waterName, km === null ? null : W.away(distanceText(km))) };
   }), [o.spots, here]);
 
-  const held = coordsText.trim() !== "" || about.trim() !== "" || notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null
+  /** what step 3 holds that a skip would not save: the visit's own (its day and hour are a default, not something put in) */
+  const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null;
+  const held = coordsText.trim() !== "" || about.trim() !== "" || visitHeld
     || parking !== null || folder !== null || (title.trim() !== "" && title !== (water?.name ?? ""));
   const cancel = () => { void cap.cancel(); o.onCancel(); };
   const leave = () => (held ? setAsking(true) : cancel());
   const back = useCallback(() => {
-    if (asking) setAsking(false);
+    if (skipping) setSkipping(false);
+    else if (asking) setAsking(false);
     else if (view.kind !== "steps") setView({ kind: "steps" });
     else { const b = addBack(nav); if (b) setNav(b); else leave(); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asking, view, nav, held]);
+  }, [asking, skipping, view, nav, held]);
   const backRef = useRef(back);
   backRef.current = back;
   // one back is one step back; at step 1 with nothing typed, the route's own back leaves (it is not a layer)
-  useBackLayer(asking || view.kind !== "steps" || addBack(nav) !== null || held, () => backRef.current());
+  useBackLayer(asking || skipping || view.kind !== "steps" || addBack(nav) !== null || held, () => backRef.current());
 
   /** A point (my location, coordinates): the map opens on it and the water near it is tapped before step 2 (the readings come from the water). */
   const toWater = (p: LatLon, f: Fix | null) => {
     setPoint(p); setWater(null); setFix(f); setView({ kind: "pick", only: "water" });
   };
   const coords = useMemo<CoordsResult | null>(() => (coordsText.trim() === "" ? null : parseCoordinates(coordsText)), [coordsText]);
+
+  /** the spot of steps 1-2, with no visit */
+  const saveSpotOnly = async () => {
+    if (nav.visitOf !== null || !point) return;
+    await cap.recordSpotOnly(water ?? { section: null, item: null, name: null }, point, { title, about, parking, folder }, o.onSaved);
+  };
 
   const mineNote = mineError
     ?? (permission === "denied" ? SPOTS_MENU.mineOff : permission === "unavailable" ? SPOTS_MENU.mineNone : null);
@@ -252,6 +274,15 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     next: () => setNav((n) => addNext(n)),
     back, cancel: leave,
     asking, keepAdding: () => setAsking(false), discard: () => { setAsking(false); cancel(); },
+    canSkip: nav.visitOf === null,
+    skipping,
+    keepVisit: () => setSkipping(false),
+    skip: async () => {
+      if (nav.visitOf !== null || !point) return;
+      if (visitHeld) { setSkipping(true); return; }
+      await saveSpotOnly();
+    },
+    skipAnyway: async () => { setSkipping(false); await saveSpotOnly(); },
     save: async () => {
       const visit = { notes, rating, clarity };
       if (nav.visitOf !== null) {

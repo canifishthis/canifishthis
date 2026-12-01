@@ -16,7 +16,7 @@
  */
 import { useState } from "react";
 import { SPOTS_MENU, boxAround, type Bbox, type LatLon } from "@app/core";
-import { latestVisitId, needsRefresh, spotLabel, spotRowLines, spotVisits, staleSpotsLine, visitSpot,
+import { latestVisitId, needsRefresh, noVisitRowLines, spotLabel, spotRowLines, spotVisits, staleSpotsLine, visitSpot,
          type Spot } from "@app/data/spots";
 import { HOME, type Route, type RouteAction } from "./route";
 
@@ -71,9 +71,12 @@ export function spotsMenu(spots: readonly Spot[], o: {
     empty: error === null && spots.length === 0 ? { title: SPOTS_MENU.emptyTitle, body: SPOTS_MENU.emptyBody } : null,
     rows: error !== null ? [] : spots.map((s) => {
       const title = spotLabel(s);
-      // (T1317) the row reads the latest visit (the one the spot opens on); its picture the newest visit's first photo
+      // (T1317) the row reads the latest visit (the one the spot opens on); its picture the newest visit's first photo. A spot
+      // with no visit (T1317 E): its water and "No visit yet", no day and no flow, and no picture
       const photo = spotVisits(s).reverse().find((v) => v.photos.length)?.photos[0] ?? null;
-      return { id: s.id, title, lines: spotRowLines(visitSpot(s, latestVisitId(s))).join("\n"), photo,
+      const latest = latestVisitId(s);
+      const lines = latest === null ? noVisitRowLines(s) : spotRowLines(visitSpot(s, latest));
+      return { id: s.id, title, lines: lines.join("\n"), photo,
                showLabel: SPOTS_MENU.showLabel(title) };
     }),
     stale: error === null && o.canRefresh && stale > 0 ? staleSpotsLine(stale) : null,

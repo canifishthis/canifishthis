@@ -74,12 +74,12 @@ export const VISIT_WORDS = {
   remove: "Remove visit", removeLabel: "Remove this visit",
 } as const;
 
-/** Removing one visit from a spot that has others, asked first. */
+/** Removing one visit from a spot, asked first. (T1317 E) The last one too: the spot stays, with no visit. */
 export const VISIT_CONFIRM_WORDS = {
   label: "Confirm remove visit",
   title: "Remove this visit?",
-  detail: "Its water, weather, notes, photos and rating are recorded nowhere else. The spot and its other visits stay. "
-    + "This cannot be undone.",
+  detail: "Its water, weather, notes, photos and rating are recorded nowhere else. The spot stays, and so do any other "
+    + "visits. This cannot be undone.",
   keep: "Keep it",
   go: "Remove",
 } as const;

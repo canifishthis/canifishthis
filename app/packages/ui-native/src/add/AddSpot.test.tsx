@@ -276,16 +276,17 @@ describe("step 2, The spot", () => {
 });
 
 describe("step 3, This visit", () => {
-  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the day chips, arrival, two ratings, notes; Save spot and visit; no 'Skip: spot only' (a spot holds a visit)", async (_n, palette) => {
+  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the day chips, arrival, two ratings, notes; 'Skip: spot only' beside Save spot and visit (T1317 E)", async (_n, palette) => {
     await mountAt({ palette, at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     expect([step(), screen.getByText("WHEN WERE YOU THERE?").textContent,
             screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => ["Today", "Yesterday", "2 days ago", "Pick a day…"].includes(n!)),
             screen.getByText(/Arrived about/).textContent, screen.getByText("HOW GOOD WAS THE DAY?").textContent,
             screen.getByText("WATER CLARITY").textContent, screen.getByText("WHAT HAPPENED THIS DAY").textContent,
-            screen.getByTestId("add-save").textContent, screen.queryByText("Skip: spot only")]).toEqual([
+            screen.getByTestId("add-save").textContent, screen.getByTestId("add-skip").textContent,
+            screen.getByLabelText("Skip this visit and save the spot only").textContent]).toEqual([
       3, "WHEN WERE YOU THERE?", ["Today", "Yesterday", "2 days ago", "Pick a day…"], expect.stringMatching(/^Arrived about \d/),
-      "HOW GOOD WAS THE DAY?", "WATER CLARITY", "WHAT HAPPENED THIS DAY", "Save spot and visit", null]);
+      "HOW GOOD WAS THE DAY?", "WATER CLARITY", "WHAT HAPPENED THIS DAY", "Save spot and visit", "Skip: spot only", "Skip: spot only"]);
   });
 
   it("five stars and five drops, with the core words; pressing the lit one again clears it", async () => {
@@ -361,6 +362,7 @@ describe("a visit to a saved spot", () => {
     const { calls } = mount({ visitOf: "near" });
     await settle();
     expect([step(), id("add-save").textContent, screen.getByLabelText("Back").textContent]).toEqual([3, "Save visit", "Back"]);
+    expect(screen.queryByTestId("add-skip")).toBeNull();      // (T1317 E) a visit to a saved spot has nothing to skip to
     press("Back");
     expect(calls).toEqual(["cancel"]);
   });
@@ -383,6 +385,68 @@ describe("a visit to a saved spot", () => {
     await settle();
     expect([screen.getByRole("alert").textContent, screen.queryByTestId("add-save")]).toEqual([
       "That spot is no longer saved, so the visit could not be added.", null]);
+  });
+});
+
+describe("(T1317 E) 'Skip: spot only': a new spot saved with no visit", () => {
+  /** steps 1 and 2 of a new spot, to step 3 */
+  const toStep3 = async (o: Opts = {}) => {
+    const r = mount({ folders: [{ id: "f1", name: "Steelhead" }], ...o });
+    await settle();
+    press("Pick on the map");
+    press("tap lower");
+    await settle();
+    press("Next");
+    type("add-name", "Crossing tailout");
+    type("add-about", "park at the pull-out");
+    press("Choose the folder: Not in a folder");
+    press("Steelhead");
+    press("Next");
+    return r;
+  };
+
+  it("nothing put in for the visit: saved at once, the spot of steps 1-2 with NO visit (no day, no reading, no weather)", async () => {
+    const { saved } = await toStep3();
+    press("Skip this visit and save the spot only");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    const s = saved[0]!;
+    expect([s.title, s.about, s.folder, s.lat, s.lon, s.waterName, s.visits]).toEqual(
+      ["Crossing tailout", "park at the pull-out", "f1", 49.2, -122.1, "Chilliwack River", []]);
+    // what a later visit reads the water through, and nothing of a day
+    expect(Object.keys(s).sort()).toEqual(["about", "createdAt", "folder", "gauge", "id", "item", "lat", "lon", "title", "updatedAt",
+                                           "visits", "waterName"]);
+    expect(Object.keys(s.gauge!).sort()).toEqual(expect.arrayContaining(["members", "station", "trace"]));
+    expect(screen.queryByLabelText("Save the spot without this visit?")).toBeNull();
+  });
+
+  it("stars, notes put in: it ASKS first; Keep the visit stays on step 3 with them; Save spot only saves the spot without them", async () => {
+    const { saved } = await toStep3();
+    press("4 of 5, Good");
+    type("add-notes", "two on a pink jig");
+    press("Skip this visit and save the spot only");
+    await settle();
+    const ask = screen.getByLabelText("Save the spot without this visit?");
+    expect(ask.textContent).toContain("The stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.");
+    expect(saved).toEqual([]);
+    press("Keep the visit");
+    expect([step(), (id("add-notes") as HTMLTextAreaElement).value, screen.queryByLabelText("Save the spot without this visit?"), saved])
+      .toEqual([3, "two on a pink jig", null, []]);
+    press("Skip this visit and save the spot only");
+    await settle();
+    press("Save spot only");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect([saved[0]!.title, saved[0]!.visits, JSON.stringify(saved[0]).includes("pink jig")]).toEqual(["Crossing tailout", [], false]);
+  });
+
+  it("a saved spot with no visit takes its first visit through '+ Visit' (Save visit)", async () => {
+    const bare: Spot = { ...NEAR, visits: [], gauge: { members: null, station: null, trace: null } };
+    const { saved } = mount({ visitOf: "near", spots: [FAR, bare] });
+    await settle();
+    expect(screen.queryByTestId("add-skip")).toBeNull();
+    type("add-notes", "first day here");
+    press("Save visit");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect([saved[0]!.id, saved[0]!.visits.map((v) => v.notes), saved[0]!.about]).toEqual(["near", ["first day here"], ""]);
   });
 });
 

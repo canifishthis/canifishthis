@@ -2,7 +2,8 @@
  * (T1317, owner 2026-11-30: "A: spot + visit pages") THE SPOT PAGE: what does not change about a spot, then its visits. Back
  * ("Spots"), Edit, ⋯; the name large over "<water> · <folder> · N visits"; the buttons Map / Parking / Share; THE NEXT FEW DAYS first,
  * drawn with the Conditions forecast row's own tiles (`ForecastRow`, T1189) and the likeness line; About this spot; then
- * VISITS · N with "+ Add a visit" and a card per visit, NEWEST FIRST (a press opens the visit's page).
+ * VISITS · N with "+ Add a visit" and a card per visit, NEWEST FIRST (a press opens the visit's page). (T1317 E) A spot with no
+ * visit: "VISITS · 0", the line that none is saved, and the next days say they need a rated visit (the row's "none" line).
  *
  * Editing the spot changes what is the spot's alone (its name, description, parking, folder); a visit's notes, photos, stars and
  * clarity are edited on the visit's page. It draws `SpotPageVM` (@app/ui) and decides nothing.
@@ -170,7 +171,7 @@ export function SpotPage(p: SpotPageProps) {
                     {pickedDay.reasons.map((r) => <Text key={r} style={{ ...TYPE.small, color: palette.sub }}>{r}</Text>)}
                   </View>
                 )}
-                {p.like && <Text testID="like-age" style={{ ...TYPE.caption, color: palette.faint }}>{p.like.age}</Text>}
+                {p.like?.age ? <Text testID="like-age" style={{ ...TYPE.caption, color: palette.faint }}>{p.like.age}</Text> : null}
               </Section>
             </View>
           )}
@@ -195,6 +196,7 @@ export function SpotPage(p: SpotPageProps) {
                 </Pressable>
               )}
             </View>
+            {vm.none ? <Text testID="spot-visits-none" style={{ ...TYPE.small, color: palette.faint }}>{vm.none}</Text> : null}
             {vm.cards.map((c) => (
               <VisitCard key={c.id} card={c} palette={palette} photoStore={p.photoStore} onOpen={() => p.onOpenVisit(c.id)} />
             ))}

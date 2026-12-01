@@ -7,7 +7,7 @@
  */
 export type { Spot, SpotReading, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
 // T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
-export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotVisits,
+export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
          visitIdOf, visitSpot, withVisit } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { captureSpot, type WeatherSource } from "./capture";
@@ -21,7 +21,7 @@ export { openMeteo } from "./weather";
 export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh, flowHoursFillable, windowFillable } from "./refresh";
 // T1317 B: a visit's readings for the one table (the week before, then the hour before / at / after)
 export { visitReadings } from "./readings";
-export { observedLine, skyIcon, spotTraceLine, spotReadingFigure, spotRowLines, LEAD_UP_WORDS, leadUpDayLabel,
+export { observedLine, skyIcon, spotTraceLine, spotReadingFigure, spotRowLines, noVisitRowLines, LEAD_UP_WORDS, leadUpDayLabel,
          leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugeSentence, leadUpGaugeTrend, leadUpGaugePending, leadUpQuantity,
          leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,
          photoCounter, photoFailed, photoLabel, removePhotoLabel, staleSpotsLine } from "./words";

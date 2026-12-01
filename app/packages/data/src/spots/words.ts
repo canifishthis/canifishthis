@@ -408,6 +408,15 @@ export function spotRowLines(spot: VisitSpot, ref?: number): [string, string] {
   return [where, conditionWord(spot)];
 }
 
+/**
+ * (T1317 E) THE ROW OF A SPOT WITH NO VISIT: its water (when it is not the name already) and that no visit is recorded. No
+ * day and no flow: both are a visit's, and there is none.
+ */
+export function noVisitRowLines(spot: Pick<VisitSpot, "title" | "waterName" | "lat" | "lon">): string[] {
+  const water = spot.waterName?.trim();
+  return water && water.toLowerCase() !== spotLabel(spot).toLowerCase() ? [water, ROW_WORDS.noVisit] : [ROW_WORDS.noVisit];
+}
+
 /** The row's one condition word (T819 item 11), from the same record `gaugePart` reads. */
 function conditionWord(spot: VisitSpot): string {
   if (isBackdated(spot) && !readingIsTheDays(spot)) {
@@ -427,7 +436,8 @@ const rankedWord = (rank: number | null | undefined, bare: string): string =>
   rank == null ? bare : bandWord(standing(rank));
 
 /** The list row's words for a spot with no ranked flow (T819 item 11). */
-const ROW_WORDS = { noGauge: "No gauge", noFlowThatDay: "No flow that day", notReadYet: "Flow that day not read yet" } as const;
+const ROW_WORDS = { noGauge: "No gauge", noFlowThatDay: "No flow that day", notReadYet: "Flow that day not read yet",
+                    noVisit: "No visit yet" } as const;
 
 /**
  * (T819 items 3, 6, 7) HOW THE SPOT REACHES ITS GAUGE, in one plain sentence — "Water here flows about 17 km down to

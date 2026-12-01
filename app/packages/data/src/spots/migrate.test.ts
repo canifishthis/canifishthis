@@ -26,7 +26,7 @@ import { isRating, setFailureSink } from "@app/core";
 import { convertSpots, readSpots } from "./migrate";
 import { openSpotsWith, SpotsCorrupt, type SpotsFs } from "./core";
 import { allPhotos } from "./photos";
-import type { Spot } from "./model";
+import type { Spot, Visit } from "./model";
 
 type Raw = Record<string, unknown>;
 /** The saved files, as the app wrote them (each a whole `spots.spots`, kept as .json to be imported). */
@@ -246,11 +246,22 @@ describe("no lock-out (T1317 review): every oddity converts, is carried, and is 
     expect(() => convertSpots({ spots: [] })).toThrow("The saved spots could not be converted: the file is not a list.");
   });
 
-  it("the new file's reader refuses a spot of the old shape, and a spot with no visit", () => {
+  it("the new file's reader refuses a spot of the old shape and a visit with no id; (T1317 E) a spot with no visit is a spot", () => {
     const n = conv([one()])[0]!;
     expect(() => readSpots([one()])).toThrow("The saved spots could not be converted: entry 1 is not a spot.");
-    expect(() => readSpots([n, { ...n, visits: [] }])).toThrow("entry 2 is not a spot");
+    const { id: _id, ...noId } = n.visits[0]!;
+    expect(() => readSpots([n, { ...n, visits: [noId] }])).toThrow("entry 2 is not a spot");
     expect(() => readSpots({})).toThrow("the file is not a list");
+    expect(readSpots([n, { ...n, id: "bare", visits: [] }]).map((s) => [s.id, s.visits.length])).toEqual([[n.id, 1], ["bare", 0]]);
+  });
+
+  it("(T1317 E) a spot with no visit is kept as it is by the conversion: never read as an older app's spot", () => {
+    const n = conv([one()])[0]!;
+    const bare: Spot = { ...n, id: "bare", visits: [] };
+    expect(convertSpots([bare])).toEqual({ spots: [bare], said: [] });
+    // an older app's spot always holds its first visit's fields: converted, whatever its `visits`
+    const old = { ...one(), visits: [] };
+    expect(convertSpots([old]).spots[0]!.visits.length).toBe(1);
   });
 });
 
@@ -391,9 +402,10 @@ describe("the store converts an older app's file once (T1317)", () => {
     const store = open(fs, removed);
     const before = fs.files.get(NEW);
     const s = (await store.get("spot_one"))!;
-    await expect(store.put({ ...s, visits: [] })).rejects.toThrow(
-      "a spot must hold at least one visit, each with an id, a day and its photos");
-    await expect(store.patch("spot_one", (x) => ({ ...x, visits: [] }))).rejects.toThrow("a spot must hold");
+    const { visitedAt: _day, ...undated } = s.visits[0]!;
+    await expect(store.put({ ...s, visits: [undated as Visit] })).rejects.toThrow(
+      "a spot must hold its visits as a list (it may be empty), each with an id, a day and its photos");
+    await expect(store.patch("spot_one", (x) => ({ ...x, visits: [undated as Visit] }))).rejects.toThrow("a spot must hold");
     expect([fs.files.get(NEW) === before || fs.files.get(NEW) === JSON.stringify([s]), removed]).toEqual([true, []]);
     expect((await store.get("spot_one"))!.visits[0]!.photos).toEqual(s.visits[0]!.photos);
   });
@@ -405,6 +417,22 @@ describe("the store converts an older app's file once (T1317)", () => {
     await expect(open(fs).list()).rejects.toThrow("Your saved spots could not be moved to this version's file: this device "
       + "would not store them (QuotaExceededError). Nothing was changed; they are still in spots.spots.");
     expect([...fs.files.keys()]).toEqual([OLD]);
+  });
+
+  it("(T1317 E) a spot with no visit is written, read back whole, and survives a later save of another spot", async () => {
+    const [s] = conv([OLD_HANDLES]);
+    const bare: Spot = { ...s!, id: "bare", about: "Park at the gate.", folder: "folder_a", parking: { lat: 49.1, lon: -121.9 },
+                         gauge: { members: null, station: "08MH001", trace: null, smallWater: "Small next to its gauge." },
+                         visits: [] };
+    const fs = memFs({ [MARK]: "1" });
+    await open(fs).put(bare);
+    await open(fs).put(s!);
+    expect(await open(fs).get("bare")).toEqual(bare);
+    expect(JSON.parse(fs.files.get(NEW)!).find((x: Spot) => x.id === "bare").visits).toEqual([]);
+    // the phone backup carries the files as they are (`backupRecords`): a phone restored from them reads it whole
+    const restored = memFs(Object.fromEntries(fs.files));
+    expect(await open(restored).list()).toEqual(expect.arrayContaining([bare, s]));
+    expect(await open(restored).get("bare")).toEqual(bare);
   });
 
   it("every new field round-trips through the new file", async () => {
