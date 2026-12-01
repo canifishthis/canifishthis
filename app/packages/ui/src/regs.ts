@@ -16,7 +16,7 @@
  * default to T09's two functions (T21 bound them when it drew the page).
  */
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { accessNeedsWeights, buildRegsPage, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess,
+import { accessNeedsWeights, buildRegsPage, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, type AccessDraw,
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow } from "@app/core";
@@ -260,6 +260,38 @@ export async function regsAccessNotices(loader: Pick<ReleaseLoader, "paint" | "a
   return coreAccessNotices(partAccess(rows, lengths), word);
 }
 
+/**
+ * (T1358, T1357) WHAT A PAGE DRAWS FOR ACCESS: its row of the release's `access-tags` file, as Python wrote it — no
+ * threshold, no word, no order here. The page's subject picks the row: a part with no join, its part row; a part inside an
+ * entry `mergeNav` joined, THE JOINED ENTRY'S row, looked up by (item, its sorted `pieces`) — `pieces` are the map's
+ * (`useMapEntries`, the live salmon reading), so the Rules header, the Parts sheet and the map agree on what is joined, and a
+ * feed that joins two pieces or parts them again changes the tags with no new release; an unnamed section, its section row.
+ *
+ * A file that is there and cannot be read, or a part it holds no row for (T1357's check makes that a release defect), is
+ * REPORTED and nothing is drawn: never the banner, never a guess.
+ *
+ * ONLY A RELEASE WITHOUT THE FILE (a cached release cut before T1357: the manifest names none) keeps the 0.10 banner and
+ * note (`regsAccessNotices`, core's `pageAccessNotices`); delete that path when the oldest release the app may hold ships tags.
+ */
+export async function regsAccessDraw(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags">,
+                                     store: Pick<RegsStore, "navRows" | "partLengths">,
+                                     subject: PageSubject, pieces: readonly number[] | null): Promise<AccessDraw> {
+  let file;
+  try {
+    file = await loader.accessTags();
+  } catch (e) {
+    reportFailure(e);
+    return NO_ACCESS_DRAW;
+  }
+  if (file === null) return { kind: "banner", notices: await regsAccessNotices(loader, store, subject) };
+  try {
+    return { kind: "tags", frame: subject.kind === "part" ? file.part(subject.ord, pieces ?? [subject.partIx]) : file.section(subject.sid) };
+  } catch (e) {
+    reportFailure(e);
+    return NO_ACCESS_DRAW;
+  }
+}
+
 /** (T211, T387) Which sections a page's Salmon card is about: its subject's; and the part's answer key. */
 export interface SalmonPage {
   readonly subject: PageSubject;
@@ -304,13 +336,19 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   return useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on) : null), `${key}#${dfo}`, asks, key);
 }
 
-/** (T387) The page's access notices (`regsAccessNotices`): asked by the page's subject alone — the tap is not an input. */
-export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access"> | null,
+/**
+ * (T387, T1358) The page's access draw (`regsAccessDraw`): asked by the page's subject and its entry's pieces (the map's
+ * join, `useMapEntries`) alone — the tap is not an input. Asked again, in place, when the join changes.
+ */
+export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags"> | null,
                                  store: Pick<RegsStore, "navRows" | "partLengths"> | null,
-                                 subject: PageSubject | null): Async<AccessNotice[]> {
+                                 subject: PageSubject | null,
+                                 /** each part → the pieces of the map entry holding it (`MapEntries.pieces`); null: not read, no join */
+                                 entries: ReadonlyMap<number, readonly number[]> | null = null): Async<AccessDraw> {
   const asks = !!loader && !!store && !!subject;
-  return useAsync(async () => (asks ? regsAccessNotices(loader!, store!, subject!) : []),
-                  `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}`, asks);
+  const pieces = subject?.kind === "part" ? entries?.get(subject.partIx) ?? [subject.partIx] : null;
+  return useAsync(async () => (asks ? regsAccessDraw(loader!, store!, subject!, pieces) : NO_ACCESS_DRAW),
+                  `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}:${pieces?.join(",") ?? ""}`, asks);
 }
 
 /** (T387) `pageSubjectOf`, held by its key: a new object only when the page's subject changes. */
@@ -478,7 +516,9 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
                               /** (T517) the parts as the water's map names them (`useMapEntries`) */
                               names: ReadonlyMap<number, string> | null = null,
                               /** (T1140) whether another part has other rules (`useMapEntries`): the head's line to the parts */
-                              places: PartPlaces | null = null) {
+                              places: PartPlaces | null = null,
+                              /** (T1358) each part → the pieces of the map entry holding it (`useMapEntries`): which row the tags are */
+                              pieces: ReadonlyMap<number, readonly number[]> | null = null) {
   const store = useRegsStore(loader);
   const found = useRegsTarget(store.value ?? null, item, section);
   const inputs = useRegulations(store.value ?? null, found.value ?? null, null);
@@ -492,12 +532,12 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
   const others = head?.others ?? null;
   // (T387) the page's subject — its part, never the tap — so this view's notices are its Regulations page's
   const subject = usePageSubject(inp);
-  const access = useAccessNotices(loader, store.value ?? null, subject);
+  const access = useAccessNotices(loader, store.value ?? null, subject, pieces);
   // (T508) SETTLED: the place label and the notices are what they will be (or cannot be read) — what a held pane waits
   // for. A disabled read stays "loading" for good, so each step's own "nothing to ask" is read as settled too.
   const failed = store.state === "failed" || found.state === "failed" || inputs.state === "failed" || access.state === "failed";
   const noTarget = !!store.value && found.state === "ready" && !found.value;
   const settled = !loader || failed || noTarget
     || (inputs.state === "ready" && (subject === null || access.state === "ready") && (item !== null || section === null || down.state !== "loading"));
-  return { place, others, access: access.value ?? [], settled };
+  return { place, others, access: access.value ?? NO_ACCESS_DRAW, settled };
 }

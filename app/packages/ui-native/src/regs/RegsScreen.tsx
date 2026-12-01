@@ -21,7 +21,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
-import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, type AccessNotice, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
+import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
 import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
@@ -110,11 +110,11 @@ export interface RegsScreenProps {
    */
   lapsed?: string | null;
   /**
-   * (T54, T387) The page's PART's access notices (core `pageAccessNotices`, through `@app/ui` `useAccessNotices`; the
-   * same for every tap on the part): the no-access banner and/or the gentle note, (T367) pinned
-   * as slim strips under the header, outside the scroll. Empty/absent: nothing to say.
+   * (T54, T387, T1358) The page's access (`@app/ui` `useAccessNotices`; the same for every tap on the part and for a joined
+   * entry's every piece): the tags Python wrote as a chip row, or — a release with no tags file — the 0.10 strips; (T367)
+   * pinned under the header, outside the scroll. Empty/absent: nothing to say.
    */
-  access?: readonly AccessNotice[];
+  access?: AccessDraw;
   /** (T230) the provincial in-season changes on this water / part on the page's day (`useInSeasonBanners`), drawn
    *  as one collapsed line above the species table (T472); informational, they change no answer. */
   inSeason?: readonly InSeasonBannerVM[];
@@ -154,7 +154,7 @@ export interface RegsScreenProps {
 
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
-                             lapsed = null, access = [], inSeason = [], glance = null, salmonStrip = null,
+                             lapsed = null, access = NO_ACCESS_DRAW, inSeason = [], glance = null, salmonStrip = null,
                              nameSource = null, asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
@@ -430,7 +430,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
     <View testID="regs-view" style={{ flex: 1, backgroundColor: palette.card }}>
       {swipe ? <ViewSwipe swipe={swipe} fill={false} still testId="view-swipe-regs-header">{head}</ViewSwipe> : head}
       {/* (T367) the access facts are pinned under the header, outside the scroll: one slim strip each */}
-      <AccessNoticeBlock notices={access} palette={palette} />
+      <AccessNoticeBlock access={access} palette={palette} />
       {layout === "desktop" ? (
         <View testID="regs-columns" style={{ flex: 1, flexDirection: "row" }}>
           <RegsSide header={header} store={store} palette={palette} onDate={onDate} onTab={toTab} sun={sun} />

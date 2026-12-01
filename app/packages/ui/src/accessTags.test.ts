@@ -1,0 +1,191 @@
+/**
+ * (T1358, T1357) THE ACCESS TAGS, DRAWN AS GIVEN. Pins:
+ *   - THE SHARED VECTORS (`app/fixtures/access/`, AGENTS 40): the `access-tags/1` bytes Python writes decode, through core's
+ *     `decodeAccessTags`, to every case's whole frame — tags, words, order, warn, areas and the whole tap sentence
+ *     (AGENTS 33: whole strings, never a fragment).
+ *   - THE PAGE'S ROW (`regsAccessDraw`): a part with no join reads its part row; a part inside a joined entry reads the
+ *     JOINED ENTRY'S row (the Cowichan parts 1-2 vector), by the map's own pieces (`mergeNav` over the live salmon reading);
+ *     a feed that joins two pieces and parts them again changes the tags with no new release; an unnamed section reads its
+ *     section row.
+ *   - A file with no row for a part, or one that cannot be read: REPORTED, nothing drawn, never the banner; a release with no
+ *     file keeps the 0.10 banner.
+ *
+ * Mutations each test kills: a lookup by the tapped piece, not the entry's pieces; a fallback to the part's own row on a
+ * miss; a miss swallowed unreported; the banner drawn for a release that has tags; the decoder reading a frame's words wrong.
+ */
+import { describe, expect, it } from "vitest";
+import { accessOf, decodeAccessTags, entryPieces, mergeNav, setFailureSink, waterGroup, AccessTagsError, type AccessDraw, type ItemNavRows,
+         type Paint } from "@app/core";
+import { accessTagsFixture } from "@app/data/release/node";
+import { regsAccessDraw, type PageSubject } from "./regs";
+
+const FIX = accessTagsFixture();
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const EXPECT = { handles: hex(FIX.bin.subarray(5, 13)), items: hex(FIX.bin.subarray(13, 21)) };
+const file = decodeAccessTags(FIX.bin, EXPECT);
+const caseIx = (name: string) => FIX.input.cases.findIndex((c) => c.name === name);
+const frameOf = (name: string) => FIX.expected.cases[caseIx(name)]!.frame;
+
+describe("the shared access tags vectors (T1357 / T1358)", () => {
+  it("every case decodes to its whole frame: tags in order, words, warn, areas and the tap sentence", () => {
+    for (const [i, c] of FIX.input.cases.entries()) {
+      const got = c.subject === "section" ? file.section(1000 + i) : file.part(i, c.pieces!);
+      expect([c.name, got]).toEqual([c.name, FIX.expected.cases[i]!.frame]);
+    }
+  });
+
+  it("the sheet's waters, pinned whole (the strings the owner saw)", () => {
+    expect(file.part(caseIx("coquitlam-part-4"), [3])).toEqual({
+      tags: [{ tier: "no_access", tag: "No public access", warn: true, areas: ["Coquitlam Watershed"] }],
+      text: "All of this part is in Coquitlam Watershed. The public may not go there. These rules do not let you in." });
+    expect(file.part(caseIx("cowichan-parts-1-2-joined"), [0, 1])).toEqual({
+      tags: [{ tier: "reserve", tag: "Crosses Indigenous land", warn: false, areas: ["Cowichan 1", "Kakalatza 6", "Cowichan 9"] },
+             { tier: "private", tag: "Crosses private land", warn: false, areas: [] }],
+      text: "About 37% of this part is on Indigenous land (Cowichan 1, Kakalatza 6, Cowichan 9). About 8% is on private land." });
+  });
+
+  it("a file for another release is refused, and so is a part with no row (a miss, never empty tags)", () => {
+    expect(() => decodeAccessTags(FIX.bin, { ...EXPECT, items: "0".repeat(16) })).toThrow(AccessTagsError);
+    expect(() => decodeAccessTags(FIX.bin, { ...EXPECT, handles: "1".repeat(16) })).toThrow(AccessTagsError);
+    expect(() => decodeAccessTags(FIX.bin.subarray(0, 40), EXPECT)).toThrow(AccessTagsError);
+    expect(() => file.part(0, [0, 1])).toThrow("access-tags: no row for item ord 0, pieces 0,1");
+    expect(file.section(7)).toEqual({ tags: [], text: "" });
+  });
+});
+
+// One river of two pieces (parts 0 and 1: one run of one rule set the salmon chain cuts), as the map's entries see it.
+const ENDS = { mouth: ["Mouth"], mid: ["Mid"], top: ["Top"] };
+const RIVER: ItemNavRows = {
+  ord: 0, item: "gnis:12227", name: "Cowichan River", kind: "stream", tidal: [],
+  parts: [{ partIx: 0, label: "Mouth → Mid", grp: 0, run: 0, lo: "mouth", hi: "mid" },
+          { partIx: 1, label: "Mid → Top", grp: 0, run: 0, lo: "mid", hi: "top" }],
+  geo: [{ partIx: 0, box: [0, 0, 1, 1], mid: [0.5, 0.5] }, { partIx: 1, box: [1, 0, 2, 1], mid: [1.5, 0.5] }],
+  marks: [{ lon: 1, lat: 0.5, token: "mid", down: 0, up: [1] }],
+  sections: [{ sid: 1, partIx: 0 }, { sid: 2, partIx: 1 }],
+  exit: null,
+};
+/** the map's pieces of every part of the river, under a salmon reading (`useMapEntries`: `entryPieces` over `mergeNav`) */
+const entriesUnder = (reading: ((sid: number) => string) | null) => entryPieces(mergeNav(waterGroup([RIVER], ENDS), reading), RIVER.item);
+/** the fixture keys the single part at ord 0 and the joined span at ord 5; the page asks one ord, so the test's file reads
+ *  the vectors by the pieces it is asked for (the lookup by (ord, pieces) itself is pinned above) */
+const cowichan = { ...file, part: (_ord: number, pieces: readonly number[]) =>
+  file.part(caseIx(pieces.length > 1 ? "cowichan-parts-1-2-joined" : "cowichan-part-1"), pieces) };
+const never = async () => { throw new Error("the tags path reads no paint"); };
+const loader = (tags: unknown, gentle: unknown = null) => ({
+  accessTags: async () => { if (tags instanceof Error) throw tags; return tags; },
+  paint: gentle === null ? never : async () => ({ access: accessOf([], [], [], []) }) as unknown as Paint,
+  access: async () => null,
+}) as never;
+const store = { navRows: async () => ({ sections: [{ sid: 1, partIx: 0 }, { sid: 2, partIx: 1 }] }) as never, partLengths: async () => new Map<number, number | null>() };
+const part = (partIx: number): PageSubject => ({ kind: "part", item: RIVER.item, ord: 0, partIx, parts: 2 });
+const tags = async (subject: PageSubject, pieces: readonly number[] | null, l = loader(cowichan)) => {
+  const d = await regsAccessDraw(l, store, subject, pieces);
+  expect(d.kind).toBe("tags");
+  return d.kind === "tags" ? d.frame : null;
+};
+
+describe("a page's row: the part's own, or the joined entry's (T1358)", () => {
+  it("a part with no join reads its part row", async () => {
+    const apart = entriesUnder(feedOf([2]));        // salmon reads the pieces differently: not joined
+    expect(apart.get(0)).toEqual([0]);
+    expect(await tags(part(0), apart.get(0)!)).toEqual(frameOf("cowichan-part-1"));
+    // entries not read yet: the part's own piece, as the names say it
+    expect(await tags(part(0), null)).toEqual(frameOf("cowichan-part-1"));
+  });
+
+  it("a part inside a joined entry reads the JOINED row, tapped on either piece (the Cowichan parts 1-2 vector)", async () => {
+    const joined = entriesUnder(feedOf([]));
+    expect([joined.get(0), joined.get(1)]).toEqual([[0, 1], [0, 1]]);
+    for (const tapped of [0, 1]) expect(await tags(part(tapped), joined.get(tapped)!)).toEqual(frameOf("cowichan-parts-1-2-joined"));
+    expect(frameOf("cowichan-parts-1-2-joined")).not.toEqual(frameOf("cowichan-part-1"));
+  });
+
+  it("a feed that joins two pieces, then parts them again, changes the tags with no new release", async () => {
+    const l = loader(cowichan);                      // ONE loaded release throughout
+    const states = [feedOf([]), feedOf([2]), feedOf([])];   // joined → the feed opens salmon on piece 2 → closed again
+    const got = [];
+    for (const reading of states) got.push((await tags(part(0), entriesUnder(reading).get(0)!, l))!.text);
+    const joined = (frameOf("cowichan-parts-1-2-joined") as { text: string }).text;
+    const own = (frameOf("cowichan-part-1") as { text: string }).text;
+    expect(got).toEqual([joined, own, joined]);
+    expect(own).toBe("About 52% of this part is on Indigenous land (Cowichan 1, Cowichan 9). About 7% is on private land.");
+  });
+
+  it("an unnamed section reads its section row", async () => {
+    const d = await regsAccessDraw(loader(file), store, { kind: "section", sid: 1000 + caseIx("hand-unnamed-section") }, null);
+    expect(d).toEqual({ kind: "tags", frame: frameOf("hand-unnamed-section") });
+  });
+});
+
+function feedOf(open: number[]): (sid: number) => string { return (sid) => (open.includes(sid) ? "open" : "closed"); }
+
+describe("a missing row, an unreadable file, and a release with no file (T1358)", () => {
+  const sink = async (run: () => Promise<AccessDraw>) => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try { return { draw: await run(), got: got.map((e) => (e as Error).message) }; } finally { undo(); }
+  };
+
+  it("a release WITH the file but no row for the part: reported, no tags drawn — never the banner, never the part's own row", async () => {
+    const { draw, got } = await sink(() => regsAccessDraw(loader(file), store, part(1), [1]));
+    expect(draw).toEqual({ kind: "tags", frame: { tags: [], text: "" } });
+    expect(got).toEqual(["access-tags: no row for item ord 0, pieces 1"]);
+  });
+
+  it("a file that is there and cannot be read: reported, nothing drawn", async () => {
+    const { draw, got } = await sink(() => regsAccessDraw(loader(new Error("access-tags: bad header")), store, part(0), [0]));
+    expect(draw).toEqual({ kind: "tags", frame: { tags: [], text: "" } });
+    expect(got).toEqual(["access-tags: bad header"]);
+  });
+
+  it("a release with NO access-tags file (an older cached release): the 0.10 banner path, for it only", async () => {
+    const l = { accessTags: async () => null, paint: async () => ({ access: accessOf([{ tier: "no_access", name: "Coquitlam Watershed" }], [1, 2], [0, 0], [1000, 1000]) }) as unknown as Paint,
+                access: async () => null } as never;
+    const d = await regsAccessDraw(l, store, part(0), [0]);
+    expect(d.kind === "banner" && d.notices.map((n) => n.text)).toEqual([
+      "All of this part of the water is in Coquitlam Watershed, closed to the public. The regulations below don't give you access."]);
+  });
+});
+
+/*
+ * (T1358, T1357 review) THE APP'S JOINS ARE PYTHON'S SPAN LIST. Python writes a row for every connected set of two or more
+ * pieces of a chain (`answers/access/tags.chains` + `connected_subsets`); the app joins by `mergeNav` under the LIVE salmon
+ * reading. For each topology (parts with `grp`/`run`, marks) this runs `mergeNav` under EVERY way a feed could read the
+ * pieces alike or not (every assignment of a salmon key to each piece) and asserts (a) every joined entry's (item, sorted
+ * pieces) is in Python's list, so its page has a row, and (b) the joinable spans are EXACTLY that list — none Python wrote is
+ * unreachable, none the app can join is missing. `PYTHON_SPANS` is `chains(parts, marks)` run for these topologies
+ * (`.venv/bin/python`, `pipeline/deliver/answers/access/tags.py`); T1357's vectors carry the same topologies when they land.
+ */
+describe("every entry mergeNav can join has a row in Python's span list (T1358)", () => {
+  type T = { parts: [partIx: number, grp: number][]; marks: [down: number, up: number[]][]; spans: number[][] };
+  const TOPOLOGIES: Record<string, T> = {
+    "two pieces (Cowichan 1-2)": { parts: [[0, 0], [1, 0]], marks: [[0, [1]]], spans: [[0, 1]] },
+    "three pieces in a line": { parts: [[0, 0], [1, 0], [2, 0]], marks: [[0, [1]], [1, [2]]], spans: [[0, 1], [0, 1, 2], [1, 2]] },
+    "a gap (pieces 1 and 3 are one chain, 2 another rule set)": { parts: [[0, 0], [1, 0], [2, 1], [3, 0]],
+      marks: [[0, [1]], [1, [2]], [2, [3]]], spans: [[0, 1]] },
+    "a mark with several up parts": { parts: [[0, 0], [1, 0], [2, 0], [3, 0]], marks: [[0, [1, 2]], [1, [3]]],
+      spans: [[0, 1], [0, 1, 2], [0, 1, 2, 3], [0, 1, 3], [0, 2], [1, 3]] },
+  };
+  const group = (t: T) => waterGroup([{
+    ord: 0, item: "gnis:1", name: "R", kind: "stream", tidal: [],
+    parts: t.parts.map(([partIx, grp]) => ({ partIx, label: `p${partIx}`, grp, run: 0, lo: `t${partIx}`, hi: `t${partIx + 1}` })),
+    geo: t.parts.map(([partIx]) => ({ partIx, box: [partIx, 0, partIx + 1, 1], mid: [partIx + 0.5, 0.5] })),
+    marks: t.marks.map(([down, up], i) => ({ lon: i + 1, lat: 0.5, token: `t${i + 1}`, down, up })),
+    sections: t.parts.map(([partIx]) => ({ sid: partIx + 1, partIx })), exit: null,
+  } as ItemNavRows], Object.fromEntries(t.parts.map(([i]) => [`t${i}`, [`T${i}`]])) as never);
+
+  for (const [name, t] of Object.entries(TOPOLOGIES)) {
+    it(name, () => {
+      const g = group(t), n = t.parts.length;
+      const reachable = new Set<string>();
+      // every keying: piece i reads salmon key keys[i] (n^n assignments cover every alike / not-alike pattern)
+      for (let code = 0; code < n ** n; code++) {
+        const keys = t.parts.map((_, i) => String(Math.floor(code / n ** i) % n));
+        for (const p of mergeNav(g, (sid) => keys[sid - 1]!).parts)
+          if (p.pieces.length > 1) reachable.add([...p.pieces].sort((a, b) => a - b).join(","));
+      }
+      const python = new Set(t.spans.map((s) => s.join(",")));
+      expect([...reachable].sort()).toEqual([...python].sort());
+    });
+  }
+});
