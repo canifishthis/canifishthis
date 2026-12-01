@@ -693,8 +693,6 @@ _D = (
     # (T218, in T1296) the digitised depth slices, banded on the lakes no vector chart covers
     _bc("lake_depth_slices", "493fb840-1909-489e-91c8-1c9ce9ccee9c", "depth",
         "depth colours and lines on the lakes the Province digitised"),
-    Dataset("bathymetry_contours", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP)", "OGL-BC",
-            "province", ("depth",), "bc", shows=("a lake's depths from its chart",)),
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", shows=("gauge readings",)),
