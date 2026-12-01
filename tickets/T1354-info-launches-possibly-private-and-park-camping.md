@@ -33,3 +33,9 @@ Depends: T1340 (fixes 1-5 merged). Size: M. Owner: no (answered). Default: n/a.
 - [x] 2026-11-30 — Proposal B (from T1340): camping → "B: distance from campground" (2026-11-30); the feed has no
   campground point, asked again → "Inside or within 50 m (Recommended)" (2026-11-30)
 - [x] 2026-11-30 — When A and camping ship → "0.11.0, after fixes 1-5 (Recommended)" (2026-11-30)
+- [x] 2026-12-01 — The Info line for an OSM point by private land (proposed: "A boat launch here is next to private
+  land. It may be private.") → "Shorter": "Boat launch next to private land: may be private." (2026-12-01)
+- [x] 2026-12-01 — The 93 possibly-private points on the Info map (built: text only, off the public map) → "Own grey
+  mark": a separate 'may be private' mark style, with its legend line (2026-12-01)
+- [x] 2026-12-01 — The camping tile ("Camping? Campground · BC Parks") now on remote creeks in big parks →
+  "\"In a BC Park with camping\" (Recommended)" (2026-12-01)
