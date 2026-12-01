@@ -258,6 +258,17 @@ describe("background (T298): the system's downloader carries the big files", () 
     expect(said[0]).toBe(`[download] ${URL}: a .part of 4 bytes with no system download (an older app's); queued in the system download manager from zero`);
     vi.restoreAllMocks();
   });
+
+  it("(T1310 review) a WHOLE .part with no job (claimed, killed before its hash and rename) is in place: nothing queued, nothing left behind", async () => {
+    const fs = memFs(), { dm, jobs, log } = fakeDm(fs, { [URL]: BODY });
+    fs.files.set("f.part", BODY);                    // `fill` claimed it; the app died while `partDownload` hashed it
+    const bg = background(dm, fs, { pollMs: 0 });
+    await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "f" }], true);   // the next launch's stage
+    expect(log).toEqual([]);                          // MUTATION PIN: it was queued again, a whole second download
+    await partDownload({ ...fs, hash: (p) => dm.sha256(fs.uri(p)) }, bg.fill)(URL, "f", want);
+    expect(fs.files.get("f")).toEqual(BODY);
+    expect(jobs.size).toBe(0);                        // no job left in the downloader's folder
+  });
 });
 
 describe("(T1310) a poll that falls between queue's remove and enqueue", () => {

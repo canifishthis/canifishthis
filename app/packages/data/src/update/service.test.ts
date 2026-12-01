@@ -375,7 +375,7 @@ describe("the release", () => {
     await flush(); await flush();
     // nothing held in the app: the system holds Wi-Fi-only jobs, which start by themselves on Wi-Fi (the app open or not)
     expect(staged).toEqual(["v2 wifi-only"]);
-    expect(s.snapshot().release).toMatchObject({ phase: "waiting-wifi", target: "r1", progress: { bytes: 0, of: 500_000_000 } });
+    expect(s.snapshot().release).toMatchObject({ phase: "waiting-wifi", target: "r1", progress: { bytes: 0, of: 500_000_000 }, queued: true });
     // a check under the stage in flight reads nothing again
     await s.check({ release: true }); await flush();
     expect(staged).toEqual(["v2 wifi-only"]);
@@ -389,6 +389,12 @@ describe("the release", () => {
     expect(s.snapshot()).toMatchObject({ mobileData: "always", mobileDataAnswered: true });
     progress!(250_000_000, 500_000_000);
     expect(s.snapshot().release).toMatchObject({ phase: "downloading", progress: { bytes: 250_000_000, of: 500_000_000 } });
+    // (T1310 review) the reader opts OUT again (Wi-Fi only) mid-download: the files go to the system again Wi-Fi only
+    // (MUTATION PIN: the opt-out was never handed over, and the update went on over mobile data against the setting)
+    s.setMobileData("wifi");
+    await flush();
+    expect(remetered).toEqual([true, false]);
+    expect(s.snapshot().release!.phase).toBe("waiting-wifi");
     done!(); await flush();
     expect(s.snapshot().release!.phase).toBe("ready");
     s.stop();
@@ -539,6 +545,8 @@ describe("the release", () => {
     s.start();
     await flush(); await flush();
     expect(s.snapshot().release!.phase).toBe("waiting-wifi");
+    // (T1310 review) HELD, nothing queued with the system: the bell's line must not say it downloads by itself
+    expect(s.snapshot().release!.queued).toBe(false);
     expect(staged).toEqual([]);
     net.setMode({ low: false, why: null, offline: false });
     await flush();

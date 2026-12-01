@@ -478,6 +478,26 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(dm2.log.map((l) => l.split(" ")[2])).toEqual(["metered", "metered", "metered", "metered"]);
       await dm2.run();
       expect(await staging2).toMatchObject({ kind: "staged", held: { release: id2 } });
+
+      // (T1310 review) an opt-in DURING the stage's own hand-over (its first file queued, the rest not yet): handed over
+      // again once that hand-over ends; every file ends on a job that may use mobile data
+      const fs3 = memFs(), dm3 = systemDm(fs3, releaseFetch(BASE, at2, []));
+      await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs3),
+                          fetch: releaseFetch(BASE, at1, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm3.native });
+      const mid = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phoneBg(fs3, dm3.native),
+                                      fetch: releaseFetch(BASE, at2, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm3.native });
+      const enqueue3 = dm3.native.enqueue;
+      let optIn: Promise<void> | null = null;
+      dm3.native.enqueue = async (...a) => { const id = await enqueue3(...a); optIn ??= mid.remeter!(true); return id; };
+      const staging3 = mid.stage(mid.latest!, undefined, { metered: false });
+      await settle(() => optIn !== null);
+      await optIn;
+      await settle(() => [...dm3.jobs.values()].length === 4 && [...dm3.jobs.values()].every((j) => j.metered));
+      // MUTATION PIN: the opt-in was noted and never read: four Wi-Fi-only jobs while the app said "Downloading"
+      expect([...dm3.jobs.values()].map((j) => j.metered)).toEqual([true, true, true, true]);
+      await dm3.run();
+      expect(await staging3).toMatchObject({ kind: "staged", held: { release: id2 } });
+      expect(dm3.jobs.size).toBe(0);
     });
 
   it("(T1310) a queue the system's downloader refuses fails the update with words; the app downloads nothing itself",

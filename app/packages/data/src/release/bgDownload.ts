@@ -281,10 +281,15 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
         const job = jobs.find((j) => j.url === it.url) ?? null;
         if (job?.status === "done" && !stale(job)) continue;                      // claimed when the install reaches it
         if (await fs.size(it.path) === it.bytes) continue;                        // in place (verified by the install)
+        const partBytes = !it.whole && !job ? await fs.size(`${it.path}.part`) : 0;
+        // (T1310 review) a WHOLE .part with no job is a claimed file the install has not yet hashed and renamed (the app
+        // was killed, or `remeter` came, in that window): in place, never downloaded again (the install verifies it; a
+        // job queued now would be followed by nothing and left in the downloader's folder)
+        if (partBytes === it.bytes) continue;
         // (T1310) an older app's .part with no job is queued here like any other file (its bytes are not resumed in the
         // app: `fill` follows the job and the job's file replaces the .part), so closing the app now still downloads it
-        if (!it.whole && !job && await fs.size(`${it.path}.part`) > 0)
-          console.info(`[download] ${it.url}: a .part of ${await fs.size(`${it.path}.part`)} bytes with no system download (an older app's); queued in the system download manager from zero`);
+        if (partBytes > 0)
+          console.info(`[download] ${it.url}: a .part of ${partBytes} bytes with no system download (an older app's); queued in the system download manager from zero`);
         if (job && job.status !== "failed" && !stale(job) && serves(job, allowMetered)) continue;
         if (job) {
           // (T756 / T760, W46) never a silent restart: what is thrown away, and why (the bench reads this line)

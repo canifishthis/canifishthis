@@ -567,7 +567,11 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       if (retrying) { await prune(dev.fs, retrying.h, retrying.m, now, set.m); retrying = null; }
       await checkRoom(next, now, dev.space, await jobsOf(o.background));
       // (T912) everything it downloads handed to the system's downloader first: closing the app no longer stops it
-      await handOver(next, now, remetered ?? so.metered ?? true);
+      let rule = remetered ?? so.metered ?? true;
+      await handOver(next, now, rule);
+      // (T1310 review) an opt-in that came WHILE that hand-over ran (`stagingOf` not yet set, so `remeter` only noted it):
+      // handed over again under it, never left on Wi-Fi-only jobs while the reader was told it downloads
+      while (remetered !== null && remetered !== rule) { rule = remetered; await handOver(next, now, rule); }
       stagingOf = next;
       const h = await install(next, dev.fs, dev.download, o.releaseBase, now, onProgress, dev.toDisk,
                               () => writeHeld(dev.fs, PREVIOUS, now), rawFetch(f), dev.look);
