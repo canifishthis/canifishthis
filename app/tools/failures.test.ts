@@ -220,6 +220,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/prefetch.ts": { n: 3, why: `${PROBE}; ${CAP} (battery)` },
   "packages/data/src/notify/push.ts": { n: 1, why: "(T739) the sync queue's own link: each sync's failure is its caller's promise (NotifyRoot reports it), the queue only goes on" },
   "packages/ui/src/recentSearches.ts": { n: 2, why: PREF },
+  "packages/ui/src/async.ts": { n: 1, why: "(T1342) `useAsyncQuiet`: a read made beside the view that reads the same thing and reports it (\"one fault, one report\"); the failure is still the returned state (`failed`, with its error), and `tools/quiet-reads.test.ts` lets it be named only beside that loud reader" },
   "packages/ui/src/regs.ts": { n: 11, why: `${WARM} (T737: the opener's geo, warmWaterPage; and an unnamed tap's regs-sid, down, water slice and access, warmUnnamedPage — the loader forgets a failed open and the page's own reads of the same files ask again and say it); ${UNCACHE}; a probe` },
   "packages/ui/src/release.ts": { n: 1, why: UNCACHE },
   "packages/ui/src/replaced.ts": { n: 2, why: "T1016: reloadOnce, T1330: reloadOncePerRelease — session storage that throws (a blocked or private window) means NO automatic reload (it could loop); the reason is returned, and createReplacedState shows it on the notice and reports it (ReplacedRefreshNotMade)" },
@@ -309,11 +310,11 @@ describe("the scan itself (mutation pins)", () => {
     expect(unhandled(mutated, f).length).toBe(before + 1);
   });
 
-  it("an unlisted file with a swallowing catch would be named", () => {
+  it("a swallowing catch beside a file's listed ones moves its count (async.ts: the quiet read is the one listed; dropping the report from `useAsync` is a second)", () => {
     const f = "packages/ui/src/async.ts";
-    expect(FINE[f]).toBeUndefined();
-    expect(unhandled(read(f), f)).toEqual([]);
-    expect(unhandled(read(f).replace("reportFailure(e);", ""), f).length).toBe(1);
+    expect(FINE[f]!.n).toBe(1);
+    expect(unhandled(read(f), f).length).toBe(1);
+    expect(unhandled(read(f).replace("reportFailure(e);", ""), f).length).toBe(2);
   });
 
   it("(T431) the feeds worker is scanned: a 'logged below' catch is named, a logged one passes", () => {
