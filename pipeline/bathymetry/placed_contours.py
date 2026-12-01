@@ -478,6 +478,8 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                         "small_parts_moved": sum(i["small_parts_moved"] for i in band_info.values()),
                         "small_parts_left": sum(i["small_parts_left"] for i in band_info.values()),
                         "cover_pct_min": min((i["cover_pct"] for i in band_info.values()), default=None),
+                        # (T1296) every open-shore sheet: its lines outside the outline, what the cut took
+                        "open_shore": depth_bands.open_shore_summary(band_info, titles),
                         "refused": refused, "per_sheet": dict(sorted(band_info.items()))},
               "policy": {"MIN_PIECE_M": MIN_PIECE_M, "OUTSIDE_REPORT_PCT": OUTSIDE_REPORT_PCT, "ATTRIBUTION": ATTRIBUTION,
                          "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M,

@@ -55,8 +55,10 @@ import numpy as np
 #: join turning back, closing a piece on itself or closing a thin lens is refused; a flat region whose evidence
 #: disagrees is split in its gap or joined by a conflict join; an open-shore chart is closed along the FWA outline and
 #: its bands cut to it (the five hand-placed charts are banded, nothing is on `EXPECTED_REFUSALS`); every ground-metre
-#: constant of the joins (GAP_CLOSE_M included) is converted to sheet units per sheet (`metres_per_unit`)
-VERSION = 7
+#: constant of the joins (GAP_CLOSE_M included) is converted to sheet units per sheet (`metres_per_unit`). 8 (review of
+#: the depth freeze, finding 2): the surface's own constants too (DENSIFY_M, MIN_PART_M2, SIMPLIFY_M, LONE_VERTEX_M,
+#: PLACE_SEGMENT_M), so a chart is banded alike on the closed-shore path (sheet units) and the open-shore one (placed)
+VERSION = 8
 #: (GROUND metres since VERSION 7; sheet units before) the widest gap between two free ends of one depth line that
 #: `gap_chords` closes (Trout Lake 00150501's 200 m line leaves 383 m where the chart printed its number). Ring analysis
 #: (owner 2026-11-30, "Build it") was measured with 500 PLACED metres; a sheet's placing scales 0.095 to 12.4 m per unit
@@ -108,16 +110,18 @@ CONFLICT_MAX_TURN_DEG = 135.0
 OPEN_SHORE_OUTSIDE_PCT = 0.5
 #: (ground m) an open-shore face is water when more than this of the depth lines lies in it (or a sounding does)
 OPEN_SHORE_FACE_LINE_M = 1.0
-#: (sheet metres) every shore and depth line is densified to this spacing before it is triangulated, so the
-#: triangulation's edges follow the lines (a longer spacing lets triangles cut across close lines)
+#: (ground m since VERSION 8; sheet units before, review of the depth freeze finding 2) every shore and depth line is
+#: densified to this spacing (DENSIFY_M / `unit_m` sheet units) before it is triangulated, so the triangulation's edges
+#: follow the lines (a longer spacing lets triangles cut across close lines)
 DENSIFY_M = 10.0
 #: a line stretch the triangulation does not follow is split at its middle and the set triangulated again, at most
 #: this many times (the stretches still not followed are reported: `line_stretches_not_followed_pct`)
 CONFORM_ROUNDS = 6
 #: (m2) a triangle smaller than this is a degenerate one (three points of one straight stretch, on the hull) and no piece
 MIN_TRIANGLE_M2 = 1e-6
-#: (m) on a WARPED placing every band edge is cut to at most this before it is placed, so it bends with the warp (the
-#: triangulation's own spacing, `DENSIFY_M`; a chord this short is within a millimetre of the bent edge)
+#: (ground m; sheet units before VERSION 8) on a WARPED placing every band edge is cut to at most this (PLACE_SEGMENT_M /
+#: `unit_m` sheet units) before it is placed, so it bends with the warp (the triangulation's own spacing, `DENSIFY_M`; a
+#: chord this short is within a millimetre of the bent edge)
 PLACE_SEGMENT_M = 10.0
 #: (m) the FWA water beside a chart narrower than this (a morphological opening; the outline's SIMPLIFY_M growth counted)
 #: and within this of the chart's water is a THIN GAP and joins the band it touches (owner 2026-11-29: "Fill thin gaps
@@ -126,11 +130,14 @@ PLACE_SEGMENT_M = 10.0
 THIN_GAP_M = 15.0
 #: (percent of a lake's band area) a lake whose filled thin gaps exceed this is LISTED in the report (`thin_over_pct`)
 THIN_REPORT_PCT = 5.0
-#: (m2) a band part smaller than this is given to the neighbour band it shares the most edge with: the wedges a gap or
-#: a flat triangle leaves (about 14 m x 14 m; at z15 a few pixels)
+#: (ground m2; sheet units2 before VERSION 8) a band part smaller than this (MIN_PART_M2 / `unit_m`**2 sheet units2) is
+#: given to the neighbour band it shares the most edge with: the wedges a gap or a flat triangle leaves (about 14 m x
+#: 14 m; at z15 a few pixels)
 MIN_PART_M2 = 200.0
-#: (sheet metres) the coverage simplification (`shapely.coverage_simplify`) of a sheet's bands: about one z15 pixel at
-#: B.C.'s latitude, below anything z10-z14 can draw
+#: (ground m; sheet units before VERSION 8) the coverage simplification (`shapely.coverage_simplify`) of a sheet's bands
+#: (SIMPLIFY_M / `unit_m` sheet units; again in placed metres after a warp): about one z15 pixel at B.C.'s latitude,
+#: below anything z10-z14 can draw. `_fill_thin_gaps` grows the FWA outline by the same ground metres, so a band edge
+#: simplified off the chart's shore is still reached
 SIMPLIFY_M = 2.0
 #: output coordinates (EPSG:3005 metres) rounded to this many decimals
 ROUND = 2
@@ -619,9 +626,9 @@ def _parts(g) -> List:
     return []
 
 
-def _absorb_small(bands: Dict[int, object]) -> Tuple[Dict[int, object], int, float]:
-    """Every band part under MIN_PART_M2 given to the neighbour band it shares the most edge with (a part touching no
-    other band stays). Returns (bands, parts moved, their area)."""
+def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2) -> Tuple[Dict[int, object], int, float]:
+    """Every band part under `min_part` (MIN_PART_M2 in the bands' own units2) given to the neighbour band it shares the
+    most edge with (a part touching no other band stays). Returns (bands, parts moved, their area)."""
     import shapely
     from shapely.ops import unary_union
     parts = [(k, p) for k in sorted(bands) for p in _parts(bands[k])]
@@ -630,7 +637,7 @@ def _absorb_small(bands: Dict[int, object]) -> Tuple[Dict[int, object], int, flo
     keep: Dict[int, list] = defaultdict(list)
     moved, moved_area = 0, 0.0
     for i, (k, p) in enumerate(parts):
-        if p.area >= MIN_PART_M2:
+        if p.area >= min_part:
             keep[k].append(p)
             continue
         best = None
@@ -651,14 +658,15 @@ def _absorb_small(bands: Dict[int, object]) -> Tuple[Dict[int, object], int, flo
     return out, moved, moved_area
 
 
-#: (T1296) (sheet metres) a vertex only ONE band has, lying within this of the straight line between its two neighbours,
-#: is dropped: the output's own rounding (`ROUND`, 1 cm), so the shape moves by less than the rounding moves it anyway
+#: (T1296) (ground m; sheet units before VERSION 8) a vertex only ONE band has, lying within this (LONE_VERTEX_M /
+#: `unit_m` sheet units) of the straight line between its two neighbours, is dropped: the output's own rounding after
+#: placing (`ROUND`, 1 cm), so the shape moves by less than the rounding moves it anyway
 LONE_VERTEX_M = 0.01
 
 
-def _drop_lone_straight_vertices(bands: Dict[int, object]) -> Tuple[Dict[int, object], int]:
+def _drop_lone_straight_vertices(bands: Dict[int, object], tol: float = LONE_VERTEX_M) -> Tuple[Dict[int, object], int]:
     """(T1296, Mayer Lake 00183701) A vertex ONE band has, within `LONE_VERTEX_M` of the straight line between its two
-    neighbours, is dropped. Where a band's edge runs beside its neighbour's straight edge with a point only it has (a
+    neighbours (`tol`: LONE_VERTEX_M in the bands' own units), is dropped. Where a band's edge runs beside its neighbour's straight edge with a point only it has (a
     5 mm gap on Mayer, left by the triangulation), the 1 cm rounding after placing (`place_bands`) pushes that point
     across the neighbour's edge, the bands overlap by a sliver and the placed coverage is refused. Dropping it moves the
     shape by less than the rounding does; a vertex two bands share is kept, and so is every vertex of a polygon the drop
@@ -684,7 +692,7 @@ def _drop_lone_straight_vertices(bands: Dict[int, object]) -> Tuple[Dict[int, ob
             span = math.hypot(wx, wy)
             off = abs(ux * wy - uy * wx) / span if span else math.inf          # v's distance from the line a-c
             inside = 0 < ux * wx + uy * wy < span * span                       # v lies between a and c along it
-            if seen[v] == 1 and off <= LONE_VERTEX_M and inside:
+            if seen[v] == 1 and off <= tol and inside:
                 dropped += 1
                 continue
             keep.append(v)
@@ -788,6 +796,10 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
     level_ix = {v: i + 1 for i, v in enumerate(levels)}
     J = ring_joins(deep_arcs, water, unit_m)
     water_area = water.area
+    # (VERSION 8, review of the depth freeze finding 2) the surface's ground-metre constants in this sheet's units, as
+    # the joins' are: the closed-shore path (sheet units) and the open-shore one (placed, unit_m 1) agree
+    densify = DENSIFY_M / unit_m
+    min_part = MIN_PART_M2 / unit_m ** 2
 
     def surface(chords):
         """the shore at 0, every line and join at its level, triangulated (conforming) and the flat sides decided"""
@@ -815,11 +827,11 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
                 prev = i
 
         for ring in _rings(water):
-            add_line(shapely.segmentize(LineString(ring.coords), DENSIFY_M).coords, 0)
+            add_line(shapely.segmentize(LineString(ring.coords), densify).coords, 0)
         for v, p in sorted(deep_arcs, key=lambda a: (a[0], a[1][0], a[1][-1], len(a[1]))):
-            add_line(shapely.segmentize(LineString(p), DENSIFY_M).coords, level_ix[v])
+            add_line(shapely.segmentize(LineString(p), densify).coords, level_ix[v])
         for v, (a, b) in chords:                   # (T1296 H) each gap closed along its line's own two ends
-            add_line(shapely.segmentize(LineString([a, b]), DENSIFY_M).coords, level_ix[v])
+            add_line(shapely.segmentize(LineString([a, b]), densify).coords, level_ix[v])
         # a constraint is a stretch of ONE line: both ends on its level (a vertex shared with a shallower line is not)
         cons = sorted((a, b) for a, b in cons if lvl[a] == lvl[b])
         cons_m = sum(math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]) for a, b in cons)
@@ -933,12 +945,12 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
         g = _assemble(rings[k], XY)
         if not g.is_empty:
             bands[k] = g
-    tiny_before = sum(1 for g in bands.values() for p in _parts(g) if p.area < MIN_PART_M2)
-    bands, moved, moved_area = _absorb_small(bands)
+    tiny_before = sum(1 for g in bands.values() for p in _parts(g) if p.area < min_part)
+    bands, moved, moved_area = _absorb_small(bands, min_part)
     ks = sorted(bands)
-    simple = shapely.coverage_simplify(np.asarray([bands[k] for k in ks], dtype=object), SIMPLIFY_M)
+    simple = shapely.coverage_simplify(np.asarray([bands[k] for k in ks], dtype=object), SIMPLIFY_M / unit_m)
     bands = {k: g for k, g in zip(ks, simple) if not g.is_empty and g.area > 0}
-    bands, lone = _drop_lone_straight_vertices(bands)
+    bands, lone = _drop_lone_straight_vertices(bands, LONE_VERTEX_M / unit_m)
     covered = sum(g.area for g in bands.values())
     cover_pct = 100 * covered / water_area
     if cover_pct < REFUSE_COVER_PCT:
@@ -947,8 +959,14 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
         # (T1296 ring analysis) an open-shore chart's bands are cut to the FWA outline: a straight join of the chart's
         # shore never pokes past it (Albert Head's wedge). On the output grid, so two bands' cuts meet to the bit
         cut_bands = {k: _polys(shapely.intersection(g, outline, grid_size=10 ** -ROUND)) for k, g in bands.items()}
+        # what the cut takes is COUNTED, never dropped in silence (W46; review of the depth freeze finding 6): the band
+        # area beyond the outline, and every band wholly outside it (its depth step then has no fill on this chart)
+        outside = {"m2": round(sum(g.area for g in bands.values()) - sum(g.area for g in cut_bands.values()), 1),
+                   "bands_dropped": [B[k] for k, g in sorted(cut_bands.items()) if g.is_empty or g.area <= 0]}
         bands = {k: g for k, g in cut_bands.items() if not g.is_empty and g.area > 0}
-    tiny_after = sum(1 for g in bands.values() for p in _parts(g) if p.area < MIN_PART_M2)
+    else:
+        outside = None
+    tiny_after = sum(1 for g in bands.values() for p in _parts(g) if p.area < min_part)
     # the open band (inside the deepest line) has no deep edge the chart states: `hi` None, never an invented one
     out = [{"k": k, "lo": B[k], "hi": None if k == len(B) - 2 else B[k + 1], "open": k == len(B) - 2, "geom": bands[k]}
            for k in sorted(bands)]
@@ -960,10 +978,14 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
             "gaps_closed": len(chords), "lone_vertices_dropped": lone,
             "gaps_closed_m": round(sum(math.dist(a, b) for _v, (a, b) in chords), 1),
             "undecided_pct": round(100 * undecided_area / water_area, 4),
-            "small_parts": tiny_before, "small_parts_moved": moved, "small_moved_m2": round(moved_area, 1),
+            "small_parts": tiny_before, "small_parts_moved": moved,
+            "small_moved_m2": round(moved_area * unit_m ** 2, 1),
             "small_parts_left": tiny_after, "outside_shore_pct": out_pct, "shore_gap_m": gap,
             "shore_flags": list(shore_info.get("flags") or []), "water": how,
             "lines_outside_outline_pct": outline_out_pct,
+            # (open shore) the band area the cut to the outline took, and the shallow edge of every band it took whole
+            "cut_outside_outline_m2": None if outside is None else outside["m2"],
+            "bands_outside_outline": None if outside is None else outside["bands_dropped"],
             "joins_refused_turning": J.refused["turning"], "joins_refused_self": J.refused["self"],
             "joins_refused_lens": J.refused["lens"], "conflict_rounds": conflict_rounds,
             "conflict_joins": len(J.added),
@@ -1034,6 +1056,18 @@ def _fill_thin_gaps(bands: Sequence[dict], placed: List, lakes: Sequence[Tuple[s
     if bad or (add and not shapely.coverage_is_valid(np.asarray(out, dtype=object))):
         raise Refused("invalid_after_thin_fill", "; ".join(bad) or "the bands no longer meet edge to edge")
     return out, {"m2": m2, "parts": n, "unattached": unattached}
+
+
+def open_shore_summary(band_info: Mapping[str, Mapping], titles: Mapping[str, Optional[str]]) -> List[dict]:
+    """(Review of the depth freeze, finding 6) one line per OPEN-SHORE sheet for the report's summary, never only in
+    `per_sheet`: why its shore is open, the share of its lines outside the FWA outline its bands are cut to (they lie on
+    land beside the bands), the band area the cut took (m2) and the shallow edge (native) of every band it took whole.
+    Sorted by sheet."""
+    return [{"sheet": s, "title": titles.get(s), "open_shore": i["open_shore"],
+             "lines_outside_outline_pct": i["lines_outside_outline_pct"],
+             "cut_outside_outline_m2": i["cut_outside_outline_m2"],
+             "bands_outside_outline": i["bands_outside_outline"]}
+            for s, i in sorted(band_info.items()) if i.get("open_shore")]
 
 
 def colour_m(shallow_m: float, deep_m: Optional[float]) -> float:
@@ -1113,7 +1147,7 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
         # the bent one: Dahl, French and Diana Lakes' long simplified edges (up to 821 m) crossed their neighbours' bent
         # edges and the bands came out self-intersecting. Every edge is first cut to `PLACE_SEGMENT_M` (the same points
         # from both bands sharing it, `_densify`), so each piece of edge follows the warp. A rigid placing needs none.
-        g = _densify(b["geom"], PLACE_SEGMENT_M) if warped else b["geom"]
+        g = _densify(b["geom"], PLACE_SEGMENT_M / unit_m) if warped else b["geom"]
         placed.append(shapely.transform(g, lambda xy: place_row(xy, row)))
     bad = [f"band {b['k']}: {shapely.is_valid_reason(g)}" for b, g in zip(bands, placed) if not g.is_valid]
     if bad:
@@ -1137,7 +1171,10 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
     else:
         # (T1296 ring analysis) an open-shore chart's bands are the FWA outline's own water already, cut to it: there
         # is no gap between the chart and the outline to fill (Bear Lake: filling the outline's 2 m growth along an
-        # edge the bands already follow overlapped them by square millimetres and was refused)
+        # edge the bands already follow overlapped them by square millimetres and was refused). Tried again for the
+        # review's finding 5 (Johnston 00277301: 1,835 m2 of water under 5 m wide left along the outline): with the
+        # growth Bear is refused `invalid_after_thin_fill`, without it Johnston is; the overlaps are the outline cut's
+        # own rounding, so the open-shore charts stay unfilled until that is solved
         thin = {"m2": 0.0, "parts": 0, "unattached": 0}
     out = []
     for b, g in zip(bands, placed):
