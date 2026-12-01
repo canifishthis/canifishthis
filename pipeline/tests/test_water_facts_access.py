@@ -221,6 +221,32 @@ def test_a_possibly_private_point_is_a_point_never_a_count():
     assert not S.check_rows(S.TABLE["access_points"], points, {"wbk:1": "lake"})
 
 
+def test_a_public_pier_is_never_part_of_a_possibly_private_point():
+    """(T1354 review) A fishing=yes pier 50 m from a marina flagged possibly private is a dock of its own; 50 m from a
+    kept marina it is part of it. Only a public point absorbs another."""
+    osm = [_osm("osm:n1", "marina", 0, 0, name="Bay Marina"), _osm("osm:n2", "pier", 50, 0, tags={"fishing": "yes"}),
+           _osm("osm:n3", "marina", 5000, 0, name="Town Marina"), _osm("osm:n4", "pier", 5050, 0, tags={"fishing": "yes"})]
+    for q, d in zip(osm, (10.0, None, None, None)):
+        q["priv"] = d
+    A.classify_osm(list(reversed(osm)), [], {})                     # the input order never matters
+    assert [q["decision"] for q in osm] == ["possibly_private", "keep", "keep", "part_of"]
+
+
+def test_a_shared_stream_line_is_one_line_in_its_own_direction():
+    """`_one_line`: one part as it is; parts joined head to tail in their own direction; refused when they do not join,
+    or join only by reversing a part (its measures would run the other way)."""
+    from shapely.geometry import LineString, MultiLineString
+    one = A._one_line(MultiLineString([[(0, 0), (10, 0)]]), 1)
+    assert list(one.coords) == [(0, 0), (10, 0)]
+    two = A._one_line(MultiLineString([[(0, 0), (10, 0)], [(10, 0), (20, 0)]]), 2)
+    assert list(two.coords) == [(0, 0), (10, 0), (20, 0)]
+    assert A._one_line(LineString([(5, 5), (0, 0)]), 3).coords[0] == (5, 5)
+    with pytest.raises(ValueError, match="fid 4: 2 parts that do not join"):
+        A._one_line(MultiLineString([[(0, 0), (10, 0)], [(50, 0), (60, 0)]]), 4)
+    with pytest.raises(ValueError, match="fid 5: 2 parts"):            # the second part drawn against the first
+        A._one_line(MultiLineString([[(0, 0), (10, 0)], [(20, 0), (10, 0)]]), 5)
+
+
 def test_a_public_point_at_a_possibly_private_ones_place_speaks_for_it():
     """(T1354) Two OSM points of one water, kind, place and name are one row: possibly private only when both are."""
     a, b, c = (_osm(f"osm:n{k}", "boat_launch", 0, 0, name="Bay Launch") for k in (1, 2, 3))

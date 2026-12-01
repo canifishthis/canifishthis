@@ -20,7 +20,7 @@
  */
 import { useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
+import { waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import type { Horizon, PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -292,7 +292,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
       {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it */}
       {pinned && (
         <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
-                  label={chart ? W.map : INFO_MAP_WORDS.lakeAccessMap}
+                  label={chart ? W.map : lakeAccessMapLabel(access)}
                   sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
                   lockTo={mapLock} />
       )}

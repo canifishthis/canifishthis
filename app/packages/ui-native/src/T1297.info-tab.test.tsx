@@ -155,6 +155,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp,launch");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
       .toBe("On the map: boat launch, campground, may be private");
+    expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds, and some that may be private")).toBeTruthy();
     expect(screen.getByTestId("info-tiles-caption").textContent)
       .toBe("Boat launch next to private land: may be private. † © OpenStreetMap contributors.");
     cleanup();
@@ -164,6 +165,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     expect((await screen.findByTestId("info-tiles-caption")).textContent)
       .toBe("Boat launch next to private land: may be private. † © OpenStreetMap contributors.");
     expect((await screen.findByTestId("info-depth-map-access-key-private")).textContent).toBe("may be private");
+    expect(screen.getByLabelText("Map of this lake: boat launches, docks or marinas that may be private")).toBeTruthy();
   });
 });
 

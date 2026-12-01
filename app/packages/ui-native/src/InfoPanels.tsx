@@ -123,7 +123,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
                  waterLine={{ sections }} info={info} onError={onError} lockTo={lockTo} />
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
-      {key.length > 0 && (
+      {/* (T1354 review) the grey line alone is a key too: a lake whose only marks may be private */}
+      {(key.length > 0 || privateKey) && (
         <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)}
               style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
                        paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>

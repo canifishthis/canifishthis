@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessKeyLabel, accessMarkLetter, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessKeyLabel, accessMarkLetter, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -55,6 +55,22 @@ describe("the pinned lake map (M2)", () => {
     expect(accessPrivateKey([LAUNCH])).toBeNull();
     expect(accessKeyLabel([CAMP, LAUNCH, PRIVATE])).toBe("On the map: boat launch, campground, may be private");
     expect(accessKeyLabel([CAMP])).toBe("On the map: campground");
+  });
+
+  it("(T1354 review) the key's ink entries are the PUBLIC marks' kinds; a kind only grey marks show is the grey line's", () => {
+    const MARINA: AccessPoint = { ...OSM_DOCK, kind: "marina", name: "Thunderbird Marina", possibly_private: true };
+    expect(accessKey([MARINA])).toEqual([]);
+    expect(accessKeyLabel([MARINA])).toBe("On the map: may be private");
+    expect(accessKey([LAUNCH, MARINA])).toEqual([{ kind: "launch", letter: "B", words: "boat launch" }]);
+    expect(accessKeyLabel([LAUNCH, MARINA])).toBe("On the map: boat launch, may be private");
+  });
+
+  it("(T1354 review) the uncharted lake map's label says what is drawn: public, grey, or both", () => {
+    const GREY: AccessPoint = { ...OSM_DOCK, possibly_private: true };
+    expect(lakeAccessMapLabel([LAUNCH, CAMP])).toBe("Map of this lake: its public launches, docks and campgrounds");
+    expect(lakeAccessMapLabel([LAUNCH, GREY]))
+      .toBe("Map of this lake: its public launches, docks and campgrounds, and some that may be private");
+    expect(lakeAccessMapLabel([GREY])).toBe("Map of this lake: boat launches, docks or marinas that may be private");
   });
 });
 

@@ -39,3 +39,5 @@ Depends: T1340 (fixes 1-5 merged). Size: M. Owner: no (answered). Default: n/a.
   mark": a separate 'may be private' mark style, with its legend line (2026-12-01)
 - [x] 2026-12-01 — The camping tile ("Camping? Campground · BC Parks") now on remote creeks in big parks →
   "\"In a BC Park with camping\" (Recommended)" (2026-12-01)
+- [x] 2026-12-01 — The camping tile's sub line beside Rec Sites camp sites (was "rec site · BC Parks campground too",
+  built unasked as "rec site · in a BC Park with camping too") → "Keep the new line (Recommended)" (2026-12-01)

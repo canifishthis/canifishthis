@@ -29,6 +29,10 @@ export const INFO_MAP_WORDS = {
   accessKey: "On the map",
   /** the screen-reader label of an UNCHARTED lake's pinned map (M2: there for its access marks; it has no depth lines) */
   lakeAccessMap: "Map of this lake: its public launches, docks and campgrounds",
+  /** NEW (T1354): the same with grey marks too (`lakeAccessMapLabel`) */
+  lakeAccessMapAndPrivate: "Map of this lake: its public launches, docks and campgrounds, and some that may be private",
+  /** NEW (T1354): an uncharted lake whose only marks are grey */
+  lakeAccessMapPrivate: "Map of this lake: boat launches, docks or marinas that may be private",
   /** a stream map card whose release files could not be read (a fault, as the lake depth line says it) */
   streamFailed: "This map could not be read. That is a fault, not missing data.",
   /** the card's map reported a failure (its tiles, or the marks read onto it: reach line, numbers, access marks) */
@@ -46,10 +50,17 @@ export function lakeGetsPinnedMap(o: { readonly charted: boolean; readonly acces
 /** NEW (the looks' key: "B boat launch", "C campground"): the letter a single access mark wears on the map. */
 export const ACCESS_LETTER: Readonly<Record<AccessKind, string>> = { launch: "B", dock: "D", marina: "M", camp: "C" };
 
-/** The access key under a lake's map: each kind shown, its letter and its name ("B", "boat launch"). */
+/** The screen-reader label of an UNCHARTED lake's pinned map: what its marks are (T1354: public, grey, or both). */
+export function lakeAccessMapLabel(points: readonly AccessPoint[] | null): string {
+  const pub = !!points?.some((p) => !p.possibly_private), grey = !!points?.some((p) => p.possibly_private);
+  return grey ? (pub ? INFO_MAP_WORDS.lakeAccessMapAndPrivate : INFO_MAP_WORDS.lakeAccessMapPrivate) : INFO_MAP_WORDS.lakeAccessMap;
+}
+
+/** The access key under a lake's map: each kind a PUBLIC mark shows, its letter and its name ("B", "boat launch"); a
+ *  possibly private mark is the key's grey line (`accessPrivateKey`), never an ink entry (T1354 review). */
 export function accessKey(points: readonly AccessPoint[] | null): { readonly kind: AccessKind; readonly letter: string; readonly words: string }[] {
-  if (!points?.length) return [];
-  return ACCESS_KINDS.filter((k) => points.some((p) => p.kind === k)).map((k) => ({ kind: k, letter: ACCESS_LETTER[k], words: AW.kind[k] }));
+  const pub = (points ?? []).filter((p) => !p.possibly_private);
+  return ACCESS_KINDS.filter((k) => pub.some((p) => p.kind === k)).map((k) => ({ kind: k, letter: ACCESS_LETTER[k], words: AW.kind[k] }));
 }
 
 /** (T1354, owner 2026-12-01 "Own grey mark") The key's line for the grey mark, when the map holds one: "may be private". */

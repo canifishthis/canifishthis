@@ -22,7 +22,7 @@ SIGNAL: access / operator public, fishing=yes (a pier), inside a park, or named 
 private parcel within PRIVATE_NEAR_M is POSSIBLY PRIVATE. (T1354, owner 2026-11-30 "A: keep, flag 'possibly private'": the
 parcel was the one reason such a point was dropped.) A possibly private point is a point of its own on the water
 (`access_points.possibly_private`), NEVER counted: no launch, marina or dock count or flag of `access_osm` holds it.
-A pier or fishing platform within PART_OF_M of a kept-class slipway or marina is part of it (not a dock of its own). A
+A pier or fishing platform within PART_OF_M of a PUBLIC (kept) slipway or marina is part of it (not a dock of its own). A
 slipway with a Rec Sites launch within DEDUPE_M is that launch (Rec Sites first).
 OSM campsites are dropped (private RV parks mixed in).
 
@@ -306,21 +306,26 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
 
 def classify_osm(osm: List[dict], rec: List[dict], item_name: Dict[str, str]) -> Counter:
     """Sets each OSM point's `decision` (keep / possibly_private / drop / restricted / part_of / same_as_rec) by the
-    public rule; a
-    point carries x, y (EPSG:3005), kind, tags, name, item, parks (the parks it stands in) and priv (the distance to
-    the nearest private parcel within PRIVATE_NEAR_M, or None). Returns the count per (kind, reason)."""
+    public rule; a point carries x, y (EPSG:3005), kind, tags, name, item, parks (the parks it stands in) and priv (the
+    distance to the nearest private parcel within PRIVATE_NEAR_M, or None). Returns the count per (kind, reason).
+
+    Slipways and marinas are decided first; a pier or fishing platform is then PART OF one only when that one is PUBLIC
+    (kept, or a slipway that is a Rec Sites launch): never of a possibly private, dropped or restricted one (T1354
+    review: a public pier never vanishes behind a may-be-private mark)."""
     from shapely import STRtree
     from shapely.geometry import Point
     rep: Counter = Counter()
-    launch_class = [p for p in osm if p["kind"] in ("boat_launch", "marina")
-                    and osm_access(p["tags"]) in ("public_tag", "public_operator", "untagged")]
-    lt = STRtree([Point(p["x"], p["y"]) for p in launch_class]) if launch_class else None
     rec_launch = [p for p in rec if any(REC_LAUNCH.search(s) for s in p["structures"])]
     rt = STRtree([Point(p["x"], p["y"]) for p in rec_launch]) if rec_launch else None
-    for p in osm:
+    absorbs = ("boat_launch", "marina")
+    lt = None
+    for p in [q for q in osm if q["kind"] in absorbs] + [q for q in osm if q["kind"] not in absorbs]:
+        if lt is None and p["kind"] not in absorbs:
+            public = [q for q in osm if q["kind"] in absorbs and q["decision"] in ("keep", "same_as_rec")]
+            lt = STRtree([Point(q["x"], q["y"]) for q in public]) if public else False
         pt = Point(p["x"], p["y"])
         d = p["priv"]
-        near_launch = bool(lt is not None and p["kind"] in ("pier", "fishing_platform")
+        near_launch = bool(lt and p["kind"] in ("pier", "fishing_platform")
                            and len(lt.query(pt, predicate="dwithin", distance=PART_OF_M)))
         dec, reason = osm_decide(p["kind"], p["tags"], in_park=bool(p["parks"]), near_launch=near_launch,
                                  near_private=d is not None and d <= PRIVATE_NEAR_M)
@@ -556,13 +561,20 @@ def owned_pieces(spans: List[tuple], m0: float, m1: float) -> List[tuple]:
 
 
 def _one_line(g, fid: int):
-    """An FWA stream line (a MULTILINESTRING) as the one LineString its measures run along; refused when its parts do
-    not join (its measures would be ambiguous)."""
+    """An FWA stream line (a MULTILINESTRING) as the one LineString its measures run along, in its own direction (its
+    first part's start is its DOWNSTREAM_ROUTE_MEASURE): one part as it is; several joined head to tail only in their
+    own direction (`line_merge(directed=True)`, which never reverses a part). Refused when the parts do not join that
+    way: no one line, or one that would not start where the measures do."""
     import shapely
-    one = shapely.line_merge(g) if g.geom_type == "MultiLineString" else g
-    if one.geom_type != "LineString":
-        raise ValueError(f"water facts: streams fid {fid}: {len(shapely.get_parts(g))} parts that do not join: no one "
-                         "line to cut at its owners' section measures")
+    if g.geom_type == "LineString":
+        return g
+    parts = shapely.get_parts(g)
+    if len(parts) == 1:
+        return parts[0]
+    one = shapely.line_merge(g, directed=True)
+    if one.geom_type != "LineString" or one.coords[0] != parts[0].coords[0]:
+        raise ValueError(f"water facts: streams fid {fid}: {len(parts)} parts that do not join head to tail from its "
+                         "first: no one line to cut at its owners' section measures")
     return one
 
 

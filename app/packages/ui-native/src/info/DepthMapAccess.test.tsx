@@ -46,10 +46,16 @@ describe("(T1332) the pinned lake map's access marks", () => {
                                    possibly_private: true };
     mount([...BREWSTER, PRIVATE]);
     expect(JSON.parse(screen.getByTestId("mini-map").textContent!).access).toEqual([...BREWSTER, PRIVATE]);
-    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("Bboat launchMmarinaCcampgroundmay be private");
+    // its kind has no public mark: no ink "M marina", only the grey line (T1354 review)
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("Bboat launchCcampgroundmay be private");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
-      .toBe("On the map: boat launch, marina, campground, may be private");
+      .toBe("On the map: boat launch, campground, may be private");
     expect(screen.getByTestId("info-depth-map-access-key-private").textContent).toBe("may be private");
+    cleanup();
+    // its only mark grey: the key is the grey line alone
+    mount([PRIVATE]);
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("may be private");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: may be private");
   });
 
   it("none, null or absent: the map as before, no marks, no key", () => {
