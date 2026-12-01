@@ -66,6 +66,8 @@ def test_pick_by_name_then_weight():
 # ---- one small atlas, small sources ---------------------------------------------------------------------------------
 C50 = "100071800000000000000000000000000000000000000"     # a 1:50,000 code; the record writes it with dashes
 NWC = "100-071800-00000-00000-0000-0000-000-000-000-000-000-000"
+C51 = "100071900000000000000000000000000000000000000"     # an unnamed creek's code: Smith Creek holds only its mouth
+NWC51 = "100-071900-00000-00000-0000-0000-000-000-000-000-000-000"
 
 
 def _index(tmp_path, items, handles):
@@ -74,7 +76,20 @@ def _index(tmp_path, items, handles):
     return AtlasIndex(tmp_path)
 
 
+def _layer(path, layer, rows, cols):
+    """A GeoPackage layer in EPSG:3005 (with its R-tree), rows (*cols, geometry)."""
+    import geopandas as gpd
+    df = gpd.GeoDataFrame([dict(zip(cols, r[:-1])) for r in rows], columns=list(cols),
+                          geometry=[r[-1] for r in rows], crs=3005)
+    df.to_file(path, layer=layer, driver="GPKG", engine="pyogrio")
+
+
 def _world(tmp_path, obs):
+    """Smith Creek (blk 100) runs along y=0 from x=0 to 1000; Jones Creek (blk 200) along y=1000, x 0-100. Code C50:
+    900 m of Smith, 100 m of Jones, 50 m on no water. Code C51: Smith's last 100 m and 900 m of an unnamed creek.
+    Lakes are 100 m squares: Long Lake (wbk 7) at x 2000, Split Lake (wbk 9) at x 3000, the Bog (wbk 8) at x 4000, and
+    two ponds under one identifier: North Pond (wbk 10) at y 0 and South Pond (wbk 11) at y -1000, x 6000."""
+    from shapely.geometry import LineString, Point, box
     a = tmp_path / "atlas"
     a.mkdir()
     ix = _index(a, [
@@ -85,33 +100,35 @@ def _world(tmp_path, obs):
         {"id": "wbk:9", "name": "Split Lake", "kind": "lake", "section_ids": [], "ref_ids": []},
         {"id": "wbk:9:a", "name": "Split Lake", "kind": "lake", "part_of": "wbk:9", "section_ids": [],
          "ref_ids": ["wbk:9"]},
+        {"id": "wbk:10", "name": "North Pond", "kind": "lake", "section_ids": [], "ref_ids": ["wbk:10"]},
+        {"id": "wbk:11", "name": "South Pond", "kind": "lake", "section_ids": [], "ref_ids": ["wbk:11"]},
     ], ["100:0", "200:0"])
     fwa = tmp_path / "fwa.gpkg"
-    con = sqlite3.connect(fwa)
-    con.execute("create table streams (fid integer primary key, BLUE_LINE_KEY, DOWNSTREAM_ROUTE_MEASURE, LENGTH_METRE,"
-                " WATERSHED_CODE_50K)")
-    # code C50 runs 900 m on Smith Creek's line and 100 m on Jones Creek's; "999…" is on no water of the atlas
-    con.executemany("insert into streams values (?, ?, ?, ?, ?)", [
-        (1, 100, 0, 900, C50), (2, 200, 0, 100, C50), (3, 300, 0, 50, "9" * 45)])
-    for layer in ("lakes", "wetlands", "manmade_waterbodies"):           # the contract's layers of SP.WATERBODY_SOURCES
-        con.execute(f"create table {layer} (fid integer primary key, WATERBODY_KEY, WATERBODY_KEY_GROUP_CODE_50K)")
-    con.executemany("insert into lakes values (?, ?, ?)", [(1, 7, "00001ABCD"), (2, 9, "00009ABCD")])
-    con.execute("insert into wetlands values (1, 8, '00008ABCD')")
-    con.commit()
-    con.close()
+    cols = ("BLUE_LINE_KEY", "DOWNSTREAM_ROUTE_MEASURE", "LENGTH_METRE", "WATERSHED_CODE_50K")
+    _layer(fwa, "streams", [
+        (100, 0, 900, C50, LineString([(0, 0), (900, 0)])),
+        (100, 900, 100, C51, LineString([(900, 0), (1000, 0)])),
+        (200, 0, 100, C50, LineString([(0, 1000), (100, 1000)])),
+        (300, 0, 50, C50, LineString([(5000, 5000), (5050, 5000)])),
+        (400, 0, 900, C51, LineString([(1000, 0), (1000, 900)])),          # the unnamed creek: no water's
+        (500, 0, 50, "9" * 45, LineString([(8000, 0), (8050, 0)])),         # a code on no water of the atlas
+    ], cols)
+    wcols = ("WATERBODY_KEY", "WATERBODY_KEY_GROUP_CODE_50K")
+    sq = lambda x, y: box(x, y, x + 100, y + 100)                          # noqa: E731
+    _layer(fwa, "lakes", [(7, "00001ABCD", sq(2000, 0)), (9, "00009ABCD", sq(3000, 0)),
+                          (10, "00010ABCD", sq(6000, 0)), (11, "00010ABCD", sq(6000, -1000))], wcols)
+    _layer(fwa, "wetlands", [(8, "00008ABCD", sq(4000, 0))], wcols)
+    _layer(fwa, "manmade_waterbodies", [(99, "00099ABCD", sq(9000, 0))], wcols)
     o = tmp_path / "obs.gpkg"
-    con = sqlite3.connect(o)
-    con.execute(f"create table fish_observations ({', '.join(SP._COLUMNS)})")
-    con.executemany(f"insert into fish_observations values ({', '.join('?' * len(SP._COLUMNS))})", obs)
-    con.commit()
-    con.close()
+    _layer(o, "fish_observations", [(*r[:-2], Point(r[-2], r[-1])) for r in obs], SP._COLUMNS)
     source_dates.record(o, "fish_observations", "2026-11-30", "a test", rows=len(obs))
     return ix, Sources({"fish_observations": o, "streams": fwa, "lakes": fwa, "wetlands": fwa,
                         "manmade_waterbodies": fwa})
 
 
-def _rec(i, code, *, t="Stream", date="2001-05-05", source="FISS", act=None, wbid=None, name=None, nwc=NWC):
-    return (i, t, code, date, source, act, wbid, name, nwc)
+def _rec(i, code, *, t="Stream", date="2001-05-05", source="FISS", act=None, wbid=None, name=None, nwc=NWC,
+         at=(450, 10)):
+    return (i, t, code, date, source, act, wbid, name, nwc, *at)
 
 
 def test_build_folds_drops_and_dates(tmp_path):
@@ -120,10 +137,10 @@ def test_build_folds_drops_and_dates(tmp_path):
         _rec(3, "RB", source="Releases Database: release_id 1"),        # stocked, not seen
         _rec(4, "LSU"),                                                  # a sucker: not shipped
         _rec(5, "CO", date="2080-01-01"),                                # a typo year: undated
-        _rec(6, "WCT", t="Lake", wbid="00001ABCD", date=None, nwc=None),
-        _rec(7, "KO", t="Lake", wbid="00009ABCD", nwc=None),             # a lake part: its whole lake
-        _rec(8, "RB", t="Wetland", wbid="00008ABCD", nwc=None),          # a wetland: not in the table
-        _rec(9, "RB", nwc="999-999999-99999-99999-9999-9999-999-999-999-999-999-999"),
+        _rec(6, "WCT", t="Lake", wbid="00001ABCD", date=None, nwc=None, at=(2050, 50)),
+        _rec(7, "KO", t="Lake", wbid="00009ABCD", nwc=None, at=(3050, 50)),   # a lake part: its whole lake
+        _rec(8, "RB", t="Wetland", wbid="00008ABCD", nwc=None, at=(4050, 50)),  # a wetland: not in the table
+        _rec(9, "RB", nwc="999-999999-99999-99999-9999-9999-999-999-999-999-999-999", at=(8020, 5)),
         _rec(10, "RB", nwc="300-000000-00000-00000-0000-0000-000-000-000-000-000-000"),
         _rec(11, "RB", t="Lake", wbid="NOPE", nwc=None),
     ])
@@ -145,11 +162,78 @@ def test_build_folds_drops_and_dates(tmp_path):
     assert r["waters: stream"] == 1 and r["waters: lake"] == 2 and r["waters with spawning seen: stream"] == 1
 
 
-def test_stream_records_go_by_name_then_by_code_length(tmp_path):
-    ix, src = _world(tmp_path, [_rec(1, "RB", name="JONES CREEK"), _rec(2, "CT", name="Brown Creek"),
-                                _rec(3, "EB")])
-    got = {(r[0], S.SPECIES[r[1]]) for r in SP.build(ix, src).tables["species"]}
-    assert got == {("gnis:2", "RB"), ("gnis:1", "CT"), ("gnis:1", "EB")}
+def _got(ix, src):
+    return {(r[0], S.SPECIES[r[1]]) for r in SP.build(ix, src).tables["species"]}
+
+
+def test_a_shared_code_goes_to_the_water_whose_line_is_nearest(tmp_path):
+    """T1340 (Chilliwack / Vedder): the point picks among the waters of the code, never the name or the length."""
+    ix, src = _world(tmp_path, [_rec(1, "RB", name="JONES CREEK"),                  # on Smith's line: Smith's
+                                _rec(2, "CT", name="Smith Creek", at=(50, 990)),    # on Jones's line: Jones's
+                                _rec(3, "EB", at=(450, 400))])                       # nearer Smith
+    assert _got(ix, src) == {("gnis:1", "RB"), ("gnis:2", "CT"), ("gnis:1", "EB")}
+
+
+def test_a_point_at_a_confluence_keeps_the_water_it_names(tmp_path):
+    """T1340: the named water within 200 m wins over a nearer one; past 200 m the point decides."""
+    ix, src = _world(tmp_path, [_rec(1, "RB", name="Jones Creek", at=(50, 850)),    # Jones 150 m, Smith 850 m
+                                _rec(2, "CT", name="Smith Creek", at=(50, 850)),    # Smith 850 m: Jones, nearest
+                                _rec(3, "EB", name="Jones Creek", at=(50, 120))])   # Smith 120 m, Jones 880 m
+    assert _got(ix, src) == {("gnis:2", "RB"), ("gnis:2", "CT"), ("gnis:1", "EB")}
+    names = {"a": "Smith Creek", "b": "Jones Creek"}
+    assert SP.pick_nearest({"a": 10.0, "b": 190.0}, {"a": 1.0, "b": 1.0}, "Jones Creek", names) == "b"
+    assert SP.pick_nearest({"a": 10.0, "b": 210.0}, {"a": 1.0, "b": 1.0}, "Jones Creek", names) == "a"
+
+
+def test_a_record_far_from_a_water_holding_little_of_its_code_is_dropped(tmp_path):
+    """T1340 (Iskut River): Jones holds 100 m of C50's 1,050 m and Smith 100 m of C51's 1,000 m (under 25 %); a record
+    within 200 m of that water's line of the code is kept, one farther is dropped, counted."""
+    ix, src = _world(tmp_path, [_rec(1, "RB", at=(50, 1150)),                       # 150 m from Jones: kept
+                                _rec(2, "CT", at=(50, 1500)),                        # 500 m: dropped
+                                _rec(3, "EB", nwc=NWC51, at=(950, 30)),              # 30 m from Smith's mouth
+                                _rec(4, "KO", nwc=NWC51, at=(990, 700))])            # up the unnamed creek
+    b = SP.build(ix, src)
+    assert {(r[0], S.SPECIES[r[1]]) for r in b.tables["species"]} == {("gnis:2", "RB"), ("gnis:1", "EB")}
+    assert b.report["dropped: on a water holding under 25% of its code, the point over 200 m from it"] == 2
+
+
+def test_a_record_naming_its_water_is_kept_however_little_of_the_code_it_holds(tmp_path):
+    """T1340 review: the record's name and code agree on the water; only its point is off: kept."""
+    ix, src = _world(tmp_path, [_rec(1, "CT", name="Jones Creek", at=(50, 1500)),   # 500 m from Jones, named
+                                _rec(2, "KO", nwc=NWC51, name="SMITH CR", at=(990, 700))])
+    assert _got(ix, src) == {("gnis:2", "CT"), ("gnis:1", "KO")}
+
+
+def test_lake_records_go_to_the_named_lake_then_the_nearest_polygon(tmp_path):
+    """T1340 (Nechako Reservoir -> Intata Reach): a tie goes to the polygon nearest the point, not the lower id."""
+    ix, src = _world(tmp_path, [
+        _rec(1, "RB", t="Lake", wbid="00010ABCD", nwc=None, name="Pond Lakes", at=(6050, -950)),
+        _rec(2, "CT", t="Lake", wbid="00010ABCD", nwc=None, name="North Pond", at=(6050, -950)),
+        _rec(3, "KO", t="Lake", wbid="00010ABCD", nwc=None, at=(6050, 50)),
+    ])
+    assert _got(ix, src) == {("wbk:11", "RB"), ("wbk:10", "CT"), ("wbk:10", "KO")}
+
+
+def test_a_record_with_no_code_goes_to_a_same_named_water_within_200_m(tmp_path):
+    """T1340 fix 5: no code (or one FWA lacks) and a name: the water of that name within 200 m; else unmatched."""
+    ix, src = _world(tmp_path, [
+        _rec(1, "RB", nwc=None, name="Smith Cr", at=(450, 150)),                    # 150 m: Smith
+        _rec(2, "CT", nwc=None, name="Jones Creek", at=(450, 150)),                 # Jones is 850 m off
+        _rec(3, "EB", nwc=None, at=(450, 5)),                                       # no name
+        _rec(4, "KO", t="Lake", wbid=None, nwc=None, name="LONG LAKE", at=(2150, 50)),  # 50 m from Long Lake
+        _rec(5, "DV", nwc="300-000000-00000-00000-0000-0000-000-000-000-000-000-000", name="Smith Creek",
+             at=(450, 400)),                                                         # 400 m: too far
+    ])
+    b = SP.build(ix, src)
+    assert {(r[0], S.SPECIES[r[1]]) for r in b.tables["species"]} == {("gnis:1", "RB"), ("wbk:7", "KO")}
+    assert b.report["match Stream: no watershed code, the same name within 200 m"] == 1
+    assert b.report["match Stream: no watershed code"] == 2
+    assert b.report["match Lake: no waterbody identifier, the same name within 200 m"] == 1
+
+
+def test_names_compare_with_accents_folded():
+    assert SP.norm("Hautête Lake") == SP.norm("HAUTETE L") == "hautete lake"
+    assert SP.norm("Łakeʔ Creek") == "lake creek" and SP.norm("Sølvberg Cr") == "solvberg creek"
 
 
 def test_a_missing_fetch_day_raises(tmp_path):
@@ -166,7 +250,8 @@ def test_a_missing_source_raises(tmp_path):
 
 
 def test_deterministic(tmp_path):
-    recs = [_rec(k, c, date=f"{1950 + k}-01-01") for k, c in enumerate(["RB", "BT", "CO", "ST", "WST", "KO"] * 5)]
+    recs = [_rec(k, c, date=f"{1950 + k}-01-01", at=(30 * k, 1500 - 40 * k))
+            for k, c in enumerate(["RB", "BT", "CO", "ST", "WST", "KO"] * 5)]
     ix, src = _world(tmp_path, recs)
     a, b = SP.build(ix, src), SP.build(ix, src)
     assert a.tables == b.tables and json.dumps(a.report, sort_keys=True) == json.dumps(b.report, sort_keys=True)

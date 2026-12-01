@@ -1,6 +1,7 @@
 """(T1332) What a water-facts builder returns (`Built`) and how it opens a fetched source (`Sources`)."""
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List
@@ -39,3 +40,15 @@ class Sources:
 
     def layer(self, key: str) -> str | None:
         return S.source_layer(S.SOURCE_BY_KEY[key])
+
+
+def fold_accents(name: str) -> str:
+    """(T1340) `name` with its accents dropped ("Hautête" -> "Hautete", "Tŝilhqox" -> "Tsilhqox"), so a name compares
+    with the same name typed without them. A name matcher folds before it drops punctuation, which would otherwise
+    split the word at the accented letter ("haut te")."""
+    name = name.translate(_NO_DECOMPOSITION)
+    return "".join(ch for ch in unicodedata.normalize("NFKD", name) if not unicodedata.combining(ch))
+
+
+#: letters NFKD leaves whole (a stroke or a slash is not a combining mark); the glottal stop joins its word
+_NO_DECOMPOSITION = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D", "ʔ": "", "ʼ": ""})
