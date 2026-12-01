@@ -11,14 +11,15 @@ const frame = (name: string) => vectors.cases.find((c) => c.name === name)!.fram
 describe("the access tags' finished strings", () => {
   it("the screen-reader label: the chips, then the sentence (Blaney Creek part 5, whole)", () => {
     const f = frame("blaney-part-5");
-    expect(accessTagsLabel(f)).toBe("Permit needed, On private land. " + f.text);
-    expect(f.tags.map((t) => t.tag)).toEqual(["Permit needed", "On private land"]);
-    expect(f.text.length).toBeGreaterThan(20);
+    // the words are the vectors' (Python's); what is pinned here is the join: chips by ", ", a full stop, a space, the sentence
+    const [a, b] = f.tags.map((t) => t.tag);
+    expect(f.tags).toHaveLength(2);
+    expect(accessTagsLabel(f)).toBe(`${a}, ${b}. ${f.text}`);
   });
 
   it("a page with one chip", () => {
     const f = frame("coquitlam-part-4");
-    expect(accessTagsLabel(f)).toBe(`No public access. ${f.text}`);
+    expect(accessTagsLabel(f)).toBe(`${f.tags[0]!.tag}. ${f.text}`);
   });
 
   it("the failure line", () => {
