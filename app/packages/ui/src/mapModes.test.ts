@@ -48,8 +48,9 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
 
   it("the map is asked what is on screen only where something reads it (the one-pathway audit, 2026-10-21)", () => {
     // Map tab: the engine colours each tile, nothing reads the visible list — no `idle` -> React round trip per pan;
-    // Conditions: the legend's marks
-    expect([at({}), at({ tab: "conditions" })].map((m) => m.asksVisible)).toEqual([false, true]);
+    // Conditions: the legend's marks; (T1296) the Info map on Depth: its key (a very shallow lake's own steps), never Info on Runs
+    expect([at({}), at({ tab: "conditions" }), at({ tab: "runs", infoDepth: true }), at({ tab: "runs" })].map((m) => m.asksVisible))
+      .toEqual([false, true, true, false]);
   });
 
   it("the Map tab before the index is in: plain, never 'base'", () => {

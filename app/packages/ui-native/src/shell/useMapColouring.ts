@@ -2,7 +2,7 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
+import { chooseLayer, chooseShow, fineLakeAmong, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useMemo, useState } from "react";
 import type { GaugeFeed, RunTimingSource, SalmonFeedSource, WaterSource, SectionId } from "@app/data";
@@ -141,7 +141,10 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const lakeFile = lakeFileState(lakeColour.file);
   /** (T1189 lane ii) the Info picker's Depth segment: drawn from the release carrying depth tint data; else its file's state, said */
   const hasDepth = releaseHasDepthTint(lakeColour);
-  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0 };
+  /** (T1296) `fine`: a very shallow lake (its own 0.5 m colour steps) is among the sections on screen (asked only while the Info map
+   *  is on Depth, `mm.asksVisible`): the Depth key then says so and shows those steps */
+  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0,
+                         fine: fineLakeAmong(visible, lakeFeed?.facts ?? null) };
   /*
    * (T1288, owner 2026-11-28: "Depth will only be on the info map") THE INFO MAP'S OWN PICK (Runs | Depth): memory for the session,
    * never the saved layer choice (`saveLayers`) and never read by the Rules or Conditions map. It starts on Runs at every launch.
