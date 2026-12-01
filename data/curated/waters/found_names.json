@@ -3,10 +3,11 @@
  "_licence": {
   "spdx": "ODbL-1.0",
   "attribution": "© OpenStreetMap contributors",
-  "applies_to": "every `names[]` record whose `source` is \"osm\" (its name, target and evidence). Records with another `source` are not OpenStreetMap data: `municipal` names are under the city's own open government licence, `gauge` names under the Open Government Licence – Canada.",
   "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "notice": "data/LICENSE-ODbL.md",
+  "publisher": "OpenStreetMap contributors",
   "source": "https://www.openstreetmap.org/copyright",
-  "notice": "data/LICENSE-ODbL.md"
+  "applies_to": "every `names[]` record whose `source` is \"osm\" (its name, target and evidence). Records with another `source` are not OpenStreetMap data: `municipal` names are under the city's own open government licence, `gauge` names under the Open Government Licence – Canada."
  },
  "entries": [
   {
