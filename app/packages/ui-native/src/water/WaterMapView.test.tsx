@@ -12,7 +12,7 @@ import { openRegsFixture, openRegsFixtureWithLines, regsFixtureLines, sectionNam
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
 import { markLabel, partName, partWhere, setFailureSink } from "@app/core";
 import { BackLayerContext, HOME, openWater, parseStartLink, partAction, partOfTap, reduce, useBack, useRoute,
-         waterFrame, type Route, type StartLink, type SystemBack } from "@app/ui";
+         waterFrame, withLabelRoom, type Route, type StartLink, type SystemBack } from "@app/ui";
 import { linkSearch, placeReads, resolveStartLink } from "@app/ui/place";
 import { LIGHT } from "../theme";
 
@@ -166,7 +166,7 @@ describe("<WaterMapView>", () => {
       + " | Downstream into Vedder River | Upstream | Flows into Vedder River ›");
     expect(lit()).toEqual({
       highlight: await sections.streams(CHW0_LIT), water: await sections.streams(CHW0_WATER) });
-    expect(seen.props?.fit).toEqual({ key: "gnis:8634:0", bbox: [-121.96469, 49.096026, -121.962945, 49.097385], refine: false,
+    expect(seen.props?.fit).toEqual({ key: "gnis:8634:0", bbox: withLabelRoom([-121.96469, 49.096026, -121.962945, 49.097385], true), refine: false,
       maxZoom: 12 });
     // (T768) every mark's words are the group's (markLabel); only the part's own ends are labelled, the rest are rings
     const chw = await groupOf("gnis:8634");
@@ -264,11 +264,11 @@ describe("<WaterMapView>", () => {
     mount("gnis:8634", 0);
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Whole river" }));
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.fit]).toEqual(["This part",
-      { key: "gnis:8634:whole", bbox: [-121.964762, 48.999855, -121.39612, 49.114995], refine: false,
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit]).toEqual(["This part",
+      { key: "gnis:8634:whole", bbox: withLabelRoom([-121.964762, 48.999855, -121.39612, 49.114995], true), refine: false,
         maxZoom: 12 }]);
     fireEvent.click(screen.getByRole("button", { name: "This part" }));
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.fit?.key]).toEqual(["⤢ Whole river", "gnis:8634:0"]);
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit?.key]).toEqual(["Whole river", "gnis:8634:0"]);
   }, 30_000);
 
   it("a mark tapped shows its words and the parts above and below; a tap on a part selects it; another water's is handed on", async () => {
@@ -427,7 +427,7 @@ describe("<WaterMapView>", () => {
     const calls = mount("wbk:-20", 0);
     await ready();
     expect(bar()).toBe(`${await lead("wbk:-20", "top")} | Downstream | Highest part (off)`);
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: "))]).toEqual(["⤢ Whole lake", []]);
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: "))]).toEqual(["Whole lake", []]);
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
     fireEvent.click(screen.getByRole("button", { name: "Show regulations for this part" }));
     expect([bar(), calls]).toEqual([`${await lead(KLWA_ITEM, 1)} | Downstream | Upstream`,
@@ -483,7 +483,7 @@ describe("<WaterMapView>", () => {
     render(<WaterMapView loader={loader} item={"gnis:8634" as ItemId} part={null} tapSid={null} palette={LIGHT} map={MAP} whole
                          onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}} onCross={() => {}} />);
     await ready();
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.fit?.key]).toEqual(["This part", "gnis:8634:whole"]);
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit?.key]).toEqual(["This part", "gnis:8634:whole"]);
   }, 30_000);
 
   /*
@@ -589,7 +589,7 @@ describe("<WaterMapView>", () => {
       };
       const first = ways.reload![0];
             expect(JSON.parse(first)).toMatchObject({ where: await where("gnis:19986", 0), highlight: MARY_HILL,
-                                                fit: { key: "gnis:19986:1", bbox: [-122.808104, 49.226226, -122.78, 49.269798] } });
+                                                fit: { key: "gnis:19986:1", bbox: withLabelRoom([-122.808104, 49.226226, -122.78, 49.269798], true) } });
       for (const [way, [drew, reloaded]] of Object.entries(ways)) expect({ way, drew, reloaded }).toEqual({ way, drew: first, reloaded: first });
       // the tapped frame OPENED at its part (T369 D3: no adopting); no URL ever held a section id
       const sids = new Set([...JSON.parse(first).highlight, ...JSON.parse(first).water].map(String));

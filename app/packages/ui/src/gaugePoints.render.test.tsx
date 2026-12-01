@@ -85,7 +85,7 @@ describe("gaugeGeoJSON at a horizon", () => {
     return g === null ? null : JSON.parse(g).features.map((f: { properties: object }) => f.properties);
   };
   const minz = zoomForMagnitude(null);
-  const dot = (label: string, ramp: number) => [{ station: "08MH001", name: "Chilliwack R", label, ramp, minz }];
+  const dot = (label: string, ramp: number) => [{ station: "08MH001", name: "Chilliwack R", label, level: true, ramp, minz }];
 
   it("Now is the station's reading", () => {
     expect([at(0), at(0, "level")]).toEqual([dot("6 in 10 days higher", 40), dot("7 in 10 days lower", 70)]);
@@ -100,7 +100,7 @@ describe("gaugeGeoJSON at a horizon", () => {
   });
 
   it("Change is the expected change, on the change scale, said as a ratio to today", () => {
-    expect(at("change")).toEqual([{ station: "08MH001", name: "Chilliwack R", label: "2× today",
+    expect(at("change")).toEqual([{ station: "08MH001", name: "Chilliwack R", label: "2× today", level: true,
                                     ramp: expect.closeTo(269.15, 6), minz }]);
     expect(at("change", "level")).toBeNull();          // Change is flow only
   });

@@ -35,6 +35,9 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
 5. Phone checks on the staging release, owed by T1332 stage C: large text, the runs table with a fish open, native
    clustering and the dashed reach line, the phone's map lock (centre held, plus the zoom floor) and the cluster tap.
 
+## 0.11.0 app fixes in the same batch APK (owner 2026-11-30, "Safety + polish")
+Not data: app changes for the batch build. Safety: T1344 (see-the-rules link out), T1321 (closed: leave the colours), T1350 (closed: old-build noise). Polish: T1342 (open), T1347, T1349, T1305, T1311, T1313, T1314, T1323. Each ticket names its PR.
+
 ## Owner
 - [x] 2026-11-30 — One staging release with both, or water facts first? → "A: one release, both" (2026-11-30).
 - [x] 2026-11-30 — (asked by the coordinator chat, 22:50) Cut right after T1296 #463, or wait for the rest of T1296? → "Hold for everything" (2026-11-30). Read: the release waits for #463 AND the T218 hand-digitised bands, the lake fixes (Tacheeda/Yellowhead, the `digitised.py` raise, Tzenzaicut, Marie, Khtada) and the 0.5 m shallow-lake look (pictures to him first); T1296 says when all of it is on main.

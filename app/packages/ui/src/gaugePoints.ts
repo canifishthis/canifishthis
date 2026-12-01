@@ -12,7 +12,7 @@
  */
 import { changeDotLabel, changeRatio, daysShort, figureIn, readingIn, shownParameter,
          zoomForMagnitude } from "@app/core";
-import { otherOnly, reading, type GaugeFeed, type Horizon, type Parameter } from "@app/data";
+import { otherOnly, reading, reportsLevel, type GaugeFeed, type Horizon, type Parameter } from "@app/data";
 import { toRamp } from "./routeColour";
 
 export interface GaugePoint {
@@ -107,7 +107,7 @@ export function gaugeGeoJSON(points: readonly GaugePoint[], index: Index,
         geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
         // (T636, owner 2026-11-11) NO WORDS ON THE MAP: the dot's ring says it (`gauge-dot`), the legend names the ring
         // once; the row and the pin keep their words (`OTHER_QUANTITY_WORDS`)
-        properties: { station: p.station, name: p.name, ramp: null, muted: true, only: muted,
+        properties: { station: p.station, name: p.name, ramp: null, muted: true, only: muted, level: quantity !== "temperature" && reportsLevel(row),
                       minz: zoomForMagnitude(p.mag ?? null) },
       });
       continue;
@@ -129,7 +129,7 @@ export function gaugeGeoJSON(points: readonly GaugePoint[], index: Index,
       // four zooms earlier. Stamping the number here keeps the style's filter to a single
       // comparison, and keeps the ladder itself in ONE place (`@app/core/ladder`) that a
       // test holds equal to the pipeline's.
-      properties: { station: p.station, name: p.name, label,
+      properties: { station: p.station, name: p.name, label, level: quantity !== "temperature" && reportsLevel(row),
                     // The value the DOT is painted with, in the standing channel's units (`toRamp`: a
                     // percentile x 100, or Change's own 200-300 domain) — the river's own scale, so a dot
                     // and the river under it cannot be coloured differently.

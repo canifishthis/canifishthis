@@ -27,7 +27,7 @@ describe("the browse map's dot for a station silent in the asked quantity", () =
   it("under Flow: Mission keeps its dot, muted, with NO words on the map (T636: its ring says it); Hansard is coloured", () => {
     const p = props("flow");
     expect(p.map((x) => x.station)).toEqual(["08KA004", "08MH024"]);
-    expect(p[1]).toEqual({ station: "08MH024", name: "Fraser R at Mission", ramp: null, muted: true, only: "level", minz: expect.any(Number) });
+    expect(p[1]).toEqual({ station: "08MH024", name: "Fraser R at Mission", ramp: null, muted: true, only: "level", level: true, minz: expect.any(Number) });
     expect(p[1]).not.toHaveProperty("label");
     expect(p[0]).toMatchObject({ station: "08KA004", label: "7 in 10 days higher", ramp: 27 });
     expect(p[0]).not.toHaveProperty("muted");
@@ -39,10 +39,22 @@ describe("the browse map's dot for a station silent in the asked quantity", () =
     expect(p.some((x) => x.muted)).toBe(false);
   });
 
-  it("a flow-only station is muted under Level the same way: no label, ringed", () => {
+  it("a flow-only station is muted under Level the same way: no label, and NO ring (T1313: the ring is 'reports level')", () => {
     const g = JSON.parse(gaugeGeoJSON([pts[1]!], { fetchedAt: "t", stations: { "08KA004": { percentile: 0.27, parameter: "discharge", discharge: 0.27 } } } as never, "level", 0)!);
-    expect(g.features[0].properties).toMatchObject({ muted: true, only: "discharge", ramp: null });
+    expect(g.features[0].properties).toMatchObject({ muted: true, only: "discharge", ramp: null, level: false });
     expect(g.features[0].properties).not.toHaveProperty("label");
+  });
+
+  it("(T1313) the ring follows ONE fact, in Flow and in Level alike: level == the station reports level", () => {
+    for (const q of ["flow", "level"] as const)
+      expect(props(q).map((x) => [x.station, x.level])).toEqual([["08KA004", true], ["08MH024", true]]);   // both-kinds and level-only: ringed
+    const flowOnly = JSON.parse(gaugeGeoJSON([pts[1]!], { fetchedAt: "t", stations: { "08KA004": { percentile: 0.27, parameter: "discharge", discharge: 0.27 } } } as never, "flow", 0)!);
+    expect(flowOnly.features[0].properties.level).toBe(false);                                                // flow-only: never
+  });
+
+  it("(T1313) under Temperature no dot is ringed: the ring means level, and its key is not drawn there", () => {
+    const g = JSON.parse(gaugeGeoJSON([pts[1]!], { fetchedAt: "t", stations: { "08KA004": { percentile: 0.27, parameter: "discharge", discharge: 0.27, level: 0.3, temperatureC: 9 } } } as never, "temperature" as never, 0)!);
+    expect(g.features[0].properties.level).toBe(false);
   });
 
   it("a day ahead stays without a dot where no run reaches it (the river has no colour there either)", () => {

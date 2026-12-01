@@ -33,8 +33,7 @@ const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[
 
 /** Every horizontal spacing a view may set, and what it is. Keyed `file: prop: value`, in file order. */
 const LISTED: Record<string, string> = {
-  "water/WaterMapView.tsx: right: 10": "the ⤢ Whole river / lake button's place over the canvas (an overlay)",
-  "water/WaterMapView.tsx: paddingHorizontal: 12": "the ⤢ button's inside",
+  "water/WaterMapView.tsx: right: 10": "the whole-water icon button's place over the canvas (an overlay)",
   "water/WaterMapView.tsx: paddingHorizontal: SPACE.s2": "a ▼ / ▲ step button's inside",
   "water/WaterMapView.tsx: left: 10": "the mark pop / chooser card's place over the canvas (an overlay)",
   "water/WaterMapView.tsx: right: 10#2": "the mark pop / chooser card's place over the canvas (an overlay)",

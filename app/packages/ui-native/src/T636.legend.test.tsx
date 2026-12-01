@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, render, screen } from "@testing-library/react";
-import { forecastRowVM, OTHER_QUANTITY_WORDS, type GroupForecastDay } from "@app/core";
+import { forecastRowVM, LEVEL_RING_KEY, type GroupForecastDay } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { LayoutWidthContext } from "@app/ui";
 import { ConditionsFoot } from "./shell/ConditionsFoot";
@@ -27,19 +27,27 @@ const foot = (flowParam: string, gauges: boolean) => render(
   <LayoutWidthContext.Provider value={390}><ConditionsFoot col={col(flowParam, gauges)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
 
 describe("the Conditions foot names the ring once (T636), in its key line (T1283)", () => {
-  it("under Flow: 'Gauge reports level only', in the key slot, the swatch a grey dot in the ring's colour", () => {
+  it("under Flow: 'Ring: gauge reports level', in the key slot, the swatch a grey dot in the ring's colour", () => {
     foot("discharge", true);
     const note = screen.getByTestId("gauge-only-key");
-    expect(note.textContent).toBe(OTHER_QUANTITY_WORDS.level.key);
+    expect(note.textContent).toBe(LEVEL_RING_KEY);
     expect(screen.getByTestId("forecast-pale-slot").contains(note)).toBe(true);
     const { fill, ring } = gaugeOnlyColours("light");
     const st = getComputedStyle(screen.getByTestId("legend-ring"));
     expect([st.backgroundColor, st.borderTopColor].map((c) => c.replace(/\s/g, "")))
       .toEqual([fill, ring].map((h) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",")})`));
   });
-  it("under Level: 'Gauge reports flow only'", () => {
+  it("under Level: the same line (T1313: the ring is 'reports level', whatever is shown)", () => {
     foot("level", true);
-    expect(screen.getByTestId("gauge-only-key").textContent).toBe(OTHER_QUANTITY_WORDS.discharge.key);
+    expect(screen.getByTestId("gauge-only-key").textContent).toBe(LEVEL_RING_KEY);
+  });
+  it("(T1311) the forecast row says 'Tap a day' once, in the key slot, whether or not the ring's note is there", () => {
+    foot("discharge", true);
+    expect(screen.getByTestId("forecast-tap-hint").textContent).toBe("Tap a day");
+    expect(screen.getByTestId("forecast-pale-slot").contains(screen.getByTestId("forecast-tap-hint"))).toBe(true);
+    cleanup();
+    foot("discharge", false);
+    expect(screen.getAllByTestId("forecast-tap-hint")).toHaveLength(1);
   });
   it("not while the gauge dots are off, and not under Temperature", () => {
     foot("discharge", false);
