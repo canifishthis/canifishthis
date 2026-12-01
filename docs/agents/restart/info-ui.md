@@ -39,8 +39,8 @@ pick "C: web pictures now, device later"), `facts/` (the sidecar), and the pictu
    "out of date". Make one into the scratch folder (never the shared `data/generated/runtiming`), or say plainly it cannot be
    shown yet. Update the pictures artifact (same URL) and send the owner one question with it (AskUserQuestion).
 2. `scripts/before_pr.sh --title "feat(T1332): the Info tab: answer tiles, fish, runs table, river map cards, access marks"`.
-   Owner 2026-11-30: at most TWO heavy jobs on the machine, and before_pr is two. Ask `scripts/heavy.sh --status` and the
-   other chats (ListAgents); start only when no other heavy job runs.
+   QUEUED 2026-11-30 17:05 from the old chat (owner: ahead of the saved-spots gate); its end line is in
+   `data/generated/t1332-scratch-release/before_pr.log`. Read it; rerun only after a change of substance.
 3. Push, the PR (body: what shipped, the owner picks, the access.py note, the phone checks owed), `gh pr merge --merge --auto`.
 4. After the merge: the T1332 row and STATUS; delete this page; remove `wt-T1332-map` and `wt-T1332-access` once they hold no
    unmerged work (they contain `.venv` and other symlinks: remove the worktree, never what a link points to).
