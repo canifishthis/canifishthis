@@ -16,6 +16,8 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
 - ~~T1333's pins for the water-facts inputs~~: on main, #495 (5175a13fc, 2026-12-01).
 - T1340 (#509, the water-facts matching fixes) and T1354 (possibly-private launches, park camping; its sidecar format
   is 3): both change the water-facts file the release ships.
+- T1357 (owner 2026-12-01, T1191 option A): Python writes each part's access tags into the release's access file;
+  the release waits for it. The T1191 chat (-40) builds it and messages on its merge.
 
 ## What the release must do (the bathy chat's list, 2026-11-30)
 - Rebuild the placed depth set (`pipeline.bathymetry.placed_contours`; depth_bands VERSION is bumped) and the tiles: depth
