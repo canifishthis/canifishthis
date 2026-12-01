@@ -1,7 +1,7 @@
 /** (T235 / T236) the licences list and the legal lines, pinned as finished strings (AGENTS 33). */
 import { describe, expect, it } from "vitest";
 import { asOfLine, FIRST_RUN_VERSION, firstRunAccepted, LEGAL_WORDS, regsAsOfDay } from "./legal";
-import { LICENCE_ROWS, LICENCES, licencesVM, ODBL_FILES, REPO_BLOB } from "./licences";
+import { LICENCE_ROWS, LICENCES, licencesVM, REPO_BLOB } from "./licences";
 import { MAP_CREDITS } from "./sources";
 import { MENU_WORDS } from "./words";
 
@@ -112,7 +112,14 @@ describe("Sources and licences (T235)", () => {
   });
   it("(owner 2026-10-28) links the ODbL files on GitHub, and credits OpenStreetMap for the no-access land", () => {
     const osm = licencesVM().rows.find((r) => r.k === "osm")!;
-    expect(osm.files).toBe(ODBL_FILES);
+    // (T1333) the files are the registry's, composed from the OSM sources the row credits: the whole list, labelled
+    expect(osm.files.map((f) => `${f.label} ${f.url.slice(REPO_BLOB.length + 1)}`)).toEqual([
+      "LICENSE-ODbL.md (which files and entries) data/LICENSE-ODbL.md", "bc_places.json data/source/bc_places.json",
+      "osm_streams.geojson data/source/municipal/osm_streams.geojson",
+      "added_streams.json data/curated/waters/added_streams.json",
+      "added_lakes.geojson data/curated/waters/added_lakes.geojson",
+      "found_names.json data/curated/waters/found_names.json", "cuts.json data/curated/waters/cuts.json",
+      "fetch_data.py (how the layers are built) data/fetch_data.py"]);
     // (T667) WHICH repo files the list links is checked in tools/legal-files.test.ts (core reads no repo file)
     // (T995) on the trunk: the whole link, not a prefix (AGENTS 33)
     expect(REPO_BLOB).toBe("https://github.com/canifishthis/canifishthis/blob/main");
@@ -120,5 +127,35 @@ describe("Sources and licences (T235)", () => {
     expect([land.licence, land.wording]).toEqual(["odbl", "© OpenStreetMap contributors"]);
     expect(land.shows).toContain("Malcolm Knapp");
     expect(licencesVM().rows.find((r) => r.k === "access")!.shows).not.toMatch(/no-access/);
+  });
+  it("(T1333) the rows are the one source registry's, each row's words composed from the datasets it credits", () => {
+    const row = (k: string) => licencesVM().rows.find((x) => x.k === k)!;
+    // (owner 2026-11-30: "access only is acceptable risk") the lake depth vector charts are OGL-BC, no permission record
+    const d = row("depth");
+    expect([d.name, d.from, d.shows, d.licenceLabel, d.licenceUrl, d.wording, d.url, d.also]).toEqual([
+      "Lake depth maps (vector)", "Province of British Columbia",
+      "Depth lines, and their numbers in metres, on the lakes that have a chart; which lakes have a survey chart; and a "
+        + "lake's depths from its chart.",
+      "Open Government Licence – British Columbia",
+      "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc",
+      "Contains information licensed under the Open Government Licence – British Columbia.",
+      "https://catalogue.data.gov.bc.ca", []]);
+    // (T1332) OpenStreetMap credits the access points (launches, marinas, docks); Rec Sites its places on the map
+    expect(row("osm").shows).toBe("The basemap (roads, towns, land); the towns search finds; a side channel the Atlas "
+      + "does not have (Northrop Channel); boat launches, marinas and docks; five lake and pond outlines; some local water "
+      + "names; and the position of some bridges, dams and falls that mark where a regulation starts or ends. Offered "
+      + "under the ODbL in the app's public repository.");
+    expect(row("recsites").shows).toBe("Launches, roads in, campsites and docks at a water, and the recreation sites on "
+      + "the map.");
+    // a row spanning a further licence names it, linked, with its words unless the row's own words hold them
+    expect(row("dfo").also).toEqual([{ licenceLabel: "Open Government Licence – Canada",
+      licenceUrl: "https://open.canada.ca/en/open-government-licence-canada",
+      wording: "Contains information licensed under the Open Government Licence – Canada." }]);
+    expect(row("runs").also).toEqual([{ licenceLabel: "Open Government Licence – Canada",
+      licenceUrl: "https://open.canada.ca/en/open-government-licence-canada", wording: null }]);
+    expect(row("stocking").also).toEqual([]);
+    // the licence is named by its text; the ODbL's words link to OpenStreetMap's copyright page (the map's credits)
+    expect([row("osm").licenceLabel, row("osm").licenceUrl]).toEqual(["Open Database License (ODbL) 1.0",
+      "https://opendatacommons.org/licenses/odbl/1-0/"]);
   });
 });
