@@ -1,8 +1,8 @@
 {
-  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
   "_licence": {
     "spdx": "OGL-Canada-2.0",
-    "attribution": "Contains information licensed under the Open Government Licence - Canada.",
+    "attribution": "Contains information licensed under the Open Government Licence – Canada.",
     "url": "https://open.canada.ca/en/open-government-licence-canada",
     "publisher": "Fisheries and Oceans Canada",
     "source": "https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",

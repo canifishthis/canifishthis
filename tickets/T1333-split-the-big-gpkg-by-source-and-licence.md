@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — steps 0-2c merged (#458, #461, #465, #470, #472); 2d #473 (the water facts read the layout too) and step 4 pins #475 queued; next 3a
+Status: IN PROGRESS — steps 0-2d, 3a (#490), 4 and the water-facts pins (#495) merged; next the fresh-clone proof, 3b
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971 | step 2d + 4 pins in the queue; then 3a one source registry, 3b the TS emitter, the fresh-clone proof, 5 removal, 6 the refetch (T1336 split off) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8 | facts inputs in the layout and pinned (#495); left: 3b the TS emitter, the fresh-clone proof, 5 removal (with the facts' four old names), 6 the refetch (T1336 split off) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
@@ -31,6 +31,9 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
 4. Pins: upload each file, pin it; `scripts/bootstrap.sh` fetches them all; a fresh clone builds (T1172's proof).
 5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`), the four dead layers' code paths
    (`AREA_LAYERS` `osm_admin_boundaries`, the dead DATASETS entries) and the old file; the orphan-file guard goes in.
+   The guard also ties `pins.json` to the files (no test does today: the pins review's five pin mutations survived):
+   every FILE dataset is in git or pinned, each pin's `layer_dates` equals its sidecar and its url is its sha's
+   (`bc.pmtiles` and `hydat.sqlite3` break the last two today), no hashing.
 6. The clean fresh state: refetch every source from upstream (new days in each source.json, new pins). This is a data
    change, not a refactor: a side build, the binding diff against live (AGENTS 63) and the release's `--accept-diff`
    list go to the owner before it ships.
@@ -60,3 +63,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
 - [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
 - [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)
+- [x] 2026-11-30 — The water-facts inputs have no pins (a fresh clone stops at `facts`). → "this chat can pin them", "make sure it has proper format too" (2026-11-30): moved into the layout, then pinned
+- [x] 2026-11-30 — Credit words. → "we should have credits all combine and generate the credits page from the licenses under rthe hood so they never diverge" (2026-11-30): each dataset says what it shows; a credit row is composed from its datasets
+- [x] 2026-11-30 — The lake depth vector charts' licence. → "fopr license change the vector charts from written permission to access only is acceptable risk and we assume nder simialr ogl bcbc data catalogue" (2026-11-30): OGL-BC, as the other Access Only layers
+- [x] 2026-11-30 — The fresh-clone proof becomes the new main checkout? → "Planned cutover later" (2026-11-30): keep `~/dev/personal/fresh-T1333` current; after step 5 and the 0.11.0 data release, with no chat in flight, carry over only what `docs/repo-move/OUTSIDE-GIT.md` needs, swap it in at the same path, re-add worktrees

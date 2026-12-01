@@ -87,13 +87,13 @@ def test_the_build_stamps_the_source_into_the_shipped_metadata():
 def test_the_build_refuses_a_source_its_sidecar_does_not_describe(tmp_path, monkeypatch):
     src = tmp_path / "bc.pmtiles"
     src.write_bytes(b"x" * 10)
-    with pytest.raises(SystemExit, match="no bc.pmtiles.source.json"):
+    with pytest.raises(SystemExit, match="no bc.source.json"):
         S.check(src)
-    S.sidecar_of(src).write_text(json.dumps({"bytes": 10, "sha256": "0" * 64}))
+    S.sidecar_of(src).write_text(json.dumps({"layers": {}, "upstream": {"bytes": 10, "sha256": "0" * 64}}))
     with pytest.raises(SystemExit, match="not the file its sidecar describes"):
         S.check(src)
     from pipeline.deliver.tiles.version import sha256_file
-    S.sidecar_of(src).write_text(json.dumps({"bytes": 10, "sha256": sha256_file(src)}))
+    S.sidecar_of(src).write_text(json.dumps({"layers": {}, "upstream": {"bytes": 10, "sha256": sha256_file(src)}}))
     assert S.check(src)["bytes"] == 10
 
 

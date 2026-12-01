@@ -1,7 +1,13 @@
-"""THE UPSTREAM DAY OF EACH FETCHED LAYER (T561 item 1): a small sidecar beside a fetched GeoPackage,
-`<stem>.source.json` (`data/source/bc_fisheries_data.source.json`, in git), written by `data/fetch_data.py` as it fetches.
+"""THE UPSTREAM DAY OF EACH SOURCE FILE (T561 item 1), and its licence (T1333): ONE SIDECAR SHAPE beside every file
+under `data/source/` that a `pipeline.common.sources` dataset names, `<stem>.source.json` (in git), written by
+`data/fetch_data.py` as it fetches (a file saved by hand: by the tool that saved it).
 
-    {"_about": "…", "layers": {"streams": {"date": "2024-03-26", "basis": "…", "rows": 4945123}, …}}
+    {"_about": "…", "_licence": {…}, "layers": {"streams": {"date": "2024-03-26", "basis": "…", "rows": 4945123}, …},
+     "upstream": {…}}
+
+A GeoPackage records each layer; any other file (a JSON, a CSV, a sqlite, a pmtiles, a folder) one entry under its own
+name (`entry`). `_licence` is the file's record (`sources.record`). `upstream` (optional) is what the tool that wrote
+the file keeps of where its bytes came from (the basemap's build and sha256, a page's fetch); `record` keeps it.
 
 `date` is the day the SOURCE's bytes are from — the FWA publication (the object store's `s3b-last-modified`), the
 OpenStreetMap base an Overpass answer states (`osm3s.timestamp_osm_base`), the fetch day for a live WFS service — never
@@ -19,17 +25,45 @@ import re
 from pathlib import Path
 from typing import Dict, Optional
 
-ABOUT = ("T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). "
-         "Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest "
-         "sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.")
+ABOUT = ("T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one "
+         "entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool "
+         "that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied "
+         "into data/source/pins.json by pipeline.tools.source_pins pin.")
 
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def sidecar(gpkg) -> Path:
-    """`bc_fisheries_data.gpkg` -> `bc_fisheries_data.source.json` beside it."""
+    """`bc_fisheries_data.gpkg` -> `bc_fisheries_data.source.json` beside it (a folder `runtiming/` ->
+    `runtiming.source.json`)."""
     g = Path(gpkg)
     return g.with_name(g.stem + ".source.json")
+
+
+def entry(path) -> str:
+    """The one entry a plain file (not a GeoPackage) records: its name up to the first dot (`bc_places.json` ->
+    `bc_places`, `thermalscapes.gdb.zip` -> `thermalscapes`, `runtiming/` -> `runtiming`)."""
+    return Path(path).name.split(".")[0]
+
+
+def _doc(path) -> dict:
+    p = sidecar(path)
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+
+
+def _write(path, doc: dict) -> None:
+    """The sidecar, in its one key order (`_about`, `_licence`, `layers`, `upstream`), atomically."""
+    p = sidecar(path)
+    order = {k: i for i, k in enumerate(("_about", "_licence", "layers", "upstream"))}
+    out = {k: doc[k] for k in sorted(doc, key=lambda k: (order.get(k, len(order)), k))}
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def upstream(path) -> Optional[dict]:
+    """(T1333) What the tool that wrote the file keeps of where it came from (`upstream`), or None."""
+    return _doc(path).get("upstream")
 
 
 def read(gpkg) -> Optional[Dict[str, dict]]:
@@ -52,13 +86,10 @@ def read(gpkg) -> Optional[Dict[str, dict]]:
 def record_licence(path, licence: dict) -> None:
     """(T1333) Write the `_licence` record of a fetched file that holds no dated layer (a JSON, a CSV, a folder): its
     sidecar keeps every other key it had (its layers, its `_about`), rewritten atomically."""
-    p = sidecar(path)
     layers = read(path) or {}                       # refuses a sidecar of another shape, naming it
-    doc = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"_about": ABOUT}
+    doc = _doc(path) or {"_about": ABOUT}
     doc.update({"_licence": licence, "layers": dict(sorted(layers.items()))})
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    _write(path, doc)
 
 
 def read_licence(gpkg) -> Optional[dict]:
@@ -78,21 +109,21 @@ def day(gpkg, layer: str) -> Optional[str]:
 
 
 def record(gpkg, layer: str, date: str, basis: str, rows: Optional[int] = None,
-           licence: Optional[dict] = None) -> None:
+           licence: Optional[dict] = None, upstream: Optional[dict] = None) -> None:
     """Record (replace) one layer's upstream day (and its row count); the file is rewritten whole, sorted, atomically.
-    `licence` (T1333): the file's `_licence` record (`pipeline.common.licence.source_licence`), replacing any before."""
+    `licence` (T1333): the file's `_licence` record (`pipeline.common.sources.record`), replacing any before;
+    `upstream`: the writer's own provenance, replacing any before (absent: the one held is kept)."""
     if not _DATE.match(date or ""):
         raise ValueError(f"source dates: {layer}: {date!r} is not YYYY-MM-DD")
     if not basis:
         raise ValueError(f"source dates: {layer}: a date needs its basis")
     layers = dict(read(gpkg) or {})
     layers[layer] = {"date": date, "basis": basis, **({} if rows is None else {"rows": int(rows)})}
-    p = sidecar(gpkg)
-    held = licence if licence is not None else read_licence(gpkg)
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps({"_about": ABOUT, **({} if held is None else {"_licence": held}),
-                               "layers": dict(sorted(layers.items()))}, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    doc = _doc(gpkg)
+    held = licence if licence is not None else doc.get("_licence")
+    kept = upstream if upstream is not None else doc.get("upstream")
+    _write(gpkg, {"_about": ABOUT, **({} if held is None else {"_licence": held}),
+                  "layers": dict(sorted(layers.items())), **({} if kept is None else {"upstream": kept})})
 
 
 #: (T561 item 3) a layer may lose at most this share of its rows between two pins without `--accept-drop`
