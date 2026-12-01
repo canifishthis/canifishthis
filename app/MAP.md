@@ -65,7 +65,7 @@ than what is served is told so (`apps/mobile/src/replaced.web.ts`, ui `replaced.
 `check:fast` runs every static gate (`scripts/fast-fail.sh` runs it too); CI (`app-ci.yml`) splits it into `gates`,
 `vitest` (4 shards, `tools/vitest-shards.mjs`) and the web and native `bundles`. In order: tickets, anchors, changelog,
 boundaries, platform, style, colours, spinner / coho / adipose / splash (generated art current), the Python-emitted files
-(`gauge-policy`, `fish`, `calendar`, `answers`, `pack`, `app-reads`, `feed-formats`: each `--check`s a generated file
+(`gauge-policy`, `fish`, `calendar`, `answers`, `pack`, `water-facts`, `sources`, `app-reads`, `feed-formats`: each `--check`s a generated file
 against `pipeline/`), deps, knip, typecheck (`tsc -b`), typecheck:worker, typecheck:seo, promises, no-render-throw, inventories.
 - `pnpm anchors` fails a test that types a section number, release id or digest, or reads `data/` past the helpers
   (`liveRelease`, `namedRelease`, `repoData`, `openRegsFixture*`); the Python twin is `pipeline/tests/anchors.py`.

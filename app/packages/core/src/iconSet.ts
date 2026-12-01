@@ -6,11 +6,14 @@
  * Data sources page shows `ICON_CREDIT` (`sourcesVM().icons`), and `app/LICENSES/lucide.txt` holds the full licence.
  * Bump `version` only together with re-copying the paths from that release.
  */
+import { CREDITS } from "./sources.generated";
+
 export const ICON_SET = {
   name: "Lucide",
   version: "0.460.0",
   licence: "ISC",
-  url: "https://lucide.dev",
+  /** (T1333) the icons credit row's page, from the one source registry */
+  url: CREDITS.icons.url,
   /** The licence's copyright lines, verbatim (lucide-static@0.460.0 LICENSE). */
   copyright: "Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). "
     + "All other copyright (c) for Lucide are held by Lucide Contributors 2022.",

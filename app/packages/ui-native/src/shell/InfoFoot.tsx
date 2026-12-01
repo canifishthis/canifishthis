@@ -115,7 +115,7 @@ export function RunsLegend({ col, palette, theme, fishImages }: { col: MapColour
 /**
  * (T1189 lane ii) THE INFO MAP'S DEPTH FOOT: the Depth colouring's key (the Layers sheet's, in the strip's few words: lines drawn, a chart
  * with no lines only where the release has one, none) and the depth lines' own entries (they draw with it). (T1288, owner: "© only")
- * The credit is the map's own © list's (`MAP_KEY.depthCredit`, shown while depth is drawn), not a second line here.
+ * The credit is the map's own © list's (@app/map credits.ts "Lake depth", shown while depth is drawn), not a second line here.
  */
 export function DepthKey({ col, palette, phone, theme, measure }: { col: MapColouring; palette: Palette; phone: boolean; theme: string;
                                                                      /** (T1301 A) the copy drawn nowhere to measure the key: the entries it owns carry no test id of the real key's */
