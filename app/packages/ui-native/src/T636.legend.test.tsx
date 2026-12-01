@@ -41,6 +41,14 @@ describe("the Conditions foot names the ring once (T636), in its key line (T1283
     foot("level", true);
     expect(screen.getByTestId("gauge-only-key").textContent).toBe(LEVEL_RING_KEY);
   });
+  it("(T1311) the forecast row says 'Tap a day' once, in the key slot, whether or not the ring's note is there", () => {
+    foot("discharge", true);
+    expect(screen.getByTestId("forecast-tap-hint").textContent).toBe("Tap a day");
+    expect(screen.getByTestId("forecast-pale-slot").contains(screen.getByTestId("forecast-tap-hint"))).toBe(true);
+    cleanup();
+    foot("discharge", false);
+    expect(screen.getAllByTestId("forecast-tap-hint")).toHaveLength(1);
+  });
   it("not while the gauge dots are off, and not under Temperature", () => {
     foot("discharge", false);
     expect(screen.queryByTestId("gauge-only-key")).toBeNull();

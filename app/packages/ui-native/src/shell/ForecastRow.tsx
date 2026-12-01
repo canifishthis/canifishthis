@@ -119,7 +119,7 @@ function ChangeCell({ change, palette, onPick, testID, width }: {
 }
 
 /** the key, in words, low to high; the pale line when some day is pale */
-function Key({ vm, palette, gaugeNote }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null }) {
+function Key({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean }) {
   return (
     <View style={{ gap: 4 }}>
       <View testID="forecast-key" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 }}>
@@ -134,6 +134,9 @@ function Key({ vm, palette, gaugeNote }: { vm: ForecastRowVM; palette: Palette; 
           there whether or not either shows: the row keeps one height while the map moves */}
       <View testID="forecast-pale-slot" style={{ minHeight: KEY_SLOT_H, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
                                                  alignItems: "center", columnGap: 12, rowGap: 0 }}>
+        {tapHint && (
+          <Text testID="forecast-tap-hint" style={{ ...TYPE.caption, color: palette.sub }}>{BASIN_DAYS_WORDS.tapDay}</Text>
+        )}
         {vm.paleKey !== null && (
           <View testID="forecast-pale-key" style={{ minHeight: 20, flexDirection: "row", alignItems: "center", gap: 4 }}>
             <BandSwatch palette={palette} band="normal" pale />
@@ -196,7 +199,7 @@ export function ForecastRow({ state, palette, theme, onPick, gaugeNote = null, t
           )}
         </ScrollView>
       )}
-      {!vm.offline && <Key vm={vm} palette={palette} gaugeNote={gaugeNote} />}
+      {!vm.offline && <Key vm={vm} palette={palette} gaugeNote={gaugeNote} tapHint={tiles.length > 0} />}
     </View>
   );
 }
