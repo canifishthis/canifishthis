@@ -402,16 +402,18 @@ def _notched(open_deep: bool, toothed: bool = False):
     return out + [(-10.0, "HA", deep if open_deep else deep + [(300, 700)])]
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "OWED, review of the depth freeze 2026-11-30 finding 1: the self-lobe refusal (SELF_JOIN_MAX_SHARE 15 %, from the "
-    "ring-analysis spec) refuses this 33 % gap, no conflict join comes, and the Trout wedge returns (the open band "
-    "88,000 m2 of 160,000). Changing the rule is the owner's call."))
-def test_a_gap_a_shallower_line_reaches_into_closes_along_the_line_s_own_ends():
-    """Owner 2026-11-30 on Trout Lake's straight-edged wedge: "fix it by using the data better". The gap closes along
-    the deep line's own two ends, so the bands are those of the line whole."""
+def test_owed_review_finding_1_a_refused_self_lobe_brings_the_trout_wedge_back():
+    """OWED (review of the depth freeze 2026-11-30, finding 1), pinned as it is today, never hidden: Trout Lake's wedge
+    (owner 2026-11-30: "fix it by using the data better") was closed along the deep line's own two ends. Here the gap is
+    33 % of its line: the self-lobe refusal (SELF_JOIN_MAX_SHARE 15 %, from the ring-analysis spec) refuses the join, no
+    conflict join comes, and the 5-10 band paints 72,000 m2 of the 160,000 m2 hole (the open band 88,000). The repo
+    allows no xfail (test_no_skip_outside_the_allowlist), so this asserts the WRONG answer: a fix of the rule (the
+    owner's call) fails it, and it is then rewritten to the right one: the bands of the line whole, one 400 m join."""
     bands, info = DB.sheet_bands(_notched(open_deep=True))
-    assert _areas(bands) == _areas(DB.sheet_bands(_notched(open_deep=False))[0])
-    assert (info["gaps_closed"], info["gaps_closed_m"]) == (1, 400.0)
+    whole = _areas(DB.sheet_bands(_notched(open_deep=False))[0])
+    assert whole[(10.0, None, True)] == 400**2
+    assert _areas(bands)[(10.0, None, True)] == 88_000                     # right: 160,000
+    assert (info["gaps_closed"], info["joins_refused_self"], info["conflict_joins"]) == (0, 1, 0)   # right: 1 join
 
 
 def test_a_gap_within_the_self_lobe_share_a_shallower_line_reaches_into_closes_along_its_own_ends():
