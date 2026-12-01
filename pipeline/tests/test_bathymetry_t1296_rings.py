@@ -399,8 +399,8 @@ def test_a_small_part_is_measured_in_ground_square_metres(u):
 
 @pytest.mark.parametrize("u", (1.0,) + SCALES)
 def test_the_deepest_ring_is_kept_however_small(u):
-    """Owner 2026-11-30, "Always keep the deepest ring": a 5 m2 deepest ring (Hobson Lake 00293101's was 5.5 m2) is never
-    folded into the band round it by MIN_PART_M2: the lake's deepest stated water is drawn."""
+    """Owner 2026-11-30, "Always keep the deepest ring": a 5 m2 deepest ring (2.2 m across; Nicomen Lake 00158201's is
+    16.6 m2) is never folded into the band round it by MIN_PART_M2: the lake's deepest stated water is drawn."""
     side = 5 ** 0.5
     chart = lake((-10.0, "HA", ring(500, 500, 500 + side, 500 + side)))
     got, info = _bands_at(chart, u)
@@ -410,12 +410,33 @@ def test_the_deepest_ring_is_kept_however_small(u):
 
 def test_mutation_without_the_deepest_exemption_the_ring_is_lost_and_named(monkeypatch):
     real = DB._absorb_small
-    monkeypatch.setattr(DB, "_absorb_small", lambda bands, min_part, deepest=None: real(bands, min_part))
+    monkeypatch.setattr(DB, "_absorb_small", lambda bands, min_part, deepest=None, fold=None: real(bands, min_part,
+                                                                                                  fold=fold))
     side = 5 ** 0.5
     got, info = _bands_at(lake((-10.0, "HA", ring(500, 500, 500 + side, 500 + side))), 1.0)
     assert (10.0, None, True) not in got
     assert info["levels_not_drawn"] == [{"shallow": 10.0, "open": True, "why": "small_parts_moved", "lines": 1,
                                          "lines_m": 8.9, "closed_lines": 1}]
+
+
+@pytest.mark.parametrize("u", (1.0,) + SCALES)
+def test_a_deepest_band_no_part_of_which_is_a_metre_wide_is_named_not_drawn(u):
+    """Review of the fix lane, finding 1 (Hobson Lake 00293101: its 169 m band three slivers 7 to 13 cm wide, claimed
+    drawn): a deepest ring 60 m long and 0.5 m wide is drawn by no zoom. It is folded into the band round it and named
+    `hairline` in `levels_not_drawn`; one 1.2 m wide is kept."""
+    got, info = _bands_at(lake((-10.0, "HA", ring(500, 500, 560, 500.5))), u)
+    assert (10.0, None, True) not in got and (5.0, 10.0, False) in got
+    assert info["levels_not_drawn"] == [{"shallow": 10.0, "open": True, "why": "hairline", "lines": 1,
+                                         "lines_m": pytest.approx(121.0, abs=0.2), "closed_lines": 1}]
+    kept, kinfo = _bands_at(lake((-10.0, "HA", ring(500, 500, 560, 501.2))), u)
+    # (at 12.43 m per unit the vertices are keyed to 0.01 unit, 12 cm: the 1.2 m ring draws 67 m2)
+    assert kept[(10.0, None, True)] == pytest.approx(72.0, rel=0.1) and kinfo["levels_not_drawn"] == []
+
+
+def test_mutation_with_no_hairline_rule_the_sliver_is_claimed_drawn(monkeypatch):
+    monkeypatch.setattr(DB, "HAIRLINE_M", 0.0)
+    got, info = _bands_at(lake((-10.0, "HA", ring(500, 500, 560, 500.5))), 1.0)
+    assert (10.0, None, True) in got and info["levels_not_drawn"] == []
 
 
 def test_a_deepest_level_printed_only_as_an_open_stroke_is_named_in_the_summary_never_invented():

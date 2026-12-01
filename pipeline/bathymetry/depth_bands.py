@@ -62,8 +62,9 @@ import numpy as np
 #: 9 (review of lanes R and B, finding 1): `metres_per_unit` scales by the hull of the chart's DEPTH LINES, never of
 #: every arc (roads and streams placed through a warp far outside its fit put Champion Lake #3 at 0.43x its scale).
 #: 10 (owner 2026-11-30, "Always keep the deepest ring"): `_absorb_small` never folds a part of the open band away, and
-#: every level a chart prints with no band is named with the step that lost it (`levels_not_drawn`)
-VERSION = 10
+#: every level a chart prints with no band is named with the step that lost it (`levels_not_drawn`). 11 (review of the
+#: fix lane, finding 1): an open band no part of which is HAIRLINE_M wide is folded away and named `hairline`
+VERSION = 11
 #: (GROUND metres since VERSION 7; sheet units before) the widest gap between two free ends of one depth line that
 #: `gap_chords` closes (Trout Lake 00150501's 200 m line leaves 383 m where the chart printed its number). Ring analysis
 #: (owner 2026-11-30, "Build it") was measured with 500 PLACED metres; a sheet's placing scales 0.095 to 12.4 m per unit
@@ -139,7 +140,7 @@ THIN_REPORT_PCT = 5.0
 #: (ground m2; sheet units2 before VERSION 8) a band part smaller than this (MIN_PART_M2 / `unit_m`**2 sheet units2) is
 #: given to the neighbour band it shares the most edge with: the wedges a gap or a flat triangle leaves (about 14 m x
 #: 14 m; at z15 a few pixels). Never a part of the open band (VERSION 10, owner 2026-11-30: "Always keep the deepest
-#: ring"; 8 charts lost their deepest band to it, Hobson Lake's 5.5 m2 the smallest)
+#: ring"; 7 charts lost their deepest band to it, Nicomen Lake's 16.6 m2 the smallest)
 MIN_PART_M2 = 200.0
 #: (ground m; sheet units before VERSION 8) the coverage simplification (`shapely.coverage_simplify`) of a sheet's bands
 #: (SIMPLIFY_M / `unit_m` sheet units; again in placed metres after a warp): about one z15 pixel at B.C.'s latitude,
@@ -165,6 +166,7 @@ def policy() -> dict:
     return {"VERSION": VERSION, "DENSIFY_M": DENSIFY_M, "CONFORM_ROUNDS": CONFORM_ROUNDS,
             "MIN_TRIANGLE_M2": MIN_TRIANGLE_M2, "GAP_CLOSE_M": GAP_CLOSE_M, "LONE_VERTEX_M": LONE_VERTEX_M, "PLACE_SEGMENT_M": PLACE_SEGMENT_M, "THIN_GAP_M": THIN_GAP_M, "THIN_REPORT_PCT": THIN_REPORT_PCT,
             "EXPECTED_REFUSALS": [list(e) for e in EXPECTED_REFUSALS], "MIN_PART_M2": MIN_PART_M2, "SIMPLIFY_M": SIMPLIFY_M,
+            "HAIRLINE_M": HAIRLINE_M,
             "ROUND": ROUND, "REFUSE_OUTSIDE_PCT": REFUSE_OUTSIDE_PCT, "REFUSE_COVER_PCT": REFUSE_COVER_PCT,
             "REFUSE_UNDECIDED_PCT": REFUSE_UNDECIDED_PCT,
             "JOIN_MAX_TURN_DEG": JOIN_MAX_TURN_DEG, "END_DIRECTION_M": END_DIRECTION_M,
@@ -633,13 +635,13 @@ def _parts(g) -> List:
     return []
 
 
-def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2,
-                  deepest: Optional[int] = None) -> Tuple[Dict[int, object], int, float]:
-    """Every band part under `min_part` (MIN_PART_M2 in the bands' own units2) given to the neighbour band it shares the
-    most edge with (a part touching no other band stays). Never a part of band `deepest`, the open band inside the
-    chart's deepest line (owner 2026-11-30: "Always keep the deepest ring"; Hobson Lake's 5.5 m2 and Croteau's 61 m2 were
-    folded into the band round them and the lake's deepest stated water was not drawn). Returns (bands, parts moved,
-    their area)."""
+def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2, deepest: Optional[int] = None,
+                  fold: Optional[int] = None) -> Tuple[Dict[int, object], int, float]:
+    """Every band part under `min_part` (MIN_PART_M2 in the bands' own units2), and every part of band `fold`, given to
+    the neighbour band it shares the most edge with (a part touching no other band stays). Never a part of band
+    `deepest`, the open band inside the chart's deepest line (owner 2026-11-30: "Always keep the deepest ring"; Croteau's
+    61 m2 was folded into the band round it and the lake's deepest stated water was not drawn). Returns (bands, parts
+    moved, their area)."""
     import shapely
     from shapely.ops import unary_union
     parts = [(k, p) for k in sorted(bands) for p in _parts(bands[k])]
@@ -648,7 +650,7 @@ def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2,
     keep: Dict[int, list] = defaultdict(list)
     moved, moved_area = 0, 0.0
     for i, (k, p) in enumerate(parts):
-        if p.area >= min_part or k == deepest:
+        if k != fold and (p.area >= min_part or k == deepest):
             keep[k].append(p)
             continue
         best = None
@@ -667,6 +669,19 @@ def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2,
         moved_area += p.area
     out = {k: unary_union(v) for k, v in sorted(keep.items()) if v}
     return out, moved, moved_area
+
+
+#: (ground m) an open (deepest) band no part of which is this wide (a part survives an inward buffer of half of it) is
+#: drawn by no zoom: it is folded into the band round it and listed as not drawn (`levels_not_drawn`, why `hairline`).
+#: Hobson Lake 00293101's 169 m band was three slivers 7 to 13 cm wide; the next thinnest open band, Nicomen 00158201's,
+#: is 1.5 m wide and stays (review of the fix lane, finding 1)
+HAIRLINE_M = 1.0
+
+
+def _wider_than(part, width: float) -> bool:
+    """Whether some of `part` is wider than `width` (it survives an inward buffer of half of it)."""
+    import shapely
+    return not shapely.buffer(part, -width / 2).is_empty
 
 
 #: (T1296) (ground m; sheet units before VERSION 8) a vertex only ONE band has, lying within this (LONE_VERTEX_M /
@@ -963,6 +978,14 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
     tiny_before = sum(1 for g in bands.values() for p in _parts(g) if p.area < min_part)
     bands, moved, moved_area = _absorb_small(bands, min_part, deepest=deepest)
     lost.update({k: "small_parts_moved" for k in range(len(B) - 1) if k not in bands and k not in lost})
+    if deepest in bands and not any(_wider_than(p, HAIRLINE_M / unit_m) for p in _parts(bands[deepest])):
+        # (review of the fix lane, finding 1) an open band no part of which is HAIRLINE_M wide is drawn by no zoom
+        # (Hobson Lake 00293101: its 169 m level one open line, the band three slivers 7 to 13 cm wide): folded into the
+        # band round it and NAMED as not drawn, never claimed drawn
+        bands, m, a = _absorb_small(bands, 0.0, fold=deepest)
+        moved, moved_area = moved + m, moved_area + a
+        if deepest not in bands:
+            lost[deepest] = "hairline"
     ks = sorted(bands)
     simple = shapely.coverage_simplify(np.asarray([bands[k] for k in ks], dtype=object), SIMPLIFY_M / unit_m)
     bands = {k: g for k, g in zip(ks, simple) if not g.is_empty and g.area > 0}
