@@ -1,9 +1,9 @@
 # T1310 — The data update keeps downloading while the app is in the background
-Status: DONE 6904a8092, 882a9881e, ba9cb915e, f0101a4aa, 2308bdf0b
+Status: DONE 6904a8092, 882a9881e, ba9cb915e, f0101a4aa, 2308bdf0b, 6cd5ff30b
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1310 | The data update keeps downloading while the app is in the background | DONE | 6904a8092, 882a9881e, ba9cb915e, f0101a4aa, 2308bdf0b | — (iOS: shared code unit-tested only; iOS benched) |
+| T1310 | The data update keeps downloading while the app is in the background | DONE | 6904a8092, 882a9881e, ba9cb915e, f0101a4aa, 2308bdf0b, 6cd5ff30b | — (iOS: shared code unit-tested only; iOS benched) |
 
 Owner 2026-11-29, Play Internal build 45 (0.10.0, staging data): "the refresh data for 0.10 is not being downloaded in background when app is minimized. It should still download with system download."
 Not yet reproduced by an agent. Work: 1. find how the update's files are fetched today and why they stop when the app is minimized (JS fetch paused with the app, or a system download that is cancelled). 2. the update's files go through the system's background downloader (Android DownloadManager or WorkManager; iOS background URLSession), resume after a kill, and are verified (size, sha256) before the swap as today. 3. the progress shown on return is the real one; a failed download is said, never silent (W46).
