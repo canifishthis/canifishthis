@@ -108,7 +108,7 @@ function keyboardUp(ctx, name) {
  * (iOS; T1315) THE ADD PAGE from the Spots list to its step 2: Add (`spots-add`) → At my location (`add-mine`; the
  * location prompt allowed) → the map opened on the fix: taps round the pin until it says "Water picked: …" → Next
  * (`add-pick-use`) → step 2 (`add-name`). scenarios/spots.mjs `addAtMine`, in iOS points. The pin is the middle of the map,
- * which runs from under the safe area to 16 pt over the panel's heading.
+ * which runs from under the safe area to 16 pt over the panel's heading. Returns where the pin was taken from.
  */
 export async function addAtMineIos(ctx) {
   const d = ctx.device;
@@ -126,9 +126,13 @@ export async function addAtMineIos(ctx) {
   const head = ns.find((n) => /^(Tap the stream or lake your spot is on|Tap the exact place)$/.test(n.text || n.desc));
   // the map starts under the safe area (the app's root SafeAreaView pads every edge): its corner overlay sits 8 pt under
   // its top (MapScreen, no inset on this map); else the iPhone 17e's safe-area top, 62 pt
+  // (map-corner is a zero-height View on this map, so the tree may leave it out: the fixed 62 pt is then what runs, said)
   const corner = ns.find((n) => n.id === 'map-corner');
   const top = corner ? corner.box.y0 - 8 : 62;
-  const pin = [Math.round(W / 2), Math.round((top + (head ? head.box.y0 - 16 : H * 0.7)) / 2)];
+  const bottom = head ? head.box.y0 - 16 : Math.round(H * 0.7);
+  const pin = [Math.round(W / 2), Math.round((top + bottom) / 2)];
+  const from = `map top ${top} pt from ${corner ? 'map-corner' : "the iPhone 17e's safe-area top (a fixed 62 pt: no map-corner in the tree)"}, `
+    + `bottom ${bottom} pt from ${head ? 'the panel heading' : 'a 70 % guess (no panel heading)'}`;
   for (const [dx, dy] of [[0, 15], [0, 0], [0, 5], [0, -5], [0, 10], [0, -10], [12, 0], [-12, 0], [0, 25], [0, -25]]) {
     ctx.flow('ios-tap-at', { POINT: `${pin[0] + dx},${pin[1] + dy}` });
     await d.sleep(1500);
@@ -136,10 +140,10 @@ export async function addAtMineIos(ctx) {
       ctx.flow('tap-id', { ID: 'add-pick-use' });
       for (let i = 0; i < 8 && !d.hasId('add-name'); i++) await d.sleep(1000);
       if (!d.hasId('add-name')) throw new Error(`no step 2 after Next (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
-      return;
+      return `pin ${pin.join(',')}: ${from}`;
     }
   }
-  throw new Error(`no water picked round the pin at ${pin.join(',')} (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+  throw new Error(`no water picked round the pin at ${pin.join(',')} (${from}; saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
 }
 
 export const keyboardIos = {
@@ -234,7 +238,7 @@ export const keyboardIos = {
       d.geo(LAKE.lon, LAKE.lat);
       ctx.flow('tap-point', { POINT: TABS.spots });
       await d.sleep(1500);
-      await addAtMineIos(ctx);
+      const pinSaid = await addAtMineIos(ctx);
       const name = `kb probe ${Date.now().toString(36).slice(-4)}`;
       // the name field is empty (the water's name is only its placeholder)
       const t = await typeIn(ctx, 'spot-title', 'id:add-name', name, (n) => n.text === name);
@@ -282,9 +286,9 @@ export const keyboardIos = {
       }
       if (once !== 'saved') {
         if (d.hasId('add-page')) { try { must(ctx, 'kb-spot-save', '- hideKeyboard\n- tapOn: { id: "add-save" }\n'); } catch { /* said below */ } await d.sleep(2500); }
-        throw new Error(`${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save: ${once}`);
+        throw new Error(`${pinSaid}; ${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save: ${once}`);
       }
-      return `${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save: ${once}`;
+      return `${pinSaid}; ${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save: ${once}`;
     });
     await open("alert fields on a water's Conditions (Coquihalla River → Conditions → Alert me)", async () => {
       ctx.flow('search', { Q: 'Coquihalla River' });

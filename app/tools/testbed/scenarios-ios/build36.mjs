@@ -67,13 +67,13 @@ export const build36Ios = {
       await home(ctx);
       ctx.flow('tap-point', { POINT: TABS.spots });
       await d.sleep(1500);
-      await addAtMineIos(ctx);
+      const pinSaid = await addAtMineIos(ctx);
       ctx.flow('tap-id', { ID: 'add-next' });
       for (let i = 0; i < 6 && !d.hasId('add-hour'); i++) await d.sleep(1000);
       // keyed on the hour's own line: the block's heading is drawn upper-cased ("WHEN WERE YOU THERE?", spot/parts.tsx)
       if (!d.hasId('add-hour')) throw new Error(`no step 3 hour (add-hour) under "When were you there?" (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
       shot('T816-when');
-      return 'shot T816-when.png';
+      return `shot T816-when.png (${pinSaid})`;
     });
     await ctx.step('T816: the saved visit\'s weather (its page\'s summary card)', async () => {
       ctx.flow('tap-id', { ID: 'add-save' });

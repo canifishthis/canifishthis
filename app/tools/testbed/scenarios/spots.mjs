@@ -21,7 +21,8 @@ export const LAKE = { lon: -121.9870, lat: 49.0535 };
 const AT = process.env.SPOTS_AT ? (([lon, lat]) => ({ lon, lat }))(process.env.SPOTS_AT.split(',').map(Number)) : LAKE;           // Cultus Lake's middle: any tap near the pin picks the lake
 
 /** The lines "Gauges behind the estimate" (spot/Record.tsx) draws, one of them always unless the water has no gauge. */
-const GAUGE_LINES = ['spot-gauges-pending', 'spot-gauges-day', 'spot-gauges-flow', 'spot-observed'];
+/** (`gauges-fold`: the saved estimate's own gauge fold, DonorPanel, drawn whenever the record holds a panel) */
+const GAUGE_LINES = ['spot-gauges-pending', 'spot-gauges-day', 'spot-gauges-flow', 'spot-observed', 'gauges-fold'];
 
 /** Wait for a testID; when it never comes, the error carries the screen's first words (what the page said instead). */
 async function need(ctx, id, what, ms = 15_000) {
@@ -36,11 +37,16 @@ async function need(ctx, id, what, ms = 15_000) {
  * across it.
  */
 const PICK_OFFSETS = [[0, 40], [0, 0], [0, 12], [0, -12], [0, 24], [0, -24], [30, 0], [-30, 0], [0, 60], [0, -60]];
-/** The status bar's height in px, from the window's insets (`dumpsys window`); else 24 dp at the phone's density. */
-function statusBarPx(d, dp) {
+/** The status bar's height in px, from the window's insets (`dumpsys window`); null when it does not say. */
+function statusBarPx(d) {
   const m = /(?:type=statusBars|ITYPE_STATUS_BAR)[^\n]*?frame=\[-?\d+,-?\d+\]\[-?\d+,(\d+)\]/.exec(d.sh('dumpsys window'));
-  return m ? Number(m[1]) : Math.round(24 * dp);
+  return m ? Number(m[1]) : null;
 }
+/**
+ * Where the pin is, and `from`: what the map's top was taken from, said in the step's note and its error (never a silent
+ * guess). `map-corner` is a zero-height View on this map, so uiautomator usually leaves it out and the status bar's inset
+ * (`dumpsys window`) is what runs; the 24 dp guess only when neither answers.
+ */
 async function pinOnPick(d) {
   const ns = await look(d);
   const dp = Number(/(\d+)/.exec(d.sh('wm density'))?.[1] ?? 420) / 160;
@@ -48,10 +54,13 @@ async function pinOnPick(d) {
   const [W, H] = d.sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
   // the map's top: its corner overlay sits 8 dp under it (MapScreen, no inset on this map); else the status bar's foot
   const corner = find(ns, 'resource-id="map-corner"');
-  const mapTop = corner ? corner.box.y0 - Math.round(8 * dp) : statusBarPx(d, dp);
+  const bar = corner ? null : statusBarPx(d);
+  const mapTop = corner ? corner.box.y0 - Math.round(8 * dp) : bar ?? Math.round(24 * dp);
   // the panel's heading sits 16 dp under the panel's top edge (PickView's padding)
   const mapBottom = head ? head.box.y0 - Math.round(16 * dp) : Math.round(H * 0.7);
-  return { x: Math.round(W / 2), y: Math.round((mapTop + mapBottom) / 2) };
+  const from = `map top ${mapTop} px from ${corner ? 'map-corner' : bar !== null ? 'the status bar (dumpsys window)' : 'a 24 dp guess (no map-corner, no dumpsys inset)'}`
+    + `, bottom ${mapBottom} px from ${head ? 'the panel heading' : 'a 70 % guess (no panel heading)'}`;
+  return { x: Math.round(W / 2), y: Math.round((mapTop + mapBottom) / 2), from };
 }
 
 /**
@@ -59,8 +68,8 @@ async function pinOnPick(d) {
  * (`spots-add`) → 1 Where: At my location (`add-mine`; Android's location prompt allowed) → the map opens on the fix:
  * taps round the pin until it says "Water picked: …" → Next (`add-pick-use`) → 2 The spot: the name typed when given
  * (flow `spot-name`), Next → 3 This visit, the `day` chip pressed when given ("Yesterday": a day whose record is whole).
- * Returns step 2's line under its small map ("<water> · <lat, lon>"). Saving is `saveSpot`'s: photos and stars go on
- * step 3 first.
+ * Returns step 2's line under its small map ("<water> · <lat, lon>") and where the pin was taken from (`pinOnPick`'s
+ * `from`). Saving is `saveSpot`'s: photos and stars go on step 3 first.
  */
 export async function addAtMine(ctx, { title = null, day = null } = {}) {
   const { device: d } = ctx;
@@ -82,7 +91,7 @@ export async function addAtMine(ctx, { title = null, day = null } = {}) {
     picked = await ctx.until(() => d.screenText().find((w) => /^Water picked: /.test(w)), { ms: 4000, soft: true });
     if (picked) break;
   }
-  if (!picked) throw new Error(`no water picked by ${PICK_OFFSETS.length} taps round the pin at ${pin.x},${pin.y} (saw: ${d.screenText().slice(0, 8).join(' | ')})`);
+  if (!picked) throw new Error(`no water picked by ${PICK_OFFSETS.length} taps round the pin at ${pin.x},${pin.y} (${pin.from}; saw: ${d.screenText().slice(0, 8).join(' | ')})`);
   ctx.flow('tap-id', { ID: 'add-pick-use' });
   await need(ctx, 'add-name', 'step 2 (the spot\'s name)');
   const ns = await look(d);
@@ -92,7 +101,7 @@ export async function addAtMine(ctx, { title = null, day = null } = {}) {
   else ctx.flow('tap-id', { ID: 'add-next' });
   await need(ctx, 'add-save', 'step 3 (This visit)');
   if (day) ctx.flow('tap-text', { TEXT: day });
-  return where || picked;
+  return `${where || picked} (pin ${pin.x},${pin.y}: ${pin.from})`;
 }
 
 /**
