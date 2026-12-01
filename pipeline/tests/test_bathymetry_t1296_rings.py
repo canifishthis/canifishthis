@@ -12,6 +12,7 @@ from shapely.geometry import box
 
 from pipeline.bathymetry import depth_bands as DB
 from pipeline.bathymetry import placed_contours as PC
+from pipeline.bathymetry import placings as P
 
 SHORE = "GA27110000"
 WATER = box(0, 0, 1000, 1000)
@@ -233,6 +234,40 @@ def test_a_closed_shore_leaving_lines_outside_is_an_open_shore_cut_to_the_outlin
     assert info["open_shore"] == "lines_outside_shore" and info["water"].startswith("open shore")
     whole = shapely.union_all([f["geom"] for f in feats])
     assert whole.difference(outline).area < 1e-6 and whole.area <= outline.area + 1e-6
+    # (review of the depth freeze, finding 3) and the bands COVER the water: inside the outline nothing is left
+    # unbanded, the 40 m past the chart's own shore (where its line runs out) included
+    assert whole.area == pytest.approx(outline.area, abs=1.0)
+    assert box(1000, 0, 1040, 1000).difference(whole).area < 1.0
+    assert (info["cut_outside_outline_m2"], info["bands_outside_outline"]) == (0.0, [])
+
+
+def _beyond_outline():
+    """The chart's shore closes (0..1000) and a 10 line runs 10 m past it (2.4 % of the lines: an open shore); the FWA
+    outline holds only its south quarter, so the deep band (the 10 ring, 300..700) lies wholly outside it."""
+    return [(0, SHORE, ring(0, 0, 1000, 1000)), (-5.0, "HA", ring(100, 100, 900, 900)),
+            (-10.0, "HA", ring(300, 300, 700, 700)),
+            (-10.0, "HA", [(980, 450), (1010, 450), (1010, 550), (980, 550)])]
+
+
+def test_a_band_wholly_outside_the_outline_is_counted_and_in_the_report_summary():
+    """Review of the depth freeze, finding 6 (W46): the cut to the outline takes a whole band here; it is counted
+    (`bands_outside_outline`, its shallow edge; `cut_outside_outline_m2`), and every open-shore sheet is a line of the
+    report's bands summary, not only of `per_sheet`."""
+    outline = box(0, 0, 1040, 250)
+    feats, info = DB.place_bands(_row(), _beyond_outline(), (), {1: outline}, PC.depth_m)
+    assert info["open_shore"] == "lines_outside_shore"
+    assert sorted({f["band"] for f in feats}) == [0, 1]
+    assert info["bands_outside_outline"] == [10.0]
+    assert info["cut_outside_outline_m2"] == pytest.approx(1000 * 1000 - 1000 * 250, abs=10.0)
+    _pieces, _facts, rep, _bands = PC.build({"schema": P.SCHEMA, "placings": [_row()]},
+                                            read_contours=lambda r: _beyond_outline(), outlines={1: outline},
+                                            inputs={"placings_sha256": "p", "vectors_sha256": "v",
+                                                    "version": PC.VERSION})
+    assert rep["bands"]["open_shore"] == [{"sheet": "00000001", "title": "TEST LAKE",
+                                           "open_shore": "lines_outside_shore",
+                                           "lines_outside_outline_pct": info["lines_outside_outline_pct"],
+                                           "cut_outside_outline_m2": info["cut_outside_outline_m2"],
+                                           "bands_outside_outline": [10.0]}]
 
 
 def test_a_chart_with_no_shore_arcs_at_all_stays_refused():
@@ -240,3 +275,156 @@ def test_a_chart_with_no_shore_arcs_at_all_stays_refused():
     with pytest.raises(DB.Refused) as e:
         DB.place_bands(_row(), [(-5.0, "HA", ring(100, 100, 900, 900))], (), {1: box(0, 0, 1000, 1000)}, PC.depth_m)
     assert e.value.reason == "no_shore_ring"
+
+
+# ---- 4. ground metres at any sheet unit (review of the depth freeze, findings 2 and 3)
+#
+# A placing scales a sheet 0.095 to 12.4 ground metres per unit (`metres_per_unit`): every "_M" constant is ground
+# metres, divided by the sheet's `unit_m`. Each test below draws one case in ground metres, scales it to sheet units for
+# a sheet of 0.1 and of 12.43 m per unit, and asserts the same answer as at 1 m per unit; each fails when its constant's
+# `/ unit_m` is removed (checked by that mutation once, 2026-11-30).
+
+SCALES = (0.1, 12.43)
+
+
+def _sheet(contours, u):
+    """Ground-metre contours as a sheet of `u` metres per unit draws them."""
+    return [(cv, fc, [(x / u, y / u) for x, y in p]) for cv, fc, p in contours]
+
+
+def _joins_at(deep, u, water=WATER):
+    """ring_joins on `deep` drawn at `u` m per unit: its joins in ground metres (to 1 m: the ends are keyed to 0.01
+    unit, 12 cm at 12.43 m per unit) and its counts."""
+    import shapely.affinity
+    J = DB.ring_joins([(v, [(x / u, y / u) for x, y in p]) for v, p in deep],
+                      shapely.affinity.scale(water, 1 / u, 1 / u, origin=(0, 0)), u)
+    pairs = {tuple(sorted((float(round(x * u)), float(round(y * u))) for x, y in ab)) for _v, ab in J.chords}
+    return pairs, dict(J.refused)
+
+
+def _bands_at(contours, u):
+    """sheet_bands on `contours` drawn at `u` m per unit: band areas in ground m2, and the info."""
+    bands, info = DB.sheet_bands(_sheet(contours, u), unit_m=u)
+    return {(b["lo"], b["hi"], b["open"]): b["geom"].area * u * u for b in bands}, info
+
+
+def _same_areas(a, b):
+    assert a.keys() == b.keys()
+    for k in a:
+        assert a[k] == pytest.approx(b[k], rel=1e-3, abs=1.0), k
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_an_end_s_direction_is_taken_over_ground_metres(u):
+    """END_DIRECTION_M: A runs east 300 m and ends in a 5 m hook back west-north-west. Over its last 30 m it heads east
+    and the straight join on to B is laid; over its last 3 m (30 units at 0.1 m per unit) it heads back and the join
+    turns over 135 deg."""
+    deep = [(10.0, [(100, 500), (400, 500), (396, 503)]), (10.0, [(450, 503), (900, 503)])]
+    assert _joins_at(deep, 1.0)[0] == {((396.0, 503.0), (450.0, 503.0))}
+    assert _joins_at(deep, u) == _joins_at(deep, 1.0)
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_an_end_half_a_metre_off_the_shore_runs_into_it_at_any_unit(u):
+    """SHORE_END_M: two lines leave the west shore 20 m apart (ends 0.5 m off it) and end 100 m out. Only their far ends
+    are joined; at 0.1 m per unit a 1-unit test would take the shore ends for free ends and join them too."""
+    deep = [(10.0, [(0.5, 500), (100, 500)]), (10.0, [(0.5, 520), (100, 520)])]
+    assert _joins_at(deep, 1.0)[0] == {((100.0, 500.0), (100.0, 520.0))}
+    assert _joins_at(deep, u) == _joins_at(deep, 1.0)
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_a_lens_is_measured_in_ground_metres(u):
+    """LENS_WIDTH_M: the 20 x 10 m lens of `test_a_lens_is_refused...` is refused at any unit (at 0.1 m per unit a
+    15-unit width is 1.5 m and the 6.7 m lens would close)."""
+    deep = [(10.0, [(100, 500), (120, 500)]), (10.0, [(100, 510), (120, 510)])]
+    assert _joins_at(deep, 1.0)[1]["lens"] == 1
+    assert _joins_at(deep, u) == _joins_at(deep, 1.0)
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_the_split_limit_is_ground_metres(u, monkeypatch):
+    """SPLIT_MAX_M: the leaking strip of `_two_holes` is split along a cut of 250-300 m, within 300 m; at 0.1 m per unit
+    a 300-unit limit is 30 m and the region would take its majority."""
+    monkeypatch.setattr(DB, "CONFLICT_ROUNDS", 0)
+    base, info = _bands_at(_two_holes(left_open=True), 1.0)
+    assert (info["flat_split_regions"], info["flat_majority_regions"]) == (1, 0)
+    got, ginfo = _bands_at(_two_holes(left_open=True), u)
+    assert (ginfo["flat_split_regions"], ginfo["flat_majority_regions"]) == (1, 0)
+    _same_areas(got, base)
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_the_split_slack_is_ground_metres(u, monkeypatch):
+    """SPLIT_SLACK_M: with the gaps' share off (SPLIT_GAP_FACTOR 0) and a 300 m slack the same cut is split; at 0.1 m
+    per unit a 300-unit slack is 30 m and the region would take its majority."""
+    monkeypatch.setattr(DB, "CONFLICT_ROUNDS", 0)
+    monkeypatch.setattr(DB, "SPLIT_GAP_FACTOR", 0.0)
+    monkeypatch.setattr(DB, "SPLIT_SLACK_M", 300.0)
+    base, info = _bands_at(_two_holes(left_open=True), 1.0)
+    assert info["flat_majority_regions"] == 0
+    got, ginfo = _bands_at(_two_holes(left_open=True), u)
+    assert ginfo["flat_majority_regions"] == 0
+    _same_areas(got, base)
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_the_lines_are_densified_in_ground_metres(u):
+    """DENSIFY_M: the triangulation's spacing is 10 ground metres whatever the unit (10 units would be 1 m on a sheet of
+    0.1 m per unit, ten times the triangles; 124 m on one of 12.43, a tenth)."""
+    chart = lake((-10.0, "HA", ring(303, 303, 697, 697)))
+    _a, base = _bands_at(chart, 1.0)
+    _b, got = _bands_at(chart, u)
+    assert got["triangles"] == pytest.approx(base["triangles"], rel=0.05)
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_a_small_part_is_measured_in_ground_square_metres(u):
+    """MIN_PART_M2: an 8 x 8 m deep hole (64 m2, under 200) is given to the band round it at any unit (200 units2 is 2
+    m2 on a sheet of 0.1 m per unit: kept)."""
+    chart = lake((-10.0, "HA", ring(500, 500, 508, 508)))
+    base, info = _bands_at(chart, 1.0)
+    assert info["small_parts_moved"] == 1 and (10.0, None, True) not in base
+    got, ginfo = _bands_at(chart, u)
+    assert ginfo["small_parts_moved"] == 1 and ginfo["small_moved_m2"] == pytest.approx(info["small_moved_m2"], rel=0.05)
+    _same_areas(got, base)
+
+
+def _wavy():
+    """The 5 m ring's south side waves 0.1 m every 20 m: simplified away at SIMPLIFY_M (kept at 0.2 m)."""
+    import math
+    south = [(x, 100 + 0.1 * math.sin(2 * math.pi * x / 20)) for x in range(105, 900, 5)]
+    return [(0, SHORE, [(0, 0), (1000, 0), (1000, 1000)]), (0, SHORE, [(1000, 1000), (0, 1000), (0, 0)]),
+            (-5.0, "HA", [(100, 100)] + south + [(900, 100), (900, 900), (100, 900), (100, 100)])]
+
+
+@pytest.mark.parametrize("u", SCALES)
+def test_the_bands_are_simplified_in_ground_metres(u):
+    """SIMPLIFY_M: the 0.1 m waves go at any unit (2 units would be 0.2 m on a sheet of 0.1 m per unit: kept, 175
+    vertices; 24.9 m on one of 12.43: more than the waves go)."""
+    base, info = _bands_at(_wavy(), 1.0)
+    assert info["vertices"] < 30
+    got, ginfo = _bands_at(_wavy(), u)
+    assert ginfo["vertices"] == pytest.approx(info["vertices"], abs=4)
+    _same_areas(got, base)
+
+
+def test_the_lone_vertex_tolerance_is_ground_metres(monkeypatch):
+    """LONE_VERTEX_M: the 1 cm the output is rounded to after placing, LONE_VERTEX_M / unit_m sheet units."""
+    seen = []
+    real = DB._drop_lone_straight_vertices
+    monkeypatch.setattr(DB, "_drop_lone_straight_vertices", lambda bands, tol: seen.append(tol) or real(bands, tol))
+    for u in SCALES:
+        DB.sheet_bands(_sheet(lake((-10.0, "HA", ring(300, 300, 700, 700))), u), unit_m=u)
+    assert seen == [pytest.approx(DB.LONE_VERTEX_M / u) for u in SCALES]
+
+
+def test_a_warped_chart_s_band_edges_are_cut_to_ground_metres(monkeypatch):
+    """PLACE_SEGMENT_M: a warped chart's band edges are cut to PLACE_SEGMENT_M / unit_m sheet units before placing."""
+    from pipeline.tests.test_bathymetry_t1289_bands import _bent_row, _long_thin_lake
+    seen = []
+    real = DB._densify
+    monkeypatch.setattr(DB, "_densify", lambda g, step: seen.append(step) or real(g, step))
+    monkeypatch.setattr(DB, "metres_per_unit", lambda row, contours: 12.43)
+    DB.place_bands(_bent_row(), _long_thin_lake(), (), {1: box(0, 0, 1, 1)}, PC.depth_m)
+    assert seen and all(s == pytest.approx(DB.PLACE_SEGMENT_M / 12.43) for s in seen)
