@@ -50,8 +50,7 @@ def test_the_depth_row_is_ogl_bc_and_composed_from_its_datasets():
     """(owner 2026-11-30: "access only is acceptable risk") the lake depth vector charts are OGL-BC: no permission."""
     assert E.credits()["depth"] == {
         "name": "Lake depth maps (vector)", "from": "Province of British Columbia",
-        "shows": "Depth lines and their numbers, in metres. Which lakes have a chart. Depth colours and lines on the "
-                 "lakes the Province digitised.",
+        "shows": "Depth lines and their numbers, in metres. Which lakes have a chart. Depths read from a lake's chart.",
         "licence": "oglBc",
         "wording": "Contains information licensed under the Open Government Licence – British Columbia.",
         "url": "https://catalogue.data.gov.bc.ca", "files": [], "also": []}

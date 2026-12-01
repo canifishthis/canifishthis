@@ -135,8 +135,7 @@ describe("Sources and licences (T235)", () => {
     const d = row("depth");
     expect([d.name, d.from, d.shows, d.licenceLabel, d.licenceUrl, d.wording, d.url, d.also]).toEqual([
       "Lake depth maps (vector)", "Province of British Columbia",
-      "Depth lines and their numbers, in metres. Which lakes have a chart. Depth colours and lines on the lakes the "
-        + "Province digitised.",
+      "Depth lines and their numbers, in metres. Which lakes have a chart. Depths read from a lake's chart.",
       "Open Government Licence – British Columbia",
       "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc",
       "Contains information licensed under the Open Government Licence – British Columbia.",

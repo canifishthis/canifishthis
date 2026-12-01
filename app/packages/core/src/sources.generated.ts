@@ -205,7 +205,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Lake depth maps (vector)",
-    "shows": "Depth lines and their numbers, in metres. Which lakes have a chart. Depth colours and lines on the lakes the Province digitised.",
+    "shows": "Depth lines and their numbers, in metres. Which lakes have a chart. Depths read from a lake's chart.",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
