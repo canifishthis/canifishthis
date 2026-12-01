@@ -22,16 +22,21 @@ import type { WeatherSource } from "./capture";
 import type { DailyGauge, DailyWeather, LeadUp } from "./model";
 
 const blankDay = (date: string): DailyWeather =>
-  ({ date, maxC: null, minC: null, precipMm: null, windMaxKph: null, code: null });
+  ({ date, maxC: null, minC: null, precipMm: null, windMaxKph: null, code: null, cloudPct: null, pressureHpa: null });
 
 /** A gauge day with no mean: still to come (no `none`), or settled with nothing in it. */
 const emptyDay = (date: string, settled: boolean): DailyGauge => ({
   date, discharge: null, level: null, dischargePlace: null, levelPlace: null, ...(settled ? { none: true as const } : {}),
 });
 
-/** A weather day the service has not sent: every value null. Asked for again. */
+/**
+ * A weather day the service has not sent: every value null. Asked for again. (T1317 B) A day saved before 0.11.0 has no
+ * cloud or pressure at all: absent reads as null here, so such a day is pending exactly when it was before, and a day
+ * with values is never asked again for the two it was saved without.
+ */
 export function weatherDayPending(d: DailyWeather): boolean {
-  return d.maxC === null && d.minC === null && d.precipMm === null && d.windMaxKph === null && d.code === null;
+  return d.maxC === null && d.minC === null && d.precipMm === null && d.windMaxKph === null && d.code === null
+    && (d.cloudPct ?? null) === null && (d.pressureHpa ?? null) === null;
 }
 
 /** A gauge day with no mean that is not settled as having none: asked for again. */

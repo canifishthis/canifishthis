@@ -7,7 +7,7 @@
  *
  * Only the NETWORK asks are wrapped; the atlas lookups (panels, lake stations, the route) are on the device.
  */
-import { environmentError } from "@app/core";
+import { environmentError, reportFailure } from "@app/core";
 import type { WaterSource } from "../index";
 import type { WeatherSource } from "./capture";
 
@@ -15,12 +15,15 @@ import type { WeatherSource } from "./capture";
 export const DEADLINE_MS = 2_500;
 
 
-/** `p`, or `fallback` at once when offline, or `fallback` when it has not answered in `ms`. A rejection stays a rejection. */
-export function fastFail<T>(p: () => Promise<T>, online: (() => boolean) | undefined, fallback: () => T | Promise<T>,
-                            ms = DEADLINE_MS): Promise<T> {
-  if (online && !online()) return Promise.resolve().then(fallback);
+/**
+ * `p`, or `fallback` at once when offline, or `fallback` when it has not answered in `ms`. A rejection stays a rejection.
+ * The fallback is told which (`"offline"` / `"deadline"`), so a caller can report a deadline missed.
+ */
+export function fastFail<T>(p: () => Promise<T>, online: (() => boolean) | undefined,
+                            fallback: (why: "offline" | "deadline") => T | Promise<T>, ms = DEADLINE_MS): Promise<T> {
+  if (online && !online()) return Promise.resolve("offline" as const).then(fallback);
   return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => { Promise.resolve().then(fallback).then(resolve, reject); }, ms);
+    const t = setTimeout(() => { Promise.resolve("deadline" as const).then(fallback).then(resolve, reject); }, ms);
     p().then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
   });
 }
@@ -36,7 +39,12 @@ export function fastPorts<F extends { index(): Promise<any> }>(
       const v = Reflect.get(target, key, recv);
       if (typeof v !== "function") return v;
       if (key === "gaugeNow") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, () => null, ms);
-      if (key === "gaugeSeries") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, () => null, ms);
+      // (T1317 review, W46) a series that missed the deadline is REPORTED, not a silent null: the capture keeps what it
+      // could not read empty for a refresh (the week's days, the visit's flow hours), and the report says why
+      if (key === "gaugeSeries") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, (why) => {
+        if (why === "deadline") reportFailure(new Error(`The gauge series for ${String(a[0])} did not answer in ${ms} ms`));
+        return null;
+      }, ms);
       if (key === "gaugeParameters") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, refuse, ms);
       return v.bind(target);
     },
