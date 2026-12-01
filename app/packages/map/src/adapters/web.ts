@@ -91,6 +91,10 @@ export function webRenderer(m: GlMapSlice, maxZoom: number, mirror?: CopyMirror)
       return layers.length ? firstNotFishing(m.queryRenderedFeatures(tapBox(x, y), { layers })) : null;
     },
     visible: async () => visibleSections(m.queryRenderedFeatures({ layers: present(VISIBLE_LAYERS) })),
+    drawn: async (layers) => {
+      const l = present(layers);
+      return l.length > 0 && m.queryRenderedFeatures({ layers: l }).length > 0;
+    },
     // the same pick as the copy's (T175), measured
     waterBox: async (ids) => {
       let found: Bbox | null = null;

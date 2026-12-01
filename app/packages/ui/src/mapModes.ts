@@ -88,8 +88,7 @@ export interface MapModesVM {
   horizonsShown: boolean;
   /**
    * Whether the map is asked what is on screen (`MapProps.onVisible`: the `idle` -> query -> React round trip). Only
-   * where something reads the answer: the Conditions legend's marks, and (T1296) the Info map's Depth key (a very shallow
-   * lake's own colour steps). NOT the Map tab, where the colouring engine labels
+   * where something reads the answer: the Conditions legend's marks. NOT the Map tab, where the colouring engine labels
    * each tile itself and a per-pan re-render of the Shell would be work for nothing (the one-pathway audit, 2026-10-21).
    */
   asksVisible: boolean;
@@ -194,8 +193,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
     standingHorizon: temperature ? 0 : i.horizon,
     fieldOn: fieldAnswers(i.tab, i.flowParam) && i.zoomedOut && (!onRuns || (runsOn && !!i.runsField)),
     horizonsShown: onConditions && !temperature,
-    // (T1296) and the Info map on Depth: its key says when a very shallow lake (its own colour steps) is on screen
-    asksVisible: onConditions || infoDepth,
+    asksVisible: onConditions,
     modes, activeGroups,
     // THE GROUND IS NOT A COLOURING: it moves no mode and no group (one colouring pathway), only what is under them
     basemap,

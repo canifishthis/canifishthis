@@ -8,8 +8,8 @@ import { dayLabel } from "./day";
 import type { GearMark } from "./method";
 import type { SalmonMapStatus } from "./salmon";
 import type { WaterStatus } from "./status";
-import type { LakeFacts, StockRecency } from "./lakeFacts";
-import { DEPTH_FINE_BELOW_M, DEPTH_FINE_STEPS_M } from "./depthFine.generated";
+import type { StockRecency } from "./lakeFacts";
+import { DEPTH_FINE_STEPS_M } from "./depthFine.generated";
 import type { WaterColour } from "./layers";
 import type { ObstacleIconKind } from "./obstacleIcons";
 import type { RunState } from "./runTiming";
@@ -92,20 +92,10 @@ export function depthBandTicks(steps: readonly number[] = DEPTH_BAND_STEPS_M): {
  * is under `DEPTH_FINE_BELOW_M` colours its bands every 0.5 m (`DEPTH_FINE_STEPS_M`) on the first seven colours of the ramp: the
  * tiles mark its bands `fine` (decided once, in Python: `pipeline/deliver/tiles/depth_fine.py`, emitted to
  * `depthFine.generated.ts`), and the style's `depth_band_fine` steps on these (a test holds the two equal). On such a lake a colour
- * does not mean the depth it means elsewhere, so while one is on the Info map its key says so and shows that lake's steps.
+ * does not mean the depth it means elsewhere, so while the map DRAWS one (`MapProps.onDepthFine`: the key asks the map, never the
+ * lake file) the Info map's key says so and shows those steps.
  */
-export { DEPTH_FINE_BELOW_M, DEPTH_FINE_STEPS_M };
-
-/** (T1296) A lake with this deepest charted line (metres; null: the chart says none) wears the fine steps. */
-export function isFineDepth(deepestM: number | null): boolean {
-  return deepestM !== null && deepestM < DEPTH_FINE_BELOW_M;
-}
-
-/** (T1296) Is a lake that wears the fine steps among these sections (the Info map's sections on screen)? By the release's lake
- *  file: each section's chart, its deepest line (the number the tiles were marked by). No file: no. */
-export function fineLakeAmong(sections: readonly number[], facts: Pick<LakeFacts, "chart"> | null): boolean {
-  return facts !== null && sections.some((s) => isFineDepth(facts.chart(s)?.deepestM ?? null));
-}
+export { DEPTH_FINE_STEPS_M };
 
 /** (T1296) The line over a shallow lake's own steps in the Info map's key: plain words (an English-second-language reader), whole. */
 export const DEPTH_FINE_NOTE =

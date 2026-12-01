@@ -467,6 +467,36 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     await waitFor(() => expect(seen).toHaveBeenLastCalledWith([311274, 1566515]));
     expect(log.filter((l) => l.startsWith("query"))[0]).toBe("query viewport stream,lake,lake_flowing,wetland_flowing");
   });
+
+  it("(T1296) whether a very shallow lake's bands are DRAWN on screen: said when it changes; an empty screen says false", async () => {
+    const fine = vi.fn();
+    let drawn = true;
+    answer = (layers) => (layers.join() === "depth_band_fine" && drawn ? [{ id: "" }] : []);
+    render(<P.Map {...base({ data: undefined, highlight: undefined, onDepthFine: fine })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.settle();
+    await waitFor(() => expect(fine.mock.calls).toEqual([[true]]));
+    expect(log.filter((l) => l.startsWith("query")).at(-1)).toBe("query viewport depth_band_fine");
+    // a pan out over the sea: nothing drawn, so the key's line goes (never the last screen's answer)
+    drawn = false;
+    P.settle();
+    await waitFor(() => expect(fine.mock.calls).toEqual([[true], [false]]));
+    // the same answer again is not said again
+    P.settle();
+    await act(async () => {});
+    expect(fine.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("(T1296 review, W46) a failed on-screen query is reported to onError, never dropped: the visible set and the shallow bands", async () => {
+    const errors: string[] = [];
+    answer = (layers) => { throw new Error(`no query: ${layers.join()}`); };
+    render(<P.Map {...base({ data: undefined, highlight: undefined, onVisible: vi.fn(), onDepthFine: vi.fn(),
+                                 onError: (e) => errors.push(e.message) })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.settle();
+    await waitFor(() => expect([...new Set(errors)].sort()).toEqual(
+      ["no query: depth_band_fine", "no query: stream,lake,lake_flowing,wetland_flowing"]));
+  });
 });
 
 describe("web only", () => {

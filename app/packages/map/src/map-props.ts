@@ -447,6 +447,13 @@ export interface MapProps {
    */
   onVisible?: (sections: readonly SectionKey[]) => void;
   /**
+   * (T1296) Whether the map DRAWS a very shallow lake's depth bands (`depth_band_fine`, the tiles' `fine` bands) anywhere on
+   * screen, asked as `onVisible` is, after movement settles, and said again when it changes: `false` for a screen with none
+   * (an empty screen included, so a pan away clears it), never the last screen's answer. A failed query goes to `onError`.
+   * The Info map's Depth key says the shallow lakes' steps only while this is true (rule 32: the key asks the map).
+   */
+  onDepthFine?: (drawn: boolean) => void;
+  /**
    * A point to mark, e.g. the spot a person just tapped.
    *
    * They are choosing a place they intend to find again, so they have to be able to SEE
