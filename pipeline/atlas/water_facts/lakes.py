@@ -51,7 +51,7 @@ SHARE_MIN = 0.8
 #: is off its shore by more than SIZE_SHORE_X the same way (or has none), measured another water
 SIZE_AREA_X = 3.0
 SIZE_SHORE_X = 2.0
-#: a SURFACE_AREA at or over this is the layer's placeholder (99,999.99; 2,770,000), never judged (review, T1340)
+#: a SURFACE_AREA at or over this is the layer's placeholder (99,999.99) or a typo (2,770,000): never judged (T1340)
 SURVEY_AREA_PLACEHOLDER_HA = 99999.0
 #: an ACAT report link: ...viewReport.do?reportId=<n>
 REPORT_ID = re.compile(r"reportId=(\d+)")
