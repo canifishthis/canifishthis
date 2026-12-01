@@ -84,7 +84,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   tap: TapAhead;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, setZoomedOut,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   /**
@@ -237,6 +237,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        // phone: every file is on it; the web fetches region files, and prefetches them its own way, T186)
                        : Platform.OS !== "web" && tab === "map" && !col.zoomedOut && !searching && regsPrefetch
                          ? regsPrefetch.onVisible : undefined}
+                     // (T1296) the Info map on Depth asks whether it draws a very shallow lake's bands: the key's shallow line
+                     onDepthFine={infoDepth ? noteDepthFine : undefined}
                      onRegion={onRegion}
                      developer={menuInfo ? { info: menuInfo, release: loader?.release ?? null } : undefined}
                      onMoved={(at) => {

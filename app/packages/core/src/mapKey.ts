@@ -9,6 +9,7 @@ import type { GearMark } from "./method";
 import type { SalmonMapStatus } from "./salmon";
 import type { WaterStatus } from "./status";
 import type { StockRecency } from "./lakeFacts";
+import { DEPTH_FINE_STEPS_M } from "./depthFine.generated";
 import type { WaterColour } from "./layers";
 import type { ObstacleIconKind } from "./obstacleIcons";
 import type { RunState } from "./runTiming";
@@ -65,10 +66,11 @@ export const MAP_KEY = {
 export const DEPTH_BAND_STEPS_M = [0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 200] as const;
 const FT_PER_M = 1 / 0.3048;
 
-/** (T1289) The depth bands' key, one entry per step, shallow to deep: its metres, its feet, and what it says aloud. */
-export function depthBandKey(): readonly { readonly m: string; readonly ft: string; readonly said: string }[] {
-  return DEPTH_BAND_STEPS_M.map((lo, i) => {
-    const hi = DEPTH_BAND_STEPS_M[i + 1];
+/** (T1289) The depth bands' key, one entry per step, shallow to deep: its metres, its feet, and what it says aloud.
+ *  (T1296) `steps`: the shallow lakes' own steps (`DEPTH_FINE_STEPS_M`) for their key; the 13 fixed steps otherwise. */
+export function depthBandKey(steps: readonly number[] = DEPTH_BAND_STEPS_M): readonly { readonly m: string; readonly ft: string; readonly said: string }[] {
+  return steps.map((lo, i) => {
+    const hi = steps[i + 1];
     const lf = Math.round(lo * FT_PER_M);
     if (hi === undefined) return { m: `${lo}+ m`, ft: `${lf}+ ft`, said: `deeper than ${lo} m, ${lf} ft` };
     const hf = Math.round(hi * FT_PER_M);
@@ -77,10 +79,30 @@ export function depthBandKey(): readonly { readonly m: string; readonly ft: stri
 }
 
 /** (T1289) The strip's two rows of numbers: each step's shallow edge in metres, then in feet ("150+" / "492+" last). */
-export function depthBandTicks(): { readonly m: readonly string[]; readonly ft: readonly string[] } {
-  const last = DEPTH_BAND_STEPS_M.length - 1;
+export function depthBandTicks(steps: readonly number[] = DEPTH_BAND_STEPS_M): { readonly m: readonly string[]; readonly ft: readonly string[] } {
+  const last = steps.length - 1;
   const tick = (v: number, i: number) => `${v}${i === last ? "+" : ""}`;
-  return { m: DEPTH_BAND_STEPS_M.map((v, i) => tick(v, i)), ft: DEPTH_BAND_STEPS_M.map((v, i) => tick(Math.round(v * FT_PER_M), i)) };
+  return { m: steps.map((v, i) => tick(v, i)), ft: steps.map((v, i) => tick(Math.round(v * FT_PER_M), i)) };
+}
+
+/**
+ * (T1296, owner 2026-11-30, from the pictures: "B: whole ramp") THE SHALLOW LAKES' OWN STEPS. A lake whose deepest depth line
+ * is under `DEPTH_FINE_BELOW_M` colours its bands every 0.5 m (`DEPTH_FINE_STEPS_M`) on the first seven colours of the ramp: the
+ * tiles mark its bands `fine` (decided once, in Python: `pipeline/deliver/tiles/depth_fine.py`, emitted to
+ * `depthFine.generated.ts`), and the style's `depth_band_fine` steps on these (a test holds the two equal). On such a lake a colour
+ * does not mean the depth it means elsewhere, so while the map DRAWS one (`MapProps.onDepthFine`: the key asks the map, never the
+ * lake file) the Info map's key says so and shows those steps.
+ */
+export { DEPTH_FINE_STEPS_M };
+
+/** (T1296) The line over a shallow lake's own steps in the Info map's key: plain words (an English-second-language reader), whole. */
+export const DEPTH_FINE_NOTE =
+  `A very shallow lake is on this map. Its deepest depth line is ${DEPTH_FINE_STEPS_M[DEPTH_FINE_STEPS_M.length - 1]} m or less. ` +
+  "On that lake, the colours mean these depths:";
+
+/** (T1296) What the shallow lakes' strip says aloud: the line, then each step. */
+export function depthFineKeyAloud(): string {
+  return `${DEPTH_FINE_NOTE} ${depthBandKey(DEPTH_FINE_STEPS_M).map((e) => e.said).join("; ")}.`;
 }
 
 /** (T1289, owner 2026-11-29: "a hatched fill in the uncharted part") the key's entry for a charted lake's water the chart

@@ -342,7 +342,8 @@ describe("the style adapter (platform-free: one implementation, tested for what 
     // Depth colouring: the same opacity on both sides of it, read here as that one opacity
     const unstep = (v: unknown) => {
       // (T1307) a zoom STEP at the bands' zoom (`step`, input, default, stop, out): the same opacity either side
-      if (!(Array.isArray(v) && v[0] === "step" && v[3] === 11)) return v;
+      const bands = (MAP_STYLE.layers as { id: string; minzoom?: number }[]).find((l) => l.id === "depth_band")!.minzoom;
+      if (!(Array.isArray(v) && v[0] === "step" && v[3] === bands)) return v;
       expect(v[2]).toEqual(v[4]);
       return v[2];
     };
