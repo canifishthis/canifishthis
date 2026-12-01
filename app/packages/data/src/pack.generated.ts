@@ -21,6 +21,11 @@ export const PACK_FILES: Record<string, PackFile> = {
     "kind": "bin",
     "tables": {}
   },
+  "access-tags": {
+    "format": "access-tags/1",
+    "kind": "bin",
+    "tables": {}
+  },
   "climate": {
     "format": "climate/2",
     "kind": "sqlite",
@@ -2777,7 +2782,7 @@ export const PACK_FILES: Record<string, PackFile> = {
 };
 
 /** (T403) The files a release may omit (contract OPTIONAL); every other file is in every published release. */
-export const PACK_OPTIONAL: readonly string[] = ["cw-through", "flow-own", "flow-small", "lake-facts", "water-facts"];
+export const PACK_OPTIONAL: readonly string[] = ["access-tags", "cw-through", "flow-own", "flow-small", "lake-facts", "water-facts"];
 
 /**
  * (T810 ticket I, trout table contract 2.1) THE OPTIONAL ANSWERS SECTIONS: per section, the `cell` columns and the tables
@@ -2883,6 +2888,7 @@ export const NEAR_HANDICAP_UNKNOWN_KM = 6;
 /** Units of the columns the release transforms (the decoders read these). */
 export const PACK_UNITS: Record<string, string> = {
   "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",
+  "access-tags": "access-tags/1: 'BCAT', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, then LEB128 frames (count, then each its byte length + UTF-8 JSON {tags: [{tier, tag, warn, areas}], text}; frame 0 empty), parts (count, then per row in (ord, pieces) order: ord gap, k, first piece, k-1 piece gaps, frame index; every part and every joinable span has a row), sections (count, sid gaps column, frame index column: unnamed sections touching land) (pipeline/deliver/release/access_tags.py)",
   "climate.gauge_clim.bands": "clim/3: u8 N, N pentad bytes, then per p10/p25/p50/p75/p90 the N float16 bit deltas (mod 2^16, the first from 0) as 5N low bytes then 5N high bytes; decoded, clim/2's [u8 pentad, 5 x float16 LE] records (pipeline/deliver/release/packed.py)",
   "down.section_down.b": "down/2: per block of 4096 sids, LEB128 N, N x sid gap (from block<<12 - 1), N x zz(down_sid delta, from block<<12), N x (len + 1, 0 NULL), L, L x lake slot gap (from -1) (pipeline/deliver/release/packed.py)",
   "flow-area": "flow-area/1: 'BCFA', u8 1, one LEB128 varint per paint section (sid order) = round(km2 x 1000)",

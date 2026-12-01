@@ -5,6 +5,7 @@ writes paint, derives three per-water flags for search, converts the climatology
   file           holds                                                            source
   paint          the status index + the flow paint + the no-access rows (paint.py) status_index.bin + bundle
   access         the gentler access tiers: permit, reserve, private (T54)        bundle (section_access)
+  access-tags    (T1357) every page's access tags + tap sentence, by Python        bundle (answers/access/)
   core           item (+ size, gauged, has_rows), alias, item_alias, item_section, place, bundle
                  see_pointer (a group name that only points: search leads to the waters it names),
                  item_near (T182: the town each search row names, so the first search needs no `near`)
@@ -58,6 +59,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from pipeline.deliver import lake_facts as LF
 from pipeline.deliver import water_facts as WF
+from pipeline.deliver.release import access_tags as ACCESS_TAGS
 from pipeline.deliver.release import contract as C
 from pipeline.deliver.release import lines as LINES
 from pipeline.deliver.release import packed as PACKED
@@ -136,6 +138,9 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               # (T973) `cw-through`: the carried units and (owner 13:22) each one's licence year as if the unit held:
               # 7,080 sections, 21 notes, 15 years, measured 76,015 B gz on the 2026-11-20 side bundle
               "cw-through": 120_000,
+              # (T1357) `access-tags`: 3,907 frames, 21,082 part / span rows, 104,514 unnamed sections, measured
+              # 200,315 B gz on the 2026-12-01 bundle with its section_land (side copy)
+              "access-tags": 260_000,
               # (T369) `lines`: ~0.99-1.08 MB gz estimated 2026-11-03 on the atlas's handles (ends proxied from the FWA
               # stream extents; the build measures the real one); (T386) phone-held too since 2026-11-04 (in the offline
               # total), fetched once a page is drawn (its place in the address) or when a link with a place is opened
@@ -899,6 +904,12 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
     p = work / "access.bin"
     p.write_bytes(PAINT.encode_access(b, handles=base["section_handles"]))
     files["access"] = p
+    # (T1357) every page's access tags and tap sentence, written whole by Python (answers/access/); `access` stays as it
+    # was for the apps before T1358
+    p = work / "access-tags.bin"
+    p.write_bytes(ACCESS_TAGS.encode(b, handles=base["section_handles"],
+                                     items_digest=WF.items_digest([i for i, _ in WF.bundle_items(b)])))
+    files[ACCESS_TAGS.FILE] = p
     # (T224) `name_source` is additive: a bundle built before it gives an empty table (no name shows a source)
     with sqlite3.connect(f"file:{bundle}?mode=ro", uri=True) as _b:
         _has_ns = _b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='name_source'").fetchone()

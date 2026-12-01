@@ -10,11 +10,17 @@ they are made from, once, in the bundle:
     section_length  sid, m                  — (T387) each named section's length along the water, metres
     section_no_access sid, permille         — (T561) how much of the section lies inside the UNION of the no-access
                                               polygons: what "mostly inside" is decided from
+    section_land    sid, tier, permille     — (T1357) the same UNION share for each gentler tier (permit, reserve,
+                                              private): what a part's access tags say "how much" from
 
 THE UNION, NOT THE SUM (T561). The no-access polygons overlap (OSM nests them: "Slesse Creek Demolition Training Areas"
 inside "Slesse RTA", 19 overlapping pairs): `section_access` keeps one row per area so the page can NAME each, but a
 section's share of no-access land is measured once against their union (`section_no_access`), so it never reads over
-1000 permille and an overlap never counts twice. `mostly_inside` reads it. The app (and `paint_sync`, which reads the
+1000 permille and an overlap never counts twice. `mostly_inside` reads it. (T1357) The gentler tiers overlap too (the
+`indigenous_land` layer holds a reserve AND its nation's land over it: "Malahat 11", "Malahat First Nation" and "Malahat
+Nation" each over 66% of one part), so each has its union share as well (`section_land`, `LAND_TIERS`): what the access
+tags (pipeline/deliver/answers/access/) pool, never the summed rows. A tier of ONE area (the dissolved private polygon)
+is its own union: its per-area rows are copied, not measured twice. The app (and `paint_sync`, which reads the
 shipped rows as the app does) still SUMS the per-area rows: `write` refuses a bundle where the two rules would colour a
 section differently, naming it, until the app reads the union too.
 
@@ -72,7 +78,14 @@ CREATE TABLE section_length (sid INTEGER PRIMARY KEY,
                              m   INTEGER NOT NULL CHECK (m >= 0)) WITHOUT ROWID;
 CREATE TABLE section_no_access (sid      INTEGER PRIMARY KEY,
                                 permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000)) WITHOUT ROWID;
+CREATE TABLE section_land (sid      INTEGER NOT NULL,
+                           tier     TEXT NOT NULL CHECK (tier IN ('permit', 'reserve', 'private')),
+                           permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000),
+                           PRIMARY KEY (sid, tier)) WITHOUT ROWID;
 """
+
+#: (T1357) The gentler tiers whose UNION share is written (`section_land`); no_access's is `section_no_access`.
+LAND_TIERS: Tuple[str, ...] = ("permit", "reserve", "private")
 
 #: (T387) Metres in one degree of latitude (a degree of longitude scaled by the cosine of its latitude is the same).
 METRES_PER_DEGREE = 111_320.0
@@ -206,19 +219,26 @@ def _sections(layers: Path, batch: int) -> Iterator[Tuple[List[int], list]]:
 
 def compute(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tuple[int, int, int]]]:
     """(areas, rows): every (sid, area index, permille) with at least one permille of the section inside."""
-    areas, rows, _, _ = measure(layers, batch=batch)
+    areas, rows, _, _, _ = measure(layers, batch=batch)
     return areas, rows
 
 
-def _no_access_union(areas: Sequence[Area], parts, part_area):
-    """(T561) The no-access tier's polygons as ONE cover: their union, exploded into disjoint parts."""
+def _tier_union(areas: Sequence[Area], parts, part_area, tier: str = "no_access"):
+    """(T561, T1357) One tier's polygons as ONE cover: their union, exploded into disjoint parts."""
     import numpy as np
     import shapely
 
-    na = np.array([areas[i].tier == "no_access" for i in part_area], dtype=bool)
+    na = np.array([areas[i].tier == tier for i in part_area], dtype=bool)
     if not na.any():
         return np.array([], dtype=object)
     return np.array(shapely.get_parts(shapely.union_all(parts[na])), dtype=object)
+
+
+def _union_tiers(areas: Sequence[Area]) -> Tuple[str, ...]:
+    """(T1357) The tiers whose union is MEASURED: no_access always (T561), and each gentler tier of more than one area
+    (a tier of one area is its own union: `measure` copies its rows)."""
+    many = {t for t in LAND_TIERS if sum(1 for a in areas if a.tier == t) > 1}
+    return ("no_access", *(t for t in LAND_TIERS if t in many))
 
 
 def _permille(acc: List[float], total: List[float]):
@@ -235,20 +255,21 @@ def _permille(acc: List[float], total: List[float]):
 
 
 def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tuple[int, int, int]], Dict[int, int],
-                                                           List[Tuple[int, int]]]:
-    """(areas, rows, lengths, no_access): `compute`'s two, (T387) every section's length along the water in whole metres
-    (a line's length; a section drawn only as polygons, half its perimeter — module docstring), and (T561) every
-    (sid, permille) of the section inside the UNION of the no-access polygons."""
+                                                           List[Tuple[int, int]], List[Tuple[int, str, int]]]:
+    """(areas, rows, lengths, no_access, land): `compute`'s two, (T387) every section's length along the water in whole
+    metres (a line's length; a section drawn only as polygons, half its perimeter — module docstring), (T561) every
+    (sid, permille) of the section inside the UNION of the no-access polygons, and (T1357) every (sid, tier, permille)
+    inside the union of each gentler tier's polygons (`LAND_TIERS`), sorted."""
     import numpy as np
     import shapely
     from shapely.strtree import STRtree
 
     areas, parts, part_area = load_areas(layers)
     tree = STRtree(parts)
-    union = _no_access_union(areas, parts, part_area)
-    utree = STRtree(union) if len(union) else None
+    unions = {t: _tier_union(areas, parts, part_area, t) for t in _union_tiers(areas)}
+    utrees = {t: (STRtree(u) if len(u) else None) for t, u in unions.items()}
     inside: Dict[Tuple[int, int], List[float]] = {}     # (sid, area) -> [line length in, polygon area in]
-    inside_u: Dict[int, List[float]] = {}               # sid -> the same, inside the no-access union
+    inside_u: Dict[Tuple[str, int], List[float]] = {}   # (tier, sid) -> the same, inside the tier's union
     totals: Dict[int, List[float]] = {}                 # sid -> [line length, polygon area, polygon perimeter], summed
 
     for sids, geoms in _sections(layers, batch):
@@ -265,8 +286,9 @@ def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tupl
             elif dim[k] == 2:
                 t[1] += float(area[k])
                 t[2] += float(length[k])                 # a polygon's length is its perimeter
-        for t, polys, acc_of in ((tree, parts, lambda sid, d: inside.setdefault((sid, int(part_area[d])), [0.0, 0.0])),
-                                 (utree, union, lambda sid, d: inside_u.setdefault(sid, [0.0, 0.0]))):
+        passes = [(tree, parts, lambda sid, d: inside.setdefault((sid, int(part_area[d])), [0.0, 0.0]))]
+        passes += [(utrees[u], unions[u], lambda sid, d, u=u: inside_u.setdefault((u, sid), [0.0, 0.0])) for u in unions]
+        for t, polys, acc_of in passes:
             if t is None:
                 continue
             src, dst = t.query(g, predicate="intersects")
@@ -287,10 +309,17 @@ def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tupl
         if pm is not None:
             rows.append((sid, a, pm))
     rows.sort()
-    no_access = sorted((sid, pm) for sid, acc in inside_u.items() if (pm := _permille(acc, totals[sid])) is not None)
+    no_access = sorted((sid, pm) for (t, sid), acc in inside_u.items()
+                       if t == "no_access" and (pm := _permille(acc, totals[sid])) is not None)
+    land = [(sid, t, pm) for (t, sid), acc in inside_u.items()
+            if t != "no_access" and (pm := _permille(acc, totals[sid])) is not None]
+    # a tier of one area is its own union: its rows, as measured
+    single = {t for t in LAND_TIERS if t not in unions}
+    land += [(sid, areas[a].tier, pm) for sid, a, pm in rows if areas[a].tier in single]
+    land.sort(key=lambda r: (r[0], LAND_TIERS.index(r[1])))
     lengths = {sid: int(round((line if line > 0 else per / 2) * METRES_PER_DEGREE))
                for sid, (line, _, per) in totals.items()}
-    return areas, rows, lengths, no_access
+    return areas, rows, lengths, no_access, land
 
 
 def write(db: sqlite3.Connection, tiles: Path, *, handles: str, cov=None) -> int:
@@ -304,7 +333,7 @@ def write(db: sqlite3.Connection, tiles: Path, *, handles: str, cov=None) -> int
     if theirs != handles:
         raise SystemExit(f"access: the tiles at {tiles} carry section handles {theirs}, not the bundle's {handles} — "
                          "they were cut from another atlas; rebuild the tiles, or build the bundle from theirs")
-    areas, rows, lengths, no_access = measure(tiles / "layers")
+    areas, rows, lengths, no_access, land = measure(tiles / "layers")
     split = summed_rule_disagrees(areas, rows, no_access)
     if split:
         raise SystemExit(f"access: {len(split)} section(s) are mostly inside no-access land by the summed per-area rows "
@@ -316,11 +345,13 @@ def write(db: sqlite3.Connection, tiles: Path, *, handles: str, cov=None) -> int
     db.executemany("INSERT INTO section_access (sid, area, permille) VALUES (?,?,?)", rows)
     db.executemany("INSERT INTO section_length (sid, m) VALUES (?,?)", [(s, lengths[s]) for s in named if s in lengths])
     db.executemany("INSERT INTO section_no_access (sid, permille) VALUES (?,?)", no_access)
+    db.executemany("INSERT INTO section_land (sid, tier, permille) VALUES (?,?,?)", land)
     if cov is not None:
         cov.filled("access_area", len(areas))
         cov.filled("section_access", len(rows))
         cov.filled("section_length", sum(1 for s in named if s in lengths))
         cov.filled("section_no_access", len(no_access))
+        cov.filled("section_land", len(land))
     return len(rows)
 
 
@@ -375,9 +406,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=main.__doc__)
     ap.add_argument("--tiles", type=Path, default=None)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--land-out", type=Path, default=None,
+                    help="(T1357) also write each (sid, tier, permille) of the gentler tiers' union shares here")
     a = ap.parse_args(argv)
     tiles = a.tiles or GENERATED.tiles
-    areas, rows = compute(tiles / "layers")
+    areas, rows, _, _, land = measure(tiles / "layers")
+    if a.land_out is not None:
+        with a.land_out.open("w") as fh:
+            for sid, tier, pm in land:
+                fh.write(json.dumps({"sid": sid, "tier": tier, "permille": pm}) + "\n")
     with a.out.open("w") as fh:
         for sid, ix, pm in rows:
             fh.write(json.dumps({"sid": sid, "tier": areas[ix].tier, "name": areas[ix].name,

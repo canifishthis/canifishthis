@@ -359,6 +359,9 @@ step "DFO parity vectors are what the Python reads (the worker's test reproduces
 # (T810 V-py) the same pin for the trout table: the committed vectors are the committed trout fixture's cells (a vector
 # edited by hand, or a fixture re-cut without them, fails here; scripts/trout-refresh.sh writes both)
 step "trout table vectors are the trout fixture's cells (the app's reader reproduces them)" "$PY" -m pipeline.tools.emit.trout_vectors --check
+# (T1357) the same pin for the access tags: the committed vectors are the composer's frames of input.json, and the .bin
+# the encoder's bytes of them (a word moved in answers/access/words.py fails here until the vectors are written again)
+step "access tags vectors are the composer's (the app's reader reproduces them)" "$PY" -m pipeline.tools.emit.access_vectors --check
 
 # (T978) THE DATA-STATE STEPS below ("data: …") read this machine's data, not the code: run only with FAST_FAIL_DATA=1
 # (the data release's preflight), never in an app build or a lane's run (the header).

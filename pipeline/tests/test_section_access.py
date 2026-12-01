@@ -156,6 +156,30 @@ def test_write_fills_the_tables(tmp_path):
     assert db.execute("SELECT sid, permille FROM section_no_access ORDER BY sid").fetchall() == [
         (1, 1000), (2, 500), (3, 250), (7, 500)]
     assert A.mostly_inside(db) == {1}
+    # (T1357) the gentler tiers' union shares: two reserve areas, so measured; one private area, so its rows copied
+    assert db.execute("SELECT sid, tier, permille FROM section_land ORDER BY sid, tier").fetchall() == [
+        (4, "private", 1000), (4, "reserve", 1000)]
+
+
+def test_overlapping_reserves_count_once(tmp_path):
+    """T1357: the reserve layer holds a reserve AND its nation's land over it (Malahat 11 / Malahat First Nation /
+    Malahat Nation each over 66% of one part). Each is named (a row each), but the share of Indigenous land is their
+    UNION (`section_land`): a section half inside both reads 500, never 1000 (which would say "On Indigenous land")."""
+    tiles = _layers(tmp_path)
+    lay = tiles / "layers"
+    half = [[[-118.0, 49.0], [-117.5, 49.0], [-117.5, 50.0], [-118.0, 50.0], [-118.0, 49.0]]]
+    with (lay / "indigenous_land.geojsonl").open("a") as fh:
+        for name in ("Malahat 11", "Malahat Nation"):
+            fh.write(json.dumps(_feat("Polygon", half, {"area_id": name, "name": name}, "indigenous_land")) + "\n")
+    with (lay / "stream.geojsonl").open("a") as fh:
+        fh.write(json.dumps(_feat("LineString", [[-118.0, 49.5], [-117.0, 49.5]], {"section_id": 8, "ord": 1},
+                                  "stream")) + "\n")
+    db = _db(named=(1, 2, 3, 4, 7, 8))
+    A.write(db, tiles, handles="abcd")
+    named = db.execute("SELECT a.name, s.permille FROM section_access s JOIN access_area a ON a.ix = s.area "
+                       "WHERE s.sid = 8 ORDER BY a.name").fetchall()
+    assert named == [("Malahat 11", 500), ("Malahat Nation", 500)]
+    assert db.execute("SELECT tier, permille FROM section_land WHERE sid = 8").fetchall() == [("reserve", 500)]
 
 
 def _nested(tmp: Path, *, x0: float = -129.9, x1: float = -129.6) -> Path:
@@ -212,7 +236,7 @@ def test_section_lengths_along_the_water(tmp_path):
     """T387: a line's length (its longitudes scaled by the cosine of its latitude), a section drawn as two features summed,
     and a section drawn only as a polygon by half its perimeter — metres, at `METRES_PER_DEGREE`."""
     import math
-    _, _, lengths, _ = A.measure(_layers(tmp_path) / "layers")
+    _, _, lengths, _, _ = A.measure(_layers(tmp_path) / "layers")
     k = math.cos(math.radians(49.5))
     m = A.METRES_PER_DEGREE
     assert A.METRES_PER_DEGREE == 111_320.0

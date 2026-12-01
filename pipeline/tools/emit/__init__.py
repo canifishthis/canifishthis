@@ -25,6 +25,8 @@ source, never typed twice.
                    registry `pipeline/common/sources.py`, T1333)
     sources        app/packages/core/src/sources.generated.ts             (the same registry for the app: licences,
                    publishers and the Sources and licences page's rows, T1333)
+    access_vectors app/fixtures/access/                                 (T1357: the access tags of the case waters,
+                   composed from input.json -> expected.json + access-tags.bin, both sides held to them)
 
 Each still runs alone: `python -m pipeline.tools.emit.<name> [--check]`.
 """

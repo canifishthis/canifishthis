@@ -1,0 +1,224 @@
+{
+ "format": "access-tags-vectors/1",
+ "by": "python -m pipeline.tools.emit.access_vectors",
+ "_about": "GENERATED from input.json by the composer (pipeline/deliver/answers/access/tags.py); never edit. Each case's frame is what the app draws, whole; access-tags.bin holds the same frames.",
+ "cases": [
+  {
+   "name": "cowichan-part-1",
+   "water": "Cowichan River, part 1 of 6",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "reserve",
+      "tag": "Crosses Indigenous land",
+      "warn": false,
+      "areas": [
+       "Cowichan 1",
+       "Cowichan 9"
+      ]
+     },
+     {
+      "tier": "private",
+      "tag": "Crosses private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "About 52% of this part is on Indigenous land (Cowichan 1, Cowichan 9). About 7% is on private land."
+   }
+  },
+  {
+   "name": "tlell-part-2",
+   "water": "Tlell River, part 2 of 2",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "reserve",
+      "tag": "On Indigenous land",
+      "warn": false,
+      "areas": [
+       "Haida Nation"
+      ]
+     },
+     {
+      "tier": "private",
+      "tag": "Crosses private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "All of this part is on Indigenous land (Haida Nation). About 2% is on private land."
+   }
+  },
+  {
+   "name": "coquitlam-part-4",
+   "water": "Coquitlam River, part 4 of 4",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "no_access",
+      "tag": "No public access",
+      "warn": true,
+      "areas": [
+       "Coquitlam Watershed"
+      ]
+     }
+    ],
+    "text": "All of this part is in Coquitlam Watershed. The public may not go there. These rules do not let you in."
+   }
+  },
+  {
+   "name": "celistown",
+   "water": "Celistown Creek (one part)",
+   "subject": "water",
+   "frame": {
+    "tags": [
+     {
+      "tier": "private",
+      "tag": "Crosses private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "About 66% of this water is on private land."
+   }
+  },
+  {
+   "name": "blaney-part-5",
+   "water": "Blaney Creek, part 5 of 5",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "permit",
+      "tag": "Permit needed",
+      "warn": false,
+      "areas": [
+       "UBC Malcolm Knapp Research Forest"
+      ]
+     },
+     {
+      "tier": "private",
+      "tag": "On private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "About 88% of this part is in UBC Malcolm Knapp Research Forest. You need a permit to go there. All of this part is on private land."
+   }
+  },
+  {
+   "name": "cowichan-parts-1-2-joined",
+   "water": "Cowichan River, parts 1 and 2 joined on the map",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "reserve",
+      "tag": "Crosses Indigenous land",
+      "warn": false,
+      "areas": [
+       "Cowichan 1",
+       "Kakalatza 6",
+       "Cowichan 9"
+      ]
+     },
+     {
+      "tier": "private",
+      "tag": "Crosses private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "About 37% of this part is on Indigenous land (Cowichan 1, Kakalatza 6, Cowichan 9). About 8% is on private land."
+   }
+  },
+  {
+   "name": "hand-unnamed-section",
+   "water": "an unnamed stream's section (hand)",
+   "subject": "section",
+   "frame": {
+    "tags": [
+     {
+      "tier": "reserve",
+      "tag": "Crosses Indigenous land",
+      "warn": false,
+      "areas": [
+       "Skumalasph 16"
+      ]
+     },
+     {
+      "tier": "private",
+      "tag": "Crosses private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "About 20% of this section is on Indigenous land (Skumalasph 16). About 5% is on private land."
+   }
+  },
+  {
+   "name": "hand-nameless-reserve-under-1",
+   "water": "a graze on a nameless reserve (hand)",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "reserve",
+      "tag": "Crosses Indigenous land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "Under 1% of this part is on Indigenous land."
+   }
+  },
+  {
+   "name": "hand-nested-no-access",
+   "water": "two nested no-access areas over 60% of a part (hand)",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "no_access",
+      "tag": "No public access",
+      "warn": true,
+      "areas": [
+       "Inner",
+       "Slesse RTA"
+      ]
+     }
+    ],
+    "text": "About 60% of this part is in Inner and Slesse RTA. The public may not go there. These rules do not let you in."
+   }
+  },
+  {
+   "name": "hand-private-at-all",
+   "water": "private land at exactly 99.5% of a one-part water (hand)",
+   "subject": "water",
+   "frame": {
+    "tags": [
+     {
+      "tier": "private",
+      "tag": "On private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "All of this water is on private land."
+   }
+  },
+  {
+   "name": "hand-no-land",
+   "water": "a part touching no land (hand): the empty frame",
+   "subject": "part",
+   "frame": {
+    "tags": [],
+    "text": ""
+   }
+  }
+ ]
+}

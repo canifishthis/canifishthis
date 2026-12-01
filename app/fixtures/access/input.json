@@ -1,0 +1,726 @@
+{
+ "_about": "T1357 access tags vectors, the INPUT: per case, its sections as the composer reads them (m: length along the water in metres, null for a lone section; areas: [tier, name, permille] each area's own share; union: each tier's union share in permille). Real cases are re-read from a bundle by `python -m pipeline.tools.emit.access_vectors --refresh`; `hand` cases are written by hand. Then run the emitter for expected.json and access-tags.bin.",
+ "cases": [
+  {
+   "name": "cowichan-part-1",
+   "water": "Cowichan River, part 1 of 6",
+   "item": "gnis:12227",
+   "pieces": [
+    0
+   ],
+   "parts": 6,
+   "subject": "part",
+   "sections": [
+    {
+     "m": 274,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 104,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       1000
+      ]
+     ],
+     "union": {
+      "reserve": 1000
+     }
+    },
+    {
+     "m": 3117,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       873
+      ]
+     ],
+     "union": {
+      "reserve": 873
+     }
+    },
+    {
+     "m": 380,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 692,
+     "areas": [
+      [
+       "private",
+       "",
+       965
+      ]
+     ],
+     "union": {
+      "private": 965
+     }
+    },
+    {
+     "m": 242,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 8261,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       663
+      ],
+      [
+       "reserve",
+       "Cowichan 9",
+       14
+      ],
+      [
+       "private",
+       "",
+       70
+      ]
+     ],
+     "union": {
+      "private": 70,
+      "reserve": 677
+     }
+    },
+    {
+     "m": 8654,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       532
+      ],
+      [
+       "private",
+       "",
+       49
+      ]
+     ],
+     "union": {
+      "private": 49,
+      "reserve": 532
+     }
+    },
+    {
+     "m": 3094,
+     "areas": [],
+     "union": {}
+    }
+   ]
+  },
+  {
+   "name": "tlell-part-2",
+   "water": "Tlell River, part 2 of 2",
+   "item": "gnis:35583",
+   "pieces": [
+    1
+   ],
+   "parts": 2,
+   "subject": "part",
+   "sections": [
+    {
+     "m": 394,
+     "areas": [
+      [
+       "reserve",
+       "Haida Nation",
+       1000
+      ]
+     ],
+     "union": {
+      "reserve": 1000
+     }
+    },
+    {
+     "m": 23674,
+     "areas": [
+      [
+       "reserve",
+       "Haida Nation",
+       1000
+      ],
+      [
+       "private",
+       "",
+       32
+      ]
+     ],
+     "union": {
+      "private": 32,
+      "reserve": 1000
+     }
+    },
+    {
+     "m": 13619,
+     "areas": [
+      [
+       "reserve",
+       "Haida Nation",
+       1000
+      ]
+     ],
+     "union": {
+      "reserve": 1000
+     }
+    },
+    {
+     "m": 16671,
+     "areas": [
+      [
+       "reserve",
+       "Haida Nation",
+       1000
+      ],
+      [
+       "private",
+       "",
+       32
+      ]
+     ],
+     "union": {
+      "private": 32,
+      "reserve": 1000
+     }
+    }
+   ]
+  },
+  {
+   "name": "coquitlam-part-4",
+   "water": "Coquitlam River, part 4 of 4",
+   "item": "gnis:19986",
+   "pieces": [
+    3
+   ],
+   "parts": 4,
+   "subject": "part",
+   "sections": [
+    {
+     "m": 808,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 121,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 256,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 322,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 196,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 2011,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 4691,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 9772,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 53,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 183,
+     "areas": [
+      [
+       "no_access",
+       "Coquitlam Watershed",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    }
+   ]
+  },
+  {
+   "name": "celistown",
+   "water": "Celistown Creek (one part)",
+   "item": "gnis:11748",
+   "pieces": [
+    0
+   ],
+   "parts": 1,
+   "subject": "water",
+   "sections": [
+    {
+     "m": 6299,
+     "areas": [
+      [
+       "private",
+       "",
+       664
+      ]
+     ],
+     "union": {
+      "private": 664
+     }
+    }
+   ]
+  },
+  {
+   "name": "blaney-part-5",
+   "water": "Blaney Creek, part 5 of 5",
+   "item": "gnis:13643",
+   "pieces": [
+    4
+   ],
+   "parts": 5,
+   "subject": "part",
+   "sections": [
+    {
+     "m": 614,
+     "areas": [
+      [
+       "private",
+       "",
+       1000
+      ]
+     ],
+     "union": {
+      "private": 1000
+     }
+    },
+    {
+     "m": 3593,
+     "areas": [
+      [
+       "permit",
+       "UBC Malcolm Knapp Research Forest",
+       920
+      ],
+      [
+       "private",
+       "",
+       1000
+      ]
+     ],
+     "union": {
+      "permit": 920,
+      "private": 1000
+     }
+    },
+    {
+     "m": 3501,
+     "areas": [
+      [
+       "permit",
+       "UBC Malcolm Knapp Research Forest",
+       1000
+      ],
+      [
+       "private",
+       "",
+       1000
+      ]
+     ],
+     "union": {
+      "permit": 1000,
+      "private": 1000
+     }
+    },
+    {
+     "m": 391,
+     "areas": [
+      [
+       "permit",
+       "UBC Malcolm Knapp Research Forest",
+       1000
+      ],
+      [
+       "private",
+       "",
+       1000
+      ]
+     ],
+     "union": {
+      "permit": 1000,
+      "private": 1000
+     }
+    },
+    {
+     "m": 37,
+     "areas": [
+      [
+       "private",
+       "",
+       1000
+      ]
+     ],
+     "union": {
+      "private": 1000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cowichan-parts-1-2-joined",
+   "water": "Cowichan River, parts 1 and 2 joined on the map",
+   "item": "gnis:12227",
+   "pieces": [
+    0,
+    1
+   ],
+   "parts": 6,
+   "subject": "part",
+   "sections": [
+    {
+     "m": 274,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 104,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       1000
+      ]
+     ],
+     "union": {
+      "reserve": 1000
+     }
+    },
+    {
+     "m": 3117,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       873
+      ]
+     ],
+     "union": {
+      "reserve": 873
+     }
+    },
+    {
+     "m": 380,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 692,
+     "areas": [
+      [
+       "private",
+       "",
+       965
+      ]
+     ],
+     "union": {
+      "private": 965
+     }
+    },
+    {
+     "m": 242,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 8261,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       663
+      ],
+      [
+       "reserve",
+       "Cowichan 9",
+       14
+      ],
+      [
+       "private",
+       "",
+       70
+      ]
+     ],
+     "union": {
+      "private": 70,
+      "reserve": 677
+     }
+    },
+    {
+     "m": 8654,
+     "areas": [
+      [
+       "reserve",
+       "Cowichan 1",
+       532
+      ],
+      [
+       "private",
+       "",
+       49
+      ]
+     ],
+     "union": {
+      "private": 49,
+      "reserve": 532
+     }
+    },
+    {
+     "m": 3094,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 594,
+     "areas": [],
+     "union": {}
+    },
+    {
+     "m": 10479,
+     "areas": [
+      [
+       "reserve",
+       "Kakalatza 6",
+       35
+      ],
+      [
+       "private",
+       "",
+       115
+      ]
+     ],
+     "union": {
+      "private": 115,
+      "reserve": 35
+     }
+    }
+   ]
+  },
+  {
+   "name": "hand-unnamed-section",
+   "water": "an unnamed stream's section (hand)",
+   "hand": true,
+   "subject": "section",
+   "sections": [
+    {
+     "m": null,
+     "areas": [
+      [
+       "reserve",
+       "Skumalasph 16",
+       200
+      ],
+      [
+       "private",
+       "",
+       50
+      ]
+     ],
+     "union": {
+      "private": 50,
+      "reserve": 200
+     }
+    }
+   ]
+  },
+  {
+   "name": "hand-nameless-reserve-under-1",
+   "water": "a graze on a nameless reserve (hand)",
+   "hand": true,
+   "subject": "part",
+   "pieces": [
+    2
+   ],
+   "sections": [
+    {
+     "m": 1000,
+     "areas": [
+      [
+       "reserve",
+       "",
+       8
+      ]
+     ],
+     "union": {
+      "reserve": 8
+     }
+    },
+    {
+     "m": 1000,
+     "areas": [],
+     "union": {}
+    }
+   ]
+  },
+  {
+   "name": "hand-nested-no-access",
+   "water": "two nested no-access areas over 60% of a part (hand)",
+   "hand": true,
+   "subject": "part",
+   "pieces": [
+    0
+   ],
+   "sections": [
+    {
+     "m": 600,
+     "areas": [
+      [
+       "no_access",
+       "Inner",
+       1000
+      ],
+      [
+       "no_access",
+       "Slesse RTA",
+       1000
+      ]
+     ],
+     "union": {
+      "no_access": 1000
+     }
+    },
+    {
+     "m": 400,
+     "areas": [],
+     "union": {}
+    }
+   ]
+  },
+  {
+   "name": "hand-private-at-all",
+   "water": "private land at exactly 99.5% of a one-part water (hand)",
+   "hand": true,
+   "subject": "water",
+   "pieces": [
+    0
+   ],
+   "sections": [
+    {
+     "m": 5000,
+     "areas": [
+      [
+       "private",
+       "",
+       995
+      ]
+     ],
+     "union": {
+      "private": 995
+     }
+    }
+   ]
+  },
+  {
+   "name": "hand-no-land",
+   "water": "a part touching no land (hand): the empty frame",
+   "hand": true,
+   "subject": "part",
+   "pieces": [
+    1
+   ],
+   "sections": [
+    {
+     "m": 700,
+     "areas": [],
+     "union": {}
+    }
+   ]
+  }
+ ]
+}
