@@ -16,3 +16,7 @@ Source: owner 2026-12-01, T1191 option A ("A: Python tags (Recommended)"); sheet
 ## Acceptance
 Shots of the 5 sheet waters, light and dark, largest text, match the sheet; `pnpm check` green.
 Depends: T1357. Size: M. Model: Sonnet. Owner: no.
+
+## Owner
+
+- [x] 2026-12-01 — The look and words, on shots of 5 waters + Cowichan joined (largest text, light/dark): square chips, amber "No public access", the sentences as shown, failure line "Access information could not load." → "Ship as shown (Recommended)".
