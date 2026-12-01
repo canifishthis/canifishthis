@@ -11,6 +11,7 @@ from pipeline.deliver import lake_facts as LF
 from pipeline.deliver import method as METHOD
 from pipeline.deliver import salmon as SALMON
 from pipeline.deliver import water_facts as WF
+from pipeline.deliver.release import access_tags as ACCESS_TAGS
 from pipeline.deliver.release import packed as PACKED
 from pipeline.deliver.release import paint as PAINT
 from pipeline.deliver.release import shards as SH
@@ -67,7 +68,9 @@ def region_tables(sections=()) -> dict:
 #: (T1332) the water facts (`water-facts`, ONE file, owner 2026-11-30: `water_facts.FILES`): `deliver all`'s water_facts
 #: step builds it into every release from now; optional so an app built before it still reads the release, read by its
 #: presence in the manifest (the app's `waterFacts`), never by catching an error.
-OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES})
+#: (T1357) `access-tags` too: Python's access tags per page (owner 2026-12-01); an app before T1358 knows no such file and
+#: draws its own notices from `access` (kept byte for byte for it), one after reads it by its presence in the manifest.
+OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES, ACCESS_TAGS.FILE})
 
 #: {file: {"format", "kind": "sqlite" | "bin", "tables": {table: [columns]}}}
 FILES = {
@@ -90,6 +93,9 @@ FILES = {
         "cw_year": ["yx", "j"], "section_cw": ["sid", "ix", "yx"]}},
     # (T54) the gentler access tiers (permit / reserve / private) a Regulations page notes; paint carries the no-access rows
     "access": {"format": PAINT.ACCESS_FORMAT, "kind": "bin", "tables": {}},
+    # (T1357, owner 2026-12-01) every page's access tags and tap sentence, written whole by Python: per part, per joined
+    # span the map can make, per unnamed section touching land (pipeline/deliver/release/access_tags.py). OPTIONAL
+    ACCESS_TAGS.FILE: {"format": ACCESS_TAGS.FORMAT, "kind": "bin", "tables": {}},
     # (T1269) the lake modes' values: per lake section, survey state and last stocked day (pipeline/deliver/lake_facts.py)
     LF.RELEASE_FILE: {"format": LF.FORMAT, "kind": "bin", "tables": {}},
     # (T1332) the water facts, per water (core `item.ord`), every table in one file (owner 2026-11-30; the credits per
@@ -297,6 +303,12 @@ UNITS = {
                 "members by ord: bit i set where member i stands on the section's own water (along the water, across a "
                 "water_continue, a lake on the way ends it: the bundle's section_own)",
     "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",
+    ACCESS_TAGS.FILE: f"{ACCESS_TAGS.FORMAT}: 'BCAT', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, then "
+                      "LEB128 frames (count, then each its byte length + UTF-8 JSON {tags: [{tier, tag, warn, areas}], "
+                      "text}; frame 0 empty), parts (count, then per row in (ord, pieces) order: ord gap, k, first "
+                      "piece, k-1 piece gaps, frame index; every part and every joinable span has a row), sections "
+                      "(count, sid gaps column, frame index column: unnamed sections touching land) "
+                      "(pipeline/deliver/release/access_tags.py)",
     LF.RELEASE_FILE: "lakes/2: 'BCLK', u8 2, 8 bytes section_handles, LEB128 asof+1, LEB128 count, then per section "
              "(sid ascending) LEB128 sid delta, u8 survey (0 none, 1 sheet, 2 digitised), LEB128 stocked day+1 "
              "(0 never), LEB128 deepest charted line in cm (0 none), LEB128 survey year (0 unknown), u8 chart units "

@@ -1288,6 +1288,14 @@ CREATE TABLE section_length (sid INTEGER PRIMARY KEY,
 -- grouping) decides from; `section_access` keeps the per-area rows for naming.
 CREATE TABLE section_no_access (sid      INTEGER PRIMARY KEY,
                                 permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000)) WITHOUT ROWID;
+-- (T1357) the UNION share of every tier, ROUNDED DOWN (never below 1): the reserve layer holds a reserve and its
+-- nation's land over it, so the per-area rows overlap; and the tags say "All" at 99.5%, which a share rounded up from
+-- 99.45% would claim. What the access tags (pipeline/deliver/answers/access/) pool; `section_no_access` stays rounded
+-- for the map colour.
+CREATE TABLE section_land (sid      INTEGER NOT NULL,
+                           tier     TEXT NOT NULL CHECK (tier IN ('no_access', 'permit', 'reserve', 'private')),
+                           permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000),
+                           PRIMARY KEY (sid, tier)) WITHOUT ROWID;
 
 -- THE BOOK'S OWN WORDS the glossary quotes (plan 2.14, audit F29): the p.80 definitions, the p.4 legend and each
 -- region's title, copied from the curated transcription (`CURATED.regulations.reference`) by

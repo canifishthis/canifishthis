@@ -156,6 +156,72 @@ def test_write_fills_the_tables(tmp_path):
     assert db.execute("SELECT sid, permille FROM section_no_access ORDER BY sid").fetchall() == [
         (1, 1000), (2, 500), (3, 250), (7, 500)]
     assert A.mostly_inside(db) == {1}
+    # (T1357) every tier's union share, rounded down: two reserve areas, so measured; one private area, its own measure
+    assert db.execute("SELECT sid, tier, permille FROM section_land ORDER BY sid, tier").fetchall() == [
+        (1, "no_access", 1000), (2, "no_access", 500), (3, "no_access", 250), (4, "private", 1000),
+        (4, "reserve", 1000), (7, "no_access", 500)]
+
+
+def test_a_share_just_under_all_is_rounded_down_for_the_tags(tmp_path):
+    """T1357: the tags say "All" / "On" at 99.5%. A section 99.46% inside reads 995 in `section_access` (rounded, as
+    ever) but 994 in `section_land` (rounded down), so it is never said to lie wholly on the land. Mutation: a
+    rounded `section_land` reads 995 and the part says "All of this part is on private land"."""
+    from pipeline.deliver.answers.access import tags as T
+    tiles = _layers(tmp_path)
+    with (tiles / "layers" / "stream.geojsonl").open("a") as fh:
+        fh.write(json.dumps(_feat("LineString", [[-120.9946, 49.5], [-119.9946, 49.5]], {"section_id": 8, "ord": 1},
+                                  "stream")) + "\n")
+    db = _db(named=(1, 2, 3, 4, 7, 8))
+    A.write(db, tiles, handles="abcd")
+    assert db.execute("SELECT a.tier, s.permille FROM section_access s JOIN access_area a ON a.ix = s.area "
+                      "WHERE s.sid = 8 ORDER BY a.tier").fetchall() == [("private", 995), ("reserve", 995)]
+    assert db.execute("SELECT tier, permille FROM section_land WHERE sid = 8 ORDER BY tier").fetchall() == [
+        ("private", 994), ("reserve", 994)]
+    a, u = T.bundle_sections(db)[8]
+    f = T.frame([T.Sec(None, a, u)], "section")
+    assert [t["tag"] for t in f["tags"]] == ["Crosses Indigenous land", "Crosses private land"]
+    assert f["text"] == ("About 99% of this section is on Indigenous land (Capilano 5). "
+                         "About 99% of this section is on private land.")
+
+
+def test_a_private_layer_of_several_features_is_unioned(tmp_path):
+    """T1357: the tiles draw the private land as ONE dissolved feature, whose own measure is its union. Two features
+    (a source with two private rows) may overlap, so the tier is measured as a union: a section half inside both
+    pieces reads 454 (45.5%, rounded down), never their sum."""
+    tiles = _layers(tmp_path)
+    lay = tiles / "layers"
+    half = [[[-118.0, 49.0], [-117.5, 49.0], [-117.5, 50.0], [-118.0, 50.0], [-118.0, 49.0]]]
+    with (lay / "parcel.geojsonl").open("a") as fh:
+        for _ in range(2):
+            fh.write(json.dumps(_feat("Polygon", half, {}, "parcel")) + "\n")
+    with (lay / "stream.geojsonl").open("a") as fh:
+        fh.write(json.dumps(_feat("LineString", [[-118.0, 49.5], [-116.9, 49.5]], {"section_id": 8, "ord": 1},
+                                  "stream")) + "\n")
+    db = _db(named=(1, 2, 3, 4, 7, 8))
+    A.write(db, tiles, handles="abcd")
+    assert db.execute("SELECT tier, permille FROM section_land WHERE sid = 8").fetchall() == [("private", 454)]
+    assert db.execute("SELECT permille FROM section_land WHERE sid = 4 AND tier = 'private'").fetchone() == (1000,)
+
+
+def test_overlapping_reserves_count_once(tmp_path):
+    """T1357: the reserve layer holds a reserve AND its nation's land over it (Malahat 11 / Malahat First Nation /
+    Malahat Nation each over 66% of one part). Each is named (a row each), but the share of Indigenous land is their
+    UNION (`section_land`): a section 45.5% inside both reads 454 (rounded down), never 909."""
+    tiles = _layers(tmp_path)
+    lay = tiles / "layers"
+    half = [[[-118.0, 49.0], [-117.5, 49.0], [-117.5, 50.0], [-118.0, 50.0], [-118.0, 49.0]]]
+    with (lay / "indigenous_land.geojsonl").open("a") as fh:
+        for name in ("Malahat 11", "Malahat Nation"):
+            fh.write(json.dumps(_feat("Polygon", half, {"area_id": name, "name": name}, "indigenous_land")) + "\n")
+    with (lay / "stream.geojsonl").open("a") as fh:
+        fh.write(json.dumps(_feat("LineString", [[-118.0, 49.5], [-116.9, 49.5]], {"section_id": 8, "ord": 1},
+                                  "stream")) + "\n")
+    db = _db(named=(1, 2, 3, 4, 7, 8))
+    A.write(db, tiles, handles="abcd")
+    named = db.execute("SELECT a.name, s.permille FROM section_access s JOIN access_area a ON a.ix = s.area "
+                       "WHERE s.sid = 8 ORDER BY a.name").fetchall()
+    assert named == [("Malahat 11", 455), ("Malahat Nation", 455)]
+    assert db.execute("SELECT tier, permille FROM section_land WHERE sid = 8").fetchall() == [("reserve", 454)]
 
 
 def _nested(tmp: Path, *, x0: float = -129.9, x1: float = -129.6) -> Path:
@@ -212,7 +278,7 @@ def test_section_lengths_along_the_water(tmp_path):
     """T387: a line's length (its longitudes scaled by the cosine of its latitude), a section drawn as two features summed,
     and a section drawn only as a polygon by half its perimeter — metres, at `METRES_PER_DEGREE`."""
     import math
-    _, _, lengths, _ = A.measure(_layers(tmp_path) / "layers")
+    _, _, lengths, _, _ = A.measure(_layers(tmp_path) / "layers")
     k = math.cos(math.radians(49.5))
     m = A.METRES_PER_DEGREE
     assert A.METRES_PER_DEGREE == 111_320.0

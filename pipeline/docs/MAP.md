@@ -69,7 +69,9 @@ step's output; nothing is promoted unless every step and the vintage check pass)
    atlas's; item_id → this bundle's ords; a lake with no surveyed depth takes the chart's deepest line from lake-facts →
    `water-facts.bin`, ONE file of every table, the layout `atlas/water_facts/schema.py`'s).
 8. `release` — `deliver/release/` (`build.py`, `paint.py`, `shards.py`, `manifest.py`) → the shipped set: paint,
-   access, core (+ T1332 `meta.items_digest`), near, water, `regs-<region>` ×9, `regs-sid`, conditions, flow-area,
+   access, access-tags (T1357, OPTIONAL: every page's access tags + tap sentence written whole by Python,
+   `deliver/answers/access/` `words.py` / `tags.py` / `check.py`, the file `release/access_tags.py`; from the bundle's
+   `section_land` union shares, T1357), core (+ T1332 `meta.items_digest`), near, water, `regs-<region>` ×9, `regs-sid`, conditions, flow-area,
    lake-facts, water-facts (T1332, OPTIONAL, pinned to handles + items digest), salmon (T211: DFO salmon per chain
    and day, `deliver/salmon.py`; placed by the reach run's `dfo_salmon.jsonl.gz`, `atlas/reach/dfo_salmon.py`; T573: a place's closed areas are
    locations of their own, `regs/dfo_salmon/closures.build_pieces` / `resolve_closures`; T761: a "rest of" place —
