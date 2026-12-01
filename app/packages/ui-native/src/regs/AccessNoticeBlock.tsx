@@ -67,7 +67,7 @@ function TagRow({ frame, palette }: { frame: AccessFrame; palette: Palette }) {
               <View key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"}
                     style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
                              borderColor: t.warn ? palette.warning : palette.sub,
-                             backgroundColor: t.warn ? palette.noAccessBand : palette.wash }}>
+                             backgroundColor: t.warn ? palette.noAccessBand : palette.card }}>
                 <Text style={[TYPE.metaBold, { color: palette.ink }]}>{t.tag}</Text>
               </View>
             ))}
