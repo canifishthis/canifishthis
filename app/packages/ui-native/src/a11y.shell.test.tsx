@@ -85,7 +85,7 @@ const STATES: [string, Route, (() => Promise<void>) | null][] = [
   ["Conditions tab", { ...HOME, tab: "conditions" }, null],
   ["Spots tab", { ...HOME, tab: "spots" }, null],
   ["a spot", { ...HOME, tab: "spots", spot: "s1" as never }, null],
-  ["spot capture at a point", { ...HOME, adding: { at: { lat: 49.0974, lon: -121.9675 } } }, null],
+  ["spot capture at a point", { ...HOME, adding: { at: { lat: 49.0974, lon: -121.9675 }, visitOf: null } }, null],
   ["More tab", { ...HOME, tab: "more" }, null],
   ...MENU_PAGES.map((page): [string, Route, () => Promise<void>] =>
     [`More → ${page}`, { ...HOME, tab: "more" }, async () => { press(page); await settle(); }]),

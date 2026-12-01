@@ -1,0 +1,558 @@
+/**
+ * (T1315, owner 2026-11-30: design B) THE ADD PAGE, drawn: three steps with a step bar (1 Where · 2 The spot · 3 This
+ * visit), Cancel on step 1 and Back on 2 and 3, and back keeps what was typed. Each step in light and dark. The map is a
+ * stub (no WebGL in jsdom): a button that taps a water (the place and the feature) and a line saying what it was handed.
+ *
+ * MUTATION PINS: (1) `highlight={[water.section]}` instead of the whole water fails "the pick lights every section";
+ * (2) `setNav(addStart(...))` on back (state reset) fails "back keeps what was typed"; (3) a made-up distance when the
+ * phone has not said where fails "no distance is said".
+ */
+import { createElement, forwardRef } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Platform, Pressable, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { makeFixtureSource, FIXTURE_SECTIONS } from "@app/data/fixture";
+import { spotOf, type Spot } from "@app/data/spots";
+import type { Locate } from "@app/ui";
+import { DARK, LIGHT, type Palette } from "../theme";
+
+vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
+/** every text field drawn, with the props it was handed (T723: which keyboard bar it names) */
+const fields: Record<string, unknown>[] = [];
+vi.mock("react-native", async (importOriginal) => {
+  const rn = await importOriginal<typeof import("react-native")>();
+  const Field = forwardRef<unknown, Record<string, unknown>>(function TextInput(p, ref) {
+    fields.push(p);
+    return createElement(rn.TextInput as never, { ...p, ref });
+  });
+  return { ...rn, TextInput: Field };
+});
+vi.mock("../MiniMap", () => ({ MiniMap: (p: { marker?: { lat: number; lon: number } | null }) =>
+  <Text testID="mini-map">{p.marker ? `pin ${p.marker.lat},${p.marker.lon}` : "no pin"}</Text> }));
+vi.mock("../MapScreen", () => ({
+  MapScreen: (p: { highlight?: readonly (string | number)[]; marker?: { lat: number; lon: number } | null;
+                   onPressFeature?: (l: string, id: number, lat?: number, lon?: number) => void;
+                   onMapPoint?: (lat: number, lon: number) => void }) => (
+    <View>
+      <Text testID="map-lit">{`lit [${(p.highlight ?? []).join(",")}]`}</Text>
+      <Text testID="map-pin">{p.marker ? `${p.marker.lat},${p.marker.lon}` : "none"}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="tap lower"
+                 onPress={() => { void p.onPressFeature?.("stream", FIXTURE_SECTIONS.lowerChilliwack, 49.2, -122.1); }}>
+        <Text>tap</Text></Pressable>
+      {p.onMapPoint && <Pressable accessibilityRole="button" accessibilityLabel="tap a point"
+                                  onPress={() => p.onMapPoint?.(49.3, -122.3)}><Text>point</Text></Pressable>}
+    </View>),
+}));
+const { AddSpot } = await import("./AddSpot");
+
+const OS = Platform.OS;
+const as = (os: string) => { (Platform as { OS: string }).OS = os; };
+afterEach(() => { cleanup(); as(OS); fields.length = 0; });
+
+const NOW = new Date(2026, 7, 30, 14, 20).getTime();
+const VISIT = new Date(2026, 7, 20, 9).getTime();
+const SAVED = (id: string, title: string, lat: number, lon: number, waterName: string | null): Spot => spotOf({
+  id, visitId: id, createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat, lon, item: null, waterName, title, about: "",
+  folder: null, rating: null, clarity: null, notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
+});
+const NEAR = SAVED("near", "Crossing tailout", 49.0975, -121.9671, "Vedder River");
+const FAR = SAVED("far", "Railway pool", 49.5, -121.5, "Vedder River");
+
+const granted = (at = { lat: 49.0975, lon: -121.9671 }): Locate =>
+  ({ permission: async () => "granted", here: async () => at });
+
+interface Opts { source?: ReturnType<typeof makeFixtureSource>; palette?: Palette; spots?: Spot[]; locate?: Locate | null; at?: { lat: number; lon: number } | null;
+                 visitOf?: string | null; folders?: { id: string; name: string }[] }
+function mount(o: Opts = {}) {
+  const saved: Spot[] = [];
+  const calls: string[] = [];
+  render(
+    <GestureHandlerRootView>
+      <AddSpot source={o.source ?? makeFixtureSource()} tiles={{} as never} palette={o.palette ?? LIGHT} theme="light"
+               camera={{ lon: -121.9, lat: 49.1, zoom: 10 }} at={o.at ?? null} visitOf={o.visitOf ?? null}
+               spots={o.spots ?? [FAR, NEAR]} locate={o.locate ?? null}
+               {...(o.folders ? { loadFolders: () => o.folders! } : {})}
+               onCancel={() => calls.push("cancel")} onAllSpots={() => calls.push("all spots")}
+               onSaved={async (s) => { saved.push(s); }} />
+    </GestureHandlerRootView>);
+  return { saved, calls };
+}
+/** open with a point given (a long press): its water is tapped on the map, then Next is step 2 */
+async function mountAt(o: Opts) {
+  const r = mount(o);
+  await settle();
+  press("tap lower");
+  await settle();
+  press("Next");
+  return r;
+}
+const press = (name: string) => act(() => { fireEvent.click(screen.getByLabelText(name)); });
+const id = (testID: string) => screen.getByTestId(testID);
+const type = (testID: string, value: string) => act(() => { fireEvent.change(id(testID), { target: { value } }); });
+const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
+/** which of the three steps is current, read off the step bar */
+const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
+
+describe("step 1, Where", () => {
+  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) three ways to say where, then the saved spots for another visit, nearest first once the phone has said where it is", async (_n, palette) => {
+    mount({ palette, locate: granted() });
+    await settle();
+    // permission already granted: one read on entering step 1 orders the spots; the reader is not moved and nothing is pre-filled
+    expect([step(), screen.queryByTestId("map-pin")]).toEqual([1, null]);
+    expect([step(), id("add-steps").textContent, screen.getByRole("heading", { name: "Where is the new spot?" }).textContent,
+            ["add-mine", "add-pick", "add-coords"].map((t) => id(t).textContent),
+            [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent),
+            screen.getByText("Or another visit to a saved spot".toUpperCase()).textContent,
+            screen.getByLabelText("All saved spots").textContent]).toEqual([
+      1, "1 Where2 The spot3 This visit", "Where is the new spot?",
+      ["At my locationUses the phone's location once, only while the app is open",
+       "Pick on the mapTap the water, then the exact place", "Enter coordinatesDecimal degrees, or degrees and minutes"],
+      ["Crossing tailoutVedder River · 10 m away+ Visit", "Railway poolVedder River · 56 km away+ Visit"],
+      "OR ANOTHER VISIT TO A SAVED SPOT", "All saved spots"]);
+  });
+
+  it("not granted (asked-not-yet or refused): no read at all, no distance said (never made up), the spots stay in the order given", async () => {
+    for (const permission of ["prompt", "denied"] as const) {
+      let reads = 0;
+      mount({ locate: { permission: async () => permission, here: async () => { reads++; return { lat: 49.0975, lon: -121.9671 }; } } });
+      await settle();
+      expect([permission, reads, [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent)]).toEqual([
+        permission, 0, ["Railway poolVedder River+ Visit", "Crossing tailoutVedder River+ Visit"]]);
+      cleanup();
+    }
+    mount({ locate: { permission: async () => "prompt", here: async () => ({ lat: 0, lon: 0 }) } });
+    await settle();
+    expect([...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent)).toEqual([
+      "Railway poolVedder River+ Visit", "Crossing tailoutVedder River+ Visit"]);
+  });
+
+  it("Cancel is top-left and leaves; All saved spots goes to the list", async () => {
+    const { calls } = mount();
+    await settle();
+    press("All saved spots");
+    press("Cancel");
+    expect(calls).toEqual(["all spots", "cancel"]);
+  });
+
+  it("no saved spots: no 'another visit' block", async () => {
+    mount({ spots: [] });
+    await settle();
+    expect([screen.queryByText(/ANOTHER VISIT/), screen.queryByLabelText("All saved spots")]).toEqual([null, null]);
+  });
+});
+
+describe("Enter coordinates", () => {
+  it("decimal degrees or degrees and minutes: the point is shown on the map before step 2; bad input and out-of-B.C. are refused in words", async () => {
+    mount();
+    await settle();
+    press("Enter coordinates");
+    const shown = (text: string) => { type("add-coords-field", text); return [screen.queryByRole("alert")?.textContent ?? null, screen.queryByTestId("add-coords-found")?.textContent ?? null, screen.queryByTestId("mini-map")?.textContent ?? null]; };
+    expect([shown("49.0975, -121.9671"), shown(`49°5.85'N 121°58.03'W`), shown("49.0975, 121.9671"), shown("40.7128, -74.0060"), shown("Vedder")]).toEqual([
+      [null, "Found 49.0975, -121.9671", "pin 49.0975,-121.9671"],
+      [null, "Found 49.0975, -121.9672", "pin 49.0975,-121.967167"],
+      ["Longitude in British Columbia is west. Write it with a minus (-121.9671) or with W (121.9671 W).", null, null],
+      ["That point is outside British Columbia. This app only covers B.C. waters.", null, null],
+      [`I cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`, null, null]]);
+    // Use this point: on to step 2 with the point set
+    type("add-coords-field", "49.0975, -121.9671");
+    press("Use this point");
+    // the point alone does not go on: the map opens on it and the water near it is tapped; Next waits for one
+    const waiting = [step(), screen.queryByTestId("add-pick-need")?.textContent, id("add-pick-use").getAttribute("aria-disabled")];
+    press("tap lower");
+    await settle();
+    press("Next");
+    expect(waiting).toEqual(["map", "Pick the water to go on: the gauge and the readings come from it.", "true"]);
+    expect([step(), id("add-where").textContent]).toEqual([2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water"]);
+  });
+
+  it("back from the coordinates is step 1 again, the text kept for the next time", async () => {
+    mount();
+    await settle();
+    press("Enter coordinates");
+    type("add-coords-field", "49.1, -122.2");
+    press("Back");
+    expect([step(), screen.queryByTestId("add-coords-field")]).toEqual([1, null]);
+    press("Enter coordinates");
+    expect((id("add-coords-field") as HTMLInputElement).value).toBe("49.1, -122.2");
+  });
+});
+
+describe("Pick on the map", () => {
+  it("the pick lights every section of the water tapped, not the one section, and a tap on it places the pin", async () => {
+    const source = makeFixtureSource();
+    const water = await source.water((await source.waterFor(FIXTURE_SECTIONS.lowerChilliwack))!.item);
+    expect(water!.sections.length).toBeGreaterThan(1);
+    mount();
+    await settle();
+    press("Pick on the map");
+    expect(id("map-lit").textContent).toBe("lit []");
+    press("tap lower");
+    await waitFor(() => expect(id("map-lit").textContent).toBe(`lit [${water!.sections.join(",")}]`));
+    expect(id("map-pin").textContent).toBe("49.2,-122.1");
+    press("tap a point");
+    expect(id("map-pin").textContent).toBe("49.3,-122.3");
+  });
+});
+
+describe("a point is not a spot yet: the water near it is tapped first (the rule of the old flow, restored)", () => {
+  it("a long press opens the map on the pin; Next waits for a water and says why; a tap on the water lights all of it and Next goes to step 2", async () => {
+    const source = makeFixtureSource();
+    const water = await source.water((await source.waterFor(FIXTURE_SECTIONS.lowerChilliwack))!.item);
+    mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    const waiting = [step(), id("map-pin").textContent, id("add-pick-need").textContent, id("add-pick-use").getAttribute("aria-disabled")];
+    press("Next");                                  // refused: no water yet
+    const stillWaiting = [step(), screen.queryByTestId("add-name")];
+    press("tap lower");
+    await waitFor(() => expect(id("map-lit").textContent).toBe(`lit [${water!.sections.join(",")}]`));
+    expect([waiting, stillWaiting, screen.queryByTestId("add-pick-need")]).toEqual([
+      ["map", "49.1,-121.9", "Pick the water to go on: the gauge and the readings come from it.", "true"], ["map", null], null]);
+    press("Next");
+    expect([step(), id("add-where").textContent]).toEqual([2, "Chilliwack River · 49.1000, -121.9000Move the pinChange the water"]);
+  });
+
+  it("my location, the same: the pin is down, and Next to step 2 waits for the water", async () => {
+    mount({ locate: granted({ lat: 49.2, lon: -122.0 }) });
+    await settle();
+    await act(async () => { fireEvent.click(id("add-mine")); });
+    await settle();
+    expect([step(), id("map-pin").textContent, id("add-pick-use").getAttribute("aria-disabled"), screen.queryByTestId("add-name")])
+      .toEqual(["map", "49.2,-122", "true", null]);
+  });
+
+  it("the save carries the picked water (its name and place), so the spot has its gauge to read", async () => {
+    const { saved } = mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    press("tap lower");
+    await settle();
+    press("Next");
+    press("Next");
+    press("Save spot and visit");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect([saved[0]!.waterName, saved[0]!.lat, saved[0]!.lon]).toEqual(["Chilliwack River", 49.1, -121.9]);
+  });
+
+  it("Cancel on the water pick (nothing picked) is step 1 again, the point forgotten by nothing: Where is shown", async () => {
+    mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    press("Cancel");
+    expect(step()).toBe(1);
+    expect(screen.queryByTestId("add-mine") ?? screen.queryByTestId("add-pick")).not.toBeNull();
+  });
+});
+
+describe("step 2, The spot", () => {
+  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the pin and its water, name, about, where you park, folder; Next", async (_n, palette) => {
+    await mountAt({ palette, at: { lat: 49.0975, lon: -121.9671 }, folders: [{ id: "f1", name: "Steelhead" }] });
+    expect([step(), id("add-where").textContent, id("mini-map").textContent,
+            screen.getByText("NAME").textContent, screen.getByText("ABOUT THIS SPOT").textContent,
+            screen.getByText("PARKING").textContent, screen.getByText("FOLDER").textContent,
+            id("add-folder").textContent, screen.getByTestId("add-next").textContent]).toEqual([
+      2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water", "pin 49.0975,-121.9671",
+      "NAME", "ABOUT THIS SPOT", "PARKING", "FOLDER", "Not in a folder", "Next"]);
+    press("Choose the folder: Not in a folder");
+    expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Not in a folder", "Steelhead"]);
+  });
+
+  it("a rough phone fix is said under the pin (never blocked)", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9, accuracy: 3000 } as never });
+    expect(screen.getByText("Your phone placed you only to about 3 km, so this pin may not be where you are.")).toBeTruthy();
+  });
+
+  it("an unreadable folders file is said, never read as 'no folders'", async () => {
+    render(
+      <GestureHandlerRootView>
+        <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }}
+                 at={{ lat: 49.1, lon: -121.9 }} spots={[]} loadFolders={() => { throw new Error("corrupt"); }}
+                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} />
+      </GestureHandlerRootView>);
+    await settle();
+    press("tap lower");
+    await settle();
+    press("Next");
+    expect(screen.getByText("Your folders could not be read, so this spot will not be put in one.")).toBeTruthy();
+  });
+});
+
+describe("step 3, This visit", () => {
+  it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the day chips, arrival, two ratings, notes; Save spot and visit; no 'Skip: spot only' (a spot holds a visit)", async (_n, palette) => {
+    await mountAt({ palette, at: { lat: 49.1, lon: -121.9 } });
+    press("Next");
+    expect([step(), screen.getByText("WHEN WERE YOU THERE?").textContent,
+            screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => ["Today", "Yesterday", "2 days ago", "Pick a day…"].includes(n!)),
+            screen.getByText(/Arrived about/).textContent, screen.getByText("HOW GOOD WAS THE DAY?").textContent,
+            screen.getByText("WATER CLARITY").textContent, screen.getByText("WHAT HAPPENED THIS DAY").textContent,
+            screen.getByTestId("add-save").textContent, screen.queryByText("Skip: spot only")]).toEqual([
+      3, "WHEN WERE YOU THERE?", ["Today", "Yesterday", "2 days ago", "Pick a day…"], expect.stringMatching(/^Arrived about \d/),
+      "HOW GOOD WAS THE DAY?", "WATER CLARITY", "WHAT HAPPENED THIS DAY", "Save spot and visit", null]);
+  });
+
+  it("five stars and five drops, with the core words; pressing the lit one again clears it", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    press("Next");
+    press("4 of 5, Good");
+    press("2 of 5 drops, Dirty");
+    const set = [id("add-rating-word").textContent, id("add-clarity-word").textContent];
+    press("4 stars, press again to clear");
+    press("2 of 5 drops, Dirty");
+    expect([set, id("add-rating-word").textContent, id("add-clarity-word").textContent]).toEqual([["Good", "Dirty"], "", ""]);
+  });
+
+  it("the day chips never run ahead of now: the arrows' later day is disabled on today", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    press("Next");
+    press("Pick a day…");
+    expect(screen.getByLabelText("Later day").getAttribute("aria-disabled")).toBe("true");
+    press("Earlier day");
+    expect(screen.getByLabelText("Later day").getAttribute("aria-disabled")).not.toBe("true");
+  });
+});
+
+describe("back keeps what was typed", () => {
+  it("name, about and notes survive going back to step 1 and forward to step 3 again; Back says Back on 2 and 3", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    type("add-name", "Crossing tailout");
+    type("add-about", "park at the pull-out");
+    press("Next");
+    type("add-notes", "two on a pink jig");
+    press("4 of 5, Good");
+    const words = [screen.getByLabelText("Back").textContent];
+    press("Back");
+    press("Back");
+    expect([step(), screen.queryByLabelText("Cancel")?.textContent]).toEqual([1, "Cancel"]);
+    // step 1 holds typing: leaving asks; the typed values are still in the page, so forward again finds them
+    press("Pick on the map");
+    press("tap lower");
+    await settle();
+    press("Next");
+    expect([words, step(), (id("add-name") as HTMLInputElement).value, (id("add-about") as HTMLInputElement).value]).toEqual([
+      ["Back"], 2, "Crossing tailout", "park at the pull-out"]);
+    press("Next");
+    expect([(id("add-notes") as HTMLInputElement).value, id("add-rating-word").textContent]).toEqual(["two on a pink jig", "Good"]);
+  });
+
+  it("with typing held, Cancel on step 1 asks before it throws anything away; Keep adding stays", async () => {
+    const { calls } = await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    type("add-about", "park at the pull-out");
+    press("Back");
+    press("Cancel");
+    expect([calls, screen.getByLabelText("Discard this spot?").textContent]).toEqual([
+      [], "Discard this spot?The name, notes and photographs you added to it will be thrown away.Keep addingDiscard"]);
+    press("Keep adding");
+    expect(screen.queryByLabelText("Discard this spot?")).toBeNull();
+    press("Cancel");
+    press("Discard");
+    expect(calls).toEqual(["cancel"]);
+  });
+});
+
+describe("a visit to a saved spot", () => {
+  it("from step 1's '+ Visit': step 3 for that spot; back is step 1, not a leave", async () => {
+    const { calls } = mount({ locate: granted() });
+    await settle();
+    press("Add a visit to Crossing tailout");
+    expect([step(), id("add-save").textContent]).toEqual([3, "Save visit"]);
+    press("Back");
+    expect([step(), calls]).toEqual([1, []]);
+  });
+
+  it("from a spot's page (route visitOf): it opens at step 3, and back LEAVES (the route returns to the page)", async () => {
+    const { calls } = mount({ visitOf: "near" });
+    await settle();
+    expect([step(), id("add-save").textContent, screen.getByLabelText("Back").textContent]).toEqual([3, "Save visit", "Back"]);
+    press("Back");
+    expect(calls).toEqual(["cancel"]);
+  });
+
+  it("Save visit appends one visit with its stars, clarity and notes, and changes none of the spot's facts", async () => {
+    const { saved } = mount({ visitOf: "near" });
+    await settle();
+    press("4 of 5, Good");
+    press("3 of 5 drops, Stained");
+    type("add-notes", "second day, same hole");
+    press("Save visit");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    const s = saved[0]!;
+    expect([s.id, s.title, s.lat, s.lon, s.visits.length, s.visits.at(-1)!.notes, s.visits.at(-1)!.rating, s.visits.at(-1)!.clarity])
+      .toEqual(["near", "Crossing tailout", 49.0975, -121.9671, 2, "second day, same hole", 4, 3]);
+  });
+
+  it("a visit to a spot that is gone says so and offers no save", async () => {
+    mount({ visitOf: "deleted" });
+    await settle();
+    expect([screen.getByRole("alert").textContent, screen.queryByTestId("add-save")]).toEqual([
+      "That spot is no longer saved, so the visit could not be added.", null]);
+  });
+});
+
+describe("saving a new spot", () => {
+  it("makes the whole spot: its name, about, the picked water, and one visit with the stars, clarity and notes", async () => {
+    const { saved } = mount({ folders: [{ id: "f1", name: "Steelhead" }] });
+    await settle();
+    press("Pick on the map");
+    press("tap lower");
+    await settle();
+    press("Next");
+    type("add-name", "Crossing tailout");
+    type("add-about", "park at the pull-out");
+    press("Choose the folder: Not in a folder");
+    press("Steelhead");
+    press("Next");
+    press("5 of 5, Great");
+    type("add-notes", "two on a pink jig");
+    press("Save spot and visit");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    const s = saved[0]!;
+    expect([s.title, s.about, s.folder, s.lat, s.lon, s.waterName, s.visits.length, s.visits[0]!.notes, s.visits[0]!.rating, s.visits[0]!.clarity])
+      .toEqual(["Crossing tailout", "park at the pull-out", "f1", 49.2, -122.1, "Chilliwack River", 1, "two on a pink jig", 5, null]);
+    expect(NOW).toBeGreaterThan(0);
+  });
+});
+
+describe("(T723) the Save bar above the iOS keyboard carries into every text field of the form", () => {
+  /** the bar a field names, by the field's test id (the last render of it) */
+  const bar = (testID: string) => fields.filter((f) => f.testID === testID).at(-1)?.inputAccessoryViewID;
+
+  it("iOS: the name and about fields ride the Next bar, the notes the Save bar, the coordinates its Use bar; each bar's button does the step's own job", async () => {
+    as("ios");
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    const step2 = [bar("add-name"), bar("add-about")];
+    expect(id("add-next-bar-next").textContent).toBe("Next");
+    act(() => { fireEvent.click(id("add-next-bar-next")); });
+    const step3 = bar("add-notes");
+    expect([step(), id("add-save-bar-save").textContent]).toEqual([3, "Save spot and visit"]);
+    cleanup();
+    mount();
+    await settle();
+    press("Enter coordinates");
+    expect([step2, step3, bar("add-coords-field"), id("add-coords-bar-use").textContent]).toEqual([
+      ["add-next-bar", "add-next-bar"], "add-save-bar", "add-coords-bar", "Use this point"]);
+  });
+
+  it("no bar on Android (its page rises with the keyboard) and none on the web", async () => {
+    as("android");
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    expect(screen.queryByTestId("add-next-bar-next")).toBeNull();
+  });
+});
+
+describe("the saved spots' distances", () => {
+  it("granted: the app's last known fix orders them with no read; without one, one read does; neither moves the reader or sets the point", async () => {
+    let reads = 0;
+    const locate: Locate = { permission: async () => "granted", here: async () => { reads++; return { lat: 49.0975, lon: -121.9671 }; } };
+    const rows = () => [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent);
+    render(
+      <GestureHandlerRootView>
+        <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }}
+                 spots={[FAR, NEAR]} locate={locate} lastFix={{ lat: 49.5, lon: -121.5 }}
+                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} />
+      </GestureHandlerRootView>);
+    await settle();
+    const held = [reads, rows()];
+    cleanup();
+    mount({ locate });
+    await settle();
+    expect([held, reads, rows(), step(), screen.queryByTestId("map-pin")]).toEqual([
+      [0, ["Railway poolVedder River · 10 m away+ Visit", "Crossing tailoutVedder River · 56 km away+ Visit"]],
+      1, ["Crossing tailoutVedder River · 10 m away+ Visit", "Railway poolVedder River · 56 km away+ Visit"], 1, null]);
+  });
+});
+
+describe("review fixes (T1315)", () => {
+  it("a water that cannot be read is reported and said, the pick stays open and can be tapped again (never a stuck 'No water picked')", async () => {
+    const { setFailureSink } = await import("@app/core");
+    const reported: unknown[] = [];
+    const undo = setFailureSink((e) => reported.push(e));
+    const base = makeFixtureSource();
+    let broken = true;
+    const source = { ...base, waterFor: async (s: never) => { if (broken) throw new Error("release unreadable"); return base.waterFor(s); } } as typeof base;
+    mount({ at: { lat: 49.1, lon: -121.9 }, source });
+    await settle();
+    press("tap lower");
+    await settle();
+    const said = [screen.getByRole("alert").textContent, id("add-pick-chose").textContent, reported.length];
+    broken = false;
+    press("tap lower");
+    await settle();
+    undo();
+    expect([said, id("add-pick-chose").textContent, screen.queryByRole("alert")]).toEqual([
+      ["The water you tapped could not be read, so it was not picked. Tap it again.", "No water picked", 1],
+      "Water picked: Chilliwack River", null]);
+  });
+
+  it("the discard question is drawn outside the scrolling page, so Back and Cancel never look dead on a long step 3", async () => {
+    mount({ at: { lat: 49.1, lon: -121.9 } });
+    await settle();
+    press("tap lower");
+    await settle();
+    press("Next");
+    press("Next");
+    type("add-notes", "typed");
+    press("Back");
+    press("Back");
+    press("Cancel");
+    const ask = screen.getByLabelText("Discard this spot?");
+    const scrolling: string[] = [];
+    for (let e: HTMLElement | null = ask; e && e !== id("add-page"); e = e.parentElement) {
+      const o = getComputedStyle(e).overflowY;
+      if (o === "auto" || o === "scroll") scrolling.push(o);
+    }
+    expect(scrolling).toEqual([]);
+  });
+
+  it("the permission is read on open and again each time the app comes back to the front; granted, the fix is read ONCE (never again on a return)", async () => {
+    let asked = 0, read = 0;
+    const locate: Locate = { permission: async () => { asked++; return "granted"; }, here: async () => { read++; return { lat: 49.1, lon: -121.9 }; } };
+    mount({ locate });
+    await settle();
+    const opened = [asked, read];
+    const visibility = (state: "hidden" | "visible") => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    };
+    visibility("hidden");
+    visibility("visible");
+    await settle();
+    expect([opened, [asked, read]]).toEqual([[1, 1], [2, 1]]);
+  });
+
+  it("At my location far outside B.C.: nothing starts, the far line (with 'only while the app is open') is said, step 1 stays", async () => {
+    const { MY_LOCATION } = await import("@app/core");
+    mount({ locate: granted({ lat: 43.65, lon: -79.38 }) });
+    await settle();
+    await act(async () => { fireEvent.click(id("add-mine")); });
+    await settle();
+    expect([step(), screen.getByRole("alert").textContent, screen.queryByTestId("map-pin")]).toEqual([1, MY_LOCATION.far, null]);
+    expect(MY_LOCATION.far).toMatch(/The app uses your location only while it is open\.$/);
+  });
+
+  it("a fix that arrives after the reader went to another way is dropped: they are not moved on", async () => {
+    let release: (f: { lat: number; lon: number }) => void = () => {};
+    const late = new Promise<{ lat: number; lon: number }>((r) => { release = r; });
+    mount({ locate: { permission: async () => "granted", here: () => late } });
+    await settle();
+    await act(async () => { fireEvent.click(id("add-mine")); });
+    press("Enter coordinates");
+    await act(async () => { release({ lat: 49.1, lon: -121.9 }); await late; });
+    await settle();
+    expect([screen.queryByTestId("add-coords-field") !== null, screen.queryByTestId("map-pin"), screen.queryByTestId("add-pick-use")])
+      .toEqual([true, null, null]);
+  });
+
+  it("typed coordinates alone hold the page (leaving asks), and so do notes alone", async () => {
+    const { calls } = mount();
+    await settle();
+    press("Enter coordinates");
+    type("add-coords-field", "49.1, -121.9");
+    press("Back");
+    press("Cancel");
+    const coordsAsk = [screen.queryByLabelText("Discard this spot?") !== null, calls.length];
+    cleanup();
+    const second = mount({ visitOf: "near" });
+    await settle();
+    type("add-notes", "typed");
+    press("Back");
+    expect([coordsAsk, screen.queryByLabelText("Discard this spot?") !== null, second.calls]).toEqual([[true, 0], true, []]);
+  });
+});

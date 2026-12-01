@@ -1,10 +1,10 @@
 # T1332 — Every fact an angler wants about a water: gather the data first, streams first
 
-Status: OPEN — stage B (the data) landed 2026-11-30 (#467, ad27c8298); next: stage C, the Info UI chat (`research/T1332/STAGE-C.md`); owner: see ## Owner
+Status: OPEN — stage B (the data) landed 2026-11-30 (#467, ad27c8298); stage C (the Info UI) landed 2026-11-30 (#487, e265b8214); next: T1351 ships the water-facts file, then the phone checks; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1332 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | stage B #467 ad27c8298 (6d536a380..e3b29a431; plan b92339ae1) | stage C: the Info UI chat per research/T1332/STAGE-C.md (with T1301 C); owner: see ## Owner |
+| T1332 | Every fact an angler wants about a water: gather the data first, streams first | OPEN | stage B #467 ad27c8298 (6d536a380..e3b29a431; plan b92339ae1); stage C #487 e265b8214 | T1351 ships the water-facts file (anglers see nothing until then); then pictures of every Info part for the owner, and the phone checks (T1351 step 4); owner: see ## Owner |
 
 Source: owner 2026-11-29, during the Info tab pass (T1297, T1301, T1307, T1288, T1298): "we want to first get all the
 missing data including stuff not on the list if there is obviously good info to have. especially about streams too since

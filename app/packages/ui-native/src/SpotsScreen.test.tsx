@@ -7,10 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { spotOf, type Spot, type VisitSpot } from "@app/data/spots";
-import { spotsMenu, type LocatePermission } from "@app/ui";
+import { spotsMenu } from "@app/ui";
 import { SpotsScreen } from "./SpotsScreen";
 import { SpotDropSheet } from "./SpotDropSheet";
-import { SpotPickBanner } from "./SpotPickBanner";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
@@ -27,18 +26,17 @@ const spot = (over: Partial<VisitSpot> = {}): Spot => spotOf({
   reading: null, weather: null, trace: null, panel: null, ...over,
 });
 
-function mount(spots: Spot[], o: { permission?: LocatePermission | null; error?: string | null; refresh?: boolean;
-                                   photoStore?: { uri: (r: string) => Promise<string> }; railError?: string;
+function mount(spots: Spot[], o: { error?: string | null; refresh?: boolean;
+                                   photoStore?: { uri: (r: string) => Promise<string> };
                                    backupLine?: string | null } = {}) {
   const calls: string[] = [];
-  const vm = spotsMenu(spots, { error: o.error ?? null, canAdd: true, canRefresh: !!o.refresh,
-                                permission: o.permission ?? null });
+  const vm = spotsMenu(spots, { error: o.error ?? null, canAdd: true, canRefresh: !!o.refresh });
   render(
     <GestureHandlerRootView>
       <SpotsScreen palette={LIGHT} vm={vm}
                   onOpen={(id) => calls.push(`open ${id}`)} onShow={(id) => calls.push(`show ${id}`)}
-                  onAdd={(k) => calls.push(`add ${k}`)} onRefresh={o.refresh ? () => calls.push("refresh") : undefined}
-                  photoStore={o.photoStore} error={o.railError ?? null} backupLine={o.backupLine ?? null} />
+                  onAdd={() => calls.push("add")} onRefresh={o.refresh ? () => calls.push("refresh") : undefined}
+                  photoStore={o.photoStore} backupLine={o.backupLine ?? null} />
     </GestureHandlerRootView>);
   return calls;
 }
@@ -77,17 +75,16 @@ describe("<SpotsScreen>", () => {
     expect([screen.getByRole("heading").textContent, screen.queryByRole("button", { name: "Done" })]).toEqual(["Spots", null]);
   });
 
-  it("none yet: what a spot is, how to drop one, and the two ways to add", () => {
-    mount([], { permission: "prompt" });
+  it("none yet: what a spot is, how to drop one; Add is the one button, and the page has no ways to add unfolded", () => {
+    mount([]);
     expect(screen.getByText("No spots yet")).toBeTruthy();
     // (T819 item 15) two plain lines, and where spots are kept
     expect(screen.getByText("Save the places you fish: the water, the day, how the river and the weather were, and your "
                             + "notes and photos.\nAdd one below, or press and hold the map.\nSaved on this phone and in "
                             + "its backup. Not on the website yet.", { normalizer: (t) => t })).toBeTruthy();
-    expect(buttons()).toEqual(["At my location", "Pick on the map"]);
-    expect([screen.getByText("Asks for your location first").textContent,
-            screen.getByText("Go to the map and tap the place").textContent])
-      .toEqual(["Asks for your location first", "Go to the map and tap the place"]);
+    expect(buttons()).toEqual(["Add a spot"]);
+    expect([screen.queryByText("At my location"), screen.queryByText("Pick on the map"), screen.queryByTestId("spots-adds")])
+      .toEqual([null, null, null]);
   });
 
   it("a spot with no photo, no gauge and no water is a normal row; tap opens it, Show sends the map", () => {
@@ -95,15 +92,21 @@ describe("<SpotsScreen>", () => {
     // (T819 item 11) the water and the day, then one condition word; no coordinates
     expect(screen.getByTestId("spot-row-s1").textContent).toBe("Sun 30 Aug\nNo gauge");
     expect(screen.getByText("NO PHOTO")).toBeTruthy();
-    // (T819 item 11) Add is a square in the header, before the list; it opens the ways to add at the top
+    // (T819 item 11) Add is a square in the header, before the list
     expect(buttons()).toEqual(["Add a spot", "Tamihi run", "Show Tamihi run on the map"]);
     fireEvent.click(screen.getByRole("button", { name: "Tamihi run" }));
     fireEvent.click(screen.getByRole("button", { name: "Show Tamihi run on the map" }));
     fireEvent.click(screen.getByRole("button", { name: "Add a spot" }));
-    expect(buttons()).toEqual(["Close the ways to add", "Pick on the map", "Tamihi run", "Show Tamihi run on the map"]);
-    fireEvent.click(screen.getByRole("button", { name: "Pick on the map" }));
-    expect(buttons()).toEqual(["Add a spot", "Tamihi run", "Show Tamihi run on the map"]);
-    expect(calls).toEqual(["open s1", "show s1", "add pick"]);
+    expect(calls).toEqual(["open s1", "show s1", "add"]);
+  });
+
+  it("(T1315) pressing Add moves no row of the list: the same rows, in the same order, before and after", () => {
+    const rows = () => [...screen.getByTestId("spots-screen").querySelectorAll("[data-testid^='spot-row-']")].map((e) => e.getAttribute("data-testid"));
+    const calls = mount([spot(), spot({ id: "s2" } as Partial<Spot>)]);
+    const before = [rows(), buttons()];
+    fireEvent.click(screen.getByRole("button", { name: "Add a spot" }));
+    expect([rows(), buttons(), calls]).toEqual([before[0], before[1], ["add"]]);
+    expect(rows()).toEqual(["spot-row-s1", "spot-row-s2"]);
   });
 
   it("shows the reading that was recorded, not a live one", () => {
@@ -130,39 +133,11 @@ describe("<SpotsScreen>", () => {
     expect(calls).toEqual(["refresh"]);
   });
 
-  it("an unreadable file is said, never an empty list; a location that could not be read is said", () => {
-    mount([spot()], { error: "The saved spots could not be read.", permission: "granted",
-                      railError: "Your location could not be read, so no spot was started." });
-    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([
-      "The saved spots could not be read.", "Your location could not be read, so no spot was started."]);
+  it("an unreadable file is said, never an empty list", () => {
+    mount([spot()], { error: "The saved spots could not be read." });
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["The saved spots could not be read."]);
     expect(screen.queryByText("No spots yet")).toBeNull();
-    expect(buttons()).toEqual(["At my location", "Pick on the map"]);
-  });
-
-  it("your location refused, or none here: not offered, and the tab says why (whole line); pick on the map stays", () => {
-    const seen = (["denied", "unavailable"] as const).map((permission) => {
-      const calls = mount([], { permission });
-      const out = [buttons(), screen.getByTestId("spots-note").textContent];
-      fireEvent.click(screen.getByRole("button", { name: "Pick on the map" }));
-      cleanup();
-      return [...out, calls];
-    });
-    expect(seen).toEqual([
-      [["Pick on the map"], "Location access is turned off for this app, so At my location is not offered.", ["add pick"]],
-      [["Pick on the map"], "Your location is not available here, so At my location is not offered.", ["add pick"]],
-    ]);
-  });
-});
-
-describe("<SpotPickBanner>", () => {
-  it("over the map in pick mode: says what to do; Cancel and Escape leave it", () => {
-    const calls: string[] = [];
-    render(<SpotPickBanner palette={LIGHT} top={10} onCancel={() => calls.push("cancel")} />);
-    const said = [screen.getByTestId("spot-pick-banner").textContent, buttons()];
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); });
-    expect([said, calls]).toEqual([["Tap where your spot isCancel", ["Cancel"]], ["cancel", "cancel"]]);
+    expect(buttons()).toEqual(["Add a spot"]);
   });
 });
 
@@ -179,8 +154,8 @@ describe("<SpotDropSheet>", () => {
   it("says where the pin is and what comes next; Cancel, Done and the scrim cancel; Continue continues", () => {
     const calls = drop({ lat: 49.09744, lon: -121.96752 });
     expect([screen.getByText("New spot").textContent, screen.getByTestId("spot-drop-where").textContent,
-            screen.getByText("Next you pick the water it is on, then when you were there.").textContent, buttons()])
-      .toEqual(["New spot", "49.0974, -121.9675", "Next you pick the water it is on, then when you were there.",
+            screen.getByText("Next you name the spot, then add your visit.").textContent, buttons()])
+      .toEqual(["New spot", "49.0974, -121.9675", "Next you name the spot, then add your visit.",
                 // (T243) the scrim is said as a "Close" button, first in the page (it lies behind the sheet)
                 ["Close", "Done", "Cancel", "Continue"]]);
     for (const name of ["Cancel", "Done", "Close", "Continue"])

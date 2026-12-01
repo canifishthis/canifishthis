@@ -53,7 +53,7 @@ function covered(src: string, helpers: string[] = ["screen"]): [number, number][
   return out;
 }
 
-const SCREENISH = /<([A-Z]\w*(?:Screen|Host|Sheets?|Popup|Notice|Viewer|Curtain)|SpotCapture)\b/g;
+const SCREENISH = /<([A-Z]\w*(?:Screen|Host|Sheets?|Popup|Notice|Viewer|Curtain)|AddSpot)\b/g;
 /** The screen-like components a file draws that lie outside every boundary. */
 const uncovered = (src: string, helpers?: string[]): string[] => {
   const regions = covered(src, helpers);
@@ -76,13 +76,13 @@ describe("every screen, page and panel is mounted through a ScreenBoundary", () 
 
   it("the shell draws exactly these screen-like components, each inside a boundary but the listed ones", () => {
     expect(drawn(shell).sort()).toEqual([
-      "AppUpdatePopup", "BrowseHost", "DataUpdatePopup", "DaySheet", "FirstRunNotice", "GaugeScreen", "InSeasonNotice", "LayersSheet", "NotFishingSheet",
-      "ObstacleSheet", "PdfViewer", "SearchSheet", "ShellSheets", "SpotCapture", "SpotHost", "SyncErrorSheet", "WaterModeHost"]);
+      "AddSpot", "AppUpdatePopup", "BrowseHost", "DataUpdatePopup", "DaySheet", "FirstRunNotice", "GaugeScreen", "InSeasonNotice", "LayersSheet", "NotFishingSheet",
+      "ObstacleSheet", "PdfViewer", "SearchSheet", "ShellSheets", "SpotHost", "SyncErrorSheet", "WaterModeHost"]);
     expect(uncovered(shell).sort(), "a screen, sheet or popup is mounted in Shell.tsx outside screen(…)").toEqual(Object.keys(OUTSIDE));
   });
 
   it("the four screen hosts are each the node of a screen(…) call, and the three bands (sheets, search, key) exist", () => {
-    for (const host of ["BrowseHost", "WaterModeHost", "SpotHost", "SpotCapture"]) expect(shell, host).toMatch(new RegExp(`screen\\([^<\\n]*<${host}\\b`));
+    for (const host of ["BrowseHost", "WaterModeHost", "SpotHost", "AddSpot"]) expect(shell, host).toMatch(new RegExp(`screen\\([^<\\n]*<${host}\\b`));
     expect(shell).toContain('screen("sheet", "sheets"');
     expect(shell).toContain('screen("search", "top"');
     expect(shell).toContain('screen("key", "foot"');
