@@ -67,3 +67,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-11-30 — Credit words. → "we should have credits all combine and generate the credits page from the licenses under rthe hood so they never diverge" (2026-11-30): each dataset says what it shows; a credit row is composed from its datasets
 - [x] 2026-11-30 — The lake depth vector charts' licence. → "fopr license change the vector charts from written permission to access only is acceptable risk and we assume nder simialr ogl bcbc data catalogue" (2026-11-30): OGL-BC, as the other Access Only layers
 - [x] 2026-11-30 — The fresh-clone proof becomes the new main checkout? → "Planned cutover later" (2026-11-30): keep `~/dev/personal/fresh-T1333` current; after step 5 and the 0.11.0 data release, with no chat in flight, carry over only what `docs/repo-move/OUTSIDE-GIT.md` needs, swap it in at the same path, re-add worktrees
+- [x] 2026-11-30 — The fresh-clone proof: the depth vector zips (510, 187 MB) are unpinned and bootstrap does not fetch
+  them, so a fresh clone cannot build tiles. A pin them / B bootstrap fetches from the Province / C pin vectors and PDFs.
+  → "A: pin them like the rest" (2026-11-30): moved into the layout and pinned; the PDFs (not read by the build) stay unpinned
