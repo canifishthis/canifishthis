@@ -424,7 +424,34 @@
       "minzoom": 8,
       "layout": {
         "visibility": "none"
-      }
+      },
+      "filter": [
+        "!",
+        [
+          "to-boolean",
+          [
+            "get",
+            "fine"
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "depth_band_fine",
+      "type": "fill",
+      "source": "atlas",
+      "source-layer": "depth_band",
+      "minzoom": 8,
+      "layout": {
+        "visibility": "none"
+      },
+      "filter": [
+        "to-boolean",
+        [
+          "get",
+          "fine"
+        ]
+      ]
     },
     {
       "id": "contour",

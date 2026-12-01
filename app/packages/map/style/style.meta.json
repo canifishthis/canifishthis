@@ -65,6 +65,7 @@
         "wetland": "plain",
         "lake_uncharted": "plain",
         "depth_band": "plain",
+        "depth_band_fine": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -140,6 +141,7 @@
         "wetland": "plain",
         "lake_uncharted": "plain",
         "depth_band": "plain",
+        "depth_band_fine": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -203,6 +205,7 @@
         "wetland": "plain",
         "lake_uncharted": "plain",
         "depth_band": "plain",
+        "depth_band_fine": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -266,6 +269,7 @@
         "wetland": "plain",
         "lake_uncharted": "plain",
         "depth_band": "plain",
+        "depth_band_fine": "plain",
         "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
@@ -399,6 +403,7 @@
     "not_fishing_water": "water",
     "lake_uncharted": "depth",
     "depth_band": "depth",
+    "depth_band_fine": "depth",
     "contour": "depth",
     "contour_index": "depth",
     "under_lake": "water",
@@ -1387,6 +1392,57 @@
             200,
             {
               "token": "color.depth.12"
+            }
+          ]
+        ]
+      }
+    },
+    "depth_band_fine": {
+      "plain": {
+        "label": "Depth",
+        "scale": "steps",
+        "field": "colour_m",
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "color": {
+          "token": "color.depth.0"
+        },
+        "stops": [
+          [
+            0.5,
+            {
+              "token": "color.depth.1"
+            }
+          ],
+          [
+            1,
+            {
+              "token": "color.depth.2"
+            }
+          ],
+          [
+            1.5,
+            {
+              "token": "color.depth.3"
+            }
+          ],
+          [
+            2,
+            {
+              "token": "color.depth.4"
+            }
+          ],
+          [
+            2.5,
+            {
+              "token": "color.depth.5"
+            }
+          ],
+          [
+            3,
+            {
+              "token": "color.depth.6"
             }
           ]
         ]

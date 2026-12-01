@@ -2019,6 +2019,7 @@
       "sourceLayer": "depth_band",
       "geometry": "polygon",
       "minzoom": 8,
+      "filter": ["!", ["to-boolean", ["get", "fine"]]],
       "highlightable": false,
       "colorModes": {
         "plain": {
@@ -2044,6 +2045,34 @@
         }
       },
       "$comment": "(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum showing depth\"; option A: a blue ramp, pale at the shore to deep navy, darker = deeper, the thin depth lines kept on top) THE DEPTH COLOUR BANDS from the atlas source layer `depth_band` (decorative: no id, no tap, no highlight; one attribute, `deep_m`, the band's deep edge in metres; tile minzoom 8, the depth lines' own (T1296, owner: depth tiles from z8)): each placed chart's own water cut between its depth lines (`pipeline.bathymetry.depth_bands`), the chart's shore its outer edge, never the FWA outline. The colour is a STEP on `colour_m`, a depth TRUE for the band (the release chat 2026-11-29: an ordinary band's middle, the band inside a chart's deepest line its shallow edge, the deepest line, \"at least this deep\"; never an invented deeper edge), over 13 FIXED steps in metres, finer in the shallows (owner 2026-11-28: \"finer steps in the shallow non linear scale\"): 0-2, 2-5, 5-10, 10-15, 15-20, 20-30, 30-45, 45-60, 60-90, 90-120, 120-150, 150-200, 200+ (`@app/core` DEPTH_BAND_STEPS_M, held equal). The boundary rule is MapLibre's step, exact: a value on a step's shallow edge is in that step (18 m is 15-20 and 20 m is 20-30). The same step means the same depth on every chart, metres or feet. Opaque, drawn over the lake fill (so where a chart is drawn its bands win over the Info map's Depth tint) and under the depth lines (`contour`, `contour_index`, quieter over them: `opacity.contour`). Colours `color.depth.0`..`12` per theme: light and colour-blind the owner's option A; dark its own ramp (cyan to indigo, even steps, the deepest well off the dark ground)."
+    },
+    {
+      "id": "depth_band_fine",
+      "group": "depth",
+      "source": "atlas",
+      "sourceLayer": "depth_band",
+      "geometry": "polygon",
+      "minzoom": 8,
+      "filter": ["to-boolean", ["get", "fine"]],
+      "highlightable": false,
+      "colorModes": {
+        "plain": {
+          "label": "Depth",
+          "scale": "steps",
+          "field": "colour_m",
+          "missing": { "token": "color.water.ungauged" },
+          "color": { "token": "color.depth.0" },
+          "stops": [
+            [0.5, { "token": "color.depth.1" }],
+            [1, { "token": "color.depth.2" }],
+            [1.5, { "token": "color.depth.3" }],
+            [2, { "token": "color.depth.4" }],
+            [2.5, { "token": "color.depth.5" }],
+            [3, { "token": "color.depth.6" }]
+          ]
+        }
+      },
+      "$comment": "(T1296, owner 2026-11-30, from the pictures: \"B: whole ramp\") A VERY SHALLOW LAKE'S DEPTH BANDS: the bands the tiles mark `fine` (every band of a lake whose deepest depth line is under 3.1 m, decided once in Python: `pipeline/deliver/tiles/depth_fine.py`; five lakes, Albert Head Lagoon 1.5 m the shallowest), stepped every 0.5 m on `colour_m` (0-0.5, 0.5-1, 1-1.5, 1.5-2, 2-2.5, 2.5-3, 3+: `@app/core` DEPTH_FINE_STEPS_M, emitted from Python, held equal by a test) over the ramp's FIRST SEVEN colours, `color.depth.0`..`6`. On such a lake a colour does not mean the depth it means on `depth_band`'s 13 steps, so the Info map's key says so while one is on screen (`DEPTH_FINE_NOTE`). The same boundary rule as `depth_band` (MapLibre's step: a value on a step's shallow edge is in that step), the same zoom, group and place in the order (under the depth lines); decorative (no id, no tap, no highlight). `depth_band` draws every band WITHOUT `fine`, so tiles from before the attribute draw as before."
     },
     {
       "id": "contour",
@@ -2953,7 +2982,7 @@
         "lake": "standing",
         "wetland": "plain",
         "lake_uncharted": "plain",
-        "depth_band": "plain", "contour": "plain",
+        "depth_band": "plain", "depth_band_fine": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
@@ -2992,7 +3021,7 @@
         "lake": "plain",
         "wetland": "plain",
         "lake_uncharted": "plain",
-        "depth_band": "plain", "contour": "plain",
+        "depth_band": "plain", "depth_band_fine": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
@@ -3024,7 +3053,7 @@
         "lake": "stocked",
         "wetland": "plain",
         "lake_uncharted": "plain",
-        "depth_band": "plain", "contour": "plain",
+        "depth_band": "plain", "depth_band_fine": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
@@ -3056,7 +3085,7 @@
         "lake": "plain",
         "wetland": "plain",
         "lake_uncharted": "plain",
-        "depth_band": "plain", "contour": "plain",
+        "depth_band": "plain", "depth_band_fine": "plain", "contour": "plain",
         "contour_index": "plain",
         "park": "plain",
         "eco_reserve": "plain",
