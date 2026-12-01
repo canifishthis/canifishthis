@@ -13,8 +13,11 @@
  * length and UTF-8 JSON), parts (count; each ord gap, k, first piece, k-1 piece gaps, frame index), sections (count; sid gaps
  * column, frame index column).
  */
+export { ACCESS_TAGS_MAGIC, ACCESS_TAGS_VERSION } from "./accessTags.generated";
+import { ACCESS_TAGS_FORMAT, ACCESS_TAGS_MAGIC, ACCESS_TAGS_TIERS, ACCESS_TAGS_VERSION } from "./accessTags.generated";
+
 export interface AccessTag {
-  readonly tier: "no_access" | "permit" | "reserve" | "private";
+  readonly tier: (typeof ACCESS_TAGS_TIERS)[number];
   /** the chip's words, as Python wrote them */
   readonly tag: string;
   /** drawn in the warning colour */
@@ -27,7 +30,7 @@ export interface AccessFrame { readonly tags: readonly AccessTag[]; readonly tex
 export const NO_ACCESS_TAGS: AccessFrame = { tags: [], text: "" };
 
 export class AccessTagsError extends Error {}
-/** A part (or span) the file holds no row for: a release defect, reported and nothing drawn (never a fallback). */
+/** A part (or span) the file holds no row for: a release defect, reported and drawn as the failure line (never a fallback). */
 export class AccessTagsMiss extends AccessTagsError {}
 
 export interface AccessTagsFile {
@@ -38,9 +41,6 @@ export interface AccessTagsFile {
   /** an unnamed section's frame; the empty frame where it has no row (it touches no land). */
   section(sid: number): AccessFrame;
 }
-
-const MAGIC = [0x42, 0x43, 0x41, 0x54];
-const VERSION = 1;
 
 const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -58,21 +58,21 @@ function utf8(b: Uint8Array): string {
   return out;
 }
 
-const TIERS: readonly string[] = ["no_access", "permit", "reserve", "private"];
-
 function frameOf(raw: unknown, at: string): AccessFrame {
   const f = raw as { tags?: unknown; text?: unknown } | null;
   if (!f || !Array.isArray(f.tags) || typeof f.text !== "string") throw new AccessTagsError(`access-tags: ${at} is not a frame`);
+  // tags with no sentence would draw chips that open nothing: refused
+  if (f.tags.length && !f.text) throw new AccessTagsError(`access-tags: ${at} has tags and no sentence`);
   for (const t of f.tags as Record<string, unknown>[])
-    if (!TIERS.includes(t.tier as string) || typeof t.tag !== "string" || typeof t.warn !== "boolean" || !Array.isArray(t.areas))
+    if (!(ACCESS_TAGS_TIERS as readonly string[]).includes(t.tier as string) || typeof t.tag !== "string" || typeof t.warn !== "boolean" || !Array.isArray(t.areas))
       throw new AccessTagsError(`access-tags: ${at} holds a tag that is not one`);
   return f as unknown as AccessFrame;
 }
 
 /** The file, whole: refused unless it is `access-tags/1` cut for these handles and this core's items. */
 export function decodeAccessTags(b: Uint8Array, expect: { handles: string; items: string }): AccessTagsFile {
-  if (b.length < 21 || MAGIC.some((m, i) => b[i] !== m) || b[4] !== VERSION)
-    throw new AccessTagsError("access-tags: not an access-tags/1 file (magic / version)");
+  if (b.length < 21 || ACCESS_TAGS_MAGIC.some((m, i) => b[i] !== m) || b[4] !== ACCESS_TAGS_VERSION)
+    throw new AccessTagsError(`access-tags: not an ${ACCESS_TAGS_FORMAT} file (magic / version)`);
   const handles = hex(b.subarray(5, 13)), items = hex(b.subarray(13, 21));
   if (handles !== expect.handles) throw new AccessTagsError(`access-tags: cut for section handles ${handles}, not ${expect.handles}`);
   if (items !== expect.items) throw new AccessTagsError(`access-tags: cut against another core (items ${items}, not ${expect.items})`);
@@ -127,10 +127,19 @@ export function decodeAccessTags(b: Uint8Array, expect: { handles: string; items
  */
 export type AccessDraw =
   | { readonly kind: "tags"; readonly frame: AccessFrame }
+  | { readonly kind: "failed" }
   | { readonly kind: "banner"; readonly notices: readonly import("./access").AccessNotice[] };
+
+/**
+ * (T1358, rule 32) The tags could not be loaded (the file unread, a digest that does not match, a part with no row): one
+ * plain line is drawn in the chip area, never an empty header that reads as "no restriction". A proposal word.
+ */
+export const ACCESS_TAGS_FAILED = "Access information could not load.";
 
 /** Nothing to draw. */
 export const NO_ACCESS_DRAW: AccessDraw = { kind: "tags", frame: NO_ACCESS_TAGS };
+/** The failure line. */
+export const ACCESS_FAILED_DRAW: AccessDraw = { kind: "failed" };
 
 /**
  * A chip row's name for a screen reader: the chips, then the sentence (T1191 option A). The chips' own words, joined as

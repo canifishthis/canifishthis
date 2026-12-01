@@ -1,6 +1,6 @@
 # T1358 — The app draws the access tags in place of the banner and the note
 
-Status: IN PROGRESS — built on branch feat/T1358-app-draws-access-tags (off T1357's d6de21a94; not pushed, no gate yet) — owner picked 2026-12-01 (T1191 option A); for 0.11.0, the batch APK; after T1357. Left: gate + PR (coordinator), shots of the 5 sheet waters, rebase onto T1357's synthetic vectors (the span test's topologies move into them)
+Status: IN PROGRESS — built on branch feat/T1358-app-draws-access-tags (on T1357's b2f2b7541; not pushed, no gate yet): chips drawn as given, the page shows the row of the entry the map draws right now, a failed read shown as one line. Left: independent re-review, gate + PR (coordinator), shots of the 5 sheet waters
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

@@ -362,17 +362,11 @@ function useWaterGroups(store: GroupStore | null, item: ItemId | null, salmonKey
  */
 export function useSalmonKey(loader: SalmonLoader | null, store: Pick<RegsStore, "itemOrd" | "parts"> | null,
                              item: ItemId | null): ((sid: number) => string) | null {
-  return useSalmonKeyRead(loader, store, item).key;
-}
-
-/** (T1358) `useSalmonKey` and whether the reading has ENDED (read, or failed and reported): until then a join is not known. */
-function useSalmonKeyRead(loader: SalmonLoader | null, store: Pick<RegsStore, "itemOrd" | "parts"> | null,
-                          item: ItemId | null): { key: ((sid: number) => string) | null; read: boolean } {
   const key = `water-salmon:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${item ?? ""}`;
   const dfo = useFeedVersion("dfo");   // (owner 2026-10-29) a DFO feed taken: compared again, in place
   const r = useAsync(async () => (loader && store && item ? salmonKeyOf(loader, store, item) : null),
     `${key}#${dfo}`, !!loader && !!store && !!item, key);
-  return { key: r.state === "ready" ? r.value : null, read: !loader || !store || !item || r.state !== "loading" };
+  return r.state === "ready" ? r.value : null;
 }
 
 /** The map's entries of a water, as the other views read them (`useMapEntries`). */
@@ -384,12 +378,6 @@ export interface MapEntries {
   /** (T1140) each part → where its entry sits in the map's list and whether another has other rules (`entryPlaces`):
    *  the heads' line to the other parts; empty where the map shows one entry */
   readonly places: PartPlaces;
-  /**
-   * (T1358, AGENTS 32) WHETHER WHAT THE MAP JOINS IS KNOWN: the live salmon reading has ended (read, or none to read), or no
-   * pieces of this water could join under ANY reading (no chain). Until then `pieces` is a guess (each part alone) and a fact
-   * keyed by it (the access tags) is drawn as NOTHING, never as the tapped piece's.
-   */
-  readonly joinSettled: boolean;
 }
 
 /**
@@ -408,16 +396,12 @@ export interface MapEntries {
  */
 export function useMapEntries(loader: SalmonLoader | null, store: RegsStore | null,
                               item: ItemId | null): { entries: MapEntries | null; settled: boolean } {
-  const { key: salmonKey, read } = useSalmonKeyRead(loader, store, item);
+  const salmonKey = useSalmonKey(loader, store, item);
   const { raw, g } = useWaterGroups(store, item, salmonKey);
   const ready = raw.state === "ready" ? g : null;
-  const entries = useMemo(() => {
-    if (!ready || !item) return null;
-    // no joinable pieces: under a reading that calls every section alike, still no entry holds two pieces
-    const joinable = raw.value ? mergeNav(raw.value, () => "").parts.some((p) => p.item === item && p.pieces.length > 1) : false;
-    return { names: entryNames(ready, item), pieces: entryPieces(ready, item), places: entryPlaces(ready, item, salmonKey),
-             joinSettled: read || !joinable };
-  }, [ready, raw.value, item, salmonKey, read]);
+  const entries = useMemo(() => (ready && item
+    ? { names: entryNames(ready, item), pieces: entryPieces(ready, item), places: entryPlaces(ready, item, salmonKey) }
+    : null), [ready, item, salmonKey]);
   return { entries, settled: !store || !item || raw.state !== "loading" };
 }
 

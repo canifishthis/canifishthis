@@ -125,15 +125,15 @@ describe("a missing row, an unreadable file, and a release with no file (T1358)"
     try { return { draw: await run(), got: got.map((e) => (e as Error).message) }; } finally { undo(); }
   };
 
-  it("a release WITH the file but no row for the part: reported, no tags drawn — never the banner, never the part's own row", async () => {
+  it("a release WITH the file but no row for the part: reported and the failure line drawn — never the banner, never the part's own row", async () => {
     const { draw, got } = await sink(() => regsAccessDraw(loader(file), store, part(1), [1]));
-    expect(draw).toEqual({ kind: "tags", frame: { tags: [], text: "" } });
+    expect(draw).toEqual({ kind: "failed" });
     expect(got).toEqual(["access-tags: no row for item ord 0, pieces 1"]);
   });
 
-  it("a file that is there and cannot be read: reported, nothing drawn", async () => {
+  it("a file that is there and cannot be read: reported, the failure line drawn", async () => {
     const { draw, got } = await sink(() => regsAccessDraw(loader(new Error("access-tags: bad header")), store, part(0), [0]));
-    expect(draw).toEqual({ kind: "tags", frame: { tags: [], text: "" } });
+    expect(draw).toEqual({ kind: "failed" });
     expect(got).toEqual(["access-tags: bad header"]);
   });
 

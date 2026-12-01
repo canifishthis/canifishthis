@@ -15,7 +15,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { accessLabel, accessTagsLabel, type AccessDraw, type AccessFrame, type AccessNotice } from "@app/core";
+import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice } from "@app/core";
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, type Palette } from "../theme";
 import { Icon } from "../icons";
@@ -30,11 +30,24 @@ import { Icon } from "../icons";
  * `regsAccessDraw`).
  */
 export function AccessNoticeBlock({ access, palette }: { access: AccessDraw; palette: Palette }) {
+  if (access.kind === "failed") return <AccessFailed palette={palette} />;
   if (access.kind === "tags") return access.frame.tags.length ? <TagRow frame={access.frame} palette={palette} /> : null;
   if (!access.notices.length) return null;
   return (
     <View testID="access-notices">
       {access.notices.map((n) => <Strip key={n.tier} notice={n} palette={palette} />)}
+    </View>
+  );
+}
+
+/** (T1358, rule 32) The tags could not load: one plain line in the chip area, in core's words. */
+function AccessFailed({ palette }: { palette: Palette }) {
+  return (
+    <View testID="access-notices">
+      <View testID="access-failed" style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line,
+                                            paddingVertical: 8, paddingHorizontal: 14 }}>
+        <Text accessibilityRole="alert" style={[TYPE.meta, { color: palette.ink }]}>{ACCESS_TAGS_FAILED}</Text>
+      </View>
     </View>
   );
 }
