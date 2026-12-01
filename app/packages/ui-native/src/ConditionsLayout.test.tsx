@@ -182,7 +182,7 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   ],
   none: [
     "NO ESTIMATE",
-    "No gauge nearby is a good match for this water.",
+    "No gauge on this water is close enough in size to speak for it.",
     "There is no gauge on this water, so no conditions were recorded. The nearest gauges are on much bigger rivers, so their numbers would be wrong here.",
     "SOURCES",
     "Hydrometric data: Environment and Climate Change Canada",

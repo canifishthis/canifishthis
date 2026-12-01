@@ -146,7 +146,7 @@ describe("a silent panel member", () => {
 
   it("a refusal with no members says no line at all", () => {
     expect(donorView(answerFrom(undefined, INDEX), opts())).toEqual({
-      ok: false, heading: "NO ESTIMATE", reason: "No gauge nearby is a good match for this water.",
+      ok: false, heading: "NO ESTIMATE", reason: "No gauge on this water is close enough in size to speak for it.",
       horizons: null, silent: null, map: null });
   });
 

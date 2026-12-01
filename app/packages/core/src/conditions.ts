@@ -349,7 +349,7 @@ export type ChartSpan = keyof typeof CONDITIONS_WORDS.span;
 /* --------------------------------------------------------------- no estimate ---- */
 
 const WHY: Record<NoEstimate, string> = {
-  "no-station": "No gauge nearby is a good match for this water.",
+  "no-station": "No gauge on this water is close enough in size to speak for it.",
   // Every gauge in the panel quiet in the asked quantity, or reporting with no record to rank against (owner
   // 2026-10-22, "chosen live": the panel holds every station that could speak here; the feed says which do today).
   "no-record": "None of the gauges that speak for this spot has a reading today that can be "
