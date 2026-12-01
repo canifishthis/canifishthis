@@ -1,10 +1,10 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — waits on one landing, T1296 #463 (below; T1332 stage C landed in #487, T1333's pins in #495); then a NEW chat cuts it; owner: see ## Owner
+Status: OPEN — waits on T1296: #463, the T218 and lake fixes and the shallow-lake look (owner: "Hold for everything", below; T1332 stage C landed in #487, T1333's pins in #495); then a NEW chat cuts it; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on T1296 #463 (owner's OK of the depth bands); T1332 stage C (#487) and T1333's pins (#495) are on main; then dry-run, `pipeline release --staging`, the phone checks |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on all of T1296 ("Hold for everything"): #463, T218 and lake fixes, the shallow look; T1332 stage C (#487) and T1333's pins (#495) are on main; then dry-run, `pipeline release --staging`, the phone checks |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
