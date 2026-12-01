@@ -1,10 +1,10 @@
 # T1358 — The app draws the access tags in place of the banner and the note
 
-Status: BUILT on branch feat/T1358-app-draws-access-tags (off T1357's d6de21a94; not pushed, no gate yet) — owner picked 2026-12-01 (T1191 option A); for 0.11.0, the batch APK; after T1357. Left: gate + PR (coordinator), shots of the 5 sheet waters, rebase onto T1357's synthetic vectors (the span test's topologies move into them)
+Status: IN PROGRESS — built on branch feat/T1358-app-draws-access-tags (off T1357's d6de21a94; not pushed, no gate yet) — owner picked 2026-12-01 (T1191 option A); for 0.11.0, the batch APK; after T1357. Left: gate + PR (coordinator), shots of the 5 sheet waters, rebase onto T1357's synthetic vectors (the span test's topologies move into them)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1358 | The app draws the access tags in place of the banner and the note | BUILT | — | gate + PR; shots; rebase onto T1357's new vectors |
+| T1358 | The app draws the access tags in place of the banner and the note | IN PROGRESS | — | gate + PR; shots; rebase onto T1357's new vectors |
 
 Source: owner 2026-12-01, T1191 option A ("A: Python tags (Recommended)"); sheet https://claude.ai/artifact/GXco46RMET3ZTHyw4NUCyU (the "Tags" pictures, light and dark, largest text).
 ## Work
