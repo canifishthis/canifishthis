@@ -410,8 +410,7 @@ def test_the_deepest_ring_is_kept_however_small(u):
 
 def test_mutation_without_the_deepest_exemption_the_ring_is_lost_and_named(monkeypatch):
     real = DB._absorb_small
-    monkeypatch.setattr(DB, "_absorb_small", lambda bands, min_part, keep=None, fold=None: real(bands, min_part,
-                                                                                               fold=fold))
+    monkeypatch.setattr(DB, "_absorb_small", lambda bands, min_part, rule=None: real(bands, min_part))
     side = 5 ** 0.5
     got, info = _bands_at(lake((-10.0, "HA", ring(500, 500, 500 + side, 500 + side))), 1.0)
     assert (10.0, None, True) not in got
@@ -433,30 +432,40 @@ def test_a_deepest_band_no_part_of_which_is_a_metre_wide_is_named_not_drawn(u):
     assert kept[(10.0, None, True)] == pytest.approx(72.0, rel=0.1) and kinfo["levels_not_drawn"] == []
 
 
-def test_only_the_deepest_rings_are_kept_a_speck_beside_them_folds():
-    """Review of the fix lane, finding 2: the owner kept the deepest RING, not every speck of the open band (Wedge Lake
-    00163601: a 4 mm part 21.7 m from every 9 m line). Two deepest rings, one 5 m2, are both kept; an 8 x 8 m speck of
-    the open band that no deepest line closes folds into the band it touches."""
-    side = 5 ** 0.5
-    chart = lake((-10.0, "HA", ring(300, 300, 700, 700)), (-10.0, "HA", ring(800, 500, 800 + side, 500 + side)))
-    got, _info = _bands_at(chart, 1.0)
-    assert got[(10.0, None, True)] == pytest.approx(400 ** 2 + 5.0, rel=1e-3)
-    big, speck = box(300, 300, 700, 700), box(150, 150, 158, 158)
-    rings = DB._deepest_rings(shapely.union_all([big, speck]), [(10.0, ring(300, 300, 700, 700))], [], 10.0, 200.0)
-    assert [shapely.from_wkb(w).area for w in rings] == [400 ** 2]
-    shore = box(0, 0, 1000, 1000).difference(big).difference(speck)
-    out, moved, _a = DB._absorb_small({0: shore, 2: shapely.union_all([big, speck])}, 200.0,
-                                      keep=lambda k, p: k == 2 and p.wkb in rings)
-    assert moved == 1 and out[2].area == pytest.approx(400 ** 2)
+def _u(x, y, w, h):
+    """A deepest ring broken where the chart prints its number: three sides, its west side the number's gap."""
+    return [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
 
 
-def test_with_no_ring_the_largest_part_is_kept_else_specks_fold():
-    """A deepest band no deepest line closes (a ring the shore closes) keeps its largest part when every part is small;
-    when one part is large, the small ones fold."""
-    small = shapely.union_all([box(0, 0, 5, 5), box(20, 0, 21, 1)])
-    assert [shapely.from_wkb(w).area for w in DB._deepest_rings(small, [], [], 10.0, 200.0)] == [25.0]
-    big = shapely.union_all([box(0, 0, 50, 50), box(80, 0, 81, 1)])
-    assert DB._deepest_rings(big, [], [], 10.0, 200.0) == set()
+def _open_parts(chart):
+    bands, info = DB.sheet_bands(chart, unit_m=1.0)
+    return sorted(round(p.area, 1) for b in bands if b["open"] for p in DB._parts(b["geom"])), info
+
+
+def test_a_deepest_ring_broken_at_its_number_keeps_both_its_parts():
+    """Review-final A1 (Douglas 00255901, Pigeon #1 00158501, Dunlevy 00026601): the join across a small ring's number
+    gap is refused as a LENS, so the ring never closes; the field leaks the shallower band in through the gap and cuts
+    the ring's inside in two. Both parts are the ring's water and are kept (the ring-only rule of VERSION 12 folded the
+    smaller)."""
+    got, info = _open_parts(lake((-10.0, "HA", _u(800, 500, 12, 24))))
+    assert info["joins_refused_lens"] == 1 and got == [48.0, 96.0]
+
+
+def test_a_second_deepest_ring_broken_at_its_number_is_kept_beside_a_large_one():
+    """Review-final A1, Gun Lake 00255501: a whole second deepest ring (103.5 m2) was folded because its number gap was
+    refused as a lens and a larger deepest part stood elsewhere. Every part of both rings is kept."""
+    got, info = _open_parts(lake((-10.0, "HA", _u(200, 500, 12, 24)), (-10.0, "HA", _u(800, 500, 14, 20))))
+    assert info["joins_refused_lens"] == 2 and got == [48.0, 96.0, 280.0] and info["small_parts_moved"] == 0
+
+
+def test_a_deepest_part_folds_only_as_a_hairline_whatever_its_size():
+    """The deepest band's rule (`_deepest_rule`): a 500 x 0.5 m sliver of it (250 m2, over MIN_PART_M2) folds into the
+    band it touches; a 3 x 3 m part (9 m2) is kept; another band's small part is left to MIN_PART_M2."""
+    big, sliver, small = box(300, 300, 700, 700), box(100, 100, 600, 100.5), box(150, 150, 153, 153)
+    shore = box(0, 0, 1000, 1000).difference(shapely.union_all([big, sliver, small]))
+    out, moved, _a = DB._absorb_small({0: shore, 2: shapely.union_all([big, sliver, small])}, DB.MIN_PART_M2,
+                                      rule=DB._deepest_rule(2, 1.0))
+    assert moved == 1 and out[2].area == pytest.approx(400 ** 2 + 9) and out[0].area == pytest.approx(shore.area + 250)
 
 
 def test_mutation_with_no_hairline_rule_the_sliver_is_claimed_drawn(monkeypatch):

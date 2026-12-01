@@ -18,9 +18,9 @@ WHY A FIELD AND NOT RINGS. The 2001 sheets' depth lines do not close: Isaac Lake
      edge a neighbour's side counts as is, across a stretch of the line itself as the other side (`_flat_sides`), so
      a gap closes along the straight edge between the line's two ends (a centre split drew a spike there: Isaac);
   4. each band is the union of its pieces, cut to the water, parts under `MIN_PART_M2` given to the neighbour band
-     they share the most edge with (the wedges; never a deepest ring, `_deepest_rings`), the whole sheet
-     simplified as one coverage (`SIMPLIFY_M`: shared edges move together, no slivers or gaps between bands), then
-     placed by the row's placing like the lines.
+     they share the most edge with (the wedges; a part of the deepest band only as a hairline, `HAIRLINE_M`), the
+     whole sheet simplified as one coverage (`SIMPLIFY_M`: shared edges move together, no slivers or gaps between
+     bands), then placed by the row's placing like the lines.
 
 Inside the DEEPEST line the chart says only "at least this deep": that band is `open`, its deep edge unknown (None).
 
@@ -64,9 +64,10 @@ import numpy as np
 #: 10 (owner 2026-11-30, "Always keep the deepest ring"): `_absorb_small` never folds a part of the open band away, and
 #: every level a chart prints with no band is named with the step that lost it (`levels_not_drawn`). 11 (review of the
 #: fix lane, finding 1): an open band no part of which is HAIRLINE_M wide is folded away and named `hairline`. 12 (review
-#: of the fix lane, finding 2): only the deepest RINGS are kept whatever their size (`_deepest_rings`), never every speck
-#: of the open band
-VERSION = 12
+#: of the fix lane, finding 2): only the deepest rings kept (reverted in 13). 13 (review-final A1: a small ring's number
+#: gap is refused as a lens, so it never closes and 12 folded real deepest water): a part of the open band folds only
+#: when it is a hairline (no point HAIRLINE_M wide), whatever its size; every other part is kept, ring or not
+VERSION = 13
 #: (GROUND metres since VERSION 7; sheet units before) the widest gap between two free ends of one depth line that
 #: `gap_chords` closes (Trout Lake 00150501's 200 m line leaves 383 m where the chart printed its number). Ring analysis
 #: (owner 2026-11-30, "Build it") was measured with 500 PLACED metres; a sheet's placing scales 0.095 to 12.4 m per unit
@@ -141,8 +142,9 @@ THIN_GAP_M = 15.0
 THIN_REPORT_PCT = 5.0
 #: (ground m2; sheet units2 before VERSION 8) a band part smaller than this (MIN_PART_M2 / `unit_m`**2 sheet units2) is
 #: given to the neighbour band it shares the most edge with: the wedges a gap or a flat triangle leaves (about 14 m x
-#: 14 m; at z15 a few pixels). Never a deepest RING (`_deepest_rings`; VERSION 10, 12, owner 2026-11-30: "Always keep the deepest
-#: ring"; 7 charts lost their deepest band to it, Nicomen Lake's 16.6 m2 the smallest)
+#: 14 m; at z15 a few pixels). Never a part of the open band, which folds only as a hairline (`HAIRLINE_M`; VERSION
+#: 10, 13; owner 2026-11-30: "Always keep the deepest ring"; 7 charts lost their deepest band to it, Nicomen Lake's
+#: 16.6 m2 the smallest)
 MIN_PART_M2 = 200.0
 #: (ground m; sheet units before VERSION 8) the coverage simplification (`shapely.coverage_simplify`) of a sheet's bands
 #: (SIMPLIFY_M / `unit_m` sheet units; again in placed metres after a warp): about one z15 pixel at B.C.'s latitude,
@@ -637,12 +639,12 @@ def _parts(g) -> List:
     return []
 
 
-def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2, keep=None,
-                  fold: Optional[int] = None) -> Tuple[Dict[int, object], int, float]:
-    """Every band part under `min_part` (MIN_PART_M2 in the bands' own units2), and every part of band `fold`, given to
-    the neighbour band it shares the most edge with (a part touching no other band stays). Never a part `keep(k, part)`
-    holds: the deepest RINGS (`_deepest_rings`; owner 2026-11-30: "Always keep the deepest ring"; Croteau's 61 m2 was
-    folded into the band round it and the lake's deepest stated water was not drawn). Returns (bands, parts moved, their
+def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2,
+                  rule=None) -> Tuple[Dict[int, object], int, float]:
+    """Every band part under `min_part` (MIN_PART_M2 in the bands' own units2) given to the neighbour band it shares the
+    most edge with (a part touching no other band stays). `rule(k, part)` overrides the size for a part: True keeps it,
+    False folds it whatever its size, None leaves it to the size. The deepest band's rule (`_deepest_rule`; owner
+    2026-11-30: "Always keep the deepest ring"): kept unless it is a hairline. Returns (bands, parts moved, their
     area)."""
     import shapely
     from shapely.ops import unary_union
@@ -652,7 +654,8 @@ def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2, keep=
     kept: Dict[int, list] = defaultdict(list)
     moved, moved_area = 0, 0.0
     for i, (k, p) in enumerate(parts):
-        if k != fold and (p.area >= min_part or (keep is not None and keep(k, p))):
+        said = rule(k, p) if rule is not None else None
+        if said is True or (said is None and p.area >= min_part):
             kept[k].append(p)
             continue
         best = None
@@ -673,32 +676,20 @@ def _absorb_small(bands: Dict[int, object], min_part: float = MIN_PART_M2, keep=
     return out, moved, moved_area
 
 
-#: (ground m) an open (deepest) band no part of which is this wide (a part survives an inward buffer of half of it) is
-#: drawn by no zoom: it is folded into the band round it and listed as not drawn (`levels_not_drawn`, why `hairline`).
-#: Hobson Lake 00293101's 169 m band was three slivers 7 to 13 cm wide; the next thinnest open band, Nicomen 00158201's,
-#: is 1.5 m wide and stays (review of the fix lane, finding 1)
+#: (ground m) a part of the open (deepest) band with no point this wide (it does not survive an inward buffer of half of
+#: it) is drawn by no zoom: it is folded into the band round it whatever its size, and a band left with no part is listed
+#: as not drawn (`levels_not_drawn`, why `hairline`). EVERY OTHER part of the open band is kept, however small, ring or
+#: not (owner 2026-11-30: "Always keep the deepest ring"; review-final A1: a small deepest ring's number gap is refused as
+#: a lens, the ring never closes and a part of it is still real water: Gun Lake 00255501's second 4 m ring, 103.5 m2).
+#: Hobson Lake 00293101's 169 m band was three slivers 7 to 13 cm wide; Wedge Lake 00163601's 4 mm speck and Helene
+#: 00292901's slivers fold too; the next thinnest open band, Nicomen 00158201's, is 1.5 m wide and stays
 HAIRLINE_M = 1.0
 
 
-def _deepest_rings(band, deep_arcs, joins, level: float, min_part: float) -> set:
-    """(Review of the fix lane, finding 2) The parts of the open band `band` that `_absorb_small` never folds, by their
-    WKB: each part inside a RING the deepest level's own lines (and their joins) close, "the deepest ring" of the owner's
-    ruling; when no part is in one and none reaches `min_part`, the largest part (a ring the shore closes). Any other
-    small part of the band (a speck the triangulation leaves beside a line: Wedge Lake 00163601's 4 mm part 21.7 m from
-    every 9 m line) folds as any band's does."""
-    import shapely
-    from shapely.geometry import LineString
-    if band is None:
-        return set()
-    parts = _parts(band)
-    lines = [LineString([(round(float(x), 2), round(float(y), 2)) for x, y in p]) for v, p in deep_arcs if v == level]
-    lines += [LineString(ab) for v, ab in joins if v == level]
-    faces = (shapely.union_all(shapely.get_parts(shapely.polygonize(shapely.get_parts(shapely.node(
-        shapely.union_all(lines)))))) if lines else None)
-    ringed = [p for p in parts if faces is not None and not faces.is_empty and faces.contains(p.representative_point())]
-    if not ringed and all(p.area < min_part for p in parts):
-        ringed = [max(parts, key=lambda p: (p.area, p.bounds))]
-    return {p.wkb for p in ringed}
+def _deepest_rule(deepest: int, unit_m: float):
+    """`_absorb_small`'s rule for the open band `deepest`: a part with a point HAIRLINE_M wide (ground) is kept, any other
+    folded, whatever its size; every other band's parts are left to MIN_PART_M2."""
+    return lambda k, p: _wider_than(p, HAIRLINE_M / unit_m) if k == deepest else None
 
 
 def _wider_than(part, width: float) -> bool:
@@ -999,17 +990,14 @@ def sheet_bands(contours, soundings=(), *, unit_m: float = 1.0, outline=None) ->
     # silent: each band lost at a step below is named with that step (`levels_not_drawn`)
     lost: Dict[int, str] = {k: "no_water_beyond_the_line" for k in range(len(B) - 1) if k not in bands}
     tiny_before = sum(1 for g in bands.values() for p in _parts(g) if p.area < min_part)
-    rings = _deepest_rings(bands.get(deepest), deep_arcs, J.all(), levels[-1], min_part)
-    bands, moved, moved_area = _absorb_small(bands, min_part, keep=lambda k, p: k == deepest and p.wkb in rings)
-    lost.update({k: "small_parts_moved" for k in range(len(B) - 1) if k not in bands and k not in lost})
-    if deepest in bands and not any(_wider_than(p, HAIRLINE_M / unit_m) for p in _parts(bands[deepest])):
+    hairline = deepest in bands and not any(_wider_than(p, HAIRLINE_M / unit_m) for p in _parts(bands[deepest]))
+    bands, moved, moved_area = _absorb_small(bands, min_part, rule=_deepest_rule(deepest, unit_m))
+    if hairline and deepest not in bands:
         # (review of the fix lane, finding 1) an open band no part of which is HAIRLINE_M wide is drawn by no zoom
         # (Hobson Lake 00293101: its 169 m level one open line, the band three slivers 7 to 13 cm wide): folded into the
         # band round it and NAMED as not drawn, never claimed drawn
-        bands, m, a = _absorb_small(bands, 0.0, fold=deepest)
-        moved, moved_area = moved + m, moved_area + a
-        if deepest not in bands:
-            lost[deepest] = "hairline"
+        lost[deepest] = "hairline"
+    lost.update({k: "small_parts_moved" for k in range(len(B) - 1) if k not in bands and k not in lost})
     ks = sorted(bands)
     simple = shapely.coverage_simplify(np.asarray([bands[k] for k in ks], dtype=object), SIMPLIFY_M / unit_m)
     bands = {k: g for k, g in zip(ks, simple) if not g.is_empty and g.area > 0}
