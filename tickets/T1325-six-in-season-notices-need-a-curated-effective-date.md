@@ -1,9 +1,9 @@
 # T1325 — Six in-season notices need a curated effective date
-Status: OPEN
+Status: IN PROGRESS — 6d857c833 (#510); left (Claude): the 0.11.0 data release (T1351) ships the six dates
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1325 | Six in-season notices need a curated effective date | OPEN | — | left (Claude): the six dates are in notice_waters.json (owner: A for each); they reach anglers with the next data release; the worker's list is T1353 |
+| T1325 | Six in-season notices need a curated effective date | IN PROGRESS | 6d857c833 (#510) | left (Claude): the release (T1351) ships the six dates; the worker's list is T1353 |
 
 Source: the production feeds worker's email to the owner, 2026-11-29, minutes after its 0.10.0 deploy: "6 in-season notices print ranges the app cannot date (shown until the page drops them) ... Give each a curated `effective` in data/curated/inseason/notice_waters.json." The check is new in that worker (T1167, 2026-11-26) and is sent once per set, so this is its first report, not a fault of the release.
 What it means for the angler: an in-season notice is a banner on its water and never changes an answer. These six stay shown until the Province's page drops them, where a dated notice would end on its day; none is hidden and none is ended by a guess.

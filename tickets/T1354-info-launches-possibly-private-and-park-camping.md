@@ -1,10 +1,10 @@
 # T1354 — Info tab: launches next to private land shown as "possibly private"; camping reaches every water in its park
 
-Status: OPEN
+Status: IN PROGRESS — 47f74647d, f65402c90, 589c99308, 74d2145b9 (#511); left (Claude): the facts rerun and release (T1351), a look at the grey mark on a phone
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1354 | Info tab: launches next to private land shown as "possibly private"; camping reaches every water in its park | OPEN | — | build after T1340's fixes 1-5 merge: access builder, schema, export, the Info tab line |
+| T1354 | Info tab: launches next to private land shown as "possibly private"; camping reaches every water in its park | IN PROGRESS | 47f74647d, f65402c90, 589c99308, 74d2145b9 (#511) | left (Claude): facts rerun + release (T1351 step 3), the grey mark seen on a phone |
 
 Source: T1340's owner proposals (audit 2026-11-30), answered by the owner 2026-11-30, and put in 0.11.0 ("0.11.0, after
 fixes 1-5 (Recommended)", 2026-11-30).

@@ -1,10 +1,10 @@
 # T1355 — The SEO site test reads the day in the machine's zone, an hour off the app's B.C. clock
 
-Status: OPEN
+Status: DONE — b6ee1ffbd (#506)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1355 | The SEO site test reads the day in the machine's zone, an hour off the app's B.C. clock | OPEN | — | the one-line fix, its review and gate, the merge |
+| T1355 | The SEO site test reads the day in the machine's zone, an hour off the app's B.C. clock | DONE | b6ee1ffbd (#506) | — |
 
 Source: found 2026-12-01 by the 0.11 data fixes chat (a T1354 run, then reproduced on unchanged main at 07:05 UTC):
 the before_pr app suite failed `app/tools/seo/site.test.ts` "each page's verdict is the app's answer for that water",
