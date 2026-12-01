@@ -427,10 +427,10 @@ def test_the_odbl_page_names_each_osm_water_facts_table_from_the_schema(monkeypa
     from pipeline.atlas.water_facts import schema as S
     from pipeline.tools.emit import notice
     assert notice.water_facts_shipped("access_points") == (
-        "release file `water-facts`, its tables `access_osm` and `falls_osm` only (the rest of the file is "
-        "CC-BY-NC-SA-4.0 / CC0-1.0 / OGL-BC)")
+        "release file `water-facts`, its tables `access_osm`, `falls_osm` and `access_points` (its rows whose `source` "
+        "is `osm`) only (the rest of the file is CC-BY-NC-SA-4.0 / CC0-1.0 / OGL-BC)")
     mixed = T(name="access_points", file="water-facts", licence="OGL-BC", sources=("osm_access", "rec_sites"),
-              licence_by_source={"rec": "OGL-BC", "osm": "ODbL-1.0"})
+              licence_by_source=(("rec", "OGL-BC"), ("osm", "ODbL-1.0")))
     monkeypatch.setattr(S, "TABLES", (mixed, *[t for t in S.TABLES if t.name == "falls_osm"]))
     assert notice.water_facts_shipped("access_points") == (
         "release file `water-facts`, its tables `access_points` (its rows whose `source` is `osm`) and `falls_osm` "

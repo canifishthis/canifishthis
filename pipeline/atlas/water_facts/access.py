@@ -22,6 +22,13 @@ slipway with a Rec Sites launch within DEDUPE_M is that launch (Rec Sites first)
 OSM campsites are dropped (private RV parks mixed in).
 
 A row with every value empty is not written; a count of 0 and a flag not seen are absent (None), never "none".
+
+THE POINTS (`access_points`, stage C: the Info map's marks) are the same points those counts come from, one row each:
+a Rec Sites site with a launch is a launch point, with a "Dock ..." structure a dock point, with camp sites a camp
+point (its NUM_CAMP_SITES), all at the site's centre; a KEPT OSM slipway a launch, marina a marina, pier or fishing
+platform a dock. So per water: `access.launches` == its rec launch points, `access_osm.launches` == its osm launch
+points, `access.camp_sites` == the sum of its rec camp points' sites, each dock / marina flag == a point of that kind
+(`point_counts`, held in a test). BC Parks camping (`park_camping`) is tied by polygon and has no point.
 """
 from __future__ import annotations
 
@@ -203,13 +210,15 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     rs = pyogrio.read_dataframe(src.path("rec_sites"), layer=src.layer("rec_sites"))
     if rs.crs is None:
         raise ValueError(f"water facts: {src.path('rec_sites')} has no CRS")
+    ll = rs.to_crs(4326).geometry.tolist()
     rs = rs.to_crs(3005)
     rec = []
-    for r, g in zip(rs.drop(columns="geometry").to_dict("records"), rs.geometry.tolist()):
+    for r, g, w in zip(rs.drop(columns="geometry").to_dict("records"), rs.geometry.tolist(), ll):
         if g is None or g.is_empty:
             rep["rec: site without a point"] += 1
             continue
-        rec.append(dict(sid=f"rec:{r['FOREST_FILE_ID']}", x=g.x, y=g.y, name=r.get("PROJECT_NAME") or "",
+        rec.append(dict(sid=f"rec:{r['FOREST_FILE_ID']}", x=g.x, y=g.y, lon=w.x, lat=w.y,
+                        name=r.get("PROJECT_NAME") or "",
                         structures=_strs(r, "STRUCTURE_DESC", 10), access=_strs(r, "ACCESS_DESC", 3),
                         sub=_strs(r, "SUB_ACCESS_DESC", 3), camps=int(r.get("NUM_CAMP_SITES") or 0)))
     rec.sort(key=lambda r: r["sid"])
@@ -218,7 +227,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     osm = []
     for sid, k, lon, lat, t in osm_points(json.loads(src.path("osm_access").read_text(encoding="utf-8"))):
         x, y = T.transform(lon, lat)
-        osm.append(dict(sid=sid, kind=k, x=x, y=y, name=t.get("name", ""), tags=t))
+        osm.append(dict(sid=sid, kind=k, x=x, y=y, lon=lon, lat=lat, name=t.get("name", ""), tags=t))
     rep["osm: features"] = len(osm)
     pts = [Pt(p["sid"], p["x"], p["y"], p["name"]) for p in rec + osm]
     items, why = match_points(pts, ix, src)
@@ -283,7 +292,15 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         for i, c in enumerate(cols):
             for kind in ("lake", "stream"):
                 rep[f"{name}.{c}.{kind}"] = sum(1 for r in rows if r[i + 1] is not None and ix.kind[r[0]] == kind)
-    return Built(tables={"access": access_rows, "access_osm": osm_rows}, report=dict(sorted(rep.items())))
+    point_rows, merged = points_of(rec, osm)
+    rep["access_points: same kind, place and name merged"] = merged
+    bad = agreement_problems(access_rows, osm_rows, point_rows)
+    if bad:
+        raise ValueError(f"water facts: access: {len(bad)} water(s) whose counts and points disagree: {bad[:10]}")
+    for r in point_rows:
+        rep[f"access_points.{S.ACCESS_KIND[r[1]]}.{S.ACCESS_SOURCE[r[5]]}.{ix.kind[r[0]]}"] += 1
+    return Built(tables={"access": access_rows, "access_osm": osm_rows, "access_points": point_rows},
+                 report=dict(sorted(rep.items())))
 
 
 def classify_osm(osm: List[dict], rec: List[dict], item_name: Dict[str, str]) -> Counter:
@@ -355,6 +372,87 @@ def osm_per_water(osm: List[dict]) -> Dict[str, dict]:
         elif p["kind"] in ("pier", "fishing_platform"):
             w["dock"] = 1
     return odb
+
+
+#: the access_points columns' indices (after item_id)
+AK = {n: i for i, n in enumerate(S.ACCESS_KIND)}
+AS = {n: i for i, n in enumerate(S.ACCESS_SOURCE)}
+#: an OSM kind the public rule keeps -> its point's kind
+OSM_POINT = {"boat_launch": "launch", "marina": "marina", "pier": "dock", "fishing_platform": "dock"}
+
+
+def deg5(v: float) -> int:
+    """A longitude / latitude in the contract's 1e-5 degrees (`schema.DEG5`), rounded half away from zero."""
+    q = abs(v) * 100_000
+    n = int(q + 0.5)
+    return -n if v < 0 else n
+
+
+def points_of(rec: List[dict], osm: List[dict]) -> tuple:
+    """(access_points rows `(item_id, kind, lon, lat, name, source, camp_sites)` sorted by (item_id, *order), points
+    merged): one row per public point the per-water counts count (see the module doc). Two points of one water, kind,
+    source, place (to 1e-5 degree) and name are one row (their camp sites summed; counted), so the key stays unique."""
+    acc: Dict[tuple, Optional[int]] = {}
+    merged = 0
+
+    def add(item, kind, p, source, sites=None):
+        nonlocal merged
+        key = (item, AK[kind], deg5(p["lon"]), deg5(p["lat"]), p["name"] or None, AS[source])
+        if key in acc:
+            merged += 1
+            acc[key] = None if acc[key] is None and sites is None else (acc[key] or 0) + (sites or 0)
+        else:
+            acc[key] = sites
+    for p in rec:
+        if p["item"] is None:
+            continue
+        if any(REC_LAUNCH.search(s) for s in p["structures"]):
+            add(p["item"], "launch", p, "rec")
+        if any(s.startswith("Dock") for s in p["structures"]):
+            add(p["item"], "dock", p, "rec")
+        if p["camps"] > 0:
+            add(p["item"], "camp", p, "rec", p["camps"])
+    for p in osm:
+        if p["item"] is not None and p["decision"] == "keep" and p["kind"] in OSM_POINT:
+            add(p["item"], OSM_POINT[p["kind"]], p, "osm")
+    rows = [(i, k, lon, lat, name, src, sites) for (i, k, lon, lat, name, src), sites in acc.items()]
+    # the contract's order: (item_id, lon, lat, kind, source, name), an absent name last (`schema.check_rows`): a Rec
+    # Sites site's launch, dock and camp rows sit together (their place and name repeat: the release file's least size)
+    rows.sort(key=lambda r: (r[0], r[2], r[3], r[1], r[5], r[4] is None, r[4] or ""))
+    return rows, merged
+
+
+def point_counts(rows: List[tuple]) -> Dict[str, dict]:
+    """{item_id: {(kind, source): points, "camp_sites": the rec camp points' sites summed}}: what the per-water
+    counts must equal (the agreement test)."""
+    out: Dict[str, dict] = defaultdict(Counter)
+    for i, k, _lon, _lat, _name, src, sites in rows:
+        out[i][(S.ACCESS_KIND[k], S.ACCESS_SOURCE[src])] += 1
+        if sites:
+            out[i]["camp_sites"] += sites
+    return out
+
+
+def agreement_problems(access_rows: List[tuple], osm_rows: List[tuple], point_rows: List[tuple]) -> List[str]:
+    """Where the per-water counts and the points disagree ([] = they agree): launches == launch points per source,
+    camp_sites == the rec camp points' sites, a dock / marina flag == a point of that kind. The builder refuses a run
+    with any (the counts and the marks on the map are one set of points)."""
+    pc = point_counts(point_rows)
+    acc = {r[0]: r for r in access_rows}
+    odb = {r[0]: r for r in osm_rows}
+    out = []
+    for i in sorted(set(acc) | set(odb) | set(pc)):
+        a, o, n = acc.get(i), odb.get(i), pc.get(i, Counter())
+        want = {("launch", "rec"): (a and a[1]) or 0, ("dock", "rec"): int(bool(a and a[6])),
+                ("camp_sites",): (a and a[4]) or 0, ("launch", "osm"): (o and o[1]) or 0,
+                ("marina", "osm"): int(bool(o and o[3])), ("dock", "osm"): int(bool(o and o[4]))}
+        got = {("launch", "rec"): n[("launch", "rec")], ("dock", "rec"): int(n[("dock", "rec")] > 0),
+               ("camp_sites",): n["camp_sites"], ("launch", "osm"): n[("launch", "osm")],
+               ("marina", "osm"): int(n[("marina", "osm")] > 0), ("dock", "osm"): int(n[("dock", "osm")] > 0)}
+        if n[("camp", "rec")] and not got[("camp_sites",)]:
+            out.append(f"{i}: a camp point with no sites")
+        out += [f"{i}: {'/'.join(k)} counted {want[k]}, points {got[k]}" for k in want if want[k] != got[k]]
+    return out
 
 
 def _nz(v):

@@ -73,6 +73,16 @@ export const WATER_FACTS_ENUMS = {
   "depth_source": [
     "survey",
     "chart"
+  ],
+  "access_kind": [
+    "launch",
+    "dock",
+    "marina",
+    "camp"
+  ],
+  "access_source": [
+    "rec",
+    "osm"
   ]
 } as const;
 
@@ -175,6 +185,14 @@ export const WATER_FACTS_TABLES: readonly WaterFactsTable[] = [
   {"name": "fishways", "file": "water-facts", "many": true, "order": ["km", "name"], "columns": [
     {"name": "km", "kind": "uint", "unit": "0.1 km from the stream's mouth along its main stem", "enum": null, "required": true, "apply": {"div": 10}},
     {"name": "name", "kind": "str", "unit": "", "enum": null, "required": false, "apply": {}}
+  ]},
+  {"name": "access_points", "file": "water-facts", "many": true, "order": ["lon", "lat", "kind", "source", "name"], "columns": [
+    {"name": "kind", "kind": "enum", "unit": "", "enum": "access_kind", "required": true, "apply": {}},
+    {"name": "lon", "kind": "int", "unit": "1e-5 degree (WGS 84)", "enum": null, "required": true, "apply": {"div": 100000}},
+    {"name": "lat", "kind": "int", "unit": "1e-5 degree (WGS 84)", "enum": null, "required": true, "apply": {"div": 100000}},
+    {"name": "name", "kind": "str", "unit": "", "enum": null, "required": false, "apply": {}},
+    {"name": "source", "kind": "enum", "unit": "", "enum": "access_source", "required": true, "apply": {}},
+    {"name": "camp_sites", "kind": "uint", "unit": "count", "enum": null, "required": false, "apply": {}}
   ]}
 ];
 
@@ -268,6 +286,15 @@ export interface FishwaysRow {
   readonly km: number;
   readonly name: string | null;
 }
+/** `access_points` (water-facts): Where the public launches, docks, marinas and campgrounds are, for the Info map: the SAME matched, public-only points `access` and `access_osm` count (a Rec Sites site with a launch, a dock and a campground is three points at its centre; an OSM slipway within 150 m of a Rec Sites launch and a pier within 100 m of a launch or marina are not points of their own). */
+export interface AccessPointsRow {
+  readonly kind: "launch" | "dock" | "marina" | "camp";
+  readonly lon: number;
+  readonly lat: number;
+  readonly name: string | null;
+  readonly source: "rec" | "osm";
+  readonly camp_sites: number | null;
+}
 
 /** One water's facts, every table: a one-row table's row or null, a many-row table's rows. */
 export interface WaterFactsTables {
@@ -283,4 +310,5 @@ export interface WaterFactsTables {
   readonly access_osm: AccessOsmRow;
   readonly falls_osm: FallsOsmRow[];
   readonly fishways: FishwaysRow[];
+  readonly access_points: AccessPointsRow[];
 }

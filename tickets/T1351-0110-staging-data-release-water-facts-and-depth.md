@@ -1,0 +1,35 @@
+# T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
+
+Status: OPEN — waits on three landings (below); then a NEW chat cuts it; owner: see ## Owner
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on T1332 stage C's PR, T1296 #463 (owner's OK of the depth bands) and T1333's water-facts input pins; then dry-run, `pipeline release --staging`, the phone checks |
+
+Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
+release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
+
+## Starts when all three are on main
+- T1332 stage C, the Info UI PR (water facts on screen).
+- T1296 #463, the depth data. It merges only after the owner approves the new depth bands on pictures; its frozen
+  `placings.json` (about 498 rows) waits for his OK too.
+- T1333's pins for the water-facts inputs (`rec_sites` and the others): without them a clean build's facts stage stops.
+
+## What the release must do (the bathy chat's list, 2026-11-30)
+- Rebuild the placed depth set (`pipeline.bathymetry.placed_contours`; depth_bands VERSION is bumped) and the tiles: depth
+  layers start at z8, in their own tippecanoe pass, and the tile contract says z8.
+- App branch `feat/T1296-depth-z8` (the style's depth layers at z8) ships only WITH or AFTER z8 tiles, or charted lakes go
+  blank from z8 to z11.
+- #462's five chart names (merged) appear only after an atlas promote that carries #462.
+- Staging only. No CONFIRM_PROD (A7).
+
+## Steps
+1. Message every live chat (ListAgents) before LATEST moves or anything uploads: local tile servers and test beds read it.
+2. Heavy jobs only through `scripts/heavy.sh`, at most two on the machine (owner 2026-11-30).
+3. `python -m pipeline release --staging --dry-run`, read the binding diff, then `--staging` (runbook
+   `docs/runbooks/release.md`; staging uploads are allowed).
+4. Phone checks on the staging release, owed by T1332 stage C: large text, the runs table with a fish open, native
+   clustering and the dashed reach line, the phone's map lock (centre held, plus the zoom floor) and the cluster tap.
+
+## Owner
+- [x] 2026-11-30 — One staging release with both, or water facts first? → "A: one release, both" (2026-11-30).

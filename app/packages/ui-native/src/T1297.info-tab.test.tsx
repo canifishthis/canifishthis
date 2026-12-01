@@ -10,19 +10,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
-import { decodeLakeFacts, type LakeFacts } from "@app/core";
+import { decodeLakeFacts, infoMapLock, type LakeFacts } from "@app/core";
+import { STYLE_META } from "@app/map";
+import { DEPTH_CARD_GROUPS } from "./InfoPanels";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "./theme";
 
-type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean };
+type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean;
+              info?: { access: readonly { kind: string }[] | null } | null; onError?: (e: Error) => void; lockTo?: unknown };
 vi.mock("./MiniMap", () => ({
   MiniMap: (p: Stub) => (
-    <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare, chip: p.creditsChip })}</Text></View>
+    <View><Text testID="mini-map">{JSON.stringify({ modes: p.modes, depth: p.groups?.depth, water: p.waterLine?.sections, lakes: !!p.lakes, bare: p.bare, chip: p.creditsChip })}</Text>
+      {p.info?.access && <Text testID="mini-map-access">{p.info.access.map((a) => a.kind).join(",")}</Text>}
+      <Text testID="mini-map-lock">{JSON.stringify(p.lockTo ?? null)}</Text>
+      <Text testID="mini-map-fail" onPress={() => p.onError?.(new Error("tiles: refused"))}>fail</Text></View>
   ),
 }));
+// (T1332) the water's facts handed over (the release read is the hook's own test's); null: a release with none
+const held = vi.hoisted(() => ({ facts: null as unknown, read: null as unknown, reported: [] as string[] }));
+vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
+  useItemFacts: () => held.read ?? ({ state: "ready", value: held.facts, error: null }),
+  mapError: (e: Error) => { held.reported.push(e.message); } }));
 const { WaterInfo } = await import("./WaterViews");
-afterEach(cleanup);
+afterEach(() => { cleanup(); held.facts = null; held.read = null; held.reported.length = 0; });
 
 const H = "d768d6e135e62b99";
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
@@ -49,9 +60,7 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
                           depth: true, water: [12], lakes: true, bare: true, chip: true });
     // the credits stay behind the (c) button: the bare map is handed it, and a look with the Depth colouring on credits "Lake depth"
     // (credits.ts `creditLines`, pinned in packages/map T1269.tint-credit.test.ts)
-    expect(screen.getByTestId("info-key-strip").textContent).toContain("61 m");
-    expect(screen.getByTestId("info-key-strip").textContent).toContain("200 ft");
-    expect(screen.getByTestId("info-key-strip").textContent).toContain("1971");
+    expect([screen.getByTestId("info-tile-deep").textContent, screen.getByTestId("info-tile-year").textContent]).toEqual(["Deepest line61 m200 ft", "Chart dated1971"]);
     expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft");
     expect(screen.getByTestId("info-depth-units").textContent).toBe("Chart lines numbered inFeet");
   });
@@ -71,6 +80,10 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     mount(source("stream", [12], null));
     expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
   });
+  it("(T1332, owner) the pinned map is held to the lake: core's lock for its box, framed as the map frames it (340 x 168, 24 px in, at most z15)", async () => {
+    mount(source("lake", [12]));
+    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, { maxZoom: 15, width: 340, height: 168, pad: 24 }));
+  });
   it("Show on map hands over the water's box", async () => {
     const seen: unknown[] = [];
     mount(source("lake", [12]), { onShowOnMap: (b: unknown) => seen.push(b) });
@@ -87,17 +100,89 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
 });
 
 describe("(T1297) no map without a chart: a lake with no depth lines, and a stream", () => {
-  it("a lake with only a chart sheet: no map, no key strip, its Depth line said, its size and kind in About", async () => {
+  it("a lake with only a chart sheet: no map, its Depth line said, its size a tile (T1332) and its kind in About", async () => {
     mount(source("lake", [13]));
     await screen.findByTestId("info-about");
-    expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-key-strip"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null, null]);
+    expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null]);
     expect(screen.getByTestId("info-depth-fact").textContent).toBe("A depth chart exists for this lake, but no lines are drawn");
-    expect(screen.getByTestId("info-area").textContent).toBe("Surface area1,234 ha · 3,049 acres");
+    // (T1332) the size is an answer tile now, never a second row in About
+    expect(screen.getByTestId("info-tile-big").textContent).toBe("How big?1,234 ha3,049 acres");
+    expect(screen.queryByTestId("info-area")).toBeNull();
   });
   it("a stream: no map, no Depth section at all, no area row; kind and the links", async () => {
     mount(source("stream", [12], null));
     await screen.findByTestId("info-about");
     expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-depth"), screen.queryByTestId("info-area")]).toEqual([null, null, null]);
     expect(screen.getByTestId("info-kind").textContent).toBe("Kind of waterRiver");
+  });
+});
+
+describe("(T1332, M2) a lake's public access points on its pinned map", () => {
+  const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
+    lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
+  const POINTS = [
+    { kind: "launch", lon: -122.41, lat: 49.35, name: "North launch", source: "rec", camp_sites: null },
+    { kind: "camp", lon: -122.40, lat: 49.36, name: "Lakeside", source: "rec", camp_sites: 40 },
+  ];
+  it("an UNCHARTED lake with access points gets the pinned map: the marks handed to it, the key naming the kinds, no depth wording", async () => {
+    held.facts = facts(POINTS);
+    mount(source("lake", [13]));
+    expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
+    expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds")).toBeTruthy();
+    expect(screen.queryByTestId("info-show-on-map")).toBeNull();
+  });
+  it("a CHARTED lake keeps its depth map and its marks; an uncharted lake with none has no map; a stream's points are not a lake map", async () => {
+    held.facts = facts(POINTS);
+    mount(source("lake", [12]));
+    expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    expect(screen.getByLabelText("Depth chart map of this lake")).toBeTruthy();
+    cleanup();
+    held.facts = facts([]);
+    mount(source("lake", [13]));
+    await screen.findByTestId("info-about");
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+    cleanup();
+    held.facts = facts(POINTS);
+    mount(source("stream", [12], null));
+    await screen.findByTestId("info-about");
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+  });
+});
+
+describe("(T1332 review) failures said, and the Depth chart fold beside a survey's depth", () => {
+  const lakeFacts = (lake: unknown) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
+    lake, access: null, access_osm: null, falls_osm: [], fishways: [], access_points: [] });
+  it("(W46) a pinned map's failure is reported and said under it", async () => {
+    mount(source("lake", [12]));
+    fireEvent.click(await screen.findByTestId("mini-map-fail"));
+    expect(screen.getByTestId("info-depth-map-failed").textContent).toBe("Part of this map could not be drawn. That is a fault, not missing data.");
+    expect(held.reported).toEqual(["tiles: refused"]);
+  });
+  it("(W46) a water-facts file that could not be read is said, and the rest of the page stays", async () => {
+    held.read = { state: "failed", value: null, error: new Error("water-facts: another atlas") };
+    mount(source("lake", [12]));
+    expect((await screen.findByTestId("info-facts-failed")).textContent).toBe("This water's facts could not be read. That is a fault, not missing data.");
+    expect(screen.getByTestId("info-depth")).toBeTruthy();
+  });
+  it("a How deep? tile from a SURVEY: the fold keeps the chart's own deepest line and year; from the CHART: the fold leaves them to the tile", async () => {
+    const survey = { max_depth: 30, max_depth_source: "survey", max_depth_year: 1960, mean_depth: null, mean_depth_year: null, secchi: null,
+                     secchi_year: null, shoal_pct: null, shoal_year: null, elevation: null, shoreline: null, survey_report: null };
+    held.facts = lakeFacts(survey);
+    mount(source("lake", [12]));
+    expect((await screen.findByTestId("info-depth-deepest")).textContent).toBe("Deepest charted line61 m · 200 ft");
+    expect(screen.getByTestId("info-depth-year").textContent).toBe("Chart dated1971");
+    cleanup();
+    held.facts = lakeFacts({ ...survey, max_depth: 61, max_depth_source: "chart", max_depth_year: 1971 });
+    mount(source("lake", [12]));
+    await screen.findByTestId("info-depth");
+    expect([screen.queryByTestId("info-depth-deepest"), screen.queryByTestId("info-depth-year")]).toEqual([null, null]);
+  });
+});
+
+describe("(T1332 review) the pinned map names only groups the style lets a screen switch", () => {
+  it("every group it sets is toggleable (a fixed one is refused and reported, and hides nothing)", () => {
+    const toggleable = new Set(STYLE_META.groups.filter((g) => g.toggleable).map((g) => g.id));
+    expect(Object.keys(DEPTH_CARD_GROUPS).filter((g) => !toggleable.has(g))).toEqual([]);
   });
 });

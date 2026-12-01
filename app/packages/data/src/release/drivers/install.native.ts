@@ -162,12 +162,13 @@ const nativeFill = (tries = 4): PartFill => async (url, part, _have, total, onBy
 
 /**
  * `bg`: (T298) the system's downloader (`apps/mobile/modules/bg-download`: Android's DownloadManager; (T722) iOS's
- * background URLSession) — the big files download out of the app's process (on with the app in the background) and
- * are hashed natively. Absent (a client built before the module): `nativeFill` as before, which stops when the app does
- * and resumes from the `.part`; also the resume of a `.part` an older app left with no job.
+ * background URLSession) — every file of an install or an update downloads out of the app's process (on with the app
+ * minimized or closed) and the big ones are hashed natively. (T1310) With the module there is NO in-app download: a
+ * system download in trouble is queued again in the system, then fails with words. Absent (a build without the module;
+ * none ships): `nativeFill` and the in-app fetch, which stop when the app does.
  */
 export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | null): Device | null {
-  const sys = bg ? background(bg, { ...fs, uri: (p) => fileAt(p).uri }, nativeFill()) : null;
+  const sys = bg ? background(bg, { ...fs, uri: (p) => fileAt(p).uri }) : null;
   const partFs: PartFs = bg ? { ...fs, hash: (p) => bg.sha256(fileAt(p).uri) } : fs;
   // (T256 item 4) the data files of a first install over a poor line: timeouts by size, retries, resume (the big
   // files are the native transport's, `nativeFill`, which already retries and resumes)
@@ -176,8 +177,9 @@ export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | 
     `[download] try ${e.attempt - 1} failed (${e.why}); trying again in ${e.waitMs} ms${e.resumeAt ? `, from byte ${e.resumeAt}` : ""}`) });
   return {
     fs,
-    // (T912) an update's data files were queued with the system's downloader (`Booted.stage`): taken from their jobs
-    download: sys ? (url, expect) => sys.fetch(url, expect, inApp) : inApp,
+    // (T912) an update's data files were queued with the system's downloader (`Booted.stage`): taken from their jobs;
+    // (T1310) one path: never the app's own download while the module is there
+    download: sys ? (url, expect) => sys.fetch(url, expect) : inApp,
     toDisk: partDownload(partFs, sys ? sys.fill : nativeFill()),
     ...(sys ? { background: { queue: sys.queue } } : {}),
     // (T738) the facts only — what each big file holds on disk and in the system's downloader (one `jobs()` for all);

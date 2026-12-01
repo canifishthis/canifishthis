@@ -24,7 +24,7 @@ import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, cr
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { fillDayFlow, onVisit, visitIdOf, storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo, openPhotos, openSpots, needsRefresh, refreshSpot, syncBackupSet,
+import { fillDayFlow, onVisit, visitIdOf, storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo, openPhotos, openSpots, spotWantsRefresh, refreshSpot, syncBackupSet,
          type DayFlowAnswer, type Spot } from "@app/data/spots";
 import { Button, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
@@ -438,6 +438,11 @@ export default function App() {
         if (!b) throw new Error(UPDATE_WORDS.sheet.notOpen);
         return b.stage(m, (p) => on(p.bytes, p.of), o);
       },
+      // (T1310) Download now / Always while the update waits on Wi-Fi-only system downloads: handed over again with
+      // mobile data (no boot: nothing in flight, nothing to hand over)
+      remeter: async (metered) => { await bootedRef.current?.remeter?.(metered); },
+      // (T1310) the stage's downloads are the system's: a big update on mobile data is queued Wi-Fi-only at once
+      system: () => !!bootedRef.current?.remeter,
     },
     store: openUpdateStore(),
     // (T254) a slow line holds a LARGE update the way mobile data does (the setting for mobile data still lets it go):
@@ -639,7 +644,7 @@ export default function App() {
     finally { setRefreshing(false); }
   }, [dataSource, spotsHook, weather, feed, hydat]);
   // (T255) back online (or opened online) with a spot made offline: its weather and gauge context fill in by themselves
-  useRefreshOnReconnect(dataSource ? SPOT_NET : null, spots.some(needsRefresh), refreshSpots);
+  useRefreshOnReconnect(dataSource ? SPOT_NET : null, spots.some((s) => spotWantsRefresh(s)), refreshSpots);
   // (T555 item 5) ONCE PER RELEASE OPENED (a cold start and an applied update, the one path): a spot's or an alert's
   // water id that this release absorbed into another water is rewritten to the id in use (`core.item_alias`)
   const spotsRef = useRef(spotsHook);
