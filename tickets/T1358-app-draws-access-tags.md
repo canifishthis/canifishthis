@@ -1,10 +1,10 @@
 # T1358 — The app draws the access tags in place of the banner and the note
 
-Status: OPEN — owner picked 2026-12-01 (T1191 option A); for 0.11.0, the batch APK; after T1357
+Status: IN PROGRESS — built on branch feat/T1358-app-draws-access-tags (main merged in, T1357 included; pushed); independent re-review MERGE (2026-12-01, 1 should-fix + 3 nits fixed); left: gate + PR, then the cherry-pick onto release/0.11.0 (the release chat, owner 2026-12-01)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1358 | The app draws the access tags in place of the banner and the note | OPEN | — | read T1357's rows, draw chips, the tap sentence, the vectors |
+| T1358 | The app draws the access tags in place of the banner and the note | IN PROGRESS | — | gate + PR; cherry-pick onto release/0.11.0 for the batch APK |
 
 Source: owner 2026-12-01, T1191 option A ("A: Python tags (Recommended)"); sheet https://claude.ai/artifact/GXco46RMET3ZTHyw4NUCyU (the "Tags" pictures, light and dark, largest text).
 ## Work
@@ -16,3 +16,7 @@ Source: owner 2026-12-01, T1191 option A ("A: Python tags (Recommended)"); sheet
 ## Acceptance
 Shots of the 5 sheet waters, light and dark, largest text, match the sheet; `pnpm check` green.
 Depends: T1357. Size: M. Model: Sonnet. Owner: no.
+
+## Owner
+
+- [x] 2026-12-01 — The look and words, on shots of 5 waters + Cowichan joined (largest text, light/dark): square chips, amber "No public access", the sentences as shown, failure line "Access information could not load." → "Ship as shown (Recommended)".

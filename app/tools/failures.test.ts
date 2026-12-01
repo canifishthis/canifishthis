@@ -169,7 +169,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/release/drivers/source.web.ts": { n: 1, why: "a priority raise (the original promise carries the outcome); (T409) cached bytes that fail verification are fetched again, any other error is rethrown" },
   "packages/data/src/release/install.ts": { n: 3, why: "the follower hash falls back to the authoritative check; a held manifest costs only a download; the assets failure is thrown at the end" },
   "packages/data/src/release/lane.ts": { n: 1, why: "(T737) a download stopped for the reader goes back in the lane (the same promise, started again later); any other failure is handed to its caller's promise as it was (`it.fail`)" },
-  "packages/data/src/release/loader.ts": { n: 17, why: `${UNCACHE} (T823: + flow-small; T679 #8: + flow-own; T1332: + the water facts); a routing hint (stored); ${WARM}; T360: a connection that never opened is its opener's failure to say (\`shut\`, \`trim\`)` },
+  "packages/data/src/release/loader.ts": { n: 18, why: `${UNCACHE} (T823: + flow-small; T679 #8: + flow-own; T1332: + the water facts; T1358: + the access tags); a routing hint (stored); ${WARM}; T360: a connection that never opened is its opener's failure to say (\`shut\`, \`trim\`)` },
   "packages/data/src/release/prefetch.ts": { n: 2, why: WARM },
   "packages/data/src/release/source.ts": { n: 1, why: `${UNCACHE} (T686: a down/2 block read that failed is dropped from the block cache)` },
   "packages/data/src/report/outbox.ts": { n: 4, why: "the outbox's own storage; offline → queued (shown: saved on this device)" },

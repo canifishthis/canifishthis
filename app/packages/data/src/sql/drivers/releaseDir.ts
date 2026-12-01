@@ -173,6 +173,18 @@ export function waterFactsFixture(): { bytes(file: string): Uint8Array; expected
            expected: JSON.parse(readFileSync(join(root, "expected.json"), "utf8")) as unknown };
 }
 
+/**
+ * (T1358, T1357) THE ACCESS TAGS SHARED FIXTURE (`app/fixtures/access/`, written by `python -m pipeline.tools.emit.access_vectors`,
+ * never by hand): the `access-tags/1` bytes the pipeline's encoder writes, `input.json` (each case's pieces) and
+ * `expected.json` (each case's whole frame). Case i of a part is item ord i with its pieces; a section case's sid is 1000 + i.
+ */
+export function accessTagsFixture(): { bin: Uint8Array; input: { cases: { name: string; subject: string; pieces?: number[] }[] };
+                                       expected: { cases: { name: string; subject: string; frame: unknown }[] } } {
+  const root = resolve(__dirname, "../../../../../fixtures/access");
+  const json = (f: string) => JSON.parse(readFileSync(join(root, f), "utf8")) as never;
+  return { bin: new Uint8Array(readFileSync(join(root, "access-tags.bin"))), input: json("input.json"), expected: json("expected.json") };
+}
+
 /** (T369) One stream section's line as the fixture lists it: [handle, stream key, from m, to m). */
 export type LineRow = readonly [number, number, number, number];
 

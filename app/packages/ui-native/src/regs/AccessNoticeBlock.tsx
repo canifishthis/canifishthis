@@ -1,5 +1,5 @@
 /**
- * (T54, T147) THE ACCESS NOTICES of a Regulations page: the no-access banner and the gentle note (private land, a
+ * (T54, T147) THE 0.10 ACCESS NOTICES of a Regulations page: the no-access banner and the gentle note (private land, a
  * reserve, permit-only land). No logic and no words of its own: core's `pageAccessNotices` says what, `@app/ui`
  * `useAccessNotices` says for which part (T387: the page's part, never the tapped section).
  *
@@ -15,16 +15,67 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { accessLabel, type AccessNotice } from "@app/core";
+import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type AccessFrame, type AccessNotice } from "@app/core";
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, type Palette } from "../theme";
 import { Icon } from "../icons";
+import { useCappedScale } from "../textScale";
 
-export function AccessNoticeBlock({ notices, palette }: { notices: readonly AccessNotice[]; palette: Palette }) {
-  if (!notices.length) return null;
+/**
+ * (T1358, owner 2026-12-01, T1191 option A) THE TAGS: a chip row pinned in the sticky header, drawn exactly as Python wrote
+ * them (T1357: the words, the order, which chip is the warning) — this component decides nothing. `No public access` (the
+ * frame's `warn`) wears the warning amber, the rest are plain chips; a tap on the row opens the sentence under it, a second
+ * tap closes it. A screen reader says the chips, then the sentence.
+ *
+ * Only a release with no `access-tags` file arrives as `banner`: the 0.10 strips below, kept for it alone (said once, at
+ * `regsAccessDraw`).
+ */
+export function AccessNoticeBlock({ access, palette }: { access: AccessDraw; palette: Palette }) {
+  if (access.kind === "failed") return <AccessFailed palette={palette} />;
+  if (access.kind === "tags") return access.frame.tags.length ? <TagRow frame={access.frame} palette={palette} /> : null;
+  if (!access.notices.length) return null;
   return (
     <View testID="access-notices">
-      {notices.map((n) => <Strip key={n.tier} notice={n} palette={palette} />)}
+      {access.notices.map((n) => <Strip key={n.tier} notice={n} palette={palette} />)}
+    </View>
+  );
+}
+
+/** (T1358, rule 32) The tags could not load: one plain line in the chip area, in core's words. */
+function AccessFailed({ palette }: { palette: Palette }) {
+  return (
+    <View testID="access-notices">
+      <View testID="access-failed" style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line,
+                                            paddingVertical: 8, paddingHorizontal: 14 }}>
+        <Text accessibilityRole="alert" style={[TYPE.meta, { color: palette.ink }]}>{ACCESS_TAGS_FAILED}</Text>
+      </View>
+    </View>
+  );
+}
+
+function TagRow({ frame, palette }: { frame: AccessFrame; palette: Palette }) {
+  const [open, setOpen] = useState(false);
+  const scale = useCappedScale();
+  return (
+    <View testID="access-notices">
+      <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
+                 accessibilityLabel={accessTagsLabel(frame)}
+                 style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line, minHeight: 44,
+                          paddingVertical: 8, paddingHorizontal: 14, justifyContent: "center" }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+            {frame.tags.map((t) => (
+              <View key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"}
+                    style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
+                             borderColor: t.warn ? palette.warning : palette.sub,
+                             backgroundColor: t.warn ? palette.noAccessBand : palette.card }}>
+                <Text style={[TYPE.metaBold, { color: palette.ink }]}>{t.tag}</Text>
+              </View>
+            ))}
+          {/* the chevron follows the last chip, on its line, as big as the chips' words */}
+          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={TYPE.metaBold.fontSize * scale} />
+        </View>
+        {open && <Text testID="access-text" style={[TYPE.meta, { color: palette.ink, marginTop: 6 }]}>{frame.text}</Text>}
+      </Pressable>
     </View>
   );
 }

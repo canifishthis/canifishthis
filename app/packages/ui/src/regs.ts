@@ -16,7 +16,7 @@
  * default to T09's two functions (T21 bound them when it drew the page).
  */
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { accessNeedsWeights, buildRegsPage, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess,
+import { accessNeedsWeights, buildRegsPage, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, ACCESS_FAILED_DRAW, type AccessDraw,
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow } from "@app/core";
@@ -33,6 +33,7 @@ import { askOnce, peekAnswer } from "./answers";
 const oneByOne = (): boolean => (globalThis as { __regsOneByOne?: boolean }).__regsOneByOne === true;
 import { useFeedVersion } from "./feedVersion";
 import { useBcToday } from "./today";
+import type { MapEntries } from "./waterMap";
 
 // ── the store ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -268,6 +269,39 @@ export async function regsAccessNotices(loader: Pick<ReleaseLoader, "paint" | "a
   return coreAccessNotices(partAccess(rows, lengths), word);
 }
 
+/**
+ * (T1358, T1357) WHAT A PAGE DRAWS FOR ACCESS: its row of the release's `access-tags` file, as Python wrote it — no
+ * threshold, no word, no order here. The page's subject picks the row: a part with no join, its part row; a part inside an
+ * entry `mergeNav` joined, THE JOINED ENTRY'S row, looked up by (item, its sorted `pieces`) — `pieces` are the map's
+ * (`useMapEntries`, the live salmon reading), so the Rules header, the Parts sheet and the map agree on what is joined, and a
+ * feed that joins two pieces or parts them again changes the tags with no new release; an unnamed section, its section row.
+ *
+ * A file that is there and cannot be read, or a part it holds no row for (T1357's check makes that a release defect), is
+ * REPORTED and SHOWN as one plain line (`kind: "failed"`): never the banner, never a guess, never an empty header that
+ * reads as "no restriction".
+ *
+ * ONLY A RELEASE WITHOUT THE FILE (a cached release cut before T1357: the manifest names none) keeps the 0.10 banner and
+ * note (`regsAccessNotices`, core's `pageAccessNotices`); delete that path when the oldest release the app may hold ships tags.
+ */
+export async function regsAccessDraw(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags">,
+                                     store: Pick<RegsStore, "navRows" | "partLengths">,
+                                     subject: PageSubject, pieces: readonly number[] | null): Promise<AccessDraw> {
+  let file;
+  try {
+    file = await loader.accessTags();
+  } catch (e) {
+    reportFailure(e);
+    return ACCESS_FAILED_DRAW;
+  }
+  if (file === null) return { kind: "banner", notices: await regsAccessNotices(loader, store, subject) };
+  try {
+    return { kind: "tags", frame: subject.kind === "part" ? file.part(subject.ord, pieces ?? [subject.partIx]) : file.section(subject.sid) };
+  } catch (e) {
+    reportFailure(e);
+    return ACCESS_FAILED_DRAW;
+  }
+}
+
 /** (T211, T387) Which sections a page's Salmon card is about: its subject's; and the part's answer key. */
 export interface SalmonPage {
   readonly subject: PageSubject;
@@ -312,13 +346,24 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   return useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on) : null), `${key}#${dfo}`, asks, key);
 }
 
-/** (T387) The page's access notices (`regsAccessNotices`): asked by the page's subject alone — the tap is not an input. */
-export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access"> | null,
+/**
+ * (T387, T1358) The page's access draw (`regsAccessDraw`): asked by the page's subject and its entry's pieces alone — the
+ * tap is not an input. THE ROW OF THE ENTRY THE MAP IS DRAWING RIGHT NOW: `entries` is `useMapEntries`, whose `mergeNav`
+ * joins nothing while the live salmon reading is loading, stuck or failed (and the group unread or failed: `entries` null),
+ * so the part's own row; when the reading lands and joins, the joined row, at the moment the map flips. The page is never
+ * blank for a join it cannot know (a no-access part must show its tag). One hook for every view that draws the tags.
+ */
+export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags"> | null,
                                  store: Pick<RegsStore, "navRows" | "partLengths"> | null,
-                                 subject: PageSubject | null): Async<AccessNotice[]> {
+                                 subject: PageSubject | null,
+                                 /** the map's entries (`useMapEntries`): which pieces hold each part; null: none read, each part alone */
+                                 entries: Pick<MapEntries, "pieces"> | null = null): Async<AccessDraw> {
   const asks = !!loader && !!store && !!subject;
-  return useAsync(async () => (asks ? regsAccessNotices(loader!, store!, subject!) : []),
-                  `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}`, asks);
+  const pieces = subject?.kind === "part" ? entries?.pieces.get(subject.partIx) ?? [subject.partIx] : null;
+  const page = `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}`;
+  // `sameAs` = the page: a join changing the pieces is a REFRESH, the row on screen stays until the new one is in
+  return useAsync(async () => (asks ? regsAccessDraw(loader!, store!, subject!, pieces) : NO_ACCESS_DRAW),
+                  `${page}:${pieces?.join(",") ?? ""}`, asks, page);
 }
 
 /** (T387) `pageSubjectOf`, held by its key: a new object only when the page's subject changes. */
@@ -486,7 +531,9 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
                               /** (T517) the parts as the water's map names them (`useMapEntries`) */
                               names: ReadonlyMap<number, string> | null = null,
                               /** (T1140) whether another part has other rules (`useMapEntries`): the head's line to the parts */
-                              places: PartPlaces | null = null) {
+                              places: PartPlaces | null = null,
+                              /** (T1358) the map's entries (`useMapEntries`): which row the tags are */
+                              joins: Pick<MapEntries, "pieces"> | null = null) {
   const store = useRegsStore(loader);
   const found = useRegsTarget(store.value ?? null, item, section);
   const inputs = useRegulations(store.value ?? null, found.value ?? null, null);
@@ -500,12 +547,12 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
   const others = head?.others ?? null;
   // (T387) the page's subject — its part, never the tap — so this view's notices are its Regulations page's
   const subject = usePageSubject(inp);
-  const access = useAccessNotices(loader, store.value ?? null, subject);
+  const access = useAccessNotices(loader, store.value ?? null, subject, joins);
   // (T508) SETTLED: the place label and the notices are what they will be (or cannot be read) — what a held pane waits
   // for. A disabled read stays "loading" for good, so each step's own "nothing to ask" is read as settled too.
   const failed = store.state === "failed" || found.state === "failed" || inputs.state === "failed" || access.state === "failed";
   const noTarget = !!store.value && found.state === "ready" && !found.value;
   const settled = !loader || failed || noTarget
     || (inputs.state === "ready" && (subject === null || access.state === "ready") && (item !== null || section === null || down.state !== "loading"));
-  return { place, others, access: access.value ?? [], settled };
+  return { place, others, access: access.value ?? NO_ACCESS_DRAW, settled };
 }
