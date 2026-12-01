@@ -61,7 +61,7 @@ def _and(names: list) -> str:
 def water_facts_shipped(dataset: str) -> str:
     """What an OSM dataset ships as in the water facts, READ FROM THEIR SCHEMA (`schema.TABLES`, `schema.SOURCES`), so
     the row cannot go stale: each table it feeds whose licence is the ODbL, or (a table of mixed rows,
-    `licence_by_source` {source column value: licence}) the rows whose source is ODbL."""
+    `licence_by_source`, (source column value, licence) pairs) the rows whose source is ODbL."""
     from pipeline.atlas.water_facts import schema as S
     keys = {s.key for s in S.SOURCES if S.source_path(s).relative_to(S.SOURCE._dir()).as_posix()
             == _registry.DATASETS[dataset].path}
@@ -69,7 +69,8 @@ def water_facts_shipped(dataset: str) -> str:
     for t in S.TABLES:
         if not keys & set(t.sources):
             continue
-        mixed = getattr(t, "licence_by_source", None) or {}
+        # the schema holds it as ((source value, licence), ...) pairs (T1332's `Table.licence_by_source`)
+        mixed = dict(t.licence_by_source)
         odbl = sorted(v for v, lic in mixed.items() if lic == "ODbL-1.0")
         if odbl:
             by_file.setdefault(t.file, []).append(f"`{t.name}` (its rows whose `source` is {_and([f'`{v}`' for v in odbl])})")
