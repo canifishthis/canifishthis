@@ -74,7 +74,11 @@ export const UPDATE_WORDS = {
     /** (T263) the "Data update" section: a release of regulations, map and salmon data, by state */
     release: {
       title: "Data update",
-      waiting: (mb: number) => `New regulations ready to download — waiting for Wi-Fi (${mb} MB).`,
+      // (T1310, owner Q2 A: the Wi-Fi wait stays, a line says so) the system holds the download and starts it on Wi-Fi
+      waiting: (mb: number) => `New regulations waiting for Wi-Fi (${mb} MB). They download by themselves on Wi-Fi, even with the app closed.`,
+      // (T1310 review) HELD in the app (a slow line, or no system downloader): nothing is queued, so no "by themselves"
+      // (the line before T1310, unchanged)
+      held: (mb: number) => `New regulations ready to download — waiting for Wi-Fi (${mb} MB).`,
       download: "Download now",
       confirm: (mb: number) => `Download ${mb} MB over mobile data? This sets "${UPDATE_WORDS_CELLULAR_LABEL}" to ${MOBILE_DATA_WORDS.choices.always} in More → Settings.`,
       confirmYes: "Download",
@@ -137,6 +141,8 @@ export interface UpdateReleaseInput {
   readonly progress: { readonly bytes: number; readonly of: number } | null;
   /** (T555) the release this device refused (named state), or none */
   readonly refused?: string | null;
+  /** (T1310 review) `waiting-wifi`: its files are queued with the system's downloader (true), or held in the app */
+  readonly queued?: boolean;
 }
 
 const ago = (ms: number, now: number) => agoWords(new Date(ms).toISOString(), now);
@@ -284,7 +290,7 @@ export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM |
   const mb = Math.max(1, Math.round((r.progress?.of ?? 0) / 1048576));
   switch (r.phase) {
     case "waiting-wifi":
-      return { phase: r.phase, title: B.title, text: B.waiting(mb), label: B.label.waiting, counts: true,
+      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(mb) : B.held(mb), label: B.label.waiting, counts: true,
                action: { kind: "download", label: B.download,
                          confirm: { text: B.confirm(mb), yes: B.confirmYes, no: B.confirmNo } } };
     case "downloading": {

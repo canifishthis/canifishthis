@@ -11,6 +11,7 @@
  */
 import type { WaterFactsOf } from "@app/core";
 import type { WaterSource } from "@app/data";
+import type { RegsStore } from "@app/data/regs";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
 
@@ -19,4 +20,16 @@ export function useWaterFacts(source: WaterSource, ord: number | null): Async<Wa
     const f = await source.waterFacts();
     return f === null || ord === null ? null : f.of(ord);
   }, `waterfacts:${sourceKey(source)}:${ord}`, ord !== null);
+}
+
+/**
+ * (T1332) THE FACTS OF A WATER BY ITS ITEM: the release's ord of `item` (`store.itemOrd`), then `useWaterFacts`'s read. No
+ * store (a source with no release), no item or an item the release does not hold: null, nothing to show.
+ */
+export function useItemFacts(source: WaterSource, store: RegsStore | null, item: string | null): Async<WaterFactsOf | null> {
+  return useAsync(async () => {
+    const ord = store && item !== null ? await store.itemOrd(item) : null;
+    const f = ord === null ? null : await source.waterFacts();
+    return f === null || ord === null ? null : f.of(ord);
+  }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}`, item !== null);
 }

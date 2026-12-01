@@ -1,21 +1,23 @@
 /**
  * (T1297, owner 2026-11-29) THE PARTS OF A WATER'S INFO TAB, laid out the way the app's other cards are: a FOLDING SECTION (the
- * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), a KEY STRIP
- * (the few numbers an angler wants first), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
+ * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
  * shared style). Nothing here reads data: `WaterInfo` hands it words and numbers.
  */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { Icon, type IconName } from "./icons";
 import { hitProps, MIN_HIT } from "./regs/hit";
-import { SPACE, type Palette } from "./theme";
+import { round, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { MiniMap } from "./MiniMap";
-import { mapModes } from "@app/ui";
+import { mapError, mapModes } from "@app/ui";
+import { ErrorState } from "./ErrorState";
+import { LABEL_SCALE } from "./type";
 import type { Camera, MapProps, TileEndpoints } from "@app/map";
-import type { SectionKey } from "@app/core";
+import { accessKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
+import { infoMarkColours } from "@app/map/colours";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -35,7 +37,7 @@ export function InfoSection({ title, summary, open: first = true, palette, testI
                  style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT }}>
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
-          {!open && summary ? <Text numberOfLines={2} style={{ ...TYPE.caption, color: palette.sub }}>{summary}</Text> : null}
+          {!open && summary ? <Text numberOfLines={2} style={{ ...TYPE.small, color: palette.sub }}>{summary}</Text> : null}
         </View>
         <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
       </Pressable>
@@ -45,13 +47,18 @@ export function InfoSection({ title, summary, open: first = true, palette, testI
 }
 
 /** One labelled fact: the label quiet, the value strong; they wrap under each other when the text is large. */
-export function InfoRow({ label, value, palette, testID }: { label: string; value: string; palette: Palette; testID?: string }) {
+export function InfoRow({ label, value, sub = null, palette, testID }: {
+  label: string; value: string; /** a quiet line under the value (a survey year) */ sub?: string | null; palette: Palette; testID?: string;
+}) {
   return (
     <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline",
                                    columnGap: SPACE.s3, rowGap: 2, paddingVertical: SPACE.s1,
                                    borderTopWidth: 1, borderTopColor: palette.line }}>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{label}</Text>
-      <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1, textAlign: "right" }}>{value}</Text>
+      <View style={{ flexShrink: 1, alignItems: "flex-end" }}>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.ink, textAlign: "right" }}>{value}</Text>
+        {sub ? <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "right" }}>{sub}</Text> : null}
+      </View>
     </View>
   );
 }
@@ -66,27 +73,10 @@ export function InfoLink({ label, hint, icon = "next", onPress, palette, testID 
                         borderTopWidth: 1, borderTopColor: palette.line }}>
       <View style={{ flex: 1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{label}</Text>
-        {hint ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{hint}</Text> : null}
+        {hint ? <Text style={{ ...TYPE.small, color: palette.sub }}>{hint}</Text> : null}
       </View>
       <Icon name={icon} colour={palette.sub} size={16} />
     </Pressable>
-  );
-}
-
-/** The key strip: up to three cells, each a strong value over a quiet label; the cells wrap at a large text size. */
-export function KeyStrip({ cells, palette, testID }: {
-  cells: readonly { label: string; value: string; sub?: string | null }[]; palette: Palette; testID: string;
-}) {
-  return (
-    <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.s2 }}>
-      {cells.map((c) => (
-        <View key={c.label} style={{ ...card(palette), flexGrow: 1, flexBasis: 96, padding: SPACE.s3, gap: 2 }}>
-          <Text style={{ ...TYPE.micro, color: palette.sub }}>{c.label}</Text>
-          <Text style={{ ...TYPE.figureBig, color: palette.ink }}>{c.value}</Text>
-          {c.sub ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{c.sub}</Text> : null}
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -97,21 +87,54 @@ export function KeyStrip({ cells, palette, testID }: {
  */
 const DEPTH_CARD_LOOK = mapModes({ tab: "runs", flowParam: "discharge", horizon: 0, zoomedOut: false, paired: true, statusOk: false,
                                   water: "regulations", basemap: "map", imageryUp: true, infoDepth: true,
-                                  groups: { water: true, admin: false, protected: false, access: false, ownership: false } });
+                                  // (T1332 review) only TOGGLEABLE groups: water, admin, protected and access are fixed, and naming them is refused (a reported error, nothing hidden; as BrowseHost learned)
+                                  groups: { ownership: false } });
 export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
 export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
 
-export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID }: {
+export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
+  /**
+   * (T1332, M2) the lake's public access points (`access_points`: launch, dock, marina, campground), drawn over the chart and
+   * CLUSTERED by the map so they never overlap (a cluster says what is in it); a key under the map names the letters. Null
+   * or none: nothing drawn, no key (an uncharted lake gets this map only with some: core `lakeGetsPinnedMap`).
+   */
+  access?: readonly AccessPoint[] | null;
+  /** (T1332, owner 2026-11-30) hold the map to the lake (core `infoMapLock` of its box); null: not held */
+  lockTo?: MapProps["lockTo"];
 }) {
+  const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
+                       [access, sections]);
+  const key = accessKey(access);
+  const { ink, paper } = infoMarkColours(theme);
+  // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
+  const [failed, setFailed] = useState(false);
+  const onError = (e: Error) => { mapError(e); setFailed(true); };
   return (
-    <View testID={testID} accessibilityLabel={label} style={{ height: DEPTH_MAP_HEIGHT, overflow: "hidden",
-                                                              borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare creditsChip zoomControls view="plain"
-               basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-               waterLine={{ sections }} />
+    <View testID={testID} style={{ borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+      <View accessibilityLabel={label} style={{ height: DEPTH_MAP_HEIGHT, overflow: "hidden" }}>
+        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare creditsChip zoomControls view="plain"
+                 basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
+                 waterLine={{ sections }} info={info} onError={onError} lockTo={lockTo} />
+      </View>
+      {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
+      {key.length > 0 && (
+        <View testID={`${testID}-access-key`} accessibilityLabel={`${INFO_MAP_WORDS.accessKey}: ${key.map((k) => k.words).join(", ")}`}
+              style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
+                       paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>
+          {key.map((k) => (
+            <View key={k.kind} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+              <View style={{ width: 22, height: 22, borderRadius: round(22), backgroundColor: ink, borderWidth: 2, borderColor: paper,
+                             alignItems: "center", justifyContent: "center" }}>
+                <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, fontSize: 12, lineHeight: 15, color: paper }}>{k.letter}</Text>
+              </View>
+              <Text style={{ ...TYPE.small, color: palette.ink }}>{k.words}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

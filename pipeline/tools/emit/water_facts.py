@@ -43,6 +43,7 @@ APPLY: Dict[str, dict] = {
     "ACAT reportId (the app holds the URL prefix)": {},
     "0.1 m": {"div": 10}, "0.1 km": {"div": 10}, S.KM: {"div": 10}, "0.1 degC": {"div": 10},
     "year - 1900": {"add": 1900},
+    S.DEG5: {"div": 100_000},
     "2 significant figures: code = 90 * (e + 2) + (m - 10), area ~= m * 10**e / 10 km2": {"sig2": True},
 }
 

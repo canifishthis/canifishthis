@@ -144,11 +144,13 @@ describe("(T261, T1189) the Info tab", () => {
     slidOut();
     const sheet = await screen.findByTestId("water-info");
     seen.push(`card on ${screen.getAllByRole("tab").filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.getAttribute("aria-label")).join()}`);
-    // the other species' runs fold behind one line
-    seen.push(`${within(sheet).getAllByTestId("runs-row").length} | ${within(sheet).getByTestId("runs-more").textContent}`);
-    act(() => { fireEvent.click(within(sheet).getByTestId("runs-more")); });
-    const rows = within(sheet).getAllByTestId("runs-row").map((r) => r.textContent);
-    seen.push(...rows.map((r) => r!.replace(/[JFMASOND]{12}/, "|months|")));
+    // (T1332, F5) the river's runs are ONE table: a row per fish, every species' (the chosen first no longer: the card's order)
+    seen.push(within(sheet).getAllByTestId("runs-fish").map((r) => within(r).getAllByRole("button")[0]!.getAttribute("aria-label")).join(" | "));
+    // a tap on a fish opens its lanes (its counts as the run rows said them), a second tap closes
+    act(() => { fireEvent.click(within(sheet).getByTestId("runs-fish-CO")); });
+    seen.push(within(sheet).getByTestId("runs-lanes").textContent!.replace(/[JFMASOND]{12}/, "|months|"));
+    act(() => { fireEvent.click(within(sheet).getByTestId("runs-fish-CO")); });
+    seen.push(`${within(sheet).queryAllByTestId("runs-lanes").length}`);
 
     expect(topOnMap).toEqual([true, topOnMap[1]]);
     expect(seen).toEqual([
@@ -161,10 +163,10 @@ describe("(T261, T1189) the Info tab", () => {
       "Runs: Oct 13–17",
       "Runs: Oct 18–22 (today)",
       "card on Info",
-      "1 | 1 run of another species here",
-      "CohoIn the water Oct 18–22Chilliwack River · Seen in this stream (DFO spawner surveys)|months|"
+      "Steelhead. In the water Oct 18–22. Winter: Oct. | Coho salmon. In the water Oct 18–22. Run: Oct.",
+      "RunIn the water: spawning or surveyed here|months|Chilliwack River · Seen in this stream (DFO spawner surveys)"
         + "DFO surveys: 12 years, 2001–2024Total spawners2020–2022Latest count 2,900 (2022)Adult spawners2021–2022Latest count 800 (2022)",
-      "Steelhead — winterIn the water Oct 18–22Chilliwack Winter · Passes through here|months|No counts",
+      "0",
     ]);
   }, 40_000);
 });
