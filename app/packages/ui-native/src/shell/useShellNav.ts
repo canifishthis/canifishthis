@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, loadRegsStore, useConditionsFit, useFrameView, useRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+import { carryRoute, frameViews, loadRegsStore, useConditionsFit, useFrameView, useRegsStoreQuiet, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { placePartOf, placeReads } from "@app/ui/place";
@@ -129,8 +129,8 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute 
   // (T1342) DOES A GAUGE FIT THE FRAME'S WATER: the strip greys Conditions on a known none, from the same reach and speaker the view
   // reads. While a release is carried (`carrying`) the frame still holds the OLD release's part, so no store is read: the old part
   // against the new store would throw in `middleOf` (T369 D8); the fit is unknown until the carried frame is whole.
-  // the store is read only with a water open: a read made just to grey a tab must not load (or report on) the release while browsing
-  const regsStore = useRegsStore(route.mode === "water" ? loader : null);
+  // the store is read only with a water open, through the same load as the views' (`useRegsStoreQuiet`: their reads report a failed load, this one not a second time): a read made just to grey a tab must not load (or report on) the release while browsing
+  const regsStore = useRegsStoreQuiet(route.mode === "water" ? loader : null);
   const fv = useFrameView(carrying ? null : regsStore.value ?? null,
                           { item, part: frame?.part ?? null, tapSid: frame?.tapSid ?? null, at: frame?.at ?? null });
   const conditionsFit = useConditionsFit(source, route.mode === "water" && loader && !carrying ? fv.value?.section ?? null : null);

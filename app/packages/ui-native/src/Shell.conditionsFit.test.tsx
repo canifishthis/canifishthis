@@ -21,7 +21,7 @@ vi.mock("@app/ui", async (orig) => {
   const real = await orig<typeof import("@app/ui")>();
   return {
     ...real,
-    useRegsStore: () => ({ state: "ready", value: { stub: true }, error: null }),
+    useRegsStoreQuiet: () => ({ state: "ready", value: { stub: true }, error: null }),
     // section = 100 + part (a part with an even number has a gauge below), unknown (null) with no store
     useFrameView: (store: unknown, f: { part: number | null; item: unknown }) => {
       frameCalls.push({ store, part: f.part, item: f.item });

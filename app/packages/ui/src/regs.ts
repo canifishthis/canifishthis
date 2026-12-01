@@ -159,6 +159,21 @@ export function useRegsStore(loader: RegsLoader | null, expect: RegsExpect = {})
   return useAsync(async () => (loader ? loadRegsStore(loader, expect) : null), key);
 }
 
+/**
+ * (T1342) THE SAME STORE (`loadRegsStore`, one cached load per release), READ WITHOUT REPORTING ITS FAILURE: for a read the Shell
+ * makes beside the views that read the store themselves (the view strip's fit), whose own `useRegsStore` reports the one fault.
+ * A failure is still returned as `failed` with its error: it is not hidden, only not reported a second time.
+ */
+export function useRegsStoreQuiet(loader: RegsLoader | null): Async<RegsStore | null> {
+  const key = `regs-store-quiet:${loader ? `${idOf(loader)}:${regsStoreKey(loader, {})}` : ""}`;
+  const got = useAsync(async (): Promise<{ store: RegsStore | null; error: Error | null }> =>
+    (loader ? loadRegsStore(loader).then((store) => ({ store, error: null }),
+                                         (e: unknown) => ({ store: null, error: e instanceof Error ? e : new Error(String(e)) }))
+            : { store: null, error: null }), key);
+  if (got.state !== "ready") return got as Async<RegsStore | null>;
+  return got.value.error ? { state: "failed", value: null, error: got.value.error } : { state: "ready", value: got.value.store, error: null };
+}
+
 // ── the T09 functions ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** T09 `loadRegsInputs`: everything the page reads for one tap on one day. */
