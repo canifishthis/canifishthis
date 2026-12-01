@@ -1216,25 +1216,19 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
     write, close = _writer(out_dir, band_spec)
     nbytes = 0
     by_item: dict = {}
-    # (T1296) per lake its sheet and its bands' deepest line, for `depth_fine.fine_items` (a chart the lake facts do not
-    # hold, a traced scan `digitised:<n>`, is judged by its own bands)
-    deepest: dict = {}
     with (lines.parent / "bands.geojsonl").open("rb") as fh:
         for raw in fh:
             nbytes += len(raw)
             f = orjson.loads(raw)
             p = f["properties"]
-            edge = p["deep_m"] if p["deep_m"] is not None else p["shallow_m"]
-            sheet, was = deepest.get(p["item"], (p["sheet"], edge))
-            deepest[p["item"]] = (sheet, max(was, edge))
             g = shape(f["geometry"])
             for part in (list(g.geoms) if hasattr(g, "geoms") else [g]):
                 lat = tf.transform(*part.exterior.coords[0])[1]
                 by_item.setdefault(p["item"], []).append((part.area, lat, (part, p["colour_m"])))
     # (T1296, owner 2026-11-30 "B: whole ramp") a lake whose deepest line is under `depth_fine.FINE_BELOW_M` steps its
     # colours in 0.5 m: `fine` 1 on each of its bands, decided from the placed set's own lake facts (the deepest line
-    # the release's lake file carries, so the map and the app's key agree)
-    fine = depth_fine.fine_items(orjson.loads((lines.parent / "lake_facts.json").read_bytes())["lakes"], deepest)
+    # the release's lake file carries, the number the app's Info page shows)
+    fine = depth_fine.fine_items(orjson.loads((lines.parent / "lake_facts.json").read_bytes())["lakes"], set(by_item))
     # (T1296) a lake's largest part at every zoom from the first, grown where tippecanoe would drop it
     # (`depth_zoom.largest_part_zooms`). `item` is not a tile attribute of the bands (`_writer` cuts it); it is passed
     # so a measurement that adds it to the spec can tell which lake a drawn band belongs to

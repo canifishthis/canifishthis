@@ -99,16 +99,17 @@ def test_the_threshold_and_the_steps():
     assert F.FINE_STEPS_M == (0, 0.5, 1, 1.5, 2, 2.5, 3)
 
 
-def test_a_lake_is_judged_by_its_lake_facts_and_a_traced_scan_by_its_own_bands():
-    facts = [{"item": "a", "deepest_m": 1.5}, {"item": "b", "deepest_m": 4.0}, {"item": "c", "deepest_m": None}]
-    # `b`'s bands reach 2 m but its deepest line is 4 m: the facts speak (the app's key reads the same number)
-    assert F.fine_items(facts, {"a": ("00000001", 1.5), "b": ("00000002", 2.0), "d": ("digitised:7", 2.0),
-                                "e": ("digitised:8", 20.0)}) == frozenset({"a", "d"})
+def test_a_lake_is_judged_by_its_lake_facts_deepest_line_only():
+    """The facts' deepest line, the number the app's Info page shows: one decision, one number (review B: the bands'
+    own deepest edge was a second path)."""
+    facts = [{"item": "a", "deepest_m": 1.5}, {"item": "b", "deepest_m": 4.0}, {"item": "d", "deepest_m": 3.048},
+             {"item": "e", "deepest_m": 20.0}, {"item": "c", "deepest_m": None}]
+    assert F.fine_items(facts, {"a", "b", "d", "e"}) == frozenset({"a", "d"})
 
 
 @pytest.mark.parametrize("banded, says", [
-    ({"c": ("00000003", 2.0)}, "banded lake 'c' has no deepest_m"),          # a row without its deepest line
-    ({"x": ("00000009", 2.0)}, "lake 'x' .* has bands but no row"),           # a chart sheet missing from the facts
+    ({"c"}, "banded lake 'c' has no deepest_m"),                    # a row without its deepest line
+    ({"x"}, "lake 'x' has bands but no row"),                       # a banded lake missing from the facts (a traced scan too)
 ])
 def test_a_lake_whose_depth_is_not_known_raises_never_a_guess(banded, says):
     with pytest.raises(ValueError, match=says):
