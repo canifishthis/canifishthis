@@ -17,8 +17,7 @@ import { RULE_BOOK, SOURCE_AUTHORITIES } from "../packages/core/src/sourceNames"
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const OWNER = "packages/core/src/sourceNames.ts";
 const EXCEPT: Readonly<Record<string, string>> = {
-  "packages/core/src/menu/licences.ts": "More → Sources and licences: each publisher's full name and its legally exact required wording",
-  "packages/core/src/menu/sources.ts": "the map's and the forecasts' credit lines, verbatim as their licences require",
+  "packages/core/src/sources.generated.ts": "generated from pipeline/common/sources.py (T1333): each publisher's full name and its legally exact required wording, typed once there",
   "packages/core/src/menu/legal.ts": "the first-run notice and the legal foot: the authorities named in a sentence, the owner's words",
   "packages/core/src/changelog.ts": "release notes as they shipped (history is not reworded)",
 };
