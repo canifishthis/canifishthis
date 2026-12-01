@@ -72,6 +72,82 @@ def test_a_drawn_digitised_lake_writes_its_bands_with_their_colour_and_its_lines
     assert rep["bands"]["vertices"] == drawn["bands"]["vertices"]          # inside the bands' size gate
 
 
+def test_every_banded_lake_has_a_facts_row_a_digitised_lake_s_from_its_slices(tmp_path):
+    """Review of lanes R and B: the 13 drawn digitised lakes had bands and no `lake_facts.json` row, so the lake facts
+    (`pipeline.deliver.lake_facts`) gave them no survey value and the app's Depth key read "No depth lines" over their
+    bands. Each now has its row: its deepest slice, its year, metres, the layer as its source; a chart and a split
+    pair beside it, every banded item has a row, and the lake facts light all of them."""
+    import json
+    from pipeline.deliver import lake_facts as LF
+    from pipeline.tests.test_bathymetry_t1289_bands import _row, sheet
+    from shapely.geometry import box as bx
+    surface, slices = _lake(5000.0)
+    one = {"id": 8, "name": "Free Lake", "survey_date": "1981-07-14", "surface": surface, "slices": slices,
+           "item": "wbk:5", "items": ["wbk:5"], "outline": surface}
+    halves, fwa = _two_lakes()
+    got, _splits = DG.split(halves, fwa)
+    dig = {"wbk:5": one, **{w: dict(v, item=w, items=[w]) for w, v in got.items()}}
+    frozen = {"schema": P.SCHEMA, "placings": [_row(sheet_id="00000001", lakes=(("wbk:9", 9),))]}
+    pieces, facts, rep, bands = PC.build(frozen, read_contours=lambda r: sheet(), outlines={9: bx(0, 0, 1, 1)},
+                                         inputs={"placings_sha256": "p", "vectors_sha256": "v", "version": PC.VERSION},
+                                         digitised=dig)
+    rows = {f["item"]: f for f in facts["lakes"]}
+    assert {b["item"] for b in bands} == set(rows) == {"wbk:9", "wbk:5", "wbk:1", "wbk:2"}
+    assert rows["wbk:9"]["source"] == PC.FACTS_CHART
+    assert rows["wbk:5"] == {"item": "wbk:5", "wbk": 5, "deepest_m": 20.0, "contours": 2, "sheet": "digitised:8",
+                             "zip": None, "coverage": None, "title": "Free Lake", "draft_date": "1981-07-14",
+                             "survey_year": 1981, "units": "metres",
+                             "units_evidence": {"from": "digitised layer", "words": "CONTOUR_DEPTH_M, metres"},
+                             "two_lake_sheet": False, "accepted_as": None, "source": PC.FACTS_DIGITISED}
+    # the split pair: each half its own deepest slice, both one key's two lakes
+    assert [(rows[w]["deepest_m"], rows[w]["sheet"], rows[w]["two_lake_sheet"]) for w in ("wbk:1", "wbk:2")] == [
+        (10.0, "digitised:60", True), (20.0, "digitised:60", True)]
+    assert set(rows["wbk:9"]) == set(rows["wbk:5"])                         # one schema for both sources
+    # what the app reads: every banded lake is `digitised` (Depth lines), none "No depth lines"
+    d = tmp_path / "placed"
+    PC.write(d, pieces, facts, rep, bands)
+    doc = json.loads((d / "lake_facts.json").read_text())
+    assert doc["schema"] == "bathy-lake-facts/1"
+    assert {f"wbk:{r['wbk']}" for r in doc["lakes"] if r["contours"] > 0} == {b["wbk"] for b in bands}
+    assert LF._chart(rows["wbk:5"], d / "lake_facts.json") == LF.Chart(2000, 1981, LF.UNIT_METRES)
+
+
+def test_a_band_with_no_facts_row_fails_the_producer(monkeypatch):
+    """The guard: a banded lake whose row is missing (here filed under another item) stops the set being written."""
+    surface, slices = _lake(5000.0)
+    dig = {"wbk:5": {"id": 8, "name": "Free Lake", "surface": surface, "slices": slices, "item": "wbk:5",
+                     "items": ["wbk:5"], "outline": surface}}
+    real = PC.digitised_facts_row
+    monkeypatch.setattr(PC, "digitised_facts_row", lambda *a, **k: dict(real(*a, **k), item="wbk:other"))
+    with pytest.raises(RuntimeError, match="1 banded lake\\(s\\) with no lake_facts row drawing a line: wbk:5"):
+        PC.build({"placings": []}, read_contours=lambda r: [], outlines={}, inputs={"placings_sha256": "p"},
+                 digitised=dig)
+
+
+def test_a_banded_chart_lake_whose_row_counts_no_line_fails_the_producer(monkeypatch):
+    """Review of the fix lane, finding 3: the lake facts take only rows with `contours` > 0, so a banded lake whose row
+    counts no drawn line would read "No depth lines" too; a vector chart's row is held to it as a digitised one's."""
+    from pipeline.tests.test_bathymetry_t1289_bands import _row, sheet
+    real = PC.facts_row
+    monkeypatch.setattr(PC, "facts_row", lambda *a, **k: dict(real(*a, **k), contours=0))
+    with pytest.raises(RuntimeError, match="no lake_facts row drawing a line: wbk:9"):
+        PC.build({"schema": P.SCHEMA, "placings": [_row(sheet_id="00000001", lakes=(("wbk:9", 9),))]},
+                 read_contours=lambda r: sheet(), outlines={9: box(0, 0, 1, 1)},
+                 inputs={"placings_sha256": "p", "vectors_sha256": "v", "version": PC.VERSION})
+
+
+def test_the_facts_file_says_what_a_digitised_row_and_source_are(tmp_path):
+    import json
+    surface, slices = _lake(5000.0)
+    dig = {"wbk:5": {"id": 8, "name": "Free Lake", "surface": surface, "slices": slices, "item": "wbk:5",
+                     "items": ["wbk:5"], "outline": surface}}
+    pieces, facts, rep, bands = PC.build({"placings": []}, read_contours=lambda r: [], outlines={},
+                                         inputs={"placings_sha256": "p"}, digitised=dig)
+    PC.write(tmp_path, pieces, facts, rep, bands)
+    about = json.loads((tmp_path / "lake_facts.json").read_text())["_about"]
+    assert "`source`" in about and "'digitised layer'" in about and "digitised:<survey id>" in about
+
+
 def test_a_digitised_lake_with_no_outline_is_refused_not_banded_against_nothing():
     surface, slices = _lake()
     with pytest.raises(DG.BandError, match="no FWA outline"):

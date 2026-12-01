@@ -11,6 +11,7 @@ import math
 import subprocess
 from pathlib import Path
 
+import pytest
 from pyproj import Transformer
 from shapely import affinity
 from shapely.geometry import Point, Polygon, box, shape
@@ -135,3 +136,47 @@ def test_hull_width_is_the_narrowest_caliper():
     assert math.isclose(depth_zoom.hull_width(affinity.rotate(box(0, 0, 10, 3), 37)), 3.0, rel_tol=1e-9)
     assert math.isclose(depth_zoom.hull_width(Point(0, 0).buffer(5, quad_segs=64)), 10.0, rel_tol=1e-3)
     assert depth_zoom.hull_width(Polygon([(0, 0), (1, 1), (2, 2)])) == 0.0
+
+
+# ------------------------------------------------------------------------------------------------- over the built tiles
+
+@pytest.mark.needs_tiles
+def test_every_banded_lake_has_a_depth_band_at_z8_z9_z10_in_the_built_archive(request):
+    """Review of the depth freeze, finding 4: the fixture above proves the floor; this checks the REAL archive under test
+    (`under_test.tile_layers`: UI_EXPORT_TILES points it at a side build) against the placed set it was built from
+    (`placed_home`). The tiles' depth_band carries no `item` (decorative), so each decoded feature is given to the lake
+    of the placed bands it overlaps most (one overlapping none: the nearest). Every lake with a band must draw one at
+    z8, z9 and z10. The side build of 2026-11-30 (T1296 freeze): 508 of 508 at each."""
+    from collections import defaultdict
+
+    from shapely import STRtree
+    from shapely.ops import transform, unary_union
+
+    from pipeline.deliver.tiles.__main__ import placed_home
+    from pipeline.tests import under_test
+    from pipeline.tests.conftest import TILES_HINT, need
+    tiles = under_test.tile_layers(request).parent
+    archive = need(request, "tiles", tiles / "atlas.pmtiles", TILES_HINT)
+    bands = need(request, "tiles", placed_home(tiles) / "bands.geojsonl", TILES_HINT)
+    parts = defaultdict(list)
+    for line in bands.read_text(encoding="utf-8").splitlines():
+        f = json.loads(line)
+        parts[f["properties"]["item"]].append(shape(f["geometry"]))
+    items = sorted(parts)
+    lakes = [transform(TO_WGS.transform, unary_union(parts[i])) for i in items]
+    tree = STRtree(lakes)
+    missing = {}
+    for z in (START, START + 1, START + 2):
+        d = json.loads(subprocess.run(["tippecanoe-decode", "-l", "depth_band", "-Z", str(z), "-z", str(z),
+                                       str(archive)], check=True, capture_output=True, text=True).stdout)
+        drawn = set()
+        for t in d["features"]:
+            for layer in t["features"]:
+                for f in layer["features"]:
+                    g = shape(f["geometry"])
+                    g = g if g.is_valid else g.buffer(0)
+                    hits = tree.query(g, predicate="intersects")
+                    k = max(hits, key=lambda h: g.intersection(lakes[h]).area) if len(hits) else tree.nearest(g)
+                    drawn.add(items[int(k)])
+        missing[f"z{z}"] = sorted(set(items) - drawn)
+    assert items and missing == {f"z{z}": [] for z in (START, START + 1, START + 2)}, missing

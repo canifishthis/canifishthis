@@ -388,32 +388,48 @@ def test_a_long_narrow_arm_is_filled_only_near_the_chart():
 
 # ---------------------------------------------------------------------------------------------- T1296 H: the wedge
 
-def _notched(open_deep: bool):
+def _notched(open_deep: bool, toothed: bool = False):
     """Trout Lake 00150501's wedge in small: the 10 line open over its north side (where the chart printed its number),
-    and the 5 line's own notch reaching into that gap, 20 m above it. (T1296 ring analysis) The line's south side is
-    toothed, so its 400 m gap is 12 % of its 3233 m: within SELF_JOIN_MAX_SHARE, so it closes on itself (the same gap
-    of a plain 1200 m square is a refused self-lobe, `test_bathymetry_t1296_rings`)."""
+    and the 5 line's own notch reaching into that gap, 20 m above it. The plain 10 line is a 1200 m square open over 400
+    m (33 %: past SELF_JOIN_MAX_SHARE, a refused self-lobe since T1296 ring analysis). `toothed`: its south side is
+    toothed, so the same 400 m gap is 12 % of its 3233 m and closes on itself."""
     out = [(0, SHORE, [(0, 0), (1000, 0), (1000, 1000)]), (0, SHORE, [(1000, 1000), (0, 1000), (0, 0)]),
            (-5.0, "HA", [(100, 100), (900, 100), (900, 900), (550, 900), (500, 720), (450, 900), (100, 900), (100, 100)])]
-    teeth = [(300 + 25 * i, 300 if i % 2 == 0 else 150) for i in range(17)]
-    deep = [(300, 700)] + teeth + [(700, 700)]
+    if toothed:
+        deep = [(300, 700)] + [(300 + 25 * i, 300 if i % 2 == 0 else 150) for i in range(17)] + [(700, 700)]
+    else:
+        deep = [(300, 700), (300, 300), (700, 300), (700, 700)]
     return out + [(-10.0, "HA", deep if open_deep else deep + [(300, 700)])]
 
 
-def test_a_gap_a_shallower_line_reaches_into_closes_along_the_line_s_own_ends():
-    """Owner 2026-11-30 on Trout Lake's straight-edged wedge: "fix it by using the data better". The gap closes along
-    the deep line's own two ends, so the bands are those of the line whole."""
+def test_owed_review_finding_1_a_refused_self_lobe_brings_the_trout_wedge_back():
+    """OWED (review of the depth freeze 2026-11-30, finding 1), pinned as it is today, never hidden: Trout Lake's wedge
+    (owner 2026-11-30: "fix it by using the data better") was closed along the deep line's own two ends. Here the gap is
+    33 % of its line: the self-lobe refusal (SELF_JOIN_MAX_SHARE 15 %, from the ring-analysis spec) refuses the join, no
+    conflict join comes, and the 5-10 band paints 72,000 m2 of the 160,000 m2 hole (the open band 88,000). The repo
+    allows no xfail (test_no_skip_outside_the_allowlist), so this asserts the WRONG answer: a fix of the rule (the
+    owner's call) fails it, and it is then rewritten to the right one: the bands of the line whole, one 400 m join."""
     bands, info = DB.sheet_bands(_notched(open_deep=True))
-    assert _areas(bands) == _areas(DB.sheet_bands(_notched(open_deep=False))[0])
+    whole = _areas(DB.sheet_bands(_notched(open_deep=False))[0])
+    assert whole[(10.0, None, True)] == 400**2
+    assert _areas(bands)[(10.0, None, True)] == 88_000                     # right: 160,000
+    assert (info["gaps_closed"], info["joins_refused_self"], info["conflict_joins"]) == (0, 1, 0)   # right: 1 join
+
+
+def test_a_gap_within_the_self_lobe_share_a_shallower_line_reaches_into_closes_along_its_own_ends():
+    """The same wedge where the gap is within SELF_JOIN_MAX_SHARE of its line (toothed): closed, the bands whole."""
+    bands, info = DB.sheet_bands(_notched(open_deep=True, toothed=True))
+    assert _areas(bands) == _areas(DB.sheet_bands(_notched(open_deep=False, toothed=True))[0])
     assert (info["gaps_closed"], info["gaps_closed_m"]) == (1, 400.0)
 
 
 def test_mutation_without_the_chord_the_shallower_band_paints_a_wedge_into_the_deep_water(monkeypatch):
     monkeypatch.setattr(DB, "GAP_CLOSE_M", 0.0)              # no greedy join ...
     monkeypatch.setattr(DB, "CONFLICT_ROUNDS", 0)            # ... and no conflict join (T1296 ring analysis)
-    whole = _areas(DB.sheet_bands(_notched(open_deep=False))[0])[(10.0, None, True)]
-    areas = _areas(DB.sheet_bands(_notched(open_deep=True))[0])
-    assert areas[(10.0, None, True)] < whole - 50_000            # the open band lost a wedge to the 5-10 band
+    for toothed in (False, True):
+        whole = _areas(DB.sheet_bands(_notched(open_deep=False, toothed=toothed))[0])[(10.0, None, True)]
+        areas = _areas(DB.sheet_bands(_notched(open_deep=True, toothed=toothed))[0])
+        assert areas[(10.0, None, True)] < whole - 50_000        # the open band lost a wedge to the 5-10 band
 
 
 def test_a_chord_is_never_laid_across_another_line_or_past_the_gap_limit():
