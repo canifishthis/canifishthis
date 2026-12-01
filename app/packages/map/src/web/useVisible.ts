@@ -5,11 +5,17 @@
 import { useEffect, useRef } from "react";
 import type { MapProps } from "../map-props";
 import type { WebMapRefs } from "./refs";
+import { DEPTH_FINE_LAYERS } from "../sections";
+
+/** A query that failed: to the caller's `onError` (the app shows and reports it), never swallowed. */
+function fail(onError: WebMapRefs["lookError"], e: unknown) {
+  onError.current?.(e instanceof Error ? e : new Error(String(e)));
+}
 
 // Which reaches are on screen. Reported after movement settles rather than per frame:
 // a pan fires `idle` once, where `move` fires sixty times a second and would issue a
 // query per frame.
-export function useVisible({ map, renderer }: WebMapRefs, onVisible: MapProps["onVisible"]) {
+export function useVisible({ map, renderer, lookError }: WebMapRefs, onVisible: MapProps["onVisible"]) {
   // Held in a ref so a caller passing an inline arrow cannot make this effect thrash: the
   // listener registers once and reads the latest callback when it fires.
   const visibleCb = useRef(onVisible);
@@ -46,7 +52,8 @@ export function useVisible({ map, renderer }: WebMapRefs, onVisible: MapProps["o
        */
       // `VISIBLE_LAYERS` (shared with the native map): streams, lakes, and the lake/wetland polygons a stream flows
       // through — a slough drawn as a wetland polygon is a stream (`wetland_flowing`), and coloured
-      void r.visible().then((seen) => { if (seen.length) visibleCb.current?.(seen); });
+      // (T1296 review, W46) a failed query is reported (the caller's `onError`), never dropped
+      r.visible().then((seen) => { if (seen.length) visibleCb.current?.(seen); }).catch((e: unknown) => fail(lookError, e));
     };
     m.on("idle", report);
     // `idle` may already have passed by the time this registers — on a tab switch the map
@@ -61,6 +68,29 @@ export function useVisible({ map, renderer }: WebMapRefs, onVisible: MapProps["o
     // it. Keyed on whether a listener exists rather than on its identity, so a caller
     // passing an inline arrow still cannot make this thrash.
   }, [onVisible !== undefined]);
+}
+
+/**
+ * (T1296) WHETHER A VERY SHALLOW LAKE'S BANDS ARE DRAWN ON SCREEN (`MapProps.onDepthFine`), asked at every `idle` as the
+ * visible set is: `false` for a screen with none (an empty screen too: a pan away clears the key's line), said only when it
+ * changes, and a failed query reported, never a stale answer. The native half is `Map.native.tsx` `reportVisible`.
+ */
+export function useDepthFine({ map, renderer, lookError }: WebMapRefs, onDepthFine: MapProps["onDepthFine"]) {
+  const cbRef = useRef(onDepthFine);
+  cbRef.current = onDepthFine;
+  useEffect(() => {
+    const m = map.current, r = renderer.current;
+    if (!m || !r || !onDepthFine) return;
+    let last: boolean | null = null;
+    const report = () => {
+      r.drawn(DEPTH_FINE_LAYERS).then((drawn) => {
+        if (drawn !== last) { last = drawn; cbRef.current?.(drawn); }
+      }).catch((e: unknown) => fail(lookError, e));
+    };
+    m.on("idle", report);
+    if (m.isStyleLoaded()) report();
+    return () => { m.off("idle", report); };
+  }, [onDepthFine !== undefined]);
 }
 
 /** The style layer whose features carry `region_id` (layers.source.json `region`: a near-invisible fill). */
