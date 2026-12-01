@@ -1,5 +1,6 @@
 // T225 port of pipeline/gauges/feed/forecast.py (the spec): the BC River Forecast Centre's model runs — the summary
 // layer (three ArcGIS queries) and the per-station series CSVs fetched only for runs whose issue time moved.
+import { CREDITS } from "../../../../packages/core/src/sources.generated";
 import type { Fetch } from "../io";
 import { stale } from "./change";
 import { pool, pyFloat, pyRound, pyStr, pySum, splitlines, urlencode } from "./py";
@@ -12,12 +13,9 @@ export type Summary = Record<string, Runs>;
 const ARCGIS = "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services";
 const UA = "BC-freshwater-fishing-regulations/1.0 (+https://canifishthis.ca)";
 
-export const ATTRIBUTION =
-  "Forecast data provided by the BC River Forecast Centre, " +
-  "Province of British Columbia, and used under the Province's " +
-  "copyright terms (https://www2.gov.bc.ca/gov/content/home/copyright). " +
-  "Users should use the information on this website with caution and " +
-  "at their own risk.";
+/** (T1333) REQUIRED VERBATIM wherever a forecast appears: the forecast credit row's words, typed once in
+ *  `pipeline/common/sources.py` (FORECAST_WORDS) and generated for the app and this worker. */
+export const ATTRIBUTION: string = CREDITS.forecast.wording;
 
 interface ModelCfg {
   service: string;

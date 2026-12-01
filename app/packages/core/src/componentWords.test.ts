@@ -32,7 +32,7 @@ describe("(T180) words moved from components to core, composed whole", () => {
       "© OpenStreetMap contributors. © Protomaps.",
       "Environment and Climate Change Canada. Historical hydrometric data, under the Open Government Licence – Canada.",
       "Environment and Climate Change Canada. Real-time hydrometric data, under the Open Government Licence – Canada.",
-      "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, used with permission.",
+      "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British Columbia copyright terms.",
       "Weather data by Open-Meteo.com, CC BY 4.0.",
     ]);
   });

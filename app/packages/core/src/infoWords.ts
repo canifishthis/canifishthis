@@ -7,6 +7,7 @@
  * The looks page the owner picked from (T1332 ## Owner) holds most of them word for word; a word that page did not have
  * is marked NEW here, for the owner's review.
  */
+import { LICENCES } from "./sources.generated";
 
 /** A count and its noun: "1 launch", "3 launches". */
 const counted = (n: number, one: string, many: string): string =>
@@ -21,7 +22,7 @@ export const INFO_CARD_WORDS = {
   modelled: "Modelled",
   /** the mark on an OpenStreetMap value, and the credit said wherever one is shown */
   osmMark: "†",
-  osmCredit: "† © OpenStreetMap contributors.",
+  osmCredit: `† ${LICENCES.odbl.attribution}.`,
   /** the water-facts file is there and could not be read: said in place of the tiles, never an empty page (W46) */
   factsFailed: "This water's facts could not be read. That is a fault, not missing data.",
 

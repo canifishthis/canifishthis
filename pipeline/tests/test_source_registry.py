@@ -250,15 +250,15 @@ def test_the_osm_credit_rows_files_are_on_the_odbl_page():
 
 def test_a_credit_rows_words_are_composed_from_its_datasets():
     """(owner 2026-11-30) The page is made from the sources: a row with one dataset says that dataset's phrase, a
-    row of several joins them in registry order, then its note."""
-    assert R.compose_shows("synopsis") == "The regulations the app reads, and a copy of the printed book."
-    assert R.compose_shows("obstacles") == "Falls, dams and culverts (the Fish obstacles layer)."
-    assert R.compose_shows("hydat") == ("Gauge readings, flow history, the Conditions map and the water temperature "
-                                        "at the gauges that report it.")
-    assert R.compose_shows("forecast") == ("Forecast flows on the Conditions view and when each forecast was issued. "
-                                           "River forecasts are updated on weekdays.")
-    # a phrase that holds a comma: semicolons part the phrases
-    assert R.compose_shows("dfo") == ("Salmon limits and closures, the Salmon map colours; and where fresh water ends "
+    row of several gives each phrase its own short sentence in registry order, then its note."""
+    assert R.compose_shows("synopsis") == "The rules the app shows, and a copy of the printed book."
+    assert R.compose_shows("obstacles") == "Falls. Dams. Culverts (the Fish obstacles layer)."
+    assert R.compose_shows("hydat") == ("Gauge readings. Flow history. The Conditions map. Water temperature at some "
+                                        "gauges.")
+    assert R.compose_shows("forecast") == ("Forecast flows on the Conditions view. When each forecast was made. River "
+                                           "forecasts are updated on weekdays.")
+    # a phrase that holds a comma stays one sentence: no "; and" chain (owner 2026-11-30)
+    assert R.compose_shows("dfo") == ("Salmon limits and closures, and the Salmon map colours. Where fresh water ends "
                                       "and tidal water begins.")
     rows = R.credit_rows()
     assert [r["k"] for r in rows] == list(R.CREDITS) and all(r["shows"] for r in rows)
@@ -373,11 +373,14 @@ def test_a_dataset_that_says_nothing_it_shows_is_reported():
 
 
 def test_dropping_a_datasets_phrase_changes_its_row():
-    before = R.compose_shows("obstacles")
-    after = R.compose_shows("obstacles", _with(R.DATASETS, "dams", in_app=False))
-    assert after != before and "dams" not in after.lower().split(" (")[0]
+    assert R.compose_shows("obstacles") == "Falls. Dams. Culverts (the Fish obstacles layer)."
+    assert R.compose_shows("obstacles", _with(R.DATASETS, "dams", in_app=False)) == ("Falls. Culverts (the Fish "
+                                                                                      "obstacles layer).")
     gone = {k: d for k, d in R.DATASETS.items() if k != "access_points"}
-    assert "boat launches" in R.compose_shows("osm") and "boat launches" not in R.compose_shows("osm", gone)
+    assert R.compose_shows("osm", gone) == (
+        "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Five lake "
+        "and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered "
+        "under the ODbL in the app's public repository.")
 
 
 def test_a_row_no_dataset_feeds_cannot_be_composed():

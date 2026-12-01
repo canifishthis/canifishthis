@@ -23,6 +23,8 @@ source, never typed twice.
                    release files the encoder writes + the decoded values both sides must reach)
     notice         NOTICE + data/LICENSE-ODbL.md                            (the third-party notices, from the one source
                    registry `pipeline/common/sources.py`, T1333)
+    sources        app/packages/core/src/sources.generated.ts             (the same registry for the app: licences,
+                   publishers and the Sources and licences page's rows, T1333)
 
 Each still runs alone: `python -m pipeline.tools.emit.<name> [--check]`.
 """

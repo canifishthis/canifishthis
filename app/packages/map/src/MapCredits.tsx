@@ -19,7 +19,7 @@
  */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { IMAGERY } from "@app/core";
+import { IMAGERY, LICENCES } from "@app/core";
 import { GEOMETRY } from "./chrome";
 import { creditLines, type CreditPart } from "./credits";
 import type { Look } from "./look";
@@ -29,7 +29,8 @@ const TEXT = "Archivo_400Regular", SEMI = "Archivo_600SemiBold";
 
 /** How long the startup credit shows before it folds to the chip (OSMF: "automatically after five seconds"). */
 export const STARTUP_MS = 5000;
-export const STARTUP_CREDIT = "© OpenStreetMap contributors";
+/** (T1333) ODbL's words, from the one source registry */
+export const STARTUP_CREDIT: string = LICENCES.odbl.attribution;
 /**
  * (T1212) the opening credit line's widest: from the © edge to `G.gap` past the scale bar's widest end (194 px at 320 wide;
  * the line wraps inside it); never under 140, a window not yet measured

@@ -1,6 +1,6 @@
 /** THE MENU'S WORDS — every word its pages draw, in one table (AGENTS 33: a test pins the finished strings). */
 import { IMAGERY, IMAGERY_KEPT_SOURCES } from "../imagery";
-import { SOURCE_AUTHORITIES } from "../sourceNames";
+import { CREDITS, LICENCES, PUBLISHERS } from "../sources.generated";
 
 /**
  * (T1163 G15) THE NON-AFFILIATION SENTENCE: said on About (`about.notOfficial`) and on the first-run notice
@@ -21,24 +21,17 @@ export const APP_NAME = "Can I Fish This?";
 /**
  * (T167) WHERE THE PROVINCE POSTS ITS IN-SEASON CHANGES — the section of its fishing-regulations page that lists them
  * by region (anchor `#In-Season-changes`, read 2026-10-23). The app reads them through the feeds worker (T230) and shows
- * them on the waters they apply to; the More tab links here for the reader to check.
+ * them on the waters they apply to; the More tab links here for the reader to check. (T1333) The in-season credit row's
+ * page, from the one source registry.
  */
-export const INSEASON_URL =
-  "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations#In-Season-changes";
+export const INSEASON_URL = CREDITS.inseason.url;
 
 /**
- * (T180) WHO PUBLISHES WHAT, named once. The Sources and credits page (`MENU_WORDS.sources.from`) and the map's own
- * credit lines (`MAP_CREDITS`, sources.ts) both read these, so a publisher's name cannot drift between the two.
+ * (T180) WHO PUBLISHES WHAT, named once: generated from the one source registry (T1333, `sources.generated.ts`). The
+ * Sources and credits page (`MENU_WORDS.sources.from`), the map's credit lines (`MAP_CREDITS`, sources.ts) and the
+ * Sources and licences page all read these, so a publisher's name cannot drift between them.
  */
-export const PUBLISHERS = {
-  province: "Province of British Columbia",
-  eccc: "Environment and Climate Change Canada",
-  rfc: SOURCE_AUTHORITIES.rfc.name,
-  osm: "© OpenStreetMap contributors",
-  protomaps: "© Protomaps",
-  openMeteo: `${SOURCE_AUTHORITIES.openMeteo.name}.com`,
-  ccBy: "CC BY 4.0",
-} as const;
+export { PUBLISHERS };
 const P = PUBLISHERS;
 
 export const MENU_WORDS = {
@@ -131,28 +124,26 @@ export const MENU_WORDS = {
    */
   sources: {
     intro: "Who publishes the data this app reads, and on what terms.",
+    // (T1333) fwa is also a credit row: its name is the registry's (pipeline/common/sources.py), typed once there
     names: {
-      synopsis: "Synopsis", inseason: "In-season changes", dfo: "DFO salmon", fwa: "Freshwater Atlas",
+      synopsis: "Synopsis", inseason: "In-season changes", dfo: "DFO salmon", fwa: CREDITS.fwa.name,
       tiles: "Map tiles", basemap: "Basemap", hydat: "HYDAT", feed: "Live gauge readings",
       forecast: "River forecasts", weather: "Weather", imagery: "Satellite imagery",
     },
     from: {
       synopsis: `${P.province}. The printed regulations this app reads.`,
       inseason: `${P.province}. Shown on the waters they apply to, as posted.`,
-      dfo: "Fisheries and Oceans Canada. The federal salmon limits and closures.",
-      fwa: `${P.province}. Contains information licensed under the Open Government Licence – `
-        + "British Columbia.",
+      dfo: `${P.dfo}. The federal salmon limits and closures.`,
+      fwa: `${P.province}. ${LICENCES.oglBc.attribution}`,
       tiles: "Drawn for this app from the Freshwater Atlas and the regulations.",
       basemap: `${P.osm}. ${P.protomaps}.`,
       // (owner 2026-10-23, decisions.md, "Gauges and flow") ECCC's hydrometric data — HYDAT and the real-time
-      // readings — are under the Open Government Licence – Canada; the BC River Forecast Centre's forecasts (CLEVER,
-      // COFFEE, ELF) are used with its permission and credited by name
-      hydat: `${P.eccc}. Historical hydrometric data, under the Open Government Licence – `
-        + "Canada.",
-      feed: `${P.eccc}. Real-time hydrometric data, under the Open Government Licence – `
-        + "Canada.",
-      forecast: `${P.rfc}. The CLEVER, COFFEE and ELF river forecasts, used with permission.`,
-      weather: `Weather data by ${P.openMeteo}, ${P.ccBy}.`,
+      // readings — are under the Open Government Licence – Canada; (owner 2026-11-30, T1333: "settle as listed") the BC
+      // River Forecast Centre's forecasts (CLEVER, COFFEE, ELF) are under the Province's copyright terms
+      hydat: `${P.eccc}. Historical hydrometric data, under the ${LICENCES.oglCanada.label}.`,
+      feed: `${P.eccc}. Real-time hydrometric data, under the ${LICENCES.oglCanada.label}.`,
+      forecast: `${P.rfc}. The CLEVER, COFFEE and ELF river forecasts, under the ${LICENCES.bcCopyright.label}.`,
+      weather: `Weather data by ${P.open_meteo}, ${LICENCES.ccBy.short}.`,
       imagery: `${IMAGERY.attribution}. ${IMAGERY.words.sources} ${IMAGERY_KEPT_SOURCES}`,
     },
     /** the map tiles' build, exact — here and nowhere else (the More tab gives the tiles' state, never the hash) */
