@@ -1,6 +1,6 @@
 # T1350 — The More tab's DFO "checked" line throws when no DFO feed was read
+
 Status: DROPPED — old-build noise (0.7.11, 0.9.0); the code already shows unknown and reports it
-Status: OPEN — not yet reproduced by an agent.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

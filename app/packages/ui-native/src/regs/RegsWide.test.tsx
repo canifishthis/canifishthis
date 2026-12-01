@@ -29,7 +29,7 @@ import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./testing/sources";
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const PAGES = { vedder_1010: vedder1010, klwa_1010: klwa1010, bc1_501: bc1501 } as unknown as Record<string, RegsPage>;
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 const CLASSES: LayoutClass[] = ["phone", "tablet", "desktop"];
 
 function mount(id: string, layout: LayoutClass, p: Partial<RegsScreenProps> = {}) {

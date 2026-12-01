@@ -1,10 +1,10 @@
 # T1344 — Remove the "see the rules from there" link: it changes the date silently
+
 Status: IN PROGRESS — wt-safety, PR open, left (Claude): second review, merge
-Status: OPEN — not yet reproduced by an agent. Safety: the angler can read rules for a day they did not pick.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1344 | Remove the "see the rules from there" link: it changes the date silently | IN PROGRESS | 2446af438, c40b775be | after merge: check the Rules card on a closed water in the 0.11.0 APK |
+| T1344 | Remove the "see the rules from there" link: it changes the date silently | IN PROGRESS | 9d1bfc486, 001ce41d8 | after merge: check the Rules card on a closed water in the 0.11.0 APK |
 
 Source: owner 2026-11-30: "now on rules there is a link "see the rules from there" that I have no idea what it is for and does crazy stuff. it changes the date without telling the user this is super super dangeours. we should remove this. the user can change the date if they want to see a different time."
 Seen: Rules card, https://canifishthis.ca/water/hart-lake-fort-st-james, desktop web.

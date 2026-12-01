@@ -6,7 +6,7 @@
 import { createContext, useContext } from "react";
 import { useWindowDimensions } from "react-native";
 import { Text } from "../Text";
-import { OPEN, WORDS, plain, type Line, type SourceBox, type SheetKey, type Day, type Tab } from "@app/core";
+import { OPEN, WORDS, plain, type Line, type SourceBox, type SheetKey, type Tab } from "@app/core";
 import { CAPPED_SCALE, TYPE, type TextStyle } from "../type";
 import type { Palette } from "../theme";
 import { lineRun } from "./hit";
@@ -16,11 +16,10 @@ import { linkTo } from "../openLink";
 /** What a tap on a Keep link does. Sheets (T36/T37) are not built yet: `onSheet` may be a no-op. */
 export interface KeepActions {
   onSheet(key: SheetKey): void;
-  onDay(day: Day): void;
   onTab(tab: Tab): void;
   onBook(pdf: number, box?: readonly SourceBox[]): void;
 }
-export const NO_ACTIONS: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+export const NO_ACTIONS: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
 
 
 /** (T40) the page's glossary titles (`RegsPage.terms`), provided by `RegsScreen` for every ⓘ under it, its sheets included */

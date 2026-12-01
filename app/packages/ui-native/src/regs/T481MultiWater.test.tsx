@@ -20,7 +20,7 @@ const G: GroupVM = otherGroup(vedder1010, "other:o1");
 
 function mount(g: GroupVM = G) {
   const opened: SheetKey[] = [];
-  const actions = { onSheet: (k: SheetKey) => opened.push(k), onDay() {}, onTab() {}, onBook() {} };
+  const actions = { onSheet: (k: SheetKey) => opened.push(k), onTab() {}, onBook() {} };
   const { container } = render(<GroupCard g={g} palette={LIGHT} actions={actions} />);
   return { opened, container };
 }

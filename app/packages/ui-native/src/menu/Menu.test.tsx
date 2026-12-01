@@ -744,7 +744,7 @@ describe("the Regulations screen's report link (T41 Q3, Claude 2026-10-22: once,
     render(
       <MenuContext.Provider value={menu}>
         <RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={vedder1010 as unknown as RegsPage} palette={LIGHT} store={store}
-                    actions={{ onSheet() {}, onDay() {}, onBook() {} }} onDate={() => {}}
+                    actions={{ onSheet() {}, onBook() {} }} onDate={() => {}}
                     gear={<Text>gear section</Text>} methods={<Text>methods section</Text>}
                     licence={<Text>licence section</Text>} />
       </MenuContext.Provider>);

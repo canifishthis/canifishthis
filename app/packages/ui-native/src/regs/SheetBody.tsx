@@ -41,7 +41,7 @@ export interface SheetBodyProps {
 
 /** The actions a Line's runs take inside a sheet. */
 const actionsOf = (p: SheetBodyProps): KeepActions =>
-  ({ onSheet: p.onOpen, onDay() {}, onTab: (t) => p.onTab?.(t), onBook: p.onBook ?? ((pdf, box) => { void openBook(pdf, box); }) });
+  ({ onSheet: p.onOpen, onTab: (t) => p.onTab?.(t), onBook: p.onBook ?? ((pdf, box) => { void openBook(pdf, box); }) });
 
 export function SheetBlockView(p: { b: SheetBlock; layout?: LayoutClass;
   /** (T868) the sheet's first block: a group card there sits under the sheet's title rule and draws no rule of its own */

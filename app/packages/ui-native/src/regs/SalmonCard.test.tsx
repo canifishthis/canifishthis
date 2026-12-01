@@ -44,7 +44,7 @@ const FACTS: SalmonFacts = {
 };
 const JUL20 = new Date(2026, 6, 20), SEP15 = new Date(2026, 8, 15);
 const page = { ...(vedder1010 as unknown as RegsPage), sheet: () => null } as RegsPage;
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 /** (T828) DFO's rows as printed, the region rules and DFO's words for the water sit in the source fold: open it */
 const openSource = () => fireEvent.click(screen.getByTestId("salmon-source-summary"));
 /** (T829) the species' names in one group of the trout-table look: the keep box, or the release / closed group */
