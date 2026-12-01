@@ -29,8 +29,8 @@ Province's other layers (OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` Parc
 (OGL-Canada). Beside each file, `<stem>.source.json` holds each layer's upstream day, basis and rows, and the file's
 `_licence`. A layer name is snake_case, a plural noun for one feature, with no publisher or licence in it; a
 one-dataset file is named for its layer. Code reads a layer as `SOURCE.require("lakes")` (the table is
-`pipeline.common.curated.SOURCE_LAYERS`); `fetch_data.py --layers lakes` refreshes one. A new source is one
-`fetch_data.py` `datasets()` entry (its `dest` and `licence`) plus one `Source` field. The one-file
+`pipeline.common.curated.SOURCE_LAYERS`); `fetch_data.py --layers lakes` refreshes one. A new source is one `Dataset`
+in `pipeline/common/sources.py` (licence, credit, NOTICE), one `datasets()` entry and one `Source` field. The one-file
 `bc_fisheries_data.gpkg` is being retired by T1333's steps.
 
 ## Notes on `source/`
@@ -47,4 +47,4 @@ from, read by `pipeline/tools/audit/tidal_pass2.py`): keep them, they are the ev
 - `build_tidal_boundary.py` — the DFO tidal polygon, processed once and stored on R2 (its docstring has the steps).
 
 Licences: third-party material and its terms are listed in the root `NOTICE`; the OpenStreetMap-derived data is ODbL,
-`LICENSE-ODbL.md`.
+`LICENSE-ODbL.md`. Both are generated from `pipeline/common/sources.py` (`python -m pipeline.tools.emit.notice`).
