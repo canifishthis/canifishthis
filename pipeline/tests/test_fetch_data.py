@@ -255,7 +255,7 @@ def test_the_parcels_layer_is_named_for_its_entry(tree, monkeypatch, tmp_path):
 def _run_main(monkeypatch, *argv) -> list:
     ran = []
     monkeypatch.setattr(F, "_fetch", lambda cfg, name, temp: ran.append(name))
-    monkeypatch.setattr(F, "record_layer_day", lambda cfg, osm_day=None: None)
+    monkeypatch.setattr(F, "record_layer_day", lambda cfg, osm_day=None, fresh=True: None)
     monkeypatch.setattr(F.sys, "argv", ["fetch_data.py", *argv])
     F.main()
     return ran
@@ -282,12 +282,38 @@ def test_missing_only_skips_a_layer_its_own_file_holds_and_never_a_self_gated_so
 
 
 def test_a_plain_file_records_its_licence_beside_itself_keeping_what_its_sidecar_held(tmp_path):
+    """(T1333) The one sidecar shape for a plain file too: one dated entry under its own name, its licence."""
     dest = tmp_path / "bc_places.json"
+    dest.write_text(json.dumps({"_licence": {}, "places": [1, 2, 3]}))
     source_dates.record(dest, "kept", "2026-01-01", "an earlier record", rows=1)
-    F.record_layer_day({"type": "OSM_PLACES", "dest": dest, "licence": _LIC})
+    F.record_layer_day({"type": "OSM_PLACES", "dest": dest, "licence": _LIC}, fresh=False)
     assert source_dates.read_licence(dest) == _LIC
     assert source_dates.day(dest, "kept") == "2026-01-01"                 # the layers it held stay
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["bc_places.source.json"]
+    kept = source_dates.read(dest)["bc_places"]                           # kept, never dated before: said so
+    assert kept["rows"] == 3 and "kept as it was" in kept["basis"]
+    source_dates.record(dest, "bc_places", "2026-01-02", "dated", rows=3)
+    F.record_layer_day({"type": "OSM_PLACES", "dest": dest, "licence": _LIC}, fresh=False)
+    assert source_dates.day(dest, "bc_places") == "2026-01-02"            # kept again: its recorded day stands
+    F.record_layer_day({"type": "OSM_PLACES", "dest": dest, "licence": _LIC}, fresh=True)
+    assert "the fetch day" in source_dates.read(dest)["bc_places"]["basis"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["bc_places.json", "bc_places.source.json"]
+
+
+def test_every_type_writes_a_dated_record(tmp_path, monkeypatch):
+    """(T1333) No type is left without its day: HYDAT from its release, the basemap copy from its source stage's
+    record (refused without one), never a `pass`."""
+    h = tmp_path / "hydat.sqlite3"
+    h.write_bytes(b"x")
+    h.with_suffix(".release").write_text("20261019")
+    F.record_layer_day({"type": "HYDAT", "dest": h, "licence": _LIC})
+    assert source_dates.read(h)["hydat"]["date"] == "2026-10-19"
+    b = tmp_path / "bc.pmtiles"
+    b.write_bytes(b"x")
+    with pytest.raises(RuntimeError, match="no dated record in bc.source.json"):
+        F.record_layer_day({"type": "R2_FILE", "dest": b, "licence": _LIC})
+    source_dates.record(b, "bc", "2026-03-05", "the OSM replication", upstream={"sha256": "ab"})
+    F.record_layer_day({"type": "R2_FILE", "dest": b, "licence": _LIC})
+    assert source_dates.read_licence(b) == _LIC and source_dates.upstream(b) == {"sha256": "ab"}
 
 
 def test_our_r2_copy_is_dated_by_its_upload_and_says_so(tmp_path, monkeypatch):

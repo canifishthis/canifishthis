@@ -37,10 +37,10 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
+from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE
 
 SOURCE_FILE = SOURCE / "bc.pmtiles"
-SIDECAR_SUFFIX = ".source.json"
 UPSTREAM = "https://build.protomaps.com/{build}.pmtiles"
 BUILDS = "https://build-metadata.protomaps.dev/builds.json"
 # The fetch box: the province with a margin (the ship stage clips to the buffered outline). Matches the source fetched
@@ -53,7 +53,9 @@ THREADS = 4
 
 
 def sidecar_of(archive: Path) -> Path:
-    return archive.with_name(archive.name + SIDECAR_SUFFIX)
+    """(T1333) The one sidecar shape (`pipeline.common.source_dates`): `bc.pmtiles` -> `bc.source.json`; what this stage
+    records of the build is its `upstream`."""
+    return source_dates.sidecar(archive)
 
 
 def _run(cmd: list[str]) -> str:
@@ -145,7 +147,8 @@ def fetch(url: str, out: Path = SOURCE_FILE, bbox: tuple = BBOX, maxzoom: int = 
 
 def describe(archive: Path = SOURCE_FILE, url: str | None = None, fetched_at: str | None = None,
              bbox: tuple | None = None, maxzoom: int | None = None, note: str | None = None) -> dict:
-    """Write `archive`'s sidecar: where it came from and the bytes it is."""
+    """Write `archive`'s sidecar: where it came from and the bytes it is (`upstream`), dated by the OpenStreetMap
+    replication the build was cut from, with the file's licence record (T1333, `sources.record("basemap")`)."""
     from pipeline.deliver.tiles.basemap_roads import header_and_metadata
     hdr, _meta = header_and_metadata(archive)
     side = {"upstream_url": url, **identity(str(archive)),
@@ -154,7 +157,12 @@ def describe(archive: Path = SOURCE_FILE, url: str | None = None, fetched_at: st
             "fetched_at": fetched_at, "bytes": archive.stat().st_size, "sha256": _sha256(archive)}
     if note:
         side["note"] = note
-    sidecar_of(archive).write_text(json.dumps(side, indent=2) + "\n", encoding="utf-8")
+    day = (side.get("osm_replication_time") or "")[:10]
+    if not day:
+        raise SystemExit(f"basemap source: {archive} states no OpenStreetMap replication time; it cannot be dated")
+    source_dates.record(archive, source_dates.entry(archive), day,
+                        "the OpenStreetMap replication the Protomaps build was cut from (pmtiles metadata "
+                        "planetiler:osm:osmosisreplicationtime)", licence=sources.record("basemap"), upstream=side)
     return side
 
 
@@ -162,10 +170,10 @@ def check(archive: Path = SOURCE_FILE) -> dict:
     """The source's sidecar, after proving the file is the bytes it describes. The ship stage refuses a source that is
     not (an edited or half-copied source would build a basemap nobody can reproduce)."""
     side_path = sidecar_of(archive)
-    if not side_path.exists():
-        raise SystemExit(f"basemap source: {archive} has no {side_path.name} — fetch it "
+    side = source_dates.upstream(archive)
+    if not side:
+        raise SystemExit(f"basemap source: {archive} has no {side_path.name} (with its `upstream`) — fetch it "
                          f"(python -m pipeline.deliver.tiles.basemap_source fetch) or describe it")
-    side = json.loads(side_path.read_text())
     if archive.stat().st_size != side["bytes"] or _sha256(archive) != side["sha256"]:
         raise SystemExit(f"basemap source: {archive} is not the file its sidecar describes")
     return side

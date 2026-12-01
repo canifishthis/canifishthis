@@ -67,7 +67,6 @@ import hashlib
 import json
 import sqlite3
 import urllib.request
-import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -76,7 +75,6 @@ from pipeline.atlas.reach.steelhead import CURATED_LIST, fingerprint
 from pipeline.common.water_kind import flows
 from pipeline.common.curated import GENERATED, SOURCE
 
-MODEL_URL = "https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip"
 WFS = ("https://openmaps.gov.bc.ca/geo/pub/wfs?service=WFS&version=2.0.0&request=GetFeature"
        "&typeName=pub:WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP&outputFormat=application/json"
        "&CQL_FILTER=SPECIES_CODE='ST'&sortBy=FISH_OBSERVATION_POINT_ID&srsName=EPSG:3005"
@@ -448,22 +446,16 @@ REVIEW: dict[str, tuple[str, str]] = {
 
 # ----------------------------------------------------------------------------- fetch
 def fetch() -> tuple[str, str]:
-    """The model GeoPackage and the steelhead records, downloaded ONCE into data/source/steelhead/
-    and reused on every rerun (delete a file to fetch it again). `fetched.json` records what was
-    fetched, from where and when."""
+    """The model GeoPackage (`SOURCE.habitat_access`, fetched by `data/fetch_data.py --layers habitat_access`, which
+    dates and licenses it: T1333) and the steelhead records, downloaded ONCE into data/source/steelhead/ and reused on
+    every rerun (delete the file to fetch it again). `fetched.json` records what was fetched, from where and when."""
     d = SOURCE / "steelhead"
     d.mkdir(parents=True, exist_ok=True)
     manifest = d / "fetched.json"
     got = json.loads(manifest.read_text()) if manifest.exists() else {}
-    gpkg = Path(SOURCE.habitat_access)      # (T1332) its Source field; data/fetch_data.py fetches it too (`habitat_access`)
+    gpkg = Path(SOURCE.habitat_access)
     if not gpkg.exists():
-        z = d / "model.gpkg.zip"
-        print(f"downloading the accessibility model (~3 GB) -> {z}")
-        urllib.request.urlretrieve(MODEL_URL, z)
-        with zipfile.ZipFile(z) as zf:
-            zf.extract(gpkg.name, d)
-        z.unlink()
-        got[gpkg.name] = {"url": MODEL_URL, "fetched": datetime.date.today().isoformat()}
+        raise FileNotFoundError(f"{gpkg} is missing; fetch it: python data/fetch_data.py --layers habitat_access")
     obs = d / "st_observations.json"
     if not obs.exists():
         feats, start = [], 0

@@ -184,7 +184,15 @@ LABELS = {
     ("pipeline/atlas/build.py", "data/source/municipal/osm_streams.geojson"),
     ("pipeline/atlas/build.py", "data/source/municipal/manual_streams.geojson"),
     ("pipeline/atlas/build.py", "data/source/municipal ("),
-    ("pipeline/common/licence.py", "data/LICENSE-ODbL.md"),
+    ("pipeline/common/sources.py", "data/LICENSE-ODbL.md"),
+    ("pipeline/common/sources.py", "data/source/bc_places.json"),
+    ("pipeline/common/sources.py", "data/source/municipal/osm_streams.geojson"),
+    ("pipeline/common/sources.py", "data/curated/waters/added_streams.json"),
+    ("pipeline/common/sources.py", "data/curated/waters/added_lakes.geojson"),
+    ("pipeline/common/sources.py", "data/curated/waters/found_names.json"),
+    ("pipeline/common/sources.py", "data/curated/waters/cuts.json"),
+    ("pipeline/common/sources.py", "data/generated/review/tidal/tidal-osm-landmarks.json"),
+    ("pipeline/common/sources.py", "data/fetch_data.py"),
     ("pipeline/deliver/release/regs_fixture.py", "data/release/r-*"),
     ("pipeline/gauges/feed/publish.py", "data/source/bc_hydrometric_stations.json"),
     ("pipeline/regs/review/split_suggest.py", "data/curated/waters/cuts.json anchor: "),
@@ -208,7 +216,7 @@ def test_the_labels_let_through_are_the_pinned_list():
         bad, let, stale = cdp.check(rel, (REPO / rel).read_text(encoding="utf-8"))
         assert not bad and not stale, (bad, stale)
         got += [(rel, eval(x.split(": ", 1)[1].rsplit("  (", 1)[0])) for x in let]   # noqa: S307 (its own repr)
-    assert set(got) == LABELS and len(got) == 15
+    assert set(got) == LABELS and len(got) == 23
 
 
 def test_the_live_tree_passes_the_gate():

@@ -1,0 +1,17 @@
+{
+  "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "spdx": "OGL-Canada-2.0",
+    "attribution": "Contains information licensed under the Open Government Licence – Canada.",
+    "url": "https://open.canada.ca/en/open-government-licence-canada",
+    "publisher": "Environment and Climate Change Canada",
+    "source": "https://wateroffice.ec.gc.ca",
+    "applies_to": "the whole archive"
+  },
+  "layers": {
+    "hydat": {
+      "date": "2026-10-19",
+      "basis": "ECCC HYDAT release 20261019 (hydat.release)"
+    }
+  }
+}

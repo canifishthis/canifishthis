@@ -11,7 +11,7 @@
       "bytes": 4360240464,
       "sha256": "53aec653a5314e4d7405b479909ed6f1524023a14432495e966491c64ed06aac",
       "url": "https://data.canifishthis.ca/bc.pmtiles",
-      "upstream": "Protomaps daily build 2026-03-05 (pruned upstream; bc.pmtiles.source.json). Served from the data bucket, not a hash-keyed pin: fetch fails loudly if those bytes ever change."
+      "upstream": "Protomaps daily build 2026-03-05 (pruned upstream; bc.source.json `upstream`). Served from the data bucket, not a hash-keyed pin: fetch fails loudly if those bytes ever change."
     },
     "bc/bathymetry_sheet_footprints.gpkg": {
       "bytes": 18075648,

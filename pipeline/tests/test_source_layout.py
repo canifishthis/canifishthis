@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from data import fetch_data as F
-from pipeline.common import licence, source_dates
+from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE, SOURCE_LAYERS, Source
 
 #: the folder of each publisher and licence, and the licence every file in it carries (owner 2026-11-30, option B)
@@ -21,7 +21,7 @@ FOLDER_LICENCE = {"fwa": "OGL-BC", "bc": "OGL-BC", "parcelmap": "OGL-BC", "osm":
 
 
 def _licence_key(rec: dict) -> str:
-    return rec.get("spdx") or next(k for k, v in licence.LICENCES.items() if v.get("name") == rec.get("name"))
+    return sources.licence_of_record(rec)
 
 
 def _folder(path: Path) -> str:
@@ -81,15 +81,15 @@ def test_every_gpkg_entry_writes_its_layer_into_its_own_file(entries):
 
 def test_every_entry_states_its_licence_and_the_folder_says_the_same(entries):
     for key, cfg in F.datasets().items():
-        rec = cfg["licence"]
-        assert rec == licence.source_licence(_licence_key(rec), rec["publisher"], rec["source"], rec["applies_to"])
+        assert cfg["licence"] == sources.record(cfg["dataset"]), key      # (T1333) the registry's, never typed
     for key, cfg in entries.items():
         assert _licence_key(cfg["licence"]) == FOLDER_LICENCE[_folder(Path(cfg["dest"]))], key
 
 
-#: the publisher every file in a folder names (`licence.PROVINCE` etc.)
-FOLDER_PUBLISHER = {"fwa": licence.PROVINCE, "bc": licence.PROVINCE, "parcelmap": licence.PROVINCE,
-                    "osm": licence.OSM, "dfo": licence.DFO, "cabd": licence.CWF, "zenodo": licence.WELLER}
+_P = {k: p.name for k, p in sources.PUBLISHERS.items()}
+#: the publisher every file in a folder names
+FOLDER_PUBLISHER = {"fwa": _P["province"], "bc": _P["province"], "parcelmap": _P["province"], "osm": _P["osm"],
+                    "dfo": _P["dfo"], "cabd": _P["cwf"], "zenodo": _P["weller"]}
 
 
 def test_one_file_holds_one_licence_record(entries):
@@ -111,7 +111,7 @@ def test_an_entry_that_writes_no_layer_writes_no_gpkg():
     here)."""
     gpkgs = {getattr(SOURCE, f) for f in Source.model_fields if str(getattr(SOURCE, f)).endswith(".gpkg")}
     for key, cfg in F.datasets().items():
-        if cfg["type"] == "ZIP_MEMBER":   # (T1332) a download of a file outside the layout (steelhead/), skip-when-present
+        if cfg["type"] == "ZIP_MEMBER":   # (T1332) a download of a file outside the layout (steelhead/) until the pin PR
             assert _folder(Path(cfg["dest"])) not in FOLDER_LICENCE, key
         elif cfg["type"] not in F.GPKG_TYPES:
             assert not str(cfg["dest"]).endswith(".gpkg") and Path(cfg["dest"]) not in gpkgs, key
@@ -138,14 +138,16 @@ def test_the_removed_layers_are_fetched_no_more():
 
 def test_an_unknown_licence_or_an_unnamed_publisher_is_refused():
     with pytest.raises(ValueError, match="no licence 'CC-BY'"):
-        licence.source_licence("CC-BY", licence.PROVINCE, "https://x", "all")
+        sources.licence_record("CC-BY", "province", "https://x", "all")
+    with pytest.raises(ValueError, match="no publisher ''"):
+        sources.licence_record("OGL-BC", "", "https://x", "all")
     with pytest.raises(ValueError, match="names its publisher"):
-        licence.source_licence("OGL-BC", "", "https://x", "all")
+        sources.licence_record("OGL-BC", "province", "", "all")
 
 
 def test_a_files_licence_record_survives_each_layer_recorded(tmp_path):
     g = tmp_path / "fwa.gpkg"
-    rec = licence.source_licence("OGL-BC", licence.PROVINCE, "https://x", "every layer")
+    rec = sources.licence_record("OGL-BC", "province", "https://x", "every layer")
     source_dates.record(g, "lakes", "2024-03-26", "FWA publication", rows=3, licence=rec)
     source_dates.record(g, "streams", "2024-03-26", "FWA publication", rows=4)
     assert source_dates.read_licence(g) == rec

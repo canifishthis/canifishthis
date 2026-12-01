@@ -26,8 +26,9 @@ source/runtiming/cu_tiles/
 # only the parsed timings (source/runtiming/timing.json, T331) are tracked.
 source/runtiming/dfo/
 # Steelhead evidence (pipeline/regs/steelhead/known_waters.py): the accessibility model (6.6 GB)
-# and ~17,000 DataBC records, both re-fetched by the script when missing.
-source/steelhead/
+# and ~17,000 DataBC records, both re-fetched when missing. The model's sidecar IS tracked (T1333).
+source/steelhead/*
+!source/steelhead/*.source.json
 # T1332: the water facts' fetched plain files (`fetch_data.py`, `atlas.water_facts.schema.SOURCES`), re-fetched when
 # missing; their *.source.json beside them ARE tracked
 source/bc/parks_api.json

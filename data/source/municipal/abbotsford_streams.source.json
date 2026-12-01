@@ -1,0 +1,18 @@
+{
+  "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "name": "City of Abbotsford Open Data Licence",
+    "attribution": "Contains information licenced under the Open Government Licence – City of Abbotsford.",
+    "url": "https://opendata-abbotsford.hub.arcgis.com/pages/city-of-abbotsford-open-data-licence",
+    "publisher": "City of Abbotsford",
+    "source": "https://opendata-abbotsford.hub.arcgis.com",
+    "applies_to": "every feature"
+  },
+  "layers": {
+    "abbotsford_streams": {
+      "date": "2026-08-26",
+      "basis": "City of Abbotsford open data, saved by hand: not dated; the day the file came into git (T1333 back-fill)",
+      "rows": 18508
+    }
+  }
+}
