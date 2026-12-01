@@ -428,3 +428,54 @@ def test_a_warped_chart_s_band_edges_are_cut_to_ground_metres(monkeypatch):
     monkeypatch.setattr(DB, "metres_per_unit", lambda row, contours: 12.43)
     DB.place_bands(_bent_row(), _long_thin_lake(), (), {1: box(0, 0, 1, 1)}, PC.depth_m)
     assert seen and all(s == pytest.approx(DB.PLACE_SEGMENT_M / 12.43) for s in seen)
+
+
+# ---- 5. the scale is the water's (review of lanes R and B, finding 1)
+
+
+def _stretched_row():
+    """A placed-export row whose degree-2 warp stretches x by 1 + 0.4 xn (xn = (x - 500) / 500): 0.6 to 1.4 across the
+    1000 m lake, averaging 1 over it, and 4.6 at x = 5000 where a chart's road runs."""
+    pairs = P.warp_pairs(2)
+    cx = [{(0, 0): 500.0, (1, 0): 500.0, (2, 0): 100.0}.get(pq, 0.0) for pq in pairs]
+    cy = [{(0, 0): 500.0, (0, 1): 500.0}.get(pq, 0.0) for pq in pairs]
+    warp = {"degree": 2, "coeffs_x": cx, "coeffs_y": cy, "terms": P.warp_terms(2), "applied": P.WARP_APPLIED,
+            "centre": [500.0, 500.0], "spread": 500.0}
+    return {"sheet": "00000011", "zip": "00000011.zip", "zip_sha256": "x", "coverage": "t.e00", "title": "TEST LAKE",
+            "lakes": [{"wbk": "wbk:1", "item": "wbk:1"}], "units": "metres",
+            "units_evidence": {"from": "vector file", "words": "depths in metres"}, "accepted_as": "high",
+            "draft_date": "1977-06-08", "placement": {"affine": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], "warp": warp}}
+
+
+def _with_road_and_stream():
+    """The square lake (its 5 m ring and a 10 m ring) with a road (EN) and a stream (WA) running 4 km east of it, past
+    the warp's fit: arcs with no depth that are not shore."""
+    return lake((-10.0, "HA", ring(300, 300, 700, 700))) + [
+        (0, "EN11800000", [(1000, 0), (5000, 0), (5000, 1000)]), (0, "WA24111110", [(1000, 1000), (5000, 1000)])]
+
+
+def test_the_scale_is_taken_from_the_depth_lines_never_a_road_or_stream_past_the_water():
+    """Champion Lake #3 00024501: the hull of EVERY arc (roads and streams too), placed through the warp far outside its
+    fit, gave 0.467 m per unit where the bands' own placed area says 1.09, and its 24 m+ band was folded away. Here the
+    road's hull would say 1.6 m per unit (the warp stretches 4.6x where it runs); the depth lines' hull says 1.0, the
+    stretch averaged over the water."""
+    import math
+    import numpy as np
+    row, chart = _stretched_row(), _with_road_and_stream()
+    every = shapely.convex_hull(shapely.MultiPoint([xy for _c, _f, p in chart for xy in p]))
+    seg = shapely.segmentize(every.exterior, math.sqrt(every.area) / 64)
+    old = math.sqrt(abs(shapely.Polygon(P.place_row(np.asarray(seg.coords, float), row)).area) / every.area)
+    assert old > 1.5                                   # the fixture skews a scale taken from every arc
+    assert DB.metres_per_unit(row, chart) == pytest.approx(1.0, rel=0.01)
+    _feats, info = DB.place_bands(row, chart, (), {1: box(-10, -10, 1010, 1010)}, PC.depth_m)
+    assert info["unit_m"] == pytest.approx(1.0, rel=0.01)
+    # the bands' own placed area over the chart's water (sheet units2) agrees with the scale
+    assert math.sqrt(info["band_m2"] / info["water_m2"]) == pytest.approx(info["unit_m"], rel=0.02)
+
+
+def test_a_chart_whose_depth_lines_span_no_area_is_refused_by_name():
+    """Nothing to scale by: one straight depth line (a road beside it is no scale)."""
+    chart = [(0, SHORE, ring(0, 0, 1000, 1000)), (-5.0, "HA", [(100, 500), (900, 500)]),
+             (0, "EN11800000", [(1000, 0), (5000, 0), (5000, 1000)])]
+    with pytest.raises(ValueError, match="00000011: its depth lines span no area"):
+        DB.metres_per_unit(_stretched_row(), chart)

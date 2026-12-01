@@ -57,8 +57,10 @@ import numpy as np
 #: its bands cut to it (the five hand-placed charts are banded, nothing is on `EXPECTED_REFUSALS`); every ground-metre
 #: constant of the joins (GAP_CLOSE_M included) is converted to sheet units per sheet (`metres_per_unit`). 8 (review of
 #: the depth freeze, finding 2): the surface's own constants too (DENSIFY_M, MIN_PART_M2, SIMPLIFY_M, LONE_VERTEX_M,
-#: PLACE_SEGMENT_M), so a chart is banded alike on the closed-shore path (sheet units) and the open-shore one (placed)
-VERSION = 8
+#: PLACE_SEGMENT_M), so a chart is banded alike on the closed-shore path (sheet units) and the open-shore one (placed).
+#: 9 (review of lanes R and B, finding 1): `metres_per_unit` scales by the hull of the chart's DEPTH LINES, never of
+#: every arc (roads and streams placed through a warp far outside its fit put Champion Lake #3 at 0.43x its scale)
+VERSION = 9
 #: (GROUND metres since VERSION 7; sheet units before) the widest gap between two free ends of one depth line that
 #: `gap_chords` closes (Trout Lake 00150501's 200 m line leaves 383 m where the chart printed its number). Ring analysis
 #: (owner 2026-11-30, "Build it") was measured with 500 PLACED metres; a sheet's placing scales 0.095 to 12.4 m per unit
@@ -69,7 +71,8 @@ GAP_CLOSE_M = 500.0
 # 498 sheets in the planning notes (T1296/diag-2026-11-30/ring/FINDINGS.txt, r_build.py). It ran in PLACED metres; the
 # producer works in SHEET units, so every "_M" constant below is ground metres and is divided by the sheet's `unit_m`
 # (ground metres per sheet unit: `metres_per_unit`, the square root of the placed-to-native area ratio of the chart's
-# line hull; 1 on the open-shore path, which bands the chart already placed). Shares and angles need no conversion.
+# DEPTH LINES' hull since VERSION 9; 1 on the open-shore path, which bands the chart already placed). Shares and angles
+# need no conversion.
 #: (degrees) a join turning more than this at either end is refused: a closure continues its line, never folds back
 #: (review of #463: 256 joins on 94 charts turned back, Slocan 2.7 % of its area moved band)
 JOIN_MAX_TURN_DEG = 135.0
@@ -1090,14 +1093,19 @@ def _lake_of_part(part, lakes: Sequence[Tuple[str, int]], outlines: Mapping[int,
 
 def metres_per_unit(row: Mapping, contours) -> float:
     """(T1296 ring analysis) Ground metres per sheet unit of a frozen row's placing: the square root of the placed area
-    over the native area of the hull of the chart's own line vertices (a warp's local stretch averaged over the chart).
-    Raises on a chart whose lines span no area (nothing to scale by)."""
+    over the native area of the hull of the chart's DEPTH LINES' vertices (`place.depth_lines`: a warp's local stretch
+    averaged over the water the bands fill). (VERSION 9, review of lanes R and B finding 1) never every arc's: a chart's
+    roads (EN*) and streams (WA*) run far past its water, outside the area the warp was fitted on, and the warp there
+    scaled Champion Lake #3 00024501 0.467 m per unit where its bands' own placed area says 1.09 (5 warped charts off by
+    more than 25 %; its 24 m+ band, 738 m2, was folded away as a small part). Raises on a chart whose depth lines span no
+    area (nothing to scale by)."""
     import shapely
+    from pipeline.bathymetry import place
     from pipeline.bathymetry.placings import place_row
-    pts = [xy for _cv, _fc, p in contours for xy in p]
+    pts = [xy for line in place.depth_lines(contours) for xy in line.coords]
     hull = shapely.convex_hull(shapely.MultiPoint(pts)) if pts else None
     if hull is None or hull.geom_type != "Polygon" or hull.area <= 0:
-        raise ValueError(f"{row['sheet']}: its lines span no area, so no ground metres per sheet unit")
+        raise ValueError(f"{row['sheet']}: its depth lines span no area, so no ground metres per sheet unit")
     ring = shapely.segmentize(hull.exterior, math.sqrt(hull.area) / 64)
     placed = shapely.Polygon(place_row(np.asarray(ring.coords, float), row))
     return math.sqrt(abs(placed.area) / hull.area)
