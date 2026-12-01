@@ -33,12 +33,25 @@ export interface WeatherSample {
   cloudPct: number | null;
   pressureHpa: number | null;
   humidityPct: number | null;
+  /**
+   * (T1317 B) Millimetres in the hour ENDING at `at` (Open-Meteo's hourly `precipitation`, which is the sum of the
+   * preceding hour). 0 is a reading: a dry hour. Absent on a visit saved before 0.11.0 — never recorded, a blank cell
+   * for ever (`./readings`); null: the service sent no value for the hour.
+   */
+  rainMm?: number | null;
+  /** (T1317 B) The 10 m wind at `at`, km/h. Absent: a visit saved before 0.11.0; null: the service sent none. */
+  windKph?: number | null;
 }
 
 export interface WeatherWindow {
   before: WeatherSample | null;
   at: WeatherSample | null;
   after: WeatherSample | null;
+  /**
+   * (T1317 review) A refresh filled an hour that had not passed when the visit was saved (`./refresh` `fillWindow`).
+   * Absent: every sample as read at the save.
+   */
+  filledIn?: true;
 }
 
 export interface SpotWeather {
@@ -61,6 +74,11 @@ export interface SpotWeather {
    * Null when no window could be fetched. Any individual sample may also be null — the
    * first hour the archive returns for a day has no predecessor — and a null sample must
    * render as unknown, never as its neighbour's value.
+   *
+   * (T1317 review) From 0.11.0 the samples are the whole hour NEAREST the visit − 1 h, the visit and the visit + 1 h
+   * (`weather.ts` `windowHours`), and an hour not yet over when it was read is null (never the forecast's figure), filled
+   * by a refresh once it has passed. An older window is on the visit's own hour and either side, its hour after often a
+   * forecast; it is never filled into.
    */
   window: WeatherWindow | null;
   /** When this was observed. Null means it was never fetched — NOT "now". */
@@ -105,6 +123,40 @@ export interface DailyWeather {
   windMaxKph: number | null;
   /** Open-Meteo's daily WMO code: the most significant weather of the day. The words pick from it. */
   code: number | null;
+  /**
+   * (T1317 B) The day's mean cloud cover, % (Open-Meteo `cloud_cover_mean`). Absent on a day saved before 0.11.0 — never
+   * recorded, a blank cell for ever, and not a reason to ask for the day again (`weatherDayPending`); null: not sent.
+   */
+  cloudPct?: number | null;
+  /** (T1317 B) The day's mean sea-level pressure, hPa (`pressure_msl_mean`). Absent / null as `cloudPct`. */
+  pressureHpa?: number | null;
+}
+
+/** (T1317 B) One observation of the live feed: when the station took it (as the feed wrote it), and the flow, m³/s. */
+export interface FlowSample {
+  at: string;
+  /** m³/s. 0 is a reading. */
+  discharge: number;
+}
+
+/**
+ * (T1317 B) THE FLOW IN THE HOUR BEFORE, AT AND AFTER THE VISIT, from the lead station's live series (the feed's
+ * `recent`, 30-minute steps): for each of `visitedAt` − 1 h, `visitedAt`, `visitedAt` + 1 h, the observation nearest it
+ * within `FLOW_SAMPLE_SLACK_MS`, and ONLY when that instant lies inside the series (between its first and last
+ * observation). An instant outside it — a backdated visit older than the feed's window, or an hour after a visit saved
+ * at the water, which has not happened yet — is null: never a guess, never interpolated, never the day's mean.
+ * Discharge only: a level never stands in for a flow.
+ */
+export interface FlowHours {
+  station: string;
+  before: FlowSample | null;
+  at: FlowSample | null;
+  after: FlowSample | null;
+  /**
+   * An hour was filled in by a refresh after the visit was saved (`./refresh` `fillFlowHours`): typically the hour after
+   * a visit saved at the water, which had not happened yet. Each sample still carries the feed's own time.
+   */
+  backfilled?: true;
 }
 
 /** Where a day's mean sat in the station's envelope: a percentile (0–1), or which side of the envelope it fell off. */
@@ -267,6 +319,11 @@ export interface Visit {
   leadUp?: LeadUp | null;
   /** The visit day's flow from the day's record (T170); absent until asked, and on a visit whose reading is the day's. */
   dayFlow?: DayFlow | null;
+  /**
+   * (T1317 B) The flow in the hour before, at and after the visit, from the live feed (`FlowHours`). Absent: a visit saved
+   * before 0.11.0, or none of the three hours lay inside the feed's window when it was saved.
+   */
+  flowHours?: FlowHours;
   /** WHICH DAY `panel` IS OF, for a visit recorded after its day (Q161). Absent: `panel` was read live on the day. */
   panelDay?: PanelDay | null;
   /** How good the day was: 1 … core `RATING.max`; null: not rated. */

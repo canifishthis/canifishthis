@@ -52,6 +52,20 @@ describe("the shared water facts fixture (T1332)", () => {
     expect([beta.access_osm?.launch_type, beta.species.length, f.of(8).species, f.of(8).lake, f.of(2).fishways.length])
       .toEqual(["gravel", 2, [], null, 2]);
   });
+  it("(stage C) access_points: each public point's place in degrees west negative, by place then kind", () => {
+    const f = decodeWaterFacts(bin(), expect3);
+    expect(f.of(1).access_points.map((p) => [p.kind, p.lon, p.lat, p.name, p.source, p.camp_sites])).toEqual([
+      ["launch", -120.13001, 50.55002, "Beta Lake West", "rec", null],
+      ["camp", -120.13001, 50.55002, "Beta Lake West", "rec", 8],
+      ["launch", -120.12345, 50.54321, "Beta Lake East", "rec", null],
+      ["dock", -120.12345, 50.54321, "Beta Lake East", "rec", null],
+      ["camp", -120.12345, 50.54321, "Beta Lake East", "rec", 16],
+      ["launch", -120.119, 50.53999, null, "osm", null],
+      ["marina", -120.1005, 50.52075, "Beta Marina", "osm", null],
+    ]);
+    expect([f.of(2).access_points, f.of(0).access_points]).toEqual([
+      [{ kind: "dock", lon: -121.5, lat: 49.5, name: "Gamma Wharf", source: "osm", camp_sites: null }], []]);
+  });
   it("refuses another atlas's, another core's, a wrong magic, a truncated file", () => {
     expect(() => decodeWaterFacts(bin(), { ...expect3, handles: "ffffffffffffffff" })).toThrow(/built for handles/);
     expect(() => decodeWaterFacts(bin(), { ...expect3, items: "ffffffffffffffff" })).toThrow(/another core/);

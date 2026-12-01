@@ -66,11 +66,49 @@ Depends: T1297 (Info tab). Goes with T1298, T1119, T200, T201. Size: L. Owner: s
 - [x] 2026-11-30 — The app now reads a new release file after 0.10.0 shipped (app-reads check): A set app.json to 0.11.0
   now (the number `release --cut` computes; a one-time W48 exception), B wait for the cut. → A "Set 0.11.0 now"; owner:
   "we need the new data in to make ore changes we want in 0.11.0" (2026-11-30).
-- [ ] 2026-11-30 — Thermalscapes period: 2001-20 (recent), 1981-2000, or a future scenario. Default: 2001-20.
-- [ ] 2026-11-30 — The rank-5 drop list in SPEC.md (gradient, magnitude, culvert counts, lake pH / O2 / temperature /
-  colour, fee / trailer / motor tags). Default: dropped.
-- [ ] 2026-11-30 — Rank-4 fields (drainage, elevations, rapids, shoreline): A keep (203 KB), B drop (~150 KB). Default: A.
-- [ ] 2026-11-30 — The spec lives outside git (the docs budget is full): A raise the budget 100 lines and put it here; B
-  keep it in `research/T1332/` (git-ignored). Default: B.
+- [x] 2026-11-30 — Thermalscapes period → 2001-2020; rank-5 drop list → dropped; rank-4 fields (drainage, elevations,
+  rapids, shoreline) → kept; the spec → stays in `research/T1332/` (git-ignored). All four defaults (2026-11-30).
+- [x] 2026-11-30 — Info card look (A folds / B answer tiles / C drawings) → "i like the tiles for B (if made a little
+  smaller like A but multiple rows if needed and modelled labelled). The most the species of A the most." Also: "add a
+  styled chart map of a lake when it has a chart (not profile but the vector map look) if no vector map exiosts we will
+  still show an image if there is map recreation site,boat launch/dock etc etc info that we should show on a map.
+  similar we should explore the showing a streams obstactles and fish model. im not convince we want it yet but we
+  should explore extending the option C one" (2026-11-30): build B's tiles at A's size + A's fish list; maps explored next.
+- [x] 2026-11-30 — Maps first (M1 pinned everywhere / M2 lakes pinned, streams a map card / M3 streams drawn) → "i like m2
+  because it is consistent ui. can we make the icons like on brewster lake not overlap all weird also shouldnt salmon and
+  steelhead models be the same? i think jsut searun fish distance is a thing. also we want to clean up the fish runs items
+  and we want it to be much cleaner one row for each fish with different color for differe runs of the same fish maybe on
+  the historgram.... then along the river should fold into the stream image instead." (2026-11-30): M2; next looks:
+  marks that never overlap, one reach line or two, the runs rows, the obstacles list inside the stream map card.
+- [x] 2026-11-30 — Reach line → R3 (one sea-run line, dark where salmon and steelhead both get, light where only steelhead).
+  Runs look (F1 lanes / F2 one bar / F3 month grid) → "lanes vs month grid work on them both a little bit because i like
+  the condensed version of the month grid but lanes has a bit more info? im not sure": hybrids next. Access marks →
+  "chat with data reformat chat about this to get an idea of state undernewath and plan out how you will get the data.
+  but we want the data in this release so should do it and plan tyo have them etc." (2026-11-30): positions in 0.11.0.
+  Agreed with the data reformat chat (T1333): a many-row `access_points` table in water-facts, built after #473, on its keys.
+- [x] 2026-11-30 — Runs hybrids (F4 lanes in the grid / F5 grid that opens lanes) → "too hard to read. needs to be good for
+  bad eyes too" (2026-11-30): redrawn large, high contrast, words on the bars.
+- [x] 2026-11-30 — Readable runs (G1 big bars / G2 words first) → "i think we should just go with F5 it was good"
+  (2026-11-30): F5 (month grid; a tap opens the fish's lanes), built at the app's text sizes with the darker season
+  colours, the opened lanes as G1's named bars (proposal). Looks page: claude.ai/artifact/8Vrkx2TS9BSnKWAMCAM28S.
 - [x] 2026-11-30 — The PR is 127 lines over the docs budget; the planning chat is closed. Who archives? → "You run it"
   (2026-11-30), meaning this chat; the spot-design chat ran it first at his word (#468, 12 tickets, -532 lines).
+- [x] 2026-11-30 — access_points puts water-facts at 238,869 B, over its 235,000 gate (names cost most of it): keep
+  names and raise the gate, or drop names? → "Keep names, gate 250,000" (2026-11-30): gate 250,000 in release/build.py.
+- [x] 2026-11-30 — Info UI pictures: no local release can show water facts (no core `items_digest` before T1332) → "C: web
+  pictures now, device later" (2026-11-30): web shots from a scratch copy of the release (the one true `items_digest` row
+  added there only); the device shots of clustering and the dashed reach line wait for the 0.11.0 data release.
+- [x] 2026-11-30 — Info tab pictures (claude.ai/artifact/JDQPoL1s52532ofanigXuM) and the new words; cluster words ran off
+  the map on Chehalis → "C: no words on clusters" (2026-11-30): the pictures and words as shown; a cluster is its letters
+  badge alone, and a tap on it zooms in until the marks separate.
+- [x] 2026-11-30 — Owner on the pictures: "it should also lock the bbox of the map around the waterbody here" (2026-11-30):
+  an Info card's map is held to its water (the box with half its span again each side, core `infoMapLock`, `MapProps.lockTo`).
+  "why is everything satellite? should default not satellite": the default is Map (works offline); the test browser had a
+  saved Satellite pick, so the pictures were retaken on Map.
+- [x] 2026-11-30 — The 0.11.0 staging data release: water facts alone first, or with the depth data (T1296, #463)? → "A: one
+  release, both" (2026-11-30): a NEW chat cuts ONE staging release after this PR, #463 and the T1333 water-facts input pins
+  have landed; it tells the live chats before LATEST moves, and takes the phone shots this stage owes.
+- [x] 2026-11-30 — The river map card's words read "very very clunky" → "B: a small table" (2026-11-30): the reach as rows
+  (fish, how far up, modelled), the list one line per thing with its km on the right; "remember make it readable for
+  someone with ESL" (short plain sentences, no idioms); "pictures should show run timing stuff too want to see all parts
+  of a page for info".

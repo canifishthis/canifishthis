@@ -43,6 +43,7 @@ import { useFit } from "./web/useFit";
 import { useInsetLeft } from "./web/useInsetLeft";
 import { useGauges, useTrace } from "./web/useOverlays";
 import { useWaterCopy } from "./web/useWaterCopy";
+import { useInfo } from "./web/useInfo";
 import { useDrawn, useRegion, useVisible } from "./web/useVisible";
 import { useWebMapRefs } from "./web/refs";
 import { useMe } from "./web/useMe";
@@ -64,7 +65,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                      chrome,
                       onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
-                      gauges, onVisible, pins, bare, creditsChip, fit, basemap, trace, onImageryError,
+                      gauges, onVisible, pins, bare, creditsChip, fit, basemap, trace, info, onImageryError, lockTo,
                       zoomControls, zoomButtons = true, insetCredits, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, spots, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   const refs = useWebMapRefs(onError);
   // (T243) the camera's own glides jump while the OS asks for reduced motion (`motion.ts`)
@@ -86,7 +87,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   // (T1005) a browser that cannot draw a map (no WebGL) is told so on the map, not left with a blank box; (T1252) and so is
   // a site whose GL worker did not load, in its own words
   const [unavailable, setUnavailable] = useState<MapUnavailableReason | null>(null);
-  useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError }, setUnavailable);
+  useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }, setUnavailable);
   /** (T1214 review) the level last asked for: MapLibre's getZoom is half-way mid-ease, so a quick second press steps from this */
   const asked = useRef(pendingZoom());
   const layer = useMapLayer();
@@ -123,6 +124,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   const traceBox = useFit(refs, fit, highlight);
   useGauges(refs, gauges);
   useTrace(refs, { trace, at, onError }, traceBox);
+  // (T1332) the Info card's marks: a stream's reach line and numbers, a lake's clustered access marks
+  useInfo(refs, { info, at, theme, onError });
   useWaterCopy(refs, { highlight, water, waterLine, at, onError });
   useVisible(refs, onVisible);
   useRegion(refs, onRegion);

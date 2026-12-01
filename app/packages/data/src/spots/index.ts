@@ -16,7 +16,11 @@ export { openSpots, openLayerStore, openLikeStore, openSalmonFeedStore, openGaug
          openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
 export { openMeteo } from "./weather";
-export { needsRefresh, refreshReason, refreshSpot } from "./refresh";
+export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
+// T1317 B: a visit's readings for the one table (the week before, then the hour before / at / after); the lead wires
+// it into core's table builder (`visitTable`) after lanes B and C land — until then nothing reads it, so it is @public
+/** @public */
+export { visitReadings, type VisitReadings } from "./readings";
 export { observedLine, spotHeadline, spotRecordSummary, spotPlaceLine, spotTraceLine, spotWaterLine, spotReadingFigure, spotRowLines, weatherTrend, LEAD_UP_WORDS, leadUpDayLabel,
          leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugeSentence, leadUpGaugeTrend, leadUpGaugePending, leadUpQuantity,
          leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,

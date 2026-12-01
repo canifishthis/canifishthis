@@ -24,7 +24,7 @@ const DOY_AUG_23 = 235;            // 2026 is not a leap year: Aug 23 is day 235
 const day = (date: string, maxC: number | null): DailyWeather =>
   ({ date, maxC, minC: 9, precipMm: 0, windMaxKph: 12, code: 1 });
 const blank = (date: string): DailyWeather =>
-  ({ date, maxC: null, minC: null, precipMm: null, windMaxKph: null, code: null });
+  ({ date, maxC: null, minC: null, precipMm: null, windMaxKph: null, code: null, cloudPct: null, pressureHpa: null });
 
 /** The service returns six of the seven days, out of order: the 26th is missing. */
 const weather = (got: DailyWeather[] | null = [
