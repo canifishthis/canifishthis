@@ -297,17 +297,11 @@ export interface TraceRead {
 }
 
 /**
- * Find every section on the routes, reading as few tiles as the plan allows.
- *
- * `ids` the wanted shapes are matched by; the routes say where to look. Cached sections are
- * answered without a tile; only the rest steer the plan.
+ * THE ONE TILE READ both overlays make (the route, T831; the Info card's stream map, T1332): the wanted sections' shapes,
+ * cached ones answered without a tile, each tile read once per request and kept for the next (`TraceCache`), at most
+ * `max` tiles. `read(tiles)` reads those tiles for the sections still missing; a deeper zoom never replaces one found.
  */
-export async function readTrace(routes: readonly TraceRoute[], src: TileSource,
-                                cache: TraceCache, budget = { first: FIRST_BUDGET,
-                                                              max: MAX_TILES }):
-    Promise<TraceRead> {
-  const wanted = new Set<number>();
-  for (const r of routes) for (const s of r.path) wanted.add(Number(s));
+function shapeReader(wanted: ReadonlySet<number>, src: TileSource, cache: TraceCache, max: number) {
   const shapes = new Map<number, SectionShape>();
   for (const id of wanted) {
     const hit = cache.sections.get(id);
@@ -316,12 +310,10 @@ export async function readTrace(routes: readonly TraceRoute[], src: TileSource,
   const asked: string[] = [];
   let fetched = 0;
   const missingNow = () => [...wanted].filter((id) => !shapes.has(id));
-  if (!missingNow().length) return { shapes, missing: [], fetched, asked };
-
   const seen = new Set<string>();
   const read = async (tiles: readonly [number, number, number][]) => {
     const fresh = tiles.filter(([z, x, y]) => !seen.has(`${z}/${x}/${y}`))
-      .slice(0, Math.max(0, budget.max - seen.size));
+      .slice(0, Math.max(0, max - seen.size));
     for (const [z, x, y] of fresh) seen.add(`${z}/${x}/${y}`);
     const want = new Set(missingNow());
     const got = await Promise.all(fresh.map(([z, x, y]) => {
@@ -352,6 +344,27 @@ export async function readTrace(routes: readonly TraceRoute[], src: TileSource,
         else if (had.z === s.z) { had.lines.push(...s.lines); had.areas.push(...s.areas); }
       }
   };
+  const done = (): TraceRead => {
+    for (const [id, sh] of shapes) cache.sections.set(id, sh);
+    return { shapes, missing: missingNow(), fetched, asked };
+  };
+  return { read, missingNow, seen, done };
+}
+
+/**
+ * Find every section on the routes, reading as few tiles as the plan allows.
+ *
+ * `ids` the wanted shapes are matched by; the routes say where to look. Cached sections are
+ * answered without a tile; only the rest steer the plan.
+ */
+export async function readTrace(routes: readonly TraceRoute[], src: TileSource,
+                                cache: TraceCache, budget = { first: FIRST_BUDGET,
+                                                              max: MAX_TILES }):
+    Promise<TraceRead> {
+  const wanted = new Set<number>();
+  for (const r of routes) for (const s of r.path) wanted.add(Number(s));
+  const { read, missingNow, seen, done } = shapeReader(wanted, src, cache, budget.max);
+  if (!missingNow().length) return done();
 
   // PASS 1: the whole route's box, at the deepest zoom the budget allows.
   const box = routeBbox(routes);
@@ -371,8 +384,27 @@ export async function readTrace(routes: readonly TraceRoute[], src: TileSource,
     if (!ends.size) break;
     await read([...ends.values()].flatMap((e) => blockAround(e, z)));
   }
-  for (const [id, s] of shapes) cache.sections.set(id, s);
-  return { shapes, missing: missingNow(), fetched, asked };
+  return done();
+}
+
+/**
+ * (T1332) A WATER'S SECTIONS, read inside its box (`readTrace` with no route: the Info card's stream map): the box at the
+ * deepest zoom the first budget allows, then — for sections a thinner zoom left out (`MAGNITUDE_LADDER`) — the whole box
+ * one zoom deeper at a time while it fits the budget. A section still missing is not drawn (its number stays in the list).
+ */
+export async function readSections(ids: readonly number[], box: Bbox, src: TileSource, cache: TraceCache,
+                                   budget = { first: FIRST_BUDGET, max: MAX_TILES }): Promise<TraceRead> {
+  const { read, missingNow, seen, done } = shapeReader(new Set(ids), src, cache, budget.max);
+  if (!missingNow().length) return done();
+  let z = zoomForBudget(box, budget.first);
+  await read(tilesCovering(box, z));
+  while (missingNow().length && z < ATLAS_MAX_Z) {
+    z++;
+    const tiles = tilesCovering(box, z);
+    if (seen.size + tiles.length > budget.max) break;
+    await read(tiles);
+  }
+  return done();
 }
 
 /* ------------------------------------------------------------------ the output ---- */

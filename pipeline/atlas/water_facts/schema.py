@@ -20,7 +20,8 @@ per release. The link is made in the build (never at fetch time) because item id
 Owner defaults taken while their calls are open (T1332 ## Owner): thermalscapes 2001-2020; the rank-5 list dropped
 (gradient, magnitude, culvert counts, lake pH / TDS / O2 / temperature / colour / H2S, fee / trailer / motor tags);
 rank-4 fields kept (drainage, elevations, rapids, shoreline). Salmon CO / CM / SK / PK are in "fish seen here" (owner
-2026-11-30). Points for an Info map are NOT here (the T1119 basemap layer carries them).
+2026-11-30). The public access POINTS of a water ship here too (`access_points`, owner 2026-11-30: "we want the data
+in this release"): the Info map draws them; the T1119 basemap layer stays its own ticket.
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ from pipeline.deliver.salmon import SPECIES as SALMON_SPECIES
 from pipeline.regs.parsing.catalogue_parts.species import BOOK_SPECIES
 
 #: the sidecar's format (its `meta.format`); a change of any table below is a new number
-SIDECAR_FORMAT = "water-facts-sidecar/1"
+SIDECAR_FORMAT = "water-facts-sidecar/2"           # 2: + access_points
 #: the sidecar's file name under `GENERATED.water_facts`
 SIDECAR_NAME = "water_facts.sqlite"
 #: the stage's coverage report beside it (every table's rows and items, every count a builder reports)
@@ -76,9 +77,14 @@ LAUNCH_TYPE = ("cartop", "gravel", "concrete")
 ROAD = ("2wd", "4wd", "trail_or_boat")
 #: where a lake's max depth came from: a Lake Inventory Survey, else the depth chart's deepest line (15 lakes)
 DEPTH_SOURCE = ("survey", "chart")
+#: what a public access point is (the Info map's marks, in the legend's order)
+ACCESS_KIND = ("launch", "dock", "marina", "camp")
+#: whose point it is: Recreation Sites and Trails BC (OGL-BC) or OpenStreetMap (ODbL)
+ACCESS_SOURCE = ("rec", "osm")
 
 ENUMS: dict[str, Tuple[str, ...]] = {"species": SPECIES, "reach": REACH, "size_word": SIZE_WORDS,
-                                     "launch_type": LAUNCH_TYPE, "road": ROAD, "depth_source": DEPTH_SOURCE}
+                                     "launch_type": LAUNCH_TYPE, "road": ROAD, "depth_source": DEPTH_SOURCE,
+                                     "access_kind": ACCESS_KIND, "access_source": ACCESS_SOURCE}
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Columns and tables
@@ -127,11 +133,21 @@ class Table:
     #: which kind of water may carry a row ("stream", "lake" or both): a row on any other is refused
     kinds: Tuple[str, ...] = ("stream", "lake")
     doc: str = ""
+    #: a table whose ROWS carry different licences: ((member of its `source` enum column, that row's licence), ...),
+    #: one pair per member in enum order; `licence` is then the strictest of them (the share-alike one). Empty: every
+    #: row is `licence`'s
+    licence_by_source: Tuple[Tuple[str, str], ...] = ()
 
     def __post_init__(self):
         lic = RELEASE_FILES[self.file][1]
         if self.licence not in lic:
             raise ValueError(f"table {self.name}: licence {self.licence} cannot go in {self.file} ({sorted(lic)})")
+        if self.licence_by_source:
+            src = next((c for c in self.columns if c.name == "source" and c.kind == "enum"), None)
+            if src is None or tuple(k for k, _ in self.licence_by_source) != ENUMS[src.enum]:
+                raise ValueError(f"table {self.name}: licence_by_source names each member of its `source` enum")
+            if not {v for _, v in self.licence_by_source} <= lic or self.licence not in dict(self.licence_by_source).values():
+                raise ValueError(f"table {self.name}: a row licence cannot go in {self.file}, or `licence` is none of them")
         names = [c.name for c in self.columns]
         if len(set(names)) != len(names) or "item_id" in names:
             raise ValueError(f"table {self.name}: duplicate or reserved column")
@@ -141,6 +157,8 @@ class Table:
 
 C = Column
 KM = "0.1 km from the stream's mouth along its main stem"
+#: a position's unit: longitude / latitude (WGS 84) in 1e-5 degrees (~1.1 m north-south)
+DEG5 = "1e-5 degree (WGS 84)"
 
 TABLES: Tuple[Table, ...] = (
     # ---- both kinds ---------------------------------------------------------------------------------------------
@@ -245,6 +263,25 @@ TABLES: Tuple[Table, ...] = (
     ), ("cabd_fishways",), "barriers", order=("km", "name"), kinds=("stream",),
         doc="Fishways (rank 3), NOT A COMPLETE LIST (owner 2026-11-30): one listed is a fishway; none listed is no "
             "claim of none."),
+
+    # ---- access positions (stage C, owner 2026-11-30: "we want the data in this release") -----------------------
+    # LAST in the file so every earlier table keeps its id
+    Table("access_points", "water-facts", ODBL, True, (
+        C("kind", "enum", enum="access_kind", required=True),
+        C("lon", "int", DEG5, required=True),
+        C("lat", "int", DEG5, required=True),
+        C("name", "str", doc="the Rec Sites site's name or the OSM name tag"),
+        C("source", "enum", enum="access_source", required=True),
+        C("camp_sites", "uint", "count", doc="a Rec Sites campground's NUM_CAMP_SITES (camp only)"),
+    ), ("rec_sites", "osm_access", "provincial_parks", "parcels_by_owner_type", "lakes", "manmade_waterbodies",
+        "wetlands", "streams"), "access", order=("lon", "lat", "kind", "source", "name"),
+        licence_by_source=(("rec", OGL), ("osm", ODBL)),
+        doc="Where the public launches, docks, marinas and campgrounds are, for the Info map: the SAME matched, "
+            "public-only points `access` and `access_osm` count (a Rec Sites site with a launch, a dock and a "
+            "campground is three points at its centre; an OSM slipway within 150 m of a Rec Sites launch and a pier "
+            "within 100 m of a launch or marina are not points of their own). ROWS BY LICENCE: source rec is OGL-BC, "
+            "source osm is ODbL (\"© OpenStreetMap contributors\"). BC Parks camping (`access.park_camping`) has no "
+            "point; OSM campsites are dropped."),
 )
 
 TABLE = {t.name: t for t in TABLES}

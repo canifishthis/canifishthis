@@ -1,0 +1,198 @@
+{
+ "note": "(T1332) a frozen copy of runSheet output for the Englishman River: one DFO run with counts, two without",
+ "pentad": 51,
+ "sheet": {
+  "title": "Fish runs here",
+  "mine": 13,
+  "moreWords": null,
+  "noneOfSpecies": null,
+  "riverEntry": "PSF dates are when fish enter fresh water.",
+  "km": null,
+  "countsNote": "Counts are DFO's spawner estimates for the surveyed stream: total spawners and adult spawners are separate estimates, shown apart. PSF runs carry no counts here.",
+  "credit": "Run timing: Fisheries and Oceans Canada — Contains information licensed under the Open Government Licence – Canada. Pacific Salmon Foundation (Salmon Watersheds Program) — Used with the written permission of the Pacific Salmon Foundation.",
+  "rows": [
+   {
+    "title": "Chinook — fall",
+    "code": "CH",
+    "population": "Englishman River",
+    "relation": "Seen in this stream (DFO spawner surveys)",
+    "kind": "spawn",
+    "dates": "In the stream Oct 5 – Nov 15, peak Oct 20",
+    "now": false,
+    "nowWords": "Not in the water Sep 13–17",
+    "year": "0000000000000000000000000000000000000000000000000000011111111111000000000",
+    "survey": "DFO surveys: 25 years, 1960–2002",
+    "counts": {
+     "series": [
+      {
+       "label": "Total spawners",
+       "latest": "Latest count 313 (2025)",
+       "trend": "Recent counts are lower than the years before",
+       "bars": [
+        {
+         "year": 2014,
+         "n": 1249,
+         "h": 0.619
+        },
+        {
+         "year": 2015,
+         "n": 1242,
+         "h": 0.619
+        },
+        {
+         "year": 2016,
+         "n": 464,
+         "h": 0.533
+        },
+        {
+         "year": 2017,
+         "n": 1253,
+         "h": 0.62
+        },
+        {
+         "year": 2018,
+         "n": 763,
+         "h": 0.577
+        },
+        {
+         "year": 2019,
+         "n": 1739,
+         "h": 0.648
+        },
+        {
+         "year": 2020,
+         "n": 907,
+         "h": 0.592
+        },
+        {
+         "year": 2021,
+         "n": 744,
+         "h": 0.574
+        },
+        {
+         "year": 2022,
+         "n": 209,
+         "h": 0.464
+        },
+        {
+         "year": 2023,
+         "n": 872,
+         "h": 0.588
+        },
+        {
+         "year": 2024,
+         "n": 282,
+         "h": 0.49
+        },
+        {
+         "year": 2025,
+         "n": 313,
+         "h": 0.499
+        }
+       ]
+      },
+      {
+       "label": "Adult spawners",
+       "latest": "Latest count 306 (2025)",
+       "trend": "Recent counts are lower than the years before",
+       "bars": [
+        {
+         "year": 2014,
+         "n": 1056,
+         "h": 0.605
+        },
+        {
+         "year": 2015,
+         "n": 1075,
+         "h": 0.606
+        },
+        {
+         "year": 2016,
+         "n": 376,
+         "h": 0.515
+        },
+        {
+         "year": 2017,
+         "n": 892,
+         "h": 0.59
+        },
+        {
+         "year": 2018,
+         "n": 688,
+         "h": 0.568
+        },
+        {
+         "year": 2019,
+         "n": 1580,
+         "h": 0.64
+        },
+        {
+         "year": 2020,
+         "n": 781,
+         "h": 0.579
+        },
+        {
+         "year": 2021,
+         "n": 675,
+         "h": 0.566
+        },
+        {
+         "year": 2022,
+         "n": 190,
+         "h": 0.456
+        },
+        {
+         "year": 2023,
+         "n": 863,
+         "h": 0.587
+        },
+        {
+         "year": 2024,
+         "n": 246,
+         "h": 0.478
+        },
+        {
+         "year": 2025,
+         "n": 306,
+         "h": 0.497
+        }
+       ]
+      }
+     ]
+    },
+    "source": "Fisheries and Oceans Canada",
+    "key": "dfo:1184:Chinook:FALL:observed"
+   },
+   {
+    "title": "Chinook — fall",
+    "code": "CH",
+    "population": "East Vancouver Island-Qualicum and Puntledge (Fall x-1)",
+    "relation": "Passes through here",
+    "kind": "pass",
+    "dates": "Enters fresh water Aug 4 – Sep 7, peak Aug 21",
+    "now": false,
+    "nowWords": "Not in the water Sep 13–17",
+    "year": "0000000000000000000000000000000000000000001111111110000000000000000000000",
+    "survey": null,
+    "counts": null,
+    "source": "Pacific Salmon Foundation (Salmon Watersheds Program)",
+    "key": "psf:325:passage"
+   },
+   {
+    "title": "Chum",
+    "code": "CM",
+    "population": "Georgia Strait",
+    "relation": "Passes through here",
+    "kind": "pass",
+    "dates": "Enters fresh water Sep 24 – Nov 4, peak Oct 14",
+    "now": false,
+    "nowWords": "Not in the water Sep 13–17",
+    "year": "0000000000000000000000000000000000000000000000000000111111111110000000000",
+    "survey": null,
+    "counts": null,
+    "source": "Pacific Salmon Foundation (Salmon Watersheds Program)",
+    "key": "psf:904:passage"
+   }
+  ]
+ }
+}

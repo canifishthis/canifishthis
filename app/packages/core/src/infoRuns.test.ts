@@ -1,0 +1,141 @@
+/**
+ * (T1332 stage C, F5) The fish runs table from `runSheet`'s rows: one row per fish, seasons from the run titles, twelve
+ * month cells, the key, the day's line, each fish's lanes (G1), every string whole (AGENTS 33). The rows are literals of
+ * real `runSheet` output (the run-timing feed built 2026-11-29, pentad 51 = Sep 13–17): the Englishman River near its
+ * mouth whole, and part of the Fraser River at Hope.
+ */
+import { describe, expect, it } from "vitest";
+import { runsTable, SEASON_TOKEN, SEASONS, seasonOfLabel } from "./infoRuns";
+import { RUN_WORDS, type RunCountsVM, type RunRowVM, type RunSheetVM } from "./runTiming";
+
+type Lit = readonly [title: string, code: string, kind: "spawn" | "pass", dates: string, bits: string, population: string];
+const P = 51;
+const COUNTS: RunCountsVM = { series: [{ label: "Total spawners", latest: "Latest count 313 (2025)",
+  trend: "Recent counts are lower than the years before", bars: [{ year: 2025, n: 313, h: 0.499, label: "2025: 313" }] }] };
+
+function sheet(rows: readonly Lit[], counted: readonly number[] = []): RunSheetVM {
+  return {
+    title: RUN_WORDS.sheetTitle, pentad: P, mine: rows.length, moreWords: null, noneOfSpecies: null,
+    riverEntry: RUN_WORDS.riverEntry, km: null, countsNote: RUN_WORDS.countsNote, credit: "Run timing: test credit",
+    rows: rows.map(([title, code, kind, dates, bits, population], i): RunRowVM => {
+      const year = [...bits].map((b) => b === "1");
+      return { key: `r${i}`, title, code, population, relation: kind === "pass" ? "Passes through here" : "Seen in this stream (DFO spawner surveys)",
+               kind, dates, now: year[P]!, nowWords: year[P] ? RUN_WORDS.inWater(P) : RUN_WORDS.notInWater(P), year,
+               survey: counted.includes(i) ? "DFO surveys: 25 years, 1960–2002" : null, counts: counted.includes(i) ? COUNTS : null,
+               source: "test" };
+    }),
+  };
+}
+
+const ENGLISHMAN: Lit[] = [
+  ["Chinook — fall", "CH", "pass", "Enters fresh water Aug 4 – Sep 7, peak Aug 21", "0000000000000000000000000000000000000000001111111110000000000000000000000", "East Vancouver Island-Qualicum and Puntledge (Fall x-1)"],
+  ["Chum", "CM", "pass", "Enters fresh water Sep 24 – Nov 4, peak Oct 14", "0000000000000000000000000000000000000000000000000000111111111110000000000", "Georgia Strait"],
+  ["Coho", "CO", "pass", "Enters fresh water Aug 14 – Nov 19, peak Nov 17", "0000000000000000000000000000000000000000000111111111111111111111110000000", "East Vancouver Island-Georgia Strait"],
+  ["Pink", "PK", "pass", "Enters fresh water Sep 6 – Oct 22, peak Sep 29", "0000000000000000000000000000000000000000000000001111111111111000000000000", "Georgia Strait (even)"],
+  ["Pink", "PK", "pass", "Enters fresh water Sep 6 – Oct 22, peak Sep 29", "0000000000000000000000000000000000000000000000001111111111111000000000000", "Georgia Strait (odd)"],
+  ["Sockeye", "SK", "pass", "Enters fresh water Jul 16 – Sep 11, peak Aug 13", "0000000000000000000000000000000000000111111111111111100000000000000000000", "East Vancouver Island & Georgia Strait (river-type)"],
+  ["Steelhead — winter", "ST", "pass", "Enters fresh water Dec 6 – Mar 16, peak Feb 22", "1111111111111111110000000000000000000000000000000000000000000000011111111", "East Vancouver Island Winter"],
+  ["Chinook — fall", "CH", "spawn", "In the stream Oct 5 – Nov 15, peak Oct 20", "0000000000000000000000000000000000000000000000000000011111111111000000000", "Englishman River"],
+  ["Chum — fall", "CM", "spawn", "In the stream Oct 5 – Nov 30, peak Oct 30", "0000000000000000000000000000000000000000000000000000011111111111111100000", "Englishman River"],
+  ["Coho — fall", "CO", "spawn", "In the stream Sep 30 – Jan 1, peak Nov 15", "1000000000000000000000000000000000000000000000000011111111111111111111111", "Englishman River"],
+  ["Pink — fall", "PK", "spawn", "In the stream Sep 13 – Oct 15, peak Sep 28", "0000000000000000000000000000000000000000000000001111111111110000000000000", "Englishman River"],
+  ["Pink — fall", "PK", "spawn", "In the stream Sep 1 – Oct 15, peak Sep 26", "0000000000000000000000000000000000000000000000001111111111110000000000000", "Englishman River"],
+  ["Sockeye — fall", "SK", "spawn", "In the stream Sep 5 – Oct 15, peak Oct 15", "0000000000000000000000000000000000000000000000001111111111111000000000000", "Englishman River"],
+];
+
+const FRASER: Lit[] = [
+  ["Sockeye", "SK", "pass", "Enters fresh water Jun 28 – Aug 14, peak Jul 22", "0000000000000000000000000000000000111111111111100000000000000000000000000", "Bear"],
+  ["Chinook — summer", "CH", "pass", "Enters fresh water Jun 22 – Aug 12, peak Jul 22", "0000000000000000000000000000000001111111111111000000000000000000000000000", "Lower Fraser River (Summer 5-2)"],
+  ["Chinook — spring", "CH", "pass", "Enters fresh water May 9 – Aug 12, peak Jun 20", "0000000000000000000000011111111111111111111111110000000000000000000000000", "Fraser Canyon-Nahatlatch (Spring 5-2)"],
+  ["Chinook — fall", "CH", "pass", "Enters fresh water Aug 28 – Oct 13, peak Sep 14", "0000000000000000000000000000000000000000000000111111111111100000000000000", "Middle Fraser River-Portage (Fall 5-2)"],
+  ["Chinook", "CH", "pass", "Enters fresh water Aug 28 – Oct 13, peak Sep 14", "0000000000000000000000000000000000000000000000111111111111100000000000000", "South Thompson-Adams River Upper"],
+  ["Coho", "CO", "pass", "Enters fresh water Sep 11 – Oct 11, peak Sep 27", "0000000000000000000000000000000000000000000000000011111111000000000000000", "Lillooet"],
+  ["Coho", "CO", "spawn", "Enters fresh water Sep 11 – Oct 11, peak Sep 27", "0000000000000000000000000000000000000000000000000011111111000000000000000", "Fraser Canyon"],
+  ["Sockeye — early summer", "SK", "pass", "Enters fresh water Jul 17 – Aug 23, peak Aug 3", "0000000000000000000000000000000000000011111111110000000000000000000000000", "Nahatlatch-Early Summer"],
+  ["Sockeye — summer", "SK", "pass", "Enters fresh water Jul 30 – Aug 31, peak Aug 13", "0000000000000000000000000000000000000000011111111100000000000000000000000", "Chilko-Summer"],
+  ["Sockeye — late", "SK", "pass", "Enters fresh water Aug 8 – Sep 11, peak Aug 21", "0000000000000000000000000000000000000000000111111111000000000000000000000", "Seton-Late (de novo)"],
+  ["Sockeye — Early Stuart", "SK", "pass", "Enters fresh water Jun 30 – Jul 24, peak Jul 10", "0000000000000000000000000000000000011111110000000000000000000000000000000", "Takla-Trembleur-Early Stuart (cyclic)"],
+  ["Steelhead — winter", "ST", "pass", "Enters fresh water Dec 9 – Apr 1, peak Feb 1", "1111111111111111111111000000000000000000000000000000000000000000011111111", "Lower Fraser Winter"],
+  ["Steelhead — summer", "ST", "pass", "Enters fresh water May 30 – Sep 9, peak Jul 24", "0000000000000000000000000001111111111111111111111111110000000000000000000", "Lower Fraser Summer"],
+];
+
+describe("seasons from the run titles", () => {
+  it("a season word as is; a label beginning with one is that one (the longest); anything else none", () => {
+    expect(["summer", "Early summer", "Early Stuart", "early", "late", "Bear River", "summer-ish"].map(seasonOfLabel))
+      .toEqual(["summer", "early summer", "early", "early", "late", null, null]);
+    expect(SEASONS.map((s) => SEASON_TOKEN[s])).toEqual([
+      "color.ui.run-season.early", "color.ui.run-season.spring", "color.ui.run-season.early-summer", "color.ui.run-season.summer",
+      "color.ui.run-season.fall", "color.ui.run-season.late", "color.ui.run-season.winter", "color.ui.run-season.other"]);
+  });
+});
+
+describe("the runs table (F5)", () => {
+  it("Englishman: 13 runs, six fish rows; an unlabelled run joins its fish's only season", () => {
+    const t = runsTable(sheet(ENGLISHMAN, [7]))!;
+    expect(t.fish.map((f) => [f.name, f.code, f.lanes.map((l) => `${l.name}:${l.runs.length}`).join(" "), f.nowWords])).toEqual([
+      ["Steelhead", "ST", "Winter:1", "Not in the water Sep 13–17"],
+      ["Chinook salmon", "CH", "Fall:2", "Not in the water Sep 13–17"],
+      ["Coho salmon", "CO", "Fall:2", "In the water Sep 13–17"],
+      ["Sockeye salmon", "SK", "Fall:2", "In the water Sep 13–17"],
+      ["Pink salmon", "PK", "Fall:4", "In the water Sep 13–17"],
+      ["Chum salmon", "CM", "Fall:2", "Not in the water Sep 13–17"],
+    ]);
+    expect(t.key).toEqual([{ season: "fall", words: "fall", token: "color.ui.run-season.fall" },
+                           { season: "winter", words: "winter", token: "color.ui.run-season.winter" }]);
+    expect(t.fish.map((f) => f.label)).toEqual([
+      "Steelhead. Not in the water Sep 13–17. Winter: Nov–Mar.",
+      "Chinook salmon. Not in the water Sep 13–17. Fall: Jul–Nov.",
+      "Coho salmon. In the water Sep 13–17. Fall: Aug–Jan.",
+      "Sockeye salmon. In the water Sep 13–17. Fall: Jul–Oct.",
+      "Pink salmon. In the water Sep 13–17. Fall: Aug–Oct.",
+      "Chum salmon. Not in the water Sep 13–17. Fall: Sep–Dec.",
+    ]);
+  });
+
+  it("the month cells say which seasons are in the water each month", () => {
+    const st = runsTable(sheet(ENGLISHMAN))!.fish[0]!;
+    expect(st.months.map((c) => `${c.letter}${c.seasons.length ? c.seasons.join("+") : "-"}`).join(" "))
+      .toBe("Jwinter Fwinter Mwinter A- M- J- J- A- S- O- Nwinter Dwinter");
+  });
+
+  it("a fish's lane: its bars (a run over New Year is two), the day's line, how, dates once each, DFO counts as the rows have them", () => {
+    const t = runsTable(sheet(ENGLISHMAN, [7]))!;
+    const co = t.fish[2]!.lanes[0]!;
+    expect([co.season, co.token, co.spans, co.now]).toEqual(["fall", "color.ui.run-season.fall", [[0, 1], [43, 73]], true]);
+    expect(co.how).toEqual(["In the water: spawning or surveyed here", "Passing through"]);
+    expect(co.dates).toEqual(["Enters fresh water Aug 14 – Nov 19, peak Nov 17", "In the stream Sep 30 – Jan 1, peak Nov 15"]);
+    const pk = t.fish[4]!.lanes[0]!;
+    expect(pk.dates).toEqual(["Enters fresh water Sep 6 – Oct 22, peak Sep 29", "In the stream Sep 13 – Oct 15, peak Sep 28",
+                              "In the stream Sep 1 – Oct 15, peak Sep 26"]);
+    const ch = t.fish[1]!.lanes[0]!;
+    expect(ch.runs.map((r) => [r.population, r.survey, r.counts?.series[0]?.latest ?? null])).toEqual([
+      ["East Vancouver Island-Qualicum and Puntledge (Fall x-1)", null, null],
+      ["Englishman River", "DFO surveys: 25 years, 1960–2002", "Latest count 313 (2025)"]]);
+    expect(t.day).toEqual({ pentad: 51, words: "Sep 13–17", x: 51 / 73, month: 8, inMonth: 2 / 6 });
+    expect([t.title, t.caption, t.riverEntry, t.credit]).toEqual(["Fish runs here",
+      "Tap a fish for its runs: dates, spawning or passing, DFO counts.", "PSF dates are when fish enter fresh water.",
+      "Run timing: test credit"]);
+    expect(t.monthLetters.join("")).toBe("JFMAMJJASOND");
+  });
+
+  it("Fraser at Hope: several seasons per fish in the key's order; an unlabelled run with several seasons is its own lane", () => {
+    const t = runsTable(sheet(FRASER))!;
+    expect(t.fish.map((f) => [f.name, f.lanes.map((l) => l.name).join(", ")])).toEqual([
+      ["Steelhead", "Summer, Winter"],
+      ["Chinook salmon", "Spring, Summer, Fall, Other"],
+      ["Coho salmon", "Run"],
+      ["Sockeye salmon", "Early, Early summer, Summer, Late, Other"],
+    ]);
+    expect(t.key.map((k) => k.words)).toEqual(["early", "spring", "early summer", "summer", "fall", "late", "winter", "no season given"]);
+    const sk = t.fish[3]!;
+    expect(sk.months.slice(5, 9).map((c) => c.seasons)).toEqual([
+      ["early", "other"], ["early", "early summer", "summer", "other"], ["early summer", "summer", "late", "other"],
+      ["summer", "late"]]);
+    expect(sk.label).toBe("Sockeye salmon. In the water Sep 13–17. Early: Jun–Jul; Early summer: Jul–Aug; Summer: Jul–Sep; Late: Aug–Sep; Other: Jun–Aug.");
+    expect(t.fish[2]!.label).toBe("Coho salmon. In the water Sep 13–17. Run: Sep–Oct.");
+  });
+
+  it("no run here: no table", () => {
+    expect(runsTable(sheet([]))).toBeNull();
+  });
+});

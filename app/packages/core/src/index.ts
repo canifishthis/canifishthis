@@ -22,6 +22,15 @@ export * from "./access";
 export * from "./lakeFacts";
 // (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
 export * from "./waterFacts";
+// (T1332 stage C) the Info card's facts in words: tiles, fish seen, reach (R3), along the river, runs (F5), access marks
+export * from "./infoWords";
+export * from "./infoCard";
+export * from "./infoReach";
+export * from "./infoAlong";
+export * from "./infoRuns";
+export * from "./infoAccess";
+// (T1332 stage C, M2) the Info card's maps: the pinned lake map's rule, the stream map card, the access marks' map words
+export * from "./infoMap";
 export * from "./salmon";
 export * from "./salmonFeed";
 export * from "./salmonIssues";

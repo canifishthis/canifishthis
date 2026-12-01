@@ -52,6 +52,8 @@ export * from "./forecastRow";
 export * from "./lakeColour";
 // (T1332) one water's facts (the Info tab's data; no UI yet)
 export * from "./useWaterFacts";
+// (T1332 M2 + R3) a stream's map card: its main stem from the release, core's view over its facts
+export * from "./useStreamMap";
 export * from "./salmonColour";
 export * from "./runTiming";
 export * from "./release";

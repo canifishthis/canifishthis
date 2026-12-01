@@ -149,8 +149,10 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               "water-shared": 850_000,
               # (T1332) the water facts, ONE file (owner 2026-11-30): the size lane measured the columnar layout at
               # 202,136 B gzip over its three licence files (193,945 + 7,308 + 883) on r-cdf4f2afe5fe's items (T1332
-              # size/report.md; two facts since dropped); the gate ~15 % over until a release built by the step measures it
-              "water-facts": 235_000}
+              # size/report.md; two facts since dropped); the gate ~15 % over until a release built by the step measures it.
+              # Stage C's access_points made it 238,869 B (216,301 before): the owner kept the names and raised the gate
+              # to 250,000 (2026-11-30, "Keep names, gate 250,000")
+              "water-facts": 250_000}
 
 
 #: (T182) The release total is no longer the web's cap — a web visitor never fetches the whole release (the cold load is
