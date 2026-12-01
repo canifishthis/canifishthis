@@ -81,11 +81,15 @@ describe("info tiles (B+A)", () => {
       ["How deep?", "7.4 m", "24 ft · deepest charted line", false],
       ["How clear?", "3.3 m", "11 ft · Secchi · 1990", false],
       ["Road in?", "Trail or boat", null, false],
-      ["Camping?", "Campground", "BC Parks", false],
+      ["Camping?", "In a BC Park with camping", null, false],
     ]);
     expect(infoTiles({ kind: "lake", areaHa: null, facts: facts({
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) })!.caption)
       .toBe("Camping: public sites only, BC Recreation Sites and Trails and BC Parks.");
+    // (T1354) Rec Sites camp sites beside a camping park: the park is near, not a campground
+    expect(words({ kind: "lake", areaHa: null, facts: facts({
+      access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) }))
+      .toEqual([["Camping?", "12 sites", "rec site · in a BC Park with camping too", false]]);
   });
 
   it("a stream: size and main-stem length, August water MODELLED, the sea-run reach (R3), and the reach's note", () => {
@@ -185,10 +189,10 @@ describe("more about this water (rank 4)", () => {
       ["How big?", "500 ha", "1,236 acres", false],
       ["Launch?", "3 public", "gravel", false],
     ]);
-    expect(t.caption).toBe("Launch: public sites only, BC Recreation Sites and Trails. 2 boat launches and 1 marina here are "
-      + "next to private land. They may be private. † © OpenStreetMap contributors.");
+    expect(t.caption).toBe("Launch: public sites only, BC Recreation Sites and Trails. 2 boat launches and 1 marina next to "
+      + "private land: may be private. † © OpenStreetMap contributors.");
     expect(infoTiles({ kind: "stream", areaHa: null, facts: facts({ access_points: [point("launch", -125.1)] }) }))
-      .toEqual({ tiles: [], caption: "A boat launch here is next to private land. It may be private. † © OpenStreetMap contributors." });
+      .toEqual({ tiles: [], caption: "Boat launch next to private land: may be private. † © OpenStreetMap contributors." });
   });
 
   it("a dock or marina with no launch tile is not lost: it is a row, OSM-credited", () => {

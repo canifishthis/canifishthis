@@ -26,12 +26,18 @@ describe("access marks", () => {
     expect(accessFeatures([]).features).toEqual([]);
   });
 
-  it("the cluster sums are plain MapLibre expressions: per kind a count, and whether any mark is OpenStreetMap's", () => {
+  it("the cluster sums are plain MapLibre expressions: per kind a public count, (T1354) a possibly private one, and OSM", () => {
+    const PRIV = ["to-boolean", ["get", "private"]];
     expect(ACCESS_CLUSTER_PROPERTIES).toEqual({
-      launches: ["+", ["case", ["==", ["get", "kind"], "launch"], 1, 0]],
-      docks: ["+", ["case", ["==", ["get", "kind"], "dock"], 1, 0]],
-      marinas: ["+", ["case", ["==", ["get", "kind"], "marina"], 1, 0]],
-      camps: ["+", ["case", ["==", ["get", "kind"], "camp"], 1, 0]],
+      launches: ["+", ["case", ["all", ["==", ["get", "kind"], "launch"], ["!", PRIV]], 1, 0]],
+      docks: ["+", ["case", ["all", ["==", ["get", "kind"], "dock"], ["!", PRIV]], 1, 0]],
+      marinas: ["+", ["case", ["all", ["==", ["get", "kind"], "marina"], ["!", PRIV]], 1, 0]],
+      camps: ["+", ["case", ["all", ["==", ["get", "kind"], "camp"], ["!", PRIV]], 1, 0]],
+      launches_private: ["+", ["case", ["all", ["==", ["get", "kind"], "launch"], PRIV], 1, 0]],
+      docks_private: ["+", ["case", ["all", ["==", ["get", "kind"], "dock"], PRIV], 1, 0]],
+      marinas_private: ["+", ["case", ["all", ["==", ["get", "kind"], "marina"], PRIV], 1, 0]],
+      camps_private: ["+", ["case", ["all", ["==", ["get", "kind"], "camp"], PRIV], 1, 0]],
+      private: ["+", ["case", PRIV, 1, 0]],
       osm: ["max", ["case", ["==", ["get", "source"], "osm"], 1, 0]],
     });
   });
@@ -55,15 +61,16 @@ const flagged = (kind: AccessPoint["kind"], lon: number): AccessPoint =>
 describe("possibly private points (T1354)", () => {
   it("one point: its kind in one plain line", () => {
     expect(possiblyPrivateLine([...BREWSTER, flagged("launch", -125.4)]))
-      .toBe("A boat launch here is next to private land. It may be private.");
-    expect(possiblyPrivateLine([flagged("marina", -125.4)])).toBe("A marina here is next to private land. It may be private.");
+      .toBe("Boat launch next to private land: may be private.");
+    expect(possiblyPrivateLine([flagged("marina", -125.4)])).toBe("Marina next to private land: may be private.");
+    expect(possiblyPrivateLine([flagged("dock", -125.4)])).toBe("Dock next to private land: may be private.");
   });
 
   it("more points: each kind counted, in the kinds' order", () => {
     expect(possiblyPrivateLine([flagged("marina", -125.1), flagged("launch", -125.2), flagged("launch", -125.3)]))
-      .toBe("2 boat launches and 1 marina here are next to private land. They may be private.");
+      .toBe("2 boat launches and 1 marina next to private land: may be private.");
     expect(possiblyPrivateLine([flagged("dock", -125.1), flagged("launch", -125.2)]))
-      .toBe("1 boat launch and 1 dock here are next to private land. They may be private.");
+      .toBe("1 boat launch and 1 dock next to private land: may be private.");
   });
 
   it("none, or no positions in the release: no line", () => {
@@ -72,10 +79,11 @@ describe("possibly private points (T1354)", () => {
     expect(possiblyPrivateLine(null)).toBeNull();
   });
 
-  it("the map marks a lake's public points only; a stream, or no positions: no marks", () => {
+  it("the map marks a lake's points, a possibly private one with `private` (grey); a stream, or no positions: none", () => {
     const pts = [...BREWSTER, flagged("launch", -125.4)];
-    expect(infoMapAccess("lake", pts)).toEqual(BREWSTER);
-    expect(infoMapAccess("lake", [flagged("launch", -125.4)])).toEqual([]);
+    expect(infoMapAccess("lake", pts)).toEqual(pts);
+    expect(accessFeatures([flagged("launch", -125.4)]).features[0]!.properties)
+      .toEqual({ kind: "launch", source: "osm", private: true });
     expect(infoMapAccess("stream", pts)).toBeNull();
     expect(infoMapAccess("lake", null)).toBeNull();
   });

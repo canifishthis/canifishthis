@@ -227,7 +227,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const facts = factsRead.value;
   // (T1332, M2) A LAKE'S PUBLIC ACCESS POINTS (launches, docks, marinas, campgrounds) are marked on its pinned map, and an
   // uncharted lake with some gets that map too (core `lakeGetsPinnedMap`); a release without them: null, as before.
-  // (T1354) a possibly private point is never marked: core `infoMapAccess` leaves it out (the card says it in words)
+  // (T1354) a possibly private point is marked grey (its own mark and key line) and said in words under the tiles
   const access = infoMapAccess(waterKind, facts?.access_points ?? null);
   const lakeMap = waterKind === "lake" && lakeGetsPinnedMap({ charted: chart !== null, access });
   const box = useWaterBox(source, lakeMap ? item : null);

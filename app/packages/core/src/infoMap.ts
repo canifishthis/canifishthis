@@ -8,7 +8,7 @@
  * points (launch, dock, marina, campground) to mark. A STREAM gets a map card after its tiles: the R3 reach line, the
  * "Along the river" marks numbered on it with the same numbers in the list under it, the key, "Open on the Info map".
  */
-import { ACCESS_CLUSTER_COUNT, ACCESS_KINDS, type AccessKind, type AccessPoint } from "./infoAccess";
+import { ACCESS_CLUSTER_COUNT, ACCESS_CLUSTER_PRIVATE_COUNT, ACCESS_KINDS, type AccessKind, type AccessPoint } from "./infoAccess";
 import { alongTheRiver, type AlongRiver } from "./infoAlong";
 import { infoNoun } from "./infoCard";
 import { reachDraw, reachWords, type ReachDraw, type ReachWords, type Stem, type StemPoint } from "./infoReach";
@@ -52,14 +52,34 @@ export function accessKey(points: readonly AccessPoint[] | null): { readonly kin
   return ACCESS_KINDS.filter((k) => points.some((p) => p.kind === k)).map((k) => ({ kind: k, letter: ACCESS_LETTER[k], words: AW.kind[k] }));
 }
 
+/** (T1354, owner 2026-12-01 "Own grey mark") The key's line for the grey mark, when the map holds one: "may be private". */
+export function accessPrivateKey(points: readonly AccessPoint[] | null): string | null {
+  return points?.some((p) => p.possibly_private) ? AW.possiblyPrivate.privateKey : null;
+}
+
+/** The key's screen-reader line: "On the map: boat launch, campground" (T1354: ", may be private" with a grey mark). */
+export function accessKeyLabel(points: readonly AccessPoint[] | null): string {
+  const words = [...accessKey(points).map((k) => k.words), accessPrivateKey(points)].filter((w): w is string => !!w);
+  return `${INFO_MAP_WORDS.accessKey}: ${words.join(", ")}`;
+}
+
 /** An access point's credit: one from OpenStreetMap shows the map's OSM credit beside the key. */
 export const accessNeedsOsmCredit = (points: readonly AccessPoint[] | null): boolean => !!points?.some((p) => p.source === "osm");
 
 // ---- the cluster badge, as the map composes it -------------------------------------------------------------------------
 
-/** A cluster's letters (the icons its badge draws: "BC"), as a map expression over the same sums. */
+/** (T1354) A single mark that may be private (drawn grey), as a map expression. */
+export const ACCESS_PRIVATE_MARK = ["to-boolean", ["get", "private"]] as const;
+/** (T1354) A cluster of possibly private marks only (drawn grey, wearing their letters), as a map expression. */
+export const ACCESS_PRIVATE_CLUSTER = ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]] as const;
+
+const lettersOf = (sums: Readonly<Record<AccessKind, string>>): unknown[] =>
+  ["concat", ...ACCESS_KINDS.map((k) => ["case", [">", ["coalesce", ["get", sums[k]], 0], 0], ACCESS_LETTER[k], ""])];
+
+/** A cluster's letters (the icons its badge draws: "BC"), as a map expression over the same sums: its PUBLIC kinds'; a
+ *  cluster of possibly private marks only wears theirs (T1354: it is grey). */
 export function accessClusterLetters(): unknown[] {
-  return ["concat", ...ACCESS_KINDS.map((k) => ["case", [">", ["coalesce", ["get", ACCESS_CLUSTER_COUNT[k]], 0], 0], ACCESS_LETTER[k], ""])];
+  return ["case", ACCESS_PRIVATE_CLUSTER, lettersOf(ACCESS_CLUSTER_PRIVATE_COUNT), lettersOf(ACCESS_CLUSTER_COUNT)];
 }
 
 /** A single mark's letter, as a map expression over its `kind`. */

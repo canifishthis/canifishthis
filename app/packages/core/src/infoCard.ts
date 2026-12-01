@@ -111,7 +111,7 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     rec = true;
     parks ||= a?.park_camping === true;
   } else if (a?.park_camping) {
-    tiles.push(tile("camping", T.camping, T.parkCampground, T.bcParks));
+    tiles.push(tile("camping", T.camping, T.parkCampground, null));
     subjects.push(T.accessSubjects.camping);
     parks = true;
   }

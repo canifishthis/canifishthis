@@ -109,9 +109,16 @@ describe("the layers, coloured by token in every theme", () => {
       expect(L.reach[2]!.paint["line-dasharray"]).toEqual([1.5, 0.8]);
       expect(L.reach[1]!.paint["line-color"]).not.toBe(L.reach[2]!.paint["line-color"]);
       expect(reachKeyColours(theme)).toEqual({ dark: L.reach[1]!.paint["line-color"], light: L.reach[2]!.paint["line-color"] });
-      const { ink, paper } = infoMarkColours(theme);
+      const { ink, paper, grey } = infoMarkColours(theme);
       expect(ink).toBe(colour(theme, "color.gauge.dot"));
       expect(paper).toBe(colour(theme, "color.outside"));
+      // (T1354, owner's "Own grey mark") a possibly private mark, and a cluster of them only, is grey: the UI's sub grey
+      expect(grey).toBe(colour(theme, "color.ui.sub"));
+      expect(grey).not.toBe(ink);
+      const fill = (id: string) => L.access.find((l) => l.id === id)!.paint["circle-color"];
+      expect(fill("t1332-info-access-dot")).toEqual(["case", ["to-boolean", ["get", "private"]], grey, ink]);
+      expect(fill("t1332-info-access-cluster"))
+        .toEqual(["case", ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]], grey, ink]);
       for (const l of [...L.numbers, ...L.access])
         if (l.type === "symbol") expect(l.layout!["text-size"] as number).toBeGreaterThanOrEqual(12);
     });

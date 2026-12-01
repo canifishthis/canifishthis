@@ -16,7 +16,7 @@ import { mapError, mapModes } from "@app/ui";
 import { ErrorState } from "./ErrorState";
 import { LABEL_SCALE } from "./type";
 import type { Camera, MapProps, TileEndpoints } from "@app/map";
-import { accessKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
+import { accessKey, accessKeyLabel, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { infoMarkColours } from "@app/map/colours";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
@@ -99,7 +99,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   /**
    * (T1332, M2) the lake's public access points (`access_points`: launch, dock, marina, campground), drawn over the chart and
    * CLUSTERED by the map so they never overlap (a cluster says what is in it); a key under the map names the letters. Null
-   * or none: nothing drawn, no key (an uncharted lake gets this map only with some: core `lakeGetsPinnedMap`).
+   * or none: nothing drawn, no key (an uncharted lake gets this map only with some: core `lakeGetsPinnedMap`). (T1354) A
+   * possibly private point is drawn with its own grey mark, and the key names it.
    */
   access?: readonly AccessPoint[] | null;
   /** (T1332, owner 2026-11-30) hold the map to the lake (core `infoMapLock` of its box); null: not held */
@@ -108,7 +109,9 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
                        [access, sections]);
   const key = accessKey(access);
-  const { ink, paper } = infoMarkColours(theme);
+  // (T1354, owner 2026-12-01 "Own grey mark") a possibly private mark is grey on the map; the key names it
+  const privateKey = accessPrivateKey(access);
+  const { ink, paper, grey } = infoMarkColours(theme);
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
@@ -121,7 +124,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
       {key.length > 0 && (
-        <View testID={`${testID}-access-key`} accessibilityLabel={`${INFO_MAP_WORDS.accessKey}: ${key.map((k) => k.words).join(", ")}`}
+        <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)}
               style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
                        paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>
           {key.map((k) => (
@@ -133,6 +136,12 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
               <Text style={{ ...TYPE.small, color: palette.ink }}>{k.words}</Text>
             </View>
           ))}
+          {privateKey && (
+            <View testID={`${testID}-access-key-private`} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+              <View style={{ width: 22, height: 22, borderRadius: round(22), backgroundColor: grey, borderWidth: 2, borderColor: paper }} />
+              <Text style={{ ...TYPE.small, color: palette.ink }}>{privateKey}</Text>
+            </View>
+          )}
         </View>
       )}
     </View>

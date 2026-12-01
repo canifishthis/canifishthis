@@ -51,10 +51,11 @@ export const INFO_CARD_WORDS = {
     roadTrail: "Trail or boat",
     sites: (n: number) => counted(n, "site", "sites"),
     recSite: "rec site",
-    /** NEW: a BC Parks campground at the water (no site count in the data) */
-    parkCampground: "Campground",
-    bcParks: "BC Parks",
-    bcParksToo: "BC Parks campground too",
+    /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
+     *  no campground point: the park, not a campground, is near) */
+    parkCampground: "In a BC Park with camping",
+    /** NEW (T1354): the same, beside Rec Sites camp sites */
+    bcParksToo: "in a BC Park with camping too",
     /** the caption under an access tile: what was asked, and whose */
     accessSubjects: { launch: "launch", road: "road", camping: "camping" },
     accessCaption: (subjects: readonly string[], sources: readonly string[]) => {
@@ -200,19 +201,20 @@ export const INFO_CARD_WORDS = {
     },
     sep: " · ",
     /**
-     * NEW (T1354, owner 2026-11-30 "A: keep, flag 'possibly private'"): OpenStreetMap launches, docks and marinas next to
-     * private land, said under the access tiles, never counted as public and never marked on the map. One point: its
-     * kind; more: each kind's count ("2 boat launches and 1 marina").
+     * (T1354, owner 2026-12-01 "Shorter") OpenStreetMap launches, docks and marinas next to private land: one line under
+     * the access tiles, never counted as public. One point: its kind; more: each kind's count ("2 boat launches and 1
+     * marina"). On the map they wear their own grey mark, and `privateKey` is its line in the key under the map (NEW).
      */
     possiblyPrivate: {
-      one: (kind: string) => `A ${kind} here is next to private land. It may be private.`,
-      many: (counts: readonly string[]) => `${listWords(counts)} here are next to private land. They may be private.`,
+      one: (kind: string) => `${kind.charAt(0).toUpperCase()}${kind.slice(1)} next to private land: may be private.`,
+      many: (counts: readonly string[]) => `${listWords(counts)} next to private land: may be private.`,
       count: {
         launch: (n: number) => counted(n, "boat launch", "boat launches"),
         dock: (n: number) => counted(n, "dock", "docks"),
         marina: (n: number) => counted(n, "marina", "marinas"),
         camp: (n: number) => counted(n, "campground", "campgrounds"),
       },
+      privateKey: "may be private",
     },
   },
 } as const;

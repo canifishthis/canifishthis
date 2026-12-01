@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessMarkLetter, accessNeedsOsmCredit, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessKeyLabel, accessMarkLetter, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -39,8 +39,22 @@ describe("the pinned lake map (M2)", () => {
 
   it("the letters as map expressions: a mark's by its kind, a cluster's by its sums", () => {
     expect(accessMarkLetter()).toEqual(["match", ["get", "kind"], "launch", "B", "dock", "D", "marina", "M", "camp", "C", ""]);
-    expect(accessClusterLetters()[0]).toBe("concat");
-    expect(accessClusterLetters()).toHaveLength(5);
+    // (T1354) a cluster of possibly private marks only wears THEIR letters; any other, its public kinds' letters
+    const letters = (sums: Record<string, string>) =>
+      ["concat", ...(["launch", "dock", "marina", "camp"] as const).map((k) => ["case", [">", ["coalesce", ["get", sums[k]!], 0], 0], { launch: "B", dock: "D", marina: "M", camp: "C" }[k], ""])];
+    expect(accessClusterLetters()).toEqual(["case", ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]],
+      letters({ launch: "launches_private", dock: "docks_private", marina: "marinas_private", camp: "camps_private" }),
+      letters({ launch: "launches", dock: "docks", marina: "marinas", camp: "camps" })]);
+    expect([ACCESS_PRIVATE_MARK, ACCESS_PRIVATE_CLUSTER]).toEqual([["to-boolean", ["get", "private"]],
+      ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]]]);
+  });
+
+  it("(T1354) the grey mark's key line, and the key's screen-reader line, whole", () => {
+    const PRIVATE: AccessPoint = { ...OSM_DOCK, kind: "launch", possibly_private: true };
+    expect(accessPrivateKey([LAUNCH, PRIVATE])).toBe("may be private");
+    expect(accessPrivateKey([LAUNCH])).toBeNull();
+    expect(accessKeyLabel([CAMP, LAUNCH, PRIVATE])).toBe("On the map: boat launch, campground, may be private");
+    expect(accessKeyLabel([CAMP])).toBe("On the map: campground");
   });
 });
 

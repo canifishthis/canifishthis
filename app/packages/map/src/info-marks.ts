@@ -14,7 +14,7 @@
  * Platform-free (both maps read it): the sources' data and options, and the layers' specs. The web adds them at run time
  * (`web/useInfo.ts`); the phone mounts them as `GeoJSONSource` + `Layer` (`native/maplibre/View.tsx`).
  */
-import { ACCESS_CLUSTER_PROPERTIES, accessClusterLetters, accessFeatures, accessMarkLetter,
+import { ACCESS_CLUSTER_PROPERTIES, ACCESS_PRIVATE_CLUSTER, ACCESS_PRIVATE_MARK, accessClusterLetters, accessFeatures, accessMarkLetter,
          STREAM_MARK_CLUSTER_PROPERTIES, streamMarkClusterText, type AccessPoint, type ReachDraw, type Stem, type StreamMark } from "@app/core";
 import { colour } from "./chrome";
 import { joinPieces, orientStem, pointAlong, sliceParts } from "./info-geometry";
@@ -131,6 +131,9 @@ export interface InfoLook {
 export function infoLayers(theme: string): InfoLook {
   const both = colour(theme, "color.reach.both"), farther = colour(theme, "color.reach.farther");
   const casing = colour(theme, "color.reach.casing"), ink = colour(theme, "color.info.mark"), paper = colour(theme, "color.info.mark.text");
+  // (T1354, owner 2026-12-01 "Own grey mark") a possibly private access mark, and a cluster of them only, is grey
+  const grey = colour(theme, "color.info.mark.private");
+  const markFill = ["case", ACCESS_PRIVATE_MARK, grey, ink], clusterFill = ["case", ACCESS_PRIVATE_CLUSTER, grey, ink];
   const dash = resolveTheme(theme)["dash.reach.farther"] as number[];
   const round = { "line-cap": "round" as const, "line-join": "round" as const };
   const isCluster = ["has", "point_count"];
@@ -159,13 +162,13 @@ export function infoLayers(theme: string): InfoLook {
     ],
     access: [
       { id: "t1332-info-access-dot", type: "circle", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
-        paint: { "circle-radius": 11, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
+        paint: { "circle-radius": 11, "circle-color": markFill, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
       { id: "t1332-info-access-letter", type: "symbol", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
         layout: { "text-field": accessMarkLetter(), "text-font": FONT, "text-size": INFO_LETTER_TEXT,
                   "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": paper } },
       { id: "t1332-info-access-cluster", type: "circle", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        paint: { "circle-radius": 14, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
+        paint: { "circle-radius": 14, "circle-color": clusterFill, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
       { id: "t1332-info-access-cluster-letters", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
         layout: { "text-field": accessClusterLetters(), "text-font": FONT, "text-size": INFO_LETTER_TEXT,
                   "text-allow-overlap": true, "text-ignore-placement": true },

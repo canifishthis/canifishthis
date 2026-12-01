@@ -10,9 +10,11 @@
  * camp, lon / lat at 1e-5 degrees, name, source rec | osm, camp_sites. `AccessPoint` IS the contract's generated row
  * (`AccessPointsRow`): one shape, typed once (AGENTS 40).
  *
- * POSSIBLY PRIVATE (T1354, owner 2026-11-30): an OSM launch, dock or marina next to private land is a row flagged
- * `possibly_private`. It is never marked on the map (the map shows public access) and never counted; the card says it in
- * one plain line (`possiblyPrivateLine`).
+ * POSSIBLY PRIVATE (T1354, owner 2026-11-30 / 2026-12-01): an OSM launch, dock or marina next to private land is a row
+ * flagged `possibly_private`. It is never counted as public: the card says it in one plain line (`possiblyPrivateLine`),
+ * and the map marks it with its OWN GREY MARK ("Own grey mark": its `private` property, `color.info.mark.private`) and a
+ * line in the key. A cluster's kind sums count public marks only; its `private` sum and per-kind `*_private` sums say
+ * the rest, and a cluster of possibly private marks only is grey and wears their letters.
  *
  * The cluster's counts are MapLibre's: `ACCESS_CLUSTER_PROPERTIES` (plain JSON expressions, no map import) sums each
  * kind per cluster, and the badge wears the letters of the kinds in it ("BC"). (Owner 2026-11-30, "C: no words on
@@ -35,6 +37,8 @@ export interface AccessMarkProps {
   readonly source: "rec" | "osm";
   readonly name?: string;
   readonly sites?: number;
+  /** (T1354) a possibly private mark: drawn grey */
+  readonly private?: true;
 }
 
 export interface AccessFeatureCollection {
@@ -47,17 +51,16 @@ export interface AccessFeatureCollection {
 }
 
 /**
- * The access points a water's map marks: a LAKE's public points (`possibly_private` ones are said in words, never
- * marked). Null for any other water or when the release has no positions: no marks, as before.
+ * The access points a water's map marks: a LAKE's, public and possibly private (the latter grey, T1354). Null for any
+ * other water or when the release has no positions: no marks, as before.
  */
 export function infoMapAccess(kind: string | null, points: readonly AccessPoint[] | null): readonly AccessPoint[] | null {
-  if (kind !== "lake" || points === null) return null;
-  return points.filter((p) => !p.possibly_private);
+  return kind === "lake" ? points : null;
 }
 
 /**
- * The one line for a water's possibly private points (T1354): "A boat launch here is next to private land. It may be
- * private." / "2 boat launches and 1 marina here are next to private land. They may be private."; null when it has none.
+ * The one line for a water's possibly private points (T1354, owner 2026-12-01 "Shorter"): "Boat launch next to private
+ * land: may be private." / "2 boat launches and 1 marina next to private land: may be private."; null when it has none.
  * The words are OpenStreetMap's: the caption it goes in ends with the OSM credit.
  */
 export function possiblyPrivateLine(points: readonly AccessPoint[] | null | undefined): string | null {
@@ -78,26 +81,35 @@ export function accessFeatures(points: readonly AccessPoint[]): AccessFeatureCol
       type: "Feature" as const,
       geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] as const },
       properties: { kind: p.kind, source: p.source, ...(p.name ? { name: p.name } : {}),
-                    ...(p.camp_sites !== null ? { sites: p.camp_sites } : {}) },
+                    ...(p.camp_sites !== null ? { sites: p.camp_sites } : {}), ...(p.possibly_private ? { private: true as const } : {}) },
     })),
   };
 }
 
-/** The cluster property each kind's count is summed into. */
+/** The cluster property each kind's PUBLIC count is summed into; `*_private` its possibly private count (T1354). */
 export const ACCESS_CLUSTER_COUNT: Readonly<Record<AccessKind, string>> =
   { launch: "launches", dock: "docks", marina: "marinas", camp: "camps" };
+export const ACCESS_CLUSTER_PRIVATE_COUNT: Readonly<Record<AccessKind, string>> =
+  { launch: "launches_private", dock: "docks_private", marina: "marinas_private", camp: "camps_private" };
 
-const isKind = (k: AccessKind) => ["case", ["==", ["get", "kind"], k], 1, 0];
+const isPrivate = ["to-boolean", ["get", "private"]];
+const isKind = (k: AccessKind, priv: boolean) =>
+  ["case", ["all", ["==", ["get", "kind"], k], priv ? isPrivate : ["!", isPrivate]], 1, 0];
 
 /**
  * The GeoJSON source's `clusterProperties`: per kind the marks of it in the cluster, and `osm` 1 when any is an
  * OpenStreetMap mark (its credit is then shown with the map). Plain JSON (MapLibre's [operator, map expression]).
  */
 export const ACCESS_CLUSTER_PROPERTIES = {
-  launches: ["+", isKind("launch")],
-  docks: ["+", isKind("dock")],
-  marinas: ["+", isKind("marina")],
-  camps: ["+", isKind("camp")],
+  launches: ["+", isKind("launch", false)],
+  docks: ["+", isKind("dock", false)],
+  marinas: ["+", isKind("marina", false)],
+  camps: ["+", isKind("camp", false)],
+  launches_private: ["+", isKind("launch", true)],
+  docks_private: ["+", isKind("dock", true)],
+  marinas_private: ["+", isKind("marina", true)],
+  camps_private: ["+", isKind("camp", true)],
+  private: ["+", ["case", isPrivate, 1, 0]],
   osm: ["max", ["case", ["==", ["get", "source"], "osm"], 1, 0]],
 } as const;
 

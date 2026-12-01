@@ -148,20 +148,22 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     await screen.findByTestId("info-about");
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
   });
-  it("(T1354) a possibly private point is not marked; its line is said under the tiles", async () => {
+  it("(T1354) a possibly private point is marked (grey, its key line) and its line is said under the tiles", async () => {
     const PRIVATE = { kind: "launch", lon: -122.42, lat: 49.34, name: null, source: "osm", camp_sites: null, possibly_private: true };
     held.facts = facts([...POINTS, PRIVATE]);
     mount(source("lake", [13]));
-    expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp,launch");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
+      .toBe("On the map: boat launch, campground, may be private");
     expect(screen.getByTestId("info-tiles-caption").textContent)
-      .toBe("A boat launch here is next to private land. It may be private. † © OpenStreetMap contributors.");
+      .toBe("Boat launch next to private land: may be private. † © OpenStreetMap contributors.");
     cleanup();
-    // its one point possibly private: the uncharted lake gets no map, and the line is still said
+    // its one point possibly private: the uncharted lake still gets the map for its grey mark, and the line is said
     held.facts = facts([PRIVATE]);
     mount(source("lake", [13]));
     expect((await screen.findByTestId("info-tiles-caption")).textContent)
-      .toBe("A boat launch here is next to private land. It may be private. † © OpenStreetMap contributors.");
-    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+      .toBe("Boat launch next to private land: may be private. † © OpenStreetMap contributors.");
+    expect((await screen.findByTestId("info-depth-map-access-key-private")).textContent).toBe("may be private");
   });
 });
 

@@ -41,6 +41,17 @@ describe("(T1332) the pinned lake map's access marks", () => {
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
   });
 
+  it("(T1354) a possibly private mark: handed to the map like the rest, and a grey line in the key", () => {
+    const PRIVATE: AccessPoint = { kind: "marina", lon: -125.58, lat: 50.09, name: "Bay Marina", source: "osm", camp_sites: null,
+                                   possibly_private: true };
+    mount([...BREWSTER, PRIVATE]);
+    expect(JSON.parse(screen.getByTestId("mini-map").textContent!).access).toEqual([...BREWSTER, PRIVATE]);
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("Bboat launchMmarinaCcampgroundmay be private");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
+      .toBe("On the map: boat launch, marina, campground, may be private");
+    expect(screen.getByTestId("info-depth-map-access-key-private").textContent).toBe("may be private");
+  });
+
   it("none, null or absent: the map as before, no marks, no key", () => {
     for (const a of [[], null, undefined]) {
       mount(a);
