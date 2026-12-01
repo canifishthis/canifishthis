@@ -14,9 +14,9 @@ THE SUBJECTS (a page is ONE of these, never the tapped section):
     with no row touches no land.
 
 THE SHARE, BY LENGTH, OF THE UNION (AGENTS 56: read, never re-derived). Per section the bundle holds how much of it lies
-inside each tier's polygons, measured once against the tiles' own polygons as the UNION of the tier (`section_no_access`,
-`section_land`: overlapping reserve and nation land counts once), and each area's own share for its name
-(`section_access`). A subject's share of a tier is its sections' shares weighed by their length along the water
+inside each tier's polygons, measured once against the tiles' own polygons as the UNION of the tier, ROUNDED DOWN
+(`section_land`: overlapping reserve and nation land counts once, and 99.45% is never read as the 99.5% that says "All"),
+and each area's own share for its name (`section_access`). A subject's share of a tier is its sections' shares weighed by their length along the water
 (`part_section.m`); a single section needs no length. A subject of several sections one of which has no length is
 refused, naming it.
 
@@ -93,7 +93,7 @@ def frame(secs: Sequence[Sec], subject: str, what: str = "a subject") -> dict:
         share = Fraction(sum(s.union.get(tier, 0) * k for s, k in zip(secs, w)), total)
         if share == 0:
             raise AccessTagsError(f"access tags: {what} touches {tier} land by its areas but has no union share — "
-                                  "the bundle's section_land / section_no_access is not its section_access's")
+                                  "the bundle's section_land is not its section_access's")
         by_name: Dict[str, int] = {}
         for s, k in zip(secs, w):
             for t, name, pm in s.areas:
@@ -106,13 +106,8 @@ def frame(secs: Sequence[Sec], subject: str, what: str = "a subject") -> dict:
         said = share_words(share)
         lead = (W.LEAD_FIRST.format(share=said, subject=W.SUBJECT[subject]) if not sentences or on
                 else W.LEAD_NEXT.format(share=said))
-        if tier == "reserve":
-            named = W.RESERVE_NAMES.format(names=W.NAME_SEP.join(names)) if names else W.NAMELESS["reserve"]
-        elif tier == "private":
-            named = ""
-        else:
-            named = _and(names) if names else W.NAMELESS[tier]
-        sentences.append(W.SENTENCE[tier].format(lead=lead, names=named))
+        said_names = W.NAME_SEP.join(names) if tier == "reserve" else _and(names) if names else ""
+        sentences.append(W.SENTENCE[tier]["named" if names else "nameless"].format(lead=lead, names=said_names))
     return {"tags": tags, "text": " ".join(sentences)}
 
 
@@ -124,6 +119,33 @@ def frame_json(f: Mapping) -> str:
 
 # ---- joined spans ------------------------------------------------------------------------------------------------
 
+#: the most pieces ONE chain may hold: its spans are listed whole (2^n subsets are tried)
+MAX_CHAIN = 16
+
+
+def components(nodes: Iterable[int], edges: Iterable[Tuple[int, int]]) -> List[Tuple[int, ...]]:
+    """The connected pieces of `nodes` over `edges` (undirected), each sorted, the list sorted: a water's chains."""
+    root: Dict[int, int] = {n: n for n in nodes}
+    es = list(edges)
+    for a, b in es:
+        root.setdefault(a, a)
+        root.setdefault(b, b)
+
+    def find(x: int) -> int:
+        while root[x] != x:
+            root[x] = root[root[x]]
+            x = root[x]
+        return x
+    for a, b in es:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            root[max(ra, rb)] = min(ra, rb)
+    out: Dict[int, List[int]] = {}
+    for n in root:
+        out.setdefault(find(n), []).append(n)
+    return sorted(tuple(sorted(v)) for v in out.values())
+
+
 def connected_subsets(nodes: Iterable[int], edges: Iterable[Tuple[int, int]]) -> List[Tuple[int, ...]]:
     """Every connected set of two or more `nodes` over `edges` (undirected), each sorted, the list sorted: every span
     `mergeNav` can join, whichever pieces the live salmon reads alike."""
@@ -133,8 +155,9 @@ def connected_subsets(nodes: Iterable[int], edges: Iterable[Tuple[int, int]]) ->
         if a in adj and b in adj and a != b:
             adj[a].add(b)
             adj[b].add(a)
-    if len(ns) > 16:
-        raise AccessTagsError(f"access tags: a chain of {len(ns)} pieces: its spans are too many to list")
+    if len(ns) > MAX_CHAIN:
+        raise AccessTagsError(f"access tags: a chain of {len(ns)} pieces (over {MAX_CHAIN}): its spans are too many "
+                              "to list")
     out = []
     for mask in range(1, 1 << len(ns)):
         pick = [ns[i] for i in range(len(ns)) if mask >> i & 1]
@@ -169,30 +192,35 @@ def chains(parts: Iterable[Tuple[int, int, int, int, int]],
                 edges.setdefault(o, []).append((d, u))
     out: Dict[int, List[Tuple[int, ...]]] = {}
     for o, es in sorted(edges.items()):
-        out[o] = connected_subsets({x for e in es for x in e}, es)
+        # one chain at a time (the cap is per chain, never per water)
+        out[o] = sorted(s for c in components({x for e in es for x in e}, es)
+                        for s in connected_subsets(c, [e for e in es if e[0] in c]))
     return out
 
 
 # ---- the bundle --------------------------------------------------------------------------------------------------
 
+#: what rebuilds a bundle (its access step writes `section_land`); `deliver all` reruns it when its code changed
+REBUILD = "python -m pipeline.deliver bundle (or the whole chain: python -m pipeline.deliver all)"
+
+
 def _need(db: sqlite3.Connection, table: str) -> None:
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone():
-        raise AccessTagsError(f"access tags: the bundle has no {table} table (T1357) — rebuild it: "
-                              "python -m pipeline.deliver bundle")
+        raise AccessTagsError(f"access tags: the bundle has no {table} table: it was built before T1357, and a "
+                              f"release cut from it cannot carry its access tags. Rebuild the bundle: {REBUILD}; "
+                              "then cut the release again")
 
 
 def bundle_sections(db: sqlite3.Connection) -> Dict[int, Tuple[Tuple[Tuple[str, str, int], ...], Dict[str, int]]]:
     """{sid: (its areas (tier, name, permille) in area order, its union shares {tier: permille})} for every section
     touching land."""
-    for t in ("access_area", "section_access", "section_no_access", "section_land"):
+    for t in ("access_area", "section_access", "section_land"):
         _need(db, t)
     area = {ix: (tier, name) for ix, tier, name in db.execute("SELECT ix, tier, name FROM access_area")}
     rows: Dict[int, List[Tuple[str, str, int]]] = {}
     for sid, a, pm in db.execute("SELECT sid, area, permille FROM section_access ORDER BY sid, area"):
         rows.setdefault(sid, []).append((*area[a], pm))
     union: Dict[int, Dict[str, int]] = {}
-    for sid, pm in db.execute("SELECT sid, permille FROM section_no_access"):
-        union.setdefault(sid, {})["no_access"] = pm
     for sid, tier, pm in db.execute("SELECT sid, tier, permille FROM section_land"):
         union.setdefault(sid, {})[tier] = pm
     stray = sorted(set(union) - set(rows))

@@ -18,6 +18,12 @@
                                       section handles 0, items digest of the case names. The app's decoder must
                                       decode it to expected.json's frames
 
+THE CHAINS (`chains` in both files): every water's joinable parts as the bundle holds them (`parts` [part_ix, grp, run,
+tidal], `marks` [down_part, [up_parts]]) and the spans Python lists for them (`tags.chains`): every connected set the
+map's `mergeNav` can join. T1358's test runs mergeNav's adjacency over the same parts and marks and must reach the same
+spans. The real chains are every chain of the bundle (`--refresh`); the hand ones pin a fork (a mark with several
+`up`), a gap span (pieces 1 and 3 joined through a fork) and the per-chain cap (`refused`).
+
 `--check` proves vectors = composer(input) and the bytes = encoder(those frames); a word changed in `words.py` fails it
 until the vectors are written again (and the diff shows every sentence that moved).
 
@@ -88,8 +94,34 @@ def refresh(bundle: Path) -> dict:
                     secs.append(_sec_json(T.Sec(m, a, u)))
             cases.append({"name": name, "water": water, "item": item, "pieces": list(pieces), "parts": n,
                           "subject": "part" if n > 1 else "water", "sections": secs})
+        chains = refresh_chains(db)
     hand = [c for c in old["cases"] if c.get("hand")]
-    return {"_about": old.get("_about", ""), "cases": cases + hand}
+    hand_chains = [c for c in old.get("chains", []) if c.get("hand")]
+    return {"_about": old.get("_about", ""), "cases": cases + hand, "chains": chains + hand_chains}
+
+
+def refresh_chains(db: sqlite3.Connection) -> List[dict]:
+    """Every water of the bundle with a joinable chain: its parts and marks as the bundle holds them (`tags.chains`'s
+    inputs), by item id."""
+    plist = db.execute("SELECT ord, part_ix, grp, run, tidal FROM part ORDER BY ord, part_ix").fetchall()
+    marks = [(o, d, json.loads(u)) for o, d, u in
+             db.execute("SELECT ord, down_part, up_parts FROM part_mark ORDER BY ord, mark_ix")]
+    out = []
+    for o in sorted(T.chains(plist, marks)):
+        item, name = db.execute("SELECT item_id, name FROM item WHERE ord = ?", (o,)).fetchone()
+        out.append({"name": f"chain-{item}", "water": name, "item": item,
+                    "parts": [[ix, g, r, t] for oo, ix, g, r, t in plist if oo == o],
+                    "marks": [[d, list(u)] for oo, d, u in marks if oo == o]})
+    return out
+
+
+def spans(c: dict) -> dict:
+    """A chain case's spans (`tags.chains`), or the refusal it must meet."""
+    try:
+        got = T.chains([(0, *p) for p in c["parts"]], [(0, d, u) for d, u in c["marks"]]).get(0, [])
+    except T.AccessTagsError as e:
+        return {"name": c["name"], "refused": str(e)}
+    return {"name": c["name"], "spans": [list(x) for x in got]}
 
 
 def compose(inp: dict) -> dict:
@@ -100,7 +132,7 @@ def compose(inp: dict) -> dict:
     return {"format": FORMAT, "by": _BY,
             "_about": "GENERATED from input.json by the composer (pipeline/deliver/answers/access/tags.py); never edit. "
                       "Each case's frame is what the app draws, whole; access-tags.bin holds the same frames.",
-            "cases": out}
+            "cases": out, "chains": [spans(c) for c in inp.get("chains", [])]}
 
 
 def encode(inp: dict, exp: dict) -> bytes:

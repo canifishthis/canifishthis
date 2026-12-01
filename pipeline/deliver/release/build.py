@@ -907,8 +907,16 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
     # (T1357) every page's access tags and tap sentence, written whole by Python (answers/access/); `access` stays as it
     # was for the apps before T1358
     p = work / "access-tags.bin"
-    p.write_bytes(ACCESS_TAGS.encode(b, handles=base["section_handles"],
-                                     items_digest=WF.items_digest([i for i, _ in WF.bundle_items(b)])))
+    data = ACCESS_TAGS.encode(b, handles=base["section_handles"],
+                              items_digest=WF.items_digest([i for i, _ in WF.bundle_items(b)]))
+    # the whole-release check, on the bytes as shipped: every part and joinable span has its row, every frame is the
+    # composer's, and a count far from the owner's sheet stops the release for him (answers/access/check.py)
+    from pipeline.deliver.answers.access import check as ACCESS_CHECK
+    bad = ACCESS_CHECK.problems(b, data)
+    if bad:
+        raise SystemExit("release: the access tags check failed (python -m pipeline.deliver.answers.access.check):\n  "
+                         + "\n  ".join(bad))
+    p.write_bytes(data)
     files[ACCESS_TAGS.FILE] = p
     # (T224) `name_source` is additive: a bundle built before it gives an empty table (no name shows a source)
     with sqlite3.connect(f"file:{bundle}?mode=ro", uri=True) as _b:

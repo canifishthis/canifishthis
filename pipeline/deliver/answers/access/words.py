@@ -38,19 +38,18 @@ SHARE_ABOUT = "About {n}%"
 
 #: the sentence a tap opens: one per tag, in the tags' order. `{lead}` is the share and, in the FIRST sentence (or when
 #: the share is "All"), "of <subject>": "About 52% of this part", then "About 7%", "All of this part". `{names}` the
-#: tier's area names (no_access and permit: "A", "A and B", "A, B and C"; reserve: "A, B" in brackets); a tier whose
-#: areas are all nameless says `NAMELESS` in their place (reserve: no brackets at all).
-SENTENCE: Dict[str, str] = {
-    "no_access": "{lead} is in {names}. The public may not go there. These rules do not let you in.",
-    "permit": "{lead} is in {names}. You need a permit to go there.",
-    "reserve": "{lead} is on Indigenous land{names}.",
-    "private": "{lead} is on private land.",
+#: tier's area names (no_access and permit: "A", "A and B", "A, B and C"; reserve: "A, B"). A tier whose areas are
+#: all nameless takes its `nameless` sentence (the private land always: it has no names).
+SENTENCE: Dict[str, Dict[str, str]] = {
+    "no_access": {
+        "named": "{lead} is in {names}. The public may not go there. Fishing rules do not give you the right to go there.",
+        "nameless": "{lead} is on land the public may not enter. Fishing rules do not give you the right to go there."},
+    "permit": {"named": "{lead} is in {names}. You need a permit to go there.",
+               "nameless": "{lead} is on land where you need a permit."},
+    "reserve": {"named": "{lead} is on Indigenous land ({names}).", "nameless": "{lead} is on Indigenous land."},
+    "private": {"named": "{lead} is on private land.", "nameless": "{lead} is on private land."},
 }
 LEAD_FIRST = "{share} of {subject}"
 LEAD_NEXT = "{share}"
-NAMELESS: Dict[str, str] = {"no_access": "land with no public access", "permit": "land that needs a permit",
-                            "reserve": ""}
-#: the reserve names in brackets after "Indigenous land": " (Cowichan 1, Cowichan 9)"
-RESERVE_NAMES = " ({names})"
 NAME_SEP = ", "
 NAME_AND = " and "

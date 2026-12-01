@@ -1288,11 +1288,12 @@ CREATE TABLE section_length (sid INTEGER PRIMARY KEY,
 -- grouping) decides from; `section_access` keeps the per-area rows for naming.
 CREATE TABLE section_no_access (sid      INTEGER PRIMARY KEY,
                                 permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000)) WITHOUT ROWID;
--- (T1357) the same UNION share for each gentler tier: the reserve layer holds a reserve and its nation's land over it, so
--- the per-area rows overlap. What the access tags (pipeline/deliver/answers/access/) pool; a tier of one area (the
--- private polygon) is its own union, its rows copied.
+-- (T1357) the UNION share of every tier, ROUNDED DOWN (never below 1): the reserve layer holds a reserve and its
+-- nation's land over it, so the per-area rows overlap; and the tags say "All" at 99.5%, which a share rounded up from
+-- 99.45% would claim. What the access tags (pipeline/deliver/answers/access/) pool; `section_no_access` stays rounded
+-- for the map colour.
 CREATE TABLE section_land (sid      INTEGER NOT NULL,
-                           tier     TEXT NOT NULL CHECK (tier IN ('permit', 'reserve', 'private')),
+                           tier     TEXT NOT NULL CHECK (tier IN ('no_access', 'permit', 'reserve', 'private')),
                            permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000),
                            PRIMARY KEY (sid, tier)) WITHOUT ROWID;
 

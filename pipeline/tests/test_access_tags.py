@@ -44,9 +44,16 @@ def test_no_access_and_permit_and_all_say_their_subject():
                      ("private", "", 1000), no_access=1000, permit=400, private=1000)], "water")
     assert [t["tag"] for t in f["tags"]] == ["No public access", "Permit needed", "On private land"]
     assert [t["warn"] for t in f["tags"]] == [True, False, False]
-    assert f["text"] == ("All of this water is in Coquitlam Watershed. The public may not go there. These rules do not "
-                         "let you in. About 40% is in UBC Forest. You need a permit to go there. All of this water is "
-                         "on private land.")
+    assert f["text"] == ("All of this water is in Coquitlam Watershed. The public may not go there. Fishing rules do "
+                         "not give you the right to go there. About 40% is in UBC Forest. You need a permit to go "
+                         "there. All of this water is on private land.")
+
+
+def test_nameless_land_is_said_once_without_a_name():
+    f = T.frame([sec(100, ("no_access", "", 300), ("permit", "", 200), no_access=300, permit=200)], "part")
+    assert f["text"] == ("About 30% of this part is on land the public may not enter. Fishing rules do not give you "
+                         "the right to go there. About 20% is on land where you need a permit.")
+    assert [t["areas"] for t in f["tags"]] == [[], []]
 
 
 def test_overlapping_reserves_read_their_union_not_their_sum():
@@ -93,6 +100,23 @@ def test_chains_follow_mergeNav_edges():
         T.chains(parts, [(7, 0, [9])])
 
 
+def test_the_cap_is_per_chain_never_per_water():
+    """18 joinable pieces of one water in two chains of 9 (another rule set between): listed; one chain of 17: refused."""
+    two = [(1, i, 1 if i < 9 else 2, 0, 0) for i in range(18)]
+    got = T.chains(two, [(1, i, [i + 1]) for i in range(17)])
+    assert len(got[1]) == 2 * 36 and not any(8 in x and 9 in x for x in got[1])
+    one = [(1, i, 1, 0, 0) for i in range(17)]
+    with pytest.raises(T.AccessTagsError, match="a chain of 17 pieces"):
+        T.chains(one, [(1, i, [i + 1]) for i in range(16)])
+
+
+def test_a_bundle_before_t1357_is_refused_naming_the_rebuild():
+    db = _bundle()
+    db.execute("DROP TABLE section_land")
+    with pytest.raises(T.AccessTagsError, match=r"built before T1357.*python -m pipeline.deliver bundle"):
+        T.build(db)
+
+
 # ---- a bundle, the file, the check ---------------------------------------------------------------------------------
 
 def _bundle() -> sqlite3.Connection:
@@ -115,7 +139,8 @@ def _bundle() -> sqlite3.Connection:
                                        (2, 'private', 'parcel', '');
         INSERT INTO section_access VALUES (10, 1, 500), (11, 2, 100), (30, 2, 1000), (31, 0, 400);
         INSERT INTO section_no_access VALUES (31, 400);
-        INSERT INTO section_land VALUES (10, 'reserve', 500), (11, 'private', 100), (30, 'private', 1000);
+        INSERT INTO section_land VALUES (10, 'reserve', 500), (11, 'private', 100), (30, 'private', 1000),
+                                        (31, 'no_access', 400);
     """)
     return db
 
@@ -135,7 +160,7 @@ def test_the_bundle_gives_every_part_every_span_and_the_unnamed_sections():
     assert t.parts[(0, (1, 2))]["text"] == "About 3% of this part is on private land."
     assert sorted(t.sections) == [30, 31]
     assert t.sections[31]["text"] == ("About 40% of this section is in Coquitlam Watershed. The public may not go there. "
-                                      "These rules do not let you in.")
+                                      "Fishing rules do not give you the right to go there.")
 
 
 def test_the_file_round_trips_and_refuses_another_version():
@@ -193,8 +218,21 @@ def test_the_vectors_pin_the_sheet_waters_whole():
     from pipeline.tools.emit import access_vectors as V
     got = {c["name"]: c["frame"]["text"] for c in json.loads(V.EXPECTED.read_text())["cases"]}
     assert got["coquitlam-part-4"] == ("All of this part is in Coquitlam Watershed. The public may not go there. "
-                                       "These rules do not let you in.")
+                                       "Fishing rules do not give you the right to go there.")
     assert got["tlell-part-2"] == "All of this part is on Indigenous land (Haida Nation). About 2% is on private land."
     assert got["celistown"] == "About 66% of this water is on private land."
     cases = {c["name"]: c for c in json.loads(V.INPUT.read_text())["cases"]}
     assert cases["cowichan-parts-1-2-joined"]["pieces"] == [0, 1]
+    assert cases["hand-span-gap"]["pieces"] == [1, 3] and cases["hand-span-3-pieces"]["pieces"] == [0, 1, 2]
+
+
+def test_the_vectors_export_the_span_lists():
+    """The chains T1358 holds mergeNav's joins to: a fork's spans (a mark with several `up`; pieces 1 and 3 joined
+    through it), a chain cut by a tidal piece and another rule set, and the per-chain cap."""
+    from pipeline.tools.emit import access_vectors as V
+    ch = {c["name"]: c for c in json.loads(V.EXPECTED.read_text())["chains"]}
+    assert ch["hand-chain-fork"]["spans"] == [[0, 1], [0, 1, 2], [0, 1, 2, 3], [0, 1, 3], [0, 2], [1, 3]]
+    assert ch["hand-chain-tidal-and-other-grp"]["spans"] == [[1, 2]]
+    assert len(ch["hand-chain-two-chains-of-9"]["spans"]) == 72
+    assert ch["hand-chain-over-the-cap"]["refused"].startswith("access tags: a chain of 17 pieces")
+    assert len([c for c in ch if not c.startswith("hand-")]) > 0

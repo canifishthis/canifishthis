@@ -67,7 +67,7 @@
       ]
      }
     ],
-    "text": "All of this part is in Coquitlam Watershed. The public may not go there. These rules do not let you in."
+    "text": "All of this part is in Coquitlam Watershed. The public may not go there. Fishing rules do not give you the right to go there."
    }
   },
   {
@@ -192,7 +192,7 @@
       ]
      }
     ],
-    "text": "About 60% of this part is in Inner and Slesse RTA. The public may not go there. These rules do not let you in."
+    "text": "About 60% of this part is in Inner and Slesse RTA. The public may not go there. Fishing rules do not give you the right to go there."
    }
   },
   {
@@ -219,6 +219,1385 @@
     "tags": [],
     "text": ""
    }
+  },
+  {
+   "name": "hand-span-3-pieces",
+   "water": "three parts joined on the map, each with other land (hand)",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "permit",
+      "tag": "Permit needed",
+      "warn": false,
+      "areas": [
+       "UBC Malcolm Knapp Research Forest"
+      ]
+     },
+     {
+      "tier": "reserve",
+      "tag": "Crosses Indigenous land",
+      "warn": false,
+      "areas": [
+       "Kakalatza 6"
+      ]
+     },
+     {
+      "tier": "private",
+      "tag": "Crosses private land",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "About 25% of this part is in UBC Malcolm Knapp Research Forest. You need a permit to go there. About 13% is on Indigenous land (Kakalatza 6). About 38% is on private land."
+   }
+  },
+  {
+   "name": "hand-span-gap",
+   "water": "pieces 1 and 3 joined through a fork, piece 2 not (hand)",
+   "subject": "part",
+   "frame": {
+    "tags": [
+     {
+      "tier": "no_access",
+      "tag": "No public access",
+      "warn": true,
+      "areas": [
+       "Capilano Watershed"
+      ]
+     }
+    ],
+    "text": "About 70% of this part is in Capilano Watershed. The public may not go there. Fishing rules do not give you the right to go there."
+   }
+  },
+  {
+   "name": "hand-nameless-permit-and-no-access",
+   "water": "nameless permit and no-access land (hand)",
+   "subject": "water",
+   "frame": {
+    "tags": [
+     {
+      "tier": "no_access",
+      "tag": "No public access",
+      "warn": true,
+      "areas": []
+     },
+     {
+      "tier": "permit",
+      "tag": "Permit needed",
+      "warn": false,
+      "areas": []
+     }
+    ],
+    "text": "About 30% of this water is on land the public may not enter. Fishing rules do not give you the right to go there. About 20% is on land where you need a permit."
+   }
+  }
+ ],
+ "chains": [
+  {
+   "name": "chain-gnis:10886",
+   "spans": [
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:11578",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:12227",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:13015",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:14533",
+   "spans": [
+    [
+     4,
+     5
+    ],
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     4,
+     5,
+     6,
+     7
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     6,
+     7
+    ],
+    [
+     6,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:14674",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:14918",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:15333",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:15937",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:16075",
+   "spans": [
+    [
+     5,
+     6
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     7,
+     8,
+     9
+    ],
+    [
+     8,
+     9
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:16492",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:16505",
+   "spans": [
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:16562",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:17039",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:17209",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:21100",
+   "spans": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:21105",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:2195",
+   "spans": [
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:22777",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:2308",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:23229",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:23318",
+   "spans": [
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     4,
+     5
+    ],
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:23461",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:24154",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:24733",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:24978",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:25478",
+   "spans": [
+    [
+     4,
+     5
+    ],
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     4,
+     5,
+     6,
+     7
+    ],
+    [
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     6,
+     7
+    ],
+    [
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     6,
+     7,
+     8
+    ],
+    [
+     7,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:25671",
+   "spans": [
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:25707",
+   "spans": [
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    [
+     2,
+     3,
+     4,
+     5
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     4,
+     5
+    ],
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:26216",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:27060",
+   "spans": [
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:27867",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:2936",
+   "spans": [
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     6,
+     7
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     8,
+     9,
+     10
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     14,
+     15
+    ],
+    [
+     14,
+     15,
+     16
+    ],
+    [
+     15,
+     16
+    ],
+    [
+     19,
+     20
+    ],
+    [
+     19,
+     20,
+     21
+    ],
+    [
+     20,
+     21
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:29926",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3062",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3137",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3206",
+   "spans": [
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:32101",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3485",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3498",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3499",
+   "spans": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3812",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:38913",
+   "spans": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:39314",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:39325",
+   "spans": [
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     13,
+     14
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3942",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:39492",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     4,
+     5
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     6,
+     7,
+     8
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:39532",
+   "spans": [
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:3986",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:4076",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:4078",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:4903",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:8634",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "chain-gnis:8675",
+   "spans": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "hand-chain-fork",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     0,
+     1,
+     2,
+     3
+    ],
+    [
+     0,
+     1,
+     3
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "hand-chain-tidal-and-other-grp",
+   "spans": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "hand-chain-two-chains-of-9",
+   "spans": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     0,
+     1,
+     2,
+     3
+    ],
+    [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     3,
+     4
+    ],
+    [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    [
+     2,
+     3,
+     4,
+     5
+    ],
+    [
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     4,
+     5
+    ],
+    [
+     3,
+     4,
+     5,
+     6
+    ],
+    [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     4,
+     5,
+     6,
+     7
+    ],
+    [
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     6,
+     7
+    ],
+    [
+     5,
+     6,
+     7,
+     8
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     6,
+     7,
+     8
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     9,
+     10,
+     11
+    ],
+    [
+     9,
+     10,
+     11,
+     12
+    ],
+    [
+     9,
+     10,
+     11,
+     12,
+     13
+    ],
+    [
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    [
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    [
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    [
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     10,
+     11,
+     12
+    ],
+    [
+     10,
+     11,
+     12,
+     13
+    ],
+    [
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    [
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    [
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    [
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     11,
+     12,
+     13
+    ],
+    [
+     11,
+     12,
+     13,
+     14
+    ],
+    [
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    [
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    [
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     12,
+     13,
+     14
+    ],
+    [
+     12,
+     13,
+     14,
+     15
+    ],
+    [
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    [
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
+    ],
+    [
+     13,
+     14
+    ],
+    [
+     13,
+     14,
+     15
+    ],
+    [
+     13,
+     14,
+     15,
+     16
+    ],
+    [
+     13,
+     14,
+     15,
+     16,
+     17
+    ],
+    [
+     14,
+     15
+    ],
+    [
+     14,
+     15,
+     16
+    ],
+    [
+     14,
+     15,
+     16,
+     17
+    ],
+    [
+     15,
+     16
+    ],
+    [
+     15,
+     16,
+     17
+    ],
+    [
+     16,
+     17
+    ]
+   ]
+  },
+  {
+   "name": "hand-chain-over-the-cap",
+   "refused": "access tags: a chain of 17 pieces (over 16): its spans are too many to list"
   }
  ]
 }

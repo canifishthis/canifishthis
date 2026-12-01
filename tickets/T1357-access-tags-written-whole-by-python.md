@@ -1,6 +1,6 @@
 # T1357 — Access tags written whole by Python: each part's tags, words and tap sentence in the release
 
-Status: OPEN — built on branch feat/T1357-access-tags-python (not pushed): the bundle's union shares (`section_land`), the composer (`deliver/answers/access/`), the release file `access-tags/1` (OPTIONAL; `access/1` unchanged), the vectors `app/fixtures/access/`, the whole-release check; on the 12-01 bundle (side copy) 150 / 31 / 910 / 6,521 parts, 123 joinable spans. Left: the gate and PR (coordinator), the bundle rebuild + release in T1351
+Status: OPEN — built on branch feat/T1357-access-tags-python (not pushed): the bundle's union shares (`section_land`), the composer (`deliver/answers/access/`), the release file `access-tags/1` (OPTIONAL; `access/1` unchanged), the vectors `app/fixtures/access/` (with every chain's span list for T1358), the whole-release check (run by the release build: a missing row or a count over 10% off the sheet stops it); on the 12-01 bundle (side copy) 150 / 31 / 910 / 6,521 parts, 123 joinable spans. Left: the gate and PR (coordinator), the bundle rebuild + release in T1351
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

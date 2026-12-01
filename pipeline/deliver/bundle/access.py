@@ -10,8 +10,8 @@ they are made from, once, in the bundle:
     section_length  sid, m                  — (T387) each named section's length along the water, metres
     section_no_access sid, permille         — (T561) how much of the section lies inside the UNION of the no-access
                                               polygons: what "mostly inside" is decided from
-    section_land    sid, tier, permille     — (T1357) the same UNION share for each gentler tier (permit, reserve,
-                                              private): what a part's access tags say "how much" from
+    section_land    sid, tier, permille     — (T1357) the UNION share of every tier, ROUNDED DOWN: what a part's
+                                              access tags say "how much" and "all" from
 
 THE UNION, NOT THE SUM (T561). The no-access polygons overlap (OSM nests them: "Slesse Creek Demolition Training Areas"
 inside "Slesse RTA", 19 overlapping pairs): `section_access` keeps one row per area so the page can NAME each, but a
@@ -20,7 +20,10 @@ section's share of no-access land is measured once against their union (`section
 `indigenous_land` layer holds a reserve AND its nation's land over it: "Malahat 11", "Malahat First Nation" and "Malahat
 Nation" each over 66% of one part), so each has its union share as well (`section_land`, `LAND_TIERS`): what the access
 tags (pipeline/deliver/answers/access/) pool, never the summed rows. A tier of ONE area (the dissolved private polygon)
-is its own union: its per-area rows are copied, not measured twice. The app (and `paint_sync`, which reads the
+is its own union: its per-area measure is used, not measured twice. `section_land` is ROUNDED DOWN (never below 1,
+written where the section has a row of the tier): the tags say "All" / "On" at 99.5%, and a share rounded UP to 995
+from 99.45% would claim it; a floored share is never more than the land there is. Its no_access row is the same
+union as `section_no_access`, floored: that table stays rounded, as the map colour has always read it. The app (and `paint_sync`, which reads the
 shipped rows as the app does) still SUMS the per-area rows: `write` refuses a bundle where the two rules would colour a
 section differently, naming it, until the app reads the union too.
 
@@ -79,13 +82,13 @@ CREATE TABLE section_length (sid INTEGER PRIMARY KEY,
 CREATE TABLE section_no_access (sid      INTEGER PRIMARY KEY,
                                 permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000)) WITHOUT ROWID;
 CREATE TABLE section_land (sid      INTEGER NOT NULL,
-                           tier     TEXT NOT NULL CHECK (tier IN ('permit', 'reserve', 'private')),
+                           tier     TEXT NOT NULL CHECK (tier IN ('no_access', 'permit', 'reserve', 'private')),
                            permille INTEGER NOT NULL CHECK (permille BETWEEN 1 AND 1000),
                            PRIMARY KEY (sid, tier)) WITHOUT ROWID;
 """
 
-#: (T1357) The gentler tiers whose UNION share is written (`section_land`); no_access's is `section_no_access`.
-LAND_TIERS: Tuple[str, ...] = ("permit", "reserve", "private")
+#: (T1357) The tiers whose UNION share, rounded down, is written (`section_land`): every one.
+LAND_TIERS: Tuple[str, ...] = TIERS
 
 #: (T387) Metres in one degree of latitude (a degree of longitude scaled by the cosine of its latitude is the same).
 METRES_PER_DEGREE = 111_320.0
@@ -237,7 +240,7 @@ def _tier_union(areas: Sequence[Area], parts, part_area, tier: str = "no_access"
 def _union_tiers(areas: Sequence[Area]) -> Tuple[str, ...]:
     """(T1357) The tiers whose union is MEASURED: no_access always (T561), and each gentler tier of more than one area
     (a tier of one area is its own union: `measure` copies its rows)."""
-    many = {t for t in LAND_TIERS if sum(1 for a in areas if a.tier == t) > 1}
+    many = {t for t in LAND_TIERS if t != "no_access" and sum(1 for a in areas if a.tier == t) > 1}
     return ("no_access", *(t for t in LAND_TIERS if t in many))
 
 
@@ -252,6 +255,17 @@ def _permille(acc: List[float], total: List[float]):
         return None
     pm = int(round(min(1.0, share) * 1000))
     return pm if pm >= 1 else None
+
+
+def _permille_down(acc: List[float], total: List[float]):
+    """(T1357) `_permille`'s share ROUNDED DOWN (never below 1), where `_permille` gives a row: a share at 99.45% is
+    994, never 995 (module docstring, `section_land`)."""
+    import math
+    if _permille(acc, total) is None:
+        return None
+    line, poly, _ = total
+    share = acc[0] / line if line > 0 else acc[1] / poly
+    return max(1, math.floor(min(1.0, share) * 1000))
 
 
 def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tuple[int, int, int]], Dict[int, int],
@@ -311,11 +325,11 @@ def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tupl
     rows.sort()
     no_access = sorted((sid, pm) for (t, sid), acc in inside_u.items()
                        if t == "no_access" and (pm := _permille(acc, totals[sid])) is not None)
-    land = [(sid, t, pm) for (t, sid), acc in inside_u.items()
-            if t != "no_access" and (pm := _permille(acc, totals[sid])) is not None]
-    # a tier of one area is its own union: its rows, as measured
+    land = [(sid, t, pm) for (t, sid), acc in inside_u.items() if (pm := _permille_down(acc, totals[sid])) is not None]
+    # a tier of one area is its own union: its own measure
     single = {t for t in LAND_TIERS if t not in unions}
-    land += [(sid, areas[a].tier, pm) for sid, a, pm in rows if areas[a].tier in single]
+    land += [(sid, areas[a].tier, pm) for (sid, a), acc in inside.items()
+             if areas[a].tier in single and (pm := _permille_down(acc, totals[sid])) is not None]
     land.sort(key=lambda r: (r[0], LAND_TIERS.index(r[1])))
     lengths = {sid: int(round((line if line > 0 else per / 2) * METRES_PER_DEGREE))
                for sid, (line, _, per) in totals.items()}
