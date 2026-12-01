@@ -1,0 +1,194 @@
+/**
+ * (T1317, owner 2026-11-30: "A: spot + visit pages") A VISIT'S PAGE: one day at the spot. Back (the spot's name), Edit, ⋯; the day
+ * ("Thu 28 Nov, 7:30") over "<water> · visit 3 of 3"; THE DAY's stars and the water's CLARITY drops; the summary card (the app's
+ * flow band and four weather tiles); the notes; the photos; THE ONE TABLE (days across, the hours at the far right where it opens);
+ * and the two folds, "Gauges behind the estimate" and "Source and notes", LAST, always.
+ *
+ * Editing changes what is the person's own on this visit: its day, the two ratings, the notes and the photos. The record (the water,
+ * the weather, the week before) is frozen and never recomputed, so a changed day moves the visit, not its record.
+ */
+import { useEffect, useRef, useState } from "react";
+import { TextInput, View } from "react-native";
+import { Text } from "../Text";
+import { Pressable } from "../Pressable";
+import { now, SPOT_PAGE_WORDS as W, SPOT_WORDS, visitTitle } from "@app/core";
+import { clarityOf, leadUpView, starsOf, useBackLayer, usePhotoUris, type DayFlowView, type PhotoEdit, type VisitPageVM } from "@app/ui";
+import { flowHoursFillable, needsRefresh, refreshReason, spotTraceLine, windowFillable, type PhotoStore, type VisitSpot } from "@app/data/spots";
+import { Button } from "../Button";
+import { Icon } from "../icons";
+import { LeadUpStrip } from "../LeadUpStrip";
+import { TYPE } from "../type";
+import type { Palette } from "../theme";
+import { hitProps } from "../regs/hit";
+import { Confirm } from "./Confirm";
+import { DayFlowBlock } from "./DayFlow";
+import { Fold } from "./Fold";
+import { PageFrame } from "./PageFrame";
+import { Block, Meta } from "./parts";
+import { WaterRecord } from "./Record";
+import { Drops, Stars } from "./Rating";
+import { SpotMenu, type MenuRow } from "./SpotMenu";
+import { SpotPhotos } from "./SpotPhotos";
+import { VisitSummaryCard } from "./VisitSummaryCard";
+import { VisitTableView } from "./VisitTableView";
+
+/** a visit's edit: what is the person's own on it */
+export interface VisitDraft { visitedAt: number; rating: number | null; clarity: number | null; notes: string }
+
+const BARS = { notes: "visit-save-bar-notes" } as const;
+
+export interface VisitPageProps {
+  palette: Palette; theme: string;
+  vm: VisitPageVM;
+  /** the spot read as this visit: its frozen record, for the two folds */
+  record: VisitSpot;
+  names?: ReadonlyMap<string, string>;
+  photoStore?: Pick<PhotoStore, "uri">;
+  /** the ‹: the spot's name */
+  back: string; onBack: () => void;
+  dayFlow?: { view: DayFlowView | null; onAsk: (() => void) | null };
+  onRefresh?: () => void; refreshing?: boolean;
+  /** read the day's record again (the page says its record is of another day) */
+  onReread?: () => void;
+  /** the ⋯ rows: remove this visit (the spot has another), report a problem */
+  onRemove?: () => void; onReport?: () => void;
+  error: string | null;
+  // editing
+  edit: VisitDraft | null; dirty: boolean; photoEdit?: PhotoEdit;
+  onEdit?: () => void; onSave?: () => void; onDiscard: () => void;
+  onRating?: (n: number) => void; onClarity?: (n: number) => void; onNotes?: (s: string) => void; onDay?: (n: number) => void;
+  askToDiscard: boolean; onKeepEditing: () => void;
+}
+
+export function VisitPage(p: VisitPageProps) {
+  const { palette, vm, record } = p;
+  const editing = p.edit !== null;
+  const [menu, setMenu] = useState(false);
+  const [confirm, setConfirm] = useState<"visit" | "discard" | null>(null);
+  const shown = confirm ?? (p.askToDiscard ? "discard" : null);
+  const keep = () => { setConfirm(null); if (!confirm) p.onKeepEditing(); };
+  const leaveEdit = () => (p.dirty ? setConfirm("discard") : p.onDiscard());
+  useBackLayer(shown !== null || editing, () => (shown ? keep() : leaveEdit()));
+
+  // (T1317) an empty hour that can now be filled is asked for ONCE per visit shown, quietly: no reason line, a blank cell filling in
+  const asked = useRef<string | null>(null);
+  const fillable = flowHoursFillable(record) || windowFillable(record);
+  useEffect(() => {
+    if (!fillable || editing || !p.onRefresh || p.refreshing || asked.current === record.visitId) return;
+    asked.current = record.visitId;
+    p.onRefresh();
+  });
+
+  const pe = editing ? p.photoEdit : undefined;
+  const photos = pe ? pe.refs : vm.photos;
+  const uris = usePhotoUris(p.photoStore, photos);
+  const rows: MenuRow[] = [
+    ...(p.onRemove ? [{ key: "remove", label: W.menu.removeVisit, onPress: () => setConfirm("visit") }] : []),
+    ...(p.onReport ? [{ key: "report", label: W.menu.report, detail: W.menu.reportDetail, onPress: p.onReport }] : []),
+  ];
+  const lead = leadUpView(record.leadUp, record.reading, p.names);
+  const traceLine = spotTraceLine(record.trace, p.names);
+  const df = p.dayFlow?.view ?? null;
+  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
+                       borderColor: palette.line, borderRadius: palette.r.box, padding: 12 };
+  // the stars and drops as the edit has them while editing (the page's own are the saved ones)
+  const stars = p.edit ? starsOf(p.edit.rating) : vm.stars;
+  const clarity = p.edit ? clarityOf(p.edit.clarity) : vm.clarity;
+  const title = p.edit ? visitTitle(p.edit.visitedAt, now()) : vm.title;
+  return (
+    <PageFrame palette={palette} back={{ text: p.back, onPress: p.onBack }} editing={editing}
+               onEdit={p.onEdit} editLabel={W.visit.editVisit} onCancel={leaveEdit}
+               onMore={rows.length ? () => setMenu(true) : undefined} moreLabel={W.moreVisit}
+               error={p.error} onSave={p.onSave} saveLabel={W.visit.saveChanges} bars={Object.values(BARS)}
+               ask={shown && (
+                 <Confirm palette={palette} kind={shown} onCancel={keep}
+                          onConfirm={() => { setConfirm(null); if (shown === "visit") p.onRemove?.(); else p.onDiscard(); }}
+                          onSaveInstead={shown === "discard" ? p.onSave : undefined} />
+               )}
+               overlay={menu ? <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} /> : null}>
+      <View style={{ gap: 4 }}>
+        <Text accessibilityRole="header" testID="visit-title" style={{ ...TYPE.title, color: palette.ink }}>{title}</Text>
+        <Text testID="visit-subtitle" style={{ ...TYPE.small, color: palette.sub }}>{vm.subtitle}</Text>
+      </View>
+
+      {p.edit && p.onDay && (
+        <View testID="visit-edit-day" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, color: palette.faint, flex: 1 }}>{W.visit.editDay.toUpperCase()}</Text>
+          <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => p.onDay!(-1)} accessibilityRole="button" accessibilityLabel={W.visit.earlierDay}
+                     testID="visit-day-earlier" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="back" colour={palette.accent} size={22} />
+          </Pressable>
+          <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => p.onDay!(1)} accessibilityRole="button" accessibilityLabel={W.visit.laterDay}
+                     testID="visit-day-later" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="next" colour={palette.accent} size={22} />
+          </Pressable>
+        </View>
+      )}
+
+      <View style={{ flexDirection: "row", gap: 28, flexWrap: "wrap" }}>
+        <Block palette={palette} title={W.visit.day}>
+          <Stars vm={stars} palette={palette} size={20} testID="visit-stars" onPress={editing ? p.onRating : undefined} />
+        </Block>
+        <Block palette={palette} title={W.visit.clarity}>
+          <Drops vm={clarity} palette={palette} size={16} testID="visit-drops" onPress={editing ? p.onClarity : undefined} />
+          {clarity.word ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{clarity.word}</Text> : null}
+        </Block>
+      </View>
+
+      {!editing && p.onRefresh && needsRefresh(record) && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: palette.r.box, backgroundColor: palette.tint }}>
+          <Text style={{ ...TYPE.small, flex: 1, color: palette.sub }}>{refreshReason(record)}</Text>
+          <Button palette={palette} kind="small" label={SPOT_WORDS.refresh} a11yLabel={SPOT_WORDS.refreshSpot} onPress={p.onRefresh} busy={p.refreshing} />
+        </View>
+      )}
+
+      {!editing && vm.stale && (
+        <View testID="visit-stale" accessibilityRole="alert" style={{ gap: 10, padding: 14, borderRadius: palette.r.box, backgroundColor: palette.tint }}>
+          <Text style={{ ...TYPE.small, color: palette.ink }}>{vm.stale}</Text>
+          {p.onReread && <Button palette={palette} kind="small" label={W.visit.readAgain} onPress={p.onReread} />}
+        </View>
+      )}
+      {!editing && !vm.stale && <VisitSummaryCard summary={vm.summary} palette={palette} theme={p.theme} />}
+
+      <Block palette={palette} title={W.visit.notes}>
+        {editing && p.onNotes ? (
+          <TextInput value={p.edit!.notes} onChangeText={p.onNotes} multiline inputAccessoryViewID={BARS.notes} placeholder={W.visit.notesHint}
+                     placeholderTextColor={palette.faint} accessibilityLabel={W.visit.notes} style={inputStyle} />
+        ) : vm.notes.trim() !== "" ? (
+          <Text selectable testID="visit-notes" style={{ ...TYPE.body, color: palette.ink }}>{vm.notes}</Text>
+        ) : (
+          <Text style={{ ...TYPE.small, color: palette.faint }}>{W.visit.noNotes}</Text>
+        )}
+      </Block>
+
+      {(photos.length > 0 || (pe && pe.sources.length > 0)) && (
+        <SpotPhotos photos={photos} uris={uris} pe={pe} palette={palette} />
+      )}
+
+      {!editing && (
+        <Block palette={palette} title={W.visit.tableHead}>
+          <VisitTableView table={vm.table} palette={palette} />
+        </Block>
+      )}
+
+      {/* THE TWO FOLDS ARE LAST, ALWAYS (owner 2026-11-29) */}
+      {!editing && (
+        <>
+          <Fold palette={palette} title={W.visit.foldGauges} testID="visit-fold-gauges">
+            <WaterRecord spot={record} palette={palette} names={p.names} />
+          </Fold>
+          <Fold palette={palette} title={W.visit.foldSource} testID="visit-fold-source">
+            {traceLine && <Text selectable testID="spot-trace" style={{ ...TYPE.small, color: palette.sub }}>{traceLine}</Text>}
+            {df && <DayFlowBlock df={df} onAsk={p.dayFlow?.onAsk} palette={palette} />}
+            {record.weather?.at ? <Meta palette={palette} at={record.weather.at} backfilled={record.weather.backfilled} /> : null}
+            {lead && (
+              <Block palette={palette} title={lead.heading}>
+                <LeadUpStrip view={lead} palette={palette} />
+              </Block>
+            )}
+          </Fold>
+        </>
+      )}
+    </PageFrame>
+  );
+}

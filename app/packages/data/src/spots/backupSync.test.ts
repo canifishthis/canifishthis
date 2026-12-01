@@ -57,6 +57,10 @@ describe("spotPhotos", () => {
     expect(spotPhotos([s])).toEqual([
       { ref: "photos/a-1.jpg", at: 10, bytes: 0 }, { ref: "photos/a-2.jpg", at: 30, bytes: 0 }]);
   });
+
+  it("(T1317 E) a spot with no visit holds no photo", () => {
+    expect(spotPhotos([{ ...spot("a", 10, ["photos/a-1.jpg"]), visits: [] }])).toEqual([]);
+  });
 });
 
 describe("syncBackupSetWith (T732)", () => {

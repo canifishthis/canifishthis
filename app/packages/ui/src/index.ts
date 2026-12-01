@@ -36,6 +36,8 @@ export * from "./photoZoom";
 export * from "./leadUp";
 export * from "./likeVisit";
 export * from "./visits";
+export * from "./visitPage";
+export * from "./spotShare";
 export * from "./dayFlow";
 export * from "./route";
 export * from "./openWater";

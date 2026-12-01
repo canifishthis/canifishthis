@@ -251,6 +251,9 @@ export const MENU_WORDS = {
       quantity: (q: string) => `Quantity: ${q}`,
       span: (s: string) => `Chart span: ${s}`,
       feed: (f: string) => `Gauge feed: ${f}`,
+      /** (T1197) a saved spot's page; its id is said as the "water" line's text, so no key the report endpoint refuses is added */
+      spot: "spot",
+      spotId: (id: string) => `Spot ${id}`,
       /** the screens a water's views name (the Regulations one is `regs`) */
       conditions: "water · conditions",
       map: "water · map",

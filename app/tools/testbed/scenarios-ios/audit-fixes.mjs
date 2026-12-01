@@ -6,10 +6,10 @@
 //   arrow   a water's "B.C. Synopsis p.N ↗": the arrow is plain text (U+FE0E in the label; the crop is thin strokes in the
 //           link's colour, not a filled blue emoji tile). Also looks for a ⚠ title and "↩ Release" on the page.
 //   G7      location permission reset, the prompt raised (the My location button), its text read off the screen.
-//   G6      the prompt denied: the Spots tab's refusal line and the map's My-location line each carry "Open Settings";
+//   G6      the prompt denied: the add page's refusal line (step 1) and the map's My-location line each carry "Open Settings";
 //           one is tapped and the Settings app must come to the front.
-//   G5      in that Settings page: While Using the App + Precise Location off; "At my location" in the Spots tab: the
-//           capture says the fix is rough. (The simulator may still hand out an exact fix: said, then.)
+//   G5      in that Settings page: While Using the App + Precise Location off; "At my location" on the add page (T1315):
+//           step 2 says the fix is rough. (The simulator may still hand out an exact fix: said, then.)
 //   G8      a spot with a parking pin (seeded into the app's spots file: the UI path needs a captured reading), Directions:
 //           which app comes to the front.
 //   G9      a link the phone cannot open (More > Contact > Email): the toast, if the open is refused (Mail may take it).
@@ -182,11 +182,15 @@ export const auditFixes = {
       if (!/centre the map on where you are and to pin a spot where you are standing/.test(said)) throw new Error(`the purpose line is not the new one: ${said}`);
       return said;
     });
-    await ctx.step('G6: the prompt denied; the Spots tab says so, with "Open Settings"', async () => {
+    // (T1315) the Spots list no longer offers "At my location": the add page's step 1 does (Add, `spots-add`), and says
+    // there why it is not offered, with "Open Settings" under the line
+    await ctx.step('G6: the prompt denied; the add page\'s step 1 says so, with "Open Settings"', async () => {
       ctx.flow('ios-alert', { BUTTON: 'Don.t Allow' });
       await d.sleep(2000);
       await appUp(ctx, { launch: false, alerts: 'Deny' });
       ctx.flow('tab', { TAB: 'Spots' });
+      await d.sleep(2500);
+      ctx.flow('tap-id', { ID: 'spots-add' });
       await d.sleep(2500);
       const w = d.screenText();
       shotTo(ctx, 'g6-spots');
@@ -194,6 +198,8 @@ export const auditFixes = {
       const btn = w.find((x) => OPEN_SETTINGS.test(x));
       if (!line) throw new Error(`no refusal line (saw: ${w.slice(0, 14).join(' | ').slice(0, 300)})`);
       if (!btn) throw new Error(`the refusal line has no "Open Settings" (saw: ${w.slice(0, 14).join(' | ').slice(0, 300)})`);
+      ctx.flow('tap-id', { ID: 'add-back' });       // the add page's Cancel: back to the Spots list and its tab bar
+      await d.sleep(1500);
       return `${JSON.stringify(line)} + button "${btn}"`;
     });
     await ctx.step('G6: the map\'s My location line (denied) has "Open Settings" too', async () => {

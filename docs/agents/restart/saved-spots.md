@@ -1,31 +1,36 @@
 # Restart: the saved-spot chat (0.11.0: T1317, T1315, T1334, T1197, T1115)
 
 Lead on Opus; lanes on disjoint files (at most 3-4), Sonnet for UI, Opus for anything that changes the stored spot,
-with a read-only Opus review before such a merge. The design and the owner's picks are the tickets' `## Owner` blocks
+with an independent review before every merge. The design and the owner's picks are the tickets' `## Owner` blocks
 and pictures (`T1317-shots/`, `T1315-shots/`, `T1334-shots/`, `T976-shots/`). Not in scope: T1095 (the catch log).
 
 ## State
-- Step 1 merged: #479 the pick step lights the whole water (`@app/ui` `pickedWater`, reuse it on the add flow's map
-  pick); in dark a picked or tapped water gets the highlight ring (owner: ring everywhere). #480 the stored shape.
-- The stored spot (`app/packages/data/src/spots/model.ts`): place, water, title, `about`, `parking`, `folder`, `visits`
-  (every visit, oldest first). A visit: its frozen record, notes, photos, `rating`, `clarity` (core `CLARITY`, the
-  owner's angler words). Read a visit through `VisitSpot` (`visitSpot` / `withVisit` in `visits.ts`).
-- Conversion (`migrate.ts` `convertSpots`): `spots.spots` is only read; `spots-v2.spots` + the marker
-  `spots-v2.converted`. Unknown keys ride in `kept` / `visitKept` (keep them in `SPOT_FACTS` / `VISIT_FIELDS`).
-  `put` / `patch` refuse a spot the reader would refuse: a new form must build a whole spot (`about`, `folder`, a
-  non-empty `visits`).
-- Folders (`spots/folders.ts`): `Folder {id, name}`, create / rename / `deleteFolderSaved` (spots first) / `moveSpot`
-  / `folderOf` (an unknown id reads as "Not in a folder"); `openFolders` is a native/web pair, not yet exported from
-  `index.ts` (knip): the list lane exports what it uses.
-- Backup: `backupRecords.ts` RECORDS and `apps/mobile/plugins/with-backup-rules.js` (an include list) hold the new
-  file, its .bak, the marker, `folders.json`, and the old file for one release (T1338 drops it).
+- Step 1 merged: #479 (pick lights the whole water), #480 (the stored spot + visits, conversion, folders store).
+- Steps 2 and 4 built, each independently reviewed, every finding fixed; three local branches, worktrees under
+  `~/dev/personal/wt-spots-*` (never the scratchpad: a reboot wipes /private/tmp). Merge in this order:
+  1. `feat/T1317-visit-readings` (wt-spots-readings): hourly rain/wind/flow (flow only inside the feed's 72 h),
+     daily cloud/pressure, empty hours kept for a refresh to fill (`spotWantsRefresh`, App.tsx), `visitReadings`.
+  2. `feat/T1315-add-flow` (wt-spots-add): Add is its own page in three steps; Enter coordinates; a point must pick
+     its water before step 2; saved spots nearest first; `LOCATION_WHILE_OPEN` on every location line + the iOS ask;
+     `rail.addVisit(id)` (step 3 for that spot, back returns to the spot page).
+  3. `feat/T1317-spot-pages` (wt-spots-pages): SpotPage + VisitPage (a back layer in SpotHost), core `visitTable`
+     fed by `visitReadings`, the LegendRamp summary, ⋯ Move / Share / Report (spot id only) / Delete; it already
+     MERGES 1 and 2 and holds the join-up (Shell wiring, SpotCapture / SpotScreen / useAddVisit deleted) and
+     "Skip: spot only" (a spot may have no visit; `Spot.gauge` keeps its water for later visits; Opus-reviewed).
+     Never ship main between #480 and this branch: main's reader sets aside a spots file holding `visits: []`.
+- Each needs `scripts/before_pr.sh --title …` PASS (heavy: queue behind other chats' gates, never 3 heavy jobs),
+  then PR + auto-merge. Branch 3's PR shows 1 and 2's commits until they land; merge `origin/main` in after each.
 
 ## Left (order)
-2. Two lanes: the add flow (T1315 B, three steps, Enter coordinates, the location wording) and the spot + visit pages
-   (SpotScreen split, SpotHost, "Add a visit" enters the add flow at step 3).
-3. Folders on the Spots list (after the add flow; both change the list header).
-4. More readings for the one table (weather.ts hourly rain/wind, leadup.ts daily cloud/pressure, hourly flow inside
-   the live feed's window); it changes the stored visit: Opus + review.
-5. One APK, the T603 test bed, every phone check; add: install 0.10.0 on the emulator, make spots (3 visits, parking,
-   photos, a backdated visit), install 0.11.0 over it, check each spot, visit and photo.
+1. The three PRs above.
+2. Folders on the Spots list (T1334, picture `T1334-shots/list-A.png`): folder rows on top, a folder page with ⋯
+   Rename / Move spots in / Delete (its spots go to "Not in a folder").
+3. Step 5: one APK, the T603 test bed (its scenarios still walk the old 4-step capture: rewrite them), every phone
+   check (Android + iPhone, light/dark, largest text; location refused / While Using / offline; coordinates in both
+   formats; 1, 3, 20 visits; folders after a restart and a backup restore; T674, T310, T836, T970, T976, T723).
+   The upgrade: Play's universal APK of 0.10.0 (versionCode 46) comes from the androidpublisher `generatedApks`
+   API with the service account in `~/.canifishthis`; the 0.11.0 installed over it must also be Play-signed (upload
+   the AAB to Internal, download its universal APK). Make spots in 0.10.0 (3 visits, parking, photos, backdated).
+- Owner looks still owed (pictures first, then a question): the "next few days" row draws the forecast-row tiles by
+  likeness only (no weather icon / temperature as in page-A.png); "Flow that day" sits in the source fold.
 Worktrees need `.venv` linked to the main checkout's (a parity test calls it) and `pnpm -C app install`.

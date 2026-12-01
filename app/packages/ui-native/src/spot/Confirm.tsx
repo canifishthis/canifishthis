@@ -2,7 +2,7 @@
 import { View } from "react-native";
 import { Text } from "../Text";
 import { DRAFT_WORDS } from "@app/data/spots";
-import { SPOT_CONFIRM_WORDS, VISIT_CONFIRM_WORDS } from "@app/core";
+import { ADD_SPOT_WORDS, SPOT_CONFIRM_WORDS, VISIT_CONFIRM_WORDS } from "@app/core";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { Button } from "../Button";
@@ -12,8 +12,8 @@ import { Button } from "../Button";
  * put in (SpotCapture — a back or Cancel), in `DRAFT_WORDS`.
  */
 export function Confirm({ palette, kind, onCancel, onConfirm, onSaveInstead }: {
-  /** (T294) `visit`: remove one visit from a spot that has others */
-  palette: Palette; kind: "delete" | "discard" | "draft" | "visit";
+  /** (T294) `visit`: remove one visit (T1317 E: the last one too, the spot stays). `skip`: "Skip: spot only" with a visit typed in */
+  palette: Palette; kind: "delete" | "discard" | "draft" | "visit" | "skip";
   onCancel: () => void; onConfirm: () => void; onSaveInstead?: () => void;
 }) {
   if (kind === "draft")
@@ -30,7 +30,8 @@ export function Confirm({ palette, kind, onCancel, onConfirm, onSaveInstead }: {
       </View>
     );
   const del = kind === "delete" || kind === "visit";
-  const w = kind === "visit" ? VISIT_CONFIRM_WORDS : del ? SPOT_CONFIRM_WORDS.delete : SPOT_CONFIRM_WORDS.discard;
+  const w = kind === "visit" ? VISIT_CONFIRM_WORDS : kind === "skip" ? ADD_SPOT_WORDS.skipAsk
+    : del ? SPOT_CONFIRM_WORDS.delete : SPOT_CONFIRM_WORDS.discard;
   return (
     <View accessibilityLabel={w.label}
           style={{ marginHorizontal: 18, marginBottom: 8, padding: 16, borderRadius: palette.r.box,

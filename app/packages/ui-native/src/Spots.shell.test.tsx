@@ -146,9 +146,9 @@ describe("Spots on and off, from the Layers sheet", () => {
 
 /** What is on screen: the spot screen (its title and its ‹'s words), or the map (the selected spot, the map's marker). */
 function where(): string {
-  if (screen.queryByTestId("spot-when")) {
-    const title = screen.getAllByText(/^(Tamihi run|Vedder River)$/).filter((e) => e.dataset.testid !== "spot-name");
-    return `spot ${title.map((e) => e.textContent).join(",")} | ‹ ${screen.getByRole("button", { name: "Back" }).textContent}`;
+  // (T1317) the spot page's title
+  if (screen.queryByTestId("spot-title")) {
+    return `spot ${screen.getByTestId("spot-title").textContent} | ‹ ${screen.getByRole("button", { name: "Back" }).textContent}`;
   }
   if (screen.queryByTestId("water-map-where")) return `water map | ${screen.getByTestId("map-selected").textContent}`;
   return `map | ${screen.getByTestId("map-selected").textContent}`;

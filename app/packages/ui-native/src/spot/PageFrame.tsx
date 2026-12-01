@@ -1,0 +1,92 @@
+/**
+ * (T1317) THE FRAME OF A SPOT'S PAGE AND OF A VISIT'S PAGE: the header (back or Cancel on the left; Edit and ⋯ on the right), an
+ * error line, a question to answer (delete, discard), the page's scroll and, while editing, the Save row. One frame for both
+ * pages, so their edit behaves the same: the iPhone's Save bar rides above the keyboard of every text field (T723, `KeyboardBar`),
+ * Android's page is padded by the keyboard (T819), a drag puts the keyboard away.
+ *
+ * A text field names ONE bar by `inputAccessoryViewID` (React Native hands an InputAccessoryView to the FIRST field that names
+ * it): the page gives each of its fields an id from `bars` and the frame draws a bar per id.
+ */
+import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, View, useWindowDimensions } from "react-native";
+import { Selectable } from "../Text";
+import { ErrorState } from "../ErrorState";
+import { Button } from "../Button";
+import { KeyboardBar } from "../KeyboardBar";
+import { WIDE_PANEL } from "../DonorPanel";
+import type { Palette } from "../theme";
+import { SPOT_WORDS as W } from "@app/core";
+import { Link } from "./parts";
+import { Icon } from "../icons";
+import { Pressable } from "../Pressable";
+import { hitProps } from "../regs/hit";
+
+const MEASURE = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
+
+export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave,
+                            saveLabel, bars, overlay }: {
+  palette: Palette;
+  /** the ‹ link: its words and press; null: none */
+  back: { text: string; onPress: () => void } | null;
+  editing: boolean;
+  onEdit?: () => void; editLabel: string;
+  /** Cancel while editing (the page asks first when something changed) */
+  onCancel: () => void;
+  onMore?: () => void; moreLabel: string;
+  error: string | null;
+  /** a question the reader must answer (the page's `Confirm`) */
+  ask: ReactNode;
+  children: ReactNode;
+  /** editing only: Save */
+  onSave?: () => void; saveLabel: string;
+  /** the ids the page's text fields name (`inputAccessoryViewID`), each answered by a bar carrying Save */
+  bars: readonly string[];
+  /** drawn over the whole page (the ⋯ menu, the folder picker) */
+  overlay?: ReactNode;
+}) {
+  const wide = useWindowDimensions().width >= WIDE_PANEL;
+  const measure = wide ? { ...MEASURE, maxWidth: 1120 } : MEASURE;
+  return (
+    <Selectable>
+      <KeyboardAvoidingView behavior={Platform.select({ android: "padding" as const, default: undefined })}
+                            style={{ flex: 1, backgroundColor: palette.card }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+                       paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6, ...measure }}>
+          {editing ? (
+            <Link palette={palette} label={W.cancelEditing} text={W.cancel} onPress={onCancel} />
+          ) : back ? (
+            <Link palette={palette} label={W.back} icon="back" text={back.text} onPress={back.onPress} />
+          ) : <View />}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            {!editing && onEdit && <Link palette={palette} label={editLabel} text={W.edit} onPress={onEdit} />}
+            {!editing && onMore && (
+              <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onMore} accessibilityRole="button" accessibilityLabel={moreLabel}
+                         testID="page-more" style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}>
+                <Icon name="more" colour={palette.accent} size={22} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+        {error ? <ErrorState palette={palette} message={error} style={{ paddingHorizontal: 18 }} /> : null}
+        {ask}
+        {/* (T723) the focused field kept above the keyboard (iOS; Android resizes its window), a tap on a button with the keyboard
+            up acts at once, a drag of the page puts the keyboard away. NOT "interactive" (L6 2026-11-20: a hang on the iPhone) */}
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+                    contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 22, paddingBottom: 40, ...measure }}>
+          {children}
+        </ScrollView>
+        {editing && onSave && (
+          <View style={{ flexDirection: "row", gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: palette.line }}>
+            <View style={{ flex: 1 }}><Button palette={palette} label={saveLabel} onPress={onSave} testID="page-save" /></View>
+          </View>
+        )}
+        {editing && onSave && bars.map((id) => (
+          <KeyboardBar key={id} id={id} palette={palette}>
+            <Button palette={palette} testID={`${id}-save`} label={saveLabel} onPress={onSave} />
+          </KeyboardBar>
+        ))}
+        {overlay}
+      </KeyboardAvoidingView>
+    </Selectable>
+  );
+}

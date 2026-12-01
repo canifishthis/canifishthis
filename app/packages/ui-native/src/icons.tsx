@@ -30,7 +30,9 @@ export type IconName =
   // (T982) the photo buttons: the library and the camera
   | "image" | "camera"
   // (T1284) the Change cell's one symbol: Lucide's trending-up-down
-  | "change";
+  | "change"
+  // (T1317) the water's clarity, one drop per step of the rating (lit: `fill`ed)
+  | "droplet";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -61,6 +63,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   sunrise: "sunrise", sunset: "sunset",
   image: "image", camera: "camera",
   change: "trending-up-down",
+  droplet: "droplet",
 };
 
 /** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
@@ -202,11 +205,15 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   ],
   // (T1284) Lucide's trending-up-down: the Change cell's symbol (a line that rises and falls)
   change: [{ path: "M14.828 14.828 21 21" }, { path: "M21 16v5h-5" }, { path: "m21 3-9 9-4-4-6 6" }, { path: "M21 8V3h-5" }],
+  // (T1317) Lucide's droplet: the clarity rating's drop
+  droplet: [{ path: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */
-export function Icon({ name, colour, size = 24 }: { name: IconName; colour: string; size?: number }) {
-  const line = { stroke: colour, strokeWidth: ICON_STROKE, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
+export function Icon({ name, colour, size = 24, fill }: { name: IconName; colour: string; size?: number;
+  /** (T1317) a lit drop: the shapes are filled in this colour (default: unfilled, as every icon is) */
+  fill?: string }) {
+  const line = { stroke: colour, strokeWidth: ICON_STROKE, strokeLinecap: "round", strokeLinejoin: "round", fill: fill ?? "none" } as const;
   return (
     <View testID={`icon-${name}`} aria-hidden importantForAccessibility="no-hide-descendants"
           style={{ width: size, height: size }}>

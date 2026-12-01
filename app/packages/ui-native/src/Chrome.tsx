@@ -336,6 +336,8 @@ export function LegendRamp({ palette, stops, title, low, high, marks, mid, band 
 
   return (
     <View testID="legend-ramp" style={{ width: "100%", maxWidth: LEGEND_RAMP_MAX, alignSelf: "center" }}>
+      {/* (T1317) an empty title with no count draws no row: a visit's summary card carries the flow's own heading above the bar */}
+      {(title !== "" || count !== null) && (
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12,
                      marginBottom: 2 }}>
         <Text numberOfLines={1} style={{ ...TYPE.bodyStrong, fontSize: 12.5, lineHeight: 17, color: palette.ink,
@@ -344,6 +346,7 @@ export function LegendRamp({ palette, stops, title, low, high, marks, mid, band 
           <Text testID="legend-count" style={{ ...word, fontSize: 12, lineHeight: 17 }}>{count}</Text>
         )}
       </View>
+      )}
       {/* (T427) LOW and HIGH flank the bar on its own row; the bracket under the middle half carries "Normal" in it */}
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: LABEL_GAP }}>
         <Text {...LABEL_PROPS} style={{ ...word, width: ends, textAlign: "right" }}>{low}</Text>

@@ -7,12 +7,15 @@
 //   T821  a left-edge back swipe over a menu page (About) and the Layers sheet, screen-recorded; frames after the
 //         finger lets go are cut out (ffmpeg) so a flash of the page back at its place shows as a picture
 // Pictures to `--out` (the run's folder): T81x-*.png. Verdicts are the shots; the steps say what they measured.
+// (T1315/T1317) Walks the new pages: "When were you there?" is the add page's step 3 (This visit); the saved visit's
+// weather is its page's summary card (the four tiles, `visit-summary`), not the old page's WEATHER block; the photo is
+// added by editing the VISIT (photos are a visit's) and enlarged from that page.
 //
 //   node app/tools/testbed/run-ios.mjs build36 --out <dir>
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { TABS, home, menuPage } from './keyboard.mjs';
+import { TABS, addAtMineIos, home, menuPage } from './keyboard.mjs';
 import { changed, readPng } from '../lib/png.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -37,7 +40,7 @@ export const build36Ios = {
     };
 
     await ctx.step('T814: the first download, the fish', async () => {
-      d.geo(-121.987, 49.0535);   // Cultus Lake (keyboard.mjs LAKE): the capture picks a water
+      d.geo(-121.987, 49.0535);   // Cultus Lake (keyboard.mjs LAKE): the add page picks a water
       d.launch();
       for (let i = 0; i < 60 && !installing(d.screenText()); i++) await d.sleep(2000);
       if (!installing(d.screenText())) ctx.skip('no download screen (the release already on the device?)');
@@ -59,47 +62,35 @@ export const build36Ios = {
     });
 
     let saved = false;
-    await ctx.step('T816: "When were you there?" (the hour)', async () => {
+    await ctx.step('T816: "When were you there?" (the hour), step 3 of the add page', async () => {
       d.geo(-121.987, 49.0535);
       await home(ctx);
       ctx.flow('tap-point', { POINT: TABS.spots });
       await d.sleep(1500);
-      ctx.flow('tap-text', { TEXT: 'At my location' });
-      await d.sleep(2500);
-      let picks = 0;
-      for (let i = 0; i < 12; i++) {
-        const w = d.screenText();
-        if (w.includes('When were you there?')) { shot('T816-when'); return 'shot T816-when.png'; }
-        if (w.some((x) => /Allow .* to use your location/.test(x))) ctx.flow('ios-alert', { BUTTON: 'Allow While Using App' });
-        else if (w.some((x) => /^Pick the water$|^Now the exact spot$/.test(x))) {
-          const off = [4, 0, 1, -1, 2, -2][picks++ % 6];
-          ctx.flow('tap-point', { POINT: `50%,${44 + off}%` });
-          await d.sleep(1500);
-          ctx.flow('tap-text', { TEXT: 'Next' });
-        } else if (w.includes('Continue')) ctx.flow('tap-text', { TEXT: 'Continue' });
-        else if (w.includes('Next')) ctx.flow('tap-text', { TEXT: 'Next' });
-        await d.sleep(2500);
-      }
-      throw new Error(`no "When were you there?" (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+      const pinSaid = await addAtMineIos(ctx);
+      ctx.flow('tap-id', { ID: 'add-next' });
+      for (let i = 0; i < 6 && !d.hasId('add-hour'); i++) await d.sleep(1000);
+      // keyed on the hour's own line: the block's heading is drawn upper-cased ("WHEN WERE YOU THERE?", spot/parts.tsx)
+      if (!d.hasId('add-hour')) throw new Error(`no step 3 hour (add-hour) under "When were you there?" (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+      shot('T816-when');
+      return `shot T816-when.png (${pinSaid})`;
     });
-    await ctx.step('T816: the saved spot\'s WEATHER line', async () => {
-      for (let i = 0; i < 8 && !d.screenText().some((x) => /^Save spot$/.test(x)); i++) {
-        ctx.flow('tap-text', { TEXT: 'Next' });
-        await d.sleep(3000);
-      }
-      ctx.flow('scroll-to', { TEXT: 'Save spot' });
-      ctx.flow('tap-text', { TEXT: 'Save spot' });
+    await ctx.step('T816: the saved visit\'s weather (its page\'s summary card)', async () => {
+      ctx.flow('tap-id', { ID: 'add-save' });
       saved = true;
-      await d.sleep(8000);                                   // the weather is read once saved
-      ctx.flow('scroll-to', { TEXT: 'WEATHER' });
+      for (let i = 0; i < 15 && !d.hasId('spot-title'); i++) await d.sleep(1000);   // the water and the weather are read at the save
+      ctx.flow('scroll-to', { TEXT: 'Open this visit: .*' });
+      ctx.flow('tap-text', { TEXT: 'Open this visit: .*' });
+      await d.sleep(2000);
+      ctx.flow('scroll-to-id', { ID: 'visit-tiles' });
       await d.sleep(1500);
       shot('T816-weather');
       return 'shot T816-weather.png';
     });
-    await ctx.step('T815: the spot\'s photo enlarged (the close ✕)', async () => {
+    await ctx.step('T815: the visit\'s photo enlarged (the close ✕)', async () => {
       if (!saved) ctx.skip('no saved spot');
       d.addMedia(path.join(HERE, '..', 'media', 'testbed-photo.jpg'));
-      ctx.flow('tap-text', { TEXT: 'Edit( .*)?' });
+      ctx.flow('tap-text', { TEXT: 'Edit( .*)?' });      // the visit's page: its words "Edit", its label "Edit visit"
       await d.sleep(1500);
       ctx.flow('scroll-to', { TEXT: 'Add from photos' });
       ctx.flow('tap-text', { TEXT: 'Add from photos' });
@@ -174,7 +165,7 @@ export const t814BgIos = {
       return `${name}: ${(share * 100).toFixed(1)} % changed → ${share > 0.01 ? 'MOVING' : 'STILL'}`;
     };
     await ctx.step('first download: the fish, then sent home for 10 s and brought back: the fish (the T814 restart)', async () => {
-      d.geo(-121.987, 49.0535);   // Cultus Lake (keyboard.mjs LAKE): the capture picks a water
+      d.geo(-121.987, 49.0535);   // Cultus Lake (keyboard.mjs LAKE): the add page picks a water
       d.launch();
       for (let i = 0; i < 60 && !installing(d.screenText()); i++) await d.sleep(1000);
       if (!installing(d.screenText())) ctx.skip('no download screen');

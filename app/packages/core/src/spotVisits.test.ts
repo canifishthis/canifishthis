@@ -26,9 +26,6 @@ describe("the rating scale (owner: default 1–5 stars)", () => {
 
   it("names every star to a screen reader", () => {
     expect(VISIT_WORDS.rateLabel(4)).toBe("Rate this visit 4 of 5: Good");
-    expect(VISIT_WORDS.clearLabel(4)).toBe("Rated 4 of 5. Press to clear the rating");
-    expect(VISIT_WORDS.chipLabel("12 Oct", null)).toBe("Visit on 12 Oct, not rated");
-    expect(VISIT_WORDS.chipLabel("12 Oct", 5)).toBe("Visit on 12 Oct, rated 5 of 5");
   });
 });
 

@@ -113,7 +113,6 @@ const SCREENS: Record<string, string | null> = {
   SpotsScreen: null, AddSpot: null, MoreScreen: null, MenuHost: null,
   GlossaryPage: null, SourcesPage: null, AboutPage: null, ReportPage: null,
   SearchSheet: null, TopBar: null, LayersSheet: null, SpotDropSheet: null,
-  SpotScreen: null,
   TabBar: "the bottom bar is drawn under the browse body and under an open spot (two screens, one bar each) — a tab change "
     + "is one action per screen, reduced by the one route",
   DaySheet: "\"Which day?\" is one sheet asked from two screens (the map's calendar button and the regs page's date pill); "

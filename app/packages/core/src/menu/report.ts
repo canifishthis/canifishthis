@@ -158,6 +158,18 @@ export function mapLines(m: ReportMap | null | undefined): string[] {
 }
 
 /** The diagnostics as the reader sees them before sending: one row per switch, its exact lines beneath. Empty rows go. */
+/**
+ * (T1197) A REPORT ASKED FROM A SPOT'S PAGE carries the spot's id and never its place: the "Map view" row says where the map
+ * LOOKED, and a map opened on a spot looks at it, so that row is never part of such a report (what the reader sees listed, and
+ * what is sent, agree). `spotReportWhere` is the one place that names the screen.
+ */
+export const spotAsked = (d: Pick<Diagnostics, "where">): boolean => d.where.screen === MENU_WORDS.report.where.spot;
+
+/** Where a report asked from a saved spot's page was asked from: the screen and the spot's id (a durable random id, no coordinates). */
+export function spotReportWhere(spotId: string): ReportWhere {
+  return { screen: MENU_WORDS.report.where.spot, place: MENU_WORDS.report.where.spotId(spotId) };
+}
+
 export function diagnosticRows(d: Diagnostics): DiagnosticRowVM[] {
   const lines: Record<DiagKey, string[]> = {
     app: [d.appBuild, d.env ? MENU_WORDS.report.envLine(d.env) : null].filter((x): x is string => !!x),
@@ -165,7 +177,7 @@ export function diagnosticRows(d: Diagnostics): DiagnosticRowVM[] {
     release: d.release ? [d.release] : [],
     tiles: d.tiles ? [d.tiles] : [],
     where: whereLines(d.where),
-    map: mapLines(d.map),
+    map: spotAsked(d) ? [] : mapLines(d.map),
     install: d.install ? [MENU_WORDS.report.installLine(d.install)] : [],
     errors: [...d.errors],
   };
@@ -282,7 +294,7 @@ export function reportPayload(i: { id: string; created: string; reason: ReportRe
     if (d.appBuild) c.app = cut(d.appBuild);
     if (d.env) c.env = cut(d.env);
   }
-  if (on("map") && d.map) {
+  if (on("map") && d.map && !spotAsked(d)) {
     const m = d.map, s = mapSent(m);
     if (m.layer) c.layer = cut(m.layer);
     if (m.horizon !== null && m.horizon !== undefined) c.horizon = String(m.horizon);

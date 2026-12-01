@@ -1,0 +1,379 @@
+/**
+ * (T1317) THE SPOT PAGE AND A VISIT'S PAGE, mounted, light and dark: the cards newest first at 1, 3 and 20 visits, the menu's rows,
+ * the one table opening on the hours with a blank for what the record does not hold, the flow band that every screen shares, the two
+ * folds last, and the edit's Save above the iPhone keyboard in every text field.
+ */
+import { createElement, forwardRef } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { PixelRatio, Platform } from "react-native";
+import { SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
+import { dayFlowView, likeVisitView, spotPageView, visitPageView } from "@app/ui";
+import type { Spot, Visit } from "@app/data/spots";
+import { NOTHING_FETCHED } from "@app/data/spots";
+import { visitSpot } from "@app/data/spots";
+import { DARK, LIGHT, type Palette } from "../theme";
+
+vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
+const scrollers: { scrollToEnd: ReturnType<typeof vi.fn>; props: Record<string, unknown> }[] = [];
+const fields: Record<string, unknown>[] = [];
+const pageScrolls: Record<string, unknown>[] = [];
+vi.mock("react-native", async (importOriginal) => {
+  const rn = await importOriginal<typeof import("react-native")>();
+  const Scroll = forwardRef<unknown, Record<string, unknown>>(function ScrollView(p, ref) {
+    if (!p.horizontal) pageScrolls.push(p);
+    return createElement(rn.ScrollView as never, { ...p, ref: (n: unknown) => {
+      if (n && p.horizontal) { const s = { scrollToEnd: vi.fn(), props: p }; scrollers.push(s); (n as Record<string, unknown>).scrollToEnd = s.scrollToEnd; }
+      if (typeof ref === "function") ref(n); else if (ref) (ref as { current: unknown }).current = n;
+    } });
+  });
+  const Field = forwardRef<unknown, Record<string, unknown>>(function TextInput(p, ref) {
+    fields.push(p);
+    return createElement(rn.TextInput as never, { ...p, ref });
+  });
+  return { ...rn, ScrollView: Scroll, TextInput: Field };
+});
+const { SpotPage } = await import("./SpotPage");
+const { VisitPage } = await import("./VisitPage");
+
+const OS = Platform.OS;
+const as = (os: string) => { (Platform as { OS: string }).OS = os; };
+afterEach(() => { cleanup(); as(OS); scrollers.length = 0; fields.length = 0; pageScrolls.length = 0; });
+
+const NOW = Date.UTC(2026, 10, 30, 20);
+const visit = (n: number, over: Partial<Visit> = {}): Visit => {
+  const at = Date.UTC(2026, 9, 1 + n, 15);
+  return { id: `v${n}`, visitedAt: at, createdAt: at, notes: `note ${n}`, photos: [], reading: null, weather: null, trace: null, panel: null,
+           rating: null, clarity: null, ...over };
+};
+const spot = (visits: Visit[]): Spot => ({ id: "spot_1", createdAt: 1, updatedAt: 1, lat: 49.1, lon: -121.9, item: null, waterName: "Vedder River",
+  title: "Crossing tailout", about: "Park at the pull-out.", folder: null, visits });
+const THEMES: [string, Palette][] = [["light", LIGHT], ["dark", DARK]];
+
+const spotPage = (s: Spot, palette: Palette, over: Partial<React.ComponentProps<typeof SpotPage>> = {}) => (
+  <SpotPage palette={palette} theme="light" vm={spotPageView(s, "Steelhead", NOW)} about={s.about} untitled={false} like={null}
+            back="Spots" onBack={() => {}} parking={null} share={null} onOpenVisit={() => {}} error={null} edit={null} folderName={null}
+            dirty={false} onDiscard={() => {}} parkingNotice={null} askToDiscard={false} onKeepEditing={() => {}} {...over} />);
+
+describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
+  it.each([1, 3, 20])("holds %i visits as cards, NEWEST FIRST, under the heading and the water line", (n) => {
+    const vs = Array.from({ length: n }, (_, i) => visit(i + 1));
+    render(spotPage(spot(vs), palette, { onAddVisit: () => {} }));
+    const cards = screen.getAllByTestId(/^visit-card-v\d+$/).map((c) => c.dataset.testid);
+    expect(cards).toEqual(vs.map((v) => `visit-card-${v.id}`).reverse());
+    expect(screen.getByText(`VISITS · ${n}`)).toBeTruthy();
+    expect(screen.getByTestId("spot-subtitle").textContent).toBe(W.subtitle("Vedder River", "Steelhead", n));
+    expect(screen.getByTestId("spot-title").textContent).toBe("Crossing tailout");
+    expect(screen.getByText(W.addVisit)).toBeTruthy();
+  });
+
+  it("(T1317 E) a spot with NO visit: \"Visits · 0\", + Add a visit, the line that none is saved, and the next days say they need one", () => {
+    const bare = spot([]);
+    const like = likeVisitView(bare, NOTHING_FETCHED, false, NOW);
+    render(spotPage(bare, palette, { onAddVisit: () => {}, like, onDelete: () => {} }));
+    expect(screen.getByText("VISITS · 0")).toBeTruthy();
+    expect(screen.getByTestId("spot-subtitle").textContent).toBe("Vedder River · Steelhead · 0 visits");
+    expect(screen.getByTestId("spot-visits-none").textContent).toBe("No visit is saved for this spot yet.");
+    expect(screen.getByTestId("visit-add")).toBeTruthy();
+    expect(screen.queryByTestId(/^visit-card-/)).toBeNull();
+    // the forecast row's "none" line, no tile and no made-up day; no "forecast not fetched" line (nothing is fetched)
+    expect(screen.getByTestId("spot-next-days").textContent).toContain(
+      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it.");
+    expect(screen.queryByTestId("like-age")).toBeNull();
+    expect(screen.getByTestId("spot-about").textContent).toBe("Park at the pull-out.");
+    fireEvent.click(screen.getByTestId("page-more"));
+    expect(screen.getByText("It has no visits or photos")).toBeTruthy();
+  });
+
+  it("a press on a card opens that visit; + Add a visit is the add flow's, with no inline path", () => {
+    const open = vi.fn(), add = vi.fn();
+    render(spotPage(spot([visit(1), visit(2)]), palette, { onOpenVisit: open, onAddVisit: add }));
+    fireEvent.click(screen.getByTestId("visit-card-v1"));
+    fireEvent.click(screen.getByTestId("visit-add"));
+    expect([open.mock.calls, add.mock.calls.length]).toEqual([[["v1"]], 1]);
+    cleanup();
+    render(spotPage(spot([visit(1)]), palette));
+    expect(screen.queryByTestId("visit-add")).toBeNull();
+  });
+
+  it("draws a card's day, stars, drops, the flow pill, the notes line and says it whole", () => {
+    const rich = visit(1, { rating: 4, clarity: 3, notes: "Two fish.", reading: { station: "S", discharge: 42, level: null, percentile: 0.1, at: "2026-10-02T08:00" } });
+    render(spotPage(spot([rich]), palette));
+    expect(screen.getByTestId("visit-card-notes-v1").textContent).toBe("Two fish.");
+    expect(screen.getByTestId("visit-card-stars-v1").getAttribute("aria-label")).toBe("Day 4 of 5: Good");
+    expect(screen.getByTestId("visit-card-drops-v1").getAttribute("aria-label")).toBe("Water clarity 3 of 5: Stained");
+  });
+
+  it("the ⋯ menu offers Move to folder, Share this spot, Report a problem (the id only) and Delete spot (with its visits)", () => {
+    render(spotPage(spot([visit(1), visit(2), visit(3)]), palette, {
+      onMove: () => {}, onReport: () => {}, onDelete: () => {}, share: { press: () => {}, said: null, busy: false } }));
+    fireEvent.click(screen.getByTestId("page-more"));
+    const labels = ["move", "share", "report", "delete"].map((k) => screen.getByTestId(`menu-${k}`).getAttribute("aria-label"));
+    expect(labels).toEqual(["Move to folder", "Share this spot", "Report a problem. Sends the spot's id, never its place",
+                            "Delete spot. With its 3 visits and photos"]);
+  });
+
+  it("Report a problem calls the host's report once and closes the menu; Delete asks first", () => {
+    const report = vi.fn(), del = vi.fn();
+    render(spotPage(spot([visit(1)]), palette, { onReport: report, onDelete: del }));
+    fireEvent.click(screen.getByTestId("page-more"));
+    fireEvent.click(screen.getByTestId("menu-report"));
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("page-menu")).toBeNull();
+    fireEvent.click(screen.getByTestId("page-more"));
+    fireEvent.click(screen.getByTestId("menu-delete"));
+    expect(del).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Confirm delete").querySelector("button[aria-label='Delete']")!);
+    expect(del).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe.each(THEMES)("<VisitPage> %s", (_n, palette) => {
+  const AT = Date.UTC(2026, 10, 28, 14, 30);
+  const week = ["2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"];
+  const rich: Visit = { ...visit(1), id: "v3", visitedAt: AT, createdAt: AT, rating: 4, clarity: 3, notes: "Two fish on a pink jig.",
+    reading: { station: "S", discharge: 42, level: null, percentile: 0.2, at: "2026-11-28T08:00" },
+    weather: { tempC: 6, windKph: 8, windDir: null, rain3h: null, pressureHpa: 1012, code: 3, at: "2026-11-28T07:00",
+               window: { before: { at: null, tempC: 4, cloudPct: 70, pressureHpa: 1009, humidityPct: null },
+                         at: { at: null, tempC: 6, cloudPct: 80, pressureHpa: 1012, humidityPct: null },
+                         after: { at: null, tempC: 7, cloudPct: 75, pressureHpa: 1013, humidityPct: null } } },
+    leadUp: { weather: week.map((date, i) => ({ date, maxC: 6 + i, minC: i, precipMm: i, windMaxKph: 10, code: 3 })), station: "S",
+              gauge: week.map((date, i) => ({ date, discharge: 70 - i, level: null, dischargePlace: null, levelPlace: null })) } };
+  const s = spot([visit(1), visit(2), rich]);
+  const page = (over: Partial<React.ComponentProps<typeof VisitPage>> = {}, sp: Spot = s, id = "v3") => (
+    <VisitPage palette={palette} theme="light" vm={visitPageView(sp, id, NOW)} record={visitSpot(sp, id)} back="Crossing tailout" onBack={() => {}}
+               error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} {...over} />);
+
+  it("is titled by its day, counts the visit, and shows the two ratings and the notes", () => {
+    render(page());
+    expect(screen.getByTestId("visit-title").textContent).toBe("Sat 28 Nov, 7:30");
+    expect(screen.getByTestId("visit-subtitle").textContent).toBe("Vedder River · visit 3 of 3");
+    expect(screen.getByTestId("visit-drops").getAttribute("aria-label")).toBe("Water clarity 3 of 5: Stained");
+    expect(screen.getByTestId("visit-notes").textContent).toBe("Two fish on a pink jig.");
+  });
+
+  it("draws the flow on THE APP'S OWN flow band (LegendRamp), with its trend and the four weather tiles", () => {
+    render(page());
+    expect(screen.getByTestId("visit-flow").textContent).toBe("Flow 42 m³/s");
+    expect(screen.getByTestId("visit-summary").querySelector("[data-testid='legend-ramp']")).toBeTruthy();
+    expect(screen.getByTestId("legend-normal").textContent).toBe("normal for late Nov");
+    expect(screen.getByTestId("visit-flow-trend").textContent).toBe("falling");
+    expect(["air", "rain", "pressure", "wind"].map((k) => screen.getByTestId(`visit-tile-${k}`).getAttribute("aria-label"))).toEqual(
+      ["Air 6°, 80% cloud", "Rain over the 3 days before: 15 mm", "Pressure 1012 hPa, rising", "Wind 8 km/h"]);
+  });
+
+  it("with no flow in the record draws no band and says so; the tiles say 'not recorded'", () => {
+    const bare = spot([visit(1)]);
+    render(page({}, bare, "v1"));
+    expect(screen.queryByTestId("legend-ramp")).toBeNull();
+    expect(screen.getByTestId("visit-flow-none").textContent).toBe(W.visit.flowNone);
+    expect(screen.getByTestId("visit-tile-wind").getAttribute("aria-label")).toBe("Wind: not recorded");
+  });
+
+  it("the one table OPENS scrolled to the far right, pins the row names, and leaves a blank where the record holds nothing", () => {
+    render(page());
+    const table = screen.getByTestId("visit-table");
+    // the content is laid out (jsdom has no layout, so the table's own handler is called as the layout would) -> scrolled to the far right
+    const side = scrollers.find((x) => x.props.horizontal)!;
+    act(() => { (side.props.onContentSizeChange as () => void)(); });
+    expect(side.scrollToEnd).toHaveBeenCalledWith({ animated: false });
+    expect(table.textContent).toContain("Flow");
+    expect(screen.getByTestId("visit-cell-flow-at").getAttribute("aria-label")).toBe("Flow, 7:30, the visit: 42 m³/s");
+    expect(screen.getByTestId("visit-cell-rain-at").getAttribute("aria-label")).toBe("Rain, 7:30, the visit: not recorded");
+    expect(screen.getByTestId("visit-cell-cloud-Fri27".replace("Fri27", "2026-11-27")).getAttribute("aria-label")).toBe("Cloud, Fri 27: not recorded");
+    expect(["Flow", "Air", "Rain", "Wind", "Cloud", "Pressure"].every((r) => table.textContent!.includes(r))).toBe(true);
+  });
+
+  it("the two folds are the LAST things on the page, in order, after the table", () => {
+    render(page());
+    const order = ["visit-summary", "visit-table", "visit-fold-gauges", "visit-fold-source"].map((id) => screen.getByTestId(id));
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.getByTestId("visit-fold-source").nextElementSibling).toBeNull();
+  });
+
+  it("edit: stars, clarity and notes are pressed and typed, the day moves, and Save saves", () => {
+    const rating = vi.fn(), clarity = vi.fn(), notes = vi.fn(), day = vi.fn(), save = vi.fn();
+    render(page({ edit: { visitedAt: AT, rating: 4, clarity: 3, notes: "x" }, dirty: true, onRating: rating, onClarity: clarity, onNotes: notes,
+                  onDay: day, onSave: save }));
+    fireEvent.click(screen.getByTestId("visit-stars-5"));
+    fireEvent.click(screen.getByTestId("visit-drops-2"));
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Two fish" } });
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    fireEvent.click(screen.getByTestId("page-save"));
+    expect([rating.mock.calls, clarity.mock.calls, notes.mock.calls, day.mock.calls, save.mock.calls.length])
+      .toEqual([[[5]], [[2]], [["Two fish"]], [[-1]], 1]);
+    expect(screen.getByTestId("visit-stars-4").getAttribute("aria-label")).toBe("Day 4 of 5, Good. Press to clear it");
+    expect(screen.getByTestId("visit-stars-5").getAttribute("aria-label")).toBe("Rate this visit 5 of 5: Great");
+    expect(screen.getByTestId("visit-stars-4").getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("Save rides above the iPhone keyboard (T723) in every text field of the new pages", () => {
+  it("the spot's edit: one bar per field (the name, the description), each Save changes", () => {
+    as("ios");
+    const save = vi.fn();
+    render(spotPage(spot([visit(1)]), LIGHT, { edit: { title: "x", about: "y", parking: null, folder: null }, onSave: save, onTitle: () => {}, onAbout: () => {} }));
+    const named = fields.map((f) => f.inputAccessoryViewID).filter(Boolean);
+    expect(new Set(named).size).toBe(2);
+    for (const id of new Set(named)) expect(screen.getByTestId(`${id}-save`).textContent).toBe(SPOT_WORDS.saveChanges);
+    fireEvent.click(screen.getByTestId(`${named[0]}-save`));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("the visit's edit: the notes field names a bar that saves", () => {
+    as("ios");
+    const save = vi.fn();
+    const s = spot([visit(1)]);
+    render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(s, "v1", NOW)} record={visitSpot(s, "v1")} back="x" onBack={() => {}}
+                      error={null} edit={{ visitedAt: NOW, rating: null, clarity: null, notes: "" }} dirty onDiscard={() => {}} askToDiscard={false}
+                      onKeepEditing={() => {}} onNotes={() => {}} onSave={save} />);
+    const id = fields.map((f) => f.inputAccessoryViewID).find(Boolean) as string;
+    fireEvent.click(screen.getByTestId(`${id}-save`));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("at the largest text size (T1317 review)", () => {
+  it("the table's cells and names grow with the text, and the four tiles go two by two", () => {
+    const AT = Date.UTC(2026, 10, 28, 14, 30);
+    const v: Visit = { ...visit(1), visitedAt: AT, weather: { tempC: 6, windKph: 8, windDir: null, rain3h: null, pressureHpa: 1012, code: 3, at: "2026-11-28T07:00", window: null } };
+    const s = spot([v]);
+    const draw = () => render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(s, "v1", NOW)} record={visitSpot(s, "v1")} back="x" onBack={() => {}}
+                                          error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    const width = () => (screen.getByTestId("visit-cell-air-at").getAttribute("style") ?? "").match(/width: (\d+)px/)?.[1];
+    const wrap = () => screen.getByTestId("visit-tiles").getAttribute("style") ?? "";
+    draw();
+    expect([width(), wrap().includes("flex-wrap: wrap")]).toEqual(["56", false]);
+    cleanup();
+    const spy = vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
+    draw();
+    expect([width(), wrap().includes("flex-wrap: wrap")]).toEqual(["73", true]);
+    spy.mockRestore();
+  });
+});
+
+describe("a visit page asks a quiet refresh for an hour it can now fill (T1317)", () => {
+  const AT = Date.now() - 5 * 3_600_000;
+  const draw = (v: Visit, onRefresh: () => void) => {
+    const s = spot([v]);
+    return render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(s, "v1", NOW)} record={visitSpot(s, "v1")} back="x" onBack={() => {}}
+                             onRefresh={onRefresh} error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+  };
+  it("asks once for an empty flow hour that has passed, with no reason line", () => {
+    const onRefresh = vi.fn();
+    const v: Visit = { ...visit(1), visitedAt: AT, createdAt: AT, flowHours: { station: "08MH001", before: null, at: null, after: null } };
+    const r = draw(v, onRefresh);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    r.rerender(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(spot([v]), "v1", NOW)} record={visitSpot(spot([v]), "v1")} back="x" onBack={() => {}}
+                          onRefresh={onRefresh} error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+  it("does not ask for an old visit (no flowHours, no 0.11.0 window) - MUTATION PIN: that is what keeps a saved-before visit quiet", () => {
+    const onRefresh = vi.fn();
+    draw({ ...visit(1), visitedAt: AT, createdAt: AT }, onRefresh);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("the next few days on a spot page (T1317)", () => {
+  const day = (date: string, top: string, best: boolean, over: Record<string, unknown> = {}) => ({ date, top, sub: "", score: "72%", fraction: 0.72, read: "Similar",
+    basis: null, best, reasons: ["Air temperature: 4° cooler", "Wind: the same"], lead: "Air temperature: 4° cooler",
+    label: `${top}: 72%, similar to your visit.`, why: [], ...over });
+  const LIKE = { mode: "like", best: "Closest to your visit", hint: null, heading: "Like your visit?", intro: "How alike each of the next five days looks.",
+    note: null, visit: { top: "Your visit", sub: "30 Aug", label: "Your visit, 30 Aug." },
+    days: [day("2026-12-01", "Today", false, { score: "61%", fraction: 0.61, basis: "weather only", label: "Today: 61%, different from your visit." }),
+           day("2026-12-02", "Wed", true)], age: "Forecast checked 2h ago." } as never;
+  it("names the best day, opens a day's reasons on a tap and closes them on a second tap", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { like: LIKE }));
+    expect(screen.getByTestId("like-age").textContent).toBe("Forecast checked 2h ago.");
+    const best = screen.getByTestId("spot-forecast-day-1");
+    expect(screen.queryByTestId("spot-day-why")).toBeNull();
+    fireEvent.click(screen.getByTestId("spot-forecast-day-0"));
+    expect(screen.getByTestId("spot-day-why").textContent).toContain("Air temperature: 4° cooler");
+    expect(screen.getByTestId("spot-day-why").textContent).toContain("weather only");
+    fireEvent.click(screen.getByTestId("spot-forecast-day-0"));
+    expect(screen.queryByTestId("spot-day-why")).toBeNull();
+    expect(best.getAttribute("aria-label")).toContain("Wed");
+  });
+  it("says the note, and nothing else, when no day can be compared", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { like: { ...(LIKE as object), days: null, note: "Nothing was recorded to compare with." } as never }));
+    expect(screen.getByTestId("spot-forecast-none").textContent).toBe("Nothing was recorded to compare with.");
+    expect(screen.queryByTestId("spot-forecast-day-0")).toBeNull();
+  });
+});
+
+describe("Share on a spot page (T1317)", () => {
+  it("with no share port the button says so when pressed, not nothing", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { share: null }));
+    expect(screen.queryByTestId("spot-share-said")).toBeNull();
+    fireEvent.click(screen.getByTestId("spot-share"));
+    expect(screen.getByTestId("spot-share-said").textContent).toBe(W.shareUnavailable);
+  });
+  it("with a port, the press goes to the port and the unavailable line never shows", () => {
+    const press = vi.fn();
+    render(spotPage(spot([visit(1)]), LIGHT, { share: { press, said: null, busy: false } }));
+    fireEvent.click(screen.getByTestId("spot-share"));
+    expect([press.mock.calls.length, screen.queryByTestId("spot-share-said")]).toEqual([1, null]);
+  });
+});
+
+describe("Flow that day on a visit page (T1317)", () => {
+  const VISIT_AT = new Date(2024, 7, 15, 9, 20).getTime(), SAVED = new Date(2026, 9, 23, 11).getTime();
+  const base: Partial<Visit> = { visitedAt: VISIT_AT, createdAt: SAVED,
+    reading: { station: "08MH001", discharge: 11.2, level: 1.38, percentile: 0.05, at: new Date(2026, 9, 23, 10, 20).toISOString() } };
+  const draw = (v: Partial<Visit>, phase: "idle" | "offline", onAsk: (() => void) | null) => {
+    const sp = spot([{ ...visit(1), ...base, ...v }]);
+    const out = render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(sp, "v1", NOW)} record={visitSpot(sp, "v1")} back="x" onBack={() => {}}
+                             dayFlow={{ view: dayFlowView(visitSpot(sp, "v1"), phase), onAsk }}
+                             error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    fireEvent.click(screen.getByTestId("visit-fold-source-toggle"));      // the block sits in the "Where the flow comes from" fold
+    return out;
+  };
+  it("a backdated visit offers the action by its label, and a press asks", () => {
+    const onAsk = vi.fn();
+    draw({}, "idle", onAsk);
+    fireEvent.click(screen.getByLabelText("Get the flow for that day"));
+    expect(onAsk).toHaveBeenCalledTimes(1);
+  });
+  it("offline is said under the action, which stays", () => {
+    draw({}, "offline", () => {});
+    expect(screen.getByTestId("day-flow-status").textContent).toBeTruthy();
+    expect(screen.getByLabelText("Get the flow for that day")).toBeTruthy();
+  });
+  it("filled: the day's flow is said and there is no action; a reading that is the day's own shows no block", () => {
+    draw({ dayFlow: { state: "filled", station: "08MH001", date: "2024-08-15", discharge: 19.6, percentile: 0.244, place: 0.244, source: "hydat", filledAt: SAVED } as never },
+         "idle", () => {});
+    expect(screen.getByTestId("day-flow-line").textContent).toContain("19.6");
+    expect(screen.queryByLabelText("Get the flow for that day")).toBeNull();
+    cleanup();
+    draw({ visitedAt: SAVED - 3_600_000 }, "idle", () => {});
+    expect(screen.queryByTestId("day-flow-line")).toBeNull();
+    expect(screen.queryByLabelText("Get the flow for that day")).toBeNull();
+  });
+});
+
+describe("the pages' keyboard handling (T723, T1317)", () => {
+  it("both pages scroll with the keyboard put away on a drag, and a tap with it up acts at once; never interactive", () => {
+    render(spotPage(spot([visit(1)]), LIGHT));
+    const spotScroll = pageScrolls.at(-1)!;
+    cleanup(); pageScrolls.length = 0;
+    const sp = spot([visit(1)]);
+    render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(sp, "v1", NOW)} record={visitSpot(sp, "v1")} back="x" onBack={() => {}}
+                      error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    for (const p of [spotScroll, pageScrolls.at(-1)!])
+      expect([p.keyboardDismissMode, p.keyboardShouldPersistTaps, p.automaticallyAdjustKeyboardInsets]).toEqual(["on-drag", "handled", true]);
+  });
+});
+
+describe("the visible refresh on a visit page (T1317)", () => {
+  it("a visit with no weather says why and offers Refresh, which asks the host; one with all it can have offers none", () => {
+    const onRefresh = vi.fn();
+    const sp = spot([visit(1)]);
+    render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(sp, "v1", NOW)} record={visitSpot(sp, "v1")} back="x" onBack={() => {}}
+                      onRefresh={onRefresh} error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    fireEvent.click(screen.getByLabelText(SPOT_WORDS.refreshSpot));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+});

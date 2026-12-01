@@ -57,6 +57,8 @@ export const ADD_SPOT_WORDS = {
 
   // 2 The spot
   moveThePin: "Move the pin",
+  /** step 2's parking block heading (the spot page says just "Parking") */
+  parkingTitle: "Where you park (optional)",
   unnamedWater: "Water not picked",
   name: "Name",
   nameHint: "Name this spot",
@@ -84,7 +86,20 @@ export const ADD_SPOT_WORDS = {
   notesHint: "What you caught, what worked, what the water was doing",
   save: "Save spot and visit",
   saveVisit: "Save visit",
+  /** (T1317 E) beside the save on a new spot: the spot alone, with no visit */
+  skip: "Skip: spot only",
+  skipLabel: "Skip this visit and save the spot only",
+  /** asked when step 3 holds a day, stars, clarity, notes or photos: they are the visit's, and a skip does not save them */
+  skipAsk: {
+    label: "Save the spot without this visit?",
+    title: "Save the spot without this visit?",
+    detail: "The day, stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.",
+    keep: "Keep the visit",
+    go: "Save spot only",
+  },
   reading: "Reading the water",
+  /** a save with no place set (the steps never allow it): said, never a button that does nothing */
+  noPoint: "This spot has no place yet, so it was not saved. Go back to step 1 and say where it is.",
   /** a visit asked for a spot that is gone (deleted while this page was open) */
   spotGone: "That spot is no longer saved, so the visit could not be added.",
   /** said under the day */
