@@ -192,7 +192,8 @@ export const WATER_FACTS_TABLES: readonly WaterFactsTable[] = [
     {"name": "lat", "kind": "int", "unit": "1e-5 degree (WGS 84)", "enum": null, "required": true, "apply": {"div": 100000}},
     {"name": "name", "kind": "str", "unit": "", "enum": null, "required": false, "apply": {}},
     {"name": "source", "kind": "enum", "unit": "", "enum": "access_source", "required": true, "apply": {}},
-    {"name": "camp_sites", "kind": "uint", "unit": "count", "enum": null, "required": false, "apply": {}}
+    {"name": "camp_sites", "kind": "uint", "unit": "count", "enum": null, "required": false, "apply": {}},
+    {"name": "possibly_private", "kind": "bool", "unit": "", "enum": null, "required": false, "apply": {}}
   ]}
 ];
 
@@ -286,7 +287,7 @@ export interface FishwaysRow {
   readonly km: number;
   readonly name: string | null;
 }
-/** `access_points` (water-facts): Where the public launches, docks, marinas and campgrounds are, for the Info map: the SAME matched, public-only points `access` and `access_osm` count (a Rec Sites site with a launch, a dock and a campground is three points at its centre; an OSM slipway within 150 m of a Rec Sites launch and a pier within 100 m of a launch or marina are not points of their own). */
+/** `access_points` (water-facts): Where the public launches, docks, marinas and campgrounds are, for the Info map: the SAME matched, public points `access` and `access_osm` count, plus the OSM points flagged `possibly_private` that no count counts (T1354) (a Rec Sites site with a launch, a dock and a campground is three points at its centre; an OSM slipway within 150 m of a Rec Sites launch and a pier within 100 m of a launch or marina are not points of their own). */
 export interface AccessPointsRow {
   readonly kind: "launch" | "dock" | "marina" | "camp";
   readonly lon: number;
@@ -294,6 +295,7 @@ export interface AccessPointsRow {
   readonly name: string | null;
   readonly source: "rec" | "osm";
   readonly camp_sites: number | null;
+  readonly possibly_private: boolean | null;
 }
 
 /** One water's facts, every table: a one-row table's row or null, a many-row table's rows. */

@@ -53,14 +53,16 @@
   "falls_osm": [["fixture:alpha-creek", 44, "Osm Falls", 8]],
   "fishways": [["fixture:gamma-river", 60, "Gamma Fishway"], ["fixture:gamma-river", 75, null]],
   "access_points": [
-   ["fixture:beta-lake", "launch", -12012345, 5054321, "Beta Lake East", "rec", null],
-   ["fixture:beta-lake", "launch", -12013001, 5055002, "Beta Lake West", "rec", null],
-   ["fixture:beta-lake", "launch", -12011900, 5053999, null, "osm", null],
-   ["fixture:beta-lake", "dock", -12012345, 5054321, "Beta Lake East", "rec", null],
-   ["fixture:beta-lake", "marina", -12010050, 5052075, "Beta Marina", "osm", null],
-   ["fixture:beta-lake", "camp", -12012345, 5054321, "Beta Lake East", "rec", 16],
-   ["fixture:beta-lake", "camp", -12013001, 5055002, "Beta Lake West", "rec", 8],
-   ["fixture:gamma-river", "dock", -12150000, 4950000, "Gamma Wharf", "osm", null]
+   ["fixture:beta-lake", "launch", -12012345, 5054321, "Beta Lake East", "rec", null, null],
+   ["fixture:beta-lake", "launch", -12013001, 5055002, "Beta Lake West", "rec", null, null],
+   ["fixture:beta-lake", "launch", -12011900, 5053999, null, "osm", null, null],
+   ["fixture:beta-lake", "launch", -12011500, 5053500, null, "osm", null, 1],
+   ["fixture:beta-lake", "dock", -12012345, 5054321, "Beta Lake East", "rec", null, null],
+   ["fixture:beta-lake", "marina", -12010050, 5052075, "Beta Marina", "osm", null, null],
+   ["fixture:beta-lake", "camp", -12012345, 5054321, "Beta Lake East", "rec", 16, null],
+   ["fixture:beta-lake", "camp", -12013001, 5055002, "Beta Lake West", "rec", 8, null],
+   ["fixture:gamma-river", "dock", -12150000, 4950000, "Gamma Wharf", "osm", null, null],
+   ["fixture:gamma-river", "marina", -12149000, 4951000, "Gamma Bay Marina", "osm", null, 1]
   ]
  },
  "coding_vectors": [

@@ -9,7 +9,9 @@ export function reachKeyColours(theme: string): { dark: string; light: string } 
   return { dark: colour(theme, "color.reach.both"), light: colour(theme, "color.reach.farther") };
 }
 
-/** The mark ink and paper, in this theme (the card's key draws a mark as the map does). */
-export function infoMarkColours(theme: string): { ink: string; paper: string } {
-  return { ink: colour(theme, "color.info.mark"), paper: colour(theme, "color.info.mark.text") };
+/** The mark ink and paper, and (T1354) a possibly private mark's grey, in this theme (the card's key draws a mark as
+ *  the map does). */
+export function infoMarkColours(theme: string): { ink: string; paper: string; grey: string } {
+  return { ink: colour(theme, "color.info.mark"), paper: colour(theme, "color.info.mark.text"),
+           grey: colour(theme, "color.info.mark.private") };
 }
