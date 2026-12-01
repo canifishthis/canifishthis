@@ -154,8 +154,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const infoDepth = hasDepth && infoPick === "depth";
   /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
   const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: infoDepth && depthFineDrawn };
-  // (T1296) off the Depth map the answer is dropped: the next Depth map asks afresh, never shows the last one's line
-  useEffect(() => { if (!infoDepth) noteDepthFine(false); }, [infoDepth]);
+  // (T1296) every entry to or exit from the Depth map drops the answer: the next Depth map asks afresh, and a late answer
+  // that landed while off Depth never lights the line on the way back in
+  useEffect(() => { noteDepthFine(false); }, [infoDepth]);
   /*
    * WHAT EACH LAYER IS COLOURED BY (P12): the quantity, the percentile asked of the panel, the field and every layer's
    * mode, decided in `@app/ui` (`useMapModes`) and only drawn here.
