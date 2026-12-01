@@ -29,7 +29,8 @@ data/release/r-*/ (R2 in production) -> manifest -> @app/data release loader (ph
     |    WaterInfo: core infoTiles / fishSeen / moreAbout / runsTable (F5) drawn by ui-native info/InfoTiles, FishSeen,
     |    MoreAbout, RunsTable; a failed read is said there (INFO_CARD_WORDS.factsFailed); (stage C maps) ui useWaterStreamMap (the item's
     |    ord and its stem's lake names from core, then useStreamMap: the main stem from navRows + lines + partLengths, core
-    |    streamMapView) -> ui-native info/StreamMapCard in WaterInfo; a lake's `access_points` -> InfoPanels DepthMap (an
+    |    streamMapView) -> ui-native info/StreamMapCard in WaterInfo; a lake's public `access_points` (core infoMapAccess;
+    |    a possibly private one is a caption line instead, core possiblyPrivateLine, T1354) -> InfoPanels DepthMap (an
     |    uncharted lake with some gets that map too: core lakeGetsPinnedMap); both drawn by map `info-marks.ts` (MapProps.info: reach line and numbers cut from the tiles'
     |    own lines, `info-geometry.ts`; access marks clustered)
     |- salmon (loader.salmon) -> ui useSalmonCard, the map's Standard/Salmon colouring; a staged update is put in use by restarting the app (T1330, ui resume.ts)

@@ -10,13 +10,16 @@
  *
  * ACCESS (`access` Rec Sites / BC Parks, OGL; `access_osm` OpenStreetMap, ODbL): two tables, combined only here, at
  * display. A tile that uses an OSM value carries `osm` and the † mark, and the caption then ends with the OSM credit.
+ * (T1354) OSM points next to private land (`access_points.possibly_private`) are in no tile: one line in the caption,
+ * just before the OSM credit, says they may be private.
  */
 import { areaWords, depthWords } from "./lakeFacts";
 import { INFO_CARD_WORDS } from "./infoWords";
+import { possiblyPrivateLine } from "./infoAccess";
 import { reachTile, reachWords } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
-import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessRow, type LakeRow, type SpeciesRow, type StreamRow }
-  from "./waterFacts.generated";
+import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type AccessRow, type LakeRow, type SpeciesRow,
+         type StreamRow } from "./waterFacts.generated";
 
 const W = INFO_CARD_WORDS;
 const FT_PER_M = 1 / 0.3048;
@@ -79,7 +82,7 @@ const best = (a: AccessRow["launch_type"], b: AccessRow["launch_type"]): AccessR
 interface AccessTiles { readonly tiles: InfoTile[]; readonly caption: string | null; readonly dock: boolean | "osm";
                         readonly marina: boolean | "osm" }
 
-function accessTiles(a: AccessRow | null, o: AccessOsmRow | null): AccessTiles {
+function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readonly AccessPointsRow[]): AccessTiles {
   const T = W.tiles;
   const tiles: InfoTile[] = [];
   const subjects: string[] = [];
@@ -114,8 +117,11 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null): AccessTiles {
   }
   const launchShown = tiles.some((t) => t.key === "launch");
   const sources: string[] = [...(rec ? [T.recSitesSource] : []), ...(parks ? [T.bcParksSource] : [])];
-  const caption = subjects.length
-    ? [T.accessCaption(subjects, sources), osm ? W.osmCredit : null].filter(Boolean).join(" ") : null;
+  // (T1354) OSM points next to private land: in no tile, one line of their own; OSM's words, so the credit follows
+  const privateLine = possiblyPrivateLine(points);
+  osm ||= privateLine !== null;
+  const parts = [subjects.length ? T.accessCaption(subjects, sources) : null, privateLine, osm ? W.osmCredit : null];
+  const caption = subjects.length || privateLine ? parts.filter(Boolean).join(" ") : null;
   // a dock or marina with no launch: not lost, it goes to the "More about" fold
   return { tiles, caption, dock: launchShown ? false : dock, marina: launchShown ? false : marina };
 }
@@ -159,12 +165,13 @@ function streamTiles(s: StreamRow | null): InfoTile[] {
  * THE ANSWER TILES of one water, in the owner's order. Lake: How deep? / How big? / How clear? / Launch? / Road in? /
  * Camping?. Stream: How big? / August water? (MODELLED) / How far up? (MODELLED, R3), then any Launch? /
  * Road in? / Camping? the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
- * tile at all (no facts, or a kind the card does not word).
+ * tile and no caption at all (no facts, or a kind the card does not word). (T1354) No tile but a caption: the water's one
+ * access fact is a possibly private point, said in the caption alone.
  */
 export function infoTiles(w: InfoWater): InfoTiles | null {
   const f = w.facts;
   if (!f && !(w.kind === "lake" && w.areaHa)) return null;
-  const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null);
+  const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? []);
   const captions: string[] = [];
   let tiles: InfoTile[];
   if (w.kind === "lake") {
@@ -179,7 +186,8 @@ export function infoTiles(w: InfoWater): InfoTiles | null {
     return null;
   }
   if (acc.caption) captions.push(acc.caption);
-  return tiles.length ? { tiles, caption: captions.length ? captions.join(" ") : null } : null;
+  // (T1354) a water whose one access fact is a possibly private point still says it: no tiles, the caption alone
+  return tiles.length || captions.length ? { tiles, caption: captions.length ? captions.join(" ") : null } : null;
 }
 
 // ---- fish seen here ------------------------------------------------------------------------------------------------
@@ -290,7 +298,7 @@ export function moreAbout(w: InfoWater): MoreFold | null {
       rows.push(row("shoreline", M.shoreline, `${kmText(l.shoreline)} km`));
       sum.push(S.shoreline(kmText(l.shoreline)));
     }
-    const acc = accessTiles(f.access, f.access_osm);
+    const acc = accessTiles(f.access, f.access_osm, f.access_points);
     if (acc.dock) {
       rows.push(row("dock", M.dock, acc.dock === "osm" ? `${M.yes} ${W.osmMark}` : M.yes, null, null, acc.dock === "osm"));
       sum.push(S.dock);

@@ -10,6 +10,10 @@
  * camp, lon / lat at 1e-5 degrees, name, source rec | osm, camp_sites. `AccessPoint` IS the contract's generated row
  * (`AccessPointsRow`): one shape, typed once (AGENTS 40).
  *
+ * POSSIBLY PRIVATE (T1354, owner 2026-11-30): an OSM launch, dock or marina next to private land is a row flagged
+ * `possibly_private`. It is never marked on the map (the map shows public access) and never counted; the card says it in
+ * one plain line (`possiblyPrivateLine`).
+ *
  * The cluster's counts are MapLibre's: `ACCESS_CLUSTER_PROPERTIES` (plain JSON expressions, no map import) sums each
  * kind per cluster, and the badge wears the letters of the kinds in it ("BC"). (Owner 2026-11-30, "C: no words on
  * clusters": the words beside a cluster ran off the map; a tap on a cluster zooms in until its marks separate.)
@@ -40,6 +44,30 @@ export interface AccessFeatureCollection {
     readonly geometry: { readonly type: "Point"; readonly coordinates: readonly [number, number] };
     readonly properties: AccessMarkProps;
   }[];
+}
+
+/**
+ * The access points a water's map marks: a LAKE's public points (`possibly_private` ones are said in words, never
+ * marked). Null for any other water or when the release has no positions: no marks, as before.
+ */
+export function infoMapAccess(kind: string | null, points: readonly AccessPoint[] | null): readonly AccessPoint[] | null {
+  if (kind !== "lake" || points === null) return null;
+  return points.filter((p) => !p.possibly_private);
+}
+
+/**
+ * The one line for a water's possibly private points (T1354): "A boat launch here is next to private land. It may be
+ * private." / "2 boat launches and 1 marina here are next to private land. They may be private."; null when it has none.
+ * The words are OpenStreetMap's: the caption it goes in ends with the OSM credit.
+ */
+export function possiblyPrivateLine(points: readonly AccessPoint[] | null | undefined): string | null {
+  const flagged = (points ?? []).filter((p) => p.possibly_private);
+  if (!flagged.length) return null;
+  const PP = AW.possiblyPrivate;
+  if (flagged.length === 1) return PP.one(AW.kind[flagged[0]!.kind]);
+  const counts = ACCESS_KINDS.map((k) => [k, flagged.filter((p) => p.kind === k).length] as const)
+    .filter(([, n]) => n > 0).map(([k, n]) => PP.count[k](n));
+  return PP.many(counts);
 }
 
 /** The water's access points as the map's GeoJSON source. */

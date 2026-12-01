@@ -121,8 +121,8 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
   const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
     lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
   const POINTS = [
-    { kind: "launch", lon: -122.41, lat: 49.35, name: "North launch", source: "rec", camp_sites: null },
-    { kind: "camp", lon: -122.40, lat: 49.36, name: "Lakeside", source: "rec", camp_sites: 40 },
+    { kind: "launch", lon: -122.41, lat: 49.35, name: "North launch", source: "rec", camp_sites: null, possibly_private: null },
+    { kind: "camp", lon: -122.40, lat: 49.36, name: "Lakeside", source: "rec", camp_sites: 40, possibly_private: null },
   ];
   it("an UNCHARTED lake with access points gets the pinned map: the marks handed to it, the key naming the kinds, no depth wording", async () => {
     held.facts = facts(POINTS);
@@ -146,6 +146,21 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     held.facts = facts(POINTS);
     mount(source("stream", [12], null));
     await screen.findByTestId("info-about");
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+  });
+  it("(T1354) a possibly private point is not marked; its line is said under the tiles", async () => {
+    const PRIVATE = { kind: "launch", lon: -122.42, lat: 49.34, name: null, source: "osm", camp_sites: null, possibly_private: true };
+    held.facts = facts([...POINTS, PRIVATE]);
+    mount(source("lake", [13]));
+    expect((await screen.findByTestId("mini-map-access")).textContent).toBe("launch,camp");
+    expect(screen.getByTestId("info-tiles-caption").textContent)
+      .toBe("A boat launch here is next to private land. It may be private. † © OpenStreetMap contributors.");
+    cleanup();
+    // its one point possibly private: the uncharted lake gets no map, and the line is still said
+    held.facts = facts([PRIVATE]);
+    mount(source("lake", [13]));
+    expect((await screen.findByTestId("info-tiles-caption")).textContent)
+      .toBe("A boat launch here is next to private land. It may be private. † © OpenStreetMap contributors.");
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
   });
 });

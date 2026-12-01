@@ -199,5 +199,20 @@ export const INFO_CARD_WORDS = {
       camp: (n: number) => counted(n, "campground", "campgrounds"),
     },
     sep: " · ",
+    /**
+     * NEW (T1354, owner 2026-11-30 "A: keep, flag 'possibly private'"): OpenStreetMap launches, docks and marinas next to
+     * private land, said under the access tiles, never counted as public and never marked on the map. One point: its
+     * kind; more: each kind's count ("2 boat launches and 1 marina").
+     */
+    possiblyPrivate: {
+      one: (kind: string) => `A ${kind} here is next to private land. It may be private.`,
+      many: (counts: readonly string[]) => `${listWords(counts)} here are next to private land. They may be private.`,
+      count: {
+        launch: (n: number) => counted(n, "boat launch", "boat launches"),
+        dock: (n: number) => counted(n, "dock", "docks"),
+        marina: (n: number) => counted(n, "marina", "marinas"),
+        camp: (n: number) => counted(n, "campground", "campgrounds"),
+      },
+    },
   },
 } as const;
