@@ -1,4 +1,4 @@
-"""(T1223) The atlas record holds its two big source files by CONTENT (`sha256:<64 hex>`), through the stage keys'
+"""(T1223) The atlas record holds its source files (T1333: one key per file it reads) by CONTENT (`sha256:<64 hex>`), through the stage keys'
 cache (`pipeline.common.source_hash`), which it only reads: the atlas check writes nothing. Each test builds its own
 files and its own cache."""
 from __future__ import annotations
@@ -98,12 +98,12 @@ def test_backfill_still_proves_a_missing_source_input(tmp_path, cache, monkeypat
     atlas.mkdir()
     I.write_meta(atlas, {"input_hashes": {SOURCES[0]: I.digest(SOURCES[0], gpkg)}, "build_ts": 1000.0})
     got, unproven = I.backfill(atlas, log=lambda *_a: None)
-    assert unproven == [] and got == {SOURCES[1]: "sha256:" + hashlib.sha256(gpkg.read_bytes()).hexdigest()}
+    assert unproven == [] and got == {k: "sha256:" + hashlib.sha256(gpkg.read_bytes()).hexdigest() for k in SOURCES[1:]}
 
 
 def test_the_atlas_does_not_import_the_build():
     """`pipeline.atlas` reads the cache through `pipeline.common`, never by importing `pipeline.build`."""
     code = ("import sys, pathlib, tempfile; from pipeline.atlas import inputs as I; "
-            "p = pathlib.Path(tempfile.mkdtemp()) / 'g'; p.write_bytes(b'x'); I.digest('source:fwa_gpkg', p); "
+            "p = pathlib.Path(tempfile.mkdtemp()) / 'g'; p.write_bytes(b'x'); I.digest('source:fwa', p); "
             "assert 'pipeline.build' not in sys.modules, 'pipeline.build imported'")
     subprocess.run([sys.executable, "-c", code], check=True, cwd=REPO, env={**os.environ, "PYTHONPATH": str(REPO)})

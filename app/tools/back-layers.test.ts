@@ -141,7 +141,9 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/menu/UpdatesLogPage.tsx#ChannelPicker: draws ChannelPicker": "(T476) a section of the Developer card (Data source / channel): it opens nothing of its own; DeveloperModal's back layer closes the card",
   "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer": "(T354) the web's viewer draws nothing (the browser's own PDF tab is the viewer); the native one registers its back",
   "packages/ui-native/src/MapRail.tsx#MapRail: takes dismiss": "(T303) the rail's one-line location notice over the map (why there is no dot): a tap puts it away and the button retries; it hides nothing, so system back stays the map's",
-  "packages/ui-native/src/SpotCapture.tsx#SpotCapture: takes onCancel (SpotCaptureProps)": "(T302) it draws the web's spots notice (system back is the route's: it leaves the add) or the capture flow (SpotCaptureFlow), which registers its own steps",
+  "packages/ui-native/src/add/AddSpot.tsx#AddSpot: takes onCancel (AddSpotProps)": "(T1315) it draws the web's spots notice (system back is the route's: it leaves the add) or the add page (AddSpotPage)",
+  "packages/ui-native/src/add/AddSpot.tsx#AddSpotPage: takes onCancel (AddSpotProps)": "(T1315) the add page's layer is registered by its hook, `@app/ui` useAddSpot (useBackLayer): one back is one step back, a map or the coordinates back to the steps, a question first",
+  "packages/ui-native/src/add/AddSpot.tsx#AddSpotPage: takes onCancel": "(T1315) the same: the page's ‹ / Cancel call the hook's back and cancel; useAddSpot registers the layer",
   "packages/ui-native/src/Walkthrough.tsx#GuideCard: a dialog": "(T456, owner 2026-11-06: the walk never runs the action behind the reader's back) a NON-modal card over the app: back does what is under it (a page's ‹ closes the page, and on a step that rings ‹ Map that IS the step); leaving a step's screen any other way pauses the walk behind its Resume chip (Walkthrough.test.tsx \"every exit\")",
   "packages/ui-native/src/WaterScreen.tsx#WaterScreenBody: takes onBack": "the on-screen ‹; system back is the Shell's route layer (water → tab)",
   "packages/ui-native/src/WaterFrame.tsx#WaterFrame: takes onBack": "T44: hands the on-screen ‹ to the FaceBar it draws (a view mounted alone); system back is the Shell's route layer",
@@ -149,10 +151,8 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/Faces.tsx#FaceBar: takes onBack": "the water header's ‹ button; system back is the Shell's route layer",
   "packages/ui-native/src/ViewSwipe.tsx#WaterViewsContext: takes onBack (WaterViews)": "carries the Shell's back to the header's ‹ and the edge swipe; not a surface",
   "packages/ui-native/src/water/WaterMapView.tsx#Head: takes onClose": "a header's × button; MarkPop, which draws it, registers (T750: the Chooser that also drew it is gone)",
-  "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel": "SpotScreen's layer answers back while a confirm is shown (keep)",
-  "packages/ui-native/src/SpotCapture.tsx#WhenScreen: takes onBack": "a capture step; SpotCapture's layer steps back from it",
-  "packages/ui-native/src/SpotCapture.tsx#Coach: takes onCancel": "the capture's banner; SpotCapture's layer is its back",
-  "packages/ui-native/src/SpotScreen.tsx#SpotScreen: opens recordOpen": "(T819 item 5) an inline disclosure on the draft (its record folded to one card), not an overlay: the card's own tap folds it; back is SpotCapture's step back",
+  "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel": "SpotScreen's / SpotPage's / VisitPage's layer answers back while a confirm is shown (keep)",
+  "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel": "(T1317) the header frame of the spot's and the visit's pages: SpotPage and VisitPage register (useBackLayer: a confirm answers keep, an edit asks before it leaves)",
   "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage": "a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
   "packages/ui-native/src/menu/InfoPages.tsx#SourcesPage: draws SourcesPage": "a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
   "packages/ui-native/src/menu/HelpPage.tsx#HelpPage: draws HelpPage": "(T248) a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
@@ -234,8 +234,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/AlertMe.tsx#AlertEditor: takes onCancel",
       // (T888) the newer-version popup on opening: a <Sheet> (registered); back is Not now
       "packages/ui-native/src/AppUpdatePopup.tsx#AppUpdatePopup: takes onDismiss",
-      // (T746) the apply curtain: a back layer while it is up (back closes a failed apply's message, and is held mid-apply)
-      "packages/ui-native/src/ApplyCurtain.tsx#ApplyCurtain: a dialog",
+      // (T1330) the downloaded-data popup: a <Sheet> (registered); back is Later
+      "packages/ui-native/src/DataUpdatePopup.tsx#DataUpdatePopup: takes onDismiss",
       // (T476) the Developer card, open: its own Modal, registered (useBackLayer); MapScreen hands it devOpen
       "packages/ui-native/src/DeveloperCard.tsx#DeveloperCard: takes onClose",
       "packages/ui-native/src/DeveloperModal.tsx#DeveloperModal: a Modal",
@@ -265,12 +265,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T62 3.4) the route layer's `onBack: back` moved into shell/useShellNav (a hook); the Shell is now found by the
       // sheet it opens itself (Layers, the map's day), each handed to its registered <Sheet>
       "packages/ui-native/src/Shell.tsx#Shell: opens dayOpen",
-      "packages/ui-native/src/SpotCapture.tsx#WhenScreen: takes onBack",
-      "packages/ui-native/src/SpotCapture.tsx#Coach: takes onCancel",
       "packages/ui-native/src/SpotDropSheet.tsx#SpotDropSheet: takes onCancel",
-      "packages/ui-native/src/SpotPickBanner.tsx#SpotPickBanner: takes onCancel",
-    "packages/ui-native/src/SpotScreen.tsx#SpotScreen: opens recordOpen",
-    "packages/ui-native/src/SpotsScreen.tsx#SpotsScreen: opens addOpen",
       "packages/ui-native/src/SyncErrorSheet.tsx#SyncErrorSheet: takes onClose",
       // (T60) SpotScreen read "takes onBack" only from its bottom row's `? p.onBack : leaveEdit` ternary; that second
       // Back button is gone (one surface per action). It still registers (`useBackLayer`) and back.test drives it.
@@ -278,6 +273,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/Walkthrough.tsx#GuideCard: a dialog",
       "packages/ui-native/src/WaterFrame.tsx#WaterFrame: takes onBack",
       "packages/ui-native/src/WaterScreen.tsx#WaterScreenBody: takes onBack",
+      "packages/ui-native/src/add/AddSpot.tsx#AddSpotPage: takes onCancel",
       "packages/ui-native/src/menu/GlossaryPage.tsx#GlossaryPage: draws GlossaryPage",
       "packages/ui-native/src/menu/HelpPage.tsx#HelpPage: draws HelpPage",
       "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage",
@@ -305,8 +301,20 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
       // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
+      // (T1334) a folder's page (the open folder is the shell's state, not a route: it registers, so back closes it to the list),
+      // its name form, its Move spots in pick and its delete question: each registers (useBackLayer)
+      "packages/ui-native/src/spot/FolderPage.tsx#FolderPage: takes onBack",
+      "packages/ui-native/src/spot/FolderParts.tsx#FolderNameForm: takes onCancel",
+      "packages/ui-native/src/spot/FolderParts.tsx#MoveInPick: takes onCancel",
+      "packages/ui-native/src/spot/FolderParts.tsx#FolderConfirm: takes onCancel",
+      // (T1317) the move-to-folder picker and the ⋯ menu register (useBackLayer); the pages' frame is COVERED, the pages register
+      "packages/ui-native/src/spot/FolderPick.tsx#FolderPick: takes onCancel",
+      "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
+      "packages/ui-native/src/spot/SpotMenu.tsx#SpotMenu: takes onClose",
+      "packages/ui-native/src/spot/SpotPage.tsx#SpotPage: draws SpotPage",
+      "packages/ui-native/src/spot/VisitPage.tsx#VisitPage: draws VisitPage",
       "packages/ui-native/src/water/WaterMapView.tsx#Head: takes onClose",
       "packages/ui-native/src/water/WaterMapView.tsx#MarkPop: a dialog",
     ]);

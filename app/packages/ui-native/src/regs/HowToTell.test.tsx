@@ -146,7 +146,7 @@ describe("T38 How to tell: the hatch sheet", () => {
 
   it("6. How to tell opens it: the trout table's 'How to tell a hatchery fish ›' on the Vedder Keep tab opens the hatch sheet (T810 cutover: the table's link, where the ST kind's was)", () => {
     const onSheet = vi.fn();
-    render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={VEDDER} palette={LIGHT} actions={{ onSheet, onDay() {}, onBook() {} }} onDate={() => {}} />);
+    render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={VEDDER} palette={LIGHT} actions={{ onSheet, onBook() {} }} onDate={() => {}} />);
     const tell = screen.getByTestId("trout-hatch");
     expect(tell.textContent).toBe("How to tell a hatchery fish ›");
     fireEvent.click(tell);

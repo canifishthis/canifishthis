@@ -30,7 +30,7 @@ const idOf = (b: KeepVM["order"][number]) => typeof b === "string" ? TEST_ID[b] 
 
 function mount(keep: KeepVM) {
   const sheets: SheetKey[] = [], books: number[] = [];
-  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onDay() {}, onTab() {}, onBook: (p) => books.push(p) };
+  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook: (p) => books.push(p) };
   const r = render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keep} dateLabel="Oct 10" palette={LIGHT} actions={actions} />);
   // the tab's own blocks (T810 cutover: the trout table inside its block carries `keep-*` ids of its own: KeepBox's rows)
   const drawn = [...r.container.querySelector("[data-testid='keep-tab']")!.children].map((e) => e.getAttribute("data-testid"))
@@ -49,7 +49,7 @@ describe("<KeepTab> over the frozen pages", () => {
   it("vedder_1010 (rows 32): the white sturgeon row's stored stamp drawn under it, its document a link to the Licence tab", () => {
     const tabs: string[] = [];
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} dateLabel="Oct 10" palette={LIGHT}
-                    actions={{ onSheet() {}, onDay() {}, onTab: (t) => tabs.push(t), onBook() {} }} />);
+                    actions={{ onSheet() {}, onTab: (t) => tabs.push(t), onBook() {} }} />);
     expect(screen.getAllByTestId("otherfish-stamp").map((e) => e.textContent)).toEqual([
       "You need White Sturgeon Conservation Licence › only if you fish for white sturgeon, even to release them"]);
     fireEvent.click(screen.getByText("White Sturgeon Conservation Licence ›"));
@@ -61,7 +61,7 @@ describe("<KeepTab> over the frozen pages", () => {
     expect(drawn).toEqual(["keep-strip", "keep-banner"]);
     expect(screen.getByTestId("keep-banner").textContent).toBe(
       // (T1031 item 3) the closure's Source line: its page by the synopsis's name, then its rule's sheet
-      "No fishing for any game fish Jun 1–30.Jun 1–30. This waterSourceB.C. Synopsis p.22 ↗Who says so ›See the rules from then ›");
+      "No fishing for any game fish Jun 1–30.Jun 1–30. This waterSourceB.C. Synopsis p.22 ↗Who says so ›");
   });
 
   it("glenn_501: the inherited line right after the strip, with its caution", () => {
@@ -92,7 +92,7 @@ describe("(T227, owner 2026-10-28) the salmon bar at the top, and the glance row
   const STRIP = { title: "Salmon (DFO)", by: "dfo", status: "release", mark: "✓ ", word: "Release only", when: "today", soon: null,
     generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "release", label: "release only" }, { drawn: "closed", label: "✕ closed" }],
     runs: [{ drawn: "release", days: 300 }, { drawn: "closed", days: 65 }] } as const;
-  const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+  const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
 
   it("drawn on top, right above the provincial bar (owner 2026-11-12), the two named; none without salmon (the bar unnamed)", () => {
     const keep = keepOf(vedder1010);
@@ -205,7 +205,7 @@ describe("(T879, owner 2026-11-18 \"Two headers, one table\") both blocks first,
   const STRIP = { title: "Salmon (DFO)", by: "dfo", status: "release", mark: "✓ ", word: "Release only", when: "today", soon: null,
     generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "release", label: "Release only" }, { drawn: "closed", label: "✕ Closed" }],
     runs: [{ drawn: "release", days: 300 }, { drawn: "closed", days: 65 }] } as const;
-  const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+  const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
   const salmon = { row: { source: "dfo", thumb: "CO", name: SALMON_WORDS.title, value: null, tone: "keep" }, card: () => <span>salmon card</span> } as const;
   const group = (r: ReturnType<typeof render>) => r.container.querySelector("[data-testid='keep-tab']") as HTMLElement;
 
@@ -338,7 +338,7 @@ describe("(T879, owner 2026-11-18 \"Two headers, one table\") both blocks first,
 });
 
 describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout table's one fold, and the arrow", () => {
-  const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+  const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
   const salmon = { row: { source: "dfo", thumb: "CO", name: SALMON_WORDS.title, value: "closed", tone: "closed" }, card: () => <span>salmon card</span> } as const;
   /** Vedder's page with a trout table (a vector's frame, through N's troutOf), its block before the group */
   const withTrout = (name = "fraser-r2-mission-jul15"): KeepVM => {
@@ -414,7 +414,7 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
 });
 
 describe("(T892, owner 2026-11-19 \"The table should say if it came from tributaries too..\") a row from another water's tributary rule says so", () => {
-  const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+  const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
   const salmon = { row: { source: "dfo", thumb: "CO", name: SALMON_WORDS.title, value: null, tone: "keep" }, card: () => <span>salmon card</span> } as const;
   const LINE = "Kootenay River’s rule for its tributaries";
   const count = (s: string, x: string) => s.split(x).length - 1;
@@ -463,7 +463,7 @@ describe("(T892, owner 2026-11-19 \"The table should say if it came from tributa
 describe("(T1207, owner 2026-11-26) the one status block, drawn from core's `banner.schedule`", () => {
   const STRIP = { title: "Salmon (DFO)", by: "book", status: "closed", mark: "✕", word: "Closed", when: "today", soon: null,
     generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "closed", label: "✕ closed" }], runs: [{ drawn: "closed", days: 365 }] } as const;
-  const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+  const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
   const GLANCE = { salmon: { row: { source: "dfo", thumb: "CO", name: SALMON_WORDS.title, value: "closed", tone: "closed", fold: false }, card: () => <span>salmon card</span> } } as never;
   const base = keepOf(vedder615);
   const SCHEDULE = { title: "Salmon and game fish", tag: "B.C. Synopsis", label: "Salmon and game fish: closed all year" };

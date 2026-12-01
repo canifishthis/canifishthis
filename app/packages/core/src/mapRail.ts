@@ -19,6 +19,9 @@ export const MAP_RAIL = {
  * accuracy circle, centred; the next follows you; the next stops following. Foreground only; where you are never leaves
  * the device (the map draws it, nothing sends it).
  */
+/** (T1315, owner 2026-11-30: "every location service item have the turn it on only when app is open") said by every location line. */
+export const LOCATION_WHILE_OPEN = "The app uses your location only while it is open.";
+
 export const MY_LOCATION = {
   label: "My location",
   /** (T982, owner pick 2026-11-21) the one-line card on the map after the open's location ask was dismissed or refused: a tap asks again (or, refused for good, says how to turn it on) */
@@ -27,38 +30,30 @@ export const MY_LOCATION = {
   labelOn: "Follow my location",
   labelFollowing: "Stop following my location",
   /** said when it was refused, or location is switched off: how to turn it on; the button stays usable to retry */
-  denied: "Location is off for this app. Turn it on in your device settings, then tap again.",
+  denied: `Location is off for this app. Turn it on in your device settings, then tap again. ${LOCATION_WHILE_OPEN}`,
   /** a fix did not arrive (no signal, timed out) */
-  noFix: "Your location could not be found. Try again outside, or check location is on.",
+  noFix: `Your location could not be found. Try again outside, or check location is on. ${LOCATION_WHILE_OPEN}`,
   /**
    * (T864, owner 2026-11-18; PROPOSAL, the owner picks the words) the fix is outside B.C. and its ~50 km margin (`nearBC`):
    * not used — the map stays on B.C. — and said once per press (once per open for the open's own centring). Also the
    * Spots tab's "At my location" and a spot's "Parking: here", which start nothing from a far fix.
    */
   far: "You're outside British Columbia. This app only covers B.C. waters, so your location won't help here — the map " +
-       "and regulations still work.",
+       `and regulations still work. ${LOCATION_WHILE_OPEN}`,
 } as const;
 
 /** The Spots tab (T48; the rail's Spots menu before it): your saved spots, and the ways to add one. */
 export const SPOTS_MENU = {
   title: "Spots",
   /** (T819 item 11) the header's square Add, always in sight: it opens the ways to add, at the top of the list */
-  add: "Add", addLabel: "Add a spot", addClose: "Close the ways to add",
-  /**
-   * THE TWO WAYS TO ADD ONE (owner 2026-10-22: "where you are or select on map"; the map's-middle "Add a spot here" is
-   * gone — you had to centre the map first). First where the phone is — offered only when the reader has let the app
-   * know it, or will be asked on the tap itself.
-   */
+  add: "Add", addLabel: "Add a spot",
+  /** (T1315) the add flow's first row: where the phone is, read once (`ADD_SPOT_WORDS.mineDetail`) */
   addMine: "At my location",
-  addMineAsk: "Asks for your location first",
   /** Your location cannot be offered: said, so the missing choice is not a mystery. Refused; none on this platform. */
-  mineOff: "Location access is turned off for this app, so At my location is not offered.",
-  mineNone: "Your location is not available here, so At my location is not offered.",
-  /** Then: the Map tab in pick mode (`SPOT_PICK`); a tap places the pin. */
-  addPick: "Pick on the map",
-  addPickDetail: "Go to the map and tap the place",
+  mineOff: `Location access is turned off for this app, so At my location is not offered. ${LOCATION_WHILE_OPEN}`,
+  mineNone: `Your location is not available here, so At my location is not offered. ${LOCATION_WHILE_OPEN}`,
   /** The location could not be read (refused, timed out, no fix): said, and nothing is added. */
-  noLocation: "Your location could not be read, so no spot was started.",
+  noLocation: `Your location could not be read, so no spot was started. ${LOCATION_WHILE_OPEN}`,
   /** A row's action besides opening it: the map goes to the spot. */
   show: "Show",
   showLabel: (title: string) => `Show ${title} on the map`,
@@ -78,22 +73,7 @@ export const SPOT_DROP = {
   title: "New spot",
   /** Where the pin is, said as numbers: the one thing every spot keeps. */
   where: (lat: number, lon: number) => latLon({ lat, lon }),
-  detail: "Next you pick the water it is on, then when you were there.",
+  detail: "Next you name the spot, then add your visit.",
   go: "Continue",
   cancel: "Cancel",
-} as const;
-
-/**
- * PICK ON THE MAP (owner 2026-10-22): the slim banner over the Map tab until a tap places the pin (which raises the drop
- * sheet). Cancel, back and Escape leave pick mode with nothing behind.
- */
-export const SPOT_PICK = {
-  banner: "Tap where your spot is",
-  cancel: "Cancel",
-} as const;
-
-/** The spot-capture coach when the point is already chosen (a long press, a tap in pick mode, your location). */
-export const SPOT_CAPTURE_AT = {
-  title: "Pick the water",
-  detail: "Tap the stream or lake your spot is on, near the pin.",
 } as const;

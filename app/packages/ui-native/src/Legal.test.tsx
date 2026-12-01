@@ -14,7 +14,7 @@ import { LIGHT } from "./theme";
 import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./regs/testing/sources";
 
 afterEach(cleanup);
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 const memory = (v: string | null = null): FirstRunStore & { v: string | null } => {
   const s = { v, read: () => s.v, write: (t: string) => { s.v = t; } };
   return s;
@@ -69,7 +69,7 @@ describe("the first-run notice (T236)", () => {
 describe("Sources and licences (T235)", () => {
   it("lists every dataset with its licence and the words it asks for", () => {
     render(<LicencesList vm={licencesVM()} palette={LIGHT} />);
-    expect(screen.getAllByTestId(/^licence-(?!words-|files-)/).map((e) => e.getAttribute("data-testid")))
+    expect(screen.getAllByTestId(/^licence-(?!words-|files-|also-)/).map((e) => e.getAttribute("data-testid")))
       .toEqual(LICENCE_ROWS.map((r) => `licence-${r.k}`));
     expect(screen.getByTestId("licence-words-osm").textContent).toBe("© OpenStreetMap contributors");
     expect(screen.queryByTestId("sources-odbl")).toBeNull();
@@ -79,5 +79,10 @@ describe("Sources and licences (T235)", () => {
     expect(files.textContent).toContain("found_names.json");
     expect(screen.getByTestId("licence-files-osmland").textContent).toContain("fetch_data.py");
     expect(screen.queryByTestId("licence-files-fwa")).toBeNull();
+    // (T1333) a row spanning a further licence shows it, linked, with its words unless the row's own words hold them
+    expect(screen.getByTestId("licence-also-dfo").textContent).toBe("Licence: Open Government Licence – Canada ↗"
+      + "Contains information licensed under the Open Government Licence – Canada.");
+    expect(screen.getByTestId("licence-also-runs").textContent).toBe("Licence: Open Government Licence – Canada ↗");
+    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(2);
   });
 });

@@ -67,7 +67,7 @@ describe("(T820) <SalmonYearStrip> closed all year: the full closed bar", () => 
   });
 
   it("on the Keep tab: the Salmon (DFO) block draws the closed bar, never the bare word", () => {
-    const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+    const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
     const salmon = { row: { source: "dfo" as const, thumb: "CO", name: "Salmon", value: "closed", tone: "closed" as const, fold: false },
                      card: () => null };
     render(

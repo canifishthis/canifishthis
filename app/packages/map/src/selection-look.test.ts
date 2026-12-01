@@ -22,7 +22,8 @@ describe("(T735) look C: dark only, through tokens", () => {
     expect([t["width.selection.casing"], t["flag.selection.edge"], t["color.selection.edge"], t["opacity.selection.glow"],
             t["opacity.selection.casing.others"]]).toEqual([1.5, 1, t["color.ui.page"], 0.4, 0.35]);
     const p = casingPaint(2, t);
-    expect(p["line-color"]).toEqual(["case", ON, t["color.ui.page"], t["color.ui.attention"]]);
+    // (T1317) the ground's edge is the part's; a tapped or picked water (`selected`) is ringed in the highlight, as in light
+    expect(p["line-color"]).toEqual(["case", FS("part"), t["color.ui.page"], FS("selected"), ["case", FS("inseason"), t["color.ui.attention"], t["color.highlight"]], ON, t["color.ui.page"], t["color.ui.attention"]]);
     expect(p["line-opacity"]).toEqual(casedOnly(["case", ON, 1, ["all", FS("inseason"), FS("water")], 0.35,
       ["case", FS("selected"), 1, FS("part"), 1, FS("inseason"), 1, 0]]));
     expect(p["line-width"]).toEqual(["+", 2, 3]);                      // 2 + 2 * 1.5

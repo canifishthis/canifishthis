@@ -17,14 +17,12 @@ line is 4 m.
 """
 from __future__ import annotations
 
-from typing import Iterable, Mapping, Tuple
+from typing import AbstractSet, Iterable, Mapping
 
 #: a lake whose deepest depth line is under this many metres takes the fine steps
 FINE_BELOW_M = 3.1
 #: the fine steps' shallow edges in metres, shallow to deep: each a colour `color.depth.<i>`; the last open ("3+")
 FINE_STEPS_M = (0, 0.5, 1, 1.5, 2, 2.5, 3)
-#: the sheet id prefix of a traced scan chart (T219), which the lake facts do not hold
-DIGITISED = "digitised:"
 
 
 def is_fine(deepest_m: float) -> bool:
@@ -32,27 +30,22 @@ def is_fine(deepest_m: float) -> bool:
     return deepest_m < FINE_BELOW_M
 
 
-def fine_items(lakes: Iterable[Mapping], banded: Mapping[str, Tuple[str, float]]) -> frozenset:
+def fine_items(lakes: Iterable[Mapping], banded: AbstractSet[str]) -> frozenset:
     """The lake items whose bands take the fine steps. `lakes`: the placed set's `lake_facts.json` `lakes` rows (`item`,
-    `deepest_m`, the deepest line the release's lake file carries: the app's key reads the same number); `banded`: per
-    banded lake item, its sheet and its bands' deepest line.
-
-    A lake is judged by its lake-facts row. A chart the lake facts do not hold, a traced scan (sheet `digitised:<n>`,
-    T219), is judged by its own bands' deepest line, the only depth it has. Any other banded lake without a row, or a
-    row without its deepest line, RAISES (W46): a lake whose depth is not known is never guessed shallow or deep."""
+    `deepest_m`: the deepest line the release's lake file carries, the number the app shows); `banded`: the lake items
+    the placed set has bands for. Every banded lake has its row (the producer writes one for each, the traced scans
+    `digitised:<n>` included). A banded lake without a row, or a row without its deepest line, RAISES (W46): a placed
+    set made before that rule is remade, and a lake whose depth is not known is never guessed shallow or deep."""
     facts = {r["item"]: r.get("deepest_m") for r in lakes}
     out = set()
-    for item, (sheet, edge) in sorted(banded.items()):
-        if item in facts:
-            d = facts[item]
-            if not isinstance(d, (int, float)) or isinstance(d, bool):
-                raise ValueError(f"lake_facts.json: banded lake {item!r} has no deepest_m ({d!r}); remake the placed "
-                                 "set (python -m pipeline.bathymetry.placed_contours)")
-        elif str(sheet).startswith(DIGITISED):
-            d = edge
-        else:
-            raise ValueError(f"depth bands: lake {item!r} (sheet {sheet!r}) has bands but no row in lake_facts.json; "
-                             "remake the placed set (python -m pipeline.bathymetry.placed_contours)")
+    for item in sorted(banded):
+        if item not in facts:
+            raise ValueError(f"depth bands: lake {item!r} has bands but no row in lake_facts.json; remake the placed "
+                             "set (python -m pipeline.bathymetry.placed_contours)")
+        d = facts[item]
+        if not isinstance(d, (int, float)) or isinstance(d, bool):
+            raise ValueError(f"lake_facts.json: banded lake {item!r} has no deepest_m ({d!r}); remake the placed "
+                             "set (python -m pipeline.bathymetry.placed_contours)")
         if is_fine(d):
             out.add(item)
     return frozenset(out)

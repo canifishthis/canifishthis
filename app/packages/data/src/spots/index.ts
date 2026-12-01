@@ -5,19 +5,23 @@
  * cannot defeat platform resolution (which is exactly what happened with the bundle
  * driver: naming the file directly handed the web build the native one).
  */
-export type { Spot, SpotReading, SpotWeather, WeatherSample, DailyWeather, DailyGauge, LeadUp, Visit } from "./model";
-// T294: a spot's visits, each rated; every visit reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
-export { addVisit, captureVisit, latestVisitId, onVisit, photoOwner, rateVisit, removeVisit, spotVisits,
-         visitIdOf, visitSpot, withVisit, type VisitSpot } from "./visits";
+export type { Spot, SpotReading, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
+// T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
+export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
+         visitIdOf, visitSpot, withVisit } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { captureSpot, type WeatherSource } from "./capture";
-export { openSpots, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
+export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
          openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openCrashPendingStore, openCrashExitStore,
          openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
+// (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
+export { createFolder, deleteFolderSaved, folderOf, moveSpot, renameFolder, type Folder, type FolderStore } from "./folders";
 export { openMeteo } from "./weather";
-export { needsRefresh, refreshReason, refreshSpot } from "./refresh";
-export { observedLine, spotHeadline, spotRecordSummary, spotPlaceLine, spotTraceLine, spotWaterLine, spotReadingFigure, spotRowLines, weatherTrend, LEAD_UP_WORDS, leadUpDayLabel,
+export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh, flowHoursFillable, windowFillable } from "./refresh";
+// T1317 B: a visit's readings for the one table (the week before, then the hour before / at / after)
+export { visitReadings } from "./readings";
+export { observedLine, skyIcon, spotTraceLine, spotReadingFigure, spotRowLines, noVisitRowLines, LEAD_UP_WORDS, leadUpDayLabel,
          leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugeSentence, leadUpGaugeTrend, leadUpGaugePending, leadUpQuantity,
          leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,
          photoCounter, photoFailed, photoLabel, removePhotoLabel, staleSpotsLine } from "./words";

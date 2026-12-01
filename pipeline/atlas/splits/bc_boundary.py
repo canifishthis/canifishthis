@@ -1,7 +1,7 @@
 """The B.C. outline: the EXACT union of the wildlife management units (BOUND round, 2026-10-06).
 
-The province's outline is a fact of the same polygons the regions are dissolved from — the `wmu`
-layer's 225 units — so it is computed FROM them, exactly, and nothing else. Its edge is then the
+The province's outline is a fact of the same polygons the regions are dissolved from — the
+`wildlife_management_units` layer's 225 units — so it is computed FROM them, exactly, and nothing else. Its edge is then the
 same geometry, vertex for vertex, as every region's outer edge, and the border pass and the region
 cutter find the SAME crossing where a river leaves the province through a region's edge: one cut,
 carrying both names, with `bc_border` as its token (`sectionizer._coincident`).
@@ -19,8 +19,9 @@ COVERAGE (`shapely.coverage_is_valid`, no overlaps, no gaps between neighbours),
 `coverage_union_all` is one polygon with no holes in 0.13 s. A coverage that is not valid is
 REFUSED with the offending edges named — fix the source layer, never buffer it shut.
 
-The cache sits beside the gpkg as WKB (exact doubles — a GeoJSON round trip rounds coordinates, and
-a rounded outline no longer coincides with the regions), keyed by the gpkg's size and mtime.
+The cache sits at the root of the source tree as WKB (exact doubles — a GeoJSON round trip rounds coordinates, and
+a rounded outline no longer coincides with the regions), keyed by the units file's name, size and mtime (T1333: the
+units are a file of their own; a source tree is `SOURCE` or `SOURCE.under(dir)`).
 
     PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.splits.bc_boundary
 """
@@ -31,26 +32,26 @@ import argparse
 import json
 from pathlib import Path
 
-from pipeline.common.curated import SOURCE
-
 #: The drawing copy (tile mask, place filter) — written from the same exact union by `main`.
 BOUNDARY_FILENAME = "bc_boundary.geojson"
 #: The atlas's copy: exact, binary.
 EXACT_FILENAME = "bc_boundary.exact.wkb"
+#: the layer the outline is the union of
+UNITS = "wildlife_management_units"
 
 
-def boundary_path(gpkg_path: str | Path) -> Path:
-    """The drawing copy, beside the gpkg."""
-    return Path(gpkg_path).parent / BOUNDARY_FILENAME
+def boundary_path(source) -> Path:
+    """The drawing copy, at the root of the source tree."""
+    return Path(source / BOUNDARY_FILENAME)
 
 
-def exact_path(gpkg_path: str | Path) -> Path:
-    return Path(gpkg_path).parent / EXACT_FILENAME
+def exact_path(source) -> Path:
+    return Path(source / EXACT_FILENAME)
 
 
-def _stamp(gpkg_path: str | Path) -> dict:
-    st = Path(gpkg_path).stat()
-    return {"gpkg": Path(gpkg_path).name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+def _stamp(units_path: str | Path) -> dict:
+    st = Path(units_path).stat()
+    return {"gpkg": Path(units_path).name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
 
 
 def exact_union(polys):
@@ -74,54 +75,58 @@ def exact_union(polys):
     return shapely.coverage_union_all(arr)
 
 
-def wmu_outline(gpkg_path: str | Path):
-    """(outline, crs) from the gpkg's `wmu` layer, exactly. (None, None) without the layer."""
+def wmu_outline(source):
+    """(outline, crs) from the source tree's `wildlife_management_units` layer, exactly. (None, None) when its file is
+    absent or holds no such layer."""
     import geopandas as gpd
-    import pyogrio
+    from pipeline.atlas.fwa import _held
 
-    if "wmu" not in {n for n, *_ in pyogrio.list_layers(str(gpkg_path))}:
+    path, layer = source.layer(UNITS)
+    if not path.is_file() or layer not in _held(path):
         return None, None
-    gdf = gpd.read_file(str(gpkg_path), layer="wmu", engine="pyogrio",
-                        columns=["WILDLIFE_MGMT_UNIT_ID"])
+    gdf = gpd.read_file(str(path), layer=layer, engine="pyogrio", columns=["WILDLIFE_MGMT_UNIT_ID"])
     return exact_union(list(gdf.geometry)), (gdf.crs or "EPSG:3005")
 
 
-def load_outline(gpkg_path: str | Path, write_cache: bool = True):
-    """The exact B.C. outline: from the cache when it was made from this gpkg, else computed (and
-    cached). None when the gpkg has no `wmu` layer."""
+def load_outline(source, write_cache: bool = True):
+    """The exact B.C. outline of a source tree (`SOURCE`, `SOURCE.under(dir)`): from the cache when it was made from
+    this units file, else computed (and cached). None when the tree has no units layer."""
     import shapely
 
-    gpkg_path = Path(gpkg_path)
-    path = exact_path(gpkg_path)
+    units = source.layer(UNITS)[0]
+    path = exact_path(source)
     meta = path.with_suffix(".json")
-    if path.exists() and meta.exists() and gpkg_path.exists():
+    if path.exists() and meta.exists() and units.exists():
         try:
-            if json.loads(meta.read_text()) == _stamp(gpkg_path):
+            if json.loads(meta.read_text()) == _stamp(units):
                 return shapely.from_wkb(path.read_bytes())
         except (ValueError, OSError):
             pass
-    if not gpkg_path.exists():
+    if not units.exists():
         return None
-    outline, _crs = wmu_outline(gpkg_path)
+    outline, _crs = wmu_outline(source)
     if outline is not None and write_cache:
         path.write_bytes(shapely.to_wkb(outline))
-        meta.write_text(json.dumps(_stamp(gpkg_path)))
+        meta.write_text(json.dumps(_stamp(units)))
     return outline
 
 
 def main() -> None:
+    from pipeline.atlas.fwa import source_tree
     ap = argparse.ArgumentParser(description="Build the exact BC outline cache (+ the drawing copy).")
-    ap.add_argument("--gpkg", default=str(SOURCE.fwa_gpkg))
+    ap.add_argument("--source", default=None, metavar="DIR",
+                    help="the source tree (default: the configured source root)")
     ap.add_argument("--drawing-copy", action="store_true",
                     help=f"also rewrite {BOUNDARY_FILENAME} (tile mask, bundle place filter)")
     args = ap.parse_args()
-    outline = load_outline(args.gpkg)
+    source = source_tree(args.source)
+    outline = load_outline(source)
     if outline is None:
-        raise SystemExit("no `wmu` layer in the gpkg — cannot build the BC outline")
-    print(f"exact outline: {outline.geom_type}, {outline.area / 1e6:,.0f} km2 -> {exact_path(args.gpkg)}")
+        raise SystemExit(f"no `{UNITS}` layer in the source tree — cannot build the BC outline")
+    print(f"exact outline: {outline.geom_type}, {outline.area / 1e6:,.0f} km2 -> {exact_path(source)}")
     if args.drawing_copy:
         import geopandas as gpd
-        out = boundary_path(args.gpkg)
+        out = boundary_path(source)
         gpd.GeoDataFrame({"name": ["BC"]}, geometry=[outline], crs="EPSG:3005").to_file(
             out, driver="GeoJSON")
         print(f"drawing copy -> {out}")

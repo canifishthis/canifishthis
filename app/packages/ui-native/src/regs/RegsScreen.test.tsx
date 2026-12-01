@@ -19,7 +19,7 @@ import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./testing/sources";
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const page = vedder1010 as unknown as RegsPage;
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 /** The screen as the app draws it: inside the water frame (T44), which draws the back and the view strip above it. */
 function mount(p: Partial<RegsScreenProps> = {}, onBack?: () => void) {
   return render(<WaterFrame palette={LIGHT} face="regulations" onBack={onBack}>

@@ -105,7 +105,7 @@ The pins are the exact bytes the live release was built from. To move to newer u
 `.venv/bin/python -m pipeline.tools.source_pins pin data/source/bc_fisheries_data.gpkg --upstream "…"`. Live layers drift
 between fetches, so a refreshed gpkg gives a slightly different release: a data update, reviewed through the binding diff.
 
-Not mirrored on purpose: `data/source/steelhead/` (6.6 GB; only `known_waters` reads it, to propose the curated list),
+Not mirrored on purpose: `data/source/steelhead/` (steelhead records; only `known_waters` reads and re-fetches them),
 the region PDFs (no longer kept; nothing reads them),
 `data/source/runtiming/cu_tiles/` (the run-timing workflow fetches its own), `bathymetry_pdfs/` (served from R2).
 

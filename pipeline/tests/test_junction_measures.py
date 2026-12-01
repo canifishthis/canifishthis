@@ -43,13 +43,16 @@ def gpkg(tmp_path):
         r.update(common)
         r["FWA_WATERSHED_CODE"] = "905-000001" if r["BLUE_LINE_KEY"] == 100 else "905-000001-000002"
         r["WATERSHED_KEY"] = r["BLUE_LINE_KEY"]
-    p = tmp_path / "streams.gpkg"
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(tmp_path)                       # (T1333) a source tree: its FWA file holds the streams
+    p = tree.layer("streams")[0]
+    p.parent.mkdir(parents=True)
     gpd.GeoDataFrame(rows, crs="EPSG:3005").to_file(p, layer="streams", driver="GPKG")
-    return p
+    return tree
 
 
 def test_the_junction_measure_is_on_the_drm_scale(gpkg):
-    rows = BC.load_stream_fids(str(gpkg))
+    rows = BC.load_stream_fids(gpkg)
     up = {int(r.fid): r.up_m for r in rows}
     assert up == {1: 1000.0, 2: 2500.0, 3: 3000.0, 4: 800.0}
     g = build_stream_graph(BC.build_blk_chains(rows, {}), rows)

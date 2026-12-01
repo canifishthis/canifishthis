@@ -21,18 +21,16 @@
  *
  * One sequence for both maps: `applyLook` sets these layers' visibility with everything else.
  */
-import { IMAGERY, MAP_KEY } from "@app/core";
+import { IMAGERY, LICENCE_ROWS, LICENCES, PUBLISHERS } from "@app/core";
 import type { Look } from "./look";
 
-/** The licences, linked once. */
-export const LICENCE_URLS = {
-  oglBc: "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc",
-  oglCanada: "https://open.canada.ca/en/open-government-licence-canada",
-  odbl: "https://www.openstreetmap.org/copyright",
-  bcCopyright: "https://www2.gov.bc.ca/gov/content/home/copyright",
-  dfoSalmon: "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
-  psf: "https://www.salmonexplorer.ca",
-} as const;
+/** (T1333) A credit row of the one source registry (@app/core `LICENCE_ROWS`): its dataset's name, its publisher's page. */
+const rowOf = (k: string) => {
+  const row = LICENCE_ROWS.find((r) => r.k === k);
+  if (!row?.url) throw new Error(`map credits: no credit row "${k}" with a publisher page (pipeline/common/sources.py CREDITS)`);
+  return { name: row.name, page: row.url };
+};
+
 /** A credit's part: plain text, or text linked to its licence or publisher. */
 export type CreditPart = string | { readonly text: string; readonly href: string };
 /** One credit as it is shown: what it covers (`label`, e.g. "Basemap") and who is credited, in what words. */
@@ -48,11 +46,15 @@ export const partsText = (parts: readonly CreditPart[]) => parts.map((p) => (typ
 /** A line as one string: "Label: credit". */
 export const lineText = (l: CreditLine) => `${l.label}: ${partsText(l.parts)}`;
 
-/** ODbL asks for exactly this wording, linked, visible where the data is used. */
-export const OSM_PART: CreditPart = { text: "© OpenStreetMap contributors", href: LICENCE_URLS.odbl };
+/** ODbL asks for exactly this wording, linked, visible where the data is used (the licence's words and their link). */
+export const OSM_PART: CreditPart = { text: LICENCES.odbl.attribution, href: LICENCES.odbl.link };
+
+/** A licence's short name, linked to its text, in brackets: " (OGL-BC)". */
+const shortLicence = (k: "oglBc" | "oglCanada"): CreditPart[] =>
+  [" (", { text: LICENCES[k].short, href: LICENCES[k].url }, ")"];
 
 /** The basemap's credit (while the drawn ground is): ODbL asks for "© OpenStreetMap contributors", linked. */
-export const BASEMAP_LINE: CreditLine = { id: "basemap", label: "Basemap", parts: [OSM_PART, " · © Protomaps"] };
+export const BASEMAP_LINE: CreditLine = { id: "basemap", label: "Basemap", parts: [OSM_PART, ` · ${PUBLISHERS.protomaps}`] };
 export const BASEMAP_CREDIT = partsHtml(BASEMAP_LINE.parts);
 
 /**
@@ -62,12 +64,12 @@ export const BASEMAP_CREDIT = partsHtml(BASEMAP_LINE.parts);
  * search, which are OpenStreetMap too.
  */
 export const ATLAS_LINE: CreditLine = { id: "atlas", label: "Streams, lakes and rules", parts: [
-  { text: "Province of British Columbia", href: LICENCE_URLS.oglBc }, " (OGL-BC) · Freshwater Atlas & Freshwater Fishing " +
-  "Synopsis · some names, waters, places and access land ", OSM_PART] };
+  { text: PUBLISHERS.province, href: LICENCES.oglBc.url }, ` (${LICENCES.oglBc.short}) · ${rowOf("fwa").name} & ${rowOf("synopsis").name} · `
+  + "some names, waters, places and access land ", OSM_PART] };
 export const ATLAS_CREDIT = partsHtml(ATLAS_LINE.parts);
 
 /** The gauge dots' source (`gaugeDots.ts`): always on every view. */
-export const GAUGES_LINE: CreditLine = { id: "gauges", label: "Gauges", parts: ["Environment and Climate Change Canada"] };
+export const GAUGES_LINE: CreditLine = { id: "gauges", label: "Gauges", parts: [PUBLISHERS.eccc] };
 /** The imagery provider's required wording while its imagery is the ground (`IMAGERY`; Esri's: "Powered by Esri" and the
  *  service's copyright text). */
 export const IMAGERY_LINE: CreditLine = { id: "imagery", label: "Imagery", parts: [IMAGERY.attribution] };
@@ -85,23 +87,17 @@ const inMode = (look: Look, mode: string) => Object.values(look.modes ?? {}).inc
 const credit = (id: string, label: string, parts: readonly CreditPart[], drawn: (l: Look) => boolean): MapCredit =>
   ({ id, label, parts, drawn, html: `${esc(label)}: ${partsHtml(parts)}` });
 
-/**
- * (T1270, owner 2026-11-28: the permission is "an email or letter") THE DEPTH CREDIT: the source, and that it is used with
- * the Province's written permission: no licence named, nothing linked. The same words in every state of the record
- * (`DEPTH_PERMISSION`, @app/core licences.ts): what the record adds (who, when) is on the Sources page.
- */
-export const DEPTH_CREDIT_PARTS: CreditPart[] = [MAP_KEY.depthCredit.source];
-
 export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
-  credit("salmon", "Salmon", [{ text: "Fisheries and Oceans Canada", href: LICENCE_URLS.dfoSalmon }, " (not an official version)"],
+  credit("salmon", "Salmon", [{ text: PUBLISHERS.dfo, href: rowOf("dfo").page }, " (not an official version)"],
          (l) => inMode(l, "salmon")),
-  credit("runs", "Run timing", [{ text: "Pacific Salmon Foundation", href: LICENCE_URLS.psf }, " (with permission) · Fisheries and Oceans Canada (",
-         { text: "OGL-Canada", href: LICENCE_URLS.oglCanada }, ")"], (l) => inMode(l, "runs")),
-  credit("stocking", "Stocking", ["Province of British Columbia (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
+  credit("runs", "Run timing", [{ text: PUBLISHERS.psf, href: rowOf("runs").page }, ` (with permission) · ${PUBLISHERS.dfo}`,
+         ...shortLicence("oglCanada")], (l) => inMode(l, "runs")),
+  credit("stocking", "Stocking", [PUBLISHERS.province, ...shortLicence("oglBc")],
          (l) => inMode(l, "stocked") || l.view === "stocked"),
-  // (T1270) drawn whenever depth lines (the switch) or the Depth colouring are on screen
-  credit("depth", "Lake depth", DEPTH_CREDIT_PARTS, (l) => l.groups?.depth === true || inMode(l, "surveyed")),
-  credit("obstacles", "Fish obstacles", ["Province of British Columbia — FISS, WRIS, PSCIS (", { text: "OGL-BC", href: LICENCE_URLS.oglBc }, ")"],
+  // (T1270) drawn whenever depth lines (the switch) or the Depth colouring are on screen; (owner 2026-11-30, T1333) the
+  // vector charts are credited OGL-BC, as the Province's other depth data
+  credit("depth", "Lake depth", [PUBLISHERS.province, ...shortLicence("oglBc")], (l) => l.groups?.depth === true || inMode(l, "surveyed")),
+  credit("obstacles", "Fish obstacles", [`${PUBLISHERS.province} — FISS, WRIS, PSCIS`, ...shortLicence("oglBc")],
          (l) => l.groups?.obstacles === true),
 ];
 

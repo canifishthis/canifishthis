@@ -29,14 +29,14 @@ from pipeline.common.models import AnchorType, BlkChain, NodeKind, SplitPoint, S
 
 
 def bc_outline(fwa):
-    """The B.C. outline: the EXACT union of the `wmu` units the regions are dissolved from
-    (`bc_boundary.load_outline`, cached beside the gpkg as WKB). Its edge is the regions' outer
+    """The B.C. outline: the EXACT union of the `wildlife_management_units` the regions are dissolved from
+    (`bc_boundary.load_outline`, cached at the source tree's root as WKB). Its edge is the regions' outer
     edge, vertex for vertex, so a river leaving the province through a region's edge is cut ONCE
     (`sectionizer` aliases the region cut onto the border cut at the same place). None without
     the layer."""
     from pipeline.atlas.splits.bc_boundary import load_outline
 
-    return load_outline(fwa.gpkg_path)
+    return load_outline(fwa.tree)
 
 
 #: THE BORDER'S CROSSING ZONE (BOUND round, 2026-10-06). FWA draws a stream on past the province
@@ -624,13 +624,14 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
     return n
 
 
-def load_mu_polys(gpkg: str, bbox=None) -> dict:
-    """{"2-8": (Multi)Polygon} from the wmu layer. 225 units province-wide."""
+def load_mu_polys(source, bbox=None) -> dict:
+    """{"2-8": (Multi)Polygon} from the source tree's `wildlife_management_units` layer. 225 units province-wide."""
     import geopandas as gpd
     kw: dict = {"engine": "pyogrio"}
     if bbox is not None:
         kw["bbox"] = tuple(bbox)
-    g = gpd.read_file(gpkg, layer="wmu", **kw)
+    path, layer = source.require("wildlife_management_units")
+    g = gpd.read_file(path, layer=layer, **kw)
     out: dict = {}
     for _, row in g.iterrows():
         mu = str(row.get("WILDLIFE_MGMT_UNIT_ID") or "").strip()

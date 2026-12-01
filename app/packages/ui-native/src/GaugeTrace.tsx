@@ -81,8 +81,8 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
                  view="conditions" highlight={tracePath(trace)}
                  // Water only — see DonorPanel. At 190 px every other layer competes for
                  // the pixels this map exists to spend on the route.
-                 groups={{ water: true, admin: false, protected: false, access: false,
-                           ownership: false, depth: false }}
+                 // (T1332 review) only TOGGLEABLE groups: water, admin, protected and access are fixed, and naming them is refused (a reported error, nothing hidden; as BrowseHost learned)
+                 groups={{ ownership: false, depth: false }}
                  zoomControls
                  /*
                   * TWO ENDS, TWO SHAPES (owner 2026-10-21): the spot a pin, the gauge a dot,

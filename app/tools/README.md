@@ -11,7 +11,6 @@ top-level `.mjs` is named below (`pipeline/tests/test_readmes_name_every_tool.py
 | `check-colours.mjs` | every colour lives in the token set (`pnpm colours`) |
 | `check-deps.mjs` | every top-level dependency has a one-line reason in `deps.md` (`pnpm deps`) |
 | `check-no-render-throw.mjs` | no `throw` in a render path (`pnpm no-render-throw`) |
-| `check-open-records.mjs` | lists a record the app states and the owner has not yet cited (the depth permission); `--release` exits 1 on one that is not `recorded`; `release --final` runs it (`pnpm records`) |
 | `check-platform.mjs` | the mechanically detectable "works on one platform only" faults (`pnpm platform`) |
 | `check-promises.mjs` | no floating promises in app source (`pnpm promises`) |
 | `check-style.mjs` | `style.json` is generated, never hand-edited, and no app defines layers (inside `pnpm style`) |

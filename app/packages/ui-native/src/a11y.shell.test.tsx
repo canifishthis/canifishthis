@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot } from "@app/data/spots";
 import { clearPanelCache, HOME, LayoutWidthContext, type Route } from "@app/ui";
 import type { Panel, SectionId, WaterSource } from "@app/data";
 import { LIGHT } from "./theme";
@@ -31,10 +31,11 @@ const { Shell } = await import("./Shell");
 afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 
 const VISIT = new Date(2026, 7, 30, 23, 30).getTime();
-const TAMIHI: Spot = {
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
-};
+const TAMIHI: Spot = spotOf({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
+  waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
+  reading: null, weather: null, trace: null, panel: null,
+});
 
 function mount(start: Route, width: number, extra: Record<string, unknown> = {}) {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
@@ -84,7 +85,7 @@ const STATES: [string, Route, (() => Promise<void>) | null][] = [
   ["Conditions tab", { ...HOME, tab: "conditions" }, null],
   ["Spots tab", { ...HOME, tab: "spots" }, null],
   ["a spot", { ...HOME, tab: "spots", spot: "s1" as never }, null],
-  ["spot capture at a point", { ...HOME, adding: { at: { lat: 49.0974, lon: -121.9675 } } }, null],
+  ["spot capture at a point", { ...HOME, adding: { at: { lat: 49.0974, lon: -121.9675 }, visitOf: null } }, null],
   ["More tab", { ...HOME, tab: "more" }, null],
   ...MENU_PAGES.map((page): [string, Route, () => Promise<void>] =>
     [`More → ${page}`, { ...HOME, tab: "more" }, async () => { press(page); await settle(); }]),
@@ -172,66 +173,19 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     render(<ConditionsPanel source={GAUGE_SOURCE} section={SEC} palette={LIGHT} feed={GAUGE_FEED} scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await screen.findByTestId("reading-figure");
   }, /Lead Creek/],
-  ["(T284, T819 item 5) a spot's three blocks: what you added, that day, the next few days", async (w) => {
+  ["(T1317) a spot's page, then a visit's page with its photos: every press named and 44 x 44", async (w) => {
     Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w });
-    Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 900 });
     Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
     act(() => { window.dispatchEvent(new Event("resize")); });
-    const { SpotScreen } = await import("./SpotScreen");
-    const day = (date: string, best: boolean) => ({ date, top: "Sat", sub: "31 Oct", score: "72%", read: "Similar",
-      basis: "weather only", best, reasons: ["Air temperature: 4° cooler", "Wind: 3 km/h calmer"], label: "Sat, 31 Oct: 72%, similar to your visit.", why: [], lead: "Air temperature: 4° cooler" });
     const photo = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
-    render(<SpotScreen spot={{ ...TAMIHI, notes: "Three rainbow below the bridge.", photos: ["photos/s1-1.png", "photos/s1-2.png"] }}
-      palette={LIGHT} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} onShowOnMap={() => {}}
-      photoStore={{ uri: async () => photo }}
-      likeVisit={{ mode: "like", best: "Closest to your visit", hint: null,
-        heading: "Like your visit?", intro: "How alike each of the next five days looks.", note: null,
-        visit: { top: "Your visit", sub: "30 Aug", label: "Your visit, 30 Aug: the day the others are compared with." },
-        days: [day("2026-10-30", false), day("2026-10-31", true)], age: "Forecast checked just now." }} />);
+    const withPhotos: Spot = { ...TAMIHI, visits: TAMIHI.visits.map((v) => ({ ...v, notes: "Three rainbow below the bridge.", rating: 4,
+                                                                          photos: ["photos/s1-1.png", "photos/s1-2.png"] })) };
+    mount({ ...HOME, tab: "spots", spot: "s1" as never }, w, { spots: [withPhotos],
+      photos: { store: { uri: async () => photo, add: async () => "x", remove: async () => {} }, sources: [], pick: async () => null } });
     await settle();
-    // phone: one column (the three blocks share a parent); desktop: the next days beside the other two
-    const col = (id: string) => screen.getByTestId(id).parentElement!;
-    const same = col("spot-that-day") === col("spot-next-days");
-    expect(same).toBe(w < 880);
-    expect(col("spot-that-day")).toBe(col("spot-added"));
-    // a photograph opens full screen: named, with next / close; the next one is reached, the first has no previous
-    press("Photo 1 of 2"); await settle();
-    expect(screen.queryByLabelText("Previous photo")).toBeNull();
-    press("Next photo"); await settle();
-    expect(screen.getAllByLabelText("Photo 2 of 2").length).toBeGreaterThan(0);
-    expect(screen.queryByLabelText("Next photo")).toBeNull();
-    press("Close photo"); await settle();
-    expect(screen.queryByTestId("photo-viewer")).toBeNull();
-    press("Photo 2 of 2"); await settle();   // left open: the audit below sees the viewer too
-  }, /What you added[\s\S]*That day[\s\S]*The next few days/],
-  ["(T294) a spot's visits, the shown visit's rating, and the days predicted from rated visits", async (w) => {
-    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w });
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
-    act(() => { window.dispatchEvent(new Event("resize")); });
-    const { SpotScreen } = await import("./SpotScreen");
-    const { visitsView } = await import("@app/ui");
-    const { addVisit } = await import("@app/data/spots");
-    const t = TAMIHI.visitedAt;
-    const v = (id: string, d: number, rating: number) => ({ id, createdAt: t + d, visitedAt: t + d, rating, notes: "",
-      photos: [], reading: null, weather: null, trace: null, panel: null });
-    const spot = addVisit(addVisit({ ...TAMIHI, rating: 5 }, v("v1", 86400e3 * 10, 2)), v("v2", 86400e3 * 20, 4));
-    const day = (date: string, best: boolean) => ({ date, top: "Sat", sub: "31 Oct", score: "4.2★", read: "Good",
-      basis: "From 3 rated visits", best, reasons: ["Most like your 5★ visit on 30 Aug (84% alike)", "Flow: the same"],
-      label: "Sat, 31 Oct: about 4.2 of 5, good, from 3 rated visits.", why: [], lead: "Flow: the same" });
-    let rated: number | null = null;
-    render(<SpotScreen spot={{ ...TAMIHI, rating: 5 }} palette={LIGHT} onBack={() => {}} onEdit={() => {}} onDelete={() => {}}
-      visits={visitsView(spot, TAMIHI.id, Date.now())} onPickVisit={() => {}} onRate={(n) => { rated = n; }}
-      onAddVisit={() => {}} onRemoveVisit={() => {}}
-      likeVisit={{ mode: "predict", best: "Best going by your ratings", hint: null, heading: "Like your visit?",
-        intro: "How good each of the next five days may be.", note: null,
-        visit: { top: "From your ratings", sub: "5★ 30 Aug · 2★ 9 Sep · 4★ 19 Sep", label: "From your ratings." },
-        days: [day("2026-10-30", false), day("2026-10-31", true)], age: "Forecast checked just now." }} />);
-    await settle();
-    expect(screen.getAllByRole("radio").length).toBeGreaterThanOrEqual(3);
-    press("Rate this visit 3 of 5: OK");
-    expect(rated).toBe(3);
-    expect(screen.getAllByLabelText("Rated 5 of 5. Press to clear the rating").length).toBe(1);
-  }, /YOUR VISITS[\s\S]*Add a visit[\s\S]*HOW WAS THIS VISIT\?[\s\S]*Great[\s\S]*BEST GOING BY YOUR RATINGS/],
+    expect(findings()).toEqual([]);                 // the spot's page
+    press(/Open this visit/); await settle();
+  }, /visit 1 of 1|Visit 1 of 1/i],
 ];
 
 describe.each([["phone", 390], ["desktop", 1280]] as const)("(T258) %s: the leftover states", (_l, width) => {

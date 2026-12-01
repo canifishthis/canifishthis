@@ -528,10 +528,13 @@ export { NO_RECORD_LINE } from "./gauge-policy.generated";
 /** (T567) A member that reports the other quantity only, said three ways: its row, its dot, a screen reader. */
 export const OTHER_QUANTITY_WORDS = {
   level: { reads: "Reports water level only today, not flow. Show Level to see it.", map: "level only",
-           label: "reports level only, no flow", key: "Gauge reports level only" },
+           label: "reports level only, no flow" },
   discharge: { reads: "Reports flow only today, not water level. Show Flow to see it.", map: "flow only",
-               label: "reports flow only, no level", key: "Gauge reports flow only" },
+               label: "reports flow only, no level" },
 } as const;
+
+/** (T1313) The map key's one line for the ring on a gauge dot: it follows one fact, in Flow and in Level alike. */
+export const LEVEL_RING_KEY = "Ring: gauge reports level";
 
 /** Does this donor count in the estimate — a reading at the horizon (`donorState`'s `reads`)? */
 export const donorCounted = (r: DonorReading): boolean => donorState(r).kind === "reads";

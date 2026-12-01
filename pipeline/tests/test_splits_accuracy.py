@@ -14,7 +14,7 @@ from pipeline.common.curated import SOURCE
 from pipeline.tests import under_test
 from pipeline.tests.conftest import need, GPKG_HINT
 
-_DATA = str(SOURCE.fwa_gpkg)
+_DATA = SOURCE                  # (T1333) the source tree
 _needs_data = pytest.mark.needs_source
 
 
@@ -22,7 +22,7 @@ _needs_data = pytest.mark.needs_source
 def _the_gpkg(request):
     """A test marked `needs_source` FAILS without the gpkg, naming the command that fetches it."""
     if request.node.get_closest_marker("needs_source"):
-        need(request, "source", _DATA, GPKG_HINT)
+        need(request, "source", SOURCE.fwa, GPKG_HINT)
 
 # split_id -> max acceptable distance (m) from its curated _coord (offset-accounted).
 # Confluences/points on-channel resolve to ~0; a generous cap catches wrong-channel regressions.

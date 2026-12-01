@@ -1,0 +1,184 @@
+/**
+ * (T1332 stage C, owner's pick M2, 2026-11-30) THE INFO CARD'S MAPS, as data: which lake keeps the pinned map, what a
+ * stream's map card holds, and the words its marks carry. The geometry (a section's line cut at a fraction, a number placed
+ * on it) is the map package's (`@app/map` `info-geometry.ts`); the sentences are `infoReach.ts` / `infoAlong.ts` /
+ * `infoAccess.ts`'s. Nothing here draws.
+ *
+ * M2's rule for a lake (owner): a CHARTED lake keeps the pinned map; an UNCHARTED lake gets it only when it has access
+ * points (launch, dock, marina, campground) to mark. A STREAM gets a map card after its tiles: the R3 reach line, the
+ * "Along the river" marks numbered on it with the same numbers in the list under it, the key, "Open on the Info map".
+ */
+import { ACCESS_CLUSTER_COUNT, ACCESS_CLUSTER_PRIVATE_COUNT, ACCESS_KINDS, type AccessKind, type AccessPoint } from "./infoAccess";
+import { alongTheRiver, type AlongRiver } from "./infoAlong";
+import { infoNoun } from "./infoCard";
+import { reachDraw, reachWords, type ReachDraw, type ReachWords, type Stem, type StemPoint } from "./infoReach";
+import { INFO_CARD_WORDS } from "./infoWords";
+import { fitCamera } from "./ladder";
+import type { WaterFactsOf } from "./waterFacts";
+
+const AW = INFO_CARD_WORDS.access;
+
+/** The map cards' own words (NEW, for the owner's review; the looks named the link "Open on the Info map"). */
+export const INFO_MAP_WORDS = {
+  open: "Open on the Info map",
+  /** the link's second line, the water's noun ("river", "creek") */
+  openHint: (noun: string) => `The whole ${noun} on the big map, with its fish runs`,
+  /** the stream map's screen-reader label */
+  streamMap: (noun: string) => `Map of this ${noun}: how far sea-run fish swim up, and what is along it`,
+  /** the lake map's access key heading, read before its kinds */
+  accessKey: "On the map",
+  /** the screen-reader label of an UNCHARTED lake's pinned map (M2: there for its access marks; it has no depth lines) */
+  lakeAccessMap: "Map of this lake: its public launches, docks and campgrounds",
+  /** NEW (T1354): the same with grey marks too (`lakeAccessMapLabel`) */
+  lakeAccessMapAndPrivate: "Map of this lake: its public launches, docks and campgrounds, and some that may be private",
+  /** NEW (T1354): an uncharted lake whose only marks are grey */
+  lakeAccessMapPrivate: "Map of this lake: boat launches, docks or marinas that may be private",
+  /** a stream map card whose release files could not be read (a fault, as the lake depth line says it) */
+  streamFailed: "This map could not be read. That is a fault, not missing data.",
+  /** the card's map reported a failure (its tiles, or the marks read onto it: reach line, numbers, access marks) */
+  mapFailed: "Part of this map could not be drawn. That is a fault, not missing data.",
+} as const;
+
+/**
+ * THE PINNED LAKE MAP, M2: a charted lake always; an uncharted one only with access points to mark. `access` null: the
+ * release carries no access positions (an older one): an uncharted lake then has no map, as before.
+ */
+export function lakeGetsPinnedMap(o: { readonly charted: boolean; readonly access: readonly AccessPoint[] | null }): boolean {
+  return o.charted || (o.access?.length ?? 0) > 0;
+}
+
+/** NEW (the looks' key: "B boat launch", "C campground"): the letter a single access mark wears on the map. */
+export const ACCESS_LETTER: Readonly<Record<AccessKind, string>> = { launch: "B", dock: "D", marina: "M", camp: "C" };
+
+/** The screen-reader label of an UNCHARTED lake's pinned map: what its marks are (T1354: public, grey, or both). */
+export function lakeAccessMapLabel(points: readonly AccessPoint[] | null): string {
+  const pub = !!points?.some((p) => !p.possibly_private), grey = !!points?.some((p) => p.possibly_private);
+  return grey ? (pub ? INFO_MAP_WORDS.lakeAccessMapAndPrivate : INFO_MAP_WORDS.lakeAccessMapPrivate) : INFO_MAP_WORDS.lakeAccessMap;
+}
+
+/** The access key under a lake's map: each kind a PUBLIC mark shows, its letter and its name ("B", "boat launch"); a
+ *  possibly private mark is the key's grey line (`accessPrivateKey`), never an ink entry (T1354 review). */
+export function accessKey(points: readonly AccessPoint[] | null): { readonly kind: AccessKind; readonly letter: string; readonly words: string }[] {
+  const pub = (points ?? []).filter((p) => !p.possibly_private);
+  return ACCESS_KINDS.filter((k) => pub.some((p) => p.kind === k)).map((k) => ({ kind: k, letter: ACCESS_LETTER[k], words: AW.kind[k] }));
+}
+
+/** (T1354, owner 2026-12-01 "Own grey mark") The key's line for the grey mark, when the map holds one: "may be private". */
+export function accessPrivateKey(points: readonly AccessPoint[] | null): string | null {
+  return points?.some((p) => p.possibly_private) ? AW.possiblyPrivate.privateKey : null;
+}
+
+/** The key's screen-reader line: "On the map: boat launch, campground" (T1354: ", may be private" with a grey mark). */
+export function accessKeyLabel(points: readonly AccessPoint[] | null): string {
+  const words = [...accessKey(points).map((k) => k.words), accessPrivateKey(points)].filter((w): w is string => !!w);
+  return `${INFO_MAP_WORDS.accessKey}: ${words.join(", ")}`;
+}
+
+/** An access point's credit: one from OpenStreetMap shows the map's OSM credit beside the key. */
+export const accessNeedsOsmCredit = (points: readonly AccessPoint[] | null): boolean => !!points?.some((p) => p.source === "osm");
+
+// ---- the cluster badge, as the map composes it -------------------------------------------------------------------------
+
+/** (T1354) A single mark that may be private (drawn grey), as a map expression. */
+export const ACCESS_PRIVATE_MARK = ["to-boolean", ["get", "private"]] as const;
+/** (T1354) A cluster of possibly private marks only (drawn grey, wearing their letters), as a map expression. */
+export const ACCESS_PRIVATE_CLUSTER = ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]] as const;
+
+const lettersOf = (sums: Readonly<Record<AccessKind, string>>): unknown[] =>
+  ["concat", ...ACCESS_KINDS.map((k) => ["case", [">", ["coalesce", ["get", sums[k]], 0], 0], ACCESS_LETTER[k], ""])];
+
+/** A cluster's letters (the icons its badge draws: "BC"), as a map expression over the same sums: its PUBLIC kinds'; a
+ *  cluster of possibly private marks only wears theirs (T1354: it is grey). */
+export function accessClusterLetters(): unknown[] {
+  return ["case", ACCESS_PRIVATE_CLUSTER, lettersOf(ACCESS_CLUSTER_PRIVATE_COUNT), lettersOf(ACCESS_CLUSTER_COUNT)];
+}
+
+/** A single mark's letter, as a map expression over its `kind`. */
+export function accessMarkLetter(): unknown[] {
+  return ["match", ["get", "kind"], ...ACCESS_KINDS.flatMap((k) => [k, ACCESS_LETTER[k]]), ""];
+}
+
+// ---- the stream's numbers, as the map composes them ------------------------------------------------------------------
+
+/**
+ * NUMBERS THAT WOULD TOUCH ARE ONE BADGE (owner: marks never overlap): MapLibre clusters "Along the river"'s numbers as it
+ * does the access marks, and a cluster keeps its lowest and highest number (plain JSON, MapLibre's [operator, map
+ * expression]); its badge says the run, "4–5", the same numbers the list under the map holds (rows are numbered from the
+ * mouth, so marks that close are neighbours on the list).
+ */
+export const STREAM_MARK_CLUSTER_PROPERTIES = { lo: ["min", ["get", "n"]], hi: ["max", ["get", "n"]] } as const;
+
+/** NEW: a cluster's numbers, "4–5" (one number: itself). */
+export const streamMarkRange = (lo: number, hi: number): string => (lo === hi ? String(lo) : `${lo}\u2013${hi}`);
+
+/** `streamMarkRange` as a map expression over a cluster's `lo` / `hi`. */
+export function streamMarkClusterText(): unknown[] {
+  const lo = ["to-string", ["get", "lo"]], hi = ["to-string", ["get", "hi"]];
+  return ["case", ["==", ["get", "lo"], ["get", "hi"]], lo, ["concat", lo, "\u2013", hi]];
+}
+
+// ---- the stream's map card ---------------------------------------------------------------------------------------------
+
+/** A numbered mark on the stream's map: its row's number, where it stands. */
+export interface StreamMark { readonly n: number; readonly at: StemPoint }
+
+export interface StreamMapView {
+  /** the water's noun ("river", "creek"; core `infoNoun`) */
+  readonly noun: string;
+  /** what the map draws of the reach (null: nothing: no answer, both "none", a limit the model put off the main stem) */
+  readonly reach: ReachDraw | null;
+  /** the R3 sentences, MODELLED said in `note`, the dam below (null: the model answered neither fish) */
+  readonly words: ReachWords | null;
+  /** "Along the river", numbered (null: nothing listed) */
+  readonly along: AlongRiver | null;
+  /** the rows placed on the stem: their numbers stand on the map */
+  readonly marks: readonly StreamMark[];
+  /**
+   * Whether the card draws its map: only when there is something ON it (a reach shade or a placed number). A stream
+   * with words or a list and nothing to draw shows the words and the list alone (AGENTS 32: the map would claim nothing).
+   */
+  readonly map: boolean;
+  /** the key's MODELLED tag (said beside the reach legend; the legend itself is `reach.legend`) */
+  readonly modelled: string;
+}
+
+/**
+ * THE STREAM'S MAP CARD, from the water's facts and its main stem (`mainStem`, null: not measured — nothing placed, the
+ * list and words still said). Null: nothing at all to say (no reach answer, nothing along the river): no card.
+ */
+export function streamMapView(facts: WaterFactsOf | null, o: { readonly stem: Stem | null; readonly lakeName: (ord: number) => string | null }):
+    StreamMapView | null {
+  if (!facts) return null;
+  const noun = infoNoun("stream", facts.stream);
+  const words = reachWords(facts.reach, noun);
+  const along = alongTheRiver(facts, { lakeName: o.lakeName, stem: o.stem });
+  if (!words && !along) return null;
+  const reach = o.stem ? reachDraw(facts.reach, o.stem) : null;
+  const marks = (along?.rows ?? []).flatMap((r) => (r.at ? [{ n: r.n, at: r.at }] : []));
+  return { noun, reach, words, along, marks, map: reach !== null || marks.length > 0, modelled: INFO_CARD_WORDS.modelled };
+}
+
+/**
+ * (T1332, owner 2026-11-30: "lock the bbox of the map around the waterbody") WHAT AN INFO CARD'S MAP IS HELD TO. The card
+ * frames its water with `fitCamera(box, maxZoom, width, height, pad)`; the lock is THAT VIEW drawn at the card's widest
+ * (`INFO_MAP_WIDEST` px by its height, same centre, same zoom), then doubled (half its span again on every side), with a
+ * zoom-out floor one level under the fit. So the fitted view lies inside the box on any card up to the widest, whatever
+ * the water's shape (a box shaped from the water alone cut the ends off a long east-west lake), and the map stops around
+ * the water: on the web the whole view stays in the box; a phone's binding holds the camera's centre in it, and both stop
+ * zooming out at `minZoom`.
+ */
+export const INFO_MAP_WIDEST = 800;
+export interface InfoMapLock { readonly box: readonly [number, number, number, number]; readonly minZoom: number }
+const worldY = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
+const worldLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+export function infoMapLock(box: readonly [number, number, number, number],
+                            fit: { readonly maxZoom: number; readonly width: number; readonly height: number; readonly pad: number }): InfoMapLock {
+  const cam = fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad);
+  const perPx = 1 / (512 * 2 ** cam.zoom);                              // world (0..1) per px at the fitted zoom
+  const cx = (cam.lon + 180) / 360, cy = worldY(cam.lat);
+  const hw = INFO_MAP_WIDEST * perPx, hh = fit.height * perPx;          // the widest view's half-span, doubled
+  return {
+    box: [(cx - hw) * 360 - 180, Math.max(worldLat(Math.min(cy + hh, 1)), -85), (cx + hw) * 360 - 180, Math.min(worldLat(Math.max(cy - hh, 0)), 85)],
+    minZoom: cam.zoom - 1,
+  };
+}

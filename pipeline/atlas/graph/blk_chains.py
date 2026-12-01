@@ -72,11 +72,12 @@ class FidRow:
     left_right: str = ""
 
 
-def load_stream_fids(gpkg_path: str, bbox: Optional[tuple] = None,
+def load_stream_fids(source, bbox: Optional[tuple] = None,
                      streams_layer: str = "streams", where: Optional[str] = None) -> list[FidRow]:
     """Read stream fids into FidRow records. Skips sentinel WSC and degenerate geometry. `where`: an
-    attribute filter (T355: the review app's split preview loads one water's lines, not a bbox's)."""
-    fwa = FWADataAccessor(gpkg_path)
+    attribute filter (T355: the review app's split preview loads one water's lines, not a bbox's). `source`: the
+    source tree the layer is read from (`SOURCE`, `SOURCE.under(dir)`; T1333)."""
+    fwa = FWADataAccessor(source)
     rows: list[FidRow] = []
     # Chunked: the whole layer at once peaks near this machine's memory ceiling (see iter_layer).
     for gdf in fwa.iter_layer(streams_layer, columns=_STREAM_COLUMNS, bbox=bbox, where=where):

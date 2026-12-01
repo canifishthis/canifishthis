@@ -20,6 +20,13 @@ source, never typed twice.
                    labels', the Gear tab's and the Methods tab's one noun, T1085)
     depth_fine     app/packages/core/src/depthFine.generated.ts            (the shallow lakes' colour steps and the
                    depth under which a lake takes them, T1296)
+    water_facts    app/packages/core/src/waterFacts.generated.ts            (the water facts contract, T1332)
+                   + app/fixtures/water-facts/                             (its one shared fixture: input -> the three
+                   release files the encoder writes + the decoded values both sides must reach)
+    notice         NOTICE + data/LICENSE-ODbL.md                            (the third-party notices, from the one source
+                   registry `pipeline/common/sources.py`, T1333)
+    sources        app/packages/core/src/sources.generated.ts             (the same registry for the app: licences,
+                   publishers and the Sources and licences page's rows, T1333)
 
 Each still runs alone: `python -m pipeline.tools.emit.<name> [--check]`.
 """

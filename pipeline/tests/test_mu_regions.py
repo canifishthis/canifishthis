@@ -19,14 +19,15 @@ import pytest
 
 pytest.importorskip("geopandas")
 
-from pipeline.atlas.splits.area_splits import _GPKG, mu_region_table  # noqa: E402
+from pipeline.atlas.splits.area_splits import mu_region_table  # noqa: E402
+from pipeline.common.curated import SOURCE  # noqa: E402
 from pipeline.tests import under_test  # noqa: E402
 from pipeline.tests.conftest import ATLAS_HINT, GPKG_HINT, need  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def table(request) -> dict[str, str]:
-    need(request, "source", _GPKG, GPKG_HINT)
+    need(request, "source", SOURCE.wildlife_management_units, GPKG_HINT)
     return mu_region_table()
 
 
@@ -73,7 +74,7 @@ def test_the_table_never_contradicts_the_region_polygons():
 
     from pipeline.common.io.serialize import read_artifact
 
-    need(None, "source", _GPKG, GPKG_HINT)
+    need(None, "source", SOURCE.wildlife_management_units, GPKG_HINT)
     graph_path = need(None, "atlas", under_test.atlas() / "graph.pkl", ATLAS_HINT)
 
     tbl = mu_region_table()

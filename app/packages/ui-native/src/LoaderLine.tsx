@@ -2,8 +2,7 @@
  * (T852, owner 2026-11-18: "the quote text should be formated in a nicer way too on loader"; he picked setting B from
  * the pictures) THE LINE UNDER THE COHO, set one way wherever the coho waits: a short rule in the coho's own red
  * (`palette.coho.red`), then the line small and muted (`TYPE.small` in Archivo Medium, tracked a hair, `palette.sub`),
- * centred. The applying curtain's line (`ApplyCurtain`), the boot screen's pun and the first install's sayings
- * (`SayingLine`, apps/mobile `BootScreen`) all hang under it. One file for both targets: tokens only, no platform code.
+ * centred. The boot screen's pun and the first install's sayings (`SayingLine`, apps/mobile `BootScreen`) hang under it. One file for both targets: tokens only, no platform code.
  *
  * The rule is drawing, not words: hidden from the screen reader, which hears the line (and the loader's label).
  */

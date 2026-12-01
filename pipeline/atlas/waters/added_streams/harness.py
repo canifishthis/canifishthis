@@ -8,7 +8,7 @@ stream they join. Optionally writes <generated>/added_streams/added_demo.gpkg fo
     PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.harness \
         --geojson pipeline/atlas/waters/added_streams/tests/data/added_streams.sample.geojson
 
-Local only (no network, no credits): it reads the FWA gpkg and the curated GeoJSON.
+Local only (no network, no credits): it reads the FWA layers of the source tree and the curated GeoJSON.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
 from pipeline.atlas.graph.graph import build_section_geometries, build_stream_graph
 from pipeline.atlas.graph.tributaries import subtree
 from pipeline.common.models import NodeKind
-from pipeline.common.curated import GENERATED, SOURCE
+from pipeline.common.curated import GENERATED
 
 _TO_ALBERS = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True)
 
@@ -41,14 +41,14 @@ def _bbox_3005(features: list[dict], pad: float) -> tuple[float, float, float, f
     return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
 
 
-def run(geojson: str, gpkg: str, bbox=None, pad: float = 3000.0, out: str | None = None) -> dict:
+def run(geojson: str, tree, bbox=None, pad: float = 3000.0, out: str | None = None) -> dict:
     features = load_features(geojson)
     bbox = bbox or _bbox_3005(features, pad)
     print(f"== added-streams harness ==\n  geojson: {geojson}\n  bbox(3005): "
           f"({bbox[0]:.0f},{bbox[1]:.0f},{bbox[2]:.0f},{bbox[3]:.0f})")
 
-    fwa = FWADataAccessor(gpkg)
-    fwa_fids = load_stream_fids(gpkg, bbox=bbox)
+    fwa = FWADataAccessor(tree)
+    fwa_fids = load_stream_fids(tree, bbox=bbox)
     lake_kind = get_lake_wbk_kind(fwa, bbox=bbox)
     lake_names = get_lake_names(fwa, bbox=bbox)
     fwa_chains = build_blk_chains(fwa_fids, lake_kind)
@@ -105,16 +105,17 @@ def _write_gpkg(graph, geoms, add_chains, specs, out: str) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Standalone added-streams end-to-end demo.")
     ap.add_argument("--geojson", default="pipeline/atlas/waters/added_streams/tests/data/added_streams.sample.geojson")
-    ap.add_argument("--gpkg", default=None, help="FWA gpkg (default: project config)")
+    ap.add_argument("--source", default=None, metavar="DIR",
+                    help="the source tree the FWA layers are read from (default: the configured source root)")
     ap.add_argument("--bbox", nargs=4, type=float, default=None,
                     metavar=("MINX", "MINY", "MAXX", "MAXY"), help="EPSG:3005 bbox (default: auto)")
     ap.add_argument("--pad", type=float, default=3000.0, help="auto-bbox padding metres")
     ap.add_argument("--out", default=None, help="output gpkg (default: config output.added_streams/added_demo.gpkg)")
     args = ap.parse_args()
-    gpkg = args.gpkg or SOURCE.fwa_gpkg
+    from pipeline.atlas.fwa import source_tree
     out = args.out or str(GENERATED.added_streams / "added_demo.gpkg")
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    result = run(args.geojson, gpkg, bbox=args.bbox, pad=args.pad, out=out)
+    result = run(args.geojson, source_tree(args.source), bbox=args.bbox, pad=args.pad, out=out)
     print(f"\n  RESULT: all added streams are FWA tributaries = {result['all_tributaries']}")
 
 

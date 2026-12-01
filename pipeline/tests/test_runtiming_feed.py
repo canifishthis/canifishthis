@@ -189,9 +189,22 @@ def test_add_basins_keeps_the_handles_and_the_name(tmp_path, monkeypatch):
     x0, y0 = t.transform(-122.05, 48.95)
     x1, y1 = t.transform(-121.95, 49.05)
     gdf = gpd.GeoDataFrame({"basin_id": ["LFRA"]}, geometry=[box(x0, y0, x1, y1)], crs=3005)
-    monkeypatch.setattr("pipeline.deliver.tiles.basins.groups", lambda gpkg: gdf)
+    seen = []
+    monkeypatch.setattr("pipeline.deliver.tiles.basins.groups", lambda gpkg: seen.append(gpkg) or gdf)
+    # (T1333) the groups are read from the source tree `--source` names: its file must hold the layer (`require`)
+    import sqlite3
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(tmp_path / "src")
+    groups_file = tree.layer("watershed_groups")[0]
     out = tmp_path / "out"
-    assert BASE.main(["--add-basins", str(p), "--out", str(out), "--gpkg", "unused.gpkg"]) == 0
+    with pytest.raises(FileNotFoundError, match="watershed_groups"):
+        BASE.main(["--add-basins", str(p), "--out", str(out), "--source", str(tmp_path / "src")])
+    groups_file.parent.mkdir(parents=True)
+    with sqlite3.connect(groups_file) as db:
+        db.execute("CREATE TABLE gpkg_contents (table_name TEXT)")
+        db.execute("INSERT INTO gpkg_contents VALUES ('watershed_groups')")
+    assert BASE.main(["--add-basins", str(p), "--out", str(out), "--source", str(tmp_path / "src")]) == 0
+    assert seen == [str(groups_file)]
     q = out / "base-" "hhhhhhhhhhhhhhhh.json.gz"
     b = BASE.read(q)
     orig = BASE.read(p)

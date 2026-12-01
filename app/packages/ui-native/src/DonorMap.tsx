@@ -94,8 +94,8 @@ export function DonorMap({ vm, at, theme, palette, toneOf, height,
                  highlight={highlight ?? vm.chain} standing={standing}
                  trace={trace} waterLine={waterLine}
                  /* WATER ONLY: every other layer competes for the pixels the route needs. */
-                 groups={{ water: true, admin: false, protected: false, access: false,
-                           ownership: false, depth: false }} />
+                 /* (T1332 review) only TOGGLEABLE groups: water, admin, protected and access are fixed, and naming them is refused (a reported error, nothing hidden; as BrowseHost learned) */
+                 groups={{ ownership: false, depth: false }} />
       </View>
 
       {/* THE KEY: ONE LINE of small inline symbols — you are here, a route down, a route up. The gauges are not

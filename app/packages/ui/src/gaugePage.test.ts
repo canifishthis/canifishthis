@@ -112,11 +112,10 @@ describe("(T1194) the page's words", () => {
 });
 
 describe("(T1194, acceptance 8) a gauge dot is tappable on the Conditions tab only", () => {
-  const on = (tab: string, picking = false, wideSearch = false) => gaugeTapOn({ tab, picking, wideSearch });
-  it("Conditions yes; Map, Runs, Spots, More no; pick mode and wide search no", () => {
+  const on = (tab: string, wideSearch = false) => gaugeTapOn({ tab, wideSearch });
+  it("Conditions yes; Map, Runs, Spots, More no; wide search no", () => {
     expect(on("conditions")).toBe(true);
     for (const t of ["map", "runs", "spots", "more"]) expect(on(t), t).toBe(false);
     expect(on("conditions", true)).toBe(false);
-    expect(on("conditions", false, true)).toBe(false);
   });
 });

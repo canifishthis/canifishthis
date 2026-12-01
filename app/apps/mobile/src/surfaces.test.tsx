@@ -20,7 +20,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot } from "@app/data/spots";
 import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture } from "@app/data/release/node";
 import { HOME, type Route } from "@app/ui";
@@ -58,10 +58,11 @@ beforeAll(() => {
 
 const CHILLIWACK = "gnis:8634" as ItemId;
 const VISIT = new Date(2026, 7, 30, 9).getTime();
-const SPOT: Spot = {
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
-};
+const SPOT: Spot = spotOf({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
+  waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
+  reading: null, weather: null, trace: null, panel: null,
+});
 // (T517) on the part this scan was written on: the Chilliwack's closed-all-year "100 m below the Slesse → the Ecological
 // Reserve" (part_ix 3 in river order; it was part 0, the default, before T517 renumbered the parts mouth first)
 const WATER = (view: "regs" | "conditions" | "map", tab: "map" | "conditions" = "map"): Route =>
@@ -124,17 +125,13 @@ const PLACES: { place: string; route: Route; pushed: boolean; loader?: boolean; 
     go: async () => { await until(() => screen.queryByTestId("regs-date") !== null); await act(async () => { fireEvent.click(screen.getByTestId("regs-date")); }); } },
   { place: "Spot", route: { ...HOME, spot: "s1" }, pushed: true },
   { place: "Spot, editing", route: { ...HOME, spot: "s1" }, pushed: true, go: () => click("Edit spot") },
-  { place: "Spot, delete asked", route: { ...HOME, spot: "s1" }, pushed: true, go: () => click("Delete spot") },
-  { place: "Adding: pick the water", route: { ...HOME, adding: { at: null } }, pushed: true },
-  { place: "Adding: the exact spot", route: { ...HOME, adding: { at: null } }, pushed: true,
-    go: async () => { await click("tap the map"); await named("Chilliwack River"); await click("Next"); } },
-  { place: "Adding: when", route: { ...HOME, adding: { at: null } }, pushed: true,
-    go: async () => { await click("tap the map"); await named("Chilliwack River"); await click("Next"); await click("tap a point"); await click("Next"); } },
-  { place: "Adding: details", route: { ...HOME, adding: { at: null } }, pushed: true,
-    go: async () => {
-      await click("tap the map"); await named("Chilliwack River"); await click("Next"); await click("tap a point"); await click("Next"); await click("Next");
-      await until(() => screen.queryByPlaceholderText("Name this spot") !== null);
-    } },
+  { place: "Spot, delete asked", route: { ...HOME, spot: "s1" }, pushed: true, go: async () => { await click("More about this spot"); await click("Delete spot. With its 1 visit and photos"); } },
+  { place: "Adding: 1 Where", route: { ...HOME, adding: { at: null, visitOf: null } }, pushed: true },
+  { place: "Adding: the water near a point", route: { ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } }, pushed: true },
+  { place: "Adding: 2 The spot", route: { ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } }, pushed: true,
+    go: async () => { await click("tap the map"); await named("Water picked: Chilliwack River"); await click("Next"); await until(() => screen.queryByTestId("add-name") !== null); } },
+  { place: "Adding: 3 This visit", route: { ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } }, pushed: true,
+    go: async () => { await click("tap the map"); await named("Water picked: Chilliwack River"); await click("Next"); await click("Next"); await until(() => screen.queryByTestId("add-notes") !== null); } },
   { place: "Search open", route: HOME, pushed: true,
     go: async () => { act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); }); await until(() => screen.queryByLabelText("Close search") !== null); } },
   { place: "Layers sheet", route: HOME, pushed: true, go: () => click("Layers") },

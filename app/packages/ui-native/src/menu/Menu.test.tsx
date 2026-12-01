@@ -416,7 +416,8 @@ describe("a page", () => {
       "HYDATEnvironment and Climate Change Canada. Historical hydrometric data, under the Open Government Licence – Canada.",
       "Live gauge readingsEnvironment and Climate Change Canada. Real-time hydrometric data, under the Open Government "
         + "Licence – Canada.",
-      "River forecastsBC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, used with permission.",
+      "River forecastsBC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British "
+        + "Columbia copyright terms.",
       "WeatherWeather data by Open-Meteo.com, CC BY 4.0.",
       "Satellite imageryPowered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community. "
         + "Shown only while online. Pictures you have viewed may be kept on this device so they load faster.",
@@ -744,7 +745,7 @@ describe("the Regulations screen's report link (T41 Q3, Claude 2026-10-22: once,
     render(
       <MenuContext.Provider value={menu}>
         <RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={vedder1010 as unknown as RegsPage} palette={LIGHT} store={store}
-                    actions={{ onSheet() {}, onDay() {}, onBook() {} }} onDate={() => {}}
+                    actions={{ onSheet() {}, onBook() {} }} onDate={() => {}}
                     gear={<Text>gear section</Text>} methods={<Text>methods section</Text>}
                     licence={<Text>licence section</Text>} />
       </MenuContext.Provider>);

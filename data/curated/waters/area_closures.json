@@ -3,7 +3,7 @@
  "areas": [
   {
    "id": "national_parks",
-   "layer": "parks_nat",
+   "layer": "national_parks",
    "name_field": "ENGLISH_NAME",
    "which": "all",
    "note": "All national parks (102) — closures apply to all waters within.",
@@ -25,7 +25,7 @@
   },
   {
    "id": "ecological_reserves",
-   "layer": "parks_bc",
+   "layer": "provincial_parks",
    "name_field": "PROTECTED_LANDS_NAME",
    "where": "PROTECTED_LANDS_DESIGNATION = 'ECOLOGICAL RESERVE'",
    "note": "All ecological reserves (a designation within parks_bc).",
@@ -71,7 +71,7 @@
   },
   {
    "id": "restricted_land_access",
-   "layer": "land_access",
+   "layer": "restricted_access_areas",
    "name_field": "name",
    "id_field": "osm_id",
    "per_feature": true,
@@ -86,7 +86,7 @@
   },
   {
    "id": "permit_land_access",
-   "layer": "land_access",
+   "layer": "restricted_access_areas",
    "name_field": "name",
    "id_field": "osm_id",
    "per_feature": true,
@@ -101,7 +101,7 @@
   {
    "id": "provincial_parks",
    "kind": "park",
-   "layer": "parks_bc",
+   "layer": "provincial_parks",
    "name_field": "PROTECTED_LANDS_NAME",
    "where": "PROTECTED_LANDS_DESIGNATION <> 'ECOLOGICAL RESERVE'",
    "cut": false,
@@ -113,7 +113,7 @@
   {
    "id": "wildlife_management_areas",
    "kind": "wma",
-   "layer": "wma",
+   "layer": "wildlife_management_areas",
    "name_field": "WILDLIFE_MANAGEMENT_AREA_NAME",
    "which": "all",
    "cut": false,
@@ -124,7 +124,7 @@
   {
    "id": "watersheds",
    "kind": "watershed",
-   "layer": "watersheds",
+   "layer": "named_watersheds",
    "name_field": "GNIS_NAME",
    "where": "GNIS_NAME = 'Liard River'",
    "cut": false,
@@ -144,7 +144,7 @@
   {
    "id": "regions",
    "kind": "region",
-   "layer": "wmu",
+   "layer": "wildlife_management_units",
    "name_field": "REGION_RESPONSIBLE_ID",
    "which": "all",
    "cut": "first_last",
@@ -163,7 +163,7 @@
   {
    "id": "mu_group_south_island",
    "kind": "mu_group",
-   "layer": "wmu",
+   "layer": "wildlife_management_units",
    "name_field": "WILDLIFE_MGMT_UNIT_ID",
    "where": "WILDLIFE_MGMT_UNIT_ID IN ('1-1', '1-2', '1-3', '1-4', '1-5', '1-6')",
    "combine": "Management Units 1-1 to 1-6",
@@ -177,7 +177,7 @@
   {
    "id": "mu_group_haida_gwaii",
    "kind": "mu_group",
-   "layer": "wmu",
+   "layer": "wildlife_management_units",
    "name_field": "WILDLIFE_MGMT_UNIT_ID",
    "where": "WILDLIFE_MGMT_UNIT_ID IN ('6-12', '6-13')",
    "combine": "Management Units 6-12 and 6-13",
@@ -191,7 +191,7 @@
   {
    "id": "mu_group_cariboo_coastal",
    "kind": "mu_group",
-   "layer": "wmu",
+   "layer": "wildlife_management_units",
    "name_field": "WILDLIFE_MGMT_UNIT_ID",
    "where": "WILDLIFE_MGMT_UNIT_ID IN ('5-6', '5-7', '5-8', '5-9', '5-10', '5-11')",
    "combine": "Management Units 5-6 to 5-11",

@@ -72,16 +72,20 @@ export const modalBackIos = {
       for (let i = 0; i < 20 && !words().some((x) => /^Page \d+ of \d+$/.test(x)); i++) await d.sleep(3000);
       return swipe('pdf', () => d.hasId('pdf-viewer') || words().some((x) => /^Page \d+ of \d+$/.test(x)));
     });
-    await ctx.step('photo viewer: a photo added to the saved probe spot, enlarged', async () => {
+    await ctx.step('photo viewer: a photo added to the saved probe spot\'s visit, enlarged', async () => {
       await home(ctx);
       d.addMedia(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'media', 'testbed-photo.jpg'));
       ctx.flow('tap-point', { POINT: TABS.spots });
       await d.sleep(1500);
       try { ctx.flow('tap-text', { TEXT: 'kb probe.*' }); } catch { ctx.skip('no saved "kb probe" spot (the keyboard scenario saves one)'); }
       await d.sleep(2000);
+      // (T1317) photos are a visit's: its card opens the visit's page, where they are shown and added
+      ctx.flow('scroll-to', { TEXT: 'Open this visit: .*' });
+      ctx.flow('tap-text', { TEXT: 'Open this visit: .*' });
+      await d.sleep(2000);
       if (!d.screenText().some((x) => /^Photo \d+ of \d+/.test(x))) {
         // the iOS photo picker: its tiles are "Photo, <date>" in the tree; one pick returns at once
-        ctx.flow('tap-text', { TEXT: 'Edit( .*)?' });   // its label is "Edit spot" or the like, its words "Edit"
+        ctx.flow('tap-text', { TEXT: 'Edit( .*)?' });   // its label is "Edit visit", its words "Edit"
         await d.sleep(1500);
         ctx.flow('scroll-to', { TEXT: 'Add from photos' });
         ctx.flow('tap-text', { TEXT: 'Add from photos' });

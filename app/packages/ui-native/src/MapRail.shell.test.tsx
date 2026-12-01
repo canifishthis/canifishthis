@@ -1,10 +1,10 @@
 /**
  * SPOTS AND THE RAIL THROUGH THE REAL SHELL (T48, owner 2026-10-22): Spots is a bottom-bar TAB again (its list, open,
  * Show on the map, add) and the side rail is Layers alone; a long press on either map still drops a provisional pin
- * and asks before anything is made; adding offers exactly two ways (owner 2026-10-22) — At my location and Pick on the
- * map (the Map tab under a banner until a tap places the pin; that tap never opens a water); every way of adding goes
- * into the ONE spot capture at a point; Android's back closes each sheet (and pick mode) before it does anything else,
- * goes from a tab to the Map tab, and leaves the app at the root.
+ * and asks before anything is made; (T1315) Add opens the add page — its own page of three steps: where (at my location,
+ * pick on the map, enter coordinates), the spot, the visit — and every way of adding goes into that ONE page; Android's
+ * back closes each sheet before it does anything else, walks the add page's steps, goes from a tab to the Map tab, and
+ * leaves the app at the root.
  *
  * The map renderer is replaced by buttons that press and hold it, tap a water on it (the place AND the feature, as both
  * renderers report a tap), open the Layers sheet, and a line saying what pin and what framing the Shell handed it (no
@@ -16,7 +16,7 @@ import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot } from "@app/data/spots";
 import { HOME, type Locate, type Route, type SystemBack } from "@app/ui";
 import type { MapSpots } from "@app/map";
 import { LIGHT } from "./theme";
@@ -61,6 +61,7 @@ vi.mock("./MapScreen", async () => {
   };
 });
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
+vi.mock("./MiniMap", () => ({ MiniMap: () => null }));
 const { Shell } = await import("./Shell");
 
 afterEach(cleanup);
@@ -71,10 +72,11 @@ beforeAll(async () => {
 });
 
 const VISIT = new Date(2026, 7, 30, 23, 30).getTime();
-const TAMIHI: Spot = {
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
-};
+const TAMIHI: Spot = spotOf({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
+  waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
+  reading: null, weather: null, trace: null, panel: null,
+});
 
 /** Android's back, as `BackHandler` reaches the one back: what it returns is whether the app handled it. */
 let androidBack: () => boolean = () => false;
@@ -104,9 +106,12 @@ const look = () => {
   const on = screen.queryAllByRole("tab").find((t) => t.getAttribute("aria-selected") === "true")?.getAttribute("aria-label");
   const map = screen.queryByTestId("map-state")?.textContent ?? "no map";
   const up = screen.queryByText("New spot") ? "drop sheet"
-    : screen.queryByTestId("spot-pick-banner") ? `pick banner${screen.queryByTestId("top-bar") ? " + search" : ""}`
+    : screen.queryByTestId("add-coords-field") ? "add: coordinates"
+    : screen.queryByTestId("add-pick-use") ? "add: map"
+    : screen.queryByTestId("add-notes") ? "add: 3 This visit"
+    : screen.queryByTestId("add-name") ? "add: 2 The spot"
+    : screen.queryByTestId("add-mine") || screen.queryByTestId("add-pick") ? "add: 1 Where"
     : screen.queryByTestId("spots-screen") ? "spots tab"
-    : screen.queryByText("Pick the water") ? `capture: ${screen.queryByText(/near the pin/) ? "near the pin" : "pick"}`
     : screen.queryByText("Tamihi run") ? "spot screen" : "nothing";
   return `${bar}${on ? ` (${on})` : ""} | ${map} | ${up}`;
 };
@@ -144,15 +149,18 @@ describe("spots and the rail, through the Shell (T48)", () => {
     expect([handled, after, atRoot]).toEqual([true, ROOT, false]);
   });
 
-  it("Continue goes into the one spot capture, at the pin: pick the water near it; back leaves it, nothing saved", async () => {
+  it("Continue goes into the one add page, the map open on the pin to tap the water near it (Next waits for one); back is step 1, then leaves it, nothing saved", async () => {
     const saved = mount();
     press("hold the map");
     press("Continue");
-    const capture = look();
-    let handled = false;
-    act(() => { handled = androidBack(); });
-    expect([capture, handled, look(), saved]).toEqual([
-      "no bar | pin 49.0974,-121.9675 · fit none · camera 49.0974,-121.9675,14 | capture: near the pin", true, ROOT, []]);
+    const added = look();
+    const disabled = screen.getByTestId("add-pick-use").getAttribute("aria-disabled");
+    const back = () => { let h = false; act(() => { h = androidBack(); }); return h; };
+    const first = [back(), look()];
+    const second = [back(), look()];
+    expect([added, disabled, first, second, saved]).toEqual([
+      "no bar | pin 49.0974,-121.9675 · fit none · camera 49.0974,-121.9675,14 | add: map", "true",
+      [true, "no bar | no map | add: 1 Where"], [true, ROOT], []]);
   });
 
   it("the Spots tab: a spot opens over it and back returns to it; Show goes to the Map tab framed on it; back from the " +
@@ -205,17 +213,35 @@ describe("spots and the rail, through the Shell (T48)", () => {
     ]);
   });
 
-  it("adding offers exactly two ways: At my location (granted) starts the one capture where the device is", async () => {
+  it("Add on the Spots tab opens the add page, step 1: three ways to say where, then the saved spots for another visit", async () => {
+    const locate: Locate = { permission: async () => "granted", here: async () => ({ lat: 50.1, lon: -120.2 }) };
+    mount({ locate });
+    tab("Spots");
+    const list = look();
+    press("Add a spot");
+    await waitFor(() => expect(screen.queryByTestId("add-mine")).not.toBeNull());
+    const ways = ["add-mine", "add-pick", "add-coords"].map((id) => screen.getByTestId(id).textContent);
+    expect([list, look(), ways, screen.queryByTestId("add-visit-s1") !== null]).toEqual([
+      `${BAR} (Spots) | no map | spots tab`, "no bar | no map | add: 1 Where",
+      ["At my locationUses the phone's location once, only while the app is open",
+       "Pick on the mapTap the water, then the exact place", "Enter coordinatesDecimal degrees, or degrees and minutes"],
+      true]);
+  });
+
+  it("At my location (granted) puts the pin where the device is, then the water near it is tapped, then step 2", async () => {
     const locate: Locate = { permission: async () => "granted", here: async () => ({ lat: 50.1, lon: -120.2 }) };
     mount({ locate, spots: [] });
     tab("Spots");
-    await waitFor(() => expect(screen.queryByLabelText("At my location")).not.toBeNull());
-    const offered = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => n !== "Refresh spots");
-    await act(async () => { fireEvent.click(screen.getByLabelText("At my location")); });
-    expect([offered, look()]).toEqual([
-      ["At my location", "Pick on the map"],
-      "no bar | pin 50.1,-120.2 · fit none · camera 50.1,-120.2,14 | capture: near the pin",
-    ]);
+    press("Add a spot");
+    await waitFor(() => expect(screen.queryByTestId("add-mine")).not.toBeNull());
+    await act(async () => { fireEvent.click(screen.getByTestId("add-mine")); });
+    const waiting = look();
+    press("tap a water");        // the stub reports a place too; the water pick takes the water, the pin stays on the fix
+    await act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
+    press("Next");
+    expect([waiting, look(), screen.getByTestId("add-where").textContent]).toEqual([
+      "no bar | pin 50.1,-120.2 · fit none · camera 50.1,-120.2,14 | add: map", "no bar | no map | add: 2 The spot",
+      "Chilliwack River · 50.1000, -120.2000Move the pinChange the water"]);
   });
 
   it("(T864) At my location from Toronto: nothing starts, the far line is said, and no Open Settings under it", async () => {
@@ -223,50 +249,54 @@ describe("spots and the rail, through the Shell (T48)", () => {
     const locate: Locate = { permission: async () => "granted", here: async () => ({ lat: 43.65, lon: -79.38 }) };
     const saved = mount({ locate, spots: [] });
     tab("Spots");
-    await waitFor(() => expect(screen.queryByLabelText("At my location")).not.toBeNull());
-    await act(async () => { fireEvent.click(screen.getByLabelText("At my location")); });
+    press("Add a spot");
+    await waitFor(() => expect(screen.queryByTestId("add-mine")).not.toBeNull());
+    await act(async () => { fireEvent.click(screen.getByTestId("add-mine")); });
     expect([look(), screen.getByRole("alert").textContent, screen.queryByText("Open Settings"), saved]).toEqual([
-      `${BAR} (Spots) | no map | spots tab`, MY_LOCATION.far, null, []]);
+      "no bar | no map | add: 1 Where", MY_LOCATION.far, null, []]);
   });
 
-  it("At my location: the permission is asked on the tap, and refused there it is said and nothing starts; with no " +
-     "location module (native today) it is not offered and the tab says so", async () => {
+  it("At my location: refused on the tap it says so (location only while the app is open) and nothing starts; with no " +
+     "location module it is not offered and the page says so", async () => {
     const locate: Locate = { permission: async () => "prompt", here: async () => { throw new Error("denied"); } };
     const saved = mount({ locate, spots: [] });
     tab("Spots");
-    await waitFor(() => expect(screen.queryByText("Asks for your location first")).not.toBeNull());
-    await act(async () => { fireEvent.click(screen.getByLabelText("At my location")); });
+    press("Add a spot");
+    await waitFor(() => expect(screen.queryByTestId("add-mine")).not.toBeNull());
+    await act(async () => { fireEvent.click(screen.getByTestId("add-mine")); });
     const refused = [look(), screen.getByRole("alert").textContent, saved];
     cleanup();
     mount({ locate: null, spots: [] });
     tab("Spots");
-    expect([refused, screen.queryByLabelText("At my location"), screen.getByTestId("spots-note").textContent]).toEqual([
-      [`${BAR} (Spots) | no map | spots tab`, "Location is off for this app. Turn it on in your device settings, then tap again.", []],
-      null, "Your location is not available here, so At my location is not offered."]);
+    press("Add a spot");
+    await waitFor(() => expect(screen.queryByText(/is not available here/)).not.toBeNull());
+    expect([refused, screen.queryByTestId("add-mine"), screen.getByRole("alert").textContent]).toEqual([
+      ["no bar | no map | add: 1 Where",
+       "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.", []],
+      null, "Your location is not available here, so At my location is not offered. The app uses your location only while it is open."]);
   });
 
-  it("Pick on the map: the Map tab under a banner (in the search field's place); a tap on a water places the pin and " +
-     "asks — it does NOT open the water; Continue is the one capture at that point; back leaves it, nothing saved",
-     async () => {
+  it("Pick on the map: the add page's own map; a tap on a water names it and places the pin, and does NOT open the water; " +
+     "Next is step 2; back leaves, nothing saved", async () => {
     const saved = mount();
     tab("Spots");
-    press("Add a spot");          // (T819 item 11) with spots in the list, the ways to add open from the header's Add
+    press("Add a spot");
     press("Pick on the map");
-    const picking = [look(), screen.getByTestId("spot-pick-banner").textContent];
+    const picking = look();
     press("tap a water");
     await act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
-    const tapped = look();
-    press("Continue");
-    const capture = look();
+    const chose = screen.getByTestId("add-pick-chose").textContent;
+    press("Next");
+    const step2 = [look(), screen.getByTestId("add-where").textContent];
     act(() => { androidBack(); });
-    expect([picking, tapped, capture, look(), saved]).toEqual([
-      [`${BAR} (Rules) | pin none · fit none · camera 49.15,-121.85,10 | pick banner`, "Tap where your spot isCancel"],
-      `${BAR} (Rules) | pin 49.2,-122.1 · fit none · camera 49.15,-121.85,10 | drop sheet`,
-      "no bar | pin 49.2,-122.1 · fit none · camera 49.2,-122.1,14 | capture: near the pin",
-      ROOT, []]);
+    act(() => { androidBack(); });
+    expect([picking, chose, step2, look(), saved]).toEqual([
+      "no bar | pin none · fit none · camera 49.15,-121.85,10 | add: map", "Water picked: Chilliwack River",
+      ["no bar | no map | add: 2 The spot", "Chilliwack River · 49.2000, -122.1000Move the pinChange the water"],
+      `${BAR} (Spots) | no map | spots tab`, []]);
   });
 
-  it("outside pick mode the same tap opens the water (the one water screen) — so the check above is a real one", async () => {
+  it("on the Map tab the same tap opens the water (the one water screen) — so the check above is a real one", async () => {
     mount();
     press("tap a water");
     await waitFor(() => expect(screen.queryByText("Chilliwack River")).not.toBeNull());
@@ -275,30 +305,20 @@ describe("spots and the rail, through the Shell (T48)", () => {
     expect(look()).toBe("Rules Conditions Info Map (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing");
   });
 
-  it("pick mode is a back layer: Android's back leaves it one step (the Map tab as it was), the next leaves the app; " +
-     "the banner's Cancel, Escape, a tab, and the drop sheet's Cancel all leave nothing", () => {
+  it("the add page is a back layer: back walks its steps and leaves to the Spots tab it was opened from; Cancel on step 1 " +
+     "and a tab-bar-less page leave nothing", () => {
     const saved = mount();
-    const enter = () => { tab("Spots"); press("Add a spot"); press("Pick on the map"); };
+    const enter = () => { tab("Spots"); press("Add a spot"); };
     enter();
-    let handled = false, left = true;
+    const onStep1 = look();
+    let handled = false;
     act(() => { handled = androidBack(); });
     const backed = look();
-    act(() => { left = androidBack(); });
     enter();
     press("Cancel");
-    const cancelled = look();
-    enter();
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
-    const escaped = look();
-    enter();
-    tab("Conditions");
-    const away = look();
-    enter();
-    press("tap a water");
-    press("Cancel");
-    expect([handled, backed, left, cancelled, escaped, away, look(), saved]).toEqual([
-      true, ROOT, false, ROOT, ROOT, `${BAR} (Conditions) | pin none · fit none · camera 49.15,-121.85,10 | nothing`,
-      ROOT, []]);
+    expect([onStep1, handled, backed, look(), saved]).toEqual([
+      "no bar | no map | add: 1 Where", true, `${BAR} (Spots) | no map | spots tab`,
+      `${BAR} (Spots) | no map | spots tab`, []]);
   });
 });
 

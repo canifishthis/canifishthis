@@ -32,7 +32,7 @@ const ADULT: Who = { age: "adult", residency: "resident" };
 
 function acts() {
   const sheets: SheetKey[] = [], books: number[] = [];
-  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onDay() {}, onTab() {}, onBook: (p) => books.push(p) };
+  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook: (p) => books.push(p) };
   return { sheets, books, actions };
 }
 function mountMethods(vm: MethodsVM, open = false) {

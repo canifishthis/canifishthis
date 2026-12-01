@@ -76,3 +76,34 @@ def test_row_drops_names_a_layer_that_is_gone():
         "b: 5 rows at the previous pin, none recorded now"]
     assert row_drops(None, {"a": {"rows": 1}}) == []
     assert row_drops({"a": {"date": "2024-03-26"}}, {}) == []                  # no previous count: nothing to hold
+
+
+def test_a_linked_source_file_is_pinned_by_where_it_sits_and_uploaded_as_its_bytes(tmp_path, monkeypatch):
+    """(T1333) a worktree links each source file to the main checkout's: the key is the link's place in the tree
+    (`fwa/fwa.gpkg`), never its target's, and rclone is told to copy the target's bytes (it skips a link otherwise)."""
+    import json
+    real = tmp_path / "elsewhere" / "fwa.gpkg"
+    real.parent.mkdir()
+    real.write_bytes(b"gpkg")
+    src = tmp_path / "source"
+    (src / "fwa").mkdir(parents=True)
+    (src / "fwa" / "fwa.gpkg").symlink_to(real)
+    monkeypatch.setattr(P, "SOURCE", src)
+    monkeypatch.setattr(P, "MANIFEST", src / "pins.json")
+    ran = []
+    monkeypatch.setattr(P.subprocess, "run", lambda cmd, **k: ran.append(cmd))
+    assert P.pin([str(src / "fwa" / "fwa.gpkg")], "upstream") == 0
+    assert list(json.loads((src / "pins.json").read_text())["files"]) == ["fwa/fwa.gpkg"]
+    assert "--copy-links" in ran[0] and ran[0][-1].endswith("/fwa.gpkg")
+
+
+def test_every_depth_vector_zip_is_pinned_as_its_committed_hash():
+    # (T1333) the 510 zips are pinned one by one; their committed hash list and the pins must name the same zips, bytes
+    # and hashes, or a fresh clone fetches a set the tiles stage then refuses (a dropped pin passed every other test)
+    import json
+    files = P.load()["files"]
+    folder = P.key_of(SOURCE.bathymetry_vectors)
+    pinned = {k[len(folder) + 1:]: (v["sha256"], v["bytes"]) for k, v in files.items() if k.startswith(folder + "/")}
+    listed = json.loads(SOURCE.bathymetry_vectors_sha256.read_text(encoding="utf-8"))["zips"]
+    assert len(listed) == 510
+    assert pinned == {name: (z["sha256"], z["bytes"]) for name, z in listed.items()}

@@ -1,0 +1,69 @@
+/**
+ * (T1332 M2) THE PINNED LAKE MAP'S ACCESS MARKS: Brewster Lake's Rec Sites launches and campgrounds (the looks' points)
+ * handed to the map to cluster, a key naming the letters under it; none, or null (an older release): the map as before
+ * (its Depth colouring and the lake's own line unchanged), no marks and no key.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { Text, View } from "react-native";
+import type { AccessPoint } from "@app/core";
+import { LIGHT } from "../theme";
+
+vi.mock("../MiniMap", () => ({
+  MiniMap: (p: { info?: { access: unknown } | null; modes?: unknown; waterLine?: { sections: readonly number[] }; height?: number }) => (
+    <View><Text testID="mini-map">{JSON.stringify({ access: p.info?.access ?? null, modes: p.modes, water: p.waterLine?.sections, height: p.height })}</Text></View>
+  ),
+}));
+const { DepthMap, DEPTH_CARD_MODES } = await import("../InfoPanels");
+afterEach(cleanup);
+
+/** Brewster Lake (wbk:329069970): the Rec Sites points the looks drew (positions from the matched 0.10.0 sources). */
+const BREWSTER: AccessPoint[] = [
+  { kind: "camp", lon: -125.58904, lat: 50.07634, name: "Brewster Camp", source: "rec", camp_sites: 6, possibly_private: null },
+  { kind: "launch", lon: -125.587, lat: 50.07979, name: "Apple Point", source: "rec", camp_sites: 7, possibly_private: null },
+  { kind: "launch", lon: -125.57755, lat: 50.08813, name: "Brewster Lake", source: "rec", camp_sites: 19, possibly_private: null },
+  { kind: "launch", lon: -125.59156, lat: 50.08027, name: "Camp 5", source: "rec", camp_sites: 5, possibly_private: null },
+  { kind: "camp", lon: -125.5876, lat: 50.1146, name: "Brewster Point", source: "rec", camp_sites: 3, possibly_private: null },
+];
+const mount = (access?: readonly AccessPoint[] | null) =>
+  render(<DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -125.58, lat: 50.1, zoom: 12 }}
+                   sections={[13043 as never]} lakes={null} label="Depth chart map of this lake" access={access} />);
+
+describe("(T1332) the pinned lake map's access marks", () => {
+  it("handed to the map to cluster; the key names each kind shown with its letter", () => {
+    mount(BREWSTER);
+    const map = JSON.parse(screen.getByTestId("mini-map").textContent!);
+    expect(map.access).toEqual(BREWSTER);
+    expect(map.modes).toEqual(DEPTH_CARD_MODES);
+    expect(map.water).toEqual([13043]);
+    expect(map.height).toBe(168);
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("Bboat launchCcampground");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
+  });
+
+  it("(T1354) a possibly private mark: handed to the map like the rest, and a grey line in the key", () => {
+    const PRIVATE: AccessPoint = { kind: "marina", lon: -125.58, lat: 50.09, name: "Bay Marina", source: "osm", camp_sites: null,
+                                   possibly_private: true };
+    mount([...BREWSTER, PRIVATE]);
+    expect(JSON.parse(screen.getByTestId("mini-map").textContent!).access).toEqual([...BREWSTER, PRIVATE]);
+    // its kind has no public mark: no ink "M marina", only the grey line (T1354 review)
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("Bboat launchCcampgroundmay be private");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
+      .toBe("On the map: boat launch, campground, may be private");
+    expect(screen.getByTestId("info-depth-map-access-key-private").textContent).toBe("may be private");
+    cleanup();
+    // its only mark grey: the key is the grey line alone
+    mount([PRIVATE]);
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("may be private");
+    expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: may be private");
+  });
+
+  it("none, null or absent: the map as before, no marks, no key", () => {
+    for (const a of [[], null, undefined]) {
+      mount(a);
+      expect(JSON.parse(screen.getByTestId("mini-map").textContent!).access).toBeNull();
+      expect(screen.queryByTestId("info-depth-map-access-key")).toBeNull();
+      cleanup();
+    }
+  });
+});

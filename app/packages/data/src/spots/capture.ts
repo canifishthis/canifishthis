@@ -11,8 +11,8 @@
 import { freezeTrace, leadUpDays, localDate, readingCurrentNow, reported, reportFailure, type FrozenTrace, now as clockNow } from "@app/core";
 import { answerFrom } from "../panel";
 import { leadOver, smallWaterText, speakerFor, speaks, type Speaker } from "../standing";
-import type { ItemId, WaterSource, SectionId, StationId } from "../index";
-import type { DailyWeather, Spot, SpotReading, SpotWeather } from "./model";
+import type { ItemId, WaterSource, SectionId, Series, StationId } from "../index";
+import type { DailyWeather, FlowHours, FlowSample, SpotReading, SpotWeather, Visit, VisitSpot } from "./model";
 import { leadUpFor } from "./leadup";
 import { capturePanelOnDay, fillDayFlow, livePanel, pendingPanel, type DayFlowPorts } from "./dayFlow";
 import type { WeatherAhead } from "./likeVisit";
@@ -79,7 +79,7 @@ type LeadRows = ReturnType<typeof answerFrom>["rows"];
 
 /** The estimate as the app had it, or null when there is no feed or no panel. */
 async function panelFor(source: WaterSource, section: SectionId | null, feed: CaptureInput["feed"],
-                        date: string): Promise<Pick<Spot, "panel" | "panelDay"> & { levelRows?: LeadRows }> {
+                        date: string): Promise<Pick<Visit, "panel" | "panelDay"> & { levelRows?: LeadRows }> {
   if (!feed || !section) return { panel: null };
   try {
     const [panels, idx] = await Promise.all([source.panelsFor([section]),
@@ -98,7 +98,11 @@ async function panelFor(source: WaterSource, section: SectionId | null, feed: Ca
   }
 }
 
-export async function captureSpot(raw: CaptureInput): Promise<Spot> {
+/**
+ * A NEW SPOT, read as its one visit (T1317): the spot's facts and its first visit's record, the visit's id the spot's (its
+ * photos are filed under it, as a first visit's always were). `spotOf` (`./visits`) makes the stored spot of it.
+ */
+export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
   // (T307) offline the network asks are not made, flaky they are cut short: the spot saves with what the device holds
   const input: CaptureInput = { ...raw, ...fastPorts(raw, raw.history?.online) } as CaptureInput;
   const { source, at, item, section, waterName } = input;
@@ -138,7 +142,7 @@ export async function captureSpot(raw: CaptureInput): Promise<Spot> {
   // a warning (owner: "Allow, with a warning"); WHEN and the sentence are Python's (T823: `Panel.small`, the release's
   // `small_water_text`, through `smallWaterText`), frozen below; no ratio or threshold in TS.
   const smallText = smallWaterText(speaker, lead);
-  const [reading, trace, weather, leadUp] = await Promise.all([
+  const [reading, trace, weather, leadUp, flowHours] = await Promise.all([
     // an earlier trip day holds no live reading: its flow is that day's record (`dayFlow`, below)
     earlier ? Promise.resolve(lead ? { station: lead, discharge: null, level: null, percentile: null, at: null } : null)
             : readingFor(source, lead, now),
@@ -146,12 +150,15 @@ export async function captureSpot(raw: CaptureInput): Promise<Spot> {
     sky,
     // S1: the seven days before the visit — daily weather and the station's daily means.
     leadUpFor(source, input.weather, at, lead, leadUpDays(visitedAt), input.feed),
+    // (T1317 B) the hour before, at and after the visit, only where the live feed still holds them
+    flowHoursFor(source, lead, visitedAt, now),
   ]);
 
-  const spot: Spot = {
+  const id = input.id?.() ?? `spot_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const spot: VisitSpot = {
     panel,
     ...onDay,
-    id: input.id?.() ?? `spot_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    id, visitId: id,
     createdAt: now, updatedAt: now, visitedAt,
     lat: at.lat, lon: at.lon,
     item, waterName,
@@ -159,18 +166,89 @@ export async function captureSpot(raw: CaptureInput): Promise<Spot> {
     // date and what the water was doing — and "Untitled spot" is a placeholder pretending
     // to be a name. The list falls back to the water or the coordinates, which are true.
     title: input.title || waterName || "",
-    notes: "", photos: [],
+    about: "", folder: null,
+    notes: "", photos: [], rating: null, clarity: null,
     reading, weather, trace, leadUp,
     // the warning, frozen with the estimate it is about (T823)
     ...(smallText ? { smallWater: smallText } : {}),
+    ...(flowHours ? { flowHours } : {}),
   };
   // the trip day's own flow, through the one fill a refresh and "Get the flow for that day" use; offline: asked later
   return earlier ? (await fillDayFlow(spot, ports, now)).spot : spot;
 }
 
+const HOUR_MS = 3600_000;
+
+/**
+ * (T1317 B) How far an observation may sit from the instant it stands for: a quarter hour, half the feed's 30-minute
+ * step, so each instant inside the series has at most one nearest observation on each side and a gap is a gap.
+ */
+export const FLOW_SAMPLE_SLACK_MS = 15 * 60_000;
+
+/**
+ * (T1317 B) THE FLOW AN HOUR BEFORE, AT AND AN HOUR AFTER `visitedAt`, out of a station's live series (`FlowHours`).
+ * Pure. For each instant: the observation carrying a flow nearest it (the earlier on a tie) within
+ * `FLOW_SAMPLE_SLACK_MS`, and only when the instant lies between the series' first and last observation that carries a
+ * flow — outside it the feed does not know, and the hour is null. Null when none of the three is known, or the series is
+ * not discharge (a level never stands in for a flow).
+ */
+export function flowHoursIn(series: Pick<Series, "at" | "values" | "parameter"> | null, station: string,
+                            visitedAt: number): FlowHours | null {
+  if (!series || series.parameter !== "discharge") return null;
+  const obs = series.at.flatMap((at, i) => {
+    const t = Date.parse(at), v = series.values[i];
+    return Number.isFinite(t) && typeof v === "number" && Number.isFinite(v) ? [{ at, t, v }] : [];
+  });
+  if (!obs.length) return null;
+  const first = Math.min(...obs.map((o) => o.t)), last = Math.max(...obs.map((o) => o.t));
+  const hour = (target: number): FlowSample | null => {
+    if (target < first || target > last) return null;     // outside the live feed's window: not known, never guessed
+    let best: (typeof obs)[number] | null = null;
+    for (const o of obs) {
+      const d = Math.abs(o.t - target);
+      if (d > FLOW_SAMPLE_SLACK_MS) continue;
+      const bd = best ? Math.abs(best.t - target) : Infinity;
+      if (d < bd || (d === bd && best && o.t < best.t)) best = o;
+    }
+    return best ? { at: best.at, discharge: best.v } : null;
+  };
+  const before = hour(visitedAt - HOUR_MS), at = hour(visitedAt), after = hour(visitedAt + HOUR_MS);
+  return before || at || after ? { station, before, at, after } : null;
+}
+
+/** How far back the feed's live series reaches (the publisher's "72 h fine"): an hour older than this is never in it. */
+export const FEED_REACH_MS = 72 * HOUR_MS;
+
+/**
+ * (T1317 B) The lead station's flow around the visit, from the live feed's series (`flowHoursIn`).
+ *
+ * (T1317 review) WHILE THE FEED CAN STILL HOLD THE VISIT'S HOURS (the hour after no older than `FEED_REACH_MS`), the
+ * answer is always kept, empty hours and all: a visit saved at the water has no hour after yet and often no hour at
+ * either (the feed lags its stations), and a read that failed, timed out or found nothing leaves the same empty hours —
+ * a refresh fills each once the feed holds it (`./refresh`). Null only with no station, or a visit older than that.
+ */
+export async function flowHoursFor(source: WaterSource, station: string | null, visitedAt: number,
+                                   now: number = clockNow()): Promise<FlowHours | null> {
+  if (!station) return null;
+  const empty: FlowHours = { station, before: null, at: null, after: null };
+  // (T1317 review) a station that measures no flow will never fill an hour: no empty hours for it. Its quantities are
+  // the release's (`gaugeParameters`); when they cannot be read (reported unless offline) or the release lists none
+  // for it (unknown, not "no flow"), the hours are kept, as for any unread hour.
+  const flowless = await Promise.resolve().then(() => source.gaugeParameters(station as StationId))
+    .then((p) => p.length > 0 && !p.includes("discharge"), reported(false));
+  const reachable = !flowless && now - (visitedAt + HOUR_MS) <= FEED_REACH_MS;
+  try {
+    const got = await source.gaugeSeries(station as StationId, "72h", "discharge");
+    return flowHoursIn(got?.value ?? null, station, visitedAt) ?? (reachable ? empty : null);
+  } catch (e) {
+    reportFailure(e);   // (T368 Q7) reported unless offline; the visit saves, its hours left for a refresh
+    return reachable ? empty : null;
+  }
+}
+
 /** The section's panel with each member's daily mean on the trip day (Q161); a failed lookup freezes no panel. */
 async function panelOnTripDay(source: WaterSource, section: SectionId | null, date: string, ports: DayFlowPorts):
-  Promise<Pick<Spot, "panel" | "panelDay">> {
+  Promise<Pick<Visit, "panel" | "panelDay">> {
   if (!section) return { panel: null };
   try {
     const panels = await source.panelsFor([section]);

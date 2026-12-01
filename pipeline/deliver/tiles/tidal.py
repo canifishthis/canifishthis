@@ -32,6 +32,8 @@ PIECE_BUFFER_M = 25.0
 #: the one meaning every `tidal_water` feature has (the app's sheet keys on it)
 AREA_ID = "tidal"
 NAME = "Tidal water"
+#: (T1333) the fetched source layer of the DFO polygon (`SOURCE_LAYERS`: `dfo/`, a file of its own)
+LAYER = "tidal_boundary"
 
 
 def tidal_pieces(build_dir: Path) -> frozenset[str]:
@@ -87,29 +89,34 @@ def area_features(dfo, pieces) -> list:
     return out
 
 
-def read_dfo(gpkg: str):
-    """The DFO tidal-waters polygon (`tidal_boundary`, one MultiPolygon, EPSG:3005). A gpkg without the
-    layer is refused: the map would lose its tidal water silently (AGENTS 37)."""
+def read_dfo(source=None):
+    """The DFO tidal-waters polygon (`LAYER`, one MultiPolygon, EPSG:3005) from the source tree `source` (its
+    directory; None: the configured source root, T1333). A missing file or layer raises naming its fetch
+    (`tree.require`), and an empty one is refused: the map would lose its tidal water silently (AGENTS 37)."""
     import geopandas as gpd
     import shapely
-    gdf = gpd.read_file(gpkg, layer="tidal_boundary", engine="pyogrio")
+
+    from pipeline.atlas.fwa import source_tree
+    path, layer = source_tree(source).require(LAYER)
+    gdf = gpd.read_file(path, layer=layer, engine="pyogrio")
     if gdf.crs and gdf.crs.to_epsg() != 3005:
         gdf = gdf.to_crs(3005)
     geoms = [g for g in gdf.geometry if g is not None and not g.is_empty]
     if not geoms:
-        raise SystemExit(f"tidal: {gpkg} layer tidal_boundary holds no polygon")
+        raise SystemExit(f"tidal: {path} layer {layer} holds no polygon")
     return shapely.union_all(geoms)
 
 
-def export_tidal(gpkg: str, out_dir: Path, pieces, *, dfo=None) -> dict:
-    """Write `tidal_water` (the DFO polygon + the removed pieces' footprints)."""
+def export_tidal(out_dir: Path, pieces, *, source=None, dfo=None) -> dict:
+    """Write `tidal_water` (the DFO polygon + the removed pieces' footprints). `source`: the source tree's directory
+    (None: the configured source root); `dfo`: the polygon itself, read from no tree."""
     from pyproj import Transformer
     from pipeline.deliver.tiles.export import _to4326, _writer
     from pipeline.deliver.tiles.layers import BY_NAME
     spec = BY_NAME["tidal_water"]
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
     write, close = _writer(out_dir, spec)
-    feats = area_features(read_dfo(gpkg) if dfo is None else dfo, list(pieces))
+    feats = area_features(read_dfo(source) if dfo is None else dfo, list(pieces))
     for g in feats:
         write(_to4326(g, tf), {"area_id": AREA_ID, "name": NAME}, spec.minzoom)
     n = close()

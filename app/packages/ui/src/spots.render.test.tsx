@@ -1,9 +1,9 @@
 /** P01: useSpots awaits every write and hands a failure back, said whole; the list never empties on a bad file. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { leadUpDays } from "@app/core";
+import { leadUpDays, setFailureSink } from "@app/core";
 import type { WaterSource } from "@app/data";
-import { needsRefresh, openSpotsWith, refreshSpot, type Spot, type SpotsFs } from "@app/data/spots";
+import { needsRefresh, openSpotsWith, refreshSpot, spotOf, type Spot, type SpotsFs } from "@app/data/spots";
 import { spotSaveFailed, useRefreshOnReconnect, useSpots, type OnlineLike, type SpotsStoreLike } from "./spots";
 
 afterEach(cleanup);
@@ -52,9 +52,10 @@ describe("useSpots (P01)", () => {
                           remove: (n) => { files.delete(n); } };
     const visit = new Date(2026, 7, 30, 9).getTime();
     const days = leadUpDays(visit);
-    const saved = {
-      id: "s1", createdAt: visit, updatedAt: visit, visitedAt: visit, lat: 49.1, lon: -121.96, item: null,
-      waterName: null, title: "", notes: "", photos: [], trace: null, panel: null,
+    const saved = spotOf({
+      id: "s1", visitId: "s1", createdAt: visit, updatedAt: visit, visitedAt: visit, lat: 49.1, lon: -121.96, item: null,
+      waterName: null, title: "", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [], trace: null,
+      panel: null,
       // a reading taken on the visit day (T170): what is outstanding here is the week alone
       reading: { station: "08MH001", discharge: 40, level: null, percentile: 0.5, at: new Date(visit).toISOString() },
       weather: { tempC: 14, windKph: 8, windDir: 210, rain3h: 0, pressureHpa: 1014, code: 3, window: null, at: "x" },
@@ -64,7 +65,7 @@ describe("useSpots (P01)", () => {
         gauge: days.map((date, i) => ({ date, discharge: i < 5 ? 40 : null, level: null,
                                         dischargePlace: i < 5 ? 0.5 : null, levelPlace: null })),
       },
-    } as Spot;
+    });
     files.set("s.json", JSON.stringify([saved]));
     const values = Array.from({ length: 300 }, () => null as number | null);
     for (const d of days) values[Math.round((Date.parse(d) - Date.parse("2026-01-01")) / 86_400_000)] = 33;
@@ -82,10 +83,27 @@ describe("useSpots (P01)", () => {
     await act(async () => { await out.api!.refresh((s) => refreshSpot(s, weather, source)); });
     await settle();
     const back = JSON.parse(files.get("s.json")!)[0] as Spot;
-    expect(back.leadUp!.gauge!.map((d) => d.discharge)).toEqual([40, 40, 40, 40, 40, 33, 33]);
-    expect(back.leadUp!.backfilled).toBe(true);
+    expect(back.visits[0]!.leadUp!.gauge!.map((d) => d.discharge)).toEqual([40, 40, 40, 40, 40, 33, 33]);
+    expect(back.visits[0]!.leadUp!.backfilled).toBe(true);
     const listed = out.api!.spots;
     expect(listed.state === "ready" && needsRefresh(listed.value[0]!)).toBe(false);
+  });
+
+  it("(T1317) a patch the store refuses is reported, and the refresh goes on with the next spot", async () => {
+    const reported: unknown[] = [];
+    const stop = setFailureSink((e) => { reported.push(e); });
+    const all = [{ id: "a", updatedAt: 1 }, { id: "b", updatedAt: 1 }] as Spot[];
+    const patched: string[] = [];
+    const out: { api?: ReturnType<typeof useSpots> } = {};
+    render(<Probe store={store({ list: async () => all, patch: async (id) => {
+      if (id === "a") throw new Error("a spot must hold its visits as a list (it may be empty), each with an id, a day and its photos");
+      patched.push(id);
+    } })} out={out} />);
+    await settle();
+    await act(async () => { await out.api!.refresh(async (s) => ({ ...s, updatedAt: 2 })); });
+    expect(patched).toEqual(["b"]);
+    expect(reported.map((e) => (e as Error).message)).toEqual(["a spot must hold its visits as a list (it may be empty), each with an id, a day and its photos"]);
+    stop();
   });
 
   it("a corrupt store is an error the reader sees, never an empty list", async () => {

@@ -44,7 +44,7 @@ const FACTS: SalmonFacts = {
 };
 const JUL20 = new Date(2026, 6, 20), SEP15 = new Date(2026, 8, 15);
 const page = { ...(vedder1010 as unknown as RegsPage), sheet: () => null } as RegsPage;
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 /** (T828) DFO's rows as printed, the region rules and DFO's words for the water sit in the source fold: open it */
 const openSource = () => fireEvent.click(screen.getByTestId("salmon-source-summary"));
 /** (T829) the species' names in one group of the trout-table look: the keep box, or the release / closed group */
@@ -193,12 +193,12 @@ describe("(T425, T1189) the Trout & char / Salmon switch (the floating line's pi
     render(<RegsLayerStrip col={col} palette={LIGHT} />);
     const [std, sal] = [screen.getByTestId("regs-paint-standard"), screen.getByTestId("regs-paint-salmon")];
     expect([std, sal].map((e) => [e!.getAttribute("aria-checked"), e!.textContent]))
-      .toEqual([["true", "Trout & char"], ["false", "Salmon"]]);
+      .toEqual([["true", "Game fish"], ["false", "Salmon"]]);
     expect(screen.getByTestId("regs-paint").getAttribute("role")).toBe("radiogroup");
     expect([std, sal].map((e) => e!.getAttribute("role"))).toEqual(["radio", "radio"]);
     // named aloud (unchanged words)
     expect([std, sal].map((e) => e!.getAttribute("aria-label")))
-      .toEqual(["Colour by trout and other species' rules", "Colour by salmon openings"]);
+      .toEqual(["Colour by game fish rules", "Colour by salmon openings"]);
     // 44 tall (the strip cell is 44, MAP_CELL) and 46 wide to the touch
     expect([std, sal].map((e) => hitArea(e!.getAttribute("data-hitslop")!))).toEqual([{ w: 46, h: 44 }, { w: 46, h: 44 }]);
     expect(screen.queryByTestId("regs-paint-method")).toBeNull();

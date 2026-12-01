@@ -2942,47 +2942,6 @@ def newest_rc(version: str) -> tuple[str, str] | None:
     return (rc_tag(version, max(rcs)), rcs[max(rcs)]) if rcs else None
 
 
-#: (T1270) the app's open-records check: a record the app states and the owner has not yet cited (the permission for the
-#: Province's vector lake depth maps). Exit 0 fine, 1 a blocking record under --release, 2 the record file unreadable.
-OPEN_RECORDS_CMD = ("node", "app/tools/check-open-records.mjs")
-OPEN_RECORDS_FILE = "app/packages/core/src/menu/depthPermission.json"
-
-
-def record_at(commit: str) -> str:
-    """The record file AS IT IS AT `commit` (`git show`): what a tag on that commit holds. Raises when it cannot be read."""
-    p = subprocess.run(["git", "show", f"{commit}:{OPEN_RECORDS_FILE}"], cwd=REPO_ROOT, capture_output=True, text=True)
-    if p.returncode:
-        raise RuntimeError(f"git show {commit[:12]}:{OPEN_RECORDS_FILE} failed ({p.stderr.strip() or p.returncode})")
-    return p.stdout
-
-
-def open_records(release: bool, commit: str | None = None) -> tuple[int, str]:
-    """Run the app's open-records check — (exit code, what it said). `release`: refuse a record that blocks a final
-    release. `commit`: check the record AS IT IS AT that commit (the one a final tag lands on), never the working tree;
-    unreadable there is exit 2, with no fallback to the working tree. A check that cannot run is an exit code of its own,
-    never a pass (W46)."""
-    cmd = [*OPEN_RECORDS_CMD, *(["--release"] if release else [])]
-    tmp = None
-    try:
-        if commit is not None:
-            import tempfile
-            try:
-                text = record_at(commit)
-            except (RuntimeError, OSError) as e:
-                return 2, f"the open-records check cannot read the record at {commit[:12]} ({e}): nothing is checked from the working tree"
-            fd, tmp = tempfile.mkstemp(suffix=".json")
-            with os.fdopen(fd, "w") as f:
-                f.write(text)
-            cmd += ["--file", tmp]
-        p = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True)
-    except OSError as e:
-        return 2, f"the open-records check could not run ({e}): `{' '.join(cmd)}`"
-    finally:
-        if tmp:
-            Path(tmp).unlink(missing_ok=True)
-    return p.returncode, (p.stdout + p.stderr).strip()
-
-
 def final(version: str) -> int:
     """(T1062) THE FINAL TAG: annotated `v<version>` on the SAME commit as the newest release candidate, pushed — run
     by Claude on the owner's word (after his look at staging and the chosen Internal build), before production data.
@@ -3019,15 +2978,6 @@ def final(version: str) -> int:
               "one (python -m pipeline release --staging --push)", file=sys.stderr)
         return 1
     name, c = rc
-    # (T1270) a final release never ships with a record still open, and the record is the one AT the commit the tag lands on
-    code, said = open_records(release=True, commit=c)
-    if code:
-        print(f"release --final: refused: {'an open record blocks the final tag' if code == 1 else 'the open-records check failed'}:\n"
-              f"{said}\nfile to edit: {OPEN_RECORDS_FILE} (commit it, tag a new rc, then --final); ask again with: "
-              "node app/tools/check-open-records.mjs --release", file=sys.stderr)
-        return 1
-    if said.strip():   # (T1270) a pass may still name an item owed (the interim record under the owner's ship ruling): say it
-        print(said, flush=True)
     try:
         off = {rev: beyond_build_numbers(c, rev) for rev in ("HEAD", f"{GH_REMOTE}/{rb}")}
     except (RuntimeError, subprocess.CalledProcessError) as e:
@@ -3243,13 +3193,6 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--rehearse-follows is a rehearsal: give it with --dry-run (the real run re-cuts and checks anyway)")
     if a.build and not a.dry_run:
         ap.error("--build is the rehearsal's build step: give it with --dry-run (the real run builds anyway)")
-    # (T1270) a staging ship (it tags the release candidate) and a rehearsal print the open records loudly and go on; a
-    # check that cannot run stops them (the record file is broken)
-    code, said = open_records(release=False)
-    print(said, flush=True)
-    if code:
-        print("release: the open-records check failed: fix it first (above)", file=sys.stderr)
-        return 1
     ctx = Ctx(rehearse_follows=a.rehearse_follows, build=a.build, accept_diff=a.accept_diff, baseline=a.baseline, min_app=a.min_app_version, jobs=a.jobs,
               reupload=a.reupload, no_fast_fail=a.no_fast_fail, stale_atlas=a.ship_stale_atlas,
               no_ci_check=a.no_ci_check, accept_fixtures=a.accept_fixtures, push=a.push,

@@ -10,8 +10,9 @@ and the gauge, in-season and salmon feed clients. Bulk reads take arrays because
   `offline.ts`, `source.ts`; `src/regs/` the regs store; `src/sql/` the drivers (`expo-sqlite` native, `sql.js` web);
   `src/feed/` the feeds worker's files; `src/notify/` the phone's background alert check; `src/spots/` the user's own data.
 - Reads: `data/release/r-*/` locally, R2 in staging and production (the `env` in `apps/mobile`); the feeds under `feeds/`.
-- Writes: the phone's installed release set and the spots file (user data no update touches).
-- `dev/`: frozen test releases and feeds (`fixture-release`, `regs-release`, `mini-release`, `feeds`); see `app/MAP.md` "Fixtures".
+- Writes: the phone's installed release set, the spots file and the folders (user data no update touches).
+- `dev/`: frozen test releases and feeds (`fixture-release`, `regs-release`, `mini-release`, `feeds`), and saved spot files an
+  older app wrote (`spots`, T1317: the conversion's pins); see `app/MAP.md` "Fixtures".
 - `pack.generated.ts` (and `src/regs/fflateWorker.generated.ts`) are generated (`pipeline.tools.emit.pack`,
   `app/tools/emit-fflate-worker.mjs`): never edited by hand.
 

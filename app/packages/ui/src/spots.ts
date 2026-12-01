@@ -27,6 +27,8 @@ export function useSpots(store: SpotsStoreLike): {
   spots: Async<Spot[]>;
   save(spot: Spot): Promise<void>;
   remove(id: string): Promise<void>;
+  /** (T1334) change one spot inside the store's queue: what was changed meanwhile by someone else is kept */
+  patch(id: string, change: (spot: Spot) => Spot): Promise<void>;
   /** Fill in what spots could not know when they were made; `fill` returns the same object when there is nothing. */
   refresh(fill: (spot: Spot) => Promise<Spot>): Promise<void>;
   error: string | null;
@@ -51,12 +53,17 @@ export function useSpots(store: SpotsStoreLike): {
     error: error ?? (spots.state === "failed" ? spotSaveFailed(spots.error) : null),
     save: (spot) => write(() => store.put(spot)),
     remove: (id) => write(() => store.remove(id)),
+    patch: (id, change) => write(() => store.patch(id, change)),
     refresh: (fill) => write(async () => {
       for (const s of await store.list()) {
         // (T314) one spot's failed fill never stops the rest: it keeps what it holds and is asked again next time
         const filled = await fill(s).catch(() => s);
-        // only onto the spot as it was read: an edit made meanwhile wins, and the next refresh fills it
-        if (filled !== s) await store.patch(s.id, (cur) => (cur.updatedAt === s.updatedAt ? filled : cur));
+        // only onto the spot as it was read: an edit made meanwhile wins, and the next refresh fills it. (T1317) A patch
+        // the store refuses (a fill that broke the spot) is reported and the loop goes on with the next spot
+        if (filled !== s) {
+          try { await store.patch(s.id, (cur) => (cur.updatedAt === s.updatedAt ? filled : cur)); }
+          catch (e) { reportFailure(e); }
+        }
       }
     }),
   };

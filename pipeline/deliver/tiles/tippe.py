@@ -158,6 +158,12 @@ STILL_WATER_SIMPLIFICATION = 2
 STILL_WATER_GENTLE_MAX_Z = 10
 STILL_WATER_PASS = ("lake", "wetland")
 
+#: (T1301 B, in T1296; owner 2026-11-30: "lower tile start zoom but also we want charts to be simplified properly") THE
+#: DEPTH LAYERS' OWN PASS per zoom below the top, at `depth_zoom.DEPTH_SIMPLIFICATION` (one pixel), so a chart drawn
+#: from `depth_zoom.DEPTH_START_ZOOM` keeps its shape and the bands their shared edges (one pass: `--detect-shared-borders`)
+DEPTH_PASS = ("depth_band", "depth_contour")
+from pipeline.deliver.tiles.depth_zoom import DEPTH_SIMPLIFICATION  # noqa: E402
+
 #: (T419) Stream lines below the top zoom are smoothed for the zoom they are drawn at (`smooth.py`): a meander a few
 #: pixels across collapses onto the river's course instead of drawing as a sawtooth. Ids, properties and every shared
 #: node are unchanged. False builds the unsmoothed lines (the per-zoom passes stay).
@@ -375,6 +381,12 @@ def alone_parts(src: Path, dst_dir: Path, lo: int, top: int, cuts: tuple[int, ..
     return out
 
 
+def zoom_pass_flags(z: int, tol: float, verbose: bool = False) -> list[str]:
+    """The flags of one per-zoom pass below the top (`build`'s groups: water, still, depth, other) at tolerance `tol`:
+    what `build` runs, and what the tests run on a fixture (`test_depth_tiles_z8.py`)."""
+    return _common(z, z, tol, verbose, full_detail=LOW_DETAIL, simplification=tol)
+
+
 def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = 13,
           name: str = "atlas", verbose: bool = False) -> Path:
     check()
@@ -419,7 +431,9 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = 13,
             still = STILL_WATER_PASS if z <= STILL_WATER_GENTLE_MAX_Z else ()
             groups = (("water", [f for f in zfiles if f.stem in WATER_PASS and f.stem not in still], WATER_SIMPLIFICATION),
                       ("still", [f for f in zfiles if f.stem in still], STILL_WATER_SIMPLIFICATION),
-                      ("other", [f for f in zfiles if f.stem not in WATER_PASS], SIMPLIFICATION))
+                      ("depth", [f for f in zfiles if f.stem in DEPTH_PASS], DEPTH_SIMPLIFICATION),
+                      ("other", [f for f in zfiles if f.stem not in WATER_PASS and f.stem not in DEPTH_PASS],
+                       SIMPLIFICATION))
             for tag, gfiles, tol in groups:
                 if not gfiles:
                     continue
@@ -428,8 +442,7 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = 13,
                 # `--simplification-at-maximum-zoom` = the same tolerance, NOT 1: this pass's maximum is an
                 # ordinary zoom of the finished archive and is simplified like one, on the same grid. See the docstring.
                 _run(["tippecanoe", "-o", str(mb), "--force", f"--name={name}",
-                      f"--attribution={attribution}",
-                      *_common(z, z, tol, verbose, full_detail=LOW_DETAIL, simplification=tol),
+                      f"--attribution={attribution}", *zoom_pass_flags(z, tol, verbose),
                       *[str(f) for f in gfiles]])
                 passes.append(mb)
             print(f"     z{z}: {kept:,} features drawn")

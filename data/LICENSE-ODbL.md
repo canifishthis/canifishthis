@@ -11,13 +11,13 @@ legal advice.
 
 **Only the files and entries listed here are under the ODbL.** Everything else in the repository has its own terms:
 the code, the curation, and data from other publishers (Province of British Columbia under the OGL-BC, the Government
-of Canada under the OGL-Canada, the four cities' stream layers under their own open government licences, and so on).
-The app's About → Sources and licences page lists those sources and their licences. Taking an ODbL entry out of a file
-does not put the rest of that file under the ODbL.
+of Canada under the OGL-Canada, the four cities' stream layers under their own open government licences, and so on;
+see `NOTICE`). The app's About → Sources and licences page lists those sources and their licences. Taking an ODbL
+entry out of a file does not put the rest of that file under the ODbL.
 
-Each JSON file below holds its own licence record in a top-level `_licence` key: `spdx`, `attribution`, `applies_to`
-(which entries or fields), `url`. Loaders skip this key (`pipeline/common/licence.py`, with tests in
-`pipeline/tests/test_licence_records.py`).
+Each file below holds its own licence record in a top-level `_licence` key (a fetched file: in the `<stem>.source.json`
+beside it): `spdx`, `attribution`, `applies_to` (which entries or fields), `url`, `publisher`. Loaders skip it
+(`pipeline/common/licence.py`, with tests in `pipeline/tests/test_licence_records.py`).
 
 ## Committed files
 
@@ -33,20 +33,20 @@ Each JSON file below holds its own licence record in a top-level `_licence` key:
 
 ## Built from OpenStreetMap but not committed
 
-These are made by `data/fetch_data.py` into the build GeoPackage (`aboriginal_lands`, `land_access`), and from there go
-into the published map tiles and the app's data bundle. They are OSM-derived and are offered under the ODbL in the same
-way. Anyone can rebuild them from OpenStreetMap with `data/fetch_data.py`, and they can also be read from the
-published tiles.
+Each fetched layer is a file of its own under `data/source/osm/` (gitignored; its licence record in the
+`<stem>.source.json` beside it) and goes from there into the published map tiles and the app's data bundle, offered
+under the ODbL in the same way. Anyone can rebuild them with `data/fetch_data.py`, or read them from the tiles.
 
 | built layer | shipped as | source |
 |---|---|---|
-| `land_access` (restricted and permit-only land: Coquitlam and other municipal watersheds, DND land, private nature reserves, and the Malcolm Knapp Research Forest, which is geocoded from OSM by name) | tile layer `no_access`; bundle tables `access_area` / `section_access` | Overpass + OSM Nominatim (`fetch_overpass_land_access`) |
+| `restricted_access_areas` (restricted and permit-only land: Coquitlam and other municipal watersheds, DND land, private nature reserves, and the Malcolm Knapp Research Forest, pinned by its OSM element) | tile layer `no_access`; bundle tables `access_area` / `section_access` | Overpass + OSM Nominatim (`fetch_overpass_land_access`) |
 | `aboriginal_lands` (Indian reserves and treaty lands) | tile layer `indigenous_land`; bundle `access_area` (tier `reserve`) | Overpass (`fetch_overpass_aboriginal_lands`) |
+| `waterfalls` | not shipped: read by the DFO salmon review suggestions only | Overpass (`fetch_overpass_waterfalls`) |
 | `bc_places.json` (above) | bundle `place` table (search) and the `near` place-to-water table | — |
 | `found_names.json`, `added_*` (above) | names and shapes in the atlas tiles and the bundle | — |
+| `data/source/osm/access_points.json` (T1332: public slipways, marinas, piers, fishing platforms, waterfalls) | release file `water-facts`, its tables `access_osm`, `falls_osm` and `access_points` (its rows whose `source` is `osm`) only (the rest of the file is CC-BY-NC-SA-4.0 / CC0-1.0 / OGL-BC) | Overpass (`data/fetch_data.py --layers access_points`) |
 
-Snapshot bundles kept for development under `app/packages/data/dev/*-release/` contain these same tables.
-
-The **basemap** (`bc.pmtiles`, Protomaps) is made from OpenStreetMap. It is a Produced Work that needs attribution:
-"© OpenStreetMap contributors" appears on the map and on the Sources and licences page. It is not stored in this
-repository.
+In the app: Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Indian reserve and treaty land. Snapshot bundles kept for development under `app/packages/data/dev/*-release/` contain these same tables. The
+**basemap** (`bc.pmtiles`, Protomaps) is made from OpenStreetMap. It is a Produced Work that needs attribution:
+"© OpenStreetMap contributors" appears on the map and on the Sources and licences page; it is not stored here.
+Generated by `python -m pipeline.tools.emit.notice` from `pipeline/common/sources.py` (`ODBL_COMMITTED`, `ODBL_BUILT`): add a file or table there.

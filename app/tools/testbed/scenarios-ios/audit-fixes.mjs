@@ -6,16 +6,16 @@
 //   arrow   a water's "B.C. Synopsis p.N ↗": the arrow is plain text (U+FE0E in the label; the crop is thin strokes in the
 //           link's colour, not a filled blue emoji tile). Also looks for a ⚠ title and "↩ Release" on the page.
 //   G7      location permission reset, the prompt raised (the My location button), its text read off the screen.
-//   G6      the prompt denied: the Spots tab's refusal line and the map's My-location line each carry "Open Settings";
+//   G6      the prompt denied: the add page's refusal line (step 1) and the map's My-location line each carry "Open Settings";
 //           one is tapped and the Settings app must come to the front.
-//   G5      in that Settings page: While Using the App + Precise Location off; "At my location" in the Spots tab: the
-//           capture says the fix is rough. (The simulator may still hand out an exact fix: said, then.)
+//   G5      in that Settings page: While Using the App + Precise Location off; "At my location" on the add page (T1315):
+//           step 2 says the fix is rough. (The simulator may still hand out an exact fix: said, then.)
 //   G8      a spot with a parking pin (seeded into the app's spots file: the UI path needs a captured reading), Directions:
 //           which app comes to the front.
 //   G9      a link the phone cannot open (More > Contact > Email): the toast, if the open is refused (Mail may take it).
 //   G11     More > About > What's new, every row read: none says Google Play, Android or APK.
 //   G2      a staged update (test channel): a pull-down of Notification Center must not apply it, a trip to the
-//           background and back must (the app's own `[swap] apply` probe line).
+//           background and back must (T1330: it restarts the app, whose boot logs `[setup] opened <release>` again).
 //
 // A step that cannot be reached on a simulator says so (skip) and says why; it is never a pass.
 import { execFileSync } from 'node:child_process';
@@ -182,11 +182,15 @@ export const auditFixes = {
       if (!/centre the map on where you are and to pin a spot where you are standing/.test(said)) throw new Error(`the purpose line is not the new one: ${said}`);
       return said;
     });
-    await ctx.step('G6: the prompt denied; the Spots tab says so, with "Open Settings"', async () => {
+    // (T1315) the Spots list no longer offers "At my location": the add page's step 1 does (Add, `spots-add`), and says
+    // there why it is not offered, with "Open Settings" under the line
+    await ctx.step('G6: the prompt denied; the add page\'s step 1 says so, with "Open Settings"', async () => {
       ctx.flow('ios-alert', { BUTTON: 'Don.t Allow' });
       await d.sleep(2000);
       await appUp(ctx, { launch: false, alerts: 'Deny' });
       ctx.flow('tab', { TAB: 'Spots' });
+      await d.sleep(2500);
+      ctx.flow('tap-id', { ID: 'spots-add' });
       await d.sleep(2500);
       const w = d.screenText();
       shotTo(ctx, 'g6-spots');
@@ -194,6 +198,8 @@ export const auditFixes = {
       const btn = w.find((x) => OPEN_SETTINGS.test(x));
       if (!line) throw new Error(`no refusal line (saw: ${w.slice(0, 14).join(' | ').slice(0, 300)})`);
       if (!btn) throw new Error(`the refusal line has no "Open Settings" (saw: ${w.slice(0, 14).join(' | ').slice(0, 300)})`);
+      ctx.flow('tap-id', { ID: 'add-back' });       // the add page's Cancel: back to the Spots list and its tab bar
+      await d.sleep(1500);
       return `${JSON.stringify(line)} + button "${btn}"`;
     });
     await ctx.step('G6: the map\'s My location line (denied) has "Open Settings" too', async () => {
@@ -235,10 +241,15 @@ export const auditFixes = {
       try { d.simctl(['privacy', d.udid(), 'grant', 'location', 'com.apple.Maps']); } catch { /* Maps may ask: closed below */ }
       const dir = path.join(d.dataDir(), 'Documents', 'spots');
       fs.mkdirSync(dir, { recursive: true });
-      const spot = { id: 'audit-spot-1', createdAt: Date.now(), updatedAt: Date.now(), visitedAt: Date.now(), lat: 49.1, lon: -121.95,
-        item: null, waterName: null, parking: { lat: 49.1005, lon: -121.9512 }, title: 'Audit spot', notes: '', photos: [],
-        reading: null, weather: null, trace: null, panel: null };
-      fs.writeFileSync(path.join(dir, 'spots.spots'), JSON.stringify([spot]));
+      // (T1317) the stored shape since 0.11.0: a spot with its visits, in spots-v2.spots (an older spots.spots is read
+      // only while no spots-v2.spots exists, so a seed there would be ignored on a simulator that ran a newer app)
+      const now = Date.now();
+      const spot = { id: 'audit-spot-1', createdAt: now, updatedAt: now, lat: 49.1, lon: -121.95,
+        item: null, waterName: null, parking: { lat: 49.1005, lon: -121.9512 }, title: 'Audit spot', about: '', folder: null,
+        visits: [{ id: 'audit-spot-1', createdAt: now, visitedAt: now, notes: '', photos: [], reading: null, weather: null,
+                   trace: null, panel: null, rating: null, clarity: null }] };
+      fs.writeFileSync(path.join(dir, 'spots-v2.spots'), JSON.stringify([spot]));
+      fs.writeFileSync(path.join(dir, 'spots-v2.converted'), 'seeded');   // never a conversion over the seed
       await coldStart(ctx);
       ctx.flow('tab', { TAB: 'Spots' }); await d.sleep(2500);
       ctx.flow('tap-text', { TEXT: 'Audit spot.*' }); await d.sleep(2500);
@@ -310,7 +321,8 @@ export const auditFixes = {
     // ---------- G2 ----------
     await ctx.step('G2: a staged update is not applied by a Notification Center pull-down, but is on a return from the background', async () => {
       const updates = (...a) => execFileSync('node', [path.join(REPO, 'deploy/staging/test-updates.mjs'), ...a], { encoding: 'utf8' });
-      const probe = () => d.logcatJs().split('\n').filter((l) => l.includes('[swap] apply')).length;
+      // (T1330) an apply is a restart: the launch after it opens the held set and says so (`[setup] opened`, boot.ts)
+      const probe = () => d.logcatJs().split('\n').filter((l) => l.includes('[setup] opened ')).length;
       try {
         updates('reset');
         await coldStart(ctx);
@@ -332,7 +344,7 @@ export const auditFixes = {
         let back = probe();
         for (let i = 0; i < 15 && back === afterNc; i++) { await d.sleep(2000); back = probe(); }
         shotTo(ctx, 'g2-after-return');
-        const note = `apply lines: after the pull-down ${nc}, after dismissing it ${afterNc}, after background + return ${back}`;
+        const note = `boot lines (an apply restarts the app): after the pull-down ${nc}, after dismissing it ${afterNc}, after background + return ${back}`;
         if (afterNc !== 0) throw new Error(`the update was applied by the pull-down: ${note}`);
         if (back < 1) throw new Error(`the update was not applied on return from the background (not staged in time, or the check did not run): ${note}`);
         return note;

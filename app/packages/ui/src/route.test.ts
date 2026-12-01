@@ -137,9 +137,21 @@ describe("route (P13): one value, one back rule", () => {
     const add = reduce(HOME, { type: "addSpot", at });
     const plain = reduce(HOME, { type: "addSpot" });
     expect([add, plain, bottomBarShown(add), reduce(add, { type: "back" })]).toEqual([
-      { mode: "browse", tab: "map", spot: null, adding: { at }, search: false },
-      { mode: "browse", tab: "map", spot: null, adding: { at: null }, search: false },
+      { mode: "browse", tab: "map", spot: null, adding: { at, visitOf: null }, search: false },
+      { mode: "browse", tab: "map", spot: null, adding: { at: null, visitOf: null }, search: false },
       false, HOME]);
+  });
+
+  it("(T1315) a visit to a saved spot: the add page with visitOf, the spot kept under it, so back is the spot's page again", () => {
+    const onPage = reduce(HOME, { type: "openSpot", id: "s1" });
+    const visit = reduce(onPage, { type: "addSpot", visitOf: "s1" });
+    expect([visit, bottomBarShown(visit), reduce(visit, { type: "back" })]).toEqual([
+      { mode: "browse", tab: "map", spot: "s1", adding: { at: null, visitOf: "s1" }, search: false }, false, onPage]);
+    // from the list (no spot open) the same visit leaves to the list it came from, never opening the spot
+    const list = reduce(HOME, { type: "tab", tab: "spots" });
+    expect(reduce(reduce(list, { type: "addSpot", visitOf: "s2" }), { type: "back" })).toEqual({ ...list, spot: null });
+    // a new spot clears any open spot; a visit that names none is a new spot
+    expect(reduce(onPage, { type: "addSpot" })).toEqual({ ...onPage, spot: null, adding: { at: null, visitOf: null } });
   });
 
   it("(T48) search opens OVER either map, the bar still up; back closes it first, then the tab rule", () => {
@@ -189,7 +201,7 @@ describe("route (P13): one value, one back rule", () => {
   it("(T48) a spot opened or added while searching is over the map: back returns to the map with search closed", () => {
     const open = reduce(HOME, { type: "search", open: true });
     expect([reduce(open, { type: "openSpot", id: "s1" }), reduce(open, { type: "addSpot" })]).toEqual([
-      { ...HOME, spot: "s1" }, { ...HOME, adding: { at: null } }]);
+      { ...HOME, spot: "s1" }, { ...HOME, adding: { at: null, visitOf: null } }]);
   });
 
   it("(T48) Spots is a tab again: a spot opens over it and back returns to it, then to the Map tab", () => {

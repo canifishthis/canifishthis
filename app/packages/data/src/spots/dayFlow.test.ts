@@ -9,7 +9,7 @@ import { dayFlowAskable, fillDayFlow, flowOnDay, storedHydat, needsDayFlow, read
 import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
 import { visitConditions } from "./likeVisit";
 import { DAY_FLOW_WORDS, dayFlowLine } from "./words";
-import type { Spot } from "./model";
+import type { VisitSpot as Spot } from "./model";
 import type { Aged, Parameter, WaterSource, Series } from "../index";
 
 /** A stored station file (`hydat-daily/1`): 1995 and 1996 (a leap year), flow on a few days. */
@@ -142,7 +142,7 @@ const SAVED = new Date(2026, 9, 23, 11).getTime();
 /** A spot saved today for a visit in August 2024: it froze TODAY's reading and panel (the S1 bug). */
 const backdated = (over: Partial<Spot> = {}): Spot => ({
   id: "s1", createdAt: SAVED, updatedAt: SAVED, visitedAt: VISIT, lat: 49.1, lon: -121.96, item: null,
-  waterName: "Chilliwack River", title: "", notes: "", photos: [], trace: null,
+  waterName: "Chilliwack River", title: "", notes: "", photos: [], visitId: "s1", about: "", folder: null, rating: null, clarity: null, trace: null,
   reading: { station: "08MH001", discharge: 11.2, level: 1.38, percentile: 0.05, parameter: "discharge",
              at: "2026-10-23T11:20:00-08:00" },
   panel: { answer: { ok: false, why: "no-record" }, areaKm2: 100, routesReady: false,

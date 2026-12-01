@@ -1,10 +1,10 @@
 # T1115 — The saved-spot page: a full fresh redesign (it still feels clunky)
 
-Status: OPEN.
+Status: OPEN — direction picked 2026-11-30 (T1317's page A); built as T1317's pages in 0.11.0.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1115 | The saved-spot page: a full fresh redesign (owner: still clunky); pictures first, with T1095 | OPEN — design in 0.10.1 (owner: "maybe in 0.9.2", the old name); build when the direction is picked | | owner 2026-11-25 |
+| T1115 | The saved-spot page: a full fresh redesign (owner: still clunky); pictures first, with T1095 | OPEN — direction picked 2026-11-30 | | built as T1317's spot and visit pages (0.11.0); the catch log (T1095) is not in it |
 
 Source: owner 2026-11-25 ~01:10 (planning chat), verbatim: "the spot page needs rework still it still feels very
 clunky and I think we should have a full fresh look redesign maybe in 0.9.2". Related: T603, T674 (saved spots),
@@ -30,4 +30,4 @@ if the spot store changes shape. Size: M–L. Owner: yes (what is clunky; the pi
 
 ## Owner
 
-- [ ] 2026-11-25 — The saved-spot page ("still feels very clunky"): say what feels clunky, then pick a design direction from pictures (0.10.1).
+- [x] 2026-11-25 — The saved-spot page ("still feels very clunky"): say what feels clunky, then pick a design direction from pictures (0.10.1). → "A: spot + visit pages" (`T1317-shots/page-A.png`; what was clunky is T1317's parts A to I) (2026-11-30)

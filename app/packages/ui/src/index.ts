@@ -30,11 +30,14 @@ export * from "./recentSearches";
 export * from "./spots";
 export * from "./stationNames";
 export * from "./capture";
+export * from "./addSpot";
 export * from "./photos";
 export * from "./photoZoom";
 export * from "./leadUp";
 export * from "./likeVisit";
 export * from "./visits";
+export * from "./visitPage";
+export * from "./spotShare";
 export * from "./dayFlow";
 export * from "./route";
 export * from "./openWater";
@@ -50,6 +53,10 @@ export * from "./basin";
 export * from "./basinDays";
 export * from "./forecastRow";
 export * from "./lakeColour";
+// (T1332) one water's facts (the Info tab's data; no UI yet)
+export * from "./useWaterFacts";
+// (T1332 M2 + R3) a stream's map card: its main stem from the release, core's view over its facts
+export * from "./useStreamMap";
 export * from "./salmonColour";
 export * from "./runTiming";
 export * from "./release";
@@ -60,6 +67,7 @@ export * from "./frameView";
 export * from "./carry";
 export * from "./waterMap";
 export * from "./mapRail";
+export * from "./spotFolders";
 export * from "./layerChoice";
 export * from "./imagery";
 export * from "./sync";
@@ -84,6 +92,10 @@ export * from "./errorLog";
 export * from "./crashReport";
 // (T1016) a page older than what the server serves: the triage that tells it from a defect, the notice and its one action
 export * from "./replaced";
+// (T1330) where the reader was, kept across the restart that applies a data update
+export * from "./resume";
+// (T1330) the popup once new data is downloaded
+export * from "./dataUpdate";
 // (T234) phone-only notifications: the settings, the permission asked when something is turned on, the schedule
 export * from "./notify";
 export * from "./startLink";

@@ -3,6 +3,7 @@ package ca.canifishthis.bgdownload
 import android.Manifest
 import android.app.DownloadManager
 import android.content.Context
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import expo.modules.interfaces.permissions.PermissionsStatus
@@ -36,20 +37,23 @@ class BgDownloadModule : Module() {
     // every download this app has with the system (the download manager answers each app for its own only)
     AsyncFunction("jobs") {
       val out = ArrayList<Map<String, Any?>>()
+      val wait = networkWait()
       dm.query(DownloadManager.Query()).use { c ->
         while (c.moveToNext()) {
           val id = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID))
           // the file the job wrote, still there? (the app's data cleared deletes it; the system's record of the job stays)
           val local = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
           val present = local != null && Uri.parse(local).path?.let { File(it).exists() } == true
+          val status = statusName(c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)))
+          val metered = prefs.getBoolean("metered:$id", true)
           out.add(mapOf(
             "id" to id.toDouble(),
             "url" to c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_URI)),
-            "status" to statusName(c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))),
-            "reason" to c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)),
+            "status" to status,
+            "reason" to reasonOf(status, c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)), metered, wait),
             "bytes" to c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)).toDouble(),
             "total" to c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)).toDouble(),
-            "metered" to prefs.getBoolean("metered:$id", true),
+            "metered" to metered,
             "present" to present,
           ))
         }
@@ -122,6 +126,29 @@ class BgDownloadModule : Module() {
       val local = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI)) ?: return null
       return Uri.parse(local).path?.let { File(it) }
     }
+  }
+
+  /**
+   * (T1310) THE NETWORK'S WORD ON A WAITING JOB, as the iPhone's module gives it: the download manager schedules a job
+   * whose network rule is not met (a Wi-Fi-only job on mobile data, no network at all) through the system's job
+   * scheduler and reports it PENDING with reason 0, the same as a job it parked — so the app took a Wi-Fi wait longer
+   * than its stuck time (10 min) for a stuck job, queued it again from zero and failed the update after ~30 min (the
+   * T1310 emulator run, 2026-11-30). Read from the active network: 2 none, 3 metered (`DownloadManager`'s
+   * PAUSED_WAITING_FOR_NETWORK / PAUSED_QUEUED_FOR_WIFI, which JS's `waitsForNetwork` already reads), null otherwise.
+   */
+  private fun networkWait(): Int? {
+    val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    if (cm.activeNetwork == null) return 2
+    return if (cm.isActiveNetworkMetered) 3 else null
+  }
+
+  /** A job not done, and not already given a reason of its own, waits for the network when the network says so. */
+  private fun reasonOf(status: String, reason: Int, metered: Boolean, wait: Int?): Int = when {
+    status != "pending" && status != "paused" && status != "running" -> reason
+    reason == 2 || reason == 3 -> reason
+    wait == 2 -> 2
+    wait == 3 && !metered -> 3
+    else -> reason
   }
 
   private fun statusName(s: Int): String = when (s) {

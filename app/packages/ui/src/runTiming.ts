@@ -62,10 +62,7 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
                                   tiles: string | null; store?: RunSpeciesStore | null; now?: Date }): RunTimingVM {
   const [asked, setAsked] = useState(false);
   if (i.wanted && i.source && !asked) setAsked(true);
-  // (T1316) asked per atlas drawn: a data update re-keys it, so the old release's set is never what answers (loading,
-  // then the new set) and "out of date" is only ever the origin's set still being for another atlas
-  const drawn = i.tiles ? i.tiles.split(".")[0]! : null;
-  const got = useAsync(() => i.source!.latest(drawn), `runtiming:${drawn ?? ""}`, asked && !!i.source);
+  const got = useAsync(() => i.source!.latest(), "runtiming", asked && !!i.source);
   const data = got.state === "ready" ? got.value : null;
   const facts = data?.facts ?? null;
   const species = useMemo(() => (facts ? runSpecies(facts) : []), [facts]);
@@ -111,7 +108,7 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   }, [playing]);
   const painted = useThrottled(pentad, RUNS_PAINT_MS);
 
-  const handles = drawn;
+  const handles = i.tiles ? i.tiles.split(".")[0]! : null;
   const ours = facts !== null && i.paired && handles === facts.handles;
   const slots = useMemo(() => (facts ? slotsFor(facts, chosen, year) : []), [facts, chosen, year]);
   const slotsKey = slots.join(",");

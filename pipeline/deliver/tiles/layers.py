@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import ladder
+from .depth_zoom import DEPTH_START_ZOOM
 
 
 @dataclass(frozen=True)
@@ -206,32 +207,44 @@ WATER: tuple[LayerSpec, ...] = (
             "still no id, no highlight, no regulation, no search.",
     ),
     LayerSpec(
-        name="depth_contour", geometry="line", ladder="contour", minzoom=11,
+        name="depth_contour", geometry="line", ladder="contour", minzoom=DEPTH_START_ZOOM,
         attrs=("item", "depth_m", "index", "banded"),
         why="(T1268) The lake depth lines of the Province's 2001 vector depth sheets, ONLY those whose placing is "
             "frozen in data/curated/bathymetry/placings.json (`pipeline.bathymetry.placed_contours`): placed by "
             "the frozen placing, each line WHOLE (no cut at the FWA shoreline, T1289) and carried by one lake of its "
-            "sheet. `item` is that lake's item id, `depth_m` metres (feet sheets "
-            "converted, exact), `index` 1 on the sheet's index lines (absent otherwise), chosen per sheet from its own levels "
-            "in its native unit (`ladder.sheet_ladder`); each line's minzoom likewise. `banded` (T1289) 1 on a line "
+            "sheet; and (T218, in T1296) the lines of the Province's digitised lakes no vector chart covers, each "
+            "slice's own boundary (`placed_contours.place_digitised`). `item` is that lake's item id, `depth_m` metres "
+            "(feet sheets converted, exact), `index` 1 on the sheet's index lines (absent otherwise), chosen per sheet "
+            "from its own levels in its native unit (`ladder.sheet_ladder`). Each line's minzoom is its own "
+            "(`depth_zoom.line_zoom`): an index line from z8 (`DEPTH_START_ZOOM`), the others at their ladder zoom, "
+            "each no earlier than it is a pixel long. `banded` (T1289) 1 on a line "
             "whose chart's colour bands are drawn (absent otherwise): the map draws its number, not its stroke "
             "(owner 2026-11-28: \"maybe we should go no lines between bands it will look cleaner\"). A NEW name on purpose: the 0.9.0 apps draw "
             "source layer `contour` with no depth numbers and no credit, so it stays absent from the tiles "
             "(retired, T1268) and those apps draw no depth lines.",
     ),
     LayerSpec(
-        name="depth_band", geometry="polygon", ladder="none", minzoom=11, decorative=True,
-        attrs=("colour_m",),
+        name="depth_band", geometry="polygon", ladder="none", minzoom=DEPTH_START_ZOOM, decorative=True,
+        attrs=("colour_m", "fine"),
         why="(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum "
             "showing depth\"; option A, a blue ramp, darker = deeper) THE DEPTH COLOUR BANDS: each placed chart's own "
             "water cut between its depth lines (`pipeline.bathymetry.depth_bands`, written beside the lines by "
-            "`placed_contours`): the chart's shore is the outer edge, never the FWA outline (no clip). `colour_m` is the "
+            "`placed_contours`): the chart's shore is the outer edge, except on an OPEN-SHORE chart (its shore does not "
+            "close, or leaves lines outside), closed along the FWA outline and cut to it; a digitised lake (T218) is "
+            "banded from its own slices. `colour_m` is the "
             "ONE number the fill's colour steps on, a depth that is true for the band (the release chat 2026-11-29): "
             "an ordinary band's middle, the band inside a chart's deepest line ('at least this deep') its shallow "
             "edge, the deepest line; metres, feet charts converted as the lines are (`depth_bands.colour_m`). Only "
-            "charted water: the FWA lake beside a chart is the style's (no rim, owner 2026-11-29). Drawn from the "
-            "depth lines' first zoom, under them. DECORATIVE: a tap on a band means the lake under it, so no "
-            "identity, no tap, no highlight.",
+            "charted water: the FWA lake beside a chart is the style's (no rim, owner 2026-11-29). Each band part is "
+            "its own feature with its own minzoom (`depth_zoom.band_features`): from the zoom where it is a pixel "
+            "across, a lake's largest part from z8 (`DEPTH_START_ZOOM`), grown to 2.5 px (`SAFE_PX`) at a zoom where "
+            "it is narrower; under the lines. DECORATIVE: a tap on a band means the lake under it, so no "
+            "identity, no tap, no highlight.\n\n"
+            "`fine` (T1296, owner 2026-11-30: \"B: whole ramp\") 1 on every band of a lake whose deepest depth line is "
+            "under 3.1 m (`depth_fine.FINE_BELOW_M`: five lakes, Albert Head Lagoon the shallowest), absent otherwise: "
+            "the style steps such a lake's colours every 0.5 m (`depth_fine.FINE_STEPS_M`, 0-0.5 ... 3+) on the ramp's "
+            "first seven colours, and the Info map's key says so. Decided once, by the export, from the placed set's "
+            "lake facts; an app that does not read it draws the 13 steps as before.",
     ),
 )
 

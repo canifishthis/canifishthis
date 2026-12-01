@@ -79,7 +79,7 @@ export const WORDS = Object.freeze({
   TOGETHER: " Together these closures cover it:",
   /** (T1078) the run sentence's span when the closures close the whole year together (a proposal for the owner) */
   ALL_YEAR_SPAN: "all year",
-  OPENS_AGAIN_LINK: (md: string) => `Opens again ${md}. See the rules from then ›`,
+  OPENS_AGAIN_LINK: (md: string) => `Opens again ${md}.`,
   SOURCE: "Source",
   FROM_STREAMS_CAP: "From streams, ",
   MERGED: (n: number, sections: number) => `Closed all year on ${n} stretches (${sections} sections)`,

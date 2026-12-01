@@ -6,8 +6,8 @@
 //   node app/tools/testbed/run.mjs pan          (PAN_SWIPES=n, default 16; PAN_ROUNDS=n, default 2)
 import fs from 'node:fs';
 import path from 'node:path';
-import { coldStart, openLog, toMap } from './common.mjs';
-import { capture, LAKE } from './spots.mjs';
+import { appUp, coldStart, openLog, restartSeen, toMap } from './common.mjs';
+import { addAtMine, LAKE, openSpot, saveSpot } from './spots.mjs';
 import { cameraTo } from './perf.mjs';
 import { applyLab, parseLab } from '../lib/lab.mjs';
 
@@ -18,7 +18,9 @@ const GROUND = process.env.PAN_GROUND ?? 'map';
 /** PAN_UPDATE=1 (T280): first take the live staging release (test channel reset → staged → applied), e.g. a new basemap. */
 const UPDATE = process.env.PAN_UPDATE === '1';
 /** PAN_SPOTS=n (T316): first save n spots round Cultus Lake (offline capture: instant) and pan from "Show on map" over
- *  them — the spot marks are what lagged a pan (view annotations); deleted again after the rounds. */
+ *  them — the spot marks are what lagged a pan (view annotations); deleted again after the rounds. (T1315/T1317) Saved
+ *  through the add page (At my location, the lake picked, named, "Save spot and visit": a visit each, as before) and shown
+ *  by the spot page's Map button (`spot-map`, said "Show on map"); deleted by its ⋯ menu. */
 const SPOTS = Number(process.env.PAN_SPOTS ?? 0);
 /** (T420) PAN_AT=lon,lat,zoom: start there (the camera link) — e.g. the Fraser Valley at z11, Coquitlam at z13 */
 const AT = process.env.PAN_AT ? process.env.PAN_AT.split(',').map(Number) : null;
@@ -110,6 +112,8 @@ export const pan = {
         if (/staged/.test(row)) {
           await toMap(ctx);
           ctx.device.background(); await ctx.device.sleep(3000); ctx.device.launch();
+          await restartSeen(ctx);                            // (T1330) the return restarts the app onto the release
+          await appUp(ctx, { launch: false, ms: 120_000 });
           openLog(ctx);
           await ctx.waitText(/Release, applied/, 30_000);
         }
@@ -136,20 +140,13 @@ export const pan = {
           const title = `Pan ${i + 1} ${Date.now().toString(36).slice(-4)}`;
           d.geo(LAKE.lon + ((i % 3) - 1) * 0.006, LAKE.lat + (Math.floor(i / 3) - 0.5) * 0.004);
           await d.sleep(1500);
-          ctx.flow('tab', { TAB: 'Spots' });
-          ctx.flow('tap-text', { TEXT: 'At my location' });
-          await d.sleep(3000);
-          await capture(ctx);
-          ctx.flow('spot-name-save', { TITLE: title });
-          await d.sleep(2500);
+          await addAtMine(ctx, { title });
+          await saveSpot(ctx);
           made.push(title);
         }
         await d.net('wifi');
-        ctx.flow('tab', { TAB: 'Spots' });
-        ctx.flow('tap-text', { TEXT: made.at(-1) });
-        await d.sleep(2000);
-        ctx.flow('scroll-to', { TEXT: 'Show on map' });
-        ctx.flow('tap-text', { TEXT: 'Show on map' });
+        await openSpot(ctx, made.at(-1));
+        ctx.flow('tap-id', { ID: 'spot-map' });
         await d.sleep(6000);
         return made.join(', ');
       });
@@ -200,9 +197,7 @@ export const pan = {
     if (made.length) {
       await ctx.step('clean up: the PAN_SPOTS spots deleted', async () => {
         for (const title of made) {
-          ctx.flow('tab', { TAB: 'Spots' });
-          ctx.flow('tap-text', { TEXT: title });
-          await ctx.device.sleep(1500);
+          await openSpot(ctx, title);
           ctx.flow('spot-delete');
           await ctx.device.sleep(1500);
         }

@@ -381,6 +381,15 @@ export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Qua
 }
 
 /**
+ * (T1313, owner 2026-11-29: "all gauges that report level should have the indicator (the border) so that we know level
+ * from flow only gauges") DOES THIS STATION REPORT LEVEL — the ONE fact the map's ring on a gauge dot follows, in every
+ * view and at every zoom: a level the feed ranks today, or one the publisher says it reports (ranked or not, T830).
+ */
+export function reportsLevel(row: NonNullable<Index>["stations"][string] | null | undefined): boolean {
+  return !!row && (row.reports?.includes("level") === true || reading(row, "level", 0) !== null);
+}
+
+/**
  * TODAY, A STATION THAT REPORTS THE OTHER QUANTITY ONLY (T567): asked Flow, it ranks a level and no flow (Fraser at
  * Mission, 08MH024; 61 such stations), or the mirror under Level. The one reading of the feed for it — the panel's
  * refusal (`silentWhy`) and the member's state (`DonorRow.otherOnly`, core `donorState`) both take it from here.

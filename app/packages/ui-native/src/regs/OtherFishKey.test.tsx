@@ -18,7 +18,7 @@ describe("T500 the release / closed key", () => {
   it("the word and its ⓘ, no definition", () => {
     expect(KEEP.otherFishKey.length).toBeGreaterThan(0);
     const opened: SheetKey[] = [];
-    const actions = { onSheet: (k: SheetKey) => opened.push(k), onDay() {}, onTab() {}, onBook() {} };
+    const actions = { onSheet: (k: SheetKey) => opened.push(k), onTab() {}, onBook() {} };
     const { container } = render(<OtherFish rows={KEEP.otherFish ?? []} keys={KEEP.otherFishKey} palette={LIGHT} actions={actions as never} />);
     for (const k of KEEP.otherFishKey) {
       const words = [...container.querySelectorAll(`[data-testid='st:${k.status}']`)];

@@ -176,7 +176,7 @@ describe("sources and credits (T167: references apart — no dates, no freshness
       { k: "feed", name: "Live gauge readings", from: "Environment and Climate Change Canada. Real-time hydrometric data, "
         + "under the Open Government Licence – Canada.", detail: null },
       { k: "forecast", name: "River forecasts",
-        from: "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, used with permission.", detail: null },
+        from: "BC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British Columbia copyright terms.", detail: null },
       { k: "weather", name: "Weather", from: "Weather data by Open-Meteo.com, CC BY 4.0.", detail: null },
       { k: "imagery", name: "Satellite imagery", from: "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, "
         + "and the GIS User Community. Shown only while online. "

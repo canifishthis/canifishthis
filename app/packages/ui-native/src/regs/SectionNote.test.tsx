@@ -30,7 +30,7 @@ async function inputs(): Promise<RegsInputs> {
 function drawn(inp: RegsInputs) {
   const page = buildRegsPage(inp, { today: DAY, who: { age: "adult", residency: "resident" } });
   const r = render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel="Oct 10" palette={LIGHT}
-                            actions={{ onSheet() {}, onDay() {}, onTab() {}, onBook() {} }} />);
+                            actions={{ onSheet() {}, onTab() {}, onBook() {} }} />);
   return [...r.container.querySelectorAll("[data-testid^='keep-']")].map((e) => e.getAttribute("data-testid"))
     .filter((t) => t !== "keep-tab");
 }

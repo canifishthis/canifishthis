@@ -1,11 +1,12 @@
 /**
- * T294: the visits block (which visit is shown, its stars) and "The next few days" predicted from rated visits — the
+ * T294: a star pressed (`nextRating`) and "The next few days" predicted from rated visits — the
  * whole view on fixed inputs: three rated visits, one unrated left out, nothing rated falls back to one visit.
  */
 import { describe, expect, it } from "vitest";
-import { addVisit, rateVisit, type LikeFetched, type Spot, type Visit } from "@app/data/spots";
+import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
 import { likeVisitView } from "./likeVisit";
-import { nextRating, visitsView } from "./visits";
+import { nextRating } from "./visits";
+import { nextDaysState } from "./visitPage";
 
 const NOW = new Date(2026, 9, 22, 10).getTime();
 const at = (m: number, d: number) => new Date(2026, m, d, 9, 20).getTime();
@@ -16,13 +17,13 @@ const leadUp = (rain: number) => ({ station: "08MH016", gauge: null,
 const reading = (p: number, t: number) => ({ station: "08MH016", discharge: 41.2, level: null, percentile: p, at: new Date(t).toISOString() });
 
 /** The first visit, Sun 30 Aug: flow 42nd, 14°, 3 mm before — the coming days below are the same. Rated 5. */
-const FIRST: Spot = {
-  id: "s1", createdAt: at(7, 30), updatedAt: at(7, 30), visitedAt: at(7, 30), lat: 49.1, lon: -121.96, item: null,
-  waterName: "Chilliwack River", title: "Tamihi", notes: "", photos: [], trace: null, panel: null,
-  reading: reading(0.42, at(7, 30)), weather: weather(14), leadUp: leadUp(3), rating: 5,
-};
+const FIRST = spotOf({
+  id: "s1", visitId: "s1", createdAt: at(7, 30), updatedAt: at(7, 30), visitedAt: at(7, 30), lat: 49.1, lon: -121.96,
+  item: null, waterName: "Chilliwack River", title: "Tamihi", about: "", folder: null, notes: "", photos: [], trace: null,
+  panel: null, reading: reading(0.42, at(7, 30)), weather: weather(14), leadUp: leadUp(3), rating: 5, clarity: null,
+});
 const visit = (id: string, t: number, p: number, temp: number, rating: number | null): Visit => ({
-  id, createdAt: t, visitedAt: t, rating, notes: "", photos: [], trace: null, panel: null,
+  id, createdAt: t, visitedAt: t, rating, clarity: null, notes: "", photos: [], trace: null, panel: null,
   reading: reading(p, t), weather: weather(temp), leadUp: leadUp(3) });
 /** Sat 12 Sep: flow 80th (38 points higher than the coming days), rated 2. Sat 3 Oct: 18°, rated 4. Sat 10 Oct: not rated. */
 const SPOT = [visit("v1", at(8, 12), 0.8, 14, 2), visit("v2", at(9, 3), 0.42, 18, 4), visit("v3", at(9, 10), 0.42, 14, null)]
@@ -37,23 +38,7 @@ const FETCHED: LikeFetched = {
   flowNow: "2026-10-22",
 };
 
-describe("visitsView", () => {
-  it("lists every visit oldest first with its stars, the shown one on, and the shown visit's stars", () => {
-    const v = visitsView(SPOT, "v2", NOW);
-    expect(v.heading).toBe("Your visits");
-    expect(v.chips.map((c) => [c.id, c.date, c.rated, c.on])).toEqual([
-      ["s1", "Sun 30 Aug", "5★", false], ["v1", "Sat 12 Sep", "2★", false], ["v2", "Sat 3 Oct", "4★", true], ["v3", "Sat 10 Oct", "Not rated", false]]);
-    expect(v.chips[3]!.label).toBe("Visit on Sat 10 Oct, not rated");
-    expect([v.rate.value, v.rate.word, v.canRemove]).toEqual([4, "Good", true]);
-    expect(v.rate.stars.map((s) => [s.n, s.on])).toEqual([[1, true], [2, true], [3, true], [4, true], [5, false]]);
-    expect(v.rate.stars[3]!.label).toBe("Rated 4 of 5. Press to clear the rating");
-    expect(v.rate.stars[4]!.label).toBe("Rate this visit 5 of 5: Great");
-    // no id: the latest; a spot of one visit cannot remove it
-    expect(visitsView(SPOT, null, NOW).chips.find((c) => c.on)!.id).toBe("v3");
-    expect(visitsView(FIRST, null, NOW).canRemove).toBe(false);
-    expect(visitsView(SPOT, "v3", NOW).rate.word).toBe("Not rated");
-  });
-
+describe("nextRating", () => {
   it("a star pressed rates; the lit rating pressed again clears it", () => {
     expect([nextRating(null, 3), nextRating(3, 4), nextRating(4, 4)]).toEqual([3, 4, null]);
   });
@@ -84,9 +69,18 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     expect([one.mode, one.days![0]!.score, one.days![0]!.basis]).toEqual(["predict", "5.0★", "From 1 rated visit"]);
     const none = rateVisit(rateVisit(rateVisit(SPOT, "s1", null), "v1", null), "v2", null);
     const like = likeVisitView(none, FETCHED, false, NOW, "v1");
-    expect([like.mode, like.best, like.hint, like.visit.sub]).toEqual(["like", "Closest to your visit",
+    expect([like.mode, like.best, like.hint, like.visit?.sub]).toEqual(["like", "Closest to your visit",
       "Rate your visits to see how good each coming day may be by your own ratings.", "Sat 12 Sep"]);
     expect(like.days![0]!.score).toBe("81%");
-    expect(likeVisitView(none, FETCHED, false, NOW).visit.sub).toBe("Sat 10 Oct");   // no visit shown: the latest
+    expect(likeVisitView(none, FETCHED, false, NOW).visit?.sub).toBe("Sat 10 Oct");   // no visit shown: the latest
+  });
+
+  it("(T1317 E) a spot with no visit: no day compared and nothing made up, said plainly, the forecast row's \"none\"", () => {
+    const bare = { ...SPOT, visits: [] };
+    const v = likeVisitView(bare, FETCHED, false, NOW);
+    expect([v.mode, v.visit, v.days, v.hint, v.age, v.note]).toEqual(["like", null, null, null, null,
+      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it."]);
+    expect(nextDaysState(v, "Vedder River")).toEqual({ state: "none",
+      line: "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it." });
   });
 });

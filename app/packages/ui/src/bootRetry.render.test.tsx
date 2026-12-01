@@ -15,7 +15,6 @@ const runs: Run[] = [];
 vi.mock("@app/data/release", async (orig) => ({
   ...(await orig<typeof import("@app/data/release")>()),
   bootRelease: (opts: BootOptions) => new Promise<Booted>((ok, fail) => { runs.push({ opts, ok, fail }); }),
-  warmLike: async () => {},
 }));
 
 import { BootError } from "@app/data/release";
@@ -27,7 +26,7 @@ const offline = () => new BootError("first run: the manifest could not be read (
 /** The app's wiring (App.tsx), with the failure shown at once and the foreground a prop. */
 function useStart({ active }: { active: boolean }) {
   const tries = useBootTries();
-  const boot = useReleaseBoot(OPTS, 0, tries.attempt, tries.quiet);
+  const boot = useReleaseBoot(OPTS, tries.attempt, tries.quiet);
   const settle = tries.settle;
   useEffect(() => settle(boot), [boot, settle]);
   useRetryByItself(retriesByItselfNow(boot, boot.state === "failed", active), () => tries.again(true));

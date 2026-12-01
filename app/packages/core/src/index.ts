@@ -20,6 +20,17 @@ export * from "./status";
 export * from "./statusIndex";
 export * from "./access";
 export * from "./lakeFacts";
+// (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
+export * from "./waterFacts";
+// (T1332 stage C) the Info card's facts in words: tiles, fish seen, reach (R3), along the river, runs (F5), access marks
+export * from "./infoWords";
+export * from "./infoCard";
+export * from "./infoReach";
+export * from "./infoAlong";
+export * from "./infoRuns";
+export * from "./infoAccess";
+// (T1332 stage C, M2) the Info card's maps: the pinned lake map's rule, the stream map card, the access marks' map words
+export * from "./infoMap";
 export * from "./salmon";
 export * from "./salmonFeed";
 export * from "./salmonIssues";
@@ -70,6 +81,10 @@ export * from "./offline";
 export * from "./help";
 // (T231) the data updates in words: the sources' lines, the sync icon's failure sheet, the toast
 export * from "./updates";
+// (T1330) a data release is put in use by restarting the app, watched
+export * from "./restart";
+// (T1330 review) a permission dialog, a picker or the share chooser is not a return from the background
+export * from "./externalFlow";
 // (T251) the app's version (one source, the release gate) and the Updates log's events and words
 export * from "./appVersion";
 // (T676 item 2) a feed index newer than the app: refused, the capture kept, the update prompt raised
@@ -89,6 +104,11 @@ export * from "./gestures";
 export * from "./waterViews";
 export * from "./tabs";
 export * from "./spotWords";
+// (T1317) the spot page and a visit's page: their words, the one table and the summary card
+export * from "./spotPageWords";
+export * from "./visitTable";
+export * from "./visitSummary";
+export * from "./visitRecord";
 export * from "./linkFailed";
 export * from "./permissions";
 export * from "./approxFix";
@@ -129,3 +149,5 @@ export * from "./changelog";
 export * from "./chartMarks";
 // (T732) Android's phone backup: which photos fit beside the spots under the 25 MB quota, and the line that says so
 export * from "./backupSet";
+export * from "./addSpot";
+export * from "./addSpotWords";

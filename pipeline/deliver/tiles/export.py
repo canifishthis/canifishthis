@@ -722,7 +722,7 @@ def wetland_is_drawn(nid: str, node, owners: "Owners") -> bool:
     return bool((node.display_name or "").strip() or node.name_tuples)
 
 
-def export_waterbodies(build_dir: Path, gpkg: str, out_dir: Path, *, route_zooms: dict[str, int | None],
+def export_waterbodies(build_dir: Path, out_dir: Path, *, route_zooms: dict[str, int | None],
                        tidal: frozenset = frozenset(), tidal_geoms: list | None = None) -> dict:
     """Standing water — from the graph, exactly like streams.
 
@@ -986,10 +986,29 @@ def _require_membership(graph) -> None:
             "Refusing to ship tiles that look right and answer wrong.")
 
 
-def export_admin(gpkg: str, out_dir: Path) -> dict:
-    """Administrative geography, driven entirely by ``pipeline/areas.json``.
+#: (T1333) the fetched source layers `export_admin` reads beyond the areas defs' own (`SOURCE_LAYERS` names): the
+#: management units (`mu`, `region`, and the B.C. outline every area is clipped to) and the dissolved title fabric
+#: (`parcel`)
+MU_LAYER, PARCEL_LAYER = "wildlife_management_units", "parcels_by_owner_type"
+#: (T1333) the FWA outlines `export_contours` fits its depth lines into when it remakes the placed set
+#: (`pipeline.bathymetry.placed_contours.LAKE_LAYERS`, read from the configured source root): in the stage key so a
+#: refreshed outline reruns the tiles
+DEPTH_OUTLINE_LAYERS = ("lakes", "manmade_waterbodies")
 
-    The exporter states no selector of its own. Each area def already says which gpkg layer,
+
+def admin_area_layers(defs: list[dict] | None = None) -> set[str]:
+    """(T1333) The fetched source layers `export_admin` reads for the areas defs it draws: each drawn def's `layer` (a
+    def with a `tile_layer`; one drawn from a curated `file` reads that file, not a source layer)."""
+    from pipeline.atlas.splits.area_splits import load_area_split_defs
+    return {ad["layer"] for ad in (load_area_split_defs() if defs is None else defs)
+            if ad.get("tile_layer") and ad.get("layer")}
+
+
+def export_admin(out_dir: Path, source=None) -> dict:
+    """Administrative geography, driven entirely by ``pipeline/areas.json``, read from the source tree `source` (its
+    directory; None: the configured source root, T1333).
+
+    The exporter states no selector of its own. Each area def already says which source layer,
     which name field and which ``where`` clause makes that area, and the graph build uses the
     SAME def to stamp ``in_areas``; the def's ``tile_layer`` says which tile layer its polygons
     are drawn in. So a park is one definition, used twice, and the boundary you see is by
@@ -1004,10 +1023,11 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
     from pipeline.atlas.splits.area_splits import (load_area_attrs, load_area_polys,
                                                    load_area_split_defs)
 
-    from pipeline.atlas.fwa import FWADataAccessor
+    from pipeline.atlas.fwa import FWADataAccessor, source_tree
 
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
-    fwa = FWADataAccessor(gpkg)
+    tree = source_tree(source)                     # (T1333) every layer below is read from it (`--source`)
+    fwa = FWADataAccessor(tree)
     writers: dict[str, tuple] = {}
 
     def writer_for(lname: str):
@@ -1034,8 +1054,8 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
                              f"in pipeline/deliver/tiles/layers.py")
         spec = BY_NAME[lname]
         write = writer_for(lname)
-        # THE EXPORT'S OWN GPKG (T667 slice 8): `--gpkg` (default: the configured file, as before), so the areas drawn
-        # are the ones the atlas built from that file cut at — not the province's, under an invented world
+        # THE EXPORT'S OWN SOURCE TREE (T667 slice 8, T1333): `--source` (default: the configured root), so the areas
+        # drawn are the ones the atlas built from those files cut at — not the province's, under an invented world
         polys = load_area_polys(fwa, ad)
         # DRAWN, BUT ONLY THESE (T202, owner 2026-10-27): `tile_names` keeps the named areas in the tile and leaves the
         # rest of the def cut and stamped but undrawn — the WMAs, where only Creston Valley carries a regulation. A
@@ -1089,7 +1109,8 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
     # Management units: geography, not a regulated area, so not in areas.json.
     spec = BY_NAME["mu"]
     write = writer_for("mu")
-    gdf = gpd.read_file(gpkg, layer="wmu", engine="pyogrio")
+    path, layer = tree.require(MU_LAYER)
+    gdf = gpd.read_file(path, layer=layer, engine="pyogrio")
     if gdf.crs and gdf.crs.to_epsg() != 3005:
         gdf = gdf.to_crs(3005)
     for _, row in gdf.iterrows():
@@ -1103,7 +1124,7 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
         write(_to4326(g, tf),
               {"mu_id": str(row.get("WILDLIFE_MGMT_UNIT_ID") or "").strip()},
               spec.minzoom)
-    print(f"  {'mu':<16} <- {'wmu (geography)':<26} {len(gdf):>6,}")
+    print(f"  {'mu':<16} <- {'units (geography)':<26} {len(gdf):>6,}")
 
     # And the same fabric dissolved one level up. Eight regions, unioned from the units, so
     # the low-zoom map has a shape a person can navigate by instead of 225 boundaries no
@@ -1123,13 +1144,13 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
                    "name": display(str(part.get(rnm) or "").strip())},
                   spec.minzoom)
             n_reg += 1
-    print(f"  {'region':<16} <- {'wmu dissolved by region':<26} {n_reg:>6,}")
+    print(f"  {'region':<16} <- {'units dissolved by region':<26} {n_reg:>6,}")
 
     # Private land: same reasoning as `mu`. Nothing regulates fishing by who holds title, so
     # it is not an area — but you still have to cross the ground to reach the water.
     #
-    # THE DISSOLVED LAYER, NOT THE PARCELS. `land_parcels_private` is 1,290,764 individual
-    # lots and 297 MiB of raw geometry; `land_parcels_crown` is the same fabric already
+    # THE DISSOLVED LAYER, NOT THE PARCELS. The parcel-level fabric is 1,290,764 individual
+    # lots and 297 MiB of raw geometry; `parcels_by_owner_type` is the same fabric already
     # unioned into one polygon per ownership class, which is the only form that can ship.
     #
     # AND ONLY THE PRIVATE ONE. Writing all nine classes produced a 308 MB layer file —
@@ -1137,7 +1158,8 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
     # of British Columbia, which is its default state and not news. See layers.py.
     spec = BY_NAME["parcel"]
     write = writer_for("parcel")
-    gdf = gpd.read_file(gpkg, layer="land_parcels_crown", engine="pyogrio")
+    path, layer = tree.require(PARCEL_LAYER)
+    gdf = gpd.read_file(path, layer=layer, engine="pyogrio")
     if gdf.crs and gdf.crs.to_epsg() != 3005:
         gdf = gdf.to_crs(3005)
     n_priv = 0
@@ -1156,7 +1178,8 @@ def export_admin(gpkg: str, out_dir: Path) -> dict:
 
 def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: Path | None = None) -> dict:
     """(T1268) The placed lake depth lines, `depth_contour`, and (T1289) their colour bands, `depth_band` (the same
-    placed set's `bands.geojsonl`, `colour_m` only: the depth its colour stands for): ONLY the frozen placings' lines
+    placed set's `bands.geojsonl`: `colour_m`, the depth its colour stands for, and (T1296) `fine` 1 on a shallow lake's
+    bands, `depth_fine`): ONLY the frozen placings' lines
     (`pipeline.bathymetry.placed_contours`), the SHIPPING view only, and the WHOLE layer file written each run (never
     appended; an empty set writes it empty). The placed set missing or made from other inputs is made here through the
     one producer (logged); a lake item this atlas does not hold, a zip that fails its hash, the size gate: RAISE (W46;
@@ -1187,6 +1210,7 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
         print(f"  {'depth_contour':<16} <- making the placed depth lines: {why}", flush=True)
         placed_contours.make(frozen, build_dir=build_dir, out=placed, inputs=inputs)
         lines = placed_contours.require_current(placed, inputs=inputs)
+    from pipeline.deliver.tiles import depth_zoom
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
     write, close = _writer(out_dir, spec)
     nbytes = 0
@@ -1195,24 +1219,43 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
             nbytes += len(raw)
             f = orjson.loads(raw)
             p = f["properties"]
+            line = LineString(f["geometry"]["coordinates"])
+            geo = _to4326(line, tf)
             # each line's zoom and index: the per-sheet ladder on its NATIVE unit (`ladder.sheet_ladder`), decided once
-            # by the placed-lines step from the whole sheet's levels
-            write(_to4326(LineString(f["geometry"]["coordinates"]), tf),
-                  {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
-                   # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
-                   "banded": 1 if p["banded"] else None},
-                  max(int(p["minzoom"]), spec.minzoom))
+            # by the placed-lines step from the whole sheet's levels; (T1301 B) an index line from the depth layers'
+            # first zoom, and no line before it is a pixel long (`depth_zoom.line_zoom`)
+            z = depth_zoom.line_zoom(int(p["minzoom"]), bool(p["index"]), line.length, geo["coordinates"][0][1],
+                                     spec.maxzoom)
+            write(geo, {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
+                        # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
+                        "banded": 1 if p["banded"] else None}, z)
     n = close()
     print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
-    # (T1289) the bands: every feature drawn from the lines' first zoom, carrying only the depth its colour stands for
+    # (T1289) the bands, carrying only the depth its colour stands for; (T1301 B) each PART its own feature, from the
+    # zoom it is a pixel across, a lake's largest part from the layers' first zoom (`depth_zoom.band_features`)
     from shapely.geometry import shape
+    from pipeline.deliver.tiles import depth_fine
     write, close = _writer(out_dir, band_spec)
     nbytes = 0
+    by_item: dict = {}
     with (lines.parent / "bands.geojsonl").open("rb") as fh:
         for raw in fh:
             nbytes += len(raw)
             f = orjson.loads(raw)
-            write(_to4326(shape(f["geometry"]), tf), {"colour_m": f["properties"]["colour_m"]}, band_spec.minzoom)
+            p = f["properties"]
+            g = shape(f["geometry"])
+            for part in (list(g.geoms) if hasattr(g, "geoms") else [g]):
+                lat = tf.transform(*part.exterior.coords[0])[1]
+                by_item.setdefault(p["item"], []).append((part.area, lat, (part, p["colour_m"])))
+    # (T1296, owner 2026-11-30 "B: whole ramp") a lake whose deepest line is under `depth_fine.FINE_BELOW_M` steps its
+    # colours in 0.5 m: `fine` 1 on each of its bands, decided from the placed set's own lake facts (the deepest line
+    # the release's lake file carries, the number the app's Info page shows)
+    fine = depth_fine.fine_items(orjson.loads((lines.parent / "lake_facts.json").read_bytes())["lakes"], set(by_item))
+    # (T1296) a lake's largest part at every zoom from the first, grown where tippecanoe would drop it
+    # (`depth_zoom.largest_part_zooms`). `item` is not a tile attribute of the bands (`_writer` cuts it); it is passed
+    # so a measurement that adds it to the spec can tell which lake a drawn band belongs to
+    for item, colour, g, lo, hi in depth_zoom.band_features(by_item, band_spec.maxzoom):
+        write(_to4326(g, tf), {"colour_m": colour, "fine": 1 if item in fine else None, "item": item}, lo, hi)
     nb = close()
     print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
     return {"depth_contour": n, "depth_band": nb}

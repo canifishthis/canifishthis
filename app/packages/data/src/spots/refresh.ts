@@ -19,8 +19,9 @@
  */
 import { leadUpDays, now as clockNow } from "@app/core";
 import type { WaterSource } from "../index";
-import type { LeadUp, Spot } from "./model";
-import type { WeatherSource } from "./capture";
+import type { FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherSample, WeatherWindow } from "./model";
+import { FEED_REACH_MS, flowHoursFor, type WeatherSource } from "./capture";
+import { windowHours } from "./weather";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
 import { DAY_FLOW_WORDS, DAY_PANEL_WORDS, LEAD_UP_WORDS } from "./words";
@@ -32,13 +33,13 @@ import { spotVisits, visitSpot, withVisit } from "./visits";
  * Is anything on this spot still unknown, and worth another try? T294: on ANY of its visits — each visit is a record
  * of its own day, refreshed the same way (`./visits`).
  */
-export function needsRefresh(spot: Spot): boolean {
+export function needsRefresh(spot: Spot | VisitSpot): boolean {
   if ("visitId" in spot) return needsRefreshVisit(spot);          // a spot read as one visit: that visit
   return spotVisits(spot).some((v) => needsRefreshVisit(visitSpot(spot, v.id)));
 }
 
 /** One visit (a spot read as that visit). */
-function needsRefreshVisit(spot: Spot): boolean {
+function needsRefreshVisit(spot: VisitSpot): boolean {
   // A gauge reading that was never available is not the same as one that cannot exist:
   // a spot on water no station speaks for has `reading: null` forever, and asking again
   // will never change it. The weather, and the week before, are retryable.
@@ -51,7 +52,7 @@ function needsRefreshVisit(spot: Spot): boolean {
  * One line for the UI. Null when there is nothing outstanding. T294: a spot read as one visit (`visitSpot`) is that
  * visit's; a whole spot, its first visit that has something outstanding.
  */
-export function refreshReason(spot: Spot): string | null {
+export function refreshReason(spot: Spot | VisitSpot): string | null {
   if ("visitId" in spot) return visitReason(spot);
   for (const v of spotVisits(spot)) {
     const why = visitReason(visitSpot(spot, v.id));
@@ -60,7 +61,7 @@ export function refreshReason(spot: Spot): string | null {
   return null;
 }
 
-function visitReason(spot: Spot): string | null {
+function visitReason(spot: VisitSpot): string | null {
   if (spot.weather === null) return "No weather was recorded — it can be filled in from the day this was pinned.";
   if (leadUpUnread(spot.leadUp)) return LEAD_UP_WORDS.notRecorded;
   if (leadUpMissing(spot.leadUp)) return LEAD_UP_WORDS.someDaysPending;
@@ -78,24 +79,27 @@ function visitReason(spot: Spot): string | null {
  * `history` (T170): HYDAT and the device's online word, for the visit day's own flow (`fillDayFlow`): asked for a spot
  * whose reading is not the day's, and again while HYDAT has not published the day.
  */
-export async function refreshSpot(spot: Spot, weather: WeatherSource, source?: WaterSource,
+export async function refreshSpot<S extends Spot | VisitSpot>(spot: S, weather: WeatherSource, source?: WaterSource,
                                   feed?: FeedIndex,
-                                  history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<Spot> {
+                                  history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<S> {
+  // a spot read as one visit (a capture's draft): that visit
+  if ("visitId" in spot) return await refreshVisit(spot, weather, source, feed, history) as S;
   // T294: every visit, each as of its own day, written back to that visit alone
-  let next = spot;
+  let next: Spot = spot;
   for (const v of spotVisits(spot)) {
     const before = visitSpot(next, v.id);
     const after = await refreshVisit(before, weather, source, feed, history);
     if (after !== before) next = withVisit(next, v.id, after);
   }
-  return next === spot ? spot : { ...next, updatedAt: clockNow() };
+  return next === spot ? spot : { ...next, updatedAt: clockNow() } as S;
 }
 
 /** One visit (a spot read as that visit), as of its own day. */
-async function refreshVisit(spot: Spot, weather: WeatherSource, source?: WaterSource,
+async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                             feed?: FeedIndex,
-                            history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<Spot> {
-  if (!needsRefreshVisit(spot) && !dayFlowAskable(spot)) return spot;
+                            history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<VisitSpot> {
+  if (!needsRefreshVisit(spot) && !dayFlowAskable(spot) && !(source && flowHoursFillable(spot))
+      && !windowFillable(spot)) return spot;
   let next = spot;
   if (spot.weather === null) {
     // `visitedAt`, never `createdAt`: a spot typed up a week later must be backfilled with
@@ -122,11 +126,95 @@ async function refreshVisit(spot: Spot, weather: WeatherSource, source?: WaterSo
     // for its own day; a reading taken on the trip day is never touched (`needsDayPanel`)
     next = await fillDayPanel(next, { source, ...history });
   }
+  if (source && flowHoursFillable(next)) {
+    // (T1317 B) the hour after a visit saved at the water, which had not happened yet (and any hour the feed had not
+    // published): only an empty cell, only from a real observation
+    const flowHours = await fillFlowHours(next.flowHours!, source, next.visitedAt);
+    if (flowHours !== next.flowHours) next = { ...next, flowHours };
+  }
+  if (windowFillable(next)) {
+    // (T1317 review) an hour of the weather window that had not passed when the visit was saved: only an empty one
+    const window = await fillWindow(next.weather!.window!, weather, next);
+    if (window !== next.weather!.window) next = { ...next, weather: { ...next.weather!, window } };
+  }
   return next === spot ? spot : { ...next, updatedAt: clockNow() };
 }
 
+const HOUR_MS = 3600_000;
+
+/**
+ * (T1317 review) WHAT A RECONNECT REFRESH IS FOR: `needsRefresh` (which the page says a reason for), or an empty hour of
+ * a visit's flow or weather that can now be filled — which needs no reason line: it is a blank cell filling itself in.
+ */
+export function spotWantsRefresh(spot: Spot | VisitSpot, now: number = clockNow()): boolean {
+  if (needsRefresh(spot)) return true;
+  const visits: (Pick<Visit, "visitedAt" | "createdAt" | "weather"> & { flowHours?: FlowHours })[] =
+    "visitId" in spot ? [spot] : spot.visits;
+  return visits.some((v) => flowHoursFillable(v, now) || windowFillable(v, now));
+}
+
+/**
+ * (T1317 review) A WEATHER WINDOW OF 0.11.0 OR LATER (its samples carry `rainMm`), told apart from an older one: an older
+ * window is laid on other hours (the visit's own and either side) and kept its forecast hour after, so it is never
+ * filled into.
+ */
+const windowOf0110 = (w: WeatherWindow): boolean => [w.before, w.at, w.after].some((x) => !!x && "rainMm" in x);
+
+/**
+ * (T1317 review) Is an hour of the visit's weather window still to fill? Only an EMPTY sample of a 0.11.0 window whose
+ * hour had not passed when the visit was saved (`createdAt`: a sample read then is null rather than the forecast's), has
+ * passed now, and is within `FEED_REACH_MS` of now (after that a sample still missing is one the service does not
+ * have, and is left blank).
+ */
+export function windowFillable(v: Pick<Visit, "visitedAt" | "createdAt" | "weather">, now: number = clockNow()): boolean {
+  const w = v.weather?.window;
+  if (!w || !windowOf0110(w)) return false;
+  const hours = windowHours(v.visitedAt);
+  return [w.before, w.at, w.after].some((x, k) =>
+    x === null && hours[k]! > v.createdAt && hours[k]! <= now && now - hours[k]! <= FEED_REACH_MS);
+}
+
+/** The window's empty samples filled from the same read a capture makes; a stored sample is never overwritten. */
+async function fillWindow(had: WeatherWindow, weather: WeatherSource, v: VisitSpot): Promise<WeatherWindow> {
+  const got: SpotWeather | null = await weather.at(v.lat, v.lon, new Date(v.visitedAt));
+  const g = got?.window;
+  if (!g) return had;
+  const take = (h: WeatherSample | null, n: WeatherSample | null) => h ?? n;
+  const before = take(had.before, g.before), at = take(had.at, g.at), after = take(had.after, g.after);
+  if (before === had.before && at === had.at && after === had.after) return had;
+  return { ...had, before, at, after, filledIn: true };
+}
+
+/**
+ * (T1317 B) Is an hour of the visit's flow still worth asking the live feed for? Only on a visit that HAS `flowHours`
+ * (saved by 0.11.0 or later with at least one hour inside the window): a visit without them — saved before 0.11.0, or
+ * with no hour in the window — cannot be told from the record to have been saved at the water, and is left alone. An
+ * empty hour is asked for once it has passed and while the feed still reaches it; never a stored one.
+ */
+export function flowHoursFillable(v: Pick<Visit, "visitedAt"> & { flowHours?: FlowHours }, now: number = clockNow()): boolean {
+  const fh = v.flowHours;
+  if (!fh) return false;
+  return ([[fh.before, -1], [fh.at, 0], [fh.after, 1]] as const).some(([cell, k]) => {
+    const t = v.visitedAt + k * HOUR_MS;
+    return cell === null && t <= now && now - t <= FEED_REACH_MS;
+  });
+}
+
+/**
+ * (T1317 B) The visit's empty hours filled from the live series, by the capture's own rule (`flowHoursIn`: the nearest
+ * observation within a quarter hour, inside the series' observed span). A stored hour is never overwritten; the same
+ * object back when nothing was learned.
+ */
+async function fillFlowHours(had: FlowHours, source: WaterSource, visitedAt: number): Promise<FlowHours> {
+  const got = await flowHoursFor(source, had.station, visitedAt, clockNow());
+  if (!got) return had;
+  const before = had.before ?? got.before, at = had.at ?? got.at, after = had.after ?? got.after;
+  if (before === had.before && at === had.at && after === had.after) return had;
+  return { ...had, before, at, after, backfilled: true };
+}
+
 /** The week before, with only its missing halves and days fetched; null when nothing new was learned. */
-async function fillLeadUp(spot: Spot, weather: WeatherSource, source?: WaterSource,
+async function fillLeadUp(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                           feed?: FeedIndex): Promise<LeadUp | null> {
   const had = spot.leadUp ?? null;
   const days = leadUpDays(spot.visitedAt);

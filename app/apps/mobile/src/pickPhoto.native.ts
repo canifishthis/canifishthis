@@ -10,7 +10,7 @@
  * whole by the screen (`photoFailed`).
  */
 import * as ImagePicker from "expo-image-picker";
-import { CAMERA_REFUSED, environmentError } from "@app/core";
+import { CAMERA_REFUSED, duringExternalFlow, environmentError } from "@app/core";
 import type { PhotoSource, PickedPhoto } from "@app/data/spots";
 
 /** What this platform can offer. */
@@ -22,13 +22,13 @@ export async function pickPhoto(from: PhotoSource): Promise<PickedPhoto | null> 
     mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: false, exif: false,
   };
   if (from === "camera") {
-    const allowed = await ImagePicker.requestCameraPermissionsAsync();
+    const allowed = await duringExternalFlow(() => ImagePicker.requestCameraPermissionsAsync());
     // (T723 G6) a refusal is the environment's (shown with "Open Settings", never reported)
     if (!allowed.granted) throw environmentError(new Error(CAMERA_REFUSED));
   }
-  const got = from === "camera"
-    ? await ImagePicker.launchCameraAsync(options)
-    : await ImagePicker.launchImageLibraryAsync(options);
+  // (T1330 review) the camera and the picker are the phone's own flows: their return is not a return from the background
+  const got = await duringExternalFlow(() => (from === "camera"
+    ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options)));
   const a = got.canceled ? undefined : got.assets[0];
   if (!a) return null;
   return { uri: a.uri, mimeType: a.mimeType ?? null, fileName: a.fileName ?? null };

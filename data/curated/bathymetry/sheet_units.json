@@ -69,6 +69,17 @@
    "note": "Handwritten values with foot marks. Scale bar labelled Feet (not used)."
   },
   {
+   "sheet": "00041901",
+   "unit": "feet",
+   "words": "MAX. DEPTH 48 FT. ; MEAN DEPTH 16.2 FT.",
+   "where": "STATISTICS AT TIME OF SURVEY block, on the chart's sheet 2 of 2 (00041902), the other Moffat lake (199.8 acres). Sheet 1 (00041901.pdf) prints MAX. DEPTH 30 FT., under the vector file's deepest line 45, so it holds only one of the two lakes",
+   "page": 1,
+   "pdf": "00041902.pdf",
+   "deepest_contour": 45.0,
+   "read": "visual read of the PDF page (crop of the statistics block), 2026-11-30, T1296 lane D; owner 2026-11-30 from the pictures: \"Feet, ship both\"",
+   "note": "Handwritten values with FT. The block also prints ELEVATION 4381 FT. and AREA, 20 FT. CONTOUR."
+  },
+  {
    "sheet": "00083001",
    "unit": "feet",
    "words": "MAX. DEPTH 17 FT. ; MEAN DEPTH 12.5 FT.",
@@ -89,6 +100,17 @@
    "deepest_contour": 200.0,
    "read": "visual read of the PDF page (crops of the title block, the full page where the crop missed), 2026-11-28, depth data lane T1267",
    "note": "Scale bar labelled Feet (00097101-1.png). Title cut off at right edge, no depths-in line visible."
+  },
+  {
+   "sheet": "00119801",
+   "unit": "metres",
+   "words": "DEPTHS IN METRES ; MAX. DEPTH 5.9 m. ; MEAN DEPTH 2.8 m.",
+   "where": "title block (DEPTHS IN METRES under ROSE LAKE) and the statistics block",
+   "page": 1,
+   "pdf": "00119801.pdf",
+   "deepest_contour": 5.0,
+   "read": "visual read of the PDF page (crop of the title and statistics blocks), 2026-11-30, T1296 lane D",
+   "note": "Typed. Draft date June 1986, revised July 1990."
   },
   {
    "sheet": "00133001",
@@ -321,6 +343,17 @@
    "note": "No 'DEPTHS IN ...' phrase in crops. Scale bar 'Feet' in 00185001-1.png."
   },
   {
+   "sheet": "00185501",
+   "unit": "metres",
+   "words": "DEPTHS IN METRES ; MAX. DEPTH 45.5 m. ; MEAN DEPTH 17.6 m.",
+   "where": "title block (DEPTHS IN METRES under McIVOR LAKE) and the statistics block",
+   "page": 1,
+   "pdf": "00185501.pdf",
+   "deepest_contour": 42.0,
+   "read": "visual read of the PDF page (crop of the title and statistics blocks), 2026-11-30, T1296 lane D",
+   "note": "Typed. Draft date August 17, 1988."
+  },
+  {
    "sheet": "00186201",
    "unit": "feet",
    "words": "MAX. DEPTH 439 FT. ; MEAN DEPTH 216.2 FT.",
@@ -374,6 +407,17 @@
    "deepest_contour": 80.0,
    "read": "visual read of the PDF page (crops of the title block, the full page where the crop missed), 2026-11-28, depth data lane T1267",
    "note": "Handwritten with foot marks on depths. No scale bar crop for this sheet. Title block not in crop."
+  },
+  {
+   "sheet": "00194901",
+   "unit": "feet",
+   "words": "MAX. DEPTH 117 FT. ; MEAN DEPTH 52 FT.",
+   "where": "STATISTICS AT TIME OF SURVEY block, on the chart's sheet 2 of 2 (00194902), another of the Parrott lakes (908 acres). Sheet 1 (00194901.pdf) prints MAX. DEPTH 90 FT. and 57 FT. for lakes 1 and 2, under the vector file's deepest line 110",
+   "page": 1,
+   "pdf": "00194902.pdf",
+   "deepest_contour": 110.0,
+   "read": "visual read of the PDF page (crop of the statistics block), 2026-11-30, T1296 lane D; owner 2026-11-30 from the pictures: \"Feet, ship both\"",
+   "note": "Typed values. The block also prints ELEVATION APPROX. 2,800 FT. and AREA, 20 FT. CONTOUR 748 ACRE."
   },
   {
    "sheet": "00198701",
@@ -958,6 +1002,17 @@
    "deepest_contour": 320.0,
    "read": "visual read of the PDF page (crops of the title block, the full page where the crop missed), 2026-11-28, depth data lane T1267",
    "note": "Values handwritten with foot marks. No 'DEPTHS IN ...' phrase in crops. Scale bar 'Feet' in 00288501-1.png."
+  },
+  {
+   "sheet": "00289001",
+   "unit": "feet",
+   "words": "MAX. DEPTH 80 FT. ; MEAN DEPTH 42.4 FT. (sheet 1 of 2, 00289001; the same words on sheet 2, 00289002)",
+   "where": "STATISTICS AT TIME OF SURVEY block of both sheets. The vector file's lines reach 120 and its soundings 162, deeper than the printed maximum; the owner ruled feet over that (2026-11-30: \"Feet, ship it\", recorded in T1296)",
+   "page": 1,
+   "pdf": "00289001.pdf",
+   "deepest_contour": 120.0,
+   "read": "visual read of the PDF pages (crops of the statistics blocks), 2026-11-30, T1296 lane D; the owner's ruling from the pictures",
+   "note": "Typed values with FT. A scale bar in Feet is not the evidence."
   },
   {
    "sheet": "00289101",

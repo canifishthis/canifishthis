@@ -28,7 +28,7 @@ import licences from "./fixtures/licence_vedder_1010.json";
 
 afterEach(cleanup);
 
-const NO: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+const NO: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
 const lh = (el: Element) => (el as HTMLElement).style.lineHeight;
 
 describe("R1 — a ✓ / ✕ row keeps the prototype's line boxes (Gear's bait list, vedder_1010)", () => {

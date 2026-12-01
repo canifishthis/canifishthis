@@ -27,12 +27,17 @@ const base = (id, title, photos, notes) => ({ id, createdAt: visit, updatedAt: v
   weather: { tempC: 14, windKph: 9, windDir: 250, rain3h: 0, pressureHpa: 1012, code: 2, at: iso(visit),
              window: { before: sample(visit - 3600e3, 13), at: sample(visit, 14), after: sample(visit + 3600e3, 15) } },
   trace: null, panel: null });
+/** (T1317) a spot as the app stores it since 0.11.0: its facts and one visit; seeded under the new key with the converted marker. */
+const asSpot = ({ id, createdAt, updatedAt, lat, lon, item, waterName, title, ...visit }) => ({ id, createdAt, updatedAt, lat, lon,
+  item, waterName, title, about: '', folder: null, visits: [{ id, createdAt, rating: null, clarity: null, ...visit }] });
+const SEED_SPOTS = (spots) => `localStorage.setItem('canifishthis.spots.v2', ${JSON.stringify(JSON.stringify(spots.map(asSpot)))});
+  localStorage.setItem('canifishthis.spots.v2.converted', 'seeded');`;
 const SPOTS = [
   base('shot-photos', 'Bridge pool', ['photos/shot-photos-1.png', 'photos/shot-photos-2.png', 'photos/shot-photos-3.png'],
        'Fished the tail-out below the bridge from 7 to 10. Three rainbow on a small pheasant tail, one bull trout on a streamer. Water was a little tea-coloured, still dropping after the rain earlier in the week. Waded across at the gravel bar.'),
   base('shot-plain', 'Gravel bar', [], ''),
 ];
-const INIT = SEEN + `try { localStorage.setItem('canifishthis.spots.v1', ${JSON.stringify(JSON.stringify(SPOTS))}); } catch {}
+const INIT = SEEN + `try { ${SEED_SPOTS(SPOTS)} } catch {}
 (async () => { try {
   const db = await new Promise((res, rej) => { const r = indexedDB.open('canifishthis.photos', 1);
     r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('photos')) r.result.createObjectStore('photos'); };

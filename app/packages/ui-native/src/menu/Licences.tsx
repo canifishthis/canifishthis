@@ -16,6 +16,18 @@ const open = (url: string) => { void openLink(url); };
 /** (T243) a link on its own line is a 44 px row (the touch-target floor), its words centred in it */
 const LINK_ROW = { minHeight: 44, justifyContent: "center" } as const;
 
+/** One licence of a row: linked when it has a text to open, else its name alone. */
+function LicenceLine({ name, label, url, palette }: { name: string; label: string; url: string | null; palette: Palette }) {
+  return url ? (
+    <Pressable {...hitProps({ w: 120, h: 44 })} onPress={() => open(url)} accessibilityRole="link"
+               accessibilityLabel={LICENCE_WORDS.licenceFor(name, label)} style={LINK_ROW}>
+      <Text style={{ ...TYPE.small, color: palette.accent }}>{`${LICENCE_WORDS.licence}: ${label} ${WORDS.LINK_OUT}`}</Text>
+    </Pressable>
+  ) : (
+    <Text style={{ ...TYPE.small, color: palette.sub }}>{`${LICENCE_WORDS.licence}: ${label}`}</Text>
+  );
+}
+
 export function LicencesList({ vm, palette }: { vm: LicencesVM; palette: Palette }) {
   return (
     <View testID="sources-licences" style={{ gap: SPACE.s2 }}>
@@ -28,27 +40,26 @@ export function LicencesList({ vm, palette }: { vm: LicencesVM; palette: Palette
             <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.name}</Text>
             <Text style={{ ...TYPE.small, color: palette.sub }}>{r.from}</Text>
             <Text style={{ ...TYPE.small, color: palette.sub }}>{`${LICENCE_WORDS.shows}: ${r.shows}`}</Text>
-            {r.licenceUrl ? (
-              <Pressable {...hitProps({ w: 120, h: 44 })} onPress={() => open(r.licenceUrl!)} accessibilityRole="link"
-                         accessibilityLabel={LICENCE_WORDS.licenceFor(r.name, r.licenceLabel)} style={LINK_ROW}>
-                <Text style={{ ...TYPE.small, color: palette.accent }}>
-                  {`${LICENCE_WORDS.licence}: ${r.licenceLabel} ${WORDS.LINK_OUT}`}
-                </Text>
-              </Pressable>
-            ) : (
-              <Text style={{ ...TYPE.small, color: palette.sub }}>{`${LICENCE_WORDS.licence}: ${r.licenceLabel}`}</Text>
-            )}
+            <LicenceLine name={r.name} label={r.licenceLabel} url={r.licenceUrl} palette={palette} />
             {r.wording !== null && (
               <Text selectable testID={`licence-words-${r.k}`} style={{ ...TYPE.small, fontStyle: "italic", color: palette.sub }}>
                 {r.wording}
               </Text>
             )}
+            {r.also.map((a) => (
+              <View key={a.licenceLabel} testID={`licence-also-${r.k}`} style={{ gap: 2 }}>
+                <LicenceLine name={r.name} label={a.licenceLabel} url={a.licenceUrl} palette={palette} />
+                {a.wording !== null && (
+                  <Text selectable style={{ ...TYPE.small, fontStyle: "italic", color: palette.sub }}>{a.wording}</Text>
+                )}
+              </View>
+            ))}
             {r.url !== null && (
               <Pressable {...hitProps({ w: 120, h: 44 })} onPress={() => open(r.url!)} accessibilityRole="link" accessibilityLabel={`${LICENCE_WORDS.open}: ${r.name}`} style={LINK_ROW}>
                 <Text style={{ ...TYPE.small, color: palette.accent }}>{`${LICENCE_WORDS.open} ${WORDS.LINK_OUT}`}</Text>
               </Pressable>
             )}
-            {r.files && r.files.length > 0 && (
+            {r.files.length > 0 && (
               <View testID={`licence-files-${r.k}`} style={{ gap: 2 }}>
                 <Text style={{ ...TYPE.small, color: palette.sub }}>{LICENCE_WORDS.files}</Text>
                 {r.files.map((f) => (

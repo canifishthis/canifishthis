@@ -63,7 +63,7 @@ async function drawn() {
   await settle();
   const fit = seen.fits.filter((f) => f.key.startsWith(`${CHILLIWACK}:`)).at(-1) ?? null;
   return { where: screen.getByTestId("water-map-where").textContent, name: screen.getByTestId("water-map-name").textContent,
-           button: screen.getByTestId("water-map-whole").textContent, fit };
+           button: screen.getByTestId("water-map-whole").getAttribute("aria-label"), fit };
 }
 
 const ways = {
@@ -88,7 +88,7 @@ const ways = {
 
 describe("(T747) the water's Map frames the part its bar names, on every way in", () => {
   for (const [label, w, h] of [["a phone", 390, 844], ["a wide desktop screen", 1512, 738], ["the split pane (T752)", 1280, 720]] as const) {
-    it(`on ${label}: a search Open draws what the part's own frame draws (part framed, "⤢ Whole river"); ⤢ frames the whole`, async () => {
+    it(`on ${label}: a search Open draws what the part's own frame draws (part framed, "Whole river"); ⤢ frames the whole`, async () => {
       size(w, h);
       const got: Record<string, unknown> = {};
       for (const [way, run] of Object.entries(ways)) { got[way] = await run(); cleanup(); seen.fits.length = 0; }
@@ -99,7 +99,7 @@ describe("(T747) the water's Map frames the part its bar names, on every way in"
       expect(named).toBeGreaterThanOrEqual(0);
       mount(reduce(HOME, openWater({ item: CHILLIWACK, part: g.parts[named]!.partIx, view: "map" })));
       const own = await drawn();
-      expect(own.button).toBe("⤢ Whole river");
+      expect(own.button).toBe("Whole river");
       expect(own.fit?.key.endsWith(":whole")).toBe(false);
       expect(own.fit?.bbox).not.toBeNull();
       for (const [way, d] of Object.entries(got)) expect({ way, d }).toEqual({ way, d: own });

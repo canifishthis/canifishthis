@@ -4,7 +4,7 @@
 
 THE CENTRE is the point where the creek's OWN channel meets the lake polygon's outline — never the far end of the
 construction line the network draws on through the lake to join the lake's flow line (those segments carry the lake's
-waterbody key; they are dropped before anything is measured). Read from the source network (`bc_fisheries_data.gpkg`:
+waterbody key; they are dropped before anything is measured). Read from the source network (the `fwa` source file:
 `streams` with their names, `lakes`), so a creek the registry does not carry is still found.
 
     shore_mouth(lake, segs, name)   pure: the proposal for one creek — {centre (EPSG:3005 point), confidence, why} or
@@ -138,18 +138,19 @@ def shore_mouth(lake, lake_key: int, segs: Iterable[tuple[Mapping, object]], nam
     return {"looked": (hint or {}).get("looked") or f"no stream named {name} in the network near the lake"}
 
 
-def _read(source: Path, lake_key: int, pad: float = 6000.0):
-    """the lake polygon, the network within `pad` m of its bounds, and the other lakes there (EPSG:3005)"""
+def _read(tree, lake_key: int, pad: float = 6000.0):
+    """the lake polygon, the network within `pad` m of its bounds, and the other lakes there (EPSG:3005). `tree` is a
+    source tree (`SOURCE`, or `SOURCE.under(dir)`)."""
     import fiona
     from shapely.geometry import shape
     from shapely.ops import unary_union
-    with fiona.open(source, layer="lakes") as f:
+    with fiona.open(*tree.require("lakes")) as f:
         lake = unary_union([shape(r["geometry"]) for r in f.filter(where=f"WATERBODY_KEY = {int(lake_key)}")])
         b = lake.bounds
         bb = (b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad)
         others = [(r["properties"]["GNIS_NAME_1"], shape(r["geometry"])) for r in f.filter(bbox=bb)
                   if r["properties"]["WATERBODY_KEY"] != lake_key and r["properties"]["GNIS_NAME_1"]]
-    with fiona.open(source, layer="streams") as f:
+    with fiona.open(*tree.require("streams")) as f:
         segs = [(dict(r["properties"]), shape(r["geometry"])) for r in f.filter(bbox=bb)]
     return lake, segs, others
 
@@ -161,7 +162,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     from pipeline.regs.dfo_salmon import closures as K
     from pipeline.regs.review import dfo as D
     ap = argparse.ArgumentParser(description="re-derive the circle proposals of entry B: each creek's mouth on the shore")
-    ap.add_argument("--source", type=Path, default=SOURCE.fwa_gpkg)
+    ap.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     ap.add_argument("--file", type=Path, default=Path(GENERATED.review) / "dfo_closed_area_geometry.json")
     a = ap.parse_args(argv)
     to_ll = pyproj.Transformer.from_crs(3005, 4326, always_xy=True).transform
@@ -183,7 +184,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         if item is None:
             raise SystemExit(f"{water_id}: its circles need a lake, and the place's water names none")
         key = int(item.split(":", 1)[1])
-        lake, segs, others = _read(a.source, key)
+        lake, segs, others = _read((SOURCE.under(a.source) if a.source else SOURCE), key)
         for x in want:
             got = shore_mouth(lake, key, segs, x["name"], others, (HINTS.get(water_id) or {}).get(x["name"]), to_albers)
             if "centre" not in got:

@@ -6,6 +6,7 @@ import { FISH_CREDITS } from "../regs/fish.generated";
 import { ICON_CREDIT } from "../iconSet";
 import { WORDS } from "../regs/words";
 import type { HydatNotice } from "../staleness";
+import { CREDITS, LICENCES } from "../sources.generated";
 import { MENU_WORDS, PUBLISHERS } from "./words";
 
 /** One source's last update as the release states it (`sources.<key>`, pack.generated.ts `SourceFact`). */
@@ -112,12 +113,9 @@ const P = PUBLISHERS;
 export const MAP_CREDITS: readonly string[] = [
   `Basemap ${P.osm} · ${P.protomaps}`,
   `Hydrometric data: ${P.eccc}`,
-  // REQUIRED VERBATIM by the Province wherever a forecast appears — confirmed with the River Forecast Centre. Kept whole
-  // (not composed) so it can be compared with `pipeline/gauges/feed/forecast.py`, which holds the same string.
-  "Forecast data provided by the BC River Forecast Centre, Province of " +
-  "British Columbia, and used under the Province's copyright terms " +
-  "(https://www2.gov.bc.ca/gov/content/home/copyright). Users should use " +
-  "the information on this website with caution and at their own risk.",
+  // REQUIRED VERBATIM by the Province wherever a forecast appears — confirmed with the River Forecast Centre: the
+  // forecast credit row's words, typed once in `pipeline/common/sources.py` (FORECAST_WORDS)
+  CREDITS.forecast.wording,
   `Stocking: ${P.province}, Fisheries Inventory Data Queries`,
-  `Weather from ${P.openMeteo} (${P.ccBy})`,
+  `Weather from ${P.open_meteo} (${LICENCES.ccBy.short})`,
 ];

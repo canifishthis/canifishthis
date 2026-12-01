@@ -1,13 +1,22 @@
-# Spots → the spot TITLE → Edit → Notes: NOTES typed (the keyboard left up; the runner screenshots it). SHOT: a path
-# prefix for the flow's own screenshots (the spot page, the edit form before typing).
+# (T1317: a visit's notes are edited on the visit's page) Spots → the spot TITLE → its newest visit's card → Edit →
+# the notes: NOTES typed (the keyboard left up; the runner screenshots it). SHOT: a path prefix for the flow's own
+# screenshots (the spot page, the visit's edit before typing).
 appId: ca.canifishthis.app
 ---
 - tapOn: { text: "SPOTS", index: 0 }
 - tapOn: { text: "${TITLE}", index: 0 }
 - extendedWaitUntil:
-    visible: { text: "Edit" }
+    visible: { id: "spot-visits" }
     timeout: 10000
 - takeScreenshot: "${SHOT}-spot-page"
+# the visit's card (newest first): its label is "Open this visit: <day>, …"
+- scrollUntilVisible:
+    element: { text: "Open this visit: .*" }
+    timeout: 15000
+- tapOn: { text: "Open this visit: .*", index: 0 }
+- extendedWaitUntil:
+    visible: { id: "visit-title" }
+    timeout: 10000
 - tapOn: { text: "Edit", index: 0 }
 - extendedWaitUntil:
     visible: { text: "Save changes" }

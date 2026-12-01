@@ -1,14 +1,14 @@
 /**
- * Adding a spot, as a hook (P12b): the visit's day and hour, the capture and the save.
+ * Adding a spot, as a hook (P12b; T1315): the visit's day and hour, the draft's photographs, and the one save.
  *
- * This was inside `SpotCapture`: the never-ahead-of-now clamp, the call to `captureSpot`, and the save of the draft
- * with what was typed. The component keeps only which step it is on and draws what this returns. The day arithmetic
- * itself is `core/day.ts`.
+ * The never-ahead-of-now clamp, the call to `captureSpot` / `captureVisit`, and the save with what was typed. The add page
+ * keeps only what is typed and which step it is on (`useAddSpot`) and draws what this returns. The day arithmetic itself
+ * is `core/day.ts`.
  */
 import { useRef, useState } from "react";
 import { reportFailure, setVisitHour, shiftVisitDay, visitSteps, type VisitSteps } from "@app/core";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
-import { captureSpot, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
+import { addVisit, captureSpot, captureVisit, spotOf, spotOnly, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
 import { spotSaveFailed } from "./spots";
 import { usePhotoEdit, type PhotoEdit, type SpotPhotos } from "./photos";
 
@@ -26,11 +26,32 @@ export interface CaptureOptions {
 }
 
 /** The water picked on the map. `section` is used to look things up while capturing and is never stored. */
-export interface CaptureWater { section: SectionId; item: ItemId | null; name: string | null }
+export interface CaptureWater { section: SectionId | null; item: ItemId | null; name: string | null }
+
+/**
+ * (T1317) A water picked on the map: the tapped section's water, and EVERY section of it to light. The tile's feature
+ * is one section; lighting only that left a long stream looking like a short one, and the reader could not tell which
+ * water they had chosen (owner 2026-11-29). A tap that belongs to no water lights just what was tapped.
+ */
+export interface PickedWater extends CaptureWater { section: SectionId; lit: readonly SectionId[] }
+
+export async function pickedWater(source: Pick<WaterSource, "waterFor" | "water">, section: SectionId): Promise<PickedWater> {
+  const found = await source.waterFor(section);
+  const whole = found ? await source.water(found.item) : null;
+  const lit = whole && whole.sections.length > 0 ? whole.sections : [section];
+  return { section, item: found?.item ?? null, name: found?.name ?? null, lit };
+}
+
+/** (T1315) What step 2 asked: the spot's own facts (a visit adds none). */
+export interface SpotFields { title: string; about: string; parking: { lat: number; lon: number } | null; folder: string | null }
+/** (T1315) What step 3 asked: the visit's own record. */
+export interface VisitFields { notes: string; rating: number | null; clarity: number | null }
 
 export interface CaptureSpotApi {
   /** When they were there. Starts at now: the common case, and a default nobody has to touch. */
   visitedAt: number;
+  /** (T1317 E) the day or the hour was changed from that default: something put in for the visit */
+  moved: boolean;
   steps: VisitSteps;
   /** Move the visit by days; a step into the future is refused. */
   shiftDay(n: number): void;
@@ -38,69 +59,115 @@ export interface CaptureSpotApi {
   toDay(offset: number): void;
   /** Set the hour; one later than now becomes now. */
   setHour(h: number): void;
-  /** The spot as captured, before it is saved. */
-  draft: Spot | null;
-  /** A capture or save that failed, said whole (P01). */
+  /** A save is running: the water is being read for the visit. */
+  busy: boolean;
+  /** A save that failed, said whole (P01). */
   error: string | null;
   clearError(): void;
-  /** Read the water for the visit. True when a draft is ready; false with `error` set. */
-  capture(water: CaptureWater, at: { lat: number; lon: number }, title: string): Promise<boolean>;
-  /** Save the draft with what was typed and the photos added. A failure sets `error` and the sheet stays open. */
-  save(title: string, notes: string, onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
-  /** S1: the draft's photographs. Begun with the first draft; kept if the visit is changed and read again. */
+  /**
+   * (T1315) SAVE A NEW SPOT AND ITS VISIT: read the water for the day picked, then make the whole spot (its description,
+   * parking, folder, and its one visit with the stars, clarity, notes and photos) and hand it on. A failure sets `error`
+   * and the page stays as it is, with everything typed.
+   */
+  recordSpot(water: CaptureWater, at: { lat: number; lon: number }, spot: SpotFields, visit: VisitFields,
+             onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
+  /**
+   * (T1317 E, "Skip: spot only") SAVE A NEW SPOT WITH NO VISIT: the water is read once, only for what a later visit reads it
+   * through (`spotOnly`: its gauge, never a day's record), and the spot is made from step 2 alone and handed on. The
+   * draft's photos (step 3's) are deleted once it is saved: they were the visit's. A failure sets `error`, nothing deleted.
+   */
+  recordSpotOnly(water: CaptureWater, at: { lat: number; lon: number }, spot: SpotFields,
+                 onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
+  /**
+   * (T1315) SAVE A VISIT TO A SAVED SPOT: read the water through what the spot froze (`captureVisit`), add the visit with
+   * its stars, clarity, notes and photos, and hand the spot on. The spot's own facts are never written through it.
+   */
+  recordVisit(spot: Spot, visit: VisitFields, onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
+  /** S1: the page's photographs, named after the draft's id from the first (`start`). */
   photos: PhotoEdit;
+  /** Begin the draft: its id, so photos added before anything is read are filed under it. Once; a second call does nothing. */
+  start(): void;
   /** Leave without saving: the photos the draft added are deleted. */
   cancel(): Promise<void>;
 }
 
 export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   const now = opts.now ?? Date.now;
-  const [visitedAt, setVisitedAt] = useState(() => now());
-  const [draft, setDraft] = useState<Spot | null>(null);
+  const [opened] = useState(() => now());
+  const [visitedAt, setVisitedAt] = useState(opened);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const steps = visitSteps(visitedAt, now());
   const photos = usePhotoEdit(opts.photos);
-  // The draft's id once captured: a draft read again (the visit changed) is the same spot, so its photos, already
-  // named after this id, stay named after the spot they are saved on (T80 1).
+  // The draft's id: the spot's own and its first visit's, so the photos, named after it, stay named after what they are
+  // saved on (T80 1). Made at `start`, so a photo added on the page before anything is read already has it.
   const begun = useRef<string | null>(null);
 
+  const run = async (work: () => Promise<void>) => {
+    setError(null);
+    setBusy(true);
+    try { await work(); }
+    catch (e) { reportFailure(e); setError(spotSaveFailed(e)); }
+    finally { setBusy(false); }
+  };
+
   return {
-    visitedAt, steps, draft, error, photos,
+    visitedAt, moved: visitedAt !== opened, steps, busy, error, photos,
+    start: () => {
+      if (begun.current) return;
+      begun.current = `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      photos.begin(begun.current, []);
+    },
     cancel: async () => { begun.current = null; await photos.discard(); },
     clearError: () => setError(null),
     shiftDay: (n) => setVisitedAt((v) => shiftVisitDay(v, n, now())),
     toDay: (offset) => setVisitedAt((v) => shiftVisitDay(v, offset - visitSteps(v, now()).dayOffset, now())),
     setHour: (h) => setVisitedAt((v) => setVisitHour(v, h, now())),
-    capture: async (water, at, title) => {
-      setError(null);
-      try {
-        const spot = await captureSpot({
-          feed: opts.feed, source: opts.source, weather: opts.weather, at, visitedAt, now: now(),
-          ...(opts.history ? { history: opts.history } : {}),
-          item: water.item, section: water.section, waterName: water.name,
-          title: title || water.name || "",
-          ...(begun.current ? { id: () => begun.current! } : {}),
-        });
-        // The photos belong to the draft, not to one reading of it: going back to change the hour keeps them.
-        if (!begun.current) { photos.begin(spot.id, []); begun.current = spot.id; }
-        setDraft(spot);
-        return true;
-      } catch (e) {
-        reportFailure(e);
-        setError(spotSaveFailed(e));
-        return false;
-      }
-    },
-    save: async (title, notes, onSaved) => {
-      if (!draft) return;
-      setError(null);
-      try {
-        await onSaved({ ...draft, title: title || draft.title, notes, photos: [...photos.refs], updatedAt: now() });
-        photos.committed();
-      } catch (e) {
-        reportFailure(e);
-        setError(spotSaveFailed(e));
-      }
-    },
+    recordSpot: (water, at, spot, visit, onSaved) => run(async () => {
+      if (!begun.current) throw new Error("the draft was not begun");
+      const id = begun.current;
+      const t = now();
+      const read = await captureSpot({
+        feed: opts.feed, source: opts.source, weather: opts.weather, at, visitedAt, now: t,
+        ...(opts.history ? { history: opts.history } : {}),
+        item: water.item, section: water.section, waterName: water.name,
+        title: spot.title || water.name || "", id: () => id,
+      });
+      const { parking: _none, ...facts } = read;
+      await onSaved(spotOf({ ...facts, ...(spot.parking ? { parking: spot.parking } : {}),
+                             title: spot.title || read.title, about: spot.about, folder: spot.folder,
+                             notes: visit.notes, rating: visit.rating, clarity: visit.clarity,
+                             photos: [...photos.refs], updatedAt: t }));
+      photos.committed();
+    }),
+    recordSpotOnly: (water, at, spot, onSaved) => run(async () => {
+      if (!begun.current) throw new Error("the draft was not begun");
+      const id = begun.current;
+      const t = now();
+      // the gauge only: no weather is asked (a spot keeps no day's weather), the day is the save's own (`visitedAt` is a visit's)
+      const read = await captureSpot({
+        feed: opts.feed, source: opts.source, at, now: t,
+        ...(opts.history ? { history: opts.history } : {}),
+        item: water.item, section: water.section, waterName: water.name,
+        title: spot.title || water.name || "", id: () => id,
+      });
+      const { parking: _none, ...bare } = spotOnly(read);
+      await onSaved({ ...bare, ...(spot.parking ? { parking: spot.parking } : {}), title: spot.title || read.title,
+                      about: spot.about, folder: spot.folder, updatedAt: t });
+      // step 3's photos were the visit's, and there is none: deleted, after the save (a failed save deletes nothing)
+      await photos.discard();
+    }),
+    recordVisit: (spot, visit, onSaved) => run(async () => {
+      if (!begun.current) throw new Error("the draft was not begun");
+      const id = begun.current;
+      const t = now();
+      const read = await captureVisit(spot, {
+        source: opts.source, weather: opts.weather, feed: opts.feed,
+        ...(opts.history ? { history: opts.history } : {}), visitedAt, now: t, id: () => id,
+      });
+      await onSaved(addVisit(spot, { ...read, notes: visit.notes, rating: visit.rating, clarity: visit.clarity,
+                                     photos: [...photos.refs] }, t));
+      photos.committed();
+    }),
   };
 }

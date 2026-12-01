@@ -1,52 +1,49 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: OPEN — plan written 2026-11-30 (inventory tables in the PR that added this file); next: step 0; owner: see ## Owner
+Status: IN PROGRESS — steps 0-2d, 3a (#490), 4 and the water-facts pins (#495) merged; 3b in its PR (the owner's short Sources sentences in); fresh-clone proof building
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | OPEN | — | step 0 (the layout contract, before T1332's fetch lane), then steps 1-5; owner: see ## Owner |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161 | facts inputs (#495) and depth vector zips (#505) pinned; left: 3b's PR, the fresh-clone proof, 5 removal (the facts' four old names, the old vectors folder), 6 the refetch (T1336 split off) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
 holds 22 layers from FWA, DataBC WFS, OpenStreetMap, ParcelMap BC and a repo-built DFO boundary.
 
-## Findings (2026-11-30; per-layer source, licence quote, size, rows, readers: the PR description)
-1. **Five layers are "Access Only" on their catalogue record, not OGL-BC:** `parks_nat` (CLAB_NATIONAL_PARKS),
-   `historic_sites` (Chilkoot only), `bathymetry_polygons` (BATH_SURVEY_MAP_SHEETS_SVW), `pfma_areas`
-   (DFO_PFMA_STAT_AREA_BDRY_SP, published by GeoBC, not DFO), `forest_service_roads`. NOTICE §3 credits the first two as
-   OGL-BC and §4 credits the PFMA as OGL-Canada from DFO's pages; the layer the registry reads is the GeoBC one.
-2. **ParcelMap BC is clear:** the open view (`parcelmap-bc-parcel-fabric`, the bulk zip we fetch) is OGL-BC. LTSA's
-   stricter Appendix B covers LTSA's own service, not this view. The "fully attributed" record (Protected A) is never used.
-3. **Four layers have no reader:** `forest_service_roads`, `water_access_points` (T1332 replaces it), `land_parcels_private`
-   (1.29 M rows), `osm_admin_boundaries` (fetch retired; still listed in `marks.py` `AREA_LAYERS`). Dead fetcher entries:
-   `obstacles`, `dams`, `bathymetry_contours`. `fish_obstacles/` has no `*.source.json`.
-4. **The atlas key hashes the whole 10.2 GB file** (`inputs.py` `source:fwa_gpkg`): a refresh of any OSM layer moves every atlas.
-5. The release `sources` block dates only FWA among these sources.
+## Findings (2026-11-30): per layer in #452 (five "Access Only" = OGL-BC, below; four with no reader go)
 
-## Target (default B, ## Owner)
-One file per dataset under a folder per publisher and licence, each with its own `<stem>.source.json` (date, basis,
-rows, and a `_licence` record in the T235 shape: spdx/name, attribution, url, publisher), pin, credit and refetch:
-`fwa/fwa.gpkg` (the six FWA layers, one file: same zip, date and licence; `fwa_coast.gpkg` moves in as `fwa/coast.gpkg`),
-`bc/<layer>.gpkg` (parks_bc, wma, wmu: OGL-BC), `osm/<layer>.gpkg` (aboriginal_lands, land_access, waterfalls, and
-T1332's fresh access snapshot: ODbL), `parcelmap/owner_type.gpkg`, `dfo/tidal_boundary.gpkg`, and the Access Only layers
-re-sourced (## Owner). The four dead layers and dead entries go.
-"Handled" for each file: fetched alone by `data/fetch_data.py`; dated in its source.json; pinned alone in `pins.json`;
-credited in NOTICE and `licences.ts` (a test fails a source.json whose publisher has no row); one entry in the release
-`sources` block; an ODbL file feeds only ODbL-marked outputs (its own tile layer or release file, listed in
-`data/LICENSE-ODbL.md`), never merged into an OGL file.
+## Target (B, decided 2026-11-30: one immutable file per upstream dataset, a folder per publisher and licence)
+The layout is `data/README.md` "The layout of `source/`"; old -> new names `split_source_gpkg.RENAMES`. Deleted, not moved
+(owner: "remove all the stale data"): `forest_service_roads`, `water_access_points`, `land_parcels_private`,
+`osm_admin_boundaries` and the dead fetcher entries. "Handled": fetched alone, dated and licensed in its source.json,
+pinned alone, credited in NOTICE and `licences.ts`, one entry in the release `sources` block. Release and tile OUTPUTS
+are not split by licence (owner via T1332, 2026-11-30: "all other data for fetching is not split by license so it feels
+weird for this one to be. instead we watn consistency"): an OSM-derived table is listed in `data/LICENSE-ODbL.md`.
 
 ## Work (each step a PR; parity proved at each reader step)
-0. Contract (before T1332's FETCH lane): `curated.Source` gains one field per file and one table `SOURCE_LAYERS` (layer →
-   file); `SOURCE.layer("wmu")` raises on an unknown name. DATASETS entries gain `dest` + `licence`. Verify the open copies.
-1. Fetcher writes the new files. First run copies each layer from the old gpkg (same features, source days carried
-   over) so parity can hold; a refresh is the normal fetch afterwards.
+0-1. Done (#458, #461): the contract (`SOURCE_LAYERS`, `SOURCE.require`, `datasets()` dest + licence) and the copy.
 2. Readers move, one stage per PR, to `SOURCE.layer(...)`: no literal path (AGENTS 36), no new-then-old fallback (W46).
    (a) atlas (build, fwa, area_splits, pfma_drainage, blk_chains, bc_boundary, border; `ATLAS_INPUTS` one key per file
    read); (b) tiles (export, basins, tidal, obstacles); (c) bathymetry, gauges, runtiming; (d) review backend, regs and
    audit tools; (e) `mini_release` and the tests.
-3. Credits: NOTICE, `licences.ts`, the manifest `sources` block, `data/LICENSE-ODbL.md`; the publisher-row test.
+3. EVERY source one way (owner 11-30: "make sure all sources are formatted the same way and used all the way into the
+   front end in the same way"): one Python registry -> generated TS: NOTICE, `licences.ts`, map credits, manifest `sources`.
+   Left after 3b (its review): two map-source credits still typed in their own words, not the registry's:
+   `data/src/spots/weather.ts` `OPEN_METEO_ATTRIBUTION` and `map/src/gaugeDots.ts` `gaugeSource` attribution.
 4. Pins: upload each file, pin it; `scripts/bootstrap.sh` fetches them all; a fresh clone builds (T1172's proof).
-5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`) and the old file last.
+5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`), the four dead layers' code paths
+   (`AREA_LAYERS` `osm_admin_boundaries`, the dead DATASETS entries) and the old file; the orphan-file guard goes in.
+   Before removing `data/source/bathymetry_vectors/`, message the T1296 chat (its worktrees link the old folder).
+   The guard also ties `pins.json` to the files (no test does today: the pins review's five pin mutations survived):
+   every FILE dataset is in git or pinned, each pin's `layer_dates` equals its sidecar and its url is its sha's
+   (`bc.pmtiles` and `hydat.sqlite3` break the last two today), no hashing.
+6. The clean fresh state: refetch every source from upstream (new days in each source.json, new pins). This is a data
+   change, not a refactor: a side build, the binding diff against live (AGENTS 63) and the release's `--accept-diff`
+   list go to the owner before it ships.
+
+## Layer names (owner 2026-11-30: "you could make layer names consistnet while tou are at it too. so they are easier to read etc.")
+snake_case, a plural noun for one feature, no publisher or licence (the folder says it); a one-dataset file is named for
+its layer. Old -> new: `pipeline/tools/split_source_gpkg.py` `RENAMES` (and #458).
 
 ## Acceptance
 Each reader step: a side build (never live, AGENTS 17) and `build_parity.py` against live shows 0 changed items and 0
@@ -55,9 +52,35 @@ hashes match. A fresh clone fetches every file by its pin and builds. No reader 
 Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T1172. Size: L.
 
 ## Owner
-- [ ] 2026-11-30 — How finely to split (whole options in the PR): A one file per source group (7); B one file per
+- [x] 2026-11-30 — How finely to split (whole options in #452): A one file per source group (7); B one file per
   dataset in a folder per publisher/licence (about 14); C B with FWA streams apart from its polygons; D one file per
-  licence (3). Default: B.
-- [ ] 2026-11-30 — The five Access Only layers: A re-source each from an open copy where one exists (NRCan national
-  parks and National Historic Site records are OGL-Canada; no open PFMA geometry found yet), drop the roads, keep the
-  rest as a recorded risk as PSCIS was (Q165); B ask the Province in writing; C keep all as they are. Default: A.
+  licence (3). Default: B. → "please do what ever would be industry standard just make it very clean please."
+  (2026-11-30): B.
+- [x] 2026-11-30 — The five Access Only layers: A re-source from open copies; B ask the Province; C keep as they are.
+  Default: A. → "all of the access only layers when I asked the government they said they are under the OGL too just
+  labelled wrong. so yes they are acceptable risk. this is the survery charts too for bathy map stuff and stocking."
+  (2026-11-30): kept, credited OGL-BC. Also: "remove all the stale data. we want a clean fresh state." (steps 5-6)
+- [ ] 2026-11-30 — T1332's schema reads `land_parcels_private` (1.29 M parcels) for its access rule; you said delete it.
+  A: T1332 uses the Private polygon of `parcelmap/parcels_by_owner_type` (every private parcel, dissolved: the same
+  ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A. A built in #473: every facts table identical row for row (no angler-visible change).
+- [x] 2026-11-30 — 3b: the Sources page and map credits now come from the registry. What you would see change:
+  Lake depth "used with the Province's written permission" -> "(OGL-BC)"; "Freshwater Fishing Synopsis" -> "Freshwater
+  Fishing Regulations Synopsis"; river forecasts "used with permission" -> "under the Province of British Columbia
+  copyright terms"; each row's "Shows" is composed from its datasets (the OSM row is one 367-character sentence; long
+  for an English-second-language reader). Also: the OGL-BC link goes to the Province's current page; the ODbL link opens
+  the licence text, not OSM's copyright page; the DFO and run-timing rows gain a "Licence: Open Government Licence –
+  Canada" line; the OSM row links fetch_data.py. A: ship as composed; B: shorter per-dataset phrases first (your words).
+  The PR waits for this. → "B: shorter phrases first" (2026-11-30): shorter plain phrases proposed for his OK before 3b merges
+- [x] 2026-11-30 — How a row's shorter phrases are joined: A one sentence / B one short sentence each / C a list. → "B: one
+  short sentence each" (2026-11-30), with the phrases shown to him ('shoal share' -> 'shallow area', 'modelled' -> '(a model)')
+- [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
+- [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
+- [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)
+- [x] 2026-11-30 — The water-facts inputs have no pins (a fresh clone stops at `facts`). → "this chat can pin them", "make sure it has proper format too" (2026-11-30): moved into the layout, then pinned
+- [x] 2026-11-30 — Credit words. → "we should have credits all combine and generate the credits page from the licenses under rthe hood so they never diverge" (2026-11-30): each dataset says what it shows; a credit row is composed from its datasets
+- [x] 2026-11-30 — The lake depth vector charts' licence. → "fopr license change the vector charts from written permission to access only is acceptable risk and we assume nder simialr ogl bcbc data catalogue" (2026-11-30): OGL-BC, as the other Access Only layers
+- [x] 2026-11-30 — The fresh-clone proof becomes the new main checkout? → "Planned cutover later" (2026-11-30): keep `~/dev/personal/fresh-T1333` current; after step 5 and the 0.11.0 data release, with no chat in flight, carry over only what `docs/repo-move/OUTSIDE-GIT.md` needs, swap it in at the same path, re-add worktrees
+- [x] 2026-11-30 — The fresh-clone proof: the depth vector zips (510, 187 MB) are unpinned and bootstrap does not fetch
+  them, so a fresh clone cannot build tiles. A pin them / B bootstrap fetches from the Province / C pin vectors and PDFs.
+  → "A: pin them like the rest" (2026-11-30): moved into the layout and pinned; the PDFs (not read by the build) stay unpinned.
+  Found by the same proof: deliver reads the tiles' `atlas.meta.json`, so `build --no-tiles` cannot finish a first build

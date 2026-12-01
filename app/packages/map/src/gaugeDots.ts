@@ -118,7 +118,7 @@ export function gaugeSource(raw: string) {
            attribution: "Hydrometric data: Environment and Climate Change Canada" };
 }
 
-/** (T636) the ring round a dot that reports only the other quantity, px (the coloured dots' paper stroke is 2) */
+/** (T636, T1313) the ring round a dot whose gauge reports LEVEL (every view; a flow-only gauge has none), px (the others' paper stroke is 2) */
 export const GAUGE_ONLY_RING_PX = 2.5;
 
 /** The dot and its number, over the gauges source, on the paper (`paper`: the halo and the dot's stroke). */
@@ -161,8 +161,8 @@ export function gaugeLayers(theme: string, modes: Record<string, string>, paper:
         "circle-color": modes.gauges === "temperature"
           ? tempExpression(theme) : rampExpression(theme),
         // (T636) a station reporting only the other quantity (`muted`, grey fill) is told apart by its RING, never by words
-        "circle-stroke-width": ["case", ["==", ["get", "muted"], true], GAUGE_ONLY_RING_PX, 2],
-        "circle-stroke-color": ["case", ["==", ["get", "muted"], true], resolveTheme(theme)["color.gauge.only"] as string, paper],
+        "circle-stroke-width": ["case", ["==", ["get", "level"], true], GAUGE_ONLY_RING_PX, 2],
+        "circle-stroke-color": ["case", ["==", ["get", "level"], true], resolveTheme(theme)["color.gauge.only"] as string, paper],
       } },
     { id: "gauge-label", type: "symbol" as const, source: "gauges",
       /**

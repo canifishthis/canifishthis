@@ -1,7 +1,7 @@
 /** T51: what the "Like your visit?" strip draws (whole), and the hook: last fetched at once, fresh when online. */
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import type { LikeFetched, LikeSources, Spot } from "@app/data/spots";
+import { spotOf, type LikeFetched, type LikeSources, type VisitSpot } from "@app/data/spots";
 import { likeVisitView, useLikeVisit, type LikeVisitView } from "./likeVisit";
 import type { Connectivity } from "./imagery";
 
@@ -10,9 +10,10 @@ const settle = () => act(async () => { for (let i = 0; i < 4; i++) await Promise
 
 const VISIT = new Date(2026, 7, 30, 9, 20).getTime();
 const NOW = new Date(2026, 9, 22, 10).getTime();
-const spot: Spot = {
+const visit: VisitSpot = {
   id: "s1", createdAt: VISIT, updatedAt: VISIT, visitedAt: VISIT, lat: 49.1, lon: -121.96, item: null,
-  waterName: null, title: "", notes: "", photos: [], trace: null, panel: null,
+  waterName: null, title: "", about: "", folder: null, rating: null, clarity: null, visitId: "s1",
+  notes: "", photos: [], trace: null, panel: null,
   reading: { station: "08MH016", discharge: 41.2, level: null, percentile: 0.42, at: "x" },
   weather: { tempC: 14, windKph: 8, windDir: 210, rain3h: 0, pressureHpa: 1014, code: 3, at: "x",
              window: { before: null, after: null,
@@ -21,6 +22,7 @@ const spot: Spot = {
             weather: [23, 24, 25, 26, 27, 28, 29].map((d) => ({ date: `2026-08-${d}`, maxC: 20, minC: 9,
                                                               precipMm: d >= 27 ? 1 : 0, windMaxKph: 10, code: 1 })) },
 };
+const spot = spotOf(visit);
 // the visit's rain window: 1 + 1 + 1 = 3 mm
 const days = ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25", "2026-10-26"];
 const FETCHED: LikeFetched = {
@@ -94,21 +96,33 @@ describe("likeVisitView", () => {
   });
 
   it("a visit with nothing recorded says so, and draws no days", () => {
-    const bare = { ...spot, reading: null, weather: null, leadUp: null };
+    const bare = spotOf({ ...visit, reading: null, weather: null, leadUp: null });
     expect(likeVisitView(bare, FETCHED, true, NOW)).toEqual(expect.objectContaining({
       days: null, note: "Nothing was recorded at this visit to compare with: no flow, no weather.",
       age: "Offline: showing the forecast checked 2h ago." }));
   });
 });
 
-function Probe({ sources, store, out, connectivity }: {
+function Probe({ sources, store, out, connectivity, of = spot }: {
   sources: LikeSources; store: { read(): string | null; write(t: string): void }; out: { v?: LikeVisitView | null };
-  connectivity?: Connectivity }) {
-  out.v = useLikeVisit(spot, sources, store, () => NOW, connectivity);
+  connectivity?: Connectivity; of?: typeof spot }) {
+  out.v = useLikeVisit(of, sources, store, () => NOW, connectivity);
   return <p>{out.v?.age ?? "none"}|{out.v?.days?.[0]?.score ?? ""}</p>;
 }
 
 describe("useLikeVisit", () => {
+  it("(T1317 E) a spot with no visit: nothing is fetched or written, and the view says a visit is needed", async () => {
+    const asked: string[] = [];
+    const store = { read: () => null, write: () => { asked.push("write"); } };
+    const out: { v?: LikeVisitView | null } = {};
+    render(<Probe out={out} store={store} of={{ ...spot, visits: [] }} sources={{
+      weather: { ahead: async () => { asked.push("weather"); return null; } },
+      feed: { index: async () => { asked.push("feed"); return null; } } }} />);
+    await settle();
+    expect([asked, out.v?.days, out.v?.age, out.v?.note]).toEqual([[], null, null,
+      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it."]);
+  });
+
   it("opened offline, it fetches again when the device comes back online", async () => {
     let up = false;
     let tell: (online: boolean) => void = () => {};
@@ -162,7 +176,7 @@ describe("useLikeVisit", () => {
 describe("likeVisitView, a visit made today (T819)", () => {
   it("leaves today out and leads each day with its biggest difference", () => {
     const today = new Date(2026, 9, 22, 8).getTime();
-    const v = likeVisitView({ ...spot, visitedAt: today, createdAt: today }, FETCHED, false, NOW);
+    const v = likeVisitView(spotOf({ ...visit, visitedAt: today, createdAt: today }), FETCHED, false, NOW);
     expect(v.days!.map((d) => d.date)).toEqual(["2026-10-23", "2026-10-24", "2026-10-25", "2026-10-26"]);
     expect(v.days!.map((d) => [d.top, d.sub])[0]).toEqual(["Tomorrow", "Fri 23 Oct"]);
     expect(likeVisitView(spot, FETCHED, false, NOW).days!.map((d) => d.date)[0]).toBe("2026-10-22");

@@ -15,7 +15,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
-import type { Spot } from "@app/data/spots";
+import { spotOf, type Spot } from "@app/data/spots";
 import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture, openRegsFixtureWithLines, sectionNames } from "@app/data/release/node";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
@@ -76,10 +76,11 @@ beforeAll(() => {
 
 const CHILLIWACK = "gnis:8634" as ItemId;
 const VISIT = new Date(2026, 7, 30, 9).getTime();
-const SPOT: Spot = {
-  id: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
-  waterName: null, title: "Tamihi run", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null,
-};
+const SPOT: Spot = spotOf({
+  id: "s1", visitId: "s1", createdAt: VISIT, visitedAt: VISIT, updatedAt: 0, lat: 49.0974, lon: -121.9675, item: null,
+  waterName: null, title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, notes: "", photos: [],
+  reading: null, weather: null, trace: null, panel: null,
+});
 
 /** One hardware back press, as Android delivers it: true = the app handled it; false = Android's (the app leaves). */
 function hardwareBack(): boolean {
@@ -149,10 +150,9 @@ function where(): string {
   }
   if (screen.queryByLabelText("Edit spot") || screen.queryByLabelText("Cancel editing"))
     parts.push(screen.queryByLabelText("Cancel editing") ? "spot, editing" : "spot");
-  for (const step of ["Pick the water", "Now the exact spot", "When were you there?"])
-    if (screen.queryByText(step)) parts.push(`adding: ${step}`);
-  if (screen.queryByPlaceholderText("Name this spot") && !screen.queryByLabelText("Cancel editing"))
-    parts.push("adding: details");
+  // (T1315) the add page's three steps: 1 Where, 2 The spot, 3 This visit
+  for (const [step, id] of [["1 Where", "add-mine"], ["1 Where", "add-pick"], ["2 The spot", "add-name"], ["3 This visit", "add-notes"]] as const)
+    if (screen.queryByTestId(id) && !parts.includes(`adding: ${step}`)) parts.push(`adding: ${step}`);
   const sheet = openSheet();
   if (sheet !== null) parts.push(`${sheet} sheet`);
   if (screen.queryByLabelText("Back to all results")) parts.push("water near a town");
@@ -559,53 +559,54 @@ describe("Android's back, surface by surface (BACK.md)", () => {
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, spot: "s1" }}
                systemBack={nativeBack} spots={[SPOT]} onSaveSpot={async () => {}} onDeleteSpot={onDelete} />
       </GestureHandlerRootView>);
-    await click("Delete spot");
+    await click("More about this spot");
+    await click("Delete spot. With its 1 visit and photos");
     expect([...backs(1), `deleted ${onDelete.mock.calls.length}`])
       .toEqual(["spot · asking: Confirm delete · tab Rules", "handled -> spot · tab Rules", "deleted 0"]);
   });
 
   it("adding a spot: each back is one step back, the first step's back leaves", async () => {
-    await mount({ ...HOME, adding: { at: null } });
+    // a long press: the pin is down and the water near it is tapped (the map), then step 2, then step 3
+    await mount({ ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } });
     await click("tap the map");
-    await until(() => screen.queryAllByText("Chilliwack River").length > 0);
+    await until(() => screen.queryAllByText("Water picked: Chilliwack River").length > 0);
     await click("Next");
-    await click("tap a point");
     await click("Next");
     expect(backs(4)).toEqual([
-      "adding: When were you there? · no bar",
-      "handled -> adding: Now the exact spot · no bar",
-      "handled -> adding: Pick the water · no bar",
+      "adding: 3 This visit · no bar",
+      "handled -> adding: 2 The spot · no bar",
+      "handled -> adding: 1 Where · no bar",
       "handled -> tab Rules",
       "ANDROID -> tab Rules",
     ]);
   });
 
-  it("adding a spot with notes typed: back never drops them unasked — it asks, and back again keeps them", async () => {
-    await mount({ ...HOME, adding: { at: null } });
+  it("adding a spot with notes typed: back never drops them unasked, going back and forward keeps them, and leaving asks", async () => {
+    await mount({ ...HOME, adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } });
     await click("tap the map");
-    await until(() => screen.queryAllByText("Chilliwack River").length > 0);
-    await click("Next");
-    await click("tap a point");
+    await until(() => screen.queryAllByText("Water picked: Chilliwack River").length > 0);
     await click("Next");
     await click("Next");
-    await until(() => screen.queryByPlaceholderText("Name this spot") !== null);
-    const notes = screen.getAllByRole("textbox").at(-1)!;
-    fireEvent.change(notes, { target: { value: "fish holding below the riffle" } });
-    expect(backs(5)).toEqual([
-      "adding: details · no bar",
-      "handled -> adding: When were you there? · no bar",
-      "handled -> adding: Now the exact spot · no bar",
-      "handled -> adding: Pick the water · no bar",
-      "handled -> adding: Pick the water · asking: Discard this spot? · no bar",
-      "handled -> adding: Pick the water · no bar",
-    ]);
-    // and the draft is still there: forward again finds the notes
+    fireEvent.change(screen.getByTestId("add-notes"), { target: { value: "fish holding below the riffle" } });
+    // back to step 2 and forward again: what was typed is still there
+    expect(backs(1)).toEqual(["adding: 3 This visit · no bar", "handled -> adding: 2 The spot · no bar"]);
     await click("Next");
-    await click("tap a point");
-    await click("Next");
-    await click("Next");
-    await until(() => screen.queryByPlaceholderText("Name this spot") !== null);
     expect(screen.queryByDisplayValue("fish holding below the riffle")).not.toBeNull();
+    // all the way back: step 1 holds notes, so leaving asks; back again keeps adding
+    expect(backs(3)).toEqual([
+      "adding: 3 This visit · no bar",
+      "handled -> adding: 2 The spot · no bar",
+      "handled -> adding: 1 Where · no bar",
+      "handled -> adding: 1 Where · asking: Discard this spot? · no bar",
+    ]);
+    expect(backs(1)).toEqual(["adding: 1 Where · asking: Discard this spot? · no bar", "handled -> adding: 1 Where · no bar"]);
+  });
+
+  it("a visit from a spot's page opens at step 3, and back is that page again", async () => {
+    // the route `addSpot` with `visitOf` keeps the spot under the page (T1317: SpotHost's onAddVisit sends it)
+    await mount({ ...HOME, spot: "s1", adding: { at: null, visitOf: "s1" } });
+    expect(where()).toBe("adding: 3 This visit · no bar");
+    expect(backs(1)).toEqual(["adding: 3 This visit · no bar", "handled -> spot · tab Rules"]);
   });
 });
 
