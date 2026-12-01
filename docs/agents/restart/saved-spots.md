@@ -21,7 +21,7 @@ and pictures (`T1317-shots/`, `T1315-shots/`, `T1334-shots/`, `T976-shots/`). No
    a backup restore, an unreadable folders file; T674, T310, T836, T970, T976, T723). The folder name form's
    KeyboardAvoidingView at large text needs a look (reviewer nit). No screenshots of folders exist yet: the dev web
    build does not boot here; take them on the phone.
-   The upgrade: Play's universal APK of 0.10.0 (versionCode 46) comes from the androidpublisher `generatedApks`
+   The upgrade: Play's universal APK of 0.10.0 comes from the androidpublisher `generatedApks`
    API with the service account in `~/.canifishthis`; the 0.11.0 installed over it must also be Play-signed (upload
    the AAB to Internal, download its universal APK). Make spots in 0.10.0 (3 visits, parking, photos, backdated).
 3. Owner looks still owed (pictures first, then ONE question as whole options): the "next few days" row draws the
