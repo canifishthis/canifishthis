@@ -280,7 +280,7 @@ describe("a new visit carries the new readings, through the store, and reads the
     const unread = await captureSpot({ ...base, now: VISITED, visitedAt: VISITED,
       source: source(null, { gaugeParameters: async () => { throw new Error("release busy"); } }) });
     expect(unread.flowHours).toEqual(empty);
-    expect(reported).toContain("release busy");   // reported once, by the lead-up (leadup.ts)
+    expect(reported).toContain("release busy");
     // the release lists no quantities for it: unknown, not "no flow", so kept
     const unlisted = await captureSpot({ ...base, source: source(null, { gaugeParameters: async () => [] }), now: VISITED,
                                          visitedAt: VISITED });
