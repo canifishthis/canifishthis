@@ -16,9 +16,15 @@ misbanded, 13,627 m2 shallower). Real wedges: Murtle 00191901 (1,550 m2 inside t
 (2,283 m2, same colour step), Tatlayoko 00220701 (8,715 m2 inside the 91.4 m line, 60-90 m colour). Allowing the join
 outright fixes Murtle and Shawnigan but re-pairs Tatlayoko's other ends: about 18,000 m2 newly too shallow.
 
+Same class, found 2026-12-01 (review `T1296/reports/review-final-A-B-C.md`, A): on a small deepest ring the join
+across the gap where the chart prints its number is refused as a LENS (under 15 m wide), so the ring stays open and
+a wedge of the shallower band cuts into it (Douglas 00255901, Pigeon #1 00158501, Dunlevy 00026601). Every deepest
+part is kept since 7308b92a5 (owner: "Always keep the deepest ring"); the wedge inside is what remains.
+
 ## Work
 - Allow a refused self-lobe join only when a shallower line reaches into its gap AND allowing it moves no band area
   outside the gap's own lobe; otherwise keep the refusal (Tatlayoko stays as today unless its re-pairing is understood).
+- Close a small ring's label gap even when the join is a lens, if that closes the deepest level's own ring.
 - Turn `test_owed_review_finding_1_...` (it pins today's wrong answer, 88,000 of 160,000 m2) into the right answer.
 
 ## Acceptance
