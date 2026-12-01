@@ -24,7 +24,7 @@ const EXC = "Exception to regional quota";
 
 function mount(g: GroupVM) {
   const opened: SheetKey[] = [];
-  const actions = { onSheet: (k: SheetKey) => opened.push(k), onDay() {}, onTab() {}, onBook() {} };
+  const actions = { onSheet: (k: SheetKey) => opened.push(k), onTab() {}, onBook() {} };
   const { container } = render(<GroupCard g={g} palette={LIGHT} actions={actions} />);
   return { opened, container };
 }

@@ -192,7 +192,7 @@ describe("a day only salmon may be fished: the row cites the Gear drawn, not the
     const sources = regsSourcesOf(drawnRegsOf(page, tabs, page.licence, []), { waterPages: [], inSeason: false, dfo: false,
       rules: { get: () => { throw new Error("no rule index: a frozen page"); }, has: () => false, byKey: () => null } });
     render(<WaterFrame palette={LIGHT} face="regulations">
-             <RegsScreen troutSources={TEST_TROUT_SOURCES} page={page} palette={LIGHT} actions={{ onSheet() {}, onDay() {}, onBook() {} } as never} onDate={() => {}} sources={sources}
+             <RegsScreen troutSources={TEST_TROUT_SOURCES} page={page} palette={LIGHT} actions={{ onSheet() {}, onBook() {} } as never} onDate={() => {}} sources={sources}
                          gear={(a) => <GearTab vm={tabs.gear!} palette={LIGHT} actions={a} salmonGear={tabs.salmonGear} />}
                          methods={(a) => <MethodsTab vm={tabs.methods!} palette={LIGHT} actions={a} boats={page.boats} />}
                          licence={page.licence ? (a) => <LicenceTab vm={page.licence!} who={page.who} palette={LIGHT} actions={a} onWho={() => {}} /> : undefined} />

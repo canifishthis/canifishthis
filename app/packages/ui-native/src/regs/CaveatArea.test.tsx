@@ -11,7 +11,7 @@ import { CaveatBlock } from "./KeepBlocks";
 
 afterEach(cleanup);
 
-const NOOP = { onSheet() {}, onDay() {}, onBook() {}, onTab() {} };
+const NOOP = { onSheet() {}, onBook() {}, onTab() {} };
 const TAG = "Outlet area only (see map 1)";
 const block = (now: boolean): CaveatVM => ({
   kind: "inpart", hot: now, title: now ? "Fishing is different in some spots today" : "Some spots have their own rules", calm: null, later: null,

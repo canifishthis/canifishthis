@@ -37,7 +37,7 @@ const byName = (n: string) => vmOf(CASES.find((c) => c.name === n)!);
 
 function mount(t: TroutVM, palette = LIGHT, kicker = false) {
   const sheets: SheetKey[] = [];
-  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onDay() {}, onTab() {}, onBook() {} };
+  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook() {} };
   const r = render(<TroutCard t={t} sources={TEST_TROUT_SOURCES} palette={palette} actions={actions} kicker={kicker} todayAt={0.5} months={["J", "F"]} />);
   return { r, sheets };
 }
@@ -105,7 +105,7 @@ describe("(T810 O) every vector drawn", { timeout: 30_000 }, () => {
 
   it("(T1028) the bar's keep run is the salmon bar's open colour (palette.salmon.open) in light, dark and colour-blind", () => {
     for (const pal of [LIGHT, DARK, CVD]) {
-      const actions: KeepActions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+      const actions: KeepActions = { onSheet() {}, onTab() {}, onBook() {} };
       render(<StripWidthHint.Provider value={300}>
                <TroutCard t={byName("elk-nov15")} sources={TEST_TROUT_SOURCES} palette={pal} actions={actions} kicker={false} todayAt={0.5} months={["J", "F"]} />
              </StripWidthHint.Provider>);
@@ -123,7 +123,7 @@ describe("(T1031 item 3) the table's Source line", () => {
     const sources = sourceLineOf({ pages: [{ printed: 49, pdf: 51 }, { printed: 8, pdf: 10 }], marks: SOURCE_LINE.MARKS_BLOCK("Trout and char"),
                                    sheet: { label: SOURCE_LINE.WHO, open: "src:trout", aria: SOURCE_LINE.WHO_A11Y("Trout and char") } });
     render(<TroutCard t={byName("fraser-r2-mission-jul15")} palette={LIGHT} sources={sources}
-                      actions={{ onSheet: (k) => sheets.push(k), onDay() {}, onTab() {}, onBook: (pdf) => { books.push(pdf); } }} />);
+                      actions={{ onSheet: (k) => sheets.push(k), onTab() {}, onBook: (pdf) => { books.push(pdf); } }} />);
     const row = screen.getByTestId("trout-source");
     expect(row.textContent).toBe("SourceB.C. Synopsis p.8 ↗p.49 ↗Who says so ›");
     expect(screen.getByTestId("keep-trout").lastElementChild).toBe(row);

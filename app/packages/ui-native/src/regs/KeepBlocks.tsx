@@ -44,11 +44,6 @@ export function ClosedBanner({ banner, palette, actions }: { banner: BannerVM; p
                      testID="closed-source" sheetTestID="chip:source" />
         </View>
       ))}
-      {banner.reopen && (
-        <RegsPress accessibilityRole="link" onPress={() => actions.onDay(banner.reopen!.day)} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
-          <Text style={[TYPE.regsBodyBold, { color: palette.accent }]}>{banner.reopen.text}</Text>
-        </RegsPress>
-      )}
       {banner.merged && (
         <View style={{ marginTop: 8 }}>
           <RegsPress testID="merged-fold" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>

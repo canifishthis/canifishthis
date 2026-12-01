@@ -56,7 +56,7 @@ describe("each surface's line", () => {
     const all = lineSourcesOf([{ t: "link", s: "All sources ›", open: "src:trout" }], "Rainbow trout");
     expect([sourcesText(all), arias(all.links)]).toEqual(["Source All sources ›", ["All sources: the rules behind Rainbow trout"]]);
     expect(() => lineSourcesOf([{ t: "text", s: "Release." }], "x")).toThrow(/a source line holds a "text" run/);
-    expect(() => lineSourcesOf([{ t: "link", s: "Today ›", open: { day: { month: 1, day: 1 } } }], "x")).toThrow(/opens no sheet/);
+    expect(() => lineSourcesOf([{ t: "link", s: "Today ›", open: { tab: "keep" } }], "x")).toThrow(/opens no sheet/);
   });
   it("an in-season change: its page by the table's name; a change with no page draws nothing", () => {
     expect(sourcesText(inSeasonSourcesOf({ url: "https://www2.gov.bc.ca/x" }))).toBe("Source B.C. in-season changes ↗");

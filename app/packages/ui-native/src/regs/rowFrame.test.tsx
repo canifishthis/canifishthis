@@ -31,7 +31,7 @@ import { TEST_TROUT_SOURCES } from "./testing/sources";
 afterEach(cleanup);
 
 const mount = (f: unknown) => render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={(f as RegsPage).keep as KeepVM} dateLabel="Oct 10" palette={LIGHT}
-                                              actions={{ onSheet() {}, onDay() {}, onTab() {}, onBook() {} }} />).container;
+                                              actions={{ onSheet() {}, onTab() {}, onBook() {} }} />).container;
 const picsOf = (row: Element) => [...row.querySelectorAll("[data-testid^='pic:']")].map((p) => p.getAttribute("data-testid"));
 
 describe("row frame target (T138)", () => {
@@ -50,7 +50,7 @@ function table(name: string) {
   const [month, day] = c.day.split("-").map(Number) as [number, number];
   const vm = troutOf({ trout: c.frame, rules: { has: () => true }, frames: { rows: { rows: { length: 1e6 } } } } as unknown as RegsInputs, { month, day }, { month, day });
   if (vm?.kind !== "table") throw new Error(name);
-  return render(<TroutCard t={vm} sources={TEST_TROUT_SOURCES} palette={LIGHT} actions={{ onSheet() {}, onDay() {}, onTab() {}, onBook() {} }} />).container;
+  return render(<TroutCard t={vm} sources={TEST_TROUT_SOURCES} palette={LIGHT} actions={{ onSheet() {}, onTab() {}, onBook() {} }} />).container;
 }
 const tid = (e: Element | null) => e?.getAttribute("data-testid") ?? null;
 

@@ -29,7 +29,7 @@ const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 };
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 
 /** A handle outside B.C.: what T09 `loadRegsInputs` gives (no key, place, item or frames). */
 const outsidePage = (): RegsPage => buildRegsPage({
@@ -41,7 +41,7 @@ const outsidePage = (): RegsPage => buildRegsPage({
 
 function mountKeep(page: RegsPage) {
   const sheets: SheetKey[] = [], books: number[] = [];
-  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onDay() {}, onTab() {}, onBook: (p) => books.push(p) };
+  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook: (p) => books.push(p) };
   render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={page.keep} dateLabel={page.header.date} palette={LIGHT} actions={actions} />);
   return { sheets, books };
 }
