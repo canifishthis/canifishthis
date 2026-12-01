@@ -31,4 +31,14 @@ describe("the closed banner's stretches", () => {
     expect(screen.getByText(/top of the river/)).toBeTruthy();
     expect(screen.getAllByTestId("chip:level").map((c) => c.textContent)).toEqual(["This water", "Federal / parks"]);
   });
+
+  it("(T1344) a reopening banner says the day as words; no tap in it moves the date", () => {
+    const onDay = vi.fn();
+    const b = { ...BANNER, reopen: { text: "Opens again Jul 6.", day: { month: 7, day: 6 } } } as unknown as BannerVM;
+    const { container } = render(<ClosedBanner banner={b} palette={LIGHT} actions={{ onSheet: vi.fn(), onDay } as never} />);
+    expect(container.textContent).not.toMatch(/rules from/i);
+    fireEvent.click(screen.getByTestId("merged-fold"));
+    for (const el of Array.from(container.querySelectorAll("[role=link],[role=button],button,a"))) fireEvent.click(el);
+    expect(onDay).not.toHaveBeenCalled();
+  });
 });
