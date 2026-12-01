@@ -33,6 +33,8 @@ export interface Palette {
   page: string;
   card: string; wash: string; tint: string; line: string; line2: string;
   ink: string; sub: string; faint: string;
+  /** (T1342) the view strip's Conditions tab where no gauge fits: the lightest grey that holds 4.5:1 on the card (`color.ui.tab-none`) */
+  tabNone: string;
   /** the Regulations page's size section: its side bar and head line (prototype --rule, round UR7) */
   rule: string;
   closed: string; restricted: string; open: string; quiet: string;
@@ -368,7 +370,7 @@ export function paletteFor(theme: string): Palette {
   return {
     page: c("color.ui.page"), card: c("color.ui.card"), wash: c("color.ui.wash"),
     tint: c("color.ui.tint"), line: c("color.ui.line"), line2: c("color.ui.line2"), rule: c("color.ui.rule"),
-    ink: c("color.ui.ink"), sub: c("color.ui.sub"), faint: c("color.ui.faint"),
+    ink: c("color.ui.ink"), sub: c("color.ui.sub"), faint: c("color.ui.faint"), tabNone: c("color.ui.tab-none"),
     ...statusColours(theme),
     band: bandColours(theme),
     quiet: c("color.ui.quiet"), accent: c("color.ui.accent"), onAccent: c("color.ui.on-accent"),

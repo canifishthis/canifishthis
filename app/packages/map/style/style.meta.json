@@ -3624,6 +3624,7 @@
       "color.ui.sub": "#555C62",
       "color.ui.rule": "#46627F",
       "color.ui.faint": "#646B71",
+      "color.ui.tab-none": "#70777D",
       "color.ui.quiet": "#8A9196",
       "color.ui.accent": "#5F26E0",
       "color.ui.on-accent": "#FFFFFF",
@@ -3904,6 +3905,7 @@
       "color.ui.sub": "#B0B8BF",
       "color.ui.rule": "#93A8BE",
       "color.ui.faint": "#848D94",
+      "color.ui.tab-none": "#798289",
       "color.ui.quiet": "#2F363D",
       "color.ui.accent": "#A97CFF",
       "color.ui.on-accent": "#100A22",
@@ -4184,6 +4186,7 @@
       "color.ui.sub": "#555C62",
       "color.ui.rule": "#46627F",
       "color.ui.faint": "#646B71",
+      "color.ui.tab-none": "#70777D",
       "color.ui.quiet": "#8A9196",
       "color.ui.accent": "#5F26E0",
       "color.ui.on-accent": "#FFFFFF",
@@ -5038,6 +5041,11 @@
       "type": "color",
       "themeable": true,
       "$comment": "tertiary text — still 4.5:1 on the card: 'faint' is a role, not a licence"
+    },
+    "color.ui.tab-none": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1342) the water view strip's Conditions tab where no gauge fits: the lightest grey that still holds 4.5:1 on the card (light 4.54, dark 4.56), so it reads as set back from the other tabs' sub but is still readable text"
     },
     "color.ui.quiet": {
       "type": "color",

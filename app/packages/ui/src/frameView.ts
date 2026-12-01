@@ -19,7 +19,7 @@
 import type { RegsTarget } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { targetFor, type NavRows, type RegsLoader, type RegsStore } from "@app/data/regs";
-import { useAsync, type Async } from "./async";
+import { useAsync, useAsyncQuiet, type Async } from "./async";
 import { loadRegsStore, useRegsTarget } from "./regs";
 import type { LatLon, WaterFrame } from "./route";
 
@@ -74,7 +74,16 @@ export interface FrameView {
  * with what the frame alone says (its tap and point; no part's middle to fall back on).
  */
 export function useFrameView(store: RegsStore | null, f: FrameKey): Async<FrameView> {
-  const found = useRegsTarget(f.part === null ? store : null, f.item, f.tapSid);
+  return readFrame(store, f, useAsync);
+}
+
+/** (T1342) `useFrameView` that does not report a failure of its own: the same reads, shared, for a read made beside the view's (the view strip's fit). */
+export function useFrameViewQuiet(store: RegsStore | null, f: FrameKey): Async<FrameView> {
+  return readFrame(store, f, useAsyncQuiet);
+}
+
+function readFrame(store: RegsStore | null, f: FrameKey, ask: typeof useAsync): Async<FrameView> {
+  const found = useRegsTarget(f.part === null ? store : null, f.item, f.tapSid, targetFor, ask);
   const target: RegsTarget | null = f.part !== null && f.item !== null ? { kind: "part", item: f.item, partIx: f.part }
     : found.value ?? null;
   const part = target?.kind === "part" ? target.partIx : null;
@@ -83,7 +92,7 @@ export function useFrameView(store: RegsStore | null, f: FrameKey): Async<FrameV
   // the last key's answer, so a switch from a water of 6 parts to the Skeena's part 10 (a "Flows into", a link over
   // another water) met the Skeena's part with the Zymoetz's `part_geo` and threw. The answer is tagged with the
   // question it answers (as `useWaterGroups`, T444); another water's is loading here, never paired with this part.
-  const asked = useAsync(async () => {
+  const asked = ask(async () => {
     const ord = await store!.itemOrd(f.item!);
     return { key: navKey, rows: ord === null ? null : await store!.navRows(ord) };
   }, navKey, !!store && f.item !== null);

@@ -3,11 +3,11 @@
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
-import type { MutableRefObject } from "react";
+import { useContext, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, waterFrame, type MapRail,
-         mapError, type RegsStart } from "@app/ui";
+import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
+         waterFrame, type MapRail, mapError, type RegsStart } from "@app/ui";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { WaterPageLoading } from "../WaterPageLoading";
@@ -16,6 +16,7 @@ import type { Palette } from "../theme";
 import type { ShellNav } from "./useShellNav";
 import type { MapColouring } from "./useMapColouring";
 import { part } from "../part";
+import { WaterViewsContext } from "../ViewSwipe";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
 const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions));
@@ -42,7 +43,7 @@ export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | n
   return s && { ...s, only: null };
 }
 
-export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
+function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
                                 waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
@@ -129,4 +130,25 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                      // (T221, a try) the Keep tab's at-a-glance table, in the app (a screen mounted alone keeps the cards)
                      glance
                      onBack={back} />;
+}
+
+/**
+ * (T1342) THE VIEW STRIP'S GAUGE FIT, read UNDER the water screen's boundary: a fault in the frame read (a part with no `part_geo`
+ * row) ends this screen only, with its own line and Go back, never the app. The fit reaches the strip through a nested
+ * `WaterViewsContext` (the Shell's own value, plus `conditionsFit`). The reads are the quiet ones (`useRegsStoreQuiet`,
+ * `useFrameViewQuiet`): the same cached answers the views read, which report a failure once, not twice.
+ */
+export function ConditionsFitProvider({ frame, loader, source, children }: {
+  frame: NonNullable<ReturnType<typeof waterFrame>>; loader: ReleaseLoader | null; source: WaterSource; children: ReactNode;
+}) {
+  const ctx = useContext(WaterViewsContext);
+  const store = useRegsStoreQuiet(loader);
+  const fv = useFrameViewQuiet(store.value ?? null, { item: frame.item, part: frame.part, tapSid: frame.tapSid, at: frame.at });
+  const conditionsFit = useConditionsFit(source, loader ? fv.value?.section ?? null : null);
+  return ctx ? <WaterViewsContext.Provider value={{ ...ctx, conditionsFit }}>{children}</WaterViewsContext.Provider> : <>{children}</>;
+}
+
+/** The water screen: the view in front, under the fit's provider. */
+export function WaterModeHost(p: ComponentProps<typeof WaterBody>) {
+  return <ConditionsFitProvider frame={p.frame} loader={p.loader} source={p.source}><WaterBody {...p} /></ConditionsFitProvider>;
 }

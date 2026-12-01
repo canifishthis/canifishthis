@@ -8,7 +8,7 @@
  *   - a failure is a STATE, not a silent empty result — "we could not check" and "nothing
  *     here" look identical if you model an error as `null`; and (T368) it is REPORTED, here, once for every hook.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { reportFailure } from "@app/core";
 
 export type Async<T> =
@@ -31,6 +31,8 @@ export interface PrerenderAnswers {
   readonly asked: Map<string, () => Promise<unknown>>;
 }
 let prerender: PrerenderAnswers | null = null;
+/** (T1342) True while the SEO build renders: a fact the page has not asked yet is "unknown" there, as in the app's first frame. */
+export function isPrerendering(): boolean { return prerender !== null; }
 /** @public — the SEO build's switch (tools/seo/pane.tsx); null puts every hook back to the app's behaviour. */
 export function setPrerenderAnswers(p: PrerenderAnswers | null): void { prerender = p; }
 
@@ -124,6 +126,23 @@ export function useAsync<T>(
   // loader built inline, regs.render.test 6) only ever sees an answer this way. A chart keeps its last one on purpose
   // (`useChartView`'s `pending`).
   return out.v;
+}
+
+/**
+ * (T1342) `useAsync` THAT DOES NOT REPORT ITS FAILURE: for a read made beside the views that read the same thing themselves (the
+ * water view strip's fit), whose own hook is the one reporter ("one fault, one report"). The failure is still the returned state
+ * (`failed`, with its error): not hidden, only not reported a second time. Its key is its own (`quiet:`), so a prerender's answer
+ * to it is its own shape.
+ */
+export function useAsyncQuiet<T>(run: () => Promise<T>, key: string, enabled = true, sameAs?: string,
+                                 peek?: () => { value: T } | null): Async<T> {
+  type Settled = { ok: true; value: T } | { ok: false; error: Error };
+  const got = useAsync<Settled>(
+    () => run().then((value): Settled => ({ ok: true, value }), (e: unknown): Settled => ({ ok: false, error: e instanceof Error ? e : new Error(String(e)) })),
+    `quiet:${key}`, enabled, sameAs,
+    peek ? () => { const k = peek(); return k ? { value: { ok: true, value: k.value } } : null; } : undefined);
+  return useMemo((): Async<T> => got.state !== "ready" ? (got as unknown as Async<T>)
+    : got.value.ok ? { state: "ready", value: got.value.value, error: null } : { state: "failed", value: null, error: got.value.error }, [got]);
 }
 
 /** What `useAsync` holds: an answer, and the question (`key`) it answers — so a peeked answer can stand in for it. */
