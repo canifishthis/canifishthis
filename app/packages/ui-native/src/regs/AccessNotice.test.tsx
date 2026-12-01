@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { pageAccessNotices, type AccessFrame, type RegsPage } from "@app/core";
+import vectors from "../../../../fixtures/access/expected.json";
 import { LIGHT, NO_ACCESS_BAND, laid } from "../theme";
 import { RegsScreen } from "./RegsScreen";
 import vedder1010 from "./fixtures/vedder_1010.json";
@@ -70,26 +71,22 @@ describe("T54/T367: the access strips on the Regulations page", () => {
 });
 
 describe("T1358: the tags, drawn as Python wrote them (the shared vectors' frames)", () => {
-  // app/fixtures/access/expected.json: Blaney Creek part 5, and Coquitlam River part 4
-  const BLANEY: AccessFrame = {
-    tags: [{ tier: "permit", tag: "Permit needed", warn: false, areas: ["UBC Malcolm Knapp Research Forest"] },
-           { tier: "private", tag: "On private land", warn: false, areas: [] }],
-    text: "About 88% of this part is in UBC Malcolm Knapp Research Forest. You need a permit to go there. All of this part is on private land." };
-  const COQUITLAM: AccessFrame = {
-    tags: [{ tier: "no_access", tag: "No public access", warn: true, areas: ["Coquitlam Watershed"] }],
-    text: "All of this part is in Coquitlam Watershed. The public may not go there. These rules do not let you in." };
+  // the shared vectors (app/fixtures/access/expected.json): Blaney Creek part 5, and Coquitlam River part 4
+  const vector = (name: string) => (vectors.cases.find((c) => c.name === name)!.frame) as AccessFrame;
+  const BLANEY = vector("blaney-part-5");
+  const COQUITLAM = vector("coquitlam-part-4");
   const draw = (frame: AccessFrame) => render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={page}
     palette={LIGHT} actions={NOOP} onDate={() => {}} access={{ kind: "tags", frame }} />);
 
   it("a chip row in the header, outside the scroll; the plain chips plain; a tap opens the sentence, a second closes it", () => {
     draw(BLANEY);
-    expect([...screen.getAllByTestId("access-tag")].map((e) => e.textContent)).toEqual(["Permit needed", "On private land"]);
+    expect([...screen.getAllByTestId("access-tag")].map((e) => e.textContent)).toEqual(BLANEY.tags.map((t) => t.tag));
     expect(screen.queryByTestId("access-tag-warn")).toBeNull();
     expect(screen.queryByTestId("access-banner")).toBeNull();
     const row = screen.getByTestId("access-tags");
     expect(screen.getByTestId("regs-scroll").contains(row)).toBe(false);
     // a screen reader says the chips, then the sentence
-    expect(row.getAttribute("aria-label")).toBe(`Permit needed, On private land. ${BLANEY.text}`);
+    expect(row.getAttribute("aria-label")).toBe(`${BLANEY.tags.map((t) => t.tag).join(", ")}. ${BLANEY.text}`);
     expect(row.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("access-text")).toBeNull();
     fireEvent.click(row);
@@ -102,7 +99,7 @@ describe("T1358: the tags, drawn as Python wrote them (the shared vectors' frame
   it("`No public access` is the warning amber chip", () => {
     draw(COQUITLAM);
     const chip = screen.getByTestId("access-tag-warn");
-    expect(chip.textContent).toBe("No public access");
+    expect(chip.textContent).toBe(COQUITLAM.tags[0]!.tag);
     expect([chip.style.borderTopColor, chip.style.backgroundColor]).toEqual([rgb(LIGHT.warning), rgb(LIGHT.noAccessBand)]);
   });
 

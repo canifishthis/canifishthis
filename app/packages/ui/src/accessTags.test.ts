@@ -34,14 +34,14 @@ describe("the shared access tags vectors (T1357 / T1358)", () => {
     }
   });
 
-  it("the sheet's waters, pinned whole (the strings the owner saw)", () => {
-    expect(file.part(caseIx("coquitlam-part-4"), [3])).toEqual({
-      tags: [{ tier: "no_access", tag: "No public access", warn: true, areas: ["Coquitlam Watershed"] }],
-      text: "All of this part is in Coquitlam Watershed. The public may not go there. These rules do not let you in." });
-    expect(file.part(caseIx("cowichan-parts-1-2-joined"), [0, 1])).toEqual({
-      tags: [{ tier: "reserve", tag: "Crosses Indigenous land", warn: false, areas: ["Cowichan 1", "Kakalatza 6", "Cowichan 9"] },
-             { tier: "private", tag: "Crosses private land", warn: false, areas: [] }],
-      text: "About 37% of this part is on Indigenous land (Cowichan 1, Kakalatza 6, Cowichan 9). About 8% is on private land." });
+  it("the sheet's waters and the joined span: the vectors' words, tag by tag, as Python wrote them", () => {
+    for (const name of ["cowichan-part-1", "tlell-part-2", "coquitlam-part-4", "celistown", "blaney-part-5", "cowichan-parts-1-2-joined"]) {
+      const want = frameOf(name) as { tags: { tag: string; warn: boolean }[]; text: string };
+      const got = file.part(caseIx(name), FIX.input.cases[caseIx(name)]!.pieces!);
+      expect([name, got.tags.map((t) => [t.tag, t.warn]), got.text]).toEqual([name, want.tags.map((t) => [t.tag, t.warn]), want.text]);
+    }
+    // only the no-access chip is the warning
+    expect(file.part(caseIx("coquitlam-part-4"), [3]).tags.map((t) => t.warn)).toEqual([true]);
   });
 
   it("a file for another release is refused, and so is a part with no row (a miss, never empty tags)", () => {
@@ -108,7 +108,6 @@ describe("a page's row: the part's own, or the joined entry's (T1358)", () => {
     const joined = (frameOf("cowichan-parts-1-2-joined") as { text: string }).text;
     const own = (frameOf("cowichan-part-1") as { text: string }).text;
     expect(got).toEqual([joined, own, joined]);
-    expect(own).toBe("About 52% of this part is on Indigenous land (Cowichan 1, Cowichan 9). About 7% is on private land.");
   });
 
   it("an unnamed section reads its section row", async () => {
@@ -148,44 +147,58 @@ describe("a missing row, an unreadable file, and a release with no file (T1358)"
 });
 
 /*
- * (T1358, T1357 review) THE APP'S JOINS ARE PYTHON'S SPAN LIST. Python writes a row for every connected set of two or more
- * pieces of a chain (`answers/access/tags.chains` + `connected_subsets`); the app joins by `mergeNav` under the LIVE salmon
- * reading. For each topology (parts with `grp`/`run`, marks) this runs `mergeNav` under EVERY way a feed could read the
- * pieces alike or not (every assignment of a salmon key to each piece) and asserts (a) every joined entry's (item, sorted
- * pieces) is in Python's list, so its page has a row, and (b) the joinable spans are EXACTLY that list — none Python wrote is
- * unreachable, none the app can join is missing. `PYTHON_SPANS` is `chains(parts, marks)` run for these topologies
- * (`.venv/bin/python`, `pipeline/deliver/answers/access/tags.py`); T1357's vectors carry the same topologies when they land.
+ * (T1358, T1357 review) THE APP'S JOINS ARE PYTHON'S SPAN LIST, from the SHARED vectors (`app/fixtures/access/`: `chains` in
+ * input.json, the spans Python lists for them in expected.json: every water of the bundle that can join, plus the hand
+ * cases — a fork, a gap, a tidal piece and another rule set, two chains of 9, one of 17 refused). For each chain this runs
+ * `mergeNav` under every way a feed could read the pieces alike or not and asserts (a) every joined entry's (item, sorted
+ * pieces) is a span Python wrote a row for, and (b) the joinable spans are EXACTLY Python's list.
+ *
+ * "Every way": a set C of pieces is one entry under some reading iff its pieces can all read alike (one key) while every
+ * other piece reads differently, so each subset of a (grp, run) class is tried as that one-key set, the rest each their own key
+ * (pieces of another `grp` / `run` never join, so each class is tried on its own). A class over 16 pieces is Python's refusal
+ * (`refused`): the release does not build, there is no list to hold.
  */
 describe("every entry mergeNav can join has a row in Python's span list (T1358)", () => {
-  type T = { parts: [partIx: number, grp: number][]; marks: [down: number, up: number[]][]; spans: number[][] };
-  const TOPOLOGIES: Record<string, T> = {
-    "two pieces (Cowichan 1-2)": { parts: [[0, 0], [1, 0]], marks: [[0, [1]]], spans: [[0, 1]] },
-    "three pieces in a line": { parts: [[0, 0], [1, 0], [2, 0]], marks: [[0, [1]], [1, [2]]], spans: [[0, 1], [0, 1, 2], [1, 2]] },
-    "a gap (pieces 1 and 3 are one chain, 2 another rule set)": { parts: [[0, 0], [1, 0], [2, 1], [3, 0]],
-      marks: [[0, [1]], [1, [2]], [2, [3]]], spans: [[0, 1]] },
-    "a mark with several up parts": { parts: [[0, 0], [1, 0], [2, 0], [3, 0]], marks: [[0, [1, 2]], [1, [3]]],
-      spans: [[0, 1], [0, 1, 2], [0, 1, 2, 3], [0, 1, 3], [0, 2], [1, 3]] },
-  };
-  const group = (t: T) => waterGroup([{
-    ord: 0, item: "gnis:1", name: "R", kind: "stream", tidal: [],
-    parts: t.parts.map(([partIx, grp]) => ({ partIx, label: `p${partIx}`, grp, run: 0, lo: `t${partIx}`, hi: `t${partIx + 1}` })),
-    geo: t.parts.map(([partIx]) => ({ partIx, box: [partIx, 0, partIx + 1, 1], mid: [partIx + 0.5, 0.5] })),
-    marks: t.marks.map(([down, up], i) => ({ lon: i + 1, lat: 0.5, token: `t${i + 1}`, down, up })),
-    sections: t.parts.map(([partIx]) => ({ sid: partIx + 1, partIx })), exit: null,
-  } as ItemNavRows], Object.fromEntries(t.parts.map(([i]) => [`t${i}`, [`T${i}`]])) as never);
+  type Chain = { name: string; item?: string; parts: [number, number, number, number][]; marks: [number, number[]][] };
+  const chains = (FIX.input as unknown as { chains: Chain[] }).chains;
+  const spans = (FIX.expected as unknown as { chains: { name: string; spans?: number[][]; refused?: string }[] }).chains;
+  const group = (c: Chain) => waterGroup([{
+    ord: 0, item: "gnis:1", name: "R", kind: "stream",
+    tidal: c.parts.filter((p) => p[3]).map((p) => p[0]),
+    parts: c.parts.filter((p) => !p[3]).map(([partIx, grp, run]) => ({ partIx, label: `p${partIx}`, grp, run, lo: `t${partIx}`, hi: `t${partIx + 1}` })),
+    geo: c.parts.filter((p) => !p[3]).map(([partIx]) => ({ partIx, box: [partIx, 0, partIx + 1, 1], mid: [partIx + 0.5, 0.5] })),
+    marks: c.marks.map(([down, up], i) => ({ lon: i + 1, lat: 0.5, token: `t${i}`, down, up })),
+    sections: c.parts.filter((p) => !p[3]).map(([partIx]) => ({ sid: partIx + 1, partIx })), exit: null,
+  } as ItemNavRows], Object.fromEntries(c.parts.map(([i]) => [`t${i}`, [`T${i}`]])) as never);
 
-  for (const [name, t] of Object.entries(TOPOLOGIES)) {
-    it(name, () => {
-      const g = group(t), n = t.parts.length;
-      const reachable = new Set<string>();
-      // every keying: piece i reads salmon key keys[i] (n^n assignments cover every alike / not-alike pattern)
-      for (let code = 0; code < n ** n; code++) {
-        const keys = t.parts.map((_, i) => String(Math.floor(code / n ** i) % n));
-        for (const p of mergeNav(g, (sid) => keys[sid - 1]!).parts)
-          if (p.pieces.length > 1) reachable.add([...p.pieces].sort((a, b) => a - b).join(","));
+  it("the vectors cover every chain of the bundle and the hand cases", () => {
+    expect(chains.length).toBe(spans.length);
+    expect(chains.length).toBeGreaterThanOrEqual(58);
+    expect(chains.filter((c) => (c as { hand?: boolean }).hand).map((c) => c.name)).toEqual(expect.arrayContaining(
+      ["hand-chain-fork", "hand-chain-tidal-and-other-grp", "hand-chain-two-chains-of-9", "hand-chain-over-the-cap"]));
+  });
+
+  it("per chain: the joins mergeNav can make are exactly Python's spans", () => {
+    let matched = 0;
+    for (const [i, c] of chains.entries()) {
+      const want = spans[i]!;
+      expect(want.name).toBe(c.name);
+      const live = c.parts.filter((p) => !p[3]);
+      const classes = new Map<string, number[]>();
+      for (const [ix, grp, run] of live) classes.set(`${grp}:${run}`, [...(classes.get(`${grp}:${run}`) ?? []), ix]);
+      if ([...classes.values()].some((m) => m.length > 16)) { expect([c.name, want.refused]).toEqual([c.name, expect.stringContaining("over 16")]); continue; }
+      const g = group(c), reachable = new Set<string>();
+      for (const members of classes.values()) {
+        for (let mask = 1; mask < 2 ** members.length; mask++) {
+          const same = new Set(members.filter((_, k) => (mask >> k) & 1));
+          // the chosen set reads alike; every other piece reads its own way
+          for (const p of mergeNav(g, (sid) => (same.has(sid - 1) ? "same" : `own${sid}`)).parts)
+            if (p.pieces.length > 1) reachable.add([...p.pieces].sort((a, b) => a - b).join(","));
+        }
       }
-      const python = new Set(t.spans.map((s) => s.join(",")));
-      expect([...reachable].sort()).toEqual([...python].sort());
-    });
-  }
+      expect([c.name, [...reachable].sort()]).toEqual([c.name, (want.spans ?? []).map((s) => s.join(",")).sort()]);
+      matched += reachable.size;
+    }
+    expect(matched).toBeGreaterThanOrEqual(123);   // the bundle's 123 real spans, and more from the hand chains
+  });
 });
