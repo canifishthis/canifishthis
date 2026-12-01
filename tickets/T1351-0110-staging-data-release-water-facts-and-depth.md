@@ -1,18 +1,17 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — waits on T1296: #463, the T218 and lake fixes and the shallow-lake look (owner: "Hold for everything", below; T1332 stage C landed in #487, T1333's pins in #495); then a NEW chat cuts it; owner: see ## Owner
+Status: OPEN — T1296 on main (#463, #522, 2026-12-01); release/0.11.0 cut (516b17357) and its atlas + data build running; waits on T1357 (+ T1358) cherry-picked onto the branch (owner put T1357 into 0.11.0, per the T1191 chat); then bundle, dry-run, `--staging`; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on all of T1296 ("Hold for everything"): #463, T218 and lake fixes, the shallow look; T1332 stage C (#487) and T1333's pins (#495) are on main; then dry-run, `pipeline release --staging`, the phone checks |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN — building | — | build on release/0.11.0 (`pipeline build --atlas --promote --hold-latest`, lane 1); cherry-pick T1357 (access tags, deliver only) + T1358, rerun the bundle, dry-run, binding diff to the owner if any, `--staging`; then the phone checks |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
 
 ## Starts when all three are on main
 - ~~T1332 stage C, the Info UI PR (water facts on screen)~~: on main, #487 (2026-12-01).
-- T1296 #463, the depth data. It merges only after the owner approves the new depth bands on pictures; its frozen
-  `placings.json` (about 498 rows) waits for his OK too.
+- ~~T1296 #463, the depth data~~: on main, #463 (2026-12-01), and its app half #522 (z8 + the shallow look).
 - ~~T1333's pins for the water-facts inputs~~: on main, #495 (5175a13fc, 2026-12-01).
 - T1340 (#509, the water-facts matching fixes) and T1354 (possibly-private launches, park camping; its sidecar format
   is 3): both change the water-facts file the release ships.

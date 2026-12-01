@@ -1,9 +1,9 @@
 # T1296 — Depth: every chart not in 0.10.0 ships, and the Info map shows them
-Status: OPEN — planned 2026-11-30 (## Plan): one orchestrator (Opus) runs lanes R, D, M; owner: see ## Owner
+Status: OPEN — all code on main 2026-12-01 (#463 depth data, #522 z8 + shallow look); ships in the 0.11.0 staging release (T1351); left: the review page artifact (deleted on his word), T1352 after 0.11.0; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1296 | Depth: every chart not in 0.10.0 ships, and the Info map shows them | OPEN — planned 2026-11-30 | — | bands: ring analysis picked (owner 11-30), port it into the producer on #463; then the open shores, T218, z8, the freeze (his OK) and a side tiles build |
+| T1296 | Depth: every chart not in 0.10.0 ships, and the Info map shows them | OPEN — code merged 2026-12-01 | #463, #522 | ships in T1351 (0.11.0 staging): 498 charts + 13 digitised = 521 lakes (0.10.0: 483 charts, 491 lakes), 0 refused, z8 521/521; the artifact waits on his word; T1352 after 0.11.0 |
 
 ## Owner
 - [x] 2026-11-28 — Mark each new placing on the review page, or rule the chart out in words. Owner 2026-11-28: "lets add all the missing ones to a ticket we defintely can do them including rose lake the unsure one that should be near a railway. this to a ticket inlcuding the ones not done +drewdy." → on page version 41 (entries 195-222): "i finsihed labelling chrts in artifact we have duplicates ther enow so take last ones" (2026-11-30). Read: where one chart has two marks (his earlier placing and its side-by-side entry, or a re-mark), the latest mark wins. The page stays up until he says to delete it. Export: `T1188/marks-export/placed-2026-11-30-0221.json` (27 accepted, 0 problems; the later mark won every pair).
