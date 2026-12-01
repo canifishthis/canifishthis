@@ -8,7 +8,7 @@ import type { WebMapRefs } from "./refs";
 import { DEPTH_FINE_LAYERS } from "../sections";
 
 /** A query that failed: to the caller's `onError` (the app shows and reports it), never swallowed. */
-function failed(onError: WebMapRefs["lookError"], e: unknown) {
+function fail(onError: WebMapRefs["lookError"], e: unknown) {
   onError.current?.(e instanceof Error ? e : new Error(String(e)));
 }
 
@@ -53,7 +53,7 @@ export function useVisible({ map, renderer, lookError }: WebMapRefs, onVisible: 
       // `VISIBLE_LAYERS` (shared with the native map): streams, lakes, and the lake/wetland polygons a stream flows
       // through — a slough drawn as a wetland polygon is a stream (`wetland_flowing`), and coloured
       // (T1296 review, W46) a failed query is reported (the caller's `onError`), never dropped
-      r.visible().then((seen) => { if (seen.length) visibleCb.current?.(seen); }).catch((e: unknown) => failed(lookError, e));
+      r.visible().then((seen) => { if (seen.length) visibleCb.current?.(seen); }).catch((e: unknown) => fail(lookError, e));
     };
     m.on("idle", report);
     // `idle` may already have passed by the time this registers — on a tab switch the map
@@ -85,7 +85,7 @@ export function useDepthFine({ map, renderer, lookError }: WebMapRefs, onDepthFi
     const report = () => {
       r.drawn(DEPTH_FINE_LAYERS).then((drawn) => {
         if (drawn !== last) { last = drawn; cbRef.current?.(drawn); }
-      }).catch((e: unknown) => failed(lookError, e));
+      }).catch((e: unknown) => fail(lookError, e));
     };
     m.on("idle", report);
     if (m.isStyleLoaded()) report();
