@@ -17,7 +17,7 @@ misbanded, 13,627 m2 shallower). Real wedges: Murtle 00191901 (1,550 m2 inside t
 outright fixes Murtle and Shawnigan but re-pairs Tatlayoko's other ends: about 18,000 m2 newly too shallow.
 
 Same class, found 2026-12-01 (review `T1296/reports/review-final-A-B-C.md`, A): on a small deepest ring the join
-across the gap where the chart prints its number is refused as a LENS (under 15 m wide), so the ring stays open and
+across the gap where the chart prints its number is refused as a LENS (`depth_bands` LENS_WIDTH_M), so the ring stays open and
 a wedge of the shallower band cuts into it (Douglas 00255901, Pigeon #1 00158501, Dunlevy 00026601). Every deepest
 part is kept since 7308b92a5 (owner: "Always keep the deepest ring"); the wedge inside is what remains.
 
