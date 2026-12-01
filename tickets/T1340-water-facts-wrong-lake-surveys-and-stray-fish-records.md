@@ -1,9 +1,9 @@
 # T1340 — Water facts: wrong-lake surveys and stray fish records reach the Info tab
-Status: OPEN
+Status: DONE — b78d0e096, fda3df93e, 3beac3443 (#509)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1340 | Water facts: wrong-lake surveys and stray fish records reach the Info tab | OPEN | — | fixes 1-5 built, in review; left (Claude): proposals A (keep, flag "possibly private") and B (camping by distance from the campground point) as the owner picked |
+| T1340 | Water facts: wrong-lake surveys and stray fish records reach the Info tab | DONE | b78d0e096, fda3df93e, 3beac3443 (#509) | — (proposals A and camping: T1354; the facts rerun: T1351 step 3) |
 
 Source: owner 2026-11-30, on how the Info facts match a water: lake surveys "sometimes one item goes multiple lakes for
 a survery thta covers afew ? ... just be careful"; fish seen "we need to look at the matching"; "have an agent look into
