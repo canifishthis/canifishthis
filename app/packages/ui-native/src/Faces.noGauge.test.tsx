@@ -8,6 +8,7 @@ import type { ConditionsFit } from "@app/core";
 import { FaceBar } from "./Faces";
 import { WaterViewsContext, type WaterViews } from "./ViewSwipe";
 import { DARK, LIGHT, type Palette } from "./theme";
+import { FACE } from "./type";
 
 afterEach(cleanup);
 
@@ -16,7 +17,8 @@ function mount(conditionsFit: ConditionsFit | undefined, onView = vi.fn(), palet
                             close: () => {}, closeLabel: "Close", swipe: null, bodySwipe: null };
   render(<WaterViewsContext.Provider value={ctx}><FaceBar palette={palette} face="regulations" onFace={() => {}} /></WaterViewsContext.Provider>);
   const tab = screen.getByTestId("water-view-conditions");
-  return { tab, onView, colour: getComputedStyle(tab.querySelector("div,span") as Element).color };
+  const style = getComputedStyle(tab.querySelector("div,span") as Element);
+  return { tab, onView, colour: style.color, face: style.fontFamily };
 }
 
 describe("(T1342) the Conditions tab with no gauge", () => {
@@ -46,6 +48,12 @@ describe("(T1342) the Conditions tab with no gauge", () => {
                                  return 0.2126 * f((n >> 16) / 255) + 0.7152 * f(((n >> 8) & 255) / 255) + 0.0722 * f((n & 255) / 255); };
     const ratio = (a: string, b: string) => { const hi = Math.max(lum(a), lum(b)), lo = Math.min(lum(a), lum(b)); return (hi + 0.05) / (lo + 0.05); };
     for (const p of [LIGHT, DARK]) expect([ratio(p.tabNone, p.card) >= 4.5, p.tabNone !== p.sub]).toEqual([true, true]);
+  });
+
+  it("none is drawn in the regular weight (FACE.text); fits, unknown and absent keep the bold tab face", () => {
+    const face = (f: ConditionsFit | undefined) => { const r = mount(f).face; cleanup(); return r; };
+    expect([face("none").includes(FACE.text), face("fits").includes(FACE.textBold), face("unknown").includes(FACE.textBold),
+            face(undefined).includes(FACE.textBold)]).toEqual([true, true, true, true]);
   });
 
   it("unknown and fits keep the plain name", () => {

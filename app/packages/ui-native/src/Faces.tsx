@@ -28,7 +28,7 @@ import { WaterViewsContext } from "./ViewSwipe";
 import { useCoachRefs, useCoachTarget } from "./CoachMarks";
 import { Icon, IconText } from "./icons";
 import { hitProps } from "./regs/hit";
-import { LABEL_PROPS, LABEL_SCALE, TYPE, labelMinWidth } from "./type";
+import { FACE, LABEL_PROPS, LABEL_SCALE, TYPE, labelMinWidth } from "./type";
 import { useScaleUpTo } from "./textScale";
 
 /** the header's side gutters, px: the strip's room before its layout is measured (the window less both) */
@@ -146,6 +146,8 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
                      style={{ minHeight: 38, justifyContent: "flex-end", paddingTop: 2, marginBottom: -1,
                               borderBottomWidth: 3, borderBottomColor: sel ? palette.ink : "transparent" }}>
             <Text {...LABEL_PROPS} style={{ ...TYPE.regsTab, fontSize: 14, lineHeight: 18, paddingBottom: 6,
+                           // (T1342, owner 2026-12-01 "A: Thin") no gauge: the readable grey AND the regular weight, thinner than its neighbours
+                           ...(tab.grey ? { fontFamily: FACE.text } : {}),
                            color: tab.grey ? palette.tabNone : sel ? palette.ink : palette.sub }}>{short ? WATER_VIEW_SHORT[v] : WATER_VIEW_LABEL[v]}</Text>
           </Pressable>
         );
