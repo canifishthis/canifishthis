@@ -438,6 +438,11 @@ export default function App() {
         if (!b) throw new Error(UPDATE_WORDS.sheet.notOpen);
         return b.stage(m, (p) => on(p.bytes, p.of), o);
       },
+      // (T1310) Download now / Always while the update waits on Wi-Fi-only system downloads: handed over again with
+      // mobile data (no boot: nothing in flight, nothing to hand over)
+      remeter: async (metered) => { await bootedRef.current?.remeter?.(metered); },
+      // (T1310) the stage's downloads are the system's: a big update on mobile data is queued Wi-Fi-only at once
+      system: () => !!bootedRef.current?.remeter,
     },
     store: openUpdateStore(),
     // (T254) a slow line holds a LARGE update the way mobile data does (the setting for mobile data still lets it go):

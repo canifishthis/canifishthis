@@ -51,6 +51,9 @@ const manifestOf = async (dir: string) => JSON.parse(await (await releaseFetch(B
 const releaseSpec = (b: () => Awaited<ReturnType<typeof bootRelease>>) => ({
   manifestUrl: M, held: () => b().held,
   stage: (m: Manifest, on: (bytes: number, of: number) => void) => b().stage(m, (p) => on(p.bytes, p.of)),
+  // (T1310) as App.tsx: the opt-in and the system-downloader question come from the boot (this phone has none)
+  remeter: async (metered: boolean) => { await b().remeter?.(metered); },
+  system: () => !!b().remeter,
 });
 const settle = async (s: ReturnType<typeof createUpdateService>) => {
   for (let i = 0; i < 50 && ["downloading"].includes(s.snapshot().release!.phase); i++) await new Promise((r) => setTimeout(r, 5));
@@ -92,7 +95,7 @@ describe("phone: staged by the service, applied by the next boot", () => {
     expect(s.snapshot().release).toMatchObject({ phase: "current", target: null });
   });
 
-  it("a large set on a metered connection waits for Wi-Fi; nothing is fetched until then", async () => {
+  it("a large set on a metered connection waits for Wi-Fi; nothing is fetched until then (T1310: a phone without the system's downloader keeps the hold)", async () => {
     const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
     const fs = memFs();
     await bootRelease({ manifestUrl: M, releaseBase: BASE, wasmBase: "", platform: phone(fs),
