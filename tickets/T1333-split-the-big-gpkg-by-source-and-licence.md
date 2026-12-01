@@ -28,6 +28,8 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
    audit tools; (e) `mini_release` and the tests.
 3. EVERY source one way (owner 11-30: "make sure all sources are formatted the same way and used all the way into the
    front end in the same way"): one Python registry -> generated TS: NOTICE, `licences.ts`, map credits, manifest `sources`.
+   Left after 3b (its review): two map-source credits still typed in their own words, not the registry's:
+   `data/src/spots/weather.ts` `OPEN_METEO_ATTRIBUTION` and `map/src/gaugeDots.ts` `gaugeSource` attribution.
 4. Pins: upload each file, pin it; `scripts/bootstrap.sh` fetches them all; a fresh clone builds (T1172's proof).
 5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`), the four dead layers' code paths
    (`AREA_LAYERS` `osm_admin_boundaries`, the dead DATASETS entries) and the old file; the orphan-file guard goes in.
@@ -60,11 +62,13 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [ ] 2026-11-30 — T1332's schema reads `land_parcels_private` (1.29 M parcels) for its access rule; you said delete it.
   A: T1332 uses the Private polygon of `parcelmap/parcels_by_owner_type` (every private parcel, dissolved: the same
   ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A. A built in #473: every facts table identical row for row (no angler-visible change).
-- [ ] 2026-12-01 — 3b: the Sources page and map credits now come from the registry. What you would see change:
+- [ ] 2026-11-30 — 3b: the Sources page and map credits now come from the registry. What you would see change:
   Lake depth "used with the Province's written permission" -> "(OGL-BC)"; "Freshwater Fishing Synopsis" -> "Freshwater
   Fishing Regulations Synopsis"; river forecasts "used with permission" -> "under the Province of British Columbia
   copyright terms"; each row's "Shows" is composed from its datasets (the OSM row is one 367-character sentence; long
-  for an English-second-language reader). A: ship as composed; B: shorter per-dataset phrases first (your words).
+  for an English-second-language reader). Also: the OGL-BC link goes to the Province's current page; the ODbL link opens
+  the licence text, not OSM's copyright page; the DFO and run-timing rows gain a "Licence: Open Government Licence –
+  Canada" line; the OSM row links fetch_data.py. A: ship as composed; B: shorter per-dataset phrases first (your words).
   The PR waits for this.
 - [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
 - [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
