@@ -14,7 +14,7 @@ and pictures (`T1317-shots/`, `T1315-shots/`, `T1334-shots/`, `T976-shots/`). No
 
 ## Left (order)
 1. NOW (no batch APK yet): make the rewritten test bed pass on an emulator with a debug build from main (heavy:
-   `scripts/heavy.sh`, the lane the coordinator names). Expect first-run fixes: the pin tap logs where the map top
+   `scripts/heavy.sh`, 2 heavy jobs at most, never 3). Expect first-run fixes: the pin tap logs where the map top
    came from. Scenarios: saved-spots, spots (with a "Skip: spot only" spot), pan, photo-zoom, explore.
 2. THE BATCH APK WAITS: owner 2026-11-30, 0.11.0 holds for all the T1296 depth work ("Hold for everything"). Build it
    only after T1296 is done and the staging data release is out, and it must carry `feat/T1296-depth-z8`. It also
