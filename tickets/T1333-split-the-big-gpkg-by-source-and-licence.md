@@ -84,3 +84,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   them, so a fresh clone cannot build tiles. A pin them / B bootstrap fetches from the Province / C pin vectors and PDFs.
   → "A: pin them like the rest" (2026-11-30): moved into the layout and pinned; the PDFs (not read by the build) stay unpinned.
   Found by the same proof: deliver reads the tiles' `atlas.meta.json`, so `build --no-tiles` cannot finish a first build
+- [x] 2026-12-01 — Steps 5-6 and the cutover, when? → "all of these plus a fresh clone repo start over (just fresh clone
+  reset rerpo state with new repo name and no bloat etc etc) after 0.11" (2026-12-01): after 0.11.0 ships, steps 5 and 6,
+  then the fresh clone swapped in; the folder name and what "no bloat" covers are asked before the swap
