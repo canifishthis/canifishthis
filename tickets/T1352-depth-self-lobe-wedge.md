@@ -12,9 +12,11 @@ The band producer (`pipeline/bathymetry/depth_bands.py`, ring analysis) refuses 
 over 15 % of its length (`SELF_JOIN_MAX_SHARE`, from the spec prototype). On a short deepest ring a label gap is often
 over 15 %, and when a shallower line reaches into it the shallower band paints into the hole. Corpus: 295 refused
 self-lobes on 139 charts; 27 on 23 charts have a shallower vertex in the gap; 15 on 12 charts change the bands (32,010 m2
-misbanded, 13,627 m2 shallower). Real wedges: Murtle 00191901 (1,550 m2 inside the 9 m line), Shawnigan 00205801
-(2,283 m2, same colour step), Tatlayoko 00220701 (8,715 m2 inside the 91.4 m line, 60-90 m colour). Allowing the join
-outright fixes Murtle and Shawnigan but re-pairs Tatlayoko's other ends: about 18,000 m2 newly too shallow.
+misbanded, 13,627 m2 shallower). Real wedges: Murtle 00191901 (1,559 m2 inside the 9 m line), Shawnigan 00205801
+(2,283 m2, same colour step), Tatlayoko 00220701 (8,720 m2 inside the 91.4 m line painted 60-90 m; 26,692 m2 moved in
+all). Allowing the join outright fixes Murtle and Shawnigan but re-pairs Tatlayoko's other ends: about 18,000 m2 newly
+too shallow (6,068 m2 beside the join + an 11,904 m2 pocket 1.1 km away; the picture run,
+`T1296/diag-2026-11-30/selflobe/selflobe_pictures.py`).
 
 ## Work
 - Allow a refused self-lobe join only when a shallower line reaches into its gap AND allowing it moves no band area
