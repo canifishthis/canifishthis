@@ -1,5 +1,6 @@
 """T1332: the access builder (`pipeline/atlas/water_facts/access.py`): the public rule, Rec Sites first (the 150 m
-dedupe), a pier near a launch is part of it, the per-water rows. Unit tests on small built inputs; the coverage of the
+dedupe), a pier near a launch is part of it, the per-water rows; T1354: a point near a private parcel is possibly
+private (a point, never a count), and BC Parks camping reaches every water in or within 50 m of its park. Unit tests on small built inputs; the coverage of the
 real facts stage's sidecar near the measured counts (SPEC.md) in the data test at the end."""
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ def _decide(kind, tags, **kw):
     ("boat_launch", {"name": "Private Launch"}, {}, "drop"),
     ("boat_launch", {"access": "customers"}, {}, "restricted"),
     ("boat_launch", {}, {}, "keep"),                                          # no access tag: assumed public
-    ("boat_launch", {}, {"near_private": True}, "drop"),                       # unnamed, untagged, a parcel near
+    ("boat_launch", {}, {"near_private": True}, "possibly_private"),           # unnamed, untagged, a parcel near
     ("boat_launch", {}, {"near_private": True, "in_park": True}, "keep"),
     ("boat_launch", {"name": "Town Launch"}, {"near_private": True}, "keep"),
     ("boat_launch", {"access": "yes"}, {"near_private": True}, "keep"),
@@ -37,7 +38,8 @@ def _decide(kind, tags, **kw):
     ("marina", {"name": "Kelowna Yacht Club"}, {}, "restricted"),
     ("marina", {"name": "Harrison Yacht Club", "access": "yes"}, {}, "restricted"),
     ("marina", {"name": "Town Marina"}, {}, "keep"),
-    ("marina", {"name": "Town Marina"}, {"near_private": True}, "drop"),
+    ("marina", {"name": "Town Marina"}, {"near_private": True}, "possibly_private"),
+    ("marina", {"name": "Lakeview Resort Marina"}, {"near_private": True}, "drop"),   # a resort's: dropped as before
     ("marina", {"name": "Lakeview Resort Marina"}, {}, "drop"),
     ("marina", {"access": "yes"}, {}, "keep"),
     ("marina", {"operator": "City of Kelowna"}, {}, "keep"),
@@ -52,7 +54,9 @@ def _decide(kind, tags, **kw):
     ("pier", {"fishing": "yes"}, {}, "keep"),
     ("pier", {}, {"in_park": True}, "keep"),
     ("pier", {"name": "Government Wharf"}, {}, "keep"),
-    ("pier", {"name": "Government Wharf"}, {"near_private": True}, "drop"),
+    ("pier", {"name": "Government Wharf"}, {"near_private": True}, "possibly_private"),
+    ("pier", {}, {"near_private": True}, "drop"),                              # no public signal, parcel or not
+    ("boat_launch", {"access": "private"}, {"near_private": True}, "drop"),   # the other private rules stay
     ("pier", {"name": "Sunny Lodge Dock"}, {}, "drop"),
     ("pier", {"access": "yes"}, {"near_launch": True}, "part_of"),
     ("fishing_platform", {}, {}, "keep"),
@@ -126,7 +130,8 @@ def test_private_parcel_distances():
     for p, d in zip(osm, (2.6, 31.0, 25.0, 35.0, 15.5, 29.0, 35.0)):
         p["priv"] = d
     A.classify_osm(osm, [], {})
-    assert [p["decision"] for p in osm] == ["drop", "keep", "drop", "keep", "drop", "drop", "keep"]
+    assert [p["decision"] for p in osm] == ["possibly_private", "keep", "possibly_private", "keep", "drop",
+                                            "possibly_private", "keep"]
 
 
 def test_rows_drop_the_empty_and_absent_zero():
@@ -158,12 +163,12 @@ def test_the_points_are_the_counted_points():
     rows, orows, (points, merged) = _points()
     assert merged == 0
     assert points == [
-        ("gnis:9", M, -11991000, 5000000, None, OSM, None),
-        ("wbk:1", L, -12000000, 5000000, None, REC, None),
-        ("wbk:1", D, -12000000, 5000000, None, REC, None),
-        ("wbk:1", C, -12000000, 5000000, None, REC, 12),
-        ("wbk:1", L, -11999849, 5000000, None, OSM, None),
-        ("wbk:1", D, -11999600, 5000000, None, OSM, None)]
+        ("gnis:9", M, -11991000, 5000000, None, OSM, None, None),
+        ("wbk:1", L, -12000000, 5000000, None, REC, None, None),
+        ("wbk:1", D, -12000000, 5000000, None, REC, None, None),
+        ("wbk:1", C, -12000000, 5000000, None, REC, 12, None),
+        ("wbk:1", L, -11999849, 5000000, None, OSM, None, None),
+        ("wbk:1", D, -11999600, 5000000, None, OSM, None, None)]
     assert A.agreement_problems(rows, orows, points) == []
     kind = {"wbk:1": "lake", "gnis:9": "stream"}
     assert not S.check_rows(S.TABLE["access_points"], points, kind)
@@ -172,10 +177,14 @@ def test_the_points_are_the_counted_points():
 def test_a_point_the_counts_do_not_count_is_named():
     rows, orows, (points, _) = _points()
     assert A.agreement_problems(rows, orows, points[:-1]) == ["wbk:1: dock/osm counted 1, points 0"]
-    extra = points + [("wbk:1", S.ACCESS_KIND.index("camp"), 1, 1, "Far Camp", S.ACCESS_SOURCE.index("rec"), 3)]
+    extra = points + [("wbk:1", S.ACCESS_KIND.index("camp"), 1, 1, "Far Camp", S.ACCESS_SOURCE.index("rec"), 3, None)]
     assert A.agreement_problems(rows, orows, extra) == ["wbk:1: camp_sites counted 12, points 15"]
-    assert A.agreement_problems(rows, orows, points + [("wbk:7", 0, 1, 1, None, 1, None)]) == \
+    assert A.agreement_problems(rows, orows, points + [("wbk:7", 0, 1, 1, None, 1, None, None)]) == \
         ["wbk:7: launch/osm counted 0, points 1"]
+    # (T1354) a possibly private point is in no count; only an OSM launch, dock or marina may be one
+    assert A.agreement_problems(rows, orows, points + [("wbk:7", 0, 1, 1, None, 1, None, 1)]) == []
+    assert A.agreement_problems(rows, orows, points + [("wbk:7", 0, 1, 1, None, 0, None, 1)]) == \
+        ["wbk:7: a possibly private launch point from rec"]
 
 
 def test_points_name_and_place():
@@ -188,6 +197,36 @@ def test_points_name_and_place():
     assert merged == 1
     assert [(r[1], r[4], r[6]) for r in pts] == [(S.ACCESS_KIND.index("launch"), "Twin Site", None),
                                                  (S.ACCESS_KIND.index("camp"), "Twin Site", 10)]
+
+
+def test_a_possibly_private_point_is_a_point_never_a_count():
+    """(T1354) An unnamed, untagged slipway 10 m from a private parcel and a named pier 20 m from one come back as
+    points flagged possibly private; the counts hold neither (osm_per_water counts the kept only), and the counts and the
+    points still agree. A possibly private slipway by a Rec Sites launch is that launch (no point of its own)."""
+    L, D = S.ACCESS_KIND.index("launch"), S.ACCESS_KIND.index("dock")
+    OSM = S.ACCESS_SOURCE.index("osm")
+    rec = [_rec("rec:1", 0, 0, structures=["Boat Launch"])]
+    osm = [_osm("osm:n1", "boat_launch", 3000, 0), _osm("osm:n2", "pier", 6000, 0, name="Town Wharf"),
+           _osm("osm:n3", "boat_launch", 100, 0), _osm("osm:n4", "boat_launch", 9000, 0)]
+    for p, d in zip(osm, (10.0, 20.0, 5.0, None)):
+        p["priv"] = d
+    A.classify_osm(osm, rec, {"wbk:1": "One Lake"})
+    assert [p["decision"] for p in osm] == ["possibly_private", "possibly_private", "same_as_rec", "keep"]
+    rows, orows, _ = A.rows_of(A.rec_per_water(rec), A.osm_per_water(osm))
+    assert orows == [("wbk:1", 1, None, None, None)]                     # n4 alone: one public launch, no dock
+    points, merged = A.points_of(rec, osm)
+    assert merged == 0
+    assert [(r[1], r[5], r[7]) for r in points if r[5] == OSM] == [(L, OSM, 1), (D, OSM, 1), (L, OSM, None)]
+    assert A.agreement_problems(rows, orows, points) == []
+    assert not S.check_rows(S.TABLE["access_points"], points, {"wbk:1": "lake"})
+
+
+def test_a_public_point_at_a_possibly_private_ones_place_speaks_for_it():
+    """(T1354) Two OSM points of one water, kind, place and name are one row: possibly private only when both are."""
+    a, b, c = (_osm(f"osm:n{k}", "boat_launch", 0, 0, name="Bay Launch") for k in (1, 2, 3))
+    a["decision"], b["decision"], c["decision"] = "possibly_private", "keep", "possibly_private"
+    assert [r[7] for r in A.points_of([], [a, b])[0]] == [None]
+    assert [r[7] for r in A.points_of([], [a, c])[0]] == [1]
 
 
 def test_rows_are_deterministic():
@@ -216,6 +255,60 @@ def test_osm_points_and_parks_shapes():
         A.camping_parks({"protected-areas": []})
 
 
+# ---- BC Parks camping: every water in or within 50 m of the park (T1354) -----------------------------------------
+def test_owned_pieces_cut_a_line_at_its_owners_measures():
+    spans = [(0.0, 400.0, "gnis:1"), (400.0, None, "gnis:2")]
+    assert A.owned_pieces(spans, 300.0, 600.0) == [("gnis:1", 300.0, 400.0), ("gnis:2", 400.0, 600.0)]
+    assert A.owned_pieces(spans, 0.0, 400.0) == [("gnis:1", 0.0, 400.0)]
+    assert A.owned_pieces([(500.0, 900.0, "gnis:3")], 0.0, 400.0) == []
+
+
+def _park_world(tmp_path):
+    import json
+
+    import geopandas as gpd
+    from shapely.geometry import LineString, box
+
+    from pipeline.atlas.water_facts.base import Sources
+    from pipeline.atlas.water_facts.index import AtlasIndex
+    a = tmp_path / "atlas"
+    a.mkdir()
+    items = [{"id": "gnis:1", "name": "In Creek", "kind": "stream", "section_ids": ["100:0"]},
+             {"id": "gnis:2", "name": "Near Creek", "kind": "stream", "section_ids": ["200:0"]},
+             {"id": "gnis:3", "name": "Far Creek", "kind": "stream", "section_ids": ["200:1000"]},
+             {"id": "wbk:7", "name": "In Lake", "kind": "lake", "section_ids": ["lake:7"], "ref_ids": ["wbk:7"]},
+             {"id": "wbk:8", "name": "Near Lake", "kind": "lake", "section_ids": ["lake:8"], "ref_ids": ["wbk:8"]},
+             {"id": "wbk:9", "name": "Far Lake", "kind": "lake", "section_ids": ["lake:9"], "ref_ids": ["wbk:9"]},
+             {"id": "wbk:10", "name": "Near Bog", "kind": "wetland", "section_ids": [], "ref_ids": ["wbk:10"]}]
+    (a / "registry.json").write_text(json.dumps({"items": items}))
+    (a / "section_handles.txt").write_text("100:0\n200:0\n200:1000\n")
+    fwa = tmp_path / "fwa.gpkg"
+    # the park is the box (0, 0)-(1000, 1000). Line 200 runs east from 30 m off it: Near Creek owns its first 1000 m
+    # (30 m from the park), Far Creek the rest (1030 m from it): one FWA line, two waters, cut at 1000 m
+    lines = [(100, LineString([(500, -500), (500, 500)])), (200, LineString([(1030, 0), (3030, 0)]))]
+    gpd.GeoDataFrame([{"BLUE_LINE_KEY": b, "DOWNSTREAM_ROUTE_MEASURE": 0.0, "LENGTH_METRE": g.length, "geometry": g}
+                      for b, g in lines], crs=3005).to_file(fwa, layer="streams", driver="GPKG", engine="pyogrio")
+    polys = {"lakes": [(7, box(100, 100, 200, 200)), (8, box(1040, 500, 1100, 600)), (9, box(1060, 700, 1100, 800))],
+             "manmade_waterbodies": [], "wetlands": [(10, box(-45, 100, -10, 200))]}
+    for layer, rows in polys.items():
+        gpd.GeoDataFrame({"WATERBODY_KEY": [w for w, _ in rows]}, geometry=[g for _, g in rows], crs=3005).to_file(
+            fwa, layer=layer, driver="GPKG", engine="pyogrio")
+    src = Sources({k: fwa for k in ("streams", "lakes", "manmade_waterbodies", "wetlands")})
+    return AtlasIndex(a), src, box(0, 0, 1000, 1000)
+
+
+def test_a_camping_park_reaches_every_water_in_or_within_50_m(tmp_path):
+    """The lake and creek inside, the lake 40 m off and the creek 30 m off are reached; the lake 60 m off, the far part
+    of a line another water owns, and a wetland (no access row is a wetland's) are not; a park with no water: empty."""
+    from shapely.geometry import box
+    ix, src, park = _park_world(tmp_path)
+    got = A.park_waters(ix, src, {"41": park, "42": box(50_000, 50_000, 50_100, 50_100)})
+    assert got == {"41": {"gnis:1", "gnis:2", "wbk:7", "wbk:8"}, "42": set()}
+    rep = A.park_report(got, ix.kind)
+    assert rep["parks: camping (park, water) pairs, lake"] == 2 and rep["parks: camping (park, water) pairs, stream"] == 2
+    assert rep["parks: camping reaches 4 water(s)"] == 1 and rep["parks: camping reaches 0 water(s)"] == 1
+
+
 # ---- the real facts stage -----------------------------------------------------------------------------------------
 #: coverage of the facts stage's first run on the real sources (2026-11-30), lakes / streams, and how far a later run
 #: may sit from it. The launch count joins both tables (Rec Sites first, OSM where it adds a launch). The access lane
@@ -224,8 +317,10 @@ def test_osm_points_and_parks_shapes():
 #: Sites points the lane left unmatched, by name all right: "Buckhorn Lake" at Buckhorn Lake), streams by the atlas's
 #: own sections. Fewer park campgrounds: BC Parks is tied by OGL data only (the lane's "clean option").
 #: Marinas 9 / 6 since review (lane 23 / 9): a marina needs a public signal and a club's is members-only.
+#: (T1354) Campgrounds L 2050 / S 2136 (were 766 / 147): a camping park reaches every lake and stream in it or within
+#: 50 m (side run 2026-11-30: 3,637 park-water pairs, 1,458 lake / 2,179 stream; the audit's 3,631).
 MEASURED = {("launch", "lake"): 657, ("launch", "stream"): 65, ("road", "lake"): 721, ("road", "stream"): 190,
-            ("camp", "lake"): 766, ("camp", "stream"): 147, ("dock", "lake"): 175, ("dock", "stream"): 25,
+            ("camp", "lake"): 2050, ("camp", "stream"): 2136, ("dock", "lake"): 175, ("dock", "stream"): 25,
             ("marina", "lake"): 9, ("marina", "stream"): 6}
 TOLERANCE = 0.05
 FACTS_HINT = "python -m pipeline build (the facts stage: python -m pipeline.atlas.water_facts)"
@@ -262,11 +357,14 @@ def test_real_access_coverage_near_the_measured(request):
 
 
 #: the points of the same first run (stage C, 2026-11-30): {(kind, source, water kind): points}. A Rec Sites site is
-#: one launch / dock / camp point each; OSM's are the kept slipways, marinas, piers and fishing platforms.
+#: one launch / dock / camp point each; OSM's are the kept slipways, marinas, piers and fishing platforms. (T1354) The
+#: possibly private ones (`_pp`, side run 2026-11-30: 93 at 61 waters, the audit's 93 at 61) apart.
 MEASURED_POINTS = {("launch", "rec", "lake"): 588, ("launch", "rec", "stream"): 22, ("launch", "osm", "lake"): 244,
                    ("launch", "osm", "stream"): 72, ("dock", "rec", "lake"): 108, ("dock", "rec", "stream"): 1,
                    ("dock", "osm", "lake"): 127, ("dock", "osm", "stream"): 93, ("marina", "osm", "lake"): 12,
-                   ("marina", "osm", "stream"): 7, ("camp", "rec", "lake"): 786, ("camp", "rec", "stream"): 199}
+                   ("marina", "osm", "stream"): 7, ("camp", "rec", "lake"): 786, ("camp", "rec", "stream"): 199,
+                   ("launch_pp", "osm", "lake"): 55, ("launch_pp", "osm", "stream"): 23, ("dock_pp", "osm", "lake"): 3,
+                   ("dock_pp", "osm", "stream"): 1, ("marina_pp", "osm", "lake"): 4, ("marina_pp", "osm", "stream"): 7}
 
 
 @pytest.mark.needs_atlas
@@ -286,7 +384,8 @@ def test_real_points_agree_with_the_counts(request):
         con.close()
     assert A.agreement_problems(rows["access"], rows["access_osm"], rows["access_points"]) == []
     kind = AtlasIndex(atlas).kind
-    got = Counter((S.ACCESS_KIND[r[1]], S.ACCESS_SOURCE[r[5]], kind[r[0]]) for r in rows["access_points"])
+    got = Counter((S.ACCESS_KIND[r[1]] + ("_pp" if r[7] else ""), S.ACCESS_SOURCE[r[5]], kind[r[0]])
+                  for r in rows["access_points"])
     for key, n in MEASURED_POINTS.items():
         assert abs(got[key] - n) <= max(5, TOLERANCE * n), (key, got[key], n)
 

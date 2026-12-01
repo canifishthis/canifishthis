@@ -8,15 +8,20 @@ REC SITES (all public): per water, the sites with a "Boat Launch" structure (cou
 structure, NUM_CAMP_SITES summed, the easiest road access (SUB_ACCESS 2WD / motorhome, then 4WD; else ACCESS trail or
 boat-in).
 
-BC PARKS camping: a park with an active camping-type record (the API) is tied to waters through OGL data only (the
-lane's "clean option"): the waters of the Rec Sites points inside the park polygon, else the one atlas lake its polygon
-comes within PARK_TOUCH_M of; a park touching several lakes and holding no Rec Sites point is not tied (counted).
+BC PARKS camping (T1354, owner 2026-11-30 "Inside or within 50 m"): a park with an active camping-type record (the
+API) reaches EVERY atlas lake and stream its polygon holds or comes within PARK_TOUCH_M of: a lake by its FWA polygon
+(lakes, manmade and wetlands layers), a stream by the FWA lines of its own sections (a line shared by two waters is cut
+at their sections' measures). The feed has no campground point (one marker per park), so it is the park, never a
+campground, that is near.
 
 OSM (the public rule, the lane's `analyse.py`, tightened by review): access / mooring / boat private or no, or
 "private" in the name: dropped; customers / permit / members, or a club's name (yacht / boat club): restricted. An
-unnamed, untagged slipway with a private parcel within PRIVATE_NEAR_M and not in a park: dropped (a home's ramp);
-slipways and fishing platforms otherwise kept. A MARINA or a PIER is kept only on a PUBLIC SIGNAL: access / operator
-public, fishing=yes (a pier), inside a park, or named (not a resort name) with no private parcel within PRIVATE_NEAR_M.
+unnamed, untagged slipway with a private parcel within PRIVATE_NEAR_M and not in a park: POSSIBLY PRIVATE (T1354: it
+may be a home's ramp); slipways and fishing platforms otherwise kept. A MARINA or a PIER is kept only on a PUBLIC
+SIGNAL: access / operator public, fishing=yes (a pier), inside a park, or named (not a resort name); a named one with a
+private parcel within PRIVATE_NEAR_M is POSSIBLY PRIVATE. (T1354, owner 2026-11-30 "A: keep, flag 'possibly private'": the
+parcel was the one reason such a point was dropped.) A possibly private point is a point of its own on the water
+(`access_points.possibly_private`), NEVER counted: no launch, marina or dock count or flag of `access_osm` holds it.
 A pier or fishing platform within PART_OF_M of a kept-class slipway or marina is part of it (not a dock of its own). A
 slipway with a Rec Sites launch within DEDUPE_M is that launch (Rec Sites first).
 OSM campsites are dropped (private RV parks mixed in).
@@ -26,9 +31,11 @@ A row with every value empty is not written; a count of 0 and a flag not seen ar
 THE POINTS (`access_points`, stage C: the Info map's marks) are the same points those counts come from, one row each:
 a Rec Sites site with a launch is a launch point, with a "Dock ..." structure a dock point, with camp sites a camp
 point (its NUM_CAMP_SITES), all at the site's centre; a KEPT OSM slipway a launch, marina a marina, pier or fishing
-platform a dock. So per water: `access.launches` == its rec launch points, `access_osm.launches` == its osm launch
-points, `access.camp_sites` == the sum of its rec camp points' sites, each dock / marina flag == a point of that kind
-(`point_counts`, held in a test). BC Parks camping (`park_camping`) is tied by polygon and has no point.
+platform a dock; a POSSIBLY PRIVATE OSM point the same, flagged. So per water: `access.launches` == its rec launch
+points, `access_osm.launches` == its osm launch points NOT flagged, `access.camp_sites` == the sum of its rec camp
+points' sites, each dock / marina flag == an unflagged point of that kind; a flagged point is OSM's and a launch, dock
+or marina, and no count holds it (`point_counts`, `agreement_problems`, held in a test). BC Parks camping
+(`park_camping`) is tied by polygon and has no point.
 """
 from __future__ import annotations
 
@@ -128,8 +135,9 @@ def osm_access(t: dict) -> str:
 
 
 def osm_decide(kind: str, t: dict, *, in_park: bool, near_launch: bool, near_private: bool) -> tuple:
-    """(decision, reason): decision keep / drop / restricted / part_of. Owner: "make sure lakes only have public
-    marina/dock etc.": a marina or a pier ships only on a PUBLIC SIGNAL, never for want of a private tag."""
+    """(decision, reason): decision keep / possibly_private / drop / restricted / part_of. Owner: "make sure lakes
+    only have public marina/dock etc.": a marina or a pier ships only on a PUBLIC SIGNAL, never for want of a private
+    tag. POSSIBLY_PRIVATE (T1354): a point whose one reason to drop was a private parcel within PRIVATE_NEAR_M."""
     a = osm_access(t)
     name = t.get("name", "")
     if kind == "campsite":
@@ -142,7 +150,8 @@ def osm_decide(kind: str, t: dict, *, in_park: bool, near_launch: bool, near_pri
         return "restricted", f"{kind}: a club's (members only)"
     if kind == "boat_launch":
         if a == "untagged" and not name and near_private and not in_park:
-            return "drop", f"launch: unnamed, untagged, a private parcel within {PRIVATE_NEAR_M:.0f} m, not in a park"
+            return "possibly_private", (f"launch: unnamed, untagged, a private parcel within {PRIVATE_NEAR_M:.0f} m, "
+                                        "not in a park: possibly private")
         return "keep", f"launch: not private ({a})"
     if near_launch and kind in ("pier", "fishing_platform"):
         return "part_of", f"{kind}: within {PART_OF_M:.0f} m of a public launch or marina (part of it)"
@@ -155,10 +164,13 @@ def osm_decide(kind: str, t: dict, *, in_park: bool, near_launch: bool, near_pri
         return "keep", "pier: fishing=yes"
     if in_park:
         return "keep", f"{kind}: inside a park"
-    if name and not COMM_NAME.search(name) and not near_private:
+    if name and not COMM_NAME.search(name):
+        if near_private:
+            return "possibly_private", (f"{kind}: named, a private parcel within {PRIVATE_NEAR_M:.0f} m: "
+                                        "possibly private")
         return "keep", f"{kind}: named, no private parcel within {PRIVATE_NEAR_M:.0f} m"
     if name:
-        return "drop", f"{kind}: named but a resort name or a private parcel within {PRIVATE_NEAR_M:.0f} m"
+        return "drop", f"{kind}: named with a resort, lodge or camp word"
     return "drop", f"{kind}: no public signal"
 
 
@@ -261,27 +273,14 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     rep.update(classify_osm(osm, rec, {i: w.name for i, w in ix.waters.items()}))
     ogl = rec_per_water(rec)
 
-    # ---- BC Parks camping, tied by OGL data only --------------------------------------------------------------
+    # ---- BC Parks camping: every water the park holds or comes within PARK_TOUCH_M of (T1354) --------------------
     camp = camping_parks(json.loads(src.path("bc_parks").read_text(encoding="utf-8")))
     rep["parks: with active camping"] = len(camp)
     rep["parks: with active camping, no polygon"] = len(camp - set(park_orcs))
-    by_park = defaultdict(set)
-    for p in rec:
-        if p["item"] is not None:
-            for o in p["parks"]:
-                by_park[o].add(p["item"])
-    lake_near = _park_lakes(ix, src, {o: g for o, g in zip(park_orcs, park_geom) if o in camp and o not in by_park})
-    for o in sorted(camp & set(park_orcs)):
-        if by_park.get(o):
-            ws, how = by_park[o], "a Rec Sites point inside the park"
-        elif len(lake_near.get(o, ())) == 1:
-            ws, how = lake_near[o], "the one atlas lake the park touches"
-        else:
-            rep["parks: camping not tied, " + ("touches no lake" if not lake_near.get(o)
-                                               else "touches several lakes")] += 1
-            continue
-        rep[f"parks: camping tied by {how}"] += 1
-        for i in ws:
+    reached = park_waters(ix, src, {o: g for o, g in zip(park_orcs, park_geom) if o in camp})
+    rep.update(park_report(reached, ix.kind))
+    for o in sorted(reached):
+        for i in sorted(reached[o]):
             ogl[i]["park_camping"] = 1
 
     odb = osm_per_water(osm)
@@ -298,13 +297,16 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     if bad:
         raise ValueError(f"water facts: access: {len(bad)} water(s) whose counts and points disagree: {bad[:10]}")
     for r in point_rows:
-        rep[f"access_points.{S.ACCESS_KIND[r[1]]}.{S.ACCESS_SOURCE[r[5]]}.{ix.kind[r[0]]}"] += 1
+        rep[f"access_points.{S.ACCESS_KIND[r[1]]}.{S.ACCESS_SOURCE[r[5]]}.{ix.kind[r[0]]}"
+            + (".possibly_private" if r[7] else "")] += 1
+    rep["access_points: possibly private, waters"] = len({r[0] for r in point_rows if r[7]})
     return Built(tables={"access": access_rows, "access_osm": osm_rows, "access_points": point_rows},
                  report=dict(sorted(rep.items())))
 
 
 def classify_osm(osm: List[dict], rec: List[dict], item_name: Dict[str, str]) -> Counter:
-    """Sets each OSM point's `decision` (keep / drop / restricted / part_of / same_as_rec) by the public rule; a
+    """Sets each OSM point's `decision` (keep / possibly_private / drop / restricted / part_of / same_as_rec) by the
+    public rule; a
     point carries x, y (EPSG:3005), kind, tags, name, item, parks (the parks it stands in) and priv (the distance to
     the nearest private parcel within PRIVATE_NEAR_M, or None). Returns the count per (kind, reason)."""
     from shapely import STRtree
@@ -322,7 +324,8 @@ def classify_osm(osm: List[dict], rec: List[dict], item_name: Dict[str, str]) ->
                            and len(lt.query(pt, predicate="dwithin", distance=PART_OF_M)))
         dec, reason = osm_decide(p["kind"], p["tags"], in_park=bool(p["parks"]), near_launch=near_launch,
                                  near_private=d is not None and d <= PRIVATE_NEAR_M)
-        if dec == "keep" and p["kind"] == "boat_launch" and rt is not None \
+        # a possibly private slipway by a Rec Sites launch is that launch too (the public one stands for it)
+        if dec in ("keep", "possibly_private") and p["kind"] == "boat_launch" and rt is not None \
                 and len(rt.query(pt, predicate="dwithin", distance=DEDUPE_M)):
             dec, reason = "same_as_rec", f"launch: a Rec Sites launch within {DEDUPE_M:.0f} m (Rec Sites first)"
         if dec == "keep" and p["kind"] == "fishing_platform" and (
@@ -389,20 +392,24 @@ def deg5(v: float) -> int:
 
 
 def points_of(rec: List[dict], osm: List[dict]) -> tuple:
-    """(access_points rows `(item_id, kind, lon, lat, name, source, camp_sites)` sorted by (item_id, *order), points
-    merged): one row per public point the per-water counts count (see the module doc). Two points of one water, kind,
-    source, place (to 1e-5 degree) and name are one row (their camp sites summed; counted), so the key stays unique."""
-    acc: Dict[tuple, Optional[int]] = {}
+    """(access_points rows `(item_id, kind, lon, lat, name, source, camp_sites, possibly_private)` sorted by (item_id,
+    *order), points merged): one row per public point the per-water counts count, and one per POSSIBLY PRIVATE OSM point
+    (flagged 1; no count counts it) (see the module doc). Two points of one water, kind, source, place (to 1e-5 degree)
+    and name are one row (their camp sites summed; counted), so the key stays unique; the row is possibly private only
+    when both are (a public point at the very place speaks for it)."""
+    acc: Dict[tuple, list] = {}
     merged = 0
 
-    def add(item, kind, p, source, sites=None):
+    def add(item, kind, p, source, sites=None, private=None):
         nonlocal merged
         key = (item, AK[kind], deg5(p["lon"]), deg5(p["lat"]), p["name"] or None, AS[source])
         if key in acc:
             merged += 1
-            acc[key] = None if acc[key] is None and sites is None else (acc[key] or 0) + (sites or 0)
+            was, flag = acc[key]
+            acc[key] = [None if was is None and sites is None else (was or 0) + (sites or 0),
+                        1 if flag == 1 and private == 1 else None]
         else:
-            acc[key] = sites
+            acc[key] = [sites, private]
     for p in rec:
         if p["item"] is None:
             continue
@@ -413,9 +420,10 @@ def points_of(rec: List[dict], osm: List[dict]) -> tuple:
         if p["camps"] > 0:
             add(p["item"], "camp", p, "rec", p["camps"])
     for p in osm:
-        if p["item"] is not None and p["decision"] == "keep" and p["kind"] in OSM_POINT:
-            add(p["item"], OSM_POINT[p["kind"]], p, "osm")
-    rows = [(i, k, lon, lat, name, src, sites) for (i, k, lon, lat, name, src), sites in acc.items()]
+        if p["item"] is not None and p["decision"] in ("keep", "possibly_private") and p["kind"] in OSM_POINT:
+            add(p["item"], OSM_POINT[p["kind"]], p, "osm",
+                private=1 if p["decision"] == "possibly_private" else None)
+    rows = [(i, k, lon, lat, name, src, sites, flag) for (i, k, lon, lat, name, src), (sites, flag) in acc.items()]
     # the contract's order: (item_id, lon, lat, kind, source, name), an absent name last (`schema.check_rows`): a Rec
     # Sites site's launch, dock and camp rows sit together (their place and name repeat: the release file's least size)
     rows.sort(key=lambda r: (r[0], r[2], r[3], r[1], r[5], r[4] is None, r[4] or ""))
@@ -423,20 +431,23 @@ def points_of(rec: List[dict], osm: List[dict]) -> tuple:
 
 
 def point_counts(rows: List[tuple]) -> Dict[str, dict]:
-    """{item_id: {(kind, source): points, "camp_sites": the rec camp points' sites summed}}: what the per-water
-    counts must equal (the agreement test)."""
+    """{item_id: {(kind, source): unflagged points, ("possibly_private", kind, source): flagged points, "camp_sites":
+    the rec camp points' sites summed}}: what the per-water counts must equal (the agreement test). A possibly private
+    point is counted only under its own key: no count holds it."""
     out: Dict[str, dict] = defaultdict(Counter)
-    for i, k, _lon, _lat, _name, src, sites in rows:
-        out[i][(S.ACCESS_KIND[k], S.ACCESS_SOURCE[src])] += 1
+    for i, k, _lon, _lat, _name, src, sites, private in rows:
+        key = (S.ACCESS_KIND[k], S.ACCESS_SOURCE[src])
+        out[i][("possibly_private", *key) if private else key] += 1
         if sites:
             out[i]["camp_sites"] += sites
     return out
 
 
 def agreement_problems(access_rows: List[tuple], osm_rows: List[tuple], point_rows: List[tuple]) -> List[str]:
-    """Where the per-water counts and the points disagree ([] = they agree): launches == launch points per source,
-    camp_sites == the rec camp points' sites, a dock / marina flag == a point of that kind. The builder refuses a run
-    with any (the counts and the marks on the map are one set of points)."""
+    """Where the per-water counts and the points disagree ([] = they agree): launches == unflagged launch points per
+    source, camp_sites == the rec camp points' sites, a dock / marina flag == an unflagged point of that kind, and a
+    possibly private point is OSM's launch, dock or marina (T1354). The builder refuses a run with any (the counts and
+    the marks on the map are one set of points)."""
     pc = point_counts(point_rows)
     acc = {r[0]: r for r in access_rows}
     odb = {r[0]: r for r in osm_rows}
@@ -451,6 +462,8 @@ def agreement_problems(access_rows: List[tuple], osm_rows: List[tuple], point_ro
                ("marina", "osm"): int(n[("marina", "osm")] > 0), ("dock", "osm"): int(n[("dock", "osm")] > 0)}
         if n[("camp", "rec")] and not got[("camp_sites",)]:
             out.append(f"{i}: a camp point with no sites")
+        out += [f"{i}: a possibly private {k[1]} point from {k[2]}" for k in sorted(n, key=str)
+                if isinstance(k, tuple) and k[0] == "possibly_private" and (k[2] != "osm" or k[1] == "camp")]
         out += [f"{i}: {'/'.join(k)} counted {want[k]}, points {got[k]}" for k in want if want[k] != got[k]]
     return out
 
@@ -478,25 +491,47 @@ def rows_of(ogl: Dict[str, dict], odb: Dict[str, dict]):
     return access_rows, osm_rows, empty
 
 
-def _park_lakes(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
-    """{orcs: the atlas lakes whose FWA polygon comes within PARK_TOUCH_M of the park} (lakes + manmade layers)."""
-    from pipeline.atlas.water_facts.access_geo import load, wbk_items
+def park_report(reached: Dict[str, set], kind: Dict[str, str]) -> Counter:
+    """The camping tie's counts: (park, water) pairs by water kind, waters reached, parks by how many waters."""
+    rep: Counter = Counter()
+    for o, ws in sorted(reached.items()):
+        rep[f"parks: camping reaches {min(len(ws), 6)}{'+' if len(ws) >= 6 else ''} water(s)"] += 1
+        for i in ws:
+            rep[f"parks: camping (park, water) pairs, {kind[i]}"] += 1
+    rep["parks: camping waters reached"] = len(set().union(*reached.values())) if reached else 0
+    return rep
+
+
+def park_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
+    """{orcs: the atlas lakes and streams the park's polygon (EPSG:3005) holds or comes within PARK_TOUCH_M of}, every
+    park given (an empty set: none). A lake by its FWA polygon; a stream by the FWA lines of its own sections."""
+    out = {o: set() for o in parks}
+    for o, ws in _park_polygon_waters(ix, src, parks).items():
+        out[o] |= ws
+    for o, ws in _park_stream_waters(ix, src, parks).items():
+        out[o] |= ws
+    return out
+
+
+def _park_polygon_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
+    """{orcs: the waters whose FWA polygon (lakes, manmade, wetlands layers: a lake item, or a river owning a `lake:`
+    polygon) comes within PARK_TOUCH_M of the park}."""
+    from pipeline.atlas.water_facts.access_geo import LAKE_LAYERS, load, wbk_items
     from pipeline.atlas.water_facts.streams_lines import open_ro
-    owner = {w: i for w, i in wbk_items(ix).items() if ix.kind[i] == "lake"}
+    owner = {w: i for w, i in wbk_items(ix).items() if ix.kind[i] in ("lake", "stream")}
+    keys = json.dumps(sorted(owner))
     out: Dict[str, set] = defaultdict(set)
-    for key in ("lakes", "manmade_waterbodies"):
+    for key in LAKE_LAYERS:
         con = open_ro(src.path(key))
         try:
             hits = {}
             for o, g in sorted(parks.items()):
                 x0, y0, x1, y1 = g.bounds
-                fids = [r[0] for r in con.execute(
+                hits[o] = [r[0] for r in con.execute(
                     f'select r.id from "rtree_{src.layer(key)}_geom" r join "{src.layer(key)}" t on t.fid = r.id '
                     f'where r.maxx>=? and r.minx<=? and r.maxy>=? and r.miny<=? and t.WATERBODY_KEY in '
                     f'(select value from json_each(?)) order by r.id',
-                    (x0 - PARK_TOUCH_M, x1 + PARK_TOUCH_M, y0 - PARK_TOUCH_M, y1 + PARK_TOUCH_M,
-                     json.dumps(sorted(owner))))]
-                hits[o] = fids
+                    (x0 - PARK_TOUCH_M, x1 + PARK_TOUCH_M, y0 - PARK_TOUCH_M, y1 + PARK_TOUCH_M, keys))]
         finally:
             con.close()
         rows = load(src, key, [f for v in hits.values() for f in v], ["WATERBODY_KEY"])
@@ -506,4 +541,82 @@ def _park_lakes(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[
                 lg, r = rows[f]
                 if lg.distance(g) <= PARK_TOUCH_M:
                     out[o].add(owner[int(r["WATERBODY_KEY"])])
+    return out
+
+
+def owned_pieces(spans: List[tuple], m0: float, m1: float) -> List[tuple]:
+    """[(item, from, to)] of the water-owned spans `(from_m, to_m or None, item)` of one blue line over the line piece
+    [m0, m1], clipped to it, in measure order: who owns which part of one FWA stream line."""
+    out = []
+    for a, b, iid in spans:
+        lo, hi = max(a, m0), min(m1, b if b is not None else m1)
+        if lo < hi:
+            out.append((iid, lo, hi))
+    return out
+
+
+def _one_line(g, fid: int):
+    """An FWA stream line (a MULTILINESTRING) as the one LineString its measures run along; refused when its parts do
+    not join (its measures would be ambiguous)."""
+    import shapely
+    one = shapely.line_merge(g) if g.geom_type == "MultiLineString" else g
+    if one.geom_type != "LineString":
+        raise ValueError(f"water facts: streams fid {fid}: {len(shapely.get_parts(g))} parts that do not join: no one "
+                         "line to cut at its owners' section measures")
+    return one
+
+
+def _park_stream_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
+    """{orcs: the waters owning a stream section whose FWA line comes within PARK_TOUCH_M of the park}: each FWA line in
+    the park's box, cut at its owners' section measures (`owned_pieces`), each piece measured against the polygon."""
+    import shapely
+    from shapely.ops import substring
+
+    from pipeline.atlas.water_facts.access_geo import load
+    from pipeline.atlas.water_facts.streams_lines import open_ro
+    spans: Dict[int, List[tuple]] = defaultdict(list)
+    for iid, by in ix.stream_spans_by_item.items():
+        if ix.kind[iid] in ("lake", "stream"):
+            for blk, ss in by.items():
+                spans[blk] += [(a, b, iid) for a, b in ss]
+    for v in spans.values():
+        v.sort(key=lambda t: (t[0], t[2]))
+    layer = src.layer("streams")
+    con = open_ro(src.path("streams"))
+    try:
+        cand: Dict[str, List[int]] = {}
+        meta: Dict[int, tuple] = {}
+        for o, g in sorted(parks.items()):
+            x0, y0, x1, y1 = g.bounds
+            fids = []
+            for fid, blk, m0, ln in con.execute(
+                    f'select t.fid, t.BLUE_LINE_KEY, t.DOWNSTREAM_ROUTE_MEASURE, t.LENGTH_METRE from '
+                    f'"rtree_{layer}_geom" r join "{layer}" t on t.fid = r.id '
+                    f'where r.maxx>=? and r.minx<=? and r.maxy>=? and r.miny<=? order by r.id',
+                    (x0 - PARK_TOUCH_M, x1 + PARK_TOUCH_M, y0 - PARK_TOUCH_M, y1 + PARK_TOUCH_M)):
+                if blk is None or int(blk) not in spans:
+                    continue
+                m0, m1 = float(m0), float(m0) + float(ln or 0)
+                if owned_pieces(spans[int(blk)], m0, m1):
+                    fids.append(fid)
+                    meta[fid] = (int(blk), m0, m1)
+            cand[o] = fids
+    finally:
+        con.close()
+    rows = load(src, "streams", [f for v in cand.values() for f in v], ["BLUE_LINE_KEY"])
+    out: Dict[str, set] = defaultdict(set)
+    for o, fids in sorted(cand.items()):
+        if not fids:
+            continue
+        g = parks[o]
+        shapely.prepare(g)
+        for f in fids:
+            line = rows[f][0]
+            blk, m0, m1 = meta[f]
+            for iid, lo, hi in owned_pieces(spans[blk], m0, m1):
+                if iid in out[o]:
+                    continue
+                piece = line if (lo, hi) == (m0, m1) else substring(_one_line(line, f), lo - m0, hi - m0)
+                if shapely.dwithin(piece, g, PARK_TOUCH_M):
+                    out[o].add(iid)
     return out

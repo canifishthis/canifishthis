@@ -13,9 +13,9 @@ const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
   access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 
-const LAUNCH: AccessPoint = { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7 };
-const CAMP: AccessPoint = { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6 };
-const OSM_DOCK: AccessPoint = { kind: "dock", lon: -125.58, lat: 50.09, name: null, source: "osm", camp_sites: null };
+const LAUNCH: AccessPoint = { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7, possibly_private: null };
+const CAMP: AccessPoint = { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6, possibly_private: null };
+const OSM_DOCK: AccessPoint = { kind: "dock", lon: -125.58, lat: 50.09, name: null, source: "osm", camp_sites: null, possibly_private: null };
 
 describe("the pinned lake map (M2)", () => {
   it("a charted lake keeps it; an uncharted lake has it only with access points; no positions in the release: as before", () => {

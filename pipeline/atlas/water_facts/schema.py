@@ -36,7 +36,7 @@ from pipeline.deliver.salmon import SPECIES as SALMON_SPECIES
 from pipeline.regs.parsing.catalogue_parts.species import BOOK_SPECIES
 
 #: the sidecar's format (its `meta.format`); a change of any table below is a new number
-SIDECAR_FORMAT = "water-facts-sidecar/2"           # 2: + access_points
+SIDECAR_FORMAT = "water-facts-sidecar/3"           # 2: + access_points; 3: + access_points.possibly_private (T1354)
 #: the sidecar's file name under `GENERATED.water_facts`
 SIDECAR_NAME = "water_facts.sqlite"
 #: the stage's coverage report beside it (every table's rows and items, every count a builder reports)
@@ -239,7 +239,8 @@ TABLES: Tuple[Table, ...] = (
         C("launch_type", "enum", enum="launch_type"),
         C("road", "enum", enum="road"),
         C("camp_sites", "uint", "count", doc="Rec Sites NUM_CAMP_SITES at the water"),
-        C("park_camping", "bool", doc="a BC Parks campground at the water"),
+        C("park_camping", "bool", doc="(T1354) a BC Parks park with active camping holds the water or comes within "
+          "50 m of it (the feed has no campground point: the park, not a campground, is near)"),
         C("dock", "bool", doc="a public dock (Rec Sites)"),
     ), ("rec_sites", "bc_parks", "provincial_parks", "lakes", "manmade_waterbodies", "wetlands", "streams"),
         "access",
@@ -274,11 +275,14 @@ TABLES: Tuple[Table, ...] = (
         C("name", "str", doc="the Rec Sites site's name or the OSM name tag"),
         C("source", "enum", enum="access_source", required=True),
         C("camp_sites", "uint", "count", doc="a Rec Sites campground's NUM_CAMP_SITES (camp only)"),
+        C("possibly_private", "bool", doc="(T1354, owner 2026-11-30) an OSM launch, marina or pier kept only because "
+          "a private parcel within 30 m was its one reason to drop: shown as possibly private, counted in no count"),
     ), ("rec_sites", "osm_access", "provincial_parks", "parcels_by_owner_type", "lakes", "manmade_waterbodies",
         "wetlands", "streams"), "access", order=("lon", "lat", "kind", "source", "name"),
         licence_by_source=(("rec", OGL), ("osm", ODBL)),
         doc="Where the public launches, docks, marinas and campgrounds are, for the Info map: the SAME matched, "
-            "public-only points `access` and `access_osm` count (a Rec Sites site with a launch, a dock and a "
+            "public points `access` and `access_osm` count, plus the OSM points flagged `possibly_private` that no "
+            "count counts (T1354) (a Rec Sites site with a launch, a dock and a "
             "campground is three points at its centre; an OSM slipway within 150 m of a Rec Sites launch and a pier "
             "within 100 m of a launch or marina are not points of their own). ROWS BY LICENCE: source rec is OGL-BC, "
             "source osm is ODbL (\"© OpenStreetMap contributors\"). BC Parks camping (`access.park_camping`) has no "

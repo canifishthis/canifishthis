@@ -86,8 +86,8 @@ describe("reading a water's sections inside its box (readSections)", () => {
 
 describe("the access marks (M2)", () => {
   const POINTS: AccessPoint[] = [
-    { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7 },
-    { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6 },
+    { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7, possibly_private: null },
+    { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6, possibly_private: null },
   ];
   it("their source is core's GeoJSON, clustered with core's sums; none draws nothing", () => {
     expect(accessData(POINTS).features).toHaveLength(2);

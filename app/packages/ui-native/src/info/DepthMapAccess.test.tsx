@@ -19,11 +19,11 @@ afterEach(cleanup);
 
 /** Brewster Lake (wbk:329069970): the Rec Sites points the looks drew (positions from the matched 0.10.0 sources). */
 const BREWSTER: AccessPoint[] = [
-  { kind: "camp", lon: -125.58904, lat: 50.07634, name: "Brewster Camp", source: "rec", camp_sites: 6 },
-  { kind: "launch", lon: -125.587, lat: 50.07979, name: "Apple Point", source: "rec", camp_sites: 7 },
-  { kind: "launch", lon: -125.57755, lat: 50.08813, name: "Brewster Lake", source: "rec", camp_sites: 19 },
-  { kind: "launch", lon: -125.59156, lat: 50.08027, name: "Camp 5", source: "rec", camp_sites: 5 },
-  { kind: "camp", lon: -125.5876, lat: 50.1146, name: "Brewster Point", source: "rec", camp_sites: 3 },
+  { kind: "camp", lon: -125.58904, lat: 50.07634, name: "Brewster Camp", source: "rec", camp_sites: 6, possibly_private: null },
+  { kind: "launch", lon: -125.587, lat: 50.07979, name: "Apple Point", source: "rec", camp_sites: 7, possibly_private: null },
+  { kind: "launch", lon: -125.57755, lat: 50.08813, name: "Brewster Lake", source: "rec", camp_sites: 19, possibly_private: null },
+  { kind: "launch", lon: -125.59156, lat: 50.08027, name: "Camp 5", source: "rec", camp_sites: 5, possibly_private: null },
+  { kind: "camp", lon: -125.5876, lat: 50.1146, name: "Brewster Point", source: "rec", camp_sites: 3, possibly_private: null },
 ];
 const mount = (access?: readonly AccessPoint[] | null) =>
   render(<DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -125.58, lat: 50.1, zoom: 12 }}
