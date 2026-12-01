@@ -175,7 +175,7 @@ export interface BannerVM {
     /** (T1052) what the line's Source links are about for a screen reader, where `text` is too long to name it ("Nelson
      *  Creek’s row"); absent: `text` */
     about?: string }[];  // .closechain li
-  readonly reopen: { text: string; day: Day } | null;  // "See the rules from then ›" → sets the day
+  readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
    *  for both and the Salmon row of the species list is not drawn. Absent: the banner speaks for game fish only. */

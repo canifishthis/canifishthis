@@ -131,7 +131,7 @@ describe("rawBanner / bannerOf", () => {
   it("a closed day: headline, run sentence, the chain deduped by words and level, the link", () => {
     const inp = inputs(), b = rawBanner(inp, settled(year()[170]!, [2, 3]))!;
     expect([b.kind, b.big, b.para, b.golink, b.reopen]).toEqual(["closed", "Closed · opens again Jul 6",
-      "No fishing for any game fish Jun 1–Jul 5. Together these closures cover it:", "Opens again Jul 6. See the rules from then ›", D(7, 6)]);
+      "No fishing for any game fish Jun 1–Jul 5. Together these closures cover it:", "Opens again Jul 6.", D(7, 6)]);
     expect(b.chain.map((c) => [c.text, c.scope, c.rule])).toEqual([
       ["Jun 1–15.", "This water", "e1::r1"], ["Jun 1–15.", "Region", "e8::r8"], ["Jun 16–30.", "This water", "e2::r2"],
       ["From streams, Jun 16–30.", "Named area", "e3::r3"], ["Closed unless opened by the park.", "Federal / parks", "e5::r5"]]);
@@ -183,10 +183,10 @@ describe("rawBanner / bannerOf", () => {
 
 describe("sayOnce: each sentence once, the strip's first", () => {
   const raw = (o: Partial<RawBanner>): RawBanner => ({ kind: "closed", big: null, para: null, golink: null, chain: [], reopen: null, merged: null, ...o });
-  it("the strip said 'Closed' and 'Opens Jul 1': the headline goes, the link keeps 'See the rules from then ›'", () => {
+  it("the strip said 'Closed' and 'Opens Jul 1': the headline goes, what is left of the link's words is only said, never a link", () => {
     const v = sayOnce(strip("Closed", "on Jun 15", "Opens Jul 1"),
-      raw({ big: "Closed · opens again Jul 1", golink: "Opens again Jul 1. See the rules from then ›", reopen: D(7, 1) }));
-    expect([v.big, v.reopen]).toEqual([[], { text: "See the rules from then ›", day: D(7, 1) }]);
+      raw({ big: "Closed · opens again Jul 1", golink: "Opens again Jul 1.", reopen: D(7, 1) }));
+    expect([v.big, v.reopen]).toEqual([[], { text: "", day: D(7, 1) }]);
   });
   it("a fresh phrase stays; a paragraph said before goes", () => {
     const v = sayOnce(strip("Closed"), raw({ big: "Closed · opens again Jul 1", para: "Opens again: Jul 1!" }));
