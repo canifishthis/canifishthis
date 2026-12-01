@@ -264,11 +264,11 @@ describe("<WaterMapView>", () => {
     mount("gnis:8634", 0);
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Whole river" }));
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.fit]).toEqual(["This part",
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit]).toEqual(["This part",
       { key: "gnis:8634:whole", bbox: withLabelRoom([-121.964762, 48.999855, -121.39612, 49.114995], true), refine: false,
         maxZoom: 12 }]);
     fireEvent.click(screen.getByRole("button", { name: "This part" }));
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.fit?.key]).toEqual(["⤢ Whole river", "gnis:8634:0"]);
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit?.key]).toEqual(["Whole river", "gnis:8634:0"]);
   }, 30_000);
 
   it("a mark tapped shows its words and the parts above and below; a tap on a part selects it; another water's is handed on", async () => {
@@ -427,7 +427,7 @@ describe("<WaterMapView>", () => {
     const calls = mount("wbk:-20", 0);
     await ready();
     expect(bar()).toBe(`${await lead("wbk:-20", "top")} | Downstream | Highest part (off)`);
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: "))]).toEqual(["⤢ Whole lake", []]);
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: "))]).toEqual(["Whole lake", []]);
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
     fireEvent.click(screen.getByRole("button", { name: "Show regulations for this part" }));
     expect([bar(), calls]).toEqual([`${await lead(KLWA_ITEM, 1)} | Downstream | Upstream`,
@@ -483,7 +483,7 @@ describe("<WaterMapView>", () => {
     render(<WaterMapView loader={loader} item={"gnis:8634" as ItemId} part={null} tapSid={null} palette={LIGHT} map={MAP} whole
                          onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}} onCross={() => {}} />);
     await ready();
-    expect([screen.getByTestId("water-map-whole").textContent, seen.props?.fit?.key]).toEqual(["This part", "gnis:8634:whole"]);
+    expect([screen.getByTestId("water-map-whole").getAttribute("aria-label"), seen.props?.fit?.key]).toEqual(["This part", "gnis:8634:whole"]);
   }, 30_000);
 
   /*

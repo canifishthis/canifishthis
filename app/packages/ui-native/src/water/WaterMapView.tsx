@@ -182,10 +182,12 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
           <Pressable onPress={() => { if (!kept) d.act({ type: "whole" }); }} accessibilityRole="button"
                      accessibilityLabel={dv.whole.aria} testID="water-map-whole" aria-disabled={kept}
                      onLayout={(e) => setWholeH(e.nativeEvent.layout.height)}
-                     style={{ position: "absolute", right: 10, bottom: WHOLE_FOOT, minHeight: 44, paddingHorizontal: 12,
-                              justifyContent: "center", backgroundColor: palette.card, borderWidth: 1.5,
-                              borderColor: palette.ink, ...palette.lift }}>
-            <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{dv.whole.label}</Text>
+                     // (T1349, owner 2026-11-30 "A") the zoom buttons' size and look (MapRail): one 44 px square with an icon,
+                     // so it hides no water label; its words are the accessible name
+                     style={{ position: "absolute", right: 10, bottom: WHOLE_FOOT, width: 44, height: 44, alignItems: "center",
+                              justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
+                              borderRadius: palette.r.box, ...palette.lift }}>
+            <Icon name="whole" colour={palette.ink} size={22} />
           </Pressable>
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}

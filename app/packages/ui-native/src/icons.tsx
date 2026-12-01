@@ -34,7 +34,9 @@ export type IconName =
   // (T1317) the water's clarity, one drop per step of the rating (lit: `fill`ed)
   | "droplet"
   // (T1334) the Spots list's folder rows and its New folder
-  | "folder" | "plus";
+  | "folder" | "plus"
+  // (T1349) the water map's whole-water button, a zoom-button look: Lucide's maximize-2
+  | "whole";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -68,6 +70,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   droplet: "droplet",
   folder: "folder",
   plus: "plus",
+  whole: "maximize-2",
 };
 
 /** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
@@ -214,6 +217,7 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   // (T1334) Lucide's folder and plus
   folder: [{ path: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }],
   plus: [{ path: "M5 12h14" }, { path: "M12 5v14" }],
+  whole: [{ path: "M15 3h6v6" }, { path: "m21 3-7 7" }, { path: "m3 21 7-7" }, { path: "M9 21H3v-6" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */
