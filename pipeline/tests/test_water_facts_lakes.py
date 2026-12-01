@@ -45,6 +45,7 @@ def test_undated_survey_counts_only_alone():
     (dict(MAXIMUM_DEPTH=520.1), "max_depth", "max_depth > 520 m"),
     (dict(MAXIMUM_DEPTH=10.0, MEAN_DEPTH=9999.0), "mean_depth", "mean_depth >= 9999"),
     (dict(MAXIMUM_DEPTH=10.0, MEAN_DEPTH=12.0), "mean_depth", "mean_depth > the survey's max"),
+    (dict(MEAN_DEPTH=580.0), "mean_depth", "mean_depth > 520 m"),      # T1340: Kinbasket 1980, no max beside it
     (dict(SECCHI_DEPTH=999.9), "secchi", "secchi >= 99.9"),
     (dict(SECCHI_DEPTH=99.9), "secchi", "secchi >= 99.9"),
     (dict(SECCHI_DEPTH=45.0), "secchi", "secchi > 40 m"),
@@ -115,6 +116,36 @@ def test_match_classes():
 def test_names_compare_folded_and_in_any_order():
     assert L.same_name("MT. ROBSON LK", ["Mount Robson Lake"])
     assert L.same_name("LAKE ELK", ["Elk Lake"]) and not L.same_name("ELK LAKES", ["Elk Lake"])
+    assert L.same_name("HAUTETE LAKE", ["Hautête Lake"]) and L.same_name("TSILHQOX BINY", ["Tŝilhqox Biny"])
+
+
+# ---- T1340: a survey of another size measured another water --------------------------------------------------------
+@pytest.mark.parametrize("area, perim, lake_ha, shore_m, off", [
+    (321.8, 23700.0, 2.5, 658.0, True),         # Frog Lakes: a 2.5 ha pond given a 322 ha survey
+    (1794.0, None, 42047.0, 702400.0, True),    # Kinbasket: the 1963 lake under the reservoir; no perimeter
+    (321.8, 1000.0, 2.5, 658.0, False),         # the area is off but the perimeter agrees: kept
+    (90.0, 4000.0, 100.0, 4500.0, False),       # the same lake
+    (30.0, 4000.0, 100.0, 4500.0, False),       # within 3x
+    (30.0, 1500.0, 100.0, 4500.0, True),        # a third of the area and of the shore: smaller lake
+    (None, 4000.0, 100.0, 4500.0, False),       # no area: never judged
+    (50.0, None, None, 4500.0, False),          # a lake with no FWA area: never judged
+    (99999.99, None, 5.0, 900.0, False),        # Jacobs Lake: the layer's placeholder area is no area
+])
+def test_a_survey_of_another_size_is_not_used(area, perim, lake_ha, shore_m, off):
+    s = dict(LAKE_SURVEY_ID=1, SURFACE_AREA=area, LAKE_PERIMETER=perim)
+    assert L.size_disagrees(s, lake_ha, shore_m) is off
+
+
+def test_the_wrong_size_surveys_go_before_the_latest_is_picked():
+    """An older survey of the right size supplies the values; a lake left with none is left out; counted."""
+    cls = Counter()
+    sv = {"wbk:1": [_sv(1, "1964-05-26", SURFACE_AREA=12.95, MAXIMUM_DEPTH=13.1),     # another, smaller lake
+                    _sv(2, "1960-06-14", SURFACE_AREA=402.7, MAXIMUM_DEPTH=58.8)],
+          "wbk:2": [_sv(3, "1991-07-12", SURFACE_AREA=321.8, LAKE_PERIMETER=23700.0, MAXIMUM_DEPTH=45.5)]}
+    kept = L.keep_right_sized(sv, {"wbk:1": 276.8, "wbk:2": 2.5}, {"wbk:1": 11716.0, "wbk:2": 658.0}, cls)
+    assert {k: [s["LAKE_SURVEY_ID"] for s in v] for k, v in kept.items()} == {"wbk:1": [2]}
+    assert cls["size_disagrees"] == 2
+    assert L.pick_latest(kept["wbk:1"], Counter())["max_depth"] == (58.8, 1960)
 
 
 # ---- the outlet elevation ----------------------------------------------------------------------------------------
