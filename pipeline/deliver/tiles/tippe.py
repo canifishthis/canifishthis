@@ -381,6 +381,12 @@ def alone_parts(src: Path, dst_dir: Path, lo: int, top: int, cuts: tuple[int, ..
     return out
 
 
+def zoom_pass_flags(z: int, tol: float, verbose: bool = False) -> list[str]:
+    """The flags of one per-zoom pass below the top (`build`'s groups: water, still, depth, other) at tolerance `tol`:
+    what `build` runs, and what the tests run on a fixture (`test_depth_tiles_z8.py`)."""
+    return _common(z, z, tol, verbose, full_detail=LOW_DETAIL, simplification=tol)
+
+
 def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = 13,
           name: str = "atlas", verbose: bool = False) -> Path:
     check()
@@ -436,8 +442,7 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = 13,
                 # `--simplification-at-maximum-zoom` = the same tolerance, NOT 1: this pass's maximum is an
                 # ordinary zoom of the finished archive and is simplified like one, on the same grid. See the docstring.
                 _run(["tippecanoe", "-o", str(mb), "--force", f"--name={name}",
-                      f"--attribution={attribution}",
-                      *_common(z, z, tol, verbose, full_detail=LOW_DETAIL, simplification=tol),
+                      f"--attribution={attribution}", *zoom_pass_flags(z, tol, verbose),
                       *[str(f) for f in gfiles]])
                 passes.append(mb)
             print(f"     z{z}: {kept:,} features drawn")
