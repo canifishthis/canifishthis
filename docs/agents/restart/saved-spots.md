@@ -15,18 +15,17 @@ and pictures (`T1317-shots/`, `T1315-shots/`, `T1334-shots/`, `T976-shots/`). No
      `rail.addVisit(id)` (step 3 for that spot, back returns to the spot page).
   3. `feat/T1317-spot-pages` (wt-spots-pages): SpotPage + VisitPage (a back layer in SpotHost), core `visitTable`
      fed by `visitReadings`, the LegendRamp summary, ⋯ Move / Share / Report (spot id only) / Delete; it already
-     MERGES 1 and 2 and holds the join-up (Shell wiring, SpotCapture / SpotScreen / useAddVisit deleted).
+     MERGES 1 and 2 and holds the join-up (Shell wiring, SpotCapture / SpotScreen / useAddVisit deleted) and
+     "Skip: spot only" (a spot may have no visit; `Spot.gauge` keeps its water for later visits; Opus-reviewed).
+     Never ship main between #480 and this branch: main's reader sets aside a spots file holding `visits: []`.
 - Each needs `scripts/before_pr.sh --title …` PASS (heavy: queue behind other chats' gates, never 3 heavy jobs),
   then PR + auto-merge. Branch 3's PR shows 1 and 2's commits until they land; merge `origin/main` in after each.
 
 ## Left (order)
 1. The three PRs above.
-2. "Skip: spot only": the store refuses a spot with no visit (`model.ts`, `put`/`patch`); the owner picked a design
-   with the button, so make a visit-less spot valid (Opus + review: reader, list card, pins, likeness, spot page
-   "Visits · 0"), then add the button to step 3.
-3. Folders on the Spots list (T1334, picture `T1334-shots/list-A.png`): folder rows on top, a folder page with ⋯
+2. Folders on the Spots list (T1334, picture `T1334-shots/list-A.png`): folder rows on top, a folder page with ⋯
    Rename / Move spots in / Delete (its spots go to "Not in a folder").
-4. Step 5: one APK, the T603 test bed (its scenarios still walk the old 4-step capture: rewrite them), every phone
+3. Step 5: one APK, the T603 test bed (its scenarios still walk the old 4-step capture: rewrite them), every phone
    check (Android + iPhone, light/dark, largest text; location refused / While Using / offline; coordinates in both
    formats; 1, 3, 20 visits; folders after a restart and a backup restore; T674, T310, T836, T970, T976, T723).
    The upgrade: Play's universal APK of 0.10.0 (versionCode 46) comes from the androidpublisher `generatedApks`
