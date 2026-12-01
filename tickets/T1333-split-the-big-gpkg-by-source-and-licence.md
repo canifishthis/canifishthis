@@ -31,6 +31,9 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
 4. Pins: upload each file, pin it; `scripts/bootstrap.sh` fetches them all; a fresh clone builds (T1172's proof).
 5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`), the four dead layers' code paths
    (`AREA_LAYERS` `osm_admin_boundaries`, the dead DATASETS entries) and the old file; the orphan-file guard goes in.
+   The guard also ties `pins.json` to the files (no test does today: the pins review's five pin mutations survived):
+   every FILE dataset is in git or pinned, each pin's `layer_dates` equals its sidecar and its url is its sha's
+   (`bc.pmtiles` and `hydat.sqlite3` break the last two today), no hashing.
 6. The clean fresh state: refetch every source from upstream (new days in each source.json, new pins). This is a data
    change, not a refactor: a side build, the binding diff against live (AGENTS 63) and the release's `--accept-diff`
    list go to the owner before it ships.
