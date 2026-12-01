@@ -6,7 +6,7 @@
  * (T1284: the delta colouring of the streams; its key is on the map while it is on, `ChangeKey`), are the one control for the day. The
  * ring's note ("Gauge reports level only") is a legend item in the row's key line (T1283).
  */
-import { CONDITIONS_PICKER, OTHER_QUANTITY_WORDS } from "@app/core";
+import { CONDITIONS_PICKER, LEVEL_RING_KEY } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { useMemo } from "react";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
@@ -29,14 +29,14 @@ export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapC
   // Flow / Level on a map whose data pair is not proven: the map draws no colour and its banner says why; nothing to key
   if (!temperature && forecastRow === null) return null;
   /*
-   * (T636, T681; T1283) THE RING, NAMED ONCE: a gauge reporting only the other quantity today is a grey dot with a ring on the map (no
+   * (T636, T681; T1283) THE RING, NAMED ONCE: a gauge that reports level has a ring on its dot, in Flow and in Level (T1313; no
    * words beside it); the foot's key line says what the ring means, for the quantity shown, only while the gauge dots are drawn and
    * never under Temperature. It was a card on the map's bottom-left corner: the map cannot keep its labels out from under a card
    * (owner 2026-11-28: "Fix before the cut"), so it is a legend item now and only the scale bar stands in that corner.
    */
   const ring = gaugeOnlyColours(theme);
   const gaugeNote = !temperature && layers.effective.layers.gauges === true
-    ? { label: OTHER_QUANTITY_WORDS[flowParam === "level" ? "discharge" : "level"].key, fill: ring.fill, ring: ring.ring } : null;
+    ? { label: LEVEL_RING_KEY, fill: ring.fill, ring: ring.ring } : null;
   return (
     <LegendStrip palette={palette} full card={card}>
       {/* NO QUANTITY SWITCH HERE (owner 2026-10-22): the picker is the floating line above (T1189) */}

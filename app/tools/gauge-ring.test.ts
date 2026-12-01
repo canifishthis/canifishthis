@@ -27,7 +27,7 @@ const FLOOR = { light: { ramp: 18.5, fill: 76 }, dark: { ramp: 14.5, fill: 58 },
 
 type Layer = { id: string; filter?: unknown; paint?: Record<string, unknown> };
 const layer = (style: unknown, id: string) => (style as { layers: Layer[] }).layers.find((l) => l.id === id)!;
-const MUTED = ["==", ["get", "muted"], true];
+const LEVEL = ["==", ["get", "level"], true];   // (T1313) the ring follows "this gauge reports level"
 
 function ringFailures(th: (typeof THEMES)[number], t: Record<string, unknown>): string[] {
   const ring = t["color.gauge.only"] as string, out: string[] = [];
@@ -47,8 +47,8 @@ describe("a gauge reporting only the other quantity: a ringed grey dot, no words
                            nativeStyle({ at: AT as never, theme: th, view: "conditions", modes: { gauges: "standing" },
                                          basemap: "satellite", gauges: AT.gauges }, maplibreDialect).style]) {
         const dot = layer(style, "gauge-dot").paint!;
-        expect(dot["circle-stroke-color"]).toEqual(["case", MUTED, t["color.gauge.only"], expect.any(String)]);
-        expect(dot["circle-stroke-width"]).toEqual(["case", MUTED, GAUGE_ONLY_RING_PX, 2]);
+        expect(dot["circle-stroke-color"]).toEqual(["case", LEVEL, t["color.gauge.only"], expect.any(String)]);
+        expect(dot["circle-stroke-width"]).toEqual(["case", LEVEL, GAUGE_ONLY_RING_PX, 2]);
         expect(JSON.stringify(layer(style, "gauge-label").filter)).toContain('["has","label"]');
       }
     });
