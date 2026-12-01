@@ -125,8 +125,15 @@ def test_every_plain_file_is_one_entry():
     (the file's own `_licence` record is its sidecar's)."""
     plain = {f for f in Source.model_fields if _folder(getattr(SOURCE, f)) in FOLDER_LICENCE
              and not str(getattr(SOURCE, f)).endswith(".gpkg")}
-    assert plain == {"parks_api", "access_points", "fishways", "thermalscapes"}
-    for f in plain:
+    # (T1333) the depth vector zips: a folder of the layout its own fetcher writes (`pipeline.bathymetry.fetch_vectors`,
+    # not `fetch_data.py`), one registry dataset in its folder's licence, its committed sha256 list beside it
+    vectors = {"bathymetry_vectors", "bathymetry_vectors_sha256"}
+    assert plain == {"parks_api", "access_points", "fishways", "thermalscapes"} | vectors
+    d = sources.dataset_at(str(SOURCE.bathymetry_vectors.relative_to(SOURCE._dir())))
+    assert (d.key, d.licence) == ("bathymetry_vectors", FOLDER_LICENCE[_folder(SOURCE.bathymetry_vectors)])
+    assert sources.record(d.key)["publisher"] == FOLDER_PUBLISHER[_folder(SOURCE.bathymetry_vectors)]
+    assert SOURCE.bathymetry_vectors_sha256.parent == SOURCE.bathymetry_vectors.parent
+    for f in plain - vectors:
         (key, cfg), = [(k, c) for k, c in F.datasets().items() if Path(c["dest"]) == getattr(SOURCE, f)]
         assert _licence_key(cfg["licence"]) == FOLDER_LICENCE[_folder(getattr(SOURCE, f))], key
         assert cfg["licence"]["publisher"] == FOLDER_PUBLISHER[_folder(getattr(SOURCE, f))], key

@@ -791,12 +791,12 @@ class Source(BaseModel):
     #: `data/fetch_data.py`'s download and unzip directory (the FWA zips and their .gdb). Scratch: safe to delete.
     fetch_temp: Annotated[Path, At("temp_bc_data")]
     #: (T1267) The Province's 2001 vector depth files, one zip per sheet (`python -m pipeline.bathymetry.fetch_vectors`),
-    #: git-ignored like `bathymetry_pdfs/`. Read ONLY through `pipeline.bathymetry.vectors.zip_path`, which checks each
+    #: git-ignored, each zip pinned (T1333). Read ONLY through `pipeline.bathymetry.vectors.zip_path`, which checks each
     #: zip against `bathymetry_vectors_sha256` and raises naming the file and the fetch command.
-    bathymetry_vectors: Annotated[Path, At("bathymetry_vectors")]
+    bathymetry_vectors: Annotated[Path, At("bc/bathymetry_vectors")]
     #: (T1267) The committed sha256 of every vector zip a placing may read (`bathy-vector-hashes/1`): a build proves its
-    #: input against it.
-    bathymetry_vectors_sha256: Annotated[Path, At("bathymetry_vectors.sha256.json")]
+    #: input against it. (T1333) Beside its folder, as the folder's `<stem>.source.json` is.
+    bathymetry_vectors_sha256: Annotated[Path, At("bc/bathymetry_vectors.sha256.json")]
 
     # (T1333) ONE FILE PER UPSTREAM DATASET, in a folder per publisher and licence: `fwa/` the Freshwater Atlas and
     # `bc/` the Province's other layers (both OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC),

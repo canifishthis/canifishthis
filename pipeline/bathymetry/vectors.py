@@ -59,7 +59,8 @@ def _checked(folder: str, list_path: str, name: str) -> str:
     hashes = read_hashes(Path(list_path))
     d = Path(folder)
     if not d.is_dir():
-        raise VectorSourceError(f"{d}: the vector depth zips are not on this machine; fetch them: {FETCH}")
+        raise VectorSourceError(f"{d}: the vector depth zips are not on this machine; fetch the pinned copy: "
+                               f"python -m pipeline.tools.source_pins fetch (or from the Province: {FETCH})")
     if name not in hashes:
         raise VectorSourceError(f"{name}: not in {list_path}; a zip outside the committed list is never read")
     p = d / name

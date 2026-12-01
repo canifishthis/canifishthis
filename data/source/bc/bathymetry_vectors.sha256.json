@@ -1,5 +1,5 @@
 {
- "_about": "The sha256 of every 2001 vector depth zip (FIDQ downloadBathymetricMap.do) a placing may read (T1267). Committed; the zips themselves are git-ignored under data/source/bathymetry_vectors/ (`python -m pipeline.bathymetry.fetch_vectors`). Read by pipeline.bathymetry.vectors.zip_path, which raises on a missing folder, a missing zip or a different hash. 510 zips for 512 sheets: 00153501 and 00153701 each hold a second line coverage that repeats the first (`duplicate_coverage`). Regenerate only for a deliberate new fetch: `python -m pipeline.bathymetry.fetch_vectors --write-hashes`.",
+ "_about": "The sha256 of every 2001 vector depth zip (FIDQ downloadBathymetricMap.do) a placing may read (T1267). Committed; the zips themselves are git-ignored under data/source/bc/bathymetry_vectors/, each pinned in data/source/pins.json (`python -m pipeline.tools.source_pins fetch`; from the Province: `python -m pipeline.bathymetry.fetch_vectors`). Read by pipeline.bathymetry.vectors.zip_path, which raises on a missing folder, a missing zip or a different hash. 510 zips for 512 sheets: 00153501 and 00153701 each hold a second line coverage that repeats the first (`duplicate_coverage`). Regenerate only for a deliberate new fetch: `python -m pipeline.bathymetry.fetch_vectors --write-hashes`.",
  "schema": "bathy-vector-hashes/1",
  "zips": {
   "00005801.zip": {
