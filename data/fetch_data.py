@@ -1967,6 +1967,12 @@ def datasets() -> dict:
         "bathymetry_sheet_footprints": {"type": "WFS", "source": "WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW",
                                         "dest": SOURCE.bathymetry_sheet_footprints,
                                         "layer": "bathymetry_sheet_footprints"},
+        # (T218, in T1296) The Province's DIGITISED lake depth layer, WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP ("Bathymetric
+        # Maps of Surveyed Lakes"; catalogue 493fb840-1909-489e-91c8-1c9ce9ccee9c): nested depth slices, one polygon per
+        # depth per lake (137 slices, 28 waterbodies, 2026-11-30). pipeline.bathymetry.digitised reads it and
+        # placed_contours bands its slices on the lakes no vector chart covers.
+        "lake_depth_slices": {"type": "WFS", "source": "WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP",
+                              "dest": SOURCE.lake_depth_slices, "layer": "lake_depth_slices"},
         # Protomaps basemap tiles (OSM-derived). Not produced by the pipeline — downloaded from our R2 data domain so
         # local dev / deploy can serve the map background at /bc.pmtiles.
         "basemap": {"type": "R2_FILE", "url": "https://data.canifishthis.ca/bc.pmtiles", "dest": SOURCE / "bc.pmtiles"},

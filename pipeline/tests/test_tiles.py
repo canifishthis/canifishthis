@@ -326,7 +326,7 @@ TILE_INVENTORY = {
     "stream": ("section_id", "name", "ord", "sc", "pz"), "stream_name": ("name", "ord"), "lake": ("section_id", "name", "water", "area_m2", "lz"),
     "lake_name": ("name", "area_m2"), "under_lake": (),
     "wetland": ("section_id", "name", "water", "lz"), "not_fishing_water": ("kind",), "depth_contour": ("item", "depth_m", "index", "banded"),
-    "depth_band": ("colour_m",),
+    "depth_band": ("colour_m", "fine"),   # (T1296) `fine`: a shallow lake's bands step every 0.5 m (`depth_fine`)
     "park": ("area_id", "name", "kind"), "eco_reserve": ("area_id", "name"), "sign_zone": ("area_id", "name", "cuts"),
     "wma": ("area_id", "name"), "indigenous_land": ("area_id", "name", "name_indigenous", "group"),
     "no_access": ("area_id", "name", "kind"), "watershed": (), "parcel": (),
@@ -530,18 +530,22 @@ def test_the_tiles_stage_key_is_geometry_only(tmp_path, monkeypatch):
     vec = tmp_path / "bathymetry_vectors.sha256.json"
     vec.write_text("{}")
     monkeypatch.setattr(B, "depth_vectors_source", lambda: vec)
+    digitised = tmp_path / "digitised.gpkg"                 # (T218) the digitised lake depth layer's own file
+    monkeypatch.setattr(B, "depth_digitised_source", lambda: digitised)
     # (T1171) the tool versions and the manifest are the test's own (test_build_key_holes.py pins the tools part)
     monkeypatch.setattr(B, "tool_versions", lambda: {"tippecanoe": "tippecanoe v0 (fake)"})
     monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")
     # (T173, T1333) a source file not fetched: the stage runs and its reader names the fetch
     assert B.tiles_key(build)["source:fiss_obstacles"] is None
+    assert B.tiles_key(build)["depth_digitised"] is None    # (T218) likewise: the placed lines name its fetch
     obstacles.write_bytes(b"x")
+    digitised.write_bytes(b"x")
     before = B.tiles_key(build)
     # (T1229) `area_files`: every file an areas def names by `file` (the sign zones), by content
     # (T1268) the frozen depth placings (curated, by content) and the vector zips' hash list
     # (T1333) a `source:<Source field>` part per fetched source file (`tiles_sources`), never the one-file gpkg
     assert set(before) == {"handles", *real, "areas", "area_files", "code", "tools", "tidal_record", "depth_placings",
-                           "depth_vectors"}
+                           "depth_vectors", "depth_digitised"}
     for k, f in files.items():                               # and each one moves it (a dropped file would not)
         f.write_bytes(b"changed")
         assert B.tiles_key(build) != before, k

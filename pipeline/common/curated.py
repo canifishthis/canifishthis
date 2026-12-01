@@ -824,6 +824,10 @@ class Source(BaseModel):
     #: The bathymetric survey map sheets' footprints (BATH_SURVEY_MAP_SHEETS_SVW; Access Only on its record, OGL-BC as
     #: `national_parks`). Not `bc_bathymetry_sheets.json`, the sheets' catalogue.
     bathymetry_sheet_footprints: Annotated[Path, At("bc/bathymetry_sheet_footprints.gpkg")]
+    #: (T218, in T1296) The Province's DIGITISED lake depth layer (BATH_LAKE_BATHYMETRIC_SP, "Bathymetric Maps of
+    #: Surveyed Lakes"): nested depth slices, one polygon per depth per lake. Read ONLY through
+    #: `pipeline.bathymetry.digitised`, which bands them on the lakes no vector chart covers.
+    lake_depth_slices: Annotated[Path, At("bc/lake_depth_slices.gpkg")]
     #: DFO's Pacific Fishery Management Areas as GeoBC publishes them (DFO_PFMA_STAT_AREA_BDRY_SP; Access Only on its
     #: record, OGL-BC as `national_parks`). MANAGEMENT_AREA 0 is land and filler.
     fishery_management_areas: Annotated[Path, At("bc/fishery_management_areas.gpkg")]
@@ -881,7 +885,7 @@ SOURCE_LAYERS = {
     "river_polygons": "fwa_coast",
     "assessment_watersheds": "fwa_coast",
     **{layer: layer for layer in ("provincial_parks", "national_parks", "historic_sites", "wildlife_management_areas",
-                                  "wildlife_management_units", "bathymetry_sheet_footprints",
+                                  "wildlife_management_units", "bathymetry_sheet_footprints", "lake_depth_slices",
                                   "fishery_management_areas", "fiss_obstacles", "dams", "pscis_crossings",
                                   "fish_observations", "lake_surveys", "rec_sites", "fwa_obstructions",
                                   "aboriginal_lands", "restricted_access_areas", "waterfalls", "parcels_by_owner_type",

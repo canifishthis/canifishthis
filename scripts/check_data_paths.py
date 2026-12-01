@@ -56,6 +56,7 @@ NAMED = {"bc_fisheries_data.gpkg": "SOURCE.fwa_gpkg", "fwa_coast.gpkg": "SOURCE.
          "wildlife_management_areas.gpkg": "SOURCE.wildlife_management_areas",
          "wildlife_management_units.gpkg": "SOURCE.wildlife_management_units",
          "bathymetry_sheet_footprints.gpkg": "SOURCE.bathymetry_sheet_footprints",
+         "lake_depth_slices.gpkg": "SOURCE.lake_depth_slices",
          "fishery_management_areas.gpkg": "SOURCE.fishery_management_areas",
          "fiss_obstacles.gpkg": "SOURCE.fiss_obstacles", "dams.gpkg": "SOURCE.dams",
          "pscis_crossings.gpkg": "SOURCE.pscis_crossings", "aboriginal_lands.gpkg": "SOURCE.aboriginal_lands",

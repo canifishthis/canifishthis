@@ -49,7 +49,9 @@ RENAMES = {
 
 #: (T1332) layers fetched straight into their own file by `data/fetch_data.py`: never a layer of an old file, so
 #: nothing to copy. With RENAMES' targets they make up `SOURCE_LAYERS`, so a forgotten rename still fails the test.
-FETCHED_INTO_THE_LAYOUT = frozenset({"fish_observations", "fwa_obstructions", "lake_surveys", "rec_sites"})
+#: (T218, in T1296) `lake_depth_slices` likewise: never a layer of the one-file gpkg.
+FETCHED_INTO_THE_LAYOUT = frozenset({"fish_observations", "fwa_obstructions", "lake_surveys", "rec_sites",
+                                     "lake_depth_slices"})
 
 
 def _old(field: str) -> Path:

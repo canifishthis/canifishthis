@@ -61,6 +61,8 @@ def keys_in(tmp_path: Path, monkeypatch):
         monkeypatch.setattr(B, "tiles_sources", lambda: {k: src / FILES[k] for k in ("source:fiss_obstacles",
                                                                                       "source:fwa")})
         monkeypatch.setattr(B, "depth_vectors_source", lambda: src / FILES["depth_vectors"])
+        # (T218) the digitised lake depth layer: not fetched in these checkouts (its key part None)
+        monkeypatch.setattr(B, "depth_digitised_source", lambda: src / "lake_depth_slices.gpkg")
         build = root / "atlas"
         return {"clim": B.clim_key(), "tiles": B.tiles_key(build), "deliver": B.deliver_sources()}
     return at

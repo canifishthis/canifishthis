@@ -280,3 +280,200 @@ def test_a_withdrawn_row_comes_back_only_by_a_later_placing(tmp_path):
     old["withdrawn"]["mark"]["saved_at"] = "2026-11-28T00:00:00Z"            # his wrong mark came BEFORE the placing
     frozen, rep = _freeze(env, ex, frozen=frozen)
     assert rep["re_accepted"] == [PLAIN]
+
+
+# ---------------------------------------------------------------------------------------------- T1296 C: the no-fold warp
+
+def _extent(env, c):
+    V = P.coverage_vertices(env.zip_of(c["source"]["zip"])[0], c["source"]["lines_e00"][0])
+    return [float(V[:, 0].min()), float(V[:, 1].min()), float(V[:, 0].max()), float(V[:, 1].max())]
+
+
+def _spline_chart(ex, env, amp=8.0, extent=None):
+    """PLAIN bent by a gentle rubber sheet (a 6 x 6 lattice of control points over its coverage), its check points
+    recomputed through the warp then the affine, as the page computes them."""
+    c = ex["charts"][PLAIN]
+    ext = _extent(env, c)
+    gx, gy = np.meshgrid(np.linspace(ext[0], ext[2], 6), np.linspace(ext[1], ext[3], 6))
+    X = np.column_stack([gx.ravel(), gy.ravel()])
+    Y = X + amp * np.column_stack([np.sin(X[:, 1] / 150.0), np.cos(X[:, 0] / 170.0)])
+    w = P.tps_warp(X, Y, extent or ext)
+    c["warp"] = w
+    _recheck(c)
+    return c
+
+
+def _recheck(c):
+    got = P.apply_placement([p["native"] for p in c["check"]], {"affine": c["affine"], "warp": c["warp"]})
+    for p, g in zip(c["check"], got):
+        p["albers"] = [float(g[0]), float(g[1])]
+
+
+def test_a_no_fold_rubber_sheet_is_accepted_and_applied_before_the_affine(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    c = _spline_chart(ex, env)
+    assert c["warp"]["kind"] == P.TPS_KIND and P.warp_problems(c["warp"]) == []
+    flat = P.apply_placement([p["native"] for p in c["check"]], {"affine": c["affine"], "warp": None})
+    assert max(np.hypot(*(flat - np.array([p["albers"] for p in c["check"]])).T)) > 1      # the bend is real
+    frozen, rep = _freeze(env, ex)
+    assert PLAIN in rep["added"] and rep["held_out"] == {}
+    row = next(r for r in frozen["placings"] if r["sheet"] == PLAIN)
+    assert row["placement"]["warp"] == c["warp"]
+    assert np.allclose(P.place_row([p["native"] for p in c["check"]], row), [p["albers"] for p in c["check"]],
+                       atol=P.CHECK_TOLERANCE_M)
+
+
+def test_a_folded_rubber_sheet_is_held_by_name_and_check_reports_it(tmp_path, monkeypatch):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    c = _spline_chart(ex, env)
+    w = c["warp"]
+    w["weights"] = [[-40 * a, -40 * b] for a, b in w["weights"]]          # the same spline, 40x and turned inside out
+    _recheck(c)                                                           # its arithmetic consistent: only the fold
+    probs = P.warp_problems(w)
+    assert probs and "folds (det J <= 0)" in probs[0]
+    _frozen, rep = _freeze(env, ex)
+    held = rep["held_out"]["warp_not_applicable"]
+    assert [h["sheet"] for h in held] == [PLAIN] and "folds" in held[0]["problems"][0]
+    assert PLAIN not in rep["added"] and len(rep["added"]) == 3
+    with pytest.raises(ValueError, match="folds"):
+        P.tps_warp([[0, 0], [100, 0], [0, 100], [100, 100], [50, 50]],
+                   [[0, 0], [100, 0], [0, 100], [100, 100], [250, 250]], [0, 0, 100, 100])
+    # a frozen row whose spline folds is reported by --check (the lattice is re-proved there)
+    good = _spline_chart(_export(), env)
+    frozen, _ = _freeze(env, {**_export(), "charts": {PLAIN: good}, "accepted": 1})
+    from pipeline.bathymetry import vectors
+    monkeypatch.setattr(vectors, "zip_sha256", lambda n: env.zip_of(n)[1])
+    assert P.check(frozen) == []
+    frozen["placings"][0]["placement"]["warp"] = w
+    assert any("folds" in b for b in P.check(frozen))
+
+
+def test_a_rubber_sheet_whose_extent_leaves_out_a_vertex_is_held(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    ext = _extent(env, ex["charts"][PLAIN])
+    _spline_chart(ex, env, extent=[ext[0] + 50, ext[1], ext[2], ext[3]])
+    _frozen, rep = _freeze(env, ex)
+    held = rep["held_out"]["warp_not_applicable"]
+    assert [h["sheet"] for h in held] == [PLAIN] and "leaves out" in held[0]["problems"][0]
+
+
+@pytest.mark.parametrize("change, words", [
+    (lambda w: w.update(kind="rubber"), "kind 'rubber'"),
+    (lambda w: w.update(terms="some other order"), "terms"),
+    (lambda w: w.update(kernel="r^2"), "kernel"),
+    (lambda w: w.update(extra=1), "unknown field extra"),
+    (lambda w: w.pop("extent"), "lacks extent"),
+    (lambda w: w.update(weights=w["weights"][:-1]), "weights"),
+    (lambda w: w.update(control=w["control"][:2], weights=w["weights"][:2]), "control"),
+    (lambda w: w.update(extent=[5, 5, 1, 1]), "extent"),
+])
+def test_a_rubber_sheet_it_cannot_apply_exactly_is_refused_by_name(tmp_path, change, words):
+    ex = _export()
+    c = _spline_chart(ex, _Env(tmp_path, ex))
+    change(c["warp"])
+    probs = P.warp_problems(c["warp"])
+    assert probs and any(words in p for p in probs), probs
+
+
+def test_the_solver_gives_back_a_smoothed_spline_exactly_from_its_own_nodes():
+    """The spec's promise to the page: a thin-plate spline fitted WITH smoothing is the unique interpolant of its own
+    node values, so `tps_warp` on (nodes, its values there) reproduces it everywhere, not only at the nodes."""
+    rng = np.random.default_rng(1296)
+    X = rng.uniform(0, 1000, (40, 2))
+    ext = [0.0, 0.0, 1000.0, 1000.0]
+    w0 = P.tps_warp(X, X, ext)                                       # the identity, to borrow its frame
+    Q = np.asarray(w0["control"])
+    Pm = np.column_stack([np.ones(len(Q)), Q])
+    W = rng.normal(0, 2e-3, (len(Q), 2))
+    W -= Pm @ np.linalg.lstsq(Pm, W, rcond=None)[0]                  # a spline's side conditions: P^T W = 0
+    w0.update(weights=W.tolist(), linear=[[0.001, -0.002], [0.01, 0.0], [0.0, -0.01]])
+    assert P.warp_problems(w0) == []
+    back = P.tps_warp(X, P.apply_warp(X, w0), ext)
+    grid = np.column_stack([a.ravel() for a in np.meshgrid(np.linspace(0, 1000, 30), np.linspace(0, 1000, 30))])
+    assert np.abs(P.apply_warp(grid, back) - P.apply_warp(grid, w0)).max() < 1e-6
+
+
+def test_a_follow_up_export_lies_over_the_frozen_file_and_names_each_chart_it_overrode(tmp_path):
+    """T1296: lane R's follow-up export carries only its own charts. A row it does not carry stays as frozen; each
+    carried chart that already shipped is listed by id with the placing it lay over and whether it moved it."""
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    frozen = P.empty_file()
+    same = _old_row(PLAIN, ex, env)
+    moved = _old_row(OG, ex, env, dx=ex["charts"][OG]["affine"][4] + 40.0)
+    other = dict(_old_row(PLAIN, ex, env), sheet="00000009", lakes=[{"wbk": "wbk:9", "item": "wbk:9"}])
+    frozen["placings"] = [copy.deepcopy(same), copy.deepcopy(moved), other]
+    ex["verified"] = {"scope": "follow-up: only these charts"}
+    frozen, rep = _freeze(env, ex, frozen=frozen)
+    assert rep["scope"] == "follow-up: only these charts"
+    assert [(o["sheet"], o["outcome"]) for o in rep["overrides"]] == [(PLAIN, "kept"), (OG, "replaced")]
+    assert rep["overrides"][1]["over"].startswith("marks freeze") and rep["overrides"][1]["by"] == ex["asof"]
+    assert next(r for r in frozen["placings"] if r["sheet"] == "00000009") == other
+
+
+def test_two_exports_layer_in_the_stated_order_the_later_winning_each_override_named(tmp_path):
+    """T1296: the 2327 export is the base and the 0221 follow-up lies over it (owner's word via the coordinator): one
+    stated layering, both exports named, the follow-up's placing winning where both carry a chart."""
+    base = _export()
+    env = _Env(tmp_path, base)
+    follow = copy.deepcopy(base)
+    follow["charts"] = {OG: copy.deepcopy(base["charts"][OG])}
+    follow["accepted"] = 1
+    follow["asof"] = "2026-11-30T09:21:46Z"
+    follow["charts"][OG]["affine"][4] += 25.0                      # the later placing, 25 m east
+    for p in follow["charts"][OG]["check"]:
+        p["albers"][0] += 25.0
+    frozen = P.empty_file()
+    rep = P.freeze_layers(frozen, [("2327", base, "a"), ("0221", follow, "b")], units={}, sheets_meta={},
+                          items=_items(base), zip_of=env.zip_of, today="2026-11-30", by="test")
+    assert rep["order"] == ["2327", "0221"] and [l["export"] for l in rep["layers"]] == ["2327", "0221"]
+    assert sorted(rep["layers"][0]["added"]) == sorted(base["charts"])
+    o = rep["layers"][1]["overrides"]
+    assert [(x["sheet"], x["outcome"], x["max_shift_m"]) for x in o] == [(OG, "replaced", 25.0)]
+    assert o[0]["over"] == f"placed-export/1 {base['asof']}" and o[0]["by"] == follow["asof"]
+    og = next(r for r in frozen["placings"] if r["sheet"] == OG)
+    assert og["placement"]["affine"] == follow["charts"][OG]["affine"]
+
+
+def test_a_chart_the_owner_ruled_out_is_never_frozen_and_never_held_for_later(tmp_path):
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    natalkuz = "00296001"
+    assert natalkuz in P.RULED_OUT
+    ex["charts"][natalkuz] = dict(copy.deepcopy(ex["charts"][PLAIN]))
+    ex["accepted"] = 5
+    _frozen, rep = _freeze(env, ex)
+    assert rep["ruled_out"] == [{"sheet": natalkuz, "why": P.RULED_OUT[natalkuz]}]
+    assert natalkuz not in rep["added"] and not any(natalkuz == h["sheet"] for v in rep["held_out"].values() for h in v)
+
+
+def test_a_chart_whose_lines_hold_no_depth_line_is_held(tmp_path):
+    """T1296: Lower Arrow 00295001's coverage has shore and land arcs only: nothing to draw, so it is held by name."""
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    c = ex["charts"][PLAIN]
+    with zipfile.ZipFile(env.dir / c["source"]["zip"], "w") as z:
+        z.writestr(c["source"]["lines_e00"][0], _e00([p["native"] for p in c["check"]], depths=()))
+    _frozen, rep = _freeze(env, ex)
+    assert rep["held_out"]["no_depth_lines"] == [{"sheet": PLAIN}]
+
+
+def test_only_the_named_charts_of_an_export_are_taken_and_its_removed_list_is_not_applied(tmp_path):
+    """T1296: the 2327 export re-read for Moffat and Parrott only: the rest of it (Boy Lake, held on the owner's word)
+    stays out, and a chart it does not carry is refused by name."""
+    ex = _export()
+    env = _Env(tmp_path, ex)
+    gone = _old_row(PLAIN, ex, env)
+    ex["removed"] = [{"id": "00000009", "last_in": "x", "reason": "y"}]
+    frozen = P.empty_file()
+    frozen["placings"] = [dict(gone, sheet="00000009")]
+    rep = P.freeze_layers(frozen, [("2327", ex, "a", [OG])], units={}, sheets_meta={}, items=_items(ex),
+                          zip_of=env.zip_of, today="2026-11-30", by="test")
+    assert rep["layers"][0]["added"] == [OG] and rep["layers"][0]["only"] == [OG]
+    assert P.is_shipping(next(r for r in frozen["placings"] if r["sheet"] == "00000009"))   # removed not applied
+    with pytest.raises(ValueError, match="carries no chart"):
+        P.freeze_layers(frozen, [("2327", ex, "a", ["00000001"])], units={}, sheets_meta={}, items=_items(ex),
+                        zip_of=env.zip_of, today="2026-11-30", by="test")

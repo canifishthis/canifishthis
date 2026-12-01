@@ -99,11 +99,11 @@ describe("(T1289) the depth colour bands in the style", () => {
   it("the fill is in the depth group, under the depth lines, from their zoom; decorative (no tap, no id)", () => {
     const ids = style.layers.map((l) => l.id);
     const band = style.layers.find((l) => l.id === "depth_band")!;
-    expect([band.type, band["source-layer"], band.minzoom]).toEqual(["fill", "depth_band", 11]);
+    expect([band.type, band["source-layer"], band.minzoom]).toEqual(["fill", "depth_band", 8]);
     expect(ids.indexOf("depth_band")).toBeLessThan(ids.indexOf("contour"));
     expect(ids.indexOf("depth_band")).toBeLessThan(ids.indexOf("contour_index"));
     expect(ids.indexOf("depth_band")).toBeGreaterThan(ids.indexOf("lake"));
-    expect(contract.layers.depth_band).toMatchObject({ geometry: "polygon", attrs: ["colour_m"], decorative: true, featureId: null, minzoom: 11 });
+    expect(contract.layers.depth_band).toMatchObject({ geometry: "polygon", attrs: ["colour_m", "fine"], decorative: true, featureId: null, minzoom: 8 });   // T1301 B: the tiles carry the chart from z8 (depth_zoom.DEPTH_START_ZOOM); the style chooses where it draws it
   });
 
   it("(owner: \"maybe we should go no lines between bands it will look cleaner\") a banded chart's depth lines are not stroked; "
@@ -128,8 +128,8 @@ describe("(T1289) the depth colour bands in the style", () => {
       for (const [id, group, prop] of [["lake", "paint_fill", "fill-opacity"], ["lake__edge", "paint_line", "line-opacity"]] as const) {
         const base = Number(evaluateAt(paintFor(id, "plain", tk)[prop] ?? 1, group, prop, 13)({}));
         const z13 = evaluateAt(paintFor(id, "surveyed", tk)[prop] ?? 1, group, prop, 13);
-        const z10 = evaluateAt(paintFor(id, "surveyed", tk)[prop] ?? 1, group, prop, 10);
-        expect([z13({ survey: "digitised" }), z13({ survey: "sheet" }), z13({}), z10({ survey: "digitised" })], `${t} ${id}`)
+        const z7 = evaluateAt(paintFor(id, "surveyed", tk)[prop] ?? 1, group, prop, 7);   // below the bands (z8, T1296)
+        expect([z13({ survey: "digitised" }), z13({ survey: "sheet" }), z13({}), z7({ survey: "digitised" })], `${t} ${id}`)
           .toEqual([0, base, base, base]);
         // another colouring: the charted lake keeps its fill and shore
         expect(evaluateAt(paintFor(id, "plain", tk)[prop] ?? 1, group, prop, 13)({ survey: "digitised" }), `${t} ${id}`).toBe(base);

@@ -328,7 +328,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 114 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 115 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == {"source.fwa_gpkg"}          # the file's one path
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -486,7 +486,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 114                    # +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files
+        assert len(leaves) == 115                    # +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -794,6 +794,7 @@ FROZEN_NAMES = {
     "source.wildlife_management_areas": "bc/wildlife_management_areas.gpkg",
     "source.wildlife_management_units": "bc/wildlife_management_units.gpkg",
     "source.bathymetry_sheet_footprints": "bc/bathymetry_sheet_footprints.gpkg",
+    "source.lake_depth_slices": "bc/lake_depth_slices.gpkg",
     "source.fishery_management_areas": "bc/fishery_management_areas.gpkg",
     "source.fiss_obstacles": "bc/fiss_obstacles.gpkg",
     "source.dams": "bc/dams.gpkg",

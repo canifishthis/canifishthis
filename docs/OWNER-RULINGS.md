@@ -286,7 +286,7 @@ His words, verbatim. Answers given in the planning chat and relayed verbatim to 
 
 ### Lake zones and the naming model: the direction
 - **Lake zones:** the mix is the direction: "i think we do want some to be full cuts because they are big sectiosn liek obvious kooteay lake. however smaller areas should be marks only so i think the mix is the correct way"; every zone bounded by a line becomes a cut: "all line cuts make sense to do" (T1180).
-- **Naming:** P3 (area names plus chips), the full first stage inside the 0.10.0 re-cut (T1191).
+- **Naming:** P3 (area names plus chips), the full first stage inside the 0.10.0 re-cut (T1191); not built. 2026-12-01, on "would never diverge": "A: Python tags (Recommended)": 0.11.0 takes only the access tags, written whole by Python (T1357, T1358); the naming model waits for 0.12.0. T1342: "A: Grey, still opens (Recommended)".
 
 ### Review domains closed (the repo clean chat's seventh question)
 He selected Tidal, DFO and Sloughs, and added: "dfo might have more if future places come in so jsut make sure that plays nicely." The three domains' names and entries stay open to new places; the DFO one must accept a place that appears later.

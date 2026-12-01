@@ -3177,6 +3177,19 @@
         }
       }
     },
+    "bc/lake_depth_slices.gpkg": {
+      "bytes": 1806336,
+      "sha256": "ec551c7f231a2fbab23dfcfa71161ef2842b0aaa0e7f5a7fa552992ecca15431",
+      "url": "https://build.canifishthis.ca/source/ec551c7f231a2fba/lake_depth_slices.gpkg",
+      "upstream": "Province of BC WFS WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP, fetched 2026-12-01",
+      "layer_dates": {
+        "lake_depth_slices": {
+          "date": "2026-12-01",
+          "basis": "live DataBC WFS WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP, the fetch day",
+          "rows": 137
+        }
+      }
+    },
     "bc/lake_surveys.gpkg": {
       "bytes": 64131072,
       "sha256": "300c5052995ce66f38cc7a1d6a1f64c25702a82508af58927cbec20cac596966",

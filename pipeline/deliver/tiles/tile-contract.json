@@ -111,7 +111,7 @@
       "featureId": "item",
       "decorative": false,
       "mvtId": false,
-      "minzoom": 11,
+      "minzoom": 8,
       "maxzoom": 13,
       "ladder": "contour",
       "flows": null
@@ -119,12 +119,13 @@
     "depth_band": {
       "geometry": "polygon",
       "attrs": [
-        "colour_m"
+        "colour_m",
+        "fine"
       ],
       "featureId": null,
       "decorative": true,
       "mvtId": false,
-      "minzoom": 11,
+      "minzoom": 8,
       "maxzoom": 13,
       "ladder": "none",
       "flows": null

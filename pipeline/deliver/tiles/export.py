@@ -1178,7 +1178,8 @@ def export_admin(out_dir: Path, source=None) -> dict:
 
 def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: Path | None = None) -> dict:
     """(T1268) The placed lake depth lines, `depth_contour`, and (T1289) their colour bands, `depth_band` (the same
-    placed set's `bands.geojsonl`, `colour_m` only: the depth its colour stands for): ONLY the frozen placings' lines
+    placed set's `bands.geojsonl`: `colour_m`, the depth its colour stands for, and (T1296) `fine` 1 on a shallow lake's
+    bands, `depth_fine`): ONLY the frozen placings' lines
     (`pipeline.bathymetry.placed_contours`), the SHIPPING view only, and the WHOLE layer file written each run (never
     appended; an empty set writes it empty). The placed set missing or made from other inputs is made here through the
     one producer (logged); a lake item this atlas does not hold, a zip that fails its hash, the size gate: RAISE (W46;
@@ -1209,6 +1210,7 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
         print(f"  {'depth_contour':<16} <- making the placed depth lines: {why}", flush=True)
         placed_contours.make(frozen, build_dir=build_dir, out=placed, inputs=inputs)
         lines = placed_contours.require_current(placed, inputs=inputs)
+    from pipeline.deliver.tiles import depth_zoom
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
     write, close = _writer(out_dir, spec)
     nbytes = 0
@@ -1217,24 +1219,43 @@ def export_contours(out_dir: Path, build_dir: Path, *, placed: Path, placings: P
             nbytes += len(raw)
             f = orjson.loads(raw)
             p = f["properties"]
+            line = LineString(f["geometry"]["coordinates"])
+            geo = _to4326(line, tf)
             # each line's zoom and index: the per-sheet ladder on its NATIVE unit (`ladder.sheet_ladder`), decided once
-            # by the placed-lines step from the whole sheet's levels
-            write(_to4326(LineString(f["geometry"]["coordinates"]), tf),
-                  {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
-                   # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
-                   "banded": 1 if p["banded"] else None},
-                  max(int(p["minzoom"]), spec.minzoom))
+            # by the placed-lines step from the whole sheet's levels; (T1301 B) an index line from the depth layers'
+            # first zoom, and no line before it is a pixel long (`depth_zoom.line_zoom`)
+            z = depth_zoom.line_zoom(int(p["minzoom"]), bool(p["index"]), line.length, geo["coordinates"][0][1],
+                                     spec.maxzoom)
+            write(geo, {"item": p["item"], "depth_m": p["depth_m"], "index": 1 if p["index"] else None,
+                        # (T1289) 1 on a line whose chart's colour bands are drawn: the map does not stroke it
+                        "banded": 1 if p["banded"] else None}, z)
     n = close()
     print(f"  {'depth_contour':<16} <- {'placed_contours':<26} {n:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
-    # (T1289) the bands: every feature drawn from the lines' first zoom, carrying only the depth its colour stands for
+    # (T1289) the bands, carrying only the depth its colour stands for; (T1301 B) each PART its own feature, from the
+    # zoom it is a pixel across, a lake's largest part from the layers' first zoom (`depth_zoom.band_features`)
     from shapely.geometry import shape
+    from pipeline.deliver.tiles import depth_fine
     write, close = _writer(out_dir, band_spec)
     nbytes = 0
+    by_item: dict = {}
     with (lines.parent / "bands.geojsonl").open("rb") as fh:
         for raw in fh:
             nbytes += len(raw)
             f = orjson.loads(raw)
-            write(_to4326(shape(f["geometry"]), tf), {"colour_m": f["properties"]["colour_m"]}, band_spec.minzoom)
+            p = f["properties"]
+            g = shape(f["geometry"])
+            for part in (list(g.geoms) if hasattr(g, "geoms") else [g]):
+                lat = tf.transform(*part.exterior.coords[0])[1]
+                by_item.setdefault(p["item"], []).append((part.area, lat, (part, p["colour_m"])))
+    # (T1296, owner 2026-11-30 "B: whole ramp") a lake whose deepest line is under `depth_fine.FINE_BELOW_M` steps its
+    # colours in 0.5 m: `fine` 1 on each of its bands, decided from the placed set's own lake facts (the deepest line
+    # the release's lake file carries, the number the app's Info page shows)
+    fine = depth_fine.fine_items(orjson.loads((lines.parent / "lake_facts.json").read_bytes())["lakes"], set(by_item))
+    # (T1296) a lake's largest part at every zoom from the first, grown where tippecanoe would drop it
+    # (`depth_zoom.largest_part_zooms`). `item` is not a tile attribute of the bands (`_writer` cuts it); it is passed
+    # so a measurement that adds it to the spec can tell which lake a drawn band belongs to
+    for item, colour, g, lo, hi in depth_zoom.band_features(by_item, band_spec.maxzoom):
+        write(_to4326(g, tf), {"colour_m": colour, "fine": 1 if item in fine else None, "item": item}, lo, hi)
     nb = close()
     print(f"  {'depth_band':<16} <- {'placed_contours (bands)':<26} {nb:>6,}  ({nbytes / 1e6:,.1f} MB placed)")
     return {"depth_contour": n, "depth_band": nb}
