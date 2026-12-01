@@ -2,12 +2,9 @@
  * A spot's visits on its page (T294): the row of visits to pick from, the shown visit's rating, and "Add a visit" —
  * decided here (rule 25), drawn by `SpotScreen`. Every word is core's (`VISIT_WORDS`), every record `@app/data/spots`'.
  */
-import { useState } from "react";
-import { isRating, RATING, setVisitHour, shiftVisitDay, starsText, VISIT_WORDS, visitDateText, visitSteps,
-         type VisitSteps, reportFailure } from "@app/core";
+import { isRating, RATING, starsText, VISIT_WORDS, visitDateText } from "@app/core";
 import type { WaterSource } from "@app/data";
-import { addVisit, captureVisit, rereadVisitRecord, spotVisits, visitSpot, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
-import { spotSaveFailed } from "./spots";
+import { rereadVisitRecord, spotVisits, visitSpot, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
 
 export interface VisitChipVM {
   id: string;
@@ -63,53 +60,6 @@ export interface AddVisitOptions {
   feed?: { index(): Promise<any> };
   history?: { hydat?: HydatDaily; online?: () => boolean };
   now?: () => number;
-}
-
-export interface AddVisitApi {
-  visitedAt: number;
-  steps: VisitSteps;
-  shiftDay(n: number): void;
-  toDay(offset: number): void;
-  setHour(h: number): void;
-  busy: boolean;
-  error: string | null;
-  /** Read the water for the visit and save it on the spot; resolves to the new visit's id, or null (error set). */
-  record(spot: Spot, onSave: (spot: Spot) => void | Promise<void>): Promise<string | null>;
-  /** Back to now, nothing read (a new add). */
-  reset(): void;
-}
-
-/** "Add a visit": the day and hour (the same steps as adding a spot), the capture and the save. */
-export function useAddVisit(opts: AddVisitOptions | null): AddVisitApi {
-  const now = opts?.now ?? Date.now;
-  const [visitedAt, setVisitedAt] = useState(() => now());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return {
-    visitedAt, busy, error, steps: visitSteps(visitedAt, now()),
-    shiftDay: (n) => setVisitedAt((v) => shiftVisitDay(v, n, now())),
-    toDay: (offset) => setVisitedAt((v) => shiftVisitDay(v, offset - visitSteps(v, now()).dayOffset, now())),
-    setHour: (h) => setVisitedAt((v) => setVisitHour(v, h, now())),
-    reset: () => { setVisitedAt(now()); setError(null); setBusy(false); },
-    record: async (spot, onSave) => {
-      if (!opts) return null;
-      setError(null);
-      setBusy(true);
-      try {
-        const t = now();
-        const visit = await captureVisit(spot, { source: opts.source, weather: opts.weather, feed: opts.feed,
-                                                 ...(opts.history ? { history: opts.history } : {}), visitedAt, now: t });
-        await onSave(addVisit(spot, visit, t));
-        return visit.id;
-      } catch (e) {
-        reportFailure(e);
-        setError(spotSaveFailed(e));
-        return null;
-      } finally {
-        setBusy(false);
-      }
-    },
-  };
 }
 
 /** (T1317 review) A VISIT'S DAY WAS CHANGED: its record read again for the new day (`rereadVisitRecord`, @app/data/spots); `ok` false: nothing could be read, the old record kept. */

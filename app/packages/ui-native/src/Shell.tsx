@@ -223,6 +223,8 @@ export function Shell(p: ShellProps) {
   const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, !!p.cameraHold?.browse));
   /** THE MENU (owner 2026-10-21): its pages, listed by the More tab (T48), mounted below as back layers (menu/MenuHost). */
   const menu = useMenu();
+  /** the folders' file, opened once */
+  const folderStore = useMemo(() => openFolders(), []);
   /*
    * HOW MUCH DATA IS IN HERE — read, never stated (rule 32): the figures are drawn by the search sheet (its total),
    * asked only while it is up (P11: on the release the counts open core, which a cold start does not fetch first).
@@ -532,7 +534,8 @@ export function Shell(p: ShellProps) {
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
-                // (T294) "Add a visit" reads the water the way adding a spot does
+                onAddVisit={rail.addVisit} onReport={(w) => menu.report(w, null)} sharePort={p.share ?? null} folders={folderStore}
+                // a visit's changed day reads the record again the way adding a spot reads the water
                 visitSources={{ source, weather, feed,
                                 history: { ...(hydat ? { hydat } : {}),
                                            ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)));
@@ -543,7 +546,7 @@ export function Shell(p: ShellProps) {
                    // started at a point (a long press): step 2 with the pin down; a visit to a saved spot (its page's
                    // "Add a visit"): step 3, and back returns to that page (route `visitOf`)
                    at={adding.at} visitOf={adding.visitOf} spots={spots} locate={locate} lastFix={me?.fix ?? null}
-                   loadFolders={() => openFolders().load()}
+                   loadFolders={() => folderStore.load()}
                    // So the spot freezes the ESTIMATE the reader was looking at,
                    // not just the matched station's own number.
                    feed={feed}

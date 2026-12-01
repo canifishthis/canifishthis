@@ -266,7 +266,6 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T62 3.4) the route layer's `onBack: back` moved into shell/useShellNav (a hook); the Shell is now found by the
       // sheet it opens itself (Layers, the map's day), each handed to its registered <Sheet>
       "packages/ui-native/src/Shell.tsx#Shell: opens dayOpen",
-      "packages/ui-native/src/SpotCapture.tsx#WhenScreen: takes onBack",
       "packages/ui-native/src/SpotDropSheet.tsx#SpotDropSheet: takes onCancel",
     "packages/ui-native/src/SpotScreen.tsx#SpotScreen: opens recordOpen",
       "packages/ui-native/src/SyncErrorSheet.tsx#SyncErrorSheet: takes onClose",

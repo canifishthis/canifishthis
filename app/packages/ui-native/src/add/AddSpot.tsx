@@ -20,6 +20,7 @@ import { WebSpotsNotice, webSpotsNotice } from "../WebSpotsNotice";
 import { Confirm } from "../spot/Confirm";
 import { ParkingPick } from "../spot/ParkingPick";
 import { TYPE } from "../type";
+import { LoadingState } from "../LoadingState";
 import { hitProps } from "../regs/hit";
 import { GUTTER, type Palette } from "../theme";
 import { StepBar } from "./StepBar";
@@ -28,7 +29,6 @@ import { SpotStep } from "./SpotStep";
 import { VisitStep } from "./VisitStep";
 import { CoordsView } from "./CoordsView";
 import { PickView } from "./PickView";
-import { Busy } from "../SpotCapture";
 import { useResumed } from "../shell/useResumed";
 
 export interface AddSpotProps {
@@ -131,5 +131,14 @@ function AddSpotPage(props: AddSpotProps) {
         </View>
       )}
     </KeyboardAvoidingView>
+  );
+}
+
+function Busy({ palette, label }: { palette: Palette; label: string }) {
+  return (
+    <LoadingState palette={palette} size={96} label={label}
+                  style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 14, backgroundColor: palette.card }}>
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{label}…</Text>
+    </LoadingState>
   );
 }
