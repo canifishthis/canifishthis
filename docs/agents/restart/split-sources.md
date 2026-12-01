@@ -12,7 +12,7 @@ Lead on Opus; sub-agents on disjoint files; heavy jobs through `scripts/heavy.sh
   atlas: 0 removed, boundaries equal, +7 lakes (all T1296 e97bb9ce8's names). Facts stops on its unpinned inputs, so
   tiles and deliver are unrun. KEEP the clone: it becomes the main checkout after step 5 and 0.11.0 (ticket Owner).
 
-## Next
+## Next (1 FIRST: it blocks the 0.11.0 data release; 2-4 block nothing)
 1. Water-facts inputs into the layout (thermalscapes to `weller/`, fishways to `cwf/`, `parks_api.json` to
    `bc/parks.json`, habitat model to `bc/habitat_access.gpkg`; hard-link while moving), then the 9 pinned. The 0.11.0
    data release waits on these pins: tell the T1332 Info UI chat when they are on main.
