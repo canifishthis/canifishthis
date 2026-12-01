@@ -20,6 +20,9 @@ export const LAKE = { lon: -121.9870, lat: 49.0535 };
 /** SPOTS_AT="lon,lat" (T314): save the spot elsewhere — e.g. on a gauged river, so its gauges are pending offline too */
 const AT = process.env.SPOTS_AT ? (([lon, lat]) => ({ lon, lat }))(process.env.SPOTS_AT.split(',').map(Number)) : LAKE;           // Cultus Lake's middle: any tap near the pin picks the lake
 
+/** The lines "Gauges behind the estimate" (spot/Record.tsx) draws, one of them always unless the water has no gauge. */
+const GAUGE_LINES = ['spot-gauges-pending', 'spot-gauges-day', 'spot-gauges-flow', 'spot-observed'];
+
 /** Wait for a testID; when it never comes, the error carries the screen's first words (what the page said instead). */
 async function need(ctx, id, what, ms = 15_000) {
   const ok = await ctx.until(() => ctx.hasId(id), { ms, soft: true });
@@ -27,18 +30,28 @@ async function need(ctx, id, what, ms = 15_000) {
 }
 
 /**
- * Taps round the pin on the add page's "pick the water" map. The map fills the screen above the panel (from its top to
- * the panel's heading) and is centred on the fix. A lake answers anywhere near the pin; a river is a line or a narrow
- * polygon: on the pin, then either side of it, then across it.
+ * Taps round the pin on the add page's "pick the water" map. The map fills the screen from its top (under the status bar:
+ * the app's root SafeAreaView pads every edge, apps/mobile/src/App.tsx) to the panel's heading, and is centred on the fix.
+ * A lake answers anywhere near the pin; a river is a line or a narrow polygon: on the pin, then either side of it, then
+ * across it.
  */
 const PICK_OFFSETS = [[0, 40], [0, 0], [0, 12], [0, -12], [0, 24], [0, -24], [30, 0], [-30, 0], [0, 60], [0, -60]];
+/** The status bar's height in px, from the window's insets (`dumpsys window`); else 24 dp at the phone's density. */
+function statusBarPx(d, dp) {
+  const m = /(?:type=statusBars|ITYPE_STATUS_BAR)[^\n]*?frame=\[-?\d+,-?\d+\]\[-?\d+,(\d+)\]/.exec(d.sh('dumpsys window'));
+  return m ? Number(m[1]) : Math.round(24 * dp);
+}
 async function pinOnPick(d) {
   const ns = await look(d);
+  const dp = Number(/(\d+)/.exec(d.sh('wm density'))?.[1] ?? 420) / 160;
   const head = ns.find((n) => shown(n) && /^(Tap the stream or lake your spot is on|Tap the exact place)$/.test(n.text));
   const [W, H] = d.sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
-  // the panel's heading sits 16 dp under its top edge (PickView's padding): ~42 px on the 420 dpi test phone
-  const mapBottom = head ? head.box.y0 - 42 : Math.round(H * 0.7);
-  return { x: Math.round(W / 2), y: Math.round(mapBottom / 2) };
+  // the map's top: its corner overlay sits 8 dp under it (MapScreen, no inset on this map); else the status bar's foot
+  const corner = find(ns, 'resource-id="map-corner"');
+  const mapTop = corner ? corner.box.y0 - Math.round(8 * dp) : statusBarPx(d, dp);
+  // the panel's heading sits 16 dp under the panel's top edge (PickView's padding)
+  const mapBottom = head ? head.box.y0 - Math.round(16 * dp) : Math.round(H * 0.7);
+  return { x: Math.round(W / 2), y: Math.round((mapTop + mapBottom) / 2) };
 }
 
 /**
@@ -84,15 +97,16 @@ export async function addAtMine(ctx, { title = null, day = null } = {}) {
 
 /**
  * (T1315/T1317 E) Step 3's Save ("Save spot and visit") or, with `skip`, "Skip: spot only" (it asks nothing while step 3
- * holds nothing of a visit). Tapped by adb (no Maestro start-up in the time), then waited for until the saved spot's page
+ * holds nothing of a visit). `onTap` runs as soon as the button is pressed. Tapped by adb (no Maestro start-up in the time), then waited for until the saved spot's page
  * shows. The water is read here (T307: offline it must not wait on the network). Returns the milliseconds.
  */
-export async function saveSpot(ctx, { skip = false } = {}) {
+export async function saveSpot(ctx, { skip = false, onTap = null } = {}) {
   const d = ctx.device;
   const ns = await look(d);
   const btn = skip ? find(ns, 'resource-id="add-skip"') : find(ns, 'resource-id="add-save"');
   if (!btn) throw new Error(`no ${skip ? '"Skip: spot only"' : 'Save'} on step 3 (saw: ${d.screenText().slice(0, 8).join(' | ')})`);
   tap(d, btn);
+  onTap?.();             // the caller's mark: a spot may now exist (its cleanup looks for it) even if its page is slow
   const t0 = Date.now();
   await need(ctx, 'spot-title', 'saved spot\'s page', 30_000);
   return Date.now() - t0;
@@ -143,8 +157,8 @@ export const spots = {
     let bareSaved = false;
     await ctx.step(`T1317 E: a second spot, "${bare.title}", saved with "Skip: spot only": no visit, and it says so`, async () => {
       await addAtMine(ctx, { title: bare.title });
-      await saveSpot(ctx, { skip: true });
-      bareSaved = true;
+      // marked for the cleanup as soon as Skip is pressed: a page slower than the wait must not leave the spot behind
+      await saveSpot(ctx, { skip: true, onTap: () => { bareSaved = true; } });
       const ns = await look(d);
       const sub = find(ns, 'resource-id="spot-subtitle"');
       const none = find(ns, 'resource-id="spot-visits-none"');
@@ -231,23 +245,40 @@ export const spots = {
       ctx.flow('scroll-to', { TEXT: 'Gauges behind the estimate' });
       ctx.flow('tap-text', { TEXT: 'Gauges behind the estimate' });
       await d.sleep(1500);
+      // the fold's record line on screen (the scroll stopped at its heading, so the line under it may be below the fold
+      // of the screen): the pending line, the day's gauges, the observed line, the flow-only line, or "no gauge"
+      const isLine = (n) => shown(n) && n.box.y0 >= 300 && n.box.y1 <= 2170
+        && (GAUGE_LINES.includes(n.id) || /^There is no gauge on this water/.test(n.text));
+      let rec = null;
+      for (let i = 0; i < 8 && !rec; i++) {
+        rec = (await look(d)).find(isLine) ?? null;
+        if (!rec) { d.sh('input swipe 16 1500 16 1000 450'); await d.sleep(500); }   // poll interval: the drag's settle (page gutter)
+      }
+      if (!rec) throw new Error(`"Gauges behind the estimate" opened with none of its lines (${GAUGE_LINES.join(', ')}, or "no gauge") on screen`);
       // (T314) its gauges filled too, not only its weather: no "not read yet" / "not recorded" line left on the page
       // (the visit day's own flow "can be filled in from the day's record" stays until the day is over: not a refresh's)
       const left = d.screenText().find((w) => /have not been read from their record yet|was not recorded — it can be filled in/.test(w)
                                               && !/from the day's record/.test(w));
       if (left) throw new Error(`the visit's gauges did not fill on reconnect: "${left}"`);
-      return d.screenText().filter((w) => /°|km\/h|Weather|m³\/s|gauge/i.test(w)).slice(0, 4).join(' · ');
+      return `${rec.id || 'no gauge'}: ${rec.text} · ${d.screenText().filter((w) => /°|km\/h|Weather|m³\/s|gauge/i.test(w)).slice(0, 4).join(' · ')}`;
     });
     await ctx.step('clean up: both spots deleted (⋯ → Delete spot)', async () => {
       await openSpot(ctx, spot.title);
       ctx.flow('spot-delete');
       await d.sleep(1500);
+      let bareSaid = '';
       if (bareSaved) {
-        await openSpot(ctx, bare.title);
-        ctx.flow('spot-delete');
-        await d.sleep(1500);
+        // Skip was pressed: the spot is deleted when it is listed (its save may have failed after the press)
+        ctx.flow('tab', { TAB: 'Spots' });
+        const listed = await ctx.until(() => d.screenText().includes(bare.title), { ms: 10_000, soft: true });
+        if (listed) {
+          await openSpot(ctx, bare.title);
+          ctx.flow('spot-delete');
+          await d.sleep(1500);
+        } else bareSaid = `; "${bare.title}" was not listed (nothing to delete)`;
       }
       await toMap(ctx);
+      return `deleted${bareSaid}`;
     });
   },
 };

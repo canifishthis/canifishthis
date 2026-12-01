@@ -108,7 +108,7 @@ function keyboardUp(ctx, name) {
  * (iOS; T1315) THE ADD PAGE from the Spots list to its step 2: Add (`spots-add`) → At my location (`add-mine`; the
  * location prompt allowed) → the map opened on the fix: taps round the pin until it says "Water picked: …" → Next
  * (`add-pick-use`) → step 2 (`add-name`). scenarios/spots.mjs `addAtMine`, in iOS points. The pin is the middle of the map,
- * which fills the window above the panel (from the top to 16 pt over the panel's heading).
+ * which runs from under the safe area to 16 pt over the panel's heading.
  */
 export async function addAtMineIos(ctx) {
   const d = ctx.device;
@@ -124,7 +124,11 @@ export async function addAtMineIos(ctx) {
   const win = ns.find((n) => n.box.x0 === 0 && n.box.y0 === 0 && n.box.x1 > 0);
   const W = win ? win.box.x1 : 390, H = win ? win.box.y1 : 844;
   const head = ns.find((n) => /^(Tap the stream or lake your spot is on|Tap the exact place)$/.test(n.text || n.desc));
-  const pin = [Math.round(W / 2), Math.round((head ? head.box.y0 - 16 : H * 0.7) / 2)];
+  // the map starts under the safe area (the app's root SafeAreaView pads every edge): its corner overlay sits 8 pt under
+  // its top (MapScreen, no inset on this map); else the iPhone 17e's safe-area top, 62 pt
+  const corner = ns.find((n) => n.id === 'map-corner');
+  const top = corner ? corner.box.y0 - 8 : 62;
+  const pin = [Math.round(W / 2), Math.round((top + (head ? head.box.y0 - 16 : H * 0.7)) / 2)];
   for (const [dx, dy] of [[0, 15], [0, 0], [0, 5], [0, -5], [0, 10], [0, -10], [12, 0], [-12, 0], [0, 25], [0, -25]]) {
     ctx.flow('ios-tap-at', { POINT: `${pin[0] + dx},${pin[1] + dy}` });
     await d.sleep(1500);
@@ -267,11 +271,14 @@ export const keyboardIos = {
       if (row && nn.kbTop !== null && row.box.y0 >= nn.kbTop) ctx.finding(`(for the record) the page's own Save row (${Math.round(row.box.y0)} pt) is under the keyboard, as designed: the bar carries Save`);
       if (tapAt) {
         ctx.flow('ios-tap-at', { POINT: `${Math.round(tapAt[0])},${Math.round(tapAt[1])}` });
-        await d.sleep(2500);
+        await d.sleep(1000);
         d.screenshot(path.join(ctx.dir, 'T723-kb-spot-save-once.png'));
-        const still = d.hasId('add-page');
-        once = still ? 'EATEN (the add page is still open)' : 'saved';
-        if (still) ctx.finding('the first tap on the keyboard bar\'s Save (keyboard up) did not save');
+        // saved only when the spot's page shows: while the water is read the page is a spinner with no add-page id, and a
+        // save that fails comes back to the add page with its line
+        for (let i = 0; i < 30 && !d.hasId('spot-title') && !(d.hasId('add-page') && i > 2); i++) await d.sleep(1000);
+        const saved = d.hasId('spot-title');
+        once = saved ? 'saved' : `EATEN or failed (no spot page; ${d.hasId('add-page') ? 'the add page is still open' : 'neither page'}: ${d.screenText().slice(0, 6).join(' | ').slice(0, 200)})`;
+        if (!saved) ctx.finding('the first tap on the keyboard bar\'s Save (keyboard up) did not save');
       }
       if (once !== 'saved') {
         if (d.hasId('add-page')) { try { must(ctx, 'kb-spot-save', '- hideKeyboard\n- tapOn: { id: "add-save" }\n'); } catch { /* said below */ } await d.sleep(2500); }

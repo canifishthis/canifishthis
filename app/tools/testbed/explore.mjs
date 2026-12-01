@@ -56,7 +56,8 @@ const [W, H] = d.sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
 for (let i = 3; i < 12; i++) {
   const words = d.screenText();
   if (words.some((x) => /^Save spot and visit$/.test(x))) { save(`mine-${i}-step3`); break; }
-  if (words.some((x) => /^Water picked: /.test(x)) || words.some((x) => /^Where you park/.test(x))) tapText('Next');
+  // step 2's parking block: its heading is drawn upper-cased (spot/parts.tsx Block)
+  if (words.some((x) => /^Water picked: /.test(x)) || words.some((x) => /^WHERE YOU PARK/.test(x))) tapText('Next');
   else if (words.some((x) => /Tap the stream or lake your spot is on/.test(x))) d.sh(`input tap ${W / 2} ${Math.round(H * 0.35)}`);
   await d.sleep(3000); save(`mine-${i}`);
 }

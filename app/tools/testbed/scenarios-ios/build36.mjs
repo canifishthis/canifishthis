@@ -70,7 +70,8 @@ export const build36Ios = {
       await addAtMineIos(ctx);
       ctx.flow('tap-id', { ID: 'add-next' });
       for (let i = 0; i < 6 && !d.hasId('add-hour'); i++) await d.sleep(1000);
-      if (!d.screenText().includes('When were you there?')) throw new Error(`no "When were you there?" (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+      // keyed on the hour's own line: the block's heading is drawn upper-cased ("WHEN WERE YOU THERE?", spot/parts.tsx)
+      if (!d.hasId('add-hour')) throw new Error(`no step 3 hour (add-hour) under "When were you there?" (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
       shot('T816-when');
       return 'shot T816-when.png';
     });
