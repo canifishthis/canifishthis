@@ -213,6 +213,20 @@ const partVM = (g: WaterGroup, i: number): WaterMapPartVM => {
   return { ix: i, item: p.item, partIx: p.partIx, name: partName(g, i), note: itemNote(g, i) };
 };
 
+/**
+ * (T1305, owner 2026-11-29: "labels hidden by default at the zoom amount") THE OPENING FIT HOLDS THE END LABELS. The map hangs
+ * one label above its ring and one below (`labelAnchors`), so a part fitted edge to edge cut both at the frame. The box is
+ * widened before it is fitted: a quarter of its height above and below (and never less than an eighth of its width, so an
+ * east-west part gets room too), an eighth of its width at the sides. A share of the box, not pixels: the fit's own padding
+ * is pixels and the box is degrees, so one rule serves every zoom, and a zoom held at the fit's limit only centres it.
+ */
+export function withLabelRoom(b: Bbox | null, labelled: boolean): Bbox | null {
+  if (!b || !labelled) return b;
+  const w = b[2] - b[0], h = b[3] - b[1];
+  const v = Math.max(h * 0.25, w * 0.125), x = w * 0.125;
+  return [b[0] - x, b[1] - v, b[2] + x, b[3] + v];
+}
+
 /** The view model for state `s` (null for a group with no parts: nothing to show). */
 export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null {
   if (!g.parts.length) return null;
@@ -264,7 +278,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
       : null,
     exitHeld: !!g.exit,
     whole: { label: wholeLabel(g, at, s.whole), aria: wholeAria(g, at, s.whole), on: s.whole },
-    bounds: s.whole ? groupBounds(g) : partBounds(g, at),
+    bounds: withLabelRoom(s.whole ? groupBounds(g) : partBounds(g, at), words.size > 0),
     fitKey: s.whole ? `${g.parts[0]!.item}:whole` : `${current.item}:${g.parts[at]!.pieces.join("+")}`,
     selected, water,
     regs: { label: W.regs, item: current.item, partIx: current.partIx },

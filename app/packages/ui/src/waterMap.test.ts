@@ -4,13 +4,13 @@
  * release r-1bb06fa28daf wrote them (`part_geo`, `part_mark`, `part_section`, `water_exit`).
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { markLabel, partName, partRowAria, partWhere, type WaterGroup } from "@app/core";
+import { markLabel, partBounds, partName, partRowAria, partWhere, type WaterGroup } from "@app/core";
 import { loadWaterGroup, openRegsStore, type RegsStore } from "@app/data/regs";
 import { openRegsFixtureWithLines, sectionNames, type SectionNames } from "@app/data/release/node";
 import type { ItemId } from "@app/data";
 import { HOME, reduce, type Route } from "./route";
 import {
-  crossAction, exitAction, markTap, partAction, showRegsActions, waterMapStart, waterMapStartIx, waterMapStep, waterMapView,
+  crossAction, exitAction, markTap, partAction, showRegsActions, waterMapStart, waterMapStartIx, waterMapStep, waterMapView, withLabelRoom,
   type WaterMapAction,
   type WaterMapState,
 } from "./waterMap";
@@ -204,6 +204,22 @@ describe("(T150) the parts of this water, listed under the map — the header's 
     expect([view(oneLake, waterMapStart(0)).steps, view(oneRiver, waterMapStart(0)).steps, view(river, waterMapStart(0)).steps])
       .toEqual([false, true, true]);
     expect(view(lake, waterMapStart(waterMapStartIx(lake, "wbk:-20", 0))).steps).toBe(true);   // areas of one lake: ▲ ▼ go between them
+  });
+
+  it("(T1305) the opening fit holds the end labels: the box is widened by label room when its ends are named, else as it was", async () => {
+    const g = await loadWaterGroup(st, "gnis:8634");
+    const at = waterMapStartIx(g, "gnis:8634", 0);
+    const v = view(g, waterMapStart(at));
+    const raw = partBounds(g, at)!;
+    expect(v.marks.some((m) => m.label !== null)).toBe(true);
+    const b = v.bounds!;
+    const h = raw[3] - raw[1];
+    expect([b[1] <= raw[1] - h * 0.25 + 1e-9, b[3] >= raw[3] + h * 0.25 - 1e-9, b[0] < raw[0], b[2] > raw[2]]).toEqual([true, true, true, true]);
+    expect(withLabelRoom(raw, false)).toBe(raw);
+    expect(withLabelRoom(null, true)).toBeNull();
+    // an east-west part (almost no height) still gets room above and below its labels
+    const ew = withLabelRoom([-123, 49.5, -122, 49.5001], true)!;
+    expect(ew[3] - ew[1]).toBeGreaterThan(0.2);
   });
 
   it("a water of one part has no list, and the toggle action is a no-op there", async () => {
