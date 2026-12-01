@@ -31,6 +31,8 @@ export interface PrerenderAnswers {
   readonly asked: Map<string, () => Promise<unknown>>;
 }
 let prerender: PrerenderAnswers | null = null;
+/** (T1342) True while the SEO build renders: a fact the page has not asked yet is "unknown" there, as in the app's first frame. */
+export function isPrerendering(): boolean { return prerender !== null; }
 /** @public — the SEO build's switch (tools/seo/pane.tsx); null puts every hook back to the app's behaviour. */
 export function setPrerenderAnswers(p: PrerenderAnswers | null): void { prerender = p; }
 

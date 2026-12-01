@@ -185,6 +185,7 @@
     "color.ui.sub": "#555C62",
     "color.ui.rule": "#46627F",
     "color.ui.faint": "#646B71",
+    "color.ui.tab-none": "#70777D",
     "color.ui.quiet": "#8A9196",
     "color.ui.accent": "#5F26E0",
     "color.ui.on-accent": "@color.ui.card",

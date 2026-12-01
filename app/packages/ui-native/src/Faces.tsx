@@ -146,7 +146,7 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
                      style={{ minHeight: 38, justifyContent: "flex-end", paddingTop: 2, marginBottom: -1,
                               borderBottomWidth: 3, borderBottomColor: sel ? palette.ink : "transparent" }}>
             <Text {...LABEL_PROPS} style={{ ...TYPE.regsTab, fontSize: 14, lineHeight: 18, paddingBottom: 6,
-                           color: tab.grey ? palette.faint : sel ? palette.ink : palette.sub }}>{short ? WATER_VIEW_SHORT[v] : WATER_VIEW_LABEL[v]}</Text>
+                           color: tab.grey ? palette.tabNone : sel ? palette.ink : palette.sub }}>{short ? WATER_VIEW_SHORT[v] : WATER_VIEW_LABEL[v]}</Text>
           </Pressable>
         );
       })}

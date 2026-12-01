@@ -4,7 +4,9 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { speakerFit } from "@app/data";
 import type { SectionId, StationId, WaterSource } from "@app/data";
+import { setPrerenderAnswers } from "../async";
 import { useConditionsFit } from "./conditions";
 
 afterEach(cleanup);
@@ -34,5 +36,22 @@ describe("useConditionsFit", () => {
     const { result } = renderHook(() => useConditionsFit(src({}), null));
     await new Promise((r) => setTimeout(r, 50));
     expect(result.current).toBe("unknown");
+  });
+  it("a panel with no donors or no area is none, as the view's refusal says (the one decision, speakerFit)", async () => {
+    const panel = (members: unknown[], areaKm2: number | null) => ({ kind: "panel" as const, panel: { members, areaKm2 } as never });
+    expect([speakerFit(null), speakerFit(panel([], 10)), speakerFit(panel([{}], null)), speakerFit(panel([{}], 0)),
+            speakerFit(panel([{}], 10)), speakerFit({ kind: "lake", station: "08MG012" as StationId })])
+      .toEqual(["none", "none", "none", "none", "fits", "fits"]);
+    const source = src({ panelsFor: async () => new Map([[S, { members: [], areaKm2: 10 } as never]]) });
+    const { result } = renderHook(() => useConditionsFit(source, S));
+    await waitFor(() => expect(result.current).toBe("none"));
+  });
+  it("in the SEO prerender it is unknown and asks nothing (the page goes plain, then grey once)", () => {
+    const asked = new Map<string, () => Promise<unknown>>();
+    setPrerenderAnswers({ answers: new Map([[`speaker:${S}`, { state: "ready", value: { speaker: null, name: null, at: null }, error: null }]]), asked });
+    try {
+      const { result } = renderHook(() => useConditionsFit(src({}), S));
+      expect([result.current, asked.size]).toEqual(["unknown", 0]);
+    } finally { setPrerenderAnswers(null); }
   });
 });

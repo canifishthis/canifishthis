@@ -3,7 +3,7 @@
  * its routes, the route map's colouring, the lead gauge's reading or its quiet head, and the gauge switcher.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { speaks, leadOver, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type Parameter, type Quantity,
+import { speaks, speakerFit, leadOver, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
@@ -11,7 +11,7 @@ import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forec
          type ConditionsFit, type GaugeTrace, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
-import { useAsync, type Async } from "../async";
+import { isPrerendering, useAsync, type Async } from "../async";
 import { useBcToday } from "../today";
 import { routeLabels, routeValues, type RouteColourVM } from "../routeColour";
 import { useLastReports, type PanelFeed } from "./feed";
@@ -178,13 +178,15 @@ export function useSpeakerMeasures(source: WaterSource, section: SectionId | nul
 }
 
 /**
- * (T1342) DOES A GAUGE FIT THIS SECTION, for the water's view strip: "none" only once `useSpeaker` has answered that nothing
- * speaks for it; "unknown" while it loads, on a failure and with no section (rule 32), so the tab is grey only on a known none.
+ * (T1342) DOES A GAUGE FIT THIS SECTION, for the water's view strip: "none" only once `useSpeaker` has answered and `speakerFit`
+ * (the decision the view's own refusal reads) says none. "unknown" while it loads, on a failure, with no section (rule 32) and
+ * in the SEO prerender (the page then goes plain, then grey once, as every loading fact does).
  */
 export function useConditionsFit(source: WaterSource, section: SectionId | null): ConditionsFit {
-  const spoken = useSpeaker(source, section);
-  if (section === null || spoken.state !== "ready") return "unknown";
-  return spoken.value.speaker === null ? "none" : "fits";
+  const asked = isPrerendering() ? null : section;
+  const spoken = useSpeaker(source, asked);
+  if (asked === null || spoken.state !== "ready") return "unknown";
+  return speakerFit(spoken.value.speaker);
 }
 
 /**
@@ -328,7 +330,7 @@ export function useConditionsView(
     chain, route, lead, select, estimateQuantity, reading, quiet,
     // THE REFUSAL ONLY WHERE NOTHING SPEAKS (`speakerFor` null): a panel offline or a lake gone quiet has a gauge that
     // speaks for it, and "No gauge is entitled to speak for this water" over it would be false (T105 review).
-    refuse: spoken.state !== "loading" && speaker === null,
+    refuse: spoken.state !== "loading" && speakerFit(speaker) === "none",
     noGauge: noGaugeSentence(),
     // THE MATCH RECORD, only for a station that speaks here: where the panel could not answer, how this reach reaches
     // the one of its donors it was matched to. Never a trace to a gauge the map does not colour by.

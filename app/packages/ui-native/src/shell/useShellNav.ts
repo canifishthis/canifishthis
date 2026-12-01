@@ -126,10 +126,13 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute 
   const exit = route.mode === "water"
     ? waterExit(route.stack.length, route.via ? GAUGE_PAGE_WORDS.backName : TABS.find((t) => t.k === route.from.tab)!.t,
                 route.via ? false : route.from.search) : null;   // (T1194) opened off a gauge page: ‹ and × go back to it
-  // (T1342) DOES A GAUGE FIT THE FRAME'S WATER: the strip greys Conditions on a known none, from the same reach and speaker the view reads
+  // (T1342) DOES A GAUGE FIT THE FRAME'S WATER: the strip greys Conditions on a known none, from the same reach and speaker the view
+  // reads. While a release is carried (`carrying`) the frame still holds the OLD release's part, so no store is read: the old part
+  // against the new store would throw in `middleOf` (T369 D8); the fit is unknown until the carried frame is whole.
   const regsStore = useRegsStore(loader);
-  const fv = useFrameView(regsStore.value ?? null, { item, part: frame?.part ?? null, tapSid: frame?.tapSid ?? null, at: frame?.at ?? null });
-  const conditionsFit = useConditionsFit(source, route.mode === "water" && loader ? fv.value?.section ?? null : null);
+  const fv = useFrameView(carrying ? null : regsStore.value ?? null,
+                          { item, part: frame?.part ?? null, tapSid: frame?.tapSid ?? null, at: frame?.at ?? null });
+  const conditionsFit = useConditionsFit(source, route.mode === "water" && loader && !carrying ? fv.value?.section ?? null : null);
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null
     ? { views: frameViews(frame), conditionsFit, on: frame.view, onView: (v) => go({ type: "view", view: v }), onBack: back,
         backLabel: exit.back,
