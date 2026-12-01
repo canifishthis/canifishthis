@@ -47,8 +47,10 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: line thinned to THIN_TOLERANCE_M; a sheet's ruled no-data code recoded (`placings.recode_contours`). 10 (T1296, the
 #: band writer): a digitised lake (T218) is BANDED from its slices (`band_digitised`, its lines `banded`); one key over
 #: two FWA lakes split (`digitised.split`); a sheet's miscoded lines recoded by position (`placings.LEVEL_RULINGS`), and
-#: a ruled wall drawn at both its levels and banded at the deeper (`placings.band_contours`)
-VERSION = 10
+#: a ruled wall drawn at both its levels and banded at the deeper (`placings.band_contours`). 11 (review of lanes R and
+#: B): every drawn digitised lake has its `lake_facts.json` row (`digitised_facts_row`) and every row says its `source`;
+#: a band whose lake has no row fails the producer
+VERSION = 11
 FEET = 0.3048
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
 MIN_PIECE_M = 15.0
@@ -427,7 +429,27 @@ def facts_row(row: Mapping, pieces: List[dict], item: str, wbk: str) -> dict:
             "sheet": row["sheet"], "zip": row["zip"], "coverage": row["coverage"], "title": row.get("title"),
             "draft_date": dd, "survey_year": int(dd[:4]) if dd else None,
             "units": row["units"], "units_evidence": row["units_evidence"],
-            "two_lake_sheet": len(row["lakes"]) > 1, "accepted_as": row["accepted_as"]}
+            "two_lake_sheet": len(row["lakes"]) > 1, "accepted_as": row["accepted_as"], "source": FACTS_CHART}
+
+
+#: a facts row's `source`: a vector chart placed by a frozen row, or the Province's digitised layer (T218)
+FACTS_CHART, FACTS_DIGITISED = "vector chart", "digitised layer"
+
+
+def digitised_facts_row(wbk: str, lake: Mapping, pieces: List[dict], two_lakes: bool) -> dict:
+    """(Review of lanes R and B) A drawn digitised lake's `lake_facts.json` row, in a chart row's schema
+    (`bathy-lake-facts/1`), so the lake facts (`pipeline.deliver.lake_facts`) light its Depth key "Depth lines" as they
+    do a chart's, never "No depth lines" over its bands. Its deepest is its deepest SLICE (metres: the layer's own
+    CONTOUR_DEPTH_M), `contours` the depths its drawn lines hold; no zip, coverage or accepted placing (`None`);
+    `two_lake_sheet` when its key was split over two FWA lakes (Tacheeda, Yellowhead)."""
+    day = lake.get("survey_date")
+    return {"item": lake["item"], "wbk": int(wbk.split(":")[1]),
+            "deepest_m": max((depth_m(d, "metres") for d, _g in lake["slices"]), default=None),
+            "contours": len({p["depth_m"] for p in pieces}),
+            "sheet": f"digitised:{lake['id']}", "zip": None, "coverage": None, "title": lake.get("name"),
+            "draft_date": day, "survey_year": int(day[:4]) if day else None,
+            "units": "metres", "units_evidence": {"from": "digitised layer", "words": "CONTOUR_DEPTH_M, metres"},
+            "two_lake_sheet": two_lakes, "accepted_as": None, "source": FACTS_DIGITISED}
 
 
 def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inputs: dict,
@@ -499,6 +521,8 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
             ps = place_digitised(w, lake)
             unthinned = sum(p.pop("unthinned") for p in ps)
             bs, info = band_digitised(w, lake)
+            facts.append(digitised_facts_row(w, lake, ps, two_lakes=sum(
+                1 for x in (digitised or {}).values() if x.get("id") == lake.get("id")) > 1))
             for p in ps:
                 p["banded"] = True
             pieces += ps
@@ -508,6 +532,11 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
     pieces.sort(key=lambda p: (p["item"], p["depth_m"], p["coords"][0], p["coords"][-1], len(p["coords"])))
     bands.sort(key=lambda b: (b["item"], b["sheet"], b["band"]))
     facts.sort(key=lambda f: f["item"])
+    # (review of lanes R and B) a lake with bands and no facts row would read "No depth lines" in the app's Depth key
+    no_row = sorted({b["item"] for b in bands} - {f["item"] for f in facts})
+    if no_row:
+        raise RuntimeError(f"placed depth set: {len(no_row)} banded lake(s) with no lake_facts row: {', '.join(no_row)}"
+                           "; nothing written")
     vertices = sum(len(p["coords"]) for p in pieces)
     band_vertices = (sum(i["vertices"] for i in band_info.values())
                      + sum(x["bands"]["vertices"] for x in dig["drawn"]))
