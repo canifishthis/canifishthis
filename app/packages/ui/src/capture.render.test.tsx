@@ -24,16 +24,19 @@ type Api = ReturnType<typeof useCaptureSpot>;
 function Probe({ opts, out }: { opts: CaptureOptions; out: { api?: Api } }) {
   out.api = useCaptureSpot(opts);
   const a = out.api;
-  return <p>{a.steps.dayText} {a.steps.hourLabel}|{a.steps.dayOffset}|{a.draft?.title ?? ""}|{a.error ?? ""}</p>;
+  return <p>{a.steps.dayText} {a.steps.hourLabel}|{a.steps.dayOffset}|{a.busy ? "busy" : ""}|{a.error ?? ""}</p>;
 }
 
 const mount = (over: Partial<CaptureOptions> = {}) => {
   const out: { api?: Api } = {};
   const r = render(<Probe opts={{ source: source(), now: () => NOW, ...over }} out={out} />);
+  act(() => out.api!.start());
   return { out, r };
 };
 const water = { section: 7 as SectionId, item: null, name: "Chilliwack River" };
 const point = { lat: 49.0974, lon: -121.9675 };
+const SPOT = { title: "", about: "", parking: null, folder: null };
+const VISIT = { notes: "", rating: null, clarity: null };
 
 describe("useCaptureSpot", () => {
   it("opens on now, and will not step to a later day", () => {
@@ -56,37 +59,60 @@ describe("useCaptureSpot", () => {
     expect(out.api!.visitedAt).toBe(NOW);
   });
 
-  it("captures for the chosen instant, and the draft carries no section id", async () => {
-    const { out, r } = mount();
+  it("records a whole spot for the chosen instant: description, folder, parking and its one visit's stars, clarity and notes; no section id", async () => {
+    const { out } = mount();
     act(() => out.api!.shiftDay(-1));
-    let ok = false;
-    await act(async () => { ok = await out.api!.capture(water, point, ""); });
-    await settle();
-    expect(ok).toBe(true);
-    expect(out.api!.draft!.visitedAt).toBe(new Date(2026, 7, 29, 14, 20).getTime());
-    expect("section" in out.api!.draft!).toBe(false);
-    expect(r.container.textContent).toBe(`Sat 29 Aug 2 pm|-1|Chilliwack River|`);
-  });
-
-  it("a capture that fails says why, whole, and leaves no draft", async () => {
-    const { out, r } = mount({ source: source({ gaugeForSection: async () => { throw new Error("offline"); } }) });
-    let ok = true;
-    await act(async () => { ok = await out.api!.capture(water, point, ""); });
-    expect(ok).toBe(false);
-    expect(r.container.textContent)
-      .toBe(`Sun 30 Aug 2 pm|0||This spot was not saved (offline). It is still on screen; try again.`);
-  });
-
-  it("saves the draft with the title and the about text typed (the one text field is the spot's description), and a failed save is said whole", async () => {
-    const { out, r } = mount();
-    await act(async () => { await out.api!.capture(water, point, ""); });
     const saved: Spot[] = [];
-    await act(async () => { await out.api!.save("Tamihi run", "two on a bead", async (s) => { saved.push(s); }); });
-    expect([saved[0]!.title, saved[0]!.about, saved[0]!.visits[0]!.notes, saved[0]!.updatedAt])
-      .toEqual(["Tamihi run", "two on a bead", "", NOW]);
-    await act(async () => { await out.api!.save("", "", async () => { throw new Error("disk full"); }); });
-    expect(r.container.textContent).toBe(
-      `Sun 30 Aug 2 pm|0|Chilliwack River|This spot was not saved (disk full). It is still on screen; try again.`);
+    await act(async () => {
+      await out.api!.recordSpot(water, point,
+        { title: "Tamihi run", about: "park at the pull-out", parking: { lat: 49.1, lon: -121.9 }, folder: "f1" },
+        { notes: "two on a bead", rating: 4, clarity: 3 }, async (s) => { saved.push(s); });
+    });
+    await settle();
+    const s = saved[0]!;
+    expect([s.title, s.about, s.parking, s.folder, s.waterName, s.updatedAt]).toEqual(
+      ["Tamihi run", "park at the pull-out", { lat: 49.1, lon: -121.9 }, "f1", "Chilliwack River", NOW]);
+    expect(s.visits).toHaveLength(1);
+    expect([s.visits[0]!.notes, s.visits[0]!.rating, s.visits[0]!.clarity, s.visits[0]!.visitedAt, s.visits[0]!.id])
+      .toEqual(["two on a bead", 4, 3, new Date(2026, 7, 29, 14, 20).getTime(), s.id]);
+    expect(JSON.stringify(s)).not.toMatch(/"section"/);
+  });
+
+  it("a spot with no name of its own is named for its water", async () => {
+    const { out } = mount();
+    const saved: Spot[] = [];
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async (s) => { saved.push(s); }); });
+    expect([saved[0]!.title, saved[0]!.parking, saved[0]!.folder]).toEqual(["Chilliwack River", undefined, null]);
+  });
+
+  it("a save that fails says why, whole, and the page keeps what it has", async () => {
+    const { out, r } = mount();
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async () => { throw new Error("disk full"); }); });
+    expect(r.container.textContent)
+      .toBe(`Sun 30 Aug 2 pm|0||This spot was not saved (disk full). It is still on screen; try again.`);
+  });
+
+  it("a read that fails says why, whole, and saves nothing", async () => {
+    const { out, r } = mount({ source: source({ gaugeForSection: async () => { throw new Error("offline"); } }) });
+    const saved: Spot[] = [];
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async (s) => { saved.push(s); }); });
+    expect([saved.length, r.container.textContent])
+      .toEqual([0, `Sun 30 Aug 2 pm|0||This spot was not saved (offline). It is still on screen; try again.`]);
+  });
+
+  it("(T1315) a visit to a saved spot appends one visit with its own stars, clarity and notes, and changes none of the spot's facts", async () => {
+    const { out } = mount();
+    const first: Spot[] = [];
+    await act(async () => { await out.api!.recordSpot(water, point, { ...SPOT, title: "Tamihi run", about: "about it" }, VISIT, async (s) => { first.push(s); }); });
+    const spot = first[0]!;
+    const second = mount();
+    act(() => second.out.api!.shiftDay(-1));
+    const next: Spot[] = [];
+    await act(async () => { await second.out.api!.recordVisit(spot, { notes: "again", rating: 5, clarity: 2 }, async (s) => { next.push(s); }); });
+    const n = next[0]!;
+    expect(n.visits.map((v) => [v.notes, v.rating, v.clarity])).toEqual([["again", 5, 2], ["", null, null]]);
+    expect([n.title, n.about, n.id, n.lat, n.lon]).toEqual([spot.title, spot.about, spot.id, spot.lat, spot.lon]);
+    expect(n.visits[0]!.id).not.toBe(spot.visits[0]!.id);
   });
 });
 
@@ -107,59 +133,58 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     };
   };
 
-  it("saves the photos added to the draft, as relative references, with no section id", async () => {
+  it("photos added BEFORE anything is read are the saved visit's, filed under the spot's own id, with no section id", async () => {
     const f = photos();
     const { out } = mount({ photos: f.photos });
-    await act(async () => { await out.api!.capture(water, point, ""); });
-    const id = out.api!.draft!.id;
     await act(async () => { await out.api!.photos.add("library"); });
     const saved: Spot[] = [];
-    await act(async () => { await out.api!.save("", "", async (s) => { saved.push(s); }); });
-    expect(saved[0]!.visits[0]!.photos).toEqual([`photos/${id}-1.jpg`]);
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async (s) => { saved.push(s); }); });
+    expect(saved[0]!.visits[0]!.photos).toEqual([`photos/${saved[0]!.id}-1.jpg`]);
     expect(JSON.stringify(saved[0])).not.toMatch(/"section"|file:\/\//);
   });
 
-  it("keeps the photos when the visit is changed and the water read again", async () => {
+  it("a failed save keeps the photos (nothing is deleted), and cancelling deletes the ones the draft added", async () => {
     const f = photos();
     const { out } = mount({ photos: f.photos });
-    await act(async () => { await out.api!.capture(water, point, ""); });
     await act(async () => { await out.api!.photos.add("library"); });
     const refs = [...out.api!.photos.refs];
-    act(() => out.api!.shiftDay(-1));
-    await act(async () => { await out.api!.capture(water, point, ""); });
-    expect(out.api!.photos.refs).toEqual(refs);
-  });
-
-  it("a draft read again keeps its id, so the saved spot's photos are named after the spot (T80 1)", async () => {
-    const f = photos();
-    const { out } = mount({ photos: f.photos });
-    await act(async () => { await out.api!.capture(water, point, ""); });
-    const first = out.api!.draft!.id;
-    await act(async () => { await out.api!.photos.add("library"); });
-    act(() => out.api!.shiftDay(-1));
-    await act(async () => { await out.api!.capture(water, point, ""); });
-    const saved: Spot[] = [];
-    await act(async () => { await out.api!.save("", "", async (s) => { saved.push(s); }); });
-    expect({ id: saved[0]!.id, photos: saved[0]!.visits[0]!.photos }).toEqual({ id: first, photos: [`photos/${first}-1.jpg`] });
-  });
-
-  it("a draft cancelled and captured again is a new spot with a new id", async () => {
-    const { out } = mount({ photos: photos().photos });
-    await act(async () => { await out.api!.capture(water, point, ""); });
-    const first = out.api!.draft!.id;
-    await act(async () => { await out.api!.cancel(); });
-    await act(async () => { await out.api!.capture(water, point, ""); });
-    expect(out.api!.draft!.id).not.toBe(first);
-  });
-
-  it("cancelling the draft deletes the photos it added", async () => {
-    const f = photos();
-    const { out } = mount({ photos: f.photos });
-    await act(async () => { await out.api!.capture(water, point, ""); });
-    await act(async () => { await out.api!.photos.add("library"); });
-    const refs = [...out.api!.photos.refs];
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async () => { throw new Error("disk full"); }); });
+    expect([out.api!.photos.refs, f.removed]).toEqual([refs, []]);
     await act(async () => { await out.api!.cancel(); });
     expect(f.removed).toEqual(refs);
+  });
+
+  it("(review) a visit to a saved spot saves the photos added, its stars and its clarity, filed under the visit's own id", async () => {
+    const first = mount();
+    const made: Spot[] = [];
+    await act(async () => { await first.out.api!.recordSpot(water, point, SPOT, VISIT, async (s) => { made.push(s); }); });
+    cleanup();
+    const f = photos();
+    const { out } = mount({ photos: f.photos });
+    await act(async () => { await out.api!.photos.add("library"); });
+    const next: Spot[] = [];
+    await act(async () => { await out.api!.recordVisit(made[0]!, { notes: "again", rating: 3, clarity: 4 }, async (s) => { next.push(s); }); });
+    const added = next[0]!.visits.find((v) => v.id !== made[0]!.visits[0]!.id)!;
+    expect([added.photos, added.rating, added.clarity, added.notes]).toEqual([[`photos/${added.id}-1.jpg`], 3, 4, "again"]);
+    // and the first visit's own record is untouched
+    expect(next[0]!.visits.find((v) => v.id === made[0]!.visits[0]!.id)!.photos).toEqual([]);
+  });
+
+  it("a draft cancelled and begun again is a new spot with a new id", async () => {
+    const { out } = mount({ photos: photos().photos });
+    const a: Spot[] = [], b: Spot[] = [];
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async (s) => { a.push(s); }); });
+    await act(async () => { await out.api!.cancel(); });
+    act(() => out.api!.start());
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async (s) => { b.push(s); }); });
+    expect(b[0]!.id).not.toBe(a[0]!.id);
+  });
+
+  it("a save before the draft is begun is refused loudly, never an id made up on the spot", async () => {
+    const out: { api?: Api } = {};
+    render(<Probe opts={{ source: source(), now: () => NOW }} out={out} />);
+    await act(async () => { await out.api!.recordSpot(water, point, SPOT, VISIT, async () => {}); });
+    expect(out.api!.error).toBe("This spot was not saved (the draft was not begun). It is still on screen; try again.");
   });
 });
 

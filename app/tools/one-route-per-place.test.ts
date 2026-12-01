@@ -110,15 +110,15 @@ describe("one route per place: the frame (T60)", () => {
 const SCREENS: Record<string, string | null> = {
   Shell: null,
   WaterScreen: null, WaterConditions: null, WaterMap: null, WaterMapView: null, RegsScreen: null, ConditionsPanel: null,
-  SpotsScreen: null, SpotCapture: null, MoreScreen: null, MenuHost: null,
+  SpotsScreen: null, AddSpot: null, MoreScreen: null, MenuHost: null,
   GlossaryPage: null, SourcesPage: null, AboutPage: null, ReportPage: null,
-  SearchSheet: null, TopBar: null, LayersSheet: null, SpotPickBanner: null, SpotDropSheet: null,
+  SearchSheet: null, TopBar: null, LayersSheet: null, SpotDropSheet: null,
   SpotScreen: null,
   TabBar: "the bottom bar is drawn under the browse body and under an open spot (two screens, one bar each) — a tab change "
     + "is one action per screen, reduced by the one route",
   DaySheet: "\"Which day?\" is one sheet asked from two screens (the map's calendar button and the regs page's date pill); "
     + "each mounts it once and only one can be open",
-  MapScreen: "a canvas, not a place: the browse maps, the water's Map view and the capture's point step each draw one",
+  MapScreen: "a canvas, not a place: the browse maps, the water's Map view and the add page's map pick each draw one",
 };
 /** Where `<Name` is mounted: the components (.tsx) — a hook (.ts) draws nothing, and `Async<WaterMap |` is a type. */
 const mountsOf = (name: string) =>

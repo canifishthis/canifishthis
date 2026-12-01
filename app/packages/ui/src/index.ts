@@ -30,6 +30,7 @@ export * from "./recentSearches";
 export * from "./spots";
 export * from "./stationNames";
 export * from "./capture";
+export * from "./addSpot";
 export * from "./photos";
 export * from "./photoZoom";
 export * from "./leadUp";

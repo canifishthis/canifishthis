@@ -6,6 +6,7 @@
  */
 import { standingLong } from "./standing";
 import { NO_GAUGE_SENTENCE } from "./gaugeSide";
+import { LOCATION_WHILE_OPEN } from "./mapRail";
 export const SPOT_WINDOW = {
   /** The column heads: the hour before, the visit, the hour after. */
   before: "−1 h", at: "visit", after: "+1 h",
@@ -45,7 +46,7 @@ export const SPOT_WORDS = {
   parkingSaved: "Parking saved",
   parkingHere: "Use my location", parkingPick: "Pick on the map", parkingRemove: "Remove parking",
   directions: "Directions", directionsLabel: "Directions to the parking, in your maps app",
-  parkingNoFix: "Could not find your location.",
+  parkingNoFix: `Could not find your location. ${LOCATION_WHILE_OPEN}`,
   pickParking: "Where do you park?", pickParkingDetail: "Tap the map where you leave the car.",
   parkingUse: "Use this point",
 } as const;

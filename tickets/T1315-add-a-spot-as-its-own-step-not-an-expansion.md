@@ -1,9 +1,9 @@
 # T1315 — Adding a spot: choosing where is its own step, not rows that unfold in the list
-Status: OPEN — flow picked 2026-11-30 (B, ## Owner); build in 0.11.0 with T1317
+Status: IN PROGRESS — B built (feat/T1315-add-flow, reviewed; e620ee608..2732ed229); "Skip: spot only" waits on a spot with no visit
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1315 | Adding a spot: choosing where is its own step, not rows that unfold in the list | OPEN | — | build B in 0.11.0 with T1317 E, G, H (after T1317's stored shape) |
+| T1315 | Adding a spot: choosing where is its own step, not rows that unfold in the list | IN PROGRESS | e620ee608, 63e96f69f, 4f7100695, 2732ed229 | PR; then "Skip: spot only" (a spot with no visit), the Shell wire to the spot page, phone checks (location refused / While Using / offline, both coordinate formats) |
 
 Owner 2026-11-29 (Play Internal build 45, Spots tab): "when adding a spot the add from whatever location buttons should be a popup after clicking add spot or a new page in workflow like selecting location etc rather then an expansion here. It just has a weird flow right now."
 Today (his screenshot): Add unfolds two rows, "At my location" and "Pick on the map", at the top of the Spots list, pushing the list down. Work: 2 to 4 whole flows with pictures to the owner (a sheet over the page; a page of its own in the add flow: where, then details), then build the pick; the Add button, back, cancel and the location-permission ask each have one clear place in it.

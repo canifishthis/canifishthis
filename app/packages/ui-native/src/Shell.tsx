@@ -18,7 +18,7 @@
  *   - SEARCH over the same map, giving the camera back as it closes — `shell/useShellSearch.ts`; the field (`TopBar`)
  *     and the results (`SearchSheet`) are mounted here.
  *   - A SPOT open over a map, its edit held here so leaving cannot strand it — `shell/SpotHost.tsx`; the add flow is
- *     the one capture (`SpotCapture`).
+ *     the one add page (`AddSpot`, T1315).
  *   - SHEETS. Layers and the map's day (drawn here, beside their open state); the dropped pin and the menu's pages
  *     (`shell/ShellSheets.tsx`) — each a back layer.
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
@@ -31,11 +31,10 @@ import { Platform, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
-import { visitSpot } from "@app/data/spots";
+import { openFolders, visitSpot } from "@app/data/spots";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
 import { TopBar, topBarBottom } from "./TopBar";
-import { SpotPickBanner } from "./SpotPickBanner";
 import { SynopsisLoading } from "./regs/SynopsisLoading";
 import { PdfViewer } from "./regs/PdfViewer";
 import { TabBar } from "./TabBar";
@@ -76,7 +75,7 @@ import { part, preloadParts } from "./part";
 import { LoadingState } from "./LoadingState";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
-const SpotCapture = part(() => import("./later").then((m) => m.SpotCapture));
+const AddSpot = part(() => import("./later").then((m) => m.AddSpot));
 const ObstacleSheet = part(() => import("./later").then((m) => m.ObstacleSheet), (p) => p.props !== null);
 const NotFishingSheet = part(() => import("./later").then((m) => m.NotFishingSheet), (p) => p.kind !== undefined);
 const SyncErrorSheet = part(() => import("./later").then((m) => m.SyncErrorSheet), (p) => p.open);
@@ -217,7 +216,7 @@ export function Shell(p: ShellProps) {
    * THE MAP RAIL (owner 2026-10-21): the Spots menu, the provisional pin a long press drops, and where "Show" sent the
    * map — `@app/ui` `useMapRail`. Every way of adding a spot ends in the route's `addSpot` at a point: one capture.
    */
-  const rail = useMapRail(go, locate, route);
+  const rail = useMapRail(go, route);
   /** (T303) my location on the browse maps: asked on the button's tap, never before */
   const me = useMyLocation(locate);
   /** (T384) a plain open (no start link took it anywhere, no camera held from before) goes to the reader: read once */
@@ -369,7 +368,7 @@ export function Shell(p: ShellProps) {
    * replays it from the Map tab.
    */
   const coach = useCoachRegistry();
-  const onMapTab = route.mode === "browse" && tab === "map" && !rail.picking;
+  const onMapTab = route.mode === "browse" && tab === "map";
   // (T234) A NOTIFICATION'S TAP: a gauge alert opens its water's Conditions (an unnamed reach's: the Conditions map)
   const openReq = p.openRequest ?? null;
   useEffect(() => {
@@ -423,7 +422,7 @@ export function Shell(p: ShellProps) {
    * (`bell`: opened from the new-version notification, say) answers that version: closing the bell pops nothing.
    */
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
-    || notFishing !== undefined || rail.drop !== null || rail.picking;
+    || notFishing !== undefined || rail.drop !== null;
   const popupsHeld = firstRun.open || guide.open || guide.pending || bellOpen || inbox.open || sheetUp;
   const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
@@ -527,7 +526,7 @@ export function Shell(p: ShellProps) {
     setSyncErrorOpen(false); setBellOpen(false); inbox.close(); menu.closePage(); rail.cancelDrop();
   };
   useEffect(() => { browseShown.current = browseNow; });
-  if (viewing)
+  if (viewing && !adding)
     return layered(withGuide(
       screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onDeleteSpot={p.onDeleteSpot}
@@ -540,9 +539,11 @@ export function Shell(p: ShellProps) {
 
   if (adding && onSaveSpot)
     return layered(withGuide(
-      screen("newSpot", "add", <SpotCapture contact={menuInfo?.contact ?? null} source={source} weather={weather} tiles={tiles} palette={palette} photos={photos}
-                   // started at a point (a long press, a tap in pick mode, your location): the pin is already down
-                   at={adding.at}
+      screen("newSpot", "add", <AddSpot contact={menuInfo?.contact ?? null} source={source} weather={weather} tiles={tiles} palette={palette} photos={photos}
+                   // started at a point (a long press): step 2 with the pin down; a visit to a saved spot (its page's
+                   // "Add a visit"): step 3, and back returns to that page (route `visitOf`)
+                   at={adding.at} visitOf={adding.visitOf} spots={spots} locate={locate} lastFix={me?.fix ?? null}
+                   loadFolders={() => openFolders().load()}
                    // So the spot freezes the ESTIMATE the reader was looking at,
                    // not just the matched station's own number.
                    feed={feed}
@@ -551,7 +552,8 @@ export function Shell(p: ShellProps) {
                               ...(connectivity.watches ? { online: connectivity.online } : {}) }}
                    theme={theme} camera={camera.current}
                    onCancel={back}
-                   // awaited: a rejection reaches SpotCapture, which shows it and stays open (P01)
+                   onAllSpots={() => go({ type: "tab", tab: "spots" })}
+                   // awaited: a rejection reaches the page, which shows it and stays open (P01)
                    // saved: the spot itself, on the Spots tab (T819 item 12: back is the list it is in, not the map)
                    onSaved={async (s) => {
                      await onSaveSpot(s);
@@ -593,7 +595,7 @@ export function Shell(p: ShellProps) {
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} insetCredits={insetCredits}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError}
-                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} locate={locate} me={me} photos={photos}
+                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => setLayersOpen(true)} onRegion={onRegion}
@@ -606,7 +608,7 @@ export function Shell(p: ShellProps) {
 
   /** (T48) The top bar — the search field, the sync icon and the bell — is the maps': on Map, Conditions and (T261)
    *  Runs while browsing, so the bell is where it always is on every map. */
-  const topBar = route.mode === "browse" && (tab === "map" || tab === "conditions" || tab === "runs") && !rail.picking;
+  const topBar = route.mode === "browse" && (tab === "map" || tab === "conditions" || tab === "runs");
   // the legend is the map's caption: while search's sheet is over the map it captions nothing in view
   // (T566) for the tab and colouring the key is held at — and only while a map tab is in front (no map: no key)
   const mapTabShown = tab === "map" || tab === "conditions" || tab === "runs";
@@ -722,14 +724,6 @@ export function Shell(p: ShellProps) {
             so the hold neither mounts nor remounts them */}
         <View collapsable={false} style={{ position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}
               pointerEvents={held ? "none" : "box-none"}>{chrome.top}</View>
-        {/* PICK ON THE MAP (owner 2026-10-22): the slim banner in the search field's place; a back layer */}
-        {/* (T856) right of the floating rail, as the search field it stands in for */}
-        {rail.picking && route.mode === "browse" && tab === "map" && (
-          <View collapsable={false} testID="spot-pick-layer" pointerEvents="box-none"
-                style={{ position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}>
-            <SpotPickBanner palette={palette} onCancel={rail.cancelPick} />
-          </View>
-        )}
         {/* (T275) THE FOOT OVERLAYS THE MAP: a block at the bottom of the map area that hangs up over the map. Its height
             changes with the mode (Standard / Salmon / Runs / Conditions) and as a flex sibling it resized the map each
             time; now the map keeps its size and camera, and only the block changes. (T397) It is INSIDE the map area,

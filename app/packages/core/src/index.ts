@@ -140,3 +140,5 @@ export * from "./changelog";
 export * from "./chartMarks";
 // (T732) Android's phone backup: which photos fit beside the spots under the 25 MB quota, and the line that says so
 export * from "./backupSet";
+export * from "./addSpot";
+export * from "./addSpotWords";
