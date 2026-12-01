@@ -9,8 +9,15 @@ It decodes the file (`release/access_tags.decode`) and proves, naming the first 
   * every part touching land (any `section_access` row on its sections) has tags, and no part touching none has any;
   * every unnamed section touching land has its row, and no other section has one;
   * every frame is the composer's (`tags.build`) for that subject, whole: tags, order, words, names, sentence.
-Then it prints the counts and refuses a count far (over 10%) from the owner's sheet of 2026-12-01 (`SHEET`): a count that
-moves that much is his to see, never shipped quietly.
+Then it prints the counts and, for a PROVINCE-WIDE release, refuses a count far (over 10%) from the owner's sheet of
+2026-12-01 (`SHEET`): a count that moves that much is his to see, never shipped quietly.
+
+WHICH RELEASE IS PROVINCE-WIDE (`province_wide`): the sheet's counts measure the whole province, so they describe only a
+release built from the whole book. The bundle says which book it was built from: the zone rules of every region (the
+base every water reads, entries `z<region>:…`) for all nine regulation regions. The mini release (an invented world of
+two regions, `pipeline/tools/mini_release.py`) or any partial side build lacks them, and comparing it with the
+province's counts says nothing; its rows are still checked whole. No flag turns the comparison off: the bundle's own
+contents decide it.
 """
 from __future__ import annotations
 
@@ -40,6 +47,16 @@ def _load(release: Optional[Path], file: Optional[Path]) -> bytes:
         file = release.parent / m["files"][FILE]["url"]
     raw = Path(file).read_bytes()
     return gzip.decompress(raw) if str(file).endswith(".gz") else raw
+
+
+def province_wide(db: sqlite3.Connection) -> bool:
+    """Whether the bundle was built from the whole book: it holds the zone rules (`z<region>:…` entries) of every one of
+    the nine regulation regions (module docstring)."""
+    from pipeline.deliver.release.shards import REGIONS
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'entry'").fetchone():
+        return False
+    zones = {e.split(":", 1)[0][1:] for (e,) in db.execute("SELECT entry_id FROM entry WHERE entry_id LIKE 'z%:%'")}
+    return set(REGIONS) <= zones
 
 
 def problems(db: sqlite3.Connection, data: bytes, limit: int = 10) -> List[str]:
@@ -96,7 +113,7 @@ def problems(db: sqlite3.Connection, data: bytes, limit: int = 10) -> List[str]:
     if sdiff:
         out.append(f"unnamed section frames not the composer's: {some(sdiff)}")
     c = T.counts(T.Tags(got_parts, got_secs))
-    for tier, n in SHEET.items():
+    for tier, n in (SHEET.items() if province_wide(db) else ()):
         if abs(c.get(tier, 0) - n) > FAR * n:
             out.append(f"{c.get(tier, 0)} parts carry the {tier} tag, the owner's sheet said {n} (over {FAR:.0%} off): "
                        "his to see before it ships")
@@ -114,10 +131,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     data = _load(a.release, a.file)
     with sqlite3.connect(f"file:{a.bundle}?mode=ro", uri=True) as db:
         bad = problems(db, data)
+        wide = province_wide(db)
     d = decode(data)
     frames = d["frames"]
     c = T.counts(T.Tags({k: frames[v] for k, v in d["parts"].items()}, {k: frames[v] for k, v in d["sections"].items()}))
-    print(json.dumps({"counts": c, "sheet": SHEET, "frames": len(frames)}, sort_keys=True))
+    print(json.dumps({"counts": c, "sheet": SHEET, "province_wide": wide, "frames": len(frames)}, sort_keys=True))
     for p in bad:
         print(f"FAIL {p}")
     print("access tags: " + ("FAIL" if bad else "ok"))

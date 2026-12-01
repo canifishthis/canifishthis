@@ -200,10 +200,28 @@ def test_the_release_check_holds_and_catches_a_missing_span_and_a_changed_word(m
     assert any(p.startswith("parts touching land with no tags") for p in got)
 
 
-def test_the_check_stops_for_the_owner_when_a_count_moves_far():
+def test_the_check_stops_for_the_owner_when_a_count_moves_far_on_a_province_wide_release():
+    """The sheet's counts are the province's: a bundle built from the whole book (every region's zone rules) whose
+    counts move over 10% is stopped for the owner. A partial one (the mini release's two invented regions) is not
+    compared, and its rows are still checked whole."""
+    from pipeline.deliver.release.shards import REGIONS
     db = _bundle()
+    db.execute("CREATE TABLE entry (entry_id TEXT PRIMARY KEY)")
+    db.executemany("INSERT INTO entry VALUES (?)", [(f"z{r}:daily_quotas",) for r in ("1", "2")] + [("r1:a_river",)])
+    assert not C.province_wide(db)
+    assert C.problems(db, _file(db)) == []
+    db.executemany("INSERT OR IGNORE INTO entry VALUES (?)", [(f"z{r}:daily_quotas",) for r in REGIONS])
+    assert C.province_wide(db)
     got = C.problems(db, _file(db))
     assert any("the owner's sheet said 150" in p for p in got)
+    # the completeness half holds on a partial release too: a part's row missing is caught either way
+    db.execute("DELETE FROM entry WHERE entry_id LIKE 'z8:%'")
+    t = T.build(db)
+    from pipeline.deliver import water_facts as WF
+    parts = {k: v for k, v in t.parts.items() if k != (1, (0,))}
+    got = C.problems(db, F.encode_tags(parts, t.sections, handles="abcdef0123456789",
+                                       items_digest=WF.items_digest(["gnis:1", "gnis:2"])))
+    assert got == ["parts with no row: 1, e.g. [(1, (0,))]"]
 
 
 # ---- the shared vectors -----------------------------------------------------------------------------------------------
