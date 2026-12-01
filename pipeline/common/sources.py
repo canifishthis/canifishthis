@@ -9,13 +9,15 @@ types a licence, a publisher or a credit again.
                  or a BUILD-only input outside data/source. Its licence, publisher, credit rows, NOTICE section, the
                  manifest `sources` key when the release dates it, and what it `shows` in the app
     credit_rows  the credits page, COMPOSED: each row's words and files from the datasets that name it (`sentence`,
-                 the one composition NOTICE and the ODbL page use too); what step 3b emits
+                 the one composition NOTICE and the ODbL page use too); `pipeline.tools.emit.sources` writes it
     NOTICE_SECTIONS, ODBL_COMMITTED, ODBL_BUILT
                  what `python -m pipeline.tools.emit.notice` writes into NOTICE and data/LICENSE-ODbL.md
 
 Derived from here: each `data/fetch_data.py` `datasets()` entry's `licence` (`record`), the `_licence` record of each
 `<stem>.source.json`, `pipeline.atlas.water_facts.schema.SOURCES`' licence and credit, the manifest's `SOURCE_KEYS`,
-NOTICE and data/LICENSE-ODbL.md. The app's side (licences.ts, the map credits) is emitted from here by T1333 step 3b.
+NOTICE and data/LICENSE-ODbL.md, and the app's side: `python -m pipeline.tools.emit.sources` writes
+app/packages/core/src/sources.generated.ts (the licences, the publishers, the credit rows), which the Sources and
+licences page, the map's credits and the Sources words read (T1333 step 3b).
 
 A NEW SOURCE is one `Dataset` here (and, when fetched, one `datasets()` entry naming it). A new OpenStreetMap-derived
 table or file is one `OdbFile` row in `ODBL_BUILT` (shipped from a fetched layer) or `ODBL_COMMITTED` (a file in git),
@@ -52,8 +54,10 @@ class Licence:
     spdx: Optional[str] = None
     #: the link the attribution points at, when it is not the licence text (ODbL: OpenStreetMap's copyright page)
     link: Optional[str] = None
-    #: the app's key for it today (`licences.ts` LICENCES), for step 3b's emitter
+    #: the app's key for it (the generated `LICENCES`, `pipeline.tools.emit.sources`)
     app: str = ""
+    #: the short name a map credit links ("OGL-BC"), where the app uses one
+    short: Optional[str] = None
     #: the repo file that lists what is under it (ODbL)
     notice: Optional[str] = None
 
@@ -69,17 +73,18 @@ ODBL_NOTICE = "data/LICENSE-ODbL.md"  # path-label: the repo-relative name writt
 
 _L = (
     Licence("OGL-BC", "Open Government Licence – British Columbia", OGL_BC_URL,
-            "Contains information licensed under the Open Government Licence – British Columbia.", app="oglBc"),
+            "Contains information licensed under the Open Government Licence – British Columbia.", app="oglBc",
+            short="OGL-BC"),
     Licence("OGL-Canada-2.0", "Open Government Licence – Canada", OGL_CA_URL,
             "Contains information licensed under the Open Government Licence – Canada.", spdx="OGL-Canada-2.0",
-            app="oglCanada"),
+            app="oglCanada", short="OGL-Canada"),
     Licence("ODbL-1.0", "Open Database License (ODbL) 1.0", ODBL_URL, "© OpenStreetMap contributors",
             spdx="ODbL-1.0", link=OSM_COPYRIGHT, app="odbl", notice=ODBL_NOTICE),
     Licence("BC-Copyright", "Province of British Columbia copyright terms", BC_COPYRIGHT, None, app="bcCopyright"),
     Licence("Canada-Terms", "Government of Canada terms and conditions (non-commercial reproduction)",
             "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
     Licence("CC-BY-4.0", "Creative Commons Attribution 4.0 (CC BY 4.0)", "https://creativecommons.org/licenses/by/4.0/",
-            None, spdx="CC-BY-4.0", app="ccBy"),
+            None, spdx="CC-BY-4.0", app="ccBy", short="CC BY 4.0"),
     Licence("CC0-1.0", "Creative Commons Zero (CC0 1.0)", "https://creativecommons.org/publicdomain/zero/1.0/", None,
             spdx="CC0-1.0", app="cc0"),
     Licence("CC-BY-NC-SA-4.0", "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)",
@@ -300,7 +305,7 @@ _C = (
            "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-"
            "information"),
     # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
-    # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record goes in 3b
+    # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record is gone (3b)
     Credit("depth", "Lake depth maps (vector)", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
     Credit("hydat", "Hydrometric data (HYDAT and real-time)", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
            "https://wateroffice.ec.gc.ca"),
@@ -878,7 +883,7 @@ def compose_files(k: str, datasets=None) -> Tuple[Tuple[str, Optional[str]], ...
 
 
 def credit_rows() -> list:
-    """THE CREDITS PAGE's licence list, whole, in its order: what step 3b emits for the app."""
+    """THE CREDITS PAGE's licence list, whole, in its order: what `pipeline.tools.emit.sources` writes for the app."""
     return [{"k": c.k, "name": c.name, "from": c.publisher_text, "shows": compose_shows(c.k), "licence": c.licence,
              "wording": c.wording, "url": c.url, "files": compose_files(c.k),
              # a row spanning further licences carries each with its words and text, so the page credits every one
