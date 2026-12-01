@@ -51,6 +51,8 @@ def dataset_problems(datasets=R.DATASETS, credits=R.CREDITS, licences=R.LICENCES
             out.append(f"{d.key}: a file names its page and what its record covers")
         if d.kind != R.FILE and (d.now or not d.where.startswith("https://")):
             out.append(f"{d.key}: a {d.kind} is a URL, with no file path")
+        if d.now is not None and d.now.rstrip("/") == d.where.rstrip("/"):
+            out.append(f"{d.key}: its `now` is its layout path {d.where!r}: a moved file drops `now`")
     return out
 
 
@@ -320,6 +322,7 @@ def _with(table: dict, key: str, **change) -> dict:
     ({"licence": "CC-BY"}, "is not a LICENCES id"),
     ({"publisher": "someone"}, "is not a PUBLISHERS id"),
     ({"notice": "item 99"}, "is not a NOTICE section"),
+    ({"now": "bc/dams.gpkg"}, "a moved file drops `now`"),
 ])
 def test_a_broken_dataset_is_reported(change, says):
     assert any(says in p for p in dataset_problems(_with(R.DATASETS, "dams", **change)))

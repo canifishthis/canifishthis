@@ -208,6 +208,8 @@ describe("a point is not a spot yet: the water near it is tapped first (the rule
     await waitFor(() => expect(id("map-lit").textContent).toBe(`lit [${water!.sections.join(",")}]`));
     expect([waiting, stillWaiting, screen.queryByTestId("add-pick-need")]).toEqual([
       ["map", "49.1,-121.9", "Pick the water to go on: the gauge and the readings come from it.", "true"], ["map", null], null]);
+    // the pick that lets Next on can land a moment after the lit line (seen in a loaded merge-queue run): wait for it, not the lit line
+    await waitFor(() => expect(id("add-pick-use").getAttribute("aria-disabled")).not.toBe("true"));
     press("Next");
     expect([step(), id("add-where").textContent]).toEqual([2, "Chilliwack River · 49.1000, -121.9000Move the pinChange the water"]);
   });

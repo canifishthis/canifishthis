@@ -18,10 +18,10 @@ steelhead (`anadromous_rainbow`, user ruling 2026-10-03).
 
     PYTHONPATH="$PWD" .venv/bin/python -m pipeline.regs.steelhead.known_waters
 
-DOWNLOADS ARE CACHED under `data/source/steelhead/` (git-ignored) and reused, so a rerun is
-reproducible: the accessibility model GeoPackage (~6.6 GB) and the steelhead observation records
-(`st_observations.json`), with `fetched.json` recording each URL, the fetch date and the records'
-sha256. Delete a file there to fetch it again. The run also reads the current atlas build and
+It reads the accessibility model GeoPackage (`SOURCE.habitat_access`, ~6.7 GB, pinned; T1333). The steelhead
+observation records are CACHED under `data/source/steelhead/` (git-ignored) and reused, so a rerun is
+reproducible (`st_observations.json`, with `fetched.json` recording the URL, the fetch date and the records'
+sha256). Delete the file there to fetch it again. The run also reads the current atlas build and
 registry (`GENERATED.require_build()`) and the live reach run's `steelhead_presence` (only for the
 review sheet's `book_known` column).
 

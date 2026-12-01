@@ -442,8 +442,8 @@ No font files are committed. The app uses system fonts; nothing to attribute."""
 - OpenStreetMap (slipways, marinas, piers, fishing platforms, campsites, waterfalls; Overpass snapshot,
   data/source/osm/access_points.json): ODbL 1.0 ({ODBL_URL}), see item 1. Attribution: {_OSM}.
 - Stream thermalscapes: Weller, J.D. et al. (2023), CC0 1.0, Zenodo 10.5281/zenodo.8048298
-  ({LICENCES["CC0-1.0"].url}).
-- Canadian Aquatic Barriers Database, Canadian Wildlife Federation (fishways, data/source/cabd/):
+  (data/source/weller/thermalscapes.gdb.zip; {LICENCES["CC0-1.0"].url}).
+- Canadian Aquatic Barriers Database, Canadian Wildlife Federation (fishways, data/source/cwf/fishways.json):
   CC BY-NC-SA 4.0, {LICENCES["CC-BY-NC-SA-4.0"].url} . Used non-commercially (owner ruling
   2026-11-30). It ships as its own table (`fishways`) inside the release file `water-facts`, a collection of
   separately licensed tables (owner 2026-11-30: one file, as other mixed files): the licence applies to that table.""", ("OGL-BC", "ODbL-1.0", "CC0-1.0", "CC-BY-NC-SA-4.0")),
@@ -657,22 +657,22 @@ _D = (
             page=_CAT + "recreation-sites-subset-information-purposes-only",
             covers="the `rec_sites` layer (no operator or phone fields)",
             shows=("launches, roads in, campsites and docks at a water, and the recreation sites on the map",)),
-    Dataset("parks_api", FILE, "bc/parks.json", "OGL-BC", "province", ("bcparks",), "water_facts",
-            page=_CAT + "bc-parks-data-api-access", covers="every endpoint of the file", now=_at("parks_api"),
+    Dataset("parks_api", FILE, _at("parks_api"), "OGL-BC", "province", ("bcparks",), "water_facts",
+            page=_CAT + "bc-parks-data-api-access", covers="every endpoint of the file",
             shows=("whether a park campground stands at a water",)),
     _bc("fwa_obstructions", "freshwater-atlas-obstructions", "fwaobstructions", "falls, rapids and dams along a stream",
         "water_facts"),
-    Dataset("habitat_access", FILE, "bc/habitat_access.gpkg", "OGL-BC", "province", ("habitataccess",), "water_facts",
+    Dataset("habitat_access", FILE, _at("habitat_access"), "OGL-BC", "province", ("habitataccess",), "water_facts",
             page=_CAT + "freshwater-fish-habitat-accessibility-model-pacific-salmon-and-steelhead",
-            covers="the `model_access` layer", now=_at("habitat_access"),
+            covers="the `model_access` layer",
             shows=("how far up a stream salmon and steelhead are modelled to reach",)),
     _osm("access_points", _at("access_points"), "osm", "every element of the file", "boat launches, marinas and docks",
          notice="water_facts"),
-    Dataset("thermalscapes", FILE, "weller/thermalscapes.gdb.zip", "CC0-1.0", "weller", ("thermalscapes",),
-            "water_facts", page="https://zenodo.org/records/8048298", covers="the whole file", now=_at("thermalscapes"),
+    Dataset("thermalscapes", FILE, _at("thermalscapes"), "CC0-1.0", "weller", ("thermalscapes",),
+            "water_facts", page="https://zenodo.org/records/8048298", covers="the whole file",
             shows=("a stream's modelled August water temperature",)),
-    Dataset("fishways", FILE, "cwf/fishways.json", "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
-            page="https://cabd-web.azurewebsites.net", covers="every fishway of the file", now=_at("fishways"),
+    Dataset("fishways", FILE, _at("fishways"), "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
+            page="https://cabd-web.azurewebsites.net", covers="every fishway of the file",
             shows=("fishways on a stream (not a complete list)",)),
     Dataset("stocking", BUILD, "https://a100.gov.bc.ca/pub/fidq", "OGL-BC", "province", ("stocking",), "bc",
             shows=("stocked lakes",)),
