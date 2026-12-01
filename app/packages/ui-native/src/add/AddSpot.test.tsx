@@ -247,10 +247,10 @@ describe("step 2, The spot", () => {
     await mountAt({ palette, at: { lat: 49.0975, lon: -121.9671 }, folders: [{ id: "f1", name: "Steelhead" }] });
     expect([step(), id("add-where").textContent, id("mini-map").textContent,
             screen.getByText("NAME").textContent, screen.getByText("ABOUT THIS SPOT").textContent,
-            screen.getByText("PARKING").textContent, screen.getByText("FOLDER").textContent,
+            screen.getByText("WHERE YOU PARK (OPTIONAL)").textContent, screen.getByText("FOLDER").textContent,
             id("add-folder").textContent, screen.getByTestId("add-next").textContent]).toEqual([
       2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water", "pin 49.0975,-121.9671",
-      "NAME", "ABOUT THIS SPOT", "PARKING", "FOLDER", "Not in a folder", "Next"]);
+      "NAME", "ABOUT THIS SPOT", "WHERE YOU PARK (OPTIONAL)", "FOLDER", "Not in a folder", "Next"]);
     press("Choose the folder: Not in a folder");
     expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Not in a folder", "Steelhead"]);
   });

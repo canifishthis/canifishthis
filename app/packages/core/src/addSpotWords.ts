@@ -57,6 +57,8 @@ export const ADD_SPOT_WORDS = {
 
   // 2 The spot
   moveThePin: "Move the pin",
+  /** step 2's parking block heading (the spot page says just "Parking") */
+  parkingTitle: "Where you park (optional)",
   unnamedWater: "Water not picked",
   name: "Name",
   nameHint: "Name this spot",

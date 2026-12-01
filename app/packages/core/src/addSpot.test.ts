@@ -159,6 +159,7 @@ describe("the add flow's words, pinned whole (AGENTS 33)", () => {
       earlierHour: "Earlier hour", laterHour: "Later hour",
       rate: "How good was the day?", clarity: "Water clarity",
       notes: "What happened this day", notesHint: "What you caught, what worked, what the water was doing",
+      parkingTitle: "Where you park (optional)",
       save: "Save spot and visit", saveVisit: "Save visit", reading: "Reading the water",
       spotGone: "That spot is no longer saved, so the visit could not be added.",
       recorded: "The weather and the flow are recorded for this day.",

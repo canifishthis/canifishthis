@@ -7,13 +7,13 @@
  * Editing changes what is the person's own on this visit: its day, the two ratings, the notes and the photos. The record (the water,
  * the weather, the week before) is frozen and never recomputed, so a changed day moves the visit, not its record.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { now, SPOT_PAGE_WORDS as W, SPOT_WORDS, visitTitle } from "@app/core";
 import { clarityOf, leadUpView, starsOf, useBackLayer, usePhotoUris, type DayFlowView, type PhotoEdit, type VisitPageVM } from "@app/ui";
-import { needsRefresh, refreshReason, spotTraceLine, type PhotoStore, type VisitSpot } from "@app/data/spots";
+import { flowHoursFillable, needsRefresh, refreshReason, spotTraceLine, windowFillable, type PhotoStore, type VisitSpot } from "@app/data/spots";
 import { Button } from "../Button";
 import { Icon } from "../icons";
 import { LeadUpStrip } from "../LeadUpStrip";
@@ -69,6 +69,15 @@ export function VisitPage(p: VisitPageProps) {
   const keep = () => { setConfirm(null); if (!confirm) p.onKeepEditing(); };
   const leaveEdit = () => (p.dirty ? setConfirm("discard") : p.onDiscard());
   useBackLayer(shown !== null || editing, () => (shown ? keep() : leaveEdit()));
+
+  // (T1317) an empty hour that can now be filled is asked for ONCE per visit shown, quietly: no reason line, a blank cell filling in
+  const asked = useRef<string | null>(null);
+  const fillable = flowHoursFillable(record) || windowFillable(record);
+  useEffect(() => {
+    if (!fillable || editing || !p.onRefresh || p.refreshing || asked.current === record.visitId) return;
+    asked.current = record.visitId;
+    p.onRefresh();
+  });
 
   const pe = editing ? p.photoEdit : undefined;
   const photos = pe ? pe.refs : vm.photos;

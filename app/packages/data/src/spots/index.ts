@@ -5,7 +5,7 @@
  * cannot defeat platform resolution (which is exactly what happened with the bundle
  * driver: naming the file directly handed the web build the native one).
  */
-export type { Spot, SpotReading, SpotWeather, WeatherSample, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
+export type { Spot, SpotReading, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
 // T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
 export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotVisits,
          visitIdOf, visitSpot, withVisit } from "./visits";
@@ -18,11 +18,10 @@ export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
 export { folderOf, moveSpot, type Folder, type FolderStore } from "./folders";
 export { openMeteo } from "./weather";
-export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
+export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh, flowHoursFillable, windowFillable } from "./refresh";
 // T1317 B: a visit's readings for the one table (the week before, then the hour before / at / after)
-/** @public */
-export { visitReadings, type VisitReadings } from "./readings";
-export { observedLine, skyIcon, spotHeadline, spotRecordSummary, spotPlaceLine, spotTraceLine, spotWaterLine, spotReadingFigure, spotRowLines, weatherTrend, LEAD_UP_WORDS, leadUpDayLabel,
+export { visitReadings } from "./readings";
+export { observedLine, skyIcon, spotTraceLine, spotReadingFigure, spotRowLines, LEAD_UP_WORDS, leadUpDayLabel,
          leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugeSentence, leadUpGaugeTrend, leadUpGaugePending, leadUpQuantity,
          leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,
          photoCounter, photoFailed, photoLabel, removePhotoLabel, staleSpotsLine } from "./words";

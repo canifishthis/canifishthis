@@ -4,7 +4,7 @@
  * They were composed inside `SpotScreen` and `SpotsScreen`, where a test could only match a fragment it had itself
  * supplied (AGENTS 33). Here each one is a whole string a test pins, and the screens draw it.
  */
-import { bandWord, bcMidnight, CONDITIONS_WORDS, spotDay, standing, traceSentence, type FrozenTrace, latLon, weatherFigure, figure, figureIn, daysInTen, placeChip, placeSaid,
+import { bandWord, bcMidnight, CONDITIONS_WORDS, spotDay, standing, traceSentence, type FrozenTrace, latLon, figure, figureIn, placeChip, placeSaid,
          readingIn, shownParameter, spotIsoDay, spotStamp, type DeclaresQuantity, type ShownQuantity } from "@app/core";
 import { spotLabel, type DailyGauge, type DailyWeather, type DayPlace, type VisitSpot, type SpotReading, type WeatherWindow } from "./model";
 import { OPEN_METEO_ATTRIBUTION } from "./weather";
@@ -396,36 +396,6 @@ export function spotReadingFigure(r: SpotReading | null | undefined):
 }
 
 /**
- * Q161: the list row of a spot whose trip was on an earlier day than it was saved — that day's flow from its record,
- * never the reading of the day it was saved.
- */
-function tripDayGauge(spot: VisitSpot): string {
-  const df = spot.dayFlow;
-  if (df?.state === "filled") {
-    const pct = df.percentile;             // the day's own ranking (a spot record, not a donor's state)
-    return `${figure(df.discharge)} ${UNIT.discharge}${pct === null ? "" : ` · ${daysInTen(pct)}`}`;
-  }
-  if (df?.state === "none") return "no flow that day";
-  return spot.reading?.station || df ? "flow that day not read yet" : "no gauge";
-}
-
-/** The list row's and the draft summary's flow part: the reading as it stood that day, or that there was none. */
-function gaugePart(spot: VisitSpot): string {
-  const g = spot.reading, f = spotReadingFigure(g);
-  return isBackdated(spot) && !readingIsTheDays(spot) ? tripDayGauge(spot)
-    : g && f
-    // (T830) a level to LEVEL_DECIMALS places (`figureIn`); a flow as it was saved
-    ? `${f.quantity === "level" ? figureIn(f.figure, "level") : f.figure} ${f.unit}${g.percentile != null ? ` · ${daysInTen(g.percentile)}` : ""}`
-    : "no gauge";
-}
-
-/** The list row's and the draft summary's weather part: the temperature recorded, or that there was none. */
-function weatherPart(spot: VisitSpot): string {
-  const w = spot.weather;
-  return w?.tempC != null ? `${weatherFigure("temp", w.tempC)}${w.backfilled ? " (filled in)" : ""}` : "no weather";
-}
-
-/**
  * (T819 item 11) A SPOT'S ROW IN THE LIST, under its name: the water and the day of the visit, then ONE condition word —
  * where the flow stood that day ("Below normal"), the bare figure where nothing ranked it, or why there is none. The day
  * is the visit's, in the spots' one style (P12b: never the UTC day it was typed up). No coordinates, no weather: the
@@ -458,14 +428,6 @@ const rankedWord = (rank: number | null | undefined, bare: string): string =>
 
 /** The list row's words for a spot with no ranked flow (T819 item 11). */
 const ROW_WORDS = { noGauge: "No gauge", noFlowThatDay: "No flow that day", notReadYet: "Flow that day not read yet" } as const;
-
-/**
- * (T819 item 5) THE DRAFT'S RECORD IN ONE LINE, on the folded card that opens to the whole record: what the water and
- * the sky were doing, "28.2 m³/s · lower than 8 days in 10 · 6°C".
- */
-export function spotRecordSummary(spot: VisitSpot): string {
-  return `${gaugePart(spot)} · ${weatherPart(spot)}`;
-}
 
 /**
  * (T819 items 3, 6, 7) HOW THE SPOT REACHES ITS GAUGE, in one plain sentence — "Water here flows about 17 km down to

@@ -8,8 +8,7 @@
  * recorded" aloud), never a neighbour's value and never a guess. The record holds today: the week's daily air, rain and wind
  * and the daily flow (`leadUp`), the three hours' air, cloud and pressure (`weather.window`), the wind at the visit's hour
  * (`weather.windKph`) and the flow at it when the reading was taken on the day. Hourly rain and wind, daily cloud and
- * pressure and hourly flow are not stored yet (T1317 step 4): each is ONE ENTRY in `DAY_CELLS` / `HOUR_CELLS` below, so
- * wiring a field in later is that entry and nothing else.
+ * pressure and hourly flow come from `readings` (T1317 step 4); an old visit that holds none of them leaves those cells blank.
  *
  * PURE and structural: it reads the few fields it names, so any stored visit (or a spot read as one) is accepted.
  */
@@ -29,6 +28,20 @@ export interface TableRecord {
   leadUp?: { weather: readonly DayAir[] | null; gauge: readonly DayFlowCell[] | null } | null;
   /** the flow at the visit's hour in m³/s, only when the record holds one for that hour (a reading taken on the day) */
   flowAt?: number | null;
+  /**
+   * (T1317 step 4) the record's readings row by row, handed in by the ui layer from `visitReadings` (core cannot import data):
+   * the week's daily cloud and pressure and the three hours' rain, wind and flow. Absent, those cells are blank.
+   */
+  readings?: TableReadings | null;
+}
+
+/** One reading row of `visitReadings`: a value per day of the week (aligned to `days`), then the three hours; null = not held. */
+export interface ReadingsRow { week: readonly (number | null)[]; before: number | null; at: number | null; after: number | null }
+export interface TableReadings {
+  days: readonly string[];
+  /** epoch ms: the visit - 1 h, the visit, the visit + 1 h (the hour columns' times) */
+  hours: readonly [number, number, number];
+  flow: ReadingsRow; rain: ReadingsRow; wind: ReadingsRow; cloud: ReadingsRow; pressure: ReadingsRow;
 }
 
 export type HourKey = "before" | "at" | "after";
@@ -63,6 +76,14 @@ export interface VisitTable {
 const round0 = (v: number | null | undefined): string => (v === null || v === undefined || !Number.isFinite(v) ? "" : String(Math.round(v)));
 const round1 = (v: number | null | undefined): string => (v === null || v === undefined || !Number.isFinite(v) ? "" : String(Math.round(v * 10) / 10));
 
+/** A readings row's cell for a day of the week, as text ("" when the record holds none). */
+const weekOf = (r: TableRecord, row: "cloud" | "pressure", date: string): string => {
+  const i = r.readings?.days.indexOf(date) ?? -1;
+  return i < 0 ? "" : round0(r.readings![row].week[i]);
+};
+/** A readings row's cell for an hour ("" when the record holds none). */
+const hourOf = (r: TableRecord, row: "flow" | "rain" | "wind", h: HourKey): number | null => r.readings?.[row][h] ?? null;
+
 /** Each row's day cell: from that day's air or flow entry of the week before (null: the record has none). */
 const ROW = SPOT_PAGE_WORDS.visit.rows;
 const DAY_CELLS: readonly { key: string; label: string; unit: string;
@@ -74,17 +95,18 @@ const DAY_CELLS: readonly { key: string; label: string; unit: string;
                     return w && w.maxC !== null && w.minC !== null ? `${round0(w.maxC)}/${round0(w.minC)}` : ""; } },
   { key: "rain", ...ROW.rain, of: (r, d) => round1(r.leadUp?.weather?.find((x) => x.date === d)?.precipMm) },
   { key: "wind", ...ROW.wind, of: (r, d) => round0(r.leadUp?.weather?.find((x) => x.date === d)?.windMaxKph) },
-  // not stored per day yet (T1317 step 4): blank until the record holds them
-  { key: "cloud", ...ROW.cloud, of: () => "" },
-  { key: "pressure", ...ROW.pressure, of: () => "" },
+  // the day's mean cloud and pressure (T1317 step 4): blank on a visit saved before they were kept
+  { key: "cloud", ...ROW.cloud, of: (r, d) => weekOf(r, "cloud", d) },
+  { key: "pressure", ...ROW.pressure, of: (r, d) => weekOf(r, "pressure", d) },
 ];
 
 /** Each row's hour cell: before / at / after the visit. The visit's own hour also has the observation at capture. */
 const HOUR_CELLS: Record<string, (r: TableRecord, h: HourKey) => string> = {
-  flow: (r, h) => (h === "at" && r.flowAt !== null && r.flowAt !== undefined ? figure(r.flowAt) : ""),
+  // the feed's hour (`flowHours`), else the reading taken on the day for the visit's own hour; never a day's mean
+  flow: (r, h) => { const v = hourOf(r, "flow", h) ?? (h === "at" ? r.flowAt ?? null : null); return v === null ? "" : figure(v); },
   air: (r, h) => round0(r.weather?.window?.[h]?.tempC ?? (h === "at" ? r.weather?.tempC : null)),
-  rain: () => "",
-  wind: (r, h) => (h === "at" ? round0(r.weather?.windKph) : ""),
+  rain: (r, h) => round1(hourOf(r, "rain", h)),
+  wind: (r, h) => round0(hourOf(r, "wind", h) ?? (h === "at" ? r.weather?.windKph : null)),
   cloud: (r, h) => round0(r.weather?.window?.[h]?.cloudPct),
   pressure: (r, h) => round0(r.weather?.window?.[h]?.pressureHpa ?? (h === "at" ? r.weather?.pressureHpa : null)),
 };
@@ -105,7 +127,7 @@ export function visitTable(r: TableRecord, opts: { hours?: boolean } = {}): Visi
       return { key: d, head: `${bcWeekdayAbbr(ms)} ${dayNo}`, said: `${bcWeekdayAbbr(ms)} ${dayNo}`, group: "day", at: false };
     }),
     ...([["before", -1], ["at", 0], ["after", 1]] as const).map(([k, n]): TableCol => {
-      const t = clock(r.visitedAt + n * HOUR);
+      const t = clock(r.readings ? r.readings.hours[n + 1]! : r.visitedAt + n * HOUR);
       return { key: k, head: t, said: k === "at" ? `${t}, the visit` : k === "before" ? `${t}, the hour before` : `${t}, the hour after`,
                group: "hour", at: k === "at" };
     }),

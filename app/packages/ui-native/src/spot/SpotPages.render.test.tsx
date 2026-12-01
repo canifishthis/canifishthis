@@ -232,3 +232,26 @@ describe("at the largest text size (T1317 review)", () => {
     spy.mockRestore();
   });
 });
+
+describe("a visit page asks a quiet refresh for an hour it can now fill (T1317)", () => {
+  const AT = Date.now() - 5 * 3_600_000;
+  const draw = (v: Visit, onRefresh: () => void) => {
+    const s = spot([v]);
+    return render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(s, "v1", NOW)} record={visitSpot(s, "v1")} back="x" onBack={() => {}}
+                             onRefresh={onRefresh} error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+  };
+  it("asks once for an empty flow hour that has passed, with no reason line", () => {
+    const onRefresh = vi.fn();
+    const v: Visit = { ...visit(1), visitedAt: AT, createdAt: AT, flowHours: { station: "08MH001", before: null, at: null, after: null } };
+    const r = draw(v, onRefresh);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    r.rerender(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(spot([v]), "v1", NOW)} record={visitSpot(spot([v]), "v1")} back="x" onBack={() => {}}
+                          onRefresh={onRefresh} error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+  it("does not ask for an old visit (no flowHours, no 0.11.0 window) - MUTATION PIN: that is what keeps a saved-before visit quiet", () => {
+    const onRefresh = vi.fn();
+    draw({ ...visit(1), visitedAt: AT, createdAt: AT }, onRefresh);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+});

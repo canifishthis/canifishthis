@@ -153,7 +153,6 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/water/WaterMapView.tsx#Head: takes onClose": "a header's × button; MarkPop, which draws it, registers (T750: the Chooser that also drew it is gone)",
   "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel": "SpotScreen's / SpotPage's / VisitPage's layer answers back while a confirm is shown (keep)",
   "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel": "(T1317) the header frame of the spot's and the visit's pages: SpotPage and VisitPage register (useBackLayer: a confirm answers keep, an edit asks before it leaves)",
-  "packages/ui-native/src/SpotScreen.tsx#SpotScreen: opens recordOpen": "(T819 item 5) an inline disclosure on the draft (its record folded to one card), not an overlay: the card's own tap folds it; back is the add page's step back",
   "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage": "a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
   "packages/ui-native/src/menu/InfoPages.tsx#SourcesPage: draws SourcesPage": "a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
   "packages/ui-native/src/menu/HelpPage.tsx#HelpPage: draws HelpPage": "(T248) a menu page's CONTENT: MenuHost draws it inside <MenuPage>, which registers (useBackLayer)",
@@ -267,7 +266,6 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // sheet it opens itself (Layers, the map's day), each handed to its registered <Sheet>
       "packages/ui-native/src/Shell.tsx#Shell: opens dayOpen",
       "packages/ui-native/src/SpotDropSheet.tsx#SpotDropSheet: takes onCancel",
-    "packages/ui-native/src/SpotScreen.tsx#SpotScreen: opens recordOpen",
       "packages/ui-native/src/SyncErrorSheet.tsx#SyncErrorSheet: takes onClose",
       // (T60) SpotScreen read "takes onBack" only from its bottom row's `? p.onBack : leaveEdit` ternary; that second
       // Back button is gone (one surface per action). It still registers (`useBackLayer`) and back.test drives it.
