@@ -14,7 +14,7 @@ import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit,
 import { allPhotos } from "./photos";
 import { answerFrom } from "../panel";
 import type { Aged, Panel, WaterSource, SectionId, Series, StationId } from "../index";
-import type { Spot, Visit } from "./model";
+import type { Spot, Visit, VisitSpot } from "./model";
 
 function memFs(init: Record<string, string> = {}) {
   const files = new Map(Object.entries(init));
@@ -130,6 +130,12 @@ describe("visits on a spot", () => {
     const s = await onVisit(two, "v1", async (v) => ({ ...v, notes: "changed" }));
     expect([s.visits[0]!.notes, s.visits[1]!.notes]).toEqual(["", "changed"]);
     expect(await onVisit(two, "v1", async (v) => v)).toBe(two);
+    // (T1317 E) a visit removed meanwhile, the spot's last too: nothing asked, nothing written to another visit, no throw
+    const asked: string[] = [];
+    const change = async (v: VisitSpot) => { asked.push(v.visitId); return { ...v, notes: "changed" }; };
+    expect(await onVisit(two, "gone", change)).toBe(two);
+    const bare = removeVisit(OLD, "s1");
+    expect([await onVisit(bare, "s1", change), asked]).toEqual([bare, []]);
   });
 });
 

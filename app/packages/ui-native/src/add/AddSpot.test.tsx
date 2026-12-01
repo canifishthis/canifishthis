@@ -426,7 +426,7 @@ describe("(T1317 E) 'Skip: spot only': a new spot saved with no visit", () => {
     press("Skip this visit and save the spot only");
     await settle();
     const ask = screen.getByLabelText("Save the spot without this visit?");
-    expect(ask.textContent).toContain("The stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.");
+    expect(ask.textContent).toContain("The day, stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.");
     expect(saved).toEqual([]);
     press("Keep the visit");
     expect([step(), (id("add-notes") as HTMLTextAreaElement).value, screen.queryByLabelText("Save the spot without this visit?"), saved])
@@ -436,6 +436,19 @@ describe("(T1317 E) 'Skip: spot only': a new spot saved with no visit", () => {
     press("Save spot only");
     await waitFor(() => expect(saved).toHaveLength(1));
     expect([saved[0]!.title, saved[0]!.visits, JSON.stringify(saved[0]).includes("pink jig")]).toEqual(["Crossing tailout", [], false]);
+  });
+
+  it("the day moved from its default counts as put in: Skip asks first (the day would not be saved)", async () => {
+    const { saved } = await toStep3();
+    press("Yesterday");
+    press("Skip this visit and save the spot only");
+    await settle();
+    expect([screen.getByLabelText("Save the spot without this visit?"), saved]).toEqual([expect.anything(), []]);
+    press("Keep the visit");
+    press("Today");                                            // back on the default: nothing put in
+    press("Skip this visit and save the spot only");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(screen.queryByLabelText("Save the spot without this visit?")).toBeNull();
   });
 
   it("a saved spot with no visit takes its first visit through '+ Visit' (Save visit)", async () => {
@@ -480,12 +493,21 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
 
   it("iOS: the name and about fields ride the Next bar, the notes the Save bar, the coordinates its Use bar; each bar's button does the step's own job", async () => {
     as("ios");
-    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    const { saved: savedIos } = await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     const step2 = [bar("add-name"), bar("add-about")];
     expect(id("add-next-bar-next").textContent).toBe("Next");
     act(() => { fireEvent.click(id("add-next-bar-next")); });
     const step3 = bar("add-notes");
     expect([step(), id("add-save-bar-save").textContent]).toEqual([3, "Save spot and visit"]);
+    // (T1317 E) Skip rides the bar too on a new spot, as on the page's row; nothing put in: it saves the spot only
+    expect(id("add-save-bar-skip").textContent).toBe("Skip: spot only");
+    act(() => { fireEvent.click(id("add-save-bar-skip")); });
+    await waitFor(() => expect(savedIos).toHaveLength(1));
+    expect(savedIos[0]!.visits).toEqual([]);
+    cleanup();
+    mount({ visitOf: "near" });
+    await settle();
+    expect([id("add-save-bar-save").textContent, screen.queryByTestId("add-save-bar-skip")]).toEqual(["Save visit", null]);
     cleanup();
     mount();
     await settle();

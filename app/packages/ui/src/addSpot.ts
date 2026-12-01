@@ -16,7 +16,8 @@
  *
  * (T1317 E, owner 2026-11-30: "user adds spot seperate from visits") "SKIP: SPOT ONLY" beside the save on step 3 of a NEW
  * spot (never on a visit to a saved one): the spot from steps 1-2 saved with no visit (`recordSpotOnly`). What step 3 holds
- * (notes, stars, clarity, photos) is the visit's and is not saved, so when any of it was put in the reader is asked first.
+ * (the day or hour moved, notes, stars, clarity, photos) is the visit's and is not saved, so when any of it was put in the
+ * reader is asked first.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ADD_SPOT_WORDS as W, addBack, addNext, addStart, MY_LOCATION, nearBC, nearestFirst, distanceText, parseCoordinates,
@@ -200,8 +201,8 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
              line: W.spotLine(spot.waterName, km === null ? null : W.away(distanceText(km))) };
   }), [o.spots, here]);
 
-  /** what step 3 holds that a skip would not save: the visit's own (its day and hour are a default, not something put in) */
-  const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null;
+  /** what step 3 holds that a skip would not save: the visit's own, its day or hour moved from the default included */
+  const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null || cap.moved;
   const held = coordsText.trim() !== "" || about.trim() !== "" || visitHeld
     || parking !== null || folder !== null || (title.trim() !== "" && title !== (water?.name ?? ""));
   const cancel = () => { void cap.cancel(); o.onCancel(); };

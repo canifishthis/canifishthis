@@ -89,11 +89,11 @@ export const ADD_SPOT_WORDS = {
   /** (T1317 E) beside the save on a new spot: the spot alone, with no visit */
   skip: "Skip: spot only",
   skipLabel: "Skip this visit and save the spot only",
-  /** asked when step 3 holds stars, clarity, notes or photos: they are the visit's, and a skip does not save them */
+  /** asked when step 3 holds a day, stars, clarity, notes or photos: they are the visit's, and a skip does not save them */
   skipAsk: {
     label: "Save the spot without this visit?",
     title: "Save the spot without this visit?",
-    detail: "The stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.",
+    detail: "The day, stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.",
     keep: "Keep the visit",
     go: "Save spot only",
   },

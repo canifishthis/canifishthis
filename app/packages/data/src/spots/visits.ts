@@ -31,8 +31,12 @@ type Loose = Record<string, unknown>;
 /** Which visit a spot is read as: its `visitId` when it is a `VisitSpot`, else the latest (a spot with no visit: refused, as `visitSpot`). */
 export const visitIdOf = (spot: Spot | VisitSpot): string => ("visitId" in spot ? spot.visitId : visitSpot(spot, null).visitId);
 
-/** Change one visit's record through a function written for one visit (a fill, a refresh), and write it back. */
+/**
+ * Change one visit's record through a function written for one visit (a fill, a refresh), and write it back. A visit
+ * removed meanwhile (the last one too, T1317 E) is left alone, as `withVisit` leaves it: never read as another visit.
+ */
 export async function onVisit(spot: Spot, id: string, change: (visit: VisitSpot) => Promise<VisitSpot>): Promise<Spot> {
+  if (!spot.visits.some((v) => v.id === id)) return spot;
   const before = visitSpot(spot, id);
   const after = await change(before);
   return after === before ? spot : withVisit(spot, before.visitId, after);

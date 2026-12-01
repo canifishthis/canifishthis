@@ -1,11 +1,11 @@
 /**
- * T294: the visits block (which visit is shown, its stars) and "The next few days" predicted from rated visits — the
+ * T294: a star pressed (`nextRating`) and "The next few days" predicted from rated visits — the
  * whole view on fixed inputs: three rated visits, one unrated left out, nothing rated falls back to one visit.
  */
 import { describe, expect, it } from "vitest";
 import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
 import { likeVisitView } from "./likeVisit";
-import { nextRating, visitsView } from "./visits";
+import { nextRating } from "./visits";
 import { nextDaysState } from "./visitPage";
 
 const NOW = new Date(2026, 9, 22, 10).getTime();
@@ -38,23 +38,7 @@ const FETCHED: LikeFetched = {
   flowNow: "2026-10-22",
 };
 
-describe("visitsView", () => {
-  it("lists every visit oldest first with its stars, the shown one on, and the shown visit's stars", () => {
-    const v = visitsView(SPOT, "v2", NOW);
-    expect(v.heading).toBe("Your visits");
-    expect(v.chips.map((c) => [c.id, c.date, c.rated, c.on])).toEqual([
-      ["s1", "Sun 30 Aug", "5★", false], ["v1", "Sat 12 Sep", "2★", false], ["v2", "Sat 3 Oct", "4★", true], ["v3", "Sat 10 Oct", "Not rated", false]]);
-    expect(v.chips[3]!.label).toBe("Visit on Sat 10 Oct, not rated");
-    expect([v.rate.value, v.rate.word, v.canRemove]).toEqual([4, "Good", true]);
-    expect(v.rate.stars.map((s) => [s.n, s.on])).toEqual([[1, true], [2, true], [3, true], [4, true], [5, false]]);
-    expect(v.rate.stars[3]!.label).toBe("Rated 4 of 5. Press to clear the rating");
-    expect(v.rate.stars[4]!.label).toBe("Rate this visit 5 of 5: Great");
-    // no id: the latest; a spot of one visit cannot remove it
-    expect(visitsView(SPOT, null, NOW).chips.find((c) => c.on)!.id).toBe("v3");
-    expect(visitsView(FIRST, null, NOW).canRemove).toBe(false);
-    expect(visitsView(SPOT, "v3", NOW).rate.word).toBe("Not rated");
-  });
-
+describe("nextRating", () => {
   it("a star pressed rates; the lit rating pressed again clears it", () => {
     expect([nextRating(null, 3), nextRating(3, 4), nextRating(4, 4)]).toEqual([3, 4, null]);
   });

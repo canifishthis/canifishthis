@@ -50,6 +50,8 @@ export interface VisitFields { notes: string; rating: number | null; clarity: nu
 export interface CaptureSpotApi {
   /** When they were there. Starts at now: the common case, and a default nobody has to touch. */
   visitedAt: number;
+  /** (T1317 E) the day or the hour was changed from that default: something put in for the visit */
+  moved: boolean;
   steps: VisitSteps;
   /** Move the visit by days; a step into the future is refused. */
   shiftDay(n: number): void;
@@ -91,7 +93,8 @@ export interface CaptureSpotApi {
 
 export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   const now = opts.now ?? Date.now;
-  const [visitedAt, setVisitedAt] = useState(() => now());
+  const [opened] = useState(() => now());
+  const [visitedAt, setVisitedAt] = useState(opened);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const steps = visitSteps(visitedAt, now());
@@ -109,7 +112,7 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   };
 
   return {
-    visitedAt, steps, busy, error, photos,
+    visitedAt, moved: visitedAt !== opened, steps, busy, error, photos,
     start: () => {
       if (begun.current) return;
       begun.current = `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;

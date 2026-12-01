@@ -163,7 +163,7 @@ describe("the add flow's words, pinned whole (AGENTS 33)", () => {
       save: "Save spot and visit", saveVisit: "Save visit", reading: "Reading the water",
       skip: "Skip: spot only", skipLabel: "Skip this visit and save the spot only",
       skipAsk: { label: "Save the spot without this visit?", title: "Save the spot without this visit?",
-                 detail: "The stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.",
+                 detail: "The day, stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.",
                  keep: "Keep the visit", go: "Save spot only" },
       spotGone: "That spot is no longer saved, so the visit could not be added.",
       recorded: "The weather and the flow are recorded for this day.",

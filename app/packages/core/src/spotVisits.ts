@@ -49,8 +49,6 @@ export const ratingWord = (n: number): string =>
   RATING.words[Math.min(RATING.max, Math.max(1, Math.round(n))) - 1]!;
 
 export const VISIT_WORDS = {
-  /** the visits block's heading */
-  heading: "Your visits",
   /** the button that records another visit to the same spot */
   add: "Add a visit",
   addDetail: "Records the water and the weather for another day you fished here, so the coming days can be read against it.",
@@ -58,19 +56,10 @@ export const VISIT_WORDS = {
   addTitle: "When was this visit?",
   /** while the new visit's water and weather are read */
   reading: "Reading the water for this visit",
-  /** the rating block on a visit */
-  rate: "How was this visit?",
-  rateDetail: "Your own rating. The coming days are read against your rated visits.",
-  unrated: "Not rated",
   /** the star drawn lit (the rating reaches it) and unlit */
   starOn: "★", starOff: "☆",
   /** a star's name to a screen reader: "Rate this visit 4 of 5: Good" */
   rateLabel: (n: number) => `Rate this visit ${n} of ${RATING.max}: ${ratingWord(n)}`,
-  /** the same star when it is the visit's rating: pressing it clears the rating */
-  clearLabel: (n: number) => `Rated ${n} of ${RATING.max}. Press to clear the rating`,
-  /** a visit chip's name to a screen reader */
-  chipLabel: (date: string, rating: number | null) =>
-    `Visit on ${date}, ${rating === null ? "not rated" : `rated ${rating} of ${RATING.max}`}`,
   remove: "Remove visit", removeLabel: "Remove this visit",
 } as const;
 
