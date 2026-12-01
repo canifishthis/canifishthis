@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { folderPage, spotsMenu, type FolderBook } from "@app/ui";
+import { BackLayerContext, folderPage, spotsMenu, type BackLayers, type FolderBook } from "@app/ui";
 import { spotOf, type Spot, type VisitSpot } from "@app/data/spots";
 import { SpotsScreen } from "./SpotsScreen";
 import { DARK, LIGHT, type Palette } from "./theme";
@@ -27,7 +27,7 @@ const SPOTS = [spot("a", "Hope bar", "f_steel"), spot("b", "Crossing tailout", "
 
 /** A book that records what the screen asks of it; `open` is the folder page shown. */
 function mount(o: { open?: string | null; palette?: Palette; create?: (n: string) => Promise<string | null>; said?: string | null;
-                    spots?: Spot[]; unreadable?: boolean; stale?: boolean; backupLine?: string } = {}) {
+                    spots?: Spot[]; unreadable?: boolean; stale?: boolean; backupLine?: string; layers?: BackLayers } = {}) {
   const calls: string[] = [];
   const spots = o.spots ?? SPOTS;
   const book: FolderBook = {
@@ -40,12 +40,13 @@ function mount(o: { open?: string | null; palette?: Palette; create?: (n: string
   };
   // as BrowseHost builds it: no folders at all when the file could not be read
   const vm = spotsMenu(spots, { canAdd: true, canRefresh: !!o.stale, ...(o.unreadable ? {} : { folders: FOLDERS }) });
-  render(
+  const tree = (
     <GestureHandlerRootView>
       <SpotsScreen palette={o.palette ?? LIGHT} vm={vm} book={book} page={o.open ? folderPage(spots, FOLDERS, o.open) : null}
                    onOpen={(id) => calls.push(`open ${id}`)} onShow={(id) => calls.push(`show ${id}`)} onAdd={() => calls.push("add")} onRefresh={o.stale ? () => calls.push("refresh") : undefined}
                    backupLine={o.backupLine ?? null} />
     </GestureHandlerRootView>);
+  render(o.layers ? <BackLayerContext.Provider value={o.layers}>{tree}</BackLayerContext.Provider> : tree);
   return calls;
 }
 const buttons = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
@@ -172,6 +173,20 @@ describe.each([["light", LIGHT], ["dark", DARK]] as const)("a folder's page (%s)
 });
 
 describe("a folder's page, its menu", () => {
+  it("system back (Android's, the browser's) closes the menu first, then the folder to the list", () => {
+    const open: (() => void)[] = [];
+    const layers: BackLayers = { register: (c) => { open.push(c); return () => { open.splice(open.indexOf(c), 1); }; },
+                                 back: () => { const c = open.at(-1); if (!c) return false; c(); return true; } };
+    const calls = mount({ open: "f_steel", layers });
+    expect(open).toHaveLength(1);                     // the folder page itself
+    press("Folder menu");
+    expect(open).toHaveLength(2);
+    act(() => { layers.back(); });
+    expect([screen.queryByRole("menuitem", { name: "Rename folder" }), calls]).toEqual([null, []]);
+    act(() => { layers.back(); });
+    expect(calls).toEqual(["openFolder null"]);
+  });
+
   it("Delete asks first, says its spots stay in Not in a folder; Keep folder changes nothing; Delete folder removes it and goes back", () => {
     const calls = mount({ open: "f_steel" });
     press("Folder menu");

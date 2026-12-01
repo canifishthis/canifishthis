@@ -301,6 +301,12 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
       // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
+      // (T1334) a folder's page (the open folder is the shell's state, not a route: it registers, so back closes it to the list),
+      // its name form, its Move spots in pick and its delete question: each registers (useBackLayer)
+      "packages/ui-native/src/spot/FolderPage.tsx#FolderPage: takes onBack",
+      "packages/ui-native/src/spot/FolderParts.tsx#FolderNameForm: takes onCancel",
+      "packages/ui-native/src/spot/FolderParts.tsx#MoveInPick: takes onCancel",
+      "packages/ui-native/src/spot/FolderParts.tsx#FolderConfirm: takes onCancel",
       // (T1317) the move-to-folder picker and the ⋯ menu register (useBackLayer); the pages' frame is COVERED, the pages register
       "packages/ui-native/src/spot/FolderPick.tsx#FolderPick: takes onCancel",
       "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel",
