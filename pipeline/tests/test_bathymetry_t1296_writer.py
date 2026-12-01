@@ -3,6 +3,8 @@
 1. The T218 digitised lakes are BANDED from their own slices (owner 2026-11-30 on Gwillim: "No colour bands"): band d
    is slice d minus slice d + 1, the surface the shore band's outer edge, the deepest slice the open band.
 2. Tacheeda and Yellowhead: one key filed over two FWA lakes is split, each lake only the slices over its own water.
+3. A slice with no geometry RAISES, naming the file and the feature (it was skipped in silence); the islands are left
+   out by rule, and an island that is not a hole of its surface raises.
 
 Synthetic geometry, but for the tests marked `needs_source` (the real layer and zips).
 """
@@ -155,3 +157,35 @@ def test_tacheeda_and_yellowhead_split_onto_their_second_lakes(request):
     for w in ("wbk:329468810", "wbk:329468815", "wbk:329619004", "wbk:329619009"):
         cut, _t = DG.bands(got[w]["surface"], got[w]["slices"])
         assert sum(g.area for *_x, g in cut) == pytest.approx(got[w]["surface"].area, rel=1e-9)
+
+
+# ---- 3. no silent skip
+
+def _layer(tmp_path, geoms, depths):
+    import geopandas as gpd
+    n = len(geoms)
+    df = gpd.GeoDataFrame({"LAKE_FWA_WATERBODY_KEY": [5] * n, "LAKE_BATHYMETRIC_ID": list(range(8, 8 + n)),
+                           "LAKE_GAZETTED_NAME": ["Free Lake"] * n, "LAKE_SURVEY_DATE": ["2012-07-19Z"] * n,
+                           "CONTOUR_DEPTH_M": depths}, geometry=geoms, crs=3005)
+    p = tmp_path / "d.gpkg"
+    df.to_file(p, layer=DG.LAYER, driver="GPKG")
+    return p
+
+
+@pytest.mark.parametrize("bad", [None, Polygon()])
+def test_a_slice_with_no_geometry_raises_naming_the_file_and_the_feature(tmp_path, bad):
+    p = _layer(tmp_path, [box(0, 0, 1000, 1000), bad, box(400, 400, 600, 600)], [0, 10, 20])
+    with pytest.raises(ValueError, match=r"d\.gpkg: layer slices feature 2 \(survey 9, wbk:5 Free Lake, 10 m\): no geometry"):
+        DG.read(p)
+
+
+def test_an_island_is_left_out_only_as_a_hole_of_its_surface(tmp_path):
+    island = box(10, 10, 20, 20)
+    ok = _layer(tmp_path, [box(0, 0, 1000, 1000).difference(island), box(100, 100, 900, 900), island],
+                [0, 10, int(DG.NO_DATA_DEPTH)])
+    assert [d for d, _g in DG.read(ok)["wbk:5"]["slices"]] == [10.0]
+    wet = _layer(tmp_path, [box(0, 0, 1000, 1000), box(100, 100, 900, 900), island], [0, 10, int(DG.NO_DATA_DEPTH)])
+    with pytest.raises(ValueError, match="feature 3 .*an island .* inside the lake's surface"):
+        DG.read(wet)
+    with pytest.raises(ValueError, match="no 0 m slice"):
+        DG.read(_layer(tmp_path, [box(100, 100, 900, 900)], [10]))

@@ -622,7 +622,8 @@ def test_the_digitised_layer_is_read_with_its_surface_apart_and_without_islands_
     import geopandas as gpd
     from shapely.geometry import Polygon
     from pipeline.bathymetry import digitised
-    g = [box(0, 0, 1000, 1000), box(100, 100, 900, 900), box(400, 400, 600, 600), box(10, 10, 20, 20)]
+    island = box(10, 10, 20, 20)
+    g = [box(0, 0, 1000, 1000).difference(island), box(100, 100, 900, 900), box(400, 400, 600, 600), island]
     df = gpd.GeoDataFrame({"LAKE_FWA_WATERBODY_KEY": [5] * 4, "LAKE_BATHYMETRIC_ID": [8] * 4,
                            "LAKE_GAZETTED_NAME": ["Free Lake"] * 4, "LAKE_SURVEY_DATE": ["2012-07-19Z"] * 4,
                            "CONTOUR_DEPTH_M": [0, 10, 20, int(digitised.NO_DATA_DEPTH)]}, geometry=g, crs=3005)
@@ -630,7 +631,7 @@ def test_the_digitised_layer_is_read_with_its_surface_apart_and_without_islands_
     df.to_file(p, layer=digitised.LAYER, driver="GPKG")
     got = digitised.read(p)
     assert list(got) == ["wbk:5"] and [d for d, _g in got["wbk:5"]["slices"]] == [10.0, 20.0]
-    assert got["wbk:5"]["surface"].equals(box(0, 0, 1000, 1000))
+    assert got["wbk:5"]["surface"].equals(box(0, 0, 1000, 1000).difference(island))
     assert got["wbk:5"]["survey_date"] == "2012-07-19"
     q = tmp_path / "w.gpkg"
     df.to_crs(4326).to_file(q, layer=digitised.LAYER, driver="GPKG")

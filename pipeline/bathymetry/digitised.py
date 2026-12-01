@@ -60,38 +60,53 @@ def read(path: Optional[Path] = None) -> Dict[str, dict]:
     """`wbk:<key>` -> {id, name, survey_date, surface, slices: [(depth_m, geometry EPSG:3005)] sorted by depth}: the
     SURFACE is slice 0 (the lake's water, its islands holes), `slices` every deeper one; the islands (`NO_DATA_DEPTH`)
     are left out (the surface's holes already). `id` is the lowest of the lake's slice ids (`LAKE_BATHYMETRIC_ID` is per
-    slice). Raises on a missing file, a layer in another CRS, a slice with no waterbody key, a lake with two slices of
-    one depth (two surveys of it: which one is a call) or with no surface."""
+    slice). Raises on a missing file, a layer in another CRS, a slice with no waterbody key or NO GEOMETRY (naming the
+    file and the feature), a lake with two slices of one depth (two surveys of it: which one is a call) or with no
+    surface, and an island inside its lake's surface."""
     import pyogrio
     p = require(path)
-    df = pyogrio.read_dataframe(p, layer=LAYER, columns=["LAKE_FWA_WATERBODY_KEY", "LAKE_BATHYMETRIC_ID",
-                                                         "LAKE_GAZETTED_NAME", "LAKE_SURVEY_DATE", "CONTOUR_DEPTH_M"])
+    df = pyogrio.read_dataframe(p, layer=LAYER, fid_as_index=True,
+                                columns=["LAKE_FWA_WATERBODY_KEY", "LAKE_BATHYMETRIC_ID", "LAKE_GAZETTED_NAME",
+                                         "LAKE_SURVEY_DATE", "CONTOUR_DEPTH_M"])
     if df.crs is None or df.crs.to_epsg() != 3005:
         raise ValueError(f"{p}: layer {LAYER} is not EPSG:3005 ({df.crs})")
     out: Dict[str, dict] = {}
-    for key, sid, name, day, depth, geom in zip(df.LAKE_FWA_WATERBODY_KEY, df.LAKE_BATHYMETRIC_ID,
-                                                df.LAKE_GAZETTED_NAME, df.LAKE_SURVEY_DATE, df.CONTOUR_DEPTH_M,
-                                                df.geometry):
+    for fid, key, sid, name, day, depth, geom in zip(df.index, df.LAKE_FWA_WATERBODY_KEY, df.LAKE_BATHYMETRIC_ID,
+                                                     df.LAKE_GAZETTED_NAME, df.LAKE_SURVEY_DATE, df.CONTOUR_DEPTH_M,
+                                                     df.geometry):
         if key is None or key != key:
             raise ValueError(f"{p}: survey {sid}: a slice with no LAKE_FWA_WATERBODY_KEY")
         w = f"wbk:{int(key)}"
+        # (T1296) a slice with no geometry is never skipped (the owner forbids silent fallbacks): a lake would lose a
+        # level, or its surface, and draw wrong without a word
+        if geom is None or geom.is_empty:
+            raise ValueError(f"{p}: layer {LAYER} feature {fid} (survey {sid}, {w} {name}, {float(depth):g} m): "
+                             "no geometry")
         lake = out.setdefault(w, {"id": int(sid), "name": name, "survey_date": str(day)[:10] if day else None,
-                                  "surface": None, "slices": [], "_depths": []})
+                                  "surface": None, "slices": [], "_depths": [], "_islands": []})
         lake["id"] = min(lake["id"], int(sid))          # each SLICE has its own id: the lake's is its lowest
         d = float(depth)
-        if d != NO_DATA_DEPTH:
-            if d in lake["_depths"]:
-                raise ValueError(f"{p}: {w} has two {d:g} m slices (two surveys?): which one is the lake's is a call")
-            lake["_depths"].append(d)
-        if d == NO_DATA_DEPTH or geom is None or geom.is_empty:
+        if d == NO_DATA_DEPTH:
+            # THE ISLANDS: no depth, never drawn. Leaving them out loses nothing: they are the surface's holes already
+            # (checked below), so the bands and lines are the same without them
+            lake["_islands"].append((fid, geom))
             continue
+        if d in lake["_depths"]:
+            raise ValueError(f"{p}: {w} has two {d:g} m slices (two surveys?): which one is the lake's is a call")
+        lake["_depths"].append(d)
         if d == 0:
             lake["surface"] = geom
-            continue
-        lake["slices"].append((d, geom))
+        else:
+            lake["slices"].append((d, geom))
     for w, lake in out.items():
         if lake["surface"] is None:
             raise ValueError(f"{p}: {w} (survey {lake['id']}) has no 0 m slice: no surface to band")
+        for fid, g in lake.pop("_islands"):
+            wet = g.intersection(lake["surface"]).area
+            if wet > NEST_TRIM_MAX_M2:
+                raise ValueError(f"{p}: layer {LAYER} feature {fid} ({w}): an island ({NO_DATA_DEPTH:g}) with "
+                                 f"{wet:.1f} m2 inside the lake's surface: it is not a hole of it, so leaving it out "
+                                 "would draw water on land")
         lake["slices"].sort(key=lambda s: s[0])
         del lake["_depths"]
     return dict(sorted(out.items()))
