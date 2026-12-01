@@ -51,6 +51,8 @@ SHARE_MIN = 0.8
 #: is off its shore by more than SIZE_SHORE_X the same way (or has none), measured another water
 SIZE_AREA_X = 3.0
 SIZE_SHORE_X = 2.0
+#: a SURFACE_AREA at or over this is the layer's placeholder (99,999.99; 2,770,000), never judged (review, T1340)
+SURVEY_AREA_PLACEHOLDER_HA = 99999.0
 #: an ACAT report link: ...viewReport.do?reportId=<n>
 REPORT_ID = re.compile(r"reportId=(\d+)")
 
@@ -167,9 +169,9 @@ def pick_latest(surveys: List[dict], drops: Counter) -> Dict[str, Tuple[float, O
 def size_disagrees(s: dict, area_ha: Optional[float], shore_m: Optional[float]) -> bool:
     """(T1340) The survey measured another water: its area is off the lake's by more than SIZE_AREA_X (either way)
     and its perimeter, when it has one, is off the lake's shore by more than SIZE_SHORE_X the same way (module doc).
-    A survey with no area, or a lake with no FWA area, is never judged."""
+    A survey with no area (or the placeholder), or a lake with no FWA area, is never judged."""
     sa = _num(s.get("SURFACE_AREA"))
-    if not sa or sa <= 0 or not area_ha or area_ha <= 0:
+    if not sa or sa <= 0 or sa >= SURVEY_AREA_PLACEHOLDER_HA or not area_ha or area_ha <= 0:
         return False
     pe = _num(s.get("LAKE_PERIMETER"))
     pe_x = pe / shore_m if pe and pe > 0 and shore_m and shore_m > 0 else None
@@ -179,6 +181,20 @@ def size_disagrees(s: dict, area_ha: Optional[float], shore_m: Optional[float]) 
     if a_x < 1 / SIZE_AREA_X:
         return pe_x is None or pe_x < 1 / SIZE_SHORE_X
     return False
+
+
+def keep_right_sized(matched: Dict[str, List[dict]], area: Dict[str, float], shore: Dict[str, float],
+                     cls: Counter) -> Dict[str, List[dict]]:
+    """`matched` {item: surveys} without the surveys of another size (`size_disagrees`), counted in
+    `cls["size_disagrees"]`; an item left with none is left out. Runs BEFORE `pick_latest`, so an older survey of the
+    right size supplies the values (Johnson Lake: 1960, after its 1964 survey of a 13 ha lake)."""
+    out: Dict[str, List[dict]] = {}
+    for iid in sorted(matched):
+        keep = [s for s in matched[iid] if not size_disagrees(s, area.get(iid), shore.get(iid))]
+        cls["size_disagrees"] += len(matched[iid]) - len(keep)
+        if keep:
+            out[iid] = keep
+    return out
 
 
 # ---- FWA ----------------------------------------------------------------------------------------------------------
@@ -336,16 +352,9 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
              for code in sorted(c for c in codes if c in by_code)}
     names_of = {iid: (ix.waters[iid].name, *sorted(fwa_names[w])) for w, iid in lakes.items()}
     cls: Counter = Counter()
-    matched = match_surveys(surveys, cands, names_of, cls)
-    wbk_of = {iid: w for w, iid in lakes.items()}
-    for iid in sorted(matched):
-        w = wbk_of[iid]
-        keep = [s for s in matched[iid] if not size_disagrees(s, area.get(w), shore.get(w))]
-        cls["size_disagrees"] += len(matched[iid]) - len(keep)
-        if keep:
-            matched[iid] = keep
-        else:
-            del matched[iid]
+    matched = keep_right_sized(match_surveys(surveys, cands, names_of, cls),
+                               {iid: area[w] for w, iid in lakes.items() if w in area},
+                               {iid: shore[w] for w, iid in lakes.items() if w in shore}, cls)
     rep.update({f"match.{k}": v for k, v in cls.items()})
     rep["lakes_with_a_matched_survey"] = len(matched)
 

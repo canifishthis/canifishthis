@@ -19,7 +19,7 @@ THE MATCH: the record's own code is the gate, its point picks among the waters t
   water the record names is within `NEAR_M` (a point at a confluence keeps its name). A record
   whose water holds under `CODE_SHARE_MIN` of the code's whole FWA length (the code is an unnamed creek's, and the
   named river only takes its mouth) AND whose point is over `NEAR_M` from that water's lines of the code is not that
-  water's fish: dropped, counted.
+  water's fish: dropped, counted; unless the record names that water (its name, its code: two signals against one).
 - a LAKE / WETLAND record: its `WATERBODY_IDENTIFIER` is FWA's `WATERBODY_KEY_GROUP_CODE_50K` (lakes, wetlands, manmade
   waterbodies), whose WATERBODY_KEYs name the waters (`wbk:` refs, `lake:` sections); a lake cut into parts counts as
   its whole lake. Several waters: the one whose name is the record's gazetted name, when exactly one is; else the one
@@ -402,7 +402,8 @@ def _match(ix, records, latest, rep, weights, code_length, wb_keys, wb_layers, b
                         iid, how = pick(cands, gazetted, names)
                         how += f" (no line of the code within {SEARCH_M[-1] / 1000:g} km)"
                     share = w[iid] / code_length[c50]
-                if share < CODE_SHARE_MIN and dist.get(iid, math.inf) > NEAR_M:
+                if (share < CODE_SHARE_MIN and dist.get(iid, math.inf) > NEAR_M
+                        and not (norm(gazetted) and norm(names.get(iid)) == norm(gazetted))):
                     rep[f"match {t}: {how}"] += 1
                     rep[f"dropped: on a water holding under {CODE_SHARE_MIN:.0%} of its code, the point over "
                         f"{NEAR_M:g} m from it"] += 1

@@ -197,6 +197,13 @@ def test_a_record_far_from_a_water_holding_little_of_its_code_is_dropped(tmp_pat
     assert b.report["dropped: on a water holding under 25% of its code, the point over 200 m from it"] == 2
 
 
+def test_a_record_naming_its_water_is_kept_however_little_of_the_code_it_holds(tmp_path):
+    """T1340 review: the record's name and code agree on the water; only its point is off: kept."""
+    ix, src = _world(tmp_path, [_rec(1, "CT", name="Jones Creek", at=(50, 1500)),   # 500 m from Jones, named
+                                _rec(2, "KO", nwc=NWC51, name="SMITH CR", at=(990, 700))])
+    assert _got(ix, src) == {("gnis:2", "CT"), ("gnis:1", "KO")}
+
+
 def test_lake_records_go_to_the_named_lake_then_the_nearest_polygon(tmp_path):
     """T1340 (Nechako Reservoir -> Intata Reach): a tie goes to the polygon nearest the point, not the lower id."""
     ix, src = _world(tmp_path, [
@@ -226,6 +233,7 @@ def test_a_record_with_no_code_goes_to_a_same_named_water_within_200_m(tmp_path)
 
 def test_names_compare_with_accents_folded():
     assert SP.norm("Hautête Lake") == SP.norm("HAUTETE L") == "hautete lake"
+    assert SP.norm("Łakeʔ Creek") == "lake creek" and SP.norm("Sølvberg Cr") == "solvberg creek"
 
 
 def test_a_missing_fetch_day_raises(tmp_path):

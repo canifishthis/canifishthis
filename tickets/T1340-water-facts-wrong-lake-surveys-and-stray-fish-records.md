@@ -43,22 +43,23 @@ Release: owner 2026-11-30 put this in 0.11.0 with T1325 and T1350 ("Safety + pol
 All five, on the live atlas (`full`, handles `dbccce48`), the lakes and species builders beside the shipped sidecar
 (27 s, 1.7 GB: not a heavy job). Tests: `test_water_facts_lakes.py`, `test_water_facts_species.py` (the species
 fixture is now real GeoPackages with R-trees).
-1. Lakes: 78 matched surveys of another size are not used (`match.size_disagrees`); max depths 2,999 -> 2,965; 47
-   lakes change (Frog Lakes, Lho Lakes North, Kinbasket 1963, Natalkuz 1951, Upper Campbell 1951, Fellers, China ...;
+1. Lakes: 74 matched surveys of another size are not used (`match.size_disagrees`; an area of 99,999 ha or more is
+   the layer's placeholder, never judged); max depths 2,999 -> 2,966; 45 lakes change (Frog Lakes, Lho Lakes North, Kinbasket 1963, Natalkuz 1951, Upper Campbell 1951, Fellers, China ...;
    Johnson Lake's 13.1 m 1964 survey of a 13 ha lake gives way to its 1960 one, 58.8 m). Borderline but inside the
    rule: Indianpoint Lake (513 ha; survey 125 ha, perimeter 0.41x) loses 31.1 m. Found on the way: with the 1963
    survey gone, Kinbasket's 1980 mean of 580 m surfaced; a mean over 520 m is now a sentinel (3 dropped).
 2. Streams: the code gates, the nearest line of the code picks (42,518 records); the named water wins when it is
-   within 200 m (a confluence point: 215 records, Stamp/Somass, Clore/Zymoetz, Stave/Ruskin). 1,947 records on a water
-   holding under 25% of their code and over 200 m from it are dropped. Vedder River gains its 13 fish; the lower
-   Fraser sloughs and side channels (Maria, Matsqui, Herrling Island) gain the records lying on them (within 100 m of
+   within 200 m (a confluence point: 215 records, Stamp/Somass, Clore/Zymoetz, Stave/Ruskin). Records on a water
+   holding under 25% of their code and over 200 m from it are dropped (1,887; a record naming that water is kept).
+   Vedder River gains its 13 fish; the lower Fraser sloughs and side channels (Maria, Matsqui, Herrling Island) gain the records lying on them (within 100 m of
    the slough, 1-5 km from the river they name, under that river's code).
 3. Lake ties: the nearest polygon (261 records, lakes and wetlands).
-4. Accents folded in both matchers' names (Hautête Lake gains 4 fish).
+4. Accents folded in both matchers' names, and ł ø ʔ (Hautête Lake gains 4 fish).
 5. No code, with a name: the same-named water within 200 m (866 records, 854 of them lake records whose identifier
    FWA lacks). A record with no name stays unmatched (the audit's sample counted nameless ones too).
-Fish seen: 163 waters change, 162 rows lost, 247 gained; stream waters with fish 5,982 -> 6,003, lakes 3,536 ->
-3,545. The moved rows, water by water, are in the PR.
+Fish seen: 155 waters change, 149 rows lost, 247 gained; stream waters with fish 5,982 -> 6,009, lakes 3,536 ->
+3,545. Second review (Opus, 2026-11-30): no blockers; its two should-fixes (placeholder areas, a record naming its
+water) and two nits (ł ø ʔ, a test of the size filter's order) are in. The moved rows, water by water, are in the PR.
 
 ## Owner
 - [x] 2026-11-30 — Proposal A: OSM launches/marinas/piers next to a private parcel (within 30 m) are dropped today:

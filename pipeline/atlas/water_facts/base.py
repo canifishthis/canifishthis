@@ -46,4 +46,9 @@ def fold_accents(name: str) -> str:
     """(T1340) `name` with its accents dropped ("Hautête" -> "Hautete", "Tŝilhqox" -> "Tsilhqox"), so a name compares
     with the same name typed without them. A name matcher folds before it drops punctuation, which would otherwise
     split the word at the accented letter ("haut te")."""
+    name = name.translate(_NO_DECOMPOSITION)
     return "".join(ch for ch in unicodedata.normalize("NFKD", name) if not unicodedata.combining(ch))
+
+
+#: letters NFKD leaves whole (a stroke or a slash is not a combining mark); the glottal stop joins its word
+_NO_DECOMPOSITION = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D", "ʔ": "", "ʼ": ""})
