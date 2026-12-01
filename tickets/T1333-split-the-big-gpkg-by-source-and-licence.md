@@ -70,6 +70,8 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   the licence text, not OSM's copyright page; the DFO and run-timing rows gain a "Licence: Open Government Licence –
   Canada" line; the OSM row links fetch_data.py. A: ship as composed; B: shorter per-dataset phrases first (your words).
   The PR waits for this. → "B: shorter phrases first" (2026-11-30): shorter plain phrases proposed for his OK before 3b merges
+- [x] 2026-11-30 — How a row's shorter phrases are joined: A one sentence / B one short sentence each / C a list. → "B: one
+  short sentence each" (2026-11-30), with the phrases shown to him ('shoal share' -> 'shallow area', 'modelled' -> '(a model)')
 - [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
 - [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
 - [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)
