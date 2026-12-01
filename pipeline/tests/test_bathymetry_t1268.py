@@ -590,26 +590,35 @@ def _slices(cx=5000.0):
             (20.0, box(cx + 400, 400, cx + 600, 600))]
 
 
-def test_a_digitised_lake_draws_lines_only_where_no_vector_chart_is():
-    """T218: a vector chart always wins (never two sets of lines on one lake); a lake with no single item is listed."""
-    dig = {"wbk:1": {"id": 7, "name": "Charted Lake", "slices": _slices(0.0), "item": "wbk:1", "items": ["wbk:1"]},
-           "wbk:5": {"id": 8, "name": "Free Lake", "slices": _slices(), "item": "wbk:5", "items": ["wbk:5"]},
-           "wbk:6": {"id": 9, "name": "Two Items", "slices": _slices(9000.0), "item": None, "items": ["a", "b"]}}
+def _dig(cx, sid, name, item, items):
+    """A digitised lake as `digitised.read` + `resolve_items` give it, with its FWA outline (`make`)."""
+    surface = box(cx - 100, -100, cx + 1100, 1100)
+    return {"id": sid, "name": name, "surface": surface, "slices": _slices(cx), "item": item, "items": items,
+            "outline": surface}
+
+
+def test_a_digitised_lake_draws_only_where_no_vector_chart_is():
+    """T218: a vector chart always wins (never two sets on one lake); a lake with no single item is listed. Since T1296
+    a drawn digitised lake is banded from its slices, its lines flagged `banded` (not stroked)."""
+    dig = {"wbk:1": _dig(0.0, 7, "Charted Lake", "wbk:1", ["wbk:1"]),
+           "wbk:5": _dig(5000.0, 8, "Free Lake", "wbk:5", ["wbk:5"]),
+           "wbk:6": _dig(9000.0, 9, "Two Items", None, ["a", "b"])}
     pieces, _facts, rep, bands = PC.build(_frozen([_row()]), read_contours=lambda r: [(-4.0, "HA", SQUARE)],
                                           outlines={1: box(-1e3, -1e3, 1e3, 1e3)}, inputs={"placings_sha256": "p"},
                                           digitised=dig)
     mine = sorted((p["depth_m"], len(p["coords"]), p["index"]) for p in pieces if p["sheet"] == "digitised:8")
     # the shoal's ring and the outer one at 10, slice 20; two levels: both numbered (the ladder's few-levels rule)
     assert mine == [(10.0, 5, True), (10.0, 5, True), (20.0, 5, True)]
+    assert all(p["banded"] for p in pieces if p["sheet"] == "digitised:8")
     assert {p["item"] for p in pieces if p["sheet"].startswith("digitised")} == {"wbk:5"}
     assert {p["sheet"] for p in pieces if p["item"] == "wbk:1"} == {"00000001"}          # the chart's lines alone
     d = rep["digitised"]
-    assert (d["lakes"], d["overlap"]) == (3, 1) and d["vector_chart_wins"][0]["wbk"] == "wbk:1"
+    assert (d["lakes"], d["overlap"], d["banded"]) == (3, 1, 1) and d["vector_chart_wins"][0]["wbk"] == "wbk:1"
     assert [x["wbk"] for x in d["drawn"]] == ["wbk:5"] and d["no_single_item"][0]["items"] == ["a", "b"]
-    assert bands == [] or all(b["sheet"] == "00000001" for b in bands)                    # lines only, never banded
+    assert {(b["sheet"], b["band"]) for b in bands if b["item"] != "wbk:1"} == {("digitised:8", k) for k in range(3)}
 
 
-def test_the_digitised_layer_is_read_without_its_surface_or_islands_and_refused_in_another_crs(tmp_path):
+def test_the_digitised_layer_is_read_with_its_surface_apart_and_without_islands_and_refused_in_another_crs(tmp_path):
     import geopandas as gpd
     from shapely.geometry import Polygon
     from pipeline.bathymetry import digitised
@@ -621,6 +630,7 @@ def test_the_digitised_layer_is_read_without_its_surface_or_islands_and_refused_
     df.to_file(p, layer=digitised.LAYER, driver="GPKG")
     got = digitised.read(p)
     assert list(got) == ["wbk:5"] and [d for d, _g in got["wbk:5"]["slices"]] == [10.0, 20.0]
+    assert got["wbk:5"]["surface"].equals(box(0, 0, 1000, 1000))
     assert got["wbk:5"]["survey_date"] == "2012-07-19"
     q = tmp_path / "w.gpkg"
     df.to_crs(4326).to_file(q, layer=digitised.LAYER, driver="GPKG")
