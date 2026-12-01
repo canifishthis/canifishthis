@@ -67,7 +67,8 @@ describe("(T1358) the Regulations view and the Conditions view draw the same tag
       seen.push(screen.getByTestId("access-text").textContent!);
       cleanup();
     }
-    expect(seen[0]).toMatch(/^row ord \d+ pieces [\d,]+$/);
+    // the Chilliwack's part 1 on the fixture: its own ord and its one piece, as both views pass `entries` to the lookup
+    expect(seen[0]).toBe("row ord 11268 pieces 1");
     expect(seen[1]).toBe(seen[0]);
   }, 60_000);
 

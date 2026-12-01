@@ -64,7 +64,7 @@ function frameOf(raw: unknown, at: string): AccessFrame {
   // tags with no sentence would draw chips that open nothing: refused
   if (f.tags.length && !f.text) throw new AccessTagsError(`access-tags: ${at} has tags and no sentence`);
   for (const t of f.tags as Record<string, unknown>[])
-    if (!(ACCESS_TAGS_TIERS as readonly string[]).includes(t.tier as string) || typeof t.tag !== "string" || typeof t.warn !== "boolean" || !Array.isArray(t.areas))
+    if (!t || typeof t !== "object" || !(ACCESS_TAGS_TIERS as readonly string[]).includes(t.tier as string) || typeof t.tag !== "string" || typeof t.warn !== "boolean" || !Array.isArray(t.areas))
       throw new AccessTagsError(`access-tags: ${at} holds a tag that is not one`);
   return f as unknown as AccessFrame;
 }
@@ -132,7 +132,7 @@ export type AccessDraw =
 
 /**
  * (T1358, rule 32) The tags could not be loaded (the file unread, a digest that does not match, a part with no row): one
- * plain line is drawn in the chip area, never an empty header that reads as "no restriction". A proposal word.
+ * plain line is drawn in the chip area, never an empty header that reads as "no restriction". Owner 2026-12-01: "Ship as shown".
  */
 export const ACCESS_TAGS_FAILED = "Access information could not load.";
 

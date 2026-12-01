@@ -1,10 +1,10 @@
 # T1358 — The app draws the access tags in place of the banner and the note
 
-Status: IN PROGRESS — built on branch feat/T1358-app-draws-access-tags (on T1357's b2f2b7541; not pushed, no gate yet): chips drawn as given, the page shows the row of the entry the map draws right now, a failed read shown as one line. Left: independent re-review, gate + PR (coordinator), shots of the 5 sheet waters
+Status: IN PROGRESS — built on branch feat/T1358-app-draws-access-tags (main merged in, T1357 included; pushed); independent re-review MERGE (2026-12-01, 1 should-fix + 3 nits fixed); left: gate + PR, then the cherry-pick onto release/0.11.0 (the release chat, owner 2026-12-01)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1358 | The app draws the access tags in place of the banner and the note | IN PROGRESS | — | gate + PR; shots; rebase onto T1357's new vectors |
+| T1358 | The app draws the access tags in place of the banner and the note | IN PROGRESS | — | gate + PR; cherry-pick onto release/0.11.0 for the batch APK |
 
 Source: owner 2026-12-01, T1191 option A ("A: Python tags (Recommended)"); sheet https://claude.ai/artifact/GXco46RMET3ZTHyw4NUCyU (the "Tags" pictures, light and dark, largest text).
 ## Work
