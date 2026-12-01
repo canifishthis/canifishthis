@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — steps 0-2d, 3a (#490), 4 and the water-facts pins (#495) merged; 3b in its PR (the owner's short Sources sentences in); fresh-clone proof building
+Status: IN PROGRESS — steps 0-2d, 3a (#490), 3b (#513), 4, the water-facts (#495) and depth vector (#505) pins merged; fresh-clone proof done; next 5, 6
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161 | facts inputs (#495) and depth vector zips (#505) pinned; left: 3b's PR, the fresh-clone proof, 5 removal (the facts' four old names, the old vectors folder), 6 the refetch (T1336 split off) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161 | facts inputs (#495) and depth vector zips (#505) pinned; 3b (#513) and the fresh-clone proof done; left: 5 removal (old names, old vectors folder: tell T1296 first), 6 the refetch (T1336 split off) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
@@ -84,3 +84,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   them, so a fresh clone cannot build tiles. A pin them / B bootstrap fetches from the Province / C pin vectors and PDFs.
   → "A: pin them like the rest" (2026-11-30): moved into the layout and pinned; the PDFs (not read by the build) stay unpinned.
   Found by the same proof: deliver reads the tiles' `atlas.meta.json`, so `build --no-tiles` cannot finish a first build
+- [x] 2026-12-01 — Steps 5-6 and the cutover, when? → "all of these plus a fresh clone repo start over (just fresh clone
+  reset rerpo state with new repo name and no bloat etc etc) after 0.11" (2026-12-01): after 0.11.0 ships, steps 5 and 6,
+  then the fresh clone swapped in; the folder name and what "no bloat" covers are asked before the swap
