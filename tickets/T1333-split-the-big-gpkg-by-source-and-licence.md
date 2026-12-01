@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — steps 0-2d, 3a (#490), 4 and the water-facts pins (#495) merged; next the fresh-clone proof, 3b
+Status: IN PROGRESS — steps 0-2d, 3a (#490), 4 and the water-facts pins (#495) merged; 3b in its PR (wording waits on the owner, ## Owner); fresh-clone proof building
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8 | facts inputs in the layout and pinned (#495); left: 3b the TS emitter, the fresh-clone proof, 5 removal (with the facts' four old names), 6 the refetch (T1336 split off) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, bd0dee5ba, d69f7ac55, 0350113d9 | facts inputs in the layout and pinned (#495); left: 3b's PR (owner: the Sources page words), the fresh-clone proof, 5 removal (with the facts' four old names), 6 the refetch (T1336 split off) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
@@ -60,6 +60,12 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [ ] 2026-11-30 — T1332's schema reads `land_parcels_private` (1.29 M parcels) for its access rule; you said delete it.
   A: T1332 uses the Private polygon of `parcelmap/parcels_by_owner_type` (every private parcel, dissolved: the same
   ground); B: keep the parcel-level layer as its own `parcelmap/` file. Default: A. A built in #473: every facts table identical row for row (no angler-visible change).
+- [ ] 2026-12-01 — 3b: the Sources page and map credits now come from the registry. What you would see change:
+  Lake depth "used with the Province's written permission" -> "(OGL-BC)"; "Freshwater Fishing Synopsis" -> "Freshwater
+  Fishing Regulations Synopsis"; river forecasts "used with permission" -> "under the Province of British Columbia
+  copyright terms"; each row's "Shows" is composed from its datasets (the OSM row is one 367-character sentence; long
+  for an English-second-language reader). A: ship as composed; B: shorter per-dataset phrases first (your words).
+  The PR waits for this.
 - [x] 2026-11-30 — Sources page with one registry: A same page generated / B one merged list. → "A. Same page, generated" (2026-11-30)
 - [x] 2026-11-30 — Settle 4 licence conflicts as the app says, credit the Terrarium DEM. → "Yes, settle as listed" (2026-11-30)
 - [x] 2026-11-30 — Step 4: upload the 17 new source files (about 9.2 GB) and pin them. → "Yes, upload all 17" (2026-11-30)
