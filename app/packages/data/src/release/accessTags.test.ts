@@ -94,7 +94,8 @@ describe("accessTags() on the mini release (T1358)", () => {
   });
 
   it("absent: a release naming no access-tags file answers null and fetches nothing", async () => {
-    const loader = openMiniRelease();
+    const loader = openMiniRelease({ manifest: (m) => ({ ...m, files: Object.fromEntries(
+      Object.entries(m.files).filter(([k]) => k !== "access-tags")) }) });
     expect([await loader.accessTags(), loader.opened()]).toEqual([null, []]);
   });
 
