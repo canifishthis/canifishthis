@@ -90,34 +90,36 @@ RECODE_GAP_MAX = 12.0
 #: than `wall`). The lines carry it at both levels (its copy at `wall` follows it); the bands take it at `wall` only
 #: (`band_contours`), so the deep side of the line is the band below `wall`.
 LEVEL_RULINGS: Mapping[str, Tuple[Mapping, ...]] = {
-    # Marie Lake (metres): the ring coded 18 inside the true 18 line, printed "21", is 21 m; the ring coded 30 outside
-    # the true 30 line, printed "27", is 27 m (no line in the file is coded 21 or 27). Owner 2026-11-30: "Recode to 21
-    # and 27 (Recommended)"
+    # Each line traced WHOLE, as one ring of the chart (its pieces joined across their label gaps, the soundings beside
+    # them read), lane B 2026-11-30 (planning notes T1296/diag-2026-11-30/writer/: pieces-*.png, trace_rings.py). The
+    # owner's pictures (levels-*.png) drew in red the arcs a nearest-partner test picked, which also took a stretch of
+    # the neighbouring ring where the two run alone (Marie's west side, Tzenzaicut's west end) and left out Khtada's
+    # east tip; the ruling is the ring, so the ring is recoded.
+    # Marie Lake (metres): of its two rings coded 18, the INNER one (printed "21" on its south-east) is 21 m; of its two
+    # rings coded 30, the OUTER one (printed "27") is 27 m. No line in the file is coded 21 or 27. Owner 2026-11-30:
+    # "Recode to 21 and 27 (Recommended)"
     "00295601": (
-        {"code": 18.0, "to": 21.0, "arcs": 6,
-         "at": ((682.3, 728.5), (716.7, 940.7), (741.7, 540.9), (759.4, 538.7), (803.1, 984.7), (855.3, 578.4))},
-        {"code": 30.0, "to": 27.0, "arcs": 7,
-         "at": ((716.8, 765.4), (729.2, 676.6), (733.4, 921.6), (783.2, 616.8), (816.1, 948.5), (846.0, 691.0),
-                (910.9, 803.0))},
+        {"code": 18.0, "to": 21.0, "arcs": 3, "at": ((759.4, 538.7), (803.1, 984.7), (855.3, 578.4))},
+        {"code": 30.0, "to": 27.0, "arcs": 4, "at": ((729.2, 676.6), (816.1, 948.5), (846.0, 691.0), (910.9, 803.0))},
     ),
-    # Khtada Lake (metres): of its two lines coded 120, the one between the 80 m and the true 120 m line (9 of 18
-    # soundings along it read 100, none 120; both labels beside it print 100) is 100 m. Owner 2026-11-30: "Recode to
-    # 100 m (Recommended)"; the other 120 m line stays
-    # Tzenzaicut Lake (feet; levels 5 to 25, then 35): the inner ring coded 25 (12 of 14 soundings along it read 30, 4 of
-    # 5 labels beside it print 30) is a WALL. Owner 2026-11-30: "That is just a steep wall. It is 30ft ring coinciding
-    # with 25ft": the water inside it is deeper than 30 ft
+    # Tzenzaicut Lake (feet; levels 5 to 25, then 35): the INNER of its two rings coded 25 (12 of 14 soundings along it
+    # read 30, 4 of 5 labels beside it print 30) is a WALL. Owner 2026-11-30: "That is just a steep wall. It is 30ft ring
+    # coinciding with 25ft": the water inside it is deeper than 30 ft
     "00225001": (
-        {"code": 25.0, "wall": 30.0, "arcs": 187,
-         "at": ((855.5, 1858.5), (1136.2, 2099.1), (1182.4, 1976.4), (1367.0, 2419.2), (1506.2, 2045.9),
-                (1555.2, 1554.9), (1889.2, 1645.0), (2068.1, 2222.1), (2329.7, 1753.9), (2737.4, 2483.1),
-                (2950.0, 1871.0), (3166.6, 2648.4), (3648.5, 2287.0), (3926.7, 2424.1), (4193.3, 3443.9),
-                (4556.3, 2525.6), (5047.6, 3956.9), (6332.2, 3680.1), (6623.3, 3372.6))},
+        {"code": 25.0, "wall": 30.0, "arcs": 175,
+         "at": ((1182.4, 1976.4), (1506.2, 2045.9), (1555.2, 1554.9), (1889.2, 1645.0), (2068.1, 2222.1),
+                (2329.7, 1753.9), (2737.4, 2483.1), (2950.0, 1871.0), (3166.6, 2648.4), (3648.5, 2287.0),
+                (3926.7, 2424.1), (4193.3, 3443.9), (4556.3, 2525.6), (5047.6, 3956.9), (5735.9, 3830.9),
+                (6332.2, 3680.1), (6623.3, 3372.6))},
     ),
+    # Khtada Lake (metres): of its two rings coded 120, the OUTER one, between the 80 m line and the true 120 m line (9
+    # of 18 soundings along it read 100, none 120; the labels beside it print 100), is 100 m, its east tip included.
+    # Owner 2026-11-30: "Recode to 100 m (Recommended)"; the inner 120 m ring stays
     "00171901": (
-        {"code": 120.0, "to": 100.0, "arcs": 127,
+        {"code": 120.0, "to": 100.0, "arcs": 146,
          "at": ((4517.8, 4114.4), (4671.4, 3928.1), (5081.6, 4232.8), (5165.2, 3836.7), (5472.8, 4212.3),
                 (5736.8, 3787.6), (5873.9, 4252.0), (6041.6, 3990.4), (6363.9, 4349.2), (6394.6, 3905.8),
-                (7240.4, 3873.7), (7316.7, 4274.3), (7796.4, 4202.5))},
+                (7240.4, 3873.7), (7316.7, 4274.3), (7796.4, 4202.5), (8409.9, 3966.9))},
     ),
 }
 #: (native units) two arcs of a ruled code whose ends lie this close are one piece of a line (the zip's own node: 0)

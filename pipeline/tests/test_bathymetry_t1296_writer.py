@@ -253,8 +253,8 @@ def test_both_readers_of_a_sheet_s_arcs_recode_the_ruled_line(monkeypatch):
 
 @pytest.mark.needs_source
 @pytest.mark.parametrize("sheet, before, after", [
-    ("00295601", {18: 11, 30: 10}, {18: 5, 21: 6, 30: 3, 27: 7}),               # Marie
-    ("00171901", {120: 246}, {120: 119, 100: 127}),                            # Khtada
+    ("00295601", {18: 11, 30: 10}, {18: 8, 21: 3, 30: 6, 27: 4}),               # Marie: one ring of each
+    ("00171901", {120: 246}, {120: 100, 100: 146}),                            # Khtada: the outer ring
 ])
 def test_marie_and_khtada_s_real_lines_are_recoded_as_ruled(request, sheet, before, after):
     from collections import Counter
@@ -341,7 +341,7 @@ def test_tzenzaicut_s_real_wall_is_its_inner_25_ft_ring(request):
     row = next(r for r in P.shipping(P.load()) if r["sheet"] == "00225001")
     sh = [s for s in e00.read_zip_all(vectors.zip_path(row["zip"])) if s.lines.name == row["coverage"]][0]
     lines = P.recode_contours("00225001", sh.contours())
-    assert {k: v for k, v in Counter(abs(c) for c, _f, _p in lines if c).items() if k >= 25} == {25: 374, 30: 187,
+    assert {k: v for k, v in Counter(abs(c) for c, _f, _p in lines if c).items() if k >= 25} == {25: 374, 30: 175,
                                                                                                  35: 105}
     assert {k: v for k, v in Counter(abs(c) for c, _f, _p in P.band_contours("00225001", lines) if c).items()
-            if k >= 25} == {25: 187, 30: 187, 35: 105}
+            if k >= 25} == {25: 199, 30: 175, 35: 105}
