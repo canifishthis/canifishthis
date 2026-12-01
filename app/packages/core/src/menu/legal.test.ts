@@ -125,7 +125,8 @@ describe("Sources and licences (T235)", () => {
     expect(REPO_BLOB).toBe("https://github.com/canifishthis/canifishthis/blob/main");
     const land = licencesVM().rows.find((r) => r.k === "osmland")!;
     expect([land.licence, land.wording]).toEqual(["odbl", "© OpenStreetMap contributors"]);
-    expect(land.shows).toContain("Malcolm Knapp");
+    expect(land.shows).toBe("Land you may not enter, or may enter only with a permit (such as city watersheds and military "
+      + "land). Indian reserve and treaty land.");
     expect(licencesVM().rows.find((r) => r.k === "access")!.shows).not.toMatch(/no-access/);
   });
   it("(T1333) the rows are the one source registry's, each row's words composed from the datasets it credits", () => {
@@ -134,19 +135,17 @@ describe("Sources and licences (T235)", () => {
     const d = row("depth");
     expect([d.name, d.from, d.shows, d.licenceLabel, d.licenceUrl, d.wording, d.url, d.also]).toEqual([
       "Lake depth maps (vector)", "Province of British Columbia",
-      "Depth lines, and their numbers in metres, on the lakes that have a chart; which lakes have a survey chart; and a "
-        + "lake's depths from its chart.",
+      "Depth lines and their numbers, in metres. Which lakes have a chart. Depths read from a lake's chart.",
       "Open Government Licence – British Columbia",
       "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc",
       "Contains information licensed under the Open Government Licence – British Columbia.",
       "https://catalogue.data.gov.bc.ca", []]);
     // (T1332) OpenStreetMap credits the access points (launches, marinas, docks); Rec Sites its places on the map
-    expect(row("osm").shows).toBe("The basemap (roads, towns, land); the towns search finds; a side channel the Atlas "
-      + "does not have (Northrop Channel); boat launches, marinas and docks; five lake and pond outlines; some local water "
-      + "names; and the position of some bridges, dams and falls that mark where a regulation starts or ends. Offered "
-      + "under the ODbL in the app's public repository.");
-    expect(row("recsites").shows).toBe("Launches, roads in, campsites and docks at a water, and the recreation sites on "
-      + "the map.");
+    expect(row("osm").shows).toBe("Roads, towns and land on the basemap. Town names in search. One side channel "
+      + "(Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some "
+      + "bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.");
+    expect(row("recsites").shows).toBe("Launches, roads, campsites and docks at a water, and recreation sites on the "
+      + "map.");
     // a row spanning a further licence names it, linked, with its words unless the row's own words hold them
     expect(row("dfo").also).toEqual([{ licenceLabel: "Open Government Licence – Canada",
       licenceUrl: "https://open.canada.ca/en/open-government-licence-canada",

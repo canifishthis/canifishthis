@@ -197,7 +197,7 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "the anchor `coord` of the 52 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
             "falls, rail line or road crossing.", "OSM way/node named in the split's `_note`, or an `[osm-candidate]` "
             "road × river intersection", "osm",
-            "the position of some bridges, dams and falls that mark where a regulation starts or ends"),
+            "some bridges, dams and falls where a rule starts or ends"),
     OdbFile("tidal_landmarks",
             "data/generated/review/tidal/tidal-osm-landmarks.json",  # path-label: a repo path printed in the page
             "every way in `ways` (curation working file, not shipped)", "Overpass, `pipeline/tools/audit/tidal_words.py "
@@ -575,7 +575,7 @@ _D = (
     Dataset("synopsis", FILE, "bc_copyright/fishing_synopsis.pdf", "BC-Copyright", "province", ("synopsis",),
             "synopsis", release_key="synopsis", page="https://www2.gov.bc.ca/gov/content/sports-culture/recreation/"
             "fishing-hunting/fishing/fishing-regulations", covers="the whole book", now=_at("synopsis_pdf"),
-            shows=("the regulations the app reads, and a copy of the printed book",)),
+            shows=("the rules the app shows, and a copy of the printed book",)),
     Dataset("synopsis_2026_08", FILE, "bc_copyright/fishing_synopsis.2026-08.pdf", "BC-Copyright", "province",
             ("synopsis",), "synopsis", page="https://www2.gov.bc.ca/gov/content/sports-culture/recreation/"
             "fishing-hunting/fishing/fishing-regulations", covers="the whole book (revision of 2026-08-25)",
@@ -583,9 +583,9 @@ _D = (
             shows=("the book's 2026-08 revision, kept for the extraction checks",)),
     Dataset("inseason_notices", LIVE, "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/"
             "fishing/fishing-regulations", "BC-Copyright", "province", ("inseason",), "bc_copyright",
-            shows=("banners on the waters they name, as the Province wrote them",)),
+            shows=("notices on the waters they name, in the Province's words",)),
     Dataset("dfo_salmon_pages", LIVE, "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/", "Canada-Terms", "dfo",
-            ("dfo",), "dfo_terms", release_key="dfo", shows=("salmon limits and closures, the Salmon map colours",)),
+            ("dfo",), "dfo_terms", release_key="dfo", shows=("salmon limits and closures, and the Salmon map colours",)),
     Dataset("dfo_tidal_areas", FILE, "dfo/tidal_area_pages/", "OGL-Canada-2.0", "dfo", ("dfo",), "canada",
             page="https://www.pac.dfo-mpo.gc.ca/fm-gp/maps-cartes/areas-secteurs/index-eng.html",
             covers="every saved page", now="dfo_tidal_areas", in_app=False,
@@ -598,27 +598,26 @@ _D = (
     Dataset("fwa", FILE, _at("fwa"), "OGL-BC", "province", ("fwa", "gnis"), "bc", release_key="fwa",
             page=_FWA_PAGE, covers="every layer: the Freshwater Atlas (streams, lakes, wetlands, manmade waterbodies, "
             "named watersheds, watershed groups)", title="Freshwater Atlas",
-            shows=("every stream, lake and wetland on the map, and their names", "official water names")),
+            shows=("every stream, lake and wetland, and their names", "official water names")),
     Dataset("fwa_coast", FILE, _at("fwa_coast"), "OGL-BC", "province", ("fwa",), "bc", page=_FWA_PAGE,
             covers="every layer: the Freshwater Atlas river polygons and assessment watersheds", in_app=False,
             shows=("where a creek crosses the coast, for the tidal cut",)),
     _bc("wildlife_management_units", "wildlife-management-units", "fwa",
-        "the regions and management units on the map and in search"),
+        "the regions and management units"),
     _bc("fishery_management_areas", "dfo-statistical-areas-boundaries", "fwa",
-        "which waters a salmon rule's fishery management area takes in"),
+        "which waters are in each salmon fishery area"),
     Dataset("basemap", FILE, "protomaps/basemap.pmtiles", "ODbL-1.0", "protomaps", ("protomaps", "osm"), "protomaps",
             release_key="basemap", page="https://protomaps.com", covers="the basemap tiles", now="bc.pmtiles",
-            shows=("the basemap's tiles and style", "the basemap (roads, towns, land)")),
+            shows=("the basemap's tiles and style", "roads, towns and land on the basemap")),
     _osm("osm_places", "osm/places.json", "osm", "every entry in `places` (name, alt names, place kind, population, "
-         "position); `rank` is this repo's own ordering", "the towns search finds", now="bc_places.json"),
+         "position); `rank` is this repo's own ordering", "town names in search", now="bc_places.json"),
     _osm("osm_streams", "osm/streams.geojson", "osm", "every feature (geometry and name): stream lines taken from "
-         "OpenStreetMap", "a side channel the Atlas does not have (Northrop Channel)",
+         "OpenStreetMap", "one side channel (Northrop Channel)",
          now="municipal/osm_streams.geojson"),
     _osm("restricted_access_areas", _at("restricted_access_areas"), "osmland", "the `restricted_access_areas` layer",
-         "land the public may not enter or may enter only with a permit (municipal watersheds such as Coquitlam, "
-         "military land, the Malcolm Knapp Research Forest)"),
+         "land you may not enter, or may enter only with a permit (such as city watersheds and military land)"),
     _osm("aboriginal_lands", _at("aboriginal_lands"), "osmland", "the `aboriginal_lands` layer",
-         "Indian reserve and treaty land outlines"),
+         "Indian reserve and treaty land"),
     _osm("waterfalls", _at("waterfalls"), "osm", "the `waterfalls` layer",
          "named falls the DFO salmon review suggestions read", in_app=False),
     Dataset("abbotsford_streams", FILE, "abbotsford/streams.geojson", "OGL-Abbotsford", "abbotsford", ("abbotsford",),
@@ -638,7 +637,7 @@ _D = (
             shows=("streams the Atlas does not have, and their local names (Squamish)",)),
     Dataset("terrain_tiles", BUILD, "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/", "Terrain-Tiles",
             "mapzen", ("terrain",), "terrain",
-            shows=("which way the city layers' streams flow (the ground's elevation along them)",)),
+            shows=("which way the city streams flow (from the height of the ground)",)),
     _bc("provincial_parks", "bc-parks-ecological-reserves-and-protected-areas", "access",
         "provincial parks and ecological reserves", title="BC Parks"),
     _bc("national_parks", "national-parks-of-canada-within-british-columbia", "access", "national parks"),
@@ -646,58 +645,58 @@ _D = (
     _bc("wildlife_management_areas", "tantalis-wildlife-management-areas", "access", "wildlife management areas"),
     Dataset("parcels_by_owner_type", FILE, _at("parcels_by_owner_type"), "OGL-BC", "province", ("access",),
             "bc", page=_CAT + "parcelmap-bc-parcel-fabric", covers="the `parcels_by_owner_type` layer", title="ParcelMap BC",
-            shows=("private land (ParcelMap BC) on the map",)),
+            shows=("private land (ParcelMap BC)",)),
     _bc("fiss_obstacles", "provincial-obstacles-to-fish-passage", "obstacles", "falls", title="FISS Obstacles"),
     _bc("dams", "bc-dams", "obstacles", "dams", title="BC Dams (WRIS)"),
     _bc("pscis_crossings", "pscis-assessments", "obstacles", "culverts (the Fish obstacles layer)"),
     # ---- the fish and the lakes ----
     _bc("fish_observations", "known-bc-fish-observations-and-bc-fish-distributions", "fishobs",
-        "which fish have been seen in a water, and when", "water_facts"),
+        "which fish were seen in a water, and when", "water_facts"),
     Dataset("steelhead_observations", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP"
             ", steelhead)", "OGL-BC", "province", ("fishobs",), "bc", in_app=False,
             shows=("the steelhead records the steelhead waters list is proposed from",)),
     _bc("lake_surveys", "lake-inventory-surveys", "lakesurveys",
-        "a lake's depth, water clarity, shoal share and survey report", "water_facts"),
+        "a lake's depth, water clarity, shallow area and survey report", "water_facts"),
     Dataset("rec_sites", FILE, _at("rec_sites"), "OGL-BC", "province", ("recsites",), "water_facts",
             page=_CAT + "recreation-sites-subset-information-purposes-only",
             covers="the `rec_sites` layer (no operator or phone fields)",
-            shows=("launches, roads in, campsites and docks at a water, and the recreation sites on the map",)),
+            shows=("launches, roads, campsites and docks at a water, and recreation sites on the map",)),
     Dataset("parks_api", FILE, _at("parks_api"), "OGL-BC", "province", ("bcparks",), "water_facts",
             page=_CAT + "bc-parks-data-api-access", covers="every endpoint of the file",
-            shows=("whether a park campground stands at a water",)),
+            shows=("whether a park campground is at a water",)),
     _bc("fwa_obstructions", "freshwater-atlas-obstructions", "fwaobstructions", "falls, rapids and dams along a stream",
         "water_facts"),
     Dataset("habitat_access", FILE, _at("habitat_access"), "OGL-BC", "province", ("habitataccess",), "water_facts",
             page=_CAT + "freshwater-fish-habitat-accessibility-model-pacific-salmon-and-steelhead",
             covers="the `model_access` layer",
-            shows=("how far up a stream salmon and steelhead are modelled to reach",)),
+            shows=("how far up a stream salmon and steelhead can swim (a model)",)),
     _osm("access_points", _at("access_points"), "osm", "every element of the file", "boat launches, marinas and docks",
          notice="water_facts"),
     Dataset("thermalscapes", FILE, _at("thermalscapes"), "CC0-1.0", "weller", ("thermalscapes",),
             "water_facts", page="https://zenodo.org/records/8048298", covers="the whole file",
-            shows=("a stream's modelled August water temperature",)),
+            shows=("a stream's August water temperature (a model)",)),
     Dataset("fishways", FILE, _at("fishways"), "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
             page="https://cabd-web.azurewebsites.net", covers="every fishway of the file",
-            shows=("fishways on a stream (not a complete list)",)),
+            shows=("fishways on a stream (the list is not complete)",)),
     Dataset("stocking", BUILD, "https://a100.gov.bc.ca/pub/fidq", "OGL-BC", "province", ("stocking",), "bc",
             shows=("stocked lakes",)),
     # ---- lake depth ----
     Dataset("bathymetry_vectors", FILE, "bc/bathymetry_vectors/", "OGL-BC", "province", ("depth",),
             "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",
             now=_at("bathymetry_vectors"),
-            shows=("depth lines, and their numbers in metres, on the lakes that have a chart",)),
+            shows=("depth lines and their numbers, in metres",)),
     Dataset("bathymetry_maps", FILE, "bc/bathymetry_maps.csv", "OGL-BC", "province", ("depth",), "bc",
             page=_CAT + "1427d389-cd21-4fe2-8ed9-282d9bdcb7e2", covers="the whole table", now="wsa_bathymetry_maps.csv",
             in_app=False, shows=("which survey chart belongs to which lake",)),
     Dataset("bathymetry_sheets", FILE, "bc/bathymetry_sheets.json", "OGL-BC", "province", ("depth",), "bc",
             page=_CAT + "bathymetric-maps", covers="every sheet", now="bc_bathymetry_sheets.json", in_app=False,
             shows=("which survey charts were digitised",)),
-    _bc("bathymetry_sheet_footprints", "bathymetric-maps", "depth", "which lakes have a survey chart"),
+    _bc("bathymetry_sheet_footprints", "bathymetric-maps", "depth", "which lakes have a chart"),
     Dataset("bathymetry_pdfs", FILE, "bc/bathymetry_pdfs/", "OGL-BC", "province", ("depth",), "bc",
             page=_CAT + "bathymetric-maps", covers="every survey map PDF", now="bathymetry_pdfs", in_app=False,
             shows=("the survey chart PDFs the depth lines were checked against",)),
     Dataset("bathymetry_contours", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP)", "OGL-BC",
-            "province", ("depth",), "bc", shows=("a lake's depths from its chart",)),
+            "province", ("depth",), "bc", shows=("depths read from a lake's chart",)),
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", shows=("gauge readings",)),
@@ -712,27 +711,27 @@ _D = (
             now="bc_station_waterbody_type.json", in_app=False,
             shows=("each gauge's own water body type, which referees the gauge matching",)),
     Dataset("wateroffice_realtime", LIVE, "https://wateroffice.ec.gc.ca/services/real_time_data/", "OGL-Canada-2.0",
-            "eccc", ("hydat",), "canada", shows=("the water temperature at the gauges that report it",)),
+            "eccc", ("hydat",), "canada", shows=("water temperature at some gauges",)),
     Dataset("hydat_listing", LIVE, "https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/", "OGL-Canada-2.0",
             "eccc", ("hydat",), "canada", in_app=False, shows=("whether a newer HYDAT is out",)),
     Dataset("rfc_forecasts", LIVE, "https://bcrfc.env.gov.bc.ca/", "BC-Copyright", "rfc", ("forecast",),
             "bc_copyright", shows=("forecast flows on the Conditions view",)),
     Dataset("rfc_forecast_layers", LIVE, "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services",
-            "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was issued",)),
+            "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
     # ---- run timing ----
     Dataset("runtiming", FILE, "psf/run_timing/", "Permission", "psf", ("runs",), "psf",
             page="https://www.salmonexplorer.ca", covers="the saved Salmon Explorer pages and the curves parsed from "
             "them", now="runtiming", shows=("the Run timing map and lines",)),
     Dataset("nuseds", LIVE, "https://open.canada.ca/data/api/action/package_show?id=c48669a3-045b-400d-b730-"
             "48aafe8c5ee6", "OGL-Canada-2.0", "dfo", ("runs",), "canada",
-            shows=("the DFO stream counts the lines are checked against",)),
+            shows=("DFO stream counts, to check the lines",)),
     # ---- the app's own live reads ----
     Dataset("open_meteo", LIVE, "https://api.open-meteo.com/v1/", "CC-BY-4.0", "open_meteo", ("weather",),
-            "open_meteo", shows=("the weather on a saved spot",)),
+            "open_meteo", shows=("the weather at a saved spot",)),
     Dataset("open_meteo_archive", LIVE, "https://archive-api.open-meteo.com/v1/", "CC-BY-4.0", "open_meteo",
-            ("weather",), "open_meteo", shows=("its last few days",)),
+            ("weather",), "open_meteo", shows=("the last few days of weather",)),
     Dataset("esri_imagery", LIVE, "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/",
-            "Esri-Terms", "esri", ("imagery",), "esri", shows=("the Satellite ground, online only",)),
+            "Esri-Terms", "esri", ("imagery",), "esri", shows=("the Satellite view, online only",)),
     Dataset("lucide_icons", BUILD, "https://lucide.dev (lucide-static v0.460.0, app/LICENSES/lucide.txt)", "ISC",
             "lucide", ("icons",), "lucide", shows=("the app's icons",)),
 )
@@ -828,16 +827,6 @@ def dataset_at(rel: str) -> Dataset:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def _join(phrases) -> str:
-    """"a", "a and b", "a, b and c"; when any phrase holds a comma itself, semicolons part them: "a, x; and b"."""
-    ps = list(phrases)
-    if len(ps) == 1:
-        return ps[0]
-    if any("," in p for p in ps):
-        return "; ".join(ps[:-1]) + "; and " + ps[-1]
-    return ", ".join(ps[:-1]) + " and " + ps[-1]
-
-
 def contributions(k: str, datasets=None, committed=None) -> list:
     """What each source puts under credit row `k`, in one fixed order: the datasets in registry order (each shown in
     the app: `in_app`), then the committed ODbL files that carry a phrase of their own."""
@@ -847,9 +836,9 @@ def contributions(k: str, datasets=None, committed=None) -> list:
 
 
 def sentence(parts) -> str:
-    """THE ONE COMPOSITION: phrases joined into a sentence, capitalised (the credits page, NOTICE, the ODbL page)."""
-    text = _join(parts)
-    return text[0].upper() + text[1:] + "."
+    """THE ONE COMPOSITION (the credits page, NOTICE, the ODbL page): each phrase its own short sentence, capitalised
+    and ended with a full stop, joined by a space (owner 2026-11-30: no "; and" chains)."""
+    return " ".join(p[0].upper() + p[1:] + "." for p in parts)
 
 
 def compose_shows(k: str, datasets=None, committed=None) -> str:

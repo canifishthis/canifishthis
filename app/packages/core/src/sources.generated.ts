@@ -165,7 +165,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Parks, ecological reserves and land title",
-    "shows": "Provincial parks and ecological reserves, national parks, historic sites, wildlife management areas and private land (ParcelMap BC) on the map.",
+    "shows": "Provincial parks and ecological reserves. National parks. Historic sites. Wildlife management areas. Private land (ParcelMap BC).",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
@@ -175,7 +175,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "BC Parks",
-    "shows": "Whether a park campground stands at a water.",
+    "shows": "Whether a park campground is at a water.",
     "url": "https://bcparks.api.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: BC Parks"
   },
@@ -195,7 +195,7 @@ export const CREDITS = {
     "from": "Canadian Wildlife Federation",
     "licence": "ccBySaNc",
     "name": "Canadian Aquatic Barriers Database",
-    "shows": "Fishways on a stream (not a complete list).",
+    "shows": "Fishways on a stream (the list is not complete).",
     "url": "https://aquaticbarriers.ca",
     "wording": "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)"
   },
@@ -205,7 +205,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Lake depth maps (vector)",
-    "shows": "Depth lines, and their numbers in metres, on the lakes that have a chart; which lakes have a survey chart; and a lake's depths from its chart.",
+    "shows": "Depth lines and their numbers, in metres. Which lakes have a chart. Depths read from a lake's chart.",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
@@ -220,7 +220,7 @@ export const CREDITS = {
     "from": "Fisheries and Oceans Canada (DFO)",
     "licence": "canadaTerms",
     "name": "Freshwater salmon sport fishing regulations",
-    "shows": "Salmon limits and closures, the Salmon map colours; and where fresh water ends and tidal water begins.",
+    "shows": "Salmon limits and closures, and the Salmon map colours. Where fresh water ends and tidal water begins.",
     "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
     "wording": "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in affiliation with, or with the endorsement of, the Government of Canada."
   },
@@ -230,7 +230,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Known BC Fish Observations and BC Fish Distributions",
-    "shows": "Which fish have been seen in a water, and when.",
+    "shows": "Which fish were seen in a water, and when.",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: Known BC Fish Observations and BC Fish Distributions"
   },
@@ -240,7 +240,7 @@ export const CREDITS = {
     "from": "BC River Forecast Centre",
     "licence": "bcCopyright",
     "name": "River forecasts (CLEVER, COFFEE, ELF)",
-    "shows": "Forecast flows on the Conditions view and when each forecast was issued. River forecasts are updated on weekdays.",
+    "shows": "Forecast flows on the Conditions view. When each forecast was made. River forecasts are updated on weekdays.",
     "url": "https://www2.gov.bc.ca/gov/content/environment/air-land-water/water/drought-flooding-dikes-dams/river-forecast-centre",
     "wording": "Forecast data provided by the BC River Forecast Centre, Province of British Columbia, and used under the Province's copyright terms (https://www2.gov.bc.ca/gov/content/home/copyright). Users should use the information on this website with caution and at their own risk."
   },
@@ -250,7 +250,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Freshwater Atlas",
-    "shows": "Every stream, lake and wetland on the map, and their names; the regions and management units on the map and in search; and which waters a salmon rule's fishery management area takes in.",
+    "shows": "Every stream, lake and wetland, and their names. The regions and management units. Which waters are in each salmon fishery area.",
     "url": "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
@@ -280,7 +280,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Freshwater fish habitat accessibility model",
-    "shows": "How far up a stream salmon and steelhead are modelled to reach.",
+    "shows": "How far up a stream salmon and steelhead can swim (a model).",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: Freshwater fish habitat accessibility model (Province of B.C.)"
   },
@@ -290,7 +290,7 @@ export const CREDITS = {
     "from": "Environment and Climate Change Canada",
     "licence": "oglCanada",
     "name": "Hydrometric data (HYDAT and real-time)",
-    "shows": "Gauge readings, flow history, the Conditions map and the water temperature at the gauges that report it.",
+    "shows": "Gauge readings. Flow history. The Conditions map. Water temperature at some gauges.",
     "url": "https://wateroffice.ec.gc.ca",
     "wording": "Contains information licensed under the Open Government Licence – Canada."
   },
@@ -310,7 +310,7 @@ export const CREDITS = {
     "from": "Esri",
     "licence": "esri",
     "name": "Satellite imagery",
-    "shows": "The Satellite ground, online only.",
+    "shows": "The Satellite view, online only.",
     "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9",
     "wording": "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
   },
@@ -320,7 +320,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "bcCopyright",
     "name": "In-season regulation changes",
-    "shows": "Banners on the waters they name, as the Province wrote them.",
+    "shows": "Notices on the waters they name, in the Province's words.",
     "url": "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations#In-Season-changes",
     "wording": null
   },
@@ -330,7 +330,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Lake Inventory Surveys (FISS)",
-    "shows": "A lake's depth, water clarity, shoal share and survey report.",
+    "shows": "A lake's depth, water clarity, shallow area and survey report.",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: Lake Inventory Surveys (FISS)"
   },
@@ -340,7 +340,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Fish obstacles: FISS, WRIS dams, PSCIS crossings",
-    "shows": "Falls, dams and culverts (the Fish obstacles layer).",
+    "shows": "Falls. Dams. Culverts (the Fish obstacles layer).",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
@@ -383,7 +383,7 @@ export const CREDITS = {
     "from": "© OpenStreetMap contributors",
     "licence": "odbl",
     "name": "OpenStreetMap",
-    "shows": "The basemap (roads, towns, land); the towns search finds; a side channel the Atlas does not have (Northrop Channel); boat launches, marinas and docks; five lake and pond outlines; some local water names; and the position of some bridges, dams and falls that mark where a regulation starts or ends. Offered under the ODbL in the app's public repository.",
+    "shows": "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
@@ -402,7 +402,7 @@ export const CREDITS = {
     "from": "© OpenStreetMap contributors",
     "licence": "odbl",
     "name": "No-access land and reserves (OpenStreetMap)",
-    "shows": "Land the public may not enter or may enter only with a permit (municipal watersheds such as Coquitlam, military land, the Malcolm Knapp Research Forest); and Indian reserve and treaty land outlines.",
+    "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Indian reserve and treaty land.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
@@ -432,7 +432,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Recreation Sites and Trails BC",
-    "shows": "Launches, roads in, campsites and docks at a water, and the recreation sites on the map.",
+    "shows": "Launches, roads, campsites and docks at a water, and recreation sites on the map.",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: Recreation Sites and Trails BC"
   },
@@ -447,7 +447,7 @@ export const CREDITS = {
     "from": "Pacific Salmon Foundation (Pacific Salmon Explorer); Fisheries and Oceans Canada (NuSEDS)",
     "licence": "permission",
     "name": "Salmon run timing",
-    "shows": "The Run timing map and lines and the DFO stream counts the lines are checked against.",
+    "shows": "The Run timing map and lines. DFO stream counts, to check the lines.",
     "url": "https://www.salmonexplorer.ca",
     "wording": "Pacific Salmon Foundation, used with permission. NuSEDS: Contains information licensed under the Open Government Licence – Canada."
   },
@@ -477,7 +477,7 @@ export const CREDITS = {
     "from": "Province of British Columbia",
     "licence": "bcCopyright",
     "name": "Freshwater Fishing Regulations Synopsis",
-    "shows": "The regulations the app reads, and a copy of the printed book.",
+    "shows": "The rules the app shows, and a copy of the printed book.",
     "url": "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations",
     "wording": "© Province of British Columbia. This app is not the official version and is not endorsed by the Province."
   },
@@ -487,7 +487,7 @@ export const CREDITS = {
     "from": "Mapzen (Terrain Tiles, AWS Open Data)",
     "licence": "terrainTiles",
     "name": "Terrain Tiles (elevation)",
-    "shows": "Which way the city layers' streams flow (the ground's elevation along them).",
+    "shows": "Which way the city streams flow (from the height of the ground).",
     "url": "https://registry.opendata.aws/terrain-tiles/",
     "wording": "Canada terrain data contains information licensed under the Open Government Licence – Canada; United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration."
   },
@@ -497,7 +497,7 @@ export const CREDITS = {
     "from": "Weller, J.D. et al. (2023)",
     "licence": "cc0",
     "name": "Stream thermalscapes",
-    "shows": "A stream's modelled August water temperature.",
+    "shows": "A stream's August water temperature (a model).",
     "url": "https://doi.org/10.5281/zenodo.8048298",
     "wording": "Stream thermalscapes: Weller, J.D. et al. (2023), CC0, Zenodo 10.5281/zenodo.8048298"
   },
@@ -507,7 +507,7 @@ export const CREDITS = {
     "from": "Open-Meteo.com",
     "licence": "ccBy",
     "name": "Weather",
-    "shows": "The weather on a saved spot and its last few days.",
+    "shows": "The weather at a saved spot. The last few days of weather.",
     "url": "https://open-meteo.com",
     "wording": "Weather data by Open-Meteo.com"
   }

@@ -50,8 +50,7 @@ def test_the_depth_row_is_ogl_bc_and_composed_from_its_datasets():
     """(owner 2026-11-30: "access only is acceptable risk") the lake depth vector charts are OGL-BC: no permission."""
     assert E.credits()["depth"] == {
         "name": "Lake depth maps (vector)", "from": "Province of British Columbia",
-        "shows": "Depth lines, and their numbers in metres, on the lakes that have a chart; which lakes have a survey "
-                 "chart; and a lake's depths from its chart.",
+        "shows": "Depth lines and their numbers, in metres. Which lakes have a chart. Depths read from a lake's chart.",
         "licence": "oglBc",
         "wording": "Contains information licensed under the Open Government Licence – British Columbia.",
         "url": "https://catalogue.data.gov.bc.ca", "files": [], "also": []}
@@ -61,10 +60,9 @@ def test_the_depth_row_is_ogl_bc_and_composed_from_its_datasets():
 
 def test_the_osm_row_credits_the_access_points():
     assert E.credits()["osm"]["shows"] == (
-        "The basemap (roads, towns, land); the towns search finds; a side channel the Atlas does not have (Northrop "
-        "Channel); boat launches, marinas and docks; five lake and pond outlines; some local water names; and the "
-        "position of some bridges, dams and falls that mark where a regulation starts or ends. Offered under the ODbL in "
-        "the app's public repository.")
+        "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Boat "
+        "launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls "
+        "where a rule starts or ends. Offered under the ODbL in the app's public repository.")
 
 
 def test_a_registry_change_makes_the_file_stale(monkeypatch):
