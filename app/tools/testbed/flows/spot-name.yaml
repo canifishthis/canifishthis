@@ -1,0 +1,12 @@
+# (T1315) On the add page's step 2 (The spot): its name typed (`add-name`; empty, the water's name only its placeholder:
+# cleared anyway, so a retry types it once), then Next (`add-next`) to step 3. Not retried by the runner (run.mjs).
+appId: ca.canifishthis.app
+---
+- tapOn: { id: "add-name" }
+- eraseText: 60
+- inputText: "${TITLE}"
+- hideKeyboard
+- tapOn: { id: "add-next" }
+- extendedWaitUntil:
+    visible: { id: "add-save" }
+    timeout: 10000

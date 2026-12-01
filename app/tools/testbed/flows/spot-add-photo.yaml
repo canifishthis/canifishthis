@@ -1,4 +1,5 @@
-# On a spot being made or edited: "Add from photos" → the system photo picker → the newest photo.
+# On the add page's step 3 (This visit), or a visit's page being edited (T1315/T1317: photos are a visit's): "Add from
+# photos" (the Photos button's label) → the system photo picker → the newest photo.
 appId: ca.canifishthis.app
 ---
 - scrollUntilVisible:
