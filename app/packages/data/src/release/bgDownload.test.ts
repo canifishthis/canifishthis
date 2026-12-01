@@ -464,6 +464,18 @@ describe("background (T912): an update's data files go to the system's downloade
     expect([...fs.files.keys()]).toEqual([]);                     // claimed to a side file, read and removed
   });
 
+  it("(T1310 review) a data file claimed but not yet written in place: a hand-over then (remeter) queues nothing, no download left unclaimed", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const fs = memFs(), { dm, jobs, log } = fakeDm(fs, { [DATA]: RAW });
+    const bg = background(dm, fs, { pollMs: 0 });
+    await bg.queue([item], false);
+    expect(await bg.fetch(DATA, expectRaw)).toEqual(RAW);         // claimed and verified; the install has not written it yet
+    await bg.queue([item], true);                                  // the reader's Download now, in that window
+    // MUTATION PIN: a second system download of the file was queued, and nothing would ever claim it
+    expect(log.map((l) => l.split(" ")[0])).toEqual(["enqueue", "claim"]);
+    expect(jobs.size).toBe(0);
+  });
+
   it("(T1310) a job that failed is queued AGAIN in the system and claimed from the new job, said in the log (W46)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "info").mockImplementation(() => {});

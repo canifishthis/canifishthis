@@ -174,6 +174,9 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
   const kinds = new Map<string, string>();
   /** (T912) the data files queued (`whole`), by url: where each is installed (its job is claimed beside it) */
   const wholes = new Map<string, string>();
+  /** (T1310 review) the data files `fetch` claimed this session: their job is gone and the install writes them in place
+   *  next; a hand-over in that window (`remeter`) must not queue them again (a download nothing would ever claim) */
+  const taken = new Set<string>();
   /** the last mobile-data choice (`queue`'s); an update's job started by `fill` uses it too */
   let metered = true;
 
@@ -281,6 +284,7 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
         const job = jobs.find((j) => j.url === it.url) ?? null;
         if (job?.status === "done" && !stale(job)) continue;                      // claimed when the install reaches it
         if (await fs.size(it.path) === it.bytes) continue;                        // in place (verified by the install)
+        if (it.whole && !job && taken.has(it.url)) continue;                      // claimed by `fetch`, being written
         const partBytes = !it.whole && !job ? await fs.size(`${it.path}.part`) : 0;
         // (T1310 review) a WHOLE .part with no job is a claimed file the install has not yet hashed and renamed (the app
         // was killed, or `remeter` came, in that window): in place, never downloaded again (the install verifies it; a
@@ -331,6 +335,7 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
         await follow(url, st, expect.bytes, false);
         const at = `${to}.dl`;
         await bg.claim(st.id, fs.uri(at));                      // claimed: the system has forgotten it
+        taken.add(url);
         let body: Uint8Array;
         try { body = await fs.read(at); } finally { await fs.remove(at); }
         try {
