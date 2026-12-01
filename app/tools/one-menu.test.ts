@@ -103,13 +103,18 @@ describe("one list of the data's sources (T167)", () => {
   it("one declaration of the order, and no second array of the source keys anywhere", () => {
     expect({ declared: inAll(/\bexport const SOURCE_ORDER\b/),
              literal: inAll(/["']dfo["']\s*,\s*["']fwa["']/) })
-      .toEqual({ declared: ["packages/core/src/menu/sources.ts"], literal: ["packages/core/src/menu/sources.ts"] });
+      // (T1333) the generated registry's CREDIT_ORDER is the Sources and credits page's ROW order (credit rows, not the
+      // More tab's sources), declared once in pipeline/common/sources.py; it was LICENCE_ROWS' array order before
+      .toEqual({ declared: ["packages/core/src/menu/sources.ts"],
+                 literal: ["packages/core/src/menu/sources.ts", "packages/core/src/sources.generated.ts"] });
   });
 
   it("each source's name is written once (core/menu/words.ts) across the app", () => {
     const names = ["In-season changes", "DFO salmon", "Freshwater Atlas", "Live gauge readings", "River forecasts"];
     expect(Object.fromEntries(names.map((n) => [n, inAll(new RegExp(`["'\`]${n}["'\`]`))])))
-      .toEqual(Object.fromEntries(names.map((n) => [n, ["packages/core/src/menu/words.ts"]])));
+      // (T1333) "Freshwater Atlas" is also a credit row's name: the registry types it once, words.ts reads it there
+      .toEqual(Object.fromEntries(names.map((n) => [n, [n === "Freshwater Atlas" ? "packages/core/src/sources.generated.ts"
+                                                                                  : "packages/core/src/menu/words.ts"]])));
   });
 
   it("freshness is judged in core alone and drawn by the More tab alone; Sources and credits draws none", () => {

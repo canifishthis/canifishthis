@@ -124,8 +124,9 @@ export const MENU_WORDS = {
    */
   sources: {
     intro: "Who publishes the data this app reads, and on what terms.",
+    // (T1333) fwa is also a credit row: its name is the registry's (pipeline/common/sources.py), typed once there
     names: {
-      synopsis: "Synopsis", inseason: "In-season changes", dfo: "DFO salmon", fwa: "Freshwater Atlas",
+      synopsis: "Synopsis", inseason: "In-season changes", dfo: "DFO salmon", fwa: CREDITS.fwa.name,
       tiles: "Map tiles", basemap: "Basemap", hydat: "HYDAT", feed: "Live gauge readings",
       forecast: "River forecasts", weather: "Weather", imagery: "Satellite imagery",
     },
