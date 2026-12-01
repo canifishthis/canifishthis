@@ -1,11 +1,11 @@
 """T212 — THE TIDAL BOUNDARY ON EVERY OCEAN-ENTERING STREAM, PROPOSED (research; writes no curated data).
 
     .venv/bin/python -m pipeline.tools.audit.tidal_candidates \
-        --gpkg <bc_fisheries_data.gpkg> --atlas <data/generated/atlas/full> \
+        --source <the source dir> --atlas <data/generated/atlas/full> \
         --basemap <data/source/bc.pmtiles> [--osm <overpass json> ...] \
         --out data/generated/review/tidal
 
-For every stream the owner's edited DFO tidal polygon (the `tidal_boundary` layer of the build gpkg)
+For every stream the owner's edited DFO tidal polygon (the `tidal_boundary` source layer)
 crosses, and every NAMED ocean-entering FWA blue line (watershed code 9xx-NNNNNN with nothing below
 it, and the Fraser / Skeena / Nass mainstems), find where the line leaves the polygon going
 upstream: the CANDIDATE TIDAL POINT (blk + FWA route measure + lon/lat on the FWA line). Then hold it
@@ -192,8 +192,18 @@ def _name_key(s: str | None) -> str:
 
 # --------------------------------------------------------------------------- the census
 
-def load_polygon(con):
-    (b,) = con.execute("select geom from tidal_boundary").fetchone()
+def ro(tree, layer: str) -> sqlite3.Connection:
+    """A read-only connection to the file that holds a source layer (`tree.require`: fetched, and holding it)."""
+    return sqlite3.connect(f"file:{tree.require(layer)[0]}?mode=ro", uri=True)
+
+
+def load_polygon(tree):
+    """The tidal polygon, from the `tidal_boundary` source layer of `tree`."""
+    con = ro(tree, "tidal_boundary")
+    try:
+        (b,) = con.execute("select geom from tidal_boundary").fetchone()
+    finally:
+        con.close()
     return _gpkg_geom(b)
 
 
@@ -792,9 +802,9 @@ def _region_ok(lonlat_pt, lm_only: bool) -> bool:
     return x0 <= lonlat_pt[0] <= x1 and y0 <= lonlat_pt[1] <= y1
 
 
-def build(gpkg: Path, atlas: Path, osm_paths: list[Path], basemap: Path | None = None) -> dict:
-    con = sqlite3.connect(f"file:{gpkg}?mode=ro", uri=True)
-    poly = load_polygon(con)
+def build(tree, atlas: Path, osm_paths: list[Path], basemap: Path | None = None) -> dict:
+    con = ro(tree, "streams")
+    poly = load_polygon(tree)
     shapely.prepare(poly)
     cross = crossing_fids(con, poly)
     by_blk = scan(con, cross)
@@ -1050,7 +1060,7 @@ def build(gpkg: Path, atlas: Path, osm_paths: list[Path], basemap: Path | None =
     }
     return {"_about": (
         "T212 PROPOSALS, NOT CURATED DATA (pipeline/tools/audit/tidal_candidates.py). One row per named "
-        "stream the owner's edited DFO tidal polygon (bc_fisheries_data.gpkg layer tidal_boundary) "
+        "stream the owner's edited DFO tidal polygon (the `tidal_boundary` source layer) "
         "crosses, plus every named ocean-entering FWA blue line. `proposed` is where a tidal split would "
         "go (blk + FWA route measure + lon/lat on the FWA line), labelled 'mouth (tidal boundary)'; "
         f"`proposed.reuse` names a curated split within {REUSE_M:.0f} m on the same line that the "
@@ -1158,13 +1168,13 @@ def summary_md(doc: dict) -> str:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gpkg", type=Path, default=SOURCE.fwa_gpkg)
+    ap.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     ap.add_argument("--atlas", type=Path, default=GENERATED.build())
     ap.add_argument("--osm", type=Path, action="append", default=[], help="Overpass JSON (out geom tags)")
     ap.add_argument("--basemap", type=Path, default=None, help="bc.pmtiles: OSM roads + rail from the app basemap")
     ap.add_argument("--out", type=Path, default=GENERATED.review / "tidal")
     a = ap.parse_args(argv)
-    doc = build(a.gpkg, a.atlas, a.osm, a.basemap)
+    doc = build(SOURCE.under(a.source) if a.source else SOURCE, a.atlas, a.osm, a.basemap)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "tidal-candidates.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     (a.out / "tidal-candidates.md").write_text(summary_md(doc))

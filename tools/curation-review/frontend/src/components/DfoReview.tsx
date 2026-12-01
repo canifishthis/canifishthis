@@ -988,7 +988,7 @@ export function anchorWords(n: NewSplit): string {
     : n.anchor === "lake_outlet" ? `outlet of ${n.name || n.item_id || "?"}`
     : n.anchor === "lake" ? `both ends of ${n.name || n.item_id || "?"}`
     : n.anchor === "split" ? `split ${n.split_id}`
-    : n.anchor === "area_boundary" ? `${end}${n.area || "?"} (${n.area_layer || "parks_bc"} boundary)`
+    : n.anchor === "area_boundary" ? `${end}${n.area || "?"} (${n.area_layer || "provincial_parks"} boundary)`
       + (n.wsc_descendants ? " + its WSC subtree" : "") + ((n.exclude_gnis ?? []).length ? ` · not gnis ${(n.exclude_gnis ?? []).join(", ")}` : "")
     : n.anchor === "border" ? `B.C. border${n.name ? ` (${n.name})` : ""}`
     : `${n.anchor}${n.name ? ` ${n.name}` : ""}`;
@@ -1431,14 +1431,14 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
               )}
               <div className="fix-row">
                 <span className="k">layer</span>
-                <select aria-label="area layer" data-testid="dfo-area-layer" value={draft.area_layer ?? "parks_bc"}
+                <select aria-label="area layer" data-testid="dfo-area-layer" value={draft.area_layer ?? "provincial_parks"}
                   onChange={(e) => set({ area_layer: e.target.value, area_field: null })}>
                   {layers.map((l) => <option key={l} value={l}>{l}</option>)}
                 </select>
-                <span className="k">{draft.area_field || anchors?.area_layers[draft.area_layer ?? "parks_bc"]}</span>
+                <span className="k">{draft.area_field || anchors?.area_layers[draft.area_layer ?? "provincial_parks"]}</span>
                 <Autocomplete label="area name" testid="dfo-area-name" value={draft.area ?? ""}
                   placeholder="type the polygon's name…"
-                  fetch={async (q) => (await api.dfoAreaNames(id, draft.area_layer ?? "parks_bc", q, draft.on_item))
+                  fetch={async (q) => (await api.dfoAreaNames(id, draft.area_layer ?? "provincial_parks", q, draft.on_item))
                     .map((a) => ({ key: a.name, label: a.name, sub: a.distance_km != null ? `${a.distance_km} km` : a.layer }))}
                   onText={(t) => set({ area: t || null })}
                   onPick={(c) => set({ area: c.key, area_field: null, name: draft.name || `${c.key} boundary` })} />

@@ -7,9 +7,13 @@
  * one platform only.
  */
 import type { SpotsStore } from "./core";
+import type { FolderStore } from "./folders";
 import type { HistoryText } from "../feed/history";
 
 export declare function openSpots(): SpotsStore;
+
+/** (T1334) The spot folders' names and order: `spots/folders.json` on a phone, one key in a browser. */
+export declare function openFolders(): FolderStore;
 
 /** The Layers sheet's choice, as whole text under one name (`@app/ui` `LayerStore`). */
 export declare function openLayerStore(): { read(): string | null; write(text: string): void };

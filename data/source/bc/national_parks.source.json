@@ -1,0 +1,18 @@
+{
+  "_about": "T561: the day each fetched layer's SOURCE is from (not the day it was written into the GeoPackage). Written by data/fetch_data.py per layer as it fetches; read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "name": "Open Government Licence - British Columbia",
+    "attribution": "Contains information licensed under the Open Government Licence - British Columbia.",
+    "url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc",
+    "publisher": "Province of British Columbia",
+    "source": "https://catalogue.data.gov.bc.ca/dataset/national-parks-of-canada-within-british-columbia",
+    "applies_to": "the `national_parks` layer"
+  },
+  "layers": {
+    "national_parks": {
+      "date": "2026-07-15",
+      "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
+      "rows": 102
+    }
+  }
+}

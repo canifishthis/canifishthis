@@ -34,6 +34,9 @@ writes paint, derives three per-water flags for search, converts the climatology
   lake-facts     per lake section, survey / chart / stocked — the Depth and        lakes/2, from `deliver all`'s
                  Stocked modes' values (lakes/2; T1269: not `lakes`, which        lake_facts step (lake_facts.py:
                  apps up to 0.9.0 read)                                           the tiles' placed depth lines)
+  water-facts    (T1332) per water (core ord): fish seen, reach, falls, dams,      the facts sidecar, from `deliver
+                 the stream's size, a lake's depths, access, fishways (one file,  all`'s water_facts step
+                 owner 2026-11-30; pipeline/atlas/water_facts/schema.py)          (pipeline/deliver/water_facts.py)
 
 Every SQLite file carries a `meta` table: format, section_handles, reach_digest (+ rule_ids_sha256 and the card-gate
 stamp where they apply). Each file ships as `<name>-<sha12>.<ext>.gz` (gzip -9, no timestamp); the manifest
@@ -54,6 +57,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from pipeline.deliver import lake_facts as LF
+from pipeline.deliver import water_facts as WF
 from pipeline.deliver.release import contract as C
 from pipeline.deliver.release import lines as LINES
 from pipeline.deliver.release import packed as PACKED
@@ -142,7 +146,11 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               # (T370) those moved to `water-shared` (623 kB measured 2026-11-04): water-<r> 1.1 MB → 400 kB (its own rows
               # measured 100-220 kB)
               **{f"core-{r}": 400_000 for r in SH.REGIONS}, **{f"water-{r}": 400_000 for r in SH.REGIONS},
-              "water-shared": 850_000}
+              "water-shared": 850_000,
+              # (T1332) the water facts, ONE file (owner 2026-11-30): the size lane measured the columnar layout at
+              # 202,136 B gzip over its three licence files (193,945 + 7,308 + 883) on r-cdf4f2afe5fe's items (T1332
+              # size/report.md; two facts since dropped); the gate ~15 % over until a release built by the step measures it
+              "water-facts": 235_000}
 
 
 #: (T182) The release total is no longer the web's cap — a web visitor never fetches the whole release (the cold load is
@@ -537,6 +545,22 @@ def lakes_bytes(raw: bytes, handles: str) -> bytes:
     return raw
 
 
+def facts_bytes(file: str, raw: bytes, handles: str, items: str, n_items: int) -> bytes:
+    """(T1332) One water facts file as shipped: refused unless cut against this release's atlas (handles) and core (items
+    digest, item count), and decoded whole here rather than in the app."""
+    try:
+        h = WF.header(raw)
+        if h["handles"] != handles:
+            raise ReleaseError(f"release: {file} is from another atlas ({h['handles']}, the bundle's is {handles})")
+        if h["items"] != items or h["n_items"] != n_items:
+            raise ReleaseError(f"release: {file} was cut against another core (items {h['items']} / {h['n_items']}, "
+                               f"this core's {items} / {n_items}) — rerun: python -m pipeline.deliver water_facts")
+        WF.decode_file(file, raw)
+    except ValueError as e:
+        raise ReleaseError(f"release: {file} does not decode: {e}")
+    return raw
+
+
 def _sha(p: Path, n: Optional[int] = None) -> str:
     h = hashlib.sha256(p.read_bytes()).hexdigest()
     return h[:n] if n else h
@@ -678,14 +702,16 @@ def bundle_section_measure(b: sqlite3.Connection) -> List[tuple]:
 def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, out_root: Path,
           data_release: Optional[str] = None, tiles: Optional[dict] = None, basemap: Optional[dict] = None,
           lakes: Optional[Path] = None, sources: Optional[dict] = None, synopsis: Optional[Path] = None,
-          reports: Optional[Path] = None, previous: Optional[Path] = None) -> Path:
+          reports: Optional[Path] = None, previous: Optional[Path] = None, water_facts: Optional[Path] = None) -> Path:
     """Write the release; return its directory (only the shipped files + manifest.json). `tiles`/`basemap`/`sources`
     are the manifest's blocks (manifest.py); `lakes` the lakes/2 file (pipeline/deliver/lake_facts.py, `deliver all`'s
     lake_facts step), shipped as the file `lake-facts` (T1269; never `lakes`); None ships none. Reads nothing past the bundle: the continuation
     links are the bundle's own `water_continue`. `reports` (T936): the build reports' root — the release's own lists are
     written to `<reports>/<release id>/` (never shipped); None writes none (the warnings are still printed).
     `previous` (T1030): the release this one replaces (`deliver all`: the one LATEST names) — its per-water digest list
-    is what `manifest.changed_waters` counts against (`water_digests.py`); None, or one that wrote no list: no count."""
+    is what `manifest.changed_waters` counts against (`water_digests.py`); None, or one that wrote no list: no count.
+    `water_facts` (T1332): the directory `deliver all`'s water_facts step wrote `water-facts.bin` into; None ships
+    none."""
     from pipeline.deliver.answers.card_check import STAMP_NAME, stamp_problems
     from pipeline.deliver.release import water_digests as WD
     # (T1030) read BEFORE anything is written: a rebuild into the root `previous` lies in replaces that folder
@@ -718,6 +744,17 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
             p = work / "lakes.bin"
             p.write_bytes(lakes_bytes(lakes.read_bytes(), base["section_handles"]))
             files[LF.RELEASE_FILE] = p
+        if water_facts is not None:
+            ids = [i for i, _ in WF.bundle_items(b)]
+            digest = WF.items_digest(ids)
+            for f in WF.FILES:
+                src = Path(water_facts) / WF.bin_name(f)
+                if not src.is_file():
+                    raise ReleaseError(f"release: {src} is missing — the water_facts step writes it: "
+                                       "python -m pipeline.deliver water_facts")
+                p = work / WF.bin_name(f)
+                p.write_bytes(facts_bytes(f, src.read_bytes(), base["section_handles"], digest, len(ids)))
+                files[f] = p
         regions = SH.akey_regions(st)
         # (T211) the DFO salmon, from the bundle's salmon tables (pipeline/deliver/salmon.py): a head and one file per
         # bundle region (owner 2026-10-28: a water page's card fetches its own region's slice), cut by the store's places
@@ -878,7 +915,10 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
     files["core"] = copy_file(work / "core.sqlite", {"b": bundle},
                               [("b", t, None) for t in CORE_TABLES
                                if (t != "name_source" or _has_ns) and (t != "section_note" or _has_sn)],
-                              {**base, "format": FORMATS["core"]}, extra=_core_extra)
+                              # (T1332) `items_digest`: which items its ords number, so a facts file cut against
+                              # another core is refused (water_facts.items_digest)
+                              {**base, "format": FORMATS["core"],
+                               "items_digest": WF.items_digest([i for i, _ in WF.bundle_items(b)])}, extra=_core_extra)
     files["near"] = copy_file(work / "near.sqlite", {"b": bundle}, [("b", t, None) for t in NEAR_TABLES],
                               {**base, "format": FORMATS["near"]}, extra=PACKED.pack_near)
     # (T823) THE SMALL-WATER WARNING follows the speaker: one bit per panel member per paint section (`flow-small`,

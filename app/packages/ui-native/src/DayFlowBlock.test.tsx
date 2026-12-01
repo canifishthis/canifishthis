@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { dayFlowView } from "@app/ui";
 import { answerFrom, type StationId } from "@app/data";
-import type { Spot } from "@app/data/spots";
+import type { VisitSpot } from "@app/data/spots";
 import { SpotScreen } from "./SpotScreen";
 import { DARK, LIGHT, type Palette } from "./theme";
 
@@ -16,12 +16,12 @@ afterEach(cleanup);
 
 const VISIT = new Date(2024, 7, 15, 9, 20).getTime();
 const SAVED = new Date(2026, 9, 23, 11).getTime();
-const backdated: Spot = { id: "s1", createdAt: SAVED, visitedAt: VISIT, updatedAt: SAVED, lat: 49.0974, lon: -121.9675,
-  item: null, waterName: "Chilliwack River", title: "Tamihi run", notes: "", photos: [], weather: null, trace: null,
+const backdated: VisitSpot = { id: "s1", createdAt: SAVED, visitedAt: VISIT, updatedAt: SAVED, lat: 49.0974, lon: -121.9675,
+  item: null, waterName: "Chilliwack River", title: "Tamihi run", about: "", folder: null, rating: null, clarity: null, visitId: "s1", notes: "", photos: [], weather: null, trace: null,
   panel: null,
   reading: { station: "08MH001", discharge: 11.2, level: 1.38, percentile: 0.05, parameter: "discharge",
              at: new Date(2026, 9, 23, 10, 20).toISOString() } };
-const filled: Spot = { ...backdated, dayFlow: { state: "filled", station: "08MH001", date: "2024-08-15",
+const filled: VisitSpot = { ...backdated, dayFlow: { state: "filled", station: "08MH001", date: "2024-08-15",
   discharge: 19.6, percentile: 0.244, place: 0.244, source: "hydat", filledAt: SAVED } };
 
 /** A one-gauge panel answered with that gauge at the 8 in 10 days higher — the shape a trip day's panel has. */
@@ -49,7 +49,7 @@ describe.each([["light", LIGHT], ["dark", DARK]] as [string, Palette][])("Flow t
   });
 
   it("a save-day panel on a backdated spot is not shown: the trip day's gauges are still to read", () => {
-    const old: Spot = { ...backdated, panel: TRIP_PANEL };
+    const old: VisitSpot = { ...backdated, panel: TRIP_PANEL };
     const { getByTestId, queryByTestId } = render(
       <SpotScreen spot={old} palette={palette} onBack={() => {}} dayFlow={{ view: dayFlowView(old, "idle"), onAsk: null }} />);
     expect(getByTestId("spot-gauges-pending").textContent).toBe(
@@ -58,7 +58,7 @@ describe.each([["light", LIGHT], ["dark", DARK]] as [string, Palette][])("Flow t
   });
 
   it("the trip day's panel: each gauge's daily mean that day, said so", () => {
-    const day: Spot = { ...backdated, panel: TRIP_PANEL, panelDay: { state: "day", date: "2024-08-15" } };
+    const day: VisitSpot = { ...backdated, panel: TRIP_PANEL, panelDay: { state: "day", date: "2024-08-15" } };
     const { getByTestId, queryByTestId } = render(
       <SpotScreen spot={day} palette={palette} onBack={() => {}} dayFlow={{ view: dayFlowView(day, "idle"), onAsk: null }} />);
     expect(getByTestId("spot-gauges-day").textContent).toBe("Each gauge's daily mean on Thu 15 Aug 2024, the day of the visit.");
@@ -95,7 +95,7 @@ describe.each([["light", LIGHT], ["dark", DARK]] as [string, Palette][])("Flow t
   });
 
   it("absent from a draft, and from a spot whose reading is the day's own", () => {
-    const same: Spot = { ...backdated, visitedAt: SAVED, createdAt: SAVED };
+    const same: VisitSpot = { ...backdated, visitedAt: SAVED, createdAt: SAVED };
     const a = render(<SpotScreen spot={backdated} palette={palette} mode="draft" onBack={() => {}}
                                  dayFlow={{ view: dayFlowView(backdated, "idle"), onAsk: () => {} }} />);
     expect([a.queryByLabelText("Get the flow for that day"), a.queryByTestId("day-flow-line")]).toEqual([null, null]);

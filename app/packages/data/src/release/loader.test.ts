@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../sha256";
 import { parseManifest, type Manifest } from "../manifest";
-import { adoptDecoded, releaseLoader, ReleaseError, type DbName } from "./loader";
+import { releaseLoader, ReleaseError, type DbName } from "./loader";
 import { heldFrom, heldPath, install, POINTER, prune, type ReleaseFs } from "./install";
 import type { Db } from "../sql/db";
 
@@ -116,31 +116,6 @@ describe("releaseLoader", () => {
     expect(o.closed).toEqual(["core"]);                            // core was still closed (every close is tried)
     expect(await water.all("SELECT 1")).toEqual([]);               // a failed close leaves the handle usable
   });
-  it("(T360) retire: a read in flight finishes, then every connection closes; a late read is answered, then closed", async () => {
-    const o = counted({ failClose: "regs-2" });
-    const L = releaseLoader(m, src, o.open);
-    const core = await L.db("core"), water = await L.db("water");
-    await L.closeIdle(0);                                          // water reopens below; core stays closed
-    await water.all("SELECT 1");
-    const go = o.hold();
-    const during = water.all("SELECT 2");                          // a read in flight at the swap
-    await tick();
-    const late: unknown[] = [];
-    const retiring = L.retire((e) => late.push(e));
-    await tick();
-    expect(o.closed).toEqual(["core", "water"]);                   // the first closes only (water's reopen is busy)
-    go();
-    await expect(during).resolves.toEqual([]);
-    expect([await retiring, o.closed]).toEqual([1, ["core", "water", "water"]]);
-    // after the swap, a screen not yet re-rendered: answered (its file opened for the read), then closed again
-    await expect(core.all("SELECT 1")).resolves.toEqual([]);
-    await tick();
-    expect([o.opened.filter((n) => n === "core").length, o.closed.at(-1)]).toEqual([2, "core"]);
-    // a file first asked after the swap: answered too, nothing left open; a close that fails is reported, not thrown
-    await expect((await L.db("regs-2")).get("SELECT 1")).resolves.toBeUndefined();
-    await tick(); await tick();
-    expect([o.closed.filter((n) => n === "regs-2").length, late.map(String)]).toEqual([0, ["Error: regs-2: close failed", "Error: regs-2: close failed"]]);
-  });
   it("the lake facts: decoded once on first ask against the release's handles; null when the release has none", async () => {
     const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0, 0, 0, 0]);
     const asked: string[] = [];
@@ -160,23 +135,6 @@ describe("releaseLoader", () => {
     const L = releaseLoader(manifest({ core: "c", lakes: "l" }), { bytes: async (n) => { asked.push(n); return new Uint8Array(); } },
                             fakeOpen());
     expect([await L.lakes(), asked, L.opened()]).toEqual([null, [], []]);
-  });
-  it("(T287) an applied update takes over the decodes of the files it did not change — the same objects, nothing read", async () => {
-    const lakes = Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, 0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99, 0, 1, 12, 2, 0, 0, 0, 0]);
-    const asked: string[] = [];
-    const src = { bytes: async (n: string) => { asked.push(n); return lakes; } };
-    const prev = releaseLoader(manifest({ core: "c", "lake-facts": "l" }, "r-1"), src, fakeOpen());
-    const f = await prev.lakes();
-    // a new release id, the lakes file unchanged (same sha256, same handles); the booted loader is a wrapper (withLiveSalmon)
-    const next = releaseLoader(manifest({ core: "c2", "lake-facts": "l" }, "r-2"), src, fakeOpen());
-    expect(adoptDecoded(Object.create(next) as typeof next, prev)).toEqual(["lake-facts"]);
-    expect([await next.lakes() === f, asked, next.opened()]).toEqual([true, ["lake-facts"], ["lake-facts"]]);
-    // a changed file is decoded anew; a file the old set never decoded is not taken
-    const changed = releaseLoader(manifest({ core: "c", "lake-facts": "l2" }, "r-3"), src, fakeOpen());
-    expect(adoptDecoded(changed, prev)).toEqual([]);
-    expect(await changed.lakes() === f).toBe(false);
-    // a fake loader (no decodes of its own) adopts nothing
-    expect(adoptDecoded({} as typeof next, prev)).toEqual([]);
   });
   it("(T737) a whole file still fetched ahead does not hold a tap: its region's slice answers, the whole once it is in", async () => {
     const ms = manifest({ core: "c", water: "w", "core-2": "c2", "water-2": "w2", "water-shared": "ws" });

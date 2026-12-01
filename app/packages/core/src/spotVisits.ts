@@ -27,6 +27,17 @@ export const RATING = { max: 5, words: ["Poor", "Fair", "OK", "Good", "Great"] }
 export const isRating = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= RATING.max;
 
+/**
+ * (T1317 F, owner 2026-11-30: "5 drops with words", the words "B: Angler words") HOW CLEAR THE WATER WAS, a visit's
+ * second rating, worst to best: a whole number 1 … `max`, drawn as that many lit drops, `words[n-1]` saying it. Stored as the number; changing the scale later means
+ * mapping the stored numbers, as for `RATING`. T1318 reads it to try to predict the clarity.
+ */
+export const CLARITY = { max: 5, words: ["Blown out", "Dirty", "Stained", "Fair", "Gin clear"] } as const;
+
+/** A stored clarity that is one: a whole number in 1 … CLARITY.max. Anything else reads as not said. */
+export const isClarity = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= CLARITY.max;
+
 /** How sharply the most alike visits outweigh the rest (see the header). */
 export const PREDICT_POWER = 3;
 

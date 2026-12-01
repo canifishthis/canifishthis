@@ -1380,9 +1380,9 @@ class FwaLookup:
     """The data that pins a NEW split: the registry by name, the FWA stream lines (by bbox, from the
     FWA GeoPackage), one attribute scan for tributary mouths, the OSM waterfalls layer. Read only."""
 
-    def __init__(self, registry: Mapping[str, dict], gpkg: str):
+    def __init__(self, registry: Mapping[str, dict], tree):
         self.reg = registry
-        self.gpkg = gpkg
+        self.tree = tree                   # a source tree (`SOURCE`, or `SOURCE.under(dir)`)
         self._by_name: dict[str, list[dict]] = {}
         for iid, it in registry.items():
             self._by_name.setdefault(name_key(it.get("name") or ""), []).append(it)
@@ -1391,6 +1391,11 @@ class FwaLookup:
         from pyproj import Transformer
         self._to_albers = Transformer.from_crs(4326, 3005, always_xy=True).transform
         self._to_ll = Transformer.from_crs(3005, 4326, always_xy=True).transform
+
+    def _at(self, layer: str) -> tuple[str, str]:
+        """`(file, layer)` of a source layer, as pyogrio takes them (it must be fetched: `tree.require`)."""
+        path, name = self.tree.require(layer)
+        return str(path), name
 
     def _view(self, it):
         return {"id": it["id"], "name": it.get("name"), "kind": it.get("kind"),
@@ -1412,7 +1417,7 @@ class FwaLookup:
         blks = self._blks(item_ids)
         if not blks:
             return None
-        df = pyogrio.read_dataframe(self.gpkg, layer="streams", bbox=(x - radius, y - radius, x + radius, y + radius),
+        df = pyogrio.read_dataframe(*self._at("streams"), bbox=(x - radius, y - radius, x + radius, y + radius),
                                     columns=["BLUE_LINE_KEY", "DOWNSTREAM_ROUTE_MEASURE", "EDGE_TYPE"])
         # the water's own line, not its lake connectors (EDGE_TYPE 1200: a lake's skeleton is the
         # LAKE's, a separate item — a stream entering the lake is not a confluence on the river)
@@ -1447,7 +1452,7 @@ class FwaLookup:
         want = {b: i for b, i in want.items() if i not in self._mouths}
         if not want:
             return
-        con = sqlite3.connect(f"file:{self.gpkg}?mode=ro", uri=True)
+        con = sqlite3.connect(f"file:{self._at('streams')[0]}?mode=ro", uri=True)
         rows = con.execute(
             "select fid, BLUE_LINE_KEY from streams where DOWNSTREAM_ROUTE_MEASURE < 1 and BLUE_LINE_KEY in ("
             + ",".join(str(b) for b in want) + ")").fetchall()
@@ -1456,7 +1461,7 @@ class FwaLookup:
             return
         import pyogrio
         from shapely import force_2d
-        df = pyogrio.read_dataframe(self.gpkg, layer="streams", fids=[r[0] for r in rows],
+        df = pyogrio.read_dataframe(*self._at("streams"), fids=[r[0] for r in rows],
                                     columns=["BLUE_LINE_KEY", "WATERSHED_KEY"])
         for _, r in df.iterrows():
             blk = int(r.BLUE_LINE_KEY)
@@ -1483,14 +1488,14 @@ class FwaLookup:
         import sqlite3
         import pyogrio
         from shapely import force_2d
-        con = sqlite3.connect(f"file:{self.gpkg}?mode=ro", uri=True)
+        con = sqlite3.connect(f"file:{self._at('streams')[0]}?mode=ro", uri=True)
         rows = con.execute("select fid, DOWNSTREAM_ROUTE_MEASURE from streams where BLUE_LINE_KEY = ? "
                            "and DOWNSTREAM_ROUTE_MEASURE <= ? order by DOWNSTREAM_ROUTE_MEASURE desc limit 1",
                            (int(blk), float(measure))).fetchall()
         con.close()
         if not rows:
             return None
-        df = pyogrio.read_dataframe(self.gpkg, layer="streams", fids=[rows[0][0]], columns=["BLUE_LINE_KEY"])
+        df = pyogrio.read_dataframe(*self._at("streams"), fids=[rows[0][0]], columns=["BLUE_LINE_KEY"])
         g = force_2d(df.geometry.iloc[0])
         if g.geom_type == "MultiLineString":
             from shapely.ops import linemerge
@@ -1502,7 +1507,7 @@ class FwaLookup:
     def falls(self, name, on_items):
         import pyogrio
         if self._falls is None:
-            self._falls = pyogrio.read_dataframe(self.gpkg, layer="waterfalls", columns=["name"])
+            self._falls = pyogrio.read_dataframe(*self._at("waterfalls"), columns=["name"])
         f = self._falls[self._falls["name"].fillna("").map(name_key) == name_key(name)]
         best = None
         for g in f.geometry:
@@ -1517,11 +1522,11 @@ class FwaLookup:
 OUT_DIR = GENERATED.review
 
 
-def run(out_dir: Path = OUT_DIR, *, marks_path: Optional[Path] = None, gpkg: Optional[str] = None,
+def run(out_dir: Path = OUT_DIR, *, marks_path: Optional[Path] = None, tree=None,
         registry_path: Optional[Path] = None, hunt_path: Optional[Path] = None) -> list[dict]:
     """Every not-cleanly-bound DFO location -> its suggestion; writes dfo-suggestions.json and a
     summary .md. Reads the curated DFO files, the served registry, splits.json, the marks store and
-    the FWA GeoPackage; writes nothing else."""
+    the source layers; writes nothing else."""
     from datetime import date
     from pipeline.common.curated import CURATED, GENERATED
     from pipeline.regs.review import dfo as D
@@ -1537,19 +1542,18 @@ def run(out_dir: Path = OUT_DIR, *, marks_path: Optional[Path] = None, gpkg: Opt
     props = [{"id": p["id"], "split": json.loads(p["split"].model_dump_json()),
               "confidence": p["confidence"]}
              for p in decided.shared(M.load_overrides(CURATED.review.proposal_overrides))]
-    if gpkg is None:
-        gpkg = str(SOURCE.fwa_gpkg)
-    look: Lookup = FwaLookup(registry, gpkg) if Path(gpkg).exists() else NoLookup()
+    if tree is None:
+        tree = SOURCE
+    look: Lookup = FwaLookup(registry, tree)
     # (owner 2026-11-15) a bound place whose tributary call is not what DFO's words say gets a suggestion too
     todo = [(lid, loc, w) for lid, (_s, loc, w) in D.locations().items()
             if needs_suggestion(loc, w) or tributary_form_differs(
                 loc, water_of(list((w or {}).get("item_ids") or []), registry), look,
                 heading=loc.get("heading"), water_flag=None)]
-    if isinstance(look, FwaLookup):
-        names = set()
-        for _lid, loc, w in todo:
-            names |= {m.group(1) for m in TRIB_RE.finditer((loc.get("source_text") or {}).get("specific_area") or "")}
-        look.prime_mouths([h["id"] for n in names for h in look.stream(n)])
+    names = set()
+    for _lid, loc, w in todo:
+        names |= {m.group(1) for m in TRIB_RE.finditer((loc.get("source_text") or {}).get("specific_area") or "")}
+    look.prime_mouths([h["id"] for n in names for h in look.stream(n)])
     hp = Path(hunt_path or HUNT_PATH)
     hunt = json.loads(hp.read_text()) if hp.exists() else {}
     slugs = {lid: s for lid, (s, _l, _w) in D.locations().items()}
@@ -1622,7 +1626,7 @@ def run(out_dir: Path = OUT_DIR, *, marks_path: Optional[Path] = None, gpkg: Opt
     from pipeline.regs.dfo_salmon import edge_gaps as EG
     _bundle = Path(GENERATED.bundle) / "bundle.sqlite"
     if _bundle.exists():
-        doc = EG.fold(doc, EG.items(_bundle, gpkg))
+        doc = EG.fold(doc, EG.items(_bundle, tree))
     (out_dir / "dfo-suggestions.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     (out_dir / "dfo-suggestions.md").write_text(_summary_md(rows, doc["counts"]))
     if hunt:
@@ -1636,7 +1640,7 @@ def _summary_md(rows: list[dict], counts: dict) -> str:
              "Suggestions only — nothing applied. Open a location in the review app's DFO mode: the",
              "suggestion is shown and drawn (violet); **accept suggestion** pre-fills the extent editor;",
              "**Save extent** records it as your mark. Regenerate with",
-             "`python -m pipeline.regs.dfo_salmon.suggest` (reads registry, splits.json, marks, FWA gpkg).", "",
+             "`python -m pipeline.regs.dfo_salmon.suggest` (reads registry, splits.json, marks, the source layers).", "",
              f"{len(rows)} locations without a curated extent:", ""]
     words = {"existing": "matched to existing cuts / your proposals", "whole": "whole water (no cut needed)",
              "new_high": "with a NEW split — high", "new_medium": "with a NEW split — medium",
@@ -1658,7 +1662,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, default=OUT_DIR)
     ap.add_argument("--marks", type=Path, default=None, help="the marks store (default: the curated one)")
-    ap.add_argument("--gpkg", default=None, help="the FWA GeoPackage (default: SOURCE.fwa_gpkg)")
+    ap.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     a = ap.parse_args()
-    rs = run(a.out, marks_path=a.marks, gpkg=a.gpkg)
+    rs = run(a.out, marks_path=a.marks, tree=SOURCE.under(a.source) if a.source else None)
     print(json.dumps(summarize(rs)))

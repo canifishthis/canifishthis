@@ -12,7 +12,7 @@
  */
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
-import { decodeAccessFile, decodeLakeFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
+import { decodeAccessFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
          type SectionAccess, now } from "@app/core";
 import type { Db } from "../sql/db";
@@ -23,7 +23,7 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 /** (T211) the DFO salmon: a head (`salmon/4`) and one slice per bundle region (`salmon-<r>`, `x`: a section in none —
  *  owner 2026-10-28); (T213) bait ban / fly only per day (`method/1`) */
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
-type BinName = "salmon" | SalmonSlice | "method";
+type BinName = "salmon" | SalmonSlice | "method" | "water-facts";
 
 export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
@@ -75,6 +75,13 @@ export interface ReleaseLoader {
   flowOwn(): Promise<Uint32Array | null>;
   /** The lake modes' values (`lakes`), checked against the release's handles; null when the manifest names none. */
   lakes(): Promise<LakeFacts | null>;
+  /**
+   * (T1332) THE WATER FACTS (`water-facts`, one file of every table), checked against the release's handles and its
+   * core's items digest (`core` meta.items_digest: ords are per release). Null when the manifest names no such file (a
+   * release cut before it: said by the manifest, never by a failed read); a file that is there and does not decode fails
+   * the read, as every other file does.
+   */
+  waterFacts(): Promise<WaterFacts | null>;
   /** (T211) The DFO salmon (`salmon` + slices), checked against the release's handles; null when the manifest names none.
    *  `regions`: the bundle regions whose slices to read (a page's card: its own — owner 2026-10-28); none given: every
    *  slice (the Salmon map). Each file is fetched once and shared by every answer that reads it. */
@@ -123,14 +130,6 @@ export interface ReleaseLoader {
    */
   closeIdle(idleMs: number): Promise<number>;
   /**
-   * (T360) This set was REPLACED (an applied update): every connection closes as soon as its last read is out, and none
-   * stays open after. A screen that still reads the old set before it re-renders onto the new one is ANSWERED, never
-   * refused (a normal update is no failure): the file (kept until the next launch) is opened for that read and closed
-   * when it is out. Resolves, once the open ones are closed, to how many were; rejects with the first close that failed,
-   * after every close was tried. A later close (after such a read) that fails goes to `failed`.
-   */
-  retire(failed: (e: unknown) => void): Promise<number>;
-  /**
    * (T186) Fetch a file's bytes ahead of need WITHOUT opening it: the source's own fetch, so it lands in the release
    * cache the later open reads (web; a phone's files are installed and never prefetched). Once per file per loader.
    */
@@ -163,6 +162,7 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
   let small: Promise<Uint32Array | null> | null = null;
   let own: Promise<Uint32Array | null> | null = null;
   let lakes: Promise<LakeFacts | null> | null = null;
+  let facts: Promise<WaterFacts | null> | null = null;
   let salmonHead: Promise<SalmonFacts["payload"]> | null = null;
   const slices = new Map<string, Promise<SalmonShard>>();
   const salmonMemo = new Map<string, { head: SalmonFacts["payload"]; read: SalmonShard[]; facts: SalmonFacts }>();
@@ -197,13 +197,10 @@ const WATER_SHARED: DbName = "water-shared";
    * (T360) A file's ONE handle: what `db()` hands out and every reader keeps. Its connection may be closed while idle
    * (`closeIdle`, on a trim) and the next read opens it again, checked again (0.1–0.3 ms on a phone: the file is opened
    * in place). A read or a shrink in flight is never closed under: each counts in `busy`, and a close waits for none of
-   * them but skips (closeIdle) or waits out (retire) a busy connection. A retired loader (`retire`) keeps no
-   * connection open past the read that needed it.
+   * them but skips a busy connection (closeIdle).
    */
-  interface Conn { raw: Promise<Db> | null; last: number; busy: number; drained: (() => void)[] }
+  interface Conn { raw: Promise<Db> | null; last: number; busy: number }
   const conns = new Map<DbName, Conn>();
-  /** Set by `retire`: where a close after a retired set's late read reports a failure. */
-  let retired: ((e: unknown) => void) | null = null;
   const connect = (name: DbName, spec: NonNullable<Manifest["files"][string]>): Promise<Db> =>
     open(name, () => source.bytes(name)).then(async (d) => {
       const meta = Object.fromEntries((await d.all("SELECT k, v FROM meta")).map((r) => [r.k, r.v]));
@@ -212,19 +209,11 @@ const WATER_SHARED: DbName = "water-shared";
                                `${spec.format} / ${spec.section_handles}`);
       return d;
     });
-  /** Run `f` with the connection counted busy; the last one out wakes whoever waits to close it. */
+  /** Run `f` with the connection counted busy. */
   const busy = async <T>(c: Conn, f: () => Promise<T>): Promise<T> => {
     c.busy++;
     try { return await f(); }
-    finally {
-      c.busy--; c.last = clock();
-      if (c.busy === 0) {
-        const waiting = c.drained.splice(0);
-        for (const wake of waiting) wake();
-        // (T360) a retired set's late read is out: its connection closes now (retire's own wait closes the rest)
-        if (retired && !waiting.length && c.raw) shut(c).catch(retired);
-      }
-    }
+    finally { c.busy--; c.last = clock(); }
   };
   /**
    * Close `c`'s connection: taken off the handle at once (synchronously, so no read starts on it while it closes), then
@@ -249,7 +238,7 @@ const WATER_SHARED: DbName = "water-shared";
     return done.filter((r) => r.status === "fulfilled" && r.value).length;
   };
   const handle = (name: DbName, spec: NonNullable<Manifest["files"][string]>, first: Promise<Db>): Db => {
-    const c: Conn = { raw: first, last: clock(), busy: 0, drained: [] };
+    const c: Conn = { raw: first, last: clock(), busy: 0 };
     conns.set(name, c);
     const use = <T>(f: (d: Db) => Promise<T>): Promise<T> => busy(c, async () => {
       if (!c.raw) {
@@ -272,12 +261,7 @@ const WATER_SHARED: DbName = "water-shared";
     if (!p) {
       touch(name);
       const first = connect(name, spec);
-      p = first.then(() => {
-        const h = handle(name, spec, first);
-        // (T360) opened on a retired set: closed until a read needs it (that read opens it, then it closes again)
-        if (retired) shut(conns.get(name)!).catch(retired);
-        return h;
-      });
+      p = first.then(() => handle(name, spec, first));
       p.then(() => { if (dbs.get(name) === p) openDone.add(name); }, () => dbs.delete(name));   // a failure is not cached: the next ask tries again
       dbs.set(name, p);
     }
@@ -335,6 +319,23 @@ const WATER_SHARED: DbName = "water-shared";
         lakes.catch(() => { lakes = null; });
       }
       return lakes;
+    },
+    waterFacts() {
+      if (!facts) {
+        if (!m.files[WATER_FACTS_FILE]) return Promise.resolve(null);
+        touch(WATER_FACTS_FILE);
+        // (T1332) the facts are keyed by core's ords: core says which items they are (its digest) and how many
+        const core = db("core").then(async (d) => {
+          const dig = await d.get("SELECT v FROM meta WHERE k = 'items_digest'");
+          const n = await d.get("SELECT count(*) AS n FROM item");
+          if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its water facts cannot be checked`);
+          return { items: String(dig.v), nItems: Number(n?.n) };
+        });
+        facts = Promise.all([core, source.bytes(WATER_FACTS_FILE)]).then(([c, b]) => openProbe.work("decode water facts",
+          () => decodeWaterFacts(b, { handles, ...c })));
+        facts.catch(() => { facts = null; });
+      }
+      return facts;
     },
     async salmon(want) {
       if (!m.files.salmon) return null;
@@ -435,7 +436,7 @@ const WATER_SHARED: DbName = "water-shared";
     opened: () => order.slice(),
     async trim() {
       // only the open ones: a database still opening (or that failed), or closed, is not waited for. The shrink counts
-      // as busy, so no close (an overlapping trim's, a retire) shuts the connection under it.
+      // as busy, so no close (an overlapping trim's) shuts the connection under it.
       let n = 0;
       for (const c of conns.values()) {
         if (!c.raw) continue;
@@ -454,14 +455,6 @@ const WATER_SHARED: DbName = "water-shared";
       // checked and taken in one synchronous pass: a read starting meanwhile finds the connection gone and reopens
       return settle([...conns.values()].filter((c) => c.raw && c.busy === 0 && t - c.last >= idleMs).map(shut));
     },
-    retire(failed) {
-      retired = failed;
-      // each connection closes once its last read or shrink is out; a later read's connection closes after it (`busy`)
-      return settle([...conns.values()].map(async (c) => {
-        while (c.busy > 0) await new Promise<void>((r) => c.drained.push(r));
-        return shut(c);
-      }));
-    },
     prefetch(name) {
       if (!m.files[name]) return Promise.reject(new ReleaseError(`release ${m.data_release} has no file ${name}`));
       let p = ahead.get(name);
@@ -478,86 +471,5 @@ const WATER_SHARED: DbName = "water-shared";
       return source.stored(name);
     },
   };
-  /*
-   * (T287) THE DECODES ANOTHER SET OF THE SAME FILES MAY TAKE OVER (`adoptDecoded`): a file is the same when its
-   * manifest entry is (sha256 and section numbering); flow-area and flow-small also need the same paint (their length is
- * paint's).
-   */
-  HELD.set(loader, {
-    m,
-    take(prev) {
-      const same = (n: string) => !!m.files[n] && m.files[n]!.sha256 === prev.m.files[n]?.sha256
-        && m.files[n]!.section_handles === prev.m.files[n]?.section_handles;
-      const took: FileName[] = [];
-      const p = prev.slots();
-      if (p.paint && same("paint")) { paint = p.paint; took.push("paint"); }
-      if (p.area && same("flow-area") && took.includes("paint")) { area = p.area; took.push("flow-area"); }
-      if (p.small && same("flow-small") && took.includes("paint")) { small = p.small; took.push("flow-small"); }
-      if (p.lakes && same("lake-facts")) { lakes = p.lakes; took.push("lake-facts"); }
-      if (p.method && same("method")) { method = p.method; took.push("method"); }
-      if (p.access && same("access")) { access = p.access; took.push("access"); }
-      if (p.salmonHead && same("salmon")) {
-        salmonHead = p.salmonHead; took.push("salmon");
-        for (const [r, sp] of p.slices) if (same(`salmon-${r}`)) { slices.set(r, sp); took.push(`salmon-${r}` as FileName); }
-        for (const [k, v] of p.salmonMemo) salmonMemo.set(k, v);
-      }
-      for (const n of took) touch(n);
-      return took;
-    },
-    slots: () => ({ paint, area, small, lakes, method, access, salmonHead, slices, salmonMemo }),
-  });
   return loader;
-}
-
-/** What `adoptDecoded` reads and writes on a loader made here (a fake loader has none, and adopts nothing). */
-interface Held {
-  m: Manifest;
-  take(prev: Held): FileName[];
-  slots(): { paint: Promise<Paint> | null; area: Promise<Float64Array> | null; small: Promise<Uint32Array | null> | null;
-             lakes: Promise<LakeFacts | null> | null;
-             method: Promise<MethodFacts | null> | null; access: Promise<SectionAccess | null> | null;
-             salmonHead: Promise<SalmonFacts["payload"]> | null; slices: ReadonlyMap<string, Promise<SalmonShard>>;
-             salmonMemo: ReadonlyMap<string, { head: SalmonFacts["payload"]; read: SalmonShard[]; facts: SalmonFacts }> };
-}
-const HELD = new WeakMap<ReleaseLoader, Held>();
-/** A loader's own, or the one it is laid over (`withLiveSalmon` makes its loader with `Object.create`). */
-function heldOf(l: ReleaseLoader): Held | undefined {
-  for (let o: object | null = l; o; o = Object.getPrototypeOf(o) as object | null) {
-    const h = HELD.get(o as ReleaseLoader);
-    if (h) return h;
-  }
-  return undefined;
-}
-
-/**
- * (T287) AN APPLIED UPDATE KEEPS WHAT DID NOT CHANGE: every decoded file of the set on screen (paint, method, lakes,
- * access, flow-area, flow-small, the salmon head and slices) whose manifest entry the new set repeats — same sha256, same section
- * numbering — is handed over as it is, the same objects. The screens then re-key onto the very answers they were
- * drawing, and the map relabels nothing for them. Returns the files taken.
- */
-export function adoptDecoded(next: ReleaseLoader, prev: ReleaseLoader): FileName[] {
-  const n = heldOf(next), p = heldOf(prev);
-  return n && p ? n.take(p) : [];
-}
-
-/**
- * (T287) WARM THE NEW SET LIKE THE OLD ONE, BEFORE THE SWAP: every decoded file the set in use had read (the Bait & fly
- * marks, the salmon slices on screen, the lake values, …) is decoded on the new set too, in slices, while the old one
- * is still on screen — so the moment the new set is committed nothing is left to decode, and the screens re-key onto
- * answers that are already there (one map relabel, not one per file as each decode lands). Failures are left for the
- * screen that asks (it says so, as it would have).
- */
-export async function warmLike(next: ReleaseLoader, prev: ReleaseLoader): Promise<void> {
-  adoptDecoded(next, prev);
-  const had = new Set(prev.opened());
-  const regions = [...had].filter((n) => n.startsWith("salmon-")).map((n) => n.slice("salmon-".length) as Region);
-  // one after another: each is sliced, and two at once would only interleave their slices
-  const steps: (() => Promise<unknown>)[] = [() => next.paint()];
-  if (had.has("method")) steps.push(() => next.method());
-  if (had.has("salmon")) steps.push(() => next.salmon(regions));
-  if (had.has("lake-facts")) steps.push(() => next.lakes());
-  if (had.has("access")) steps.push(() => next.access());
-  if (had.has("flow-area")) steps.push(() => next.flowArea());
-  if (had.has("flow-small")) steps.push(() => next.flowSmall());
-  for (const s of steps) await s().catch(() => undefined);
 }

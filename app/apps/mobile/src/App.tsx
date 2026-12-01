@@ -19,17 +19,17 @@ import { useFonts } from "expo-font";
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
-         versionLine, createFeedGate, failuresSent, now as clockNow } from "@app/core";
+         versionLine, createFeedGate, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, followSavedItems, openRunTimingStore,
-         type Held, type Manifest, type UpdateService, type WaterSource } from "@app/data";
+         type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { fillDayFlow, onVisit, visitIdOf, storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo, openPhotos, openSpots, needsRefresh, refreshSpot, syncBackupSet,
          type DayFlowAnswer, type Spot } from "@app/data/spots";
 import { Button, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useRefreshOnReconnect, useApplyCurtain, createReplacedState, loadLiveRelease, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, useSpots, type MapTiles, type ReplacedRaised,
-         loadRegsStore, reportFailure, startNeedsRelease, startNoticeLine,
+import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useRefreshOnReconnect, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, useSpots, type MapTiles, type ReplacedRaised,
+         loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type SpotPhotos, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
@@ -45,7 +45,11 @@ import { makeAppUpdater } from "./appUpdater";
 import { resolveStart, startLink } from "./startLink";
 import { exitSource } from "./exitInfo";
 import { trimOnPressure } from "./memoryTrim";
-import { autoReload, installReplaced, reloadPage } from "./replaced";
+import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced";
+// (T1330) a downloaded release is put in use by restarting the app; where the reader was is kept across it
+import { restart } from "./envStore";
+import { setRestartStuckSink } from "./restartStuck";
+import { RESUME_OPENS, resumeStore } from "./resumeNote";
 import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
 import { releaseSplash } from "./splash";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
@@ -130,6 +134,15 @@ if (CRASH_URL) {
   void reporter.flush().then((jsFatalSent) => reportPastExits({
     reporter, source: exitSource, seen: openCrashExitStore(), setting: crashSetting, online: () => connectivity.online(), jsFatalSent }));
 }
+/**
+ * (T1330) THE RESUME NOTE the restart before this launch kept (`@app/ui` `resume.ts`), taken once, before anything
+ * renders (a corrupt one is reported): the place it left from is opened once through the link path, and the set that
+ * was in use tells the first boot whether the restart applied its release (`bootSaid`). Each is consumed at its first
+ * use, so a remount of the tree (an Android configuration change) neither reopens it nor says "Updated to" again.
+ */
+const RESUME = takeResumeNote(resumeStore);
+let resumeOpen = RESUME?.open ?? null;
+let resumeBefore = RESUME ? { before: RESUME.before, at: RESUME.at } : null;
 /** (T251) the Updates log's "simulate offline": the update service is told the network is down while on */
 const devOffline = { on: false };
 /**
@@ -203,7 +216,7 @@ function BootScreen({ palette, line, words, saying = false, children }: {
         <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
       </View>
       <View style={{ position: "absolute", top: "50%", marginTop: BOOT_LOADER_H / 2 + 8, left: 0, right: 0, alignItems: "center", gap: 10 }}>
-        {/* (T852) the line under the coho, set as the curtain's: the red rule, then the line small and muted */}
+        {/* (T852) the line under the coho: the red rule, then the line small and muted */}
         <LoaderLine palette={palette}>
           {saying
             ? <SayingLine style={{ ...loaderLineText(palette), paddingHorizontal: 24 }} />
@@ -298,8 +311,8 @@ export default function App() {
                                                 { handles: () => drawnHandles.current, gate: feedGate }), []);
 
   // THE RELEASE: manifest → (native: install / update) → paint, then the Shell. (T231) The phone's background install
-  // is the update service's (`deferUpdate`: it holds a large set for Wi-Fi); `generation` re-boots onto a staged update.
-  const [generation, setGeneration] = useState(0);
+  // is the update service's (`deferUpdate`: it holds a large set for Wi-Fi); (T1330) a staged update is opened by the
+  // launch after the app's restart (`restartForUpdate`).
   // (T262) a failed first start is tried again: twice by itself (a DNS miss, a dropped line), then on the reader's Retry;
   // (T760) one try at a time, and a connection's failure also once a minute by itself behind its words (`useBootTries`)
   const tries = useBootTries();
@@ -320,7 +333,7 @@ export default function App() {
     const bg = backgroundDownloads;
     if (!bg?.notificationsAllowed || !bg.askNotifications || await bg.notificationsAllowed()) return;
     setAskingNotify(true);
-    try { await bg.askNotifications(); } finally { setAskingNotify(false); }
+    try { await duringExternalFlow(() => bg.askNotifications!()); } finally { setAskingNotify(false); }
   }, []);
   const mobileGate = useMemo((): MobileDataGate | null => WEB ? null : {
     decide: async (bytes) => {
@@ -352,7 +365,7 @@ export default function App() {
     // (T251) a phone's requests name the app; its first install is gated by the release's minAppVersion (the web's app
     // ships with its data: never gated)
     ...(WEB ? {} : { fetch: DATA_FETCH, appVersion: APP_VERSION }),
-  }), [feed, salmonFeed, mobileGate, beforeBackground]), generation, tries.attempt, tries.quiet);
+  }), [feed, salmonFeed, mobileGate, beforeBackground]), tries.attempt, tries.quiet);
   const settleTries = tries.settle;
   useEffect(() => settleTries(boot), [boot, settleTries]);
   const booted = boot.state === "ready" ? boot.booted : null;
@@ -381,12 +394,20 @@ export default function App() {
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
                                                      setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } })), []);
+  // (T1330) the place the restart left from (the resume note): opened once, through the same link path
+  useEffect(() => {
+    const o = resumeOpen;
+    resumeOpen = null;
+    if (o) applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
+                             setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } });
+  }, []);
 
   /*
    * (T231) THE UPDATE SERVICE (owner 2026-10-28: "check the data origin for new updates and download them"): the three
    * feeds and the release, checked on start, on the way back to the foreground, on an interval and on the sync icon;
    * an unchanged object costs a 304. A changed feed is handed to its loader whole; a newer release is staged beside the
-   * one in use (verified) and applied at a safe moment (the Shell says when), with "Updated to …".
+   * one in use (verified) and (T1330) put in use by restarting the app, asked or on a return from the background, with
+   * "Updated to …" on the launch that opens it.
    */
   // (T251) the Updates log: development and staging builds keep the last 200 events on the device
   const updateLog = useMemo(() => (UPDATES_LOG ? createUpdateLog({ store: openUpdateLogStore() }) : null), []);
@@ -447,43 +468,61 @@ export default function App() {
   useEffect(() => () => updates.stop(), [updates]);
   // (T739) a push wake-up checks through this service (it starts a newer release's download when the setting allows)
   useEffect(() => { setWakeUpdates(updates); return () => setWakeUpdates(null); }, [updates]);
-  /** Apply a staged update: boot onto it, the set in use on screen until the new one is ready. */
-  const applying = useRef<{ before: Held | null; at: number } | null>(null);
-  const [applyTarget, setApplyTarget] = useState<string | null>(null);
-  const apply = useCallback(() => {
+  const [toast, setToast] = useState<string | null>(null);
+  // (T1330 review) a restart that did not happen, asked from outside React (the development switches), said on the toast
+  useEffect(() => setRestartStuckSink(setToast), []);
+  /**
+   * (T1330) THE ONE RESTART. Where the reader is (the Shell's last word: `place`) and the set in use go in the resume
+   * note, written only once the restart is really asked (`asked`: past its foreground check), then the app starts again
+   * (`restart`, watched). A restart refused or still not made (`stuck`, reported by it) says "close and reopen" on the
+   * toast, and its note is taken back, so a later cold start never reads a stale `before`. A note that cannot be
+   * written or taken back is reported (the app then opens on the map, or as any launch).
+   */
+  const restartNow = useCallback(() => {
+    const note = resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
+                                             bootedRef.current?.held ?? null, clockNow()));
+    restart({
+      asked: () => { try { resumeStore.put(note); } catch (e) { reportFailure(e); } },
+      stuck: () => {
+        try { resumeStore.take(); } catch (e) { reportFailure(e); }
+        setToast(UPDATE_WORDS.restartStuck);
+      },
+    });
+  }, []);
+  /** (T1330) A staged update put in use: only while the update service holds one ready. */
+  const restartForUpdate = useCallback(() => {
     if (updates.snapshot().release?.phase !== "ready") return;
-    applying.current = { before: bootedRef.current?.held ?? null, at: clockNow() };
-    // (T746) the release being put in use: its curtain line is picked by it (the cold start's boot screen picks the same)
-    setApplyTarget(updates.snapshot().release?.target ?? null);
-    if ((globalThis as { __openProbe?: boolean }).__openProbe) console.log("[swap] apply");
-    setGeneration((g) => g + 1);
-  }, [updates]);
-  // back from the background with an update ready: the safest moment there is
+    restartNow();
+  }, [updates, restartNow]);
+  // (T1330, owner 2026-11-30) back from the background with an update ready: restarted onto it (the other way in is
+  // "Apply now"; never while the reader looks at the map)
   useEffect(() => {
     let was = AppState.currentState;
     // (T723 G2) from the BACKGROUND only: iOS's "inactive" (Control Center, a permission alert) is not a return
-    const sub = AppState.addEventListener("change", (st) => { if (returnedFromBackground(was, st)) apply(); was = st; });
+    // (T1330 review) and never from one of the phone's own flows (a permission dialog, the camera or the photo picker,
+    // the share chooser): Android puts the app in the background for those too (core `inExternalFlow`)
+    const sub = AppState.addEventListener("change", (st) => {
+      if (returnedFromBackground(was, st) && !inExternalFlow()) restartForUpdate();
+      was = st;
+    });
     return () => sub.remove();
-  }, [apply]);
-  // THE BOOT THAT APPLIED A SET: told to the service, and said ("Updated to …") — one rule (`bootSaid`) for every boot.
-  // (T585 F12) A COLD START that opens a set staged earlier applies it too (a phone killed before the safe moment came
-  // moved to the newer release without a word, and the Updates row kept the old "updated" time).
-  const [toast, setToast] = useState<string | null>(null);
-  const saidGen = useRef(-1);
+  }, [restartForUpdate]);
+  // THE LAUNCH THAT APPLIED A SET: told to the service, and said ("Updated to …") — one rule (`bootSaid`) for every
+  // launch. (T585 F12) A cold start that opens a set staged earlier applies it too; (T1330) the web's restart is told by
+  // the resume note's set; a rollback names the refused release, which this session then never offers again.
+  const said = useRef(false);
   useEffect(() => {
-    if (boot.state !== "ready" || saidGen.current === boot.generation) return;
-    saidGen.current = boot.generation;
-    const a = applying.current;
-    applying.current = null;
-    const said = bootSaid({ generation: boot.generation, applyError: boot.applyError, booted: boot.booted, before: a?.before ?? null });
-    // (T555) the boot went back to the set it had (the release was refused or is being retried): nothing was applied —
+    if (boot.state !== "ready" || said.current) return;
+    said.current = true;
+    const r = resumeBefore;
+    resumeBefore = null;
+    const out = bootSaid({ booted: boot.booted, before: r?.before ?? null });
+    // (T555) the launch went back to the set it had (the release was refused or is being retried): nothing was applied —
     // the banner (`rolledBackLine`) says so; the service names the refused release and never toasts "Updated to …"
-    if (said.kind === "not-applied") { updates.notApplied(said.refused, said.reason); return; }
-    if (said.kind !== "applied") return;
-    // (T287) the test bed's stall log reads the swap off this line
-    if (a && (globalThis as { __openProbe?: boolean }).__openProbe)
-      console.log(`[swap] the new set committed, ${clockNow() - a.at} ms after apply`);
-    updates.applied(said.release, { from: said.from, ...(a ? { ms: clockNow() - a.at } : {}) });
+    if (out.kind === "not-applied") { updates.notApplied(out.refused, out.reason); return; }
+    if (out.kind !== "applied") return;
+    // (T1330) the time from the restart's ask to the new map, for the Updates log
+    updates.applied(out.release, { from: out.from, ...(r ? { ms: clockNow() - r.at } : {}) });
     setToast(updatedToast(manifestDate(boot.booted.manifest)));
   }, [boot, updates]);
   const clearToast = useCallback(() => setToast(null), []);
@@ -491,31 +530,23 @@ export default function App() {
   useEffect(() => setLinkFailedSink(setToast), []);
   // (T1016) a page older than what the server serves (a web tab across releases or a site deploy): a 404 of a set the
   // live pointer no longer names, or a chunk gone after a deploy, is reported as expected and (owner 2026-11-24, "Always
-  // auto refresh") refreshes the page by itself once its report is on the line: data, this same in-session apply
-  // (`loadLiveRelease`); code, a reload once per page code (replaced.web.ts `autoReload`). Only a refresh that could not
-  // be made shows the notice (its action the same refresh by hand) and is reported as a defect.
+  // auto refresh") refreshes the page by itself once its report is on the line: data, the app's one restart, once per
+  // release (replaced.web.ts `dataReload`, T1330); code, a reload once per page code (`autoReload`). Only a refresh that
+  // could not be made shows the notice (its action the same refresh by hand) and is reported as a defect.
   // set on every render, before any effect: a verdict (raised from a failure's report) always meets this render's closures
   const refreshRef = useRef<(r: ReplacedRaised) => Promise<string | null>>(null!);
-  refreshRef.current = (r) => (r.kind === "code" ? Promise.resolve(autoReload())
-    : new Promise((ended) => loadLiveRelease(updates, apply, ended)));
+  refreshRef.current = (r) => Promise.resolve(r.kind === "code" ? autoReload() : dataReload(r.release, restartNow));
   const heldRef = useRef(heldRelease);
   heldRef.current = heldRelease;
   const replacedState = useMemo(() => createReplacedState({ refresh: (r) => refreshRef.current(r), sent: failuresSent,
                                                             inUse: () => heldRef.current }), []);
-  // every set this page has opened, the one in use last: a late 404 of a read made before an apply is judged by its own set
+  // every set this page has opened (T1330: one, an update restarts the page), the one in use last
   const openedSets = useRef<Manifest[]>([]);
   if (booted && openedSets.current[openedSets.current.length - 1] !== booted.manifest) openedSets.current.push(booted.manifest);
   useEffect(() => installReplaced({ state: replacedState, manifestUrl: ENDPOINTS.manifest, releaseBase: ENDPOINTS.release,
                                     opened: () => openedSets.current, fetch: DATA_FETCH }), [replacedState]);
   const replacedNotice = useReplacedNotice(replacedState, heldRelease, useMemo(() => ({
-    data: () => loadLiveRelease(updates, apply), code: reloadPage }), [updates, apply]));
-  // (T746) the apply in flight, and the failed one until the reader closes it (it was reported where it was caught)
-  const curtain = useApplyCurtain(boot, applyTarget);
-  const applyingNow = curtain.applying;
-  useEffect(() => {
-    // (T287) the test bed's stall log reads the curtain off these lines
-    if ((globalThis as { __openProbe?: boolean }).__openProbe) console.log(`[swap] curtain ${applyingNow ? "up" : "down"}`);
-  }, [applyingNow]);
+    data: restartNow, code: reloadPage }), [restartNow]));
 
   // (T251, T476) the Updates log's levers (development and staging builds): the Developer card (map credits long press) draws them
   const releaseNow = boot.state === "ready" ? boot.booted.manifest.data_release : null;
@@ -539,7 +570,7 @@ export default function App() {
                          note: UPDATE_LOG_WORDS.notes.cache(WEB, dropped) });
       await updates.check({ manual: true });
     },
-    apply,
+    apply: restartForUpdate,
     copy: async (text) => {
       try {
         const clip = (globalThis as { navigator?: { clipboard?: { writeText(t: string): Promise<void> } } }).navigator?.clipboard;
@@ -554,7 +585,7 @@ export default function App() {
       js: () => { setTimeout(() => { throw new Error("T242 test bed: JS error"); }, 0); },
       promise: () => { void Promise.reject(new Error("T242 test bed: unhandled rejection")); },
     } : null,
-  }), [updateLog, updates, apply]);
+  }), [updateLog, updates, restartForUpdate]);
   const menuInfo = useMemo(() => ({ ...MENU_INFO, updatesLog, report: reportOutbox, install: INSTALL.id }), [updatesLog, reportOutbox]);
 
   const data = useMemo((): { source: WaterSource; status: StatusSource; pairing: PairingInput;
@@ -757,11 +788,8 @@ export default function App() {
         )}
         <AlertLinesRefresh source={data.source} controls={notifications} />
         <Shell source={data.source} palette={palette} loader={data.loader} menuInfo={menuInfo}
-               // (T231) the sync icon reads the update service; a ready update is applied at the Shell's safe moment
-               updates={updates} onSafeToApply={apply}
-               // (T746) while it is put in use: the curtain (loading fish + one line) over the app, taking every tap and
-               // the back; a failed apply said on it until closed
-               applyCurtain={curtain}
+               // (T231) the sync icon reads the update service; (T1330) "Apply now" restarts the app onto a ready update
+               updates={updates} onApplyUpdate={restartForUpdate}
                // T129: the boot's manifest read seeds the service's first release check (`seedRelease`): no second request
                // (T186, Q164) the web fetches ahead after first paint; a phone holds the release installed
                prefetch={Platform.OS === "web"}
@@ -808,7 +836,7 @@ export default function App() {
                }}
                // the map's credits name the publishers the Sources page names (`MAP_CREDITS`, @app/core menu/sources.ts)
                attribution={MAP_CREDITS} />
-        {/* (T231) a downloaded update was put in use at a safe moment: said */}
+        {/* (T231) a downloaded update was put in use (T1330: by the restart before this launch): said */}
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
       ) : (

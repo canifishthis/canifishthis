@@ -36,15 +36,18 @@ from pipeline.deliver.tiles.layers import BY_NAME
 #: Simplified as one coverage, 100 m is 494k vertices of the source's 5.46M.
 SIMPLIFY_M = 100.0
 
-#: The layer in the FWA gpkg. See `data/fetch_data.py` for where it comes from.
+#: The fetched source layer (`SOURCE_LAYERS`: in the FWA's file, `fwa/`). See `data/fetch_data.py` for where it comes
+#: from.
 LAYER = "watershed_groups"
 
 #: The column that joins a group to the streams and lakes inside it.
 KEY = "WATERSHED_GROUP_CODE"
 
 
-def groups(gpkg: str):
-    """The watershed groups, in BC Albers, with a `basin_id`. Shared with the bundle build."""
+def groups(gpkg: str | Path):
+    """The watershed groups, in BC Albers, with a `basin_id`, read from `gpkg`: the file that holds `LAYER` (the tile
+    step's is `tree.require(LAYER)[0]`, `export_basins`). Shared with the bundle build and the run-timing feed, which
+    name their own file."""
     import geopandas as gpd
 
     gdf = gpd.read_file(gpkg, layer=LAYER, engine="pyogrio")
@@ -72,21 +75,19 @@ def simplify_cover(geoms, tolerance_m: float) -> list:
     return list(shapely.coverage_simplify(arr, tolerance_m, simplify_boundary=True))
 
 
-def export_basins(gpkg: str, out_dir: Path) -> dict:
-    """Write the basin layer. A missing groups layer is a skip, never a failure."""
-    import fiona
+def export_basins(out_dir: Path, source=None) -> dict:
+    """Write the basin layer from the source tree `source` (its directory; None: the configured source root, T1333). A
+    missing file or layer raises naming its fetch (`tree.require`): it was a skip, and the field shipped empty (W46)."""
     from pyproj import Transformer
 
+    from pipeline.atlas.fwa import source_tree
     from pipeline.deliver.tiles.export import _to4326, _writer
 
-    if LAYER not in set(fiona.listlayers(gpkg)):
-        print(f"  basin            <- no {LAYER} layer, skipping")
-        return {"basin": 0}
-
+    path, _layer = source_tree(source).require(LAYER)
     spec = BY_NAME["basin"]
     write, close = _writer(out_dir, spec)
     tf = Transformer.from_crs(3005, 4326, always_xy=True)
-    gdf = groups(gpkg)
+    gdf = groups(path)
     for row, g in zip(gdf.itertuples(), simplify_cover(gdf.geometry.values, SIMPLIFY_M)):
         if g is None or g.is_empty:
             continue

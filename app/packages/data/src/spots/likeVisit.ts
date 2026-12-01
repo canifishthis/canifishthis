@@ -21,7 +21,7 @@ import { bcHour, bcNow, reported, DAY_HORIZONS, LIKE_RAIN_DAYS, shiftDay, wallIs
 import { spotReadingFigure } from "./words";
 import { readingIsTheDays } from "./dayFlow";
 import { reading } from "../panel";
-import type { Spot } from "./model";
+import type { VisitSpot } from "./model";
 
 /** The forecast the coming days' weather is read from: daily rain (with the past days the rain window needs) and
  *  hourly air, wind and cloud, each on the PLACE's local clock ("2026-10-24", "2026-10-24T09:00"). */
@@ -59,15 +59,15 @@ export const NOTHING_FETCHED: LikeFetched =
   { weather: null, weatherAt: null, flow: null, flowAt: null, flowNow: null };
 
 /** The station the visit's flow is from, and the coming days' too. */
-export const likeStation = (spot: Spot): string | null => spot.reading?.station ?? spot.leadUp?.station ?? null;
+export const likeStation = (spot: VisitSpot): string | null => spot.reading?.station ?? spot.leadUp?.station ?? null;
 
 /** The visit's hour of day, local: "09:00". The weather is compared at this hour. */
-export function visitHour(spot: Pick<Spot, "visitedAt">): string {
+export function visitHour(spot: Pick<VisitSpot, "visitedAt">): string {
   return `${String(bcHour(spot.visitedAt)).padStart(2, "0")}:00`;   // (owner 2026-11-04) the B.C. hour, as everywhere
 }
 
 /** The visit's conditions, from the frozen record only. */
-export function visitConditions(spot: Spot): LikeConditions {
+export function visitConditions(spot: VisitSpot): LikeConditions {
   const station = likeStation(spot);
   const row = station ? spot.panel?.rows.find((r) => r.station === station) : undefined;
   const r = spot.reading;
@@ -169,7 +169,7 @@ export interface LikeSources {
  * Fetch both halves and lay them over what was last fetched: a half that could not be fetched keeps its last copy
  * and its age, and `offline` says the try failed. A spot with no station has no flow half to fetch.
  */
-export async function fetchLike(spot: Spot, had: LikeFetched, src: LikeSources, now: number):
+export async function fetchLike(spot: VisitSpot, had: LikeFetched, src: LikeSources, now: number):
   Promise<{ fetched: LikeFetched; offline: boolean }> {
   const station = likeStation(spot);
   const [w, idx] = await Promise.all([

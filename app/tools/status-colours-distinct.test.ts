@@ -606,7 +606,7 @@ function contourFailures(th: Theme, t: Record<string, unknown>): string[] {
 
 describe("depth contours are seen on every lake (T158)", () => {
   it("holds them over the Regulations, Depth and plain lake fills, read from the lake layer", () => {
-    expect(contourGrounds()).toEqual(["color.lake.fill", "color.survey.digitised", "color.survey.sheet",
+    expect(contourGrounds()).toEqual(["color.lake.fill", "color.survey.digitised", "color.survey.sheet", "color.survey.none",
       "color.status.closed", "color.status.own", "color.status.base", "color.status.no_access", "color.water.unmapped"]);
   });
 
@@ -646,8 +646,8 @@ describe("depth contours are seen on every lake (T158)", () => {
 
 /*
  * THE DEPTH COLOURING'S THREE STATES ARE TOLD APART (T1269 review). Inside the `surveyed` mode a lake is "Depth lines drawn"
- * (`color.survey.digitised`), "Chart only, no lines drawn" (`color.survey.sheet`) or "No depth lines" (the mode's `missing`, the plain
- * `color.lake.fill`): three fills of ONE colouring, seen together on one screen. They are measured as drawn (each fill at
+ * (`color.survey.digitised`), "Chart only, no lines drawn" (`color.survey.sheet`) or "No depth lines" (the mode's `missing`,
+ * `color.survey.none`: the neutral grey, T1307 owner 2026-11-30 "A: grey for no chart"): three fills of ONE colouring, seen together on one screen. They are measured as drawn (each fill at
  * `opacity.lake` over the basemap's water), as the worst of normal vision and every dichromat, at the thresholds the contour
  * test above uses for lines against these same fills. D2's dark navy was 11.9 from the plain dark lake (6.0 for the worst
  * reader): "traced" and "not surveyed" read alike in the dark look.
@@ -675,10 +675,10 @@ describe("the Depth colouring's three states are told apart, as drawn (T1269)", 
       expect(surveyedFailures(th, resolveTheme(th))).toEqual([]);
     });
 
-  it("fails D2's dark navy against the plain dark lake (mutation pin)", () => {
-    expect(surveyedFailures("dark", resolveTheme("dark", de({ "color.survey.digitised": "~2F4FD6" })))).toEqual(de([
-      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.lake.fill) as drawn, normal vision 10.4 < 15',
-      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.lake.fill) as drawn 5.2 < 12 (tritan (vienot))']));
+  it("fails a dark charted colour close to the grey of a lake with no chart (mutation pin, T1307)", () => {
+    expect(surveyedFailures("dark", resolveTheme("dark", de({ "color.survey.digitised": "~4A5668" })))).toEqual(de([
+      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.survey.none) as drawn, normal vision 7.1 < 15',
+      'dark: Depth "digitised" (color.survey.digitised) and "missing" (color.survey.none) as drawn 5.8 < 12 (tritan (vienot))']));
   });
 });
 

@@ -31,7 +31,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 
 ## Runtime: one phone tree, three targets
 
-- `expo` — the toolchain (Metro, `babel-preset-expo`, Continuous Native Generation: `android/` and `ios/` derive from `app.json`).
+- `expo` — the toolchain (Metro, `babel-preset-expo`, Continuous Native Generation: `android/` and `ios/` derive from `app.json`) (and `reloadAppAsync`: T1330, a data update applied by restarting the app).
 - `react` — the single pinned React for the whole workspace, exact, also in `pnpm.overrides` (AGENTS 27; `README.md` "One React").
 - `react-native` — the iOS/Android renderer, the version the SDK ships against.
 - `react-native-web` — renders `@app/ui-native` unchanged in a browser: why mobile web cannot diverge from the app.

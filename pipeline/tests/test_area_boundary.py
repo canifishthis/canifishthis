@@ -171,9 +171,10 @@ class TestCuratedClosureZones:
 
     @staticmethod
     def _def():
-        from pipeline.atlas.splits.area_splits import _GPKG, load_area_split_defs
+        from pipeline.atlas.splits.area_splits import load_area_split_defs
+        from pipeline.common.curated import SOURCE
         from pipeline.tests.conftest import GPKG_HINT, need
-        need(None, "source", _GPKG, GPKG_HINT)     # the rings are clipped to the B.C. outline (wmu)
+        need(None, "source", SOURCE.wildlife_management_units, GPKG_HINT)     # the rings are clipped to the B.C. outline
         d = [a for a in load_area_split_defs() if a["id"] == "sign_zones"]
         assert d, "areas.json defines no `sign_zones`"
         return d[0]

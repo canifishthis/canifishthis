@@ -36,6 +36,15 @@ export function notesOn(e: ChangelogEntry, os: "android" | "ios" | "web"): reado
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    // (T1332, owner 2026-11-30: 0.11.0 set ahead of the cut so the new data can land) a DRAFT for the owner: what ships
+    // so far; rewrite when 0.11.0's Info tab work lands. The cut keeps this entry (its version is already set)
+    version: "0.11.0", date: null, draft: true, notes: [
+      "After a data update, run timing, station names and gauge alerts refresh without restarting the app",
+      "The app now downloads facts about each water: fish seen there, lake depth and clarity, boat launches, falls and dams",
+      "Sources and licences lists the new sources: fish observations, lake surveys, Recreation Sites, BC Parks, stream temperatures and fishways",
+    ],
+  },
+  {
     // (T998) opened by `python -m pipeline release --cut`: write 3-5 plain bullets for anglers (never commit
     // subjects); check-changelog refuses the entry until it has one, and the owner clears `draft`
     version: "0.10.0", date: "2026-11-29", draft: true, notes: [

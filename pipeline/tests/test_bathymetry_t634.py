@@ -367,3 +367,50 @@ def test_the_freshness_gate_reads_the_file_the_accept_writes(tmp_path):
     assert CC.check(gate)[0] == "fresh"
     roster.write_text(json.dumps(rows("A", "B", "C")))
     assert CC.check(gate) == ("STALE", "1 in the roster with no decision: C")
+
+
+# ---- (T1333) the readers read the source tree's own layers ------------------------------------------------------------
+
+def _lake_cols(code: str, wbk: int, name: str) -> dict:
+    return {"WATERBODY_KEY": wbk, "WATERBODY_KEY_GROUP_CODE_50K": code, "GNIS_ID_1": wbk, "GNIS_NAME_1": name,
+            "GNIS_ID_2": None, "GNIS_NAME_2": None, "GNIS_ID_3": None, "GNIS_NAME_3": None, "AREA_HA": 1.0,
+            "WATERSHED_CODE_50K": None}
+
+
+def test_the_chart_readers_read_each_layer_from_its_own_file_and_keep_the_kinds(tmp_path):
+    """Every bathymetry reader finds its layer by its `SOURCE_LAYERS` name under the tree it is given (`lakes`,
+    `manmade_waterbodies` and `wetlands` in the FWA's file, the sheet footprints in their own), and records a lake's
+    KIND as the proposals always have (`manmade`, never the layer's new name), so no proposal or placing changes."""
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    from pipeline.bathymetry import contours, fetch_vectors, propose as PR, refit_all
+    from pipeline.common.curated import SOURCE
+    tree = SOURCE.under(tmp_path / "source")
+    with pytest.raises(FileNotFoundError, match="fetch it"):
+        contours.fwa_lakes("1=1", source=tree)                  # no file: raises naming the fetch, no other file read
+    tree.fwa.parent.mkdir(parents=True)
+    for layer, rows in (("lakes", [("A", 1, "Bobbs Lake")]), ("manmade_waterbodies", [("A", 2, "Bobbs Pond")]),
+                        ("wetlands", [("A", 3, "Bobbs Marsh")])):
+        gpd.GeoDataFrame([_lake_cols(*r) for r in rows], geometry=[box(0, 0, 100, 100)] * len(rows),
+                         crs=3005).to_file(tree.fwa, layer=layer, driver="GPKG")
+    sheet = {"WATERBODY_IDENTIFIER": "A", "MAP_IMAGE_FILENAME": "00000001.pdf", "MAP_TITLE": "BOBBS LAKE",
+             "GAZETTED_NAME": "BOBBS LAKE", "SHEET_NO": 1, "NUMBER_OF_MAP_SHEETS": 1, "VECTORIZED_FLAG": "Y",
+             "VECTOR_FILE_URL": "x?filename=00000001.zip", "PDF_FILE_URL": "x?filename=00000001.pdf",
+             "NEW_WATERSHED_CODE": None, "LAKE_ID": 1}
+    footprints = tree.layer(fetch_vectors.SHEETS)[0]
+    footprints.parent.mkdir(parents=True)
+    gpd.GeoDataFrame([sheet], geometry=[box(0, 0, 100, 100)], crs=3005).to_file(
+        footprints, layer=fetch_vectors.SHEETS, driver="GPKG")
+
+    assert {(r["wbk"], r["layer"]) for r in contours.fwa_lakes("1=1", source=tree)} == {(1, "lakes"), (2, "manmade")}
+    near = refit_all.near_lakes_from(tree)((0, 0, 100, 100), 10)
+    assert {w: e["layer"] for w, e in near.items()} == {1: "lakes", 2: "manmade"}
+    assert [(s["wbid"], s["image_zip"], s["url_zip"]) for s in fetch_vectors.sheets(tree)] == [
+        ("A", "00000001.zip", "00000001.zip")]
+    csv = tmp_path / "open.csv"
+    csv.write_text("MAP_IMAGE_FILENAME_PDF,WATERBODY_IDENTIFIER_WSA_50K,MAP_TITLE,GAZETTED_NAME,SHEET_NO,"
+                   "WATERSHED_CODE_WSA_50K\n00000001.pdf,A,BOBBS LAKE,BOBBS LAKE,1,\n", encoding="utf-8")
+    sheets, polys = PR.read_inputs(tree, csv)
+    assert [(s.code, s.in_layer, s.in_open) for s in sheets] == [("A", True, True)]
+    assert sorted((p.wbk, p.layer) for p in polys) == [(1, "lakes"), (2, "manmade"), (3, "wetlands")]

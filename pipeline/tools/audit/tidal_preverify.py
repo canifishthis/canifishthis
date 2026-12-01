@@ -2,7 +2,7 @@
 
     .venv/bin/python -m pipeline.tools.audit.tidal_preverify \
         [--candidates data/generated/review/tidal/tidal-candidates.json] \
-        [--gpkg data/source/bc_fisheries_data.gpkg] [--threshold 4.0] [--calibrate]
+        [--source <the source dir>] [--threshold 4.0] [--calibrate]
 
 Every tidal candidate (`tidal_candidates`, made from the DFO tidal POLYGON's crossing + the words) is
 held against an independent estimate: the DEM TIDAL LIMIT. Ground elevation (AWS Terrarium tiles,
@@ -39,13 +39,12 @@ from pipeline.common.curated import GENERATED, SOURCE
 
 import numpy as np
 
-from pipeline.tools.audit.tidal_candidates import _gpkg_geom, _to_lonlat, point_at
+from pipeline.tools.audit.tidal_candidates import _gpkg_geom, _to_lonlat, point_at, ro
 import shapely
 
 ROOT = Path(__file__).resolve().parents[3]
 CANDIDATES = GENERATED.review / "tidal/tidal-candidates.json"
 OUT = GENERATED.review / "tidal/tidal-preverify.json"
-GPKG = SOURCE.fwa_gpkg
 
 THRESHOLD_M = 4.0
 THRESHOLD_ERR_M = 1.5          # how wrong the threshold (datum + DEM bias) may be
@@ -218,7 +217,7 @@ def duplicates(cands: list[dict]) -> dict[str, str]:
     return out
 
 
-def run(cands_path: Path, gpkg: Path, thr: float, ids: set[str] | None = None) -> dict[str, dict]:
+def run(cands_path: Path, tree, thr: float, ids: set[str] | None = None) -> dict[str, dict]:
     from pipeline.atlas.waters.added_streams.dem import ElevationSampler
     cands = json.loads(cands_path.read_text())["candidates"]
     if ids:
@@ -229,7 +228,7 @@ def run(cands_path: Path, gpkg: Path, thr: float, ids: set[str] | None = None) -
         m0 = float(c["mouth"]["measure"])
         prop = float(c["proposed"]["above_mouth_m"])
         top[b] = max(top.get(b, 0.0), m0 + (max(MIN_RANGE_M, prop + BEYOND_M) if prop <= BIG_RIVER_M else 0.0))
-    con = sqlite3.connect(f"file:{gpkg}?mode=ro", uri=True)
+    con = ro(tree, "streams")
     lines = load_lines(con, set(top), top)
     dem = ElevationSampler()
     lonlat = _to_lonlat()
@@ -269,7 +268,7 @@ def run(cands_path: Path, gpkg: Path, thr: float, ids: set[str] | None = None) -
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--candidates", type=Path, default=CANDIDATES)
-    ap.add_argument("--gpkg", type=Path, default=GPKG)
+    ap.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     ap.add_argument("--threshold", type=float, default=THRESHOLD_M)
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--ids", nargs="*")
@@ -278,7 +277,7 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
     global CONTROL_SHIFT_M
     CONTROL_SHIFT_M = a.control
-    items = run(a.candidates, a.gpkg, a.threshold, set(a.ids) if a.ids else None)
+    items = run(a.candidates, SOURCE.under(a.source) if a.source else SOURCE, a.threshold, set(a.ids) if a.ids else None)
     if a.profiles:
         a.profiles.write_text(json.dumps({k: v.get("_profile") for k, v in items.items()}))
     if a.control:

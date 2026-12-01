@@ -89,6 +89,10 @@ export function depthBandTicks(): { readonly m: readonly string[]; readonly ft: 
  *  does not cover: the hatch with its dotted shore */
 export const DEPTH_UNCHARTED = "Not charted";
 
+/** (T1294, owner 2026-11-30: "A only") the key's entry for a chart larger than its Atlas lake (Og Lake): its bands run past the dotted
+ *  Atlas shore. One line; the chart itself is drawn as it is. */
+export const DEPTH_PAST_SHORE = "Chart reaches past the Atlas shore";
+
 /** (T1289) What the whole depth-colour strip says aloud. */
 export function depthBandKeyAloud(): string {
   return `Depth colours, pale to dark: ${depthBandKey().map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;

@@ -92,9 +92,10 @@ function memFs(): SpotsFs & { files: Map<string, string> } {
 }
 
 const spot = (id: string, photos: string[] = []): Spot => ({
-  id, createdAt: 1, updatedAt: 1, visitedAt: 1, lat: 49.0974, lon: -121.9675, item: "it_42" as never,
-  waterName: "Chilliwack River", title: "", notes: "", photos,
-  reading: null, weather: null, trace: null, panel: null,
+  id, createdAt: 1, updatedAt: 1, lat: 49.0974, lon: -121.9675, item: "it_42" as never,
+  waterName: "Chilliwack River", title: "", about: "", folder: null,
+  visits: [{ id, createdAt: 1, visitedAt: 1, notes: "", photos, reading: null, weather: null, trace: null, panel: null,
+             rating: null, clarity: null }],
 });
 
 describe("photo references", () => {
@@ -275,13 +276,15 @@ describe("the spots store and its photos (S1)", () => {
     const store = openSpotsWith(fs, "s.json");
     await store.put(spot("s1", ["photos/s1-1.jpg"]));
     const saved = fs.files.get("s.json")!;
-    expect(JSON.parse(saved)[0].photos).toEqual(["photos/s1-1.jpg"]);
+    expect(JSON.parse(saved)[0].visits[0].photos).toEqual(["photos/s1-1.jpg"]);
     expect(saved).not.toMatch(/file:\/\/|blob:|"section"/);
   });
 
-  it("reads a spot whose photos were saved as null as having none", async () => {
+  it("(T1317) a stored list whose visit's photos are not a list is refused and kept, never read as none", async () => {
     const fs = memFs();
-    fs.files.set("s.json", JSON.stringify([{ ...spot("s1"), photos: null }]));
-    expect((await openSpotsWith(fs, "s.json").get("s1"))!.photos).toEqual([]);
+    const bad = JSON.stringify([{ ...spot("s1"), visits: [{ ...spot("s1").visits[0], photos: null }] }]);
+    fs.files.set("s.json", bad);
+    await expect(openSpotsWith(fs, "s.json", () => 7).get("s1")).rejects.toThrow(/kept as s\.json\.corrupt-7/);
+    expect(fs.files.get("s.json.corrupt-7")).toBe(bad);
   });
 });

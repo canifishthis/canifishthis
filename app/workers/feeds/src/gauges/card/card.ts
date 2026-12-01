@@ -28,6 +28,7 @@ import { bandFor, PCTILES } from "../publish";
 import type { FeedEvent } from "../../events";
 import type { Fetch, Store } from "../../io";
 import { pool } from "../py";
+import { StationShards } from "../shards";
 import { Canvas, fillBand, fit, hex, measure, png, stroke, text, wrap, type Pt, type Rgb } from "./raster";
 
 export const CARD_W = 1200, CARD_H = 630;
@@ -387,12 +388,14 @@ export async function runCards(o: { fetch: Fetch; feed: Store; bucket: CardBucke
       return null;
     }
   })();
+  // (T1337) the station files live in shards (gauges/shards.ts): each shard is read once for the run, not once per card
+  const shardsFor = new StationShards(o.feed);
   await pool(stations, 6, async ({ station, name }) => {
     const sig = cardSig(name, index.stations?.[station], index.forecastIssuedAt ?? null, now, index.fetchedAt ?? null);
     if (state[station]?.s === sig) { res.unchanged++; return; }
     try {
       const bands = (await climate())?.get(station) ?? null;
-      const text = await o.feed.get(`${station}.json`);
+      const text = await shardsFor.station(station);
       const m = cardModel(station, name, text === null ? null : (JSON.parse(text) as CardStation), now, bands);
       const card = await drawCard(m);
       if (card.missing.length) res.missingGlyphs[station] = card.missing;

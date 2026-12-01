@@ -62,8 +62,8 @@ MAX_BAND_VERTICES = 4_000_000
 ROUND = 2
 #: depth_m kept to this many decimals (0.1 mm: a feet value converts back exactly, 325 ft = 99.06 m -> 325.0 ft)
 DEPTH_DECIMALS = 4
-#: the FWA layers a placed lake's outline comes from (the fitter's own: refit_all reads lakes + manmade)
-LAKE_LAYERS = ("lakes", "manmade")
+#: the FWA layers a placed lake's outline comes from (`SOURCE_LAYERS` names; the fitter's own: `contours.LAKE_LAYERS`)
+LAKE_LAYERS = ("lakes", "manmade_waterbodies")
 #: (T1268 re-review b) EVERY LAKE THAT DRAWS A LINE DRAWS A NUMBERED (INDEX) ONE. The ladder picks the index step from
 #: the whole sheet's levels (`ladder.sheet_ladder`), and a several-lake sheet's index lines can all belong to another
 #: of its lakes (or be dropped as short). Then that lake's DEEPEST drawn level becomes its index line (z11, labelled).
@@ -98,17 +98,52 @@ def policy_digest() -> str:
     return hashlib.sha256(json.dumps(policy(), sort_keys=True).encode()).hexdigest()[:16]
 
 
-def inputs_now(placings_path: Optional[Path] = None, hashes_path: Optional[Path] = None,
-               gpkg: Optional[Path] = None) -> dict:
-    """What the placed set must have been made from: the frozen file, the zips' hash list, the FWA outlines (the gpkg's
-    identity, `build.stamp`, the one the tiles key on) and the producer's policy (`policy_digest`)."""
+def outline_files(source=None) -> Dict[str, Path]:
+    """(T1333) {`source:<Source field>`: its file} for EXACTLY the files the outlines are read from (the files of the
+    `LAKE_LAYERS`, each required: a missing one raises naming its fetch), under the source tree `source` (default
+    `SOURCE`; `SOURCE.under(dir)` for another)."""
+    from pipeline.common.curated import SOURCE, SOURCE_LAYERS
+    tree = SOURCE if source is None else source
+    return dict(sorted((f"source:{SOURCE_LAYERS[name]}", Path(tree.require(name)[0])) for name in LAKE_LAYERS))
+
+
+def inputs_now(placings_path: Optional[Path] = None, hashes_path: Optional[Path] = None, source=None) -> dict:
+    """What the placed set must have been made from: the frozen file, the zips' hash list, the FWA outlines (the
+    identity, `build.stamp`, of each file they are read from: `outline_files`, keyed `source:<field>`) and the
+    producer's policy (`policy_digest`). `source`: the source tree (default `SOURCE`)."""
     from pipeline.build import stamp
     from pipeline.common.curated import CURATED, SOURCE
     pp = Path(placings_path or CURATED.bathymetry.placings)
     hp = Path(hashes_path or SOURCE.bathymetry_vectors_sha256)
     return {"placings_sha256": hashlib.sha256(pp.read_bytes()).hexdigest(),
             "vectors_sha256": hashlib.sha256(hp.read_bytes()).hexdigest(),
-            "outlines": stamp(Path(gpkg or SOURCE.fwa_gpkg)), "policy": policy_digest(), "version": VERSION}
+            "outlines": {k: stamp(f) for k, f in outline_files(source).items()}, "policy": policy_digest(),
+            "version": VERSION}
+
+
+#: (T1333) a placed set made before the split recorded its outlines as ONE stamp, the one-file gpkg's (a string): it
+#: read none of the files the outlines are read from now, so it is stale, and says so (`outline_stale_reasons`)
+SPLIT = "T1333, 2026-11-30"
+
+
+def outline_stale_reasons(got: Optional[Mapping], want: Mapping) -> List[str]:
+    """Why a placed set's recorded `inputs` are not the inputs now, one reason per differing key (empty: current)."""
+    if not isinstance(got, Mapping):
+        return [f"no inputs recorded ({got!r})"]
+    out = []
+    for key in sorted(set(got) | set(want)):
+        have, now = got.get(key), want.get(key)
+        if have == now:
+            continue
+        if key == "outlines" and isinstance(have, str):
+            out.append(f"outlines: stamped against the one-file gpkg ({have}), before the source split ({SPLIT}); "
+                       f"the outlines are read from {', '.join(sorted(now)) if isinstance(now, Mapping) else now} now")
+        elif key == "outlines" and isinstance(have, Mapping) and isinstance(now, Mapping):
+            out.append("outlines: " + "; ".join(f"{k} {have.get(k)} -> {now.get(k)}"
+                                                for k in sorted(set(have) | set(now)) if have.get(k) != now.get(k)))
+        else:
+            out.append(f"{key}: {have!r} -> {now!r}")
+    return out
 
 
 class StalePlacedContours(RuntimeError):
@@ -133,8 +168,8 @@ def require_current(directory: Optional[Path] = None, *, inputs: Optional[dict] 
     got = report.get("inputs")
     want = inputs or inputs_now()
     if got != want:
-        raise StalePlacedContours(f"{d}: placed from other inputs ({got}) than the frozen placings now ({want}); "
-                                  f"remake them: {COMMAND}")
+        raise StalePlacedContours(f"{d}: placed from other inputs than the frozen placings now "
+                                  f"({'; '.join(outline_stale_reasons(got, want))}); remake them: {COMMAND}")
     return lines
 
 
@@ -166,16 +201,18 @@ def require_items(rows: Iterable[Mapping], ids: set, build_dir: Path) -> None:
                               f"--freeze ...` with that export; then {COMMAND}")
 
 
-def lake_outlines(gpkg: Path, wbks: Iterable[int]) -> Dict[int, object]:
-    """WATERBODY_KEY -> its FWA outline (the union of its polygons over `LAKE_LAYERS`), EPSG:3005."""
+def lake_outlines(source, wbks: Iterable[int]) -> Dict[int, object]:
+    """WATERBODY_KEY -> its FWA outline (the union of its polygons over `LAKE_LAYERS`), EPSG:3005, from the source tree
+    `source` (`SOURCE`, or `SOURCE.under(dir)`); a missing file or layer raises naming its fetch (`require`)."""
     import pyogrio
     from shapely.ops import unary_union
     want = sorted(set(int(w) for w in wbks))
     parts: Dict[int, list] = defaultdict(list)
-    for layer in LAKE_LAYERS:
+    for name in LAKE_LAYERS:
+        path, layer = source.require(name)
         for i in range(0, len(want), 300):
             chunk = want[i:i + 300]
-            df = pyogrio.read_dataframe(gpkg, layer=layer, columns=["WATERBODY_KEY"],
+            df = pyogrio.read_dataframe(path, layer=layer, columns=["WATERBODY_KEY"],
                                         where="WATERBODY_KEY IN (%s)" % ",".join(map(str, chunk)))
             if df.crs is not None and df.crs.to_epsg() != 3005:
                 df = df.to_crs(3005)
@@ -483,19 +520,21 @@ def _sheet(row: Mapping):
     return sh[0]
 
 
-def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, gpkg: Optional[Path] = None,
+def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, source=None,
          inputs: Optional[dict] = None) -> dict:
     """THE one way the placed set is made (the CLI and the tiles stage both call it): every shipping row's lake item in
     the atlas at `build_dir` (else it raises), its FWA outlines, each zip proved against the committed list AND the
-    sha256 frozen with its row, the lines built, the size gate, the three files written. Returns the report."""
+    sha256 frozen with its row, the lines built, the size gate, the three files written. Returns the report.
+    `source`: the source tree the outlines are read from (default `SOURCE`)."""
     from pipeline.bathymetry import placings
     from pipeline.common.curated import SOURCE
     d = Path(out or out_dir())
-    inputs = inputs or inputs_now(gpkg=gpkg)
+    tree = SOURCE if source is None else source
+    inputs = inputs or inputs_now(source=tree)
     rows = placings.shipping(frozen)
     require_items(rows, registry_ids(build_dir), build_dir)
     wbks = [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]]
-    outlines = lake_outlines(Path(gpkg or SOURCE.fwa_gpkg), wbks)
+    outlines = lake_outlines(tree, wbks)
 
     pieces, facts, report, bands = build(frozen, read_contours=read_sheet, outlines=outlines, inputs=inputs,
                                          read_soundings=read_soundings)
@@ -525,13 +564,15 @@ def main(argv=None) -> int:
                          "list and the sha256 frozen with it) and its lake item in the build's registry; says whether "
                          "the placed set is current (the tiles stage remakes a stale one)")
     ap.add_argument("--out", type=Path, help="another folder (a side run); default GENERATED.bathymetry/placed")
-    ap.add_argument("--gpkg", type=Path, help="default SOURCE.fwa_gpkg")
+    ap.add_argument("--source", type=Path, default=None, metavar="DIR",
+                    help="the source tree the lake outlines are read from (default: the configured source root)")
     ap.add_argument("--build", type=Path, help="the atlas build whose registry the lake items must be in "
                                                 "(default: the configured build, GENERATED.require_build())")
     a = ap.parse_args(argv)
     from pipeline.bathymetry import placings
-    from pipeline.common.curated import GENERATED
+    from pipeline.common.curated import GENERATED, SOURCE
     d = a.out or out_dir()
+    tree = SOURCE if a.source is None else SOURCE.under(a.source)
     frozen = placings.load()
     if a.check:
         rows = placings.shipping(frozen)
@@ -545,11 +586,11 @@ def main(argv=None) -> int:
         build_dir = Path(a.build) if a.build else GENERATED.require_build()
         require_items(rows, registry_ids(build_dir), build_dir)
         try:
-            print(f"placed set current: {require_current(d, inputs=inputs_now(gpkg=a.gpkg))}")
+            print(f"placed set current: {require_current(d, inputs=inputs_now(source=tree))}")
         except StalePlacedContours as why:
             print(f"placed set not current ({why}); the tiles stage remakes it")
         return 0
-    make(frozen, build_dir=Path(a.build) if a.build else GENERATED.require_build(), out=d, gpkg=a.gpkg)
+    make(frozen, build_dir=Path(a.build) if a.build else GENERATED.require_build(), out=d, source=tree)
     return 0
 
 

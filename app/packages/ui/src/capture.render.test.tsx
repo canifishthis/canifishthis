@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import type { WaterSource, SectionId } from "@app/data";
 import type { Spot } from "@app/data/spots";
-import { useCaptureSpot, type CaptureOptions } from "./capture";
+import { pickedWater, useCaptureSpot, type CaptureOptions } from "./capture";
 
 afterEach(cleanup);
 const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
@@ -77,12 +77,13 @@ describe("useCaptureSpot", () => {
       .toBe(`Sun 30 Aug 2 pm|0||This spot was not saved (offline). It is still on screen; try again.`);
   });
 
-  it("saves the draft with the title and notes typed, and a failed save is said whole", async () => {
+  it("saves the draft with the title and the about text typed (the one text field is the spot's description), and a failed save is said whole", async () => {
     const { out, r } = mount();
     await act(async () => { await out.api!.capture(water, point, ""); });
     const saved: Spot[] = [];
     await act(async () => { await out.api!.save("Tamihi run", "two on a bead", async (s) => { saved.push(s); }); });
-    expect([saved[0]!.title, saved[0]!.notes, saved[0]!.updatedAt]).toEqual(["Tamihi run", "two on a bead", NOW]);
+    expect([saved[0]!.title, saved[0]!.about, saved[0]!.visits[0]!.notes, saved[0]!.updatedAt])
+      .toEqual(["Tamihi run", "two on a bead", "", NOW]);
     await act(async () => { await out.api!.save("", "", async () => { throw new Error("disk full"); }); });
     expect(r.container.textContent).toBe(
       `Sun 30 Aug 2 pm|0|Chilliwack River|This spot was not saved (disk full). It is still on screen; try again.`);
@@ -114,7 +115,7 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     await act(async () => { await out.api!.photos.add("library"); });
     const saved: Spot[] = [];
     await act(async () => { await out.api!.save("", "", async (s) => { saved.push(s); }); });
-    expect(saved[0]!.photos).toEqual([`photos/${id}-1.jpg`]);
+    expect(saved[0]!.visits[0]!.photos).toEqual([`photos/${id}-1.jpg`]);
     expect(JSON.stringify(saved[0])).not.toMatch(/"section"|file:\/\//);
   });
 
@@ -139,7 +140,7 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     await act(async () => { await out.api!.capture(water, point, ""); });
     const saved: Spot[] = [];
     await act(async () => { await out.api!.save("", "", async (s) => { saved.push(s); }); });
-    expect({ id: saved[0]!.id, photos: saved[0]!.photos }).toEqual({ id: first, photos: [`photos/${first}-1.jpg`] });
+    expect({ id: saved[0]!.id, photos: saved[0]!.visits[0]!.photos }).toEqual({ id: first, photos: [`photos/${first}-1.jpg`] });
   });
 
   it("a draft cancelled and captured again is a new spot with a new id", async () => {
@@ -159,5 +160,23 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     const refs = [...out.api!.photos.refs];
     await act(async () => { await out.api!.cancel(); });
     expect(f.removed).toEqual(refs);
+  });
+});
+
+describe("pickedWater (T1317): the pick step lights the whole water, not the tapped section", () => {
+  const stream = source({
+    waterFor: async (s: SectionId) => (s === (11 as SectionId) ? { item: "gnis:1", name: "Long Creek", kind: "stream" } : null),
+    water: async () => ({ sections: [10, 11, 12, 13] as SectionId[] }),
+  } as unknown as Partial<WaterSource>);
+
+  it("a tap on one section of a stream lights every section of that water", async () => {
+    const w = await pickedWater(stream, 11 as SectionId);
+    expect(w).toMatchObject({ section: 11, item: "gnis:1", name: "Long Creek" });
+    expect(w.lit).toEqual([10, 11, 12, 13]);
+  });
+
+  it("a section that belongs to no water lights only what was tapped", async () => {
+    const w = await pickedWater(stream, 99 as SectionId);
+    expect(w).toEqual({ section: 99, item: null, name: null, lit: [99] });
   });
 });

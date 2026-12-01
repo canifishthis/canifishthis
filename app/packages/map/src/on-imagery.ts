@@ -61,6 +61,13 @@ const isZoomCurve = (e: unknown): e is unknown[] => Array.isArray(e)
 /** A zoom curve's stops; null for anything that is not one. Only a linear curve can be merged (it is all we draw). */
 function stopsOf(e: unknown): Stops | null {
   if (!isZoomCurve(e)) return null;
+  // (T1307) a STEP (`paint.ts` `fromZoom`'s clear) merges as the 0.001-wide ramp it was before it became a step: the default, then each
+  // stop's output from just before its zoom. Over imagery the merged curve is an interpolate again, exactly as it was.
+  if (e[0] === "step") {
+    const stops: Stops = [];
+    for (let i = 3; i < e.length; i += 2) stops.push([Math.round(((e[i] as number) - 0.001) * 1e3) / 1e3, i === 3 ? e[2] : e[i - 1]], [e[i] as number, e[i + 1]]);
+    return stops;
+  }
   if (e[0] !== "interpolate" || JSON.stringify(e[1]) !== '["linear"]')
     throw new Error(`on imagery: only a linear zoom curve can be merged, got ${JSON.stringify(e.slice(0, 2))}`);
   const out: Stops = [];
@@ -165,7 +172,10 @@ export function waterOnImagery(layerId: string, paint: Record<string, unknown>, 
   if (IMAGERY_FILLS.includes(layerId) && paint["fill-opacity"] !== undefined)
     return { ...paint, "fill-opacity": timesRamp(paint["fill-opacity"], fillFade(num(tokens, "opacity.imagery.fill"))) };
   if (layerId === IMAGERY_LAKE_OUTLINE && paint["line-width"] !== undefined)
-    return { ...paint, "line-width": timesRamp(paint["line-width"], IMAGERY_LAKE_EDGE) };
+    return { ...paint, "line-width": timesRamp(paint["line-width"], IMAGERY_LAKE_EDGE),
+             // (T1307) the outline's opacity carries the same bands-zoom step as the fill's (`paint.ts` `fromZoom`); over imagery it is
+             // merged to the ramp it was, so the satellite style is byte for byte what it was (a test pins it against the recorded one)
+             ...(isZoomCurve(paint["line-opacity"]) ? { "line-opacity": compose([paint["line-opacity"]], [], ([v]) => v) } : {}) };
   return paint;
 }
 

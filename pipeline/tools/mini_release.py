@@ -8,12 +8,15 @@ WHAT GOES IN (committed, `pipeline/tests/fixtures/mini/`): `world.json` — a do
 in a local frame — and `curated/`, a whole curated tree in the layout of `data/curated` holding only invented rows.
 Nothing here reads the live FWA files or the live curated tree:
 
-  * the FWA GeoPackage and the coast pair are WRITTEN from `world.json` (`write_inputs`), in FWA's own layer names,
-    columns and types (the layers `pipeline.atlas` reads: streams, lakes, wetlands, manmade, watersheds, wmu,
-    tidal_boundary, pfma_areas; coast: land, rivers), so the atlas build runs over them UNCHANGED;
+  * the source files are WRITTEN from `world.json` (`write_inputs`) into a scratch source tree in the layout of
+    `data/source` (T1333: one file per dataset, `SOURCE_LAYERS` names), in FWA's own columns and types (the layers
+    `pipeline.atlas` reads: streams, lakes, wetlands, manmade_waterbodies, named_watersheds,
+    wildlife_management_units, fishery_management_areas, the area layers; the coast: assessment_watersheds,
+    river_polygons), so the atlas build and the tile step (T1333 2b) run over them UNCHANGED. The bundle reads its copy
+    of the same tree (`write_source`);
   * every stage runs as its own production command (`pipeline.atlas.build`, `pipeline.atlas.reach.cli`, ...) with
     `CURATED_ROOT` pointed at the mini tree (T422: the one switch that moves the whole curated tree, never a file) and
-    `--gpkg` / `--coast-gpkg` / `--out` at the scratch files. `pipeline build` itself is NOT the driver: its preflight
+    `--source` / `--out` at the scratch files. `pipeline build` itself is NOT the driver: its preflight
     checks the real source files and the real curated tree, and a side run links the live basemap (step 1 measured).
 
 WHAT COMES OUT: everything under `--build DIR` and nothing anywhere else. `digests(DIR)` is the determinism proof
@@ -48,6 +51,8 @@ FIXTURE = REPO_ROOT / "pipeline" / "tests" / "fixtures" / "mini"
 WORLD = FIXTURE / "world.json"
 CURATED_TREE = FIXTURE / "curated"
 CLAIMS = FIXTURE / "claims.json"
+#: (T1332) the invented water facts (sidecar rows by item_id), written through the facts stage's own writer
+WATER_FACTS = FIXTURE / "water_facts.json"
 FORMAT = "mini-world/1"
 
 #: FWA's full watershed code is 21 groups: the root then 20 six-digit groups, zero-padded
@@ -139,28 +144,33 @@ def _pt(x, y):
 
 # ------------------------------------------------------------------------------------------------- the GeoPackages
 
-def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
-    """Write `fwa.gpkg` and `coast.gpkg` from the world into `out_dir` (created; existing files replaced). The layers,
-    columns and dtypes are FWA's (`pipeline.atlas.fwa` normalises them on read exactly as it does the real file)."""
+def write_inputs(out_dir: Path, world: dict | None = None) -> Path:
+    """Write the world's source files into `out_dir` (created; existing files replaced): the source tree `out_dir/source`
+    (T1333: `SOURCE.under` it reads every layer by its `SOURCE_LAYERS` name). Returns the source tree's directory. The
+    columns and dtypes are FWA's
+    (`pipeline.atlas.fwa` normalises them on read exactly as it does the real files)."""
     import geopandas as gpd
     import pandas as pd
 
     world = world or load_world()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    fwa, coast = out_dir / "fwa.gpkg", out_dir / "coast.gpkg"
-    for p in (fwa, coast, out_dir / "obstacles.gpkg"):
-        if p.exists():
-            p.unlink()
+    src = out_dir / "source"
+    tree = SOURCE.under(src)
+    if src.exists():
+        shutil.rmtree(src)
     nan = float("nan")
 
-    def write(path, layer, rows, geoms, dtypes, geometry_type=None):
+    def write(layer, rows, geoms, dtypes, geometry_type=None):
+        """`layer` into its file of the source tree."""
         df = pd.DataFrame(rows, columns=list(dtypes))
         for col, dt in dtypes.items():
             df[col] = df[col].astype(dt)
         kw = {"geometry_type": geometry_type} if geometry_type else {}
-        gpd.GeoDataFrame(df, geometry=list(geoms), crs=f"EPSG:{EPSG}").to_file(
-            path, layer=layer, driver="GPKG", engine="pyogrio", **kw)
+        gdf = gpd.GeoDataFrame(df, geometry=list(geoms), crs=f"EPSG:{EPSG}")
+        path, name = tree.layer(layer)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        gdf.to_file(path, layer=name, driver="GPKG", engine="pyogrio", **kw)
 
     # --- streams
     stream_cols = {
@@ -183,7 +193,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
                          s.get("side"), s["order"], s["magnitude"], float(f["wbk"]) if f["wbk"] else nan,
                          nan, None, nan, None, nan, "GA24850000", f["hi"], f["hi"] - f["lo"]])
             geoms.append(f["geometry"])
-    write(fwa, "streams", rows, geoms, stream_cols)
+    write("streams", rows, geoms, stream_cols)
 
     # --- waterbody polygons (lakes / wetlands / manmade): one schema, FWA's
     wb_cols = {
@@ -195,11 +205,13 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         "WATERBODY_KEY_50K": "float64", "WATERSHED_GROUP_CODE_50K": "object",
         "WATERBODY_KEY_GROUP_CODE_50K": "object", "WATERSHED_CODE_50K": "object", "FEATURE_CODE": "object",
         "GEOMETRY_Length": "float64", "GEOMETRY_Area": "float64"}
-    kinds = {"lakes": ("L", "GB15300000"), "wetlands": ("W", "WA24111110"), "manmade": ("X", "GB15300000")}
+    #: {source layer: (the world's `layer`, WATERBODY_TYPE, FEATURE_CODE)}
+    kinds = {"lakes": ("lakes", "L", "GB15300000"), "wetlands": ("wetlands", "W", "WA24111110"),
+             "manmade_waterbodies": ("manmade", "X", "GB15300000")}
     poly_id = 920000000
-    for layer, (wtype, fcode) in kinds.items():
+    for layer, (kind, wtype, fcode) in kinds.items():
         rows, geoms = [], []
-        for b in (b for b in world["waterbodies"] if b["layer"] == layer):
+        for b in (b for b in world["waterbodies"] if b["layer"] == kind):
             g = _box(world, b["box"])
             poly_id += 1
             code = full_wsc(world, b.get("wsc"))
@@ -210,7 +222,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
             geoms.append(g)
         if not rows:
             raise ValueError(f"world.json: no {layer} (every layer the atlas reads is written, never empty)")
-        write(fwa, layer, rows, geoms, wb_cols)
+        write(layer, rows, geoms, wb_cols)
 
     # --- named watersheds
     ws_cols = {"NAMED_WATERSHED_ID": "float64", "GNIS_ID": "int32", "GNIS_NAME": "object", "BLUE_LINE_KEY": "int32",
@@ -223,7 +235,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         rows.append([float(930000 + i), ws["gnis_id"], ws["name"], ws["blk"], ws["blk"], full_wsc(world, ws["wsc"]),
                      ws["order"], ws["magnitude"], round(g.area / 10_000, 6), "WA25100000", g.length, g.area])
         geoms.append(g)
-    write(fwa, "watersheds", rows, geoms, ws_cols)
+    write("named_watersheds", rows, geoms, ws_cols)
 
     # --- wildlife management units: the B.C. outline is their union (AGENTS 59), the regions dissolve from them
     wmu_cols = {"id": "object", "WILDLIFE_MGMT_UNIT_ID": "object", "FEATURE_CODE": "object",
@@ -238,10 +250,10 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         rows.append([f"MINI.WMU.{i}", r["mu"], "WI02800110", int(r["region"]), r["region"], r["region_name"],
                      r["zone"], f"{r['region_name']} zone", g.area, g.length, i, None])
         geoms.append(Polygon(g.exterior.coords))
-    write(fwa, "wmu", rows, geoms, wmu_cols)
+    write("wildlife_management_units", rows, geoms, wmu_cols)
 
     # --- the sea: the tidal boundary polygon (no attributes, as FWA's) and the fishery management areas
-    write(fwa, "tidal_boundary", [[]], [_box(world, world["sea"])], {})
+    write("tidal_boundary", [[]], [_box(world, world["sea"])], {})
     pf_cols = {"id": "object", "DFO_PFMA_SAB_ID": "int32", "FEATURE_CODE": "object", "MANAGEMENT_AREA": "int32",
                "OBJECTID": "int32", "SE_ANNO_CAD_DATA": "object", "FEATURE_AREA_SQM": "float64",
                "FEATURE_LENGTH_M": "float64"}
@@ -250,22 +262,22 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         g = _box(world, a["box"])
         rows.append([f"MINI.PFMA.{i}", i, "FM90000010", a["area"], i, None, g.area, g.length])
         geoms.append(g)
-    write(fwa, "pfma_areas", rows, geoms, pf_cols)
+    write("fishery_management_areas", rows, geoms, pf_cols)
 
-    # --- the OpenStreetMap access layers the area defs select from (`restricted_land_access`, `aboriginal_lands`)
+    # --- the OpenStreetMap access layers the area defs select from (`restricted_access_areas`, `aboriginal_lands`)
     la_cols = {"osm_id": "object", "osm_type": "object", "name": "object", "access": "object", "landuse": "object",
                "restriction_level": "object"}
-    write(fwa, "land_access", [[a["osm_id"], a["osm_id"].split("/")[0], a["name"], "no", a.get("landuse"),
+    write("restricted_access_areas", [[a["osm_id"], a["osm_id"].split("/")[0], a["name"], "no", a.get("landuse"),
                                  a["restriction_level"]] for a in world["land_access"]],
           [_box(world, a["box"]) for a in world["land_access"]], la_cols)
     al_cols = {"osm_id": "object", "name": "object", "boundary": "object", "type": "object"}
-    write(fwa, "aboriginal_lands", [[a["osm_id"], a["name"], "aboriginal_lands", "boundary"]
+    write("aboriginal_lands", [[a["osm_id"], a["name"], "aboriginal_lands", "boundary"]
                                     for a in world["aboriginal_lands"]],
           [_box(world, a["box"]) for a in world["aboriginal_lands"]], al_cols)
 
     # --- the watershed groups (the gauge field's catchments: `deliver.tiles.basins`, the bundle's basin_member)
     wg_cols = {"WATERSHED_GROUP_ID": "float64", "WATERSHED_GROUP_CODE": "object", "WATERSHED_GROUP_NAME": "object"}
-    write(fwa, "watershed_groups", [[float(g["id"]), g["code"], g["name"]] for g in world["watershed_groups"]],
+    write("watershed_groups", [[float(g["id"]), g["code"], g["name"]] for g in world["watershed_groups"]],
           [_box(world, g["box"]) for g in world["watershed_groups"]], wg_cols)
 
     # --- the dissolved title fabric (the tile export draws its Private class as `parcel`; access measures it, T54)
@@ -275,27 +287,26 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         g = _box(world, p["box"])
         rows.append([p["owner"], g.area, g.length])
         geoms.append(g)
-    write(fwa, "land_parcels_crown", rows, geoms, parcel_cols)
+    write("parcels_by_owner_type", rows, geoms, parcel_cols)
 
-    # --- the fish obstacles, in the fetched file's three layers (`deliver.tiles.obstacles` reads it whole)
-    obstacles = out_dir / "obstacles.gpkg"
+    # --- the fish obstacles, a file each (`deliver.tiles.obstacles` reads all three)
     fiss_cols = {"FISH_OBSTACLE_POINT_ID": "int32", "OBSTACLE_NAME": "object", "GAZETTED_NAME": "object",
                  "HEIGHT": "float64", "SURVEY_DATE": "datetime64[ms]"}
     rows, geoms = [], []
     for o in world["obstacles"]:
         rows.append([o["id"], o["name"], o.get("water"), float(o["height_m"]), pd.Timestamp(o["surveyed"])])
         geoms.append(_pt(*_shift(world, *o["at"])))
-    write(obstacles, "fiss", rows, geoms, fiss_cols)
+    write("fiss_obstacles", rows, geoms, fiss_cols)
     dam_cols = {"WRIS_DP_SYSID": "int32", "DAM_FILE_NUMBER": "object", "DAM_NAME": "object",
                 "COMMISSIONED_YEAR": "float64", "DAM_FUNCTION": "object", "DAM_OPERATION_CODE": "object",
                 "DAM_HEIGHT": "float64"}
-    write(obstacles, "dams", [], [], dam_cols, geometry_type="MultiLineString")
+    write("dams", [], [], dam_cols, geometry_type="MultiLineString")
     pscis_cols = {"STREAM_CROSSING_ID": "int32", "ASSESSMENT_DATE": "datetime64[ms]", "STREAM_NAME": "object",
                   "ROAD_NAME": "object", "CURRENT_CROSSING_TYPE_CODE": "object",
                   "CURRENT_BARRIER_RESULT_CODE": "object", "HABITAT_VALUE_CODE": "object"}
-    write(obstacles, "pscis", [], [], pscis_cols, geometry_type="Point")
+    write("pscis_crossings", [], [], pscis_cols, geometry_type="Point")
 
-    # --- the coast pair: the land mass and the FWA river polygons by blue line
+    # --- the coast: the land mass and the FWA river polygons by blue line (the atlas alone reads them: no legacy copy)
     land_cols = {"WATERSHED_FEATURE_ID": "float64", "WATERSHED_TYPE": "object", "FWA_WATERSHED_CODE": "object",
                  "AREA_HA": "float64", "FEATURE_CODE": "object"}
     rows, geoms = [], []
@@ -303,7 +314,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
         g = _box(world, b)
         rows.append([float(940000 + i), "L", full_wsc(world, ""), round(g.area / 10_000, 6), "WA21100000"])
         geoms.append(g)
-    write(coast, "land", rows, geoms, land_cols)
+    write("assessment_watersheds", rows, geoms, land_cols)
     rows, geoms = [], []
     for i, r in enumerate(world["coast_rivers"], 1):
         g = _box(world, r["box"])
@@ -312,8 +323,8 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> tuple[Path, Path]:
                      r["blk"], r["blk"], full_wsc(world, ""), None, "MINI", None, nan, None, None, None,
                      "GA02850000", g.length, g.area])
         geoms.append(g)
-    write(coast, "rivers", rows, geoms, wb_cols)
-    return fwa, coast
+    write("river_polygons", rows, geoms, wb_cols)
+    return src
 
 
 # ------------------------------------------------------------------------------------- the fetched and fed inputs
@@ -367,10 +378,11 @@ def synopsis_pages(world: dict) -> list[tuple[list[str], str]]:
             for n in range(1, max(syn["printed_pages"]) + 1)]
 
 
-def write_source(out_dir: Path, fwa: Path, world: dict | None = None) -> dict[str, Path]:
+def write_source(out_dir: Path, source: Path, world: dict | None = None) -> dict[str, Path]:
     """The FETCHED and FED inputs the deliver steps read, invented, into `out_dir` (`bundle --source / --clim /
     --dfo-typed / --dfo-cache`, `release --source / --dfo-rules`): the source tree (`source/`: the station roster,
-    the places, the B.C. outline, the synopsis, HYDAT, the FWA gpkg), the gauge envelope and an empty DFO salmon
+    the places, the B.C. outline, the synopsis, HYDAT, and the layer files of `source`, the scratch source tree
+    `write_inputs` made), the gauge envelope and an empty DFO salmon
     feed. Returns {name: path}. Every value comes from `world.json`; nothing is copied from the live tree."""
     import shutil as _sh
     import sqlite3
@@ -383,7 +395,8 @@ def write_source(out_dir: Path, fwa: Path, world: dict | None = None) -> dict[st
     out_dir = Path(out_dir)
     src = out_dir / "source"
     src.mkdir(parents=True, exist_ok=True)
-    _sh.copyfile(fwa, SOURCE.under(src).fwa_gpkg)
+    for folder in sorted(p for p in Path(source).iterdir() if p.is_dir()):   # the layout's folders (T1333)
+        _sh.copytree(folder, src / folder.name)
     roster = [{"station": g["station"], "name": g["name"], "lon": lonlat(world, *g["at"])[0],
                "lat": lonlat(world, *g["at"])[1], "realtime": speaks_now(g), "active": may_speak(g),
                "area_km2": g["area_km2"]} for g in world["gauges"]]
@@ -461,12 +474,13 @@ def _env() -> dict:
     return env
 
 
-def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[str]]]:
+def stage_commands(out: Path, source: Path) -> list[tuple[str, list[str]]]:
     """Every stage, as the production command it is, pointed at `out` (ORDER IS THE BUILD). The deliver steps are
     `pipeline.deliver all`'s own, in its order, each named its inputs (`write_source`); `all` itself is not the driver:
     it promotes into canonical homes, keeps a step cache beside its out-dir and reads the released tiles + basemap
     (route (a), T667 slice 8: this release ships no tiles and no basemap). The tile step writes only its layer files
-    (`--no-archive`): the bundle measures section access against them (T54).
+    (`--no-archive`): the bundle measures section access against them (T54). `source`: the scratch source tree
+    (`--source`, T1333: the atlas and the tile step; the bundle reads its copy in the fed source tree, `write_source`).
     The export and the answers are held to the mini corpus's own claims (`fixtures/mini/claims.json`,
     `pipeline.deliver.export.claims`); the release ships no basemap and no synopsis. The answers hold the trout section
     (required since the T810 cutover, ticket L): the card gate runs its proof (J) here, as fast-fail's `--check` does.
@@ -475,16 +489,19 @@ def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[st
     atlas, reaches, tiles, d, fed = out / "atlas", out / "reaches", out / "tiles", out / "deliver", out / "fed"
     b = str(d / "bundle.sqlite")
     dlv = py + ["pipeline.deliver"]
+    facts = out / "facts"
     return [
-        ("atlas", py + ["pipeline.atlas.build", "--gpkg", str(fwa), "--coast-gpkg", str(coast), "--full",
+        ("atlas", py + ["pipeline.atlas.build", "--source", str(source), "--full",
                         "--no-gauge-splits", "--out", str(atlas)]),
         # after the atlas, against ITS registry: without `--registry` the check reads the promoted live atlas's
         ("check_curated", py + ["pipeline.tools.audit.check_curated", "--waters", "--registry",
                                 str(atlas / "registry.json")]),
         ("reach", py + ["pipeline.atlas.reach.cli", "--build", str(atlas), "--out", str(reaches)]),
-        ("tiles", py + ["pipeline.deliver.tiles", "--build", str(atlas), "--gpkg", str(fwa), "--out", str(tiles),
-                        "--reaches", str(reaches),
-                        "--no-archive", "--no-release", "--obstacles", str(fwa.parent / "obstacles.gpkg")]),
+        # (T1332) the water facts sidecar: the facts stage's builders read fetched sources the mini world has none of, so
+        # the invented rows (`fixtures/mini/water_facts.json`) go through the stage's own writer, linked on this atlas
+        ("facts_invented", py + ["pipeline.tools.mini_release", "--facts-sidecar", str(atlas), str(facts)]),
+        ("tiles", py + ["pipeline.deliver.tiles", "--build", str(atlas), "--source", str(source),
+                        "--out", str(tiles), "--reaches", str(reaches), "--no-archive", "--no-release"]),
         ("bundle", dlv + ["bundle", "--build", str(atlas), "--reaches", str(reaches), "--tiles", str(tiles),
                           "--out", b, "--source", str(fed / "source"), "--clim", str(fed / "feeds" / "clim.json"),
                           "--dfo-typed", str(fed / "feeds" / "dfo_salmon" / "typed"),
@@ -500,12 +517,43 @@ def stage_commands(out: Path, fwa: Path, coast: Path) -> list[tuple[str, list[st
         # (T1269) the lake facts from the tiles' placed depth lines (`deliver all`'s own step)
         ("lake_facts", dlv + ["lake_facts", "--bundle", b, "--tiles", str(tiles), "--build", str(atlas),
                               "--out", str(d / "lake-facts.bin")]),
+        # (T1332) the water facts packed against the bundle's ords (`deliver all`'s own step)
+        ("water_facts", dlv + ["water_facts", "--bundle", b, "--lake-facts", str(d / "lake-facts.bin"),
+                               "--facts", str(facts), "--out-dir", str(d)]),
         ("release", dlv + ["release", "--bundle", b, "--store", str(d / "regs.sqlite"), "--status-index",
                            str(d / "status_index.bin"), "--export-dir", str(d), "--out-root", str(out / "release"),
-                           "--lake-facts", str(d / "lake-facts.bin"), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
+                           "--lake-facts", str(d / "lake-facts.bin"), "--water-facts", str(d), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",
                            "--no-synopsis", "--source", str(fed / "source"),
                            "--dfo-rules", str(fed / "feeds" / "dfo_salmon" / "rules")]),
     ]
+
+
+def write_facts_sidecar(atlas: Path, out: Path, rows_file: Path = WATER_FACTS) -> Path:
+    """(T1332) The mini world's facts sidecar: the invented rows of `rows_file` held to the contract (`check_rows`, as
+    the stage's runner holds every builder's) and written by the stage's own writer, linked on `atlas` (its handles and
+    registry), so `deliver water_facts` refuses or packs it exactly as it would the build's."""
+    from pipeline.atlas.water_facts import schema as S
+    from pipeline.atlas.water_facts.__main__ import write
+    from pipeline.atlas.water_facts.base import Built
+    from pipeline.atlas.water_facts.index import AtlasIndex
+    from pipeline.deliver.water_facts import sort_rows
+    doc = json.loads(Path(rows_file).read_text(encoding="utf-8"))
+    ix = AtlasIndex(atlas)
+    tables = {}
+    for t in S.TABLES:
+        rows = []
+        for r in doc["tables"].get(t.name, []):
+            v = list(r)
+            for i, c in enumerate(t.columns, 1):
+                if c.kind == "enum" and isinstance(v[i], str):
+                    v[i] = S.ENUMS[c.enum].index(v[i])
+            rows.append(tuple(v))
+        tables[t.name] = sort_rows(t, rows)
+    bad = [p for t in S.TABLES for p in S.check_rows(t, tables[t.name], ix.kind)]
+    if bad:
+        raise SystemExit(f"mini release: {rows_file} is not the contract's:\n  " + "\n  ".join(bad[:20]))
+    built = {b: Built({t.name: tables[t.name] for t in S.TABLES if t.builder == b}) for b in sorted({t.builder for t in S.TABLES})}
+    return write(Path(out), ix, built, {"sources_read": "", "invented": str(Path(rows_file).relative_to(REPO_ROOT))})
 
 
 def build(out: Path, stop_after: str | None = None, trace: Path | None = None) -> dict:
@@ -520,14 +568,14 @@ def build(out: Path, stop_after: str | None = None, trace: Path | None = None) -
         shutil.rmtree(out)
     (out / "logs").mkdir(parents=True)
     t0 = time.perf_counter()
-    fwa, coast = write_inputs(out / "inputs")
-    write_source(out / "fed", fwa)
+    source = write_inputs(out / "inputs")
+    write_source(out / "fed", source)
     (out / "deliver").mkdir()
     # the atlas build makes its --out only when it has a curated cut (`cut_curated`); its coast record is written
     # either way, so with no cut it died writing coast_owner.json. A writer may create its directory (AGENTS 41).
     (out / "atlas").mkdir()
     took = {"inputs": round(time.perf_counter() - t0, 1)}
-    for name, cmd in stage_commands(out, fwa, coast):
+    for name, cmd in stage_commands(out, source):
         log = out / "logs" / f"{name}.log"
         t = time.perf_counter()
         with log.open("w", encoding="utf-8") as fh:
@@ -663,13 +711,12 @@ def _drop(doc, key):
 
 
 def _drop_stamps(doc):
-    """The two source digests of the atlas record (`atlas.inputs.SOURCE_KEYS`: `sha256:<hex>` since T1223, before it
-    `stamp:<size>:<mtime>`): the scratch gpkg is rewritten each run, and its bytes with it. Only those two keys: every
-    curated `sha256:` digest stays compared."""
-    from pipeline.atlas.inputs import SOURCE_KEYS
+    """The source digests of the atlas record (`atlas.inputs.SOURCE_KEYS`, a `source:` key each: `sha256:<hex>` since
+    T1223, before it `stamp:<size>:<mtime>`): the scratch source files are rewritten each run, and their bytes with
+    them. Only those keys: every curated `sha256:` digest stays compared."""
     if isinstance(doc, dict):
         for k, v in list(doc.items()):
-            if isinstance(v, str) and (k in SOURCE_KEYS or v.startswith("stamp:")):
+            if isinstance(v, str) and (k.startswith("source:") or v.startswith("stamp:")):
                 doc[k] = "<scratch source>"
             else:
                 _drop_stamps(v)
@@ -833,6 +880,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--twice", action="store_true", help="build twice (DIR/a, DIR/b) and refuse unless digests agree")
     ap.add_argument("--stop-after", help="stop after this stage (atlas, check_curated, reach, tiles, bundle, verdicts, status_index)")
     ap.add_argument("--inputs", type=Path, help="only write the FWA-shaped GeoPackages into this directory")
+    ap.add_argument("--facts-sidecar", nargs=2, type=Path, metavar=("ATLAS", "OUT"),
+                    help="(T1332) write the mini world's invented water facts sidecar, linked on ATLAS, into OUT")
     ap.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"),
                     help="digest two finished builds and refuse unless they agree (reads only)")
     ap.add_argument("--check", action="store_true",
@@ -848,9 +897,12 @@ def main(argv: list[str] | None = None) -> int:
             return (check if a.check else write)(a.release_dir, Path(t) / "build")
     if a.compare:
         return _compare(*(digests(d) for d in a.compare))
+    if a.facts_sidecar:
+        print(f"mini release: wrote {write_facts_sidecar(*a.facts_sidecar)}")
+        return 0
     if a.inputs:
-        fwa, coast = write_inputs(a.inputs)
-        print(f"wrote {fwa} ({fwa.stat().st_size:,} B) and {coast} ({coast.stat().st_size:,} B)")
+        source = write_inputs(a.inputs)
+        print(f"wrote the source tree {source}")
         return 0
     if not a.build:
         ap.error("give --build DIR (scratch) or --inputs DIR")

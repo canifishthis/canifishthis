@@ -9,7 +9,7 @@
  */
 import * as Location from "expo-location";
 import { AppState } from "react-native";
-import { environmentError } from "@app/core";
+import { duringExternalFlow, environmentError } from "@app/core";
 import type { Locate, LocatePermission } from "@app/ui";
 
 export const locate: Locate | null = {
@@ -23,7 +23,8 @@ export const locate: Locate | null = {
     }
   },
   here: async () => {
-    const p = await Location.requestForegroundPermissionsAsync();
+    // (T1330 review) the permission dialog is the phone's own flow: its return is not a return from the background
+    const p = await duringExternalFlow(() => Location.requestForegroundPermissionsAsync());
     // (T368) a refusal is the environment's: shown (the rail's line), never reported
     if (!p.granted) throw environmentError(new Error("location permission refused"));
     // a recent fix is good enough to pin a spot by (as the web's maximumAge 60 s); otherwise a fresh one

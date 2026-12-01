@@ -497,7 +497,7 @@ def split_record(n, src: Sources, *, sid: str, provenance: str,
     elif n.anchor == "area_boundary":
         # owner 2026-11-02 (Little Qualicum Falls park): the park's own boundary, never a hand point
         # T355: any polygon layer (`marks.AREA_LAYERS`), the WSC subtree and the waters it leaves alone
-        anchor = {"type": "area_boundary", "area_layer": n.area_layer or "parks_bc", "area_name": n.area,
+        anchor = {"type": "area_boundary", "area_layer": n.area_layer or "provincial_parks", "area_name": n.area,
                   "area_name_field": n.area_name_field, **({"side": n.area_end} if n.area_end else {}),
                   **({"wsc_descendants": True} if n.wsc_descendants else {}),
                   **({"exclude_gnis": list(n.exclude_gnis)} if n.exclude_gnis else {})}

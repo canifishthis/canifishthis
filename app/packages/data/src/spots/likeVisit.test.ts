@@ -4,13 +4,13 @@ import { likeDays } from "@app/core";
 import { comingConditions, fetchLike, flowAhead, NOTHING_FETCHED, readLike, visitConditions, visitHour, writeLike,
          type LikeFetched, type WeatherAhead } from "./likeVisit";
 import { openMeteo } from "./weather";
-import type { Spot } from "./model";
+import type { VisitSpot as Spot } from "./model";
 
 const VISIT = new Date(2026, 7, 30, 9, 20).getTime();
 const NOW = new Date(2026, 9, 22, 10).getTime();
 const base = (over: Partial<Spot> = {}): Spot => ({
   id: "s1", createdAt: VISIT, updatedAt: VISIT, visitedAt: VISIT, lat: 49.1, lon: -121.96, item: null,
-  waterName: null, title: "", notes: "", photos: [], reading: null, weather: null, trace: null, panel: null, ...over,
+  waterName: null, title: "", notes: "", photos: [], visitId: "s1", about: "", folder: null, rating: null, clarity: null, reading: null, weather: null, trace: null, panel: null, ...over,
 });
 const week = (precip: (number | null)[]) => precip.map((p, i) => ({
   date: `2026-08-${23 + i}`, maxC: 20, minC: 9, precipMm: p, windMaxKph: 10, code: 1 }));

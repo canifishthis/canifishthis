@@ -179,11 +179,9 @@ def _lake_polys(wbks: set) -> dict:
     from shapely.ops import unary_union
     if not wbks:                # no lake on this map: nothing to read, so the geopackage is not asked for
         return {}
-    src = reuse.SOURCE.fwa_gpkg
+    # (T1232) a missing file raises, naming the fetch (the 503 `app.py` shows, T434): it was {}, every lake drawn as its line
+    src, _ = reuse.SOURCE.require("lakes")
     out: dict = defaultdict(list)
-    if not src.exists():      # (T1232) the 503 that names it (`app.py`, T434): it was {}, every lake drawn as its line
-        raise FileNotFoundError(f"{src} is missing: the lake outlines on the cascade map are read from it "
-                                "(fetch it with data/fetch_data.py)")
     db = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
     try:
         for k, blob in db.execute("SELECT WATERBODY_KEY, geom FROM lakes WHERE AREA_HA >= ?", (LAKE_MIN_HA,)):

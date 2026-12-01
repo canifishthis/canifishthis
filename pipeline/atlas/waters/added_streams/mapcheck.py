@@ -38,7 +38,7 @@ from pipeline.atlas.waters.added_streams.build_dataset import (_albers, _load_fw
                                                   RELIABLE_SOURCES)
 from pipeline.atlas.waters.added_streams.dem import ElevationSampler, dem_flow
 from pipeline.atlas.waters.added_streams.clean import clean_source
-from pipeline.common.curated import GENERATED, SOURCE
+from pipeline.common.curated import GENERATED
 from pipeline.common.utils.wsc import trim_wsc
 
 _TO_ALBERS = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True)
@@ -54,7 +54,7 @@ def _feature(coords, props):
 class Resolved:
     """One source resolved once, for both maps: its cleaned features, the FWA in its bbox, the result."""
 
-    def __init__(self, source: str, gpkg: str, pad: float = 3000.0):
+    def __init__(self, source: str, tree, pad: float = 3000.0):
         features = clean_source(source)
         # drop 'Unconfirmed' watercourses (Squamish) from ALL views, matching resolve_and_mint's default
         features = [f for f in features
@@ -63,8 +63,8 @@ class Resolved:
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         bbox = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
         self.source, self.features = source, features
-        self.chains, _lake_index, self.tidal, _, _ = _load_fwa(gpkg, bbox)
-        self.approved = approved_lake_polys(gpkg, bbox, source)   # only approved lakes form drainage nodes
+        self.chains, _lake_index, self.tidal, _, _ = _load_fwa(tree, bbox)
+        self.approved = approved_lake_polys(tree, bbox, source)   # only approved lakes form drainage nodes
         self.exclude = FWA_EXCLUDE_BY_SOURCE.get(source, ())
         self.streams, _, self.report = resolve_and_mint(features, self.chains, _lake_index, self.tidal,
                                                         exclude_wsc=self.exclude,
@@ -373,14 +373,16 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="The added-streams check maps: batch (by class) and package (with FWA).")
     ap.add_argument("sources", nargs="*", default=_SOURCES, help="sources (default: all)")
     ap.add_argument("--only", choices=sorted(MAPS), default=None, help="write one of the two maps")
-    ap.add_argument("--gpkg", default=None)
+    ap.add_argument("--source", default=None, metavar="DIR",
+                    help="the source tree the FWA layers are read from (default: the configured source root)")
     ap.add_argument("--out", default=None, help="output dir (default: GENERATED.added_streams)")
     args = ap.parse_args()
-    gpkg = args.gpkg or SOURCE.fwa_gpkg
+    from pipeline.atlas.fwa import source_tree
+    tree = source_tree(args.source)
     out_dir = Path(args.out) if args.out else GENERATED.added_streams
     out_dir.mkdir(parents=True, exist_ok=True)
     for src in (args.sources or _SOURCES):
-        r = Resolved(src, gpkg)
+        r = Resolved(src, tree)
         for name, fn in MAPS.items():
             if args.only in (None, name):
                 print(f"  {src:12} {name:8} -> {fn(r, out_dir)}")

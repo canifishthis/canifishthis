@@ -29,7 +29,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from pipeline.atlas.fwa import FWADataAccessor, get_area_polys, get_lake_wbk_kind
+from pipeline.atlas.fwa import FWADataAccessor, get_area_polys, get_lake_wbk_kind, source_tree
 
 from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
 from pipeline.common.io.export_gpkg import export_graph_gpkg, export_lake_io, export_tributaries
@@ -40,8 +40,6 @@ from pipeline.common.io.serialize import write_artifact
 from pipeline.atlas.splits.splits import load_split_defs
 from pipeline.common.curated import CURATED, GENERATED, SOURCE
 
-_DEFAULT_GPKG = str(SOURCE.fwa_gpkg)
-
 
 def get_wetland_wbks(fwa: FWADataAccessor, bbox=None) -> set[str]:
     """Every wetland WATERBODY_KEY, named or not. `get_wetland_names` returns only the GAZETTED ones,
@@ -50,7 +48,7 @@ def get_wetland_wbks(fwa: FWADataAccessor, bbox=None) -> set[str]:
     gated on the lake/manmade key set, so those never became nodes and their registry items resolved
     to nothing — the exact failure minting exists to prevent."""
     out: set[str] = set()
-    if "wetlands" in fwa.layer_names:
+    if fwa.has_layer("wetlands"):
         # ATTRIBUTES ONLY. `columns=` narrows the attributes and says nothing about the
         # shapes, so this used to deserialise all 375,178 wetland polygons to read one key.
         gdf = fwa.get_layer("wetlands", columns=["WATERBODY_KEY"], bbox=bbox, geometry=False)
@@ -59,12 +57,12 @@ def get_wetland_wbks(fwa: FWADataAccessor, bbox=None) -> set[str]:
 
 
 def get_not_fishing_codes(fwa: FWADataAccessor, bbox=None) -> dict[str, str]:
-    """{wbk: FEATURE_CODE} for every `manmade` polygon that is NOT FISHING WATER (T152,
+    """{wbk: FEATURE_CODE} for every `manmade_waterbodies` polygon that is NOT FISHING WATER (T152,
     `fishing_water.NOT_FISHING_WATER`). Attributes only."""
     from pipeline.common.fishing_water import is_not_fishing
-    if "manmade" not in fwa.layer_names:
+    if not fwa.has_layer("manmade_waterbodies"):
         return {}
-    gdf = fwa.get_layer("manmade", columns=["WATERBODY_KEY", "FEATURE_CODE"], bbox=bbox, geometry=False)
+    gdf = fwa.get_layer("manmade_waterbodies", columns=["WATERBODY_KEY", "FEATURE_CODE"], bbox=bbox, geometry=False)
     return {str(w): str(c).strip().upper() for w, c in zip(gdf["WATERBODY_KEY"], gdf["FEATURE_CODE"])
             if w and is_not_fishing(str(c or ""))}
 
@@ -93,8 +91,8 @@ def get_all_waterbody_wbks(fwa: FWADataAccessor, bbox=None) -> set[str]:
     417,111 would be invisible to every zone rule. This is the set that has to be minted.
     """
     out: set[str] = set()
-    for layer in ("lakes", "manmade", "wetlands"):
-        if layer not in fwa.layer_names:
+    for layer in ("lakes", "manmade_waterbodies", "wetlands"):
+        if not fwa.has_layer(layer):
             continue
         gdf = fwa.get_layer(layer, columns=["WATERBODY_KEY"], bbox=bbox, geometry=False)
         out |= {str(w) for w in gdf["WATERBODY_KEY"] if w}
@@ -115,8 +113,8 @@ def get_lake_wsc(fwa: FWADataAccessor, bbox=None) -> dict[str, str]:
     null on a sliver)."""
     from pipeline.common.utils.wsc import trim_wsc
     best: dict[str, tuple[float, str]] = {}
-    for layer in ("lakes", "manmade"):
-        if layer not in fwa.layer_names:
+    for layer in ("lakes", "manmade_waterbodies"):
+        if not fwa.has_layer(layer):
             continue
         gdf = fwa.get_layer(layer, columns=["WATERBODY_KEY", "FWA_WATERSHED_CODE", "AREA_HA"],
                             bbox=bbox, geometry=False)
@@ -152,7 +150,7 @@ def _gnis_name_pairs(fwa: FWADataAccessor, layers, bbox=None) -> dict[str, tuple
     # different GNIS names — UNION them so every gazette name of the waterbody is captured.
     acc: dict[str, list] = {}
     for layer in layers:
-        if layer in fwa.layer_names:
+        if fwa.has_layer(layer):
             gdf = fwa.get_layer(layer, columns=cols, bbox=bbox, geometry=False)
             for row in gdf.itertuples():
                 wbk = str(row.WATERBODY_KEY) if row.WATERBODY_KEY else ""
@@ -171,7 +169,7 @@ def get_lake_names(fwa: FWADataAccessor, bbox=None) -> dict[str, tuple]:
     """wbk -> gazette ``(name, gnis_id)`` pairs for lakes/manmade (usually empty; ~96.7% of lakes are
     unnamed -> display falls back to a threading river name). The paired gnis id lets a lake node
     carry its gnis (like a stream) so gnis-keyed name variants / overrides resolve onto it."""
-    return _gnis_name_pairs(fwa, ("lakes", "manmade"), bbox)
+    return _gnis_name_pairs(fwa, ("lakes", "manmade_waterbodies"), bbox)
 
 
 def get_wetland_names(fwa: FWADataAccessor, bbox=None) -> dict[str, tuple]:
@@ -192,8 +190,8 @@ def get_waterbody_polys(fwa: FWADataAccessor, wbks: set[str], bbox=None) -> dict
     if not wbks:
         return {}
     parts: dict[str, list] = {}
-    for layer in ("lakes", "manmade", "wetlands"):
-        if layer not in fwa.layer_names:
+    for layer in ("lakes", "manmade_waterbodies", "wetlands"):
+        if not fwa.has_layer(layer):
             continue
         gdf = fwa.get_layer(layer, columns=["WATERBODY_KEY"], bbox=bbox)
         for row in gdf.itertuples():
@@ -206,9 +204,9 @@ def get_waterbody_polys(fwa: FWADataAccessor, wbks: set[str], bbox=None) -> dict
 def get_mu_polys(fwa: FWADataAccessor) -> dict:
     """WILDLIFE_MGMT_UNIT_ID -> full MU polygon (the fishing region-MU scheme reuses these).
     Loaded whole (only ~225 rows) so mu_boundary anchors get unclipped polygons for adjacency."""
-    if "wmu" not in fwa.layer_names:
+    if not fwa.has_layer("wildlife_management_units"):
         return {}
-    gdf = fwa.get_layer("wmu", columns=["WILDLIFE_MGMT_UNIT_ID"])
+    gdf = fwa.get_layer("wildlife_management_units", columns=["WILDLIFE_MGMT_UNIT_ID"])
     return {str(r.WILDLIFE_MGMT_UNIT_ID): r.geometry for r in gdf.itertuples()
             if r.WILDLIFE_MGMT_UNIT_ID and r.geometry is not None}
 
@@ -380,11 +378,10 @@ def _added_name_variant_entries(variants: list[dict]) -> list[dict]:
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gpkg", default=_DEFAULT_GPKG)
-    # T667 slice 8: the coast layers are an input like --gpkg (the mini release builds from an invented pair). The
-    # default is the configured file, as before; a missing file is refused by `coast.CoastGeometry` (AGENTS 37).
-    ap.add_argument("--coast-gpkg", default=str(CURATED_COAST_GPKG()),
-                    help="the FWA coast layers (land, rivers) the coast cut reads (default: config coast_gpkg_path)")
+    # (T1333) THE SOURCE TREE every layer is read from (`SOURCE.under(DIR)`: the mini release builds from an invented
+    # one, T667 slice 8); default: the configured source root. A missing file or layer is refused naming its fetch.
+    ap.add_argument("--source", default=None, metavar="DIR",
+                    help="the source tree the layers are read from (default: the configured source root)")
     # ON by default: an unnamed anabranch is not a water any regulation names, and leaving the loops
     # in is what makes a big braided river a hairball of 330 channels all displaying as one name.
     # A NAMED channel and a dead-end channel are never removed either way.
@@ -525,7 +522,7 @@ def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     from pipeline.atlas import inputs as _inputs
     _refuse_promoted(args)
-    fwa = FWADataAccessor(args.gpkg)
+    fwa = FWADataAccessor(source_tree(args.source))
     b = _Build(args, fwa, _bbox(args, fwa))
     # T547: a digest of every curated input, taken BEFORE any is read (an edit made during the build is not recorded as
     # built); written with graph.pkl (`graph.pkl.meta.json` `input_hashes`), checked by `pipeline release`
@@ -567,7 +564,7 @@ def load_fwa(b: _Build) -> None:
     print(f"  {len(lake_kind)} lake/manmade wbks ({len(lake_names)} named)")
 
     print("loading stream fids ...")
-    fids = load_stream_fids(args.gpkg, bbox=bbox)
+    fids = load_stream_fids(fwa.tree, bbox=bbox)
     print(f"  {len(fids)} fids")
 
     # Curated lake polygons the FWA waterbody layer is missing (Redsand Lake). MUST run before
@@ -769,10 +766,10 @@ def add_waters(b: _Build) -> None:
     # same, and "watershed" in the book is that land (p80). Give each the code of the smallest FWA
     # named watershed containing it, as `basin_wsc` — membership only, never hydrology. See
     # `registry.basins.derive_basin_wsc`.
-    if "watersheds" in fwa.layer_names:
+    if fwa.has_layer("named_watersheds"):
         from pipeline.atlas.registry.basins import derive_basin_wsc
         from pipeline.common.utils.wsc import trim_wsc as _trim
-        _ws = fwa.get_layer("watersheds", columns=["FWA_WATERSHED_CODE", "AREA_HA"], bbox=bbox)
+        _ws = fwa.get_layer("named_watersheds", columns=["FWA_WATERSHED_CODE", "AREA_HA"], bbox=bbox)
         _bc = derive_basin_wsc(graph, wb_polys, (
             (_trim(str(c or "")) if not _wsc.is_unknown(str(c or "")) else "", a, g)
             for c, a, g in zip(_ws["FWA_WATERSHED_CODE"], _ws["AREA_HA"], _ws.geometry)))
@@ -1548,7 +1545,7 @@ def cut_shores(b: _Build) -> None:
     b.shore_tidal = tidal
     b.shore_tidal_cover = _coast.water_cover(graph, tidal)
     governed = _shore.owner_limited(graph, tidal, limits, waters)
-    cg = _coast.CoastGeometry(args.coast_gpkg, bbox)
+    cg = _coast.CoastGeometry(b.fwa.tree, bbox)
     # THE LINE THE EDGE IS READ ON: the graph's own lowest run of sections of each blue line, mouth first (as the dry
     # run and `shore.graph_lines` read it). Never `b.chains`: a blue line that carries added-stream pieces (Burnaby's
     # Power House Creek, with two tributary branches folded onto its key) has a merged chain geometry that is not one
@@ -1636,11 +1633,6 @@ def cut_shores(b: _Build) -> None:
     b.tick("coast cuts")
 
 
-def CURATED_COAST_GPKG():
-    """the FWA coast layers (`fetch_data.py` fwa_rivers / fwa_land; config `source.coast_gpkg`)"""
-    return SOURCE.coast_gpkg
-
-
 def mark_membership(b: _Build) -> None:
     """MEMBERSHIP + GATES: area membership, the sliver gate (asserts only), the close-pair report,
     management units, then the reach-qualified name variants (they wait for the cuts).
@@ -1720,7 +1712,7 @@ def mark_membership(b: _Build) -> None:
     # this pass, MU came only from the synopsis entry, so unnamed streams had no MU and no zone
     # rule could reach them. Measured: 100% coverage, 99.14% of sections in exactly one MU.
     from pipeline.atlas.splits.border import load_mu_polys, mark_mus
-    _mu_polys = load_mu_polys(args.gpkg, bbox)
+    _mu_polys = load_mu_polys(b.fwa.tree, bbox)
     if _mu_polys:
         _mu_flags = mark_mus(graph, geoms, _mu_polys,
                              extra={f"lake:{w}": pl for w, pl in wbk_polys.items()})
@@ -1779,7 +1771,7 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     # `build_registry` reads overrides.json itself for the waterbody keys a curator pinned by
     # hand, so an FWA-unnamed water a regulation names still becomes an item. See
     # `pipeline.atlas.registry.build.pinned_by_override`.
-    registry = _items(graph, gpkg=b.args.gpkg,       # the drainage areas read the build's own gpkg (T667 slice 8)
+    registry = _items(graph, source=b.fwa.tree,     # the drainage areas read the build's own source tree (T667 slice 8)
                       city_mouths=b.city_mouths)    # T1246: the city creeks' own mouths take their Areas
     info["named"] = len(registry)
     # T207: each curated boundary carries its split's authored confidence (display only)
@@ -2062,13 +2054,9 @@ def write_sidecars(b: _Build) -> None:
     # since as "awaiting build" (T133)
     from pipeline.atlas.splits.splits import write_anchor_record
     write_anchor_record(splits_doc, out)
+    # (T1333) graph.gpkg's obstacles layer: the one-file gpkg never held an `obstacles` layer, so this read never ran
+    # (the fetched obstacles were always their own file, `fiss_obstacles` now). Left empty, as every build had it.
     obstacles = None
-    if "obstacles" in fwa.layer_names:
-        obstacles = fwa.get_layer(
-            "obstacles", bbox=bbox,
-            columns=["FISH_OBSTACLE_POINT_ID", "OBSTACLE_NAME", "GAZETTED_NAME",
-                     "WATERSHED_CODE_50K", "HEIGHT", "geometry"])
-        print(f"  loaded {len(obstacles)} fish-passage obstacle(s) for the obstacles layer")
     # ITEM PINS: item_id -> (lon, lat), a representative point per registry item.
     #
     # ~21k rows and about a megabyte. It exists so that wanting a MAP PIN does not mean

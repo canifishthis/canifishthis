@@ -18,6 +18,7 @@ from shapely.geometry import box
 from pipeline.bathymetry import depth_bands as DB
 from pipeline.bathymetry import placed_contours as PC
 from pipeline.bathymetry import placings as P
+from pipeline.common.curated import SOURCE
 
 SHORE = "GA27110000"
 
@@ -322,14 +323,14 @@ def test_a_failed_band_run_writes_its_report_naming_every_sheet_then_fails_and_i
         raise MemoryError("bands")
     inputs = {"placings_sha256": "p", "vectors_sha256": "v", "version": PC.VERSION}
     monkeypatch.setattr(PC, "registry_ids", lambda d: {"wbk:1", "wbk:2"})
-    monkeypatch.setattr(PC, "lake_outlines", lambda gpkg, wbks: {1: box(-1e7, -1e7, 1e7, 1e7), 2: box(-1e7, -1e7, 1e7, 1e7)})
+    monkeypatch.setattr(PC, "lake_outlines", lambda source, wbks: {1: box(-1e7, -1e7, 1e7, 1e7), 2: box(-1e7, -1e7, 1e7, 1e7)})
     monkeypatch.setattr(PC, "read_sheet", lambda r: shore[r["sheet"]])
     monkeypatch.setattr(PC, "read_soundings", lambda r: [])
     real = DB.place_bands
     monkeypatch.setattr(DB, "place_bands", lambda row, *a, **k: boom_on_1(row) if row["sheet"] == "00000001" else real(row, *a, **k))
     out = tmp_path / "placed"
     with pytest.raises(PC.BandsFailed, match="00000001 error; 00000002 no_shore_ring"):
-        PC.make(_frozen([good, bad]), build_dir=tmp_path, out=out, gpkg=tmp_path / "x.gpkg", inputs=inputs)
+        PC.make(_frozen([good, bad]), build_dir=tmp_path, out=out, source=SOURCE.under(tmp_path), inputs=inputs)
     rep = json.loads((out / "report.json").read_text())
     assert [(r["sheet"], r["reason"], r["detail"]) for r in rep["bands"]["refused"]] == [
         ("00000001", "error", "MemoryError: bands"),

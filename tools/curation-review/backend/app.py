@@ -1159,7 +1159,7 @@ def dfo_tributaries(location_id: str, on_item: str | None = None):
 
 
 @app.get("/api/dfo/locations/{location_id:path}/area-names")
-def dfo_area_names(location_id: str, layer: str = "parks_bc", q: str = "", on_item: str | None = None):
+def dfo_area_names(location_id: str, layer: str = "provincial_parks", q: str = "", on_item: str | None = None):
     """T355: an area_boundary's name, as you type — up to 15 names of `layer` containing `q`, prefix
     first, then nearest the water (`split_preview.area_names`), spelled as the layer spells them."""
     import dfo

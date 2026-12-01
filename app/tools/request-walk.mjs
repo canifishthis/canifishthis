@@ -40,6 +40,11 @@ const REGION_WATERS = {
   1: 'gnis:21141', 2: 'gnis:15333', 3: 'gnis:39492', 4: 'gnis:37414', 5: 'gnis:13744', 6: 'gnis:15430',
   '7a': 'gnis:8018', '7b': 'gnis:14619', 8: 'gnis:32069',
 };
+/** (T1317) a spot as the app stores it since 0.11.0: its facts and one visit; seeded under the new key with the converted marker. */
+const asSpot = ({ id, createdAt, updatedAt, lat, lon, item, waterName, title, ...visit }) => ({ id, createdAt, updatedAt, lat, lon,
+  item, waterName, title, about: '', folder: null, visits: [{ id, createdAt, rating: null, clarity: null, ...visit }] });
+const SEED_SPOTS = (spots) => `localStorage.setItem('canifishthis.spots.v2', ${JSON.stringify(JSON.stringify(spots.map(asSpot)))});
+  localStorage.setItem('canifishthis.spots.v2.converted', 'seeded');`;
 /** A saved spot on the Vedder (gnis:3062) at Vedder Crossing (the web keeps spots in localStorage; `spots/store.web.ts`). */
 const SPOT = { id: 't129-walk', createdAt: 1729000000000, updatedAt: 1729000000000, visitedAt: 1729000000000,
   lat: 49.0985, lon: -121.9585, item: 'gnis:3062', waterName: 'Vedder River', title: 'Walk spot', notes: '', photos: [],
@@ -76,7 +81,7 @@ const SEEN = `try { localStorage.setItem('canifishthis.firstRun.v1', ${JSON.stri
   localStorage.setItem('canifishthis.locationAsk.v1', 'asked'); } catch {}`;   // (T384) the default camera, not the reader's
 
 async function session(url, { seedSpot = false, saveData = false } = {}) {
-  const init = NO_BACKGROUND + SEEN + (seedSpot ? `try { if (!localStorage.getItem('canifishthis.spots.v1')) localStorage.setItem('canifishthis.spots.v1', ${JSON.stringify(JSON.stringify([SPOT]))}); } catch {}` : '')
+  const init = NO_BACKGROUND + SEEN + (seedSpot ? `try { if (!localStorage.getItem('canifishthis.spots.v2')) { ${SEED_SPOTS([SPOT])} } } catch {}` : '')
     + (saveData ? SAVE_DATA : '');
   const b = await open(url, { width: 390, height: 844, network: true, init });
   const take = () => b.requests.splice(0).filter((r) => /^https?:/.test(r.url));

@@ -50,6 +50,8 @@ export * from "./basin";
 export * from "./basinDays";
 export * from "./forecastRow";
 export * from "./lakeColour";
+// (T1332) one water's facts (the Info tab's data; no UI yet)
+export * from "./useWaterFacts";
 export * from "./salmonColour";
 export * from "./runTiming";
 export * from "./release";
@@ -84,6 +86,10 @@ export * from "./errorLog";
 export * from "./crashReport";
 // (T1016) a page older than what the server serves: the triage that tells it from a defect, the notice and its one action
 export * from "./replaced";
+// (T1330) where the reader was, kept across the restart that applies a data update
+export * from "./resume";
+// (T1330) the popup once new data is downloaded
+export * from "./dataUpdate";
 // (T234) phone-only notifications: the settings, the permission asked when something is turned on, the schedule
 export * from "./notify";
 export * from "./startLink";

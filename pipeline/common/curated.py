@@ -63,6 +63,7 @@ import copy
 import functools
 import os
 import shutil
+import sqlite3
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Annotated
@@ -660,6 +661,9 @@ class Generated(_Tree):
     bundle: Annotated[Path, At("bundle")]
     #: A deliverable: the tiles stage's output (`pipeline.deliver.tiles`).
     tiles: Annotated[Path, At("tiles")]
+    #: (T1332) The facts stage's sidecar (`pipeline.atlas.water_facts`): the fetched per-water sources linked to the
+    #: atlas's waters, one directory per atlas build (`water_facts.sqlite`, `report.json`); the deliver step packs it.
+    water_facts: Annotated[Path, At("water_facts")]
     #: The added-streams review artifacts (`pipeline.atlas.waters.added_streams`): the mapcheck / verify_map html, the
     #: demo gpkg, the OSM candidates.
     added_streams: Annotated[Path, At("added_streams")]
@@ -794,7 +798,92 @@ class Source(BaseModel):
     #: input against it.
     bathymetry_vectors_sha256: Annotated[Path, At("bathymetry_vectors.sha256.json")]
 
+    # (T1333) ONE FILE PER UPSTREAM DATASET, in a folder per publisher and licence: `fwa/` the Freshwater Atlas and
+    # `bc/` the Province's other layers (both OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC),
+    # `dfo/` DFO (OGL-Canada). Each file has its `<stem>.source.json` beside it (day, basis, rows per layer, and its
+    # `_licence`), its DATASETS entry in `data/fetch_data.py` and its own pin. A layer is snake_case, a plural noun for
+    # what one feature is, and no publisher or licence in its name (the folder says it); a file holding one dataset
+    # is named for its layer. Read a layer as `SOURCE.layer("lakes")` (`SOURCE_LAYERS`), never by its file.
+    #: The Freshwater Atlas (FWA_BC.zip + FWA_STREAM_NETWORKS_SP.zip): one publication, one day, one licence, so one
+    #: file of six layers (`SOURCE_LAYERS`).
+    fwa: Annotated[Path, At("fwa/fwa.gpkg")]
+    #: The FWA coast the coast-crossing tidal cut reads (`pipeline.atlas.splits.coast`).
+    fwa_coast: Annotated[Path, At("fwa/coast.gpkg")]
+    #: BC Parks, ecological reserves and protected areas (TA_PARK_ECORES_PA_SVW).
+    provincial_parks: Annotated[Path, At("bc/provincial_parks.gpkg")]
+    #: The national parks in B.C. (CLAB_NATIONAL_PARKS; "Access Only" on its record, OGL-BC by the Province's word to the
+    #: owner, 2026-11-30, an accepted risk).
+    national_parks: Annotated[Path, At("bc/national_parks.gpkg")]
+    #: Historic places (HIST_HISTORIC_ENVIRONMNT_PA_SV; Access Only on its record, OGL-BC as `national_parks`).
+    historic_sites: Annotated[Path, At("bc/historic_sites.gpkg")]
+    #: Wildlife management areas (TA_WILDLIFE_MGMT_AREAS_SVW).
+    wildlife_management_areas: Annotated[Path, At("bc/wildlife_management_areas.gpkg")]
+    #: The wildlife management units (WAA_WILDLIFE_MGMT_UNITS_SVW): the regions, and the B.C. outline (their union).
+    wildlife_management_units: Annotated[Path, At("bc/wildlife_management_units.gpkg")]
+    #: The bathymetric survey map sheets' footprints (BATH_SURVEY_MAP_SHEETS_SVW; Access Only on its record, OGL-BC as
+    #: `national_parks`). Not `bc_bathymetry_sheets.json`, the sheets' catalogue.
+    bathymetry_sheet_footprints: Annotated[Path, At("bc/bathymetry_sheet_footprints.gpkg")]
+    #: DFO's Pacific Fishery Management Areas as GeoBC publishes them (DFO_PFMA_STAT_AREA_BDRY_SP; Access Only on its
+    #: record, OGL-BC as `national_parks`). MANAGEMENT_AREA 0 is land and filler.
+    fishery_management_areas: Annotated[Path, At("bc/fishery_management_areas.gpkg")]
+    #: Provincial Obstacles to Fish Passage (FISS_OBSTACLES_PNT_SP).
+    fiss_obstacles: Annotated[Path, At("bc/fiss_obstacles.gpkg")]
+    #: BC Dams (WRIS_DAMS_PUBLIC_SVW): the crest lines.
+    dams: Annotated[Path, At("bc/dams.gpkg")]
+    #: PSCIS stream-crossing assessments (PSCIS_ASSESSMENT_SVW; Access Only on its record, OGL-BC by the owner's Q165).
+    pscis_crossings: Annotated[Path, At("bc/pscis_crossings.gpkg")]
+    #: (T1332) Known BC Fish Observations, whole (FISS_FISH_OBSRVTN_PNT_SP, ~382k points): the columns the species table
+    #: reads, `fish_observations`.
+    fish_observations: Annotated[Path, At("bc/fish_observations.gpkg")]
+    #: (T1332) Lake Inventory Surveys (FISS_LAKE_SURVEYS_SVW): depths, Secchi, shoal, elevation, report link.
+    lake_surveys: Annotated[Path, At("bc/lake_surveys.gpkg")]
+    #: (T1332) Recreation Sites and Trails BC points (FTEN_REC_SITE_POINTS_SVW), WITHOUT the operator name and phone
+    #: fields: a person's contact details never enter the repo.
+    rec_sites: Annotated[Path, At("bc/rec_sites.gpkg")]
+    #: (T1332) FWA obstructions (falls, rapids, dams; FWA_OBSTRUCTIONS_SP) with their own blue line and route measure.
+    fwa_obstructions: Annotated[Path, At("bc/fwa_obstructions.gpkg")]
+    #: (T1332) The BC Parks API, keyed by endpoint (facilities, activities, camping types, protected areas); a JSON of
+    #: no layer. Fetched at build time only: the app never calls it.
+    parks_api: Annotated[Path, At("bc/parks_api.json")]
+    #: (T1332) An Overpass snapshot of B.C.'s slipways, piers, fishing platforms, marinas, campsites and waterfalls, every
+    #: tag, the answer as returned (a JSON of no layer).
+    access_points: Annotated[Path, At("osm/access_points.json")]
+    #: (T1332) The Canadian Aquatic Barriers Database's B.C. fishways (GeoJSON; CC BY-NC-SA 4.0, publisher the Canadian
+    #: Wildlife Federation).
+    fishways: Annotated[Path, At("cabd/fishways.json")]
+    #: (T1332) Weller et al. 2023, modelled stream thermalscapes (CC0, Zenodo 8048298), zipped, read in place.
+    thermalscapes: Annotated[Path, At("zenodo/thermalscapes.gdb.zip")]
+    #: (T1332) The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store), a file of its
+    #: own where `regs.steelhead.known_waters` also reads it; its layer is `model_access`, outside the layout.
+    habitat_access: Annotated[Path, At("steelhead/freshwater_fish_habitat_accessibility_MODEL.gpkg")]
+    #: OpenStreetMap boundary=aboriginal_lands (Overpass).
+    aboriginal_lands: Annotated[Path, At("osm/aboriginal_lands.gpkg")]
+    #: OpenStreetMap land the public may not enter, or only with a permit (Overpass).
+    restricted_access_areas: Annotated[Path, At("osm/restricted_access_areas.gpkg")]
+    #: OpenStreetMap waterway=waterfall (Overpass).
+    waterfalls: Annotated[Path, At("osm/waterfalls.gpkg")]
+    #: ParcelMap BC's open parcel fabric, the noise classes dropped, dissolved to one polygon per OWNER_TYPE.
+    parcels_by_owner_type: Annotated[Path, At("parcelmap/parcels_by_owner_type.gpkg")]
+    #: DFO's tidal boundary, one polygon, built in the repo from DFO's pages (`data/build_tidal_boundary.py`).
+    tidal_boundary: Annotated[Path, At("dfo/tidal_boundary.gpkg")]
+
     _names = field_validator("*", mode="before")(_under("source"))
+
+
+#: (T1333) EVERY LAYER OF THE FETCHED SOURCE FILES, and the `Source` field of the file that holds it: the one table a
+#: reader finds a layer by (`SOURCE.layer`). A layer name is unique across the files.
+SOURCE_LAYERS = {
+    **{layer: "fwa" for layer in ("streams", "lakes", "wetlands", "manmade_waterbodies", "named_watersheds",
+                                  "watershed_groups")},
+    "river_polygons": "fwa_coast",
+    "assessment_watersheds": "fwa_coast",
+    **{layer: layer for layer in ("provincial_parks", "national_parks", "historic_sites", "wildlife_management_areas",
+                                  "wildlife_management_units", "bathymetry_sheet_footprints",
+                                  "fishery_management_areas", "fiss_obstacles", "dams", "pscis_crossings",
+                                  "fish_observations", "lake_surveys", "rec_sites", "fwa_obstructions",
+                                  "aboriginal_lands", "restricted_access_areas", "waterfalls", "parcels_by_owner_type",
+                                  "tidal_boundary")},
+}
 
 
 # ======================================================================================
@@ -1270,7 +1359,7 @@ def _load_generated_under(config: Path | None, root: Path) -> Generated:
 
 #: what `make_generated_root` never copies: the build products (gigabytes each; one atlas build is 10 GB) and the run-timing
 #: base. A sandbox that needs a build names the one it serves (`CURATION_BUILD`, `vintage.Target`).
-BUILD_PRODUCTS = ("atlas", "reaches", "bundle", "tiles", "side", "runtiming")
+BUILD_PRODUCTS = ("atlas", "reaches", "bundle", "tiles", "water_facts", "side", "runtiming")
 
 
 def _generated_names(block: dict, at: str = "") -> list[str]:
@@ -1395,6 +1484,34 @@ class _SourceTree(_Lazy):
             return self._root / blob["source"][name]          # the name, as `read_config` states it (validated)
         _root_read("source")
         return getattr(files, name)
+
+    def layer(self, name: str) -> tuple[Path, str]:
+        """(T1333) `(file, layer)` of a fetched source layer (`SOURCE_LAYERS`), the read recorded as its file's
+        (`source.<field>`). An unknown layer raises, listing the known ones: never a guess at a file."""
+        field = SOURCE_LAYERS.get(name)
+        if field is None:
+            raise KeyError(f"no source layer {name!r}: the layers are {', '.join(sorted(SOURCE_LAYERS))} "
+                           f"(pipeline.common.curated.SOURCE_LAYERS)")
+        return getattr(self, field), name
+
+    def require(self, name: str) -> tuple[Path, str]:
+        """`layer(name)` for a READER: its file must exist and hold the layer, or this raises naming the file and the
+        commands that make it. Never a fallback to another file (W46). Both are FileNotFoundError, a missing input, so a
+        caller that turns one into its 503 (the review backend) turns the other too."""
+        path, layer = self.layer(name)
+        fetch = (f"`python -m pipeline.tools.source_pins fetch` (the pinned copy) or "
+                 f"`python data/fetch_data.py --layers {layer}` (upstream)")
+        if not path.is_file():
+            raise FileNotFoundError(f"source layer {layer!r}: {path} is missing; fetch it: {fetch}")
+        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            held = {r[0] for r in db.execute("SELECT table_name FROM gpkg_contents")}
+        finally:
+            db.close()
+        if layer not in held:
+            raise FileNotFoundError(f"source layer {layer!r}: {path} holds no such layer (it holds {', '.join(sorted(held))}); "
+                              f"fetch it: {fetch}")
+        return path, layer
 
     def under(self, root: Path) -> "_SourceTree":
         """The named source files under `root` instead of the source root."""

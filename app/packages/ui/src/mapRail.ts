@@ -19,7 +19,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { MY_LOCATION, SPOTS_MENU, boxAround, nearBC, reportFailure, type Bbox, type LatLon } from "@app/core";
-import { needsRefresh, spotLabel, spotRowLines, staleSpotsLine, type Spot } from "@app/data/spots";
+import { latestVisitId, needsRefresh, spotLabel, spotRowLines, spotVisits, staleSpotsLine, visitSpot,
+         type Spot } from "@app/data/spots";
 import { refusedLine } from "./myLocation";
 import { HOME, type Route, type RouteAction } from "./route";
 
@@ -86,7 +87,9 @@ export function spotsMenu(spots: readonly Spot[], o: {
     empty: error === null && spots.length === 0 ? { title: SPOTS_MENU.emptyTitle, body: SPOTS_MENU.emptyBody } : null,
     rows: error !== null ? [] : spots.map((s) => {
       const title = spotLabel(s);
-      return { id: s.id, title, lines: spotRowLines(s).join("\n"), photo: s.photos[0] ?? null,
+      // (T1317) the row reads the latest visit (the one the spot opens on); its picture the newest visit's first photo
+      const photo = spotVisits(s).reverse().find((v) => v.photos.length)?.photos[0] ?? null;
+      return { id: s.id, title, lines: spotRowLines(visitSpot(s, latestVisitId(s))).join("\n"), photo,
                showLabel: SPOTS_MENU.showLabel(title) };
     }),
     stale: error === null && o.canRefresh && stale > 0 ? staleSpotsLine(stale) : null,

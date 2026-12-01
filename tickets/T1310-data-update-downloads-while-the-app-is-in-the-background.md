@@ -55,3 +55,5 @@ Not rerun: `bg-update` (the killed-app path; its success path is unchanged, the 
 **4. Risks.** Removing the in-app safety net: a system download that keeps failing now stops the update with words instead of finishing in the app. Accepted by the owner's one-path rule; the words and the report make it visible, and the next check tries again. T919 d's cut-and-resume depends on the data host's Range/length (live since 2026-11-22). iOS is benched (owner 11-06): the same shared code, unit tests only; its background session already honours Wi-Fi-only. T1316 overlap: this ticket touches only the download and the waiting phase, not the apply.
 
 **5. Size and builder.** M, ~10 files, no native code. Opus or Sonnet (app and tests; no regulation data). One heavy batch, then before_pr. Depends: none; T1316 follows it.
+
+**S1's stall-age patch not ported (2026-11-30 17:50; `wip/T1310-stall-age` 3081aa6e0, deleted):** a stall is called only when a parked job's bytes are the same across the gap, so the wall-clock age is real time with no progress, and step 0 measured nothing queued again on return; with the Wi-Fi wait now named a network wait (not parked), no case is left.

@@ -19,7 +19,7 @@ can reach. Columns, one row per kept section in sid order:
         -1 none). A base without it still reads; the feed then has no zoomed-out field. Added to an existing base,
         without the atlas, by:
 
-    python -m pipeline.runtiming.feed.base --add-basins <base-<handles>.json.gz> [--out DIR] [--gpkg FILE] [--upload --yes]
+    python -m pipeline.runtiming.feed.base --add-basins <base-<handles>.json.gz> [--out DIR] [--source DIR] [--upload --yes]
 """
 from __future__ import annotations
 
@@ -215,20 +215,20 @@ def build(build_dir: Path, tiles: Path, release: Path) -> Tuple[dict, dict]:
     return base, report
 
 
-def basin_of(points: Sequence[Tuple[float, float]], gpkg: Optional[Path] = None) -> Tuple[List[str], List[int]]:
+def basin_of(points: Sequence[Tuple[float, float]], source=None) -> Tuple[List[str], List[int]]:
     """(the basin ids, per point its index in them or -1): the watershed group (`deliver.tiles.basins.groups`, BC
     Albers) each lon/lat point lies within. The groups are the Province's non-overlapping cover, so a point has at most
-    one; a point on a border or off the cover (the sea, a neighbour) has none."""
+    one; a point on a border or off the cover (the sea, a neighbour) has none. `source`: the source tree the groups
+    are read from (default `SOURCE`; `SOURCE.under(dir)` for another); a missing file or layer raises naming its
+    fetch (`require`)."""
     import numpy as np
     import shapely
     from pyproj import Transformer
     from shapely.strtree import STRtree
 
-    from pipeline.deliver.tiles.basins import groups
-    if gpkg is None:
-        from pipeline.common.curated import SOURCE
-        gpkg = SOURCE.fwa_gpkg
-    g = groups(str(gpkg))
+    from pipeline.common.curated import SOURCE
+    from pipeline.deliver.tiles.basins import LAYER, groups
+    g = groups(str((SOURCE if source is None else source).require(LAYER)[0]))
     ids = list(g["basin_id"])
     tree = STRtree(list(g.geometry))
     if not len(points):
@@ -245,10 +245,11 @@ def basin_of(points: Sequence[Tuple[float, float]], gpkg: Optional[Path] = None)
     return used, [pos[ids[h]] if h >= 0 else -1 for h in hit]
 
 
-def add_basins(base: dict, gpkg: Optional[Path] = None) -> dict:
-    """The base with its `wg` column (and `strings["wg"]`) set from each section's point — added or replaced."""
+def add_basins(base: dict, source=None) -> dict:
+    """The base with its `wg` column (and `strings["wg"]`) set from each section's point — added or replaced. `source`:
+    the source tree (`basin_of`)."""
     c = base["cols"]
-    table, col = basin_of([(x / 1e5, y / 1e5) for x, y in zip(c["x"], c["y"])], gpkg)
+    table, col = basin_of([(x / 1e5, y / 1e5) for x, y in zip(c["x"], c["y"])], source)
     base["strings"]["wg"] = table
     c["wg"] = col
     return base
@@ -302,12 +303,15 @@ def main(argv=None) -> int:
     ap.add_argument("--add-basins", type=Path, default=None, metavar="BASE",
                     help="add (or replace) the wg column on an existing base, no atlas; written to --out (default: "
                          "beside it, same name)")
-    ap.add_argument("--gpkg", type=Path, default=None, help="with --add-basins: the FWA gpkg (default: SOURCE's)")
+    ap.add_argument("--source", type=Path, default=None, metavar="DIR",
+                    help="with --add-basins: the source tree the watershed groups are read from (default: the "
+                         "configured source root)")
     a = ap.parse_args(argv)
     from pipeline.runtiming.feed.publish import checked_bucket
     a.bucket = checked_bucket(a.bucket, "base")
     if a.add_basins is not None:
-        base = add_basins(read(a.add_basins), a.gpkg)
+        from pipeline.common.curated import SOURCE
+        base = add_basins(read(a.add_basins), None if a.source is None else SOURCE.under(a.source))
         p = write(base, a.out or a.add_basins.parent)
         hit = sum(1 for i in base["cols"]["wg"] if i >= 0)
         print(f"base: wg on {hit:,} of {base['count']:,} sections, {len(base['strings']['wg'])} basins -> {p} "

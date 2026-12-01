@@ -25,7 +25,7 @@ import type { Panel, PanelMember, WaterSource, StationId } from "../index";
 import { answerFrom, type PanelAnswer } from "../panel";
 import { dayIn } from "./leadup";
 import { stripRoutes } from "./migrate";
-import type { DayFlow, Spot } from "./model";
+import type { DayFlow, VisitSpot } from "./model";
 
 /** What HYDAT says about a station on a day: its daily mean (either value may be blank); a later record only (no
  *  record that day); or nothing on or after it (not published yet). */
@@ -139,17 +139,17 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
 }
 
 /** The station a spot's flow is from: the one it recorded (a spot keeps no section, AGENTS 5). */
-export const dayFlowStation = (spot: Spot): string | null =>
+export const dayFlowStation = (spot: VisitSpot): string | null =>
   spot.reading?.station ?? spot.leadUp?.station ?? spot.trace?.station ?? null;
 
 /** The visit's own local day. */
-export const visitDay = (spot: Pick<Spot, "visitedAt">): string => localDate(spot.visitedAt);
+export const visitDay = (spot: Pick<VisitSpot, "visitedAt">): string => localDate(spot.visitedAt);
 
 /**
  * Was the spot's reading taken ON the visit day? Its own observation time (else, unreadable, when the spot was saved)
  * on the visit's local day, with a value in it. Such a reading is the day's record and is never replaced.
  */
-export function readingIsTheDays(spot: Spot): boolean {
+export function readingIsTheDays(spot: VisitSpot): boolean {
   const r = spot.reading;
   if (!r || (r.discharge === null && r.level === null)) return false;
   const t = r.at ? Date.parse(r.at) : NaN;
@@ -157,12 +157,12 @@ export function readingIsTheDays(spot: Spot): boolean {
 }
 
 /** A spot whose visit day's flow has never been asked for, and should be: it has a station and no reading of the day. */
-export function needsDayFlow(spot: Spot): boolean {
+export function needsDayFlow(spot: VisitSpot): boolean {
   return !!dayFlowStation(spot) && !readingIsTheDays(spot) && !spot.dayFlow;
 }
 
 /** Worth asking (again): never asked, or asked before HYDAT had the day. A settled answer is not asked again. */
-export function dayFlowAskable(spot: Spot): boolean {
+export function dayFlowAskable(spot: VisitSpot): boolean {
   return !!dayFlowStation(spot) && !readingIsTheDays(spot)
     && (!spot.dayFlow || spot.dayFlow.state === "not-published");
 }
@@ -171,8 +171,8 @@ export function dayFlowAskable(spot: Spot): boolean {
  * Ask for the visit day's flow and lay the answer on the spot: the same spot back when nothing is learned (offline,
  * the day not over) or nothing may be asked (a reading of the day, no station). `now` stamps the record.
  */
-export async function fillDayFlow(spot: Spot, ports: DayFlowPorts, now: number = clockNow()):
-  Promise<{ spot: Spot; answer: DayFlowAnswer | null }> {
+export async function fillDayFlow(spot: VisitSpot, ports: DayFlowPorts, now: number = clockNow()):
+  Promise<{ spot: VisitSpot; answer: DayFlowAnswer | null }> {
   const station = dayFlowStation(spot);
   if (!station || !dayFlowAskable(spot)) return { spot, answer: null };
   const date = visitDay(spot);
@@ -199,7 +199,7 @@ export async function fillDayFlow(spot: Spot, ports: DayFlowPorts, now: number =
  */
 
 /** The trip's local day is before the day the spot was saved. */
-export const isBackdated = (spot: Pick<Spot, "visitedAt" | "createdAt">): boolean =>
+export const isBackdated = (spot: Pick<VisitSpot, "visitedAt" | "createdAt">): boolean =>
   visitDay(spot) < localDate(spot.createdAt);
 
 /** A day's answers as the index `answerFrom` reads: each member with a ranked flow that day, nothing for the rest. */
@@ -253,7 +253,7 @@ export function panelOfAnswer(p: PanelAnswer): Panel {
  * section: nothing to freeze. A member that could not be read: `pending`, with the members to read again.
  */
 export async function capturePanelOnDay(panel: Panel | undefined, date: string, ports: DayFlowPorts):
-  Promise<Pick<Spot, "panel" | "panelDay">> {
+  Promise<Pick<VisitSpot, "panel" | "panelDay">> {
   if (!panel) return { panel: null };
   const got = await panelOnDay(panel, date, ports);
   return got.state === "day" ? { panel: got.answer, panelDay: { state: "day", date } }
@@ -264,7 +264,7 @@ export async function capturePanelOnDay(panel: Panel | undefined, date: string, 
  * A spot whose panel is not of its trip day, and could be: a backdated spot with its panel still to read (`pending`),
  * or one saved before Q161 holding a panel read when it was saved. Never a spot whose reading is the trip day's own.
  */
-export function needsDayPanel(spot: Spot): boolean {
+export function needsDayPanel(spot: VisitSpot): boolean {
   if (readingIsTheDays(spot)) return false;
   // (T314) a spot saved OFFLINE on its own day holds its members pending too (`pendingPanel`): filled live that day
   // (`fillLive`), from the day's record after it
@@ -273,7 +273,7 @@ export function needsDayPanel(spot: Spot): boolean {
 }
 
 /** Read the trip day's panel onto a spot that needs it (`needsDayPanel`); the same spot back when nothing is learned. */
-export async function fillDayPanel(spot: Spot, ports: DayFlowPorts, now: number = clockNow()): Promise<Spot> {
+export async function fillDayPanel(spot: VisitSpot, ports: DayFlowPorts, now: number = clockNow()): Promise<VisitSpot> {
   if (!needsDayPanel(spot)) return spot;
   const date = visitDay(spot);
   const members = spot.panelDay?.state === "pending" ? spot.panelDay.members : panelOfAnswer(spot.panel!);
@@ -290,7 +290,7 @@ export async function fillDayPanel(spot: Spot, ports: DayFlowPorts, now: number 
  *   pending  a backdated spot whose trip-day panel is still to read: its save-day panel and reading are not shown;
  *   flow     a backdated spot with no panel: the gauge's own flow that day is under "Flow that day".
  */
-export function savedGauges(spot: Spot): "live" | "day" | "pending" | "flow" {
+export function savedGauges(spot: VisitSpot): "live" | "day" | "pending" | "flow" {
   if (readingIsTheDays(spot)) return "live";
   if (spot.panelDay?.state === "day" && spot.panel) return "day";
   if (spot.panelDay?.state === "pending") return "pending";      // (T314) a same-day spot saved offline too
@@ -318,11 +318,11 @@ export function livePanel(members: Panel, idx: Parameters<typeof answerFrom>[1])
 }
 
 /** The section's panel, its index unreadable (offline): its members kept to read again, never an empty answer. */
-export const pendingPanel = (members: Panel | undefined, date: string): Pick<Spot, "panel" | "panelDay"> =>
+export const pendingPanel = (members: Panel | undefined, date: string): Pick<VisitSpot, "panel" | "panelDay"> =>
   members && members.members.length ? { panel: null, panelDay: { state: "pending", date, members } } : { panel: null };
 
 /** Saved on its own day, which is still today, with gauges still to read: a live read now is that day's. */
-export function liveFillable(spot: Spot, now: number = clockNow()): boolean {
+export function liveFillable(spot: VisitSpot, now: number = clockNow()): boolean {
   if (isBackdated(spot) || visitDay(spot) !== localDate(now) || readingIsTheDays(spot)) return false;
   return spot.panelDay?.state === "pending" || !!spot.reading?.station;
 }
@@ -331,8 +331,8 @@ export function liveFillable(spot: Spot, now: number = clockNow()): boolean {
  * Read a same-day spot's gauges LIVE: the pending panel over the live index, and the lead station's reading when it
  * was taken on the visit day (marked filled in). The same spot back when nothing could be read.
  */
-export async function fillLive(spot: Spot, source: WaterSource, feed: LiveIndex | undefined,
-                               now: number = clockNow()): Promise<Spot> {
+export async function fillLive(spot: VisitSpot, source: WaterSource, feed: LiveIndex | undefined,
+                               now: number = clockNow()): Promise<VisitSpot> {
   if (!liveFillable(spot, now)) return spot;
   let next = spot;
   if (spot.panelDay?.state === "pending" && feed) {

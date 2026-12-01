@@ -81,7 +81,8 @@ export const UPDATE_WORDS = {
       confirmYes: "Download",
       confirmNo: "Not now",
       downloading: (pct: number) => `Downloading new regulations… ${pct}%`,
-      ready: "New regulations downloaded — they'll apply next time you return to the map.",
+      // (T1330) applied by restarting the app: on "Apply now", or the next time the reader comes back to the app
+      ready: "New regulations downloaded — they'll apply next time you come back to the app.",
       apply: "Apply now",
       /** the bell's label aloud for this section (it is a count of one); a release refused for an old app is T390's
        *  "App update" section (`APP_UPDATE_WORDS.needed`) */
@@ -96,7 +97,28 @@ export const UPDATE_WORDS = {
   },
   toast: (day: string) => `Updated to ${day}`,
   toastNoDate: "Data updated",
+  /** (T1330, owner 2026-11-30) once a release is downloaded: said once per release, Apply now restarts the app onto it */
+  popup: { text: "New data has been downloaded.", apply: "Apply now", later: "Later" },
+  /** (T1330) the app asked to restart and is still running (`watchRestart`): the reader's way, said on the toast */
+  restartStuck: "The app could not restart by itself. Close and reopen it to use the new data.",
+  /** (T1330 review) the same, after a development switch (the environment, the update channel) */
+  restartStuckChoice: "The app could not restart by itself. Close and reopen it to use your new choice.",
 } as const;
+
+/** (T1330) The downloaded-data popup: its sentence and its two buttons. */
+export interface DataUpdatePopupVM { readonly text: string; readonly apply: string; readonly later: string }
+
+/**
+ * (T1330, owner 2026-11-30) THE POPUP ONCE NEW DATA IS DOWNLOADED: shown while the release is `ready` (staged, waiting
+ * for the restart that applies it) and the reader has not said Later to THIS release (`dismissed`: the target they put
+ * off); a newer staged release asks again. Null otherwise.
+ */
+export function dataUpdatePopupVM(r: { readonly phase: UpdateReleaseInput["phase"]; readonly target: string | null } | null,
+                                  dismissed: string | null): DataUpdatePopupVM | null {
+  if (!r || r.phase !== "ready" || r.target === null || r.target === dismissed) return null;
+  const P = UPDATE_WORDS.popup;
+  return { text: P.text, apply: P.apply, later: P.later };
+}
 
 export interface UpdateSourceInput {
   readonly k: UpdateSourceKey;

@@ -89,8 +89,11 @@ cp_ "$R/$SYN" "release/$SYN" --header-upload "$IMM" --header-upload "Content-Typ
 
 # 4. feed SEEDS (the prod feeds worker owns feeds/** + private/**: a seed never overwrites its newer output), clim, HYDAT
 say "feed seeds, clim.json, HYDAT day means, DFO seeds"
-cpr data/generated/gauges/feeds "$D/feeds/live" --transfers 32 --include "*.json" --exclude clim.json \
-  --exclude temp_history.json --ignore-existing \
+# (T1337) NO STATION FILES: a station's file is made by the gauge run into one of 16 shard objects (feeds/live/shards/), and the
+# data worker serves <station>.json from them. Seeding the per-station objects would only leave 438 dead keys behind.
+# (filter rules, in this order: rclone's mixed --include/--exclude order is indeterminate and let clim.json through)
+cpr data/generated/gauges/feeds "$D/feeds/live" --transfers 32 \
+  --filter "- [0-9][0-9][A-Z][A-Z][0-9][0-9][0-9].json" --filter "- clim.json" --filter "- temp_history.json" --filter "+ *.json" --filter "- *" --ignore-existing \
   --header-upload "Cache-Control: public, max-age=300" --header-upload "Content-Type: application/json"
 # (T554 item 4) never an older HYDAT's envelope back over a newer one (the HYDAT workflow may have written it while the
 # Mac had not run scripts/update-hydat.sh): pipeline.gauges.feed.clim_guard says put (0) or skip (3, said)

@@ -9,13 +9,13 @@ Processing pipeline (mirrors the interactive steps from March 2026):
   6. Outward buffer by BUFFER_M (baked into the stored polygon)
   7. Simplify to SIMPLIFY_M tolerance (always ≤ BUFFER_M, never retreats past original edge)
   8. Write each step as a named layer in DFO_TIDAL_BOUNDARY.gpkg
-  9. Copy final tidal_boundary layer into bc_fisheries_data.gpkg
+  9. Write the final tidal_boundary layer to its source file (SOURCE.tidal_boundary, dfo/tidal_boundary.gpkg)
   10. Upload DFO_TIDAL_BOUNDARY.gpkg to R2 via rclone
 
 Usage:
     python -m data.build_tidal_boundary
     python -m data.build_tidal_boundary --skip-upload   # skip R2 upload
-    python -m data.build_tidal_boundary --skip-copy     # skip bc_fisheries copy
+    python -m data.build_tidal_boundary --skip-copy     # skip the source-file write
 """
 
 import argparse
@@ -110,7 +110,7 @@ def save_layer(geom, layer_name, gpkg_path, crs="EPSG:3005"):
 
 
 def run(skip_upload: bool = False, skip_copy: bool = False):
-    main_gpkg = SOURCE.fwa_gpkg
+    dest, dest_layer = SOURCE.layer("tidal_boundary")      # the file readers open (`SOURCE.require`)
 
     if not DFO_GPKG.exists():
         raise FileNotFoundError(f"Source GPKG not found: {DFO_GPKG}")
@@ -187,14 +187,21 @@ def run(skip_upload: bool = False, skip_copy: bool = False):
     save_layer(step5_geom, "tidal_boundary", DFO_GPKG)
     logger.info(f"  ✅ DFO_TIDAL_BOUNDARY.gpkg updated")
 
-    # ── Step 8: copy into bc_fisheries_data.gpkg ─────────────────────────────
+    # ── Step 8: write the source file of the tidal_boundary layer ────────────
     if not skip_copy:
-        logger.info(f"Step 8: copying 'tidal_boundary' into {main_gpkg}…")
+        logger.info(f"Step 8: writing '{dest_layer}' to {dest}…")
         gdf_final = gpd.read_file(DFO_GPKG, layer="tidal_boundary", engine="pyogrio")
-        gdf_final.to_file(
-            main_gpkg, layer="tidal_boundary", driver="GPKG", engine="pyogrio"
-        )
-        logger.info(f"  ✅ Copied to {main_gpkg}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        gdf_final.to_file(dest, layer=dest_layer, driver="GPKG", engine="pyogrio")
+        # (T1333) the file's sidecar: the day it was built here, its row and its licence, as every fetched file has
+        import datetime
+
+        from data.fetch_data import datasets
+        from pipeline.common import source_dates
+        source_dates.record(dest, dest_layer, datetime.date.today().isoformat(),
+                            "built in the repo from DFO's pages by data/build_tidal_boundary.py, the build day",
+                            rows=len(gdf_final), licence=datasets()["tidal_boundary"]["licence"])
+        logger.info(f"  ✅ Wrote {dest} and its sidecar")
 
     # ── Step 9: upload to R2 ─────────────────────────────────────────────────
     if not skip_upload:
@@ -226,7 +233,7 @@ def main():
     )
     parser.add_argument("--skip-upload", action="store_true", help="Skip R2 upload")
     parser.add_argument(
-        "--skip-copy", action="store_true", help="Skip copy to bc_fisheries_data.gpkg"
+        "--skip-copy", action="store_true", help="Skip writing the tidal_boundary source file"
     )
     args = parser.parse_args()
     run(skip_upload=args.skip_upload, skip_copy=args.skip_copy)

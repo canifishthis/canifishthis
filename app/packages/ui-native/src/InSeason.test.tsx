@@ -126,7 +126,7 @@ describe("T263: the bell's Data update row", () => {
   it("words and counting, per state", () => {
     expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations waiting for Wi-Fi (120 MB). They download by themselves on Wi-Fi, even with the app closed.");
     expect(vm("downloading", { bytes: 30, of: 100 }).text).toBe("Downloading new regulations… 30%");
-    expect(vm("ready").text).toBe("New regulations downloaded — they'll apply next time you return to the map.");
+    expect(vm("ready").text).toBe("New regulations downloaded — they'll apply next time you come back to the app.");
     expect([vm("waiting-wifi").counts, vm("downloading").counts, vm("ready").counts]).toEqual([true, false, true]);
     expect(releaseNoticeVM({ phase: "current", progress: null })).toBeNull();
     // (T390) a release refused for an old app is the App update section's strong prompt, not this row

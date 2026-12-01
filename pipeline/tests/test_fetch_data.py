@@ -9,6 +9,7 @@ area OSM no longer has, a failed live roster. Nothing is written from one.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -33,6 +34,15 @@ class _Resp:
         return False
 
 
+#: a licence record for the entries made here (`licence.source_licence`)
+_LIC = {"name": "test", "publisher": "test", "source": "https://x", "applies_to": "test"}
+
+
+def _cfg(t: str, dest, layer: str, **kw) -> dict:
+    """A DATASETS entry (T1333: every one names its own file, its layer and its licence)."""
+    return {"type": t, "dest": dest, "layer": layer, "licence": _LIC, **kw}
+
+
 def _head(monkeypatch, headers):
     seen = []
 
@@ -47,8 +57,8 @@ def test_an_fwa_layer_is_dated_by_its_publication_not_the_reupload(tmp_path, mon
     # the object store's Last-Modified is the 2026 re-upload; the s3b header is the 2024 FWA publication
     seen = _head(monkeypatch, {"Last-Modified": "Wed, 18 Mar 2026 20:52:58 GMT",
                                "x-amz-meta-s3b-last-modified": "20240326T172119Z"})
-    g = tmp_path / "bc_fisheries_data.gpkg"
-    F.record_layer_day({"type": "FWA_STREAMS", "ftp": "https://x/FWA_STREAM_NETWORKS_SP.zip"}, "streams", g)
+    g = tmp_path / "fwa.gpkg"
+    F.record_layer_day(_cfg("FWA_STREAMS", g, "streams", ftp="https://x/FWA_STREAM_NETWORKS_SP.zip"))
     assert seen == [("HEAD", "https://x/FWA_STREAM_NETWORKS_SP.zip")]
     assert source_dates.day(g, "streams") == "2024-03-26"
 
@@ -56,27 +66,28 @@ def test_an_fwa_layer_is_dated_by_its_publication_not_the_reupload(tmp_path, mon
 def test_a_source_that_states_no_day_fails_the_layer(monkeypatch, tmp_path):
     _head(monkeypatch, {"Last-Modified": "Wed, 18 Mar 2026 20:52:58 GMT"})
     with pytest.raises(RuntimeError, match="x-amz-meta-s3b-last-modified"):
-        F.record_layer_day({"type": "FWA_GDB", "ftp": "https://x/FWA_BC.zip"}, "lakes", tmp_path / "a.gpkg")
+        F.record_layer_day(_cfg("FWA_GDB", tmp_path / "a.gpkg", "lakes", ftp="https://x/FWA_BC.zip"))
     assert source_dates.read(tmp_path / "a.gpkg") is None
 
 
 def test_an_overpass_layer_is_dated_by_its_osm_base(tmp_path):
     day = F._osm_base_day({"osm3s": {"timestamp_osm_base": "2026-07-15T23:00:00Z"}, "elements": []})
-    F.record_layer_day({"type": "OVERPASS_LAND_ACCESS"}, "land_access", tmp_path / "a.gpkg", day)
-    assert source_dates.day(tmp_path / "a.gpkg", "land_access") == "2026-07-15"
+    F.record_layer_day(_cfg("OVERPASS_LAND_ACCESS", tmp_path / "a.gpkg", "restricted_access_areas"), day)
+    assert source_dates.day(tmp_path / "a.gpkg", "restricted_access_areas") == "2026-07-15"
     with pytest.raises(RuntimeError, match="timestamp_osm_base"):
         F._osm_base_day({"elements": []})
     with pytest.raises(ValueError):  # an Overpass layer with no day is a failure, never undated
-        F.record_layer_day({"type": "OVERPASS_WATERFALLS"}, "waterfalls", tmp_path / "a.gpkg", None)
+        F.record_layer_day(_cfg("OVERPASS_WATERFALLS", tmp_path / "a.gpkg", "waterfalls"), None)
 
 
-def test_a_wfs_file_layer_dates_its_own_gpkg(tmp_path):
-    g = tmp_path / "bc_fisheries_data.gpkg"
-    (tmp_path / "fish_obstacles").mkdir()
-    F.record_layer_day({"type": "WFS_FILE", "source": "WHSE_FISH.FISS_OBSTACLES_PNT_SP",
-                        "dest": "fish_obstacles/fish_obstacles.gpkg", "layer": "fiss"}, "fish_obstacles_fiss", g)
-    assert source_dates.read(g) is None
-    assert source_dates.day(tmp_path / "fish_obstacles" / "fish_obstacles.gpkg", "fiss") is not None
+def test_a_layer_dates_its_own_file_with_the_files_licence(tmp_path):
+    """T1333: the day and the licence go beside the entry's own file (`dest`), never a shared gpkg's."""
+    g = tmp_path / "bc" / "fiss_obstacles.gpkg"
+    g.parent.mkdir()
+    F.record_layer_day(_cfg("WFS", g, "fiss_obstacles", source="WHSE_FISH.FISS_OBSTACLES_PNT_SP"))
+    assert source_dates.day(g, "fiss_obstacles") is not None
+    assert source_dates.read_licence(g) == _LIC
+    assert sorted(p.name for p in g.parent.iterdir()) == ["fiss_obstacles.source.json"]
 
 
 # ---- item 3: partial and empty answers fail ------------------------------------------------------------------------
@@ -151,5 +162,139 @@ def test_a_failed_live_roster_writes_no_station_file(tmp_path, monkeypatch):
 
 def test_a_layers_row_count_is_recorded_with_its_day(tmp_path, monkeypatch):
     monkeypatch.setattr(F, "_layer_rows", lambda gpkg, layer: 136)
-    F.record_layer_day({"type": "OVERPASS_LAND_ACCESS"}, "land_access", tmp_path / "a.gpkg", "2026-11-10")
-    assert source_dates.read(tmp_path / "a.gpkg")["land_access"]["rows"] == 136
+    F.record_layer_day(_cfg("OVERPASS_LAND_ACCESS", tmp_path / "a.gpkg", "restricted_access_areas"), "2026-11-10")
+    assert source_dates.read(tmp_path / "a.gpkg")["restricted_access_areas"]["rows"] == 136
+
+
+def test_an_unknown_layers_name_fails_the_run(monkeypatch):
+    """T1333: `--layers wmu` (a name retired by the split) used to fetch nothing and say "complete"."""
+    monkeypatch.setattr(F.sys, "argv", ["fetch_data.py", "--layers", "wmu"])
+    with pytest.raises(SystemExit, match="no such source wmu"):
+        F.main()
+
+
+# ---- T1333: the dispatch and the filters write each entry into its own file ---------------------------------------
+
+@pytest.fixture
+def tree(tmp_path, monkeypatch):
+    from pipeline.common.curated import SOURCE
+    t = SOURCE.under(tmp_path)
+    monkeypatch.setattr(F, "SOURCE", t)
+    return t
+
+
+_WRITERS = ("fetch_wfs_paginated", "fetch_parcel_fabric", "extract_gdb_layer", "combine_streams", "fetch_r2_gpkg_layer",
+            "fetch_overpass_aboriginal_lands", "fetch_overpass_land_access", "fetch_overpass_waterfalls",
+            "fetch_r2_file", "fetch_csv_download", "fetch_bathymetry_pdfs", "fetch_osm_places",
+            "fetch_hydrometric_stations", "fetch_hydat", "fetch_bathymetry_sheets",
+            # (T1332) the water facts' plain-file fetches
+            "fetch_parks_api", "fetch_access_points", "fetch_fishways", "fetch_zenodo_file", "fetch_zip_member")
+
+
+def _record_writes(monkeypatch) -> list:
+    calls = []
+    for fn in _WRITERS:
+        # keyword arguments are recorded as values too (T1332: a WFS fetch names the fields it asks for)
+        monkeypatch.setattr(F, fn, lambda *a, _fn=fn, **kw: calls.append((_fn, a + tuple(kw.values()))))
+    return calls
+
+
+def test_every_gpkg_entry_writes_its_own_layer_from_its_own_source_into_its_own_file(tree, monkeypatch, tmp_path):
+    calls = _record_writes(monkeypatch)
+    for key, cfg in F.datasets().items():
+        if cfg["type"] not in F.GPKG_TYPES:
+            continue
+        calls.clear()
+        F._fetch(cfg, key, tmp_path)
+        (fn, args), = calls
+        assert args[0] == key, (key, fn, args)                 # the layer it writes: the entry's name
+        assert Path(cfg["dest"]) in args, (key, fn, args)       # into its own file, never another
+        if "source" in cfg:                                     # read from its own upstream layer or service
+            assert cfg["source"] in args[1:], (key, fn, args)
+
+
+def test_every_plain_entry_writes_its_own_dest(tree, monkeypatch, tmp_path):
+    calls = _record_writes(monkeypatch)
+    from data.fetch_data import GPKG_TYPES
+    footprints = tree.bathymetry_sheet_footprints
+    footprints.parent.mkdir(parents=True)
+    import sqlite3
+    with sqlite3.connect(footprints) as db:
+        db.execute("CREATE TABLE gpkg_contents (table_name TEXT)")
+        db.execute("INSERT INTO gpkg_contents VALUES ('bathymetry_sheet_footprints')")
+    for key, cfg in F.datasets().items():
+        if cfg["type"] in GPKG_TYPES:
+            continue
+        calls.clear()
+        F._fetch(cfg, key, tmp_path)
+        (fn, args), = calls
+        assert Path(cfg["dest"]) in args, (key, fn, args)
+        if cfg["type"] == "PDF_BULK":
+            assert (footprints, "bathymetry_sheet_footprints") in args
+
+
+def test_the_pdf_fetch_needs_the_sheet_footprints_and_says_where(tree, monkeypatch, tmp_path):
+    _record_writes(monkeypatch)
+    with pytest.raises(FileNotFoundError, match="bc/bathymetry_sheet_footprints.gpkg is missing"):
+        F._fetch(F.datasets()["bathymetry_pdfs"], "bathymetry_pdfs", tmp_path)
+
+
+def test_the_parcels_layer_is_named_for_its_entry(tree, monkeypatch, tmp_path):
+    import geopandas as gpd
+    from shapely.geometry import box
+    monkeypatch.setattr(F, "ensure_ftp_extracted", lambda url, d: tmp_path / "x.gdb")
+    monkeypatch.setattr(F.gpd, "read_file", lambda *a, **k: gpd.GeoDataFrame(
+        {"OWNER_TYPE": ["Private", "Private", "Federal"], "geometry": [box(0, 0, 1, 1), box(1, 0, 2, 1), box(5, 5, 6, 6)]},
+        crs="EPSG:3005"))
+    dest = tmp_path / "p.gpkg"
+    F.fetch_parcel_fabric("parcels_by_owner_type", "https://x", "PMBC", dest, tmp_path)
+    import fiona
+    assert fiona.listlayers(dest) == ["parcels_by_owner_type"]
+
+
+def _run_main(monkeypatch, *argv) -> list:
+    ran = []
+    monkeypatch.setattr(F, "_fetch", lambda cfg, name, temp: ran.append(name))
+    monkeypatch.setattr(F, "record_layer_day", lambda cfg, osm_day=None: None)
+    monkeypatch.setattr(F.sys, "argv", ["fetch_data.py", *argv])
+    F.main()
+    return ran
+
+
+def test_skip_ftp_leaves_out_every_atlas_download(tree, monkeypatch):
+    ran = set(_run_main(monkeypatch, "--skip-ftp"))
+    atlas = {k for k, v in F.datasets().items() if "ftp" in v or v["type"] == "FWA_STREAMS"}
+    assert atlas and not ran & atlas
+    assert ran == set(F.datasets()) - atlas
+
+
+def test_missing_only_skips_a_layer_its_own_file_holds_and_never_a_self_gated_source(tree, monkeypatch):
+    import geopandas as gpd
+    from shapely.geometry import box
+    wmu = tree.wildlife_management_units
+    wmu.parent.mkdir(parents=True)
+    gpd.GeoDataFrame({"geometry": [box(0, 0, 1, 1)]}, crs="EPSG:3005").to_file(
+        wmu, layer="wildlife_management_units", driver="GPKG")
+    (tree / "hydat.sqlite3").write_bytes(b"x")
+    ran = _run_main(monkeypatch, "--missing-only", "--layers", "wildlife_management_units", "provincial_parks",
+                    "hydat")
+    assert ran == ["provincial_parks", "hydat"]
+
+
+def test_a_plain_file_records_its_licence_beside_itself_keeping_what_its_sidecar_held(tmp_path):
+    dest = tmp_path / "bc_places.json"
+    source_dates.record(dest, "kept", "2026-01-01", "an earlier record", rows=1)
+    F.record_layer_day({"type": "OSM_PLACES", "dest": dest, "licence": _LIC})
+    assert source_dates.read_licence(dest) == _LIC
+    assert source_dates.day(dest, "kept") == "2026-01-01"                 # the layers it held stay
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["bc_places.source.json"]
+
+
+def test_our_r2_copy_is_dated_by_its_upload_and_says_so(tmp_path, monkeypatch):
+    seen = _head(monkeypatch, {"Last-Modified": "Sun, 12 Jul 2026 20:52:58 GMT"})
+    g = tmp_path / "tidal_boundary.gpkg"
+    F.record_layer_day(_cfg("R2_GPKG", g, "tidal_boundary", url="https://r2/T.gpkg"))
+    assert seen == [("HEAD", "https://r2/T.gpkg")]
+    rec = source_dates.read(g)["tidal_boundary"]
+    assert rec["date"] == "2026-07-12" and "the day it was uploaded" in rec["basis"]
+    assert source_dates.read_licence(g) == _LIC

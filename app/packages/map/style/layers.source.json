@@ -1520,8 +1520,9 @@
             }
           },
           "missing": {
-            "token": "color.lake.fill"
+            "token": "color.survey.none"
           },
+          "$comment_missing": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no chart is the neutral grey (`color.survey.none`, the ungauged grey), no longer the water blue: the charted colour and the no-chart colour told apart on the dark map (they were 2.3 apart as swatches). Its key entry is \"No depth lines\" (InfoFoot `DepthKey`).",
           "data": {
             "provider": "lakes",
             "field": "survey"

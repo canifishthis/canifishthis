@@ -18,12 +18,13 @@ read (`TRACED`, T1171), and
 A RELEASE is `python -m pipeline release --staging` (`pipeline/release.py`, T408): this build with --hold-latest, then
 the checks, then LATEST, then the staging upload. Run that, not this, to ship.
 
-THE STAGE GRAPH (`STAGE_GRAPH`, T297): clim, reach and tiles read only the atlas and the curated / source
-data, so they are independent; deliver reads the reach run and the tiles (and clim.json by content):
+THE STAGE GRAPH (`STAGE_GRAPH`, T297): clim, reach, tiles and facts read only the atlas and the curated / source
+data, so they are independent; deliver reads the reach run and the tiles (and clim.json and the facts by content):
 
     [atlas --promote]  ->  clim ─────────────(content)──┐
                            reach ───────────────────────┼─> deliver -> vintage check
                            tiles ───────────────────────┤
+                           facts ───────────(content)───┤   (T1332: the water facts sidecar)
                            (after reach) inseason (content)┘
 
 (T1120) `inseason` makes the in-season matches' generated resolution only where there is none (a fresh machine; or a
@@ -141,7 +142,13 @@ STAGE_GRAPH: tuple[Stage, ...] = (
     Stage("inseason", (), (), ("pipeline/regs/inseason",),
           "the in-season matches' resolution, only when there is none (or a first build's for another atlas)",
           after=("reach",)),
-    Stage("deliver", ("reach", "tiles"), ("clim", "inseason"), ("pipeline",),
+    # (T1332) THE WATER FACTS: the fetched per-water sources (FISS observations, lake surveys, Rec Sites, OSM access,
+    # barriers, thermalscapes ...) linked to the atlas's waters ONCE, into a sidecar keyed by item_id
+    # (`pipeline.atlas.water_facts`); read only the atlas and the source files, so independent of reach and tiles.
+    # Deliver packs it (`deliver.water_facts`) and keys it BY CONTENT: a rerun that writes the same facts reships nothing
+    Stage("facts", (), (), ("pipeline/atlas/water_facts", "pipeline/common"),
+          "the per-water facts sidecar (T1332): fetched sources linked to the atlas's waters"),
+    Stage("deliver", ("reach", "tiles"), ("clim", "inseason", "facts"), ("pipeline",),
           "bundle -> verdicts -> status index -> export -> answers -> card gate -> store -> release"),
 )
 STAGES = tuple(st.name for st in STAGE_GRAPH)
@@ -164,7 +171,7 @@ CODE = {st.name: st.code for st in STAGE_GRAPH}
 #: every installed package (a shapely / pyogrio upgrade changes the geometry and left the tiles "up to date"). P18 is
 #: unchanged: it is about DATA (the registry, the corpus and place names are in no tiles key part); the tiles' code is
 #: whatever the tiles process imports, and an edit to it may change the tiles.
-TRACED = ("clim", "reach", "tiles", "deliver")
+TRACED = ("clim", "reach", "tiles", "facts", "deliver")
 #: (T522) `--force deliver`: the delivery also runs every step afresh (`deliver all --no-step-cache`)
 FRESH_STEPS = False
 #: (T266) curated paths that are REVIEW STATE or its export, read by the apply paths and never by a stage: in no key
@@ -294,8 +301,29 @@ def stamp(path: Path) -> str:
     return "sha256:" + source_hash.sha256(path, cache=hashes_path(), root=REPO_ROOT, persist=PERSIST_HASHES)
 
 
+#: (T1333) the fetched source layers the deliver step reads (`SOURCE_LAYERS` names): the named watersheds the bundle fits
+#: its catchment-area model on and the watershed groups it draws its drainage field from (`gauges.consume.bundle_tables`)
+DELIVER_LAYERS = ("named_watersheds", "watershed_groups")
+
+
+def layer_files(layers) -> dict[str, Path]:
+    """(T1333) {`source:<Source field>`: its file} of each file the source layers `layers` sit in: one entry per FILE
+    (two layers of one file are one entry), never the retired one-file gpkg. An unknown layer raises (`SOURCE.layer`)."""
+    from pipeline.common.curated import SOURCE_LAYERS
+    return dict(sorted({f"source:{SOURCE_LAYERS[n]}": Path(SOURCE.layer(n)[0]) for n in layers}.items()))
+
+
+def tiles_sources() -> dict[str, Path]:
+    """(T1333) {`source:<Source field>`: its file} of every fetched source file the tiles stage reads
+    (`pipeline.deliver.tiles.source_layers`: each tile reader's own layer names)."""
+    from pipeline.deliver.tiles import source_layers
+    return layer_files(source_layers())
+
+
 def sources() -> dict:
-    return {"gpkg": SOURCE.fwa_gpkg,
+    """What the deliver step reads from the source tree: its fetched layers' files (`DELIVER_LAYERS`) and the other
+    source files, by name."""
+    return {**layer_files(DELIVER_LAYERS),
             "stations": SOURCE / "bc_hydrometric_stations.json",
             "places": SOURCE / "bc_places.json",
             "hydat": SOURCE / "hydat.sqlite3"}
@@ -303,8 +331,8 @@ def sources() -> dict:
 
 def deliver_sources(missing_ok: bool = False) -> dict:
     """What the deliver step reads from OUTSIDE the atlas and the corpus (N7, F06): every source
-    file's sha256 (`stamp`, T1220) — the raw gpkg too (the bundle fits its catchment-area model and drainage groups
-    from it)
+    file's sha256 (`stamp`, T1220) — the FWA's file too (`source:fwa`, T1333: the bundle fits its catchment-area model
+    and drainage groups from it)
     — and the gauge envelope `clim.json` by CONTENT: the `clim` stage writes it, and a rewrite need
     not change its size or time. A missing one raises; only the PLAN passes `missing_ok` (the `clim`
     stage is about to make it, and deliver is keyed again after it runs — `READS_CONTENT`)."""
@@ -325,6 +353,36 @@ def deliver_sources(missing_ok: bool = False) -> dict:
     from pipeline.regs.inseason import matches as M
     out["inseason_ends"] = None if (missing_ok and not M.resolved_path().exists()) else inseason_ends_digest()
     return out
+
+
+def facts_digest(facts_dir: Path, missing_ok: bool = False) -> str | None:
+    """(T1332) The water facts sidecar the `facts` stage wrote into `facts_dir`, by content (deliver's key part).
+    Missing, only the PLAN gets None: the stage is about to make it, and deliver is keyed again after it runs
+    (`READS_CONTENT`)."""
+    from pipeline.atlas.water_facts import schema as WF
+    p = Path(facts_dir) / WF.SIDECAR_NAME
+    if not p.exists():
+        if missing_ok:
+            return None
+        raise SystemExit(f"build: no {p} — the deliver step packs the water facts; make them with the `facts` stage "
+                         "(python -m pipeline build)")
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+
+
+def facts_key(build_dir: Path, m: dict | None = None) -> dict:
+    """(T1332) What the facts stage reads: the atlas's waters (handles + registry: the item ids it links to), every
+    source file `water_facts.schema.SOURCES` names, by its bytes (`stamp`, T1220; the FWA layers by the gpkg's), and
+    its code. A source not fetched yet keys as None: the stage then runs and raises naming the fetch (AGENTS 37)."""
+    from pipeline.atlas.water_facts import schema as WF
+    from pipeline.common.section_handles import digest_for, registry_digest_for
+    root = Path(ROOTS.source)
+    files = {}                                       # one stamp per FILE (several sources share one gpkg)
+    for src in WF.SOURCES:
+        p = WF.source_path(src)
+        files[str(p.relative_to(root)) if p.is_relative_to(root) else str(p)] = p
+    return {"handles": digest_for(build_dir), "registry": registry_digest_for(build_dir),
+            "sources": {k: (stamp(p) if p.exists() else None) for k, p in sorted(files.items())},
+            **curated_parts("facts"), "code": stage_code("facts", m)}
 
 
 def inseason_ends_digest() -> str:
@@ -458,6 +516,7 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
                                         "the tiles call only its `read` of the run's placements",
               "bathymetry.sheet_units": "(T1268) named by `bathymetry.placings.load_units`, which only `--freeze` "
                                         "calls: the tiles read the frozen rows (`depth_placings`), whose units it fixed"},
+    "facts": {},
     "deliver": {"bathymetry.sheet_units": "(T1269) named by `bathymetry.placings.load_units`, which only `--freeze` "
                                           "calls: the lake facts step reads the frozen rows (`curated`), whose units it fixed"},
 }
@@ -505,6 +564,10 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
         m = Path(CURATED.bathymetry.matches)
         return {"corpus": corpus, "curated": curated_digest(),
                 "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None}
+    if stage == "facts":
+        # (T1332) the facts stage reads the atlas and the fetched sources only, no curated file (the guard,
+        # `test_stage_content_keys.py`, holds it to that: a curated read it adds must become a part here)
+        return {}
     raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 
@@ -562,8 +625,10 @@ def keys(build_dir: Path, missing_ok: bool = False) -> dict[str, dict]:
                       code=stage_code("reach", m)),
         "deliver": dict(atlas, **curated_parts("deliver", corpus),
                         sources=deliver_sources(missing_ok),
+                        facts=facts_digest(Homes.of(build_dir, SIDE).facts, missing_ok),
                         code=stage_code("deliver", m)),
         "tiles": tiles_key(build_dir, m),
+        "facts": facts_key(build_dir, m),
         "inseason": inseason_state(),
     }
 
@@ -577,20 +642,20 @@ def _tidal_key(build_dir: Path) -> dict:
 
 
 def tiles_key(build_dir: Path, m: dict | None = None) -> dict:
-    """P18: the tiles stage reruns only when GEOMETRY can change: the atlas's sid space (handles), the FWA source, the
-    curated areas, the tile code and (T1171) the tools that draw them (`tool_versions`). Not the registry, the corpus,
-    place names or anything a data release changes, so a data-only `pipeline build` never rebuilds (or re-ships) the
-    tiles."""
+    """P18: the tiles stage reruns only when GEOMETRY can change: the atlas's sid space (handles), the fetched source
+    files it reads (T1333: a `source:<Source field>` part per file, `tiles_sources`), the curated areas, the tile code
+    and (T1171) the tools that draw them (`tool_versions`). Not the registry, the corpus, place names or anything a
+    data release changes, so a data-only `pipeline build` never rebuilds (or re-ships) the tiles."""
     from pipeline.common.section_handles import digest_for
-    # (T173) the fish obstacles' own fetched file; missing, the key says so and the stage runs (and names the fetch)
-    ob = obstacles_source()
-    return {"handles": digest_for(build_dir), "gpkg": stamp(sources()["gpkg"]),
+    # (T173, T1333) a source file not fetched: the key says so (None) and the stage runs, and its reader raises naming
+    # the fetch (`SOURCE.require`)
+    return {"handles": digest_for(build_dir),
+            **{k: stamp(p) if p.exists() else None for k, p in tiles_sources().items()},
             # T166 -> T678: the atlas's tidal water comes off the map (its one record; the pre-T678 sidecar keys
             # `tidal` / `tidal_waters` / `inside_tidal` are retired, 2026-11-20)
             **_tidal_key(build_dir),
             **curated_parts("tiles"), "code": stage_code("tiles", m),
             "tools": tool_versions(),
-            "obstacles": stamp(ob) if ob.exists() else None,
             # (T1268) the vector zips the depth lines are drawn from, by their committed hash list's bytes
             "depth_vectors": stamp(depth_vectors_source())}
 
@@ -638,29 +703,24 @@ def depth_vectors_source() -> Path:
     return Path(SOURCE.bathymetry_vectors_sha256)
 
 
-def obstacles_source() -> Path:
-    """(T173) The fish obstacles the tiles stage reads (`pipeline.deliver.tiles.obstacles.GPKG`)."""
-    from pipeline.deliver.tiles.obstacles import GPKG
-    return Path(SOURCE / GPKG)
-
-
 @dataclass(frozen=True)
 class Homes:
     """Where the stages write: the live homes, or everything under a side directory (`--side`)."""
     clim: Path
     reaches: Path              # the reach run's directory
     tiles: Path
+    facts: Path                # (T1332) the water facts sidecar's directory
     deliver: Path | None       # `deliver all --out-dir`; None = the canonical homes
     release: Path              # the release root (r-* folders, LATEST, tiles/)
 
     @classmethod
     def of(cls, build_dir: Path, side: Path | None = None) -> "Homes":
         if side is None:
-            return cls(Path(CLIM_PATH), GENERATED.reaches / build_dir.name, Path(GENERATED.tiles), None,
-                       Path(ROOTS.release))
+            return cls(Path(CLIM_PATH), GENERATED.reaches / build_dir.name, Path(GENERATED.tiles),
+                       Path(GENERATED.water_facts) / build_dir.name, None, Path(ROOTS.release))
         side = Path(side)
-        return cls(side / "clim.json", side / "reaches" / build_dir.name, side / "tiles", side / "deliver",
-                   side / "deliver" / "release")
+        return cls(side / "clim.json", side / "reaches" / build_dir.name, side / "tiles",
+                   side / "water_facts" / build_dir.name, side / "deliver", side / "deliver" / "release")
 
     def bundle_dir(self) -> Path:
         return self.deliver if self.deliver is not None else Path(GENERATED.bundle)
@@ -674,6 +734,7 @@ def outputs(build_dir: Path) -> dict[str, list[Path]]:
             "deliver": [h.bundle_dir() / "bundle.sqlite", h.bundle_dir() / "verdicts.sqlite",
                         h.bundle_dir() / "status_index.bin", h.release / "LATEST"],
             "tiles": [h.tiles / "atlas.pmtiles", h.tiles / "atlas.meta.json"],
+            "facts": [h.facts / "water_facts.sqlite", h.facts / "report.json"],
             "inseason": [_resolved_path()]}
 
 
@@ -690,12 +751,13 @@ def commands(build_dir: Path) -> dict[str, list[str]]:
         "clim": py + ["pipeline.gauges.feed.climatology", "--hydat", str(SOURCE / "hydat.sqlite3"),
                       "--out", str(h.clim)],
         "reach": py + ["pipeline.atlas.reach.cli", "--build", str(build_dir), "--out", str(h.reaches)],
-        "deliver": py + ["pipeline.deliver", "all", "--build", str(build_dir)]
+        "deliver": py + ["pipeline.deliver", "all", "--build", str(build_dir), "--facts", str(h.facts)]
         + (["--reaches", str(h.reaches), "--tiles", str(h.tiles), "--out-dir", str(h.deliver)] if side else [])
         + (["--hold-latest"] if HOLD_LATEST else []) + (["--no-step-cache"] if FRESH_STEPS else []),
         "tiles": py + ["pipeline.deliver.tiles", "--build", str(build_dir), "--out", str(h.tiles),
                        "--reaches", str(h.reaches)]
         + (["--release-root", str(h.release)] if side else []),
+        "facts": py + ["pipeline.atlas.water_facts", "--build", str(build_dir), "--out", str(h.facts)],
         "inseason": inseason_cmd(build_dir, h),
     }
 

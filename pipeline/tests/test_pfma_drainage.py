@@ -4,7 +4,6 @@ Most need the fetched `pfma_areas` layer and the FWA `streams` layer: they carry
 (the no-data tier deselects them) and FAIL where those are absent.
 """
 
-import sqlite3
 from pathlib import Path
 
 import pytest
@@ -17,10 +16,9 @@ from pipeline.tests.conftest import need, GPKG_HINT, ATLAS_HINT
 
 def _has(layer: str) -> bool:
     try:
-        con = sqlite3.connect(str(SOURCE.fwa_gpkg))
-        return bool(con.execute(
-            "SELECT 1 FROM gpkg_contents WHERE table_name = ?", (layer,)).fetchone())
-    except Exception:
+        SOURCE.require(layer)
+        return True
+    except (FileNotFoundError, LookupError):
         return False
 
 
@@ -31,11 +29,11 @@ needs_layers = pytest.mark.needs_source
 def _the_layers(request):
     """A test marked `needs_source` FAILS without the layers, naming the command that fetches them."""
     if request.node.get_closest_marker("needs_source"):
-        need(request, "source", SOURCE.fwa_gpkg, GPKG_HINT)
+        need(request, "source", SOURCE.fwa, GPKG_HINT)
         if not (_has(pd_.LAYER) and _has("streams")):
-            pytest.fail(f"missing source: the {pd_.LAYER} and streams layers in "
-                        f"{SOURCE.fwa_gpkg} — make it with: "
-                        f"python -m data.fetch_data --layers pfma_areas", pytrace=False)
+            pytest.fail(f"missing source: the {pd_.LAYER} and streams layers "
+                        f"({SOURCE.layer(pd_.LAYER)[0]}, {SOURCE.fwa}) — restore them with: "
+                        f"python -m pipeline.tools.source_pins fetch", pytrace=False)
 
 
 def test_basin_is_a_prefix_of_the_watershed_code():
