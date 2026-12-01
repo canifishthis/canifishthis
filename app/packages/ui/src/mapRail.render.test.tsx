@@ -35,9 +35,21 @@ describe("spotsMenu", () => {
         { id: "s2", title: "Vedder River", lines: "Sun 30 Aug\nNo gauge",
           photo: null, showLabel: "Show Vedder River on the map" },
       ],
+      count: 2,
       stale: "2 spots are missing the weather or the flow from the day they were pinned, or the week before it.",
       add: { label: "Add", a11yLabel: "Add a spot" },
+      folders: null,
     });
+  });
+
+  it("(T1317 E) a spot with no visit: its water and \"No visit yet\", no day, no flow, no picture; not stale", () => {
+    const bare = (over: Partial<VisitSpot>): Spot => ({ ...spot(over), visits: [] });
+    const vm = spotsMenu([bare({ waterName: "Vedder River" }), bare({ id: "s2", title: "", waterName: "Vedder River" })],
+                         { canAdd: true, canRefresh: true });
+    expect([vm.rows.map((r) => [r.title, r.lines, r.photo]), vm.stale]).toEqual([[
+      ["Tamihi run", "Vedder River\nNo visit yet", null],
+      ["Vedder River", "No visit yet", null],                 // the name is the water already: said once
+    ], null]);
   });
 
   it("none yet: what a spot is; unreadable: said, never an empty list; no saving: no Add", () => {
@@ -47,8 +59,8 @@ describe("spotsMenu", () => {
       { title: "No spots yet",
         body: "Save the places you fish: the water, the day, how the river and the weather were, and your notes and photos."
           + "\nAdd one below, or press and hold the map.\nSaved on this phone and in its backup. Not on the website yet." },
-      { title: "Spots", error: "The saved spots could not be read.", empty: null, rows: [], stale: null,
-        add: { label: "Add", a11yLabel: "Add a spot" } },
+      { title: "Spots", error: "The saved spots could not be read.", empty: null, rows: [], count: 0, stale: null,
+        add: { label: "Add", a11yLabel: "Add a spot" }, folders: null },
       null,
     ]);
   });

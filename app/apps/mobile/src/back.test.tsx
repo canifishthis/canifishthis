@@ -559,7 +559,8 @@ describe("Android's back, surface by surface (BACK.md)", () => {
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, spot: "s1" }}
                systemBack={nativeBack} spots={[SPOT]} onSaveSpot={async () => {}} onDeleteSpot={onDelete} />
       </GestureHandlerRootView>);
-    await click("Delete spot");
+    await click("More about this spot");
+    await click("Delete spot. With its 1 visit and photos");
     expect([...backs(1), `deleted ${onDelete.mock.calls.length}`])
       .toEqual(["spot · asking: Confirm delete · tab Rules", "handled -> spot · tab Rules", "deleted 0"]);
   });

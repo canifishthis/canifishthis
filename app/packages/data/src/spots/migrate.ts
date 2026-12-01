@@ -187,12 +187,14 @@ const OLD_ONLY = ["visitedAt", "notes", "photos", "reading", "weather", "trace",
 
 /**
  * A spot in the new shape, EXACTLY: an id, `about` (text) and `folder` (an id or null), none of the old shape's
- * first-visit fields, and at least one visit, each with an id, a day, notes and photos.
+ * first-visit fields, and a list of visits, each with an id, a day, notes and photos. (T1317 E) The list may be EMPTY: a
+ * spot saved with "Skip: spot only", or whose last visit was removed. An older app's spot is never read as one: it always
+ * holds its first visit's fields (`OLD_ONLY`), so it is converted, never kept as it is.
  */
 export function isNewSpot(raw: unknown): raw is Spot {
   return isObj(raw) && typeof raw.id === "string" && typeof raw.about === "string"
     && (raw.folder === null || typeof raw.folder === "string") && !OLD_ONLY.some((k) => k in raw)
-    && Array.isArray(raw.visits) && raw.visits.length > 0
+    && Array.isArray(raw.visits)
     && raw.visits.every((v) => isObj(v) && typeof v.id === "string" && typeof v.visitedAt === "number"
                               && typeof v.notes === "string" && Array.isArray(v.photos));
 }

@@ -11,12 +11,14 @@ import { Button } from "../Button";
 import { OpenSettings } from "../OpenSettings";
 import { Block } from "./parts";
 
-export function ParkingBlock({ palette, parking, editable, notice, onHere, onPick, onRemove, onDirections }: {
+export function ParkingBlock({ palette, parking, editable, notice, onHere, onPick, onRemove, onDirections, title }: {
+  /** the heading; absent: "Parking" */
+  title?: string;
   palette: Palette; parking: { lat: number; lon: number } | null; editable: boolean; notice: string | null;
   onHere?: () => void; onPick?: () => void; onRemove?: () => void; onDirections?: () => void;
 }) {
   return (
-    <Block palette={palette} title={W.parking}>
+    <Block palette={palette} title={title ?? W.parking}>
       <View testID="spot-parking" style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6 }}>
           <Text style={{ ...TYPE.body, color: parking ? palette.ink : palette.faint }}>

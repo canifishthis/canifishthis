@@ -4,7 +4,7 @@ Status: OPEN.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1334 | Spots: organize saved spots in folders (phone app; a spot in one folder, folders on the spot list) | OPEN | — | store built with T1317 (`spot.folder`, `spots/folders.ts`, `folders.json` in the backup); left: the list, move and the spot page (UI lane) |
+| T1334 | Spots: organize saved spots in folders (phone app; a spot in one folder, folders on the spot list) | OPEN | — | UI built on feat/T1334-spot-folders (list A, folder page, long-press Move); left: review, PR, phone check (both OSes, light/dark, large text), restart + backup restore run |
 
 Source: owner request in chat, 2026-11-30: "file a new ticket in spots for being able to organize them by folders".
 Related: T1317 (spot list and spot page flow), T1115 (saved-spot page redesign), T732 (backup carries saved spots),

@@ -3,12 +3,17 @@
 // double-tap again returns to the fit, a swipe at the fit changes the photo. Each step is judged on the pixels of the
 // viewer's photo box (`photo-zoom-area`) against the one before; the viewer is screen-recorded (<= 30 s) to out/t454/.
 //
+// (T1315/T1317) Photos are a VISIT's now: the two are added on the add page's step 3 (This visit) and saved with it
+// ("Save spot and visit"); the thumbnails the viewer opens from ("Photo 1 of 2", `spot-photo-grid`) are on the visit's
+// page (the spot page's card draws small ones that open nothing), reached by the visit's card. Delete is the spot
+// page's ⋯ menu, one back further than before.
+//
 //   node app/tools/testbed/run.mjs photo-zoom
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { coldStart, toMap } from './common.mjs';
-import { capture, LAKE } from './spots.mjs';
+import { addAtMine, LAKE, openSpot, saveSpot } from './spots.mjs';
 import { touchscreen, pinch } from './gestures.mjs';
 import { changed, readPng } from '../lib/png.mjs';
 import { find, look, shown, tap } from '../lib/screen.mjs';
@@ -59,20 +64,14 @@ export const photoZoom = {
       const mm = /(\d+)x(\d+)/.exec(d.sh('wm size'));
       size = { w: +mm[1], h: +mm[2] };
       ts = touchscreen(ctx);
-      ctx.flow('tab', { TAB: 'Spots' });
-      ctx.flow('tap-text', { TEXT: 'At my location' });
-      await d.sleep(3000);
-      await capture(ctx);
+      await addAtMine(ctx, { title });
       for (let i = 0; i < 2; i++) { ctx.flow('spot-add-photo'); await d.sleep(3000); }
-      ctx.flow('spot-name-save', { TITLE: title });
-      await d.sleep(3000);
+      await saveSpot(ctx);
       return `spot "${title}"; touchscreen ${ts ? ts.dev : 'none'}`;
     }, { shot: false, stop: true });
 
-    await ctx.step('open the spot, then its first photo in the viewer (recording starts)', async () => {
-      ctx.flow('tab', { TAB: 'Spots' });
-      ctx.flow('tap-text', { TEXT: title });
-      await d.sleep(2000);
+    await ctx.step('open the spot, its visit, then its first photo in the viewer (recording starts)', async () => {
+      await openSpot(ctx, title, { visit: true });
       ctx.flow('scroll-to', { TEXT: 'Photo 1 of 2' });
       ctx.flow('tap-text', { TEXT: 'Photo 1 of 2' });
       await d.sleep(2000);
@@ -152,7 +151,7 @@ export const photoZoom = {
     };
     const thumb = async (n) => {
       const t = (await look(d)).find((x) => x.desc === `Photo ${n} of 2` && shown(x));
-      if (!t) throw new Error(`no thumbnail "Photo ${n} of 2" on the spot page`);
+      if (!t) throw new Error(`no thumbnail "Photo ${n} of 2" on the visit's page`);
       return t;
     };
 
@@ -253,8 +252,10 @@ export const photoZoom = {
       try { rec?.kill(); } catch { /* ended */ }
       d.adb(['pull', '/sdcard/t454.mp4', path.join(OUT, 't454-photo-zoom.mp4')]);
       fs.writeFileSync(path.join(OUT, 'checks.txt'), `${checks.join('\n')}\n`);
-      d.sh('input keyevent 4');
+      d.sh('input keyevent 4');                       // the viewer closes onto the visit's page
       await d.sleep(1000);
+      d.sh('input keyevent 4');                       // the visit's page → the spot's (its ⋯ holds Delete spot)
+      await ctx.until(() => ctx.hasId('spot-visits') && !ctx.hasId('visit-title'), { ms: 8000, what: 'the spot\'s page' });
       ctx.flow('spot-delete');
       await d.sleep(1500);
       await toMap(ctx);

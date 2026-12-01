@@ -67,7 +67,6 @@ const OUTSIDE: Record<string, string> = {};
 const CALLED_FROM_SHELL: Record<string, string> = {
   "BrowseHost.tsx": "mounted by Shell through screen(tab, …)",
   "WaterModeHost.tsx": "mounted by Shell through screen(\"water\", …)",
-  "SpotHost.tsx": "mounted by Shell through screen(\"spot\", …)",
   "ShellSheets.tsx": "mounted by Shell inside the sheet block, screen(\"sheet\", …)",
 };
 

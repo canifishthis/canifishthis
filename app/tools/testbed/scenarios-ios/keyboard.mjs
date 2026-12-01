@@ -18,7 +18,7 @@ import { keyboardTop, readPng } from '../lib/png.mjs';
 const APP = 'ca.canifishthis.app';
 /** the tab bar by place (iPhone 17e: five tabs, centres at 10/30/50/70/90% across, 92% down) */
 export const TABS = { map: '10%,92%', conditions: '30%,92%', runs: '50%,92%', spots: '70%,92%', more: '90%,92%' };
-/** Cultus Lake's middle: any tap near the capture's pin picks the lake (scenarios/spots.mjs LAKE) */
+/** Cultus Lake's middle: any tap near the add page's pin picks the lake (scenarios/spots.mjs LAKE) */
 const LAKE = { lon: -121.9870, lat: 49.0535 };
 
 /** The software keyboard on for this simulator only (Simulator.app's DevicePreferences, keyed by udid). */
@@ -104,24 +104,46 @@ function keyboardUp(ctx, name) {
   return keyboardTop(readPng(file)) !== null;
 }
 
-/** (iOS) Spots → At my location → the capture's steps → the draft (its "Save spot"); scenarios/spots.mjs capture, by place. */
-async function captureIos(ctx) {
+/**
+ * (iOS; T1315) THE ADD PAGE from the Spots list to its step 2: Add (`spots-add`) → At my location (`add-mine`; the
+ * location prompt allowed) → the map opened on the fix: taps round the pin until it says "Water picked: …" → Next
+ * (`add-pick-use`) → step 2 (`add-name`). scenarios/spots.mjs `addAtMine`, in iOS points. The pin is the middle of the map,
+ * which runs from under the safe area to 16 pt over the panel's heading. Returns where the pin was taken from.
+ */
+export async function addAtMineIos(ctx) {
   const d = ctx.device;
-  let picks = 0;
-  for (let i = 0; i < 12; i++) {
-    const w = d.screenText();
-    if (w.some((x) => /^(Save spot|Save)$/.test(x))) return w;
-    if (w.some((x) => /Allow .* to use your location/.test(x))) ctx.flow('ios-alert', { BUTTON: 'Allow While Using App' });
-    else if (w.some((x) => /^Pick the water$|^Now the exact spot$/.test(x))) {
-      const off = [4, 0, 1, -1, 2, -2][picks++ % 6];                 // % of the height: below the pin, on it, either side
-      ctx.flow('tap-point', { POINT: `50%,${44 + off}%` });
-      await d.sleep(1500);
-      ctx.flow('tap-text', { TEXT: 'Next' });
-    } else if (w.includes('Continue')) ctx.flow('tap-text', { TEXT: 'Continue' });
-    else if (w.includes('Next')) ctx.flow('tap-text', { TEXT: 'Next' });
-    await d.sleep(2500);
+  ctx.flow('tap-id', { ID: 'spots-add' });
+  await d.sleep(1500);
+  ctx.flow('tap-id', { ID: 'add-mine' });
+  for (let i = 0; i < 10 && !d.hasId('add-pick-use'); i++) {
+    if (d.screenText().some((x) => /Allow .* to use your location/.test(x))) ctx.flow('ios-alert', { BUTTON: 'Allow While Using App' });
+    await d.sleep(1500);
   }
-  throw new Error(`no "Save spot" after the capture's steps (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+  if (!d.hasId('add-pick-use')) throw new Error(`At my location did not open the map to pick the water (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+  const ns = d.nodes();
+  const win = ns.find((n) => n.box.x0 === 0 && n.box.y0 === 0 && n.box.x1 > 0);
+  const W = win ? win.box.x1 : 390, H = win ? win.box.y1 : 844;
+  const head = ns.find((n) => /^(Tap the stream or lake your spot is on|Tap the exact place)$/.test(n.text || n.desc));
+  // the map starts under the safe area (the app's root SafeAreaView pads every edge): its corner overlay sits 8 pt under
+  // its top (MapScreen, no inset on this map); else the iPhone 17e's safe-area top, 62 pt
+  // (map-corner is a zero-height View on this map, so the tree may leave it out: the fixed 62 pt is then what runs, said)
+  const corner = ns.find((n) => n.id === 'map-corner');
+  const top = corner ? corner.box.y0 - 8 : 62;
+  const bottom = head ? head.box.y0 - 16 : Math.round(H * 0.7);
+  const pin = [Math.round(W / 2), Math.round((top + bottom) / 2)];
+  const from = `map top ${top} pt from ${corner ? 'map-corner' : "the iPhone 17e's safe-area top (a fixed 62 pt: no map-corner in the tree)"}, `
+    + `bottom ${bottom} pt from ${head ? 'the panel heading' : 'a 70 % guess (no panel heading)'}`;
+  for (const [dx, dy] of [[0, 15], [0, 0], [0, 5], [0, -5], [0, 10], [0, -10], [12, 0], [-12, 0], [0, 25], [0, -25]]) {
+    ctx.flow('ios-tap-at', { POINT: `${pin[0] + dx},${pin[1] + dy}` });
+    await d.sleep(1500);
+    if (d.screenText().some((x) => /^Water picked: /.test(x))) {
+      ctx.flow('tap-id', { ID: 'add-pick-use' });
+      for (let i = 0; i < 8 && !d.hasId('add-name'); i++) await d.sleep(1000);
+      if (!d.hasId('add-name')) throw new Error(`no step 2 after Next (saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
+      return `pin ${pin.join(',')}: ${from}`;
+    }
+  }
+  throw new Error(`no water picked round the pin at ${pin.join(',')} (${from}; saw: ${d.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
 }
 
 export const keyboardIos = {
@@ -209,26 +231,18 @@ export const keyboardIos = {
       try { ctx.flow('tap-id', { ID: 'alert-form-cancel' }); } catch { /* the page closes it anyway */ }
       return `${v.note}; Done key ${done ? 'present' : 'ABSENT'}; ${closes}`;
     });
-    await open('saved spot: title and notes on a new spot; one tap on Save spot with the keyboard up', async () => {
+    // (T1315) the add page's fields: the name on step 2, the notes on step 3, whose Save ("Save spot and visit") rides on the
+    // keyboard's bar (`add-save-bar-save`) as the old draft's did (`spot-save-bar-notes-save`); "Skip: spot only" rides beside it
+    await open('saved spot: the name (step 2) and the notes (step 3) on the add page; one tap on Save with the keyboard up', async () => {
       d.privacy('grant');
       d.geo(LAKE.lon, LAKE.lat);
       ctx.flow('tap-point', { POINT: TABS.spots });
       await d.sleep(1500);
-      // (T1315) Add (`spots-add`) opens the add page, whose first step offers "At my location"
-      if (d.hasId('spots-add')) { ctx.flow('tap-id', { ID: 'spots-add' }); await d.sleep(1000); }
-      ctx.flow('tap-text', { TEXT: 'At my location' });
-      await d.sleep(3000);
-      await captureIos(ctx);
+      const pinSaid = await addAtMineIos(ctx);
       const name = `kb probe ${Date.now().toString(36).slice(-4)}`;
-      must(ctx, 'kb-spot-title-clear', '- tapOn: { text: "Name this spot", index: 0 }\n- eraseText: 60\n');
-      const t = await typeIn(ctx, 'spot-title', 'Name this spot', name, (n) => n.text === name);
-      // as a reader: the keyboard down, the page scrolled until the notes box shows, then a tap in it (the box is read by
-      // its label "Notes" and its height from the tree: the block's heading has the same word, one line tall)
-      // the notes box straight from the title when it shows above the keyboard (no keyboard dance); else, as a reader, the
-      // keyboard down and the page scrolled to it. (L6 2026-11-20: Maestro's hideKeyboard failed on this page, and after a
-      // drag down the page its scrollUntilVisible did not find "Add from photos" on screen: both kept as the fallback)
-      const notesBox = (ns) => ns.find((n) => (n.desc === 'Notes' || /^What happened/.test(n.text)) && n.box.y1 - n.box.y0 > 60);
-      // (L6 2026-11-20) a drag down the page with the keyboard (and its Save bar) up: the keyboard goes away, and the app's
+      // the name field is empty (the water's name is only its placeholder)
+      const t = await typeIn(ctx, 'spot-title', 'id:add-name', name, (n) => n.text === name);
+      // (L6 2026-11-20) a drag down the page with the keyboard (and its Next bar) up: the keyboard goes away, and the app's
       // main thread does not spin. With keyboardDismissMode "interactive" it stayed half way down and the app logged ~7,000
       // keyboard preference reads a second ("KeyboardBias") for 45 minutes
       d.logcatClear();
@@ -238,49 +252,43 @@ export const keyboardIos = {
       const kbAfterDrag = keyboardUp(ctx, 'spot-after-drag');
       const dragSaid = `a drag down: keyboard ${kbAfterDrag ? 'STILL UP' : 'away'}, ${spin} keyboard preference reads in 5 s`;
       if (spin > 500) throw new Error(`${dragSaid}: the main thread is looping (T723-kb-spot-after-drag.png)`);
-      let ns = d.nodes();
-      const seen = notesBox(ns);
-      if (!(seen && seen.box.y1 < 800 && (!kbAfterDrag || (t.kbTop !== null && seen.box.y0 + 30 < t.kbTop)))) {
-        must(ctx, 'kb-spot-notes-find', '- hideKeyboard\n- scrollUntilVisible:\n    element: { text: "Add from photos" }\n    timeout: 15000\n');
-        await d.sleep(800);
-        ns = d.nodes();
-      }
-      const box = notesBox(ns);
-      // else by place: the box (96 pt tall) ends ~50 pt above "Add from photos" (iPhone 17e, T723-kb shots)
-      const add = ns.find((n) => /^Add from photos$/.test(n.text || n.desc));
-      if (!box && !add) { fs.writeFileSync(path.join(ctx.dir, 'T723-kb-spot-tree.json'), JSON.stringify(ns, null, 1)); throw new Error('neither the notes box nor "Add from photos" is in the tree (T723-kb-spot-tree.json)'); }
-      const at = box ? [(box.box.x0 + box.box.x1) / 2, box.box.y0 + 20] : [(add.box.x0 + 150), add.box.y0 - 90];
-      ctx.flow('ios-tap-at', { POINT: `${Math.round(at[0])},${Math.round(at[1])}` });
-      const nn = await typeIn(ctx, 'spot-notes', null, 'kb notes', (n) => n.text === 'kb notes');
-      // (G10) ONE tap on "Save spot" with the keyboard up: it must save, not only close the keyboard
-      // (T723, owner 2026-11-16) the Save row lifted: the same Save rides on the keyboard's bar (`spot-save-bar-notes-save`, an
-      // InputAccessoryView, so its box is ABOVE the keys and the pixel read of the keyboard's top may include the bar);
-      // before the fix only the page's row exists, under the keyboard
+      if (kbAfterDrag) { try { must(ctx, 'kb-spot-hide', '- hideKeyboard\n'); } catch { /* the Next below says */ } }
+      ctx.flow('tap-id', { ID: 'add-next' });
+      await d.sleep(1500);
+      if (!d.hasId('add-notes')) must(ctx, 'kb-spot-notes-find', '- scrollUntilVisible:\n    element: { id: "add-notes" }\n    timeout: 15000\n');
+      const nn = await typeIn(ctx, 'spot-notes', 'id:add-notes', 'kb notes', (n) => n.text === 'kb notes');
+      // (G10) ONE tap on Save with the keyboard up: it must save, not only close the keyboard
+      // (T723, owner 2026-11-16) the Save rides on the keyboard's bar (`add-save-bar-save`, an InputAccessoryView, so its box
+      // is ABOVE the keys and the pixel read of the keyboard's top may include the bar); the page's own row is under it
       const ns2 = d.nodes();
       // the bar lives in the keyboard's own window, so it may be missing from the app's tree: then it is read off the
       // screenshot (`T723-kb-spot-notes.png`) and tapped where it rides, just above the keys (the kb top read off the pixels
-      // is the keys' top: the bar is white like the page, iPhone 17e shots, its Save ~35 pt above it)
-      const onBar = ns2.find((n) => n.id === 'spot-save-bar-notes-save');
-      const row = ns2.find((n) => /^(Save spot)$/.test(n.text || n.desc) && n.id !== 'spot-save-bar-notes-save');
-      let once = 'Save spot not in the tree';
+      // is the keys' top: the bar is white like the page, iPhone 17e shots, its Save ~35 pt above it). With "Skip: spot
+      // only" beside it the bar holds two buttons: Save is the right half
+      const onBar = ns2.find((n) => n.id === 'add-save-bar-save');
+      const row = ns2.find((n) => n.id === 'add-save');
+      let once = 'Save not in the tree';
       const barSaid = onBar ? `the keyboard's bar carries Save (${Math.round(onBar.box.y0)}-${Math.round(onBar.box.y1)} pt; keyboard top read ${nn.kbTop === null ? 'none' : Math.round(nn.kbTop)} pt)`
         : `the bar is not in the tree (the keyboard's window): Save tapped where it rides, ${nn.kbTop === null ? '?' : Math.round(nn.kbTop - 35)} pt`;
       const tapAt = onBar ? [(onBar.box.x0 + onBar.box.x1) / 2, (onBar.box.y0 + onBar.box.y1) / 2]
-        : nn.kbTop !== null ? [195, nn.kbTop - 35] : null;
+        : nn.kbTop !== null ? [290, nn.kbTop - 35] : null;
       if (row && nn.kbTop !== null && row.box.y0 >= nn.kbTop) ctx.finding(`(for the record) the page's own Save row (${Math.round(row.box.y0)} pt) is under the keyboard, as designed: the bar carries Save`);
       if (tapAt) {
         ctx.flow('ios-tap-at', { POINT: `${Math.round(tapAt[0])},${Math.round(tapAt[1])}` });
-        await d.sleep(2500);
+        await d.sleep(1000);
         d.screenshot(path.join(ctx.dir, 'T723-kb-spot-save-once.png'));
-        const still = d.screenText().includes('Save spot');
-        once = still ? 'EATEN (the draft is still open)' : 'saved';
-        if (still) ctx.finding('the first tap on the keyboard bar\'s Save (keyboard up) did not save');
+        // saved only when the spot's page shows: while the water is read the page is a spinner with no add-page id, and a
+        // save that fails comes back to the add page with its line
+        for (let i = 0; i < 30 && !d.hasId('spot-title') && !(d.hasId('add-page') && i > 2); i++) await d.sleep(1000);
+        const saved = d.hasId('spot-title');
+        once = saved ? 'saved' : `EATEN or failed (no spot page; ${d.hasId('add-page') ? 'the add page is still open' : 'neither page'}: ${d.screenText().slice(0, 6).join(' | ').slice(0, 200)})`;
+        if (!saved) ctx.finding('the first tap on the keyboard bar\'s Save (keyboard up) did not save');
       }
       if (once !== 'saved') {
-        if (d.screenText().includes('Save spot')) { try { must(ctx, 'kb-spot-save', '- hideKeyboard\n- scrollUntilVisible:\n    element: { text: "Save spot" }\n    timeout: 15000\n- tapOn: { text: "Save spot" }\n'); } catch { /* said below */ } await d.sleep(2500); }
-        throw new Error(`${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save spot: ${once}`);
+        if (d.hasId('add-page')) { try { must(ctx, 'kb-spot-save', '- hideKeyboard\n- tapOn: { id: "add-save" }\n'); } catch { /* said below */ } await d.sleep(2500); }
+        throw new Error(`${pinSaid}; ${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save: ${once}`);
       }
-      return `${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save spot: ${once}`;
+      return `${pinSaid}; ${t.note}; ${dragSaid}; ${nn.note}; ${barSaid}; one tap on Save: ${once}`;
     });
     await open("alert fields on a water's Conditions (Coquihalla River → Conditions → Alert me)", async () => {
       ctx.flow('search', { Q: 'Coquihalla River' });

@@ -154,6 +154,28 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     expect(f.removed).toEqual(refs);
   });
 
+  it("(T1317 E) 'Skip: spot only': the spot of step 2 with NO visit, and step 3's photos deleted ONLY once it is saved", async () => {
+    const f = photos();
+    const { out } = mount({ photos: f.photos });
+    await act(async () => { await out.api!.photos.add("library"); });
+    const refs = [...out.api!.photos.refs];
+    // a failed save deletes nothing
+    await act(async () => { await out.api!.recordSpotOnly(water, point, SPOT, async () => { throw new Error("disk full"); }); });
+    expect([out.api!.error, f.removed]).toEqual([expect.stringContaining("disk full"), []]);
+    const saved: Spot[] = [];
+    await act(async () => {
+      await out.api!.recordSpotOnly(water, point, { title: "Tamihi run", about: "park at the gate", parking: { lat: 49.1, lon: -121.9 }, folder: "f1" },
+                                    async (s) => { saved.push(s); });
+    });
+    const s = saved[0]!;
+    expect([s.title, s.about, s.parking, s.folder, s.waterName, s.lat, s.createdAt, s.updatedAt, s.visits, s.gauge]).toEqual(
+      ["Tamihi run", "park at the gate", { lat: 49.1, lon: -121.9 }, "f1", "Chilliwack River", point.lat, NOW, NOW, [],
+       { members: null, station: null, trace: { station: null, stationName: null, trust: null, reaches: 0, metres: null,
+                                                 reachMagnitude: null, gaugeMagnitude: null, lon: null, lat: null } }]);
+    expect(JSON.stringify(s)).not.toMatch(/"section"|photos\/|"weather"|"reading"|"visitedAt"/);
+    expect(f.removed).toEqual(refs);
+  });
+
   it("(review) a visit to a saved spot saves the photos added, its stars and its clarity, filed under the visit's own id", async () => {
     const first = mount();
     const made: Spot[] = [];

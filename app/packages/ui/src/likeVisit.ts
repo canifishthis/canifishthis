@@ -7,7 +7,7 @@
  * chooses which, in order.
  */
 import { useEffect, useMemo, useState } from "react";
-import { isRating, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
+import { isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
          likeVisitHead, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
          visitDateText } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
@@ -22,6 +22,8 @@ export interface LikeDayVM {
   sub: string;
   /** "82%", or a dash. */
   score: string;
+  /** (T1317) how alike, 0-1 (the likeness over 100, or the predicted rating over the scale): the forecast-row tile's place on its ramp; null with no score */
+  fraction?: number | null;
   /** "Very similar" / "Similar" / "Different"; null with no score. */
   read: string | null;
   /** why flow is not in the score ("No flow forecast for this day: scored on the weather only.") — T284; "low-water model" when ELF forecast the day's flow (T171). */
@@ -50,12 +52,13 @@ export interface LikeVisitView {
   best: string;
   /** (T294) A line under the days: how to get a prediction (nothing rated), or which visits were left out (unrated). */
   hint: string | null;
-  visit: { top: string; sub: string; label: string };
+  /** The visit (or the rated visits) the days are compared with; null: the spot has no visit (T1317 E). */
+  visit: { top: string; sub: string; label: string } | null;
   /** Null when the visit recorded nothing to compare with (`note` says so). */
   days: LikeDayVM[] | null;
   note: string | null;
-  /** How old the forecast is, or that it has not been fetched. */
-  age: string;
+  /** How old the forecast is, or that it has not been fetched; null: nothing is fetched for a spot with no visit (T1317 E). */
+  age: string | null;
 }
 
 /** The older of the two halves' fetch times: the forecast is as old as its oldest half. */
@@ -70,10 +73,14 @@ const oldest = (f: LikeFetched): number | null => {
  */
 export function likeVisitView(spot: Spot, f: LikeFetched, offline: boolean, now: number,
                               shown?: string | null): LikeVisitView {
+  // (T1317 E) NO VISIT: nothing to compare the days with, said plainly (the forecast row's "none" line); never a made-up day
+  const latest = latestVisitId(spot);
+  if (latest === null) return { mode: "like", heading: LIKE_WORDS.heading, intro: LIKE_WORDS.intro, best: LIKE_WORDS.best,
+                                hint: null, visit: null, days: null, note: LIKE_WORDS.noVisit, age: null };
   const visits = spotVisits(spot).map((v) => visitSpot(spot, v.id));
   const rated = visits.filter((v) => isRating(v.rating) && !likeNothingThen(visitConditions(v)));
   if (rated.length) return predictView(rated, visits.length - rated.length, f, offline, now);
-  const one = likeOne(visitSpot(spot, shown ?? latestVisitId(spot)), f, offline, now);
+  const one = likeOne(visitSpot(spot, shown ?? latest), f, offline, now);
   return { ...one, hint: PREDICT_WORDS.rateToPredict };
 }
 
@@ -91,7 +98,7 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
   const days = scored.map((p): LikeDayVM => {
     const h = likeDayHead(p.date, now);
     const rests = p.value === null ? PREDICT_WORDS.noScore : PREDICT_WORDS.restsOn(p.rests);
-    return { date: p.date, top: h.top, sub: h.sub, score: predictText(p),
+    return { date: p.date, top: h.top, sub: h.sub, score: predictText(p), fraction: p.value === null ? null : p.value / RATING.max,
              read: p.value === null ? null : ratingWord(p.value),
              basis: p.far ? `${rests}. ${PREDICT_WORDS.far}` : rests,
              best: p.date === bestDate,
@@ -132,7 +139,7 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number)
   const bestDate = top === null ? null : scored.find((d) => d.score === top)!.date;
   const vms = scored.map((d): LikeDayVM => {
     const h = likeDayHead(d.date, now);
-    return { date: d.date, top: h.top, sub: h.sub, score: likeScoreText(d),
+    return { date: d.date, top: h.top, sub: h.sub, score: likeScoreText(d), fraction: d.score === null ? null : d.score / 100,
              read: d.read ? LIKE_WORDS.reads[d.read] : null,
              // under the score: "weather only" with no flow, "low-water model" when ELF forecast the flow (T171)
              basis: d.basis === "weather" ? d.note ?? LIKE_WORDS.weatherOnly : d.caveat === LIKE_WORDS.carried ? LIKE_WORDS.carried : d.caveat ? LIKE_WORDS.lowWater : null,
@@ -166,20 +173,25 @@ export function useLikeVisit(spot: Spot | null, sources: LikeSources, store?: Li
     return connectivity.subscribe((up) => { if (up) setRetry((n) => n + 1); });
   }, [id, offline, connectivity]);
   const { weather, feed } = sources;
+  const bare = spot !== null && spot.visits.length === 0;
   useEffect(() => {
     if (!spot) return;
     let live = true;
     const had = readLike(store, spot.id);
     setState({ id: spot.id, f: had, offline: false });
+    // (T1317 E) a spot with no visit has nothing to compare the forecast with: nothing is fetched
+    const latest = latestVisitId(spot);
+    if (latest === null) return;
     // the place and its station are every visit's; read through the latest (the one the spot opens on)
-    void fetchLike(visitSpot(spot, latestVisitId(spot)), had, { weather, feed }, now()).then(({ fetched, offline }) => {
+    void fetchLike(visitSpot(spot, latest), had, { weather, feed }, now()).then(({ fetched, offline }) => {
       if (!live) return;
       writeLike(store, spot.id, fetched);
       setState({ id: spot.id, f: fetched, offline });
     });
     return () => { live = false; };
-    // a spot's place, station and record do not change while it is open; its id is what a new fetch is for
-  }, [id, weather, feed, store, retry]);
+    // a spot's place, station and record do not change while it is open; its id is what a new fetch is for, and its first
+    // visit (one added to a spot that had none: now there is something to compare with)
+  }, [id, bare, weather, feed, store, retry]);
   return useMemo(() => (spot && state.id === spot.id ? likeVisitView(spot, state.f, state.offline, now(), shown) : null),
                  [spot, state, shown]);
 }

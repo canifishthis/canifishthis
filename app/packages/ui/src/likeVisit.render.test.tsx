@@ -103,14 +103,26 @@ describe("likeVisitView", () => {
   });
 });
 
-function Probe({ sources, store, out, connectivity }: {
+function Probe({ sources, store, out, connectivity, of = spot }: {
   sources: LikeSources; store: { read(): string | null; write(t: string): void }; out: { v?: LikeVisitView | null };
-  connectivity?: Connectivity }) {
-  out.v = useLikeVisit(spot, sources, store, () => NOW, connectivity);
+  connectivity?: Connectivity; of?: typeof spot }) {
+  out.v = useLikeVisit(of, sources, store, () => NOW, connectivity);
   return <p>{out.v?.age ?? "none"}|{out.v?.days?.[0]?.score ?? ""}</p>;
 }
 
 describe("useLikeVisit", () => {
+  it("(T1317 E) a spot with no visit: nothing is fetched or written, and the view says a visit is needed", async () => {
+    const asked: string[] = [];
+    const store = { read: () => null, write: () => { asked.push("write"); } };
+    const out: { v?: LikeVisitView | null } = {};
+    render(<Probe out={out} store={store} of={{ ...spot, visits: [] }} sources={{
+      weather: { ahead: async () => { asked.push("weather"); return null; } },
+      feed: { index: async () => { asked.push("feed"); return null; } } }} />);
+    await settle();
+    expect([asked, out.v?.days, out.v?.age, out.v?.note]).toEqual([[], null, null,
+      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it."]);
+  });
+
   it("opened offline, it fetches again when the device comes back online", async () => {
     let up = false;
     let tell: (online: boolean) => void = () => {};

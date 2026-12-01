@@ -1,9 +1,9 @@
 # T1317 — Spots: a spot apart from its visits, and a clearer spot page
-Status: IN PROGRESS — stored shape merged (#479, #480); visit readings in review (feat/T1317-visit-readings); add flow (T1315) and pages building
+Status: IN PROGRESS — built and merged (#479, #480, #488, #496); left: folders #498 (T1334), one APK + phone checks
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1317 | Spots: a spot apart from its visits, and a clearer spot page | IN PROGRESS | — | stored shape merged (#479, #480); readings PR (11f3bc171..59ad0f2d6); left: pages, add flow (T1315), folders (T1334), a spot with no visit, APK + phone checks |
+| T1317 | Spots: a spot apart from its visits, and a clearer spot page | IN PROGRESS | #488 c15838dc9, #496 83033652c | one APK + the test bed + phone checks (step 5, restart page) |
 
 Owner 2026-11-29, Play Internal build 45 (0.10.0), three screenshots; release not named. His words, by part:
 - A. Pick the water: "The highlighting of a stream when clicking "pick the water" has 2 issues one is it is barely visible. And 2 it into highlights one section not entire water."

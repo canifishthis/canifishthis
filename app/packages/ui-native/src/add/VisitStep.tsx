@@ -18,7 +18,7 @@ import type { Palette } from "../theme";
 import { Drops, Stars } from "./Marks";
 import { fieldStyle } from "./SpotStep";
 
-/** The iOS keyboard's bar for step 3's notes: the Save rides on the keyboard (T723). */
+/** The iOS keyboard's bar for step 3's notes: the Save rides on the keyboard (T723), and "Skip: spot only" beside it on a new spot (T1317 E), as the page's own row. */
 export const ADD_SAVE_BAR = "add-save-bar";
 
 function Arrow({ palette, label, icon, onPress, disabled }: {
@@ -83,7 +83,15 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
         <SpotPhotos photos={cap.photos.refs} uris={uris} pe={cap.photos} palette={palette} />
       )}
       <KeyboardBar id={ADD_SAVE_BAR} palette={palette}>
-        <Button palette={palette} label={saveLabel} onPress={onSave} busy={cap.busy} testID={`${ADD_SAVE_BAR}-save`} />
+        {add.canSkip && (
+          <View style={{ flex: 1 }}>
+            <Button palette={palette} kind="ghost" label={W.skip} a11yLabel={W.skipLabel} onPress={() => void add.skip()}
+                    busy={cap.busy} testID={`${ADD_SAVE_BAR}-skip`} />
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Button palette={palette} label={saveLabel} onPress={onSave} busy={cap.busy} testID={`${ADD_SAVE_BAR}-save`} />
+        </View>
       </KeyboardBar>
     </View>
   );

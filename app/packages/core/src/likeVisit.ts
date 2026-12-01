@@ -151,6 +151,8 @@ export const LIKE_WORDS = {
   /** (T819 item 9) a day's one line when no factor differs: every scored factor the same as at the visit */
   allSame: "Much the same as your visit",
   nothingThen: "Nothing was recorded at this visit to compare with: no flow, no weather.",
+  /** (T1317 E) a spot with no visit: nothing to compare the coming days with, and what would give it something */
+  noVisit: "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it.",
   never: "The forecast has not been fetched yet. It is fetched when you are online.",
   weatherOnly: "weather only",
   /** The cell's mark on a day whose flow the low-water model forecast (T171). */

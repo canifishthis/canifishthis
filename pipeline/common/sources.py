@@ -379,7 +379,7 @@ Where: data/source/fwa/, bc/ and parcelmap/ (one file per dataset, each with its
 {_words("OGL-BC")}
 Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access Only" on their records; the
       Province told the owner they are under the OGL-BC (2026-11-30). The lake depth vector charts (the 2001
-      vector files, data/source/bathymetry_vectors/, gitignored; their sha256 list bathymetry_vectors.sha256.json)
+      vector files, data/source/bc/bathymetry_vectors/, gitignored; their sha256 list bathymetry_vectors.sha256.json)
       are an Access Only record too, credited as OGL-BC on the same accepted risk (owner 2026-11-30).""", ("OGL-BC",)),
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
 What: ECCC hydrometric stations and HYDAT (data/source/bc_hydrometric_stations.json, hydat.release; the sqlite
@@ -681,9 +681,8 @@ _D = (
     Dataset("stocking", BUILD, "https://a100.gov.bc.ca/pub/fidq", "OGL-BC", "province", ("stocking",), "bc",
             shows=("stocked lakes",)),
     # ---- lake depth ----
-    Dataset("bathymetry_vectors", FILE, "bc/bathymetry_vectors/", "OGL-BC", "province", ("depth",),
+    Dataset("bathymetry_vectors", FILE, _at("bathymetry_vectors"), "OGL-BC", "province", ("depth",),
             "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",
-            now=_at("bathymetry_vectors"),
             shows=("depth lines and their numbers, in metres",)),
     Dataset("bathymetry_maps", FILE, "bc/bathymetry_maps.csv", "OGL-BC", "province", ("depth",), "bc",
             page=_CAT + "1427d389-cd21-4fe2-8ed9-282d9bdcb7e2", covers="the whole table", now="wsa_bathymetry_maps.csv",

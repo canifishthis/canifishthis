@@ -1,10 +1,10 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — waits on one landing, T1296 #463 (below; T1332 stage C landed in #487, T1333's pins in #495); then a NEW chat cuts it; owner: see ## Owner
+Status: OPEN — waits on T1296: #463, the T218 and lake fixes and the shallow-lake look (owner: "Hold for everything", below; T1332 stage C landed in #487, T1333's pins in #495); then a NEW chat cuts it; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on T1296 #463 (owner's OK of the depth bands); T1332 stage C (#487) and T1333's pins (#495) are on main; then dry-run, `pipeline release --staging`, the phone checks |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on all of T1296 ("Hold for everything"): #463, T218 and lake fixes, the shallow look; T1332 stage C (#487) and T1333's pins (#495) are on main; then dry-run, `pipeline release --staging`, the phone checks |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
@@ -33,3 +33,4 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
 
 ## Owner
 - [x] 2026-11-30 — One staging release with both, or water facts first? → "A: one release, both" (2026-11-30).
+- [x] 2026-11-30 — (asked by the coordinator chat, 22:50) Cut right after T1296 #463, or wait for the rest of T1296? → "Hold for everything" (2026-11-30). Read: the release waits for #463 AND the T218 hand-digitised bands, the lake fixes (Tacheeda/Yellowhead, the `digitised.py` raise, Tzenzaicut, Marie, Khtada) and the 0.5 m shallow-lake look (pictures to him first); T1296 says when all of it is on main.

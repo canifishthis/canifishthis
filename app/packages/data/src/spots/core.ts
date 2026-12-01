@@ -19,7 +19,8 @@
  *     aside (`<old>.corrupt-<hash of its text>`, once) and `SpotsCorrupt` is thrown on EVERY load: no save can happen
  *     (each save loads first), so no new file can hide the unconverted spots without a word. A conversion that cannot
  *     be stored (the browser's quota) says so the same way. The conversion deletes no photo (it is no save of a spot).
- *   - A SPOT IS CHECKED BEFORE IT IS SAVED: one the reader would refuse (no visit) is refused, nothing saved or deleted.
+ *   - A SPOT IS CHECKED BEFORE IT IS SAVED: one the reader would refuse (the old shape, a visit with no id or day) is
+ *     refused, nothing saved or deleted. (T1317 E) A spot with no visit is a spot, saved and read like any other.
  *   - A PHOTO IS DELETED ONLY WHEN NO SPOT HOLDS IT ANY MORE (two spots never lose a shared file to one's delete).
  *   - WRITES ARE SERIALISED (`queue.ts`). `patch` re-reads inside the queue and changes a spot only if it is still
  *     there, so a refresh that finishes after a delete never brings the spot back.
@@ -73,7 +74,7 @@ export interface LegacySpots { name: string; marker: string }
 
 /** A spot the reader would refuse is never saved. */
 const checked = (spot: Spot): Spot => {
-  if (!isNewSpot(spot)) throw new Error("a spot must hold at least one visit, each with an id, a day and its photos");
+  if (!isNewSpot(spot)) throw new Error("a spot must hold its visits as a list (it may be empty), each with an id, a day and its photos");
   return spot;
 };
 

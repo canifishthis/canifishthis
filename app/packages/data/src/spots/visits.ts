@@ -5,10 +5,14 @@
  * day's record — the record's words, the week before, the trip day's flow and panel, the refresh, "Like your visit?" —
  * reads any visit unchanged, and `withVisit` writes what it changed back to that visit alone. The spot's own facts
  * (place, water, name, about, parking, folder) are shared by every visit and are never written through a visit.
+ *
+ * A SPOT MAY HAVE NO VISIT (T1317 E, "Skip: spot only"; or its last visit removed). Such a spot has nothing to be read as:
+ * `latestVisitId` is null and `visitSpot` refuses it, so every reader asks `spot.visits.length` first and says what is true
+ * of a spot with no visit (no day, no reading, no flow), never a made-up one.
  */
 import { fastPorts } from "./fastFail";
 import { isClarity, isRating, leadUpDays, localDate, readingCurrentNow, reported, reportFailure, now as clockNow } from "@app/core";
-import type { Spot, SpotFacts, Visit, VisitSpot } from "./model";
+import type { Spot, SpotFacts, SpotGauge, Visit, VisitSpot } from "./model";
 import { leadUpFor } from "./leadup";
 import { capturePanelOnDay, dayFlowStation, fillDayFlow, livePanel, panelOfAnswer, pendingPanel, type DayFlowPorts } from "./dayFlow";
 import { flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
@@ -20,15 +24,19 @@ export const VISIT_FIELDS = ["visitedAt", "createdAt", "notes", "photos", "readi
 
 /** The spot's own facts, out of a stored spot or a spot read as a visit. */
 export const SPOT_FACTS = ["id", "updatedAt", "lat", "lon", "item", "waterName", "title", "about", "parking",
-                           "folder", "kept"] as const;
+                           "folder", "gauge", "kept"] as const;
 
 type Loose = Record<string, unknown>;
 
-/** Which visit a spot is read as: its `visitId` when it is a `VisitSpot`, else the latest. */
-export const visitIdOf = (spot: Spot | VisitSpot): string => ("visitId" in spot ? spot.visitId : latestVisitId(spot));
+/** Which visit a spot is read as: its `visitId` when it is a `VisitSpot`, else the latest (a spot with no visit: refused, as `visitSpot`). */
+export const visitIdOf = (spot: Spot | VisitSpot): string => ("visitId" in spot ? spot.visitId : visitSpot(spot, null).visitId);
 
-/** Change one visit's record through a function written for one visit (a fill, a refresh), and write it back. */
+/**
+ * Change one visit's record through a function written for one visit (a fill, a refresh), and write it back. A visit
+ * removed meanwhile (the last one too, T1317 E) is left alone, as `withVisit` leaves it: never read as another visit.
+ */
 export async function onVisit(spot: Spot, id: string, change: (visit: VisitSpot) => Promise<VisitSpot>): Promise<Spot> {
+  if (!spot.visits.some((v) => v.id === id)) return spot;
   const before = visitSpot(spot, id);
   const after = await change(before);
   return after === before ? spot : withVisit(spot, before.visitId, after);
@@ -41,11 +49,8 @@ export function spotVisits(spot: Spot): Visit[] {
   return [...spot.visits].sort(byVisitedAt);
 }
 
-/** The most recent visit's id: the one a spot opens on. */
-export const latestVisitId = (spot: Spot): string => {
-  const all = spotVisits(spot);
-  return all[all.length - 1]!.id;
-};
+/** The most recent visit's id: the one a spot opens on. Null: the spot has no visit. */
+export const latestVisitId = (spot: Spot): string | null => spotVisits(spot).at(-1)?.id ?? null;
 
 /** The spot's own facts, without any visit. */
 export function factsOf(spot: Spot | VisitSpot): SpotFacts {
@@ -54,9 +59,14 @@ export function factsOf(spot: Spot | VisitSpot): SpotFacts {
   return f as unknown as SpotFacts;
 }
 
-/** One visit read as a spot: the spot's facts with that visit's record. An unknown id (removed meanwhile): the latest. */
+/**
+ * One visit read as a spot: the spot's facts with that visit's record. An unknown id (removed meanwhile): the latest. A spot
+ * with NO visit has none to be read as: refused (a caller's fault, never a made-up visit), so ask `spot.visits.length` first.
+ */
 export function visitSpot(spot: Spot, id: string | null | undefined): VisitSpot {
-  const v = spot.visits.find((x) => x.id === id) ?? spot.visits.find((x) => x.id === latestVisitId(spot))!;
+  const latest = latestVisitId(spot);
+  if (latest === null) throw new Error(`visitSpot: spot ${spot.id} has no visit to be read as`);
+  const v = spot.visits.find((x) => x.id === id) ?? spot.visits.find((x) => x.id === latest)!;
   const { id: visitId, ...record } = v;
   return { ...factsOf(spot), ...record, visitId };
 }
@@ -99,10 +109,33 @@ export function addVisit(spot: Spot, visit: Visit, now: number = clockNow()): Sp
   return { ...spot, visits: [...spot.visits, visit].sort(byVisitedAt), updatedAt: now };
 }
 
-/** One visit removed. The spot's LAST visit cannot be: that is deleting the spot. */
+/**
+ * One visit removed. (T1317 E: "user adds spot seperate from visits") THE LAST ONE TOO: the spot stays, with no visit, and
+ * keeps what a visit added later reads its water through (`gaugeOf` that visit), unless it holds that already.
+ */
 export function removeVisit(spot: Spot, id: string, now: number = clockNow()): Spot {
-  if (spot.visits.length < 2 || !spot.visits.some((v) => v.id === id)) return spot;
-  return { ...spot, visits: spot.visits.filter((v) => v.id !== id), updatedAt: now };
+  if (!spot.visits.some((v) => v.id === id)) return spot;
+  const visits = spot.visits.filter((v) => v.id !== id);
+  const gauge = visits.length === 0 && !spot.gauge ? { gauge: gaugeOf(visitSpot(spot, id)) } : {};
+  return { ...spot, ...gauge, visits, updatedAt: now };
+}
+
+/**
+ * (T1317) WHAT A VISIT READS THE WATER THROUGH, out of a visit (a capture's read, or the last visit removed): its panel's
+ * members (the frozen answer's, else those still waiting to be read), its lead station, its route and its warning.
+ */
+export function gaugeOf(v: VisitSpot): SpotGauge {
+  const members = v.panel ? panelOfAnswer(v.panel) : v.panelDay?.state === "pending" ? v.panelDay.members : null;
+  return { members, station: dayFlowStation(v), trace: v.trace ?? null, ...(v.smallWater ? { smallWater: v.smallWater } : {}) };
+}
+
+/**
+ * (T1317, "Skip: spot only") A SPOT WITH NO VISIT, out of a capture's read (`captureSpot`): the spot's facts and when it was
+ * made, no visit, and what a later visit reads the water through (`gaugeOf`). Nothing of the read's day is kept: no reading,
+ * weather, week or flow (they were the visit's, and there is none).
+ */
+export function spotOnly(read: VisitSpot): Spot {
+  return { ...factsOf(read), createdAt: read.createdAt, gauge: gaugeOf(read), visits: [] };
 }
 
 export interface CaptureVisitInput {
@@ -130,11 +163,15 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
   const visitedAt = input.visitedAt ?? now;
   const earlier = localDate(visitedAt) < localDate(now);
   const ports: DayFlowPorts = { source: input.source, ...input.history };
-  // the water is read through the visit made with the spot (the earliest recorded): its panel's members, its route
-  const made = [...spot.visits].sort((a, b) => a.createdAt - b.createdAt)[0]!;
-  const first = visitSpot(spot, made.id);
-  const station = dayFlowStation(first);
-  const members = first.panel ? panelOfAnswer(first.panel) : undefined;
+  // the water is read through what the spot keeps for it (a spot saved with no visit, `gauge`; it wins over any visit added
+  // since, so every later visit reads the same water), else through the visit made with the spot (the earliest recorded),
+  // by the same `gaugeOf`: its panel's members (a panel still pending offline included), its lead, its route, its warning
+  const made = [...spot.visits].sort((a, b) => a.createdAt - b.createdAt)[0];
+  const first: SpotGauge = spot.gauge !== undefined
+    ? (isGauge(spot.gauge) ? spot.gauge : unread(spot, "its kept gauge is not one this app wrote"))
+    : made ? gaugeOf(visitSpot(spot, made.id)) : unread(spot, "it has no visit and no gauge");
+  const station = first.station;
+  const members = first.members ?? undefined;
   const at = { lat: spot.lat, lon: spot.lon };
 
   const panelled = await (async (): Promise<Pick<Visit, "panel" | "panelDay">> => {
@@ -172,6 +209,30 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
   return filled.dayFlow ? { ...visit, dayFlow: filled.dayFlow } : visit;
 }
 
+/**
+ * A `gauge` as this app writes it (`gaugeOf`): a station that is text or null, members null or a panel's list, a route null
+ * or an object, a warning absent or text. Anything else is not read as "no gauge speaks here" (`unread`).
+ */
+const isGauge = (g: unknown): g is SpotGauge => {
+  if (typeof g !== "object" || g === null) return false;
+  const x = g as Record<string, unknown>;
+  const members = x.members as { members?: unknown } | null | undefined;
+  return (x.station === null || typeof x.station === "string")
+    && (members === null || (typeof members === "object" && Array.isArray(members?.members)))
+    && (x.trace === null || typeof x.trace === "object")
+    && (x.smallWater === undefined || typeof x.smallWater === "string");
+};
+
+/**
+ * A spot whose water cannot be read for a new visit (no visit and no `gauge`, or a `gauge` none of ours wrote: `spotOnly`
+ * and `removeVisit` keep a good one): the visit holds no gauge, and that is REPORTED, never passed as "no gauge speaks
+ * here" without a word.
+ */
+const unread = (spot: Spot, why: string): SpotGauge => {
+  reportFailure(new Error(`captureVisit: spot ${spot.id}: ${why}, so the new visit's gauge could not be read`));
+  return { members: null, station: null, trace: null };
+};
+
 /** The lead station's reading now; nothing read is a reading of nulls (the station is still the one that speaks). */
 async function readingNow(source: CaptureInput["source"], station: string, now: number): Promise<Visit["reading"]> {
   try {
@@ -184,4 +245,24 @@ async function readingNow(source: CaptureInput["source"], station: string, now: 
     reportFailure(e);                                             // (T368 Q7) reported unless offline
     return { station, discharge: null, level: null, percentile: null, at: null };
   }
+}
+
+/** the fields of a visit that are the record of its day */
+const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater"] as const;
+
+/**
+ * (T1317 review) A VISIT'S DAY WAS CHANGED: read the record again for the new day, through the same capture a backdated visit uses
+ * (`captureVisit`: the archive's weather and week, the day's gauge mean from HYDAT or the feed). The visit keeps its id, notes, photos
+ * and ratings; only the record (reading, weather, week, panel, flow) is replaced. `ok` false: nothing of the weather could be read
+ * (offline, or no source), so the OLD record is kept with the new day and the caller says so: the page then hides what is of the old day.
+ */
+export async function rereadVisitRecord(spot: Spot, id: string, input: CaptureVisitInput & { visitedAt: number }): Promise<{ spot: Spot; ok: boolean }> {
+  const got = await captureVisit(spot, input);
+  const ok = got.weather !== null || (got.leadUp?.weather ?? null) !== null;
+  const was = visitSpot(spot, id);
+  if (!ok) return { spot: withVisit(spot, id, { ...was, visitedAt: input.visitedAt }), ok };
+  // the record's fields, taken whole from the read (a field the read did not find is cleared, never kept from the old day)
+  const record = Object.fromEntries(REREAD_FIELDS.map((k) => [k, (got as unknown as Loose)[k]]).filter(([, v]) => v !== undefined));
+  const rest = Object.fromEntries(Object.entries(was).filter(([k]) => !(REREAD_FIELDS as readonly string[]).includes(k)));
+  return { spot: withVisit(spot, id, { ...rest, ...record, visitedAt: input.visitedAt, dayFlow: got.dayFlow ?? null } as VisitSpot), ok };
 }

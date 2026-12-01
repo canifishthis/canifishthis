@@ -1,10 +1,10 @@
 # T1197 — Report a problem on a saved-spot page; a spot visited more than once (layout and flow)
 
-Status: OPEN — design picked 2026-11-30 (T1317's page A); build in 0.11.0 with T1317.
+Status: IN PROGRESS — built and merged with T1317 (#496 83033652c); left: phone check
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1197 | Report a problem on a saved-spot page; a spot visited more than once (layout and flow) | OPEN | — | build with T1317's page A: Report a problem in the spot page's ⋯ menu (the spot id only); visit cards newest first |
+| T1197 | Report a problem on a saved-spot page; a spot visited more than once (layout and flow) | IN PROGRESS | f51dc604d (#496 83033652c) | phone check: Report from the spot page ⋯ sends the spot id only; visit cards newest first |
 
 Source: in-app report `edb80e33ad6e7951` (marked [feature]; production worker, 0.9.0), first read by `pipeline reports
 --since 2026-11-25` (planning chat, 2026-11-26; found by the repo clean chat with no ticket). Feedback log F54. Related:

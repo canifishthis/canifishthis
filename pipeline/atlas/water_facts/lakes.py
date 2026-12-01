@@ -14,6 +14,12 @@ FWA polygons; the match is CONFIRMED by the survey polygon overlapping the item'
     C / E  no polygon under the code overlaps                     -> not used
     no_item  no atlas lake under the code (unnamed lakes we do not list)
 
+A MATCHED SURVEY OF ANOTHER SIZE IS NOT USED (T1340): its own SURFACE_AREA more than `SIZE_AREA_X` times the lake's
+FWA area, or under 1/`SIZE_AREA_X` of it, AND its own LAKE_PERIMETER past `SIZE_SHORE_X` times the lake's shore the same
+way (a survey with no perimeter: the area alone). A survey with no area is kept. It is the wrong lake under a shared code
+(Frog Lakes: a 2.5 ha pond given a 322 ha, 45.5 m survey) or the lake before a dam (Kinbasket: 1,794 ha in 1963, a
+42,000 ha reservoir now): its values describe another water. Counted in the report (`match.size_disagrees`).
+
 Per lake, each value comes from the LATEST matched survey holding it (by survey date, then survey id), with that
 survey's year. Sentinels are dropped, counted: max depth > 520 m (deeper than any B.C. lake), mean depth >= 9999 or
 deeper than the same survey's max (or than the lake's max), Secchi >= 99.9 m or > 40 m, shoal share > 100 %.
@@ -30,7 +36,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, Optional, Tuple
 
 from pipeline.atlas.water_facts import schema as S
-from pipeline.atlas.water_facts.base import Built, Sources
+from pipeline.atlas.water_facts.base import Built, Sources, fold_accents
 from pipeline.atlas.water_facts.index import AtlasIndex
 from pipeline.atlas.water_facts.streams_lines import open_ro, scan
 
@@ -41,19 +47,26 @@ SECCHI_SENTINEL_M = 99.9         # 999.9 / 99.9 placeholders
 SECCHI_MAX_M = 40.0              # no B.C. lake reads clearer
 #: the share of a survey's overlap area one item must hold to win among several overlapping items
 SHARE_MIN = 0.8
+#: (T1340) a survey whose own area is off the lake's by more than this factor, either way, and whose own perimeter
+#: is off its shore by more than SIZE_SHORE_X the same way (or has none), measured another water
+SIZE_AREA_X = 3.0
+SIZE_SHORE_X = 2.0
+#: a SURFACE_AREA at or over this is the layer's placeholder (99,999.99) or a typo (2,770,000): never judged (T1340)
+SURVEY_AREA_PLACEHOLDER_HA = 99999.0
 #: an ACAT report link: ...viewReport.do?reportId=<n>
 REPORT_ID = re.compile(r"reportId=(\d+)")
 
 FWA_LAYERS = ("lakes", "manmade_waterbodies")
 SURVEY_COLUMNS = ["LAKE_SURVEY_ID", "WATERBODY_IDENTIFIER", "GAZETTED_NAME", "SURVEY_DATE", "MAXIMUM_DEPTH",
                   "MEAN_DEPTH", "SECCHI_DEPTH", "SURFACE_AREA", "LITTORAL_AREA", "PERCENT_LITTORAL_AREA",
-                  "ACAT_REPORT_URL"]
+                  "ACAT_REPORT_URL", "LAKE_PERIMETER"]
 
 
 # ---- names --------------------------------------------------------------------------------------------------------
 def norm(n: str) -> str:
-    """A name folded for comparison: upper case, L. / LK. -> LAKE, MT. -> MOUNT, punctuation dropped."""
-    n = n.upper().replace("&", " AND ")
+    """A name folded for comparison: accents dropped, upper case, L. / LK. -> LAKE, MT. -> MOUNT, punctuation
+    dropped."""
+    n = fold_accents(n).upper().replace("&", " AND ")
     n = re.sub(r"\bL\.?(?=\s|$)", "LAKE", n)
     n = re.sub(r"\bLK\.?\b", "LAKE", n)
     n = re.sub(r"\bMT\.?\b", "MOUNT", n)
@@ -101,6 +114,10 @@ def survey_values(s: dict, drops: Counter) -> Dict[str, float]:
     if mn is not None and mn > 0:
         if mn >= MEAN_DEPTH_SENTINEL_M:
             drops["mean_depth >= 9999"] += 1
+        elif mn > MAX_DEPTH_MAX_M:
+            # (T1340) a mean deeper than any B.C. lake: Kinbasket's 1980 survey says 580 m; once its 1963 survey (the
+            # lake before the dam) went, no max was left to catch it
+            drops["mean_depth > 520 m"] += 1
         elif "max_depth" in out and mn > out["max_depth"]:
             drops["mean_depth > the survey's max"] += 1
         else:
@@ -149,20 +166,52 @@ def pick_latest(surveys: List[dict], drops: Counter) -> Dict[str, Tuple[float, O
     return out
 
 
+def size_disagrees(s: dict, area_ha: Optional[float], shore_m: Optional[float]) -> bool:
+    """(T1340) The survey measured another water: its area is off the lake's by more than SIZE_AREA_X (either way)
+    and its perimeter, when it has one, is off the lake's shore by more than SIZE_SHORE_X the same way (module doc).
+    A survey with no area (or the placeholder), or a lake with no FWA area, is never judged."""
+    sa = _num(s.get("SURFACE_AREA"))
+    if not sa or sa <= 0 or sa >= SURVEY_AREA_PLACEHOLDER_HA or not area_ha or area_ha <= 0:
+        return False
+    pe = _num(s.get("LAKE_PERIMETER"))
+    pe_x = pe / shore_m if pe and pe > 0 and shore_m and shore_m > 0 else None
+    a_x = sa / area_ha
+    if a_x > SIZE_AREA_X:
+        return pe_x is None or pe_x > SIZE_SHORE_X
+    if a_x < 1 / SIZE_AREA_X:
+        return pe_x is None or pe_x < 1 / SIZE_SHORE_X
+    return False
+
+
+def keep_right_sized(matched: Dict[str, List[dict]], area: Dict[str, float], shore: Dict[str, float],
+                     cls: Counter) -> Dict[str, List[dict]]:
+    """`matched` {item: surveys} without the surveys of another size (`size_disagrees`), counted in
+    `cls["size_disagrees"]`; an item left with none is left out. Runs BEFORE `pick_latest`, so an older survey of the
+    right size supplies the values (Johnson Lake: 1960, after its 1964 survey of a 13 ha lake)."""
+    out: Dict[str, List[dict]] = {}
+    for iid in sorted(matched):
+        keep = [s for s in matched[iid] if not size_disagrees(s, area.get(iid), shore.get(iid))]
+        cls["size_disagrees"] += len(matched[iid]) - len(keep)
+        if keep:
+            out[iid] = keep
+    return out
+
+
 # ---- FWA ----------------------------------------------------------------------------------------------------------
 def read_polygons(src: Sources, wbks: set) -> Dict[str, list]:
-    """Per FWA layer key: [(fid, wbk, code, names, GEOMETRY_Length)] of the polygons of the wanted waterbodies."""
+    """Per FWA layer key: [(fid, wbk, code, names, GEOMETRY_Length, AREA_HA)] of the polygons of the wanted
+    waterbodies."""
     out = {}
     for key in FWA_LAYERS:
         con = open_ro(src.path(key))
         try:
             rows = []
-            for fid, w, code, n1, n2, n3, ln in con.execute(
+            for fid, w, code, n1, n2, n3, ln, ha in con.execute(
                     f'select fid, WATERBODY_KEY, WATERBODY_KEY_GROUP_CODE_50K, GNIS_NAME_1, GNIS_NAME_2, GNIS_NAME_3, '
-                    f'GEOMETRY_Length from "{src.layer(key)}" order by fid'):
+                    f'GEOMETRY_Length, AREA_HA from "{src.layer(key)}" order by fid'):
                 if w is None or int(w) not in wbks:
                     continue
-                rows.append((int(fid), int(w), code or None, tuple(n for n in (n1, n2, n3) if n), _num(ln)))
+                rows.append((int(fid), int(w), code or None, tuple(n for n in (n1, n2, n3) if n), _num(ln), _num(ha)))
             out[key] = rows
         finally:
             con.close()
@@ -268,12 +317,15 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
 
     polys = read_polygons(src, set(lakes))
     shore: Dict[int, float] = defaultdict(float)
+    area: Dict[int, float] = defaultdict(float)
     fwa_names: Dict[int, set] = defaultdict(set)
     by_code: Dict[str, List[Tuple[str, int, int]]] = defaultdict(list)
     for key, rows in polys.items():
-        for fid, w, code, names, ln in rows:
+        for fid, w, code, names, ln, ha in rows:
             if ln:
                 shore[w] += ln
+            if ha:
+                area[w] += ha
             fwa_names[w].update(names)
             if code:
                 by_code[code].append((key, fid, w))
@@ -300,7 +352,9 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
              for code in sorted(c for c in codes if c in by_code)}
     names_of = {iid: (ix.waters[iid].name, *sorted(fwa_names[w])) for w, iid in lakes.items()}
     cls: Counter = Counter()
-    matched = match_surveys(surveys, cands, names_of, cls)
+    matched = keep_right_sized(match_surveys(surveys, cands, names_of, cls),
+                               {iid: area[w] for w, iid in lakes.items() if w in area},
+                               {iid: shore[w] for w, iid in lakes.items() if w in shore}, cls)
     rep.update({f"match.{k}": v for k, v in cls.items()})
     rep["lakes_with_a_matched_survey"] = len(matched)
 

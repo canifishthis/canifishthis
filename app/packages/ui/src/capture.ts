@@ -8,7 +8,7 @@
 import { useRef, useState } from "react";
 import { reportFailure, setVisitHour, shiftVisitDay, visitSteps, type VisitSteps } from "@app/core";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
-import { addVisit, captureSpot, captureVisit, spotOf, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
+import { addVisit, captureSpot, captureVisit, spotOf, spotOnly, type HydatDaily, type Spot, type WeatherSource } from "@app/data/spots";
 import { spotSaveFailed } from "./spots";
 import { usePhotoEdit, type PhotoEdit, type SpotPhotos } from "./photos";
 
@@ -50,6 +50,8 @@ export interface VisitFields { notes: string; rating: number | null; clarity: nu
 export interface CaptureSpotApi {
   /** When they were there. Starts at now: the common case, and a default nobody has to touch. */
   visitedAt: number;
+  /** (T1317 E) the day or the hour was changed from that default: something put in for the visit */
+  moved: boolean;
   steps: VisitSteps;
   /** Move the visit by days; a step into the future is refused. */
   shiftDay(n: number): void;
@@ -70,6 +72,13 @@ export interface CaptureSpotApi {
   recordSpot(water: CaptureWater, at: { lat: number; lon: number }, spot: SpotFields, visit: VisitFields,
              onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
   /**
+   * (T1317 E, "Skip: spot only") SAVE A NEW SPOT WITH NO VISIT: the water is read once, only for what a later visit reads it
+   * through (`spotOnly`: its gauge, never a day's record), and the spot is made from step 2 alone and handed on. The
+   * draft's photos (step 3's) are deleted once it is saved: they were the visit's. A failure sets `error`, nothing deleted.
+   */
+  recordSpotOnly(water: CaptureWater, at: { lat: number; lon: number }, spot: SpotFields,
+                 onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
+  /**
    * (T1315) SAVE A VISIT TO A SAVED SPOT: read the water through what the spot froze (`captureVisit`), add the visit with
    * its stars, clarity, notes and photos, and hand the spot on. The spot's own facts are never written through it.
    */
@@ -84,7 +93,8 @@ export interface CaptureSpotApi {
 
 export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   const now = opts.now ?? Date.now;
-  const [visitedAt, setVisitedAt] = useState(() => now());
+  const [opened] = useState(() => now());
+  const [visitedAt, setVisitedAt] = useState(opened);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const steps = visitSteps(visitedAt, now());
@@ -102,7 +112,7 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   };
 
   return {
-    visitedAt, steps, busy, error, photos,
+    visitedAt, moved: visitedAt !== opened, steps, busy, error, photos,
     start: () => {
       if (begun.current) return;
       begun.current = `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -129,6 +139,23 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
                              notes: visit.notes, rating: visit.rating, clarity: visit.clarity,
                              photos: [...photos.refs], updatedAt: t }));
       photos.committed();
+    }),
+    recordSpotOnly: (water, at, spot, onSaved) => run(async () => {
+      if (!begun.current) throw new Error("the draft was not begun");
+      const id = begun.current;
+      const t = now();
+      // the gauge only: no weather is asked (a spot keeps no day's weather), the day is the save's own (`visitedAt` is a visit's)
+      const read = await captureSpot({
+        feed: opts.feed, source: opts.source, at, now: t,
+        ...(opts.history ? { history: opts.history } : {}),
+        item: water.item, section: water.section, waterName: water.name,
+        title: spot.title || water.name || "", id: () => id,
+      });
+      const { parking: _none, ...bare } = spotOnly(read);
+      await onSaved({ ...bare, ...(spot.parking ? { parking: spot.parking } : {}), title: spot.title || read.title,
+                      about: spot.about, folder: spot.folder, updatedAt: t });
+      // step 3's photos were the visit's, and there is none: deleted, after the save (a failed save deletes nothing)
+      await photos.discard();
     }),
     recordVisit: (spot, visit, onSaved) => run(async () => {
       if (!begun.current) throw new Error("the draft was not begun");
