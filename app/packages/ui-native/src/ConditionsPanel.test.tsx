@@ -257,6 +257,14 @@ describe("the conditions panel", () => {
     await waitFor(() => expect(screen.getByText(noGaugeSentence())).toBeTruthy());
   });
 
+  it("(T1342, T105) a panel with gauges but no catchment area is not refused: its gauge's reading is drawn and the fit is not none", async () => {
+    const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z" },
+                              { ...PANEL, areaKm2: null } as unknown as Panel);
+    render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+    await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+    expect(screen.queryByText(noGaugeSentence())).toBeNull();
+  });
+
   it("hands the map's quantity to the donor panel, so a tidal lead is disclosed in Level only (T78)", async () => {
     const tidalSource = (base: WaterSource) => ({
       ...base,

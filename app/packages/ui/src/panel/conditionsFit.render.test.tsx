@@ -37,11 +37,11 @@ describe("useConditionsFit", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(result.current).toBe("unknown");
   });
-  it("a panel with no donors or no area is none, as the view's refusal says (the one decision, speakerFit)", async () => {
+  it("a panel with no donors is none (with gauges and no area it still speaks), as the view's refusal says (the one decision, speakerFit)", async () => {
     const panel = (members: unknown[], areaKm2: number | null) => ({ kind: "panel" as const, panel: { members, areaKm2 } as never });
     expect([speakerFit(null), speakerFit(panel([], 10)), speakerFit(panel([{}], null)), speakerFit(panel([{}], 0)),
             speakerFit(panel([{}], 10)), speakerFit({ kind: "lake", station: "08MG012" as StationId })])
-      .toEqual(["none", "none", "none", "none", "fits", "fits"]);
+      .toEqual(["none", "none", "fits", "fits", "fits", "fits"]);
     const source = src({ panelsFor: async () => new Map([[S, { members: [], areaKm2: 10 } as never]]) });
     const { result } = renderHook(() => useConditionsFit(source, S));
     await waitFor(() => expect(result.current).toBe("none"));

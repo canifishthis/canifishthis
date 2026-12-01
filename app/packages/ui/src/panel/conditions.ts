@@ -328,8 +328,9 @@ export function useConditionsView(
     // for a section with no panel), which the lake's own reading under it would contradict (T105 review).
     day: today, ref, panel: speaker?.kind === "lake" ? { ...panel, answer: { ok: false, why: "own-gauge" } } : panel,
     chain, route, lead, select, estimateQuantity, reading, quiet,
-    // THE REFUSAL ONLY WHERE NOTHING SPEAKS (`speakerFor` null): a panel offline or a lake gone quiet has a gauge that
-    // speaks for it, and "No gauge is entitled to speak for this water" over it would be false (T105 review).
+    // THE REFUSAL ONLY WHERE NOTHING SPEAKS (`speakerFit` none: no speaker, or a panel with no gauges): a panel offline, a lake
+    // gone quiet, or a panel with gauges and no catchment area has a gauge that speaks for it, and "No gauge is entitled to
+    // speak for this water" over it would be false (T105 review).
     refuse: spoken.state !== "loading" && speakerFit(speaker) === "none",
     noGauge: noGaugeSentence(),
     // THE MATCH RECORD, only for a station that speaks here: where the panel could not answer, how this reach reaches

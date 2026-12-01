@@ -61,13 +61,13 @@ export function speakerFor(panel: Panel | undefined, lake: StationId | undefined
 
 /**
  * (T1342) DOES THIS SPEAKER FIT THE WATER, the one decision the Conditions view's refusal and the view strip's grey tab both
- * read: a lake's own station speaks; a panel speaks only with donors and a catchment area to weigh them against (without either
- * `answering` says "no-station"); no speaker is none.
+ * read, T105's "the refusal only where nothing speaks": a lake's own station speaks; a panel speaks when it has gauges (a panel with
+ * gauges and no catchment area still has them to read and draw, even where its estimate says "no-station"); no speaker is none.
  */
 export function speakerFit(speaker: Speaker | null): "fits" | "none" {
   if (!speaker) return "none";
   if (speaker.kind === "lake") return "fits";
-  return speaker.panel.members.length > 0 && !!speaker.panel.areaKm2 && speaker.panel.areaKm2 > 0 ? "fits" : "none";
+  return speaker.panel.members.length > 0 ? "fits" : "none";
 }
 
 /** Whether `station` is one of the speaker's own: a member of its panel, or its lake's station. */
