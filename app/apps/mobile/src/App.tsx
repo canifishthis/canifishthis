@@ -810,7 +810,7 @@ export default function App() {
                appUpdater={appUpdater} appUpdateStore={appUpdateStore}
                weather={weather}
                photos={photos}
-               onSaveSpot={spotsHook.save}
+               onSaveSpot={spotsHook.save} onPatchSpot={spotsHook.patch}
                spotsError={spotsHook.spots.state === "failed" ? spotsHook.error : null}
                feed={feed}
                inSeason={inSeason} inSeasonSeen={inSeasonSeen} inSeasonInbox={inSeasonInbox} salmonFeed={salmonFeed} firstRun={firstRun} walkthrough={walkthrough} recentSearches={recentSearches}

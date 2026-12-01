@@ -32,7 +32,9 @@ export type IconName =
   // (T1284) the Change cell's one symbol: Lucide's trending-up-down
   | "change"
   // (T1317) the water's clarity, one drop per step of the rating (lit: `fill`ed)
-  | "droplet";
+  | "droplet"
+  // (T1334) the Spots list's folder rows and its New folder
+  | "folder" | "plus";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -64,6 +66,8 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   image: "image", camera: "camera",
   change: "trending-up-down",
   droplet: "droplet",
+  folder: "folder",
+  plus: "plus",
 };
 
 /** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
@@ -207,6 +211,9 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   change: [{ path: "M14.828 14.828 21 21" }, { path: "M21 16v5h-5" }, { path: "m21 3-9 9-4-4-6 6" }, { path: "M21 8V3h-5" }],
   // (T1317) Lucide's droplet: the clarity rating's drop
   droplet: [{ path: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" }],
+  // (T1334) Lucide's folder and plus
+  folder: [{ path: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }],
+  plus: [{ path: "M5 12h14" }, { path: "M12 5v14" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */

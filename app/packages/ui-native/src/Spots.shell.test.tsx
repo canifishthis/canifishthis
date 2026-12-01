@@ -233,3 +233,29 @@ describe("(T145) a tap on the map off every spot clears the selected pin", () =>
     expect([selected, where()]).toEqual(["water map | selected s1 marker no", "water map | selected - marker no"]);
   }, 60_000);
 });
+
+describe("(T1334) the Spots tab's folders, through the real Shell", () => {
+  it("the folders in the file sit over the spots in none; a spot in a folder is under it; a tap opens the folder's page and Back the list", async () => {
+    const kept = new Map<string, string>([["canifishthis.folders.v1", JSON.stringify([{ id: "f1", name: "Steelhead" }, { id: "f2", name: "Lakes" }])]]);
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } });
+    try {
+      const spots = [spot({ id: "in", title: "Hope bar", folder: "f1" }), spot({ id: "out", title: "Unnamed pond" })];
+      render(
+        <GestureHandlerRootView>
+          <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+                 tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab: "spots" }} spots={spots}
+                 onSaveSpot={async () => {}} onPatchSpot={async () => {}} layerStore={memory()} />
+        </GestureHandlerRootView>);
+      await waitFor(() => expect(screen.getByTestId("spots-screen")).toBeTruthy());
+      expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Spots", "FOLDERS", "NOT IN A FOLDER \u00b7 1"]);
+      expect(screen.getByTestId("folder-row-f1").textContent).toBe("Steelhead1 spot");
+      expect(screen.getByTestId("folder-row-f2").textContent).toBe("Lakes0 spots");
+      expect(screen.queryByText("Hope bar")).toBeNull();
+      act(() => { fireEvent.click(screen.getByTestId("folder-row-f1")); });
+      expect([screen.getByTestId("folder-title").textContent, screen.getByTestId("folder-count").textContent]).toEqual(["Steelhead", "1 spot"]);
+      expect(screen.getByRole("button", { name: "Hope bar" })).toBeTruthy();
+      act(() => { fireEvent.click(screen.getByRole("button", { name: "Back" })); });
+      expect(screen.getByTestId("folder-row-f1")).toBeTruthy();
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

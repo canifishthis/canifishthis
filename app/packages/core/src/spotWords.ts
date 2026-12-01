@@ -62,6 +62,58 @@ export const FOLDER_WORDS = {
   gone: "That folder is no longer there.",
 } as const;
 
+/** "1 spot", "4 spots": a folder's count. */
+const spotCount = (n: number): string => (n === 1 ? "1 spot" : `${n} spots`);
+
+/**
+ * (T1334, owner 2026-11-30: list look A, "folder rows on top") THE SPOTS LIST'S FOLDERS AND A FOLDER'S PAGE. Plain short
+ * sentences. A folder holds spots; deleting one never deletes a spot.
+ */
+export const SPOT_FOLDER_WORDS = {
+  heading: "Folders",
+  newFolder: "New folder", newFolderLabel: "Make a new folder",
+  count: spotCount,
+  /** a folder's row, said aloud */
+  rowLabel: (name: string, n: number): string => `${name}. ${spotCount(n)}. Opens the folder.`,
+  /** the heading over the spots in no folder: "Not in a folder · 3" */
+  looseHeading: (n: number): string => `${FOLDER_WORDS.none} \u00b7 ${n}`,
+  /** a row's long press, and what it opens */
+  moveLabel: (title: string): string => `Move ${title} to a folder`,
+  /** the folder's page */
+  back: "Spots", backLabel: "Back to the Spots list",
+  more: "Folder menu",
+  rename: "Rename folder", moveIn: "Move spots in", delete: "Delete folder",
+  /** under Delete in the menu */
+  deleteDetail: (n: number): string => (n === 0 ? "It has no spots."
+    : `Its ${spotCount(n)} ${n === 1 ? "moves" : "move"} to ${FOLDER_WORDS.none}.`),
+  empty: "No spots in this folder yet.",
+  emptyHint: "Tap the three dots, then Move spots in.",
+  /** the question before a folder is deleted */
+  confirm: {
+    label: "Delete this folder?",
+    title: (name: string): string => `Delete the folder ${name}?`,
+    detail: (n: number): string => (n === 0 ? "The folder has no spots. Only the folder goes."
+      : `Only the folder goes. Its ${spotCount(n)} ${n === 1 ? "stays and moves" : "stay and move"} to ${FOLDER_WORDS.none}. No spot is deleted.`),
+    keep: "Keep folder", go: "Delete folder",
+  },
+  /** the name form (new folder, rename) */
+  form: { newTitle: "New folder", renameTitle: "Rename folder", placeholder: "Folder name", save: "Save", cancel: "Cancel",
+          nameLabel: "Folder name" },
+  /** "Move spots in": tick the spots, then move them */
+  pick: {
+    title: "Move spots in", cancel: "Cancel",
+    none: "Every spot is already in this folder.",
+    go: (n: number): string => (n === 0 ? "Pick spots to move" : `Move ${spotCount(n)} in`),
+    /** under a spot: where it is now */
+    now: (folder: string | null): string => (folder === null ? FOLDER_WORDS.none : `Now in ${folder}`),
+    /** a spot's tick row, said aloud: its name, then where it is now */
+    row: (title: string, now: string): string => `${title}. ${now}`,
+  },
+  /** a folder change could not be saved */
+  failed: "That change could not be saved. Nothing was lost.",
+  unreadable: "The folders could not be read, so folders are not shown.",
+} as const;
+
 /** Adding a spot: the coach's steps, the when-were-you-there page and its steppers, the way on and back. */
 export const SPOT_CAPTURE_WORDS = {
   reading: "Reading the water",
