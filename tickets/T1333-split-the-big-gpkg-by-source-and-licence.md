@@ -4,7 +4,7 @@ Status: IN PROGRESS — steps 0-2d, 3a (#490), 4 and the water-facts pins (#495)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8 | facts inputs in the layout and pinned (#495); left: 3b the TS emitter, the fresh-clone proof, 5 removal (with the facts' four old names), 6 the refetch (T1336 split off) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996 | facts inputs (#495) and the depth vector zips in the layout and pinned; left: 3b the TS emitter, the fresh-clone proof, 5 removal (the facts' four old names, the old vectors folder), 6 the refetch (T1336 split off) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
