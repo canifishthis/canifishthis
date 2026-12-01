@@ -45,10 +45,9 @@ def test_every_schema_source_is_one_datasets_entry_at_its_source_field():
     assert {k for k, s in S.SOURCE_BY_KEY.items() if s.dest is not None} == {
         "bc_parks", "osm_access", "habitat_access", "thermalscapes", "cabd_fishways"}
     ported = S.SOURCE_BY_KEY
-    # the habitat model stays where `regs.steelhead.known_waters` reads it until the pin PR moves it (T1333), its layer
-    # the Province's own
+    # the habitat model is in the layout (T1333), its layer the Province's own
     assert S.source_path(ported["habitat_access"]) == SOURCE.habitat_access
-    assert SOURCE.habitat_access.parts[-2:] == ("steelhead", "freshwater_fish_habitat_accessibility_MODEL.gpkg")
+    assert SOURCE.habitat_access.parts[-2:] == ("bc", "habitat_access.gpkg")
     assert S.source_layer(ported["habitat_access"]) == "model_access"
 
 
@@ -79,7 +78,7 @@ def test_a_wfs_entry_asks_only_for_its_named_fields(monkeypatch, tmp_path):
 def test_cabd_writes_the_answer_whole_and_a_record(tmp_path, monkeypatch):
     doc = {"type": "FeatureCollection", "metadata": {"data_version": {"fishways": "1.1"}}, "features": [{"a": 1}]}
     monkeypatch.setattr(fd, "_get_json", lambda url, what, **k: doc)
-    dest = tmp_path / "cabd" / "fishways.json"
+    dest = tmp_path / "cwf" / "fishways.json"
     rec = fd.datasets()["fishways"]["licence"]
     fd.fetch_fishways("fishways", dest, rec)
     assert json.loads(dest.read_text()) == doc
@@ -102,11 +101,11 @@ def test_parks_api_is_keyed_by_endpoint_name(tmp_path, monkeypatch):
     def pages(endpoint, params):
         return [{"id": 1, "attributes": {}}]
     monkeypatch.setattr(fd, "_bcparks_pages", pages)
-    dest = tmp_path / "parks_api.json"
+    dest = tmp_path / "parks.json"
     fd.fetch_parks_api("parks_api", dest, REC)
     assert set(json.loads(dest.read_text())) == {"park-facilities", "park-activities", "park-camping-types",
                                                   "protected-areas"}
-    assert _sidecar(dest)["layers"]["parks_api"]["rows"] == 4
+    assert _sidecar(dest)["layers"]["parks"]["rows"] == 4
 
 
 def test_access_points_keeps_the_overpass_answer_as_returned(tmp_path, monkeypatch):

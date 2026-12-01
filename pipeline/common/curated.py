@@ -800,10 +800,11 @@ class Source(BaseModel):
 
     # (T1333) ONE FILE PER UPSTREAM DATASET, in a folder per publisher and licence: `fwa/` the Freshwater Atlas and
     # `bc/` the Province's other layers (both OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC),
-    # `dfo/` DFO (OGL-Canada). Each file has its `<stem>.source.json` beside it (day, basis, rows per layer, and its
-    # `_licence`), its DATASETS entry in `data/fetch_data.py` and its own pin. A layer is snake_case, a plural noun for
-    # what one feature is, and no publisher or licence in its name (the folder says it); a file holding one dataset
-    # is named for its layer. Read a layer as `SOURCE.layer("lakes")` (`SOURCE_LAYERS`), never by its file.
+    # `dfo/` DFO (OGL-Canada), `cwf/` the Canadian Wildlife Federation (CC BY-NC-SA 4.0), `weller/` Weller et al. (CC0).
+    # Each file has its `<stem>.source.json` beside it (day, basis, rows per layer, and its `_licence`), its DATASETS
+    # entry in `data/fetch_data.py` and its own pin. A layer is snake_case, a plural noun for what one feature is, and
+    # no publisher or licence in its name (the folder says it); a file holding one dataset is named for its layer. Read
+    # a layer as `SOURCE.layer("lakes")` (`SOURCE_LAYERS`), never by its file.
     #: The Freshwater Atlas (FWA_BC.zip + FWA_STREAM_NETWORKS_SP.zip): one publication, one day, one licence, so one
     #: file of six layers (`SOURCE_LAYERS`).
     fwa: Annotated[Path, At("fwa/fwa.gpkg")]
@@ -844,21 +845,20 @@ class Source(BaseModel):
     fwa_obstructions: Annotated[Path, At("bc/fwa_obstructions.gpkg")]
     #: (T1332) The BC Parks API, keyed by endpoint (facilities, activities, camping types, protected areas); a JSON of
     #: no layer. Fetched at build time only: the app never calls it.
-    parks_api: Annotated[Path, At("bc/parks_api.json")]
+    parks_api: Annotated[Path, At("bc/parks.json")]
     #: (T1332) An Overpass snapshot of B.C.'s slipways, piers, fishing platforms, marinas, campsites and waterfalls, every
     #: tag, the answer as returned (a JSON of no layer).
     access_points: Annotated[Path, At("osm/access_points.json")]
     #: (T1332) The Canadian Aquatic Barriers Database's B.C. fishways (GeoJSON; CC BY-NC-SA 4.0, publisher the Canadian
     #: Wildlife Federation).
-    fishways: Annotated[Path, At("cabd/fishways.json")]
-    #: (T1332) Weller et al. 2023, modelled stream thermalscapes (CC0, Zenodo 8048298), zipped, read in place.
-    thermalscapes: Annotated[Path, At("zenodo/thermalscapes.gdb.zip")]
+    fishways: Annotated[Path, At("cwf/fishways.json")]
+    #: (T1332) Weller et al. 2023, modelled stream thermalscapes (CC0; Zenodo 8048298 the host), zipped, read in place.
+    thermalscapes: Annotated[Path, At("weller/thermalscapes.gdb.zip")]
     #: (T1332) The Province's salmon / steelhead habitat accessibility model (6.7 GB, bchamp object store), the zip's one
     #: member kept byte for byte. Its layer stays the Province's own `model_access` (renaming it would mean writing into
-    #: the file), so it is not a `SOURCE_LAYERS` layer: read it by this field. The water facts and
-    #: `regs.steelhead.known_waters` read it. (T1333: its layout path is `bc/habitat_access.gpkg`, `sources.DATASETS`;
-    #: the move is the pin PR's, with the file.)
-    habitat_access: Annotated[Path, At("steelhead/freshwater_fish_habitat_accessibility_MODEL.gpkg")]
+    #: the file), so it is not a `SOURCE_LAYERS` layer: read it by this field, the one file of the layout not named for
+    #: its layer. The water facts and `regs.steelhead.known_waters` read it.
+    habitat_access: Annotated[Path, At("bc/habitat_access.gpkg")]
     #: OpenStreetMap boundary=aboriginal_lands (Overpass).
     aboriginal_lands: Annotated[Path, At("osm/aboriginal_lands.gpkg")]
     #: OpenStreetMap land the public may not enter, or only with a permit (Overpass).
