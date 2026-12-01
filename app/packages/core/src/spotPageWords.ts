@@ -24,6 +24,8 @@ export const SPOT_PAGE_WORDS = {
   nextDays: "The next few days",
   /** beside it: what the tiles' colours mean */
   /** Share on a spot sends the WATER'S public page and nothing of the spot (T714 places Share; what travels is unchanged); no page: this line */
+  /** the Share button pressed where the app has no way to share (no share port): said, never silent */
+  shareUnavailable: "Sharing is not available here.",
   shareNone: "This water has no page to share. A spot itself, its place, notes and photos, is never shared.",
   nextDaysKey: "colours: how like your best visits",
   /** the sentence under the tiles when no day can be compared */

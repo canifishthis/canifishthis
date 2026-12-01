@@ -53,7 +53,7 @@ export function VisitCard({ card, palette, photoStore, onOpen }: {
             const uri = uris.get(r);
             return (
               <View key={r} style={{ width: THUMB, height: THUMB, borderRadius: palette.r.box, overflow: "hidden", backgroundColor: palette.tint }}>
-                {uri ? <Image source={{ uri }} style={{ width: THUMB, height: THUMB }} resizeMode="cover" accessibilityLabel="" /> : null}
+                {uri ? <Image source={{ uri }} style={{ width: THUMB, height: THUMB }} resizeMode="cover" accessible={false} /> : null}
               </View>
             );
           })}

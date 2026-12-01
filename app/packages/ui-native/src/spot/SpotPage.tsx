@@ -73,6 +73,8 @@ export function SpotPage(p: SpotPageProps) {
   const { palette, vm } = p;
   const editing = p.edit !== null;
   const [menu, setMenu] = useState(false);
+  /** Share pressed with no share port: said, not silent */
+  const [noShare, setNoShare] = useState(false);
   const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const coachDays = useCoachTarget("spot:days");
@@ -150,10 +152,11 @@ export function SpotPage(p: SpotPageProps) {
             </View>
             <View style={{ flex: 1 }}>
               <Button palette={palette} kind="ghost" icon="share" label={W.share} a11yLabel={W.shareLabel} testID="spot-share"
-                      busy={p.share?.busy} onPress={p.share?.press} />
+                      busy={p.share?.busy} onPress={p.share ? p.share.press : () => setNoShare(true)} />
             </View>
           </View>
           {p.share?.said ? <Text testID="spot-share-said" accessibilityRole="alert" style={{ ...TYPE.small, color: palette.sub }}>{p.share.said}</Text> : null}
+          {!p.share && noShare ? <Text testID="spot-share-said" accessibilityRole="alert" style={{ ...TYPE.small, color: palette.sub }}>{W.shareUnavailable}</Text> : null}
 
           {days && (
             <View testID="spot-next-days" ref={coachDays} collapsable={false} style={{ gap: 8 }}>

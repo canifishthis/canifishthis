@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { BackLayerContext, type BackLayers } from "@app/ui";
 import { useState } from "react";
 import type { Folder, FolderStore, Spot, Visit } from "@app/data/spots";
-import { diagnosticRows, environmentError, MENU_WORDS, MY_LOCATION, reportPayload, type ReportWhere } from "@app/core";
+import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, type ReportWhere } from "@app/core";
 import { LIGHT } from "../theme";
 import { SpotHost } from "./SpotHost";
 import { useSpotEdit } from "./useSpotEdit";
@@ -34,7 +34,7 @@ function mount(over: Partial<React.ComponentProps<typeof SpotHost>> = {}) {
   const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn() } as never;
   const onSaveSpot = vi.fn(async (_s: Spot) => {});
   function Harness() {
-    const spotEdit = useSpotEdit(undefined, SPOT.id);
+    const spotEdit = useSpotEdit(over.photos, SPOT.id);
     return (
       <BackLayerContext.Provider value={layers}>
         <SpotHost viewing={SPOT} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
@@ -251,5 +251,27 @@ describe("<SpotHost> the spot's name (T1317 review)", () => {
     fireEvent.change(screen.getByLabelText("Name this spot"), { target: { value: typed } });
     await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
     expect(out[0]!.title).toBe(saved);
+  });
+});
+
+describe("<SpotHost> what the pages say where something fails (T1317)", () => {
+  it("a photo that cannot be added to a visit is said on the page and reported", async () => {
+    const sunk: unknown[] = [];
+    const off = setFailureSink((e) => { sunk.push(e); });
+    const photos = { store: { add: async () => { throw new Error("disk full"); }, remove: async () => {}, uri: async () => null },
+                     sources: ["library"], pick: async () => ({ uri: "file:///cache/a.jpg" }) } as never;
+    mount({ photos });
+    fireEvent.click(screen.getByTestId("visit-card-v1"));
+    fireEvent.click(screen.getByLabelText("Edit visit"));
+    await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
+    expect(screen.getByText(/The photo was not added \(disk full\)/)).toBeTruthy();
+    expect(sunk.map((e) => (e as Error).message)).toContain("disk full");
+    off();
+  });
+
+  it("Share with no share port says that sharing is not available, not nothing", () => {
+    mount({ sharePort: null });
+    fireEvent.click(screen.getByTestId("spot-share"));
+    expect(screen.getByTestId("spot-share-said").textContent).toBe("Sharing is not available here.");
   });
 });

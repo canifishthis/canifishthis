@@ -48,12 +48,12 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
         {summary.tiles.map((t) => {
           const icon = (t.key === "air" ? summary.tileIcons.air ?? "cloud" : t.key === "rain" ? "cloudRain" : t.key === "pressure" ? "conditions" : "change") as IconName;
           return (
-            <View key={t.key} testID={`visit-tile-${t.key}`} accessible accessibilityLabel={t.said}
+            <View key={t.key} testID={`visit-tile-${t.key}`} accessible role="group" accessibilityLabel={t.said}
                   style={{ flex: 1, minWidth: large ? "45%" : 0, minHeight: 84, alignItems: "center", justifyContent: "center", gap: 2, padding: 6,
                            borderRadius: palette.r.box, backgroundColor: palette.tint }}>
               <Icon name={icon} colour={palette.sub} size={18} />
-              <Text numberOfLines={large ? 2 : 1} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{t.top}</Text>
-              <Text numberOfLines={large ? 2 : 1} style={{ ...TYPE.caption, color: palette.sub }}>{t.sub}</Text>
+              <Text aria-hidden numberOfLines={large ? 2 : 1} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{t.top}</Text>
+              <Text aria-hidden numberOfLines={large ? 2 : 1} style={{ ...TYPE.caption, color: palette.sub }}>{t.sub}</Text>
             </View>
           );
         })}

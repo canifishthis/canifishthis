@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PixelRatio, Platform } from "react-native";
 import { SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
-import { spotPageView, visitPageView } from "@app/ui";
+import { dayFlowView, spotPageView, visitPageView } from "@app/ui";
 import type { Spot, Visit } from "@app/data/spots";
 import { visitSpot } from "@app/data/spots";
 import { DARK, LIGHT, type Palette } from "../theme";
@@ -16,9 +16,11 @@ import { DARK, LIGHT, type Palette } from "../theme";
 vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
 const scrollers: { scrollToEnd: ReturnType<typeof vi.fn>; props: Record<string, unknown> }[] = [];
 const fields: Record<string, unknown>[] = [];
+const pageScrolls: Record<string, unknown>[] = [];
 vi.mock("react-native", async (importOriginal) => {
   const rn = await importOriginal<typeof import("react-native")>();
   const Scroll = forwardRef<unknown, Record<string, unknown>>(function ScrollView(p, ref) {
+    if (!p.horizontal) pageScrolls.push(p);
     return createElement(rn.ScrollView as never, { ...p, ref: (n: unknown) => {
       if (n && p.horizontal) { const s = { scrollToEnd: vi.fn(), props: p }; scrollers.push(s); (n as Record<string, unknown>).scrollToEnd = s.scrollToEnd; }
       if (typeof ref === "function") ref(n); else if (ref) (ref as { current: unknown }).current = n;
@@ -35,7 +37,7 @@ const { VisitPage } = await import("./VisitPage");
 
 const OS = Platform.OS;
 const as = (os: string) => { (Platform as { OS: string }).OS = os; };
-afterEach(() => { cleanup(); as(OS); scrollers.length = 0; fields.length = 0; });
+afterEach(() => { cleanup(); as(OS); scrollers.length = 0; fields.length = 0; pageScrolls.length = 0; });
 
 const NOW = Date.UTC(2026, 10, 30, 20);
 const visit = (n: number, over: Partial<Visit> = {}): Visit => {
@@ -253,5 +255,106 @@ describe("a visit page asks a quiet refresh for an hour it can now fill (T1317)"
     const onRefresh = vi.fn();
     draw({ ...visit(1), visitedAt: AT, createdAt: AT }, onRefresh);
     expect(onRefresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("the next few days on a spot page (T1317)", () => {
+  const day = (date: string, top: string, best: boolean, over: Record<string, unknown> = {}) => ({ date, top, sub: "", score: "72%", fraction: 0.72, read: "Similar",
+    basis: null, best, reasons: ["Air temperature: 4° cooler", "Wind: the same"], lead: "Air temperature: 4° cooler",
+    label: `${top}: 72%, similar to your visit.`, why: [], ...over });
+  const LIKE = { mode: "like", best: "Closest to your visit", hint: null, heading: "Like your visit?", intro: "How alike each of the next five days looks.",
+    note: null, visit: { top: "Your visit", sub: "30 Aug", label: "Your visit, 30 Aug." },
+    days: [day("2026-12-01", "Today", false, { score: "61%", fraction: 0.61, basis: "weather only", label: "Today: 61%, different from your visit." }),
+           day("2026-12-02", "Wed", true)], age: "Forecast checked 2h ago." } as never;
+  it("names the best day, opens a day's reasons on a tap and closes them on a second tap", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { like: LIKE }));
+    expect(screen.getByTestId("like-age").textContent).toBe("Forecast checked 2h ago.");
+    const best = screen.getByTestId("spot-forecast-day-1");
+    expect(screen.queryByTestId("spot-day-why")).toBeNull();
+    fireEvent.click(screen.getByTestId("spot-forecast-day-0"));
+    expect(screen.getByTestId("spot-day-why").textContent).toContain("Air temperature: 4° cooler");
+    expect(screen.getByTestId("spot-day-why").textContent).toContain("weather only");
+    fireEvent.click(screen.getByTestId("spot-forecast-day-0"));
+    expect(screen.queryByTestId("spot-day-why")).toBeNull();
+    expect(best.getAttribute("aria-label")).toContain("Wed");
+  });
+  it("says the note, and nothing else, when no day can be compared", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { like: { ...(LIKE as object), days: null, note: "Nothing was recorded to compare with." } as never }));
+    expect(screen.getByTestId("spot-forecast-none").textContent).toBe("Nothing was recorded to compare with.");
+    expect(screen.queryByTestId("spot-forecast-day-0")).toBeNull();
+  });
+});
+
+describe("Share on a spot page (T1317)", () => {
+  it("with no share port the button says so when pressed, not nothing", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { share: null }));
+    expect(screen.queryByTestId("spot-share-said")).toBeNull();
+    fireEvent.click(screen.getByTestId("spot-share"));
+    expect(screen.getByTestId("spot-share-said").textContent).toBe(W.shareUnavailable);
+  });
+  it("with a port, the press goes to the port and the unavailable line never shows", () => {
+    const press = vi.fn();
+    render(spotPage(spot([visit(1)]), LIGHT, { share: { press, said: null, busy: false } }));
+    fireEvent.click(screen.getByTestId("spot-share"));
+    expect([press.mock.calls.length, screen.queryByTestId("spot-share-said")]).toEqual([1, null]);
+  });
+});
+
+describe("Flow that day on a visit page (T1317)", () => {
+  const VISIT_AT = new Date(2024, 7, 15, 9, 20).getTime(), SAVED = new Date(2026, 9, 23, 11).getTime();
+  const base: Partial<Visit> = { visitedAt: VISIT_AT, createdAt: SAVED,
+    reading: { station: "08MH001", discharge: 11.2, level: 1.38, percentile: 0.05, at: new Date(2026, 9, 23, 10, 20).toISOString() } };
+  const draw = (v: Partial<Visit>, phase: "idle" | "offline", onAsk: (() => void) | null) => {
+    const sp = spot([{ ...visit(1), ...base, ...v }]);
+    const out = render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(sp, "v1", NOW)} record={visitSpot(sp, "v1")} back="x" onBack={() => {}}
+                             dayFlow={{ view: dayFlowView(visitSpot(sp, "v1"), phase), onAsk }}
+                             error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    fireEvent.click(screen.getByTestId("visit-fold-source-toggle"));      // the block sits in the "Where the flow comes from" fold
+    return out;
+  };
+  it("a backdated visit offers the action by its label, and a press asks", () => {
+    const onAsk = vi.fn();
+    draw({}, "idle", onAsk);
+    fireEvent.click(screen.getByLabelText("Get the flow for that day"));
+    expect(onAsk).toHaveBeenCalledTimes(1);
+  });
+  it("offline is said under the action, which stays", () => {
+    draw({}, "offline", () => {});
+    expect(screen.getByTestId("day-flow-status").textContent).toBeTruthy();
+    expect(screen.getByLabelText("Get the flow for that day")).toBeTruthy();
+  });
+  it("filled: the day's flow is said and there is no action; a reading that is the day's own shows no block", () => {
+    draw({ dayFlow: { state: "filled", station: "08MH001", date: "2024-08-15", discharge: 19.6, percentile: 0.244, place: 0.244, source: "hydat", filledAt: SAVED } as never },
+         "idle", () => {});
+    expect(screen.getByTestId("day-flow-line").textContent).toContain("19.6");
+    expect(screen.queryByLabelText("Get the flow for that day")).toBeNull();
+    cleanup();
+    draw({ visitedAt: SAVED - 3_600_000 }, "idle", () => {});
+    expect(screen.queryByTestId("day-flow-line")).toBeNull();
+    expect(screen.queryByLabelText("Get the flow for that day")).toBeNull();
+  });
+});
+
+describe("the pages' keyboard handling (T723, T1317)", () => {
+  it("both pages scroll with the keyboard put away on a drag, and a tap with it up acts at once; never interactive", () => {
+    render(spotPage(spot([visit(1)]), LIGHT));
+    const spotScroll = pageScrolls.at(-1)!;
+    cleanup(); pageScrolls.length = 0;
+    const sp = spot([visit(1)]);
+    render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(sp, "v1", NOW)} record={visitSpot(sp, "v1")} back="x" onBack={() => {}}
+                      error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    for (const p of [spotScroll, pageScrolls.at(-1)!])
+      expect([p.keyboardDismissMode, p.keyboardShouldPersistTaps, p.automaticallyAdjustKeyboardInsets]).toEqual(["on-drag", "handled", true]);
+  });
+});
+
+describe("the visible refresh on a visit page (T1317)", () => {
+  it("a visit with no weather says why and offers Refresh, which asks the host; one with all it can have offers none", () => {
+    const onRefresh = vi.fn();
+    const sp = spot([visit(1)]);
+    render(<VisitPage palette={LIGHT} theme="light" vm={visitPageView(sp, "v1", NOW)} record={visitSpot(sp, "v1")} back="x" onBack={() => {}}
+                      onRefresh={onRefresh} error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+    fireEvent.click(screen.getByLabelText(SPOT_WORDS.refreshSpot));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });

@@ -173,6 +173,19 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     render(<ConditionsPanel source={GAUGE_SOURCE} section={SEC} palette={LIGHT} feed={GAUGE_FEED} scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await screen.findByTestId("reading-figure");
   }, /Lead Creek/],
+  ["(T1317) a spot's page, then a visit's page with its photos: every press named and 44 x 44", async (w) => {
+    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w });
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
+    act(() => { window.dispatchEvent(new Event("resize")); });
+    const photo = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+    const withPhotos: Spot = { ...TAMIHI, visits: TAMIHI.visits.map((v) => ({ ...v, notes: "Three rainbow below the bridge.", rating: 4,
+                                                                          photos: ["photos/s1-1.png", "photos/s1-2.png"] })) };
+    mount({ ...HOME, tab: "spots", spot: "s1" as never }, w, { spots: [withPhotos],
+      photos: { store: { uri: async () => photo, add: async () => "x", remove: async () => {} }, sources: [], pick: async () => null } });
+    await settle();
+    expect(findings()).toEqual([]);                 // the spot's page
+    press(/Open this visit/); await settle();
+  }, /visit 1 of 1|Visit 1 of 1/i],
 ];
 
 describe.each([["phone", 390], ["desktop", 1280]] as const)("(T258) %s: the leftover states", (_l, width) => {

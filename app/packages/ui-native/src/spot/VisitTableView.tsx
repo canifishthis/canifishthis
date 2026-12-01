@@ -23,14 +23,14 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
   const scroller = useRef<ScrollViewInstance | null>(null);
   const head = { ...TYPE.caption, fontSize: 11, textAlign: "center", color: palette.sub } as const;
   return (
-    <View testID="visit-table" accessibilityLabel={W.visit.tableLabel} style={{ gap: 6 }}>
+    <View testID="visit-table" role="group" accessibilityLabel={W.visit.tableLabel} style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.line }}>
         {/* the pinned names */}
         <View style={{ width: NAME, borderRightWidth: 1, borderColor: palette.ink }}>
           <View style={{ height: ROW }} />
           {table.rows.map((r) => (
             <View key={r.key} style={{ height: ROW, justifyContent: "center" }}>
-              <Text numberOfLines={1} style={{ ...TYPE.small, color: palette.ink }}>{`${r.label}`}</Text>
+              <Text aria-hidden numberOfLines={1} style={{ ...TYPE.small, color: palette.ink }}>{`${r.label}`}</Text>
             </View>
           ))}
         </View>
@@ -43,7 +43,7 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
                 <View key={c.key} style={{ width: CELL, height: ROW, justifyContent: "center",
                                            borderLeftWidth: c.group === "hour" && c.key === "before" ? 1 : 0, borderColor: palette.ink,
                                            backgroundColor: c.at ? palette.tint : "transparent" }}>
-                  <Text numberOfLines={1} style={{ ...head, fontWeight: c.at ? "700" : "400", color: c.at ? palette.ink : palette.sub }}>{c.head}</Text>
+                  <Text aria-hidden numberOfLines={1} style={{ ...head, fontWeight: c.at ? "700" : "400", color: c.at ? palette.ink : palette.sub }}>{c.head}</Text>
                 </View>
               ))}
             </View>
@@ -52,7 +52,7 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
                 {r.cells.map((cell, i) => {
                   const c = table.cols[i]!;
                   return (
-                    <View key={c.key} testID={`visit-cell-${r.key}-${c.key}`} accessible accessibilityLabel={r.said[i]}
+                    <View key={c.key} testID={`visit-cell-${r.key}-${c.key}`} accessible role="group" accessibilityLabel={r.said[i]}
                           style={{ width: CELL, height: ROW, justifyContent: "center",
                                    borderLeftWidth: c.group === "hour" && c.key === "before" ? 1 : 0, borderColor: palette.ink,
                                    backgroundColor: c.at ? palette.tint : "transparent" }}>
@@ -68,8 +68,8 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
         </ScrollView>
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ ...TYPE.caption, color: palette.faint }}>{W.visit.tableFoot.before}</Text>
-        <Text style={{ ...TYPE.caption, color: palette.faint }}>{W.visit.tableFoot.after}</Text>
+        <Text aria-hidden style={{ ...TYPE.caption, color: palette.faint }}>{W.visit.tableFoot.before}</Text>
+        <Text aria-hidden style={{ ...TYPE.caption, color: palette.faint }}>{W.visit.tableFoot.after}</Text>
       </View>
     </View>
   );

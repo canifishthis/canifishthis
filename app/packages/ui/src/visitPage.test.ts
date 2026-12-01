@@ -104,3 +104,25 @@ describe("a visit whose day was changed (record of another day)", () => {
     expect(visitPageView(spot([{ ...base, visitedAt: old }]), "a", NOW).stale).toBeNull();
   });
 });
+
+describe("visitPageView table readings (T1317)", () => {
+  const AT = Date.UTC(2026, 10, 28, 14, 30);
+  const s = (v: Partial<Visit>) => spot([visit("v1", AT, v)]);
+  const cells = (sp: Spot, key: string) => visitPageView(sp, "v1", AT + 3_600_000).table.rows.find((r) => r.key === key)!.cells;
+  const sample = (o: object) => ({ at: null, tempC: 5, cloudPct: 0, pressureHpa: 1010, humidityPct: null, rainMm: 0, windKph: 0, ...o });
+  const weather = { tempC: 6, windKph: 8, windDir: null, rain3h: null, pressureHpa: 1012, code: 3, at: "2026-11-28T07:00",
+                    window: { before: sample({}), at: sample({}), after: sample({ rainMm: 2, windKph: 11 }) } };
+
+  it("a NEW visit's dry, calm hours say 0 and its unheld cells say nothing", () => {
+    const sp = s({ weather: weather as never });
+    expect([cells(sp, "rain").slice(7), cells(sp, "wind").slice(7), cells(sp, "cloud").slice(7)]).toEqual([["0", "0", "2"], ["0", "0", "11"], ["0", "0", "0"]]);
+    expect(cells(sp, "flow").slice(7)).toEqual(["", "", ""]);
+  });
+  it("an OLD visit (no hourly rain, wind or flow, no daily cloud) is blank there, whatever its stored wind", () => {
+    const old = { ...weather, window: { before: null, at: null, after: null } };
+    const sp = s({ weather: old as never });
+    expect(cells(sp, "rain").slice(7)).toEqual(["", "", ""]);
+    expect(cells(sp, "cloud").every((c) => c === "")).toBe(true);
+    expect(cells(sp, "flow").every((c) => c === "")).toBe(true);
+  });
+});
