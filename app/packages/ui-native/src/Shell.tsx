@@ -28,7 +28,7 @@ import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, pl
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
-import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
+import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { openFolders, visitSpot } from "@app/data/spots";
@@ -225,6 +225,8 @@ export function Shell(p: ShellProps) {
   const menu = useMenu();
   /** the folders' file, opened once */
   const folderStore = useMemo(() => openFolders(), []);
+  // (T1334) the folders on the Spots list; held here so an open folder is still open when a spot opened from it is closed
+  const folderBook = useFolderBook(folderStore, spots, onSaveSpot, tab === "spots");
   /*
    * HOW MUCH DATA IS IN HERE — read, never stated (rule 32): the figures are drawn by the search sheet (its total),
    * asked only while it is up (P11: on the release the counts open core, which a cold start does not fetch first).
@@ -598,7 +600,7 @@ export function Shell(p: ShellProps) {
   const browseLive = !pageOpen || (landed && warm) || browseKept
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} insetCredits={insetCredits}
-                  spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError}
+                  spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}

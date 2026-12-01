@@ -37,6 +37,7 @@ describe("spotsMenu", () => {
       ],
       stale: "2 spots are missing the weather or the flow from the day they were pinned, or the week before it.",
       add: { label: "Add", a11yLabel: "Add a spot" },
+      folders: null,
     });
   });
 
@@ -58,7 +59,7 @@ describe("spotsMenu", () => {
         body: "Save the places you fish: the water, the day, how the river and the weather were, and your notes and photos."
           + "\nAdd one below, or press and hold the map.\nSaved on this phone and in its backup. Not on the website yet." },
       { title: "Spots", error: "The saved spots could not be read.", empty: null, rows: [], stale: null,
-        add: { label: "Add", a11yLabel: "Add a spot" } },
+        add: { label: "Add", a11yLabel: "Add a spot" }, folders: null },
       null,
     ]);
   });

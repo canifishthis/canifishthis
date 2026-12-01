@@ -7,7 +7,7 @@ import { useCallback, useContext, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { mapPointTap, routeWhere, spotsMenu, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
+import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -37,7 +37,7 @@ const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, insetTop, insetBottom, insetCredits,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
-                             photos, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
+                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, tap }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
@@ -49,6 +49,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T303) my location on the map (the rail's button and the dot) */
   me?: MyLocation | null;
   photos?: SpotPhotos; loader: ReleaseLoader | null; syncState: SyncState;
+  /** (T1334) the spot folders (the Shell holds it, so an open folder stays open under a spot's page); null: no folders on this build */
+  folderBook?: FolderBook | null;
   /** (T526) when the feeds worker last checked DFO (the feed's `at`); null: unknown, reported by the hook */
   dfoCheckedAt?: string | null;
   /** (T300) the top bar's sync icon state and tap, for the More tab's button */
@@ -164,7 +166,11 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T48) THE SPOTS TAB: the list, open one, Show it on the map, add one — the long press on the maps stays
     ? <SpotsScreen palette={palette} contact={menuInfo?.contact ?? null}
                    onReport={(ask) => menu.report({ ...routeWhere(route, mapDay ? dayLabel(mapDay) : null), ask })}
-                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots })}
+                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots,
+                                          ...(folderBook ? { folders: folderBook.folders } : {}) })}
+                   // (T1334) folders above the spots, and an open folder's page
+                   book={folderBook}
+                   page={folderBook?.open ? folderPage(spots, folderBook.folders, folderBook.open) : null}
                    onOpen={(id) => go({ type: "openSpot", id })}
                    onShow={(id) => { const s = spots.find((x) => x.id === id); if (s) rail.show(s); }}
                    // (T1315) Add opens the add page: where (my location, the map, coordinates), the spot, the visit

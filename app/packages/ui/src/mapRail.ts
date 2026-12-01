@@ -15,9 +15,10 @@
  *               tab, which is what the framing was made for.
  */
 import { useState } from "react";
-import { SPOTS_MENU, boxAround, type Bbox, type LatLon } from "@app/core";
+import { SPOTS_MENU, SPOT_FOLDER_WORDS, boxAround, type Bbox, type LatLon } from "@app/core";
 import { latestVisitId, needsRefresh, noVisitRowLines, spotLabel, spotRowLines, spotVisits, staleSpotsLine, visitSpot,
-         type Spot } from "@app/data/spots";
+         type Folder, type Spot } from "@app/data/spots";
+import { folderRows, looseSpots, moveInChoices, spotsIn, type FolderRow, type MoveInChoice } from "./spotFolders";
 import { HOME, type Route, type RouteAction } from "./route";
 
 /** Whether the app may read where the device is: asked of the platform, never assumed. */
@@ -47,6 +48,14 @@ export interface SpotsMenuRow {
   /** "Show" — the map goes to the spot — said aloud. */
   showLabel: string;
 }
+/** (T1334) The list's folder part: the folders above the spots, and the heading of the spots that are in none. */
+export interface SpotsFoldersVM {
+  heading: string;
+  rows: FolderRow[];
+  newFolder: { label: string; a11yLabel: string };
+  /** over the spots in no folder ("Not in a folder · 3"); null when there are none */
+  looseHeading: string | null;
+}
 export interface SpotsMenuVM {
   title: string;
   /** The spots could not be read (P01): said, never an empty list. */
@@ -58,27 +67,62 @@ export interface SpotsMenuVM {
   stale: string | null;
   /** The header's Add (it opens the add page): its words, or null where spots cannot be saved. */
   add: { label: string; a11yLabel: string } | null;
+  /** (T1334) folders: null where the build has no folders' file (then `rows` is every spot) */
+  folders: SpotsFoldersVM | null;
+}
+
+/** (T1334) One folder's page: its name, its count line, its spots as the list's rows, what "Move spots in" offers. */
+export interface FolderPageVM {
+  id: string; title: string; countLine: string; rows: SpotsMenuRow[];
+  /** a folder with no spot: what to do about it; null otherwise */
+  empty: { title: string; hint: string } | null;
+  choices: MoveInChoice[];
+  /** under Delete in the page's menu: where its spots go */
+  deleteDetail: string;
+  /** the question before Delete */
+  confirm: { title: string; detail: string };
+}
+
+/** One folder's page; null when the folder is not there (deleted meanwhile): the list shows instead. */
+export function folderPage(spots: readonly Spot[], folders: readonly Folder[], id: string): FolderPageVM | null {
+  const f = folders.find((x) => x.id === id);
+  if (!f) return null;
+  const inside = spotsIn(spots, folders, id);
+  return { id, title: f.name, countLine: SPOT_FOLDER_WORDS.count(inside.length), rows: inside.map(spotMenuRow),
+           empty: inside.length === 0 ? { title: SPOT_FOLDER_WORDS.empty, hint: SPOT_FOLDER_WORDS.emptyHint } : null,
+           choices: moveInChoices(spots, folders, id), deleteDetail: SPOT_FOLDER_WORDS.deleteDetail(inside.length),
+           confirm: { title: SPOT_FOLDER_WORDS.confirm.title(f.name), detail: SPOT_FOLDER_WORDS.confirm.detail(inside.length) } };
+}
+
+/** One spot's row (the list's and a folder page's alike). */
+export function spotMenuRow(s: Spot): SpotsMenuRow {
+  const title = spotLabel(s);
+  // (T1317) the row reads the latest visit (the one the spot opens on); its picture the newest visit's first photo. A spot
+  // with no visit (T1317 E): its water and "No visit yet", no day and no flow, and no picture
+  const photo = spotVisits(s).reverse().find((v) => v.photos.length)?.photos[0] ?? null;
+  const latest = latestVisitId(s);
+  const lines = latest === null ? noVisitRowLines(s) : spotRowLines(visitSpot(s, latest));
+  return { id: s.id, title, lines: lines.join("\n"), photo, showLabel: SPOTS_MENU.showLabel(title) };
 }
 
 export function spotsMenu(spots: readonly Spot[], o: {
   error?: string | null; canAdd: boolean; canRefresh: boolean;
+  /** (T1334) the folders there are ([] with a file and no folder); absent: no folders on this build */
+  folders?: readonly Folder[];
 }): SpotsMenuVM {
   const error = o.error ?? null;
+  const loose = o.folders ? looseSpots(spots, o.folders) : spots;
   const stale = spots.filter(needsRefresh).length;
   return {
     title: SPOTS_MENU.title,
     error,
-    empty: error === null && spots.length === 0 ? { title: SPOTS_MENU.emptyTitle, body: SPOTS_MENU.emptyBody } : null,
-    rows: error !== null ? [] : spots.map((s) => {
-      const title = spotLabel(s);
-      // (T1317) the row reads the latest visit (the one the spot opens on); its picture the newest visit's first photo. A spot
-      // with no visit (T1317 E): its water and "No visit yet", no day and no flow, and no picture
-      const photo = spotVisits(s).reverse().find((v) => v.photos.length)?.photos[0] ?? null;
-      const latest = latestVisitId(s);
-      const lines = latest === null ? noVisitRowLines(s) : spotRowLines(visitSpot(s, latest));
-      return { id: s.id, title, lines: lines.join("\n"), photo,
-               showLabel: SPOTS_MENU.showLabel(title) };
-    }),
+    empty: error === null && spots.length === 0 && !o.folders?.length ? { title: SPOTS_MENU.emptyTitle, body: SPOTS_MENU.emptyBody } : null,
+    rows: error !== null ? [] : loose.map(spotMenuRow),
+    folders: error === null && o.folders
+      ? { heading: SPOT_FOLDER_WORDS.heading, rows: folderRows(spots, o.folders),
+          newFolder: { label: SPOT_FOLDER_WORDS.newFolder, a11yLabel: SPOT_FOLDER_WORDS.newFolderLabel },
+          looseHeading: loose.length > 0 ? SPOT_FOLDER_WORDS.looseHeading(loose.length) : null }
+      : null,
     stale: error === null && o.canRefresh && stale > 0 ? staleSpotsLine(stale) : null,
     add: o.canAdd ? { label: SPOTS_MENU.add, a11yLabel: SPOTS_MENU.addLabel } : null,
   };

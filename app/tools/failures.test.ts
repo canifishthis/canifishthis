@@ -207,6 +207,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/crashReport.ts": { n: 15, why: "the reporter's own guards: reporting cannot report itself" },
   "packages/ui/src/errorLog.ts": { n: 2, why: "logging never breaks logging" },
   "packages/ui/src/hooks/water.ts": { n: 2, why: `${UNCACHE}; ${WARM}` },
+  "packages/ui/src/spotFolders.ts": { n: 1, why: "T1334: a refused folder name (empty, taken) is the reader's input, answered as the form's own line, never a fault to report" },
   "packages/ui/src/imagery.ts": { n: 1, why: `the imagery probe: shown as the imagery state (${ENV})` },
   "packages/ui/src/layerChoice.ts": { n: 2, why: PREF },
   "packages/ui/src/myLocation.ts": { n: 1, why: `location refused: said (refusedLine); ${ENV}` },

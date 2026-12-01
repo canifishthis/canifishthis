@@ -65,6 +65,7 @@ export * from "./frameView";
 export * from "./carry";
 export * from "./waterMap";
 export * from "./mapRail";
+export * from "./spotFolders";
 export * from "./layerChoice";
 export * from "./imagery";
 export * from "./sync";
