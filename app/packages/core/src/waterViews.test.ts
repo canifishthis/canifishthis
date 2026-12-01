@@ -2,7 +2,7 @@
  * A water's views: the one order the strip draws and the swipe walks, every step from every view, both ends.
  */
 import { describe, expect, it } from "vitest";
-import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, stepView, waterBackName, waterExit,
+import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, stepView, viewTab, waterBackName, waterExit,
          type WaterView } from "./waterViews";
 
 describe("the views and their words", () => {
@@ -59,5 +59,15 @@ describe("stepView", () => {
     // (T1189) a nameless reach offers Rules · Conditions · Info: the swipe walks those three and no Map
     expect([stepView("conditions", "next", ["regs", "conditions", "info"]), stepView("info", "next", ["regs", "conditions", "info"])])
       .toEqual(["info", null]);
+  });
+});
+
+describe("(T1342) the Conditions tab on a water no gauge fits", () => {
+  it("is named and greyed only on a KNOWN none; unknown and fits leave every tab as it was", () => {
+    expect(WATER_VIEWS.map((v) => viewTab(v, "none")))
+      .toEqual([{ name: "Rules", grey: false }, { name: "Conditions, no gauge data", grey: true },
+                { name: "Info", grey: false }, { name: "Map", grey: false }]);
+    expect(viewTab("conditions", "unknown")).toEqual({ name: "Conditions", grey: false });
+    expect(viewTab("conditions", "fits")).toEqual({ name: "Conditions", grey: false });
   });
 });

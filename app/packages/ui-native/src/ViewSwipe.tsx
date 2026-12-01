@@ -24,7 +24,7 @@
 import { createContext, useContext, useMemo, useRef, type ComponentProps } from "react";
 import { Animated, View, useWindowDimensions } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
-import type { WaterView } from "@app/core";
+import type { ConditionsFit, WaterView } from "@app/core";
 import type { ViewSwipe as ViewSwipeState } from "@app/ui";
 import { NATIVE_DRIVER } from "./motion";
 import { activateByHand } from "./swipeActivation";
@@ -133,6 +133,8 @@ export function useSwipeShield(): { onTouchStart?: () => void; onPointerDown?: (
  */
 export interface WaterViews {
   views: readonly WaterView[];
+  /** (T1342) Does a gauge fit this water: "none" greys the Conditions tab (it still opens); absent: not asked. */
+  conditionsFit?: ConditionsFit;
   on: WaterView;
   onView: (v: WaterView) => void;
   onBack: () => void;

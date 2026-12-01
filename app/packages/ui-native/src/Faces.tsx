@@ -23,7 +23,7 @@ import { useContext, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, waterBackName, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, WATER_VIEW_SHORT, type WaterView } from "@app/core";
+import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, waterBackName, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, WATER_VIEW_SHORT, viewTab, type ConditionsFit, type WaterView } from "@app/core";
 import { WaterViewsContext } from "./ViewSwipe";
 import { useCoachRefs, useCoachTarget } from "./CoachMarks";
 import { Icon, IconText } from "./icons";
@@ -95,7 +95,7 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
           </View>
         </View>
       )}
-      <ViewTabs palette={palette} views={views} on={on} onView={pick} />
+      <ViewTabs palette={palette} views={views} on={on} onView={pick} conditionsFit={ctx?.conditionsFit} />
     </View>
   );
 }
@@ -104,8 +104,10 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
  * The view strip: the regs header's tabs (v11 `.segm[role=tablist]`: 700 --t4, 22 px apart, the selected one
  * underscored 3 px in ink, the rest in `sub`), with a hairline under the whole row so it reads as the header's edge.
  */
-export function ViewTabs({ palette, views, on, onView }: {
+export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown" }: {
   palette: Palette; views: readonly WaterView[]; on: WaterView; onView: (v: WaterView) => void;
+  /** (T1342) "none": the Conditions tab is drawn grey and named "Conditions, no gauge data"; it still opens. */
+  conditionsFit?: ConditionsFit;
 }) {
   const shown = WATER_VIEWS.filter((v) => views.includes(v));
   const coach = useCoachRefs();   // (T293) the walkthrough points at Regulations and Conditions (`view:<view>`)
@@ -134,16 +136,17 @@ export function ViewTabs({ palette, views, on, onView }: {
           style={{ flexDirection: "row", gap: 22, borderBottomWidth: 1, borderBottomColor: palette.line }}>
       {shown.map((v) => {
         const sel = v === on;
+        const tab = viewTab(v, conditionsFit);   // (T1342) grey on a known no-gauge water: a look and a name, never aria-disabled (it opens)
         return (
           <Pressable key={v} ref={coach(`view:${v}`)} onPress={() => { if (!sel) onView(v); }}
-                     accessibilityRole="tab" aria-selected={sel} accessibilityLabel={WATER_VIEW_LABEL[v]} testID={`water-view-${v}`}
+                     accessibilityRole="tab" aria-selected={sel} accessibilityLabel={tab.name} testID={`water-view-${v}`}
                      accessibilityHint={v === "regs" ? TO_REGULATIONS.hint : undefined}
                      // (T40) the strip's row is 38 tall and "Map" (14 px bold) about 30 wide: grown to 44 × 44 inside the 22 px gap
                      {...hitProps({ w: 28, h: 38 })}
                      style={{ minHeight: 38, justifyContent: "flex-end", paddingTop: 2, marginBottom: -1,
                               borderBottomWidth: 3, borderBottomColor: sel ? palette.ink : "transparent" }}>
             <Text {...LABEL_PROPS} style={{ ...TYPE.regsTab, fontSize: 14, lineHeight: 18, paddingBottom: 6,
-                           color: sel ? palette.ink : palette.sub }}>{short ? WATER_VIEW_SHORT[v] : WATER_VIEW_LABEL[v]}</Text>
+                           color: tab.grey ? palette.faint : sel ? palette.ink : palette.sub }}>{short ? WATER_VIEW_SHORT[v] : WATER_VIEW_LABEL[v]}</Text>
           </Pressable>
         );
       })}

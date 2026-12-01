@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, loadRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+import { carryRoute, frameViews, loadRegsStore, useConditionsFit, useFrameView, useRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { placePartOf, placeReads } from "@app/ui/place";
@@ -126,8 +126,12 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute 
   const exit = route.mode === "water"
     ? waterExit(route.stack.length, route.via ? GAUGE_PAGE_WORDS.backName : TABS.find((t) => t.k === route.from.tab)!.t,
                 route.via ? false : route.from.search) : null;   // (T1194) opened off a gauge page: ‹ and × go back to it
+  // (T1342) DOES A GAUGE FIT THE FRAME'S WATER: the strip greys Conditions on a known none, from the same reach and speaker the view reads
+  const regsStore = useRegsStore(loader);
+  const fv = useFrameView(regsStore.value ?? null, { item, part: frame?.part ?? null, tapSid: frame?.tapSid ?? null, at: frame?.at ?? null });
+  const conditionsFit = useConditionsFit(source, route.mode === "water" && loader ? fv.value?.section ?? null : null);
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null
-    ? { views: frameViews(frame), on: frame.view, onView: (v) => go({ type: "view", view: v }), onBack: back,
+    ? { views: frameViews(frame), conditionsFit, on: frame.view, onView: (v) => go({ type: "view", view: v }), onBack: back,
         backLabel: exit.back,
         // (owner 2026-10-22 late) the one-tap way out of every water, back to the tab the first was opened from
         close: () => go({ type: "close" }), closeLabel: exit.close,

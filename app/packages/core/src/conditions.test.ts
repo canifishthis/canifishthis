@@ -70,7 +70,7 @@ describe("the horizons", () => {
 
 describe("donorReason: why there is no estimate, per reason", () => {
   const WHY: Record<NoEstimate, string> = {
-    "no-station": "No gauge on this water is close enough in size to speak for it.",
+    "no-station": "No gauge nearby is a good match for this water.",
     "no-record": "None of the gauges that speak for this spot has a reading today that can be "
                + "ranked against its record.",
     "regulated": "The only gauges within reach are on regulated water, where a reading "

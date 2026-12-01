@@ -8,7 +8,7 @@ import { speaks, leadOver, smallWaterText, throughLakeStations, type DonorRow, t
 import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
-         type GaugeTrace, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
+         type ConditionsFit, type GaugeTrace, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
 import { useAsync, type Async } from "../async";
@@ -175,6 +175,16 @@ export function useSpeakerMeasures(source: WaterSource, section: SectionId | nul
     spoken.state === "ready",
   );
   return spoken.state === "failed" ? spoken : got;
+}
+
+/**
+ * (T1342) DOES A GAUGE FIT THIS SECTION, for the water's view strip: "none" only once `useSpeaker` has answered that nothing
+ * speaks for it; "unknown" while it loads, on a failure and with no section (rule 32), so the tab is grey only on a known none.
+ */
+export function useConditionsFit(source: WaterSource, section: SectionId | null): ConditionsFit {
+  const spoken = useSpeaker(source, section);
+  if (section === null || spoken.state !== "ready") return "unknown";
+  return spoken.value.speaker === null ? "none" : "fits";
 }
 
 /**
