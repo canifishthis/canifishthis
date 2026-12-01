@@ -129,8 +129,9 @@ export function FolderConfirm({ palette, title, detail, onCancel, onConfirm }: {
     <View accessibilityLabel={W.confirm.label} testID="folder-confirm"
           style={{ marginHorizontal: 18, marginBottom: 8, padding: 16, borderRadius: palette.r.box, borderWidth: 1,
                    borderColor: palette.closed, backgroundColor: palette.wash, gap: 12 }}>
-      {/* a question for a screen reader too: the title is announced when it appears */}
-      <Text accessibilityRole="alert" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
+      {/* a question for a screen reader too: the title is announced when it appears (role alert on web, the live
+          region on Android, as NetBanner and AlertMe do) */}
+      <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{detail}</Text>
       <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
         <Button palette={palette} kind="ghost" label={W.confirm.keep} onPress={onCancel} testID="folder-confirm-keep" />
