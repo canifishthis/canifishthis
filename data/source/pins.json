@@ -39,6 +39,19 @@
         }
       }
     },
+    "bc/fish_observations.gpkg": {
+      "bytes": 134012928,
+      "sha256": "7e415d21e1291cc56c434505ebc5594aa60ac41ab353f695102edbeba5da252c",
+      "url": "https://build.canifishthis.ca/source/7e415d21e1291cc5/fish_observations.gpkg",
+      "upstream": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP (data/fetch_data.py --layers fish_observations), fetched 2026-11-30 (T1332); its day and basis: bc/fish_observations.source.json (layer_dates)",
+      "layer_dates": {
+        "fish_observations": {
+          "date": "2026-11-30",
+          "basis": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, the fetch day",
+          "rows": 382527
+        }
+      }
+    },
     "bc/fishery_management_areas.gpkg": {
       "bytes": 507904,
       "sha256": "7bad75538b72d094f4e4611c946cda7c094cb3306e6d06af0872b12f17db6c4e",
@@ -65,6 +78,32 @@
         }
       }
     },
+    "bc/fwa_obstructions.gpkg": {
+      "bytes": 12283904,
+      "sha256": "91e8fd9792e555091511a920df011aa7b47d5f1c34bd7f15a4ccd2a9e51be655",
+      "url": "https://build.canifishthis.ca/source/91e8fd9792e55509/fwa_obstructions.gpkg",
+      "upstream": "live DataBC WFS WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP (data/fetch_data.py --layers fwa_obstructions), fetched 2026-11-30 (T1332); its day and basis: bc/fwa_obstructions.source.json (layer_dates)",
+      "layer_dates": {
+        "fwa_obstructions": {
+          "date": "2026-11-30",
+          "basis": "live DataBC WFS WHSE_BASEMAPPING.FWA_OBSTRUCTIONS_SP, the fetch day",
+          "rows": 32541
+        }
+      }
+    },
+    "bc/habitat_access.gpkg": {
+      "bytes": 6993707008,
+      "sha256": "7464f740a1587cd215a4b07891ace2d6ec8b1c96dea24280c6e1f54f3ae0fdfe",
+      "url": "https://build.canifishthis.ca/source/7464f740a1587cd2/habitat_access.gpkg",
+      "upstream": "the Province's https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip, its one member kept byte for byte (data/fetch_data.py --layers habitat_access), Last-Modified 2026-11-27; its day and basis: bc/habitat_access.source.json (layer_dates)",
+      "layer_dates": {
+        "model_access": {
+          "date": "2026-11-27",
+          "basis": "the Province's download https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip Last-Modified",
+          "rows": 4272395
+        }
+      }
+    },
     "bc/historic_sites.gpkg": {
       "bytes": 20070400,
       "sha256": "479ada4b2909da18b7d0ded58881dba31af92966f2d6bebcd0dfada31da53c99",
@@ -78,6 +117,19 @@
         }
       }
     },
+    "bc/lake_surveys.gpkg": {
+      "bytes": 64131072,
+      "sha256": "300c5052995ce66f38cc7a1d6a1f64c25702a82508af58927cbec20cac596966",
+      "url": "https://build.canifishthis.ca/source/300c5052995ce66f/lake_surveys.gpkg",
+      "upstream": "live DataBC WFS WHSE_FISH.FISS_LAKE_SURVEYS_SVW (data/fetch_data.py --layers lake_surveys), fetched 2026-11-30 (T1332); its day and basis: bc/lake_surveys.source.json (layer_dates)",
+      "layer_dates": {
+        "lake_surveys": {
+          "date": "2026-11-30",
+          "basis": "live DataBC WFS WHSE_FISH.FISS_LAKE_SURVEYS_SVW, the fetch day",
+          "rows": 8663
+        }
+      }
+    },
     "bc/national_parks.gpkg": {
       "bytes": 3620864,
       "sha256": "586c6bef0eac93acb742c385dbf4c4249939a8626a3cb6539c278762b7803eab",
@@ -88,6 +140,19 @@
           "date": "2026-07-15",
           "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
           "rows": 102
+        }
+      }
+    },
+    "bc/parks.json": {
+      "bytes": 5356089,
+      "sha256": "4ee638d6ae9585e6cf24236c2928cd87833d93f5dde6011a1c988249c48f9e93",
+      "url": "https://build.canifishthis.ca/source/4ee638d6ae9585e6/parks.json",
+      "upstream": "the BC Parks API https://bcparks.api.gov.bc.ca/api/ (data/fetch_data.py --layers parks_api), fetched 2026-11-30 (T1332); its day and basis: bc/parks.source.json (layer_dates)",
+      "layer_dates": {
+        "parks": {
+          "date": "2026-11-30",
+          "basis": "the BC Parks API https://bcparks.api.gov.bc.ca/api/, the fetch day (park-facilities 1873, park-activities 4493, park-camping-types 899, protected-areas 1052)",
+          "rows": 8317
         }
       }
     },
@@ -114,6 +179,19 @@
           "date": "2026-10-28",
           "basis": "not dated at fetch; the day (B.C.) it was written into fish_obstacles.gpkg (gpkg last_change), recorded by T1333's split",
           "rows": 19905
+        }
+      }
+    },
+    "bc/rec_sites.gpkg": {
+      "bytes": 2375680,
+      "sha256": "252ffb50a00a794ef76e5ecbe794cf02b69ed9eb9a97e5d7dabe28936b3276c4",
+      "url": "https://build.canifishthis.ca/source/252ffb50a00a794e/rec_sites.gpkg",
+      "upstream": "live DataBC WFS WHSE_FOREST_TENURE.FTEN_REC_SITE_POINTS_SVW, no operator or phone fields (data/fetch_data.py --layers rec_sites), fetched 2026-11-30 (T1332); its day and basis: bc/rec_sites.source.json (layer_dates)",
+      "layer_dates": {
+        "rec_sites": {
+          "date": "2026-11-30",
+          "basis": "live DataBC WFS WHSE_FOREST_TENURE.FTEN_REC_SITE_POINTS_SVW, the fetch day",
+          "rows": 1527
         }
       }
     },
@@ -256,6 +334,19 @@
         }
       }
     },
+    "cwf/fishways.json": {
+      "bytes": 138369,
+      "sha256": "cf750e4c5ee6ccc782af5caa9c38d4f4a5c558de0093e6cf119a1f04f61dda2d",
+      "url": "https://build.canifishthis.ca/source/cf750e4c5ee6ccc7/fishways.json",
+      "upstream": "the CABD API https://cabd-web.azurewebsites.net/cabd-api/features/fishways (B.C. only; data/fetch_data.py --layers fishways), fetched 2026-11-30 (T1332); its day and basis: cwf/fishways.source.json (layer_dates)",
+      "layer_dates": {
+        "fishways": {
+          "date": "2026-11-30",
+          "basis": "the CABD API https://cabd-web.azurewebsites.net/cabd-api/features/fishways?filter=province_territory_code:eq:bc, the fetch day (data_version {'fishways': '1.1'})",
+          "rows": 74
+        }
+      }
+    },
     "dfo/tidal_boundary.gpkg": {
       "bytes": 9752576,
       "sha256": "70c154e18dc9331c956f29aa0a47d7cc30fd9eaf12254800d2dc8c037e64f3c6",
@@ -380,6 +471,19 @@
         }
       }
     },
+    "osm/access_points.json": {
+      "bytes": 3280355,
+      "sha256": "8176d5675e259454cb4093634ca18aa99310121a8825d2c440567a9f729c14dc",
+      "url": "https://build.canifishthis.ca/source/8176d5675e259454/access_points.json",
+      "upstream": "OpenStreetMap via Overpass (data/fetch_data.py --layers access_points), fetched 2026-11-30 (T1332); its day and basis: osm/access_points.source.json (layer_dates)",
+      "layer_dates": {
+        "access_points": {
+          "date": "2026-11-30",
+          "basis": "OpenStreetMap via Overpass, osm3s.timestamp_osm_base",
+          "rows": 22686
+        }
+      }
+    },
     "osm/restricted_access_areas.gpkg": {
       "bytes": 385024,
       "sha256": "015ec54c7dc2e57ad40e9929eeb1bb56758926845d941f2892ca80c96a888894",
@@ -416,6 +520,18 @@
           "date": "2026-07-22",
           "basis": "ParcelMap BC bulk download, the fetch day (recorded 2026-11-10 from gpkg last_change)",
           "rows": 9
+        }
+      }
+    },
+    "weller/thermalscapes.gdb.zip": {
+      "bytes": 1875648151,
+      "sha256": "8cb9a595c253e41afa7f3a9830a7790a839aee034429bcad2b071bbeb14d8070",
+      "url": "https://build.canifishthis.ca/source/8cb9a595c253e41a/thermalscapes.gdb.zip",
+      "upstream": "Zenodo record 8048298 bc_stream_thermalscapes.gdb.zip, md5 6431caa6af87c68ffd23eeade05f761e (data/fetch_data.py --layers thermalscapes; Dryad 10.5061/dryad.bzkh189fk refuses automated clients); its day and basis: weller/thermalscapes.gdb.source.json (layer_dates)",
+      "layer_dates": {
+        "thermalscapes": {
+          "date": "2023-06-16",
+          "basis": "Zenodo record 8048298 (10.5061/dryad.bzkh189fk) bc_stream_thermalscapes.gdb.zip, md5 6431caa6af87c68ffd23eeade05f761e, the publication date"
         }
       }
     }
