@@ -18,7 +18,7 @@
  *   - SEARCH over the same map, giving the camera back as it closes — `shell/useShellSearch.ts`; the field (`TopBar`)
  *     and the results (`SearchSheet`) are mounted here.
  *   - A SPOT open over a map, its edit held here so leaving cannot strand it — `shell/SpotHost.tsx`; the add flow is
- *     the one capture (`SpotCapture`).
+ *     the one add page (`AddSpot`, T1315).
  *   - SHEETS. Layers and the map's day (drawn here, beside their open state); the dropped pin and the menu's pages
  *     (`shell/ShellSheets.tsx`) — each a back layer.
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
@@ -28,14 +28,14 @@ import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, pl
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
-import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
-import { visitSpot } from "@app/data/spots";
+import { openFolders, visitSpot } from "@app/data/spots";
+import { webSpotsNotice } from "./WebSpotsNotice";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
 import { TopBar, topBarBottom } from "./TopBar";
-import { SpotPickBanner } from "./SpotPickBanner";
 import { SynopsisLoading } from "./regs/SynopsisLoading";
 import { PdfViewer } from "./regs/PdfViewer";
 import { TabBar } from "./TabBar";
@@ -43,7 +43,7 @@ import { NavRail, NAV_RAIL } from "./NavRail";
 import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
 import { InSeasonNotice } from "./InSeasonNotice";
-import { ApplyCurtain } from "./ApplyCurtain";
+import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
 import { WaterViewsContext } from "./ViewSwipe";
 import { SharePortContext } from "./SharePortContext";
@@ -76,7 +76,7 @@ import { part, preloadParts } from "./part";
 import { LoadingState } from "./LoadingState";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
-const SpotCapture = part(() => import("./later").then((m) => m.SpotCapture));
+const AddSpot = part(() => import("./later").then((m) => m.AddSpot));
 const ObstacleSheet = part(() => import("./later").then((m) => m.ObstacleSheet), (p) => p.props !== null);
 const NotFishingSheet = part(() => import("./later").then((m) => m.NotFishingSheet), (p) => p.kind !== undefined);
 const SyncErrorSheet = part(() => import("./later").then((m) => m.SyncErrorSheet), (p) => p.open);
@@ -106,9 +106,6 @@ const TAB_BAR_ROOM = 64;
 
 /** (T234) The last notification tap opened, outside React: it outlives a remount of the Shell. */
 const openedTap = { n: 0, update: 0 };
-
-/** (T287) How long the map must stand still before a downloaded release is swapped in. */
-const APPLY_STILL_MS = 3000;
 
 /** (T254) How long low-bandwidth mode waits with nothing downloading before the map's bait & fly marks are fetched. */
 const GEAR_QUIET_MS = 15_000;
@@ -220,13 +217,17 @@ export function Shell(p: ShellProps) {
    * THE MAP RAIL (owner 2026-10-21): the Spots menu, the provisional pin a long press drops, and where "Show" sent the
    * map — `@app/ui` `useMapRail`. Every way of adding a spot ends in the route's `addSpot` at a point: one capture.
    */
-  const rail = useMapRail(go, locate, route);
+  const rail = useMapRail(go, route);
   /** (T303) my location on the browse maps: asked on the button's tap, never before */
   const me = useMyLocation(locate);
   /** (T384) a plain open (no start link took it anywhere, no camera held from before) goes to the reader: read once */
   const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, !!p.cameraHold?.browse));
   /** THE MENU (owner 2026-10-21): its pages, listed by the More tab (T48), mounted below as back layers (menu/MenuHost). */
   const menu = useMenu();
+  /** the folders' file, opened once */
+  const folderStore = useMemo(() => openFolders(), []);
+  // (T1334) the folders on the Spots list; held here so an open folder is still open when a spot opened from it is closed
+  const folderBook = useFolderBook(folderStore, spots, p.onPatchSpot, tab === "spots" && !webSpotsNotice());
   /*
    * HOW MUCH DATA IS IN HERE — read, never stated (rule 32): the figures are drawn by the search sheet (its total),
    * asked only while it is up (P11: on the release the counts open core, which a cold start does not fetch first).
@@ -302,36 +303,15 @@ export function Shell(p: ShellProps) {
   const [bellOpen, setBellOpen] = useState(false);
   const onSync = sync?.kind === "error" ? () => setSyncErrorOpen(true) : syncState.refresh;
   /*
-   * (T231) A DOWNLOADED RELEASE IS APPLIED AT A SAFE MOMENT: nothing the reader is reading changes under them — a
-   * browse tab with no water, spot, capture or search open. The app boots onto it and says so ("Updated to …").
+   * (T1330) A DOWNLOADED RELEASE IS APPLIED BY RESTARTING THE APP, only when asked ("Apply now": the popup's, the bell's)
+   * or on the app's return from the background (App); never by the Shell on its own while the reader looks at the map
+   * (owner 2026-11-30). `safe`: nothing the reader is reading is open (a browse tab with no water, spot, capture or
+   * search), which holds the popups back.
    */
-  const releaseReady = syncState.updates?.release?.phase === "ready" ? syncState.updates.release.target : null;
   const safe = route.mode === "browse" && frame === null && openSpot === null && !adding && !searching;
-  const askedApply = useRef<string | null>(null);
-  /*
-   * (T287, owner 2026-10-29: "after a download finishes the app freezes for a tiny bit … it should update in background
-   * cleanly") AND THE READER STILL: opening the new set (its paint decoded, every screen re-keyed onto it) holds the JS
-   * thread for a few hundred ms — felt as a freeze when it lands mid-pan, the moment the download finishes. So the
-   * swap also waits for the map to have stood still `APPLY_STILL_MS` (the camera unchanged); a pan restarts the wait.
-   * Back from the background stays the other safe moment (App).
-   */
-  useEffect(() => {
-    if (!releaseReady || !safe || askedApply.current === releaseReady) return;
-    // a 250 ms poll, re-armed by setTimeout (no interval timer on the JS thread: tools/no-per-frame-animation.test.ts)
-    let seen = camera.current, still = clockNow();
-    let t: ReturnType<typeof setTimeout>;
-    const poll = () => {
-      if (camera.current !== seen) { seen = camera.current; still = clockNow(); }
-      else if (clockNow() - still >= APPLY_STILL_MS) { askedApply.current = releaseReady; p.onSafeToApply?.(); return; }
-      t = setTimeout(poll, 250);
-    };
-    t = setTimeout(poll, 250);
-    return () => clearTimeout(t);
-  }, [releaseReady, safe, p.onSafeToApply]);
   /*
    * (T263) THE BELL'S "DATA UPDATE" ROW: the release's state (waiting for Wi-Fi, downloading, ready).
-   * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" is the safe-moment
-   * apply, asked for.
+   * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" restarts the app onto it.
    */
   const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null);
   /*
@@ -344,7 +324,7 @@ export function Shell(p: ShellProps) {
   // (the hook itself is called below, once the first-run notice and the walkthrough it waits for are known: T888)
   const onReleaseAction = (kind: "download" | "apply") => {
     if (kind === "download") syncState.allowMetered?.(true);
-    else p.onSafeToApply?.();
+    else p.onApplyUpdate?.();
   };
   const barBottom = topBarBottom();
   /*
@@ -393,7 +373,7 @@ export function Shell(p: ShellProps) {
    * replays it from the Map tab.
    */
   const coach = useCoachRegistry();
-  const onMapTab = route.mode === "browse" && tab === "map" && !rail.picking;
+  const onMapTab = route.mode === "browse" && tab === "map";
   // (T234) A NOTIFICATION'S TAP: a gauge alert opens its water's Conditions (an unnamed reach's: the Conditions map)
   const openReq = p.openRequest ?? null;
   useEffect(() => {
@@ -436,26 +416,25 @@ export function Shell(p: ShellProps) {
   const bellUp = (inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen;
   // (T867) opening the inbox reads what it shows: this open's "New" is what was unread now
   const { shown: inboxShown } = inbox;
-  // (T867 review) only when the sheet is in front: not under the walkthrough about to open, nor the applying curtain
-  const inboxInFront = bellUp && !guide.pending && !p.applyCurtain?.applying && !p.applyCurtain?.failed;
+  // (T867 review) only when the sheet is in front: not under the walkthrough about to open
+  const inboxInFront = bellUp && !guide.pending;
   useEffect(() => { inboxShown(inboxInFront); }, [inboxInFront, inboxShown]);
   /*
    * (T888) THE POPUP ON OPENING (a newer version, once; then the bell) waits behind the first-run notice, the walkthrough
-   * (due or under way), the bell's sheet (open, or opening by itself for an in-season notice), the applying curtain, and
-   * anything else up — as the release's safe moment (`safe`: a water, a spot, search, a pin being added), a More page,
+   * (due or under way), the bell's sheet (open, or opening by itself for an in-season notice), and anything else up — `safe` (a water, a spot, search, a pin being added), a More page,
    * Layers, the date sheet, a tapped mark's sheet (obstacle, not-fishing, runs), the drop sheet, the sync error sheet — so
    * a late check or a return to the app never stacks its window over another. The bell's sheet shown while it is due
    * (`bell`: opened from the new-version notification, say) answers that version: closing the bell pops nothing.
    */
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
-    || notFishing !== undefined || rail.drop !== null || rail.picking;
+    || notFishing !== undefined || rail.drop !== null;
+  const popupsHeld = firstRun.open || guide.open || guide.pending || bellOpen || inbox.open || sheetUp;
   const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
                                  { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
-                                   ask: p.openUpdate ?? 0, resume: resumed,
-                                   held: firstRun.open || guide.open || guide.pending || bellOpen || inbox.open
-                                     || !!p.applyCurtain?.applying || sheetUp,
-                                   bell: bellUp });
+                                   ask: p.openUpdate ?? 0, resume: resumed, held: popupsHeld, bell: bellUp });
+  // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
+  const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -482,7 +461,8 @@ export function Shell(p: ShellProps) {
   // again when the device comes back online
   // (T294) the visit the page shows (null: the latest): the strip compares with it while no visit is rated, and the
   // day's flow is that visit's
-  const shownVisit = viewing ? visitSpot(viewing, spotEdit.shownVisit) : null;
+  // (T1317 E) a spot with no visit shows none: no visit's flow, nothing to compare with
+  const shownVisit = viewing && viewing.visits.length > 0 ? visitSpot(viewing, spotEdit.shownVisit) : null;
   const like = useLikeVisit(viewing, { weather, feed }, p.likeStore, Date.now, connectivity, shownVisit?.visitId ?? null);
   // (T819 item 7) the open spot names its gauges from the release's stations (read once; codes until they arrive)
   const stationNames = useStationNames(viewing ? source : null);
@@ -552,22 +532,25 @@ export function Shell(p: ShellProps) {
     setSyncErrorOpen(false); setBellOpen(false); inbox.close(); menu.closePage(); rail.cancelDrop();
   };
   useEffect(() => { browseShown.current = browseNow; });
-  if (viewing)
+  if (viewing && !adding)
     return layered(withGuide(
       screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
-                // (T294) "Add a visit" reads the water the way adding a spot does
+                onAddVisit={rail.addVisit} onReport={(w) => menu.report(w, null)} sharePort={p.share ?? null} folders={folderStore}
+                // a visit's changed day reads the record again the way adding a spot reads the water
                 visitSources={{ source, weather, feed,
                                 history: { ...(hydat ? { hydat } : {}),
                                            ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)));
 
   if (adding && onSaveSpot)
     return layered(withGuide(
-      screen("newSpot", "add", <SpotCapture contact={menuInfo?.contact ?? null} source={source} weather={weather} tiles={tiles} palette={palette} photos={photos}
-                   // started at a point (a long press, a tap in pick mode, your location): the pin is already down
-                   at={adding.at}
+      screen("newSpot", "add", <AddSpot contact={menuInfo?.contact ?? null} source={source} weather={weather} tiles={tiles} palette={palette} photos={photos}
+                   // started at a point (a long press): step 2 with the pin down; a visit to a saved spot (its page's
+                   // "Add a visit"): step 3, and back returns to that page (route `visitOf`)
+                   at={adding.at} visitOf={adding.visitOf} spots={spots} locate={locate} lastFix={me?.fix ?? null}
+                   loadFolders={() => folderStore.load()}
                    // So the spot freezes the ESTIMATE the reader was looking at,
                    // not just the matched station's own number.
                    feed={feed}
@@ -576,7 +559,8 @@ export function Shell(p: ShellProps) {
                               ...(connectivity.watches ? { online: connectivity.online } : {}) }}
                    theme={theme} camera={camera.current}
                    onCancel={back}
-                   // awaited: a rejection reaches SpotCapture, which shows it and stays open (P01)
+                   onAllSpots={() => go({ type: "tab", tab: "spots" })}
+                   // awaited: a rejection reaches the page, which shows it and stays open (P01)
                    // saved: the spot itself, on the Spots tab (T819 item 12: back is the list it is in, not the map)
                    onSaved={async (s) => {
                      await onSaveSpot(s);
@@ -617,8 +601,8 @@ export function Shell(p: ShellProps) {
   const browseLive = !pageOpen || (landed && warm) || browseKept
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} insetCredits={insetCredits}
-                  spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError}
-                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} locate={locate} me={me} photos={photos}
+                  spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
+                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => setLayersOpen(true)} onRegion={onRegion}
@@ -631,7 +615,7 @@ export function Shell(p: ShellProps) {
 
   /** (T48) The top bar — the search field, the sync icon and the bell — is the maps': on Map, Conditions and (T261)
    *  Runs while browsing, so the bell is where it always is on every map. */
-  const topBar = route.mode === "browse" && (tab === "map" || tab === "conditions" || tab === "runs") && !rail.picking;
+  const topBar = route.mode === "browse" && (tab === "map" || tab === "conditions" || tab === "runs");
   // the legend is the map's caption: while search's sheet is over the map it captions nothing in view
   // (T566) for the tab and colouring the key is held at — and only while a map tab is in front (no map: no key)
   const mapTabShown = tab === "map" || tab === "conditions" || tab === "runs";
@@ -747,14 +731,6 @@ export function Shell(p: ShellProps) {
             so the hold neither mounts nor remounts them */}
         <View collapsable={false} style={{ position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}
               pointerEvents={held ? "none" : "box-none"}>{chrome.top}</View>
-        {/* PICK ON THE MAP (owner 2026-10-22): the slim banner in the search field's place; a back layer */}
-        {/* (T856) right of the floating rail, as the search field it stands in for */}
-        {rail.picking && route.mode === "browse" && tab === "map" && (
-          <View collapsable={false} testID="spot-pick-layer" pointerEvents="box-none"
-                style={{ position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}>
-            <SpotPickBanner palette={palette} onCancel={rail.cancelPick} />
-          </View>
-        )}
         {/* (T275) THE FOOT OVERLAYS THE MAP: a block at the bottom of the map area that hangs up over the map. Its height
             changes with the mode (Standard / Salmon / Runs / Conditions) and as a flex sibling it resized the map each
             time; now the map keeps its size and camera, and only the block changes. (T397) It is INSIDE the map area,
@@ -820,13 +796,12 @@ export function Shell(p: ShellProps) {
       {/* (T888) a newer version, said once on opening: the coho, its bullets, Update / Not now (the bell keeps it) */}
       {appUpdate && <AppUpdatePopup popup={appUpdate.popup} palette={palette} onUpdate={appUpdate.popupUpdate}
                                     onDismiss={appUpdate.dismiss} />}
+      {/* (T1330) new data downloaded: Apply now (the app restarts onto it) / Later (the bell keeps it) */}
+      <DataUpdatePopup popup={dataPopup.popup} palette={palette} onApply={() => p.onApplyUpdate?.()} onDismiss={dataPopup.later} />
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />
       </>), closeSheets, "bottom")}
-      {/* (T746) a downloaded release being put in use: the curtain over everything, taking every tap and the back */}
-      {p.applyCurtain && <ApplyCurtain palette={palette} applying={p.applyCurtain.applying} failed={p.applyCurtain.failed}
-                                       onClose={p.applyCurtain.close} line={p.applyCurtain.line} />}
     </View>
     </SharePortContext.Provider>
     </MenuContext.Provider>

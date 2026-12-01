@@ -55,13 +55,16 @@ try {
 } catch { /* a new report */ }
 console.log(`[testbed] report → ${dir}`);
 
-/** The staging test channel (deploy/staging/test-updates.mjs); an R2/rclone hiccup is tried again (3 tries). */
-function updates(cmd, arg) {
+/**
+ * The staging test channel (deploy/staging/test-updates.mjs); an R2/rclone hiccup is tried again (3 tries). Every argument
+ * after the command is passed on (T1310: `data-book <tag> <padMB>`).
+ */
+function updates(cmd, ...args) {
   if (NO_R2) throw new Error(`test-updates ${cmd}: refused (--no-r2)`);
   let last;
   for (let i = 0; i < 3; i++) {
     try {
-      const out = execFileSync('node', [path.join(ROOT, 'deploy/staging/test-updates.mjs'), cmd, ...(arg ? [String(arg)] : [])],
+      const out = execFileSync('node', [path.join(ROOT, 'deploy/staging/test-updates.mjs'), cmd, ...args.filter((a) => a !== undefined && a !== null && a !== '').map(String)],
                                { encoding: 'utf8', timeout: 180_000, stdio: ['ignore', 'pipe', 'pipe'] });
       return JSON.parse(out);
     } catch (e) { last = e; execFileSync('sleep', ['5']); }
@@ -97,7 +100,7 @@ function makeCtx(sc) {
       device.keepLog?.();              // (T760) Maestro clears the device's log as a flow starts: the app's lines kept first
       let r = flow(name, env, { logDir: path.join(dir, 'maestro', sc.id) });
       // one more try after a beat: a sheet still settling or a toast over a tab is not the app's failure
-      if (!r.ok && !/^(updates-log-action|spot-name-save|report-send|spot-add-photo)$/.test(name)) {
+      if (!r.ok && !/^(updates-log-action|spot-name|report-send|spot-add-photo)$/.test(name)) {
         execFileSync('sleep', ['2']);
         device.keepLog?.();
         r = flow(name, env, { logDir: path.join(dir, 'maestro', sc.id) });

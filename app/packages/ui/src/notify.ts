@@ -26,7 +26,6 @@ import {
 } from "@app/data";
 import { useSeries } from "./hooks/gauge";
 import { useAsync, type Async } from "./async";
-import { sourceKey } from "./conditionsColour";
 
 export type NotifyPermission = "granted" | "denied" | "undetermined";
 
@@ -300,7 +299,7 @@ export interface AlertGauge { readonly station: string; readonly name: string }
  * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed.
  */
 export function useAlertGauges(source: WaterSource, q: string): Async<readonly AlertGauge[]> {
-  const all = useAsync(() => source.gaugePoints(), `alert-gauge-points:${sourceKey(source)}`, true)   // (T1316) per release: a swap re-reads;
+  const all = useAsync(() => source.gaugePoints(), "alert-gauge-points", true);
   const t = q.trim();
   return useMemo((): Async<readonly AlertGauge[]> => {
     if (all.state !== "ready") return all;

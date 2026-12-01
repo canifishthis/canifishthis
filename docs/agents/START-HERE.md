@@ -10,12 +10,12 @@ A new chat reads, in order:
    (anonymous tag, no names; T1046). Keep `questionnaire-draft.md` in step with it.
 1. `AGENTS.md` (every rule), then `CLAUDE.md`.
 2. Your chat's restart page: one short page per live chat (60 lines at most, deleted when its chat ends):
-   - `docs/agents/restart/cleanup.md`: the clean-up chat (T1081).
+   - `docs/agents/restart/cleanup.md`: clean-up (T1081); `docs/agents/restart/saved-spots.md`: saved spots (T1317).
    - `docs/agents/restart/speed.md`: the speed build chat (T1144, T1161, T1135; then T1165, T1159, T1133).
    - `docs/agents/restart/hardening.md`: the hardening build chat (T1164, T1167, T1073, T1163, T1168, T1156, T1166).
-   - `docs/agents/restart/map-engine.md`: the map engine build chat (T1154, the engine seam).
-   - Not yet moved into `restart/` (their chats edit them where they are): `docs/agents/RESTART-repo-move-chat.md`,
-     `docs/agents/RESTART-store-content-chat.md`;
+   - `docs/agents/restart/map-engine.md` (T1154), `docs/agents/restart/split-sources.md` (T1333),
+     `docs/agents/restart/data-fixes.md` (T1340, T1354). Not yet in `restart/` (their chats edit them there):
+     `docs/agents/RESTART-repo-move-chat.md`, `docs/agents/RESTART-store-content-chat.md`;
      the iOS release chat is retired (2026-11-25), its hand-over is `docs/agents/RESTART-ios-release-chat.md`.
 3. What changed last: the top entry of `docs/agents/STATUS.md`.
 4. The work: `docs/views/LEDGER.md` (rows in work; closed rows `views/DONE.md`) and `docs/views/OWNER.md`

@@ -33,12 +33,25 @@ export interface WeatherSample {
   cloudPct: number | null;
   pressureHpa: number | null;
   humidityPct: number | null;
+  /**
+   * (T1317 B) Millimetres in the hour ENDING at `at` (Open-Meteo's hourly `precipitation`, which is the sum of the
+   * preceding hour). 0 is a reading: a dry hour. Absent on a visit saved before 0.11.0 — never recorded, a blank cell
+   * for ever (`./readings`); null: the service sent no value for the hour.
+   */
+  rainMm?: number | null;
+  /** (T1317 B) The 10 m wind at `at`, km/h. Absent: a visit saved before 0.11.0; null: the service sent none. */
+  windKph?: number | null;
 }
 
 export interface WeatherWindow {
   before: WeatherSample | null;
   at: WeatherSample | null;
   after: WeatherSample | null;
+  /**
+   * (T1317 review) A refresh filled an hour that had not passed when the visit was saved (`./refresh` `fillWindow`).
+   * Absent: every sample as read at the save.
+   */
+  filledIn?: true;
 }
 
 export interface SpotWeather {
@@ -61,6 +74,11 @@ export interface SpotWeather {
    * Null when no window could be fetched. Any individual sample may also be null — the
    * first hour the archive returns for a day has no predecessor — and a null sample must
    * render as unknown, never as its neighbour's value.
+   *
+   * (T1317 review) From 0.11.0 the samples are the whole hour NEAREST the visit − 1 h, the visit and the visit + 1 h
+   * (`weather.ts` `windowHours`), and an hour not yet over when it was read is null (never the forecast's figure), filled
+   * by a refresh once it has passed. An older window is on the visit's own hour and either side, its hour after often a
+   * forecast; it is never filled into.
    */
   window: WeatherWindow | null;
   /** When this was observed. Null means it was never fetched — NOT "now". */
@@ -105,6 +123,40 @@ export interface DailyWeather {
   windMaxKph: number | null;
   /** Open-Meteo's daily WMO code: the most significant weather of the day. The words pick from it. */
   code: number | null;
+  /**
+   * (T1317 B) The day's mean cloud cover, % (Open-Meteo `cloud_cover_mean`). Absent on a day saved before 0.11.0 — never
+   * recorded, a blank cell for ever, and not a reason to ask for the day again (`weatherDayPending`); null: not sent.
+   */
+  cloudPct?: number | null;
+  /** (T1317 B) The day's mean sea-level pressure, hPa (`pressure_msl_mean`). Absent / null as `cloudPct`. */
+  pressureHpa?: number | null;
+}
+
+/** (T1317 B) One observation of the live feed: when the station took it (as the feed wrote it), and the flow, m³/s. */
+export interface FlowSample {
+  at: string;
+  /** m³/s. 0 is a reading. */
+  discharge: number;
+}
+
+/**
+ * (T1317 B) THE FLOW IN THE HOUR BEFORE, AT AND AFTER THE VISIT, from the lead station's live series (the feed's
+ * `recent`, 30-minute steps): for each of `visitedAt` − 1 h, `visitedAt`, `visitedAt` + 1 h, the observation nearest it
+ * within `FLOW_SAMPLE_SLACK_MS`, and ONLY when that instant lies inside the series (between its first and last
+ * observation). An instant outside it — a backdated visit older than the feed's window, or an hour after a visit saved
+ * at the water, which has not happened yet — is null: never a guess, never interpolated, never the day's mean.
+ * Discharge only: a level never stands in for a flow.
+ */
+export interface FlowHours {
+  station: string;
+  before: FlowSample | null;
+  at: FlowSample | null;
+  after: FlowSample | null;
+  /**
+   * An hour was filled in by a refresh after the visit was saved (`./refresh` `fillFlowHours`): typically the hour after
+   * a visit saved at the water, which had not happened yet. Each sample still carries the feed's own time.
+   */
+  backfilled?: true;
 }
 
 /** Where a day's mean sat in the station's envelope: a percentile (0–1), or which side of the envelope it fell off. */
@@ -185,53 +237,72 @@ export type DayFlow =
   | { state: "none"; station: string; date: string; why: "no-discharge" | "no-record"; askedAt: number }
   | { state: "not-published"; station: string; date: string; askedAt: number };
 
+/**
+ * (T1317, owner 2026-11-30: "B: rewrite once into spot + visits list") A SAVED SPOT: the place and what the person wrote
+ * about it, and EVERY visit, the first included. Stored this way since 0.11.0 (`spots-v2.spots`); a spot written by an
+ * older app is converted once (`./migrate` `convertSpots`), its old file never changed.
+ */
 export interface Spot {
   id: string;
-  /** When the record was made. Bookkeeping — not when the person was at the water. */
+  /** When the spot was made. Bookkeeping — not when the person was at the water (that is each visit's `visitedAt`). */
   createdAt: number;
   updatedAt: number;
-  /**
-   * When they were actually there, which is the only date the record's contents are about.
-   *
-   * SEPARATE FROM `createdAt` because they are routinely days apart: spots get entered on
-   * the drive home, or the following week from a photograph. Everything frozen onto a spot
-   * — the weather, the gauge reading — is as of THIS instant, so conflating the two
-   * silently attaches Tuesday's river to a Sunday you fished.
-   */
-  visitedAt: number;
 
   /** Always stored. Works for the 97.6% of water with no registry item at all. */
   lat: number;
   lon: number;
 
   /**
-   * The water the user picked: the durable id (99.88% across a rebuild), null for unnamed
-   * water, which is the ordinary case.
-   *
-   * NO SECTION ID (owner decision 2026-10-20, AGENTS 5). A spot is a file a person keeps,
-   * and a section id must never leave the bundle: it does not survive a rebuild (94%). A
-   * spot is a coordinate plus this id. Spots saved with a `section` lose it on load
-   * (`fromDisk` in ./migrate).
+   * The water the user picked: the durable id (99.88% across a rebuild), null for unnamed water, which is the ordinary
+   * case. NO SECTION ID (owner decision 2026-10-20, AGENTS 5): a section id must never leave the bundle. Spots saved
+   * with a `section` lose it in the conversion (`./migrate`).
    */
   item: ItemId | null;
   /** What the water was called when it was pinned. Kept even if the registry renames it. */
   waterName: string | null;
 
-  /**
-   * (T310) WHERE TO PARK, optional: the spot's own fact, shared by every visit (not a visit field), so it is neither
-   * moved nor copied by the visits' migration. Absent: none recorded.
-   */
-  parking?: { lat: number; lon: number };
-
   /** May be empty. `spotLabel()` decides what to show; never render this raw. */
   title: string;
+  /**
+   * THE SPOT'S OWN DESCRIPTION (owner 2026-11-30: "spot should have its own descript with parking etc seperate from
+   * visit"): how to get there, where to stand. A spot from an older app has its first visit's notes here ("Move into
+   * the description"). May be empty.
+   */
+  about: string;
+  /** (T310) WHERE TO PARK, optional: the spot's own fact, shared by every visit. Absent: none recorded. */
+  parking?: { lat: number; lon: number };
+  /** (T1334) The folder it is in (`./folders`), or null: "Not in a folder". */
+  folder: string | null;
+  /**
+   * EVERY visit, the first included, oldest first by `visitedAt`. MAY BE EMPTY (owner 2026-11-30, T1317 E: "user adds spot
+   * seperate from visits"): a spot saved with "Skip: spot only", or whose last visit was removed, is a spot with no visit.
+   * Everything the spot is (place, water, name, about, parking, folder, its dates) is on the spot, never read from a visit.
+   */
+  visits: Visit[];
+  /** (T1317) How a visit added later reads this spot's water, on a spot with no visit of its own to read it through. */
+  gauge?: SpotGauge;
+  /** What the conversion found on an older app's spot and could not place (a key no app of ours wrote), kept verbatim. */
+  kept?: Record<string, unknown>;
+}
+
+/**
+ * ONE VISIT: a day at the spot. The record is FROZEN at capture (the water, the weather, the week before, the trip day's
+ * flow and panel) and never recomputed; the notes, photos, stars and clarity are the person's own.
+ */
+export interface Visit {
+  /** Its photos are filed under this id (`./photos`): a visit converted from an older app keeps the id they used. */
+  id: string;
+  /**
+   * When they were actually there, which is the only date the record's contents are about. SEPARATE FROM `createdAt`
+   * because they are routinely days apart: a visit typed up the following week from a photograph.
+   */
+  visitedAt: number;
+  /** When this visit was recorded (bookkeeping). */
+  createdAt: number;
   notes: string;
   /**
-   * RELATIVE references to the spot's photographs, "photos/<spot id>-<n>.<ext>" (S1, `./photos`).
-   *
-   * Photographs are FILES (a phone) or blobs (IndexedDB on the web); only the reference lives in the spot. Relative,
-   * never a `file://` path: an app's document directory moves between installs and OS updates, and a stored absolute
-   * path would point at nothing. The user's own data — never in a release, never uploaded.
+   * RELATIVE references to the visit's photographs, "photos/<visit id>-<n>.<ext>" (S1, `./photos`). Relative, never a
+   * `file://` path: an app's document directory moves between installs and OS updates.
    */
   photos: string[];
 
@@ -241,63 +312,66 @@ export interface Spot {
   /** The route to the gauge as it stood: its facts and reach count, never its section handles. */
   trace: FrozenTrace | null;
   /**
-   * THE ESTIMATE, EXACTLY AS THE APP SHOWED IT — frozen.
-   *
-   * `reading` above is one station's own number. This is what the reader was actually
-   * looking at: the donor panel, its weights, its interval and its words, produced by the
-   * same `answerFrom` the map and the sheet run. A spot rendered from a second
-   * implementation is a spot that disagrees with the app that recorded it, and this file
-   * has already been through that with the trace.
-   *
-   * Null for a spot saved before this existed, and for water nothing can speak for. The
-   * screen shows the reading alone in that case, which is what it always did.
+   * THE ESTIMATE, EXACTLY AS THE APP SHOWED IT — frozen: the donor panel, its weights, its interval and its words, from
+   * the same `answerFrom` the map and the sheet run. Null for water nothing can speak for (and very old spots).
    */
   panel: PanelAnswer | null;
   /**
    * (T819 item 3 → T823) THE "SMALL NEXT TO ITS GAUGE" WARNING, frozen with the estimate: the release's sentence (meta
-   * `small_water_text`) when Python marked the speaker's lead small for this water (`smallNextToGauge`). Absent: no
-   * warning. Never composed by the app.
+   * `small_water_text`). Absent: no warning. Never composed by the app.
    */
   smallWater?: string;
-  /**
-   * The week before the visit: daily weather and the station's daily means (S1). Absent on a spot saved before this
-   * existed, which reads exactly as null — not recorded — and a refresh fills it in.
-   */
+  /** The week before the visit (S1). Absent: not recorded, and a refresh fills it in. */
   leadUp?: LeadUp | null;
-  /** The visit day's flow from the day's record (T170); absent until asked, and on a spot whose reading is the day's. */
+  /** The visit day's flow from the day's record (T170); absent until asked, and on a visit whose reading is the day's. */
   dayFlow?: DayFlow | null;
   /**
-   * WHICH DAY `panel` IS OF, for a spot whose trip day is earlier than the day it was saved (owner 2026-10-24, Q161:
-   * "it should save the date that you set as the time of trip in the add a spot"). Absent: `panel` was read live on
-   * the trip day itself (a spot saved the day of the trip, or one saved before this existed — then a backdated one is
-   * refilled for its day by a refresh, `needsDayPanel`).
+   * (T1317 B) The flow in the hour before, at and after the visit, from the live feed (`FlowHours`). Absent: a visit saved
+   * before 0.11.0, or none of the three hours lay inside the feed's window when it was saved.
    */
+  flowHours?: FlowHours;
+  /** WHICH DAY `panel` IS OF, for a visit recorded after its day (Q161). Absent: `panel` was read live on the day. */
   panelDay?: PanelDay | null;
+  /** How good the day was: 1 … core `RATING.max`; null: not rated. */
+  rating: number | null;
+  /** (T1317 F) How clear the water was: 1 … core `CLARITY.max` (five drops, core's words); null: not said. */
+  clarity: number | null;
   /**
-   * T294: THE FIRST VISIT'S RATING, 1 … core `RATING.max`; absent or null: not rated. The fields above, from `visitedAt`
-   * to `panelDay` (with `notes` and `photos`), ARE the first visit — a spot saved before T294 is a spot of one visit
-   * exactly as it was stored, nothing moved (`./visits`).
+   * The regulation answer a spot froze before 2026-09-23 (the app carried regulations then). Carried by the conversion
+   * so nothing a person's phone holds is thrown away; nothing reads it.
    */
-  rating?: number | null;
-  /** T294: the visits after the first, oldest first. Absent: the spot has one visit. */
-  visits?: Visit[];
-  /** T294: the first visit's own id once a later visit has been promoted into the fields above; absent: the spot's id. */
-  visitId?: string;
+  regulation?: unknown;
+  /** What the conversion found on an older app's visit and could not place, kept verbatim (`./migrate`); nothing reads it. */
+  visitKept?: Record<string, unknown>;
 }
 
 /**
- * T294: ONE MORE VISIT TO THE SAME SPOT — the same frozen record a spot's first visit holds (the water, the weather, the
- * week before, the trip day's flow and panel), its own notes and photos, and its rating. Captured the way a spot is
- * (`captureVisit`), refreshed the way a spot is (`refreshSpot`), never recomputed.
+ * (T1317, "Skip: spot only") HOW A VISIT READS A SPOT'S WATER when the spot has no visit to read it through. A new visit to
+ * a saved spot is read through what the spot's first visit froze (`./visits` `captureVisit`): a spot keeps no section
+ * (AGENTS 5), so a spot saved with no visit freezes the same facts here, from the water tapped when it was saved; and the
+ * last visit removed leaves its own here. Station ids, catchments and the frozen route only: no section, no reading of
+ * any day. Absent on a spot saved with its visit, and on every spot an older app wrote.
  */
-export interface Visit extends Pick<Spot, "visitedAt" | "notes" | "photos" | "reading" | "weather" | "trace" | "panel"
-  | "leadUp" | "dayFlow" | "panelDay"> {
-  id: string;
-  /** When this visit was recorded (bookkeeping), as `Spot.createdAt` is for the first. */
-  createdAt: number;
-  /** 1 … core `RATING.max`; null: not rated. */
-  rating: number | null;
+export interface SpotGauge {
+  /** The gauge panel's members (the speaker the map and the sheet read), read again on each visit's day; null: none speaks. */
+  members: Panel | null;
+  /** The lead station, whose reading a visit takes; null: none. */
+  station: string | null;
+  /** The route to the gauge as it stood, without its section handles. */
+  trace: FrozenTrace | null;
+  /** The release's "small next to its gauge" sentence for that lead (T823), carried to each visit; absent: no warning. */
+  smallWater?: string;
 }
+
+/** The spot's own facts: everything but its visits. */
+export type SpotFacts = Omit<Spot, "visits" | "createdAt">;
+
+/**
+ * A SPOT READ AS ONE OF ITS VISITS: the spot's facts with that visit's record laid over them (`./visits` `visitSpot`),
+ * and which visit it is. Everything written for one day's record — the record's words, the week before, the trip day's
+ * flow and panel, the refresh, "Like your visit?" — reads this. Never stored as it is: `withVisit` writes it back.
+ */
+export type VisitSpot = SpotFacts & Omit<Visit, "id"> & { visitId: string };
 
 /**
  * THE TRIP DAY'S GAUGE PANEL (Q161). `day`: `panel` is the section's panel with each member's DAILY MEAN that day, from

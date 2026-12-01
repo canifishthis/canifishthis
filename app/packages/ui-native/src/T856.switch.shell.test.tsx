@@ -2,7 +2,7 @@
  * (T856; T1189) THE MAP'S TROUT & CHAR / SALMON SWITCH AND THE FLOATING RAIL: since T1189 (owner 2026-11-28) the switch is the picker of the
  * floating line at the map's foot at EVERY width (before the key chip) — not in the nav rail, not on the map's right rail, not in the top row
  * (the day strip is alone there). Flipping it still changes the key. At desktop width the see-through nav rail floats
- * over the map (the web map takes its width as a left inset), the pick banner starts right of it, and while a water's
+ * over the map (the web map takes its width as a left inset), and while a water's
  * pane is held (T498) the screen keeps that layout — the held map neither shrinks nor loses its inset. Through the real
  * Shell on the fixture; the map renderer is a stub that draws the corner and the inset it was given,
  * and a lift button (`onPressStart`, the T716 tap) that opens a water held until its click.
@@ -125,18 +125,6 @@ const railLayout = () => {
 const FLOATING = { rail: "absolute", outer: "column", foot: `${NAV_RAIL.width}px`, inset: String(NAV_RAIL.width) };
 
 describe("(T856) the floating rail", () => {
-  it("1280: the pick banner starts right of the rail (the search field's place)", async () => {
-    mount(1280); await settle();
-    const tab = (name: string) => act(() => { fireEvent.click(screen.getByRole("tab", { name })); });
-    const press = (name: string) => act(() => { fireEvent.click(screen.getByLabelText(name)); });
-    tab("Spots");
-    if (!screen.queryByLabelText("Pick on the map")) press("Add a spot");
-    press("Pick on the map");
-    await settle();
-    expect(screen.getByTestId("spot-pick-banner")).toBeTruthy();
-    expect(getComputedStyle(screen.getByTestId("spot-pick-layer")).left).toBe(`${NAV_RAIL.width}px`);
-  });
-
   it("1280: while a water's pane is held the rail still floats over the map, which keeps its box and its inset (T498)", async () => {
     // the Chilliwack's first section in the regs fixture (TapCue.shell.test.tsx)
     const fx = SOURCE();

@@ -4,7 +4,8 @@
 //             (T920), below the first screen: the page is scrolled until its frame (`donor-route-map`) is whole on screen,
 //             and the accent pixels are counted INSIDE that frame (the first version counted the whole screen and passed
 //             on the page's own violet buttons with the map off screen, 2026-11-20); the shot is the proof beside the web's;
-//   t836-ios  the spot photo viewer: a seeded spot with three photos, opened from its thumbnail, the counter, a tap that
+//   t836-ios  the spot photo viewer: a seeded spot with three photos (on its one visit, T1317: opened from the visit's page),
+//             opened from its thumbnail, the counter, a tap that
 //             hides the buttons and one that brings them back, a swipe to the next photo, a drag down that closes it
 //             (`T836-ios-<step>-<look>.png`).
 //   node app/tools/testbed/run-ios.mjs t831-ios t836-ios
@@ -102,9 +103,13 @@ export const t836Ios = {
         else execFileSync('sips', ['-r', String(90 * i), src, '--out', path.join(root, r)], { stdio: 'ignore' });
       });
       const now = Date.now();
-      const spot = { id: 'l6-photos', createdAt: now, updatedAt: now, visitedAt: now, lat: 49.1, lon: -121.95, item: null,
-        waterName: null, title: 'Photo spot', notes: '', photos: refs, reading: null, weather: null, trace: null, panel: null };
-      fs.writeFileSync(path.join(root, 'spots.spots'), JSON.stringify([spot]));
+      // (T1317) the stored shape since 0.11.0: a spot with its visits, in spots-v2.spots
+      const spot = { id: 'l6-photos', createdAt: now, updatedAt: now, lat: 49.1, lon: -121.95, item: null,
+        waterName: null, title: 'Photo spot', about: '', folder: null,
+        visits: [{ id: 'l6-photos', createdAt: now, visitedAt: now, notes: '', photos: refs, reading: null, weather: null,
+                   trace: null, panel: null, rating: null, clarity: null }] };
+      fs.writeFileSync(path.join(root, 'spots-v2.spots'), JSON.stringify([spot]));
+      fs.writeFileSync(path.join(root, 'spots-v2.converted'), 'seeded');   // never a conversion over the seed
       return `${refs.length} photos`;
     });
     for (const look of LOOKS) {
@@ -113,6 +118,9 @@ export const t836Ios = {
         await ctx.ios.coldStart(ctx);
         ctx.flow('tab', { TAB: 'Spots' }); await d.sleep(2500);
         ctx.flow('tap-text', { TEXT: 'Photo spot.*' }); await d.sleep(2500);
+        // (T1317) the photos are the visit's: its page (from the visit's card) holds the thumbnails the viewer opens from
+        ctx.flow('scroll-to', { TEXT: 'Open this visit: .*' });
+        ctx.flow('tap-text', { TEXT: 'Open this visit: .*' }); await d.sleep(2000);
         ctx.flow('scroll-to', { TEXT: 'Photo 1 of .*' });
         shot(`1-thumbs-${look}`);
         ctx.flow('tap-text', { TEXT: 'Photo 1 of .*' });
@@ -147,7 +155,7 @@ export const t836Ios = {
         if (c !== '2 of 3') throw new Error(`the next photo is shown but ${said} (wanted the buttons up and "2 of 3")`);
         return said;
       });
-      await ctx.step(`${look}: a drag down closes it, back on the spot`, async () => {
+      await ctx.step(`${look}: a drag down closes it, back on the visit's page`, async () => {
         swipe(ctx, `t836-down-${look}`, '50%, 45%', '50%, 85%', 400);
         await d.sleep(300);
         shot(`7-closing-${look}`);

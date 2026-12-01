@@ -9,7 +9,7 @@ import { inflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildRegsPage, directionsUrl, versionHeaders, type RegsPage } from "@app/core";
+import { bcNow, buildRegsPage, directionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
@@ -107,8 +107,10 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       { today: TODAY.day, who: { age: "adult", residency: "resident" } });
     const mismatches = (html: string, status: string) => (shown(html) === status ? [] : [`${shown(html)} vs ${status}`]);
     let checked = 0;
-    // the build renders today, the fixture's verdicts are for its own day: compare on today
-    const now = buildDayOf(new Date());
+    // the pane renders on the app's B.C. clock (UTC-7 all year), so compare on that day; (T1355) never the machine's
+    // zone: vitest's America/Vancouver is UTC-8 since 1 Nov 2026, an hour behind, and from 07:00 to 08:00 UTC on the
+    // eve of a change (gnis:10307, Dec 1) the two days disagree
+    const now = buildDayOf(bcNow());
     for (const m of built.build.models.filter((x) => x.parts.length === 1)) {
       const page = waters().find((p) => p.path === `/water/${built.build.slugMap.waters[m.id]!.slug}`)!;
       const s = (buildRegsPage(await loadRegsInputs(store, { kind: "part", item: m.id, partIx: 0 }, now.day, now.weekday, now.year),

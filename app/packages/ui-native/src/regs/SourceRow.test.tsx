@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 const books: [number, readonly SourceBox[] | undefined][] = [];
 const sheets: string[] = [];
-const NOOP = { onSheet: (k: string) => { sheets.push(k); }, onDay() {}, onBook: (pdf: number, box?: readonly SourceBox[]) => { books.push([pdf, box]); } };
+const NOOP = { onSheet: (k: string) => { sheets.push(k); }, onBook: (pdf: number, box?: readonly SourceBox[]) => { books.push([pdf, box]); } };
 const mount = (p: Partial<RegsScreenProps> = {}) =>
   render(<WaterFrame palette={LIGHT} face="regulations">
            <RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={vedder1010 as unknown as RegsPage} palette={LIGHT} actions={NOOP as never} onDate={() => {}}

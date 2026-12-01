@@ -13,96 +13,99 @@ import { ErrorState } from "./ErrorState";
 import { Button } from "./Button";
 import { EmptyState } from "./EmptyState";
 import { useState } from "react";
-import { Image, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { WebSpotsNotice, webSpotsNotice } from "./WebSpotsNotice";
-import { SPOTS_LIST_WORDS, SPOTS_MENU } from "@app/core";
+import { SPOTS_MENU } from "@app/core";
 import type { PhotoStore } from "@app/data/spots";
-import { useBackLayer, usePhotoUris, type SpotsMenuAddKind, type SpotsMenuRow, type SpotsMenuVM } from "@app/ui";
+import type { FolderBook, FolderPageVM, SpotsMenuVM } from "@app/ui";
 import { Icon } from "./icons";
 import { TYPE } from "./type";
 import { GUTTER, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
-import { OpenSettings } from "./OpenSettings";
 import { arrowFocusProps } from "./arrowFocus";
+import { SpotRow } from "./SpotRow";
+import { FolderPage } from "./spot/FolderPage";
+import { FolderPick } from "./spot/FolderPick";
+import { FolderNameForm, FolderRowView } from "./spot/FolderParts";
 
-export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, error, photoStore, backupLine, contact, onReport }: {
+export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, photoStore, backupLine, contact, onReport, book, page }: {
   /** (T901) the web notice's "Join the test": the contact address, or the Report form */
   contact?: string | null; onReport?: (ask: string) => void;
   palette: Palette; vm: SpotsMenuVM;
   onOpen: (id: string) => void;
   /** The Map tab, framed on the spot with its pin. */
   onShow: (id: string) => void;
-  onAdd: (k: SpotsMenuAddKind) => void;
+  /** Add: the add page opens (its own page, not rows in this list) */
+  onAdd: () => void;
   onRefresh?: () => void;
   refreshing?: boolean;
-  /** Something an action of this menu could not do (the location could not be read). */
-  error?: string | null;
   /** S1: where a spot's first photo is drawn from. Absent -> the row says NO PHOTO. */
   photoStore?: Pick<PhotoStore, "uri">;
   /** (T732) What the phone's backup holds (core `backupLine`): said under the list, so nothing is left out silently. */
   backupLine?: string | null;
+  /** (T1334) the folders' book and the open folder's page (`folderPage`); absent: a plain list, no folders */
+  book?: FolderBook | null; page?: FolderPageVM | null;
 }) {
   // (T302) the web keeps no spots: they live in the phone app, said in the list's place (spots saved here earlier stay, unshown)
-  const [addOpen, setAddOpen] = useState(false);
-  const showAdds = addOpen || vm.rows.length === 0;
-  // back (Android, the browser, the iOS edge) closes the ways to add first, as the header's Add does
-  useBackLayer(addOpen && vm.rows.length > 0, () => setAddOpen(false));
   if (webSpotsNotice()) return <WebSpotsNotice palette={palette} contact={contact ?? null} {...(onReport ? { onReport } : {})} />;
+  return <SpotsBody palette={palette} vm={vm} onOpen={onOpen} onShow={onShow} onAdd={onAdd} onRefresh={onRefresh} refreshing={refreshing}
+                    photoStore={photoStore} backupLine={backupLine} book={book ?? null} page={page ?? null} />;
+}
+
+function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, photoStore, backupLine, book, page }: {
+  palette: Palette; vm: SpotsMenuVM; onOpen: (id: string) => void; onShow: (id: string) => void; onAdd: () => void;
+  onRefresh?: () => void; refreshing?: boolean; photoStore?: Pick<PhotoStore, "uri">; backupLine?: string | null;
+  book: FolderBook | null; page: FolderPageVM | null;
+}) {
+  // the one overlay of the list: the new folder's name, or the folder picker of a spot (long press)
+  const [layer, setLayer] = useState<"new" | { move: string; from: string | null } | null>(null);
+  const pickFolder = layer !== null && layer !== "new" ? layer : null;
+  const picker = book && pickFolder && (
+    <FolderPick palette={palette} folders={book.folders} current={pickFolder.from} onCancel={() => setLayer(null)}
+                onPick={(id) => { setLayer(null); void book.move([pickFolder.move], id); }} />
+  );
+  if (book && page)
+    return (
+      <View testID="spots-screen" style={{ flex: 1, backgroundColor: palette.card }}>
+        <FolderPage palette={palette} page={page} said={book.said} photoStore={photoStore}
+                    onBack={() => book.openFolder(null)} onOpen={onOpen} onShow={onShow}
+                    onMoveSpot={(id) => setLayer({ move: id, from: page.id })}
+                    onRename={(n) => book.rename(page.id, n)}
+                    onMoveIn={(ids) => void book.move(ids, page.id)}
+                    onDelete={() => { book.openFolder(null); void book.remove(page.id); }} />
+        {picker}
+      </View>
+    );
   return (
     <View testID="spots-screen" style={{ flex: 1, backgroundColor: palette.card }}>
       <View style={{ paddingHorizontal: GUTTER, paddingTop: 16, paddingBottom: 12, flexDirection: "row", alignItems: "center",
                      gap: 12, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
         <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink, flex: 1 }}>{vm.title}</Text>
-        {/* (T819 item 11) ADD, ALWAYS IN SIGHT: a square in the header (it sank to the end of a long list); it opens the
-            ways to add at the top of the list, and back closes them */}
-        {vm.adds.length > 0 && vm.rows.length > 0 && (
-          <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => setAddOpen(!addOpen)} accessibilityRole="button"
-                     accessibilityLabel={addOpen ? SPOTS_MENU.addClose : SPOTS_MENU.addLabel} aria-expanded={addOpen}
-                     testID="spots-add"
+        {/* (T819 item 11) ADD, ALWAYS IN SIGHT: a square in the header; (T1315) it opens the add page and moves no row of the
+            list (with no spots yet the empty page's own button is the same one) */}
+        {vm.add !== null && (
+          <CoachSpot k="spots:pick">
+          <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onAdd} accessibilityRole="button"
+                     accessibilityLabel={vm.add.a11yLabel} testID="spots-add"
                      style={({ pressed }) => ({ minWidth: 44, height: 44, paddingHorizontal: 12, flexDirection: "row",
                                                 alignItems: "center", justifyContent: "center", gap: 6,
                                                 borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box,
-                                                backgroundColor: addOpen || pressed ? palette.wash : palette.card })}>
-            <Icon name={addOpen ? "close" : "spots"} colour={palette.accent} size={16} />
-            <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{SPOTS_MENU.add}</Text>
+                                                backgroundColor: pressed ? palette.wash : palette.card })}>
+            <Icon name="spots" colour={palette.accent} size={16} />
+            <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{vm.add.label}</Text>
           </Pressable>
+          </CoachSpot>
         )}
       </View>
       <ScrollView {...arrowFocusProps()}>
         {vm.error !== null && (
           <ErrorState palette={palette} size="body" message={vm.error} style={{ padding: 20 }} />
         )}
-        {vm.empty && <EmptyState palette={palette} title={vm.empty.title} body={vm.empty.body} />}
-        {/* the ways to add: open from the header's Add, and always with no spots yet (the empty page's whole point) */}
-        {showAdds && (<View testID="spots-adds">
-        {vm.adds.map((a, i) => (
-          // (T466) the walkthrough's "Add one" rings Pick on the map
-          <CoachSpot key={a.k} k={a.k === "pick" ? "spots:pick" : `spots:${a.k}`}>
-          <Pressable {...hitProps({ w: 300, h: 46 })} onPress={() => { setAddOpen(false); onAdd(a.k); }} accessibilityRole="button" accessibilityLabel={a.label}
-                     style={({ pressed }) => ({
-                       flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13,
-                       paddingHorizontal: 20, backgroundColor: pressed ? palette.wash : palette.card,
-                       borderTopWidth: i === 0 ? 1.5 : 1, borderTopColor: i === 0 ? palette.ink : palette.line,
-                     })}>
-            <Text style={{ ...TYPE.bodyStrong, fontSize: 20, width: 22, textAlign: "center",
-                           color: palette.accent }}>+</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{a.label}</Text>
-              {a.detail ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{a.detail}</Text> : null}
-            </View>
-          </Pressable>
-          </CoachSpot>
-        ))}
-        {/* why "At my location" is not among them (refused, or none on this platform): said, never a silent gap */}
-        {vm.note !== null && (
-          <Text testID="spots-note" style={{ ...TYPE.small, fontSize: 12, color: palette.sub, paddingHorizontal: 20,
-                                             paddingTop: 10, paddingBottom: 16 }}>{vm.note}</Text>
-        )}
-        <OpenSettings palette={palette} line={vm.note} />
-        </View>)}
+        {book?.error && <ErrorState palette={palette} size="body" message={book.error} style={{ padding: 20 }} />}
+        {book?.said && <ErrorState palette={palette} size="body" message={book.said} style={{ padding: 20 }} />}
         {vm.stale !== null && onRefresh && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16,
                          backgroundColor: palette.tint }}>
@@ -110,68 +113,41 @@ export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, ref
             <Button palette={palette} kind="small" label={SPOTS_MENU.refresh} a11yLabel={SPOTS_MENU.refreshLabel} onPress={onRefresh} busy={refreshing} />
           </View>
         )}
+        {vm.folders && (
+          <View testID="spots-folders">
+            <Text accessibilityRole="header" style={{ ...SECTION, color: palette.faint }}>{vm.folders.heading.toUpperCase()}</Text>
+            {vm.folders.rows.map((f) => <FolderRowView key={f.id} row={f} palette={palette} onOpen={() => book?.openFolder(f.id)} />)}
+            <Pressable {...hitProps({ w: 200, h: 48 })} onPress={() => setLayer("new")} accessibilityRole="button"
+                       accessibilityLabel={vm.folders.newFolder.a11yLabel} testID="folder-new"
+                       style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: GUTTER,
+                                borderTopWidth: 1, borderTopColor: palette.line }}>
+              <Icon name="plus" colour={palette.accent} size={18} />
+              <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{vm.folders.newFolder.label}</Text>
+            </Pressable>
+            {vm.folders.looseHeading && (
+              <Text accessibilityRole="header" testID="spots-loose-heading"
+                    style={{ ...SECTION, color: palette.faint, paddingTop: 22 }}>{vm.folders.looseHeading.toUpperCase()}</Text>
+            )}
+          </View>
+        )}
+        {vm.empty && <EmptyState palette={palette} title={vm.empty.title} body={vm.empty.body} />}
         {vm.rows.map((r) => (
           <SpotRow key={r.id} row={r} palette={palette} photoStore={photoStore}
-                   onOpen={() => onOpen(r.id)} onShow={() => onShow(r.id)} />
+                   onOpen={() => onOpen(r.id)} onShow={() => onShow(r.id)}
+                   {...(book && vm.folders ? { onMove: () => setLayer({ move: r.id, from: null }) } : {})} />
         ))}
-        {backupLine && vm.rows.length > 0 ? (
+        {backupLine && vm.count > 0 ? (
           <Text testID="spots-backup" style={{ ...TYPE.small, fontSize: 12, color: palette.sub, paddingHorizontal: 20,
                                                paddingTop: 10, paddingBottom: 6 }}>{backupLine}</Text>
         ) : null}
-        {error ? (
-          <ErrorState palette={palette} message={error} style={{ paddingHorizontal: 20, paddingTop: 12 }} />
-        ) : null}
-        <OpenSettings palette={palette} line={error} />
       </ScrollView>
+      {layer === "new" && book && (
+        <FolderNameForm palette={palette} initial={null} onCancel={() => setLayer(null)}
+                        onSave={async (n) => { const why = await book.create(n); if (why === null) setLayer(null); return why; }} />
+      )}
+      {picker}
     </View>
   );
 }
 
-function SpotRow({ row, palette, onOpen, onShow, photoStore }: {
-  row: SpotsMenuRow; palette: Palette; onOpen: () => void; onShow: () => void;
-  photoStore?: Pick<PhotoStore, "uri">;
-  /** (T732) What the phone's backup holds (core `backupLine`): said under the list, so nothing is left out silently. */
-  backupLine?: string | null;
-}) {
-  const first = row.photo === null ? [] : [row.photo];
-  const thumb = usePhotoUris(photoStore, first).get(row.photo ?? "") ?? null;
-  return (
-    <View style={{ flexDirection: "row", alignItems: "stretch", borderTopWidth: 1, borderTopColor: palette.line }}>
-      <Pressable {...hitProps({ w: 200, h: 46 })} onPress={onOpen} accessibilityRole="button" accessibilityLabel={row.title}
-                 style={({ pressed }) => ({
-                   flex: 1, flexDirection: "row", gap: 13, paddingVertical: 13, paddingLeft: 20, paddingRight: 8,
-                   alignItems: "flex-start", backgroundColor: pressed ? palette.wash : palette.card,
-                 })}>
-        <View style={{ width: 48, height: 48, borderRadius: palette.r.box, backgroundColor: palette.tint,
-                       overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
-          {thumb ? (
-            <Image source={{ uri: thumb }} style={{ width: "100%", height: "100%" }}
-                   resizeMode="cover" accessibilityLabel="" />
-          ) : (
-            <Text style={{ ...TYPE.micro, fontSize: 9, fontWeight: "700", letterSpacing: 0.6,
-                           color: palette.faint }}>{SPOTS_LIST_WORDS.noPhoto}</Text>
-          )}
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ ...TYPE.name, fontSize: 17, color: palette.ink }} numberOfLines={1}>{row.title}</Text>
-          {/* The reading is what it WAS, not what it is. A spot is a record of a day. */}
-          <Text testID={`spot-row-${row.id}`}
-                style={{ ...TYPE.small, fontSize: 12, lineHeight: 17, color: palette.sub, marginTop: 3 }}>
-            {row.lines}
-          </Text>
-        </View>
-      </Pressable>
-      <Pressable {...hitProps({ w: 64, h: 46 })} onPress={onShow} accessibilityRole="button" accessibilityLabel={row.showLabel}
-                 style={({ pressed }) => ({
-                   width: 64, alignItems: "center", justifyContent: "center", gap: 3,
-                   borderLeftWidth: 1, borderLeftColor: palette.line,
-                   backgroundColor: pressed ? palette.wash : palette.card,
-                 })}>
-        <Icon name="map" colour={palette.accent} size={18} />
-        <Text style={{ ...TYPE.micro, fontSize: 11, fontWeight: "600", color: palette.accent }}>
-          {SPOTS_MENU.show}
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
+const SECTION = { ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, paddingHorizontal: GUTTER, paddingTop: 14, paddingBottom: 8 } as const;

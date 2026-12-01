@@ -27,7 +27,7 @@ describe("T342: one selectable-text mechanism", () => {
   });
 
   it("the panes open it, the map closes it", () => {
-    for (const f of ["WaterFrame.tsx", "Sheet.tsx", "menu/MenuPage.tsx", "SpotScreen.tsx"])
+    for (const f of ["WaterFrame.tsx", "Sheet.tsx", "menu/MenuPage.tsx"])
       expect([f, /<Selectable>/.test(read(`packages/ui-native/src/${f}`))]).toEqual([f, true]);
     expect(/<Selectable on=\{false\}>\{children\}<\/Selectable>/.test(read("packages/ui-native/src/WaterViews.tsx"))).toBe(true);
   });

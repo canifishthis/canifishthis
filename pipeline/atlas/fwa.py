@@ -1,15 +1,23 @@
-"""Reading the Freshwater Atlas GeoPackage — the one door to 5 GB of provincial geometry.
+"""Reading the fetched source layers — the one door to the Freshwater Atlas and the other provincial geometry.
 
 WAS `data/data_extractor.py`, v1-era code living in the DATA folder. `data/` now holds
 source, curated and generated data and no code at all; this is the pipeline's, and every
 real caller is under `atlas/` — the graph builder, the blk chains, the boundary, the
 added-streams minting.
 
+(T1333) THE ACCESSOR READS A SOURCE TREE, never one GeoPackage: `SOURCE` (the configured source root) or
+`SOURCE.under(dir)` (a `--source DIR` flag, the mini release's scratch world). Each layer is found by its name through
+`tree.require(name)` (`pipeline.common.curated.SOURCE_LAYERS`): its own file, in a folder per publisher and licence.
+A missing file or layer raises naming the fetch; there is no other file to fall back to.
+
 `get_layer(geometry=False)` is the one thing worth knowing: `columns=` narrows the
 ATTRIBUTES and says nothing about the shapes, so a caller wanting one key column still
 deserialised every polygon in the layer. `wetlands` was read five times that way, at
 375,178 polygons a time.
 """
+
+import os
+import sqlite3
 
 import geopandas as gpd
 import pandas as pd
@@ -25,21 +33,56 @@ except ImportError:
         return x
 
 
+def source_tree(source_dir: Union[str, Path, None] = None):
+    """(T1333) The source tree a reader reads: `SOURCE` (the configured source root) when `source_dir` is None, else
+    `SOURCE.under(source_dir)` (a `--source DIR` flag)."""
+    from pipeline.common.curated import SOURCE
+    return SOURCE if source_dir is None else SOURCE.under(Path(source_dir))
+
+
+def _held(path: Path) -> frozenset:
+    """The layers a GeoPackage holds (`gpkg_contents`), opened read-only."""
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        return frozenset(r[0] for r in db.execute("SELECT table_name FROM gpkg_contents"))
+    finally:
+        db.close()
+
+
 class FWADataAccessor:
     """
-    High-performance accessor for the BC Freshwater GeoPackage (FWA).
+    High-performance accessor for the fetched source layers (the FWA and the other provincial geometry).
     Uses 'pyogrio' and 'arrow' for fast spatial and attribute queries.
     """
 
-    def __init__(self, gpkg_path: Union[str, Path]) -> None:
-        self.gpkg_path = Path(gpkg_path)
-        if not self.gpkg_path.exists():
-            raise FileNotFoundError(f"GeoPackage not found at: {self.gpkg_path}")
+    def __init__(self, tree) -> None:
+        # A SOURCE TREE (T1333), never a path: a caller still handing one file would read its old layer names from it
+        if isinstance(tree, (str, bytes, os.PathLike)) and not hasattr(tree, "require"):
+            raise TypeError(f"FWADataAccessor takes a source tree (SOURCE, or SOURCE.under(dir)), not a path: {tree!r}")
+        self.tree = tree
+        self._present: Dict[str, bool] = {}
 
-        # Cache the available layers on initialization
-        # pyogrio.list_layers returns a list of tuples: (layer_name, geometry_type)
-        self.layer_info = pyogrio.list_layers(self.gpkg_path)
-        self.layer_names = [info[0] for info in self.layer_info]
+    def path_of(self, layer_name: str) -> Path:
+        """The file `layer_name` is read from (`tree.require`: it must exist and hold the layer)."""
+        return self.tree.require(layer_name)[0]
+
+    def has_layer(self, layer_name: str) -> bool:
+        """Does `layer_name`'s file hold it (a `SOURCE_LAYERS` name: an unknown one raises)? Its FILE must be there:
+        a missing file raises naming its fetch (`tree.require`), never reads as "no such layer" (W46: the one-file gpkg
+        was always whole; the split files can go missing one at a time, T1333 2a review)."""
+        if layer_name not in self._present:
+            path, layer = self.tree.layer(layer_name)
+            if not path.is_file():
+                self.tree.require(layer_name)                       # raises: the file is missing
+            self._present[layer_name] = layer in _held(path)
+        return self._present[layer_name]
+
+    @property
+    def layer_names(self) -> List[str]:
+        """Every `SOURCE_LAYERS` layer whose file is present and holds it: a LISTING of the tree (what a scratch tree
+        has). A reader asks `has_layer` (a missing file raises), never this."""
+        from pipeline.common.curated import SOURCE_LAYERS
+        return [n for n in SOURCE_LAYERS if self.tree.layer(n)[0].is_file() and self.has_layer(n)]
 
     def list_layers(
         self, with_details: bool = False
@@ -55,7 +98,7 @@ class FWADataAccessor:
             List of layer names or dict of {layer_name: geometry_type}
         """
         if with_details:
-            return {name: geom_type for name, geom_type in self.layer_info}
+            return {name: dict(pyogrio.list_layers(self.path_of(name)))[name] for name in self.layer_names}
         return self.layer_names
 
     # ── Column normalization rules ──────────────────────────────────────
@@ -180,21 +223,19 @@ class FWADataAccessor:
         :param where: an OGR SQL attribute filter (T355: the review app's split preview reads one
             water's blue lines inside its bbox — the rtree narrows, the filter keeps that water).
         """
-        self._check_layer(layer_name)
+        path = self.path_of(layer_name)
         if not geometry:
             # pyogrio directly: `gpd.read_file` has no way to say "attributes only", and
             # this is the whole point of the flag. Returns a plain DataFrame.
-            import pyogrio
-
             df = pyogrio.read_dataframe(
-                self.gpkg_path, layer=layer_name, columns=columns, bbox=bbox,
+                path, layer=layer_name, columns=columns, bbox=bbox,
                 read_geometry=False, use_arrow=True, where=where,
             )
             df = self._normalize_columns(df)
             print(f"  loaded '{layer_name}': {len(df):,} rows (attributes only)")
             return df
         gdf = gpd.read_file(
-            self.gpkg_path,
+            path,
             layer=layer_name,
             engine="pyogrio",
             use_arrow=True,
@@ -232,14 +273,14 @@ class FWADataAccessor:
         Chunked, peak is bounded by `chunk_size` regardless of layer size. A `bbox` read is already
         small, so it stays a single chunk.
         """
-        self._check_layer(layer_name)
+        path = self.path_of(layer_name)
         if bbox is not None or where is not None:
             yield self.get_layer(layer_name, columns=columns, bbox=bbox, where=where)
             return
         start, total = 0, 0
         while True:
             chunk = gpd.read_file(
-                self.gpkg_path,
+                path,
                 layer=layer_name,
                 engine="pyogrio",
                 use_arrow=True,
@@ -309,7 +350,7 @@ class FWADataAccessor:
         :param column: The attribute column (e.g., 'GNIS_NAME' or 'LINEAR_FEATURE_ID')
         :param values: A single value or a list of values to search for.
         """
-        self._check_layer(layer_name)
+        path = self.path_of(layer_name)
 
         # Format the SQL WHERE clause
         if isinstance(values, (list, tuple, set)):
@@ -326,7 +367,7 @@ class FWADataAccessor:
             )
 
         result = gpd.read_file(
-            self.gpkg_path,
+            path,
             layer=layer_name,
             engine="pyogrio",
             use_arrow=True,
@@ -335,19 +376,13 @@ class FWADataAccessor:
         )
         return self._normalize_columns(result)
 
-    def _check_layer(self, layer_name: str) -> None:
-        if layer_name not in self.layer_names:
-            raise ValueError(
-                f"Layer '{layer_name}' not found. Available: {self.layer_names}"
-            )
-
 
 # The two FWA reads the review app's split preview shares with the build (it may not import pipeline.atlas.build).
 
 def get_lake_wbk_kind(fwa: FWADataAccessor, bbox=None) -> dict[str, str]:
     kind: dict[str, str] = {}
-    for layer, k in (("lakes", "lake"), ("manmade", "manmade")):
-        if layer in fwa.layer_names:
+    for layer, k in (("lakes", "lake"), ("manmade_waterbodies", "manmade")):
+        if fwa.has_layer(layer):
             gdf = fwa.get_layer(layer, columns=["WATERBODY_KEY"], bbox=bbox, geometry=False)
             for wbk in gdf["WATERBODY_KEY"]:
                 if wbk:
@@ -357,13 +392,13 @@ def get_lake_wbk_kind(fwa: FWADataAccessor, bbox=None) -> dict[str, str]:
 
 def get_area_polys(fwa: FWADataAccessor, area_specs, bbox=None) -> dict:
     """Load the admin/park polygon for each area_boundary split: ``area_name -> (Multi)Polygon``.
-    ``area_specs`` = iterable of (layer, name_field, name_value); one ``unary_union`` per matched
-    name. Loaded within ``bbox`` (the build extent) — a park larger than the bbox is returned with
+    ``area_specs`` = iterable of (layer, name_field, name_value), the layer a `SOURCE_LAYERS` name (an unknown one
+    raises); one ``unary_union`` per matched name. Loaded within ``bbox`` (the build extent) — a park larger than the bbox is returned with
     full geometry for the features that intersect it, which is all the in-frame streams can cross."""
     from shapely.ops import unary_union
     out: dict = {}
     for layer, field, value in area_specs:
-        if layer not in fwa.layer_names or value in out:
+        if not fwa.has_layer(layer) or value in out:
             continue
         gdf = fwa.get_layer(layer, columns=[field], bbox=bbox)
         polys = [g for v, g in zip(gdf[field], gdf.geometry)

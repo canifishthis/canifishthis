@@ -27,7 +27,7 @@ Refresh this page right before applying (counts move every day of the test).
 Testers used the main parts of the app: the map, the regulations for a water (what you can keep, gear, licence), the
 day picker, river conditions (gauge charts and forecasts), and the guided tour. Their feedback touches each of these
 (`feedback-log.md`: regulations F02, F15, F16; map F03–F07, F25; conditions and gauges F08–F10, F12, F17, F20;
-settings and photos F04, F11; location F13).
+settings and photos F04, F11; location F13, F58; adding a saved spot F57).
 TODO (owner): features testers did NOT reach, if any (likely: saved spots with photos, gauge alerts, offline use away from
 signal, Runs).
 

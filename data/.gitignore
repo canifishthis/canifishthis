@@ -6,9 +6,12 @@
 # move into source/: hydat.sqlite3 (1.2 GB) and 2,600 bathymetry PDFs were staged in one
 # `git add`. Anchored and explicit now.
 source/temp_bc_data/
-source/bathymetry_pdfs/
-# T1267: the 2001 vector depth zips (187 MB); their sha256 list bathymetry_vectors.sha256.json IS tracked
-source/bathymetry_vectors/
+source/bathymetry_pdfs
+# T1267: the 2001 vector depth zips (187 MB, each pinned, T1333); their sha256 list bc/bathymetry_vectors.sha256.json
+# and their bc/bathymetry_vectors.source.json ARE tracked
+source/bc/bathymetry_vectors
+# T1333: the zips' folder before the layout (hard links of the folder above), kept until step 5 removes it
+source/bathymetry_vectors
 source/hydat.sqlite3
 # a kept previous HYDAT (update-hydat.sh / T301 keep the old archive as hydat.<YYYYMMDD>.sqlite3, 1.2 GB)
 source/hydat.*.sqlite3
@@ -25,9 +28,19 @@ source/runtiming/cu_tiles/
 # DFO NuSEDS (Open Government Licence – Canada, T162): 227 MB of CSV, re-fetched by pipeline.runtiming.fetch.nuseds;
 # only the parsed timings (source/runtiming/timing.json, T331) are tracked.
 source/runtiming/dfo/
-# Steelhead evidence (pipeline/regs/steelhead/known_waters.py): the accessibility model (6.6 GB)
-# and ~17,000 DataBC records, both re-fetched by the script when missing.
-source/steelhead/
+# Steelhead evidence (pipeline/regs/steelhead/known_waters.py): ~17,000 DataBC records, re-fetched when missing
+source/steelhead/*
+# T1332: the water facts' fetched plain files (`fetch_data.py`, `atlas.water_facts.schema.SOURCES`), re-fetched when
+# missing; their *.source.json beside them ARE tracked (the habitat model, bc/habitat_access.gpkg, is a `*.gpkg`)
+source/bc/parks.json
+source/osm/access_points.json
+source/cwf/fishways.json
+source/weller/*.zip
+# T1333: the four files' names before the layout, kept on a machine until step 5 removes them (hard links of the files
+# above), so neither reaches a `git add`
+source/bc/parks_api.json
+source/cabd/fishways.json
+source/zenodo/*.zip
 # The pinned Protomaps glyphs + sprites (P18, pipeline/deliver/tiles/assets.py): a fetch away, 13 MB.
 source/map-assets/
 *.gpkg

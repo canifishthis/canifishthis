@@ -4,7 +4,7 @@
   {
    "id": "regions",
    "kind": "region",
-   "layer": "wmu",
+   "layer": "wildlife_management_units",
    "name_field": "REGION_RESPONSIBLE_ID",
    "which": "all",
    "cut": "first_last",
@@ -15,7 +15,7 @@
   },
   {
    "id": "restricted_land_access",
-   "layer": "land_access",
+   "layer": "restricted_access_areas",
    "name_field": "name",
    "id_field": "osm_id",
    "per_feature": true,

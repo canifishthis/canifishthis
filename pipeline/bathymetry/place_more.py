@@ -123,7 +123,7 @@ def main(argv=None) -> int:
     paths = vectors.listed_paths(d)
     from pipeline.bathymetry.fetch_vectors import sheets as sheet_list
     from pipeline.common.curated import GENERATED, SOURCE
-    sheets = sheet_list(SOURCE.fwa_gpkg)         # (T1268) as refit_all reads them; the source folder holds zips only
+    sheets = sheet_list(SOURCE)                  # (T1268) as refit_all reads them; the source folder holds zips only
     z2c = defaultdict(set)
     for s in sheets:
         z2c[s["image_zip"]].add(s["wbid"])

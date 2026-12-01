@@ -49,7 +49,24 @@ BARE = re.compile(r"^(\./)*(data|cache)/?$", re.I)
 PATH_CALLS = {"Path", "PurePath", "PosixPath", "join"}
 #: (T1192) the named source files a string may not spell, and how they are read (`pipeline/tests/test_data_path_gate.py`
 #: pins this against the `source:` names, `curated.read_config`)
-NAMED = {"bc_fisheries_data.gpkg": "SOURCE.fwa_gpkg", "fwa_coast.gpkg": "SOURCE.coast_gpkg"}
+NAMED = {"bc_fisheries_data.gpkg": "SOURCE.fwa_gpkg", "fwa_coast.gpkg": "SOURCE.coast_gpkg",
+         "fwa.gpkg": "SOURCE.fwa", "coast.gpkg": "SOURCE.fwa_coast",
+         "provincial_parks.gpkg": "SOURCE.provincial_parks", "national_parks.gpkg": "SOURCE.national_parks",
+         "historic_sites.gpkg": "SOURCE.historic_sites",
+         "wildlife_management_areas.gpkg": "SOURCE.wildlife_management_areas",
+         "wildlife_management_units.gpkg": "SOURCE.wildlife_management_units",
+         "bathymetry_sheet_footprints.gpkg": "SOURCE.bathymetry_sheet_footprints",
+         "lake_depth_slices.gpkg": "SOURCE.lake_depth_slices",
+         "fishery_management_areas.gpkg": "SOURCE.fishery_management_areas",
+         "fiss_obstacles.gpkg": "SOURCE.fiss_obstacles", "dams.gpkg": "SOURCE.dams",
+         "pscis_crossings.gpkg": "SOURCE.pscis_crossings", "aboriginal_lands.gpkg": "SOURCE.aboriginal_lands",
+         "restricted_access_areas.gpkg": "SOURCE.restricted_access_areas", "waterfalls.gpkg": "SOURCE.waterfalls",
+         "parcels_by_owner_type.gpkg": "SOURCE.parcels_by_owner_type",
+         "tidal_boundary.gpkg": "SOURCE.tidal_boundary",
+         # (T1332) the water facts' own sources
+         "fish_observations.gpkg": "SOURCE.fish_observations", "lake_surveys.gpkg": "SOURCE.lake_surveys",
+         "rec_sites.gpkg": "SOURCE.rec_sites", "fwa_obstructions.gpkg": "SOURCE.fwa_obstructions",
+         "habitat_access.gpkg": "SOURCE.habitat_access"}
 #: the schema, where the coast file's name is declared: there, and only as the string of an `At("…")`, a `NAMED`
 #: string is the declaration (anywhere else in that file it is a second spelling, as in any other file)
 DECLARES = "pipeline/common/curated.py"

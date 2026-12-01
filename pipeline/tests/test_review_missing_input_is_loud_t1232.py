@@ -120,7 +120,7 @@ def test_cascade_missing_geopackage_is_said(be, monkeypatch):
     import reuse
     import cascade
     monkeypatch.setattr(reuse, "SOURCE", reuse.SOURCE.under(be / "nowhere"))
-    with pytest.raises(FileNotFoundError, match=r"bc_fisheries_data\.gpkg is missing.*fetch_data\.py"):
+    with pytest.raises(FileNotFoundError, match=r"fwa/fwa\.gpkg is missing; fetch it: .*--layers lakes"):
         cascade._lake_polys({"1"})
 
 

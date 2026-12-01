@@ -24,7 +24,7 @@ from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
-from pipeline.common.curated import GENERATED
+from pipeline.common.curated import GENERATED, SOURCE
 
 import preverify
 import reuse
@@ -938,11 +938,12 @@ def words_tributaries(loc: dict, water: dict | None) -> dict:
 
 @lru_cache(maxsize=1)
 def _name_look(_registry_id: int):
-    """the suggester's registry-by-name lookup (no FWA file: only names are asked), one per served registry"""
+    """the suggester's registry-by-name lookup (only names are asked; the source tree is the configured one), one per
+    served registry"""
     from pipeline.regs.dfo_salmon import suggest as SG
     reg = {i: {"id": i, "name": it.name, "kind": it.kind, "ref_ids": list(it.ref_ids)}
            for i, it in reuse._registry().items() if not i.startswith("area:")}
-    return SG.FwaLookup(reg, "")
+    return SG.FwaLookup(reg, SOURCE)
 
 
 #: ENTRY B PER PLACE (T573): the closure entries derived from the stored rows (`dfo_salmon.closures`), proposals only.
@@ -1770,7 +1771,7 @@ def check_anchor(location_id: str, ns) -> dict:
             return {"ok": True, "why": None, "area": True, "on_item": ns.on_item or items[0],
                     "coord": got["cuts"][0]["coord"], "blk": got["cuts"][0]["blk"],
                     "measure": got["cuts"][0]["measure"], "cuts": got["cuts"], "outline": got.get("outline"),
-                    "words": f"where {wname} {end} {ns.area} ({ns.area_layer or 'parks_bc'}): {got['words']}"}
+                    "words": f"where {wname} {end} {ns.area} ({ns.area_layer or 'provincial_parks'}): {got['words']}"}
         cut = got["cuts"][0]
         at = (got.get("reference") or got["cuts"])[0]       # the reference, not the offset point
         return {"ok": True, "why": None, "blk": cut["blk"], "measure": cut["measure"], "coord": cut["coord"],

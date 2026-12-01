@@ -34,7 +34,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from pipeline.common import source_dates
+from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE
 from pipeline.deliver import lake_facts as LF
 
@@ -43,7 +43,8 @@ FORMAT = "app-manifest/2"
 #: THE SOURCES WHOSE DATE A RELEASE STATES (`sources`), in the order the app lists them (emitted to the app's
 #: pack.generated.ts). The live sources (the gauge feed, the weather, the online imagery) are dated by the app from
 #: what it fetched, the tiles by their version. Owner 2026-10-21: "the date each source of info was updated".
-SOURCE_KEYS = ("synopsis", "dfo", "fwa", "basemap", "hydat")
+#: (T1333) Each is a registry dataset's `release_key` (`pipeline.common.sources.RELEASE_KEYS`), never typed here.
+SOURCE_KEYS = sources.RELEASE_KEYS
 
 
 def manifest(data_release: str, files: Dict[str, dict], handles16: str, *, tiles: Optional[dict] = None,
@@ -192,7 +193,7 @@ def sources_block(data_dir, *, synopsis_title: str, dfo_rules) -> dict:
 
       synopsis   the printed edition (its title; the repo PDF carries no date of its own)
       dfo        the newest "Date modified" on the DFO region salmon pages the federal rules were parsed from
-      fwa        the FWA publication the streams layer is from (`bc_fisheries_data.source.json`, written by the fetch:
+      fwa        the FWA publication the streams layer is from (`fwa/fwa.source.json`, written by the fetch:
                  `pipeline.common.source_dates`) — never the day the layer was written into the GeoPackage
                  (`gpkg_contents.last_change`, T561: it showed a 2024 FWA as 2026 and hid the app's stale notice)
       basemap    the OpenStreetMap replication the Protomaps basemap was cut from (`bc.pmtiles` metadata)
@@ -202,7 +203,7 @@ def sources_block(data_dir, *, synopsis_title: str, dfo_rules) -> dict:
     hydat = d / "hydat.release"
     return {"synopsis": {"title": synopsis_title, "date": None},
             "dfo": {"date": _dfo_day(Path(dfo_rules))},
-            "fwa": {"date": source_dates.day(SOURCE.under(d).fwa_gpkg, "streams")},
+            "fwa": {"date": source_dates.day(SOURCE.under(d).fwa, "streams")},
             "basemap": {"date": _pmtiles_osm_day(d / "bc.pmtiles")},
             "hydat": {"date": _day(hydat.read_text()) if hydat.exists() else None}}
 

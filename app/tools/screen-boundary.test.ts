@@ -53,7 +53,7 @@ function covered(src: string, helpers: string[] = ["screen"]): [number, number][
   return out;
 }
 
-const SCREENISH = /<([A-Z]\w*(?:Screen|Host|Sheets?|Popup|Notice|Viewer|Curtain)|SpotCapture)\b/g;
+const SCREENISH = /<([A-Z]\w*(?:Screen|Host|Sheets?|Popup|Notice|Viewer|Curtain)|AddSpot)\b/g;
 /** The screen-like components a file draws that lie outside every boundary. */
 const uncovered = (src: string, helpers?: string[]): string[] => {
   const regions = covered(src, helpers);
@@ -62,14 +62,11 @@ const uncovered = (src: string, helpers?: string[]): string[] => {
 const drawn = (src: string): string[] => [...src.matchAll(SCREENISH)].map((m) => m[1]!);
 
 /** Drawn in the shell on purpose outside any boundary, and why. */
-const OUTSIDE: Record<string, string> = {
-  ApplyCurtain: "the curtain of a release being put in use takes every tap and the back by design; it is the app's own state machine, and a fault in it is the root's",
-};
+const OUTSIDE: Record<string, string> = {};
 /** The files in `shell/` the shell mounts inside its own boundaries (a screen host, the sheets' block). */
 const CALLED_FROM_SHELL: Record<string, string> = {
   "BrowseHost.tsx": "mounted by Shell through screen(tab, …)",
   "WaterModeHost.tsx": "mounted by Shell through screen(\"water\", …)",
-  "SpotHost.tsx": "mounted by Shell through screen(\"spot\", …)",
   "ShellSheets.tsx": "mounted by Shell inside the sheet block, screen(\"sheet\", …)",
 };
 
@@ -78,13 +75,13 @@ describe("every screen, page and panel is mounted through a ScreenBoundary", () 
 
   it("the shell draws exactly these screen-like components, each inside a boundary but the listed ones", () => {
     expect(drawn(shell).sort()).toEqual([
-      "AppUpdatePopup", "ApplyCurtain", "BrowseHost", "DaySheet", "FirstRunNotice", "GaugeScreen", "InSeasonNotice", "LayersSheet", "NotFishingSheet",
-      "ObstacleSheet", "PdfViewer", "SearchSheet", "ShellSheets", "SpotCapture", "SpotHost", "SyncErrorSheet", "WaterModeHost"]);
+      "AddSpot", "AppUpdatePopup", "BrowseHost", "DataUpdatePopup", "DaySheet", "FirstRunNotice", "GaugeScreen", "InSeasonNotice", "LayersSheet", "NotFishingSheet",
+      "ObstacleSheet", "PdfViewer", "SearchSheet", "ShellSheets", "SpotHost", "SyncErrorSheet", "WaterModeHost"]);
     expect(uncovered(shell).sort(), "a screen, sheet or popup is mounted in Shell.tsx outside screen(…)").toEqual(Object.keys(OUTSIDE));
   });
 
   it("the four screen hosts are each the node of a screen(…) call, and the three bands (sheets, search, key) exist", () => {
-    for (const host of ["BrowseHost", "WaterModeHost", "SpotHost", "SpotCapture"]) expect(shell, host).toMatch(new RegExp(`screen\\([^<\\n]*<${host}\\b`));
+    for (const host of ["BrowseHost", "WaterModeHost", "SpotHost", "AddSpot"]) expect(shell, host).toMatch(new RegExp(`screen\\([^<\\n]*<${host}\\b`));
     expect(shell).toContain('screen("sheet", "sheets"');
     expect(shell).toContain('screen("search", "top"');
     expect(shell).toContain('screen("key", "foot"');

@@ -5,7 +5,7 @@ import type { Horizon, UpdateEvent, WaterView } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import type { LayerStore, Locate, PairingInput, RegsStart, Route, SpotPhotos, StatusSource, SystemBack } from "@app/ui";
-import type { DayFlowAnswer, HydatDaily, LikeStore, Spot, WeatherSource } from "@app/data/spots";
+import type { DayFlowAnswer, HydatDaily, LikeStore, Spot, VisitSpot, WeatherSource } from "@app/data/spots";
 import type { Camera, TileEndpoints } from "@app/map";
 import type { MutableRefObject } from "react";
 import type { MenuInfo } from "../menu/MenuHost";
@@ -29,6 +29,10 @@ export interface ShellProps {
   spots?: readonly Spot[];
   /** Where a captured spot goes. Absent -> the Add button is inert and says nothing. */
   onSaveSpot?: (spot: Spot) => void | Promise<void>;
+  /** (T1334) change one spot inside the store's queue (a move into a folder writes only its folder; a refresh made meanwhile is kept) */
+  /** (T1334) change one stored spot in place. It must REPORT a failure itself and rethrow (useSpots().patch does):
+   *  the folder move only shows its line, it does not report again. */
+  onPatchSpot?: (id: string, change: (spot: Spot) => Spot) => Promise<void>;
   /** Weather at capture time. Absent -> the spot records that it does not know. */
   weather?: WeatherSource;
   /** Fill in what spots could not know when they were made. */
@@ -37,7 +41,7 @@ export interface ShellProps {
    * T170: ask for one spot's visit-day flow from the day's record and save it (`fillDayFlow`); resolves to what was
    * learned (null: nothing to ask). Absent -> the spot sheet shows the record and offers no action.
    */
-  onDayFlow?: (spot: Spot) => Promise<DayFlowAnswer | null>;
+  onDayFlow?: (spot: VisitSpot) => Promise<DayFlowAnswer | null>;
   /** Q161: HYDAT's daily means, so a spot added for an earlier day reads that day's gauges. Absent: feed days only. */
   hydat?: HydatDaily;
   /** Awaited like a save: a rejection is shown and the spot stays open (P01). */
@@ -161,16 +165,11 @@ export interface ShellProps {
    */
   updates?: import("@app/data").UpdateService | null;
   /**
-   * (T231) A downloaded release is ready and the reader is at a SAFE MOMENT (a browse map or the Spots / More tab, with
-   * no water, spot, capture or search open): the app applies it (boots onto it and says "Updated to …"). Called once
-   * per ready release.
+   * (T1330) The reader asked for the downloaded release ("Apply now": the popup's, the bell's): the app restarts onto it
+   * and opens again where the reader was. Never asked by the Shell on its own (owner 2026-11-30: never while the reader
+   * looks at the map); the app's other moment is its return from the background.
    */
-  onSafeToApply?: () => void;
-  /**
-   * (T746) The apply in flight and the failed one (`@app/ui` `useApplyCurtain`): drawn over everything as the curtain
-   * (`ApplyCurtain`), a back layer while it is up. Null / absent: none.
-   */
-  applyCurtain?: { applying: boolean; failed: Error | null; close: () => void; line: string } | null;
+  onApplyUpdate?: () => void;
   /**
    * (T186, Q164) Fetch ahead after first paint: the regs file of the region in view, and core + sql-wasm when the
    * browser is idle and not on Save-Data / a slow connection (`@app/ui` `useReleasePrefetch`). The WEB only (App passes

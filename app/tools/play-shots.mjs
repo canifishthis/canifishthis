@@ -35,6 +35,11 @@ const rd = (f, re) => re.exec(fs.readFileSync(path.join(ROOT, f), 'utf8'))?.[1];
 const bcDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date((PIN ?? Date.now()) - 4 * 86400000));
 const visit = Date.parse(`${bcDay}T08:30:00-07:00`), iso = (t) => new Date(t).toISOString();
 const sample = (t, c) => ({ at: iso(t), tempC: c, cloudPct: 40, pressureHpa: 1012, humidityPct: 63 });
+/** (T1317) a spot as the app stores it since 0.11.0: its facts and one visit; seeded under the new key with the converted marker. */
+const asSpot = ({ id, createdAt, updatedAt, lat, lon, item, waterName, title, ...visit }) => ({ id, createdAt, updatedAt, lat, lon,
+  item, waterName, title, about: '', folder: null, visits: [{ id, createdAt, rating: null, clarity: null, ...visit }] });
+const SEED_SPOTS = (spots) => `localStorage.setItem('canifishthis.spots.v2', ${JSON.stringify(JSON.stringify(spots.map(asSpot)))});
+  localStorage.setItem('canifishthis.spots.v2.converted', 'seeded');`;
 const SPOT = { id: 'play-spot', createdAt: visit, updatedAt: visit, visitedAt: visit, lat: 49.0985, lon: -121.9585, item: 'gnis:3062', waterName: 'Vedder River',
   title: 'Bridge pool', rating: 4, notes: 'Fished the tail-out below the bridge from 7 to 10. Three rainbow on a small pheasant tail, one bull trout on a streamer. Water a little tea-coloured, still dropping.',
   photos: [], reading: { station: 'Vedder River at Vedder Crossing', discharge: 41.2, level: null, parameter: null, percentile: 0.42, at: iso(visit) },
@@ -42,7 +47,7 @@ const SPOT = { id: 'play-spot', createdAt: visit, updatedAt: visit, visitedAt: v
 const SEEN = `try { localStorage.setItem('canifishthis.firstRun.v1', ${JSON.stringify(rd('packages/core/src/menu/legal.ts', /FIRST_RUN_VERSION = "([^"]+)"/))});
   localStorage.setItem('canifishthis.walkthrough.v1', ${JSON.stringify([rd('packages/core/src/help.ts', /WALKTHROUGH_VERSION = "([^"]+)"/)].join('\n'))});
   localStorage.setItem('canifishthis.inseasonSeen.v1', '["*"]');
-  localStorage.setItem('canifishthis.spots.v1', ${JSON.stringify(JSON.stringify([SPOT]))}); } catch {}`;
+  ${SEED_SPOTS([SPOT])} } catch {}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (b, expr, ms = 60000) => { for (let t = 0; t < ms; t += 250) { if (await b.evaluate(expr).catch(() => false)) return; await sleep(250); } throw new Error('timed out: ' + expr); };
 const find = (label, sel = '[aria-label]') => `[...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => (e.getAttribute('aria-label') || e.textContent).trim().startsWith(${JSON.stringify(label)}) && e.getBoundingClientRect().width > 0)`;

@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Fetch, Store } from "../../src/io";
+import { parseShard } from "../../src/gauges/shards";
+import { shardKeyOfStation } from "../../../../packages/core/src/gaugeShards";
 
 export const FEEDS = resolve(dirname(new URL(import.meta.url).pathname), "../..");
 export const REPO = resolve(FEEDS, "../../..");
@@ -37,6 +39,15 @@ export function dirStore(root: string): Store & { delete(key: string): Promise<v
       rmSync(join(root, key), { force: true });
     },
   };
+}
+
+/** (T1337) a station's file text as the feed holds it now: inside its shard (null when the shard holds none). THROWS when the
+ *  shard does not exist. */
+export async function readStation(feed: Pick<Store, "get">, st: string): Promise<string | null> {
+  const key = shardKeyOfStation(st);
+  const t = await feed.get(key);
+  if (t === null) throw new Error(`${key} does not exist`);
+  return parseShard(key, t)[st] ?? null;
 }
 
 /** A Store held in memory (the timing runs: no disk in the measured path). */

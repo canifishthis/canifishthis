@@ -24,8 +24,6 @@ import reuse
 from pipeline.common.curated import SOURCE
 from pipeline.regs.review import tidal as T
 
-#: the build gpkg the polygon's edge is drawn from (read only)
-GPKG = SOURCE.fwa_gpkg
 #: how far (m) an accepted point may sit from the stream it cuts
 SNAP_MAX_M = 500.0
 #: the polygon's edge is drawn within this box (m) around the candidate
@@ -276,12 +274,11 @@ def points(r: dict) -> dict:
 
 @lru_cache(maxsize=1)
 def _polygon():
-    """The tidal polygon (EPSG:3005), read once from the build gpkg; None when it is not there."""
+    """The tidal polygon (EPSG:3005), read once from the `tidal_boundary` source layer (a missing file raises, naming
+    the fetch)."""
     import sqlite3
     import shapely
-    if not GPKG.exists():
-        return None
-    con = sqlite3.connect(f"file:{GPKG}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{SOURCE.require('tidal_boundary')[0]}?mode=ro", uri=True)
     try:
         (b,) = con.execute("select geom from tidal_boundary").fetchone()
     finally:
@@ -300,7 +297,7 @@ def polygon_edge(r: dict) -> dict:
     empty = {"type": "FeatureCollection", "features": []}
     g = _polygon()
     c = (r.get("polygon") or {}).get("coord") or r["proposed"]["coord"]
-    if g is None or not c:
+    if not c:
         return empty
     from dfo import _to_albers
     x, y = _to_albers()(*c)

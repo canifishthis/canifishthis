@@ -74,13 +74,18 @@ export const UPDATE_WORDS = {
     /** (T263) the "Data update" section: a release of regulations, map and salmon data, by state */
     release: {
       title: "Data update",
-      waiting: (mb: number) => `New regulations ready to download — waiting for Wi-Fi (${mb} MB).`,
+      // (T1310, owner Q2 A: the Wi-Fi wait stays, a line says so) the system holds the download and starts it on Wi-Fi
+      waiting: (mb: number) => `New regulations waiting for Wi-Fi (${mb} MB). They download by themselves on Wi-Fi, even with the app closed.`,
+      // (T1310 review) HELD in the app (a slow line, or no system downloader): nothing is queued, so no "by themselves"
+      // (the line before T1310, unchanged)
+      held: (mb: number) => `New regulations ready to download — waiting for Wi-Fi (${mb} MB).`,
       download: "Download now",
       confirm: (mb: number) => `Download ${mb} MB over mobile data? This sets "${UPDATE_WORDS_CELLULAR_LABEL}" to ${MOBILE_DATA_WORDS.choices.always} in More → Settings.`,
       confirmYes: "Download",
       confirmNo: "Not now",
       downloading: (pct: number) => `Downloading new regulations… ${pct}%`,
-      ready: "New regulations downloaded — they'll apply next time you return to the map.",
+      // (T1330) applied by restarting the app: on "Apply now", or the next time the reader comes back to the app
+      ready: "New regulations downloaded — they'll apply next time you come back to the app.",
       apply: "Apply now",
       /** the bell's label aloud for this section (it is a count of one); a release refused for an old app is T390's
        *  "App update" section (`APP_UPDATE_WORDS.needed`) */
@@ -95,7 +100,28 @@ export const UPDATE_WORDS = {
   },
   toast: (day: string) => `Updated to ${day}`,
   toastNoDate: "Data updated",
+  /** (T1330, owner 2026-11-30) once a release is downloaded: said once per release, Apply now restarts the app onto it */
+  popup: { text: "New data has been downloaded.", apply: "Apply now", later: "Later" },
+  /** (T1330) the app asked to restart and is still running (`watchRestart`): the reader's way, said on the toast */
+  restartStuck: "The app could not restart by itself. Close and reopen it to use the new data.",
+  /** (T1330 review) the same, after a development switch (the environment, the update channel) */
+  restartStuckChoice: "The app could not restart by itself. Close and reopen it to use your new choice.",
 } as const;
+
+/** (T1330) The downloaded-data popup: its sentence and its two buttons. */
+export interface DataUpdatePopupVM { readonly text: string; readonly apply: string; readonly later: string }
+
+/**
+ * (T1330, owner 2026-11-30) THE POPUP ONCE NEW DATA IS DOWNLOADED: shown while the release is `ready` (staged, waiting
+ * for the restart that applies it) and the reader has not said Later to THIS release (`dismissed`: the target they put
+ * off); a newer staged release asks again. Null otherwise.
+ */
+export function dataUpdatePopupVM(r: { readonly phase: UpdateReleaseInput["phase"]; readonly target: string | null } | null,
+                                  dismissed: string | null): DataUpdatePopupVM | null {
+  if (!r || r.phase !== "ready" || r.target === null || r.target === dismissed) return null;
+  const P = UPDATE_WORDS.popup;
+  return { text: P.text, apply: P.apply, later: P.later };
+}
 
 export interface UpdateSourceInput {
   readonly k: UpdateSourceKey;
@@ -115,6 +141,8 @@ export interface UpdateReleaseInput {
   readonly progress: { readonly bytes: number; readonly of: number } | null;
   /** (T555) the release this device refused (named state), or none */
   readonly refused?: string | null;
+  /** (T1310 review) `waiting-wifi`: its files are queued with the system's downloader (true), or held in the app */
+  readonly queued?: boolean;
 }
 
 const ago = (ms: number, now: number) => agoWords(new Date(ms).toISOString(), now);
@@ -262,7 +290,7 @@ export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM |
   const mb = Math.max(1, Math.round((r.progress?.of ?? 0) / 1048576));
   switch (r.phase) {
     case "waiting-wifi":
-      return { phase: r.phase, title: B.title, text: B.waiting(mb), label: B.label.waiting, counts: true,
+      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(mb) : B.held(mb), label: B.label.waiting, counts: true,
                action: { kind: "download", label: B.download,
                          confirm: { text: B.confirm(mb), yes: B.confirmYes, no: B.confirmNo } } };
     case "downloading": {

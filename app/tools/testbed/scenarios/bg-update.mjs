@@ -132,17 +132,20 @@ export const bgUpdate = {
       return `staged ${target}; claimed from the system downloader: ${claimed(urls.data) ? `${urls.data} and ` : ''}${urls.book}${cut ? ` (the data file fetched by the app: its system download was cut)` : ''}; no download started again`;
     }, { stop: true });
 
-    await ctx.step('next pause (background → foreground) → applied; the new release in use', async () => {
+    // (T1330) the return from the background RESTARTS the app onto the staged release: the boot screen, then the toast
+    await ctx.step('next pause (background → foreground) → the app restarts onto it; the new release in use', async () => {
       await toMap(ctx);
       await toBackground(ctx);
       d.launch();
-      const toast = await ctx.waitText(/^Updated to |^Data updated$/, 20_000).catch(() => null);
+      // the restart's boot screen (brief on a fast phone: a soft wait, said in the result, never a silent pass)
+      const restarted = await ctx.until(() => ctx.hasId('boot-screen'), { ms: 15_000, what: 'the restart\'s boot screen (boot-screen)', soft: true });
+      const toast = await ctx.waitText(/^Updated to |^Data updated$/, 60_000).catch(() => null);
       openLog(ctx);
       await ctx.waitText(/Release, applied/, 60_000);
       const head = d.screenText().find((w) => /release r-/.test(w)) ?? '';
       if (!head.includes(target)) throw new Error(`in use: ${head}`);
       shot('4-applied');
-      return `${toast ? `toast "${toast}"` : 'no toast seen'} · ${head}`;
+      return `${restarted ? 'boot screen seen' : 'no boot screen seen (a fast restart)'} · ${toast ? `toast "${toast}"` : 'no toast seen'} · ${head}`;
     });
 
     // (T585) "Updated to …" shows once: the step above caught it at the apply; a second foreground return (and a cold

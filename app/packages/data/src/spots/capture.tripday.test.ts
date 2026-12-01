@@ -14,7 +14,7 @@ import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
 import { DAY_PANEL_WORDS } from "./words";
 import { answerFrom, type PanelAnswer } from "../panel";
 import type { Aged, Panel, WaterSource, SectionId, Series, StationId } from "../index";
-import type { Spot } from "./model";
+import type { VisitSpot as Spot } from "./model";
 
 const BAND: Band = [10, 20, 40, 60, 100];
 const NOW = new Date(2026, 9, 23, 12).getTime();               // today, local; the feed was written today
@@ -126,7 +126,7 @@ describe("a spot saved before Q161 for an earlier day (migration)", () => {
     const { src } = source();
     const saveDay = expected({ "08MH001": 0.05, "08MH999": 0.05 });     // what such a spot froze: today's river
     const old: Spot = { id: "s1", createdAt: NOW, updatedAt: NOW, visitedAt: THREE_DAYS_AGO, lat: 49.1, lon: -121.96,
-      item: null, waterName: "Chilliwack River", title: "", notes: "", photos: [], trace: null, weather: { tempC: 9 } as never,
+      item: null, waterName: "Chilliwack River", title: "", notes: "", photos: [], visitId: "s1", about: "", folder: null, rating: null, clarity: null, trace: null, weather: { tempC: 9 } as never,
       leadUp: { weather: [], station: "08MH001", gauge: [] },
       reading: { station: "08MH001", discharge: 11.2, level: 1.38, parameter: "discharge", percentile: 0.05,
                  at: new Date(2026, 9, 23, 11, 20).toISOString() },
@@ -146,7 +146,7 @@ describe("a spot saved before Q161 for an earlier day (migration)", () => {
     const { src } = source();
     const day = new Date(2026, 9, 20, 9).getTime();
     const s: Spot = { id: "s2", createdAt: day + 86_400_000, updatedAt: day, visitedAt: day, lat: 49.1, lon: -121.96,
-      item: null, waterName: null, title: "", notes: "", photos: [], trace: null, weather: { tempC: 9 } as never,
+      item: null, waterName: null, title: "", notes: "", photos: [], visitId: "s1", about: "", folder: null, rating: null, clarity: null, trace: null, weather: { tempC: 9 } as never,
       leadUp: { weather: [], station: "08MH001", gauge: [] },
       reading: { station: "08MH001", discharge: 30, level: 1, percentile: 0.375, at: new Date(2026, 9, 20, 8, 50).toISOString() },
       panel: expected({ "08MH001": 0.375 }) };

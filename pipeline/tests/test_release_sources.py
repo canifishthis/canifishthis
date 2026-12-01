@@ -47,14 +47,19 @@ def _dfo(rules, dates):
         (rules / f"region-{slug}.json").write_text(json.dumps({"region": slug, "date_modified": d, "rules": []}))
 
 
+def _fwa(tmp_path):
+    """The FWA file of a source tree at `tmp_path` (T1333: `fwa/fwa.gpkg`), its folder made."""
+    from pipeline.common.curated import SOURCE
+    fwa = SOURCE.under(tmp_path).fwa
+    fwa.parent.mkdir(parents=True, exist_ok=True)
+    return fwa
+
+
 def _inputs(tmp_path):
     (tmp_path / "hydat.release").write_text("20260717\n")
-    _gpkg(tmp_path / "bc_fisheries_data.gpkg",
-          [("lakes", "2026-07-14T23:18:32.347Z"), ("streams", "2026-07-15T23:21:10.921Z"),
-           ("pfma_areas", "2026-09-15T17:59:31.190Z")])
-    source_dates.record(tmp_path / "bc_fisheries_data.gpkg", "streams", "2024-03-26",
-                        "FWA_STREAM_NETWORKS_SP.zip x-amz-meta-s3b-last-modified")
-    source_dates.record(tmp_path / "bc_fisheries_data.gpkg", "pfma_areas", "2026-09-15", "live WFS, the fetch day")
+    _gpkg(_fwa(tmp_path), [("lakes", "2026-07-14T23:18:32.347Z"), ("streams", "2026-07-15T23:21:10.921Z")])
+    source_dates.record(_fwa(tmp_path), "streams", "2024-03-26", "FWA_STREAM_NETWORKS_SP.zip x-amz-meta-s3b-last-modified")
+    source_dates.record(_fwa(tmp_path), "lakes", "2026-09-15", "a later fetch of another layer")
     _pmtiles(tmp_path / "bc.pmtiles", {"name": "Protomaps Basemap", "planetiler:buildtime": "2025-05-06T00:22:16.609Z",
                                        "planetiler:osm:osmosisreplicationtime": "2026-03-05T04:00:00Z"})
     _dfo(tmp_path / "dfo" / "rules", {"1": "2026-08-25", "4": "2025-04-01", "6": "2026-08-28", "5b": None})
@@ -68,7 +73,7 @@ def test_every_date_is_read_from_the_inputs(tmp_path):
         # the newest of the region pages' own "Date modified" (a page that states none is skipped, never "today")
         "dfo": {"date": "2026-08-28"},
         # the FWA PUBLICATION the streams layer is from (the sidecar), never the day the layer was written into the
-        # GeoPackage (last_change 2026-07-15), and a later fetch of another layer (pfma_areas) does not date it (T561)
+        # GeoPackage (last_change 2026-07-15), and a later fetch of another layer (lakes) does not date it (T561)
         "fwa": {"date": "2024-03-26"},
         # the OpenStreetMap data the Protomaps build was cut from, not the day planetiler ran
         "basemap": {"date": "2026-03-05"},
@@ -85,7 +90,7 @@ def test_an_input_that_records_no_date_says_null_never_today(tmp_path):
 
 def test_a_malformed_marker_is_not_a_date(tmp_path):
     (tmp_path / "hydat.release").write_text("latest\n")
-    _gpkg(tmp_path / "bc_fisheries_data.gpkg", [("streams", "")])
+    _gpkg(_fwa(tmp_path), [("streams", "")])
     _pmtiles(tmp_path / "bc.pmtiles", {"name": "Protomaps Basemap"}, compression=1)
     _dfo(tmp_path / "rules", {"1": "soon", "2": None})
     assert sources_block(tmp_path, synopsis_title=TITLE, dfo_rules=tmp_path / "rules") == {
@@ -100,14 +105,14 @@ def test_a_file_that_is_not_a_pmtiles_archive_is_no_date(tmp_path):
 
 def test_a_gpkg_without_its_sidecar_states_no_fwa_date(tmp_path):
     # T561: the layer's local write day is not the source's date — with no recorded upstream day the date is null
-    _gpkg(tmp_path / "bc_fisheries_data.gpkg", [("streams", "2026-07-15T23:21:10.921Z")])
+    _gpkg(_fwa(tmp_path), [("streams", "2026-07-15T23:21:10.921Z")])
     assert sources_block(tmp_path, synopsis_title=TITLE, dfo_rules=tmp_path)["fwa"] == {"date": None}
 
 
 def test_a_malformed_sidecar_raises_naming_the_file(tmp_path):
-    source_dates.sidecar(tmp_path / "bc_fisheries_data.gpkg").write_text(json.dumps(
+    source_dates.sidecar(_fwa(tmp_path)).write_text(json.dumps(
         {"layers": {"streams": {"date": "2024-03", "basis": "x"}}}))
-    with pytest.raises(SystemExit, match="bc_fisheries_data.source.json"):
+    with pytest.raises(SystemExit, match=r"fwa/fwa\.source\.json"):
         sources_block(tmp_path, synopsis_title=TITLE, dfo_rules=tmp_path)
 
 
@@ -119,11 +124,10 @@ def test_record_refuses_a_date_without_its_basis(tmp_path):
 
 
 def test_the_committed_sidecar_dates_the_fwa_as_its_pin_does():
-    # the live gpkg's sidecar (in git) names the FWA publication pins.json records for the same bytes, and that is the
-    # date the release states — not the gpkg's 2026 write day
+    # the FWA file's sidecar (in git) names the FWA publication pins.json records for the same streams (the one-file
+    # gpkg's pin until T1333 step 4 pins `fwa/fwa.gpkg`), and that is the date the release states, not a write day
     from pipeline.common.curated import SOURCE
-    gpkg = SOURCE.fwa_gpkg
-    fwa = source_dates.day(gpkg, "streams")
+    fwa = source_dates.day(SOURCE.fwa, "streams")
     assert fwa == "2024-03-26"
     pin = json.loads((SOURCE / "pins.json").read_text())["files"]["bc_fisheries_data.gpkg"]
     assert pin["layer_dates"]["streams"]["date"] == fwa

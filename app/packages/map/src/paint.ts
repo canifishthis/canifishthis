@@ -103,7 +103,10 @@ export function casingPaint(streamWidth: unknown, tokens: Tokens): Record<string
            "line-opacity": OUTLINE_SHOWN };
   if (edgeLook(tokens)) {
     // look C: the part is edged in the ground's colour; an in-season casing stays on the OTHER parts, lowered
-    paint["line-color"] = ["case", ON, tokens["color.selection.edge"], tokens["color.ui.attention"]];
+    // (T1317, owner 2026-11-29: the picked water "is barely visible") the ground-coloured edge is the PART's (the water's
+    // map dims everything around it, so the edge reads there); a tapped / picked water (`selected`, no `part`) has no dimmed
+    // neighbour, so in dark its casing stays the highlight ring, as light's is
+    paint["line-color"] = ["case", PART, tokens["color.selection.edge"], SELECTED, outlineColour(tokens), ON, tokens["color.selection.edge"], tokens["color.ui.attention"]];
     paint["line-opacity"] = ["case", ON, 1, ["all", INSEASON, WATER], Number(tokens["opacity.selection.casing.others"]), OUTLINE_SHOWN];
   }
   paint["line-opacity"] = casedOnly(paint["line-opacity"]);
@@ -1132,8 +1135,11 @@ export function fadeByOrder(opacity: unknown, fade: OrderFade, faded: unknown): 
 function fromZoom(expr: unknown, from: number, f: (value: unknown) => unknown): unknown {
   const isZoomCurve = Array.isArray(expr) && (expr[0] === "interpolate" || expr[0] === "step")
     && JSON.stringify(expr[expr[0] === "step" ? 1 : 2]) === '["zoom"]';
-  // an interpolate, not a step, so the curve's later handlers (`withinZoomCurve`) read it; the 0.001 ramp is a step
-  if (!isZoomCurve) return ["interpolate", ["linear"], ["zoom"], from - 0.001, expr, from, f(expr)];
+  // (T1307) a STEP, never an interpolate: a paint value that reads feature-state is built by MapLibre per integer zoom and
+  // blended between the two levels around the camera, so an interpolate from `from - 0.001` to `from` was a fade over the
+  // whole zoom below `from` (a charted lake's colour thinned from z10 to z11 and was gone before its bands drew at z11).
+  // `withinZoomCurve` reads a step as it reads an interpolate.
+  if (!isZoomCurve) return ["step", ["zoom"], expr, from, f(expr)];
   return withinZoomCurve(expr, (v, z) => (z >= from ? f(v) : v));
 }
 
@@ -1151,7 +1157,10 @@ function withinZoomCurve(expr: unknown, f: (value: unknown, zoom: number) => unk
     && JSON.stringify(expr[expr[0] === "step" ? 1 : 2]) === '["zoom"]';
   if (!isZoomCurve) return f(expr, 99);
   const a = expr as unknown[];
-  const head = a[0] === "step" ? 2 : 3;           // step: op, input, default; interpolate: op, interp, input
-  return [...a.slice(0, head),
+  // (T1307) a step is `op, input, default, stop, out, stop, out ...`: its DEFAULT is the output below every stop (it was read as a stop,
+  // and the stops as outputs, so `f` was applied to the stops); an interpolate is `op, interp, input, stop, out, ...`
+  const head = 3;
+  const lead = a[0] === "step" ? [a[0], a[1], f(a[2], -Infinity)] : a.slice(0, head);
+  return [...lead,
           ...a.slice(head).map((v, i, all) => ((i % 2 === 0) ? v : f(v, all[i - 1] as number)))];
 }

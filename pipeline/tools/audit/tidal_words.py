@@ -46,13 +46,12 @@ import shapely
 from shapely.geometry import LineString, Point
 
 from pipeline.common.licence import odbl as _odbl
-from pipeline.tools.audit.tidal_candidates import (AT_MOUTH_M, MOUTH_LABEL, REUSE_ALIAS, _to_albers,
+from pipeline.tools.audit.tidal_candidates import (AT_MOUTH_M, ro, MOUTH_LABEL, REUSE_ALIAS, _to_albers,
                                                    _to_lonlat, point_at, snap)
 from pipeline.tools.audit.tidal_preverify import geoms_of, load_lines
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = GENERATED.review / "tidal"
-GPKG = SOURCE.fwa_gpkg
 OSM_CACHE = "tidal-osm-landmarks.json"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 #: how far above the furthest point of interest the line is read (m)
@@ -171,7 +170,7 @@ CONF = {"high": 3, "medium": 2, "low": 1}
 
 # --------------------------------------------------------------------------- the stream lines
 
-def _lines(cands: list[dict], gpkg: Path):
+def _lines(cands: list[dict], tree):
     """blk -> (segs, geoms) for the lower reach of each candidate's line."""
     top: dict[int, float] = {}
     for c in cands:
@@ -179,7 +178,7 @@ def _lines(cands: list[dict], gpkg: Path):
         ms = [c["mouth"]["measure"], (c.get("polygon") or {}).get("measure") or 0.0,
               (c.get("proposed_before_words") or c["proposed"])["measure"]]
         top[b] = max(top.get(b, 0.0), max(m for m in ms if m is not None) + REACH_M)
-    con = sqlite3.connect(f"file:{gpkg}?mode=ro", uri=True)
+    con = ro(tree, "streams")
     lines = load_lines(con, set(top), top)
     out = {b: (segs, geoms_of(con, segs)) for b, segs in lines.items()}
     con.close()
@@ -197,9 +196,9 @@ def _bbox_ll(segs, geoms) -> tuple[float, float, float, float]:
 
 # --------------------------------------------------------------------------- OSM
 
-def fetch_osm(cands: list[dict], gpkg: Path, out: Path) -> dict:
+def fetch_osm(cands: list[dict], tree, out: Path) -> dict:
     """One Overpass call per candidate's lower reach: rail lines, named roads, dykes / spits."""
-    lines = _lines(cands, gpkg)
+    lines = _lines(cands, tree)
     prev = json.loads(out.read_text()) if out.exists() else {}
     ways: dict[str, dict] = prev.get("ways") or {}
     done = set(prev.get("fetched") or [])
@@ -483,11 +482,11 @@ def alternates(c: dict, at, pv: dict | None) -> list[dict]:
 
 # --------------------------------------------------------------------------- apply
 
-def apply(doc: dict, osm: dict, pv_items: dict, gpkg: Path) -> list[dict]:
+def apply(doc: dict, osm: dict, pv_items: dict, tree) -> list[dict]:
     """Moves each words candidate's proposal to its landmark and writes `alternates` on EVERY candidate.
     Returns the moves."""
     cands = doc["candidates"]
-    lines = _lines(cands, gpkg)
+    lines = _lines(cands, tree)
     ways = _osm_geoms(osm)
     moves = []
     for c in cands:
@@ -580,23 +579,24 @@ def main(argv=None) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("osm")
     o.add_argument("--out", type=Path, default=OUT)
-    o.add_argument("--gpkg", type=Path, default=GPKG)
+    o.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     p = sub.add_parser("apply")
     p.add_argument("--out", type=Path, default=OUT)
-    p.add_argument("--gpkg", type=Path, default=GPKG)
+    p.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     p.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    tree = SOURCE.under(a.source) if a.source else SOURCE
     cpath = a.out / "tidal-candidates.json"
     doc = json.loads(cpath.read_text())
     if a.cmd == "osm":
         want = [c for c in doc["candidates"] if c["id"] in LANDMARKS]
-        res = fetch_osm(want, a.gpkg, a.out / OSM_CACHE)
+        res = fetch_osm(want, tree, a.out / OSM_CACHE)
         print(f"{len(res['ways'])} ways -> {a.out / OSM_CACHE}")
         return
     osm = json.loads((a.out / OSM_CACHE).read_text())
     pvp = a.out / "tidal-preverify.json"
     pv = json.loads(pvp.read_text()).get("items") or {} if pvp.exists() else {}
-    moves = apply(doc, osm, pv, a.gpkg)
+    moves = apply(doc, osm, pv, tree)
     for m in moves:
         print(f"  {m['water']:<18} {m['id']:<17} "
               + (f"{m['from_m']:>8.0f} -> {m['to_m']:>8.0f} ({m['moved_m']:+.0f} m)  {m['located_by']}"

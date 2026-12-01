@@ -1012,8 +1012,9 @@
           }
         },
         "missing": {
-          "token": "color.lake.fill"
+          "token": "color.survey.none"
         },
+        "$comment_missing": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no chart is the neutral grey (`color.survey.none`, the ungauged grey), no longer the water blue: the charted colour and the no-chart colour told apart on the dark map (they were 2.3 apart as swatches). Its key entry is \"No depth lines\" (InfoFoot `DepthKey`).",
         "data": {
           "provider": "lakes",
           "field": "survey"
@@ -2019,8 +2020,10 @@
           }
         },
         "missing": {
-          "token": "color.water.mapped"
+          "token": "color.survey.none",
+          "shade": "shade.lake.edge"
         },
+        "$comment_missing": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no chart is the neutral grey (`color.survey.none`, the ungauged grey), no longer the water blue: the charted colour and the no-chart colour told apart on the dark map (they were 2.3 apart as swatches). Its key entry is \"No depth lines\" (InfoFoot `DepthKey`).",
         "data": {
           "provider": "lakes",
           "field": "survey"
@@ -3472,12 +3475,21 @@
       ],
       "color.survey.digitised": "#101E4D",
       "color.survey.sheet": "#7B3294",
+      "color.survey.none": "#8E8E8E",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
       "color.ui.run-species.coho": "#E69F00",
       "color.ui.run-species.pink": "#CC79A7",
       "color.ui.run-species.sockeye": "#D55E00",
+      "color.ui.run-season.early": "#3B5BC4",
+      "color.ui.run-season.spring": "#007A5A",
+      "color.ui.run-season.early-summer": "#2B5C8A",
+      "color.ui.run-season.summer": "#A85F00",
+      "color.ui.run-season.fall": "#B03A16",
+      "color.ui.run-season.late": "#9A3F78",
+      "color.ui.run-season.winter": "#332288",
+      "color.ui.run-season.other": "#565D63",
       "color.outside": "#F8F8F2",
       "opacity.outside": 0.72,
       "opacity.outside.mid": 0.5,
@@ -3610,6 +3622,15 @@
       ],
       "color.obstacle.mark": "#0A1116",
       "color.obstacle.ring": "#F8F8F2",
+      "color.reach.both": "#8C00FF",
+      "color.reach.farther": "#A83DFF",
+      "dash.reach.farther": [
+        1.5,
+        0.8
+      ],
+      "color.reach.casing": "#F8F8F2",
+      "color.info.mark": "#0A1116",
+      "color.info.mark.text": "#F8F8F2",
       "color.run.spawn": "#7B3294",
       "color.run.pass": "#B35806",
       "color.run.off": "#9C8FB0",
@@ -3733,12 +3754,21 @@
       ],
       "color.survey.digitised": "#6F7FFF",
       "color.survey.sheet": "#FF8A4C",
+      "color.survey.none": "#39434B",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
       "color.ui.run-species.coho": "#E69F00",
       "color.ui.run-species.pink": "#CC79A7",
       "color.ui.run-species.sockeye": "#D55E00",
+      "color.ui.run-season.early": "#4FA8E0",
+      "color.ui.run-season.spring": "#2FB88A",
+      "color.ui.run-season.early-summer": "#7FA6E0",
+      "color.ui.run-season.summer": "#E09A2E",
+      "color.ui.run-season.fall": "#F0745A",
+      "color.ui.run-season.late": "#D888BC",
+      "color.ui.run-season.winter": "#9C8AE8",
+      "color.ui.run-season.other": "#9AA3AA",
       "color.outside": "#0A0B0D",
       "opacity.outside": 0.7,
       "opacity.outside.mid": 0.49,
@@ -3871,6 +3901,15 @@
       ],
       "color.obstacle.mark": "#F4F8F5",
       "color.obstacle.ring": "#0A0B0D",
+      "color.reach.both": "#F07CFA",
+      "color.reach.farther": "#B03CC8",
+      "dash.reach.farther": [
+        1.5,
+        0.8
+      ],
+      "color.reach.casing": "#0A0B0D",
+      "color.info.mark": "#F4F8F5",
+      "color.info.mark.text": "#0A0B0D",
       "color.run.spawn": "#FF8A4C",
       "color.run.pass": "#FFD27A",
       "color.run.off": "#7A6E8F",
@@ -3994,12 +4033,21 @@
       ],
       "color.survey.digitised": "#122A8F",
       "color.survey.sheet": "#C2410C",
+      "color.survey.none": "#D5D5D5",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
       "color.ui.run-species.chum": "#009E73",
       "color.ui.run-species.coho": "#E69F00",
       "color.ui.run-species.pink": "#CC79A7",
       "color.ui.run-species.sockeye": "#D55E00",
+      "color.ui.run-season.early": "#3B5BC4",
+      "color.ui.run-season.spring": "#007A5A",
+      "color.ui.run-season.early-summer": "#2B5C8A",
+      "color.ui.run-season.summer": "#A85F00",
+      "color.ui.run-season.fall": "#B03A16",
+      "color.ui.run-season.late": "#9A3F78",
+      "color.ui.run-season.winter": "#332288",
+      "color.ui.run-season.other": "#565D63",
       "color.outside": "#F8F8F2",
       "opacity.outside": 0.72,
       "opacity.outside.mid": 0.5,
@@ -4132,6 +4180,15 @@
       ],
       "color.obstacle.mark": "#0A1116",
       "color.obstacle.ring": "#F8F8F2",
+      "color.reach.both": "#812A92",
+      "color.reach.farther": "#BB59CF",
+      "dash.reach.farther": [
+        1.5,
+        0.8
+      ],
+      "color.reach.casing": "#F8F8F2",
+      "color.info.mark": "#0A1116",
+      "color.info.mark.text": "#F8F8F2",
       "color.run.spawn": "#C2410C",
       "color.run.pass": "#D99A00",
       "color.run.off": "#9C8FB0",
@@ -4545,6 +4602,11 @@
       "themeable": true,
       "$comment": "A scanned sheet exists but was never traced. Still a surveyed lake."
     },
+    "color.survey.none": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no depth chart under the Depth colouring: the neutral grey of `color.water.ungauged` (light and dark take it by reference), so a charted lake and an uncharted one are told apart for every reader. The colour-blind look's grey is a mid grey of its own: the pale cream depth lines of that look are lost on the light ungauged grey (status-colours-distinct.test.ts holds it)."
+    },
     "color.ui.run-species.steelhead": {
       "type": "color",
       "themeable": true,
@@ -4574,6 +4636,46 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T367) Sockeye in the Runs bar's chips and stacked histogram: Okabe-Ito (colour-blind safe), each hue near the fish's own; the same in every theme (they sit on the card)."
+    },
+    "color.ui.run-season.early": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the early season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+    },
+    "color.ui.run-season.spring": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the spring season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+    },
+    "color.ui.run-season.early-summer": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the early summer season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+    },
+    "color.ui.run-season.summer": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the summer season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+    },
+    "color.ui.run-season.fall": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the fall season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+    },
+    "color.ui.run-season.late": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the late season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+    },
+    "color.ui.run-season.winter": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the winter season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+    },
+    "color.ui.run-season.other": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the other season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
     },
     "color.outside": {
       "type": "color",
@@ -5125,6 +5227,36 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T173) The halo round an obstacle's icon: the paper (an alias of `color.outside`), so the icon stands off the status-coloured line it sits on."
+    },
+    "color.reach.both": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 R3, owner 2026-11-30) A STREAM'S SEA-RUN REACH on the Info card's stream map: the DARK shade, solid, where salmon and steelhead both get (one fish answered: where that fish gets). Drawn from @app/core `reachDraw` over the water's own line (`info-marks.ts`); the card's legend swatch is this token too."
+    },
+    "color.reach.farther": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 R3) The LIGHT shade of the same line, DASHED (`dash.reach.farther`), where only the farther fish (steelhead, on most rivers) goes on: a shape and a shade apart from `color.reach.both`, so it never rests on colour alone."
+    },
+    "dash.reach.farther": {
+      "type": "dash",
+      "themeable": true,
+      "$comment": "(T1332 R3) The farther shade's dash, in line widths: the looks page's 1.5 on, 0.8 off."
+    },
+    "color.reach.casing": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 R3) The paper under the reach line, so it stands off the river and the ground it is drawn over (an alias of `color.outside`)."
+    },
+    "color.info.mark": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 M2) THE INFO CARD'S MAP MARKS: a numbered obstacle on a stream's map and an access mark (launch, dock, marina, campground; a cluster) on a lake's: the gauge dot's ink by design (an alias), no hue, so a mark never reads as a status or a reading."
+    },
+    "color.info.mark.text": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1332 M2) The number or letter inside an Info mark, its ring, and the halo round a cluster's words: the paper (an alias of `color.outside`)."
     },
     "color.run.spawn": {
       "type": "color",

@@ -38,7 +38,7 @@ OUTLINE_TOL_M = 25.0
 def _fwa():
     from pipeline.atlas.fwa import FWADataAccessor
     from pipeline.common.curated import SOURCE
-    return FWADataAccessor(str(SOURCE.fwa_gpkg))
+    return FWADataAccessor(SOURCE)
 
 
 def _sources():
@@ -108,7 +108,7 @@ def _chains(where: str, bbox: Optional[tuple]):
     from pipeline.atlas.fwa import get_lake_wbk_kind
     from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
     fwa = _fwa()
-    fids = load_stream_fids(str(fwa.gpkg_path), bbox=bbox, where=where or None)
+    fids = load_stream_fids(fwa.tree, bbox=bbox, where=where or None)
     return tuple(build_blk_chains(fids, get_lake_wbk_kind(fwa, bbox)))
 
 
@@ -299,7 +299,7 @@ def pick(kind: str, on_item: Optional[str], ll: tuple[float, float]) -> dict:
         from pipeline.regs.review.marks import AREA_LAYERS
         fwa, hits = _fwa(), []
         for layer, field in AREA_LAYERS.items():
-            if layer not in fwa.layer_names:
+            if not fwa.has_layer(layer):
                 continue
             gdf = fwa.get_layer(layer, columns=[field], bbox=box)
             for name, g in zip(gdf[field], gdf.geometry):
@@ -324,7 +324,7 @@ def _layer_names(layer: str) -> tuple:
     from pipeline.regs.review.marks import AREA_LAYERS
     field = AREA_LAYERS[layer]
     fwa = _fwa()
-    if layer not in fwa.layer_names:
+    if not fwa.has_layer(layer):
         return ()
     gdf = fwa.get_layer(layer, columns=[field])
     seen: dict = {}

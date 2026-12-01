@@ -155,6 +155,13 @@ export interface WaterSource {
    */
   lakeFacts(): Promise<import("@app/core").LakeFacts | null>;
   /**
+   * (T1332) THE WATER FACTS, for the whole release (`water-facts`, @app/core `decodeWaterFacts`): per
+   * water (core `item.ord`), the fish seen, the salmon / steelhead reach, falls, dams, the stream's size, a lake's depths,
+   * public access, fishways. Null where the release ships no such file (an older release, the fixture): no
+   * fact is shown, never "none". A file there that does not decode REJECTS (the failure path says it), never null.
+   */
+  waterFacts(): Promise<import("@app/core").WaterFacts | null>;
+  /**
    * (T211) THE DFO SALMON, for the whole release (`salmon`, @app/core `decodeSalmon`): each section's chain of DFO
    * locations and each chain's answers per day — what the Salmon card and the Salmon colouring read. Null where the
    * release ships none (an older release, the fixture): the Salmon toggle is then not offered.

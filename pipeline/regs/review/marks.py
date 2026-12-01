@@ -366,8 +366,8 @@ ITEM_ANCHORS = ("confluence", "lake_inlet", "lake_outlet", "lake")
 OFFSET_ANCHORS = COORD_ANCHORS + ITEM_ANCHORS + ("split",)
 #: T355: the polygon layers an `area_boundary` split may name, and the field its name is matched on
 #: (`SplitAnchor.area_layer` / `area_name_field`; `build.get_area_polys` reads them)
-AREA_LAYERS = {"parks_bc": "PROTECTED_LANDS_NAME", "parks_nat": "ENGLISH_NAME",
-               "osm_admin_boundaries": "name"}
+#: (T1333: the source layer names; the retired `osm_admin_boundaries`, used by no curated cut, went with the stale data)
+AREA_LAYERS = {"provincial_parks": "PROTECTED_LANDS_NAME", "national_parks": "ENGLISH_NAME"}
 #: T355: NewSplit fields left out of a mark's line (and the export) while unset, so a line written
 #: before they existed is the same line
 NEW_SPLIT_OPTIONAL = ("area", "area_end", "area_layer", "area_field", "wsc_descendants", "exclude_gnis",
@@ -421,7 +421,7 @@ class NewSplit(BaseModel):
     #: upstream = where the water enters the area, downstream = where it leaves; None = both)
     area: Optional[str] = None
     area_end: Optional[Side] = None
-    #: T355 area_boundary: the polygon layer (`AREA_LAYERS`; None = parks_bc), its name field (None =
+    #: T355 area_boundary: the polygon layer (`AREA_LAYERS`; None = provincial_parks), its name field (None =
     #: the layer's own), the WSC subtree cut too, and named waters (gnis ids) it must not cut
     area_layer: Optional[str] = None
     area_field: Optional[str] = None
@@ -472,7 +472,7 @@ class NewSplit(BaseModel):
     @property
     def area_name_field(self) -> str:
         """The field an area_boundary's name is matched on: the one set, else its layer's."""
-        return self.area_field or AREA_LAYERS.get(self.area_layer or "parks_bc", "PROTECTED_LANDS_NAME")
+        return self.area_field or AREA_LAYERS.get(self.area_layer or "provincial_parks", "PROTECTED_LANDS_NAME")
 
 
 NewSplit.model_rebuild()
@@ -1232,7 +1232,7 @@ def same_anchor(a: NewSplit, b: NewSplit) -> bool:
         return False
     if a.anchor == b.anchor == "area_boundary":
         return _norm(a.area) == _norm(b.area) and a.area_end == b.area_end and (
-            (a.area_layer or "parks_bc") == (b.area_layer or "parks_bc")) and (
+            (a.area_layer or "provincial_parks") == (b.area_layer or "provincial_parks")) and (
             not a.on_item or not b.on_item or a.on_item == b.on_item)
     if a.anchor == b.anchor == "border":                 # one water crosses the border at one place
         return bool(a.on_item) and a.on_item == b.on_item and (

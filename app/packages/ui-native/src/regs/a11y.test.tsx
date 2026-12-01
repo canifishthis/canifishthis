@@ -53,7 +53,7 @@ const pageOf = (f: unknown): RegsPage => { const p = f as Frozen; return { ...p,
 const PAGES: Record<string, RegsPage> = { vedder_1010: pageOf(vedder1010), klwa_1010: pageOf(klwa1010), bc1_501: pageOf(bc1501),
   glenn_501: pageOf(glenn501), vedder_615: pageOf(vedder615) };
 const LIC = licences as unknown as Record<string, LicenceVM>;
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 /** vedder_1010's runs inside a sentence, every fold open: a new one (or a press that turned back into a run) shows here */
 const VEDDER_INLINE: string[] = [
   "button What does Anglers under 16 mean?", "button What does Bait ban mean?", "button What does Catch and release (release) mean?",

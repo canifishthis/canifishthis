@@ -9,10 +9,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureSpot } from "./capture";
 import { needsRefresh, refreshSpot } from "./refresh";
-import { addVisit, captureVisit, spotVisits, visitSpot } from "./visits";
+import { addVisit, captureVisit, spotOf, spotVisits, visitSpot } from "./visits";
 import { liveFillable, savedGauges } from "./dayFlow";
 import type { WaterSource, SectionId } from "../index";
-import type { Spot } from "./model";
+import type { VisitSpot as Spot } from "./model";
 
 const NOON = new Date(2026, 9, 30, 12, 0, 0).getTime();          // local noon: the visit day is today all test long
 const MEMBERS = { areaKm2: 40, members: [{ station: "08MH001", role: "up", areaKm2: 60, years: { discharge: 40, level: 40 },
@@ -77,7 +77,7 @@ describe("(T314) offline spot → online → filled", () => {
 
   it("a visit added offline is filled the same way", async () => {
     online = true;
-    const spot = await capture();
+    const spot = spotOf(await capture());
     online = false;
     const v = await captureVisit(spot, { source: source(), weather, feed, history: { online: () => online } });
     const two = addVisit(spot, v);

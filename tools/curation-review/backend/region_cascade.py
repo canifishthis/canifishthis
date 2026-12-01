@@ -271,13 +271,13 @@ def regions() -> dict:
 def _outline(slug: str):
     from shapely import wkb as _wkb
     from shapely.ops import unary_union
-    src = reuse.SOURCE.fwa_gpkg
+    src, _ = reuse.SOURCE.require("wildlife_management_units")
     ids = WMU_PREFIX.get(slug)
     pre = slug.rstrip("ab") + "-"
     out = []
     db = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
     try:
-        for mu, blob in db.execute("SELECT WILDLIFE_MGMT_UNIT_ID, geom FROM wmu"):
+        for mu, blob in db.execute("SELECT WILDLIFE_MGMT_UNIT_ID, geom FROM wildlife_management_units"):
             if not blob or not mu or (mu not in ids if ids else not str(mu).startswith(pre)):
                 continue
             env = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}.get((blob[3] >> 1) & 0x07, 0)

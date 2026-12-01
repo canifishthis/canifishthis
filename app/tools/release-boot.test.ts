@@ -311,11 +311,11 @@ function phoneBg(fs: ReturnType<typeof memFs>, bg: BackgroundNative): ReleasePla
   };
   return {
     ...phone(fs),
-    device: (f) => {
-      const sys = background(bg, { ...part, uri: (p) => `file:///doc/${p}`, read: fs.read },
-                             async () => { throw new Error("no .part to resume here"); }, { pollMs: 0 });
+    // (T1310) one path: the system's downloader only, no in-app download beside it (install.native.ts)
+    device: () => {
+      const sys = background(bg, { ...part, uri: (p) => `file:///doc/${p}`, read: fs.read }, { pollMs: 0 });
       return {
-        fs, download: (url, e) => sys.fetch(url, e, (u, x) => fetchVerified(u, x, undefined, f)),
+        fs, download: (url, e) => sys.fetch(url, e),
         toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, sys.fill),
         background: { queue: sys.queue },
         dirUri: (p) => `file:///doc/${p}`, fileUri: (p) => `file:///doc/${p}`,
@@ -440,6 +440,105 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(await cold.source.water("gnis:8634" as ItemId)).not.toBeNull();
     });
 
+  it("(T1310) the reader opts in to mobile data while an update waits on Wi-Fi-only jobs: remeter hands them to the system again, followed, never queued twice",
+    async () => {
+      const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+      const v1 = tileVersion(r1, "aaaaaaaaaaaa"), v2 = tileVersion(r2, "bbbbbbbbbbbb");
+      const at1 = withTiles(r1, v1), at2 = withTiles(r2, v2), id2 = await idOf(r2);
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at2, []));
+      const app: string[] = [];
+      const boot = (f: typeof fetch, platform: ReleasePlatform) => bootRelease({ manifestUrl: `${BASE}manifest.json`,
+        releaseBase: BASE, wasmBase: "", platform, fetch: f, manifestTimeoutMs: 1000, deferUpdate: true, background: dm.native });
+      await boot(releaseFetch(BASE, at1, []), phone(fs));
+      const session = await boot(releaseFetch(BASE, at2, app), phoneBg(fs, dm.native));
+      const staging = session.stage(session.latest!, undefined, { metered: false });
+      await settle(() => dm.jobs.size === 4);
+      expect(dm.log.every((l) => l.includes(" wifi "))).toBe(true);
+      await session.remeter!(true);
+      // nothing was down: each Wi-Fi-only job removed and queued again for mobile data (the system cannot change a job's network)
+      expect(dm.log.slice(4).filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[2])).toEqual(["metered", "metered", "metered", "metered"]);
+      expect(dm.log.slice(4).filter((l) => l.startsWith("remove")).length).toBe(4);
+      await dm.run();
+      expect(await staging).toMatchObject({ kind: "staged", held: { release: id2, tiles: v2 } });
+      expect(dm.log.filter((l) => l.startsWith("enqueue")).length).toBe(8);   // never a third job for a file
+      expect(app).toEqual([`${BASE}manifest.json`]);
+      await session.remeter!(true);                                          // nothing in flight: nothing queued
+      expect(dm.log.filter((l) => l.startsWith("enqueue")).length).toBe(8);
+
+      // an opt-in BEFORE the stage's own hand-over (it prunes and checks room first) is the rule that hand-over uses: the
+      // jobs are queued once, for mobile data, never Wi-Fi only after the reader said Download now
+      const fs2 = memFs(), dm2 = systemDm(fs2, releaseFetch(BASE, at2, []));
+      await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs2),
+                          fetch: releaseFetch(BASE, at1, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm2.native });
+      const early = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phoneBg(fs2, dm2.native),
+                                        fetch: releaseFetch(BASE, at2, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm2.native });
+      const staging2 = early.stage(early.latest!, undefined, { metered: false });
+      await early.remeter!(true);
+      await settle(() => dm2.jobs.size === 4);
+      expect(dm2.log.map((l) => l.split(" ")[2])).toEqual(["metered", "metered", "metered", "metered"]);
+      await dm2.run();
+      expect(await staging2).toMatchObject({ kind: "staged", held: { release: id2 } });
+
+      // (T1310 review) an opt-in DURING the stage's own hand-over (its first file queued, the rest not yet): handed over
+      // again once that hand-over ends; every file ends on a job that may use mobile data
+      const fs3 = memFs(), dm3 = systemDm(fs3, releaseFetch(BASE, at2, []));
+      await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs3),
+                          fetch: releaseFetch(BASE, at1, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm3.native });
+      const mid = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phoneBg(fs3, dm3.native),
+                                      fetch: releaseFetch(BASE, at2, []), manifestTimeoutMs: 1000, deferUpdate: true, background: dm3.native });
+      const enqueue3 = dm3.native.enqueue;
+      let optIn: Promise<void> | null = null;
+      dm3.native.enqueue = async (...a) => { const id = await enqueue3(...a); optIn ??= mid.remeter!(true); return id; };
+      const staging3 = mid.stage(mid.latest!, undefined, { metered: false });
+      await settle(() => optIn !== null);
+      await optIn;
+      await settle(() => [...dm3.jobs.values()].length === 4 && [...dm3.jobs.values()].every((j) => j.metered));
+      // MUTATION PIN: the opt-in was noted and never read: four Wi-Fi-only jobs while the app said "Downloading"
+      expect([...dm3.jobs.values()].map((j) => j.metered)).toEqual([true, true, true, true]);
+      await dm3.run();
+      expect(await staging3).toMatchObject({ kind: "staged", held: { release: id2 } });
+      expect(dm3.jobs.size).toBe(0);
+    });
+
+  it("(T1310) a queue the system's downloader refuses fails the update with words; the app downloads nothing itself",
+    async () => {
+      const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, r2.dir, []));
+      const refusing: BackgroundNative = { ...dm.native, enqueue: async () => { throw new Error("the downloader is disabled"); } };
+      const app: string[] = [];
+      const boot = (f: typeof fetch, platform: ReleasePlatform) => bootRelease({ manifestUrl: `${BASE}manifest.json`,
+        releaseBase: BASE, wasmBase: "", platform, fetch: f, manifestTimeoutMs: 1000, deferUpdate: true, background: refusing });
+      await boot(releaseFetch(BASE, r1.dir, []), phone(fs));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const session = await boot(releaseFetch(BASE, r2.dir, app), phoneBg(fs, refusing));
+      // MUTATION PIN: before T1310 the failed queue was logged and the install went on in the app (every file fetched there)
+      await expect(session.stage(session.latest!, undefined, { metered: true }))
+        .rejects.toThrow("the system's downloader would not take the download: the downloader is disabled");
+      expect(app).toEqual([`${BASE}manifest.json`]);
+      vi.restoreAllMocks();
+    });
+
+  it("(T1310) an update whose map assets did not change keeps the folder the phone holds: staged on the system's downloader, nothing fetched in the app",
+    async () => {
+      // the 2026-11-30 emulator run: refusing the assets step on a phone failed EVERY such update ("no way to fetch them"):
+      // it runs on every install, keeping or copying the folder, and fetches only files missing from it
+      const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+      const v1 = tileVersion(r1, "aaaaaaaaaaaa");
+      const body = { "fonts/a/0-255.pbf": "glyphs" };
+      const at1 = withTiles(r1, v1, { id: "map-assets-1", body }), at2 = withTiles(r2, v1, { id: "map-assets-1", body });
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at2, []));
+      const app: string[] = [];
+      const boot = (f: typeof fetch, platform: ReleasePlatform) => bootRelease({ manifestUrl: `${BASE}manifest.json`,
+        releaseBase: BASE, wasmBase: "", platform, fetch: f, manifestTimeoutMs: 1000, deferUpdate: true, background: dm.native });
+      await boot(releaseFetch(BASE, at1, []), phone(fs));               // installed, its map assets with it
+      const session = await boot(releaseFetch(BASE, at2, app), phoneBg(fs, dm.native));
+      const staging = session.stage(session.latest!, undefined, { metered: true });
+      await settle(() => dm.jobs.size > 0);
+      await dm.run();
+      expect(await staging).toMatchObject({ kind: "staged", held: { assets: "map-assets-1" } });
+      expect(app).toEqual([`${BASE}manifest.json`]);
+    });
+
   it("(T585 F12) a set staged earlier is APPLIED by the cold start that opens it — said once — and web and phone end on one data_release",
     async () => {
       const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
@@ -449,11 +548,10 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       // as the app boots: the update is the update service's (`deferUpdate`), staged through `Booted.stage`
       // (T746) the stages each boot named: a boot that opens a set for the first time says "apply" while it opens it
       let stages: string[] = [];
-      const boot = (f: typeof fetch, keepReplaced?: boolean) => { stages = []; return bootRelease({
+      const boot = (f: typeof fetch) => { stages = []; return bootRelease({
         manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs), fetch: f,
-        manifestTimeoutMs: 1000, deferUpdate: true, onStage: (s, r) => stages.push(r ? `${s} ${r}` : s), ...(keepReplaced ? { keepReplaced } : {}) }); };
-      const said = (b: Awaited<ReturnType<typeof boot>>, generation = 0, before: typeof b.held | null = null) =>
-        bootSaid({ generation, booted: b, before });
+        manifestTimeoutMs: 1000, deferUpdate: true, onStage: (s, r) => stages.push(r ? `${s} ${r}` : s) }); };
+      const said = (b: Awaited<ReturnType<typeof boot>>, before: typeof b.held | null = null) => bootSaid({ booted: b, before });
 
       // a first install is not an update
       const first = await boot(releaseFetch(BASE, r1.dir, []));
@@ -463,7 +561,7 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect((await boot(offline)).applied).toBeNull();
       expect(stages).toEqual(["manifest", "paint"]);
 
-      // the server names r2: the session stays on r1 and stages r2 beside it; the app is then closed before any safe moment
+      // the server names r2: the session stays on r1 and stages r2 beside it; the app is then closed before its restart
       const session = await boot(releaseFetch(BASE, r2.dir, []));
       expect(session.manifest.data_release).toBe(id1);
       expect(await session.stage(session.latest!)).toMatchObject({ kind: "staged", held: { release: id2 } });
@@ -484,32 +582,31 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
                                         platform: web, fetch: releaseFetch(BASE, r2.dir, []) });
       expect([onWeb.manifest.data_release, cold.manifest.data_release]).toEqual([id2, id2]);
       expect(onWeb.applied).toBeNull();
-      // the web's in-session apply is known by the set it held before (it keeps none between visits)
+      // (T1330) the web's restart for an update is known by the set its resume note kept (it keeps none between visits)
       const before = { ...onWeb.held, release: id1 };
-      expect(bootSaid({ generation: 1, booted: onWeb, before })).toEqual({ kind: "applied", release: id2, from: id1 });
-      expect(bootSaid({ generation: 1, booted: onWeb, before: onWeb.held })).toEqual({ kind: "nothing" });
+      expect(bootSaid({ booted: onWeb, before })).toEqual({ kind: "applied", release: id2, from: id1 });
+      expect(bootSaid({ booted: onWeb, before: onWeb.held })).toEqual({ kind: "nothing" });
+      expect(bootSaid({ booted: onWeb, before: null })).toEqual({ kind: "nothing" });
     });
 
-  it("(T585 F12) an IN-SESSION apply is said by the boot that made it, and not again by the next cold start", async () => {
+  it("(T1330) the RESTART for an update: the launch after it applies the staged set, said once; no second restart", async () => {
     const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
     const id1 = await idOf(r1), id2 = await idOf(r2);
     const fs = memFs();
-    const boot = (f: typeof fetch, keepReplaced?: boolean) => bootRelease({
+    const boot = (f: typeof fetch) => bootRelease({
       manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs), fetch: f,
-      manifestTimeoutMs: 1000, deferUpdate: true, ...(keepReplaced ? { keepReplaced } : {}) });
+      manifestTimeoutMs: 1000, deferUpdate: true });
     await boot(releaseFetch(BASE, r1.dir, []));
     const session = await boot(releaseFetch(BASE, r2.dir, []));
     await session.stage(session.latest!);
-    // the app's apply (generation 1, the replaced set kept for the map on screen)
-    const applied = await boot(releaseFetch(BASE, r2.dir, []), true);
-    expect(bootSaid({ generation: 1, booted: applied, before: session.held }))
-      .toEqual({ kind: "applied", release: id2, from: id1 });
-    // a re-boot onto the set already in use (an apply asked with nothing new) is never "Updated to"
-    const same = await boot(releaseFetch(BASE, r2.dir, []), true);
-    expect(bootSaid({ generation: 2, booted: same, before: applied.held })).toEqual({ kind: "nothing" });
-    // and the next cold start, which prunes what the apply kept, says nothing either
-    const cold = await boot(offline);
-    expect([cold.manifest.data_release, cold.applied]).toEqual([id2, null]);
+    // the app restarts (its resume note keeps the set in use): the launch after opens r2 and says so
+    const restarted = await boot(releaseFetch(BASE, r2.dir, []));
+    expect(bootSaid({ booted: restarted, before: session.held })).toEqual({ kind: "applied", release: id2, from: id1 });
+    // no second restart: the update service's next stage of the same manifest finds it in use (never "ready" again)
+    expect(await restarted.stage(restarted.latest!)).toEqual({ kind: "in-use" });
+    // a restart onto the set already in use (asked with nothing new) is never "Updated to"
+    const same = await boot(releaseFetch(BASE, r2.dir, []));
+    expect(bootSaid({ booted: same, before: restarted.held })).toEqual({ kind: "nothing" });
   });
 
   it("a TILE-ONLY release (same data_release) is installed, drawn at the next launch, and the old tiles pruned after",
@@ -547,55 +644,6 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(await third.source.water("gnis:8634" as ItemId)).not.toBeNull();
       expect(fs.files.has("release/previous")).toBe(false);
     });
-
-  it("(T418) an update APPLIED IN SESSION keeps the replaced tiles (the map on screen reads them) until the next launch",
-    async () => {
-      const r1 = fixtureRelease("plain");
-      const v1 = tileVersion(r1, "aaaaaaaaaaaa"), v2 = tileVersion(r1, "bbbbbbbbbbbb"), v3 = tileVersion(r1, "cccccccccccc");
-      const at1 = withTiles(r1, v1), at2 = withTiles(r1, v2), at3 = withTiles(r1, v3);
-      const fs = memFs();
-      const boot = (f: typeof fetch, keepReplaced?: boolean) => bootRelease({
-        manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs), fetch: f,
-        manifestTimeoutMs: 1000, ...(keepReplaced ? { keepReplaced, deferUpdate: true } : {}) });
-      await boot(releaseFetch(BASE, at1, []));
-      expect(await (await boot(releaseFetch(BASE, at2, []))).update).toMatchObject({ tiles: v2 });
-
-      // the app applies it while v1 is drawn (the 0.5.0 phone, r-4e70 → r-5a59): v2 opens, v1 stays whole (the server
-      // already names v3; the update service stages it later — `deferUpdate`, as the app boots)
-      const applied = await boot(releaseFetch(BASE, at3, []), true);
-      expect(applied.held.tiles).toBe(v2);
-      expect(tileFiles(fs, v1)).toEqual([`release/tiles/${v1}/atlas-${v1}.pmtiles`, `release/tiles/${v1}/bc_outside.geojson`]);
-      expect(fs.files.has("release/previous")).toBe(true);
-
-      // the next update staged in that session: v2 has been drawn since, so v1 goes first, then v3 is installed
-      const staged = await applied.stage(applied.latest!);
-      expect(staged).toMatchObject({ kind: "staged", held: { tiles: v3 } });
-      expect(tileFiles(fs, v1)).toEqual([]);
-      expect(tileFiles(fs, v2)).toHaveLength(2);
-
-      // and the next launch prunes what it replaced, as before (nothing on screen yet)
-      const next = await boot(offline);
-      expect(next.held.tiles).toBe(v3);
-      expect(tileFiles(fs, v2)).toEqual([]);
-      expect(fs.files.has("release/previous")).toBe(false);
-    });
-
-  it("(T418) an in-session apply's kept set is pruned by the next LAUNCH when nothing else was staged", async () => {
-    const r1 = fixtureRelease("plain");
-    const v1 = tileVersion(r1, "aaaaaaaaaaaa"), v2 = tileVersion(r1, "bbbbbbbbbbbb");
-    const fs = memFs();
-    const boot = (f: typeof fetch, keepReplaced?: boolean) => bootRelease({
-      manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(fs), fetch: f,
-      manifestTimeoutMs: 1000, ...(keepReplaced ? { keepReplaced } : {}) });
-    await boot(releaseFetch(BASE, withTiles(r1, v1), []));
-    await (await boot(releaseFetch(BASE, withTiles(r1, v2), []))).update;
-    await boot(offline, true);
-    expect(tileFiles(fs, v1)).toHaveLength(2);
-    const next = await boot(offline);
-    expect(next.held.tiles).toBe(v2);
-    expect(tileFiles(fs, v1)).toEqual([]);
-    expect(fs.files.has("release/previous")).toBe(false);
-  });
 
   const GLYPHS = "fonts/Noto Sans Regular/0-255.pbf", SPRITE = "sprites/v4/light.png";
   const assetFiles = (fs: ReturnType<typeof memFs>, v: string, id: string) =>
@@ -800,12 +848,12 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(JSON.parse(new TextDecoder().decode(fs.files.get(POINTER)!)).release).toBe(first.held.release);
       expect([...fs.files.keys()].some((k) => k.startsWith(`release/${m2.data_release}/`))).toBe(false);
       expect(fs.files.has("release/previous")).toBe(false);
-      // (T555 item 1, T585 F12) a rollback applied NOTHING: never "Updated to"; an in-session apply names the refused release
+      // (T555 item 1, T585 F12) a rollback applied NOTHING: never "Updated to"; (T1330 review) every rollback names the
+      // refused release, a restart for an update (its resume note's set) or a cold start alike
       expect(back.applied).toBeNull();
-      expect(bootSaid({ generation: 0, booted: back, before: null })).toEqual({ kind: "nothing" });
-      expect(bootSaid({ generation: 1, booted: back, before: first.held }))
-        .toEqual({ kind: "not-applied", refused: m2.data_release, reason: back.rolledBack!.reason });
-      expect(bootSaid({ generation: 1, booted: back, before: first.held, applyError: new Error("x") })).toEqual({ kind: "nothing" });
+      for (const before of [null, first.held])
+        expect(bootSaid({ booted: back, before }))
+          .toEqual({ kind: "not-applied", refused: m2.data_release, reason: back.rolledBack!.reason });
 
       // the next launch opens the old set as its own (nothing more to say), and the refused set is not fetched again
       const log: string[] = [];

@@ -50,6 +50,19 @@ export async function toBackground(ctx) {
   await ctx.until(() => !ctx.device.screenText().some((w) => w === 'More' || w === 'MORE'), { ms: 10_000, what: 'the app leaving the screen' });
 }
 
+/**
+ * (T1330) THE RESTART ONTO A STAGED UPDATE, seen: the boot screen comes up (the app restarted: the old screen is gone)
+ * and then goes (the new launch drew). A restart that never shows its boot screen fails here — a walk that measures or
+ * checks after a restart cannot stand on the screen from before it.
+ */
+export async function restartSeen(ctx, { ms = 120_000 } = {}) {
+  const t0 = Date.now();
+  await ctx.until(() => ctx.hasId('boot-screen'), { ms: 30_000, every: 250, what: 'the restart\'s boot screen (boot-screen)' });
+  const up = Date.now();
+  await ctx.until(() => !ctx.hasId('boot-screen'), { ms, what: 'the boot screen gone after the restart' });
+  return { bootAfterMs: up - t0, drawnMs: Date.now() - t0 };
+}
+
 /** Cold start: force-stop, then launch. */
 export async function coldStart(ctx, opts) {
   ctx.device.stop();

@@ -33,7 +33,7 @@ def _words(loc) -> str:
     return _label(loc)
 
 
-def mu_group_crossing(area_id: str, item_name_gnis: Optional[int], near: tuple, gpkg: str) -> Optional[dict]:
+def mu_group_crossing(area_id: str, item_name_gnis: Optional[int], near: tuple, tree) -> Optional[dict]:
     """Where the river (`GNIS_ID`) crosses the edge of an MU group (`area:mu_group:management_units_5_6_to_5_11`), the
     crossing nearest `near` (lon, lat), as {coord, name}. None when the area is not an MU group or nothing crosses."""
     m = _MU_GROUP.match(area_id)
@@ -47,8 +47,10 @@ def mu_group_crossing(area_id: str, item_name_gnis: Optional[int], near: tuple, 
     mus = [f"{r}-{k}" for k in range(a, b + 1)] if r == r2 else []
     if not mus:
         return None
-    w = pyogrio.read_dataframe(gpkg, layer="wmu", where="WILDLIFE_MGMT_UNIT_ID IN (%s)" % ",".join(f"'{x}'" for x in mus))
-    s = pyogrio.read_dataframe(gpkg, layer="streams", where=f"GNIS_ID = {int(item_name_gnis)}")
+    p, lyr = tree.require("wildlife_management_units")
+    w = pyogrio.read_dataframe(p, layer=lyr, where="WILDLIFE_MGMT_UNIT_ID IN (%s)" % ",".join(f"'{x}'" for x in mus))
+    p, lyr = tree.require("streams")
+    s = pyogrio.read_dataframe(p, layer=lyr, where=f"GNIS_ID = {int(item_name_gnis)}")
     if w.empty or s.empty:
         return None
     edge = unary_union(list(w.geometry)).boundary
@@ -65,7 +67,7 @@ def mu_group_crossing(area_id: str, item_name_gnis: Optional[int], near: tuple, 
             "name": f"Management Units {r}-{a} to {r}-{b} boundary"}
 
 
-def items(bundle: Path, gpkg: Optional[str] = None) -> List[dict]:
+def items(bundle: Path, tree=None) -> List[dict]:
     """The queue items: one per salmon edge gap (`salmon_edge_gap`), and one per DFO place whose placement covers a water
     its own words exclude. Each says the water, where, the two DFO places that differ, their words and the cause."""
     from pipeline.deliver.salmon import read_bundle
@@ -83,8 +85,8 @@ def items(bundle: Path, gpkg: Optional[str] = None) -> List[dict]:
             locs[loc.location_id] = loc
             w = ef.water(loc.water_id)
             water_items[loc.location_id] = list(getattr(w, "item_ids", None) or [])
-    if gpkg is None:
-        gpkg = str(SOURCE.fwa_gpkg)
+    if tree is None:
+        tree = SOURCE
     out: List[dict] = []
     for o, d, u, lon, lat, cd, cu in db.execute(
             "SELECT ord, down_sid, up_sid, lon, lat, down_chain, up_chain FROM salmon_edge_gap ORDER BY ord"):
@@ -95,8 +97,8 @@ def items(bundle: Path, gpkg: Optional[str] = None) -> List[dict]:
         loc = locs.get(lid)
         area = next((e.area_id for e in (loc.binding.extents if loc else []) if getattr(e.op, "value", e.op) == "within"),
                     None)
-        cross = mu_group_crossing(area, int(iid.split(":")[1]) if iid.startswith("gnis:") else None, (lon, lat), gpkg) \
-            if area and Path(gpkg).exists() else None
+        cross = mu_group_crossing(area, int(iid.split(":")[1]) if iid.startswith("gnis:") else None, (lon, lat), tree) \
+            if area else None
         # an area-bound place keeps its extent (`within` its area): what the edge needs is a NEW SPLIT at the crossing,
         # proposed here in the marks' NewSplit shape (the extent editor has no point to hang it on)
         split = {"ref": "sg1", "anchor": "coord", "name": cross["name"], "coord": cross["coord"], "on_item": iid,

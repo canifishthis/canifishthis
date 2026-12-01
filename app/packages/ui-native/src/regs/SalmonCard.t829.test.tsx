@@ -64,7 +64,7 @@ describe("(T829) the salmon card in the trout keep box", () => {
     const c = card();
     const strip = salmonStripOf(c, { runs: [], line: [], todayAt: 226 / 365 });
     expect(strip).not.toBeNull();
-    const actions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} };
+    const actions = { onSheet() {}, onTab() {}, onBook() {} };
     render(
       <StripWidthHint.Provider value={300}>
         <KeepTab troutSources={TEST_TROUT_SOURCES} keep={(vedder1010 as unknown as RegsPage).keep as KeepVM} dateLabel="Aug 15" palette={LIGHT} actions={actions}

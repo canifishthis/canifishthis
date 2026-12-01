@@ -1,13 +1,31 @@
 {
-  "_about": "T1190: provenance of data/source/fishing_synopsis.2026-08.pdf, the Province's synopsis as gov.bc.ca served it on the fetch day (a revision of the 2025-27 book: PDF metadata created 2026-07-29, modified 2026-08-25). Kept beside THE BOOK (data/source/fishing_synopsis.pdf, which stays the pipeline's input) for the extraction checks of T1190 and the by-hand adoption of T1179; nothing reads it at build time. Written by hand from the fetch.",
-  "upstream_url": "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf",
-  "fetched_at": "2026-11-27T00:01:31Z",
-  "http_last_modified": "Wed, 26 Aug 2026 15:17:01 GMT",
-  "bytes": 25149573,
-  "sha256": "a83fc5995b29ab2322b18ed20435b4a964bc1480e527ba500768409b64369617",
-  "pdf_pages": 88,
-  "pdf_created": "2026-07-29T12:05:40-07:00",
-  "pdf_modified": "2026-08-25T15:26:10-07:00",
-  "pdf_producer": "Adobe Acrobat (32-bit) 26.1.21662",
-  "note": "Same sha256 as T1157's fetch of 2026-11-25 (a83fc5995b29...). The repo's current book (fishing_synopsis.pdf, 25,041,728 bytes, sha256 08f58537261f..., PDF modified 2025-11-18, InDesign) is known not to be byte-identical to any gov.bc.ca download: these are facts about each file, not a claim that either is the printed edition."
+  "_about": "T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool that writes the file (data/fetch_data.py); read by pipeline.deliver.release.manifest sources_block; copied into data/source/pins.json by pipeline.tools.source_pins pin.",
+  "_licence": {
+    "name": "Province of British Columbia copyright terms",
+    "attribution": "© Province of British Columbia. This app is not the official version and is not endorsed by the Province.",
+    "url": "https://www2.gov.bc.ca/gov/content/home/copyright",
+    "publisher": "Province of British Columbia",
+    "source": "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations",
+    "applies_to": "the whole book (revision of 2026-08-25)"
+  },
+  "layers": {
+    "fishing_synopsis": {
+      "date": "2026-08-25",
+      "basis": "the PDF's own ModDate (2026-08-25T15:26:10-07:00); fetched from gov.bc.ca 2026-11-27",
+      "rows": 88
+    }
+  },
+  "upstream": {
+    "about": "T1190: provenance of data/source/fishing_synopsis.2026-08.pdf, the Province's synopsis as gov.bc.ca served it on the fetch day (a revision of the 2025-27 book: PDF metadata created 2026-07-29, modified 2026-08-25). Kept beside THE BOOK (data/source/fishing_synopsis.pdf, which stays the pipeline's input) for the extraction checks of T1190 and the by-hand adoption of T1179; nothing reads it at build time. Written by hand from the fetch.",
+    "upstream_url": "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf",
+    "fetched_at": "2026-11-27T00:01:31Z",
+    "http_last_modified": "Wed, 26 Aug 2026 15:17:01 GMT",
+    "bytes": 25149573,
+    "sha256": "a83fc5995b29ab2322b18ed20435b4a964bc1480e527ba500768409b64369617",
+    "pdf_pages": 88,
+    "pdf_created": "2026-07-29T12:05:40-07:00",
+    "pdf_modified": "2026-08-25T15:26:10-07:00",
+    "pdf_producer": "Adobe Acrobat (32-bit) 26.1.21662",
+    "note": "Same sha256 as T1157's fetch of 2026-11-25 (a83fc5995b29...). The repo's current book (fishing_synopsis.pdf, 25,041,728 bytes, sha256 08f58537261f..., PDF modified 2025-11-18, InDesign) is known not to be byte-identical to any gov.bc.ca download: these are facts about each file, not a claim that either is the printed edition."
+  }
 }

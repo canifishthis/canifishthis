@@ -1,0 +1,27 @@
+{
+ "about": "(T1332) THE MINI WORLD'S WATER FACTS, invented: rows in the facts sidecar's form (item_id first, the contract's column order, an enum by its member's name). The facts stage's builders read fetched sources the mini world does not have, so `python -m pipeline.tools.mini_release --facts-sidecar ATLAS OUT` writes these through the stage's own writer (`pipeline.atlas.water_facts.__main__.write`), linked on the mini atlas, and `deliver water_facts` packs them like any sidecar.",
+ "tables": {
+  "species": [
+   ["gnis:990001", "RB", 120, 1], ["gnis:990001", "CO", 123, 1],
+   ["gnis:990002", "CT", null, 0],
+   ["wbk:800000001", "RB", 124, 0], ["wbk:800000001", "KO", 115, 0]
+  ],
+  "reach": [["gnis:990001", "whole", null, 0, "lower", 254, 1]],
+  "falls": [["gnis:990001", 31, "Fixture Falls", 9]],
+  "dams": [["gnis:990002", 0, "Mock Creek Weir", 4]],
+  "rapids": [["gnis:990001", 12, "Mock Rapids"]],
+  "stream": [
+   ["gnis:990001", "river", 5, 412, 380, 10, 700, 151, 30],
+   ["gnis:990002", "creek", 2, 52, null, 150, 300, 120, 12]
+  ],
+  "stream_lakes": [["gnis:990001", 60, "wbk:800000001"]],
+  "lake": [
+   ["wbk:800000001", 312, null, 95, 120, 95, 41, 95, 25, 95, 640, 85, 1234],
+   ["wbk:800000002", null, null, null, null, null, null, null, null, null, 702, 31, null]
+  ],
+  "access": [["wbk:800000001", 1, "concrete", "2wd", 12, 0, 1]],
+  "access_osm": [["wbk:800000002", 1, "cartop", 0, 1]],
+  "falls_osm": [["gnis:990002", 20, "Mock Creek Falls", null]],
+  "fishways": [["gnis:990001", 5, "Fixture Fishway"]]
+ }
+}

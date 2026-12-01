@@ -5,7 +5,8 @@
  *     page holds only while it is open (the web). Neither survives: Android clears the picker's cache, and a reload
  *     drops the `File`. So the bytes are kept at once — `documentDirectory/spots/photos/` on a phone
  *     (`photoStore.native.ts`), IndexedDB in a browser (`photoStore.web.ts`; localStorage cannot hold an image).
- *   - THE SPOT STORES A RELATIVE REFERENCE, "photos/<spot id>-<n>.<ext>". Never a `file://` path: the document
+ *   - THE VISIT STORES A RELATIVE REFERENCE, "photos/<visit id>-<n>.<ext>" (a converted spot's first visit has the
+ *     spot's id, so its photos keep their names, T1317). Never a `file://` path: the document
  *     directory's absolute path changes between installs and OS updates, and a stored one would point at nothing.
  *   - DELETING A SPOT DELETES ITS PHOTOS, and saving a spot without a photo it had deletes that photo
  *     (`openSpotsWith`'s `photos`, in `./core`).
@@ -101,5 +102,5 @@ export function openPhotosWith(files: PhotoFiles,
 }
 
 /** T294: every photo reference a spot holds, across all its visits (the store deletes the ones a save drops). */
-export const allPhotos = (spot: Pick<Spot, "photos" | "visits"> | null | undefined): string[] =>
-  spot ? [...(spot.photos ?? []), ...(spot.visits ?? []).flatMap((v) => v.photos ?? [])] : [];
+export const allPhotos = (spot: Pick<Spot, "visits"> | null | undefined): string[] =>
+  spot ? spot.visits.flatMap((v) => v.photos) : [];

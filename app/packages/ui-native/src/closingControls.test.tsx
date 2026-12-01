@@ -176,7 +176,7 @@ describe("T990 the Regulations page's foot Sources button and its Done", () => {
   for (const system of ["layers", "browser history"] as const) for (const control of DONE_AND_SCRIM) {
     it(`${system}: the foot button opens the every-source sheet, ${control} closes it`, async () => {
       web = system === "browser history" ? browser() : null;
-      render(<Layers><RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={PAGE} palette={P} actions={{ onSheet() {}, onDay() {}, onBook() {} }} onDate={() => {}} /></Layers>);
+      render(<Layers><RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={PAGE} palette={P} actions={{ onSheet() {}, onBook() {} }} onDate={() => {}} /></Layers>);
       act(() => { fireEvent.click(screen.getByTestId("regs-all-sources-button")); });
       web?.flush();
       expect(screen.getByRole("heading", { name: "Sources" })).toBeTruthy();

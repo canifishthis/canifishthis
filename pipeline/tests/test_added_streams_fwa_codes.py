@@ -112,11 +112,11 @@ def test_the_stored_file_puts_no_city_line_on_an_fwa_code_in_bc(request):
     from pipeline.atlas.fwa import FWADataAccessor
     from pipeline.common.utils.wsc import trim_wsc
     from pipeline.tests.conftest import GPKG_HINT, need
-    gpkg = need(request, "source", b._DEFAULT_GPKG, GPKG_HINT)
+    need(request, "source", b.SOURCE.fwa, GPKG_HINT)
     streams = json.loads(under_test.curated().waters.added_streams.read_text("utf-8"))["streams"]
     roots = sorted({s["wsc"].split("-")[0] for s in streams})
     where = " OR ".join(f"FWA_WATERSHED_CODE LIKE '{r}-%'" for r in roots)
-    df = FWADataAccessor(str(gpkg)).get_layer("streams", columns=["FWA_WATERSHED_CODE", "BLUE_LINE_KEY"],
+    df = FWADataAccessor(b.SOURCE).get_layer("streams", columns=["FWA_WATERSHED_CODE", "BLUE_LINE_KEY"],
                                               geometry=False, where=where)
     assert len(df) > 100_000                                             # the province's lines, not an empty read
     lines = ((trim_wsc(c), str(k)) for c, k in zip(df["FWA_WATERSHED_CODE"], df["BLUE_LINE_KEY"]))

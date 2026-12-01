@@ -51,6 +51,8 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F50 | 2026-11-26 | email | CT-3 | 0.9.0 Android | The many lines on the zoomed-out map (read as roads) made it hard to tell what everything is | T1200 #4, #5 | open (options as pictures first) | 0.10.0 (pending) |
 | F51 | 2026-11-26 | email | CT-3 | 0.9.0 Android | A water's regulations page is accurate but a lot at first glance; suggested very distinct headings or a slight colour change between sections (less so on a second look) | T890 #4 | open | 0.10.0 (pending) |
 | F52 | 2026-11-26 | email | CT-3 | 0.9.0 Android | Another map app the tester uses is easier on the eyes and shows the water more clearly (but has no labels); the tester finds a lake by scrolling and zooming, not by search | T1200 #6, #7 | open (options as pictures first) | 0.10.0 (pending) |
+| F57 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | Asked for a way to type coordinates to create a spot | T1315 #2 | open | |
+| F58 | 2026-11-29 | TestFlight | TF-1 | iPhone (TestFlight) | With location off, asked for location only while the app is open (it already is; no line said so) | T1315 #3 | open | |
 
 ## In-app reports (Report a problem)
 
@@ -66,6 +68,7 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F24 | 2026-11-23 | in-app report (staging) | R-6 | 0.8.5 Android | "Flows into …" should open the receiving water on its map, not its regulations | T1023 | fixed | 0.9.0 |
 | F25 | 2026-11-23 | in-app report (staging) | R-7 | 0.8.5 Android | Odd highlighting on a lake (not reproduced on the web yet) | T1024 | fixed, owner read pending | 0.9.0 |
 | F54 | 2026-11-26 | in-app report (prod) | R-9 | 0.9.0 | A feature ask: no "Report a problem" on a saved-spot page, and the layout and flow for a spot visited more than once | T1197 | open (design first) | — |
+| F59 | 2026-11-29 | in-app report (staging) | R-10 | staging build | A feature ask on gnis:9630: at the zoom the page opens at, the attribution and the whole-water button cover the water's label; make whole-water match the zoom buttons and centre better | T1349 | open | — |
 
 ## Crash reports (automatic)
 
@@ -97,6 +100,7 @@ Each row is one crash kind, or one triage of many kinds. Counts and stacks are i
 | F53 | 2026-11-26 | crash report (prod) | auto | 0.9.0 | A stored-data connection was closing while the app used it (a database "InvalidStateError"; stack and platform still to read) | T1195 | open | — |
 | F55 | 2026-11-26 | crash report (staging) | auto | 0.7.3-0.8.0 | Triage: 26 staging error reports from builds 0.7.3 to 0.8.0 (2026-11-13 to 11-18) marked old-build noise, no tickets (owner: "Mark as old-build noise, no tickets"); a kind that reproduces on 0.9.0 or later gets its own row | T1057 | declined (old builds; reopened per kind if it reproduces) | — |
 | F56 | 2026-11-26 | crash report (prod) | auto | 0.9.0 | A fresh occurrence of the known "app ended while on screen" native crash kind (about 191 MB in use); still reported on 0.9.0 | T1057 (nearest: T1094) | open | — |
+| F60 | 2026-11-28 | crash report (staging) | auto | 0.7.11, 0.9.0 | The More tab's DFO "checked" line threw: no DFO feed was read (x10) | T1350 | open | — |
 
 ## The developer's own finds on a shipped build (not tester feedback)
 

@@ -20,7 +20,7 @@ const gearOf = (f: unknown) => (f as RegsPage).gear as GearVM;
 
 function mount(vm: GearVM) {
   const sheets: SheetKey[] = [], books: number[] = [];
-  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onDay() {}, onTab() {}, onBook: (p) => books.push(p) };
+  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook: (p) => books.push(p) };
   const r = render(<GearTab vm={vm} palette={LIGHT} actions={actions} />);
   return { r, sheets, books, lines: () => domLines(screen.getByTestId("gear-tab")) };
 }
@@ -97,7 +97,7 @@ describe("<GearTab> other states", () => {
   });
 
   it("(T227) salmon gear: DFO's conditions under their head, above the day's gear; no closure sentence", () => {
-    render(<GearTab vm={gearOf(vedder1010)} palette={LIGHT} actions={{ onSheet() {}, onDay() {}, onTab() {}, onBook() {} }}
+    render(<GearTab vm={gearOf(vedder1010)} palette={LIGHT} actions={{ onSheet() {}, onTab() {}, onBook() {} }}
                     salmonGear={{ lead: "For salmon (DFO)", lines: ["No natural bait allowed (Jan 1–Dec 31)"] }} />);
     expect(screen.getByTestId("gear-salmon").textContent).toBe("For salmon (DFO)No natural bait allowed (Jan 1–Dec 31)");
     expect(screen.getByTestId("gear-tab").textContent).not.toMatch(/No fishing/);

@@ -14,7 +14,7 @@ import { LIGHT } from "./theme";
 import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./regs/testing/sources";
 
 afterEach(cleanup);
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 const memory = (v: string | null = null): FirstRunStore & { v: string | null } => {
   const s = { v, read: () => s.v, write: (t: string) => { s.v = t; } };
   return s;

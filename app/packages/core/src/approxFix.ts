@@ -5,8 +5,6 @@
  * `requiredAccuracy: 100`, metres); a fix reported worse than that gets one sentence on the capture and the reader goes on
  * (never blocked: the pin is theirs to judge, and the map under it is in front of them).
  */
-import { SPOT_CAPTURE_AT } from "./mapRail";
-
 /** Metres: a fix whose reported accuracy is worse than this is "rough". */
 export const ROUGH_FIX_M = 100;
 
@@ -21,10 +19,4 @@ function about(m: number): string {
 export function roughFixLine(accuracyM: number | null | undefined): string | null {
   if (accuracyM == null || !(accuracyM > ROUGH_FIX_M)) return null;
   return `Your phone placed you only to ${about(accuracyM)}, so this pin may not be where you are.`;
-}
-
-/** The capture's "tap the water" instruction for a pin that came from the phone's location: plus the rough-fix sentence. */
-export function captureAtDetail(accuracyM: number | null | undefined): string {
-  const rough = roughFixLine(accuracyM);
-  return rough ? `${SPOT_CAPTURE_AT.detail} ${rough}` : SPOT_CAPTURE_AT.detail;
 }

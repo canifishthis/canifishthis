@@ -66,7 +66,7 @@ import { withoutEngineKeys } from "./colouring";
 import { nativeImages } from "./images";
 import { useNativeColouring, type AtlasSource } from "./native/useColouring";
 import { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs, type EngineAtlas, type EnginePress,
-         type EngineRegion } from "./native/engine";
+         type EngineRegion, type ClusterSource } from "./native/engine";
 import { colourProbe } from "./native/probe";
 import { panProbe } from "./native/panProbe";
 import { GoneViews } from "./native/goneView";
@@ -91,6 +91,8 @@ import { watchStyleAssets } from "./native/styleAssets";
 import { MAX_PIXEL_RATIO } from "./pixel-ratio";
 import { EMPTY_TRACE, pinCollection } from "./trace-overlay";
 import { collectionBbox, traceOverlay, type TraceCollection } from "./trace-geometry";
+import { ACCESS_CLUSTER, EMPTY_INFO, INFO_CLUSTER_LAYERS, NUMBER_CLUSTER, accessData, clusterTap, infoLayers, infoOverlay,
+         type InfoCollection } from "./info-marks";
 
 /** (T831) The route map's pins before a style has loaded (`trace-pins`): none pushed, the style holds them. */
 const NO_PINS = pinCollection([]);
@@ -123,7 +125,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
   // `onImageryError` is accepted and never called: the binding has no per-tile error event. A phone learns the imagery
   // is unreachable from `useImageryReach`'s probe instead (satellite is online-only, owner 2026-10-21).
@@ -351,6 +353,32 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the routes are keyed by `trace.key`, as on the web
   }, [trace?.key, at.atlas, traceRead, report]);
+  /*
+   * (T1332) THE INFO CARD'S MARKS, as the web's `useInfo`: the reach line and the numbers read out of the atlas through the
+   * app's reader when the marks change (`info.key`) and at no other time (the previous water's go at once); the access
+   * marks a clustered source of their own. Without a reader a phone draws no line and says so (as the route map).
+   */
+  const [infoLines, setInfoLines] = useState<{ reach: InfoCollection; numbers: InfoCollection }>({ reach: EMPTY_INFO, numbers: EMPTY_INFO });
+  useEffect(() => {
+    let alive = true;
+    setInfoLines({ reach: EMPTY_INFO, numbers: EMPTY_INFO });
+    if (!info || (!info.reach && !info.marks.length)) return;
+    if (!traceRead) {
+      report(new Error("info map: no atlas reader on this phone (TileEndpoints.readRange), so no reach line is drawn"));
+      return;
+    }
+    infoOverlay(at.atlas, info, traceRead).then((got) => { if (alive) setInfoLines({ reach: got.reach, numbers: got.numbers }); })
+      .catch(report);
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the marks are keyed by `info.key`, as on the web
+  }, [info?.key, at.atlas, traceRead, report]);
+  const infoAccessKey = JSON.stringify(info?.access ?? null);
+  const infoAccess = useMemo(() => accessData(info?.access), [infoAccessKey]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const infoLook = useMemo(() => infoLayers(theme), [theme]);
+  // (owner 2026-11-30, C) the clustered sources' handles, and whether either holds a mark: a tap on a cluster zooms in
+  const numberSource = useRef<ClusterSource | null>(null), accessSource = useRef<ClusterSource | null>(null);
+  const infoMarked = useRef(false);
+  infoMarked.current = infoAccess.features.length > 0 || infoLines.numbers.features.length > 0;
   const camera0 = useRef({ center: [initial.lon, initial.lat] as [number, number], zoom: initial.zoom });
   /** Where the camera is, for the scale bar: the latitude and zoom it last settled at. */
   const [scaleAt, setScaleAt] = useState({ lat: initial.lat, zoom: initial.zoom });
@@ -815,6 +843,21 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       if (sp) pressSpot(spotHit, sp, (c, o) => renderer.easeTo(c, o));
       return;
     }
+    // (T1332, owner 2026-11-30 C) A TAP ON AN INFO CLUSTER zooms in to where it splits (the source's own expansion zoom), and
+    // is nothing else's. The phone's query names no layer, so each cluster layer is asked with its own source
+    if (infoMarked.current && rendered.current) {
+      for (const [layer, source] of Object.entries(INFO_CLUSTER_LAYERS)) {
+        const hit = clusterTap(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [layer] })
+          .catch((e: unknown) => { report(e); return []; }) ?? [], source);
+        if (!hit) continue;
+        const src = (hit.source === INFO_CLUSTER_LAYERS["t1332-info-access-cluster"] ? accessSource : numberSource).current;
+        // (W46) no handle on the source that drew it: said, never a tap that quietly does nothing
+        if (!src) { report(new Error(`info marks: no handle on the tapped cluster's source ${hit.source}`)); return; }
+        const zoom = await src.getClusterExpansionZoom(hit.clusterId).catch((e: unknown) => { report(e); return null; });
+        if (zoom != null) renderer.easeTo({ lon: hit.lon, lat: hit.lat, zoom }, { duration: cameraMs(300) });
+        return;
+      }
+    }
     // (T317) a boundary mark's 44 px target: the mark's layers, asked first; the tap opens no water under it
     if (!early && marksNow.current?.length && rendered.current) {
       const hit = markHit(await mapRef.current?.queryRenderedFeatures(markBox(x, y), { layers: [MARK_RING, MARK_LABEL] })
@@ -1043,6 +1086,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         // (T401) parent tiles loaded as placeholders while a tile loads
         prefetchDelta={LAB_ON ? lab.prefetch : PREFETCH_ZOOM_DELTA}
         initial={camera0.current}
+        lockTo={lockTo ?? null}
         onPress={onPress}
         onTapUp={onPressStart && onPressFeature ? onTapUp : undefined}
         onLongPress={onLongPress ? onLongPressed : undefined}
@@ -1075,6 +1119,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         pins={{ data: pinJson, layer: pinLook }}
         spots={{ data: spotJson, layers: spotLook }}
         marks={{ data: markJson, layers: markLook }}
+        info={{ reach: { data: infoLines.reach, layers: infoLook.reach },
+                numbers: { data: infoLines.numbers, layers: infoLook.numbers, cluster: NUMBER_CLUSTER, source: numberSource },
+                access: { data: infoAccess, layers: infoLook.access, cluster: ACCESS_CLUSTER, source: accessSource } }}
       />
       {/* (T316) the spot marks' buttons, for a screen reader only, as the boundary marks' below; (T674) only for the
           marks on the map now (`spotsInView`): a spot the camera has left is neither announced nor reachable */}

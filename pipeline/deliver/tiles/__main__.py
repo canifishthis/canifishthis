@@ -4,7 +4,7 @@ import argparse
 import time
 from pathlib import Path
 
-from pipeline.deliver.tiles import export, ladder, obstacles, tippe
+from pipeline.deliver.tiles import export, ladder, tippe
 from pipeline.common.curated import CURATED, GENERATED, ROOTS, SOURCE
 
 
@@ -37,7 +37,10 @@ def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="python -m pipeline.deliver.tiles")
     ap.add_argument("--build", default=str(GENERATED.build()),
                     help="a completed build dir (graph.pkl, geometries.pkl, registry.json)")
-    ap.add_argument("--gpkg", default=str(SOURCE.fwa_gpkg))
+    ap.add_argument("--source", default=None, metavar="DIR",
+                    help="(T1333) the source tree every fetched layer is read from: the admin areas, the units, the "
+                         "parcels, the watershed groups, the tidal polygon, the fish obstacles (default: the "
+                         "configured source root)")
     ap.add_argument("--reaches", type=Path, default=None,
                     help="(T1241) the reach run the side channels bound like their river are cut from "
                          "(`tiles/calm.py`; default: generated.reaches/<the build's name>, the run the build makes)")
@@ -55,8 +58,8 @@ def parser() -> argparse.ArgumentParser:
                          "skip the export. For changes to the tippecanoe invocation, where "
                          "re-deriving the same geometry is ~40 min of wasted work.")
     ap.add_argument("--obstacles-only", action="store_true",
-                    help="(T173) write ONLY layers/obstacle.geojsonl (the fish obstacles, from "
-                         "data/source/fish_obstacles/) and stop; `--tiles-only` then builds it into the atlas")
+                    help="(T173) write ONLY layers/obstacle.geojsonl (the fish obstacles, from the --source tree) "
+                         "and stop; `--tiles-only` then builds it into the atlas")
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--release-root", type=Path, default=ROOTS.release,
                     help="where the released tile folder goes: <root>/tiles/<version>/ (default: data/release)")
@@ -64,8 +67,6 @@ def parser() -> argparse.ArgumentParser:
                     help="the bundle the finished tiles are checked against (default: the live one)")
     ap.add_argument("--no-release", action="store_true",
                     help="stamp the version but do not copy into data/release/tiles/<version>/ (a scratch build)")
-    ap.add_argument("--obstacles", type=Path, default=SOURCE / obstacles.GPKG,
-                    help="the fetched fish obstacles GeoPackage (default: data/source/fish_obstacles/)")
     ap.add_argument("--no-archive", action="store_true",
                     help="(T667 slice 8, the mini release) write the layer files and an atlas.meta.json that names NO "
                          "tile version, and run no tippecanoe: a tile set a bundle can be measured against (access, "
@@ -97,7 +98,7 @@ def main() -> None:
     layer_dir.mkdir(parents=True, exist_ok=True)
     if a.obstacles_only:
         from pipeline.deliver.tiles.obstacles import export_obstacles
-        print(f"obstacles -> {layer_dir}: {export_obstacles(layer_dir, a.obstacles)}")
+        print(f"obstacles -> {layer_dir}: {export_obstacles(layer_dir, a.source)}")
         return
     if not a.no_archive:
         tippe.check()                   # fail before an hour of work, not after (--no-archive runs no tippecanoe)
@@ -125,17 +126,17 @@ def main() -> None:
 
     counts: dict[str, int] = {}
     print("admin geography")
-    counts |= export.export_admin(a.gpkg, layer_dir)
+    counts |= export.export_admin(layer_dir, source=a.source)
     # (T1268) the frozen depth placings' lines only; the placed set lives beside THIS build's tiles (`placed_home`)
     counts |= export.export_contours(layer_dir, build_dir, placed=placed_home(out_dir))
     # THE FIELD, for the zooms where a river is a hairline — see tiles/basins.py. Grouped
     # with admin geography rather than with water because it is neither: it is the ground a
     # reading is a claim about, and it draws only below the zoom the rivers take over at.
     from pipeline.deliver.tiles.basins import export_basins
-    counts |= export_basins(a.gpkg, layer_dir)
-    # (T173) the fish obstacles: their own fetched file, not the main gpkg (`tiles/obstacles.py`)
+    counts |= export_basins(layer_dir, source=a.source)
+    # (T173) the fish obstacles: their three fetched layers, a file each (`tiles/obstacles.py`)
     from pipeline.deliver.tiles.obstacles import export_obstacles
-    counts |= export_obstacles(layer_dir, a.obstacles)
+    counts |= export_obstacles(layer_dir, a.source)
     if not a.skip_water:
         print("water")
         # T166: the pieces below the tidal boundaries come off the map; the tidal area is drawn instead
@@ -148,13 +149,13 @@ def main() -> None:
         counts |= export.export_streams(build_dir, layer_dir, reaches=reaches, limit=a.limit, tidal=pieces,
                                         tidal_geoms=tgeoms, route_zooms=route_zooms)
         counts |= export.export_stream_names(layer_dir)
-        counts |= export.export_waterbodies(build_dir, a.gpkg, layer_dir, route_zooms=route_zooms, tidal=pieces,
+        counts |= export.export_waterbodies(build_dir, layer_dir, route_zooms=route_zooms, tidal=pieces,
                                             tidal_geoms=tgeoms)
         counts |= export.export_lake_names(layer_dir)             # (T1210) from the lake layer file just written
         # (T1024) every stream polygon's `lz` against the stream layer AS WRITTEN (no third case)
         from pipeline.deliver.tiles.stream_polygon_lines import check as _check_lz
         print(f"  stream polygons {_check_lz(layer_dir):>8,}  (each `lz` its line's first zoom, or no line, T1024)")
-        counts |= _tidal.export_tidal(a.gpkg, layer_dir, tgeoms)
+        counts |= _tidal.export_tidal(layer_dir, tgeoms, source=a.source)
 
     print(f"\nfeatures: {sum(counts.values()):,}")
     for k in sorted(counts):                    # (T1268) a size line per layer: its features and its layer file

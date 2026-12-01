@@ -13,8 +13,7 @@ export declare function installReplaced(o: {
   manifestUrl: string;
   /** the release root every manifest path is under (`ENDPOINTS.release`) */
   releaseBase: string;
-  /** every manifest this page has opened, the one in use last (none before the boot): a read made on a set an apply
-   *  has since replaced is judged against that set */
+  /** every manifest this page has opened (since T1330 one: an update reloads the page) */
   opened: () => readonly import("@app/data").Manifest[];
   fetch: typeof fetch;
 }): () => void;
@@ -28,3 +27,10 @@ export declare function reloadPage(): void;
  * not (it would loop, or the marker cannot be kept), and the notice shows that. A phone never raises it.
  */
 export declare function autoReload(): string | null;
+
+/**
+ * (T1330) The DATA verdict's automatic reload: the page reloaded onto the live release through `restart` (the app's one
+ * restart: it keeps the resume note first), at most once per release this session (`@app/ui` `reloadOncePerRelease`
+ * over `sessionStorage`). Null — reloading now; else why not, and the notice shows that. A phone never raises it.
+ */
+export declare function dataReload(release: string | null, restart: () => void): string | null;

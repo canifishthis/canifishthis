@@ -10,10 +10,10 @@ const XML = `<hierarchy>${[
   node('alert-form-p25', 'RadioButton', '', '8 in 10 days higher', [500, 1579, 869, 1669]),
   node('', 'TextView', '8 in 10 days higher', '', [539, 1605, 900, 1642]),               // runs past its chip
   node('alert-me-open', 'Button', '', 'Alert me', [76, 699, 343, 294]),                 // scrolled under the header
-  node('visit-spot_1', 'RadioButton', '', 'Visit on 10 Nov, not rated', [47, 825, 406, 914]),
-  node('', 'TextView', '10 Nov · Not rated', '', [86, 851, 366, 888]),
-  node('visit-add', 'Button', '', 'Add a visit', [47, 936, 350, 1073]),
-  node('spot-when', 'TextView', 'A &amp; B &quot;c&quot;', '', [47, 420, 1033, 468]),
+  node('visit-card-spot_1', 'Button', '', 'Open this visit: Mon 10 Nov, day not rated, clarity not said.', [47, 825, 406, 914]),
+  node('', 'TextView', 'Mon 10 Nov', '', [86, 851, 366, 888]),
+  node('visit-add', 'Button', '', 'Add a visit to this spot', [47, 936, 350, 1073]),
+  node('spot-subtitle', 'TextView', 'A &amp; B &quot;c&quot;', '', [47, 420, 1033, 468]),
 ].join('')}</hierarchy>`;
 
 test('parse: ids, class tail, words unescaped, boxes', () => {
@@ -22,7 +22,7 @@ test('parse: ids, class tail, words unescaped, boxes', () => {
   assert.deepEqual(ns[0], { id: 'alert-form-p10', cls: 'RadioButton', text: '', desc: '9 in 10 days higher', checked: false, box: { x0: 110, y0: 1579, x1: 479, y1: 1669 } });
   // (T1211) a radio's state is read: uiautomator's `checked`
   assert.equal(parse('<hierarchy><node resource-id="regs-paint-salmon" class="a.RadioButton" checked="true" bounds="[0,0][1,1]"/></hierarchy>')[0].checked, true);
-  assert.equal(find(ns, 'resource-id="spot-when"').text, 'A & B "c"');
+  assert.equal(find(ns, 'resource-id="spot-subtitle"').text, 'A & B "c"');
 });
 
 test('a selector is uiautomator\'s own attribute, whole; anything else is refused', () => {
@@ -42,8 +42,8 @@ test('shown: a node scrolled under the header (bottom above top) is not on scree
 
 test('within / inside: a chip\'s label', () => {
   const ns = parse(XML);
-  const chip = find(ns, 'resource-id="visit-spot_1"');
-  assert.deepEqual(within(ns, chip).map((n) => n.text), ['10 Nov · Not rated']);
+  const chip = find(ns, 'resource-id="visit-card-spot_1"');
+  assert.deepEqual(within(ns, chip).map((n) => n.text), ['Mon 10 Nov']);
   assert.equal(inside(ns[1], ns[0]), true);
   assert.equal(inside(ns[3], ns[2]), false);
 });

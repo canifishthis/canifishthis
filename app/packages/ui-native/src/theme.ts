@@ -1,6 +1,6 @@
 import { colour, salmonStatusColour, tempBandColour, translucent, waterStatusColour, STYLE_META } from "@app/map/colours";
-import { BAND_SHORT_ORDER, FORECAST_MODELS, SALMON_MAP_STATUSES, TEMP_BANDS, WATER_STATUSES, type ForecastModel, type SalmonMapStatus,
-         type TempBand, type WaterStatus } from "@app/core";
+import { BAND_SHORT_ORDER, FORECAST_MODELS, SALMON_MAP_STATUSES, SEASON_TOKEN, SEASONS, TEMP_BANDS, WATER_STATUSES, type ForecastModel,
+         type SalmonMapStatus, type Season, type TempBand, type WaterStatus } from "@app/core";
 
 /** (T1189) the five bands a forecast tile can wear (a band with no record has no tile) */
 export type StandingBand = (typeof BAND_SHORT_ORDER)[number];
@@ -139,6 +139,8 @@ export interface Palette {
   /** (T367) one colour per run species (by its name, "Chinook"…), for the Runs bar's chips and stacked histogram:
    *  `color.ui.run-species.*` — Okabe-Ito, colour-blind safe, the same in every theme (they sit on the card) */
   runSpecies: Readonly<Record<string, string>>;
+  /** (T1332) one colour per run SEASON (`SEASONS`), for the Info card's fish-runs table: `color.ui.run-season.*`, each at least 3:1 on the card */
+  runSeason: Readonly<Record<Season, string>>;
   /**
    * (T895, owner 2026-11-19) ONE COLOUR PER FLOW FORECAST MODEL — `color.ui.forecast.<model>` (CLEVER, COFFEE, ELF): its
    * trace, ribbon, end dot and legend switch on the Conditions chart, beside its own dash (`FORECAST_DASH`, @app/ui), so a
@@ -386,6 +388,7 @@ export function paletteFor(theme: string): Palette {
     depthBands: Array.from({ length: 13 }, (_v, i) => c(`color.depth.${i}`)),
     chartShore: c("color.chartshore"),
     runSpecies: Object.fromEntries(RUN_SPECIES.map((n) => [n, c(`color.ui.run-species.${n.toLowerCase()}`)])),
+    runSeason: Object.fromEntries(SEASONS.map((n) => [n, c(SEASON_TOKEN[n])])) as Record<Season, string>,
     forecast: Object.fromEntries(FORECAST_MODELS.map((m) => [m, c(`color.ui.forecast.${m.toLowerCase()}`)])) as
       Record<ForecastModel, string>,
     water: [c("color.lake.fill"), c("color.water.mapped")],
@@ -481,6 +484,11 @@ export const FORECAST_PALE_ALPHA = 0.3;
 /** (T377) the colour the map gives water no gauge speaks for (`color.water.ungauged`, the standing mode's `missing`). */
 export function ungaugedColour(theme: string): string {
   return colour(theme, "color.water.ungauged");
+}
+
+/** (T1307) the colour the Depth colouring gives a lake with no chart (`color.survey.none`): the key's "No depth lines" swatch is what the map draws. */
+export function unchartedColour(theme: string): string {
+  return colour(theme, "color.survey.none");
 }
 
 /**

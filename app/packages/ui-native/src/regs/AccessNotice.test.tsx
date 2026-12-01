@@ -14,7 +14,7 @@ import { TEST_SOURCES, TEST_TROUT_SOURCES } from "./testing/sources";
 afterEach(cleanup);
 
 const page = { ...(vedder1010 as unknown as RegsPage), sheet: () => null } as RegsPage;
-const NOOP = { onSheet() {}, onDay() {}, onBook() {} };
+const NOOP = { onSheet() {}, onBook() {} };
 const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;

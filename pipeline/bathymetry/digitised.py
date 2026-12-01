@@ -1,8 +1,9 @@
 """The Province's DIGITISED lake depth layer (T218, in T1296): `WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP`, 137 depth "slices"
 over 28 waterbodies, drawn as depth COLOUR BANDS (and their lines, not stroked) on the lakes no vector chart covers.
 
-Fetched into a file of its own (`SOURCE / GPKG`, layer `LAYER`: `python -m data.fetch_data --layers
-bathymetry_contours`), never into the big gpkg (owner 2026-11-30: each source and licence its own file). Each slice is
+Fetched into a file of its own (the `LAYER` layer, T1333's layout `SOURCE.lake_depth_slices`: `python -m
+data.fetch_data --layers lake_depth_slices`), never into the big gpkg (owner 2026-11-30: each source and licence its own
+file). Each slice is
 the whole area at least `CONTOUR_DEPTH_M` deep, a closed polygon, NESTED (slice 10 lies inside slice 0: 0 m2 of any
 slice outside the one above it, measured on all 28 lakes 2026-11-30). So:
   * the depth-d line is the slice's own boundary, its holes included (the d line around an island or a shoal);
@@ -25,11 +26,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Tuple
 
-#: the layer's own file under the source root (one file per source, T1333's layout) and its one layer
-GPKG = "lake_bathymetry/digitised.gpkg"
-LAYER = "slices"
+#: the layer (`curated.SOURCE_LAYERS`: its file is `SOURCE.lake_depth_slices`, one file per source, T1333's layout)
+LAYER = "lake_depth_slices"
 #: the fetch that writes it
-FETCH = "python -m data.fetch_data --layers bathymetry_contours"
+FETCH = "python -m data.fetch_data --layers lake_depth_slices"
 #: the layer's code for a slice that is no depth (its islands)
 NO_DATA_DEPTH = 99999.0
 #: (T1296) ONE KEY, TWO LAKES (`split`): the FWA lakes' shores are cut to points this far apart (metres) and the water
@@ -43,9 +43,10 @@ SPLIT_STRADDLE_PCT = 1.0
 NEST_TRIM_MAX_M2 = 1.0
 
 
-def source_path() -> Path:
+def source_path(source=None) -> Path:
+    """The layer's file under the source tree `source` (default `SOURCE`; `SOURCE.under(dir)` for another)."""
     from pipeline.common.curated import SOURCE
-    return Path(SOURCE / GPKG)
+    return Path((SOURCE if source is None else source).layer(LAYER)[0])
 
 
 def require(path: Optional[Path] = None) -> Path:

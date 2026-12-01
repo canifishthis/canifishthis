@@ -4,9 +4,9 @@
  * They were composed inside `SpotScreen` and `SpotsScreen`, where a test could only match a fragment it had itself
  * supplied (AGENTS 33). Here each one is a whole string a test pins, and the screens draw it.
  */
-import { bandWord, bcMidnight, CONDITIONS_WORDS, spotDay, standing, traceSentence, type FrozenTrace, latLon, weatherFigure, figure, figureIn, daysInTen, placeChip, placeSaid,
+import { bandWord, bcMidnight, CONDITIONS_WORDS, spotDay, standing, traceSentence, type FrozenTrace, latLon, figure, figureIn, placeChip, placeSaid,
          readingIn, shownParameter, spotIsoDay, spotStamp, type DeclaresQuantity, type ShownQuantity } from "@app/core";
-import { spotLabel, type DailyGauge, type DailyWeather, type DayPlace, type Spot, type SpotReading, type WeatherWindow } from "./model";
+import { spotLabel, type DailyGauge, type DailyWeather, type DayPlace, type VisitSpot, type SpotReading, type WeatherWindow } from "./model";
 import { OPEN_METEO_ATTRIBUTION } from "./weather";
 import { isBackdated, readingIsTheDays } from "./dayFlow";
 
@@ -249,7 +249,7 @@ export const DAY_PANEL_WORDS = {
  * The visit day's flow said whole, or why there is none: "19.6 m³/s, the 34th percentile for the date — filled in from
  * the day's record (HYDAT daily mean, 15 Aug 2024)." Null when it was never asked for.
  */
-export function dayFlowLine(df: Spot["dayFlow"]): string | null {
+export function dayFlowLine(df: VisitSpot["dayFlow"]): string | null {
   if (!df) return null;
   const on = fullDay(df.date);
   if (df.state === "not-published")
@@ -370,15 +370,15 @@ export function observedLine(at: string | null, backfilled?: boolean, station?: 
  * "Sun 30 Aug, 9 am" — the visit, in the spots' one style (T819 item 10). No coordinates: they are said once, under
  * Show on map (`spotPlaceLine`), not in the header.
  */
-export function spotHeadline(spot: Pick<Spot, "visitedAt" | "createdAt">): string {
+export function spotHeadline(spot: Pick<VisitSpot, "visitedAt" | "createdAt">): string {
   return spotStamp(spot.visitedAt ?? spot.createdAt);
 }
 
 /** (T819 item 10) Where the spot is, as numbers, under Show on map: "49.0974, -121.9675". */
-export const spotPlaceLine = (spot: Pick<Spot, "lat" | "lon">): string => latLon(spot);
+export const spotPlaceLine = (spot: Pick<VisitSpot, "lat" | "lon">): string => latLon(spot);
 
 /** (T819 item 10) "on Chilliwack River" under the title, or null when it would only say the title again. */
-export function spotWaterLine(spot: Pick<Spot, "title" | "waterName" | "lat" | "lon">, label: string): string | null {
+export function spotWaterLine(spot: Pick<VisitSpot, "title" | "waterName" | "lat" | "lon">, label: string): string | null {
   const w = spot.waterName?.trim();
   return !w || w.toLowerCase() === label.trim().toLowerCase() ? null : `on ${w}`;
 }
@@ -396,50 +396,29 @@ export function spotReadingFigure(r: SpotReading | null | undefined):
 }
 
 /**
- * Q161: the list row of a spot whose trip was on an earlier day than it was saved — that day's flow from its record,
- * never the reading of the day it was saved.
- */
-function tripDayGauge(spot: Spot): string {
-  const df = spot.dayFlow;
-  if (df?.state === "filled") {
-    const pct = df.percentile;             // the day's own ranking (a spot record, not a donor's state)
-    return `${figure(df.discharge)} ${UNIT.discharge}${pct === null ? "" : ` · ${daysInTen(pct)}`}`;
-  }
-  if (df?.state === "none") return "no flow that day";
-  return spot.reading?.station || df ? "flow that day not read yet" : "no gauge";
-}
-
-/** The list row's and the draft summary's flow part: the reading as it stood that day, or that there was none. */
-function gaugePart(spot: Spot): string {
-  const g = spot.reading, f = spotReadingFigure(g);
-  return isBackdated(spot) && !readingIsTheDays(spot) ? tripDayGauge(spot)
-    : g && f
-    // (T830) a level to LEVEL_DECIMALS places (`figureIn`); a flow as it was saved
-    ? `${f.quantity === "level" ? figureIn(f.figure, "level") : f.figure} ${f.unit}${g.percentile != null ? ` · ${daysInTen(g.percentile)}` : ""}`
-    : "no gauge";
-}
-
-/** The list row's and the draft summary's weather part: the temperature recorded, or that there was none. */
-function weatherPart(spot: Spot): string {
-  const w = spot.weather;
-  return w?.tempC != null ? `${weatherFigure("temp", w.tempC)}${w.backfilled ? " (filled in)" : ""}` : "no weather";
-}
-
-/**
  * (T819 item 11) A SPOT'S ROW IN THE LIST, under its name: the water and the day of the visit, then ONE condition word —
  * where the flow stood that day ("Below normal"), the bare figure where nothing ranked it, or why there is none. The day
  * is the visit's, in the spots' one style (P12b: never the UTC day it was typed up). No coordinates, no weather: the
  * spot's page has them.
  */
-export function spotRowLines(spot: Spot, ref?: number): [string, string] {
+export function spotRowLines(spot: VisitSpot, ref?: number): [string, string] {
   const day = spotDay(spot.visitedAt ?? spot.createdAt, ref);
   const water = spot.waterName?.trim();
   const where = water && water.toLowerCase() !== spotLabel(spot).toLowerCase() ? `${water} · ${day}` : day;
   return [where, conditionWord(spot)];
 }
 
+/**
+ * (T1317 E) THE ROW OF A SPOT WITH NO VISIT: its water (when it is not the name already) and that no visit is recorded. No
+ * day and no flow: both are a visit's, and there is none.
+ */
+export function noVisitRowLines(spot: Pick<VisitSpot, "title" | "waterName" | "lat" | "lon">): string[] {
+  const water = spot.waterName?.trim();
+  return water && water.toLowerCase() !== spotLabel(spot).toLowerCase() ? [water, ROW_WORDS.noVisit] : [ROW_WORDS.noVisit];
+}
+
 /** The row's one condition word (T819 item 11), from the same record `gaugePart` reads. */
-function conditionWord(spot: Spot): string {
+function conditionWord(spot: VisitSpot): string {
   if (isBackdated(spot) && !readingIsTheDays(spot)) {
     const df = spot.dayFlow;
     if (df?.state === "filled")
@@ -457,15 +436,8 @@ const rankedWord = (rank: number | null | undefined, bare: string): string =>
   rank == null ? bare : bandWord(standing(rank));
 
 /** The list row's words for a spot with no ranked flow (T819 item 11). */
-const ROW_WORDS = { noGauge: "No gauge", noFlowThatDay: "No flow that day", notReadYet: "Flow that day not read yet" } as const;
-
-/**
- * (T819 item 5) THE DRAFT'S RECORD IN ONE LINE, on the folded card that opens to the whole record: what the water and
- * the sky were doing, "28.2 m³/s · lower than 8 days in 10 · 6°C".
- */
-export function spotRecordSummary(spot: Spot): string {
-  return `${gaugePart(spot)} · ${weatherPart(spot)}`;
-}
+const ROW_WORDS = { noGauge: "No gauge", noFlowThatDay: "No flow that day", notReadYet: "Flow that day not read yet",
+                    noVisit: "No visit yet" } as const;
 
 /**
  * (T819 items 3, 6, 7) HOW THE SPOT REACHES ITS GAUGE, in one plain sentence — "Water here flows about 17 km down to

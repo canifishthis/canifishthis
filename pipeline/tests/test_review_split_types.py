@@ -43,13 +43,13 @@ CASES = {
     "lake outlet": ({"anchor": "lake_outlet", "name": "Test Lake", "item_id": LAKE["id"]},
                     {"type": "lake", "wbk": "329000001", "edge": "outlet"}),
     "area boundary": ({"anchor": "area_boundary", "name": "Pacific Rim boundary", "area": "PACIFIC RIM",
-                       "area_layer": "parks_nat", "area_end": "upstream", "wsc_descendants": True,
+                       "area_layer": "national_parks", "area_end": "upstream", "wsc_descendants": True,
                        "exclude_gnis": ["17209"]},
-                      {"type": "area_boundary", "area_layer": "parks_nat", "area_name": "PACIFIC RIM",
+                      {"type": "area_boundary", "area_layer": "national_parks", "area_name": "PACIFIC RIM",
                        "area_name_field": "ENGLISH_NAME", "side": "upstream", "wsc_descendants": True,
                        "exclude_gnis": ["17209"]}),
     "park default layer": ({"anchor": "area_boundary", "area": "X PARK", "area_end": "downstream"},
-                           {"type": "area_boundary", "area_layer": "parks_bc", "area_name": "X PARK",
+                           {"type": "area_boundary", "area_layer": "provincial_parks", "area_name": "X PARK",
                             "area_name_field": "PROTECTED_LANDS_NAME", "side": "downstream"}),
     "border": ({"anchor": "border", "name": "U.S. border", "coord": AT},
                {"type": "border", "coord": list(AT), "is_lonlat": True}),
@@ -111,7 +111,7 @@ def test_an_area_boundary_or_the_border_refuses_an_offset_as_the_build_does(anch
     with pytest.raises(ValueError, match="cannot offset"):
         M.NewSplit(ref="n1", anchor=anchor, on_item=WATER, offset_m=100, **extra)
     from pipeline.common.models.splits import SplitAnchor
-    a = {"area_boundary": {"area_layer": "parks_bc", "area_name": "X PARK"}, "border": {}}[anchor]
+    a = {"area_boundary": {"area_layer": "provincial_parks", "area_name": "X PARK"}, "border": {}}[anchor]
     with pytest.raises(ValueError, match="offset_m only valid"):
         SplitAnchor.from_dict({"type": anchor, **a, "offset_m": 100, "offset_dir": "upstream"})
     assert anchor not in M.OFFSET_ANCHORS

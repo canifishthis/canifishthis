@@ -1,10 +1,10 @@
 # T1197 — Report a problem on a saved-spot page; a spot visited more than once (layout and flow)
 
-Status: OPEN — feature report; design first.
+Status: IN PROGRESS — built and merged with T1317 (#496 83033652c); left: phone check
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1197 | Report a problem on a saved-spot page; a spot visited more than once (layout and flow) | OPEN — design first | — | decide where "Report a problem" lives on the spot page; then the multiple-visits layout and flow |
+| T1197 | Report a problem on a saved-spot page; a spot visited more than once (layout and flow) | IN PROGRESS | f51dc604d (#496 83033652c) | phone check: Report from the spot page ⋯ sends the spot id only; visit cards newest first |
 
 Source: in-app report `edb80e33ad6e7951` (marked [feature]; production worker, 0.9.0), first read by `pipeline reports
 --since 2026-11-25` (planning chat, 2026-11-26; found by the repo clean chat with no ticket). Feedback log F54. Related:
@@ -27,4 +27,4 @@ Severity: low (a feature ask). Model: Opus (design), Sonnet (the link). Size: M.
 
 ## Owner
 
-- [ ] 2026-11-26 — Pick the multiple-visits layout from the options T1115's redesign brings. Default: one list of trips under the spot, newest first.
+- [x] 2026-11-26 — Pick the multiple-visits layout from the options T1115's redesign brings. Default: one list of trips under the spot, newest first. → "A: spot + visit pages" (visit cards newest first, a page per visit; `T1317-shots/page-A.png`) (2026-11-30)

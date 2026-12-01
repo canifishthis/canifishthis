@@ -228,9 +228,9 @@ def test_tacheeda_and_yellowhead_split_onto_their_second_lakes(request):
     from pipeline.common.curated import SOURCE
     from pipeline.tests.conftest import need
     need(request, "source", DG.source_path(), DG.FETCH)
-    need(request, "source", SOURCE.fwa_gpkg, "python -m data.fetch_data")
+    need(request, "source", SOURCE.fwa, "python -m data.fetch_data --layers lakes")
     found = DG.read()
-    got, splits = DG.split(found, {w: PC.outlines_in(SOURCE.fwa_gpkg, v["surface"]) for w, v in found.items()})
+    got, splits = DG.split(found, {w: PC.outlines_in(SOURCE, v["surface"]) for w, v in found.items()})
     assert splits == [{"wbk": "wbk:329468810", "name": "Tacheeda Lakes", "into": ["wbk:329468810", "wbk:329468815"]},
                       {"wbk": "wbk:329619004", "name": "Yellowhead Lake", "into": ["wbk:329619004", "wbk:329619009"]}]
     assert [d for d, _g in got["wbk:329468815"]["slices"]] == [10.0, 20.0, 30.0, 40.0, 50.0]
@@ -256,7 +256,7 @@ def _layer(tmp_path, geoms, depths):
 @pytest.mark.parametrize("bad", [None, Polygon()])
 def test_a_slice_with_no_geometry_raises_naming_the_file_and_the_feature(tmp_path, bad):
     p = _layer(tmp_path, [box(0, 0, 1000, 1000), bad, box(400, 400, 600, 600)], [0, 10, 20])
-    with pytest.raises(ValueError, match=r"d\.gpkg: layer slices feature 2 \(survey 9, wbk:5 Free Lake, 10 m\): no geometry"):
+    with pytest.raises(ValueError, match=r"d\.gpkg: layer lake_depth_slices feature 2 \(survey 9, wbk:5 Free Lake, 10 m\): no geometry"):
         DG.read(p)
 
 

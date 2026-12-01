@@ -13,7 +13,7 @@ import vedder1010 from "./fixtures/vedder_1010.json";
 afterEach(cleanup);
 
 const KEEP = (vedder1010 as unknown as RegsPage).keep;
-const actions = { onSheet() {}, onDay() {}, onTab() {}, onBook() {} } as never;
+const actions = { onSheet() {}, onTab() {}, onBook() {} } as never;
 const texts = (c: HTMLElement, id: string) => [...c.querySelectorAll(`[data-testid='${id}']`)].map((e) => e.textContent);
 
 describe("T670 the lines under a Keep row", () => {

@@ -1,21 +1,37 @@
 // (T603) SAVED SPOTS, THROUGH THE APP'S OWN UI: a spot saved online on a gauged river (the Fraser at Hope, "At my
 // location", the day before: a day whose record is whole), then everything a saved spot shows is read back — the Spots
-// row, the spot page's visit chip and rating, the week-before strip (weather columns, the gauge's daily means with their
+// row, the spot page's visit card and rating, the week-before strip (weather columns, the gauge's daily means with their
 // short "N in 10 days higher" place, the trend line) — and the alert editor on a gauge card (its chips, the level-for-
 // the-day presets, the one line saying what will happen), one alert saved, read in More → Notifications and removed.
 //
-// NO SEEDING HELPER: the capture itself reads the week before (weather and the gauge's daily means), so the UI path
-// fills everything the checks need (seen 2026-11-11). If that ever stops, seed through one helper that writes the
-// store's own records; never a second screen.
+// (T1315/T1317, 0.11.0) WALKS THE NEW PAGES, same purpose. The capture is the ADD PAGE (1 Where: At my location and the
+// water picked on the map; 2 The spot: the name; 3 This visit: "Yesterday" and the rating; "Save spot and visit"). What
+// moved, and how it is checked now:
+//   - "on Fraser River" on the old draft → step 2's line under its small map ("Fraser River · <lat, lon>").
+//   - the rating stars and their word, once on the spot page (`visit-star-*`, `visit-rate-word`) → step 3's five stars
+//     (`add-star-N`) and word (`add-rating-word`): 4 stars pressed there, then read back as the card's stars
+//     ("Day 4 of 5: Good") and in the card's label; the old "…, not rated" chip check is now "day 4 of 5 stars".
+//   - the spot page's line under its title (`spot-when`) → `spot-subtitle` ("Fraser River · 1 visit").
+//   - the visit chip (`visit-<id>`, "Visit on …") → the visit's CARD (`visit-card-<id>`, "Open this visit: …"); a press
+//     opens the VISIT's page.
+//   - the week-before strip was on the spot page; on the visit's page it is THE ONE TABLE (days across, then the hour
+//     before / at / after; opens on the hours) and the summary card (the flow over the app's flow band, four weather
+//     tiles), both checked; the strip itself (`leadup-*`) now sits in the visit's "Source and notes" fold, opened, and
+//     its old checks run there unchanged.
+//   - "Show on map" is the spot page's Map button (`spot-map`); Delete is in its ⋯ menu (flow spot-delete).
 //
-// FAILS when a chip, the alert editor's wording or a lead-up row is missing or cut off: every label is checked for
+// NO SEEDING HELPER: the save itself reads the week before (weather and the gauge's daily means), so the UI path fills
+// everything the checks need (seen 2026-11-11). If that ever stops, seed through one helper that writes the store's own
+// records; never a second screen.
+//
+// FAILS when a chip, the alert editor's wording or a week-before row is missing or cut off: every label is checked for
 // being drawn, on screen, inside its chip, and not squeezed (lib/screen.mjs `labelProblem` / `chipProblem`). A label
 // the phone ellipsizes inside a box that is wide enough for it cannot be seen from here (uiautomator reports the whole
 // string): the shots are the check for that.
 //
 //   node app/tools/testbed/run.mjs saved-spots        SAVED_AT="lon,lat"  ALERT_Q / ALERT_ROW: the gauged water
 import path from 'node:path';
-import { capture } from './spots.mjs';
+import { addAtMine, openSpot, saveSpot } from './spots.mjs';
 import { coldStart, openWater, toMap, closeWaters } from './common.mjs';
 import { all, chipProblem, find, labelProblem, look, screenSize, scrollTo, shown, tap, within } from '../lib/screen.mjs';
 
@@ -23,25 +39,31 @@ import { all, chipProblem, find, labelProblem, look, screenSize, scrollTo, shown
 const AT = process.env.SAVED_AT ? (([lon, lat]) => ({ lon, lat }))(process.env.SAVED_AT.split(',').map(Number)) : { lon: -121.4517, lat: 49.3862 };
 const ALERT_Q = process.env.ALERT_Q ?? 'Coquitlam River';
 const ALERT_ROW = process.env.ALERT_ROW ?? '.* · Region 2 · MU 2-8.*';
-/** the spot page: under its Back / Edit / Delete row, above the tab bar */
+/** the spot's and the visit's page: under the Back / Edit / ⋯ row, above the tab bar */
 const SPOT_BAND = { top: 300, bottom: 2170 };
 /** a water's pane: under its header and notices, above the screen's foot */
 const PANE_BAND = { top: 720, bottom: 2300 };
+/** the stars pressed on step 3, and their word (core RATING.words) */
+const STARS = 4;
+const STAR_WORD = 'Good';
 /** T598: no reader-facing "percentile" */
 const noPercentile = (words, where) => {
   const bad = words.find((w) => /percentile/i.test(w));
   if (bad) throw new Error(`${where} says "percentile" (T598: days in 10): "${bad}"`);
 };
 const fail = (problems) => { const p = problems.filter(Boolean); if (p.length) throw new Error(p.join('; ')); };
+/** a table cell's day column: its id ends in the day's date */
+const DAY_CELL = /-\d{4}-\d{2}-\d{2}$/;
 
 export const savedSpots = {
   id: 'saved-spots',
-  title: 'Saved spots (T603): saved through the UI on the Fraser at Hope; row, visit chip, week-before strip; the alert editor and one alert line',
+  title: 'Saved spots (T603): added through the add page on the Fraser at Hope; row, visit card, the visit\'s table and week before; the alert editor and one alert line',
   async run(ctx) {
     const d = ctx.device;
     const spot = { title: `Testbed hope ${Date.now().toString(36).slice(-5)}` };
     const { W } = screenSize(d);
     let saved = false;
+    let visitOpen = false;
 
     await ctx.step('setup: Wi-Fi, GPS on the Fraser at Hope, a cold start', async () => {
       await d.net('wifi'); d.link('full', 'none');
@@ -51,41 +73,94 @@ export const savedSpots = {
       await toMap(ctx);
     }, { shot: false, stop: true });
 
-    await ctx.step('Spots → At my location → the water → Yesterday → the draft reads the river', async () => {
-      ctx.flow('tab', { TAB: 'Spots' });
-      ctx.flow('tap-text', { TEXT: 'At my location' });
-      ctx.captureDay = 'Yesterday';
-      const words = await capture(ctx);
-      // (T819 item 10) "on <water>" only when the title is not the water itself: a fresh draft is named for it
-      if (!words.some((w) => /^(on )?Fraser River$/.test(w))) throw new Error(`the draft is not on the Fraser River (saw: ${words.slice(0, 8).join(' | ').slice(0, 300)})`);
-      return words.find((w) => /days in 10|normal/i.test(w)) ?? 'draft up';
+    await ctx.step(`Spots → Add → At my location → the Fraser → named "${spot.title}" → 3 This visit: Yesterday`, async () => {
+      const where = await addAtMine(ctx, { title: spot.title, day: 'Yesterday' });
+      if (!/^Fraser River · /.test(where)) throw new Error(`step 2 is not on the Fraser River: "${where}"`);
+      return where;
     }, { stop: true });
 
-    await ctx.step(`named "${spot.title}" and saved: its page opens`, async () => {
-      ctx.flow('spot-name-save', { TITLE: spot.title });
-      await ctx.until(() => ctx.hasId('spot-visits'), { ms: 20_000, what: 'the saved spot\'s page (spot-visits)' });
+    await ctx.step(`step 3: the five rating stars, ${STARS} pressed, and the rating's word`, async () => {
+      ctx.flow('tap-id', { ID: `add-star-${STARS}` });
+      const ns = await look(d);
+      const stars = all(ns, 'resource-id="add-star-"', { prefix: true });
+      const word = find(ns, 'resource-id="add-rating-word"');
+      fail([stars.length === 5 ? null : `${stars.length} rating stars, not 5`,
+            ...stars.map((s) => (shown(s) && s.box.x1 <= W ? null : `${s.id} is not on screen`)),
+            labelProblem(word, { screenW: W, what: 'the rating\'s word' })]);
+      if (word.text !== STAR_WORD) throw new Error(`${STARS} stars read "${word.text}", not "${STAR_WORD}"`);
+      return `${stars.length} stars · "${word.text}"`;
+    });
+
+    await ctx.step('Save spot and visit: its page opens, the title and the line under it whole', async () => {
+      await saveSpot(ctx);
       saved = true;
       const ns = await look(d);
       const title = ns.find((n) => n.text === spot.title);
-      fail([labelProblem(title, { screenW: W, what: 'the spot\'s title' }),
-            labelProblem(find(ns, 'resource-id="spot-when"'), { screenW: W })]);
-      return find(ns, 'resource-id="spot-when"').text;
+      const sub = find(ns, 'resource-id="spot-subtitle"');
+      fail([labelProblem(title, { screenW: W, what: 'the spot\'s title' }), labelProblem(sub, { screenW: W, what: 'the line under the title' })]);
+      if (!/^Fraser River · 1 visit$/.test(sub.text)) throw new Error(`the line under the title reads "${sub.text}", not "Fraser River · 1 visit"`);
+      return sub.text;
     }, { stop: true });
 
-    await ctx.step('the visit chip, Add a visit and the five rating stars', async () => {
+    await ctx.step('the visit card, + Add a visit and the day\'s stars', async () => {
+      const isCard = (n) => /^Open this visit: /.test(n.desc);
+      await scrollTo(d, 'resource-id="visit-card-"', { ...SPOT_BAND, prefix: true, pick: isCard });
       const ns = await look(d);
-      const chip = all(ns, 'resource-id="visit-"', { prefix: true }).find((n) => /^Visit on /.test(n.desc));
-      if (!chip) throw new Error('no visit chip on the spot page');
-      const stars = all(ns, 'resource-id="visit-star-"', { prefix: true });
-      fail([chipProblem(ns, chip, { screenW: W, what: 'the visit chip' }),
+      const card = all(ns, 'resource-id="visit-card-"', { prefix: true }).find(isCard);
+      if (!card) throw new Error('no visit card on the spot page');
+      const stars = find(ns, 'resource-id="visit-card-stars-"', { prefix: true });
+      fail([chipProblem(ns, card, { screenW: W, what: 'the visit card' }),
             chipProblem(ns, find(ns, 'resource-id="visit-add"'), { screenW: W }),
-            stars.length === 5 ? null : `${stars.length} rating stars, not 5`,
-            labelProblem(find(ns, 'resource-id="visit-rate-word"'), { screenW: W })]);
-      if (!/not rated$/i.test(chip.desc)) throw new Error(`the new visit's chip says "${chip.desc}", not "…, not rated"`);
-      return `${within(ns, chip).find((n) => n.text)?.text} (${chip.desc})`;
+            stars && shown(stars) ? null : 'the card\'s stars are not drawn']);
+      if (!new RegExp(`day ${STARS} of 5 stars`).test(card.desc)) throw new Error(`the card says "${card.desc}", not "…, day ${STARS} of 5 stars, …"`);
+      if (stars.desc !== `Day ${STARS} of 5: ${STAR_WORD}`) throw new Error(`the card's stars say "${stars.desc}"`);
+      const pill = find(ns, 'resource-id="visit-card-pill-"', { prefix: true });
+      if (pill) noPercentile(within(ns, pill).map((n) => n.text), 'the card\'s flow pill');
+      return `${within(ns, card).find((n) => n.text)?.text} (${card.desc})`;
     });
 
-    await ctx.step('the week before: a weather column a day', async () => {
+    await ctx.step('the visit\'s page: the summary card (the flow on its band, four weather tiles)', async () => {
+      const card = all(await look(d), 'resource-id="visit-card-"', { prefix: true }).find((n) => /^Open this visit: /.test(n.desc));
+      tap(d, card);
+      await ctx.until(() => ctx.hasId('visit-summary'), { ms: 10_000, what: 'the visit\'s page (visit-summary)' });
+      visitOpen = true;
+      await scrollTo(d, 'resource-id="visit-tiles"', SPOT_BAND);
+      const ns = await look(d);
+      const none = find(ns, 'resource-id="visit-flow-none"');
+      if (none) throw new Error(`no flow on the visit: "${none.text}"`);
+      const flow = find(ns, 'resource-id="visit-flow"');
+      const trend = find(ns, 'resource-id="visit-flow-trend"');
+      const tiles = all(ns, 'resource-id="visit-tile-"', { prefix: true });
+      fail([labelProblem(flow, { screenW: W, what: 'the flow' }),
+            trend ? labelProblem(within(ns, trend).find((n) => n.text), { screenW: W, what: 'the flow\'s trend' }) : null,
+            tiles.length === 4 ? null : `${tiles.length} weather tiles, not 4`,
+            ...tiles.map((t) => (shown(t) && t.box.x0 >= 0 && t.box.x1 <= W ? null : `${t.id} runs off the screen`))]);
+      if (!/^Flow [\d.,]+ m³\/s$/.test(flow.text)) throw new Error(`the flow reads "${flow.text}"`);
+      noPercentile([flow.text, ...tiles.map((t) => t.desc)], 'the summary card');
+      return `${flow.text}${trend ? ` · ${within(ns, trend).find((n) => n.text)?.text}` : ''} · ${tiles.map((t) => t.desc).join(' / ')}`;
+    });
+
+    await ctx.step('the visit\'s one table: the week\'s days with weather and flow, opened on the hours', async () => {
+      if (!visitOpen) ctx.skip('the visit\'s page was not opened');
+      await scrollTo(d, 'resource-id="visit-table"', SPOT_BAND);
+      const ns = await look(d);
+      const table = find(ns, 'resource-id="visit-table"');
+      const cells = all(ns, 'resource-id="visit-cell-"', { prefix: true });
+      const recorded = (row) => cells.filter((c) => c.id.startsWith(`visit-cell-${row}-`) && DAY_CELL.test(c.id) && !/not recorded$/.test(c.desc));
+      const air = recorded('air'), flowDays = recorded('flow');
+      // the table opens scrolled to its far right: the visit's own hour on screen, inside the table
+      const at = find(ns, 'resource-id="visit-cell-"', { ends: '-at' });
+      fail([air.length >= 3 ? null : `${air.length} day(s) of air temperature in the table (want the week's)`,
+            flowDays.length >= 3 ? null : `${flowDays.length} day(s) of flow in the table (want the week's daily means)`,
+            at && shown(at) && at.box.x1 <= table.box.x1 + 1 ? null : 'the visit\'s hour is not on screen: the table did not open on the hours']);
+      noPercentile(cells.map((c) => c.desc), 'the visit\'s table');
+      return `${air.length} air days · ${flowDays.length} flow days · at the visit: ${at.desc}`;
+    });
+
+    await ctx.step('the week before ("Source and notes", opened): a weather column a day', async () => {
+      if (!visitOpen) ctx.skip('the visit\'s page was not opened');
+      ctx.flow('scroll-to', { TEXT: 'Source and notes' });
+      ctx.flow('tap-text', { TEXT: 'Source and notes' });
       await scrollTo(d, 'resource-id="leadup-rows"', { ...SPOT_BAND, bottom: 1900 });
       const ns = await look(d);
       const note = find(ns, 'resource-id="leadup-weather-note"');
@@ -98,6 +173,7 @@ export const savedSpots = {
     });
 
     await ctx.step('the week before: the gauge\'s daily means, each with its place in short words, and the trend', async () => {
+      if (!visitOpen) ctx.skip('the visit\'s page was not opened');
       const meta = await scrollTo(d, 'resource-id="leadup-gauge-meta"', SPOT_BAND).catch(() => null);
       const ns = await look(d);
       const note = find(ns, 'resource-id="leadup-gauge-note"') ?? find(ns, 'resource-id="leadup-gauge-pending"');
@@ -122,6 +198,11 @@ export const savedSpots = {
     });
 
     await ctx.step('the Spots list: the row, its lines and Show', async () => {
+      // back from the visit's page to the spot's, then to the list
+      if (ctx.hasId('visit-title')) {
+        d.sh('input keyevent 4');
+        await ctx.until(() => ctx.hasId('spot-visits') && !ctx.hasId('visit-title'), { ms: 10_000, what: 'the spot\'s page after back' });
+      }
       d.sh('input keyevent 4');
       await ctx.until(() => ctx.hasId('spots-screen'), { ms: 10_000, what: 'the Spots list (spots-screen)' });
       const ns = await look(d);
@@ -217,7 +298,7 @@ export const savedSpots = {
     });
 
     // (T674 b) the spot is at Hope and the map is on Coquitlam: no spot-mark node (a 3 px button at the map's corner was
-    // there before the fix); "Show on map" takes the map to Hope and the node is there
+    // there before the fix); the spot page's Map ("Show on map") takes the map to Hope and the node is there
     await ctx.step('T674 b: the map away from the spot holds no spot-mark node; Show on map brings it', async () => {
       if (!saved) ctx.skip('no spot was saved');
       await closeWaters(ctx);
@@ -226,12 +307,8 @@ export const savedSpots = {
       const away = all(await look(d), 'resource-id="spot-mark:"', { prefix: true });
       d.screenshot(path.join(ctx.dir, 'T674-map-away.png'));
       if (away.length) throw new Error(`T674 b: ${away.length} spot-mark node(s) with the map away from the spot: ${away.map((n) => `${n.id} ${JSON.stringify(n.box)}`).join('; ')}`);
-      ctx.flow('tab', { TAB: 'Spots' });
-      await ctx.waitText(new RegExp(spot.title), 15_000);
-      ctx.flow('tap-text', { TEXT: spot.title });
-      await ctx.until(() => ctx.hasId('spot-visits'), { ms: 10_000, what: 'the spot\'s page' });
-      ctx.flow('scroll-to', { TEXT: 'Show on map' });
-      ctx.flow('tap-text', { TEXT: 'Show on map' });
+      await openSpot(ctx, spot.title);
+      ctx.flow('tap-id', { ID: 'spot-map' });          // the page's Map button, said "Show on map"
       await ctx.until(async () => all(await look(d), 'resource-id="spot-mark:"', { prefix: true }).length > 0, { ms: 20_000, what: 'the spot-mark node on the map at the spot' });
       d.screenshot(path.join(ctx.dir, 'T674-map-at-spot.png'));
       return 'none while away; present at the spot';
@@ -272,11 +349,8 @@ export const savedSpots = {
       if (!saved) ctx.skip('no spot was saved');
       await closeWaters(ctx);
       await toMap(ctx);
-      ctx.flow('tab', { TAB: 'Spots' });
-      await ctx.waitText(new RegExp(spot.title), 15_000);
-      ctx.flow('tap-text', { TEXT: spot.title });
-      await ctx.until(() => ctx.hasId('spot-visits'), { ms: 10_000, what: 'the spot\'s page' });
-      ctx.flow('spot-delete');
+      await openSpot(ctx, spot.title);
+      ctx.flow('spot-delete');                         // ⋯ → Delete spot → Delete
       await ctx.until(() => ctx.hasId('spots-screen') && !d.screenText().includes(spot.title), { ms: 10_000, what: 'the spot gone from the list' });
       await toMap(ctx);
     });

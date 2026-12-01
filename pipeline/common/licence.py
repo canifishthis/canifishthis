@@ -3,6 +3,9 @@ data says so IN the file, and is offered under the ODbL. JSON has no comments, s
 key (`odbl(...)`); a file that used to be a bare list becomes `{"_licence": ..., "<key>": [...]}` and its readers take
 the list through `entries`. Every file it applies to is listed in `data/LICENSE-ODbL.md`.
 
+(T1333) The licences, publishers and records themselves are the one source registry's, `pipeline.common.sources`
+(`LICENCES`, `PUBLISHERS`, `record`): this module keeps the in-file helpers.
+
 A record and not a fact any build reads: no loader may let `_licence` change an output (tests pin that).
 Not legal advice — the owner's decision, recorded.
 """
@@ -10,15 +13,20 @@ from __future__ import annotations
 
 from typing import Any
 
-ODBL_URL = "https://opendatacommons.org/licenses/odbl/1-0/"
-OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright"
-NOTICE = "data/LICENSE-ODbL.md"  # path-label: the repo-relative name written into each _licence record, never opened
+from pipeline.common.sources import LICENCES, ODBL_NOTICE as NOTICE, ODBL_URL, OSM_COPYRIGHT, licence_record, record
+
+__all__ = ["LICENCES", "NOTICE", "ODBL_URL", "OSM_COPYRIGHT", "odbl", "source_licence", "entries"]
 
 
 def odbl(applies_to: str) -> dict:
-    """The `_licence` record for OpenStreetMap-derived data; `applies_to` names which entries / fields it covers."""
-    return {"spdx": "ODbL-1.0", "attribution": "© OpenStreetMap contributors", "applies_to": applies_to,
-            "url": ODBL_URL, "source": OSM_COPYRIGHT, "notice": NOTICE}
+    """The `_licence` record of OpenStreetMap-derived data; `applies_to` names which entries / fields it covers. The
+    same shape a fetched OSM file's `<stem>.source.json` holds (`sources.record`)."""
+    return licence_record("ODbL-1.0", "osm", OSM_COPYRIGHT, applies_to)
+
+
+def source_licence(dataset: str) -> dict:
+    """(T1333) The `_licence` record of one source file: its `sources.DATASETS` entry's (`sources.record`)."""
+    return record(dataset)
 
 
 def entries(doc: Any, key: str) -> list:

@@ -61,11 +61,11 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
 }
 
 /**
- * WHERE A GAUGE DOT IS TAPPABLE (acceptance 8): the Conditions tab only, and not while a spot is being placed or (wide) search is
- * open. The Map tab, the Runs tab and pick mode keep their taps as they were.
+ * WHERE A GAUGE DOT IS TAPPABLE (acceptance 8): the Conditions tab only, and not while (wide) search is open. The Map tab and the
+ * Runs tab keep their taps as they were. (T1315: pick mode is the add page's own map now, not a mode of this one.)
  */
-export const gaugeTapOn = (o: { tab: string; picking: boolean; wideSearch: boolean }): boolean =>
-  o.tab === "conditions" && !o.picking && !o.wideSearch;
+export const gaugeTapOn = (o: { tab: string; wideSearch: boolean }): boolean =>
+  o.tab === "conditions" && !o.wideSearch;
 
 /** The release's facts for one station; `value` null once read: the release holds no such station. */
 export function useGaugePage(loader: ReleaseLoader | null, station: string): Async<GaugePageFacts | null> {

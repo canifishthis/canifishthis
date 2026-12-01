@@ -27,6 +27,17 @@ export const RATING = { max: 5, words: ["Poor", "Fair", "OK", "Good", "Great"] }
 export const isRating = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= RATING.max;
 
+/**
+ * (T1317 F, owner 2026-11-30: "5 drops with words", the words "B: Angler words") HOW CLEAR THE WATER WAS, a visit's
+ * second rating, worst to best: a whole number 1 … `max`, drawn as that many lit drops, `words[n-1]` saying it. Stored as the number; changing the scale later means
+ * mapping the stored numbers, as for `RATING`. T1318 reads it to try to predict the clarity.
+ */
+export const CLARITY = { max: 5, words: ["Blown out", "Dirty", "Stained", "Fair", "Gin clear"] } as const;
+
+/** A stored clarity that is one: a whole number in 1 … CLARITY.max. Anything else reads as not said. */
+export const isClarity = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= CLARITY.max;
+
 /** How sharply the most alike visits outweigh the rest (see the header). */
 export const PREDICT_POWER = 3;
 
@@ -38,8 +49,6 @@ export const ratingWord = (n: number): string =>
   RATING.words[Math.min(RATING.max, Math.max(1, Math.round(n))) - 1]!;
 
 export const VISIT_WORDS = {
-  /** the visits block's heading */
-  heading: "Your visits",
   /** the button that records another visit to the same spot */
   add: "Add a visit",
   addDetail: "Records the water and the weather for another day you fished here, so the coming days can be read against it.",
@@ -47,28 +56,19 @@ export const VISIT_WORDS = {
   addTitle: "When was this visit?",
   /** while the new visit's water and weather are read */
   reading: "Reading the water for this visit",
-  /** the rating block on a visit */
-  rate: "How was this visit?",
-  rateDetail: "Your own rating. The coming days are read against your rated visits.",
-  unrated: "Not rated",
   /** the star drawn lit (the rating reaches it) and unlit */
   starOn: "★", starOff: "☆",
   /** a star's name to a screen reader: "Rate this visit 4 of 5: Good" */
   rateLabel: (n: number) => `Rate this visit ${n} of ${RATING.max}: ${ratingWord(n)}`,
-  /** the same star when it is the visit's rating: pressing it clears the rating */
-  clearLabel: (n: number) => `Rated ${n} of ${RATING.max}. Press to clear the rating`,
-  /** a visit chip's name to a screen reader */
-  chipLabel: (date: string, rating: number | null) =>
-    `Visit on ${date}, ${rating === null ? "not rated" : `rated ${rating} of ${RATING.max}`}`,
   remove: "Remove visit", removeLabel: "Remove this visit",
 } as const;
 
-/** Removing one visit from a spot that has others, asked first. */
+/** Removing one visit from a spot, asked first. (T1317 E) The last one too: the spot stays, with no visit. */
 export const VISIT_CONFIRM_WORDS = {
   label: "Confirm remove visit",
   title: "Remove this visit?",
-  detail: "Its water, weather, notes, photos and rating are recorded nowhere else. The spot and its other visits stay. "
-    + "This cannot be undone.",
+  detail: "Its water, weather, notes, photos and rating are recorded nowhere else. The spot stays, and so do any other "
+    + "visits. This cannot be undone.",
   keep: "Keep it",
   go: "Remove",
 } as const;

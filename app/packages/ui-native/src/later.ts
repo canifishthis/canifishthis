@@ -8,7 +8,7 @@
  * is in the first script: maplibre-gl was there anyway, through `@app/map`) and this chunk comes once the line is quiet
  * and the browser idle (Shell `preloadParts`), or when a part is first drawn (its loading face until then).
  */
-export { SpotCapture } from "./SpotCapture";
+export { AddSpot } from "./add/AddSpot";
 export { ObstacleSheet } from "./ObstacleSheet";
 export { NotFishingSheet } from "./NotFishingSheet";
 export { SyncErrorSheet } from "./SyncErrorSheet";
