@@ -1,6 +1,6 @@
 /**
  * (T1189, owner 2026-11-28) THE MAP FOOT'S PICKERS: the words of the choice that floats at the foot of the Conditions and Info maps
- * (the Rules map's is `SALMON_WORDS.toggle`: Trout & char | Salmon), and which Info segments a release can draw.
+ * (the Rules map's is `SALMON_WORDS.toggle`: Game fish | Salmon), and which Info segments a release can draw.
  *
  *   Conditions  [ Flow | Level | Temp ]   one quantity on the map (the Layers sheet's Show is the same state)
  *   Info        [ Runs | Stocked | Depth ]  a segment is DRAWN ONLY WHEN ITS DATA IS PRESENT (`infoSegments`): with one, two or three it

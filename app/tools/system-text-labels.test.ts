@@ -326,7 +326,7 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     const over = (a: Box, b: Box) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
     for (const [k, r] of Object.entries(m)) {
       if (k.endsWith("text 1x")) {
-        for (const [n, c] of [["Trout & char", r.standard], ["Salmon", r.salmon]] as const) if (c.w < MIN_HIT - 0.5) bad.push(`${k}: the ${n} cell is ${c.w} wide`);
+        for (const [n, c] of [["Game fish", r.standard], ["Salmon", r.salmon]] as const) if (c.w < MIN_HIT - 0.5) bad.push(`${k}: the ${n} cell is ${c.w} wide`);
         if (r.strip.h < MIN_HIT - 0.5) bad.push(`${k}: the strip is ${r.strip.h} tall`);
       }
       if (r.chip.h < MIN_HIT - 0.5) bad.push(`${k}: the key chip is ${r.chip.h} tall`);
