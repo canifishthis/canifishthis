@@ -9,6 +9,12 @@ Plain summary for the owner, updated as work lands. Newest at the top. Ticket nu
 ---
 
 
+## 2026-11-30 (night): the Info screen is built, not yet visible
+- The new Info tab is merged (T1332 stage C, PR #487): answer tiles, fish seen, the runs table, river map cards, and
+  access marks on lake maps. Anglers see none of it yet: it needs the water-facts file, which ships with the 0.11.0
+  staging release (T1351), together with the new depth data.
+- Next: pictures of every part of the Info page for you to look at, then the phone checks after that release.
+
 ## 2026-11-30: the water facts are in (data only, no new screen yet)
 - Every per-water fact from the research (fish seen, falls and dams, how far salmon reach, lake surveys, public
   launches and docks, stream size and modelled summer temperature) is now fetched, built and shipped as one release
