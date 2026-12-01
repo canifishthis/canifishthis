@@ -19,6 +19,7 @@ import { accessLabel, accessTagsLabel, ACCESS_TAGS_FAILED, type AccessDraw, type
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, type Palette } from "../theme";
 import { Icon } from "../icons";
+import { useCappedScale } from "../textScale";
 
 /**
  * (T1358, owner 2026-12-01, T1191 option A) THE TAGS: a chip row pinned in the sticky header, drawn exactly as Python wrote
@@ -54,14 +55,14 @@ function AccessFailed({ palette }: { palette: Palette }) {
 
 function TagRow({ frame, palette }: { frame: AccessFrame; palette: Palette }) {
   const [open, setOpen] = useState(false);
+  const scale = useCappedScale();
   return (
     <View testID="access-notices">
       <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
                  accessibilityLabel={accessTagsLabel(frame)}
-                 style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line, minHeight: 36,
+                 style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderBottomColor: palette.line, minHeight: 44,
                           paddingVertical: 8, paddingHorizontal: 14, justifyContent: "center" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
             {frame.tags.map((t) => (
               <View key={t.tier} testID={t.warn ? "access-tag-warn" : "access-tag"}
                     style={{ borderRadius: palette.r.pill, borderWidth: 1.5, paddingVertical: 4, paddingHorizontal: 10,
@@ -70,8 +71,8 @@ function TagRow({ frame, palette }: { frame: AccessFrame; palette: Palette }) {
                 <Text style={[TYPE.metaBold, { color: palette.ink }]}>{t.tag}</Text>
               </View>
             ))}
-          </View>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={14} />
+          {/* the chevron follows the last chip, on its line, as big as the chips' words */}
+          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={TYPE.metaBold.fontSize * scale} />
         </View>
         {open && <Text testID="access-text" style={[TYPE.meta, { color: palette.ink, marginTop: 6 }]}>{frame.text}</Text>}
       </Pressable>
