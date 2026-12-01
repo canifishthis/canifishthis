@@ -21,11 +21,14 @@ vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("./shell/ShellSheets", () => ({ ShellSheets: () => null }));
 vi.mock("./shell/WaterModeHost", async () => {
   const { WaterViewsContext } = await import("./ViewSwipe");
+  const { ConditionsFitProvider } = await vi.importActual<typeof import("./shell/WaterModeHost")>("./shell/WaterModeHost");
+  const Body = (p: { loader: ReleaseLoader | null }) => {
+    useRegsStore(p.loader);                       // the water view's own read: the one that reports a failed load
+    return <Text testID="fit">{String(useContext(WaterViewsContext)?.conditionsFit)}</Text>;
+  };
   return {
-    WaterModeHost: (p: { loader: ReleaseLoader | null }) => {
-      useRegsStore(p.loader);                       // the water view's own read: the one that reports a failed load
-      return <Text testID="fit">{String(useContext(WaterViewsContext)?.conditionsFit)}</Text>;
-    },
+    WaterModeHost: (p: { frame: never; loader: ReleaseLoader | null; source: never }) =>
+      <ConditionsFitProvider frame={p.frame} loader={p.loader} source={p.source}><Body loader={p.loader} /></ConditionsFitProvider>,
   };
 });
 const { Shell } = await import("./Shell");

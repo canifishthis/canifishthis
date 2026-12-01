@@ -23,7 +23,7 @@ vi.mock("@app/ui", async (orig) => {
     ...real,
     useRegsStoreQuiet: () => ({ state: "ready", value: { stub: true }, error: null }),
     // section = 100 + part (a part with an even number has a gauge below), unknown (null) with no store
-    useFrameView: (store: unknown, f: { part: number | null; item: unknown }) => {
+    useFrameViewQuiet: (store: unknown, f: { part: number | null; item: unknown }) => {
       frameCalls.push({ store, part: f.part, item: f.item });
       return { state: "ready", error: null,
                value: { target: null, part: f.part, section: store && f.part !== null ? 100 + f.part : null, here: null } };
@@ -35,8 +35,9 @@ vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("./shell/ShellSheets", () => ({ ShellSheets: () => null }));   // reads the whole manifest: not what this test is about
 vi.mock("./shell/WaterModeHost", async () => {
   const { WaterViewsContext } = await import("./ViewSwipe");
-  return {
-    WaterModeHost: (p: { frame: { part: number | null; item: unknown }; nav: { go: (a: unknown) => void } }) => {
+  const { ConditionsFitProvider } = await vi.importActual<typeof import("./shell/WaterModeHost")>("./shell/WaterModeHost");
+  // the real provider (the Shell's value plus the fit) around a stub body that says the fit and offers the moves
+  const Body = (p: { nav: { go: (a: unknown) => void } }) => {
       const views = useContext(WaterViewsContext);
       return (
         <>
@@ -46,7 +47,10 @@ vi.mock("./shell/WaterModeHost", async () => {
           <Pressable testID="other" onPress={() => p.nav.go({ type: "openWater", item: "gnis:2", part: 3 })}><Text>o</Text></Pressable>
         </>
       );
-    },
+  };
+  return {
+    WaterModeHost: (p: { frame: never; loader: never; source: never; nav: { go: (a: unknown) => void } }) =>
+      <ConditionsFitProvider frame={p.frame} loader={p.loader} source={p.source}><Body nav={p.nav} /></ConditionsFitProvider>,
   };
 });
 const { Shell } = await import("./Shell");
@@ -90,7 +94,7 @@ describe("(T1342) the Shell's gauge fit for the view strip", () => {
     expect([fit(), frameCalls.at(-1)?.item]).toEqual(["none", "gnis:2"]);
   });
 
-  it("while a release is carried NO store reaches useFrameView, and the strip is not drawn (the fit is unknown)", async () => {
+  it("while a release is carried the water screen (and so the fit's frame read) is not mounted: the old part never meets the new store", async () => {
     const src = source();
     const route = reduce(HOME, openWater({ item: "gnis:1" as ItemId, part: 3, view: "regs" }));
     const view = render(tree(src, route, loader("r1")));
@@ -98,8 +102,7 @@ describe("(T1342) the Shell's gauge fit for the view strip", () => {
     expect(fit()).toBe("none");
     frameCalls.length = 0;
     view.rerender(tree(src, route, loader("r2")));   // a new release applied with the water open
-    expect(frameCalls.length).toBeGreaterThan(0);
-    expect(frameCalls[0]).toMatchObject({ store: null, part: 3 });
+    expect(frameCalls.filter((c) => c.store !== null)).toEqual([]);
     // the water says it is updating: the strip is not drawn, so there is no Conditions tab to grey
     expect(screen.queryByTestId("fit")).toBeNull();
   });
