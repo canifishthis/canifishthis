@@ -380,7 +380,9 @@ Where: data/source/fwa/, bc/ and parcelmap/ (one file per dataset, each with its
 Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access Only" on their records; the
       Province told the owner they are under the OGL-BC (2026-11-30). The lake depth vector charts (the 2001
       vector files, data/source/bc/bathymetry_vectors/, gitignored; their sha256 list bathymetry_vectors.sha256.json)
-      are an Access Only record too, credited as OGL-BC on the same accepted risk (owner 2026-11-30).""", ("OGL-BC",)),
+      and the digitised lake depth slices (lake_depth_slices, data/source/bc/lake_depth_slices.gpkg, the same
+      catalogue record) are an Access Only record too, credited as OGL-BC on the same accepted risk (owner
+      2026-11-30).""", ("OGL-BC",)),
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
 What: ECCC hydrometric stations and HYDAT (data/source/bc_hydrometric_stations.json, hydat.release; the sqlite
       file is gitignored), DFO tidal-area pages (data/source/dfo_tidal_areas/, saved web pages dated 2026-10-28)
@@ -694,8 +696,9 @@ _D = (
     Dataset("bathymetry_pdfs", FILE, "bc/bathymetry_pdfs/", "OGL-BC", "province", ("depth",), "bc",
             page=_CAT + "bathymetric-maps", covers="every survey map PDF", now="bathymetry_pdfs", in_app=False,
             shows=("the survey chart PDFs the depth lines were checked against",)),
-    Dataset("bathymetry_contours", BUILD, "https://openmaps.gov.bc.ca/geo/pub/wfs (WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP)", "OGL-BC",
-            "province", ("depth",), "bc", shows=("depths read from a lake's chart",)),
+    # (T218, in T1296) the digitised depth slices, banded on the lakes no vector chart covers
+    _bc("lake_depth_slices", "493fb840-1909-489e-91c8-1c9ce9ccee9c", "depth",
+        "depths read from a lake's chart"),
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", shows=("gauge readings",)),

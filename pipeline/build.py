@@ -649,6 +649,7 @@ def tiles_key(build_dir: Path, m: dict | None = None) -> dict:
     from pipeline.common.section_handles import digest_for
     # (T173, T1333) a source file not fetched: the key says so (None) and the stage runs, and its reader raises naming
     # the fetch (`SOURCE.require`)
+    dg = depth_digitised_source()
     return {"handles": digest_for(build_dir),
             **{k: stamp(p) if p.exists() else None for k, p in tiles_sources().items()},
             # T166 -> T678: the atlas's tidal water comes off the map (its one record; the pre-T678 sidecar keys
@@ -657,7 +658,10 @@ def tiles_key(build_dir: Path, m: dict | None = None) -> dict:
             **curated_parts("tiles"), "code": stage_code("tiles", m),
             "tools": tool_versions(),
             # (T1268) the vector zips the depth lines are drawn from, by their committed hash list's bytes
-            "depth_vectors": stamp(depth_vectors_source())}
+            "depth_vectors": stamp(depth_vectors_source()),
+            # (T218) the digitised lake depth layer's own file; missing, the key says so and the stage runs (and the
+            # placed lines name the fetch)
+            "depth_digitised": stamp(dg) if dg.exists() else None}
 
 
 #: (T1171) THE OUTSIDE PROGRAMS THE TILES STAGE RUNS (`tiles.tippe`: tippecanoe draws every pass, tile-join merges them;
@@ -701,6 +705,13 @@ def depth_vectors_source() -> Path:
     """(T1268) The committed sha256 list of the vector depth zips (`SOURCE.bathymetry_vectors_sha256`): the zips the
     tiles' depth lines are drawn from, by content (`pipeline.bathymetry.vectors` proves each zip against it)."""
     return Path(SOURCE.bathymetry_vectors_sha256)
+
+
+def depth_digitised_source() -> Path:
+    """(T218) The digitised lake depth layer's file the placed depth lines read (`pipeline.bathymetry.digitised`, the
+    `lake_depth_slices` layer of the source layout)."""
+    from pipeline.bathymetry.digitised import source_path
+    return source_path(SOURCE)
 
 
 @dataclass(frozen=True)

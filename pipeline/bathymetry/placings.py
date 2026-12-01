@@ -59,9 +59,74 @@ NEVER_MARKS = ("wrong_lake", "wrong_fit", "unsure")
 #: "hold": held out whatever the chart says;  "feet": taken as feet without reading (NOT the default).
 UNITS_UNSTATED = "read"
 #: Depth values the Province's files use as a code, not a depth. A sheet carrying one is held out: the arc data cannot
-#: prove what it stands for (Albert Head Lagoon 00019301: 14 arcs at 999 beside the 1 m line, where the chart prints
-#: 0.5 and 1.5 m lines). Flip to drop only those arcs once the owner rules them no-data.
+#: prove what it stands for, unless the owner ruled the sheet's code from its printed chart (NO_DATA_RECODE).
 NO_DATA_DEPTHS = (999.0,)
+#: (T1296 K) A PER-SHEET RECODE of a no-data code, BY POSITION, the owner's ruling from the printed chart: sheet -> the
+#: code, the depth `line` it sits beside, and the depth an arc of that code takes `outside` (shoreward of) and `inside`
+#: that line. Albert Head Lagoon 00019301: its 14 arcs at 999 lie on the printed 0.5 m and 1.5 m lines (owner
+#: 2026-11-30, from the picture of the chart: "Recode them, ship"). The `line`'s arcs are chained into ONE closed ring,
+#: end to nearest end, each gap (the printed number's space) at most RECODE_GAP_MAX native units; an arc of the code that
+#: crosses the ring, or a ring that will not close, raises (`recode_contours`); a code on a sheet not listed here stays
+#: held (NO_DATA_DEPTHS). Both readers of a sheet's arcs recode: the freeze (`contour_values`) and the placed lines
+#: (`placed_contours.read_sheet`).
+NO_DATA_RECODE: Mapping[str, Mapping[str, float]] = {
+    "00019301": {"code": 999.0, "line": 1.0, "outside": 0.5, "inside": 1.5},
+}
+#: the widest gap (native units) between two arcs of a recode's `line` that still closes its ring (Albert Head's five
+#: 1 m arcs leave 3.2 to 9.2 units where the chart prints its numbers)
+RECODE_GAP_MAX = 12.0
+#: (T1296) PER-LINE LEVEL RULINGS, BY POSITION: a line the vector file codes at one VALID level that its printed chart
+#: shows at another, the owner's ruling one line at a time from pictures of its soundings and printed labels (planning
+#: notes T1296/diag-2026-11-30/levels/: levels_plot.py drew each line, red, as he saw it). sheet -> its rulings, each
+#: {code, to, arcs, at}: the arcs of that ONE line, coded `code`, are recoded `to` (sign kept); every other arc of the
+#: code stays. The LINE IS CHOSEN BY POSITION (`ruled_arcs`): the arcs of the code joined end to end (ends within
+#: LINE_JOIN_TOL native units: the zip breaks a line at its nodes) are pieces, and each `at` point (sheet coordinates:
+#: the middle of a piece's longest arc) names the ONE piece passing within LINE_AT_TOL of it; `arcs` is how many arcs
+#: the named pieces hold. A point naming no piece or two, two points naming one piece, or another count RAISES
+#: (RecodeError): a recode never lands on a line it does not name. Both readers of a sheet's arcs recode
+#: (`recode_contours`): the freeze (`contour_values`) and the placed lines and bands (`placed_contours.read_sheet`).
+#: A WALL is no recode: {code, wall, arcs, at} names a line that is BOTH its code and the deeper level `wall` (a steep
+#: wall: the two lines lie on one place, so the band between them has no width there and the water inside is deeper
+#: than `wall`). The lines carry it at both levels (its copy at `wall` follows it); the bands take it at `wall` only
+#: (`band_contours`), so the deep side of the line is the band below `wall`.
+LEVEL_RULINGS: Mapping[str, Tuple[Mapping, ...]] = {
+    # Each line traced WHOLE, as one ring of the chart (its pieces joined across their label gaps, the soundings beside
+    # them read), lane B 2026-11-30 (planning notes T1296/diag-2026-11-30/writer/: pieces-*.png, trace_rings.py). The
+    # owner's pictures (levels-*.png) drew in red the arcs a nearest-partner test picked, which also took a stretch of
+    # the neighbouring ring where the two run alone (Marie's west side, Tzenzaicut's west end) and left out Khtada's
+    # east tip; the ruling is the ring, so the ring is recoded.
+    # Marie Lake (metres): of its two rings coded 18, the INNER one (printed "21" on its south-east) is 21 m; of its two
+    # rings coded 30, the OUTER one (printed "27") is 27 m. No line in the file is coded 21 or 27. Owner 2026-11-30:
+    # "Recode to 21 and 27 (Recommended)"
+    "00295601": (
+        {"code": 18.0, "to": 21.0, "arcs": 3, "at": ((759.4, 538.7), (803.1, 984.7), (855.3, 578.4))},
+        {"code": 30.0, "to": 27.0, "arcs": 4, "at": ((729.2, 676.6), (816.1, 948.5), (846.0, 691.0), (910.9, 803.0))},
+    ),
+    # Tzenzaicut Lake (feet; levels 5 to 25, then 35): the INNER of its two rings coded 25 (12 of 14 soundings along it
+    # read 30, 4 of 5 labels beside it print 30) is a WALL. Owner 2026-11-30: "That is just a steep wall. It is 30ft ring
+    # coinciding with 25ft": the water inside it is deeper than 30 ft
+    "00225001": (
+        {"code": 25.0, "wall": 30.0, "arcs": 175,
+         "at": ((1182.4, 1976.4), (1506.2, 2045.9), (1555.2, 1554.9), (1889.2, 1645.0), (2068.1, 2222.1),
+                (2329.7, 1753.9), (2737.4, 2483.1), (2950.0, 1871.0), (3166.6, 2648.4), (3648.5, 2287.0),
+                (3926.7, 2424.1), (4193.3, 3443.9), (4556.3, 2525.6), (5047.6, 3956.9), (5735.9, 3830.9),
+                (6332.2, 3680.1), (6623.3, 3372.6))},
+    ),
+    # Khtada Lake (metres): of its two rings coded 120, the OUTER one, between the 80 m line and the true 120 m line (9
+    # of 18 soundings along it read 100, none 120; the labels beside it print 100), is 100 m, its east tip included.
+    # Owner 2026-11-30: "Recode to 100 m (Recommended)"; the inner 120 m ring stays
+    "00171901": (
+        {"code": 120.0, "to": 100.0, "arcs": 146,
+         "at": ((4517.8, 4114.4), (4671.4, 3928.1), (5081.6, 4232.8), (5165.2, 3836.7), (5472.8, 4212.3),
+                (5736.8, 3787.6), (5873.9, 4252.0), (6041.6, 3990.4), (6363.9, 4349.2), (6394.6, 3905.8),
+                (7240.4, 3873.7), (7316.7, 4274.3), (7796.4, 4202.5), (8409.9, 3966.9))},
+    ),
+}
+#: (native units) two arcs of a ruled code whose ends lie this close are one piece of a line (the zip's own node: 0)
+LINE_JOIN_TOL = 0.01
+#: (native units) an `at` point names the piece passing this close to it (the lines of one code lie 8.2 units apart at
+#: the closest on the three ruled sheets)
+LINE_AT_TOL = 1.0
 #: D9 (planning chat's default): a lake two accepted surveys cover takes "newest" (the later draft date) only; "all"
 #: keeps every survey.
 SURVEYS_PER_LAKE = "newest"
@@ -337,12 +402,160 @@ def e00_units(zpath: Path, coverage: str) -> Tuple[Optional[str], Optional[str]]
     return unit, words
 
 
+class RecodeError(ValueError):
+    """A NO_DATA_RECODE that cannot be applied as ruled (the line's ring does not close, an arc crosses it)."""
+
+
+def _ring_of(arcs: List[List[Tuple[float, float]]], sheet: str, line: float) -> List[Tuple[float, float]]:
+    """The arcs chained into one closed ring, each next arc the one with the nearest free end (ties: arc order);
+    every gap at most RECODE_GAP_MAX, or RecodeError."""
+    todo = [list(map(tuple, a)) for a in arcs]
+    ring = todo.pop(0)
+    while todo:
+        end = ring[-1]
+        gap, k, rev = min([(math.dist(end, a[0]), k, False) for k, a in enumerate(todo)]
+                          + [(math.dist(end, a[-1]), k, True) for k, a in enumerate(todo)])
+        if gap > RECODE_GAP_MAX:
+            raise RecodeError(f"{sheet}: the {line} line's arcs leave a {gap:.2f} gap (RECODE_GAP_MAX {RECODE_GAP_MAX})")
+        a = todo.pop(k)
+        ring += a[::-1] if rev else a
+    if math.dist(ring[-1], ring[0]) > RECODE_GAP_MAX:
+        raise RecodeError(f"{sheet}: the {line} line does not close ({math.dist(ring[-1], ring[0]):.2f} apart)")
+    return ring + [ring[0]]
+
+
+def ruled_arcs(sheet: str, contours: Sequence[Tuple], rule: Mapping) -> List[int]:
+    """The indices (into `contours`) of the ONE line a LEVEL_RULINGS rule names by position: the pieces of its code
+    named by its `at` points, holding exactly `arcs` arcs, or RecodeError."""
+    code = float(rule["code"])
+    ix = [i for i, (c, _f, p) in enumerate(contours) if c not in (None, 0) and abs(float(c)) == code and len(p) >= 2]
+    if not ix:
+        raise RecodeError(f"{sheet}: no arc coded {code:g} to rule")
+    ends = np.asarray([p for i in ix for p in (contours[i][2][0], contours[i][2][-1])], float)   # (2n, 2)
+    near = np.hypot(*(ends[:, None, :] - ends[None, :, :]).transpose(2, 0, 1)) <= LINE_JOIN_TOL
+    parent = list(range(len(ix)))
+
+    def root(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b in zip(*np.nonzero(near)):
+        ra, rb = root(int(a) // 2), root(int(b) // 2)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+    pieces: Dict[int, List[int]] = defaultdict(list)
+    for k, i in enumerate(ix):
+        pieces[root(k)].append(i)
+    from shapely.geometry import LineString, Point
+    lines = {i: LineString(contours[i][2]) for i in ix}
+    named: List[int] = []
+    for x, y in rule["at"]:
+        pt = Point(x, y)
+        hit = [r for r, arcs in sorted(pieces.items()) if min(lines[i].distance(pt) for i in arcs) <= LINE_AT_TOL]
+        if len(hit) != 1:
+            raise RecodeError(f"{sheet}: the point ({x:g}, {y:g}) names {len(hit)} lines coded {code:g} within "
+                              f"{LINE_AT_TOL:g}, not one")
+        if hit[0] in named:
+            raise RecodeError(f"{sheet}: two points name one piece of the line coded {code:g} near ({x:g}, {y:g})")
+        named.append(hit[0])
+    out = sorted(i for r in named for i in pieces[r])
+    if len(out) != int(rule["arcs"]):
+        raise RecodeError(f"{sheet}: the line coded {code:g} named by position holds {len(out)} arcs, the ruling "
+                          f"{rule['arcs']}")
+    return out
+
+
+def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
+    """A sheet's arcs (CONTOUR, FCODE, pts) with its rulings applied, sign kept (the zips store depths negative):
+    NO_DATA_RECODE (each arc at the code becomes `outside` or `inside` by where it lies against the `line`'s ring), then
+    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`, or a wall carried at both its levels). A
+    sheet with neither comes back unchanged.
+    RecodeError when a ring will not close, an arc of the code crosses it, or a ruled line is not found exactly."""
+    contours = _level_rulings(sheet, list(contours))
+    rule = NO_DATA_RECODE.get(sheet)
+    if rule is None:
+        return list(contours)
+    from shapely.geometry import LineString, Polygon
+    code, line = float(rule["code"]), float(rule["line"])
+    arcs = [list(p) for c, _f, p in contours if c not in (None, 0) and abs(float(c)) == line and len(p) >= 2]
+    if not arcs:
+        raise RecodeError(f"{sheet}: no {line} line to recode its {code} arcs by")
+    ring = Polygon(_ring_of(arcs, sheet, line))
+    if not ring.is_valid:
+        raise RecodeError(f"{sheet}: the {line} line's ring is not a simple polygon")
+    out = []
+    for c, f, p in contours:
+        if c not in (None, 0) and abs(float(c)) == code:
+            ls = LineString(p)
+            if ring.contains(ls):
+                v = float(rule["inside"])
+            elif not ls.intersects(ring):
+                v = float(rule["outside"])
+            else:
+                raise RecodeError(f"{sheet}: a {code} arc crosses its {line} line")
+            c = math.copysign(v, float(c))
+        out.append((c, f, p))
+    return out
+
+
+def _rule_kind(sheet: str, rule: Mapping) -> str:
+    kinds = [k for k in ("to", "wall") if k in rule]
+    if len(kinds) != 1:
+        raise RecodeError(f"{sheet}: a level ruling is a recode (`to`) or a wall (`wall`), not {kinds or 'neither'}")
+    if kinds[0] == "wall" and not float(rule["wall"]) > float(rule["code"]):
+        raise RecodeError(f"{sheet}: a wall's second level ({rule['wall']}) lies deeper than its code ({rule['code']})")
+    return kinds[0]
+
+
+def _level_rulings(sheet: str, contours: List[Tuple]) -> List[Tuple]:
+    """LEVEL_RULINGS applied: every rule's line found on the arcs AS FILED (one rule never sees another's recode), then
+    each recoded `to`, or each wall arc followed by its copy at `wall`."""
+    rules = LEVEL_RULINGS.get(sheet) or ()
+    to: Dict[int, float] = {}
+    wall: Dict[int, float] = {}
+    for rule in rules:
+        kind = _rule_kind(sheet, rule)
+        for i in ruled_arcs(sheet, contours, rule):
+            (to if kind == "to" else wall)[i] = float(rule[kind])
+    if not rules:
+        return list(contours)
+    out = []
+    for i, (c, f, p) in enumerate(contours):
+        out.append((math.copysign(to[i], float(c)), f, p) if i in to else (c, f, p))
+        if i in wall:
+            out.append((math.copysign(wall[i], float(c)), f, p))
+    return out
+
+
+def band_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
+    """(T1296) The arcs the BANDS read: `recode_contours`' arcs with each WALL (LEVEL_RULINGS `wall`) at its deeper
+    level only, its copy at the code dropped, so the band below the wall lies inside it and the band between the two
+    levels has no width there (one place, two levels). RecodeError when a wall's copies are not exactly its `arcs`."""
+    walls = [r for r in LEVEL_RULINGS.get(sheet) or () if _rule_kind(sheet, r) == "wall"]
+    if not walls:
+        return list(contours)
+    drop = set()
+    for rule in walls:
+        code, deep = float(rule["code"]), float(rule["wall"])
+        copies = {tuple(map(tuple, p)) for c, _f, p in contours if c not in (None, 0) and abs(float(c)) == deep}
+        mine = [i for i, (c, _f, p) in enumerate(contours)
+                if c not in (None, 0) and abs(float(c)) == code and tuple(map(tuple, p)) in copies]
+        if len(mine) != int(rule["arcs"]):
+            raise RecodeError(f"{sheet}: the wall coded {code:g} has {len(mine)} arcs at {deep:g} too, the ruling "
+                              f"{rule['arcs']}: read it through recode_contours first")
+        drop.update(mine)
+    return [a for i, a in enumerate(contours) if i not in drop]
+
+
 def contour_values(zpath: Path, coverage: str) -> List[float]:
     from pipeline.bathymetry import e00
     sh = [s for s in e00.read_zip_all(zpath) if s.lines.name == coverage]
     if len(sh) != 1:
         raise ValueError(f"{zpath}: {len(sh)} coverages named {coverage}")
-    return sorted({abs(float(c)) for c, _f, _p in sh[0].contours() if c not in (None, 0)})
+    cs = recode_contours(Path(zpath).name[:8], sh[0].contours())
+    return sorted({abs(float(c)) for c, _f, _p in cs if c not in (None, 0)})
 
 
 def sheet_box(zpath: Path, coverage: str) -> Tuple[float, float, float, float]:
@@ -582,6 +795,12 @@ def sheet_facts(sheet: str, zname: str, cov: str, lakes: Sequence[str], *, zip_o
     reason (units stated twice / unread, a no-data depth code, a lake with no single registry item). One rule set for
     both freezes (the marks freeze and the placed export, T1295)."""
     zpath, zsha = zip_of(zname)
+    # (T1296) a chart whose lines coverage holds no depth line draws nothing (no line, no band): held, not shipped
+    # empty (Lower Arrow 00295001: shore and land arcs only)
+    values = contour_values(zpath, cov)
+    if not values:
+        hold("no_depth_lines", sheet)
+        return None
     # --- units
     unit, words = e00_units(zpath, cov)
     if unit == "both":
@@ -603,7 +822,6 @@ def sheet_facts(sheet: str, zname: str, cov: str, lakes: Sequence[str], *, zip_o
             unit = row["unit"]
             ev = {"from": "printed chart", "words": row["words"], "where": row["where"], "page": row["page"],
                   "pdf": row["pdf"]}
-    values = contour_values(zpath, cov)
     bad = [v for v in values if v in NO_DATA_DEPTHS]
     if bad:
         hold("depth_code_unproven", sheet, codes=bad, levels=values)
@@ -820,8 +1038,10 @@ PLACED_FORMAT = "placed-export/1"
 #: frozen file (withdrawn), `problems` the export's own notes on charts it CARRIES [{id, problem}] (recorded, never a
 #: hold: those charts are frozen like the rest; T1289 review, the owner: "any i accepted already where a bend improves
 #: even more is still aproved."); `frame`,
-#: `frame_proof`, `affine`, `verified`, `prior_exports` its own words (recorded, never read as rules). The file is
-#: COMPLETE, not a delta. Any other field is refused.
+#: `frame_proof`, `affine`, `verified`, `prior_exports` its own words (recorded, never read as rules). An export lies
+#: OVER the frozen file: a complete one or (T1296) a follow-up carrying only its own charts (its `verified.scope` says
+#: so); either way a row it does not carry stays as frozen, and each carried chart that had a shipping row is listed
+#: in the report's `overrides` (the placing it lay over, kept or replaced). Any other field is refused.
 PLACED_TOP = frozenset({"format", "asof", "marks", "accepted", "frame", "frame_proof", "removed", "prior_exports",
                         "affine", "problems", "verified", "charts"})
 PLACED_CHART = frozenset({"verdict", "by", "saved_at", "note", "title", "on_lakes", "lake_names", "target", "source",
@@ -833,6 +1053,11 @@ FRAME_VERTEX_TOLERANCE = 1e-6
 #: value is refused by name until it is understood.
 PLACED_TARGETS = ("main",)
 PLACED_BY = ("owner", "claude-on-owner-word")
+#: (T1296) CHARTS THE OWNER RULED OUT: never frozen, whatever an export carries; listed in the report's `ruled_out`,
+#: never among the charts held for later
+RULED_OUT: Mapping[str, str] = {
+    "00296001": "Natalkuz L. (review page 206, marked Unsure): ruled out by the owner, 2026-11-30 (T1296 A)",
+}
 #: the three check points the page computed must land within this of where this module puts them (metres)
 CHECK_TOLERANCE_M = 0.05
 CHECK_POINTS = 3
@@ -854,10 +1079,157 @@ def warp_terms(degree: int) -> str:
             "yn = (y - centre[1]) / spread; x_warped = sum(coeffs_x[k] * term k), y_warped likewise")
 
 
+#: (T1296 C) THE NO-FOLD WARP, a rubber sheet that cannot fold (owner 2026-11-28 on Drewry Lake 00289001: "the chart is
+#: just ditorted ... it is very close just the middle is off"; a polynomial bend cannot bring that middle in without
+#: folding at the edges). A warp whose `kind` is TPS_KIND is a THIN-PLATE SPLINE on native x,y, BEFORE the affine, the
+#: same frame as the polynomial: xn = (x - centre[0]) / spread, yn likewise; the displacement
+#: d = linear[0] + linear[1] * xn + linear[2] * yn + sum_i weights[i] * phi(|(xn, yn) - control[i]|), phi(r) = r^2 ln r
+#: (phi(0) = 0); x_warped = x + spread * d[0], y_warped = y + spread * d[1]. Its words (`kernel`, `terms`, `applied`) must
+#: be EXACTLY these. NO FOLD IS PROVEN, never taken on the export's word: the warp's Jacobian determinant, computed in
+#: closed form, must hold every local scale sqrt(det J) within NOFOLD_SCALE (det > 0 is "no fold"; the band is the
+#: page's own sanity, tpsfit.py) at a NOFOLD_GRID x NOFOLD_GRID lattice over the warp's stated `extent` (native) AND at
+#: every vertex of the chart's lines coverage, and the extent must hold every such vertex (the freeze reads the zip;
+#: `check` re-proves the lattice). The spec, for the page's export: the planning notes' review-page/v6/NOFOLD-WARP-SPEC.md.
+#: A polynomial warp (no `kind`) is read as before.
+TPS_KIND = "thin_plate_spline"
+TPS_FIELDS = frozenset({"kind", "applied", "centre", "spread", "control", "weights", "linear", "kernel", "terms",
+                        "extent"})
+TPS_KERNEL = "phi(r) = r^2 * ln(r), phi(0) = 0; r = |(xn, yn) - control[i]|, control in normalised units"
+TPS_TERMS = ("xn = (x - centre[0]) / spread, yn = (y - centre[1]) / spread; d = linear[0] + linear[1] * xn + "
+             "linear[2] * yn + sum_i weights[i] * phi(r_i); x_warped = x + spread * d[0], y_warped = y + spread * d[1]")
+TPS_MIN_CONTROL = 3
+#: the most control points one warp may carry (applying it costs vertices x control points)
+TPS_MAX_CONTROL = 2000
+#: the no-fold proof's lattice: this many samples on each side of the warp's extent (spacing = side / (NOFOLD_GRID - 1))
+NOFOLD_GRID = 257
+#: every local scale sqrt(det J) of a no-fold warp lies within this band (tpsfit.py's "sane": no fold, 0.6..1.6)
+NOFOLD_SCALE = (0.6, 1.6)
+#: points per block when a spline is evaluated (memory: block x control x 2 floats)
+_TPS_BLOCK = 1024
+
+
+def _tps_eval(w: Mapping, points, jacobian: bool = False):
+    """The spline's displaced points (n x 2, native) and, with `jacobian`, det J of the warp at each (n,)."""
+    P = np.asarray(points, float).reshape(-1, 2)
+    C = np.asarray(w["control"], float)
+    W = np.asarray(w["weights"], float)
+    lin = np.asarray(w["linear"], float)
+    c0, s = np.asarray(w["centre"], float), float(w["spread"])
+    out, dets = np.empty_like(P), np.empty(len(P))
+    for k in range(0, len(P), _TPS_BLOCK):
+        Q = (P[k:k + _TPS_BLOCK] - c0) / s
+        D = Q[:, None, :] - C[None, :, :]
+        r2 = np.einsum("mid,mid->mi", D, D)
+        pos = r2 > 0
+        lnr = np.zeros_like(r2)
+        lnr[pos] = 0.5 * np.log(r2[pos])
+        d = lin[0] + Q[:, :1] * lin[1] + Q[:, 1:] * lin[2] + (r2 * lnr) @ W
+        out[k:k + _TPS_BLOCK] = P[k:k + _TPS_BLOCK] + s * d
+        if jacobian:
+            g = np.where(pos, 2.0 * lnr + 1.0, 0.0)[..., None] * D           # grad phi in normalised units
+            J = np.einsum("mib,ia->mab", g, W) + lin[1:].T[None]             # J[a, b] = d d_a / d qn_b
+            dets[k:k + _TPS_BLOCK] = (1 + J[:, 0, 0]) * (1 + J[:, 1, 1]) - J[:, 0, 1] * J[:, 1, 0]
+    return (out, dets) if jacobian else out
+
+
+def nofold_problems(w: Mapping, points=None) -> List[str]:
+    """The no-fold proof of a spline (TPS_KIND): every local scale sqrt(det J) within NOFOLD_SCALE at the NOFOLD_GRID
+    lattice over its `extent`, and at `points` (native) when given. [] = proven."""
+    x0, y0, x1, y1 = (float(v) for v in w["extent"])
+    gx, gy = np.meshgrid(np.linspace(x0, x1, NOFOLD_GRID), np.linspace(y0, y1, NOFOLD_GRID))
+    where = [("lattice", np.column_stack([gx.ravel(), gy.ravel()]))]
+    if points is not None:
+        where.append(("chart vertices", np.asarray(points, float).reshape(-1, 2)))
+    out = []
+    lo, hi = NOFOLD_SCALE
+    for name, P in where:
+        _, det = _tps_eval(w, P, jacobian=True)
+        folds = int(np.count_nonzero(det <= 0))
+        if folds:
+            out.append(f"warp: folds (det J <= 0) at {folds} of {len(P)} {name} samples, min det {float(det.min()):.4g}")
+            continue
+        sc = np.sqrt(det)
+        if sc.min() < lo or sc.max() > hi:
+            out.append(f"warp: local scale {float(sc.min()):.3f}..{float(sc.max()):.3f} at the {name} is outside "
+                       f"NOFOLD_SCALE {lo}..{hi}")
+    return out
+
+
+def tps_problems(w: Mapping) -> List[str]:
+    """Every reason a spline (TPS_KIND) cannot be applied exactly as stated, or is not proven fold-free. [] = fine."""
+    out = [f"warp: unknown field {k}" for k in sorted(set(w) - TPS_FIELDS)]
+    out += [f"warp: lacks {k}" for k in sorted(TPS_FIELDS - set(w))]
+    if out:
+        return out
+    for k, want in (("kernel", TPS_KERNEL), ("terms", TPS_TERMS), ("applied", WARP_APPLIED)):
+        if w[k] != want:
+            out.append(f"warp: {k} {w[k]!r} is not {want!r}")
+    ctl = w["control"]
+    if not (isinstance(ctl, list) and TPS_MIN_CONTROL <= len(ctl) <= TPS_MAX_CONTROL and all(
+            isinstance(p, list) and len(p) == 2 and all(map(_num, p)) for p in ctl)):
+        out.append(f"warp: control is not {TPS_MIN_CONTROL}..{TPS_MAX_CONTROL} points [xn, yn]")
+    elif not (isinstance(w["weights"], list) and len(w["weights"]) == len(ctl) and all(
+            isinstance(p, list) and len(p) == 2 and all(map(_num, p)) for p in w["weights"])):
+        out.append(f"warp: weights are not {len(ctl)} pairs (one per control point)")
+    lin = w["linear"]
+    if not (isinstance(lin, list) and len(lin) == 3 and all(
+            isinstance(p, list) and len(p) == 2 and all(map(_num, p)) for p in lin)):
+        out.append("warp: linear is not three pairs [constant, per xn, per yn]")
+    if not (isinstance(w["centre"], list) and len(w["centre"]) == 2 and all(map(_num, w["centre"]))):
+        out.append(f"warp: centre {w['centre']!r} is not two numbers")
+    if not (_num(w["spread"]) and w["spread"] > 0):
+        out.append(f"warp: spread {w['spread']!r} is not a positive number")
+    ex = w["extent"]
+    if not (isinstance(ex, list) and len(ex) == 4 and all(map(_num, ex)) and ex[0] < ex[2] and ex[1] < ex[3]):
+        out.append(f"warp: extent {ex!r} is not [minx, miny, maxx, maxy] (native)")
+    return out or nofold_problems(w)
+
+
+def tps_warp(control, warped, extent, *, centre=None, spread=None) -> dict:
+    """THE spline an export carries (TPS_KIND), from native control points and where the warp puts them (both n x 2):
+    the one interpolating thin-plate spline through them (smoothing 0), solved here so the page and the build share one
+    formula. A spline the page fitted WITH smoothing, given its own nodes and values at them, comes back exactly (a
+    thin-plate spline is the unique interpolant of its own node values). `extent` [minx, miny, maxx, maxy] native: the
+    box the no-fold proof covers (the chart's whole lines coverage); `centre` / `spread` default to its middle and half
+    its longer side. Refuses (ValueError) a warp that folds or one this module would not apply."""
+    X = np.asarray(control, float).reshape(-1, 2)
+    Y = np.asarray(warped, float).reshape(-1, 2)
+    if X.shape != Y.shape:
+        raise ValueError("control and warped differ in shape")
+    ex = [float(v) for v in extent]
+    c0 = np.asarray(centre if centre is not None else [(ex[0] + ex[2]) / 2, (ex[1] + ex[3]) / 2], float)
+    s = float(spread if spread is not None else max(ex[2] - ex[0], ex[3] - ex[1]) / 2)
+    Q = (X - c0) / s
+    D = Q[:, None, :] - Q[None, :, :]
+    r2 = np.einsum("ijd,ijd->ij", D, D)
+    K = np.zeros_like(r2)
+    pos = r2 > 0
+    K[pos] = r2[pos] * 0.5 * np.log(r2[pos])
+    Pm = np.column_stack([np.ones(len(Q)), Q])
+    n = len(Q)
+    A = np.zeros((n + 3, n + 3))
+    A[:n, :n], A[:n, n:], A[n:, :n] = K, Pm, Pm.T
+    rhs = np.zeros((n + 3, 2))
+    rhs[:n] = (Y - X) / s
+    sol = np.linalg.solve(A, rhs)
+    w = {"kind": TPS_KIND, "applied": WARP_APPLIED, "centre": [float(c0[0]), float(c0[1])], "spread": s,
+         "control": Q.tolist(), "weights": sol[:n].tolist(), "linear": sol[n:].tolist(),
+         "kernel": TPS_KERNEL, "terms": TPS_TERMS, "extent": ex}
+    bad = tps_problems(w)
+    if bad:
+        raise ValueError("; ".join(bad))
+    return w
+
+
 def warp_problems(w) -> List[str]:
-    """Every reason this module cannot apply a warp exactly as stated. [] = it can (`apply_warp`)."""
+    """Every reason this module cannot apply a warp exactly as stated. [] = it can (`apply_warp`). A spline
+    (`kind` TPS_KIND) is judged by `tps_problems`, its no-fold proof included."""
     if not isinstance(w, Mapping):
         return [f"warp is {type(w).__name__}"]
+    if "kind" in w:
+        if w["kind"] != TPS_KIND:
+            return [f"warp: kind {w['kind']!r} is not {TPS_KIND!r} (a polynomial warp has no kind)"]
+        return tps_problems(w)
     out = [f"warp: unknown field {k}" for k in sorted(set(w) - WARP_FIELDS)]
     out += [f"warp: lacks {k}" for k in sorted(WARP_FIELDS - set(w))]
     if out:
@@ -881,8 +1253,10 @@ def warp_problems(w) -> List[str]:
 
 
 def apply_warp(points: np.ndarray, w: Mapping) -> np.ndarray:
+    if w.get("kind") == TPS_KIND:
+        return _tps_eval(w, points)
     P = np.asarray(points, float)
-    xn = (P[:, 0] - float(w["centre"][0])) / float(w["spread"])
+    xn =(P[:, 0] - float(w["centre"][0])) / float(w["spread"])
     yn = (P[:, 1] - float(w["centre"][1])) / float(w["spread"])
     cx, cy = np.asarray(w["coeffs_x"], float), np.asarray(w["coeffs_y"], float)
     X, Y = np.zeros(len(P)), np.zeros(len(P))
@@ -896,13 +1270,31 @@ def apply_warp(points: np.ndarray, w: Mapping) -> np.ndarray:
 def check_points_off_vertices(zpath: Path, coverage: str, natives: Sequence[Sequence[float]]) -> List[float]:
     """The check points that are no vertex of the coverage's arcs (`Arc.points`, as `e00.read_zip_all` reads them),
     with their distance to the nearest one. [] = every point is a vertex (the export's frame is the zip's)."""
+    V = coverage_vertices(zpath, coverage)
+    d = [float(np.min(np.hypot(*(V - np.asarray(n, float)).T))) for n in natives]
+    return [round(x, 6) for x in d] if max(d) > FRAME_VERTEX_TOLERANCE else []
+
+
+def coverage_vertices(zpath: Path, coverage: str) -> np.ndarray:
+    """Every vertex of the coverage's arcs (`Arc.points`, as `e00.read_zip_all` reads them), n x 2 native."""
     from pipeline.bathymetry import e00
     sh = [s for s in e00.read_zip_all(zpath) if s.lines.name == coverage]
     if len(sh) != 1:
         raise ValueError(f"{zpath}: {len(sh)} coverages named {coverage}")
-    V = np.array([p for a in sh[0].lines.arcs for p in a.points], float)
-    d = [float(np.min(np.hypot(*(V - np.asarray(n, float)).T))) for n in natives]
-    return [round(x, 6) for x in d] if max(d) > FRAME_VERTEX_TOLERANCE else []
+    return np.array([p for a in sh[0].lines.arcs for p in a.points], float)
+
+
+def warp_vertex_problems(zpath: Path, coverage: str, w: Mapping) -> List[str]:
+    """A spline's proof on the chart itself (TPS_KIND; [] for a polynomial): its extent holds every vertex of the lines
+    coverage, and no fold at any of them (`nofold_problems`)."""
+    if w.get("kind") != TPS_KIND:
+        return []
+    V = coverage_vertices(zpath, coverage)
+    x0, y0, x1, y1 = (float(v) for v in w["extent"])
+    out_ = int(np.count_nonzero((V[:, 0] < x0) | (V[:, 0] > x1) | (V[:, 1] < y0) | (V[:, 1] > y1)))
+    if out_:
+        return [f"warp: extent {w['extent']} leaves out {out_} of the coverage's {len(V)} vertices"]
+    return nofold_problems(w, V)
 
 
 def apply_placement(points, placement: Mapping) -> np.ndarray:
@@ -975,8 +1367,11 @@ def placed_chart_problems(c) -> List[str]:
 
 def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: Mapping[str, dict],
                   sheets_meta: Mapping[str, Mapping], items: Mapping[str, List[str]], zip_of, today: str,
-                  by: str) -> dict:
-    """Every chart of a placed export (`placed-export/1`) frozen with its absolute placing (in place). A malformed
+                  by: str, only: Optional[Sequence[str]] = None) -> dict:
+    """(T1296) `only`: take ONLY these charts of the export (the whole export is still validated; its `removed` is not
+    applied, and a chart named that it does not carry is refused): a past export re-read for named charts, never for
+    the rest of it (the 2327 export carries Boy Lake, held on the owner's word, and Wright / North Cameron with the
+    second pieces he had taken off). Every chart of a placed export (`placed-export/1`) frozen with its absolute placing (in place). A malformed
     export (top fields, an unknown per-chart field, a chart id) is REFUSED WHOLE; a chart that fails its own check is
     HELD by reason and the rest freeze: a verdict that does not accept, check points this module does not reproduce
     within `CHECK_TOLERANCE_M`, a check point that is no vertex of the chart's lines coverage (the frame), a warp it
@@ -1015,6 +1410,12 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
         raise ValueError("placed export refused whole (nothing frozen): " + "; ".join(
             [str(t) for t in top] + [f"chart id {i!r}" for i in ids]
             + [f"{cid}: {p}" for cid, ps in bad.items() for p in ps]))
+    if only is not None:
+        missing = sorted(set(only) - set(charts))
+        if missing:
+            raise ValueError(f"--placed ...@{','.join(only)}: the export carries no chart {missing}")
+        charts = {k: charts[k] for k in sorted(set(only))}
+        removed = []
     have = {r["sheet"]: r for r in frozen["placings"]}
     held: Dict[str, List[dict]] = defaultdict(list)
     withdrawn: Dict[str, List[dict]] = defaultdict(list)
@@ -1037,7 +1438,11 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
         else:
             removed_absent.append(r["id"])
 
+    ruled_out = []
     for sheet, c in sorted(charts.items()):
+        if sheet in RULED_OUT:
+            ruled_out.append({"sheet": sheet, "why": RULED_OUT[sheet]})
+            continue
         if c["verdict"] not in ACCEPT_MARKS:
             hold("verdict_not_accepting", sheet, verdict=c["verdict"])
             continue
@@ -1073,6 +1478,11 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
             hold("check_point_not_a_zip_vertex", sheet, coverage=cov, distances=far,
                  tolerance=FRAME_VERTEX_TOLERANCE)
             continue
+        if w is not None:
+            wv = warp_vertex_problems(facts["zpath"], cov, w)
+            if wv:
+                hold("warp_not_applicable", sheet, problems=wv)
+                continue
         meta = sheets_meta.get(sheet) or {}
         cands.append({
             "sheet": sheet, "zip": zname, "zip_sha256": facts["zip_sha256"], "coverage": cov,
@@ -1091,7 +1501,7 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
             "_zpath": facts["zpath"],
         })
     cands = one_survey_per_lake(cands, have, withdraw, hold)
-    added, replaced, agrees, re_accepted = [], [], [], []
+    added, replaced, agrees, re_accepted, overrides = [], [], [], [], []
     for cand in cands:
         zpath = cand.pop("_zpath")
         old = have.get(cand["sheet"])
@@ -1103,6 +1513,13 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
             box = sheet_box(zpath, cand["coverage"])
             pts = np.array([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]], float)
             shift = float(np.max(np.hypot(*(place_row(pts, cand) - place_row(pts, old)).T)))
+            # (T1296) THE LAYERING, by chart: a placed export lies OVER the frozen file (a follow-up export carries only
+            # its own charts; every other row stays as frozen). Each chart it carries that already had a shipping row
+            # is listed with the placing it lay over and whether it moved it: which file won is never hidden
+            overrides.append({"sheet": cand["sheet"], "over": _origin(old), "by": export.get("asof"),
+                              "max_shift_m": round(shift, 3),
+                              "outcome": "kept" if shift <= POSE_AGREE_M and cand["lakes"] == old["lakes"]
+                              else "replaced"})
             if shift <= POSE_AGREE_M and cand["lakes"] == old["lakes"]:
                 agrees.append({"sheet": cand["sheet"], "max_shift_m": round(shift, 3)})
                 continue
@@ -1116,6 +1533,9 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
     frozen["placings"].sort(key=lambda r: r["sheet"])
     ship = shipping(frozen)
     return {"added": added, "replaced": replaced, "re_accepted": re_accepted, "agrees": agrees,
+            "overrides": overrides, "ruled_out": ruled_out, "only": list(only) if only is not None else None,
+            "scope": (export.get("verified") or {}).get("scope")
+            if isinstance(export.get("verified"), Mapping) else None,
             "kept_not_in_export": sorted(k for k, v in have.items() if is_shipping(v) and k not in charts),
             # rows a mark accepted that the (complete) export neither carries nor removes: kept, listed to be asked
             "marked_rows_not_in_export": sorted(k for k, v in have.items() if is_shipping(v) and k not in charts
@@ -1130,7 +1550,16 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
                        "accepted_as": dict(Counter(r["accepted_as"] for r in ship)),
                        "lakes": len({lk["item"] for r in ship for lk in r["lakes"]})},
             "policy": {"CHECK_TOLERANCE_M": CHECK_TOLERANCE_M, "POSE_AGREE_M": POSE_AGREE_M,
-                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED}}
+                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED,
+                       "NOFOLD_GRID": NOFOLD_GRID, "NOFOLD_SCALE": NOFOLD_SCALE, "NO_DATA_RECODE": NO_DATA_RECODE}}
+
+
+def _origin(row: Mapping) -> str:
+    """Where a frozen row's placing came from: its placed export (`placed-export/1 <asof>`) or the marks freeze."""
+    pf = row.get("placed_from")
+    if pf:
+        return f"{pf.get('format')} {pf.get('asof')}"
+    return f"marks freeze ({row.get('accepted_as')}, {row.get('accepted_on')})"
 
 
 def one_survey_per_lake(cands: List[dict], have: Mapping[str, dict], withdraw, hold) -> List[dict]:
@@ -1199,29 +1628,48 @@ def _dump(d: dict) -> str:
     return json.dumps(d, indent=1, ensure_ascii=False) + "\n"
 
 
+def freeze_layers(frozen: dict, exports: Sequence[tuple], **kw) -> dict:
+    """(T1296) THE STATED LAYERING: each placed export `(name, export, sha256)` frozen over the result of the one before,
+    in the order given (a base export, then the follow-ups over it), the later one winning where both carry a chart.
+    Returns {"layers": [{"export": name, ...its freeze_placed report}], "counts": the last layer's counts}; each
+    layer's `overrides` names every chart it laid over a shipping row, and which export that row came from."""
+    layers = []
+    for name, export, sha, *rest in exports:
+        rep = freeze_placed(frozen, export, export_sha256=sha, only=rest[0] if rest else None, **kw)
+        layers.append(dict(rep, export=name))
+    return {"layers": layers, "order": [e[0] for e in exports], "counts": layers[-1]["counts"] if layers else {}}
+
+
 def _freeze_placed_cli(a, path: Path, frozen: dict) -> int:
     from pipeline.common.curated import GENERATED, SOURCE
     from pipeline.common import curated_write
     from pipeline.bathymetry import vectors
-    export = json.loads(a.placed.read_text(encoding="utf-8"))
     sheets_meta = {s["map_image_filename"][:8]: s
                    for s in json.loads((SOURCE / "bc_bathymetry_sheets.json").read_text(encoding="utf-8"))}
-    reg = json.loads(GENERATED.registry().read_text(encoding="utf-8"))["items"]
-    report = freeze_placed(frozen, export, export_sha256=file_sha256(a.placed),
-                           units=load_units(), sheets_meta=sheets_meta, items=lake_items(reg),
+    rp = Path(a.build) / "registry.json" if a.build else GENERATED.registry()
+    if not rp.is_file():
+        raise SystemExit(f"{rp}: no registry; the atlas build is not complete")
+    reg = json.loads(rp.read_text(encoding="utf-8"))["items"]
+    exports = []
+    for spec in a.placed:                       # PATH, or PATH@SHEET,SHEET (only those charts of it)
+        src, _at, only = str(spec).partition("@")
+        p = Path(src)
+        exports.append((str(p), json.loads(p.read_text(encoding="utf-8")), file_sha256(p),
+                        only.split(",") if only else None))
+    report = freeze_layers(frozen, exports, units=load_units(), sheets_meta=sheets_meta, items=lake_items(reg),
                            zip_of=lambda n: (vectors.zip_path(n), vectors.zip_sha256(n)),
                            today=a.today or dt.date.today().isoformat(), by=a.by)
-    report["placed"] = str(a.placed)
     out = GENERATED.mkdir("bathymetry") / "placings_report.json"
     out.write_text(_dump(report), encoding="utf-8")
-    print(json.dumps(report["counts"], indent=1))
+    for layer in report["layers"]:
+        print(layer["export"], json.dumps(layer["counts"]))
     print(f"report: {out}")
     if a.dry_run:
         print("dry run: the frozen file is unchanged")
         return 0
     curated_write.write(path, _dump(frozen), tool="pipeline.bathymetry.placings", by=a.by,
-                        source=f"--freeze --placed {a.placed.name}: +{len(report['added'])} "
-                               f"~{len(report['replaced'])}")
+                        source="--freeze --placed " + " then ".join(Path(str(p)).name for p in a.placed) + ": "
+                               + "; ".join(f"+{len(l['added'])} ~{len(l['replaced'])}" for l in report["layers"]))
     print(f"wrote {path} ({len(frozen['placings'])} rows)")
     return 0
 
@@ -1235,8 +1683,12 @@ def main(argv=None) -> int:
     ap.add_argument("--run-label", help="the run of record's name (e.g. v5)")
     ap.add_argument("--run-commit", help="the commit whose fitter made the run of record (recorded on its rows)")
     ap.add_argument("--marks", type=Path, help="the owner's marks export (marks-<date>.json)")
-    ap.add_argument("--placed", type=Path, help="(T1295) a placed export (placed-export/1: one absolute placing per "
-                                                "accepted chart); takes the place of --marks / --page")
+    ap.add_argument("--placed", type=Path, action="append", default=[],
+                    help="(T1295) a placed export (placed-export/1: one absolute placing per accepted chart); takes the "
+                         "place of --marks / --page. (T1296) Given more than once: each laid over the one before, in "
+                         "order (`freeze_layers`); PATH@SHEET,SHEET takes only those charts of that export")
+    ap.add_argument("--build", type=Path, default=None,
+                    help="(T1296) the atlas build whose registry names the lakes (default: the configured build)")
     ap.add_argument("--page", action="append", default=[],
                     help="LABEL,PAGE_DATA_DIR,REFIT_JSON[,FROM_TIME,UNTIL_TIME|showing@TIME]: a run the review page "
                          "showed and its window; without the two times the window is read from the marks export's "

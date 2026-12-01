@@ -16,7 +16,7 @@ from shapely.geometry import LineString, box
 from pipeline.bathymetry import placed_contours as PC
 from pipeline.bathymetry import placings as P
 from pipeline.bathymetry.refit import Pose, apply
-from pipeline.deliver.tiles import export, ladder
+from pipeline.deliver.tiles import depth_zoom, export, ladder
 from pipeline.deliver.tiles.layers import BY_NAME, contract
 
 
@@ -334,6 +334,13 @@ def test_every_constant_that_shapes_the_lines_is_in_the_policy_digest(monkeypatc
     # the function default (`floor`) is read at definition, not by the code: it must be one of those constants
     assert L.depth_line_zoom.__defaults__ == (L.DEPTH_INDEX_ZOOM,)
     consts |= ladder_consts
+    # (review-463-final SHOULD-FIX 1) and every constant of `digitised`, by its `DIGITISED_` name: SPLIT_DENSIFY_M and
+    # SPLIT_STRADDLE_PCT were left out, so a changed split passed `require_current` with the old Tacheeda and Yellowhead
+    from pipeline.bathymetry import digitised as DG
+    dig = {k for k, v in vars(DG).items() if k.isupper() and isinstance(v, (int, float, tuple))}
+    assert {"SPLIT_DENSIFY_M", "SPLIT_STRADDLE_PCT", "NEST_TRIM_MAX_M2", "NO_DATA_DEPTH"} <= dig      # the scan sees them
+    for k in dig:
+        assert PC.policy().get(f"DIGITISED_{k}") == getattr(DG, k), k
     assert consts <= set(PC.policy()), sorted(consts - set(PC.policy()))
     for k in ladder_consts:
         assert PC.policy()[k] == (list(getattr(L, k)) if isinstance(getattr(L, k), tuple) else getattr(L, k)), k
@@ -346,6 +353,9 @@ def test_every_constant_that_shapes_the_lines_is_in_the_policy_digest(monkeypatc
     monkeypatch.setattr(L, "INDEX_LINES_MAX", L.INDEX_LINES_MAX - 1)
     monkeypatch.setattr(L, "DEPTH_ON_TOLERANCE", 1e-3)
     assert PC.policy_digest() != before
+    after = PC.policy_digest()
+    monkeypatch.setattr(DG, "SPLIT_DENSIFY_M", DG.SPLIT_DENSIFY_M * 2)
+    assert PC.policy_digest() != after
 
 
 def test_the_layer_carries_item_depth_and_index_and_the_ladder(tmp_path, monkeypatch):
@@ -366,7 +376,9 @@ def test_the_layer_carries_item_depth_and_index_and_the_ladder(tmp_path, monkeyp
     feats = [json.loads(l) for l in (out / "depth_contour.geojsonl").read_text().splitlines()]
     got = sorted((f["properties"].get("depth_m"), f["properties"].get("index"), f["tippecanoe"]["minzoom"],
                   f["properties"]["item"]) for f in feats)
-    assert got == [(5.0, 1, 11, "wbk:1"), (10.0, 1, 11, "wbk:1")]          # index: 1 or absent, never 0
+    # index: 1 or absent, never 0; (T1301 B) an index line from the depth layers' first zoom
+    S = depth_zoom.DEPTH_START_ZOOM
+    assert got == [(5.0, 1, S, "wbk:1"), (10.0, 1, S, "wbk:1")]
     assert set(feats[0]["properties"]) <= set(BY_NAME["depth_contour"].attrs)
 
 
@@ -387,7 +399,7 @@ def test_a_feet_sheet_s_layer_takes_its_zooms_and_index_from_feet(tmp_path, monk
     feats = [json.loads(l) for l in (out / "depth_contour.geojsonl").read_text().splitlines()]
     got = {round(f["properties"]["depth_m"] / PC.FEET): (f["properties"].get("index"), f["tippecanoe"]["minzoom"])
            for f in feats}
-    assert {ft for ft, (i, z) in got.items() if i == 1 and z == 11} == {20, 100, 200, 300}
+    assert {ft for ft, (i, z) in got.items() if i == 1 and z == depth_zoom.DEPTH_START_ZOOM} == {20, 100, 200, 300}
     assert {ft for ft, (i, z) in got.items() if z == 12} == {50, 150, 250}
     assert {ft for ft, (i, z) in got.items() if z == 13} == {75, 125, 325}
 
@@ -436,7 +448,7 @@ def test_the_contract_names_depth_contour_and_no_longer_contour():
     c = contract()["layers"]
     assert "contour" not in c
     assert c["depth_contour"]["attrs"] == ["item", "depth_m", "index", "banded"] and c["depth_contour"]["featureId"] == "item"
-    assert c["depth_contour"]["minzoom"] == 11 and c["depth_contour"]["geometry"] == "line"
+    assert c["depth_contour"]["minzoom"] == depth_zoom.DEPTH_START_ZOOM and c["depth_contour"]["geometry"] == "line"
 
 
 def test_a_side_tiles_build_keeps_its_placed_set_under_its_own_folder(tmp_path, monkeypatch):
@@ -538,6 +550,168 @@ def test_a_contour_split_into_arcs_is_joined_before_the_minimum():
     assert st["wbk:1"]["stubs"] == 0
 
 
+# ---------------------------------------------------------------------------------------------- T1296 K: a recode by position
+
+def _ring_arcs(gap=4.0):
+    """A 1 m line around (0..100)^2 broken into three arcs, `gap` units apart where the chart prints its numbers."""
+    return [(-1.0, "HA", [(gap, 0), (100, 0), (100, 50)]),
+            (-1.0, "HA", [(100, 50 + gap), (100, 100), (0, 100)]),
+            (-1.0, "HA", [(0, 100 - gap), (0, 0)])]
+
+
+def test_albert_head_s_999_arcs_are_recoded_by_their_side_of_the_1_m_line(monkeypatch):
+    monkeypatch.setitem(P.NO_DATA_RECODE, "00000001", {"code": 999.0, "line": 1.0, "outside": 0.5, "inside": 1.5})
+    inside, outside = [(40, 40), (60, 60)], [(-20, -20), (-20, 120)]
+    arcs = _ring_arcs() + [(-999.0, "HA", inside), (-999.0, "HA", outside), (0, "GA", [(0, 0), (5, 5)])]
+    got = P.recode_contours("00000001", arcs)
+    assert [(c, p) for c, _f, p in got[3:5]] == [(-1.5, inside), (-0.5, outside)]
+    assert got[:3] == _ring_arcs() and got[5] == arcs[5]                         # nothing else touched
+    assert P.recode_contours("00000002", arcs) == arcs                           # no ruling: unchanged (held later)
+    with pytest.raises(P.RecodeError, match="crosses"):
+        P.recode_contours("00000001", _ring_arcs() + [(-999.0, "HA", [(50, 50), (150, 50)])])
+    with pytest.raises(P.RecodeError, match="gap"):
+        P.recode_contours("00000001", _ring_arcs(gap=P.RECODE_GAP_MAX + 1) + [(-999.0, "HA", inside)])
+
+
+def test_the_placed_lines_read_the_recode(monkeypatch):
+    monkeypatch.setitem(P.NO_DATA_RECODE, "00000001", {"code": 999.0, "line": 1.0, "outside": 0.5, "inside": 1.5})
+    monkeypatch.setattr(PC, "_sheet", lambda row: type("S", (), {"contours": lambda self: _ring_arcs() + [
+        (-999.0, "HA", [(40, 40), (60, 60)])]})())
+    assert sorted({abs(c) for c, _f, _p in PC.read_sheet(_row())}) == [1.0, 1.5]
+
+
+@pytest.mark.needs_source
+def test_albert_head_lagoon_s_real_arcs_recode_to_ten_half_metre_and_four_metre_and_a_half_lines(request):
+    """The owner's ruling on the printed chart (2026-11-30): the 14 arcs at 999 are its 0.5 m and 1.5 m lines. On the
+    real zip, by position: 10 outside the 1 m line, 4 inside; the freeze then sees no code left."""
+    from pipeline.bathymetry import e00, vectors
+    from pipeline.tests.conftest import need
+    need(request, "source", vectors.default_folder(), "python -m pipeline.bathymetry.fetch_vectors")
+    z = vectors.zip_path("00019301.zip")
+    sh = e00.read_zip_all(z)[0]
+    got = P.recode_contours("00019301", sh.contours())
+    from collections import Counter
+    assert Counter(c for c, _f, _p in got if c) == {-0.5: 10, -1: 5, -1.5: 4}
+    assert P.contour_values(z, sh.lines.name) == [0.5, 1.0, 1.5]
+
+
+# ---------------------------------------------------------------------------------------------- T1296 H: thinning
+
+def _dense_line():
+    """A 2 km line sampled every 0.2 m with a 5 cm ripple: what the zips' dense arcs look like to the gate."""
+    x = np.arange(0.0, 2000.0, 0.2)
+    return [(float(a), float(50 + 0.05 * np.sin(a) + 30 * np.sin(a / 300.0))) for a in x]
+
+
+def test_a_line_is_thinned_within_its_named_tolerance_and_the_same_twice():
+    pts = _dense_line()
+    pieces, st = PC.place_sheet(_row(), [(-4.0, "HA", pts)], {1: box(-10, -10, 3000, 3000)})
+    again, _ = PC.place_sheet(_row(), [(-4.0, "HA", pts)], {1: box(-10, -10, 3000, 3000)})
+    assert pieces == again
+    drawn = LineString(pieces[0]["coords"])
+    assert len(drawn.coords) < len(pts) / 20 and st["wbk:1"]["vertices_unthinned"] == len(pts)
+    assert drawn.coords[0] == pts[0] and drawn.coords[-1] == (round(pts[-1][0], 2), round(pts[-1][1], 2))
+    from shapely.geometry import MultiPoint
+    worst = max(drawn.distance(p) for p in MultiPoint(pts).geoms)
+    assert worst <= PC.THIN_TOLERANCE_M + 10 ** -PC.ROUND            # the tolerance, plus the output's 1 cm rounding
+
+
+def test_mutation_unthinned_lines_would_carry_every_vertex(monkeypatch):
+    monkeypatch.setattr(PC, "THIN_TOLERANCE_M", 0.0)
+    pieces, _ = PC.place_sheet(_row(), [(-4.0, "HA", _dense_line())], {1: box(-10, -10, 3000, 3000)})
+    assert len(pieces[0]["coords"]) > len(_dense_line()) * 0.9
+
+
+# ---------------------------------------------------------------------------------------------- T218 (in T1296): the digitised lakes
+
+def _slices(cx=5000.0):
+    """A digitised lake: slice 10 a square with a shoal hole, slice 20 inside it (EPSG:3005 metres)."""
+    from shapely.geometry import Polygon
+    return [(10.0, Polygon([(cx, 0), (cx + 1000, 0), (cx + 1000, 1000), (cx, 1000)],
+                           [[(cx + 100, 100), (cx + 200, 100), (cx + 200, 200), (cx + 100, 200)]])),
+            (20.0, box(cx + 400, 400, cx + 600, 600))]
+
+
+def _dig(cx, sid, name, item, items):
+    """A digitised lake as `digitised.read` + `resolve_items` give it, with its FWA outline (`make`)."""
+    surface = box(cx - 100, -100, cx + 1100, 1100)
+    return {"id": sid, "name": name, "surface": surface, "slices": _slices(cx), "item": item, "items": items,
+            "outline": surface}
+
+
+def test_a_digitised_lake_draws_only_where_no_vector_chart_is():
+    """T218: a vector chart always wins (never two sets on one lake); a lake with no single item is listed. Since T1296
+    a drawn digitised lake is banded from its slices, its lines flagged `banded` (not stroked)."""
+    dig = {"wbk:1": _dig(0.0, 7, "Charted Lake", "wbk:1", ["wbk:1"]),
+           "wbk:5": _dig(5000.0, 8, "Free Lake", "wbk:5", ["wbk:5"]),
+           "wbk:6": _dig(9000.0, 9, "Two Items", None, ["a", "b"])}
+    pieces, _facts, rep, bands = PC.build(_frozen([_row()]), read_contours=lambda r: [(-4.0, "HA", SQUARE)],
+                                          outlines={1: box(-1e3, -1e3, 1e3, 1e3)}, inputs={"placings_sha256": "p"},
+                                          digitised=dig)
+    mine = sorted((p["depth_m"], len(p["coords"]), p["index"]) for p in pieces if p["sheet"] == "digitised:8")
+    # the shoal's ring and the outer one at 10, slice 20; two levels: both numbered (the ladder's few-levels rule)
+    assert mine == [(10.0, 5, True), (10.0, 5, True), (20.0, 5, True)]
+    assert all(p["banded"] for p in pieces if p["sheet"] == "digitised:8")
+    assert {p["item"] for p in pieces if p["sheet"].startswith("digitised")} == {"wbk:5"}
+    assert {p["sheet"] for p in pieces if p["item"] == "wbk:1"} == {"00000001"}          # the chart's lines alone
+    d = rep["digitised"]
+    assert (d["lakes"], d["overlap"], d["banded"]) == (3, 1, 1) and d["vector_chart_wins"][0]["wbk"] == "wbk:1"
+    assert [x["wbk"] for x in d["drawn"]] == ["wbk:5"] and d["no_single_item"][0]["items"] == ["a", "b"]
+    assert {(b["sheet"], b["band"]) for b in bands if b["item"] != "wbk:1"} == {("digitised:8", k) for k in range(3)}
+
+
+def test_the_digitised_layer_is_read_with_its_surface_apart_and_without_islands_and_refused_in_another_crs(tmp_path):
+    import geopandas as gpd
+    from shapely.geometry import Polygon
+    from pipeline.bathymetry import digitised
+    island = box(10, 10, 20, 20)
+    g = [box(0, 0, 1000, 1000).difference(island), box(100, 100, 900, 900), box(400, 400, 600, 600), island]
+    df = gpd.GeoDataFrame({"LAKE_FWA_WATERBODY_KEY": [5] * 4, "LAKE_BATHYMETRIC_ID": [8] * 4,
+                           "LAKE_GAZETTED_NAME": ["Free Lake"] * 4, "LAKE_SURVEY_DATE": ["2012-07-19Z"] * 4,
+                           "CONTOUR_DEPTH_M": [0, 10, 20, int(digitised.NO_DATA_DEPTH)]}, geometry=g, crs=3005)
+    p = tmp_path / "d.gpkg"
+    df.to_file(p, layer=digitised.LAYER, driver="GPKG")
+    got = digitised.read(p)
+    assert list(got) == ["wbk:5"] and [d for d, _g in got["wbk:5"]["slices"]] == [10.0, 20.0]
+    assert got["wbk:5"]["surface"].equals(box(0, 0, 1000, 1000).difference(island))
+    assert got["wbk:5"]["survey_date"] == "2012-07-19"
+    q = tmp_path / "w.gpkg"
+    df.to_crs(4326).to_file(q, layer=digitised.LAYER, driver="GPKG")
+    with pytest.raises(ValueError, match="not EPSG:3005"):
+        digitised.read(q)
+    with pytest.raises(FileNotFoundError, match="fetch_data --layers lake_depth_slices"):
+        digitised.read(tmp_path / "missing.gpkg")
+
+
+# ---------------------------------------------------------------------------------------------- T1301 B: the first zooms
+
+def test_a_band_part_starts_where_it_is_a_pixel_across_and_a_lake_s_largest_part_always_at_the_start():
+    """Owner 2026-11-30: "lower tile start zoom but also we want charts to be simplified properly". A part under a
+    pixel waits for the zoom it reaches one; the lake's largest part never waits: no chart is left out of a zoom."""
+    top, S = 13, depth_zoom.DEPTH_START_ZOOM
+    m = depth_zoom.metres_per_px(S, 50.0)
+    parts = [((0.5 * m) ** 2, 50.0, "tiny"), ((3 * m) ** 2, 50.0, "big"), ((1.5 * m) ** 2, 50.0, "fair")]
+    assert depth_zoom.band_part_zooms(parts, top) == [(S + 1, "tiny"), (S, "big"), (S, "fair")]
+    assert depth_zoom.band_part_zooms([((0.01 * m) ** 2, 50.0, "only")], top) == [(S, "only")]
+    far = [(1.0, 50.0, "big"), (1e-9, 50.0, "dust")]
+    assert depth_zoom.band_part_zooms(far, top) == [(S, "big"), (top, "dust")]      # never past the top zoom
+
+
+def test_an_index_line_starts_at_the_first_zoom_unless_it_is_under_a_pixel_and_the_others_keep_their_ladder():
+    S, m = depth_zoom.DEPTH_START_ZOOM, depth_zoom.metres_per_px(depth_zoom.DEPTH_START_ZOOM, 50.0)
+    assert depth_zoom.line_zoom(11, True, 5 * m, 50.0, 13) == S
+    assert depth_zoom.line_zoom(11, True, 0.6 * m, 50.0, 13) == S + 1
+    assert depth_zoom.line_zoom(12, False, 5 * m, 50.0, 13) == 12
+    assert depth_zoom.line_zoom(13, False, 1e-6, 50.0, 13) == 13
+
+
+def test_the_depth_layers_have_their_own_pass_at_their_own_tolerance():
+    from pipeline.deliver.tiles import tippe
+    assert set(tippe.DEPTH_PASS) == {"depth_band", "depth_contour"}
+    assert tippe.DEPTH_SIMPLIFICATION == depth_zoom.DEPTH_SIMPLIFICATION
+    assert BY_NAME["depth_band"].minzoom == BY_NAME["depth_contour"].minzoom == depth_zoom.DEPTH_START_ZOOM
+
+
 def test_the_placed_set_stamps_exactly_the_files_its_outlines_are_read_from(tmp_path, monkeypatch):
     """(T1333) `inputs_now` stamps the FWA file the lake outlines come from (`source:fwa`, by its identity) and no
     other: the retired one-file gpkg, or a second file, would key the placed set on what it never reads."""
@@ -560,7 +734,10 @@ def test_the_placed_set_stamps_exactly_the_files_its_outlines_are_read_from(tmp_
     fwa(1)
     (tmp_path / "p.json").write_text("{}")
     (tmp_path / "h.json").write_text("{}")
+    tree.lake_depth_slices.parent.mkdir(parents=True)          # (T218) the digitised layer: its bytes, a key of its own
+    tree.lake_depth_slices.write_bytes(b"slices")
     got = PC.inputs_now(tmp_path / "p.json", tmp_path / "h.json", source=tree)
     assert got["outlines"] == {"source:fwa": stamp(tree.fwa)}
+    assert got["digitised_sha256"] == hashlib.sha256(b"slices").hexdigest()
     fwa(2)                                                                      # refetched
     assert PC.inputs_now(tmp_path / "p.json", tmp_path / "h.json", source=tree)["outlines"] != got["outlines"]

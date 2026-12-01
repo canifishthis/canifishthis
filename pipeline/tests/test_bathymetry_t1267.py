@@ -558,9 +558,34 @@ def test_the_committed_files_are_whole():
     frozen = P.load(cur.bathymetry.placings)
     assert frozen["schema"] == P.SCHEMA and frozen["_about"]
     units = P.load_units(cur.bathymetry.sheet_units)
-    assert units and all(r["words"] and r["page"] == 1 and r["pdf"] == f"{s}.pdf" for s, r in units.items())
+    # the words are on the sheet's own PDF, or (T1296 G, owner 2026-11-30: Moffat and Parrott, "Feet, ship both") on
+    # another sheet of the SAME chart (the first six digits are the chart, the last two its sheet), named in `where`
+    assert units and all(r["words"] and r["page"] == 1 for r in units.values())
+    assert all(r["pdf"] == f"{s}.pdf" or (r["pdf"][:6] == s[:6] and r["pdf"][:8] in r["where"])
+               for s, r in units.items())
+    assert sorted(s for s, r in units.items() if r["pdf"] != f"{s}.pdf") == ["00041901", "00194901"]
     # a scale bar is never evidence
     assert not [s for s, r in units.items() if "scale bar" in r["where"].lower()]
+
+
+
+def test_albert_head_lagoon_enters_from_the_run_of_record_once_its_999_arcs_are_recoded(tmp_path, monkeypatch):
+    """T1296 K: Albert Head Lagoon 00019301 is a `high` placing of the run of record (never on the review page, so no
+    mark), held only by its 999 arcs. The owner's recode (NO_DATA_RECODE, "Recode them, ship") lets the freeze take it
+    from the run of record; without the recode it stays held by its code."""
+    env = _Env(tmp_path)
+    # one 999 arc outside the 1 m ring (the 0.5 m line) and one inside it (the 1.5 m line), as on the printed chart
+    _zip(env.dir, "00019301.zip", values=(999.0, 1.0, 999.0))
+    run = [_row("00019301", "high")]
+    monkeypatch.setattr(P, "NO_DATA_RECODE", {})
+    _frozen, held = _freeze(env, run)
+    assert held["added"] == [] and held["held_out"]["depth_code_unproven"][0]["sheet"] == "00019301"
+    monkeypatch.undo()
+    assert "00019301" in P.NO_DATA_RECODE
+    frozen, took = _freeze(env, run)
+    assert took["added"] == ["00019301"] and took["held_out"] == {}
+    assert frozen["placings"][0]["accepted_as"] == "high"
+    assert P.contour_values(env.dir / "00019301.zip", "test.e00") == [0.5, 1.0, 1.5]
 
 
 # ---------------------------------------------------------------------------------------------- T1296 J: a chart's name

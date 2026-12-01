@@ -103,7 +103,7 @@ describe("(T1289) the depth colour bands in the style", () => {
     expect(ids.indexOf("depth_band")).toBeLessThan(ids.indexOf("contour"));
     expect(ids.indexOf("depth_band")).toBeLessThan(ids.indexOf("contour_index"));
     expect(ids.indexOf("depth_band")).toBeGreaterThan(ids.indexOf("lake"));
-    expect(contract.layers.depth_band).toMatchObject({ geometry: "polygon", attrs: ["colour_m"], decorative: true, featureId: null, minzoom: 11 });
+    expect(contract.layers.depth_band).toMatchObject({ geometry: "polygon", attrs: ["colour_m", "fine"], decorative: true, featureId: null, minzoom: 8 });   // T1301 B: the tiles carry the chart from z8 (depth_zoom.DEPTH_START_ZOOM); the style chooses where it draws it
   });
 
   it("(owner: \"maybe we should go no lines between bands it will look cleaner\") a banded chart's depth lines are not stroked; "
