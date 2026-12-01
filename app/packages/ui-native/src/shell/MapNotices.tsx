@@ -9,11 +9,15 @@ import { NetBanner } from "../NetBanner";
 import { PairBanner } from "./MapLegend";
 import type { MapColouring } from "./useMapColouring";
 
+/** the map's right-hand controls (rail 14 + 44 px wide, with a gap) stay uncovered */
+export const CONTROLS_CLEAR = 66;
+
 export function MapNotices({ col, palette, top, left, onNet }: {
   col: MapColouring; palette: Palette; /** the search bar's bottom edge */ top: number; left: number; onNet: () => void;
 }) {
   return (
-    <View testID="map-notices" pointerEvents="box-none" style={{ position: "absolute", left, right: 0, top, zIndex: 2 }}>
+    <View testID="map-notices" pointerEvents="box-none" // the right edge stays clear: the zoom buttons and the map rail start under the search bar there
+          style={{ position: "absolute", left, right: CONTROLS_CLEAR, top, zIndex: 2 }}>
       <PairBanner col={col} palette={palette} />
       <NetBanner palette={palette} onPress={onNet} />
     </View>

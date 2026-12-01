@@ -15,7 +15,7 @@ describe("<MapNotices>", () => {
     render(<NetContext.Provider value={net}><MapNotices col={col} palette={LIGHT} top={96} left={0} onNet={() => {}} /></NetContext.Provider>);
     const strip = screen.getByTestId("map-notices");
     const st = getComputedStyle(strip);
-    expect([st.position, st.top]).toEqual(["absolute", "96px"]);
+    expect([st.position, st.top, st.right]).toEqual(["absolute", "96px", "66px"]);   // the right controls stay free
     expect(screen.getByTestId("runs-problem")).toBeTruthy();
     expect(screen.getByTestId("net-status").textContent).toContain(NET_WORDS.banner.slow);
     expect(strip.contains(screen.getByTestId("runs-problem")) && strip.contains(screen.getByTestId("net-status"))).toBe(true);

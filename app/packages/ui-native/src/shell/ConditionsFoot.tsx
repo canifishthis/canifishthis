@@ -4,7 +4,7 @@
  * three bands in words (`TemperatureRow`). THE ONE PLACE the Conditions foot is built. A tap on a day's tile is the day pick,
  * `col.pickDay`: the top-left Now | Forecast | Change chips are gone from this map, so the tiles and the row's last cell, Change
  * (T1284: the delta colouring of the streams; its key is on the map while it is on, `ChangeKey`), are the one control for the day. The
- * ring's note ("Gauge reports level only") is a legend item in the row's key line (T1283).
+ * ring's note ("Ring: gauge reports level") is a legend item in the row's key line (T1283).
  */
 import { CONDITIONS_PICKER, LEVEL_RING_KEY } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";

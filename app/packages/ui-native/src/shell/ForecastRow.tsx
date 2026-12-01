@@ -161,7 +161,7 @@ export interface GaugeNote { readonly label: string; readonly fill: string; read
 /** The forecast row for Flow or Level: every state a shown one (loading, failed, in no group, offline, no reading now, no forecast). */
 export function ForecastRow({ state, palette, theme, onPick, gaugeNote = null, testID = "forecast-row" }: {
   state: ForecastRowState; palette: Palette; theme: string; onPick: (d: Horizon) => void;
-  /** (T1283) the ring's note ("Gauge reports level only"), in the key line's slot; null: not shown (gauge dots off, Temperature) */
+  /** (T1283) the ring's note ("Ring: gauge reports level"), in the key line's slot; null: not shown (gauge dots off, Temperature) */
   gaugeNote?: GaugeNote | null; testID?: string;
 }) {
   const stops = useMemo(() => flowRampStops(theme), [theme]);

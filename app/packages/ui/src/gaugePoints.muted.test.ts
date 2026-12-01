@@ -52,6 +52,11 @@ describe("the browse map's dot for a station silent in the asked quantity", () =
     expect(flowOnly.features[0].properties.level).toBe(false);                                                // flow-only: never
   });
 
+  it("(T1313) under Temperature no dot is ringed: the ring means level, and its key is not drawn there", () => {
+    const g = JSON.parse(gaugeGeoJSON([pts[1]!], { fetchedAt: "t", stations: { "08KA004": { percentile: 0.27, parameter: "discharge", discharge: 0.27, level: 0.3, temperatureC: 9 } } } as never, "temperature" as never, 0)!);
+    expect(g.features[0].properties.level).toBe(false);
+  });
+
   it("a day ahead stays without a dot where no run reaches it (the river has no colour there either)", () => {
     expect(props("flow", 3 as never)).toEqual([]);
   });
