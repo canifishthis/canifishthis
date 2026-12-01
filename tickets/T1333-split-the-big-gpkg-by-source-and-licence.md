@@ -31,6 +31,7 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
 4. Pins: upload each file, pin it; `scripts/bootstrap.sh` fetches them all; a fresh clone builds (T1172's proof).
 5. Remove `fwa_gpkg` (config, Source, its pin, `check_data_paths` `NAMED`), the four dead layers' code paths
    (`AREA_LAYERS` `osm_admin_boundaries`, the dead DATASETS entries) and the old file; the orphan-file guard goes in.
+   Before removing `data/source/bathymetry_vectors/`, message the T1296 chat (its worktrees link the old folder).
    The guard also ties `pins.json` to the files (no test does today: the pins review's five pin mutations survived):
    every FILE dataset is in git or pinned, each pin's `layer_dates` equals its sidecar and its url is its sha's
    (`bc.pmtiles` and `hydat.sqlite3` break the last two today), no hashing.
@@ -69,4 +70,5 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-11-30 — The fresh-clone proof becomes the new main checkout? → "Planned cutover later" (2026-11-30): keep `~/dev/personal/fresh-T1333` current; after step 5 and the 0.11.0 data release, with no chat in flight, carry over only what `docs/repo-move/OUTSIDE-GIT.md` needs, swap it in at the same path, re-add worktrees
 - [x] 2026-11-30 — The fresh-clone proof: the depth vector zips (510, 187 MB) are unpinned and bootstrap does not fetch
   them, so a fresh clone cannot build tiles. A pin them / B bootstrap fetches from the Province / C pin vectors and PDFs.
-  → "A: pin them like the rest" (2026-11-30): moved into the layout and pinned; the PDFs (not read by the build) stay unpinned
+  → "A: pin them like the rest" (2026-11-30): moved into the layout and pinned; the PDFs (not read by the build) stay unpinned.
+  Found by the same proof: deliver reads the tiles' `atlas.meta.json`, so `build --no-tiles` cannot finish a first build
