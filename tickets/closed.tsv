@@ -870,3 +870,4 @@ T1291	CI paths: outreach pages, loose Python files and three app-test inputs	DON
 T1293	A depth label shows metres and feet	DONE	ff42fa6fd		—; a label expression ("3 m / 10 ft"), no new tile field	closed-2026	
 T1295	The depth freeze takes the review page's absolute placings	DONE	e3f718068 c7b10e71f 7b464fbe4 0d9516dc3		—; held charts: T1296 G	closed-2026	
 T1316	After a data update everything follows the new release, with no app restart	DONE	7424f5ce7 cbd34e239 c359e7a18		Runs fixed (merged #447); the no-restart goal moved: updates now apply by restarting (T1330), the live design is T1331	closed-2026	
+T1337	The gauge run writes ~16 shard objects, not 438 station files (R2 Class A bill)	DONE	39ae1a057, 2ef148ff7, cecc33ca5		—	closed-2026	

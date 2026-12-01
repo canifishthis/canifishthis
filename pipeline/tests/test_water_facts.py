@@ -143,6 +143,9 @@ TABLES = {
     "lake": [_lake("t:lake-a", 455, max_depth_year=98, secchi=52)],
     "access_osm": [("t:lake-a", 1, 2, 1, 0)],
     "fishways": [("t:river", 60, "Gamma Fishway")],
+    # (stage C) a launch's place west of Greenwich: a negative int column
+    "access_points": [("t:lake-a", 0, -12012345, 5054321, "Lake A Launch", 0, None),
+                      ("t:lake-a", 3, -12012345, 5054321, "Lake A Launch", 0, 16)],
 }
 
 
@@ -165,6 +168,22 @@ def test_make_packs_every_table_against_the_bundles_ords(world):
     assert got["stream"][0][5] == -2                                           # an int column, zigzagged and back
     assert rep["items_digest"] == WF.items_digest([i for i, _ in ITEMS]) and rep["n_items"] == len(ITEMS)
     assert "fishways" in got and "access_osm" in got
+    assert got["access_points"] == [(1, 0, -12012345, 5054321, "Lake A Launch", 0, None),
+                                    (1, 3, -12012345, 5054321, "Lake A Launch", 0, 16)]
+
+
+def test_access_points_rows_carry_their_sources_licence():
+    """(stage C) `access_points` mixes Rec Sites (OGL-BC) and OpenStreetMap (ODbL) rows: each `source` member names its
+    licence, the table's own is the share-alike one, and it is the file's LAST table (every earlier id stands)."""
+    t = S.TABLE["access_points"]
+    assert dict(t.licence_by_source) == {"rec": S.OGL, "osm": S.ODBL} and t.licence == S.ODBL
+    assert S.file_tables("water-facts")[-1] is t
+    with pytest.raises(ValueError, match="each member"):
+        S.Table("x", "water-facts", S.ODBL, False, (S.C("source", "enum", enum="access_source"),), (), "access",
+                licence_by_source=(("osm", S.ODBL),))
+    with pytest.raises(ValueError, match="none of them"):
+        S.Table("x", "water-facts", S.CC0, False, (S.C("source", "enum", enum="access_source"),), (), "access",
+                licence_by_source=(("rec", S.OGL), ("osm", S.ODBL)))
 
 
 def test_the_chart_fills_only_a_lake_with_no_surveyed_depth(world):

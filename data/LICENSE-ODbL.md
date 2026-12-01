@@ -45,6 +45,7 @@ published tiles.
 | `bc_places.json` (above) | bundle `place` table (search) and the `near` place-to-water table | — |
 | `found_names.json`, `added_*` (above) | names and shapes in the atlas tiles and the bundle | — |
 | `data/source/osm/access_points.json` (T1332: public slipways, marinas, piers, fishing platforms, waterfalls) | release file `water-facts`, its tables `access_osm` and `falls_osm` only (the other tables are OGL-BC / CC0 / CABD) | Overpass (`data/fetch_data.py --layers access_points`) |
+| `data/source/osm/access_points.json` (T1332 stage C: the places of the public slipways, marinas, piers and fishing platforms) | release file `water-facts`, table `access_points`: ONLY its rows with `source` = `osm` (kind, place, name). Its rows with `source` = `rec` are Recreation Sites and Trails BC data under the OGL-BC, not the ODbL | Overpass (`data/fetch_data.py --layers access_points`) |
 
 Snapshot bundles kept for development under `app/packages/data/dev/*-release/` contain these same tables.
 

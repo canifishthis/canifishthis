@@ -90,7 +90,65 @@
     "launch_type": "gravel",
     "marina": true,
     "dock": false
-   }
+   },
+   "access_points": [
+    {
+     "kind": "launch",
+     "lon": -120.13001,
+     "lat": 50.55002,
+     "name": "Beta Lake West",
+     "source": "rec",
+     "camp_sites": null
+    },
+    {
+     "kind": "camp",
+     "lon": -120.13001,
+     "lat": 50.55002,
+     "name": "Beta Lake West",
+     "source": "rec",
+     "camp_sites": 8
+    },
+    {
+     "kind": "launch",
+     "lon": -120.12345,
+     "lat": 50.54321,
+     "name": "Beta Lake East",
+     "source": "rec",
+     "camp_sites": null
+    },
+    {
+     "kind": "dock",
+     "lon": -120.12345,
+     "lat": 50.54321,
+     "name": "Beta Lake East",
+     "source": "rec",
+     "camp_sites": null
+    },
+    {
+     "kind": "camp",
+     "lon": -120.12345,
+     "lat": 50.54321,
+     "name": "Beta Lake East",
+     "source": "rec",
+     "camp_sites": 16
+    },
+    {
+     "kind": "launch",
+     "lon": -120.119,
+     "lat": 50.53999,
+     "name": null,
+     "source": "osm",
+     "camp_sites": null
+    },
+    {
+     "kind": "marina",
+     "lon": -120.1005,
+     "lat": 50.52075,
+     "name": "Beta Marina",
+     "source": "osm",
+     "camp_sites": null
+    }
+   ]
   },
   "2": {
    "species": [
@@ -164,6 +222,12 @@
     "park_camping": null,
     "dock": false
    },
+   "access_osm": {
+    "launches": null,
+    "launch_type": null,
+    "marina": null,
+    "dock": true
+   },
    "fishways": [
     {
      "km": 6.0,
@@ -172,6 +236,16 @@
     {
      "km": 7.5,
      "name": null
+    }
+   ],
+   "access_points": [
+    {
+     "kind": "dock",
+     "lon": -121.5,
+     "lat": 49.5,
+     "name": "Gamma Wharf",
+     "source": "osm",
+     "camp_sites": null
     }
    ]
   },

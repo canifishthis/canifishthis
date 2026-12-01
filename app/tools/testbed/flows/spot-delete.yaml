@@ -1,5 +1,10 @@
-# On a spot's page: Delete → confirm.
+# On a spot's page (T1317: not a visit's page, whose ⋯ holds Remove this visit): ⋯ (`page-more`) → "Delete spot"
+# (`menu-delete`) → the question's "Delete".
 appId: ca.canifishthis.app
 ---
-- tapOn: { text: "(Delete|Delete spot)", index: 0 }
-- tapOn: { text: "Delete", index: 1, optional: true }
+- tapOn: { id: "page-more" }
+- tapOn: { id: "menu-delete" }
+- extendedWaitUntil:
+    visible: { text: "Delete this spot\\?" }
+    timeout: 5000
+- tapOn: { text: "Delete", index: 0 }

@@ -13,7 +13,7 @@ A new chat reads, in order:
    - `docs/agents/restart/cleanup.md`: clean-up (T1081); `docs/agents/restart/saved-spots.md`: saved spots (T1317).
    - `docs/agents/restart/speed.md`: the speed build chat (T1144, T1161, T1135; then T1165, T1159, T1133).
    - `docs/agents/restart/hardening.md`: the hardening build chat (T1164, T1167, T1073, T1163, T1168, T1156, T1166).
-   - `docs/agents/restart/map-engine.md`: the map engine chat (T1154); `docs/agents/restart/split-sources.md`: T1333.
+   - `docs/agents/restart/map-engine.md`: T1154; `docs/agents/restart/split-sources.md`: T1333.
    - Not yet moved into `restart/` (their chats edit them where they are): `docs/agents/RESTART-repo-move-chat.md`,
      `docs/agents/RESTART-store-content-chat.md`;
      the iOS release chat is retired (2026-11-25), its hand-over is `docs/agents/RESTART-ios-release-chat.md`.

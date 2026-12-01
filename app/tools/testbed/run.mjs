@@ -100,7 +100,7 @@ function makeCtx(sc) {
       device.keepLog?.();              // (T760) Maestro clears the device's log as a flow starts: the app's lines kept first
       let r = flow(name, env, { logDir: path.join(dir, 'maestro', sc.id) });
       // one more try after a beat: a sheet still settling or a toast over a tab is not the app's failure
-      if (!r.ok && !/^(updates-log-action|spot-name-save|report-send|spot-add-photo)$/.test(name)) {
+      if (!r.ok && !/^(updates-log-action|spot-name|report-send|spot-add-photo)$/.test(name)) {
         execFileSync('sleep', ['2']);
         device.keepLog?.();
         r = flow(name, env, { logDir: path.join(dir, 'maestro', sc.id) });

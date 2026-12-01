@@ -90,7 +90,9 @@ export function WaterModeHost({ frame, nav, col, source, palette, loader, tiles,
                    onView={(view) => go({ type: "view", view })}
                    // (T1297) "Show on map": the Shell frames the (kept) browse map on the box, Depth chosen on the Info tab (its own state,
                    // never the saved Layers choice)
-                   onShowOnMap={(box) => { col.chooseInfo("depth"); onShowBox(box); }} />
+                   onShowOnMap={(box) => { col.chooseInfo("depth"); onShowBox(box); }}
+                   // (T1332 U-map) a stream map card's "Open on the Info map": the same landing, its fish runs chosen, never Depth
+                   onShowStream={(box) => { col.chooseInfo("runs"); onShowBox(box); }} />
     // the water Map is a named water's (the reducer never puts an unnamed reach on it: `frameViews`)
     : frame.view === "map" && item !== null
       ? <WaterMap source={source} item={item} palette={palette}>
