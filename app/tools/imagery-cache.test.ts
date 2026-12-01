@@ -49,7 +49,7 @@ describe("T1148 satellite pictures and the map's device cache", () => {
     expect(MENU_WORDS.sources.from.imagery).toBe(
       `${IMAGERY_ATTRIBUTION}. Shown only while online. Pictures you have viewed may be kept on this device so they load faster.`);
     expect(MENU_WORDS.sources.from.imagery.endsWith(IMAGERY_KEPT_SOURCES)).toBe(true);
-    expect(LICENCE_ROWS.find((s) => s.k === "imagery")!.shows).toBe("The Satellite ground, online only.");
+    expect(LICENCE_ROWS.find((s) => s.k === "imagery")!.shows).toBe("The Satellite view, online only.");
   });
 
   it("nothing of ours sets, sizes or clears the engine's cache (change the words with it)", () => {

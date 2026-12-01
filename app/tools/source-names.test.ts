@@ -13,12 +13,12 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RULE_BOOK, SOURCE_AUTHORITIES } from "../packages/core/src/sourceNames";
+import { CREDITS } from "../packages/core/src/sources.generated";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const OWNER = "packages/core/src/sourceNames.ts";
 const EXCEPT: Readonly<Record<string, string>> = {
-  "packages/core/src/menu/licences.ts": "More → Sources and licences: each publisher's full name and its legally exact required wording",
-  "packages/core/src/menu/sources.ts": "the map's and the forecasts' credit lines, verbatim as their licences require",
+  "packages/core/src/sources.generated.ts": "generated from pipeline/common/sources.py (T1333): each publisher's full name and its legally exact required wording, typed once there (the synopsis's full title, \"Freshwater Fishing Regulations Synopsis\", holds a retired spelling); its Shows words are checked below",
   "packages/core/src/menu/legal.ts": "the first-run notice and the legal foot: the authorities named in a sentence, the owner's words",
   "packages/core/src/changelog.ts": "release notes as they shipped (history is not reworded)",
 };
@@ -60,6 +60,12 @@ describe("one table of source names (T1031 item 3)", () => {
       .map((p) => [relative(APP, p), p] as const)
       .filter(([r]) => r !== OWNER && !(r in EXCEPT))
       .flatMap(([r, p]) => offences(readFileSync(p, "utf8")).map((n) => `${r}: "${n}"`));
+    expect(hits).toEqual([]);
+  });
+
+  it("the generated registry's Shows words name no source by a short name (they are composed in sources.py, T1333)", () => {
+    // the generated file is excepted for the publishers' full names and legal wording; the words a row SHOWS are not
+    const hits = Object.entries(CREDITS).flatMap(([k, c]) => offences(JSON.stringify(c.shows)).map((n) => `${k}: "${n}"`));
     expect(hits).toEqual([]);
   });
 

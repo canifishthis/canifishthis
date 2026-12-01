@@ -1,6 +1,6 @@
 # T1342 — Conditions card greyed out when the water has no data
 
-Status: OPEN — not yet reproduced by an agent.
+Status: OPEN — not built; findings below. left (Claude): wire a "conditions have data" fact into the view strip, after T1343's wording
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -15,3 +15,6 @@ Shots of hart-lake-fort-st-james before/after; a water with a gauge is unchanged
 Depends: T1343 (wording on the card). Size: S. Owner: no.
 
 Re-filed 2026-11-30: written as T1334 in the 02:45 intake, never committed; that number went to another ticket.
+
+Owner pick 2026-11-30: "Safety + polish" (0.11.0 scope; the 0.11 app fixes chat).
+Findings 2026-11-30: the strip is `ViewTabs` (Faces.tsx), fed by `waterViews` (useShellNav). The fact "no gauge speaks for this water" is `useSpeaker` / `useSpeakerMeasures` (ui/src/panel/conditions.ts), read only inside `WaterConditions`, so the Rules view, where a visitor lands, cannot grey the tab yet. Needs the speaker read at the Shell for the frame's water, one more load path; waits on T1343's words.

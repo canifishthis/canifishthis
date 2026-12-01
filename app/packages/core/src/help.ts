@@ -121,8 +121,8 @@ const GUIDE_STEPS: readonly GuideStepWords[] = [
   // (T1212) the day is one chip now (the arrows went): a tap opens the calendar
   step("days", "rules", ["days"], "Pick the day you plan to go",
     "Tap the day to choose another; the map's colours and every page follow it."),
-  step("modes", "rules", ["modes"], "Trout or salmon",
-    `${RAIL.standard} / ${RAIL.salmon} here colours the map by trout or salmon openings.`,
+  step("modes", "rules", ["modes"], "Game fish or salmon",
+    `${RAIL.standard} / ${RAIL.salmon} here colours the map by game fish or salmon rules.`,
     { names: [RAIL.standard, RAIL.salmon] }),
   step("done", "end", [], "You're all set",
     `${V.conditions}, on a water's page, shows how high the river runs. Spots keeps your places; Help, under More, replays this tour.`),

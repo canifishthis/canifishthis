@@ -11,6 +11,7 @@
 
 /** Every type a mark can have — held equal to `pipeline/deliver/tiles/obstacles.py` OBSTACLE_TYPES (obstacles.test.ts). */
 import { monthAbbr } from "./flow";
+import { LICENCES } from "./sources.generated";
 
 export const OBSTACLE_TYPES = ["falls", "cascade", "canyon", "velocity", "culvert", "dam"] as const;
 export type ObstacleType = (typeof OBSTACLE_TYPES)[number];
@@ -48,7 +49,8 @@ export const OBSTACLE_WORDS = {
   /** Under every sheet: what the mark is and is not. */
   note: "From provincial surveys, some decades old. Whether fish pass depends on the fish and the flow; "
     + "the regulations for this water are on its own page.",
-  licence: "Contains information licensed under the Open Government Licence – British Columbia.",
+  /** (T1333) the licence's own words, from the one source registry */
+  licence: LICENCES.oglBc.attribution,
 } as const;
 
 export interface ObstacleRow { readonly label: string; readonly value: string }

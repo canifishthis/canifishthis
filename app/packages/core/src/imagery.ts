@@ -26,6 +26,7 @@
  *  - Nothing sharper than EOX's 10 m Sentinel-2 mosaic is free and licensed for bundling; province-wide offline high-res is
  *    impossible whatever the licence (z16 over BC is ~150 GB).
  */
+import { CREDITS } from "./sources.generated";
 
 export type Basemap = "map" | "satellite";
 
@@ -103,7 +104,8 @@ export interface ImageryProvider {
  *    401/403: a key; 5xx: the service) means the reader is not getting satellite.
  *  - attribution: ESRI'S REQUIRED CREDIT while its imagery is on screen: "Powered by Esri" and the World Imagery
  *    service's `copyrightText` (read 2026-10-21 from services.arcgisonline.com/.../World_Imagery/MapServer?f=json; Esri
- *    says to take it from the service, and it changed from "Maxar" to "Vantor" in 2025). The map's own attribution
+ *    says to take it from the service, and it changed from "Maxar" to "Vantor" in 2025): the imagery credit row's words,
+ *    typed once in `pipeline/common/sources.py` (T1333, `sources.generated.ts`). The map's own attribution
  *    carries the same words from the style (`layers.source.json`, source `imagery`); `tools/imagery.test.ts` holds the
  *    two equal.
  *  - badge: (T275) Esri's required credit kept visibly on the map while its imagery is drawn (the full text is in the
@@ -114,7 +116,7 @@ const ESRI: ImageryProvider = {
   engines: ["maplibre-native", "maplibre-gl"],
   source: "imagery",
   offline: "none",
-  attribution: "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
+  attribution: CREDITS.imagery.wording,
   badge: "Powered by Esri",
   outage: (status) => status !== 404,
   words: {

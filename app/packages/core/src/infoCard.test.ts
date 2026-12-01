@@ -81,11 +81,15 @@ describe("info tiles (B+A)", () => {
       ["How deep?", "7.4 m", "24 ft · deepest charted line", false],
       ["How clear?", "3.3 m", "11 ft · Secchi · 1990", false],
       ["Road in?", "Trail or boat", null, false],
-      ["Camping?", "Campground", "BC Parks", false],
+      ["Camping?", "In a BC Park with camping", null, false],
     ]);
     expect(infoTiles({ kind: "lake", areaHa: null, facts: facts({
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) })!.caption)
       .toBe("Camping: public sites only, BC Recreation Sites and Trails and BC Parks.");
+    // (T1354) Rec Sites camp sites beside a camping park: the park is near, not a campground
+    expect(words({ kind: "lake", areaHa: null, facts: facts({
+      access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) }))
+      .toEqual([["Camping?", "12 sites", "rec site · in a BC Park with camping too", false]]);
   });
 
   it("a stream: size and main-stem length, August water MODELLED, the sea-run reach (R3), and the reach's note", () => {
@@ -173,6 +177,22 @@ describe("more about this water (rank 4)", () => {
       ["Elevation", "1 m at the mouth", "164 m at the source"],
       ["Rapids", "Holt Creek Rapids", "12.3 km from the mouth"],
     ]);
+  });
+
+  it("(T1354) a possibly private point is in no tile: one line before the OSM credit; alone, the caption alone", () => {
+    const point = (kind: "launch" | "marina", lon: number) =>
+      ({ kind, lon, lat: 50, name: null, source: "osm" as const, camp_sites: null, possibly_private: true });
+    const t = infoTiles({ kind: "lake", areaHa: 500, facts: facts({
+      access: { launches: 3, launch_type: "gravel", road: null, camp_sites: null, park_camping: null, dock: null },
+      access_points: [point("launch", -125.1), point("launch", -125.2), point("marina", -125.3)] }) })!;
+    expect(t.tiles.map((x) => [x.question, x.answer, x.sub, x.osm])).toEqual([
+      ["How big?", "500 ha", "1,236 acres", false],
+      ["Launch?", "3 public", "gravel", false],
+    ]);
+    expect(t.caption).toBe("Launch: public sites only, BC Recreation Sites and Trails. 2 boat launches and 1 marina next to "
+      + "private land: may be private. † © OpenStreetMap contributors.");
+    expect(infoTiles({ kind: "stream", areaHa: null, facts: facts({ access_points: [point("launch", -125.1)] }) }))
+      .toEqual({ tiles: [], caption: "Boat launch next to private land: may be private. † © OpenStreetMap contributors." });
   });
 
   it("a dock or marina with no launch tile is not lost: it is a row, OSM-credited", () => {

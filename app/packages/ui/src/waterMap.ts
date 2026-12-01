@@ -23,7 +23,7 @@
  */
 import { useMemo, useRef, useState } from "react";
 import {
-  reportOnce, crossLabel, crossDown, crossUp, entryNames, entryPieces, entryPlaces, exitLabel, groupBounds, mergeNav, itemNote, markA11y, markLabel, mouthA11y, mouthLabel, navSections, partAt, partBounds,
+  reportOnce, crossLabel, crossDown, crossUp, entryNames, entryPieces, entryPlaces, exitLabel, groupBounds, mergeNav, itemNote, markA11y, markLabel, mouthA11y, mouthLabel, navSections, partAt, partBounds, partKind,
   nameUnder, onePartLabel, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
   type NavCross, type NavExit, type PartPlaces, type WaterGroup,
 } from "@app/core";
@@ -142,6 +142,9 @@ export interface WaterMapVM {
    *  steps into ANOTHER water (`water_continue`) — that water and its part, for the caller to open (`crossAction`). */
   readonly down: WaterMapStepVM;
   readonly up: WaterMapStepVM;
+  /** (T1347) false on a lake or wetland with nowhere to step: no direction, so no "Lowest part" / "Highest part" buttons.
+   *  A river keeps them (disabled at its ends, held in place: T875); a lake split into areas still steps between them. */
+  readonly steps: boolean;
   readonly marks: readonly WaterMapMarkVM[];
   /** The open mark: its words, the parts above it and the part below it. */
   readonly pop: {
@@ -210,6 +213,20 @@ const partVM = (g: WaterGroup, i: number): WaterMapPartVM => {
   return { ix: i, item: p.item, partIx: p.partIx, name: partName(g, i), note: itemNote(g, i) };
 };
 
+/**
+ * (T1305, owner 2026-11-29: "labels hidden by default at the zoom amount") THE OPENING FIT HOLDS THE END LABELS. The map hangs
+ * one label above its ring and one below (`labelAnchors`), so a part fitted edge to edge cut both at the frame. The box is
+ * widened before it is fitted: a quarter of its height above and below (and never less than an eighth of its width, so an
+ * east-west part gets room too), an eighth of its width at the sides. A share of the box, not pixels: the fit's own padding
+ * is pixels and the box is degrees, so one rule serves every zoom, and a zoom held at the fit's limit only centres it.
+ */
+export function withLabelRoom(b: Bbox | null, labelled: boolean): Bbox | null {
+  if (!b || !labelled) return b;
+  const w = b[2] - b[0], h = b[3] - b[1];
+  const v = Math.max(h * 0.25, w * 0.125), x = w * 0.125;
+  return [b[0] - x, b[1] - v, b[2] + x, b[3] + v];
+}
+
 /** The view model for state `s` (null for a group with no parts: nothing to show). */
 export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null {
   if (!g.parts.length) return null;
@@ -250,6 +267,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     shown: nameUnder(partWhere(g, at), current.name),
     down: step("down", down, crossDown(g, at)),
     up: step("up", up, crossUp(g, at)),
+    steps: partKind(g, at) === "stream" || down !== null || up !== null || crossDown(g, at) !== null || crossUp(g, at) !== null,
     marks: [...marks, ...mouthMark(g, down === null && ends.lo === null)],
     // a mark with no named place (no end token) is titled "Boundary" — the words it has, nothing composed
     pop: open ? { title: markLabel(g, open) ?? W.boundary, close: W.close,
@@ -260,7 +278,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
       : null,
     exitHeld: !!g.exit,
     whole: { label: wholeLabel(g, at, s.whole), aria: wholeAria(g, at, s.whole), on: s.whole },
-    bounds: s.whole ? groupBounds(g) : partBounds(g, at),
+    bounds: withLabelRoom(s.whole ? groupBounds(g) : partBounds(g, at), words.size > 0),
     fitKey: s.whole ? `${g.parts[0]!.item}:whole` : `${current.item}:${g.parts[at]!.pieces.join("+")}`,
     selected, water,
     regs: { label: W.regs, item: current.item, partIx: current.partIx },

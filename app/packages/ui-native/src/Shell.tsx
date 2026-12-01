@@ -51,6 +51,7 @@ import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { mapFootInset, PairBanner } from "./shell/MapLegend";
+import { MapNotices } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
 import { footCreditsInset, mapBottomInset } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
@@ -710,10 +711,14 @@ export function Shell(p: ShellProps) {
       {/* (T839) the desktop's left rail: the map and its bars start to its right; held with the rest while a pane is held */}
       {tabsRail && <View collapsable={false} pointerEvents={held ? "none" : "auto"} style={{ flexDirection: "row", ...(railOver ? { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 3 } as const : {}) }}>{chrome.tabs}</View>}
       <View style={{ flex: 1 }}>
-      <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><PairBanner col={col} palette={palette} /></View>
+      {/* (T1314, owner 2026-11-30 "A: strip under the search bar") the notices on the map's tabs are an OVERLAY under the search
+          bar, taking no layout height: the map never resizes or jumps when one comes or goes. Anywhere else (a water's page, More)
+          they stay a row above the screen. Two at once stack in the one strip. */}
+      {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><PairBanner col={col} palette={palette} /></View>}
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
-      <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>
+      {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       <View style={{ flex: 1 }}>
+        {topBar && <MapNotices col={col} palette={palette} top={barBottom} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),

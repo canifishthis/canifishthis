@@ -193,12 +193,12 @@ describe("(T425, T1189) the Trout & char / Salmon switch (the floating line's pi
     render(<RegsLayerStrip col={col} palette={LIGHT} />);
     const [std, sal] = [screen.getByTestId("regs-paint-standard"), screen.getByTestId("regs-paint-salmon")];
     expect([std, sal].map((e) => [e!.getAttribute("aria-checked"), e!.textContent]))
-      .toEqual([["true", "Trout & char"], ["false", "Salmon"]]);
+      .toEqual([["true", "Game fish"], ["false", "Salmon"]]);
     expect(screen.getByTestId("regs-paint").getAttribute("role")).toBe("radiogroup");
     expect([std, sal].map((e) => e!.getAttribute("role"))).toEqual(["radio", "radio"]);
     // named aloud (unchanged words)
     expect([std, sal].map((e) => e!.getAttribute("aria-label")))
-      .toEqual(["Colour by trout and other species' rules", "Colour by salmon openings"]);
+      .toEqual(["Colour by game fish rules", "Colour by salmon openings"]);
     // 44 tall (the strip cell is 44, MAP_CELL) and 46 wide to the touch
     expect([std, sal].map((e) => hitArea(e!.getAttribute("data-hitslop")!))).toEqual([{ w: 46, h: 44 }, { w: 46, h: 44 }]);
     expect(screen.queryByTestId("regs-paint-method")).toBeNull();

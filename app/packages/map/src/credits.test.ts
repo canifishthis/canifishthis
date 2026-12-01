@@ -5,7 +5,7 @@
  * dropped).
  */
 import { describe, expect, it } from "vitest";
-import { ATLAS_CREDIT, BASEMAP_CREDIT, creditId, MAP_CREDITS_DRAWN } from "./credits";
+import { ATLAS_CREDIT, BASEMAP_CREDIT, creditId, creditLines, lineText, MAP_CREDITS_DRAWN } from "./credits";
 import { nativeStyle } from "./native-style";
 import { maplibreDialect } from "./native/maplibre/dialect";
 import { runtimeStyle } from "./runtime-style";
@@ -68,7 +68,34 @@ describe("the map's credits (T235)", () => {
     expect(by.runs).toContain("Pacific Salmon Foundation");
     expect(by.obstacles).toMatch(/FISS, WRIS, PSCIS.*OGL-BC/);
     expect(by.stocking).toContain("OGL-BC");
-    // (T1270) the owner's ruling: the permission is an email or letter; no licence is named, nothing linked (`DEPTH_PERMISSION`)
-    expect(by.depth).toBe("Lake depth: Province of British Columbia (used with the Province's written permission)");
+    // (owner 2026-11-30, T1333: "access only is acceptable risk") the vector charts are OGL-BC, linked as the others are
+    expect(by.depth).toBe('Lake depth: Province of British Columbia (<a href="https://www2.gov.bc.ca/gov/content/data/'
+      + 'policy-standards/data-policies/open-data/open-government-licence-bc" target="_blank" rel="noopener">OGL-BC</a>)');
+  });
+
+  it("(T1333) every line, whole: the publishers, names and licences come from the one source registry", () => {
+    const text = (look: Parameters<typeof creditLines>[0]) => creditLines(look).map(lineText);
+    expect(text({ view: "default", modes: { stream: "salmon", lake: "stocked" }, groups: { depth: true, obstacles: true },
+                  basemap: "map" })).toEqual([
+      "Basemap: © OpenStreetMap contributors · © Protomaps",
+      "Streams, lakes and rules: Province of British Columbia (OGL-BC) · Freshwater Atlas & Freshwater Fishing Regulations "
+        + "Synopsis · some names, waters, places and access land © OpenStreetMap contributors",
+      "Gauges: Environment and Climate Change Canada",
+      "Salmon: Fisheries and Oceans Canada (not an official version)",
+      "Stocking: Province of British Columbia (OGL-BC)",
+      "Lake depth: Province of British Columbia (OGL-BC)",
+      "Fish obstacles: Province of British Columbia — FISS, WRIS, PSCIS (OGL-BC)",
+    ]);
+    expect(text({ view: "default", modes: { stream: "runs" }, groups: {}, basemap: "satellite" })).toEqual([
+      "Imagery: Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
+      "Streams, lakes and rules: Province of British Columbia (OGL-BC) · Freshwater Atlas & Freshwater Fishing Regulations "
+        + "Synopsis · some names, waters, places and access land © OpenStreetMap contributors",
+      "Gauges: Environment and Climate Change Canada",
+      "Run timing: Pacific Salmon Foundation (with permission) · Fisheries and Oceans Canada (OGL-Canada)",
+    ]);
+    // (T1270) Lake depth is credited while its lines or the Depth colouring are drawn, and only then
+    const depth = "Lake depth: Province of British Columbia (OGL-BC)";
+    expect(text({ view: "default", modes: { lake: "surveyed" }, groups: {}, basemap: "map" })).toContain(depth);
+    expect(text({ view: "default", modes: {}, groups: {}, basemap: "map" })).not.toContain(depth);
   });
 });

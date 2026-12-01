@@ -144,8 +144,10 @@ TABLES = {
     "access_osm": [("t:lake-a", 1, 2, 1, 0)],
     "fishways": [("t:river", 60, "Gamma Fishway")],
     # (stage C) a launch's place west of Greenwich: a negative int column
-    "access_points": [("t:lake-a", 0, -12012345, 5054321, "Lake A Launch", 0, None),
-                      ("t:lake-a", 3, -12012345, 5054321, "Lake A Launch", 0, 16)],
+    "access_points": [("t:lake-a", 0, -12012345, 5054321, "Lake A Launch", 0, None, None),
+                      ("t:lake-a", 3, -12012345, 5054321, "Lake A Launch", 0, 16, None),
+                      # (T1354) an OSM slipway by a private parcel: flagged possibly private
+                      ("t:lake-a", 0, -12012000, 5054000, None, 1, None, 1)],
 }
 
 
@@ -168,8 +170,9 @@ def test_make_packs_every_table_against_the_bundles_ords(world):
     assert got["stream"][0][5] == -2                                           # an int column, zigzagged and back
     assert rep["items_digest"] == WF.items_digest([i for i, _ in ITEMS]) and rep["n_items"] == len(ITEMS)
     assert "fishways" in got and "access_osm" in got
-    assert got["access_points"] == [(1, 0, -12012345, 5054321, "Lake A Launch", 0, None),
-                                    (1, 3, -12012345, 5054321, "Lake A Launch", 0, 16)]
+    assert got["access_points"] == [(1, 0, -12012345, 5054321, "Lake A Launch", 0, None, None),
+                                    (1, 3, -12012345, 5054321, "Lake A Launch", 0, 16, None),
+                                    (1, 0, -12012000, 5054000, None, 1, None, 1)]
 
 
 def test_access_points_rows_carry_their_sources_licence():

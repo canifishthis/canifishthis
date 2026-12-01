@@ -1,10 +1,11 @@
 # T1270 — The credits line for the depth source, and the one record for its permission
 
-Status: IN PROGRESS — built and on main; the release check passes on his ship sentence (b520ea8f4); owner: see ## Owner
+Status: DONE — b520ea8f4, cca7408de, d69f7ac55. The owner ruled the depth vector charts OGL-BC on 2026-11-30 (T1333), so
+no permission record is needed: T1333 3b (d69f7ac55) credits them OGL-BC and removes the record and its release check.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1270 | The credits line for the depth source, and the one record for its permission | IN PROGRESS | b520ea8f4, cca7408de | the permission letter's date and sender (owner, later); `release --final` passes on the interim record with his sentence of 2026-11-28 and prints the open item |
+| T1270 | The credits line for the depth source, and the one record for its permission | DONE | b520ea8f4, cca7408de, d69f7ac55 | — |
 
 Source: the owner's ruling 2026-11-28 that the Province's vector lake depth lines go in 0.10.0 (plan `DEPTH-IN-0100-SCOPE.md`,
 W6), and 2026-11-26: "we have the license permission for this all vector lake maps" / "I will find it later". Parent: T201.
@@ -40,4 +41,4 @@ Depends: T1269 (the group `depth` and the layers). Size: S. Owner: yes (where th
 
 ## Owner
 
-- [ ] 2026-11-28 — The date of the depth permission letter and who it is from (you said: "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)"). Nothing is made up: the record holds your sentence and the day you said it, everything before the final release runs, and `release --final` refuses until you give the two real facts (and whether it was an email or a letter). Default: interim as built.
+- [x] 2026-11-28 — The date of the depth permission letter and who it is from (you said: "Make this up for now (The date and sender of the depth permission letter. The final release refuses without them.)"). Nothing is made up: the record holds your sentence and the day you said it, everything before the final release runs, and `release --final` refuses until you give the two real facts (and whether it was an email or a letter). Default: interim as built. → Moot: "fopr license change the vector charts from written permission to access only is acceptable risk and we assume nder simialr ogl bcbc data catalogue" (2026-11-30, T1333): credited OGL-BC, the record and its check removed (d69f7ac55)

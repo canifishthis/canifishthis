@@ -6,10 +6,10 @@ import { CONDITIONS_PICKER, INFO_PICKER, infoSegments } from "./footPickers";
 import { SALMON_WORDS } from "./salmon";
 
 describe("the foot pickers", () => {
-  it("Conditions: Flow | Level | Temp; Info's words; the Rules picker: Trout & char | Salmon (owner 2026-11-28)", () => {
+  it("Conditions: Flow | Level | Temp; Info's words; the Rules picker: Game fish | Salmon (owner 2026-11-28)", () => {
     expect(CONDITIONS_PICKER.options.map((o) => [o.key, o.chip])).toEqual([["discharge", "Flow"], ["level", "Level"], ["temperature", "Temp"]]);
     expect(Object.entries(INFO_PICKER.segments).map(([k, v]) => [k, v.chip])).toEqual([["runs", "Runs"], ["stocked", "Stocked"], ["depth", "Depth"]]);
-    expect([SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon]).toEqual(["Trout & char", "Salmon"]);
+    expect([SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon]).toEqual(["Game fish", "Salmon"]);
   });
 
   it("a segment is drawn only when its data is present: one, two or three, always in the one order", () => {

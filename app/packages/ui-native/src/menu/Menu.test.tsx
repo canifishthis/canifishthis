@@ -416,7 +416,8 @@ describe("a page", () => {
       "HYDATEnvironment and Climate Change Canada. Historical hydrometric data, under the Open Government Licence – Canada.",
       "Live gauge readingsEnvironment and Climate Change Canada. Real-time hydrometric data, under the Open Government "
         + "Licence – Canada.",
-      "River forecastsBC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, used with permission.",
+      "River forecastsBC River Forecast Centre. The CLEVER, COFFEE and ELF river forecasts, under the Province of British "
+        + "Columbia copyright terms.",
       "WeatherWeather data by Open-Meteo.com, CC BY 4.0.",
       "Satellite imageryPowered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community. "
         + "Shown only while online. Pictures you have viewed may be kept on this device so they load faster.",

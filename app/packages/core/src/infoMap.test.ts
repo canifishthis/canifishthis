@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessMarkLetter, accessNeedsOsmCredit, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessKeyLabel, accessMarkLetter, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -13,9 +13,9 @@ const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
   access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
 
-const LAUNCH: AccessPoint = { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7 };
-const CAMP: AccessPoint = { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6 };
-const OSM_DOCK: AccessPoint = { kind: "dock", lon: -125.58, lat: 50.09, name: null, source: "osm", camp_sites: null };
+const LAUNCH: AccessPoint = { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7, possibly_private: null };
+const CAMP: AccessPoint = { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6, possibly_private: null };
+const OSM_DOCK: AccessPoint = { kind: "dock", lon: -125.58, lat: 50.09, name: null, source: "osm", camp_sites: null, possibly_private: null };
 
 describe("the pinned lake map (M2)", () => {
   it("a charted lake keeps it; an uncharted lake has it only with access points; no positions in the release: as before", () => {
@@ -39,8 +39,38 @@ describe("the pinned lake map (M2)", () => {
 
   it("the letters as map expressions: a mark's by its kind, a cluster's by its sums", () => {
     expect(accessMarkLetter()).toEqual(["match", ["get", "kind"], "launch", "B", "dock", "D", "marina", "M", "camp", "C", ""]);
-    expect(accessClusterLetters()[0]).toBe("concat");
-    expect(accessClusterLetters()).toHaveLength(5);
+    // (T1354) a cluster of possibly private marks only wears THEIR letters; any other, its public kinds' letters
+    const letters = (sums: Record<string, string>) =>
+      ["concat", ...(["launch", "dock", "marina", "camp"] as const).map((k) => ["case", [">", ["coalesce", ["get", sums[k]!], 0], 0], { launch: "B", dock: "D", marina: "M", camp: "C" }[k], ""])];
+    expect(accessClusterLetters()).toEqual(["case", ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]],
+      letters({ launch: "launches_private", dock: "docks_private", marina: "marinas_private", camp: "camps_private" }),
+      letters({ launch: "launches", dock: "docks", marina: "marinas", camp: "camps" })]);
+    expect([ACCESS_PRIVATE_MARK, ACCESS_PRIVATE_CLUSTER]).toEqual([["to-boolean", ["get", "private"]],
+      ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]]]);
+  });
+
+  it("(T1354) the grey mark's key line, and the key's screen-reader line, whole", () => {
+    const PRIVATE: AccessPoint = { ...OSM_DOCK, kind: "launch", possibly_private: true };
+    expect(accessPrivateKey([LAUNCH, PRIVATE])).toBe("may be private");
+    expect(accessPrivateKey([LAUNCH])).toBeNull();
+    expect(accessKeyLabel([CAMP, LAUNCH, PRIVATE])).toBe("On the map: boat launch, campground, may be private");
+    expect(accessKeyLabel([CAMP])).toBe("On the map: campground");
+  });
+
+  it("(T1354 review) the key's ink entries are the PUBLIC marks' kinds; a kind only grey marks show is the grey line's", () => {
+    const MARINA: AccessPoint = { ...OSM_DOCK, kind: "marina", name: "Thunderbird Marina", possibly_private: true };
+    expect(accessKey([MARINA])).toEqual([]);
+    expect(accessKeyLabel([MARINA])).toBe("On the map: may be private");
+    expect(accessKey([LAUNCH, MARINA])).toEqual([{ kind: "launch", letter: "B", words: "boat launch" }]);
+    expect(accessKeyLabel([LAUNCH, MARINA])).toBe("On the map: boat launch, may be private");
+  });
+
+  it("(T1354 review) the uncharted lake map's label says what is drawn: public, grey, or both", () => {
+    const GREY: AccessPoint = { ...OSM_DOCK, possibly_private: true };
+    expect(lakeAccessMapLabel([LAUNCH, CAMP])).toBe("Map of this lake: its public launches, docks and campgrounds");
+    expect(lakeAccessMapLabel([LAUNCH, GREY]))
+      .toBe("Map of this lake: its public launches, docks and campgrounds, and some that may be private");
+    expect(lakeAccessMapLabel([GREY])).toBe("Map of this lake: boat launches, docks or marinas that may be private");
   });
 });
 
