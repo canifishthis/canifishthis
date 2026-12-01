@@ -244,7 +244,7 @@ describe("(T1334) the Spots tab's folders, through the real Shell", () => {
         <GestureHandlerRootView>
           <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
                  tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab: "spots" }} spots={spots}
-                 onSaveSpot={async () => {}} layerStore={memory()} />
+                 onSaveSpot={async () => {}} onPatchSpot={async () => {}} layerStore={memory()} />
         </GestureHandlerRootView>);
       await waitFor(() => expect(screen.getByTestId("spots-screen")).toBeTruthy());
       expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Spots", "FOLDERS", "NOT IN A FOLDER \u00b7 1"]);

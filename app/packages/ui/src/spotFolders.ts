@@ -1,7 +1,7 @@
 /**
  * (T1334, owner 2026-11-30: list look A) THE SPOTS LIST'S FOLDERS: what the list and a folder's page show, and the hook that
  * changes them. The folders' file is the store's (`@app/data/spots` folders); a spot's folder is its own field (`Spot.folder`).
- * The rules are the store's pure functions (`createFolder`, `renameFolder`, `deleteFolder`, `moveSpot`); this file only groups,
+ * The rules are the store's pure functions (`createFolder`, `renameFolder`, `deleteFolderSaved`, `moveSpot`); this file only groups,
  * counts, sorts and calls them, so ui-native draws and decides nothing.
  *
  *   folderRows / looseSpots / spotsIn   the folders (in the file's order) with their counts, the spots in none ("Not in a folder"),
@@ -12,9 +12,9 @@
  * A failed save is reported and SAID (`SPOT_FOLDER_WORDS.failed`), never dropped; a file that cannot be read is said, never
  * read as "no folders" (the store throws `FoldersUnreadable`).
  */
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SPOT_FOLDER_WORDS, reportFailure } from "@app/core";
-import { createFolder, deleteFolder, folderOf, moveSpot, renameFolder, spotLabel, type Folder, type FolderStore, type Spot } from "@app/data/spots";
+import { createFolder, deleteFolderSaved, folderOf, moveSpot, renameFolder, spotLabel, type Folder, type FolderStore, type Spot } from "@app/data/spots";
 
 export interface FolderRow { id: string; name: string; count: number; label: string; countLine: string }
 
@@ -60,37 +60,50 @@ export interface FolderBook {
 }
 
 /**
- * The folders' book over the store and the spots' save; null where there is no store, spots cannot be saved, or the Spots tab
- * is not the screen (`enabled`: the file is read only where it is shown, so a browser that refuses storage is not reported on
- * every other screen). The open folder is kept while it is off.
+ * The folders' book over the store and the spots' PATCH (a spot changed meanwhile, such as a background refresh, keeps its
+ * change: a move or a delete writes only the folder field, inside the store's queue); null where there is no store, spots cannot
+ * be saved, or the screen with folders is not showing (`enabled`: the file is read only where it is shown). The open folder is
+ * kept while it is off.
+ *
+ * A folders file that cannot be read gives `error` (reported once) and NO folders; every change is then refused and said, because
+ * a move over no folders would write "Not in a folder" over a real folder id.
  */
 export function useFolderBook(store: FolderStore | undefined, spots: readonly Spot[],
-                              save: ((s: Spot) => void | Promise<void>) | undefined, enabled: boolean): FolderBook | null {
+                              patch: ((id: string, change: (s: Spot) => Spot) => Promise<void>) | undefined, enabled: boolean): FolderBook | null {
   const [version, setVersion] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   // the file is read again when a folder is written (`version`) or when a spot's folder changed (the add flow may have made one)
   const spotFolders = spots.map((s) => `${s.id}:${s.folder ?? ""}`).join("|");
-  const read = useMemo((): { folders: readonly Folder[]; error: string | null } => {
-    if (!store || !enabled) return { folders: [], error: null };
-    try { return { folders: store.load(), error: null }; }
-    catch (e) { reportFailure(e); return { folders: [], error: SPOT_FOLDER_WORDS.unreadable }; }
+  const read = useMemo((): { folders: readonly Folder[]; error: string | null; cause: unknown } => {
+    if (!store || !patch || !enabled) return { folders: [], error: null, cause: null };
+    try { return { folders: store.load(), error: null, cause: null }; }
+    catch (e) { return { folders: [], error: SPOT_FOLDER_WORDS.unreadable, cause: e }; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, enabled, version, spotFolders]);
+  }, [store, patch !== undefined, enabled, version, spotFolders]);
+  // reported once per failed read, in an effect (never while drawing)
+  const reported = useRef<unknown>(null);
+  useEffect(() => {
+    if (read.cause !== null && reported.current !== read.cause) { reported.current = read.cause; reportFailure(read.cause); }
+  }, [read]);
   const { folders } = read;
-  const write = useCallback(async (next: readonly Folder[]): Promise<boolean> => {
+  const refused = read.error !== null;
+  /** a folders-file write: false (and said) when it failed */
+  const write = async (next: readonly Folder[]): Promise<boolean> => {
     try { store!.save(next); setVersion((v) => v + 1); return true; }
     catch (e) { reportFailure(e); setSaid(SPOT_FOLDER_WORDS.failed); return false; }
-  }, [store]);
+  };
 
-  if (!store || !save || !enabled) return null;
+  if (!store || !patch || !enabled) return null;
   const name = async (make: () => Folder[]): Promise<string | null> => {
     setSaid(null);
+    if (refused) return SPOT_FOLDER_WORDS.failed;
     let next: Folder[];
     try { next = make(); } catch (e) { return e instanceof Error ? e.message : String(e); }   // a refused name: said by the form
-    await write(next);
-    return null;
+    return (await write(next)) ? null : SPOT_FOLDER_WORDS.failed;                               // a failed write keeps the form open
   };
+  // a failed spot write was reported (and its error set) by the spots hook that threw it: only said here
+  const spotsFailed = () => setSaid(SPOT_FOLDER_WORDS.failed);
   return {
     folders, error: read.error, said,
     open: openId !== null && folders.some((f) => f.id === openId) ? openId : null,
@@ -99,19 +112,26 @@ export function useFolderBook(store: FolderStore | undefined, spots: readonly Sp
     rename: (id, n) => name(() => renameFolder(folders, id, n)),
     remove: async (id) => {
       setSaid(null);
+      if (refused) { setSaid(SPOT_FOLDER_WORDS.failed); return; }
+      let spotThrew = false;
       try {
-        // the spots are written FIRST (a failure between the two leaves an empty folder, never a spot pointing at nothing)
-        const gone = deleteFolder(folders, spots, id);
-        for (const [i, s] of gone.spots.entries()) if (s !== spots[i]) await save(s);
-        await write(gone.folders);
-      } catch (e) { reportFailure(e); setSaid(SPOT_FOLDER_WORDS.failed); }
+        // the store's own delete: spots first, each through `patch`, then the folders' file
+        await deleteFolderSaved({ list: async () => [...spots], patch: async (sid, change) => {
+          try { await patch(sid, change); } catch (e) { spotThrew = true; throw e; }
+        } }, store, id);
+      } catch (e) {
+        if (!spotThrew) reportFailure(e);       // the folders' file failed: reported here; a spot's failure was reported by its hook
+        spotsFailed();
+      }
+      setVersion((v) => v + 1);
     },
     move: async (ids, folder) => {
       setSaid(null);
+      if (refused) { setSaid(SPOT_FOLDER_WORDS.failed); return; }
       try {
-        for (const s of spots) if (ids.includes(s.id)) { const moved = moveSpot(s, folders, folder); if (moved !== s) await save(moved); }
-        setVersion((v) => v + 1);
-      } catch (e) { reportFailure(e); setSaid(SPOT_FOLDER_WORDS.failed); }
+        for (const id of ids) await patch(id, (cur) => moveSpot(cur, folders, folder));
+      } catch { spotsFailed(); }
+      setVersion((v) => v + 1);
     },
   };
 }

@@ -32,6 +32,7 @@ import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLi
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { openFolders, visitSpot } from "@app/data/spots";
+import { webSpotsNotice } from "./WebSpotsNotice";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
 import { TopBar, topBarBottom } from "./TopBar";
@@ -226,7 +227,7 @@ export function Shell(p: ShellProps) {
   /** the folders' file, opened once */
   const folderStore = useMemo(() => openFolders(), []);
   // (T1334) the folders on the Spots list; held here so an open folder is still open when a spot opened from it is closed
-  const folderBook = useFolderBook(folderStore, spots, onSaveSpot, tab === "spots");
+  const folderBook = useFolderBook(folderStore, spots, p.onPatchSpot, tab === "spots" && !webSpotsNotice());
   /*
    * HOW MUCH DATA IS IN HERE — read, never stated (rule 32): the figures are drawn by the search sheet (its total),
    * asked only while it is up (P11: on the release the counts open core, which a cold start does not fetch first).

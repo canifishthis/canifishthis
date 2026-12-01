@@ -16,7 +16,7 @@ export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedSt
          openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
-export { createFolder, deleteFolder, folderOf, moveSpot, renameFolder, type Folder, type FolderStore } from "./folders";
+export { createFolder, deleteFolderSaved, folderOf, moveSpot, renameFolder, type Folder, type FolderStore } from "./folders";
 export { openMeteo } from "./weather";
 export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh, flowHoursFillable, windowFillable } from "./refresh";
 // T1317 B: a visit's readings for the one table (the week before, then the hour before / at / after)

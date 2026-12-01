@@ -29,6 +29,8 @@ export interface ShellProps {
   spots?: readonly Spot[];
   /** Where a captured spot goes. Absent -> the Add button is inert and says nothing. */
   onSaveSpot?: (spot: Spot) => void | Promise<void>;
+  /** (T1334) change one spot inside the store's queue (a move into a folder writes only its folder; a refresh made meanwhile is kept) */
+  onPatchSpot?: (id: string, change: (spot: Spot) => Spot) => Promise<void>;
   /** Weather at capture time. Absent -> the spot records that it does not know. */
   weather?: WeatherSource;
   /** Fill in what spots could not know when they were made. */

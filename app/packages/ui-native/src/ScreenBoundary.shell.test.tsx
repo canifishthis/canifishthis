@@ -30,11 +30,8 @@ beforeEach(() => {
   reports.length = 0;
   restore = setFailureSink((e) => { reports.push(e); });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  // (T1334) the Spots tab reads the folders' file (a browser key): this environment's storage object has no getItem
-  const kept = new Map<string, string>();
-  vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } });
 });
-afterEach(() => { restore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); boom.sources = false; boom.sheet = false; });
+afterEach(() => { restore(); vi.restoreAllMocks(); boom.sources = false; boom.sheet = false; });
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 260)); });
 

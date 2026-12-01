@@ -63,6 +63,8 @@ export interface SpotsMenuVM {
   /** No spots (and no error): what a spot is, since this is the only place that says so. */
   empty: { title: string; body: string } | null;
   rows: SpotsMenuRow[];
+  /** every saved spot, in a folder or not (the backup line is said for all of them) */
+  count: number;
   /** How many spots are missing their weather, when they can be refreshed; null otherwise. */
   stale: string | null;
   /** The header's Add (it opens the add page): its words, or null where spots cannot be saved. */
@@ -118,7 +120,9 @@ export function spotsMenu(spots: readonly Spot[], o: {
     error,
     empty: error === null && spots.length === 0 && !o.folders?.length ? { title: SPOTS_MENU.emptyTitle, body: SPOTS_MENU.emptyBody } : null,
     rows: error !== null ? [] : loose.map(spotMenuRow),
-    folders: error === null && o.folders
+    count: error !== null ? 0 : spots.length,
+    // no Folders part over the empty page (no spot, no folder); and none when the folders could not be read (`o.folders` absent)
+    folders: error === null && o.folders && (spots.length > 0 || o.folders.length > 0)
       ? { heading: SPOT_FOLDER_WORDS.heading, rows: folderRows(spots, o.folders),
           newFolder: { label: SPOT_FOLDER_WORDS.newFolder, a11yLabel: SPOT_FOLDER_WORDS.newFolderLabel },
           looseHeading: loose.length > 0 ? SPOT_FOLDER_WORDS.looseHeading(loose.length) : null }

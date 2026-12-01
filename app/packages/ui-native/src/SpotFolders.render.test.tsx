@@ -27,22 +27,24 @@ const SPOTS = [spot("a", "Hope bar", "f_steel"), spot("b", "Crossing tailout", "
 
 /** A book that records what the screen asks of it; `open` is the folder page shown. */
 function mount(o: { open?: string | null; palette?: Palette; create?: (n: string) => Promise<string | null>; said?: string | null;
-                    spots?: Spot[] } = {}) {
+                    spots?: Spot[]; unreadable?: boolean; stale?: boolean; backupLine?: string } = {}) {
   const calls: string[] = [];
   const spots = o.spots ?? SPOTS;
   const book: FolderBook = {
-    folders: FOLDERS, error: null, said: o.said ?? null, open: o.open ?? null,
+    folders: o.unreadable ? [] : FOLDERS, error: o.unreadable ? "The folders could not be read, so folders are not shown." : null, said: o.said ?? null, open: o.open ?? null,
     openFolder: (id) => calls.push(`openFolder ${id}`),
     create: async (n) => { calls.push(`create ${n}`); return o.create ? o.create(n) : null; },
     rename: async (id, n) => { calls.push(`rename ${id} ${n}`); return null; },
     remove: async (id) => { calls.push(`remove ${id}`); },
     move: async (ids, f) => { calls.push(`move ${ids.join(",")} -> ${f}`); },
   };
-  const vm = spotsMenu(spots, { canAdd: true, canRefresh: false, folders: FOLDERS });
+  // as BrowseHost builds it: no folders at all when the file could not be read
+  const vm = spotsMenu(spots, { canAdd: true, canRefresh: !!o.stale, ...(o.unreadable ? {} : { folders: FOLDERS }) });
   render(
     <GestureHandlerRootView>
       <SpotsScreen palette={o.palette ?? LIGHT} vm={vm} book={book} page={o.open ? folderPage(spots, FOLDERS, o.open) : null}
-                   onOpen={(id) => calls.push(`open ${id}`)} onShow={(id) => calls.push(`show ${id}`)} onAdd={() => calls.push("add")} />
+                   onOpen={(id) => calls.push(`open ${id}`)} onShow={(id) => calls.push(`show ${id}`)} onAdd={() => calls.push("add")} onRefresh={o.stale ? () => calls.push("refresh") : undefined}
+                   backupLine={o.backupLine ?? null} />
     </GestureHandlerRootView>);
   return calls;
 }
@@ -73,7 +75,52 @@ describe.each([["light", LIGHT], ["dark", DARK]] as const)("the Spots list with 
   });
 });
 
+describe("the list's other lines", () => {
+  const BACKUP = "Your phone's backup holds your 5 spots and your photos, made smaller.";
+  it("the backup line is said for all the spots, even when every one is in a folder", () => {
+    mount({ spots: [spot("a", "Hope bar", "f_steel")], backupLine: BACKUP });
+    expect(screen.getByTestId("spots-backup").textContent).toBe(BACKUP);
+  });
+
+  it("the Refresh banner is above the folders, not between a heading and its rows", () => {
+    mount({ stale: true, spots: [spot("a", "Hope bar", "f_steel"), spot("d", "Unnamed pond", null, { weather: { at: "x" } as never })] });
+    expect(screen.getByTestId("spots-stale").compareDocumentPosition(screen.getByTestId("spots-folders")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("no spot and no folder: the empty page alone, no Folders heading and no New folder", () => {
+    const vm = spotsMenu([], { canAdd: true, canRefresh: false, folders: [] });
+    render(<GestureHandlerRootView><SpotsScreen palette={LIGHT} vm={vm} onOpen={() => {}} onShow={() => {}} onAdd={() => {}} /></GestureHandlerRootView>);
+    expect([screen.getByText("No spots yet") !== null, screen.queryByTestId("spots-folders")]).toEqual([true, null]);
+  });
+});
+
+describe("an unreadable folders file", () => {
+  it("is said, shows no folders and no New folder, and a long press on a spot offers no move", async () => {
+    const calls = mount({ unreadable: true });
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["The folders could not be read, so folders are not shown."]);
+    expect([screen.queryByTestId("spots-folders"), screen.queryByTestId("folder-new"), screen.queryByTestId("spots-loose-heading")]).toEqual([null, null, null]);
+    expect(buttons().filter((b) => b?.includes("folder"))).toEqual([]);
+    act(() => { fireEvent.mouseDown(screen.getByRole("button", { name: "Hope bar" }), { button: 0, buttons: 1 }); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
+    expect([screen.queryByTestId("folder-pick"), calls]).toEqual([null, []]);
+  });
+});
+
 describe("New folder", () => {
+  it("one save at a time: a second tap while the first is writing makes one folder; a failed write keeps the form open with the sentence", async () => {
+    let release: (v: string | null) => void = () => {};
+    const calls = mount({ create: () => new Promise((r) => { release = r; }) });
+    press("Make a new folder");
+    fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "Rivers" } });
+    act(() => { fireEvent.click(screen.getByTestId("folder-name-save")); });
+    act(() => { fireEvent.click(screen.getByTestId("folder-name-save")); });
+    expect([calls, screen.getByTestId("folder-name-save").getAttribute("aria-busy")]).toEqual([["create Rivers"], "true"]);
+    await act(async () => { release("That change could not be saved. Nothing was lost."); });
+    expect(screen.getByRole("alert").textContent).toBe("That change could not be saved. Nothing was lost.");
+    expect(screen.getByTestId("folder-name-form")).toBeTruthy();
+    expect((screen.getByLabelText("Folder name") as HTMLInputElement).value).toBe("Rivers");
+  });
+
   it("opens the name form; an empty or taken name is refused in words and the form stays; a good name is created and closes it", async () => {
     const answers = ["A folder needs a name.", "There is already a folder called Lakes.", null];
     const calls = mount({ create: async () => answers.shift() ?? null });
@@ -129,6 +176,7 @@ describe("a folder's page, its menu", () => {
     const calls = mount({ open: "f_steel" });
     press("Folder menu");
     menuItem("Delete folder. Its 2 spots move to Not in a folder.");
+    expect(screen.getByRole("alert").textContent).toBe("Delete the folder Steelhead?");     // announced when it appears
     expect(screen.getByTestId("folder-confirm").textContent).toBe(
       "Delete the folder Steelhead?Only the folder goes. Its 2 spots stay and move to Not in a folder. No spot is deleted.Keep folderDelete folder");
     press("Keep folder");

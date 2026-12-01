@@ -167,7 +167,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     ? <SpotsScreen palette={palette} contact={menuInfo?.contact ?? null}
                    onReport={(ask) => menu.report({ ...routeWhere(route, mapDay ? dayLabel(mapDay) : null), ask })}
                    vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots,
-                                          ...(folderBook ? { folders: folderBook.folders } : {}) })}
+                                          ...(folderBook && !folderBook.error ? { folders: folderBook.folders } : {}) })}
                    // (T1334) folders above the spots, and an open folder's page
                    book={folderBook}
                    page={folderBook?.open ? folderPage(spots, folderBook.folders, folderBook.open) : null}

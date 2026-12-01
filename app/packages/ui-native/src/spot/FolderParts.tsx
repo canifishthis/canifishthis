@@ -4,7 +4,7 @@
  * (`@app/ui` `spotFolders`, `mapRail` `folderPage`); none decides anything.
  */
 import { useState } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { SPOT_FOLDER_WORDS as W } from "@app/core";
@@ -26,7 +26,7 @@ export function FolderRowView({ row, palette, onOpen }: { row: FolderRow; palett
                                           backgroundColor: pressed ? palette.wash : palette.card })}>
       <Icon name="folder" colour={palette.accent} size={22} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ ...TYPE.bodyStrong, color: palette.ink }} numberOfLines={2}>{row.name}</Text>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.ink }} >{row.name}</Text>
         <Text style={{ ...TYPE.small, color: palette.sub, marginTop: 2 }}>{row.countLine}</Text>
       </View>
       <Icon name="next" colour={palette.faint} size={18} />
@@ -48,10 +48,17 @@ export function FolderNameForm({ palette, initial, onSave, onCancel }: {
   useBackLayer(true, onCancel);
   const [name, setName] = useState(initial ?? "");
   const [refused, setRefused] = useState<string | null>(null);
-  const save = async () => { const why = await onSave(name); if (why !== null) setRefused(why); };
+  const [saving, setSaving] = useState(false);
+  // one save at a time: a second tap while the first is writing does nothing
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try { const why = await onSave(name); if (why !== null) setRefused(why); } finally { setSaving(false); }
+  };
   const title = initial === null ? W.form.newTitle : W.form.renameTitle;
   return (
-    <View testID="folder-name-form" style={{ ...SCRIM, backgroundColor: palette.wash }}>
+    <KeyboardAvoidingView testID="folder-name-form" behavior={Platform.select({ ios: "padding", default: "height" })}
+                          style={{ ...SCRIM, backgroundColor: palette.wash }}>
       <View accessibilityLabel={title} style={cardStyle(palette)}>
         <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
         <TextInput value={name} onChangeText={(t) => { setName(t); setRefused(null); }} autoFocus onSubmitEditing={save}
@@ -62,10 +69,10 @@ export function FolderNameForm({ palette, initial, onSave, onCancel }: {
         {refused !== null && <ErrorState palette={palette} message={refused} />}
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}><Button palette={palette} kind="ghost" label={W.form.cancel} onPress={onCancel} testID="folder-name-cancel" /></View>
-          <View style={{ flex: 1 }}><Button palette={palette} label={W.form.save} onPress={() => void save()} testID="folder-name-save" /></View>
+          <View style={{ flex: 1 }}><Button palette={palette} label={W.form.save} onPress={() => void save()} busy={saving} testID="folder-name-save" /></View>
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -86,7 +93,7 @@ export function MoveInPick({ palette, choices, onMove, onCancel }: {
               const on = ticked.includes(c.id);
               return (
                 <Pressable key={c.id} {...hitProps({ w: 280, h: 52 })} onPress={() => toggle(c.id)} accessibilityRole="checkbox"
-                           aria-checked={on} accessibilityLabel={`${c.title}. ${c.now}`} testID={`move-in-${c.id}`}
+                           aria-checked={on} accessibilityLabel={W.pick.row(c.title, c.now)} testID={`move-in-${c.id}`}
                            style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
                   <View style={{ width: 24, height: 24, borderRadius: palette.r.box, borderWidth: 1.5, borderColor: on ? palette.accent : palette.line2,
                                  alignItems: "center", justifyContent: "center" }}>
@@ -122,7 +129,8 @@ export function FolderConfirm({ palette, title, detail, onCancel, onConfirm }: {
     <View accessibilityLabel={W.confirm.label} testID="folder-confirm"
           style={{ marginHorizontal: 18, marginBottom: 8, padding: 16, borderRadius: palette.r.box, borderWidth: 1,
                    borderColor: palette.closed, backgroundColor: palette.wash, gap: 12 }}>
-      <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
+      {/* a question for a screen reader too: the title is announced when it appears */}
+      <Text accessibilityRole="alert" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{detail}</Text>
       <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
         <Button palette={palette} kind="ghost" label={W.confirm.keep} onPress={onCancel} testID="folder-confirm-keep" />

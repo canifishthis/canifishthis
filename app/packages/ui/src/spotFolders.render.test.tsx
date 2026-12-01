@@ -46,7 +46,9 @@ describe("the list's folders", () => {
   it("no folder store: a plain list, every spot, no folders part; no spots and no folders: the empty page; no loose spot: no heading", () => {
     expect(spotsMenu(SPOTS, { canAdd: true, canRefresh: false }).folders).toBeNull();
     expect(spotsMenu(SPOTS, { canAdd: true, canRefresh: false }).rows).toHaveLength(5);
-    expect(spotsMenu([], { canAdd: true, canRefresh: false, folders: [] }).empty?.title).toBe("No spots yet");
+    // no spot and no folder: the empty page alone, no Folders heading or New folder above it
+    const none = spotsMenu([], { canAdd: true, canRefresh: false, folders: [] });
+    expect([none.empty?.title, none.folders, none.count]).toEqual(["No spots yet", null, 0]);
     expect(spotsMenu([spot("a", "Hope bar", "f_steel")], { canAdd: true, canRefresh: false, folders: FOLDERS }).folders?.looseHeading).toBeNull();
     // only an empty folder: it is shown and there is no "No spots yet"
     expect(spotsMenu([], { canAdd: true, canRefresh: false, folders: FOLDERS }).empty).toBeNull();
@@ -59,6 +61,11 @@ describe("the list's folders", () => {
     expect(vm.folders?.looseHeading).toBe("Not in a folder · 1");
     expect(vm.rows.map((r) => [r.id, r.photo, r.lines])).toEqual([["o", "photos/o-1.jpg", "Sun 30 Aug\nNo gauge"]]);
     expect(vm.folders?.rows.map((r) => r.count)).toEqual([0, 0, 0]);
+  });
+
+  it("the count is every spot, in a folder or not (the backup line is said for all of them)", () => {
+    const all = spotsMenu([spot("a", "Hope bar", "f_steel")], { canAdd: true, canRefresh: false, folders: FOLDERS });
+    expect([all.rows.length, all.count]).toEqual([0, 1]);
   });
 });
 
@@ -95,10 +102,16 @@ function setup(over: { folders?: string | null; failWrite?: boolean; failSpot?: 
     load,
     save: (f) => { load(); if (over.failWrite) throw new Error("disk full"); text = JSON.stringify(f); log.push("folders"); },
   };
-  const save = async (s: Spot) => { if (over.failSpot) throw new Error("no room"); log.push(`spot ${s.id} -> ${s.folder}`); };
   const spots = over.spots ?? SPOTS;
-  const hook = renderHook((p: { enabled: boolean }) => useFolderBook(store, spots, save, p.enabled), { initialProps: { enabled: true } });
-  return { hook, log, text: () => text };
+  // the store's `patch`: the change is applied to the spot AS IT IS NOW (`now`), which may differ from the list the screen holds
+  const now = new Map(spots.map((s) => [s.id, s]));
+  const patch = async (id: string, change: (s: Spot) => Spot) => {
+    if (over.failSpot) throw new Error("no room");
+    const next = change(now.get(id)!);
+    if (next !== now.get(id)) { now.set(id, next); log.push(`spot ${id} -> ${next.folder}`); }
+  };
+  const hook = renderHook((p: { enabled: boolean }) => useFolderBook(store, spots, patch, p.enabled), { initialProps: { enabled: true } });
+  return { hook, log, now, text: () => text };
 }
 
 describe("useFolderBook", () => {
@@ -175,7 +188,9 @@ describe("useFolderBook", () => {
 
   it("a failed save is reported and said, the folders are kept; the next change clears the line", async () => {
     const { hook, text } = setup({ failWrite: true });
-    await act(async () => { await hook.result.current!.create("Rivers"); });
+    let said: string | null = null;
+    await act(async () => { said = await hook.result.current!.create("Rivers"); });
+    expect(said).toBe("That change could not be saved. Nothing was lost.");     // the form gets the sentence and stays open
     expect(hook.result.current!.said).toBe("That change could not be saved. Nothing was lost.");
     expect(reports.map((r) => (r as Error).message)).toEqual(["disk full"]);
     expect(JSON.parse(text()!)).toHaveLength(3);
@@ -183,13 +198,42 @@ describe("useFolderBook", () => {
     expect(hook.result.current!.said).toBeNull();
   });
 
-  it("an unreadable file is said and shows no folders; nothing is written over it", async () => {
+  it("an unreadable file is said once and shows no folders; every change is refused: no spot or file is written (a move over no folders would erase a real folder id)", async () => {
     const { hook, log, text } = setup({ folders: "{not json" });
     expect([hook.result.current!.error, hook.result.current!.folders]).toEqual(["The folders could not be read, so folders are not shown.", []]);
-    await act(async () => { await hook.result.current!.create("Rivers"); });
+    hook.rerender({ enabled: true });
+    expect(reports).toHaveLength(1);                           // reported once, not on every render
+    let said: string | null = null;
+    await act(async () => { said = await hook.result.current!.create("Rivers"); });
+    expect(said).toBe("That change could not be saved. Nothing was lost.");
+    await act(async () => { await hook.result.current!.move(["a"], null); });
+    await act(async () => { await hook.result.current!.move(["d"], "f_steel"); });
+    await act(async () => { await hook.result.current!.remove("f_steel"); });
     expect(text()).toBe("{not json");
     expect(log).toEqual([]);
     expect(hook.result.current!.said).toBe("That change could not be saved. Nothing was lost.");
+    // and the list built from it shows no folders block: every spot plain, no New folder
+    const vm = spotsMenu(SPOTS, { canAdd: true, canRefresh: false });
+    expect([vm.folders, vm.rows.length]).toEqual([null, 5]);
+  });
+
+  it("a spot changed meanwhile (a background refresh) keeps its change when it is moved or its folder is deleted", async () => {
+    const { hook, log, now } = setup();
+    now.set("a", { ...now.get("a")!, title: "Hope bar (refreshed)" });
+    await act(async () => { await hook.result.current!.remove("f_steel"); });
+    expect([now.get("a")!.title, now.get("a")!.folder, now.get("b")!.folder]).toEqual(["Hope bar (refreshed)", null, null]);
+    now.set("d", { ...now.get("d")!, title: "Unnamed pond (refreshed)" });
+    await act(async () => { await hook.result.current!.move(["d"], "f_lakes"); });
+    expect([now.get("d")!.title, now.get("d")!.folder]).toEqual(["Unnamed pond (refreshed)", "f_lakes"]);
+    expect(log).toEqual(["spot a -> null", "spot b -> null", "folders", "spot d -> f_lakes"]);
+  });
+
+  it("a failed spot write is said (the spots hook reported it); the folder stays listed", async () => {
+    const { hook, text } = setup({ failSpot: true });
+    await act(async () => { await hook.result.current!.remove("f_steel"); });
+    expect(hook.result.current!.said).toBe("That change could not be saved. Nothing was lost.");
+    expect(JSON.parse(text()!)).toHaveLength(3);
+    expect(reports).toEqual([]);                               // reported once, by the spots hook, not again here
   });
 
   it("an open folder that was deleted reads as none open", async () => {

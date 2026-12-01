@@ -106,6 +106,8 @@ export const SPOT_FOLDER_WORDS = {
     go: (n: number): string => (n === 0 ? "Pick spots to move" : `Move ${spotCount(n)} in`),
     /** under a spot: where it is now */
     now: (folder: string | null): string => (folder === null ? FOLDER_WORDS.none : `Now in ${folder}`),
+    /** a spot's tick row, said aloud: its name, then where it is now */
+    row: (title: string, now: string): string => `${title}. ${now}`,
   },
   /** a folder change could not be saved */
   failed: "That change could not be saved. Nothing was lost.",

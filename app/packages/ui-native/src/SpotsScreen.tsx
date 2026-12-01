@@ -106,6 +106,13 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
         )}
         {book?.error && <ErrorState palette={palette} size="body" message={book.error} style={{ padding: 20 }} />}
         {book?.said && <ErrorState palette={palette} size="body" message={book.said} style={{ padding: 20 }} />}
+        {vm.stale !== null && onRefresh && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16,
+                         backgroundColor: palette.tint }}>
+            <Text testID="spots-stale" style={{ ...TYPE.small, flex: 1, color: palette.sub }}>{vm.stale}</Text>
+            <Button palette={palette} kind="small" label={SPOTS_MENU.refresh} a11yLabel={SPOTS_MENU.refreshLabel} onPress={onRefresh} busy={refreshing} />
+          </View>
+        )}
         {vm.folders && (
           <View testID="spots-folders">
             <Text accessibilityRole="header" style={{ ...SECTION, color: palette.faint }}>{vm.folders.heading.toUpperCase()}</Text>
@@ -124,19 +131,12 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
           </View>
         )}
         {vm.empty && <EmptyState palette={palette} title={vm.empty.title} body={vm.empty.body} />}
-        {vm.stale !== null && onRefresh && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16,
-                         backgroundColor: palette.tint }}>
-            <Text testID="spots-stale" style={{ ...TYPE.small, flex: 1, color: palette.sub }}>{vm.stale}</Text>
-            <Button palette={palette} kind="small" label={SPOTS_MENU.refresh} a11yLabel={SPOTS_MENU.refreshLabel} onPress={onRefresh} busy={refreshing} />
-          </View>
-        )}
         {vm.rows.map((r) => (
           <SpotRow key={r.id} row={r} palette={palette} photoStore={photoStore}
                    onOpen={() => onOpen(r.id)} onShow={() => onShow(r.id)}
                    {...(book && vm.folders ? { onMove: () => setLayer({ move: r.id, from: null }) } : {})} />
         ))}
-        {backupLine && vm.rows.length > 0 ? (
+        {backupLine && vm.count > 0 ? (
           <Text testID="spots-backup" style={{ ...TYPE.small, fontSize: 12, color: palette.sub, paddingHorizontal: 20,
                                                paddingTop: 10, paddingBottom: 6 }}>{backupLine}</Text>
         ) : null}
