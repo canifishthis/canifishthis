@@ -45,7 +45,8 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: (`depth_bands`, its own policy in this one's digest) written beside the lines. 8 (T1289): each line says whether its
 #: chart's bands are drawn (`banded`); a warped placing's bands follow its warp (depth_bands VERSION 2). 9 (T1296): every
 #: line thinned to THIN_TOLERANCE_M; a sheet's ruled no-data code recoded (`placings.recode_contours`). 10 (T1296, the
-#: band writer): a digitised lake (T218) is BANDED from its slices (`band_digitised`, its lines `banded`)
+#: band writer): a digitised lake (T218) is BANDED from its slices (`band_digitised`, its lines `banded`); one key over
+#: two FWA lakes split (`digitised.split`); a sheet's miscoded lines recoded by position (`placings.LEVEL_RULINGS`)
 VERSION = 10
 FEET = 0.3048
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
@@ -93,7 +94,7 @@ def policy() -> dict:
             "ATTRIBUTION": ATTRIBUTION,
             "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M, "ROUND": ROUND,
             "DEPTH_DECIMALS": DEPTH_DECIMALS, "DIGITISED_NEST_TRIM_MAX_M2": _nest_trim(), "RECODE": {k: dict(v) for k, v in sorted(_recode().items())},
-            "RECODE_GAP_MAX": _recode_gap(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
+            "RECODE_GAP_MAX": _recode_gap(), "LEVEL_RULINGS": _level_rulings(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
             "INDEX_LINES_MIN": ladder.INDEX_LINES_MIN, "INDEX_LINES_MAX": ladder.INDEX_LINES_MAX,
             "MIDDLE_LINES_FACTOR": ladder.MIDDLE_LINES_FACTOR, "DEPTH_ON_TOLERANCE": ladder.DEPTH_ON_TOLERANCE,
             "DEPTH_INDEX_ZOOM": ladder.DEPTH_INDEX_ZOOM, "DEPTH_MIDDLE_ZOOM": ladder.DEPTH_MIDDLE_ZOOM,
@@ -265,6 +266,13 @@ def _recode() -> Mapping:
 def _nest_trim() -> float:
     from pipeline.bathymetry.digitised import NEST_TRIM_MAX_M2
     return NEST_TRIM_MAX_M2
+
+
+def _level_rulings() -> dict:
+    """(T1296) the per-line level rulings and their tolerances, JSON-plain (the policy digest)"""
+    from pipeline.bathymetry.placings import LEVEL_RULINGS, LINE_AT_TOL, LINE_JOIN_TOL
+    return {"rulings": {k: [dict(r, at=[list(p) for p in r["at"]]) for r in v] for k, v in sorted(LEVEL_RULINGS.items())},
+            "LINE_JOIN_TOL": LINE_JOIN_TOL, "LINE_AT_TOL": LINE_AT_TOL}
 
 
 def _recode_gap() -> float:
@@ -613,7 +621,8 @@ def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list 
 def read_sheet(row: Mapping) -> list:
     """One frozen row's depth arcs (CONTOUR, FCODE, pts) from its zip, proved against the committed list AND the sha256
     frozen with the row (`vectors.zip_path` / `zip_sha256`); its one coverage named in the row, else it raises. A sheet
-    the owner ruled a no-data code for is recoded as the freeze read it (`placings.recode_contours`, T1296 K)."""
+    the owner ruled a no-data code or a line's level for is recoded as the freeze read it (`placings.recode_contours`,
+    T1296 K and LEVEL_RULINGS)."""
     from pipeline.bathymetry.placings import recode_contours
     return recode_contours(row["sheet"], _sheet(row).contours())
 

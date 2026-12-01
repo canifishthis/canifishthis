@@ -5,10 +5,14 @@
 2. Tacheeda and Yellowhead: one key filed over two FWA lakes is split, each lake only the slices over its own water.
 3. A slice with no geometry RAISES, naming the file and the feature (it was skipped in silence); the islands are left
    out by rule, and an island that is not a hole of its surface raises.
+4. Marie's lines coded 18 and 30 are 21 and 27 m, Khtada's inner 120 is 100 m: ONE line recoded, chosen by position
+   (`placings.LEVEL_RULINGS`), in both readers of a sheet's arcs; a ruling that does not find exactly its line raises.
 
 Synthetic geometry, but for the tests marked `needs_source` (the real layer and zips).
 """
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 import shapely
@@ -16,6 +20,7 @@ from shapely.geometry import Polygon, box
 
 from pipeline.bathymetry import digitised as DG
 from pipeline.bathymetry import placed_contours as PC
+from pipeline.bathymetry import placings as P
 
 
 def _lake(cx=0.0):
@@ -189,3 +194,77 @@ def test_an_island_is_left_out_only_as_a_hole_of_its_surface(tmp_path):
         DG.read(wet)
     with pytest.raises(ValueError, match="no 0 m slice"):
         DG.read(_layer(tmp_path, [box(100, 100, 900, 900)], [10]))
+
+
+# ---- 4. a line recoded by position
+
+def _ring_in_two(x0, y0, x1, y1, code):
+    """A closed ring of `code` broken into two arcs at its nodes (the zip's way)."""
+    return [(-code, "HA", [(x0, y0), (x1, y0), (x1, y1)]), (-code, "HA", [(x1, y1), (x0, y1), (x0, y0)])]
+
+
+def _sheet_two_18s():
+    """Two rings coded 18: the true one (0..100) and one inside it (20..80) the chart prints as 21."""
+    return _ring_in_two(0, 0, 100, 100, 18.0) + _ring_in_two(20, 20, 80, 80, 18.0) + [(-24.0, "HA", [(40, 40), (60, 60)])]
+
+
+RULE = {"code": 18.0, "to": 21.0, "arcs": 2, "at": ((50.0, 20.0),)}
+
+
+def test_a_ruled_line_is_recoded_by_position_and_every_other_arc_of_its_code_stays(monkeypatch):
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (RULE,))
+    arcs = _sheet_two_18s()
+    got = P.recode_contours("00000001", arcs)
+    assert [c for c, _f, _p in got] == [-18.0, -18.0, -21.0, -21.0, -24.0]
+    assert [p for _c, _f, p in got] == [p for _c, _f, p in arcs]                 # nothing moved
+    assert P.recode_contours("00000002", arcs) == arcs                           # no ruling: unchanged
+
+
+@pytest.mark.parametrize("rule, why", [
+    (dict(RULE, at=((50.0, 50.0),)), "names 0 lines"),                         # nowhere near a line of the code
+    (dict(RULE, at=((50.0, 20.0), (80.0, 50.0))), "two points name one piece"),
+    (dict(RULE, arcs=3), "holds 2 arcs, the ruling 3"),
+    (dict(RULE, code=19.0), "no arc coded 19"),
+])
+def test_a_ruling_that_does_not_find_exactly_its_line_raises(monkeypatch, rule, why):
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (rule,))
+    with pytest.raises(P.RecodeError, match=why):
+        P.recode_contours("00000001", _sheet_two_18s())
+
+
+def test_a_point_between_two_lines_of_its_code_names_neither(monkeypatch):
+    near = _ring_in_two(0, 0, 100, 100, 18.0) + _ring_in_two(1.5, 1.5, 98.5, 98.5, 18.0)
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (dict(RULE, at=((50.0, 0.75),)),))
+    with pytest.raises(P.RecodeError, match="names 2 lines"):
+        P.recode_contours("00000001", near)
+
+
+def test_both_readers_of_a_sheet_s_arcs_recode_the_ruled_line(monkeypatch):
+    """The freeze (`contour_values`) and the placed lines and bands (`placed_contours.read_sheet`)."""
+    from pipeline.bathymetry import e00
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (RULE,))
+    sheet = type("S", (), {"contours": lambda self: _sheet_two_18s(),
+                           "lines": type("L", (), {"name": "t.e00"})()})()
+    monkeypatch.setattr(e00, "read_zip_all", lambda z: [sheet])
+    assert P.contour_values(Path("00000001.zip"), "t.e00") == [18.0, 21.0, 24.0]
+    monkeypatch.setattr(PC, "_sheet", lambda row: sheet)
+    assert sorted({abs(c) for c, _f, _p in PC.read_sheet({"sheet": "00000001"})}) == [18.0, 21.0, 24.0]
+
+
+@pytest.mark.needs_source
+@pytest.mark.parametrize("sheet, before, after", [
+    ("00295601", {18: 11, 30: 10}, {18: 5, 21: 6, 30: 3, 27: 7}),               # Marie
+    ("00171901", {120: 246}, {120: 119, 100: 127}),                            # Khtada
+])
+def test_marie_and_khtada_s_real_lines_are_recoded_as_ruled(request, sheet, before, after):
+    from collections import Counter
+    from pipeline.bathymetry import e00, vectors
+    from pipeline.tests.conftest import need
+    need(request, "source", vectors.default_folder(), "python -m pipeline.bathymetry.fetch_vectors")
+    row = next(r for r in P.shipping(P.load()) if r["sheet"] == sheet)
+    sh = [s for s in e00.read_zip_all(vectors.zip_path(row["zip"])) if s.lines.name == row["coverage"]][0]
+    raw = Counter(abs(c) for c, _f, _p in sh.contours() if c)
+    got = Counter(abs(c) for c, _f, _p in P.recode_contours(sheet, sh.contours()) if c)
+    assert {k: raw[k] for k in before} == before
+    assert {k: got[k] for k in after} == after
+    assert sum(got.values()) == sum(raw.values())

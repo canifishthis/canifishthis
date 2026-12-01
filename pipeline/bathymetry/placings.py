@@ -75,6 +75,42 @@ NO_DATA_RECODE: Mapping[str, Mapping[str, float]] = {
 #: the widest gap (native units) between two arcs of a recode's `line` that still closes its ring (Albert Head's five
 #: 1 m arcs leave 3.2 to 9.2 units where the chart prints its numbers)
 RECODE_GAP_MAX = 12.0
+#: (T1296) PER-LINE LEVEL RULINGS, BY POSITION: a line the vector file codes at one VALID level that its printed chart
+#: shows at another, the owner's ruling one line at a time from pictures of its soundings and printed labels (planning
+#: notes T1296/diag-2026-11-30/levels/: levels_plot.py drew each line, red, as he saw it). sheet -> its rulings, each
+#: {code, to, arcs, at}: the arcs of that ONE line, coded `code`, are recoded `to` (sign kept); every other arc of the
+#: code stays. The LINE IS CHOSEN BY POSITION (`ruled_arcs`): the arcs of the code joined end to end (ends within
+#: LINE_JOIN_TOL native units: the zip breaks a line at its nodes) are pieces, and each `at` point (sheet coordinates:
+#: the middle of a piece's longest arc) names the ONE piece passing within LINE_AT_TOL of it; `arcs` is how many arcs
+#: the named pieces hold. A point naming no piece or two, two points naming one piece, or another count RAISES
+#: (RecodeError): a recode never lands on a line it does not name. Both readers of a sheet's arcs recode
+#: (`recode_contours`): the freeze (`contour_values`) and the placed lines and bands (`placed_contours.read_sheet`).
+LEVEL_RULINGS: Mapping[str, Tuple[Mapping, ...]] = {
+    # Marie Lake (metres): the ring coded 18 inside the true 18 line, printed "21", is 21 m; the ring coded 30 outside
+    # the true 30 line, printed "27", is 27 m (no line in the file is coded 21 or 27). Owner 2026-11-30: "Recode to 21
+    # and 27 (Recommended)"
+    "00295601": (
+        {"code": 18.0, "to": 21.0, "arcs": 6,
+         "at": ((682.3, 728.5), (716.7, 940.7), (741.7, 540.9), (759.4, 538.7), (803.1, 984.7), (855.3, 578.4))},
+        {"code": 30.0, "to": 27.0, "arcs": 7,
+         "at": ((716.8, 765.4), (729.2, 676.6), (733.4, 921.6), (783.2, 616.8), (816.1, 948.5), (846.0, 691.0),
+                (910.9, 803.0))},
+    ),
+    # Khtada Lake (metres): of its two lines coded 120, the one between the 80 m and the true 120 m line (9 of 18
+    # soundings along it read 100, none 120; both labels beside it print 100) is 100 m. Owner 2026-11-30: "Recode to
+    # 100 m (Recommended)"; the other 120 m line stays
+    "00171901": (
+        {"code": 120.0, "to": 100.0, "arcs": 127,
+         "at": ((4517.8, 4114.4), (4671.4, 3928.1), (5081.6, 4232.8), (5165.2, 3836.7), (5472.8, 4212.3),
+                (5736.8, 3787.6), (5873.9, 4252.0), (6041.6, 3990.4), (6363.9, 4349.2), (6394.6, 3905.8),
+                (7240.4, 3873.7), (7316.7, 4274.3), (7796.4, 4202.5))},
+    ),
+}
+#: (native units) two arcs of a ruled code whose ends lie this close are one piece of a line (the zip's own node: 0)
+LINE_JOIN_TOL = 0.01
+#: (native units) an `at` point names the piece passing this close to it (the lines of one code lie 8.2 units apart at
+#: the closest on the three ruled sheets)
+LINE_AT_TOL = 1.0
 #: D9 (planning chat's default): a lake two accepted surveys cover takes "newest" (the later draft date) only; "all"
 #: keeps every survey.
 SURVEYS_PER_LAKE = "newest"
@@ -372,10 +408,55 @@ def _ring_of(arcs: List[List[Tuple[float, float]]], sheet: str, line: float) -> 
     return ring + [ring[0]]
 
 
+def ruled_arcs(sheet: str, contours: Sequence[Tuple], rule: Mapping) -> List[int]:
+    """The indices (into `contours`) of the ONE line a LEVEL_RULINGS rule names by position: the pieces of its code
+    named by its `at` points, holding exactly `arcs` arcs, or RecodeError."""
+    code = float(rule["code"])
+    ix = [i for i, (c, _f, p) in enumerate(contours) if c not in (None, 0) and abs(float(c)) == code and len(p) >= 2]
+    if not ix:
+        raise RecodeError(f"{sheet}: no arc coded {code:g} to rule")
+    ends = np.asarray([p for i in ix for p in (contours[i][2][0], contours[i][2][-1])], float)   # (2n, 2)
+    near = np.hypot(*(ends[:, None, :] - ends[None, :, :]).transpose(2, 0, 1)) <= LINE_JOIN_TOL
+    parent = list(range(len(ix)))
+
+    def root(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b in zip(*np.nonzero(near)):
+        ra, rb = root(int(a) // 2), root(int(b) // 2)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+    pieces: Dict[int, List[int]] = defaultdict(list)
+    for k, i in enumerate(ix):
+        pieces[root(k)].append(i)
+    from shapely.geometry import LineString, Point
+    lines = {i: LineString(contours[i][2]) for i in ix}
+    named: List[int] = []
+    for x, y in rule["at"]:
+        pt = Point(x, y)
+        hit = [r for r, arcs in sorted(pieces.items()) if min(lines[i].distance(pt) for i in arcs) <= LINE_AT_TOL]
+        if len(hit) != 1:
+            raise RecodeError(f"{sheet}: the point ({x:g}, {y:g}) names {len(hit)} lines coded {code:g} within "
+                              f"{LINE_AT_TOL:g}, not one")
+        if hit[0] in named:
+            raise RecodeError(f"{sheet}: two points name one piece of the line coded {code:g} near ({x:g}, {y:g})")
+        named.append(hit[0])
+    out = sorted(i for r in named for i in pieces[r])
+    if len(out) != int(rule["arcs"]):
+        raise RecodeError(f"{sheet}: the line coded {code:g} named by position holds {len(out)} arcs, the ruling "
+                          f"{rule['arcs']}")
+    return out
+
+
 def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
-    """A sheet's arcs (CONTOUR, FCODE, pts) with its NO_DATA_RECODE applied: each arc at the code becomes `outside` or
-    `inside` by where it lies against the `line`'s ring (sign kept: the zips store depths negative). A sheet with no
-    recode comes back unchanged. RecodeError when the ring will not close or an arc of the code crosses it."""
+    """A sheet's arcs (CONTOUR, FCODE, pts) with its rulings applied, sign kept (the zips store depths negative):
+    NO_DATA_RECODE (each arc at the code becomes `outside` or `inside` by where it lies against the `line`'s ring), then
+    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`). A sheet with neither comes back unchanged.
+    RecodeError when a ring will not close, an arc of the code crosses it, or a ruled line is not found exactly."""
+    contours = _level_rulings(sheet, list(contours))
     rule = NO_DATA_RECODE.get(sheet)
     if rule is None:
         return list(contours)
@@ -399,6 +480,19 @@ def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
                 raise RecodeError(f"{sheet}: a {code} arc crosses its {line} line")
             c = math.copysign(v, float(c))
         out.append((c, f, p))
+    return out
+
+
+def _level_rulings(sheet: str, contours: List[Tuple]) -> List[Tuple]:
+    """LEVEL_RULINGS applied: every rule's line found on the arcs AS FILED (one rule never sees another's recode), then
+    each recoded `to`."""
+    rules = LEVEL_RULINGS.get(sheet) or ()
+    chosen = [(rule, ruled_arcs(sheet, contours, rule)) for rule in rules]
+    out = list(contours)
+    for rule, ix in chosen:
+        for i in ix:
+            c, f, p = out[i]
+            out[i] = (math.copysign(float(rule["to"]), float(c)), f, p)
     return out
 
 
