@@ -33,3 +33,4 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
 
 ## Owner
 - [x] 2026-11-30 — One staging release with both, or water facts first? → "A: one release, both" (2026-11-30).
+- [x] 2026-11-30 — (asked by the coordinator chat, 22:50) Cut right after T1296 #463, or wait for the rest of T1296? → "Hold for everything" (2026-11-30). Read: the release waits for #463 AND the T218 hand-digitised bands, the lake fixes (Tacheeda/Yellowhead, the `digitised.py` raise, Tzenzaicut, Marie, Khtada) and the 0.5 m shallow-lake look (pictures to him first); T1296 says when all of it is on main.
