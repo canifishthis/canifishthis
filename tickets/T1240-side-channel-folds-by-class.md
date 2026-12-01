@@ -1,10 +1,10 @@
 # T1240 — Side-channel parts fold into their river, by class (the 17 artefacts of the 23)
 
-Status: IN PROGRESS — both parts owner-answered, built (A, C) and reviewed MERGE; one PR, one gate, POLICY 57 on T1259's 56, from `fix/T1240-snehumption-tributary` (the Goat pin fix, T1177, merged in); left (Claude): before_pr, the PR
+Status: DONE — both parts merged in #417 (cc3115588, 2026-11-28; found 2026-12-01: the ticket was never closed). Follow-ups are their own tickets (T1277, T1279).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | IN PROGRESS — both parts built and reviewed MERGE; left (Claude): before_pr and one PR | — | before_pr, then the one PR |
+| T1240 | Side-channel parts fold into their river, by class (the 17 artefacts of the 23) | DONE — merged in #417 | cc3115588 | — |
 
 Source: the owner's picks of 2026-11-26 (planning chat), verbatim: "yes to all 3 but it begs the question why the side
 channel has different regs and is not combined with neighbours if it is not getting differen regs from an area or
