@@ -227,7 +227,37 @@ describe("captureVisit — a new visit to a saved spot", () => {
     stop();
     expect([v.reading, v.panel, v.trace]).toEqual([null, null, null]);
     expect(reported.map((e) => (e as Error).message)).toEqual(
-      ["captureVisit: spot s1 has no visit and no gauge, so the new visit's gauge could not be read"]);
+      ["captureVisit: spot s1: it has no visit and no gauge, so the new visit's gauge could not be read"]);
+  });
+
+  it("(T1317 E) a gauge none of ours wrote (a station that is not text): the visit holds no gauge, and that is reported", async () => {
+    const reported: unknown[] = [];
+    const stop = setFailureSink((e) => { reported.push(e); });
+    const odd = { ...(await saved()), gauge: { members: null, station: 7, trace: null } } as unknown as Spot;
+    const v = await captureVisit(odd, { source: SRC, weather: sky, feed: { index: async () => LIVE }, now: NOW, id: () => "v1" });
+    stop();
+    expect([v.reading, v.panel, v.trace]).toEqual([null, null, null]);
+    expect(reported.map((e) => (e as Error).message)).toEqual(
+      ["captureVisit: spot s1: its kept gauge is not one this app wrote, so the new visit's gauge could not be read"]);
+  });
+
+  it("(T1317 E) a spot holding both a gauge and visits (its last visit once removed): the GAUGE is read, never the visit", async () => {
+    const spot = await saved();                                // its visit reads 08MH001
+    const both: Spot = { ...spot, gauge: { members: null, station: "08XX999", trace: null } };
+    const v = await captureVisit(both, { source: SRC, weather: sky, feed: { index: async () => LIVE }, now: NOW, id: () => "v1" });
+    expect([v.reading?.station, v.panel]).toEqual(["08XX999", null]);
+  });
+
+  it("(T1317 E) saved offline (the panel pending): a later visit reads the same panel whether the spot kept its visit or skipped it", async () => {
+    const offline = await captureSpot({ source: SRC, weather: sky, at: { lat: 49.1, lon: -121.96 }, item: null,
+      section: 1 as SectionId, waterName: "Chilliwack River", title: "", now: NOW, visitedAt: NOW,
+      feed: { index: async () => null }, id: () => "s1" });
+    expect([offline.panel, offline.panelDay?.state]).toEqual([null, "pending"]);
+    const input = { source: SRC, weather: sky, feed: { index: async () => LIVE }, now: NOW, id: () => "v1" };
+    const kept = await captureVisit(spotOf(offline), input);
+    const skipped = await captureVisit(spotOnly(offline), input);
+    expect(kept.panel).toEqual(answerFrom(PANEL, LIVE, "discharge"));
+    expect(skipped).toEqual(kept);
   });
 
   it("today: the live reading and the panel of the spot's own gauges, through answerFrom", async () => {

@@ -98,6 +98,8 @@ export const ADD_SPOT_WORDS = {
     go: "Save spot only",
   },
   reading: "Reading the water",
+  /** a save with no place set (the steps never allow it): said, never a button that does nothing */
+  noPoint: "This spot has no place yet, so it was not saved. Go back to step 1 and say where it is.",
   /** a visit asked for a spot that is gone (deleted while this page was open) */
   spotGone: "That spot is no longer saved, so the visit could not be added.",
   /** said under the day */

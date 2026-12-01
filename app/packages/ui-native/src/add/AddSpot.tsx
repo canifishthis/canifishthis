@@ -120,6 +120,7 @@ function AddSpotPage(props: AddSpotProps) {
           : <VisitStep palette={palette} add={add} photoStore={props.photos?.store}
                        saveLabel={visitSave ? W.saveVisit : W.save} onSave={() => void add.save()} />}
         {add.cap.error ? <ErrorState palette={palette} message={add.cap.error} /> : null}
+        {add.noPoint ? <ErrorState palette={palette} message={add.noPoint} /> : null}
       </ScrollView>
       {view.kind === "steps" && nav.step === 2 && (
         <View style={{ padding: GUTTER, borderTopWidth: 1, borderTopColor: palette.line }}>

@@ -115,6 +115,8 @@ export interface AddSpotApi {
   skip(): Promise<void>;
   /** the skip is waiting on the reader's answer: step 3's notes, stars, clarity or photos would not be saved */
   skipping: boolean;
+  /** a save asked for with no point set (never reachable through the steps): said here, and reported; null otherwise */
+  noPoint: string | null;
   /** the skip's answers: keep the visit (stay on step 3, nothing lost), or save the spot only */
   keepVisit(): void;
   skipAnyway(): Promise<void>;
@@ -150,6 +152,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [clarity, setClarity] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
   const [skipping, setSkipping] = useState(false);
+  const [noPoint, setNoPoint] = useState(false);
   const cap = useCaptureSpot(o);
   const { start } = cap;
   useEffect(() => { start(); }, [start]);
@@ -225,9 +228,15 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   };
   const coords = useMemo<CoordsResult | null>(() => (coordsText.trim() === "" ? null : parseCoordinates(coordsText)), [coordsText]);
 
+  /** a save with no point: never silent (said and reported), though the steps never reach it */
+  const pointMissing = () => {
+    reportFailure(new Error("add: a spot was asked to be saved with no point set"));
+    setNoPoint(true);
+  };
   /** the spot of steps 1-2, with no visit */
   const saveSpotOnly = async () => {
-    if (nav.visitOf !== null || !point) return;
+    if (nav.visitOf !== null) return;
+    if (!point) { pointMissing(); return; }
     await cap.recordSpotOnly(water ?? { section: null, item: null, name: null }, point, { title, about, parking, folder }, o.onSaved);
   };
 
@@ -278,8 +287,10 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     canSkip: nav.visitOf === null,
     skipping,
     keepVisit: () => setSkipping(false),
+    noPoint: noPoint && !point ? W.noPoint : null,
     skip: async () => {
-      if (nav.visitOf !== null || !point) return;
+      if (nav.visitOf !== null) return;                        // not offered on a visit to a saved spot (`canSkip`)
+      if (!point) { pointMissing(); return; }
       if (visitHeld) { setSkipping(true); return; }
       await saveSpotOnly();
     },
@@ -292,7 +303,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       } else if (point) {
         await cap.recordSpot(water ?? { section: null, item: null, name: null }, point,
                              { title, about, parking, folder }, visit, o.onSaved);
-      }
+      } else pointMissing();
     },
   };
 }

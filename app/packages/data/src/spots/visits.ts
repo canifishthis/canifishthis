@@ -163,10 +163,13 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
   const visitedAt = input.visitedAt ?? now;
   const earlier = localDate(visitedAt) < localDate(now);
   const ports: DayFlowPorts = { source: input.source, ...input.history };
-  // the water is read through what the spot keeps for it (a spot saved with no visit, `gauge`), else through the visit made
-  // with the spot (the earliest recorded): its panel's members, its route
+  // the water is read through what the spot keeps for it (a spot saved with no visit, `gauge`; it wins over any visit added
+  // since, so every later visit reads the same water), else through the visit made with the spot (the earliest recorded),
+  // by the same `gaugeOf`: its panel's members (a panel still pending offline included), its lead, its route, its warning
   const made = [...spot.visits].sort((a, b) => a.createdAt - b.createdAt)[0];
-  const first: WaterRead = spot.gauge ?? (made ? readVia(visitSpot(spot, made.id)) : unread(spot));
+  const first: SpotGauge = spot.gauge !== undefined
+    ? (isGauge(spot.gauge) ? spot.gauge : unread(spot, "its kept gauge is not one this app wrote"))
+    : made ? gaugeOf(visitSpot(spot, made.id)) : unread(spot, "it has no visit and no gauge");
   const station = first.station;
   const members = first.members ?? undefined;
   const at = { lat: spot.lat, lon: spot.lon };
@@ -206,22 +209,29 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
   return filled.dayFlow ? { ...visit, dayFlow: filled.dayFlow } : visit;
 }
 
-/** What `captureVisit` reads the water through: a spot's `gauge`, or its first visit's (`readVia`). */
-type WaterRead = Omit<SpotGauge, "members"> & { members?: SpotGauge["members"] };
-
 /**
- * A spot with no visit and no `gauge` (none of ours writes one: `spotOnly` and `removeVisit` keep it): its water cannot be
- * read, so the visit holds no gauge, and that is REPORTED, never passed as "no gauge speaks here" without a word.
+ * A `gauge` as this app writes it (`gaugeOf`): a station that is text or null, members null or a panel's list, a route null
+ * or an object, a warning absent or text. Anything else is not read as "no gauge speaks here" (`unread`).
  */
-const unread = (spot: Spot): WaterRead => {
-  reportFailure(new Error(`captureVisit: spot ${spot.id} has no visit and no gauge, so the new visit's gauge could not be read`));
-  return { station: null, trace: null };
+const isGauge = (g: unknown): g is SpotGauge => {
+  if (typeof g !== "object" || g === null) return false;
+  const x = g as Record<string, unknown>;
+  const members = x.members as { members?: unknown } | null | undefined;
+  return (x.station === null || typeof x.station === "string")
+    && (members === null || (typeof members === "object" && Array.isArray(members?.members)))
+    && (x.trace === null || typeof x.trace === "object")
+    && (x.smallWater === undefined || typeof x.smallWater === "string");
 };
 
-/** A visit's water facts as `captureVisit` reads them through a first visit (its frozen panel's members only, as before). */
-const readVia = (v: VisitSpot): WaterRead =>
-  ({ station: dayFlowStation(v), trace: v.trace ?? null, ...(v.panel ? { members: panelOfAnswer(v.panel) } : {}),
-     ...(v.smallWater ? { smallWater: v.smallWater } : {}) });
+/**
+ * A spot whose water cannot be read for a new visit (no visit and no `gauge`, or a `gauge` none of ours wrote: `spotOnly`
+ * and `removeVisit` keep a good one): the visit holds no gauge, and that is REPORTED, never passed as "no gauge speaks
+ * here" without a word.
+ */
+const unread = (spot: Spot, why: string): SpotGauge => {
+  reportFailure(new Error(`captureVisit: spot ${spot.id}: ${why}, so the new visit's gauge could not be read`));
+  return { members: null, station: null, trace: null };
+};
 
 /** The lead station's reading now; nothing read is a reading of nulls (the station is still the one that speaks). */
 async function readingNow(source: CaptureInput["source"], station: string, now: number): Promise<Visit["reading"]> {
