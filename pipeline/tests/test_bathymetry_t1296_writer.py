@@ -268,3 +268,80 @@ def test_marie_and_khtada_s_real_lines_are_recoded_as_ruled(request, sheet, befo
     assert {k: raw[k] for k in before} == before
     assert {k: got[k] for k in after} == after
     assert sum(got.values()) == sum(raw.values())
+
+
+# ---- 5. Tzenzaicut's wall: one line, two levels
+
+SHORE = "GA27110000"
+WALL = {"code": 25.0, "wall": 30.0, "arcs": 2, "at": ((500.0, 300.0),)}
+
+
+def _walled_lake():
+    """A 1000 m square lake (feet): rings 20 (100..900), the true 25 (200..800), the wall coded 25 (300..700), 35."""
+    return ([(0, SHORE, [(0, 0), (1000, 0), (1000, 1000)]), (0, SHORE, [(1000, 1000), (0, 1000), (0, 0)])]
+            + _ring_in_two(100, 100, 900, 900, 20.0) + _ring_in_two(200, 200, 800, 800, 25.0)
+            + _ring_in_two(300, 300, 700, 700, 25.0) + _ring_in_two(450, 450, 550, 550, 35.0))
+
+
+def test_a_wall_is_drawn_at_both_its_levels_and_banded_at_the_deeper(monkeypatch):
+    from pipeline.bathymetry import depth_bands as DB
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (WALL,))
+    lines = P.recode_contours("00000001", _walled_lake())
+    wall = [(c, p) for c, _f, p in lines if c and abs(c) in (25.0, 30.0) and p[0] in ((300, 300), (700, 700))]
+    assert sorted(c for c, _p in wall) == [-30.0, -30.0, -25.0, -25.0]          # the line at both levels, nothing moved
+    bands = P.band_contours("00000001", lines)
+    assert sorted(abs(c) for c, _f, _p in bands if c) == [20.0, 20.0, 25.0, 25.0, 30.0, 30.0, 35.0, 35.0]
+    got, _info = DB.sheet_bands(bands)
+    area = {(b["lo"], b["hi"]): round(b["geom"].area) for b in got}
+    # inside the wall is deeper than 30: the 30-35 band; the 25-30 band lies between the true 25 line and the wall
+    assert area[(25.0, 30.0)] == 600 ** 2 - 400 ** 2 and area[(30.0, 35.0)] == 400 ** 2 - 100 ** 2
+    assert (25.0, 35.0) not in area
+
+
+def test_without_the_wall_the_deep_side_of_the_line_is_one_wide_band(monkeypatch):
+    """What the ruling changes: the file alone bands everything inside the true 25 line 25-35 (no 30 at all)."""
+    from pipeline.bathymetry import depth_bands as DB
+    got, _info = DB.sheet_bands(_walled_lake())
+    assert {(b["lo"], b["hi"]) for b in got} == {(0.0, 20.0), (20.0, 25.0), (25.0, 35.0), (35.0, None)}
+
+
+def test_a_wall_ruling_that_cannot_be_applied_as_ruled_raises(monkeypatch):
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (WALL,))
+    with pytest.raises(P.RecodeError, match="has 0 arcs at 30 too"):
+        P.band_contours("00000001", _walled_lake())                              # not read through the recode
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (dict(WALL, wall=20.0),))
+    with pytest.raises(P.RecodeError, match="lies deeper than its code"):
+        P.recode_contours("00000001", _walled_lake())
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (dict(WALL, to=30.0),))
+    with pytest.raises(P.RecodeError, match="a recode .* or a wall"):
+        P.recode_contours("00000001", _walled_lake())
+
+
+def test_the_placed_set_bands_a_wall_at_its_deeper_level_and_draws_both_lines(monkeypatch):
+    monkeypatch.setitem(P.LEVEL_RULINGS, "00000001", (WALL,))
+    row = {"sheet": "00000001", "zip": "z", "zip_sha256": "x", "coverage": "t.e00", "title": "WALL LAKE",
+           "lakes": [{"wbk": "wbk:1", "item": "wbk:1"}], "units": "feet",
+           "units_evidence": {"from": "vector file", "words": "depths in feet"}, "accepted_as": "high",
+           "draft_date": "1977-06-08",
+           "pose": {"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0}}
+    pieces, _f, _rep, bands = PC.build({"placings": [row]},
+                                       read_contours=lambda r: P.recode_contours("00000001", _walled_lake()),
+                                       outlines={1: box(0, 0, 1000, 1000)}, inputs={"placings_sha256": "p"})
+    assert sorted({p["native"] for p in pieces}) == [20.0, 25.0, 30.0, 35.0]
+    assert {round(b["shallow_m"] / PC.FEET, 3): b["band"] for b in bands} == {0.0: 0, 20.0: 1, 25.0: 2, 30.0: 3,
+                                                                                35.0: 4}
+
+
+@pytest.mark.needs_source
+def test_tzenzaicut_s_real_wall_is_its_inner_25_ft_ring(request):
+    from collections import Counter
+    from pipeline.bathymetry import e00, vectors
+    from pipeline.tests.conftest import need
+    need(request, "source", vectors.default_folder(), "python -m pipeline.bathymetry.fetch_vectors")
+    row = next(r for r in P.shipping(P.load()) if r["sheet"] == "00225001")
+    sh = [s for s in e00.read_zip_all(vectors.zip_path(row["zip"])) if s.lines.name == row["coverage"]][0]
+    lines = P.recode_contours("00225001", sh.contours())
+    assert {k: v for k, v in Counter(abs(c) for c, _f, _p in lines if c).items() if k >= 25} == {25: 374, 30: 187,
+                                                                                                 35: 105}
+    assert {k: v for k, v in Counter(abs(c) for c, _f, _p in P.band_contours("00225001", lines) if c).items()
+            if k >= 25} == {25: 187, 30: 187, 35: 105}

@@ -46,7 +46,8 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 #: chart's bands are drawn (`banded`); a warped placing's bands follow its warp (depth_bands VERSION 2). 9 (T1296): every
 #: line thinned to THIN_TOLERANCE_M; a sheet's ruled no-data code recoded (`placings.recode_contours`). 10 (T1296, the
 #: band writer): a digitised lake (T218) is BANDED from its slices (`band_digitised`, its lines `banded`); one key over
-#: two FWA lakes split (`digitised.split`); a sheet's miscoded lines recoded by position (`placings.LEVEL_RULINGS`)
+#: two FWA lakes split (`digitised.split`); a sheet's miscoded lines recoded by position (`placings.LEVEL_RULINGS`), and
+#: a ruled wall drawn at both its levels and banded at the deeper (`placings.band_contours`)
 VERSION = 10
 FEET = 0.3048
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
@@ -436,7 +437,7 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
     depth) soundings (they only say which faces of its shore are water, `place.shore_report`; none when not given).
     A sheet the bands refuse keeps its lines and is listed in the report by sheet, lake and reason (T1289)."""
     from pipeline.bathymetry import depth_bands
-    from pipeline.bathymetry.placings import shipping
+    from pipeline.bathymetry.placings import band_contours, shipping
     rows = shipping(frozen)
     pieces: List[dict] = []
     bands: List[dict] = []
@@ -448,8 +449,9 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
         ps, st = place_sheet(row, contours, outlines)
         pieces += ps
         try:
-            bs, info = depth_bands.place_bands(row, contours, read_soundings(row) if read_soundings else (),
-                                               outlines, depth_m)
+            # (T1296) a ruled wall is banded at its deeper level only (`placings.band_contours`); its lines keep both
+            bs, info = depth_bands.place_bands(row, band_contours(row["sheet"], contours),
+                                               read_soundings(row) if read_soundings else (), outlines, depth_m)
         except depth_bands.Refused as why:
             refused.append({"sheet": row["sheet"], "title": row.get("title"),
                             "items": [lk["item"] for lk in row["lakes"]], "reason": why.reason, "detail": why.detail})

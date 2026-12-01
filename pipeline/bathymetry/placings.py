@@ -85,6 +85,10 @@ RECODE_GAP_MAX = 12.0
 #: the named pieces hold. A point naming no piece or two, two points naming one piece, or another count RAISES
 #: (RecodeError): a recode never lands on a line it does not name. Both readers of a sheet's arcs recode
 #: (`recode_contours`): the freeze (`contour_values`) and the placed lines and bands (`placed_contours.read_sheet`).
+#: A WALL is no recode: {code, wall, arcs, at} names a line that is BOTH its code and the deeper level `wall` (a steep
+#: wall: the two lines lie on one place, so the band between them has no width there and the water inside is deeper
+#: than `wall`). The lines carry it at both levels (its copy at `wall` follows it); the bands take it at `wall` only
+#: (`band_contours`), so the deep side of the line is the band below `wall`.
 LEVEL_RULINGS: Mapping[str, Tuple[Mapping, ...]] = {
     # Marie Lake (metres): the ring coded 18 inside the true 18 line, printed "21", is 21 m; the ring coded 30 outside
     # the true 30 line, printed "27", is 27 m (no line in the file is coded 21 or 27). Owner 2026-11-30: "Recode to 21
@@ -99,6 +103,16 @@ LEVEL_RULINGS: Mapping[str, Tuple[Mapping, ...]] = {
     # Khtada Lake (metres): of its two lines coded 120, the one between the 80 m and the true 120 m line (9 of 18
     # soundings along it read 100, none 120; both labels beside it print 100) is 100 m. Owner 2026-11-30: "Recode to
     # 100 m (Recommended)"; the other 120 m line stays
+    # Tzenzaicut Lake (feet; levels 5 to 25, then 35): the inner ring coded 25 (12 of 14 soundings along it read 30, 4 of
+    # 5 labels beside it print 30) is a WALL. Owner 2026-11-30: "That is just a steep wall. It is 30ft ring coinciding
+    # with 25ft": the water inside it is deeper than 30 ft
+    "00225001": (
+        {"code": 25.0, "wall": 30.0, "arcs": 187,
+         "at": ((855.5, 1858.5), (1136.2, 2099.1), (1182.4, 1976.4), (1367.0, 2419.2), (1506.2, 2045.9),
+                (1555.2, 1554.9), (1889.2, 1645.0), (2068.1, 2222.1), (2329.7, 1753.9), (2737.4, 2483.1),
+                (2950.0, 1871.0), (3166.6, 2648.4), (3648.5, 2287.0), (3926.7, 2424.1), (4193.3, 3443.9),
+                (4556.3, 2525.6), (5047.6, 3956.9), (6332.2, 3680.1), (6623.3, 3372.6))},
+    ),
     "00171901": (
         {"code": 120.0, "to": 100.0, "arcs": 127,
          "at": ((4517.8, 4114.4), (4671.4, 3928.1), (5081.6, 4232.8), (5165.2, 3836.7), (5472.8, 4212.3),
@@ -454,7 +468,8 @@ def ruled_arcs(sheet: str, contours: Sequence[Tuple], rule: Mapping) -> List[int
 def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
     """A sheet's arcs (CONTOUR, FCODE, pts) with its rulings applied, sign kept (the zips store depths negative):
     NO_DATA_RECODE (each arc at the code becomes `outside` or `inside` by where it lies against the `line`'s ring), then
-    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`). A sheet with neither comes back unchanged.
+    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`, or a wall carried at both its levels). A
+    sheet with neither comes back unchanged.
     RecodeError when a ring will not close, an arc of the code crosses it, or a ruled line is not found exactly."""
     contours = _level_rulings(sheet, list(contours))
     rule = NO_DATA_RECODE.get(sheet)
@@ -483,17 +498,53 @@ def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
     return out
 
 
+def _rule_kind(sheet: str, rule: Mapping) -> str:
+    kinds = [k for k in ("to", "wall") if k in rule]
+    if len(kinds) != 1:
+        raise RecodeError(f"{sheet}: a level ruling is a recode (`to`) or a wall (`wall`), not {kinds or 'neither'}")
+    if kinds[0] == "wall" and not float(rule["wall"]) > float(rule["code"]):
+        raise RecodeError(f"{sheet}: a wall's second level ({rule['wall']}) lies deeper than its code ({rule['code']})")
+    return kinds[0]
+
+
 def _level_rulings(sheet: str, contours: List[Tuple]) -> List[Tuple]:
     """LEVEL_RULINGS applied: every rule's line found on the arcs AS FILED (one rule never sees another's recode), then
-    each recoded `to`."""
+    each recoded `to`, or each wall arc followed by its copy at `wall`."""
     rules = LEVEL_RULINGS.get(sheet) or ()
-    chosen = [(rule, ruled_arcs(sheet, contours, rule)) for rule in rules]
-    out = list(contours)
-    for rule, ix in chosen:
-        for i in ix:
-            c, f, p = out[i]
-            out[i] = (math.copysign(float(rule["to"]), float(c)), f, p)
+    to: Dict[int, float] = {}
+    wall: Dict[int, float] = {}
+    for rule in rules:
+        kind = _rule_kind(sheet, rule)
+        for i in ruled_arcs(sheet, contours, rule):
+            (to if kind == "to" else wall)[i] = float(rule[kind])
+    if not rules:
+        return list(contours)
+    out = []
+    for i, (c, f, p) in enumerate(contours):
+        out.append((math.copysign(to[i], float(c)), f, p) if i in to else (c, f, p))
+        if i in wall:
+            out.append((math.copysign(wall[i], float(c)), f, p))
     return out
+
+
+def band_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
+    """(T1296) The arcs the BANDS read: `recode_contours`' arcs with each WALL (LEVEL_RULINGS `wall`) at its deeper
+    level only, its copy at the code dropped, so the band below the wall lies inside it and the band between the two
+    levels has no width there (one place, two levels). RecodeError when a wall's copies are not exactly its `arcs`."""
+    walls = [r for r in LEVEL_RULINGS.get(sheet) or () if _rule_kind(sheet, r) == "wall"]
+    if not walls:
+        return list(contours)
+    drop = set()
+    for rule in walls:
+        code, deep = float(rule["code"]), float(rule["wall"])
+        copies = {tuple(map(tuple, p)) for c, _f, p in contours if c not in (None, 0) and abs(float(c)) == deep}
+        mine = [i for i, (c, _f, p) in enumerate(contours)
+                if c not in (None, 0) and abs(float(c)) == code and tuple(map(tuple, p)) in copies]
+        if len(mine) != int(rule["arcs"]):
+            raise RecodeError(f"{sheet}: the wall coded {code:g} has {len(mine)} arcs at {deep:g} too, the ruling "
+                              f"{rule['arcs']}: read it through recode_contours first")
+        drop.update(mine)
+    return [a for i, a in enumerate(contours) if i not in drop]
 
 
 def contour_values(zpath: Path, coverage: str) -> List[float]:
