@@ -12,7 +12,7 @@
  */
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
-import { decodeAccessFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
+import { decodeAccessFile, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
          type SectionAccess, now } from "@app/core";
 import type { Db } from "../sql/db";
@@ -23,7 +23,7 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 /** (T211) the DFO salmon: a head (`salmon/4`) and one slice per bundle region (`salmon-<r>`, `x`: a section in none —
  *  owner 2026-10-28); (T213) bait ban / fly only per day (`method/1`) */
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
-type BinName = "salmon" | SalmonSlice | "method" | "water-facts";
+type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "access-tags";
 
 export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
@@ -82,6 +82,13 @@ export interface ReleaseLoader {
    * the read, as every other file does.
    */
   waterFacts(): Promise<WaterFacts | null>;
+  /**
+   * (T1358, T1357) THE ACCESS TAGS (`access-tags`, format `access-tags/1`): every page's tags and tap sentence, written
+   * whole by Python, checked against the release's handles and its core's items digest. Null when the manifest names no
+   * such file (a release cut before it: said by the manifest, never by a failed read); a file that is there and does not
+   * decode fails the read.
+   */
+  accessTags(): Promise<AccessTagsFile | null>;
   /** (T211) The DFO salmon (`salmon` + slices), checked against the release's handles; null when the manifest names none.
    *  `regions`: the bundle regions whose slices to read (a page's card: its own — owner 2026-10-28); none given: every
    *  slice (the Salmon map). Each file is fetched once and shared by every answer that reads it. */
@@ -163,6 +170,7 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
   let own: Promise<Uint32Array | null> | null = null;
   let lakes: Promise<LakeFacts | null> | null = null;
   let facts: Promise<WaterFacts | null> | null = null;
+  let tags: Promise<AccessTagsFile | null> | null = null;
   let salmonHead: Promise<SalmonFacts["payload"]> | null = null;
   const slices = new Map<string, Promise<SalmonShard>>();
   const salmonMemo = new Map<string, { head: SalmonFacts["payload"]; read: SalmonShard[]; facts: SalmonFacts }>();
@@ -336,6 +344,22 @@ const WATER_SHARED: DbName = "water-shared";
         facts.catch(() => { facts = null; });
       }
       return facts;
+    },
+    accessTags() {
+      if (!tags) {
+        if (!m.files["access-tags"]) return Promise.resolve(null);
+        touch("access-tags");
+        // the rows are keyed by core's ords: core says which items they are (its digest)
+        const core = db("core").then(async (d) => {
+          const dig = await d.get("SELECT v FROM meta WHERE k = 'items_digest'");
+          if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its access tags cannot be checked`);
+          return String(dig.v);
+        });
+        tags = Promise.all([core, source.bytes("access-tags")]).then(([items, b]) => openProbe.work("decode access tags",
+          () => decodeAccessTags(b, { handles, items })));
+        tags.catch(() => { tags = null; });
+      }
+      return tags;
     },
     async salmon(want) {
       if (!m.files.salmon) return null;

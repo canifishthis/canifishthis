@@ -134,6 +134,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   "conformance/src/regs/regsConformance.ts": { n: 1, why: "the shared conformance runner: skips with the reason in its title when its store is absent" },
   "conformance/src/regs/slices.release.test.ts": { n: 1, why: `${LIVE} (a sliced one)` },
   "conformance/src/regs/unnamed.sample.release.test.ts": { n: 1, why: `${LIVE} (and its bundle)` },
+  "tools/access-tags-shots.test.ts": { n: 1, why: `${SHOTS} (T1358_SHOTS=1)` },
   "tools/adipose-shots.test.ts": { n: 1, why: `${SHOTS} (T38_SHOTS=1)` },
   "tools/fish-looks-shots.test.ts": { n: 1, why: `${SHOTS} (T46_SHOTS=1)` },
   "tools/inseason-shots.test.ts": { n: 1, why: `${SHOTS} (T1167_SHOTS=1)` },
