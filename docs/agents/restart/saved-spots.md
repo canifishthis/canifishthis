@@ -18,9 +18,9 @@ and pictures (`T1317-shots/`, `T1315-shots/`, `T1334-shots/`, `T976-shots/`). No
    came from. Scenarios: saved-spots, spots (with a "Skip: spot only" spot), pan, photo-zoom, explore.
 2. THE BATCH APK WAITS: owner 2026-11-30, 0.11.0 holds for all the T1296 depth work ("Hold for everything"). Build it
    only after T1296 is done and the staging data release is out, and it must carry `feat/T1296-depth-z8`. It also
-   waits for the 13 "Safety + polish" tickets the owner added to 0.11.0: app ones by chat -0a (T1344, T1321, T1350,
-   T1342, T1347, T1349, T1305, T1311, T1313, T1314, T1323), data ones by chat -32 (T1340, T1325); they say when
-   theirs are merged. Some touch the map and the conditions card: rerun the test bed after they land. Then:
+   waits for the 13 "Safety + polish" tickets the owner added to 0.11.0: app (T1344, T1321, T1350, T1342, T1347,
+   T1349, T1305, T1311, T1313, T1314, T1323) and data (T1340, T1325), built by new chats that say when theirs are
+   merged. Some touch the map and the conditions card: rerun the test bed after they land. Then:
    the T1310 device run (`bg-update-minimized` once on the batch build, its ticket's "Left" has the command), and
    every phone check (Android + iPhone, light/dark, largest text; location refused / While Using / offline;
    coordinates in both formats; 0, 1, 3, 20 visits; folders after a restart and a backup restore, an unreadable
