@@ -202,7 +202,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
    * (`justifyContent: "flex-end"`: room the T731 floor adds goes above it, not under it), and a water of one part holds
    * the parts row's place with a quiet line (`PartsOne`), so the bar and the map above it keep their size too.
    */
-  const steps = (v: WaterMapVM) => (
+  const steps = (v: WaterMapVM) => !v.steps ? null : (   // (T1347) a lake has no up or down
     <View style={{ flexDirection: "row", gap: SPACE.s2, ...(split ? { marginBottom: 12 } : { marginTop: 10 }) }}
           testID="water-map-steps">
       {([["down", v.down], ["up", v.up]] as const).map(([dir, st]) => (

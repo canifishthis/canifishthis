@@ -196,6 +196,16 @@ describe("(T150) the parts of this water, listed under the map — the header's 
     expect(l.rows.every((r) => r.aria === (r.note && r.note !== r.name ? `${r.name}, ${r.note}` : r.name))).toBe(true);
   });
 
+  it("(T1347) a lake with nowhere to step hides the Highest / Lowest part buttons; a river keeps them, a split lake steps", async () => {
+    const lake = await loadWaterGroup(st, "wbk:-20");
+    const river = await loadWaterGroup(st, "gnis:8634");
+    const oneLake = { ...lake, parts: lake.parts.slice(0, 1) } as WaterGroup;
+    const oneRiver = { ...river, parts: river.parts.slice(0, 1) } as WaterGroup;
+    expect([view(oneLake, waterMapStart(0)).steps, view(oneRiver, waterMapStart(0)).steps, view(river, waterMapStart(0)).steps])
+      .toEqual([false, true, true]);
+    expect(view(lake, waterMapStart(waterMapStartIx(lake, "wbk:-20", 0))).steps).toBe(true);   // areas of one lake: ▲ ▼ go between them
+  });
+
   it("a water of one part has no list, and the toggle action is a no-op there", async () => {
     const g = await loadWaterGroup(st, "gnis:8634");
     const one = { ...g, parts: g.parts.slice(0, 1) } as WaterGroup;

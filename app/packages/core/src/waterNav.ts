@@ -603,6 +603,11 @@ export function partRowAria(g: WaterGroup, i: number): string {
   return note && name !== note ? `${name}, ${note}` : name;
 }
 
+/** (T1347) The kind of water a part is of ("stream", "lake", "wetland"): a lake has no up or down to step along. */
+export function partKind(g: WaterGroup, i: number): string {
+  return entry(g, i).kind;
+}
+
 /** The ⤢ button: frame the whole river (or lake), or — while it is framed — back to this part. */
 export function wholeLabel(g: WaterGroup, i: number, whole: boolean): string {
   return whole ? wholeAria(g, i, whole) : `⤢ ${wholeAria(g, i, whole)}`;

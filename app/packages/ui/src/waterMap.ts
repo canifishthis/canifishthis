@@ -23,7 +23,7 @@
  */
 import { useMemo, useRef, useState } from "react";
 import {
-  reportOnce, crossLabel, crossDown, crossUp, entryNames, entryPieces, entryPlaces, exitLabel, groupBounds, mergeNav, itemNote, markA11y, markLabel, mouthA11y, mouthLabel, navSections, partAt, partBounds,
+  reportOnce, crossLabel, crossDown, crossUp, entryNames, entryPieces, entryPlaces, exitLabel, groupBounds, mergeNav, itemNote, markA11y, markLabel, mouthA11y, mouthLabel, navSections, partAt, partBounds, partKind,
   nameUnder, onePartLabel, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
   type NavCross, type NavExit, type PartPlaces, type WaterGroup,
 } from "@app/core";
@@ -142,6 +142,9 @@ export interface WaterMapVM {
    *  steps into ANOTHER water (`water_continue`) — that water and its part, for the caller to open (`crossAction`). */
   readonly down: WaterMapStepVM;
   readonly up: WaterMapStepVM;
+  /** (T1347) false on a lake or wetland with nowhere to step: no direction, so no "Lowest part" / "Highest part" buttons.
+   *  A river keeps them (disabled at its ends, held in place: T875); a lake split into areas still steps between them. */
+  readonly steps: boolean;
   readonly marks: readonly WaterMapMarkVM[];
   /** The open mark: its words, the parts above it and the part below it. */
   readonly pop: {
@@ -250,6 +253,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     shown: nameUnder(partWhere(g, at), current.name),
     down: step("down", down, crossDown(g, at)),
     up: step("up", up, crossUp(g, at)),
+    steps: partKind(g, at) === "stream" || down !== null || up !== null || crossDown(g, at) !== null || crossUp(g, at) !== null,
     marks: [...marks, ...mouthMark(g, down === null && ends.lo === null)],
     // a mark with no named place (no end token) is titled "Boundary" — the words it has, nothing composed
     pop: open ? { title: markLabel(g, open) ?? W.boundary, close: W.close,
