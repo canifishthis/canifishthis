@@ -104,7 +104,8 @@ def policy() -> dict:
             "DEPTH_INDEX_ZOOM": ladder.DEPTH_INDEX_ZOOM, "DEPTH_MIDDLE_ZOOM": ladder.DEPTH_MIDDLE_ZOOM,
             "DEPTH_REST_ZOOM": ladder.DEPTH_REST_ZOOM,
             "EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE": EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE,
-            "MAX_BAND_VERTICES": MAX_BAND_VERTICES, "BAND_PROPS": list(BAND_PROPS), "BANDS": depth_bands.policy()}
+            "MAX_BAND_VERTICES": MAX_BAND_VERTICES, "BAND_PROPS": list(BAND_PROPS), "BANDS": depth_bands.policy(),
+            **_digitised_policy()}
 
 
 def policy_digest() -> str:
@@ -310,6 +311,14 @@ def _recode() -> Mapping:
 def _nest_trim() -> float:
     from pipeline.bathymetry.digitised import NEST_TRIM_MAX_M2
     return NEST_TRIM_MAX_M2
+
+
+def _digitised_policy() -> dict:
+    """(review-463-final SHOULD-FIX 1) every constant of `digitised` that shapes the digitised lakes' lines and bands
+    (the split's densify spacing and straddle gate, the islands' no-data code), by name, `DIGITISED_` + its own name:
+    a changed one makes the placed set stale (NEST_TRIM_MAX_M2 is `DIGITISED_NEST_TRIM_MAX_M2` above)"""
+    from pipeline.bathymetry import digitised
+    return {f"DIGITISED_{k}": getattr(digitised, k) for k in ("SPLIT_DENSIFY_M", "SPLIT_STRADDLE_PCT", "NO_DATA_DEPTH")}
 
 
 def _level_rulings() -> dict:

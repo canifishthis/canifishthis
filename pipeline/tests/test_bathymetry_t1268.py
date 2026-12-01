@@ -334,6 +334,13 @@ def test_every_constant_that_shapes_the_lines_is_in_the_policy_digest(monkeypatc
     # the function default (`floor`) is read at definition, not by the code: it must be one of those constants
     assert L.depth_line_zoom.__defaults__ == (L.DEPTH_INDEX_ZOOM,)
     consts |= ladder_consts
+    # (review-463-final SHOULD-FIX 1) and every constant of `digitised`, by its `DIGITISED_` name: SPLIT_DENSIFY_M and
+    # SPLIT_STRADDLE_PCT were left out, so a changed split passed `require_current` with the old Tacheeda and Yellowhead
+    from pipeline.bathymetry import digitised as DG
+    dig = {k for k, v in vars(DG).items() if k.isupper() and isinstance(v, (int, float, tuple))}
+    assert {"SPLIT_DENSIFY_M", "SPLIT_STRADDLE_PCT", "NEST_TRIM_MAX_M2", "NO_DATA_DEPTH"} <= dig      # the scan sees them
+    for k in dig:
+        assert PC.policy().get(f"DIGITISED_{k}") == getattr(DG, k), k
     assert consts <= set(PC.policy()), sorted(consts - set(PC.policy()))
     for k in ladder_consts:
         assert PC.policy()[k] == (list(getattr(L, k)) if isinstance(getattr(L, k), tuple) else getattr(L, k)), k
@@ -346,6 +353,9 @@ def test_every_constant_that_shapes_the_lines_is_in_the_policy_digest(monkeypatc
     monkeypatch.setattr(L, "INDEX_LINES_MAX", L.INDEX_LINES_MAX - 1)
     monkeypatch.setattr(L, "DEPTH_ON_TOLERANCE", 1e-3)
     assert PC.policy_digest() != before
+    after = PC.policy_digest()
+    monkeypatch.setattr(DG, "SPLIT_DENSIFY_M", DG.SPLIT_DENSIFY_M * 2)
+    assert PC.policy_digest() != after
 
 
 def test_the_layer_carries_item_depth_and_index_and_the_ladder(tmp_path, monkeypatch):
