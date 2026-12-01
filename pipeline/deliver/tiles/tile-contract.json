@@ -119,7 +119,8 @@
     "depth_band": {
       "geometry": "polygon",
       "attrs": [
-        "colour_m"
+        "colour_m",
+        "fine"
       ],
       "featureId": null,
       "decorative": true,

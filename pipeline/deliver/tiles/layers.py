@@ -222,7 +222,7 @@ WATER: tuple[LayerSpec, ...] = (
     ),
     LayerSpec(
         name="depth_band", geometry="polygon", ladder="none", minzoom=DEPTH_START_ZOOM, decorative=True,
-        attrs=("colour_m",),
+        attrs=("colour_m", "fine"),
         why="(T1289, owner 2026-11-28: \"a color spectrum for depth then the fills for each band are on the spectrum "
             "showing depth\"; option A, a blue ramp, darker = deeper) THE DEPTH COLOUR BANDS: each placed chart's own "
             "water cut between its depth lines (`pipeline.bathymetry.depth_bands`, written beside the lines by "
@@ -232,7 +232,12 @@ WATER: tuple[LayerSpec, ...] = (
             "edge, the deepest line; metres, feet charts converted as the lines are (`depth_bands.colour_m`). Only "
             "charted water: the FWA lake beside a chart is the style's (no rim, owner 2026-11-29). Drawn from the "
             "depth lines' first zoom, under them. DECORATIVE: a tap on a band means the lake under it, so no "
-            "identity, no tap, no highlight.",
+            "identity, no tap, no highlight.\n\n"
+            "`fine` (T1296, owner 2026-11-30: \"B: whole ramp\") 1 on every band of a lake whose deepest depth line is "
+            "under 3.1 m (`depth_fine.FINE_BELOW_M`: five lakes, Albert Head Lagoon the shallowest), absent otherwise: "
+            "the style steps such a lake's colours every 0.5 m (`depth_fine.FINE_STEPS_M`, 0-0.5 ... 3+) on the ramp's "
+            "first seven colours, and the Info map's key says so. Decided once, by the export, from the placed set's "
+            "lake facts; an app that does not read it draws the 13 steps as before.",
     ),
 )
 
