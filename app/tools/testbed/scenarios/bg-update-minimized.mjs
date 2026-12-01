@@ -123,6 +123,10 @@ export const bgUpdateMinimized = {
       if (d.pidOf() !== pid) throw new Error(`the app was started again, not brought back (pid ${pid} → ${d.pidOf()})`);
       const labelBack = syncLabel(ctx);
       shot('2-back');
+      // (T1330) a staged set brings up "New data has been downloaded." over the tab bar (the first run on main,
+      // 2026-11-30, could not reach Rules under it): waited for (it comes only once the set is staged), then Later
+      const popup = await ctx.waitText(/New data has been downloaded/, 5 * 60_000).catch(() => null);
+      if (popup) { shot('3-popup'); ctx.flow('tap-id', { ID: 'data-update-popup-later' }); await d.sleep(1500); }
       openLog(ctx);
       const staged = await ctx.waitText(/Release, staged/, 5 * 60_000).catch(() => null);
       keepLogs('T1310-timeline.txt');
@@ -138,7 +142,7 @@ export const bgUpdateMinimized = {
         ...lines.filter((l) => /in the app|queued again|removed and queued/.test(l)),
         ...(staged ? [] : [`not staged in 5 min after the return (${logStatus(ctx)})`]),
       ];
-      shot('3-staged');
+      shot('4-staged');
       if (bad.length) throw new Error(`the return did not take what the system downloaded: ${bad.join(' ; ')}`);
       return `staged ${target} · claimed ${urls.data} and ${urls.book} from the system downloader · no job again · sync icon on return "${labelBack ?? '(none)'}"`;
     }, { stop: true });
