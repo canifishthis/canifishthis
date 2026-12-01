@@ -152,11 +152,6 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const [infoPick, setInfoPick] = useState<InfoSegment>("runs");
   const infoDepth = hasDepth && infoPick === "depth";
-  /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
-  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: infoDepth && depthFineDrawn };
-  // (T1296) every entry to or exit from the Depth map drops the answer: the next Depth map asks afresh, and a late answer
-  // that landed while off Depth never lights the line on the way back in
-  useEffect(() => { noteDepthFine(false); }, [infoDepth]);
   /*
    * WHAT EACH LAYER IS COLOURED BY (P12): the quantity, the percentile asked of the panel, the field and every layer's
    * mode, decided in `@app/ui` (`useMapModes`) and only drawn here.
@@ -234,6 +229,14 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
                            basemap: layers.effective.basemap, imageryUp: imagery.up,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });
+  /** (T1296) whether the map is asked what it draws: BrowseHost's own condition for wiring `onDepthFine` (the Info tab, its
+   *  lake mode on Depth), so the answer is held exactly while it is asked */
+  const depthAsked = mapTab === "runs" && mm.modes.lake === "surveyed";
+  /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
+  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
+  // (T1296) every start or stop of the asking drops the answer (Depth picked or left, the tab changed, the pairing lost): the
+  // next ask starts afresh, and a late answer that landed while not asked never lights the line on the way back
+  useEffect(() => { noteDepthFine(false); }, [depthAsked]);
   // Esri's credit is listed exactly while its imagery is drawn (the map's own control does the same from the style)
   const credits = useMemo(() => attribution && withImageryCredit(attribution, mm.basemap, IMAGERY), [attribution, mm.basemap]);
   /*

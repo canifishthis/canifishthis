@@ -27,7 +27,7 @@ describe("(T1296) the Depth key with a very shallow lake on the map", () => {
   it("says so in plain words, whole, and shows that lake's 7 steps in metres and feet on the ramp's first 7 colours", () => {
     show(true);
     expect(screen.getByTestId("legend-depth-fine-note").textContent).toBe(
-      "A very shallow lake is on this map. Its deepest line is 3 m or less. On that lake, the colours mean these depths:");
+      "A very shallow lake is on this map. Its deepest depth line is 3 m or less. On that lake, the colours mean these depths:");
     expect(screen.getByTestId("legend-depth-fine-m").textContent).toBe("00.511.522.53+m");
     expect(screen.getByTestId("legend-depth-fine-ft").textContent).toBe("023578" + "10+ft");
     const swatches = screen.getAllByTestId("legend-depth-fine-swatch").map((e) => getComputedStyle(e).backgroundColor);
@@ -35,7 +35,7 @@ describe("(T1296) the Depth key with a very shallow lake on the map", () => {
     // the 13 steps stay above it, for every other lake on the map
     expect(screen.getAllByTestId("legend-depth-band")).toHaveLength(13);
     expect(screen.getByTestId("legend-depth-fine").getAttribute("aria-label")).toBe(
-      "A very shallow lake is on this map. Its deepest line is 3 m or less. On that lake, the colours mean these depths: " +
+      "A very shallow lake is on this map. Its deepest depth line is 3 m or less. On that lake, the colours mean these depths: " +
       "0 to 0.5 m, 0 to 2 ft; 0.5 to 1 m, 2 to 3 ft; 1 to 1.5 m, 3 to 5 ft; 1.5 to 2 m, 5 to 7 ft; 2 to 2.5 m, 7 to 8 ft; " +
       "2.5 to 3 m, 8 to 10 ft; deeper than 3 m, 10 ft.");
   });

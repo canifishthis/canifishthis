@@ -480,7 +480,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     if (fineTo) {
       try {
         const drawn = await renderer.drawn(DEPTH_FINE_LAYERS);
-        if (drawn !== lastFine.current) { lastFine.current = drawn; fineTo(drawn); }
+        // the listener as it is NOW: one removed (or swapped) during the asks is never handed this answer
+        const fineNow = cb.current.onDepthFine;
+        if (fineNow === fineTo && drawn !== lastFine.current) { lastFine.current = drawn; fineNow(drawn); }
       } catch (e) { report(e); }
     }
   }, [report, renderer]);

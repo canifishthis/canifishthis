@@ -97,7 +97,7 @@ export { DEPTH_FINE_STEPS_M };
 
 /** (T1296) The line over a shallow lake's own steps in the Info map's key: plain words (an English-second-language reader), whole. */
 export const DEPTH_FINE_NOTE =
-  `A very shallow lake is on this map. Its deepest line is ${DEPTH_FINE_STEPS_M[DEPTH_FINE_STEPS_M.length - 1]} m or less. ` +
+  `A very shallow lake is on this map. Its deepest depth line is ${DEPTH_FINE_STEPS_M[DEPTH_FINE_STEPS_M.length - 1]} m or less. ` +
   "On that lake, the colours mean these depths:";
 
 /** (T1296) What the shallow lakes' strip says aloud: the line, then each step. */
