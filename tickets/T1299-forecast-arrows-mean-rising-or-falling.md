@@ -11,6 +11,8 @@ Owner 2026-11-29: "Could we leave it but remove the arrows from the current vers
 
 Done: the day tiles and the key swatches no longer draw the band arrows (`ui-native/src/shell/ForecastRow.tsx`, icons in `icons.tsx`). A tile is its band colour; the band word and the move from the day before stay in its spoken label.
 
+Owner 2026-12-01 (T1351 chat): "we only want staging website done until t1299 is in then staging could also include internal testing". The 0.11.0 batch APK to Play internal waits on this ticket.
+
 ## What it needs
 - Per-day forecast flow (and level; the feed has no level forecast today) per gauge, in the feed and in the group fold (`data/src/standing.ts` `basinForecastDays`, `core/src/trust.ts` `forecastGroup`, `GroupForecastDay`). That is a feed contract change.
 - Percentile movement cannot stand in: a percentile is ranked against that date's seasonal envelope, which moves, so the rank can fall while the flow rises.
