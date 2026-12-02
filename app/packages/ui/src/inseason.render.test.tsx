@@ -3,13 +3,16 @@ import type React from "react";
  * (T230, T700) The in-season hooks, mounted (jsdom): the inbox (the device's history, the bell's count, opening by itself
  * once for a notice not on the map yet), where a change lands on a page, and the waters this release does not hold.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, bcNow, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
 import { httpInSeason } from "@app/data";
 import { InSeasonContext, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
 
-afterEach(cleanup);
+// The rows below are dated early Nov 2026; the inbox puts a notice older than 30 days under "Earlier", so the clock
+// is pinned (Date only: timers stay real for waitFor) to keep the test from ageing with the calendar.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-21T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); cleanup(); });
 const mem = (t: string | null = null) => ({ read: () => t, write: (x: string) => { t = x; } });
 
 /**
