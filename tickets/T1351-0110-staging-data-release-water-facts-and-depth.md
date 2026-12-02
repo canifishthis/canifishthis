@@ -1,23 +1,22 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — waits on T1296: #463, the T218 and lake fixes and the shallow-lake look (owner: "Hold for everything", below; T1332 stage C landed in #487, T1333's pins in #495); then a NEW chat cuts it; owner: see ## Owner
+Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0); release/0.11.0 also carries T1342 + T1358 for the batch APK; left: the batch APK, the phone checks (step 5), the merge-back PR; production is the owner's; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN | — | waits on all of T1296 ("Hold for everything"): #463, T218 and lake fixes, the shallow look; T1332 stage C (#487) and T1333's pins (#495) are on main; then dry-run, `pipeline release --staging`, the phone checks |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN — on staging | data/r-cb33c6f1a341, v0.11.0-rc.1 | the batch APK (Play internal), the phone checks (step 5), the merge-back PR (release/0.11.0 -> main); production: `CONFIRM_PROD=r-cb33c6f1a341 python -m pipeline release --prod r-cb33c6f1a341` (owner) |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
 
-## Starts when all three are on main
+## Started once all of these were on main (all done 2026-12-01)
 - ~~T1332 stage C, the Info UI PR (water facts on screen)~~: on main, #487 (2026-12-01).
-- T1296 #463, the depth data. It merges only after the owner approves the new depth bands on pictures; its frozen
-  `placings.json` (about 498 rows) waits for his OK too.
+- ~~T1296 #463, the depth data~~: on main, #463 (2026-12-01), and its app half #522 (z8 + the shallow look).
 - ~~T1333's pins for the water-facts inputs~~: on main, #495 (5175a13fc, 2026-12-01).
-- T1340 (#509, the water-facts matching fixes) and T1354 (possibly-private launches, park camping; its sidecar format
-  is 3): both change the water-facts file the release ships.
-- T1357 (owner 2026-12-01, T1191 option A): Python writes each part's access tags into the release's access file;
-  the release waits for it. The T1191 chat (-40) builds it and messages on its merge.
+- ~~T1340 (#509, the water-facts matching fixes) and T1354 (possibly-private launches, park camping; sidecar format
+  3)~~: on main before the cut; the facts stage ran on release/0.11.0 (format 3) in the 2026-12-01 build.
+- ~~T1357 (owner 2026-12-01, T1191 option A): Python writes each part's access tags into the release's access file~~:
+  #523, cherry-picked onto release/0.11.0 (2026-12-01) and in r-cb33c6f1a341.
 
 ## What the release must do (the bathy chat's list, 2026-11-30)
 - Rebuild the placed depth set (`pipeline.bathymetry.placed_contours`; depth_bands VERSION is bumped) and the tiles: depth
@@ -30,9 +29,9 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
 ## Steps
 1. Message every live chat (ListAgents) before LATEST moves or anything uploads: local tile servers and test beds read it.
 2. Heavy jobs only through `scripts/heavy.sh`, at most two on the machine (owner 2026-11-30).
-3. Rerun the facts stage after #509 (T1340) and T1354, before the release (`python -m pipeline build`; deliver refuses
+3. (done 2026-12-01: the facts stage ran in the release build) Rerun the facts stage after #509 (T1340) and T1354, before the release (`python -m pipeline build`; deliver refuses
    a sidecar of the old format).
-4. `python -m pipeline release --staging --dry-run`, read the binding diff, then `--staging` (runbook
+4. (done 2026-12-01: r-cb33c6f1a341 on staging, the binding diff accepted by the owner) `python -m pipeline release --staging --dry-run`, read the binding diff, then `--staging` (runbook
    `docs/runbooks/release.md`; staging uploads are allowed).
 5. Phone checks on the staging release, owed by T1332 stage C: large text, the runs table with a fish open, native
    clustering and the dashed reach line, the phone's map lock (centre held, plus the zoom floor) and the cluster tap.
@@ -43,3 +42,6 @@ Not data: app changes for the batch build. Safety: T1344 (see-the-rules link out
 ## Owner
 - [x] 2026-11-30 — One staging release with both, or water facts first? → "A: one release, both" (2026-11-30).
 - [x] 2026-11-30 — (asked by the coordinator chat, 22:50) Cut right after T1296 #463, or wait for the rest of T1296? → "Hold for everything" (2026-11-30). Read: the release waits for #463 AND the T218 hand-digitised bands, the lake fixes (Tacheeda/Yellowhead, the `digitised.py` raise, Tzenzaicut, Marie, Khtada) and the 0.5 m shallow-lake look (pictures to him first); T1296 says when all of it is on main.
+- [x] 2026-12-01 — The binding diff vs 0.10.0 (172 rules gain 2-11 sections, licensing +4, DFO +2/+2/+7; 0 lost; the 11 headwater streams by J's seven named lakes, #462 "Ship all 11") → "did an agent give a second look to these changes where did they come from it should be good but wanna check" (2026-12-01). Read: they come from #462 (no independent review is on record for it); an independent Opus check of the full diff runs now, then the question again with its finding. The check (full bindings, not samples): every gained row is one of #462's 11 streams, 0 lost, 0 rescoped, no rule text changed; one old point (Williston zone A reaches 7-29 tributaries since 0.10.0). Asked again → "Accept, go to staging (Recommended)" (2026-12-01); the 7-29 point is T1359.
+- [x] 2026-12-01 — The 0.11.0 "What's new" bullets → "you can do the bullets for me I trust" (2026-12-01, said in the T1333 chat, relayed by the batch-APK chat): Claude writes them on release/0.11.0, draft cleared.
+- [x] 2026-12-01 — The T1191 chat closed with T1358 (the app draws the access tags) built but not reviewed, gated or PR'd: who finishes it? → "it could do it nnow while staging happens?" (2026-12-01). Read: the release chat finishes T1358 (re-review, gate, PR, cherry-pick onto release/0.11.0) while the staging release runs; the batch APK waits for it. T1342 (#524, reviewed, all green) was queued by the release chat.
