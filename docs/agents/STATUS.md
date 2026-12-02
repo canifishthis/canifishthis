@@ -9,6 +9,16 @@ Plain summary for the owner, updated as work lands. Newest at the top. Ticket nu
 ---
 
 
+## 2026-12-01: 0.11.0 is on staging (data); the batch APK is next
+- The 0.11.0 data is on staging (r-cb33c6f1a341, tag v0.11.0-rc.1; smoke 18 pass, 0 fail). Production stays on 0.10.0
+  until you run it. It brings the water facts the Info tab shows, the new depth charts and the access tags.
+- Depth charts: 483 charts on 491 lakes in 0.10.0, now 498 charts plus 13 hand-digitised, 521 lakes; drawn from zoom 8;
+  very shallow lakes step every 0.5 m (T1296).
+- Rules: the only change is the 11 small streams by J's seven named lakes getting their zone's rules (a second agent
+  checked the full diff; you accepted). The Williston zone A question is T1359, after 0.11.0.
+- On the release branch for the batch APK: the grey Conditions tab (T1342) and the access tags drawn as chips (T1358);
+  "What's new" written. Next: the batch APK to Play internal, then the phone checks (T1351 step 5).
+
 ## 2026-11-30 (night): the Info screen is built, not yet visible
 - The new Info tab is merged (T1332 stage C, PR #487): answer tiles, fish seen, the runs table, river map cards, and
   access marks on lake maps. Anglers see none of it yet: it needs the water-facts file, which ships with the 0.11.0

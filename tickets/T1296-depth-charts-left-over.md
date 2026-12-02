@@ -1,5 +1,5 @@
 # T1296 — Depth: every chart not in 0.10.0 ships, and the Info map shows them
-Status: OPEN — all code on main 2026-12-01 (#463 depth data, #522 z8 + shallow look); ships in the 0.11.0 staging release (T1351); left: the review page artifact (deleted on his word), T1352 after 0.11.0; owner: see ## Owner
+Status: OPEN — on staging 2026-12-01 in 0.11.0 (r-cb33c6f1a341; #463, #522); left: the review page artifact (deleted on his word), T1352 after 0.11.0; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

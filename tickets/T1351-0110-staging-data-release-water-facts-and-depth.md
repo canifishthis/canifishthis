@@ -1,10 +1,10 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — T1296 on main (#463, #522, 2026-12-01); release/0.11.0 cut (516b17357) and its atlas + data build running; waits on T1357 (+ T1358) cherry-picked onto the branch (owner put T1357 into 0.11.0, per the T1191 chat); then bundle, dry-run, `--staging`; owner: see ## Owner
+Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0); release/0.11.0 also carries T1342 + T1358 for the batch APK; left: the batch APK, the phone checks (step 5), the merge-back PR; production is the owner's; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN — building | — | build on release/0.11.0 (`pipeline build --atlas --promote --hold-latest`, lane 1); cherry-pick T1357 (access tags, deliver only) + T1358, rerun the bundle, dry-run, binding diff to the owner if any, `--staging`; then the phone checks |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN — on staging | data/r-cb33c6f1a341, v0.11.0-rc.1 | the batch APK (Play internal), the phone checks (step 5), the merge-back PR (release/0.11.0 -> main); production: `CONFIRM_PROD=r-cb33c6f1a341 python -m pipeline release --prod r-cb33c6f1a341` (owner) |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
