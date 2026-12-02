@@ -1,10 +1,10 @@
 # T1361 — Opening the Add spot page crashes the Android app: `accessibilityRole="listitem"` is not a role Android accepts
 
-Status: IN PROGRESS — fixed in PR fix/T1361-android-add-crash-and-info-batch (commit 58ead965d); proved on a release build (see Proof); in 0.11.0 builds 47 and 48 (Play Internal); the 0.11.0 production APK waits for this fix (cherry-pick 58ead965d alone onto release/0.11.0); left (Claude): see the row
+Status: IN PROGRESS — fixed on main by #534 (d0b854c3e; on release/0.11.0 as ac60b6767); the release gate (T1367) passed on it 2026-12-02; build 49 is on Play Internal and Closed (replaced 48); left: the production AAB and track are the owner's (## Owner)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1361 | Opening the Add spot page crashes the Android app (invalid `listitem` accessibility role) | IN PROGRESS — PR open | 58ead965d | merge the PR; cherry-pick 58ead965d onto release/0.11.0; rebuild; run `scripts/release-gate.sh` (T1367) on that APK before Play |
+| T1361 | Opening the Add spot page crashes the Android app (invalid `listitem` accessibility role) | IN PROGRESS — fixed, in build 49 | d0b854c3e ac60b6767 | owner: production AAB + production track (command below) |
 
 Source: owner 2026-12-02, Play Internal build 48, Android 37: "Add a spot crashes the app right now". Worker (production): report
 609d5cd0f1f6e3a7 (2026-12-02 16:24 UTC, from More, 0.11.0 build 48); crash kinds c3cf380cb6d8f229 (3 on 0.11.0, two installs, Android 36 and 37) and
@@ -35,3 +35,6 @@ the visit card and the visit page, and its alert steps; one step, "the Spots lis
 `FATAL EXCEPTION` and no `APP CRASHED` in the run. Not verified: a long press on the map, "+ Add a visit", opening an existing spot; an iPhone; a physical device.
 ## Acceptance
 Spots → Add, a long press on the map and "+ Add a visit" all open the add page on an Android release build; no `FATAL EXCEPTION` in the run's logcat.
+
+## Owner
+- [ ] 2026-12-02 — The production AAB (build 50) for the 0.11.0 patch: run `CONFIRM_PROD=canifishthis.ca deploy/prod/build-apk.sh "--same-version=0.11.0 patch: T1361 add-page crash fix"` from release/0.11.0 once its CI is green (it refuses a run that is not finished and green); then the production track is yours.

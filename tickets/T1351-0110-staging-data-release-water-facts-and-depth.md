@@ -53,3 +53,4 @@ Not data: app changes for the batch build. Safety: T1344 (see-the-rules link out
 
 ## Release log
 - 2026-12-02 — T1299 (#530) cherry-picked as e781b9fab; staging feeds worker redeployed; rc.2 tagged (data r-cb33c6f1a341 unchanged); build 47 uploaded with fast-fail skipped on the owner's word (inseason.render.test.tsx rows dated 2026-11-01 aged past the 30-day Earlier window: calendar rot, same on main; maplibre-ios-pin passed alone).
+- 2026-12-02 — 0.11.0 patch (T1361 add-page crash, #534/#536): gate PASS on 89a32784a; build 49 (39f47bcb5) on Play Internal and Closed, replacing 48 on Closed; merge-back #537. Left: the production AAB (owner, command in T1361), phone checks of build 49 on a device, large text + map lock (owed since build 47), iOS not built; no rc.3 tagged.
