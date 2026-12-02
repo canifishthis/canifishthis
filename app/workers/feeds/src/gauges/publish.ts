@@ -6,7 +6,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { dayPicks, forecastDays, modelName, stationChange, type Rank } from "./change";
+import { dayMoves, dayPicks, forecastDays, modelName, stationChange, type Rank } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -254,6 +254,9 @@ export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Re
   // THE DAY'S MEAN, NOT ONE STEP (T1278): day N is `dayPicks`' Centre day N after today, the same value as the ranked
   // days (`forecastDays`), ranked against the envelope at noon UTC of that day (the publisher's `rankDay`).
   const picks = { discharge: dayPicks(runs, now, (observed || {}).discharge ?? null, "discharge"), level: dayPicks(runs, now, (observed || {}).level ?? null, "level") };
+  // (T1299) the day's flow over the day before, beside a ranked flow only: an optional key, so an app from before it
+  // reads the same feed (same format) and draws no arrows
+  const moves = dayMoves(runs, now, (observed || {}).discharge ?? null);
   for (const days of HORIZONS) {
     const got: Record<string, number> = {};
     const by: Record<string, string> = {};
@@ -268,7 +271,9 @@ export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Re
     }
     if (Object.keys(got).length) {
       const model = by.discharge || by.level!;
-      out[String(days)] = { ...got, model, ...((by.level ?? model) !== model ? { levelModel: by.level } : {}) };
+      const move = "discharge" in got ? moves[days - 1] ?? null : null;
+      out[String(days)] = { ...got, model, ...((by.level ?? model) !== model ? { levelModel: by.level } : {}),
+                            ...(move !== null ? { move: pyRound(move, 4) } : {}) };
     }
   }
   return out;

@@ -856,9 +856,11 @@ T1210	Lake and river names zoomed out: a label layer in our tiles (one point per
 T1211	A floating "Map key" over the map, and the words "Its own rules / Region rules only"	DONE	284b425c6, 1e0c1d490, 9a6f2cbe5		—	closed-2026	
 T1213	two chart render tests off the wall clock	DONE	bda55c4, 89a38ad, 16b61b7f1		—	closed-2026	
 T1214	A one-finger way to zoom out on the phone map (a Zoom buttons switch, or a gesture hint)	DONE	aae28d6d7, e57dbbe04		—; never on a phone	closed-2026	
+T1240	Side-channel parts fold into their river, by class (the 17 artefacts of the 23)	DONE — merged in #417	cc3115588		—	closed-2026	
 T1267	Depth: the vector zips into SOURCE, hash-checked; the frozen accepted placings file	DONE	725b614a8 d64b8de39 ffc214880 c6d40d956		—; the seven unnamed lakes: T1296 J	closed-2026	T1267-freeze-v5-placings
 T1268	Depth: the placed depth lines and the tiles' depth_contour layer	DONE	d002358c3 ea8e54c3b 5cc1cf077 88d440ce1 662c085fd 64468cc8b a9c4b7316 1381ec86b b0c61acd5 5d00dee72		—	closed-2026	
 T1269	Depth lines drawn and labelled, and the map key, on web and phone	DONE	223016e06 ad6881b62 76e40d713 4e5a63058 e532450c9 1f202b32f a0ec5dcea ce730bd11 bcc8f05e1		—; item 7 by T1297	closed-2026	
+T1270	The credits line for the depth source, and the one record for its permission	DONE	b520ea8f4, cca7408de, d69f7ac55		—	closed-2026	
 T1281	A docs-only PR runs the docs tests, not the whole gate	DONE	3b32a66e8		nothing; CI areas looser than the local rule: owner proposal open	closed-2026	
 T1283	The Conditions row: plain words, a quiet gauge note, one fixed height	DONE	966d19ed8, 809569b50, 2017d14f1		—; owner's look at the words is on the pictures sent 2026-11-28 and on staging; not seen on a real map or phone	closed-2026	
 T1284	Change colouring is back: one Change cell ends the forecast row	DONE	119bd0f36, 809569b50, 854ba35a9		—; the request walk's Change moment not restored; Change on with no forecast lights no cell; the key is on the map (owner: "when change is toggled the legend for what the colors means should be on the map like the run colors")	closed-2026	
@@ -869,5 +871,10 @@ T1290	The Layers button shows no "1" badge after Conditions Level / Temp	DONE	ae
 T1291	CI paths: outreach pages, loose Python files and three app-test inputs	DONE	6cde4c0cb		—; CI is still looser for docs / tickets files that are not .md, .py or a claim: the note in scripts/ci_paths.py says exactly that	closed-2026	
 T1293	A depth label shows metres and feet	DONE	ff42fa6fd		—; a label expression ("3 m / 10 ft"), no new tile field	closed-2026	
 T1295	The depth freeze takes the review page's absolute placings	DONE	e3f718068 c7b10e71f 7b464fbe4 0d9516dc3		—; held charts: T1296 G	closed-2026	
+T1310	The data update keeps downloading while the app is in the background	DONE	6904a8092, 882a9881e, ba9cb915e, f0101a4aa, 2308bdf0b, 6cd5ff30b, bdc32fcef	0.11.0	0.11.0 APK batch: rerun `bg-update-minimized` once (bench fix #493 not yet run on a device; command under "Left"). iOS: unit-tested only (benched)	closed-2026	
 T1316	After a data update everything follows the new release, with no app restart	DONE	7424f5ce7 cbd34e239 c359e7a18		Runs fixed (merged #447); the no-restart goal moved: updates now apply by restarting (T1330), the live design is T1331	closed-2026	
+T1321	Light theme: Closed and Own rules look too much alike on the map	DROPPED	—		—	closed-2026	
 T1337	The gauge run writes ~16 shard objects, not 438 station files (R2 Class A bill)	DONE	39ae1a057, 2ef148ff7, cecc33ca5		—	closed-2026	
+T1340	Water facts: wrong-lake surveys and stray fish records reach the Info tab	DONE	b78d0e096, fda3df93e, 3beac3443 (#509)		— (proposals A and camping: T1354; the facts rerun: T1351 step 3)	closed-2026	
+T1350	The More tab's DFO "checked" line throws when no DFO feed was read	DROPPED	—		—	closed-2026	2ed8e5f6a7839e80
+T1355	The SEO site test reads the day in the machine's zone, an hour off the app's B.C. clock	DONE	b6ee1ffbd (#506)		—	closed-2026	

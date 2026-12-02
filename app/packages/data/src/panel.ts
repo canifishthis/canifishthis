@@ -124,8 +124,9 @@ import type { Horizon } from "@app/core";
  */
 export type Quantity = "discharge" | "level";
 
-/** `model` ran the discharge (else the level); `levelModel` only where the level came from another run (T143 review). */
-type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string }>;
+/** `model` ran the discharge (else the level); `levelModel` only where the level came from another run (T143 review);
+ *  `move` (T1299) the day's flow over the day before, flow only (`dayMove`). */
+type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
 
 /**
  * A station's EXPECTED CHANGE over the next ten days (T52, the feed's `change`, `pipeline/gauges/feed/change.py`): the
@@ -213,6 +214,17 @@ export function reading(row: NonNullable<Index>["stations"][string] | null | und
     return row[q] ?? (shownParameter(row) === q ? row.percentile ?? null : null);
   }
   return row.ahead?.[String(horizon)]?.[q] ?? null;
+}
+
+/**
+ * (T1299) One station's flow on forecast day `day` over the day before (the feed's `ahead[day].move`, change.py
+ * `day_moves`), or null: Now, Level (a ratio of stages is not a ratio of water), or a feed or day without one.
+ */
+export function dayMove(row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity,
+                        day: number): number | null {
+  if (!row || quantity !== "discharge" || day < 1) return null;
+  const m = row.ahead?.[String(day)]?.move;
+  return typeof m === "number" && Number.isFinite(m) && m > 0 ? m : null;
 }
 
 /**

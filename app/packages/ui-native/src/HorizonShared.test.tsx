@@ -26,7 +26,7 @@ const ANSWER: PanelAnswer = {
 const GROUPS = {};
 const SAT = new Date(2026, 10, 28, 12);
 const DAYS = Array.from({ length: 8 }, (_, d) => ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1,
-                                                   steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false }));
+                                                   steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false, move: null }));
 
 /** The Shell's wiring, and nothing else: one `useHorizon`, two controls, the map modes. */
 function Wired() {

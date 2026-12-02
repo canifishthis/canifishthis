@@ -148,6 +148,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   "tools/release-placeable.test.ts": { n: 1, why: `${TIER2} (RELEASE_DIR / TIER2=1)` },
   "tools/release-tributary-lines.test.ts": { n: 1, why: `${TIER2} (T892: RELEASE_DIR / TIER2=1)` },
   "tools/conditions-tab-shots.test.ts": { n: 1, why: `${SHOTS} (T1342_SHOTS=1, T1342_SHOTS_DIR: the owner's pictures of the view strip)` },
+  "tools/forecast-arrows-shots.test.ts": { n: 1, why: `${SHOTS} (T1299_SHOTS=1, T1299_SHOTS_DIR: the owner's pictures of the forecast row's arrows)` },
   "tools/rowpages-shots.test.ts": { n: 1, why: `${SHOTS} (T1031_SHOTS=1)` },
   "tools/search-golden.test.ts": { n: 2, why: `${LIVE}; the area half needs a release with the area tables` },
   "tools/store-shots/creative.test.ts": { n: 1, why: "the two video checks need ffprobe on PATH (none on a hosted CI runner): skipped with the reason printed; REGS_STORE_REQUIRED=1 makes it fail (T1134)" },

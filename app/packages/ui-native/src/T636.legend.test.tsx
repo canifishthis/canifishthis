@@ -17,7 +17,7 @@ import { LIGHT } from "./theme";
 afterEach(cleanup);
 
 const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
-  ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false }));
+  ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false, move: null }));
 const col = (flowParam: string, gauges: boolean) => ({
   flowParam, horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {}, pickDay: () => {},
   forecastRow: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, flowParam === "level" ? "level" : "discharge", new Date(2026, 10, 28, 12)) },

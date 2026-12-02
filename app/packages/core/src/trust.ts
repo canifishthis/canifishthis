@@ -606,12 +606,21 @@ export function basinStanding(votes: readonly BasinVote[]): number | null {
  */
 export const FORECAST_SURE_COVER = 0.5;
 
+/**
+ * (T1299 review) A GROUP'S MOVE NEEDS HALF ITS VOTE: the gauges that carry a move must hold at least this share of the weight
+ * of the gauges voting the day, else the day has no move (no arrow). Without it a 50 km2 creek's x2 drew "up a lot" over a
+ * 10,000 km2 river that votes the day with no move (AGENTS 32: a figure not known renders as nothing).
+ */
+export const MOVE_SURE_COVER = 0.5;
+
 /** One gauge of a group as the forecast reads it: its weight inputs and its percentile per day (index 0 Now, null: none). */
 export interface ForecastGauge {
   readonly areaKm2: number | null;
   /** its record in the quantity shown (`recordYears`) */
   readonly years: number;
   readonly readings: readonly (number | null)[];
+  /** (T1299) its flow over the day before per day (index 0 unused; null: none). Flow only; absent: no move known */
+  readonly moves?: readonly (number | null)[];
 }
 
 /**
@@ -631,6 +640,11 @@ export interface GroupForecastDay {
   readonly elsewhere: boolean;
   /** a forecast day only: steady gauges forecast it but none has a record long enough to weigh (`recordFactor` 0) */
   readonly unweighed: boolean;
+  /**
+   * (T1299) a forecast day only: the group's flow over the day before, the weighted geometric mean of the moves of the
+   * gauges that vote the day (the vote's own weights); null on Now, under Level, or where none of them carries a move
+   */
+  readonly move: number | null;
 }
 
 /**
@@ -657,14 +671,32 @@ export function forecastGroup(gauges: readonly ForecastGauge[], last: number): G
     (area > 0 ? Math.max(0, g.areaKm2 ?? 0) : 1) * recordFactor(g.years);
   const nowW = nowGauges.reduce((a, g) => a + weight(g), 0);
   const steady = nowGauges.filter((g) => reads(g, 1) !== null);
+  // (T1299) the day's move: the voting gauges' moves, logs averaged under the vote's weights (a ratio is averaged as a log),
+  // only when the gauges with a move hold `MOVE_SURE_COVER` of the voting weight
+  const moveOf = (gs: readonly ForecastGauge[], d: number): number | null => {
+    let all = 0;
+    let w = 0;
+    let wl = 0;
+    for (const g of gs) {
+      const gw = weight(g);
+      if (gw <= 0) continue;
+      all += gw;
+      const m = g.moves?.[d];
+      if (typeof m !== "number" || !Number.isFinite(m) || m <= 0) continue;
+      w += gw;
+      wl += gw * Math.log(m);
+    }
+    return w > 0 && w >= MOVE_SURE_COVER * all ? Math.exp(wl / w) : null;
+  };
   const out: GroupForecastDay[] = [{ day: 0, percentile: vote(gauges, 0), cover: null,
-                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false, unweighed: false }];
+                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false, unweighed: false,
+                                     move: null }];
   for (let d = 1; d <= last; d++) {
     const present = steady.filter((g) => reads(g, d) !== null);
     const cover = nowW > 0 ? present.reduce((a, g) => a + weight(g), 0) / nowW : 0;
     const p = present.length ? vote(present, d) : null;
     out.push({ day: d, percentile: p, cover, steadyPercentile: null, unweighed: present.length > 0 && p === null,
-               elsewhere: gauges.some((g) => !steady.includes(g) && reads(g, d) !== null) });
+               elsewhere: gauges.some((g) => !steady.includes(g) && reads(g, d) !== null), move: p === null ? null : moveOf(present, d) });
   }
   return out;
 }

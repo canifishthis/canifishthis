@@ -59,7 +59,8 @@ def test_a_one_day_spike_between_plus_3_and_plus_5_is_detected_and_dated():
     # hour, which read the floor of the record (0.05). (T375) Every day is a horizon, so the day itself (+4, 10-26) is
     # ranked too, as its mean, under the Change's peak (0.77): the Change stays the one that names the spike
     ahead = pub.forecast_percentiles(r["forecasts"], r["envelope"], now)
-    assert ahead["5"] == {"discharge": pytest.approx(0.1093, abs=1e-4), "model": "CLEVER"}
+    # (T1299) its `move`: the fall off the spike, the day's mean at 12% of the day before (two arrows down)
+    assert ahead["5"] == {"discharge": pytest.approx(0.1093, abs=1e-4), "model": "CLEVER", "move": 0.1177}
     assert (now + timedelta(days=4)).date().isoformat() == "2026-10-26"
     assert ahead["4"]["model"] == "CLEVER" and 0.05 < ahead["4"]["discharge"] < 0.7717
 
