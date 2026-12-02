@@ -43,3 +43,7 @@ Not data: app changes for the batch build. Safety: T1344 (see-the-rules link out
 ## Owner
 - [x] 2026-11-30 — One staging release with both, or water facts first? → "A: one release, both" (2026-11-30).
 - [x] 2026-11-30 — (asked by the coordinator chat, 22:50) Cut right after T1296 #463, or wait for the rest of T1296? → "Hold for everything" (2026-11-30). Read: the release waits for #463 AND the T218 hand-digitised bands, the lake fixes (Tacheeda/Yellowhead, the `digitised.py` raise, Tzenzaicut, Marie, Khtada) and the 0.5 m shallow-lake look (pictures to him first); T1296 says when all of it is on main.
+- [x] 2026-12-02 — Phone checks on build 47 (Play Internal, staging data, rc.2 e781b9fab): forecast arrows right (T1299); native clustering, cluster tap and dashed reach line fine; grey Conditions tab still opens (T1342) and access tags replace the banner and note (T1358) fine. NOT checked, owed: large text (Info tab, runs table with a fish open) and the phone's map lock (centre held, zoom floor).
+
+## Release log
+- 2026-12-02 — T1299 (#530) cherry-picked as e781b9fab; staging feeds worker redeployed; rc.2 tagged (data r-cb33c6f1a341 unchanged); build 47 uploaded with fast-fail skipped on the owner's word (inseason.render.test.tsx rows dated 2026-11-01 aged past the 30-day Earlier window: calendar rot, same on main; maplibre-ios-pin passed alone).
