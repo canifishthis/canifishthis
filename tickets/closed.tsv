@@ -879,3 +879,4 @@ T1337	The gauge run writes ~16 shard objects, not 438 station files (R2 Class A 
 T1340	Water facts: wrong-lake surveys and stray fish records reach the Info tab	DONE	b78d0e096, fda3df93e, 3beac3443 (#509)		— (proposals A and camping: T1354; the facts rerun: T1351 step 3)	closed-2026	
 T1350	The More tab's DFO "checked" line throws when no DFO feed was read	DROPPED	—		—	closed-2026	2ed8e5f6a7839e80
 T1355	The SEO site test reads the day in the machine's zone, an hour off the app's B.C. clock	DONE	b6ee1ffbd (#506)		—	closed-2026	
+T1370	saved-spots step "the Spots list: the row, its lines and Show" fails: no `spots-screen` in 10 s	DONE	44b63a14d 89a32784a		none	closed-2026	T1370-testbed-spots-list-back
