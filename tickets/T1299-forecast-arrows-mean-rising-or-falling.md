@@ -1,10 +1,10 @@
 # T1299 — Conditions forecast arrows mean rising or falling
 
-Status: PARTIAL — left (Claude): a new chat cherry-picks merge 8f3246707 (#530) onto release/0.11.0 (T1351), then sees the arrows on a device
+Status: DONE — cherry-picked onto release/0.11.0 as e781b9fab (T1351), in Play Internal build 47; the owner saw the arrows right on a phone 2026-12-02
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1299 | Conditions forecast arrows mean rising or falling | PARTIAL | 736d0ad83 58df847f1 d68fa1689 cf4731000 8f3246707 | cherry-pick merge 8f3246707 onto release/0.11.0 (new chat, T1351); see it on a device |
+| T1299 | Conditions forecast arrows mean rising or falling | DONE | 736d0ad83 58df847f1 d68fa1689 cf4731000 8f3246707 e781b9fab | none; production's feeds worker is the owner's with the 0.11.0 release |
 
 Owner 2026-11-29: "The arrows in conditions forecast will actually mean rising or falling and 1 arrow for a bit and 2 for a lot." and "It should be super quick and easy just changing what they mean."
 Owner 2026-11-29: "Could we leave it but remove the arrows from the current version so it isn't confusing later when we change meaning of them? That will be easy also anything learned can be mentioned about what is need for it"
