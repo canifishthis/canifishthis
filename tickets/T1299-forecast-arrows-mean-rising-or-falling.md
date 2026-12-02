@@ -17,7 +17,7 @@ Done (736d0ad83): the day tiles and the key swatches no longer draw the band arr
 - **Thresholds**, a day's flow over the day before, the same size up and down (`core/src/basinDays.ts` `MOVE_A_LITTLE` 1.1, `MOVE_A_LOT` 1.5):
   between /1.1 and x1.1 (about +-10%) is "about the same", a flat line; x1.1 to x1.5 (+10% to +50%) is one arrow up, and /1.1 to /1.5 (-9% to -33%) one arrow down; x1.5 or more (+50%) is two arrows up, and /1.5 or less (-33%) two down. A bound is the bigger move.
 - **No move known** (Now, Level, a day no gauge forecasts, a feed from before this): no arrow at all, never a flat line (AGENTS 32). A pale day keeps its arrows.
-- **Flow only.** A ratio of stages is not a ratio of water; Level rows have no forecast anyway.
+- **Flow only.** A ratio of stages is not a ratio of water. Never a percentile's move: the rank is against a moving seasonal envelope, so it can fall while the flow rises.
 - **Words** (plain, for ESL readers): the tile says "high, flow up a lot from the day before" (or "up a little", "about the same", "down a little", "down a lot"). The key is its own line under the bands: "From the day before: ^v a little, ^^vv a lot, - same". The line's room is held on every Flow row, so the row keeps its height while the map moves.
 - **Unlike the gauge page:** its observed "steady" is ±25% over a day (`STEADY_RATIO` 1.25). The arrows use ±10%. At ±25% the Fraser at Hope would get an arrow on under 1% of days, and "a little" (x1.25 to x1.5) would be too narrow to tell an angler anything. The two measure different things: the last 24 h observed against the forecast days.
 
@@ -37,7 +37,3 @@ Done (736d0ad83): the day tiles and the key swatches no longer draw the band arr
 - App: `dayMove` reads it (`data/src/panel.ts`). `forecastGroup` folds it as the voting gauges' weighted geometric mean (the vote's own weights). `forecastRowVM` gives each tile a `move` and its words. `ForecastRow.tsx` draws Lucide's chevrons-up / chevron-up / minus / chevron-down / chevrons-down, plus the arrows' key.
 - Pictures: `app/tools/forecast-arrows-shots.test.ts` (`T1299_SHOTS=1`).
 - A deploy changes the worker's reuse key (`rev`, io.ts), so the first run after it recomputes every `ahead` and `move` appears at once.
-
-## What it needed (kept for the record)
-- Percentile movement cannot stand in: a percentile is ranked against that date's seasonal envelope, which moves, so the rank can fall while the flow rises.
-- The existing Change measure (`core/src/change.ts` `STEADY_RATIO` 1.25) is one ten-day ratio per station, not per day.
