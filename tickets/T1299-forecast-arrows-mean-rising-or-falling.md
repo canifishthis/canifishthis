@@ -1,6 +1,6 @@
 # T1299 — Conditions forecast arrows mean rising or falling
 
-Status: PARTIAL — left (Claude): the true rising/falling arrows, next cut, once the feed carries per-day flow; never seen on a device
+Status: PARTIAL — left (Claude): the true rising/falling arrows, once the feed carries per-day flow; joins 0.11.0 (owner A, 2026-12-01) and blocks its internal APK; never seen on a device
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

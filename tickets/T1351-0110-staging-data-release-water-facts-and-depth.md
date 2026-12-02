@@ -1,10 +1,10 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0); release/0.11.0 also carries T1342 + T1358; staging website only for now (owner 12-01); left: T1299 cherry-picked onto release/0.11.0 (owner: A) + feeds worker to staging, then the batch APK to Play internal, the phone checks (step 5), the merge-back PR; production is the owner's; owner: see ## Owner
+Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0); release/0.11.0 also carries T1342 + T1358; staging website only for now (owner 12-01); left: T1299 cherry-picked onto release/0.11.0 (owner: A) + feeds worker to staging, then the batch APK to Play internal, the phone checks (step 5), the merge-back PR; production is the owner's (`CONFIRM_PROD=r-cb33c6f1a341 python -m pipeline release --prod r-cb33c6f1a341`); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN — on staging | data/r-cb33c6f1a341, v0.11.0-rc.1 | staging site; batch APK (Play internal) waits for T1299 (owner 12-01), then phone checks (step 5), the merge-back PR (release/0.11.0 -> main); production is the owner's (command in Status/STATUS) |
+| T1351 | The 0.11.0 staging data release: water facts and the new depth data, in one release | OPEN — on staging | data/r-cb33c6f1a341, v0.11.0-rc.1 | staging site; batch APK (Play internal) waits for T1299 (owner 12-01), then phone checks (step 5), the merge-back PR (release/0.11.0 -> main); production is the owner's (command in Status) |
 
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
