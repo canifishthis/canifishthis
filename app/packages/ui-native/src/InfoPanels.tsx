@@ -93,7 +93,7 @@ export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
 export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
 
-export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null }: {
+export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
   /**
@@ -105,6 +105,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   access?: readonly AccessPoint[] | null;
   /** (T1332, owner 2026-11-30) hold the map to the lake (core `infoMapLock` of its box); null: not held */
   lockTo?: MapProps["lockTo"];
+  /** (T1366) fill the pane it is in (the wide split's bordered map pane, which draws the frame) instead of its fixed height and own foot line */
+  fill?: boolean;
 }) {
   const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
                        [access, sections]);
@@ -116,9 +118,9 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
   return (
-    <View testID={testID} style={{ borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <View accessibilityLabel={label} style={{ height: DEPTH_MAP_HEIGHT, overflow: "hidden" }}>
-        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} bare creditsChip zoomControls view="plain"
+    <View testID={testID} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+      <View accessibilityLabel={label} style={fill ? { flex: 1, overflow: "hidden" } : { height: DEPTH_MAP_HEIGHT, overflow: "hidden" }}>
+        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
                  waterLine={{ sections }} info={info} onError={onError} lockTo={lockTo} />
       </View>
