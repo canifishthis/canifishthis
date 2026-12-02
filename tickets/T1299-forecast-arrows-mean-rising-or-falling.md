@@ -9,7 +9,7 @@ Status: PARTIAL — left (Claude): merge the build PR, deploy the feeds worker t
 Owner 2026-11-29: "The arrows in conditions forecast will actually mean rising or falling and 1 arrow for a bit and 2 for a lot." and "It should be super quick and easy just changing what they mean."
 Owner 2026-11-29: "Could we leave it but remove the arrows from the current version so it isn't confusing later when we change meaning of them? That will be easy also anything learned can be mentioned about what is need for it"
 Owner 2026-12-01: "please make the decisions without asking questions I trust the opinion for this feature". So the picks below are Claude's, with no question asked.
-Owner 2026-12-01 (through the T1351 chat): T1299 joins 0.11.0. It lands on main, and a new chat cherry-picks the merge commit onto release/0.11.0 before the batch APK goes to Play Internal. The feed change must stay backward compatible: the 0.10.0 production app reads the same feed.
+Owner 2026-12-01 (T1351 chat): "we only want staging website done until t1299 is in then staging could also include internal testing". The 0.11.0 batch APK to Play internal waits on this ticket. Asked whether T1299 then joins 0.11.0 → "A: T1299 joins 0.11.0": it lands on main, and a new chat cherry-picks the merge commit onto release/0.11.0. The feed stays backward compatible: the 0.10.0 production app reads it.
 
 Done (736d0ad83): the day tiles and the key swatches no longer draw the band arrows.
 
