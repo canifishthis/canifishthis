@@ -9,6 +9,21 @@ Plain summary for the owner, updated as work lands. Newest at the top. Ticket nu
 ---
 
 
+## 2026-12-01: 0.11.0 is on staging (data); the app build is next
+- The 0.11.0 data is on the staging server. The test checks passed. Production still has 0.10.0. Only you can move
+  production.
+- It brings the facts for the Info tab, the new depth charts and the access tags.
+- Depth charts: 0.10.0 had 491 lakes. 0.11.0 has 521 lakes. The colours start further out on the map. Very shallow
+  lakes change colour every 0.5 m.
+- Rules: only 11 small streams changed. They are next to the seven lakes that got names, and they now get the normal
+  rules for their area. A second agent checked every change, and you said yes. One older question about the Williston
+  rules is saved for after 0.11.0 (T1359).
+- The app changes for the next phone build are ready: the grey Conditions tab and the access tags. The "What's new"
+  words are written.
+- Later the same evening: the staging website is up on the 0.11.0 data (its test checks passed, 19 of 19). As you
+  asked, the phone build for Play internal testing waits for the new forecast arrows (T1299), which join 0.11.0. A new
+  chat does that build and the phone checks after T1299 is merged.
+
 ## 2026-11-30 (night): the Info screen is built, not yet visible
 - The new Info tab is merged (T1332 stage C, PR #487): answer tiles, fish seen, the runs table, river map cards, and
   access marks on lake maps. Anglers see none of it yet: it needs the water-facts file, which ships with the 0.11.0
