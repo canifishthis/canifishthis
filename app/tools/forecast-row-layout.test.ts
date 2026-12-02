@@ -34,7 +34,7 @@ const { LayoutWidthContext } = await import("@app/ui");
 const SAT = new Date(2026, 10, 28, 12);
 const DAYS: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
   ({ day: d, percentile: [0.95, 0.8, 0.5, 0.15, 0.05, 0.5, 0.8, 0.95][d]!, cover: d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.95 : null,
-     elsewhere: false, unweighed: false }));
+     elsewhere: false, unweighed: false, move: null }));
 const col = {
   flowParam: "discharge", horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, pickDay: () => {},
   forecastRow: { state: "ready", basin: { id: "COW", name: "Cowichan" }, vm: forecastRowVM("Cowichan", DAYS, 0, "discharge", SAT) },

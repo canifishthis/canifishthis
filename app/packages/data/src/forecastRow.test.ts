@@ -55,7 +55,28 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     expect(days[0]!.percentile).toBeCloseTo(0.855, 3);          // High
     expect(days[0]!.steadyPercentile).toBeCloseTo(0.916, 3);    // Very high
     expect(vm.tiles[0]!.word).toBe("High");                      // the Now tile keeps the group's full Now
-    expect(vm.tiles[1]!.trend).toBeNull();                       // two Nows in different bands: no arrow on day 1
+    expect(vm.tiles[1]!.move).toBeNull();                        // (T1299) this feed is from before the move: no arrow
+  });
+  it("(T1299) the feed's move reaches the tiles through the group: Flow only, an older feed none", () => {
+    expect(row("COWN").vm.moves).toBe(false);
+    // the same feed with every Cowichan gauge's day 1 up by half and day 2 down by a tenth
+    type Row = { ahead?: Record<string, Record<string, unknown>> };
+    const stations = structuredClone(fx.stations) as Record<string, Row>;
+    for (const m of fx.groups.COWN!.members) {
+      const ah = stations[m.station as string]?.ahead;
+      if (ah?.["1"]?.discharge !== undefined) ah["1"].move = 1.5;
+      if (ah?.["2"]?.discharge !== undefined) ah["2"].move = 0.9;
+    }
+    const moved = { stations } as unknown as Parameters<typeof basinForecastDays>[1];
+    const days = basinForecastDays(fx.groups.COWN!.members, moved, "discharge", FORECAST_ROW_DAYS)!;
+    expect(days[1]!.move).toBeCloseTo(1.5, 10);
+    expect(days[2]!.move).toBeCloseTo(0.9, 10);
+    expect(days[3]!.move).toBeNull();
+    const vm = forecastRowVM("Cowichan", days, 0 as Horizon, "discharge", TODAY);
+    expect(vm.tiles.slice(0, 4).map((t) => t.move)).toEqual([null, "upLot", "down", null]);
+    expect(vm.moves).toBe(true);
+    const level = basinForecastDays(fx.groups.COWN!.members, moved, "level", FORECAST_ROW_DAYS)!;
+    expect(level.every((d) => d.move === null)).toBe(true);
   });
   it("Level: the feed has no level forecast, so the row says no forecast for level", () => {
     const v = row("COWN", "level").vm;

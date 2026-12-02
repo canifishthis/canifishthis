@@ -1,12 +1,13 @@
 /**
  * (T1189, owner 2026-11-28: "C: forecast row"; "we want really easy to read ui for knowing what it is saying") THE CONDITIONS
  * FOOT'S FORECAST ROW, drawn: for the watershed in view ONE plain sentence, ONE tile per day (Now + 7) in its band's colour with
- * no arrow (T1299: arrows come back meaning rising or falling), pale tiles for the days few of the water's gauges forecast, and a key in words. It decides nothing:
+ * its flow's move from the day before as arrows (T1299), pale tiles for the days few of the water's gauges forecast, and a key in words. It decides nothing:
  * `forecastRowVM` (@app/core) words it, `useForecastRow` (@app/ui) reads it, a tap on a tile is the one day pick (`col.pickDay`).
  *
- *   - NO ARROW (T1299, owner 2026-11-29): the tile was band-arrowed; those marks went so they do not mislead once arrows mean
- *     rising or falling (see tickets/T1299). The band's word and the day-to-day move are the tile's spoken label (core's `label`)
- *     and the key's words.
+ *   - THE ARROWS ARE THE FLOW'S MOVE (T1299, owner 2026-11-29: "1 arrow for a bit and 2 for a lot"): one up or down for a little,
+ *     two for a lot, a flat line for about the same (core's `dayMove`, `MOVE_A_LITTLE` / `MOVE_A_LOT`); never the band, which the
+ *     colour and the word say. Now, Level and a day with no move known draw no arrow. The arrows' key is its own line under the
+ *     band key, its room held on every Flow row so the row keeps one height while the map moves.
  *   - A PALE tile (few gauges forecast the day: `FORECAST_PALE_WORD`) wears its band's colour washed toward the card with a
  *     dashed edge; a day no gauge forecasts is an empty dashed tile with its dash. The three reasons a day is missing are
  *     core's three tile labels (the tile's spoken name).
@@ -21,7 +22,8 @@
  *     text (`forecast-row-layout.test.ts`); at 320 px or a large system text it may wrap (the key's own row wraps, never cuts a word).
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and the "Pale days" slot are reserved.
  */
-import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
+import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon,
+         type Move } from "@app/core";
 import type { ForecastRowState } from "@app/ui";
 import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
@@ -29,7 +31,7 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
 import { hitProps, MIN_HIT } from "../regs/hit";
-import { Icon } from "../icons";
+import { Icon, type IconName } from "../icons";
 import { LegendCount } from "../Chrome";
 import { FORECAST_PALE_ALPHA, flowRampStops, inkOn, laid, rampColour, round, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
@@ -50,6 +52,13 @@ const KEY_SLOT_H = 40;
 /** a cell's share is never less than this (a 360 px phone gives 39.5 px; the press reaches 44 through `hitSlop`) */
 const CELL_MIN = 32;
 const ARROW = 20;
+/** (T1299) a move's arrows in the one icon table */
+const MOVE_ICON: Readonly<Record<Move, IconName>> = {
+  upLot: "moveUpLot", up: "moveUp", same: "moveSame", down: "moveDown", downLot: "moveDownLot",
+};
+/** the arrow key's line: one caption line, held on every Flow row */
+const MOVE_KEY_H = 18;
+const MOVE_KEY_ICON = 13;
 
 /** the key's swatch, small so the five bands and their words stand on ONE line from 360 px up (owner 2026-11-28: "legend stays one line generally for forecast") */
 const SWATCH_W = 18;
@@ -88,7 +97,7 @@ function DayTile({ tile, palette, stops, onPick, testID, width }: {
                      borderStyle: pale || empty ? "dashed" : "solid", backgroundColor: fill }}>
         {empty
           ? <Text style={{ ...TYPE.caption, color: ink }}>{FORECAST_ROW_WORDS.emptyTile}</Text>
-          : null}
+          : tile.move !== null ? <Icon name={MOVE_ICON[tile.move]} colour={ink} size={ARROW} /> : null}
       </View>
     </Pressable>
   );
@@ -118,7 +127,27 @@ function ChangeCell({ change, palette, onPick, testID, width }: {
   );
 }
 
-/** the key, in words, low to high; the pale line when some day is pale */
+/** (T1299) the arrows' key: "From the day before:" then each pair of arrows and its words; shown when some tile has a move */
+function MoveKey({ vm, palette }: { vm: ForecastRowVM; palette: Palette }) {
+  const W = FORECAST_ROW_WORDS;
+  return (
+    <View testID="forecast-move-slot" style={{ minHeight: MOVE_KEY_H }}>
+      {vm.moves && (
+        <View testID="forecast-move-key" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 2 }}>
+          <Text style={{ ...TYPE.caption, color: palette.sub }}>{W.moveKeyLead}</Text>
+          {W.moveKey.map((k) => (
+            <View key={k.word} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+              {k.moves.map((m) => <Icon key={m} name={MOVE_ICON[m]} colour={palette.ink} size={MOVE_KEY_ICON} />)}
+              <Text style={{ ...TYPE.caption, color: palette.ink }}>{k.word}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** the key, in words, low to high; the arrows' key (Flow); the pale line when some day is pale */
 function Key({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean }) {
   return (
     <View style={{ gap: 4 }}>
@@ -130,6 +159,7 @@ function Key({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: 
           </View>
         ))}
       </View>
+      {vm.moveLine && <MoveKey vm={vm} palette={palette} />}
       {/* the key line's slot (T1283, T1284): the pale line and the gauge note live in it side by side, or wrapped inside it; the slot is
           there whether or not either shows: the row keeps one height while the map moves */}
       <View testID="forecast-pale-slot" style={{ minHeight: KEY_SLOT_H, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",

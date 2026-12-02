@@ -28,7 +28,7 @@
  */
 import { basinStanding, donorCounted, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
          type Horizon } from "@app/core";
-import { answerFrom, panelStanding, reading, type Quantity } from "./panel";
+import { answerFrom, dayMove, panelStanding, reading, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
 
 /** The live feed's index, as `answerFrom` reads it. */
@@ -301,7 +301,7 @@ function at(ids: ArrayLike<number>, section: number): number {
 
 /**
  * (T1189) ONE GROUP'S FORECAST ROW INPUT: its gauges' percentiles for Now and days 1..`last` in the quantity shown, folded by
- * core's `forecastGroup` (the steady set, the coverage). The feed carries no level forecast and no temperature forecast, so
+ * core's `forecastGroup` (the steady set, the coverage; T1299 each day's flow move, `dayMove`). The feed carries no level forecast and no temperature forecast, so
  * a level group's days come back with no percentile and the row says so. Null: no feed at all.
  */
 export function basinForecastDays(members: readonly BasinMember[], idx: FeedIndex, quantity: Quantity,
@@ -310,6 +310,7 @@ export function basinForecastDays(members: readonly BasinMember[], idx: FeedInde
   const gauges = members.map((m): ForecastGauge => ({
     areaKm2: m.areaKm2, years: recordYears(m.years, quantity),
     readings: Array.from({ length: last + 1 }, (_, d) => reading(idx.stations[m.station as string], quantity, d as Horizon)),
+    moves: Array.from({ length: last + 1 }, (_, d) => dayMove(idx.stations[m.station as string], quantity, d)),
   }));
   return forecastGroup(gauges, last);
 }

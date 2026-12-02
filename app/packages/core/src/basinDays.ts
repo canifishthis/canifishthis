@@ -170,12 +170,42 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
  *                                                               "high now, then goes up and down between low and very high"
  *   BOUND       a sure run that stops before day 7 closes the sentence: the last CHANGES clause "from Sun until the end of Tue" (or
  *               "on Tue" when its run is that one day), UP_AND_DOWN " until the end of Tue"; so a pale tail is never read as the week
- * The arrows and tiles of the days after Now are read against the steady gauges' own Now (`forecastGroup`); day 1 has no
- * arrow when that Now is in another band than the group's. Pinned exhaustively in `forecastSentence.exhaustive.test.ts`.
+ * The tiles of the days after Now are read against the steady gauges' own Now (`forecastGroup`). Pinned exhaustively in
+ * `forecastSentence.exhaustive.test.ts`. A tile's ARROWS are its flow's move from the day before (`dayMove`), not its band.
  */
 
-/** (T1189) a day's arrow rule: SAME_BAND, a day is "same" as the one before when it is in the same band; else up or down by band. */
-export type Trend = "up" | "down" | "same";
+/**
+ * (T1299, owner 2026-11-29: "The arrows in conditions forecast will actually mean rising or falling and 1 arrow for a bit and
+ * 2 for a lot"; owner 2026-12-01: "make the decisions without asking questions", so these are Claude's, measured)
+ * WHERE "A BIT" AND "A LOT" BEGIN: a day's flow over the day before (the feed's `move`, change.py `day_moves`), the same size
+ * up and down (x1.1 is matched by /1.1, x1.5 by /1.5, so a fall of a third is "a lot" as a rise of a half is).
+ *   between /1.1 and x1.1 (about +-10%)   about the same   a flat line
+ *   x1.1 to x1.5 (+10% to +50%)          up a little      one arrow up     (and /1.1 to /1.5, -9% to -33%: one arrow down)
+ *   x1.5 or more (+50%)                  up a lot         two arrows up    (/1.5 or less, -33%: two arrows down)
+ * Measured (tickets/T1299): in HYDAT's daily flows 2005-2026 a usual day moves 3% (Fraser at Hope) to 10% (Elk above Campbell
+ * Lake, Bings Creek), so +-10% holds most days of most rivers still; a day up by half is a freshet or a storm (0.2% of days at
+ * Hope, 2.8% on the Vedder, 8% on a small creek). On staging's 367 forecast stations (2026-12-02) a forecast day past x1.5 or
+ * /1.5 came on 1-13% of stations a day.
+ */
+export const MOVE_A_LITTLE = 1.1;
+export const MOVE_A_LOT = 1.5;
+
+/** (T1299) a day's flow move from the day before, as the tile draws it. */
+export type Move = "upLot" | "up" | "same" | "down" | "downLot";
+
+/** the feed writes a move to 4 decimals (publish.py `round(move, 4)`): the down bounds are read at that spelling, so a fall of
+ *  exactly a third (written 0.6667, above 1/1.5) is still "a lot" (T1299 review) */
+const asWritten = (x: number): number => Math.round(x * 1e4) / 1e4;
+
+/** The move a ratio is (`MOVE_A_LITTLE`, `MOVE_A_LOT`); null: no ratio. A bound is the bigger move (x1.5 is "a lot"). */
+export function dayMove(ratio: number | null | undefined): Move | null {
+  if (typeof ratio !== "number" || !Number.isFinite(ratio) || ratio <= 0) return null;
+  if (ratio >= MOVE_A_LOT) return "upLot";
+  if (ratio <= asWritten(1 / MOVE_A_LOT)) return "downLot";
+  if (ratio >= MOVE_A_LITTLE) return "up";
+  if (ratio <= asWritten(1 / MOVE_A_LITTLE)) return "down";
+  return "same";
+}
 
 /** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it); "missing": the steady gauges have none. */
 export type TileState = "now" | "sure" | "unsure" | "missing";
@@ -206,6 +236,20 @@ export const FORECAST_ROW_WORDS = {
   tempTitle: "Water temperature now",
   /** what an empty tile (a day nobody forecasts, or no reading now) shows in place of an arrow */
   emptyTile: "–",
+  /** (T1299; plain words for a reader with English as a second language) a tile's move, aloud, after its band word */
+  move: {
+    upLot: "flow up a lot from the day before", up: "flow up a little from the day before",
+    same: "flow about the same as the day before",
+    down: "flow down a little from the day before", downLot: "flow down a lot from the day before",
+  } satisfies Record<Move, string>,
+  /** (T1299) the arrows' key, one line under the band key: each pair of arrows and its words */
+  moveKey: [
+    { moves: ["up", "down"], word: "a little" },
+    { moves: ["upLot", "downLot"], word: "a lot" },
+    { moves: ["same"], word: "same" },
+  ] as readonly { readonly moves: readonly Move[]; readonly word: string }[],
+  /** (T1299) the arrow key's first words (the row is Flow's: the arrows are only ever flow) */
+  moveKeyLead: "From the day before:",
 } as const;
 
 export interface ForecastTile {
@@ -218,8 +262,8 @@ export interface ForecastTile {
   readonly percentile: number | null;
   /** the band's short word ("Very high"), null with `standing` */
   readonly word: string | null;
-  /** against the day before, only when that day is Now or sure (day 1: the steady gauges' own Now); else null */
-  readonly trend: Trend | null;
+  /** (T1299) the flow's move from the day before (`dayMove`), drawn as the tile's arrows; null: Now, Level, or none known */
+  readonly move: Move | null;
   /** a missing day: gauges outside the steady set do forecast it */
   readonly elsewhere: boolean;
   /** a missing day: steady gauges forecast it but none has a record long enough to count */
@@ -241,6 +285,10 @@ export interface ForecastRowVM {
   readonly note: string | null;
   /** the line when some day is pale: what a pale tile is; null otherwise */
   readonly paleKey: string | null;
+  /** (T1299) some tile carries a move: the arrows' key is shown */
+  readonly moves: boolean;
+  /** (T1299) this row can draw arrows (Conditions, Flow): the arrows' key line keeps its room even with no move; false elsewhere */
+  readonly moveLine: boolean;
   /** (T1284) the row's last cell, Change: only where a forecast can be read (Flow, with a day ahead); else null */
   readonly change: { readonly chip: string; readonly label: string; readonly on: boolean } | null;
 }
@@ -255,10 +303,11 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const W = FORECAST_ROW_WORDS;
   const key = BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! }));
   if (days === null)
-    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, change: null };
+    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, moves: false, moveLine: false,
+             change: null };
   const num = (p: number | null | undefined): number | null => (typeof p === "number" && Number.isFinite(p) ? p : null);
-  const start = num(days.find((x) => x.day === 0)?.steadyPercentile);
-  const baseline = start === null ? null : standing(start);
+  // whether the steady gauges (those that report now and forecast tomorrow) read now: names why a day is missing
+  const steadyNow = num(days.find((x) => x.day === 0)?.steadyPercentile) !== null;
   const tiles: ForecastTile[] = [];
   for (let d = 0; d <= FORECAST_ROW_DAYS; d++) {
     const g = days.find((x) => x.day === d);
@@ -273,21 +322,16 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
         state = g.cover >= FORECAST_SURE_COVER ? "sure" : "unsure";
       }
     }
-    // the arrow: against the day before, only when that day is Now / sure (a pale or missing day never sets one)
-    // (day 1 reads the steady gauges' own Now, and says nothing when that is in another band than the group's)
-    const before = d === 0 ? null : d === 1 ? (baseline === tiles[0]!.standing ? baseline : null)
-      : tiles[d - 1]!.state === "sure" ? tiles[d - 1]!.standing : null;
-    const trend: Trend | null = band === null || before === null ? null
-      : bandIndex(band) === bandIndex(before) ? "same" : bandIndex(band) > bandIndex(before) ? "up" : "down";
+    // (T1299) the arrows: the group's flow move from the day before, on a day that has a band (a missing day draws none)
+    const move = d === 0 || band === null || quantity !== "discharge" ? null : dayMove(g?.move);
     const unweighed = d > 0 && state === "missing" && g?.unweighed === true;
     const elsewhere = d > 0 && state === "missing" && !unweighed && g?.elsewhere === true;
     const chip = dayChip(today, d);
     const lit = d === on;
     const said = word === null ? (d === 0 ? W.noNowTile : unweighed ? W.missingShortRecordTile
-                                 : elsewhere ? (baseline === null ? W.missingNoSteadyTile : W.missingElsewhereTile) : W.missingTile)
-      : [word.toLowerCase(), trend ? `${trend === "same" ? "same as" : trend === "up" ? "up from" : "down from"} the day before` : null,
-         state === "unsure" ? FORECAST_PALE_WORD : null].filter(Boolean).join(", ");
-    tiles.push({ day: d as DayHorizon, chip, state, standing: band, percentile: p, word, trend, elsewhere, unweighed,
+                                 : elsewhere ? (!steadyNow ? W.missingNoSteadyTile : W.missingElsewhereTile) : W.missingTile)
+      : [word.toLowerCase(), move ? W.move[move] : null, state === "unsure" ? FORECAST_PALE_WORD : null].filter(Boolean).join(", ");
+    tiles.push({ day: d as DayHorizon, chip, state, standing: band, percentile: p, word, move, elsewhere, unweighed,
                  label: `${chip}: ${said}${lit ? ", showing" : ""}`, on: lit });
   }
   const ahead = tiles.slice(1);
@@ -296,6 +340,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const note = readable ? null : outside ? W.noSteadyFor[quantity] : W.noForecastFor[quantity];
   return { quantity, offline: false, sentence: forecastSentence(name, tiles), tiles, note, key,
            paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days: ${FORECAST_PALE_WORD}` : null,
+           moves: ahead.some((t) => t.move !== null), moveLine: quantity === "discharge",
            // Change is a Flow forecast: under Level (answers as Now) or with no forecast to read it would do nothing
            change: quantity === "discharge" && note === null
              ? { chip: HORIZON_LABELS.change.chip, label: horizonChipLabel("change", on === "change"), on: on === "change" } : null };

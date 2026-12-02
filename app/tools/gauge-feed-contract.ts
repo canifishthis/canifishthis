@@ -28,7 +28,8 @@ export const STATION_KEYS = ["format", "minAppVersion", "fetchedAt", "station", 
 export const NOW_KEYS = ["discharge", "level", "at", "percentile", "parameter"] as const;
 /** obs.json (`ObsFile`). */
 export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations"] as const;
-const AHEAD_KEYS = ["discharge", "level", "model", "levelModel"];
+/** One forecast day (`ahead[N]`); `move` (T1299) is the day's flow over the day before, read by the forecast row's arrows. */
+const AHEAD_KEYS = ["discharge", "level", "model", "levelModel", "move"];
 
 /** "{blk}:{measure}", the shape a section id takes: it never leaves the bundle. */
 const SECTION_ID = /^\d{6,}:\d+$/;
@@ -80,6 +81,9 @@ export function gaugeFeedContract(files: Record<string, unknown>): string[] {
             unknownKeys(`${name} ${st} ahead ${day}`, at, AHEAD_KEYS);
             for (const q of ["discharge", "level"])
               if (q in at && !isRank(at[q])) bad.push(`${name} ${st}: ahead ${day} ${q} is not a percentile`);
+            if ("move" in at && !(typeof at.move === "number" && Number.isFinite(at.move) && at.move > 0))
+              bad.push(`${name} ${st}: ahead ${day} move is not a positive ratio`);
+            if ("move" in at && !("discharge" in at)) bad.push(`${name} ${st}: ahead ${day} has a move but no flow`);
           }
         }
       }

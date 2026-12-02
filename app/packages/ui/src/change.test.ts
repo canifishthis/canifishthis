@@ -55,18 +55,18 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
       ...basinDaysVM("X", new Map(), 0, "discharge", NOW).days.map((d) => d.day),
       ...basinDaysVM("X", new Map(), 0, "level", NOW).days.map((d) => d.day),
       ...forecastRowVM("X", null, 0, "discharge", NOW).tiles.map((t) => t.day),
-      ...forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false }], 0, "discharge", NOW)
+      ...forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false, move: null }], 0, "discharge", NOW)
         .tiles.map((t) => t.day)]);
     expect([...offered].filter((d) => !ROW_HORIZONS.includes(d as never))).toEqual([]);
     expect([...offered].length).toBeGreaterThan(0);
     // and the one setter every control calls (`useHorizon`'s pick, through the Shell's `setHorizon`) is fed these alone: a day past the row
     // is refused at the entries (a link, a kept state: `mapHorizon`), never snapped silently on a tap
     // (T1284) the one extra control is the foot's last cell, Change, which sets the existing "change" horizon
-    const cells = (q: "discharge" | "level") => forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false },
-      { day: 1, percentile: 0.5, cover: 1, steadyPercentile: null, elsewhere: false, unweighed: false }], "change", q, NOW).change;
+    const cells = (q: "discharge" | "level") => forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false, move: null },
+      { day: 1, percentile: 0.5, cover: 1, steadyPercentile: null, elsewhere: false, unweighed: false, move: null }], "change", q, NOW).change;
     expect(cells("discharge")).toEqual({ chip: "Change", label: "Expected change over the next 10 days, showing", on: true });
     expect(cells("level")).toBeNull();                                                  // Level has no forecast: Change would do nothing
-    expect(forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false }], 0, "discharge", NOW).change).toBeNull();
+    expect(forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false, move: null }], 0, "discharge", NOW).change).toBeNull();
   });
 
   it("the map's horizons: Now .. +7 and Change; +8 .. +10 become Now (a link or a kept state that names one opens on Now)", () => {
