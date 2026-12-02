@@ -99,13 +99,13 @@ export function regsReportWhere(page: { readonly target: RegsTarget;
 }
 
 /**
- * (T569) Where a report asked from a water's Conditions or Map view was asked from: the water by its durable item id
+ * (T569, T1364) Where a report asked from a water's Conditions, Map or Info view was asked from: the water by its durable item id
  * (never a section or dense id, AGENTS 5 — so `section` is cleared, the route's tap handle with it), the part as the page
  * names it, the tab, the day, and from Conditions the gauge charted, the quantity and span picked and the gauge feed's
  * version. Still listed in "Where you were", which the reader can switch off.
  */
 export function waterReportWhere(a: {
-  view: "conditions" | "map"; water?: string | null; place?: string | null; part?: number | null; partLabel?: string | null;
+  view: "conditions" | "map" | "info"; water?: string | null; place?: string | null; part?: number | null; partLabel?: string | null;
   day?: string | null; station?: string | null; quantity?: string | null; span?: string | null; feed?: string | null;
 }): ReportWhere {
   const say = MENU_WORDS.report.where;

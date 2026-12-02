@@ -353,6 +353,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
               {onView && <InfoLink testID="info-to-conditions" label={W.toConditions} palette={palette} onPress={() => onView("conditions")} />}
             </InfoSection>
           )}
+          {/* (T1364) the same link as the Conditions and Map views', through the same menu function; the report names the Info tab */}
+          <WaterReportLink where={waterReportWhere({ view: "info", water: item, place: name })} palette={palette} testID="report-link-water-info" />
         </WaterInset>
       </ScrollView>
     </View>
