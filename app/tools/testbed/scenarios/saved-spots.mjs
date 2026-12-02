@@ -198,12 +198,13 @@ export const savedSpots = {
     });
 
     await ctx.step('the Spots list: the row, its lines and Show', async () => {
-      // back from the visit's page to the spot's, then to the list
-      if (ctx.hasId('visit-title')) {
+      // (T1370) back from wherever the last step left us to the list: the visit's page scrolled (its title is off screen,
+      // so not in the dump) or the spot's page. One back per page, each waited for, never more than the two pages.
+      for (let n = 0; n < 2 && !ctx.hasId('spots-screen'); n++) {
         d.sh('input keyevent 4');
-        await ctx.until(() => ctx.hasId('spot-visits') && !ctx.hasId('visit-title'), { ms: 10_000, what: 'the spot\'s page after back' });
+        await ctx.until(() => ctx.hasId('spots-screen') || (ctx.hasId('spot-visits') && !ctx.hasId('visit-title')),
+          { ms: 10_000, what: 'the next page after back (the spot\'s page or the Spots list)' });
       }
-      d.sh('input keyevent 4');
       await ctx.until(() => ctx.hasId('spots-screen'), { ms: 10_000, what: 'the Spots list (spots-screen)' });
       const ns = await look(d);
       const title = ns.find((n) => n.text === spot.title);
