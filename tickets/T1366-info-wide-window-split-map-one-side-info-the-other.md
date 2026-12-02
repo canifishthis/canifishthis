@@ -1,10 +1,10 @@
 # T1366 — Info on a wide window: a split with the map on one side and the facts on the other
 
-Status: OPEN — owner 2026-12-02 (example: https://staging.canifishthis.ca/water/wahleach-lake?here=49.22407,-121.61400&view=info)
+Status: IN PROGRESS — built in PR fix/T1361-android-add-crash-and-info-batch (commit 49961a81c); the 900 / 1280 / 1920 px light and dark look is NOT yet compared side by side (needs the web build with tiles); the owner's look after; left (Claude): see the row
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1366 | Info, desktop/tablet width: split column, map one side, facts the other | OPEN | — | look at the example page, build with T752's split, tests, owner look |
+| T1366 | Info, desktop/tablet width: split column, map one side, facts the other | IN PROGRESS — PR open | 49961a81c | the web look at 900, 1280, 1920 px, light and dark, before and after; the owner's look; a water with no pinned map (streams) stays one column |
 
 Source: owner 2026-12-02: "make the map in desktop mode for info a split column with map on one side and info on other like here" and the link above
 (Wahleach Lake, view=info on the staging site).

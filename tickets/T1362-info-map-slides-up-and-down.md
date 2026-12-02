@@ -16,6 +16,8 @@ edge so the reader makes it taller to look at the water or shorter to read the f
 2. Build the pick: the drag is a real gesture (no conflict with the map's own pan: the handle sits outside the map), the size is remembered while
    the water is open, large text and the screen reader get a button for the same change (rule: nothing gesture-only).
 3. T1366 owns the wide window (a split column); this ticket is the phone and narrow window only.
+## Owner
+- [ ] 2026-12-02 — Pick the design for the Info map's slide up/down: A a drag handle on the map's lower edge, B the map as a sheet the facts slide over, C two fixed sizes with a button (asked after the phone look, as pictures).
 ## Acceptance
 On a phone the Info map is made taller and shorter by a drag and by a button, the page's text never hides behind it, and the pan and pinch of the map are
 unchanged.

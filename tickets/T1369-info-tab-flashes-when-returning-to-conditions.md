@@ -1,0 +1,16 @@
+# T1369 — Returning to a water from Spots shows the Info tab for a second before it switches to Conditions
+
+Status: OPEN — owner 2026-12-02 (said in the chat): "click info then go to spots then back to conditions and you see info tab for a second before it switches to conditions"; left (Claude): reproduce, find the load path
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1369 | Info -> Spots -> back to Conditions: the Info tab shows for a second first | OPEN | — | reproduce on the web and the test bed; one load path per screen |
+
+Source: owner, 2026-12-02. Steps: open a water on Info, go to the Spots tab, come back to the water's Conditions: Info is drawn for about a second, then Conditions.
+
+## Work
+1. Reproduce (web build and test bed) and read which state the water screen restores first (the last view of the water, or the route's) and when the Conditions
+   choice is applied (owner rule: one load path per screen, the same output whatever the way in).
+2. Fix so the view asked for is the first one drawn; a test over the route/state that fails on the flash (the first render holds Conditions).
+## Acceptance
+Coming back to a water on Conditions never draws Info first.

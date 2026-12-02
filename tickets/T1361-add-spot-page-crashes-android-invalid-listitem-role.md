@@ -1,10 +1,10 @@
 # T1361 — Opening the Add spot page crashes the Android app: `accessibilityRole="listitem"` is not a role Android accepts
 
-Status: OPEN — found 2026-12-02 (owner: "click spots, click Add spot, crash"); reproduced on the test bed; not fixed (owner: ticket only, plan the fix with the rest); in 0.11.0 builds 47 and 48 (Play Internal)
+Status: IN PROGRESS — fixed in PR fix/T1361-android-add-crash-and-info-batch (commit 58ead965d); proved on a release build (see Proof); in 0.11.0 builds 47 and 48 (Play Internal); the 0.11.0 production APK waits for this fix (cherry-pick 58ead965d alone onto release/0.11.0); left (Claude): see the row
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1361 | Opening the Add spot page crashes the Android app (invalid `listitem` accessibility role) | OPEN | — | fix the role, rebuild, prove on the test bed; no 0.11.0 production APK before it |
+| T1361 | Opening the Add spot page crashes the Android app (invalid `listitem` accessibility role) | IN PROGRESS — PR open | 58ead965d | merge the PR; cherry-pick 58ead965d onto release/0.11.0; rebuild; run `scripts/release-gate.sh` (T1367) on that APK before Play |
 
 Source: owner 2026-12-02, Play Internal build 48, Android 37: "Add a spot crashes the app right now". Worker (production): report
 609d5cd0f1f6e3a7 (2026-12-02 16:24 UTC, from More, 0.11.0 build 48); crash kinds c3cf380cb6d8f229 (3 on 0.11.0, two installs, Android 36 and 37) and
@@ -28,5 +28,10 @@ had never run (restart page `saved-spots.md`), and the phone checks on build 47 
    still reads each step's label). Change only what the crash needs.
 2. Search the app for every other `accessibilityRole` / `role` value and confirm each is one React Native's Android accepts (T1367 makes this a test).
 3. Prove it: the test bed's `saved-spots` and `spots` scenarios on a release build pass the Add step; read the logcat for any `FATAL EXCEPTION`.
+## Proof (2026-12-02, release build of 58ead965d, R8 on, `--no-r2`)
+`scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build --max-min 60 -- node app/tools/testbed/run.mjs install saved-spots spots --no-r2 --keep-going`:
+`install` and `spots` PASS (Add -> At my location -> name -> step 3 -> Save, offline, all steps); `saved-spots` passes the add page's three steps, Save, the spot page,
+the visit card and the visit page, and its alert steps; one step, "the Spots list", fails (no `spots-screen` in 10 s), filed as T1370, not a crash. No
+`FATAL EXCEPTION` and no `APP CRASHED` in the run. Not verified: a long press on the map, "+ Add a visit", opening an existing spot; an iPhone; a physical device.
 ## Acceptance
 Spots → Add, a long press on the map and "+ Add a visit" all open the add page on an Android release build; no `FATAL EXCEPTION` in the run's logcat.

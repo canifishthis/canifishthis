@@ -1,10 +1,10 @@
 # T1367 — Catch an Android-only crash on the new screens before a build reaches Play
 
-Status: OPEN — owner 2026-12-02 ("plan out better testing for the spots so we could catch this earlier in future before release"); the plan is below, nothing built
+Status: PARTIAL — parts 1-4 built in PR fix/T1361-android-add-crash-and-info-batch (commit 8db1f312b); part 5 (native crash-text handler) NOT built by decision; left (Claude): run the gate and the new-screens scenario green on the batch APK that ships T1361's fix
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1367 | A release gate that walks the new screens on a release build, plus a static check of accessibility roles | OPEN | — | build the five parts; run the gate on the next batch APK |
+| T1367 | A release gate that walks the new screens on a release build, plus a static check of accessibility roles | PARTIAL — parts 1-4 in review | 8db1f312b | run `scripts/release-gate.sh` on the batch APK that ships T1361's fix (the new-screens scenario is untested on a device); part 5 left |
 
 Source: T1361. The crash sat in two Play Internal builds because (a) Jest and the web build accept any role string, (b) the test bed's rewritten spot
 scenarios had never run, (c) the phone checks did not open the add page. The test bed found it in 5 minutes once it ran (`FATAL EXCEPTION` read from logcat).

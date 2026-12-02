@@ -1,10 +1,10 @@
 # T1365 — Four new web JS crash kinds (three on 0.10.0 in production, one on staging 0.11.0): triage each
 
-Status: OPEN — read from the workers 2026-12-02; all four are `platform: web`, non-fatal; none is a phone crash
+Status: PARTIAL — classed 2026-12-02; the rules worker's cause and the crawler / expected classes in PR fix/T1361-android-add-crash-and-info-batch (commit 5bf10a066); f80d4555 not fixed (cause not found); left (Claude): see the row
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | OPEN | — | class each: fix, crawler or expected; fix the ones that are ours |
+| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done | 5bf10a066 | f80d4555: reproduce in a browser; deploy the feeds worker to STAGING then (owner) production; watch 7 days |
 
 Source: `python -m pipeline reports --since 2026-12-01` (2026-12-02). Production, 0.10.0 build 45, release r-cdf4f2afe5fe, route `map`:
 - 28bea43655db815f (1, 12-02 01:20): `Error regs rules: the rules worker failed: no message; the rules are inflated on the page's thread` (one install f5c6984f…). The worker's `onerror` carries no message: the page falls back to inflating on its own thread, which is said but the cause is not.
