@@ -2,6 +2,8 @@
 
 Status: OPEN — owner 2026-12-02 (chat, with tester feedback): ALL of this is ONE ticket for later, nothing implemented now; left (Claude): plan batches with pictures; ONE whole-options question per decision
 
+Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1372 | One UI-cleanup pass: Conditions legend and pins, map key, controls, badges, chevrons, names | OPEN | — | plan the pass (batches, measures, pictures); no code yet |
