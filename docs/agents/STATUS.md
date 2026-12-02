@@ -9,15 +9,17 @@ Plain summary for the owner, updated as work lands. Newest at the top. Ticket nu
 ---
 
 
-## 2026-12-01: 0.11.0 is on staging (data); the batch APK is next
-- The 0.11.0 data is on staging (r-cb33c6f1a341, tag v0.11.0-rc.1; smoke 18 pass, 0 fail). Production stays on 0.10.0
-  until you run it. It brings the water facts the Info tab shows, the new depth charts and the access tags.
-- Depth charts: 483 charts on 491 lakes in 0.10.0, now 498 charts plus 13 hand-digitised, 521 lakes; drawn from zoom 8;
-  very shallow lakes step every 0.5 m (T1296).
-- Rules: the only change is the 11 small streams by J's seven named lakes getting their zone's rules (a second agent
-  checked the full diff; you accepted). The Williston zone A question is T1359, after 0.11.0.
-- On the release branch for the batch APK: the grey Conditions tab (T1342) and the access tags drawn as chips (T1358);
-  "What's new" written. Next: the batch APK to Play internal, then the phone checks (T1351 step 5).
+## 2026-12-01: 0.11.0 is on staging (data); the app build is next
+- The 0.11.0 data is on the staging server. The test checks passed. Production still has 0.10.0. Only you can move
+  production.
+- It brings the facts for the Info tab, the new depth charts and the access tags.
+- Depth charts: 0.10.0 had 491 lakes. 0.11.0 has 521 lakes. The colours start further out on the map. Very shallow
+  lakes change colour every 0.5 m.
+- Rules: only 11 small streams changed. They are next to the seven lakes that got names, and they now get the normal
+  rules for their area. A second agent checked every change, and you said yes. One older question about the Williston
+  rules is saved for after 0.11.0 (T1359).
+- The app changes for the next phone build are ready: the grey Conditions tab and the access tags. The "What's new"
+  words are written. Next: the phone build for Play internal testing, then the phone checks.
 
 ## 2026-11-30 (night): the Info screen is built, not yet visible
 - The new Info tab is merged (T1332 stage C, PR #487): answer tiles, fish seen, the runs table, river map cards, and

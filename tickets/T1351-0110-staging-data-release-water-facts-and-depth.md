@@ -9,14 +9,14 @@ Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0
 Source: owner 2026-11-30, asked in the T1332 Info UI chat: water facts alone first, or with the depth data? → "A: one
 release, both". The Info tab (T1332 stage C) shows nothing to anglers until this release ships the `water-facts` file.
 
-## Starts when all three are on main
+## Started once all of these were on main (all done 2026-12-01)
 - ~~T1332 stage C, the Info UI PR (water facts on screen)~~: on main, #487 (2026-12-01).
 - ~~T1296 #463, the depth data~~: on main, #463 (2026-12-01), and its app half #522 (z8 + the shallow look).
 - ~~T1333's pins for the water-facts inputs~~: on main, #495 (5175a13fc, 2026-12-01).
-- T1340 (#509, the water-facts matching fixes) and T1354 (possibly-private launches, park camping; its sidecar format
-  is 3): both change the water-facts file the release ships.
-- T1357 (owner 2026-12-01, T1191 option A): Python writes each part's access tags into the release's access file;
-  the release waits for it. The T1191 chat (-40) builds it and messages on its merge.
+- ~~T1340 (#509, the water-facts matching fixes) and T1354 (possibly-private launches, park camping; sidecar format
+  3)~~: on main before the cut; the facts stage ran on release/0.11.0 (format 3) in the 2026-12-01 build.
+- ~~T1357 (owner 2026-12-01, T1191 option A): Python writes each part's access tags into the release's access file~~:
+  #523, cherry-picked onto release/0.11.0 (2026-12-01) and in r-cb33c6f1a341.
 
 ## What the release must do (the bathy chat's list, 2026-11-30)
 - Rebuild the placed depth set (`pipeline.bathymetry.placed_contours`; depth_bands VERSION is bumped) and the tiles: depth
@@ -29,9 +29,9 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
 ## Steps
 1. Message every live chat (ListAgents) before LATEST moves or anything uploads: local tile servers and test beds read it.
 2. Heavy jobs only through `scripts/heavy.sh`, at most two on the machine (owner 2026-11-30).
-3. Rerun the facts stage after #509 (T1340) and T1354, before the release (`python -m pipeline build`; deliver refuses
+3. (done 2026-12-01: the facts stage ran in the release build) Rerun the facts stage after #509 (T1340) and T1354, before the release (`python -m pipeline build`; deliver refuses
    a sidecar of the old format).
-4. `python -m pipeline release --staging --dry-run`, read the binding diff, then `--staging` (runbook
+4. (done 2026-12-01: r-cb33c6f1a341 on staging, the binding diff accepted by the owner) `python -m pipeline release --staging --dry-run`, read the binding diff, then `--staging` (runbook
    `docs/runbooks/release.md`; staging uploads are allowed).
 5. Phone checks on the staging release, owed by T1332 stage C: large text, the runs table with a fish open, native
    clustering and the dashed reach line, the phone's map lock (centre held, plus the zoom floor) and the cluster tap.
