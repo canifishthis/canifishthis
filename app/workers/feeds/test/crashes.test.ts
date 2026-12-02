@@ -295,6 +295,15 @@ describe("(T595) a class on each kind: defect / network / expected", () => {
     expect(c("TypeError", "Failed to fetch")).toBe("network");
     expect(c("NoSuchFileException", "/data/user/0/x/water.sqlite.part")).toBe("defect");
     expect(c("TypeError", "undefined is not an object (evaluating 'x.items')")).toBe("defect");
+    // (T1365) a cross-origin script's withheld error is a foreign script's; a real message that mentions it stays ours
+    expect(c("Error", "Script error.")).toBe("expected");
+    expect(c("Error", "Script error. in our code")).toBe("defect");
+    // (T1365) a headless renderer with no real WebGL context (its own text says so): a crawler, not a defect; the same error in a real browser's stack is
+    expect(classifyCrash({ name: "TypeError", message: "r.isContextLost is not a function", stack: "at r (<obscura:bootstrap>:1:1)" })).toBe("crawler");
+    expect(classifyCrash({ name: "TypeError", message: "x is not a function", stack: "at f (<obscura:bootstrap>:3:9)" })).toBe("crawler");
+    // the message alone is a real browser's fault too: a defect of ours until an obscura frame says otherwise
+    expect(classifyCrash({ name: "TypeError", message: "x.isContextLost is not a function" })).toBe("defect");
+    expect(classifyCrash({ name: "TypeError", message: "this.expression.evaluate is not a function", stack: "at updatePaintArray (app.js:1:1)" })).toBe("defect");
     // (T1005) the triage's additions: a browser with no WebGL and our own 429 are known states; three line failures
     // (T1010) a region page whose names file was replaced by a newer release
     expect(c("Error", "names file out of date (HTTP 404)")).toBe("expected");

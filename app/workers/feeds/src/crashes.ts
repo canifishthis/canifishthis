@@ -177,6 +177,10 @@ const EXPECTED = [
   /is not one this app reads/i,
   /SecurityException: Unsupported path \/data\/local\/tmp\//i,   // an emulator-only path the OS refuses (T603 item 6, T595)
   /names file out of date \(HTTP 404\)/,            // (T1010) a region page older than the release it sits on: its names file was replaced (the page says "reload it")
+  // (T1365, kind 2a38ba13645968dc) the browser's report of an error in a script of ANOTHER origin, with its message and frames withheld.
+  // All of our own scripts are served from our own origin, so such an error is by definition a foreign script (an extension, an
+  // injected widget): no fix of ours reaches it. Only the bare message is matched, never a real message that merely contains it
+  /^(Error|ErrorEvent): Script error\.?$/,
   /Failed to initialize WebGL/,                     // (T1005) a browser with no WebGL: the app says the map cannot draw (MapUnavailable)
   // (T1016) a browser tab older than what the server serves: a file of a release the live pointer no longer names (404),
   // or a code chunk gone after a site deploy. The app tells these from a defect (a file the LIVE release names stays a
@@ -212,8 +216,16 @@ export function classifyKind(c: Pick<CrashKind, "count" | "crawler" | "sample">)
   return classifyCrash(c.sample);
 }
 
-export function classifyCrash(s: Pick<CrashPayload, "name" | "message">): CrashClass {
+/**
+ * (T1365) A kind whose own text says it ran in a headless renderer (the obscura bootstrap) with no real WebGL context (kind 023480cf56445775:
+ * `TypeError r.isContextLost is not a function`, every frame in `<obscura:bootstrap>`, one install, no reader). It carries no platform
+ * or User-Agent that says "crawler", so the signal is its text: the message, or a stack frame of the obscura bootstrap. The stack is the signal: the message alone is also what a real browser's WebGL fault of ours would say, so it does not class.
+ */
+export const CRAWLER_SIGNATURES = { stack: /<obscura:/ } as const;
+
+export function classifyCrash(s: Pick<CrashPayload, "name" | "message"> & { stack?: string }): CrashClass {
   const text = `${s.name}: ${s.message}`;
+  if (s.stack && CRAWLER_SIGNATURES.stack.test(s.stack)) return "crawler";
   if (EXPECTED.some((r) => r.test(text))) return "expected";
   if (NETWORK.some((r) => r.test(text))) return "network";
   return "defect";

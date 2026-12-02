@@ -17,7 +17,7 @@ import { asBytes } from "./errors";
 import { parseBlob, RegsBlobError } from "./blob";
 import { FFLATE_UMD_B64 } from "./fflateWorker.generated";
 import type { StoredRule } from "./reads";
-import { checkRuleRow, decodeRulesHere, RULES_SLICE, turnOf, type RulesBase } from "./rulesShared";
+import { checkRuleRow, decodeRulesHere, RULES_SLICE, turnOf, workerFailure, type RulesBase } from "./rulesShared";
 import type { ExportRule, RuleFacts } from "@app/core";
 
 /** The worker's own code after fflate's: inflate each item (dictionary 0 none, 1 rule's, 2 display_rule's). */
@@ -37,7 +37,7 @@ function inflateInWorker(items: readonly (readonly [Uint8Array, number])[], dict
     try { w = new Worker(url); } finally { URL.revokeObjectURL(url); }
     const done = () => w.terminate();
     w.onmessage = (m: MessageEvent<{ out: (Uint8Array | null)[] }>) => { done(); resolve(m.data.out); };
-    w.onerror = (e: ErrorEvent) => { done(); reject(new Error(`the rules worker failed: ${e.message || "no message"}`)); };
+    w.onerror = (e: ErrorEvent) => { done(); reject(new Error(workerFailure(e))); };
     w.onmessageerror = () => { done(); reject(new Error("the rules worker's answer could not be read")); };
     w.postMessage({ items, dicts });
   });
