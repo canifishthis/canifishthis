@@ -1,6 +1,6 @@
 # T1351 — The 0.11.0 staging data release: water facts and the new depth data, in one release
 
-Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0); release/0.11.0 also carries T1342 + T1358; staging website only for now (owner 12-01); left: the batch APK to Play internal once T1299 is in, the phone checks (step 5), the merge-back PR; production is the owner's; owner: see ## Owner
+Status: OPEN — on staging 2026-12-01: r-cb33c6f1a341, v0.11.0-rc.1 (smoke 18/0); release/0.11.0 also carries T1342 + T1358; staging website only for now (owner 12-01); left: T1299 cherry-picked onto release/0.11.0 (owner: A) + feeds worker to staging, then the batch APK to Play internal, the phone checks (step 5), the merge-back PR; production is the owner's; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -46,3 +46,4 @@ Not data: app changes for the batch build. Safety: T1344 (see-the-rules link out
 - [x] 2026-12-01 — The 0.11.0 "What's new" bullets → "you can do the bullets for me I trust" (2026-12-01, said in the T1333 chat, relayed by the batch-APK chat): Claude writes them on release/0.11.0, draft cleared.
 - [x] 2026-12-01 — The T1191 chat closed with T1358 (the app draws the access tags) built but not reviewed, gated or PR'd: who finishes it? → "it could do it nnow while staging happens?" (2026-12-01). Read: the release chat finishes T1358 (re-review, gate, PR, cherry-pick onto release/0.11.0) while the staging release runs; the batch APK waits for it. T1342 (#524, reviewed, all green) was queued by the release chat.
 - [x] 2026-12-01 — (said unprompted to the release chat, 18:15) → "we only want staging website done until t1299 is in then staging could also include internal testing" (2026-12-01). Read: 0.11.0 stays the staging website only; no batch APK to Play internal until T1299 (the true rising/falling forecast arrows) is in, then the APK and the phone checks.
+- [x] 2026-12-01 — T1299 was briefed for main only, the release after 0.11.0: does it join 0.11.0 before the internal APK, or does 0.11.0 stay website only? → "A: T1299 joins 0.11.0" (2026-12-01). Read: once T1299's PRs merge on main, the release chat cherry-picks them onto release/0.11.0 and deploys the feeds worker to STAGING; then the batch APK from release/0.11.0 to Play Internal and the phone checks, with the forecast arrows added to them.
