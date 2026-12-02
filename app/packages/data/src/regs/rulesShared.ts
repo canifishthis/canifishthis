@@ -36,3 +36,15 @@ export async function decodeRulesHere(rs: readonly Row[], base: RulesBase): Prom
   }
   return out;
 }
+
+/**
+ * (T1365, report 28bea43655db815f: "the rules worker failed: no message") WHAT A WORKER'S `error` EVENT SAYS: the message, and where
+ * it came from (the script, line and column) or, when the browser says none of that, that it said none: a worker script that could not
+ * start (a blocked `blob:` worker, a content policy, an extension) fires an event with every field empty, and that fact is the cause
+ * worth reading. The fallback to this thread is unchanged.
+ */
+export function workerFailure(e: Pick<ErrorEvent, "message" | "filename" | "lineno" | "colno">): string {
+  const at = e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : null;
+  if (e.message) return `the rules worker failed: ${e.message}${at ? ` (at ${at})` : ""}`;
+  return `the rules worker failed: no message${at ? ` (at ${at})` : "; the event had no message, file or line, so the worker script did not start or was blocked (a blob: worker refused by the page, its policy or an extension)"}`;
+}

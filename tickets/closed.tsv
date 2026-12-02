@@ -871,6 +871,7 @@ T1290	The Layers button shows no "1" badge after Conditions Level / Temp	DONE	ae
 T1291	CI paths: outreach pages, loose Python files and three app-test inputs	DONE	6cde4c0cb		—; CI is still looser for docs / tickets files that are not .md, .py or a claim: the note in scripts/ci_paths.py says exactly that	closed-2026	
 T1293	A depth label shows metres and feet	DONE	ff42fa6fd		—; a label expression ("3 m / 10 ft"), no new tile field	closed-2026	
 T1295	The depth freeze takes the review page's absolute placings	DONE	e3f718068 c7b10e71f 7b464fbe4 0d9516dc3		—; held charts: T1296 G	closed-2026	
+T1299	Conditions forecast arrows mean rising or falling	DONE	736d0ad83 58df847f1 d68fa1689 cf4731000 8f3246707 e781b9fab	0.11.0	none; production's feeds worker is the owner's with the 0.11.0 release	closed-2026	T1299-forecast-move-arrows
 T1310	The data update keeps downloading while the app is in the background	DONE	6904a8092, 882a9881e, ba9cb915e, f0101a4aa, 2308bdf0b, 6cd5ff30b, bdc32fcef	0.11.0	0.11.0 APK batch: rerun `bg-update-minimized` once (bench fix #493 not yet run on a device; command under "Left"). iOS: unit-tested only (benched)	closed-2026	
 T1316	After a data update everything follows the new release, with no app restart	DONE	7424f5ce7 cbd34e239 c359e7a18		Runs fixed (merged #447); the no-restart goal moved: updates now apply by restarting (T1330), the live design is T1331	closed-2026	
 T1321	Light theme: Closed and Own rules look too much alike on the map	DROPPED	—		—	closed-2026	

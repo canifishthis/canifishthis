@@ -16,7 +16,15 @@ function save(name) {
   fs.writeFileSync(`${base}.txt`, d.screenText().join('\n'));
   console.log(`saved ${base}`);
 }
+/** (T1367) Maestro clears the device log at each flow: when EXPLORE_LOG is set (the release gate), the app's FATAL / ANR lines are
+ *  appended to it first, so the gate can read what the tour saw. */
+function keepCrashLines() {
+  if (!process.env.EXPLORE_LOG) return;
+  const log = d.adb(['logcat', '-d', '-b', 'all', '-s', 'AndroidRuntime:E', 'ActivityManager:E']).toString();
+  fs.appendFileSync(process.env.EXPLORE_LOG, log.split('\n').filter((l) => /FATAL EXCEPTION|ANR in |Process: /.test(l)).join('\n') + '\n');
+}
 function tryFlow(name, env) {
+  keepCrashLines();
   const r = flow(name, env);
   if (!r.ok) console.log(`  flow ${name} ${JSON.stringify(env ?? {})} failed: ${r.said.split('\n').slice(-2).join(' / ')}`);
   return r.ok;
@@ -34,6 +42,7 @@ for (let i = 0; i < 120; i++) {           // up to ~10 min for the first-run dow
   if (w.includes('More')) break;
   await d.sleep(5000);
 }
+keepCrashLines();
 save('first-screen');
 tryFlow('dismiss-first-run'); await d.sleep(1500); save('after-dismiss');
 tryFlow('open-updates-log'); await d.sleep(2000); save('updates-log');

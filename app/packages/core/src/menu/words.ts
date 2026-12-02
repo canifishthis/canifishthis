@@ -248,8 +248,9 @@ export const MENU_WORDS = {
       /** the screens a water's views name (the Regulations one is `regs`) */
       conditions: "water · conditions",
       map: "water · map",
+      info: "water · info",
       /** the tab a report from these views names */
-      tabs: { conditions: "Conditions", map: "Map" },
+      tabs: { conditions: "Conditions", map: "Map", info: "Info" },
       /** the screen a regulations tab's report names */
       regs: "water · regulations",
     },

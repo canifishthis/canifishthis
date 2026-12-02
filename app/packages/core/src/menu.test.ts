@@ -609,6 +609,12 @@ describe("report a problem, from a regulations tab", () => {
       partLabel: "Vedder Crossing → Fraser River", section: null, day: "Today, Oct 21" });
   });
 
+  it("(T1364) a water's Info names the Info tab, and never a section id", () => {
+    const w = waterReportWhere({ view: "info", water: "356308001", place: "Vedder River" });
+    expect(w).toEqual({ screen: "water · info", tab: "Info", section: null, water: "356308001", place: "Vedder River" });
+    expect(whereLines(w)).toEqual(["Screen: water · info", "Tab: Info", "Water: Vedder River (356308001)"]);
+  });
+
   it("(T569) a water's Conditions names the gauge, quantity, span and feed, and never a section id", () => {
     const w = waterReportWhere({ view: "conditions", water: "356308001", place: "Vedder River", part: 2,
                                  partLabel: "Vedder Crossing → Fraser River", day: "Nov 10", station: "08MH001",

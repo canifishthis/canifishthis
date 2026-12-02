@@ -45,7 +45,7 @@ import type { MapColouring } from "./shell/useMapColouring";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
 import { type Palette } from "./theme";
-import { SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterTitle } from "./WaterFrame";
+import { SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterSplit, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
@@ -203,6 +203,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   /** (T1332 U-map) a stream map card's "Open on the Info map": the main Info map on this water with its runs; given its box */
   onShowStream?: (box: readonly [number, number, number, number]) => void;
 }) {
+  // (T1366) from the tablet breakpoint up a pinned map makes the Info view the Map tab's split (`WaterSplit`: facts left, map right)
+  const split = useWaterMapSplit();
   const store = useRegsStore(loader);
   const fv = useFrameView(store.value ?? null, { item, part, tapSid, at: from });
   const sheet = useWater(source, item);
@@ -287,18 +289,19 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const noun = waterKind ? waterNoun(waterKind, "page") : null;      // the one noun (T116), a value in a row: capitalised
   const kindWord = noun ? noun.charAt(0).toUpperCase() + noun.slice(1) : null;
   const pinned = lakeMap && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
-  const page = (
-    <View style={{ flex: 1 }}>
-      {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it */}
-      {pinned && (
-        <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
-                  label={chart ? W.map : lakeAccessMapLabel(access)}
-                  sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
-                  lockTo={mapLock} />
-      )}
-      <ScrollView testID="water-info" contentContainerStyle={{ flexGrow: 1 }}>
+  const splitMap = pinned && split;
+  const depthMap = pinned && (
+    <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
+              label={chart ? W.map : lakeAccessMapLabel(access)}
+              sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
+              lockTo={mapLock} fill={!!splitMap} />
+  );
+  // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
+  const Inset = splitMap ? View : WaterInset;
+  const factsPane = (
+      <ScrollView testID="water-info" style={splitMap ? { flex: 1 } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
-        <WaterInset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
+        <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
           {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
           {section !== null && factsRead.state === "failed" && (
@@ -353,8 +356,19 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
               {onView && <InfoLink testID="info-to-conditions" label={W.toConditions} palette={palette} onPress={() => onView("conditions")} />}
             </InfoSection>
           )}
-        </WaterInset>
+          {/* (T1364) the same link as the Conditions and Map views', through the same menu function; the report names the Info tab */}
+          <WaterReportLink where={waterReportWhere({ view: "info", water: item, place: name })} palette={palette} testID="report-link-water-info" />
+        </Inset>
       </ScrollView>
+  );
+  const page = splitMap ? (
+    // (T1366) the Map tab's own split, by the same pieces: the text column (420) on the left, the bordered map on the right
+    <WaterSplit palette={palette} testID="water-info-split" text={factsPane} map={depthMap} />
+  ) : (
+    <View style={{ flex: 1 }}>
+      {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it */}
+      {depthMap}
+      {factsPane}
     </View>
   );
   return (
