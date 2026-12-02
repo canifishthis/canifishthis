@@ -1,10 +1,10 @@
 # T1299 — Conditions forecast arrows mean rising or falling
 
-Status: PARTIAL — left (Claude): merge the build PR, deploy the feeds worker to STAGING, then a new chat cherry-picks the merge commit onto release/0.11.0 (T1351); never seen on a device
+Status: PARTIAL — left (Claude): a new chat cherry-picks merge 8f3246707 (#530) onto release/0.11.0 (T1351), then sees the arrows on a device
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1299 | Conditions forecast arrows mean rising or falling | PARTIAL | 736d0ad83 | merge the build PR; feeds worker to STAGING; cherry-pick onto release/0.11.0 (new chat, T1351) |
+| T1299 | Conditions forecast arrows mean rising or falling | PARTIAL | 736d0ad83 58df847f1 d68fa1689 cf4731000 8f3246707 | cherry-pick merge 8f3246707 onto release/0.11.0 (new chat, T1351); see it on a device |
 
 Owner 2026-11-29: "The arrows in conditions forecast will actually mean rising or falling and 1 arrow for a bit and 2 for a lot." and "It should be super quick and easy just changing what they mean."
 Owner 2026-11-29: "Could we leave it but remove the arrows from the current version so it isn't confusing later when we change meaning of them? That will be easy also anything learned can be mentioned about what is need for it"
@@ -36,4 +36,5 @@ Done (736d0ad83): the day tiles and the key swatches no longer draw the band arr
 - Feed: `ahead[N].move`, the day's mean flow over the day before, per model then joined by `combine_day` (`pipeline/gauges/feed/change.py` `day_moves`, the spec; `app/workers/feeds/src/gauges/change.ts` `dayMoves`). Written only beside a ranked flow, and only from the same runs as the day's pick (review). It is an optional key, with the same `gauge-feed/1` format and the same `minAppVersion`: an installed app ignores it and draws no arrows. Parity Python = TS on the 22-station recording; the feed contract (`app/tools/gauge-feed-contract.ts`) knows the key.
 - App: `dayMove` reads it (`data/src/panel.ts`). `forecastGroup` folds it as the voting gauges' weighted geometric mean (the vote's own weights), only when the gauges with a move hold half the day's vote (`MOVE_SURE_COVER`, review). `forecastRowVM` gives each tile a `move` and its words. `ForecastRow.tsx` draws Lucide's chevrons-up / chevron-up / minus / chevron-down / chevrons-down, plus the arrows' key.
 - Pictures: `app/tools/forecast-arrows-shots.test.ts` (`T1299_SHOTS=1`).
+- Merged 2026-12-02 as 8f3246707 (#530). Feeds worker on STAGING the same evening: every one of 2,831 ranked flow days carries a move (78% same, 10% one arrow, 12% two); `gauge-feed/1` and `minAppVersion` 0.0.0 unchanged. Production's worker is the owner's (A7). The cherry-pick: `git cherry-pick -m 1 8f3246707` on release/0.11.0.
 - A deploy changes the worker's reuse key (`rev`, io.ts), so the first run after it recomputes every `ahead` and `move` appears at once.
