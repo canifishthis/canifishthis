@@ -6,7 +6,7 @@ One command builds a release, checks it, makes it LATEST and puts it on staging.
 Claude runs the staging release after a batch of curated changes lands. A human runs the same command the same way.
 Code: `pipeline/release.py`. **The whole release in order, for a person (cut, rehearse, staging, phones, production,
 merge back), is `docs/runbooks/release-by-hand.md`; what each stop means and when an accept is safe is
-`docs/runbooks/release-gates-explained.md`.** This page keeps the flag-by-flag detail.
+`docs/runbooks/release-gates-explained.md`.** This page keeps the flag-by-flag detail. **Before ANY upload to Play (Internal included) run `scripts/release-gate.sh`: `docs/runbooks/android-release-gate.md`.**
 
 ## 0. The version and the release branch (T995, T998)
 

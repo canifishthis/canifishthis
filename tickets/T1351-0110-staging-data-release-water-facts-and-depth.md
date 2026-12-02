@@ -35,6 +35,7 @@ release, both". The Info tab (T1332 stage C) shows nothing to anglers until this
    `docs/runbooks/release.md`; staging uploads are allowed).
 5. Phone checks on the staging release, owed by T1332 stage C: large text, the runs table with a fish open, native
    clustering and the dashed reach line, the phone's map lock (centre held, plus the zoom floor) and the cluster tap.
+   Also (T1367, T1361): open every new screen by hand: the add page's three steps, a spot page, a visit page, the folders.
 
 ## 0.11.0 app fixes in the same batch APK (owner 2026-11-30, "Safety + polish")
 Not data: app changes for the batch build. Safety: T1344 (see-the-rules link out), T1321 (closed: leave the colours), T1350 (closed: old-build noise). Polish: T1342 (open), T1347, T1349, T1305, T1311, T1313, T1314, T1323. Each ticket names its PR.
