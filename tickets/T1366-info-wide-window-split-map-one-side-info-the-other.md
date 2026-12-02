@@ -2,6 +2,8 @@
 
 Status: IN PROGRESS — built in PR fix/T1361-android-add-crash-and-info-batch (commit 49961a81c); the 900 / 1280 / 1920 px light and dark look is NOT yet compared side by side (needs the web build with tiles); the owner's look after; left (Claude): see the row
 
+Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1366 | Info, desktop/tablet width: split column, map one side, facts the other | IN PROGRESS — PR open | 49961a81c | the web look at 900, 1280, 1920 px, light and dark, before and after; the owner's look; a water with no pinned map (streams) stays one column |

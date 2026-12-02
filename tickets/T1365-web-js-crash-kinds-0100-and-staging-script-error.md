@@ -2,6 +2,8 @@
 
 Status: PARTIAL — classed 2026-12-02; the rules worker's cause and the crawler / expected classes in PR fix/T1361-android-add-crash-and-info-batch (commit 5bf10a066); f80d4555 not fixed (cause not found); left (Claude): see the row
 
+Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done | 5bf10a066 | f80d4555: reproduce in a browser; deploy the feeds worker to STAGING then (owner) production; watch 7 days |
