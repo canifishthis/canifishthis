@@ -468,16 +468,17 @@ def day_moves(runs: dict | None, now: datetime, observed: float | None) -> list[
     """EACH FORECAST DAY'S FLOW AGAINST THE DAY BEFORE (T1299): `[ratio or None] * AHEAD_DAYS`, day N's mean flow over
     day N-1's; day 1's is over TODAY's mean in the same run (every fresh run of 2026-12-02 on staging, 450 of 450, held
     a whole today), never over the run's value at the clock hour: `ahead` stays the same all day (T1278). The app draws it as the day's rising or falling
-    arrows (one for a bit, two for a lot: the thresholds are the app's, `core/src/trust.ts` `MOVE_A_BIT`).
+    arrows (one for a little, two for a lot: the thresholds are the app's, `core/src/basinDays.ts` `MOVE_A_LITTLE`).
 
     PER MODEL, THEN JOINED. Each fresh run's ratio is its own day over its own day before, joined by `combine_day`
     (the ratio form its docstring names). Never the ratio of two joined days: where one model stops and the other goes
     on, the joined flow jumps between two models' scales with no water moving (measured 2026-12-02 on staging's 367
     forecast stations: 10% showed a move past x1.5 or /1.5 on the day the mix changed, 6% taken per model). The runs
-    that speak are `day_picks`' (fresh; COFFEE only with a reading to scale by), so a day's move and its percentile come
-    from the same runs. Discharge only: a ratio of stages is not a ratio of water.
+    that speak are `day_picks`' (fresh; COFFEE only with a reading to scale by), and A DAY'S MOVE COMES FROM THE SAME
+    RUNS AS ITS PICK or it is None: a flood run with no whole day before would otherwise leave ELF's ratio under a
+    flood model's percentile (T1299 review). Discharge only: a ratio of stages is not a ratio of water.
     """
-    first = now.astimezone(CENTRE_ZONE).date() + timedelta(days=1)
+    first, picks = day_picks(runs, now, observed)
     by_model: dict[str, dict[str, float]] = {}
     for model, run in sorted((runs or {}).items()):
         series = (run or {}).get("series")
@@ -492,8 +493,8 @@ def day_moves(runs: dict | None, now: datetime, observed: float | None) -> list[
         for m, means in by_model.items():
             a, b = means.get(before), means.get(d)
             ratios[m] = b / a if a is not None and b is not None and a > 0 and b > 0 else None
-        got = combine_day(ratios)
-        moves.append(got[1] if got else None)
+        got, pick = combine_day(ratios), picks[k]
+        moves.append(got[1] if got and pick and got[0] == pick[0] else None)
     return moves
 
 

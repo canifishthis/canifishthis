@@ -159,7 +159,7 @@ function Key({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: 
           </View>
         ))}
       </View>
-      {vm.quantity === "discharge" && <MoveKey vm={vm} palette={palette} />}
+      {vm.moveLine && <MoveKey vm={vm} palette={palette} />}
       {/* the key line's slot (T1283, T1284): the pale line and the gauge note live in it side by side, or wrapped inside it; the slot is
           there whether or not either shows: the row keeps one height while the map moves */}
       <View testID="forecast-pale-slot" style={{ minHeight: KEY_SLOT_H, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",

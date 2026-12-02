@@ -33,12 +33,22 @@ describe("the gauge feed contract on the worker's own output", () => {
       .map(([n, d]) => [n, (d as { minAppVersion?: string }).minAppVersion]);
     expect(stamps.length).toBe(stations.length + 1);
     expect(stamps.filter(([, v]) => v !== FEED_MIN_APP.gaugeFeed)).toEqual([]);
-    // the check bites: a renamed field, an untagged file
+    // (T1299) the worker writes the day's flow move beside a ranked flow, and only there; the format and its oldest app stay
     const idx = files["index.json"] as { stations: Record<string, Record<string, unknown>> };
+    const days = Object.values(idx.stations).flatMap((r) => Object.values((r.ahead ?? {}) as Record<string, Record<string, unknown>>));
+    const moved = days.filter((d) => "move" in d);
+    expect(moved.length).toBeGreaterThan(20);
+    expect(moved.every((d) => typeof d.move === "number" && (d.move as number) > 0 && "discharge" in d)).toBe(true);
+    expect(new Set(moved.map((d) => (d.move as number) > 1.1 ? "up" : (d.move as number) < 1 / 1.1 ? "down" : "same")).size).toBeGreaterThan(1);
+    // the check bites: a renamed field, an untagged file, a move that is not a ratio
     const [first] = stations;
     const renamed = { ...idx, stations: { ...idx.stations, [first!]: { ...idx.stations[first!], pct: 0.5 } } };
     expect(gaugeFeedContract({ ...files, "index.json": renamed }))
       .toEqual([`index.json ${first}: 'pct' is not a key the app reads`]);
+    const withAhead = stations.find((st) => idx.stations[st]!.ahead)!;
+    const ah = idx.stations[withAhead]!.ahead as Record<string, Record<string, unknown>>;
+    const bad = { ...idx, stations: { ...idx.stations, [withAhead]: { ...idx.stations[withAhead], ahead: { ...ah, "1": { ...ah["1"], move: 0 } } } } };
+    expect(gaugeFeedContract({ ...files, "index.json": bad })).toEqual([`index.json ${withAhead}: ahead 1 move is not a positive ratio`]);
     const { format: _f, ...untagged } = files[`${first}.json`] as Record<string, unknown>;
     expect(gaugeFeedContract({ ...files, [`${first}.json`]: untagged }))
       .toEqual([`${first}.json: the gauge feed's station file names no format; this app reads gauge-feed/1`]);

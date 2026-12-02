@@ -193,13 +193,17 @@ export const MOVE_A_LOT = 1.5;
 /** (T1299) a day's flow move from the day before, as the tile draws it. */
 export type Move = "upLot" | "up" | "same" | "down" | "downLot";
 
+/** the feed writes a move to 4 decimals (publish.py `round(move, 4)`): the down bounds are read at that spelling, so a fall of
+ *  exactly a third (written 0.6667, above 1/1.5) is still "a lot" (T1299 review) */
+const asWritten = (x: number): number => Math.round(x * 1e4) / 1e4;
+
 /** The move a ratio is (`MOVE_A_LITTLE`, `MOVE_A_LOT`); null: no ratio. A bound is the bigger move (x1.5 is "a lot"). */
 export function dayMove(ratio: number | null | undefined): Move | null {
   if (typeof ratio !== "number" || !Number.isFinite(ratio) || ratio <= 0) return null;
   if (ratio >= MOVE_A_LOT) return "upLot";
-  if (ratio <= 1 / MOVE_A_LOT) return "downLot";
+  if (ratio <= asWritten(1 / MOVE_A_LOT)) return "downLot";
   if (ratio >= MOVE_A_LITTLE) return "up";
-  if (ratio <= 1 / MOVE_A_LITTLE) return "down";
+  if (ratio <= asWritten(1 / MOVE_A_LITTLE)) return "down";
   return "same";
 }
 
@@ -283,6 +287,8 @@ export interface ForecastRowVM {
   readonly paleKey: string | null;
   /** (T1299) some tile carries a move: the arrows' key is shown */
   readonly moves: boolean;
+  /** (T1299) this row can draw arrows (Conditions, Flow): the arrows' key line keeps its room even with no move; false elsewhere */
+  readonly moveLine: boolean;
   /** (T1284) the row's last cell, Change: only where a forecast can be read (Flow, with a day ahead); else null */
   readonly change: { readonly chip: string; readonly label: string; readonly on: boolean } | null;
 }
@@ -297,7 +303,8 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const W = FORECAST_ROW_WORDS;
   const key = BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! }));
   if (days === null)
-    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, moves: false, change: null };
+    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, moves: false, moveLine: false,
+             change: null };
   const num = (p: number | null | undefined): number | null => (typeof p === "number" && Number.isFinite(p) ? p : null);
   // whether the steady gauges (those that report now and forecast tomorrow) read now: names why a day is missing
   const steadyNow = num(days.find((x) => x.day === 0)?.steadyPercentile) !== null;
@@ -333,7 +340,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const note = readable ? null : outside ? W.noSteadyFor[quantity] : W.noForecastFor[quantity];
   return { quantity, offline: false, sentence: forecastSentence(name, tiles), tiles, note, key,
            paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days: ${FORECAST_PALE_WORD}` : null,
-           moves: ahead.some((t) => t.move !== null),
+           moves: ahead.some((t) => t.move !== null), moveLine: quantity === "discharge",
            // Change is a Flow forecast: under Level (answers as Now) or with no forecast to read it would do nothing
            change: quantity === "discharge" && note === null
              ? { chip: HORIZON_LABELS.change.chip, label: horizonChipLabel("change", on === "change"), on: on === "change" } : null };

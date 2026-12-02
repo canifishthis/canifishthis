@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { dayMove, FORECAST_ROW_DAYS, forecastRowVM, MOVE_A_LITTLE, MOVE_A_LOT, temperatureFootVM } from "./basinDays";
 import { BAND_SHORT_ORDER, FORECAST_PALE_WORD, bandShort } from "./standing";
-import { FORECAST_SURE_COVER, forecastGroup, type ForecastGauge, type GroupForecastDay } from "./trust";
+import { FORECAST_SURE_COVER, forecastGroup, MOVE_SURE_COVER, type ForecastGauge, type GroupForecastDay } from "./trust";
 
 // bands: very low / low / normal / high / very high
 const VL = 0.05, LO = 0.15, NO = 0.5, HI = 0.8, VH = 0.95;
@@ -107,6 +107,8 @@ describe("the tiles", () => {
   it("(T1299) a move is a little from x1.1 and a lot from x1.5, the same size down; a bound is the bigger move", () => {
     expect([1.5, 1.4999, 1.1, 1.0999, 1, 1 / 1.0999, 1 / 1.1, 1 / 1.4999, 1 / 1.5, 0.2].map(dayMove))
       .toEqual(["upLot", "up", "up", "same", "same", "same", "down", "down", "downLot", "downLot"]);
+    // (T1299 review) the feed's 4-decimal spelling of the down bounds is still the bigger move
+    expect([0.6667, 0.6668, 0.9091, 0.9092].map(dayMove)).toEqual(["downLot", "down", "down", "same"]);
     expect([null, undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY].map(dayMove)).toEqual([null, null, null, null, null, null]);
     expect([MOVE_A_LITTLE, MOVE_A_LOT]).toEqual([1.1, 1.5]);
   });
@@ -114,12 +116,12 @@ describe("the tiles", () => {
     const moves = [null, 2, 1.2, 1, 0.85, 0.5, 3, 1.05];
     const row = vm([NO, VH, NO, NO, NO, VL, HI, null], { moves });
     expect(row.tiles.map((t) => t.move)).toEqual([null, "upLot", "up", "same", "down", "downLot", "upLot", null]);
-    expect(row.moves).toBe(true);
+    expect([row.moves, row.moveLine]).toEqual([true, true]);
     expect(vm([NO, VH, NO], { moves }, "level").tiles.every((t) => t.move === null)).toBe(true);
-    expect(vm([NO, VH, NO], { moves }, "level").moves).toBe(false);
+    expect([vm([NO, VH, NO], { moves }, "level").moves, vm([NO, VH, NO], { moves }, "level").moveLine]).toEqual([false, false]);
     // a feed from before T1299 carries no move: no arrow, no arrow key
     expect(vm([NO, HI, LO]).tiles.every((t) => t.move === null)).toBe(true);
-    expect(vm([NO, HI, LO]).moves).toBe(false);
+    expect([vm([NO, HI, LO]).moves, vm([NO, HI, LO]).moveLine]).toEqual([false, true]);
   });
   it("(T1299) a pale day keeps its arrows", () => {
     expect(vm([HI, LO], { cover: 0.2, moves: [null, 0.5] }).tiles[1]).toMatchObject({ state: "unsure", move: "downLot" });
@@ -128,10 +130,19 @@ describe("the tiles", () => {
     const mg = (area: number, readings: (number | null)[], moves: (number | null)[]): ForecastGauge => ({ areaKm2: area, years: 60, readings, moves });
     const out = forecastGroup([mg(100, [NO, NO, NO], [null, 2, 1.2]), mg(300, [NO, NO, null], [null, 1, 3]), mg(50, [NO, NO, NO], [null, null, null])], 2);
     expect(out[0]!.move).toBeNull();
-    expect(out[1]!.move).toBeCloseTo(2 ** (100 / 400), 10);   // the moveless gauge counts for nothing, never as "no move"
+    expect(out[1]!.move).toBeCloseTo(2 ** (100 / 400), 10);   // the moveless gauge is left out of the mean, never read as "no move"
     expect(out[2]!.move).toBeCloseTo(1.2, 10);                // the second gauge does not vote day 2: its move is not read
     expect(forecastGroup([g(100, [NO, NO])], 1)[1]!.move).toBeNull();
     expect(forecastGroup([mg(100, [NO, null], [null, 2])], 1)[1]!.move).toBeNull();
+  });
+  it("(T1299 review) a group's move needs the gauges with a move to hold half the day's vote (MOVE_SURE_COVER)", () => {
+    const mg = (area: number, moves: (number | null)[]): ForecastGauge => ({ areaKm2: area, years: 60, readings: [NO, NO], moves });
+    expect(MOVE_SURE_COVER).toBe(0.5);
+    // a creek's x2 never speaks for the river that votes the day with no move
+    expect(forecastGroup([mg(10_000, [null, null]), mg(50, [null, 2])], 1)[1]!.move).toBeNull();
+    // at exactly half it speaks; just under it does not
+    expect(forecastGroup([mg(100, [null, null]), mg(100, [null, 2])], 1)[1]!.move).toBeCloseTo(2, 10);
+    expect(forecastGroup([mg(101, [null, null]), mg(100, [null, 2])], 1)[1]!.move).toBeNull();
   });
   it("a missing day's label is true: no steady set, short record", () => {
     const none = forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false, move: null },

@@ -146,7 +146,8 @@ export function nextDaysState(view: LikeVisitView | null, water: string): Foreca
              percentile: p, word: d.read, move: null, elsewhere: false, unweighed: false, label: d.label, on: d.best };
   });
   const best = view.days.find((d) => d.best);
-  const vm: ForecastRowVM = { quantity: "discharge", offline: false, tiles, key: [], note: null, paleKey: null, moves: false, change: null,
+  const vm: ForecastRowVM = { quantity: "discharge", offline: false, tiles, key: [], note: null, paleKey: null, moves: false,
+    moveLine: false, change: null,
     sentence: best ? SPOT_PAGE_WORDS.bestLine(chip(best), view.mode === "predict", best.lead) : view.intro };
   return { state: "ready", basin: { id: "spot", name: water }, vm };
 }

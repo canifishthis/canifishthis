@@ -340,10 +340,10 @@ export function dayPicks(runs: Runs | null | undefined, now: number, observed: n
  * change.day_moves (T1299): EACH FORECAST DAY'S FLOW AGAINST THE DAY BEFORE, day N's mean over day N-1's (day 1's over
  * today's mean in the same run, never the clock hour's value: T1278); the app's rising/falling arrows. PER MODEL, THEN JOINED by `combineDay`: the
  * ratio of two joined days jumps where the model mix changes with no water moving. The runs are `dayPicks`' (fresh;
- * COFFEE only with a reading to scale by). Discharge only.
+ * COFFEE only with a reading to scale by), and a day's move comes from the same runs as its pick, else null. Discharge only.
  */
 export function dayMoves(runs: Runs | null | undefined, now: number, observed: number | null | undefined): Array<number | null> {
-  const first = addDays(dayOf(centreWall(now)), 1);
+  const [first, picks] = dayPicks(runs, now, observed);
   const byModel = new Map<string, Map<string, number>>();
   for (const model of Object.keys(runs || {}).sort()) {
     const run = (runs || {})[model];
@@ -362,7 +362,8 @@ export function dayMoves(runs: Runs | null | undefined, now: number, observed: n
       ratios[m] = a !== null && b !== null && a > 0 && b > 0 ? b / a : null;
     }
     const got = combineDay(ratios);
-    moves.push(got ? got[1] : null);
+    const pick = picks[k] ?? null;
+    moves.push(got && pick && got[0].join("+") === pick[0].join("+") ? got[1] : null);
   }
   return moves;
 }

@@ -27,8 +27,9 @@ def load(station: str) -> tuple[dict, datetime]:
 
 
 def by_hand(runs: dict, now: datetime, observed: float | None) -> list[float | None]:
-    """The rule written out: each speaking run's own day over its own day before (day 1: over its today), then joined."""
-    first = now.astimezone(C.CENTRE_ZONE).date() + timedelta(days=1)
+    """The rule written out: each speaking run's own day over its own day before (day 1: over its today), then joined,
+    and only where the joined runs are the day's pick's."""
+    first, picks = C.day_picks(runs, now, observed)
     means = {m: C.day_means(r["series"]) for m, r in runs.items()
              if r.get("series") and not C.stale(r, now) and C.gauge_scale(m, r, now, observed) is not None}
     out = []
@@ -36,7 +37,7 @@ def by_hand(runs: dict, now: datetime, observed: float | None) -> list[float | N
         d, before = (first + timedelta(days=k)).isoformat(), (first + timedelta(days=k - 1)).isoformat()
         got = C.combine_day({m: (v[d] / v[before] if d in v and before in v and v[before] > 0 and v[d] > 0 else None)
                              for m, v in means.items()})
-        out.append(got[1] if got else None)
+        out.append(got[1] if got and picks[k] and got[0] == picks[k][0] else None)
     return out
 
 
@@ -105,3 +106,24 @@ def test_the_feed_carries_the_move_beside_a_ranked_flow_only():
             else:
                 assert "move" not in at
         assert any("move" in at for at in ahead.values()), station
+
+
+def test_a_move_from_other_runs_than_the_days_pick_is_none():
+    """(T1299 review) Day 1's flow is CLEVER's (a flood model), but CLEVER holds only 4 hours of today (under DAY_COVER), so
+    only ELF has both days. ELF's ratio under CLEVER's percentile would put the low-water model beside a flood model (T144):
+    the move is None. Day 2 has CLEVER both days and speaks."""
+    now = datetime(2026, 12, 2, 20, 0, tzinfo=timezone.utc)       # noon on the Centre's day, 2026-12-02
+    start = datetime(2026, 12, 2, 20, 0)
+    hours = [start + timedelta(hours=h) for h in range(52)]       # 20:00 on 12-02 to 23:00 on 12-04
+    clever = {"model": "CLEVER", "issuedAt": "2026-12-02T09:30:00",
+              "series": {"at": [f"{t.isoformat()}-08:00" for t in hours], "mid": [10.0 if t.day < 4 else 20.0 for t in hours],
+                         "step": "1h"}}
+    elf = {"model": "ELF", "issuedAt": "2026-12-02T09:10:00",
+           "series": {"at": ["2026-12-02", "2026-12-03", "2026-12-04"], "mid": [5.0, 50.0, 50.0], "step": "1d"}}
+    runs = {"CLEVER": clever, "ELF": elf}
+    first, picks = C.day_picks(runs, now, 10.0)
+    assert first == date(2026, 12, 3) and picks[0][0] == ("CLEVER",) and picks[1][0] == ("CLEVER",)
+    assert "2026-12-02" not in C.day_means(clever["series"])      # 4 of 24 hours: no whole today
+    moves = C.day_moves(runs, now, 10.0)
+    assert moves[0] is None                                       # never ELF's x10 under CLEVER's day
+    assert moves[1] == pytest.approx(2.0)                         # CLEVER's own 12-04 over 12-03
