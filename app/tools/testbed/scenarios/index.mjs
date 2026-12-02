@@ -38,6 +38,7 @@ import { mapIdle, paneOpen } from './pane.mjs';
 import { switchPan } from './switch-pan.mjs';
 import { regsSwitch } from './regs-switch.mjs';
 import { savedSpots } from './saved-spots.mjs';
+import { newScreens } from './new-screens.mjs';
 import { twoDays } from './two-days.mjs';
 import { routeScroll } from './route-scroll.mjs';
 import { zoomFlick } from './zoom-flick.mjs';
@@ -54,4 +55,4 @@ import { smallLooks } from './small-looks.mjs';
 import { startLand } from './start-land.mjs';
 import { releaseFollow } from './release-follow.mjs';
 
-export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow];
+export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow];

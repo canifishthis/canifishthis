@@ -21,5 +21,8 @@ scenarios had never run, (c) the phone checks did not open the add page. The tes
 4. **Phone-check list.** Add "open every new screen" to the phone checks of a release ticket (T1351's step 5 gets the add page, spot page, visit page, folders).
 5. **Fail loud in the app.** Check whether a native view-creation error can be caught and reported before the process ends (an error boundary cannot; a
    native `UncaughtExceptionHandler` that writes the exception text for the next launch's crash report would give a real message instead of `NativeExit`).
+## Left
+- Part 5 (the native crash-text handler) is NOT built (owner brief 2026-12-02): left as the plan above. Until it exists a native view-creation
+  error reaches the worker as `NativeExit` with an empty stack, as in T1361; the gate and the static check are what catch it first.
 ## Acceptance
 Reverting T1361's fix makes the static check fail in CI and the release gate fail on the test bed; the gate ran green on the batch APK that ships the fix.
