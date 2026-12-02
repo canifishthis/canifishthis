@@ -4,20 +4,22 @@
  * (AGENTS 33). The week-shape cases are the reviewer's real misreadings (each said something false before the rework).
  */
 import { describe, expect, it } from "vitest";
-import { FORECAST_ROW_DAYS, forecastRowVM, temperatureFootVM } from "./basinDays";
+import { dayMove, FORECAST_ROW_DAYS, forecastRowVM, MOVE_A_LITTLE, MOVE_A_LOT, temperatureFootVM } from "./basinDays";
 import { BAND_SHORT_ORDER, FORECAST_PALE_WORD, bandShort } from "./standing";
 import { FORECAST_SURE_COVER, forecastGroup, type ForecastGauge, type GroupForecastDay } from "./trust";
 
 // bands: very low / low / normal / high / very high
 const VL = 0.05, LO = 0.15, NO = 0.5, HI = 0.8, VH = 0.95;
 const TODAY = new Date(2026, 10, 28, 12); // Sat 28 Nov 2026
-type Opts = { cover?: number | readonly number[]; steady?: number | null; elsewhere?: readonly number[]; unweighed?: readonly number[] };
+type Opts = { cover?: number | readonly number[]; steady?: number | null; elsewhere?: readonly number[]; unweighed?: readonly number[];
+              /** (T1299) the group's flow move per day (index 0 Now, unused) */
+              moves?: readonly (number | null)[] };
 const days = (ps: readonly (number | null)[], o: Opts = {}): GroupForecastDay[] =>
   ps.map((p, d) => {
     const c = o.cover ?? 1;
     return { day: d, percentile: p, elsewhere: (o.elsewhere ?? []).includes(d), unweighed: (o.unweighed ?? []).includes(d),
              cover: d === 0 ? null : typeof c === "number" ? c : c[d - 1]!,
-             steadyPercentile: d === 0 ? (o.steady === undefined ? p : o.steady) : null };
+             steadyPercentile: d === 0 ? (o.steady === undefined ? p : o.steady) : null, move: d === 0 ? null : o.moves?.[d] ?? null };
   });
 const vm = (ps: readonly (number | null)[], o: Opts = {}, q: "discharge" | "level" = "discharge", on = 0 as const) =>
   forecastRowVM("Cowichan", days(ps, o), on, q, TODAY);
@@ -102,41 +104,61 @@ describe("the tiles", () => {
     expect(row.sentence).toBe("Cowichan: high now, forecast from few gauges");
     expect(vm([HI, null, null, null, null, null, null, null], { elsewhere: [4, 5] }).tiles[4]!.label).toBe("Wed: only other gauges forecast this day");
   });
-  it("arrows are against the day before (SAME_BAND), and day 1 against the steady gauges' own Now", () => {
-    const row = vm([NO, HI, HI, NO, null, LO, VL, VL]);
-    expect(row.tiles.map((t) => t.trend)).toEqual([null, "up", "same", "down", null, null, "down", "same"]);
-    expect(vm([HI, HI], { steady: HI }).tiles[1]!.trend).toBe("same");
-    expect(vm([HI, HI], { steady: VH }).tiles[1]!.trend).toBeNull();   // two Nows in different bands: no arrow claimed on day 1
-    expect(vm([HI, HI, NO], { steady: VH }).tiles[2]!.trend).toBe("down");
+  it("(T1299) a move is a little from x1.1 and a lot from x1.5, the same size down; a bound is the bigger move", () => {
+    expect([1.5, 1.4999, 1.1, 1.0999, 1, 1 / 1.0999, 1 / 1.1, 1 / 1.4999, 1 / 1.5, 0.2].map(dayMove))
+      .toEqual(["upLot", "up", "up", "same", "same", "same", "down", "down", "downLot", "downLot"]);
+    expect([null, undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY].map(dayMove)).toEqual([null, null, null, null, null, null]);
+    expect([MOVE_A_LITTLE, MOVE_A_LOT]).toEqual([1.1, 1.5]);
   });
-  it("a pale or missing day never sets a sure tile's arrow", () => {
-    const row = vm([HI, LO, HI, HI], { cover: [0.2, 1, 1] });
-    expect(row.tiles[1]).toMatchObject({ state: "unsure", trend: "down" });
-    expect(row.tiles[2]).toMatchObject({ state: "sure", trend: null });
-    expect(row.tiles[3]!.trend).toBe("same");
-    expect(vm([HI, HI, null, HI]).tiles[3]!.trend).toBeNull();
+  it("(T1299) the arrows are the flow's move, never the band: none on Now, a missing day or Level", () => {
+    const moves = [null, 2, 1.2, 1, 0.85, 0.5, 3, 1.05];
+    const row = vm([NO, VH, NO, NO, NO, VL, HI, null], { moves });
+    expect(row.tiles.map((t) => t.move)).toEqual([null, "upLot", "up", "same", "down", "downLot", "upLot", null]);
+    expect(row.moves).toBe(true);
+    expect(vm([NO, VH, NO], { moves }, "level").tiles.every((t) => t.move === null)).toBe(true);
+    expect(vm([NO, VH, NO], { moves }, "level").moves).toBe(false);
+    // a feed from before T1299 carries no move: no arrow, no arrow key
+    expect(vm([NO, HI, LO]).tiles.every((t) => t.move === null)).toBe(true);
+    expect(vm([NO, HI, LO]).moves).toBe(false);
+  });
+  it("(T1299) a pale day keeps its arrows", () => {
+    expect(vm([HI, LO], { cover: 0.2, moves: [null, 0.5] }).tiles[1]).toMatchObject({ state: "unsure", move: "downLot" });
+  });
+  it("(T1299) the group's move is the voting gauges' moves, logs averaged by the vote's weights", () => {
+    const mg = (area: number, readings: (number | null)[], moves: (number | null)[]): ForecastGauge => ({ areaKm2: area, years: 60, readings, moves });
+    const out = forecastGroup([mg(100, [NO, NO, NO], [null, 2, 1.2]), mg(300, [NO, NO, null], [null, 1, 3]), mg(50, [NO, NO, NO], [null, null, null])], 2);
+    expect(out[0]!.move).toBeNull();
+    expect(out[1]!.move).toBeCloseTo(2 ** (100 / 400), 10);   // the moveless gauge counts for nothing, never as "no move"
+    expect(out[2]!.move).toBeCloseTo(1.2, 10);                // the second gauge does not vote day 2: its move is not read
+    expect(forecastGroup([g(100, [NO, NO])], 1)[1]!.move).toBeNull();
+    expect(forecastGroup([mg(100, [NO, null], [null, 2])], 1)[1]!.move).toBeNull();
   });
   it("a missing day's label is true: no steady set, short record", () => {
-    const none = forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false },
-      { day: 1, percentile: null, cover: 0, steadyPercentile: null, elsewhere: true, unweighed: false }], 0, "discharge", TODAY);
+    const none = forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false, move: null },
+      { day: 1, percentile: null, cover: 0, steadyPercentile: null, elsewhere: true, unweighed: false, move: null }], 0, "discharge", TODAY);
     expect(none.tiles[1]!.label).toBe("Sun: only gauges with no reading today forecast this day");
     expect(vm([HI, null], { unweighed: [1] }).tiles[1]!.label).toBe("Sun: only gauges with too short a record forecast this day");
     const g1 = forecastGroup([g(100, [HI, HI], 1)], 1)[1]!;
     expect(g1).toMatchObject({ percentile: null, unweighed: true });
   });
   it("a pale day keeps its band and says so aloud", () => {
-    const row = vm([HI, LO], { cover: 0.3 });
-    expect(row.tiles[1]!.label).toBe("Sun: low, down from the day before, forecast from few gauges");
+    const row = vm([HI, LO], { cover: 0.3, moves: [null, 0.8] });
+    expect(row.tiles[1]!.label).toBe("Sun: low, flow down a little from the day before, forecast from few gauges");
+    expect(vm([HI, LO], { cover: 0.3 }).tiles[1]!.label).toBe("Sun: low, forecast from few gauges");
     expect(row.paleKey).toBe("Pale days: forecast from few gauges");
   });
   it("the picked day is the one showing", () => {
-    const row = forecastRowVM("X", days([HI, HI]), 1, "discharge", TODAY);
+    const row = forecastRowVM("X", days([HI, HI], { moves: [null, 1.02] }), 1, "discharge", TODAY);
     expect(row.tiles.filter((t) => t.on).map((t) => t.chip)).toEqual(["Sun"]);
-    expect(row.tiles[1]!.label).toBe("Sun: high, same as the day before, showing");
+    expect(row.tiles[1]!.label).toBe("Sun: high, flow about the same as the day before, showing");
+    expect(forecastRowVM("X", days([HI, VH, VH], { moves: [null, 1.6, 0.6] }), 0, "discharge", TODAY).tiles.slice(1, 3).map((t) => t.label))
+      .toEqual(["Sun: very high, flow up a lot from the day before", "Mon: very high, flow down a lot from the day before"]);
+    expect(forecastRowVM("X", days([HI, HI], { moves: [null, 1.2] }), 0, "discharge", TODAY).tiles[1]!.label)
+      .toBe("Sun: high, flow up a little from the day before");
   });
   it("a forecast day with a value and no coverage is a bug, refused", () => {
-    expect(() => forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: HI, elsewhere: false, unweighed: false },
-      { day: 1, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false }], 0, "discharge", TODAY)).toThrow(/no coverage/);
+    expect(() => forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: HI, elsewhere: false, unweighed: false, move: null },
+      { day: 1, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false, move: null }], 0, "discharge", TODAY)).toThrow(/no coverage/);
   });
   it("the key is the five words in order", () => {
     expect(vm([HI]).key.map((k) => k.word)).toEqual(["Very low", "Low", "Normal", "High", "Very high"]);

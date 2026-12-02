@@ -143,10 +143,10 @@ export function nextDaysState(view: LikeVisitView | null, water: string): Foreca
   const tiles: ForecastTile[] = view.days.map((d, i) => {
     const p = d.fraction ?? null;
     return { day: i as DayHorizon, chip: chip(d), state: p === null ? "missing" : "sure", standing: p === null ? null : standing(p),
-             percentile: p, word: d.read, trend: null, elsewhere: false, unweighed: false, label: d.label, on: d.best };
+             percentile: p, word: d.read, move: null, elsewhere: false, unweighed: false, label: d.label, on: d.best };
   });
   const best = view.days.find((d) => d.best);
-  const vm: ForecastRowVM = { quantity: "discharge", offline: false, tiles, key: [], note: null, paleKey: null, change: null,
+  const vm: ForecastRowVM = { quantity: "discharge", offline: false, tiles, key: [], note: null, paleKey: null, moves: false, change: null,
     sentence: best ? SPOT_PAGE_WORDS.bestLine(chip(best), view.mode === "predict", best.lead) : view.intro };
   return { state: "ready", basin: { id: "spot", name: water }, vm };
 }

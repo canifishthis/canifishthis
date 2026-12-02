@@ -55,7 +55,7 @@ from pathlib import Path
 from pipeline.common.curated import CURATED, REPO_ROOT, SOURCE
 from pipeline.common.feed_formats import FEED_FORMATS, FEED_MIN_APP
 from pipeline.gauges.feed.climatology import PCTILES
-from pipeline.gauges.feed.change import day_picks, forecast_days
+from pipeline.gauges.feed.change import day_moves, day_picks, forecast_days
 from pipeline.gauges.feed.change import model_name as _model_name
 from pipeline.gauges.feed.change import stale as _stale_run, station_change
 from pipeline.gauges.feed import skill as _skill
@@ -447,6 +447,9 @@ def forecast_percentiles(runs: dict | None, envelopes: dict | None,
     # THE DAY'S MEAN, NOT ONE STEP (T1278): day N is `change.day_picks`' Centre day N after today, the same value as the
     # ranked days (`forecast_days`), ranked against the envelope at noon UTC of that day (the publisher's `rank_day`).
     picks = {q: day_picks(runs, now, (observed or {}).get(q), q) for q in ("discharge", "level")}
+    # (T1299) the day's flow over the day before, beside a ranked flow only: an optional key, so an app from before it
+    # reads the same feed (same format) and draws no arrows
+    moves = day_moves(runs, now, (observed or {}).get("discharge"))
     for days in HORIZONS:
         got: dict = {}
         by: dict[str, str] = {}
@@ -464,8 +467,10 @@ def forecast_percentiles(runs: dict | None, envelopes: dict | None,
             # percentile with no attribution cannot be checked against the chart the
             # sheet draws from the same run.
             model = by.get("discharge") or by["level"]
+            move = moves[days - 1] if "discharge" in got else None
             out[str(days)] = {**got, "model": model,
-                              **({"levelModel": by["level"]} if by.get("level", model) != model else {})}
+                              **({"levelModel": by["level"]} if by.get("level", model) != model else {}),
+                              **({"move": round(move, 4)} if move is not None else {})}
     return out
 
 

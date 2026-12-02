@@ -1,7 +1,7 @@
 /**
  * (T1189, owner 2026-11-28: "C: forecast row") THE CONDITIONS FOOT'S FORECAST ROW, drawn. Core's `forecastRowVM` words it (pinned in
- * core's forecastRow.test.ts); this pins what the SCREEN does with it: a sentence, one tile per day in its band's colour with no arrow
- * (T1299), a pale dashed tile for a day few gauges forecast, an empty dashed tile (with its reason aloud) for a day none does, the key
+ * core's forecastRow.test.ts); this pins what the SCREEN does with it: a sentence, one tile per day in its band's colour with its
+ * flow's move from the day before as arrows (T1299: one a little, two a lot, a flat line the same; never the band), a pale dashed tile for a day few gauges forecast, an empty dashed tile (with its reason aloud) for a day none does, the key
  * in words, Level's "No forecast for level", Temp's bands, and every state shown (offline, loading, failed, in no group). A tap on a
  * tile is the one day pick, once.
  */
@@ -23,7 +23,7 @@ const SAT = new Date(2026, 10, 28, 12);                       // Sat 28 Nov 2026
 const VL = 0.05, LO = 0.15, NO = 0.5, HI = 0.8, VH = 0.95;
 const BASIN = { id: "COW", name: "Cowichan" };
 const day = (d: number, p: number | null, o: Partial<GroupForecastDay> = {}): GroupForecastDay =>
-  ({ day: d, percentile: p, cover: d === 0 ? null : p === null ? 0 : 1, steadyPercentile: d === 0 ? p : null, elsewhere: false, unweighed: false, ...o });
+  ({ day: d, percentile: p, cover: d === 0 ? null : p === null ? 0 : 1, steadyPercentile: d === 0 ? p : null, elsewhere: false, unweighed: false, move: null, ...o });
 const week = (ps: readonly (number | null)[], pale: readonly number[] = [], extra: Record<number, Partial<GroupForecastDay>> = {}) =>
   ps.map((p, d) => day(d, p, { ...(pale.includes(d) ? { cover: 0.3 } : {}), ...extra[d] }));
 const ready = (days: GroupForecastDay[] | null, quantity: "discharge" | "level" = "discharge", on = 0 as const,
@@ -36,7 +36,7 @@ const show = (state: ForecastRowState, onPick: (d: Horizon) => void = () => {}, 
   render(<ForecastRow state={state} palette={palette} theme={THEME_OF.get(palette)!} onPick={onPick} />);
 /** one tile's drawn box: the bordered block under the day's name */
 const box = (d: number) => screen.getByTestId(`forecast-row-day-${d}`).children[1] as HTMLElement;
-/** (T1299) a tile draws no mark but the empty tile's dash: the band is its colour, its label and the key's word */
+/** (T1299) a tile's one mark: its move's arrows (`icon-move…`), else none; the band is its colour, its label and the key's word */
 const mark = (d: number) => within(box(d)).queryByTestId(/^icon-/)?.getAttribute("data-testid") ?? null;
 
 describe("a sure week", () => {
@@ -52,13 +52,33 @@ describe("a sure week", () => {
     expect(screen.getByTestId("forecast-row-day-1").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("(T1299) every tile wears the MAP's colour for its percentile and draws NO arrow: the band stays in its spoken label", () => {
-    show(ready(WEEK));
+  it("(T1299) every tile wears the MAP's colour for its percentile; its arrows are its FLOW's move, never its band", () => {
+    // day 1 falls by half into High, day 3 rises a little into Very high, day 7 holds: the arrows follow the flow, not the bands
+    show(ready(week([VH, HI, HI, VH, HI, VH, HI, NO], [], { 1: { move: 0.5 }, 3: { move: 1.2 }, 4: { move: 0.85 }, 7: { move: 1.02 } })));
     const stops = flowRampStops("light");
     expect([0, 1, 3, 7].map((d) => [mark(d), getComputedStyle(box(d)).backgroundColor]))
-      .toEqual([[null, rgb(rampColour(stops, VH))], [null, rgb(rampColour(stops, HI))],
-                [null, rgb(rampColour(stops, VH))], [null, rgb(rampColour(stops, NO))]]);
-    expect(screen.getByTestId("forecast-row-day-4").getAttribute("aria-label")).toBe("Wed: high, down from the day before");
+      .toEqual([[null, rgb(rampColour(stops, VH))], ["icon-moveDownLot", rgb(rampColour(stops, HI))],
+                ["icon-moveUp", rgb(rampColour(stops, VH))], ["icon-moveSame", rgb(rampColour(stops, NO))]]);
+    expect([2, 4, 5].map(mark)).toEqual([null, "icon-moveDown", null]);     // no move known: no arrow
+    expect(screen.getByTestId("forecast-row-day-4").getAttribute("aria-label")).toBe("Wed: high, flow down a little from the day before");
+    expect(screen.getByTestId("forecast-row-day-5").getAttribute("aria-label")).toBe("Thu: very high");
+  });
+
+  it("(T1299) the arrows' key: its own line under the bands, in words, when some day has a move", () => {
+    show(ready(week([HI, HI, VH], [], { 1: { move: 1.6 } })));
+    const key = screen.getByTestId("forecast-move-key");
+    expect(key.textContent).toBe("From the day before:a littlea lotsame");
+    expect([...key.querySelectorAll("[data-testid^='icon-']")].map((e) => e.getAttribute("data-testid")))
+      .toEqual(["icon-moveUp", "icon-moveDown", "icon-moveUpLot", "icon-moveDownLot", "icon-moveSame"]);
+    cleanup();
+    // no move anywhere (an older feed): the line's room is held so the row keeps its height, but it says nothing
+    show(ready(week([HI, HI, VH])));
+    expect(screen.getByTestId("forecast-move-slot").textContent).toBe("");
+    expect(screen.queryByTestId("forecast-move-key")).toBeNull();
+    cleanup();
+    // Level never has arrows, so no arrow line at all
+    show(ready(week([HI, null]), "level"));
+    expect(screen.queryByTestId("forecast-move-slot")).toBeNull();
   });
 
   it("(second review A) a river at the 30th percentile: the tile is the map's colour there (between the p25 and p50 stops), not the Normal swatch", () => {
@@ -67,7 +87,7 @@ describe("a sure week", () => {
     const tile = getComputedStyle(box(1)).backgroundColor;
     expect(tile).toBe(rgb(rampColour(stops, 0.3)));
     expect(tile).not.toBe(rgb(LIGHT.band.normal));
-    expect(screen.getByTestId("forecast-row-day-1").getAttribute("aria-label")).toBe("Sun: normal, same as the day before");
+    expect(screen.getByTestId("forecast-row-day-1").getAttribute("aria-label")).toBe("Sun: normal");
   });
 
   it("a steady week reads as one plain sentence", () => {
@@ -82,7 +102,7 @@ describe("a sure week", () => {
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
   });
 
-  it("(T1299) no band draws an arrow, in the dark theme too: each tile is its band's colour and nothing else", () => {
+  it("(T1299) no band draws an arrow, in the dark theme too: with no move each tile is its band's colour and nothing else", () => {
     for (const palette of [LIGHT, DARK]) {
       show(ready(week([VL, LO, NO, HI, VH, VL, LO, NO])), () => {}, palette);
       expect([0, 1, 2, 3, 4].map(mark)).toEqual([null, null, null, null, null]);
@@ -100,7 +120,7 @@ describe("pale days: few of the water's gauges forecast them", () => {
     expect([sure.borderStyle, pale.borderStyle]).toEqual(["solid", "dashed"]);
     expect(pale.backgroundColor).not.toBe(sure.backgroundColor);
     expect(pale.backgroundColor).not.toBe(rgb(LIGHT.band.below));          // washed, not the band's own colour
-    expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, down from the day before, forecast from few gauges");
+    expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, forecast from few gauges");
     expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
   });
 

@@ -122,13 +122,13 @@ def test_each_quantity_takes_the_first_model_that_answers_IT():
     env = {"discharge": FLAT, "level": {str(p): [1.0, 1.5, 2.0, 2.5, 3.0] for p in range(73)}}
     got = forecast_percentiles(runs, env, NOW)
     assert got["1"] == {"discharge": pytest.approx(0.05), "level": pytest.approx(0.5),
-                        "model": "CLEVER", "levelModel": "ELF"}
+                        "model": "CLEVER", "levelModel": "ELF", "move": 1.0}     # (T1299) a flat flow: no move
     # ELF alone (CLEVER out of season): both quantities from one run, said once
     assert forecast_percentiles({"ELF": runs["ELF"]}, env, NOW)["1"] == {
-        "discharge": pytest.approx(0.95), "level": pytest.approx(0.5), "model": "ELF"}
+        "discharge": pytest.approx(0.95), "level": pytest.approx(0.5), "model": "ELF", "move": 1.0}
     # a level with no envelope of its own is still absent, whoever forecasts it
     assert forecast_percentiles(runs, {"discharge": FLAT}, NOW)["1"] == {
-        "discharge": pytest.approx(0.05), "model": "CLEVER"}
+        "discharge": pytest.approx(0.05), "model": "CLEVER", "move": 1.0}
 
 
 def test_a_run_of_all_nulls_answers_nothing():
@@ -153,7 +153,7 @@ def test_the_horizons_are_every_day_one_to_ten():
 def test_ten_days_is_ranked_from_the_thirty_day_model():
     runs = {"ELF": {"series": daily(NOW, 30, 11.0)}}
     got = forecast_percentiles(runs, {"discharge": FLAT}, NOW)
-    assert got["10"] == {"discharge": pytest.approx(0.5), "model": "ELF"}
+    assert got["10"] == {"discharge": pytest.approx(0.5), "model": "ELF", "move": 1.0}
 
 
 def test_ten_days_falls_back_to_ELF_where_CLEVER_stops_short():
@@ -213,7 +213,7 @@ def _publish_one(tmp_path, monkeypatch, runs):
 def test_the_index_carries_ten_days_ahead_beside_the_others(tmp_path, monkeypatch):
     got = _publish_one(tmp_path, monkeypatch,
                        lambda now: {"ELF": {"series": daily(now, 30, 11.0)}})
-    assert got["ahead"] == {str(d): {"discharge": pytest.approx(0.5), "model": "ELF"} for d in range(1, 11)}
+    assert got["ahead"] == {str(d): {"discharge": pytest.approx(0.5), "model": "ELF", "move": 1.0} for d in range(1, 11)}
 
 
 def test_the_index_leaves_ten_days_out_when_no_run_reaches(tmp_path, monkeypatch):

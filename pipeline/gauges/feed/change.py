@@ -464,6 +464,39 @@ def day_picks(runs: dict | None, now: datetime, observed: float | None,
     return first, picks
 
 
+def day_moves(runs: dict | None, now: datetime, observed: float | None) -> list[float | None]:
+    """EACH FORECAST DAY'S FLOW AGAINST THE DAY BEFORE (T1299): `[ratio or None] * AHEAD_DAYS`, day N's mean flow over
+    day N-1's; day 1's is over TODAY's mean in the same run (every fresh run of 2026-12-02 on staging, 450 of 450, held
+    a whole today), never over the run's value at the clock hour: `ahead` stays the same all day (T1278). The app draws it as the day's rising or falling
+    arrows (one for a bit, two for a lot: the thresholds are the app's, `core/src/trust.ts` `MOVE_A_BIT`).
+
+    PER MODEL, THEN JOINED. Each fresh run's ratio is its own day over its own day before, joined by `combine_day`
+    (the ratio form its docstring names). Never the ratio of two joined days: where one model stops and the other goes
+    on, the joined flow jumps between two models' scales with no water moving (measured 2026-12-02 on staging's 367
+    forecast stations: 10% showed a move past x1.5 or /1.5 on the day the mix changed, 6% taken per model). The runs
+    that speak are `day_picks`' (fresh; COFFEE only with a reading to scale by), so a day's move and its percentile come
+    from the same runs. Discharge only: a ratio of stages is not a ratio of water.
+    """
+    first = now.astimezone(CENTRE_ZONE).date() + timedelta(days=1)
+    by_model: dict[str, dict[str, float]] = {}
+    for model, run in sorted((runs or {}).items()):
+        series = (run or {}).get("series")
+        if not series or stale(run, now) or gauge_scale(model, run, now, observed) is None:
+            continue
+        by_model[model] = day_means(series)
+    moves: list[float | None] = []
+    for k in range(AHEAD_DAYS):
+        d = (first + timedelta(days=k)).isoformat()
+        before = (first + timedelta(days=k - 1)).isoformat()
+        ratios: dict[str, float | None] = {}
+        for m, means in by_model.items():
+            a, b = means.get(before), means.get(d)
+            ratios[m] = b / a if a is not None and b is not None and a > 0 and b > 0 else None
+        got = combine_day(ratios)
+        moves.append(got[1] if got else None)
+    return moves
+
+
 def forecast_days(runs: dict | None, now: datetime, observed: float | None, rank: Rank | None) -> dict | None:
     """EVERY FORECAST DAY'S DISCHARGE PERCENTILE (T171): `{"from": first day, "discharge": [...], "model": [...],
     "lowWater": [i, ...]}` for the AHEAD_DAYS Centre days after today, or None when no day can be ranked.

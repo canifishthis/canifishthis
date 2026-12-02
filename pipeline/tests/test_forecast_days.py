@@ -101,7 +101,8 @@ def test_the_horizons_now_take_coffee_before_elf():
     assert [ahead[h]["model"] for h in ("1", "3", "5", "10")] == ["COFFEE", "COFFEE", "ELF", "ELF"]
     assert [live[h]["model"] for h in ("1", "3", "5", "10")] == ["ELF"] * 4
     assert ahead["1"]["levelModel"] == "ELF" and ahead["1"]["level"] == live["1"]["level"]
-    assert (ahead["5"], ahead["10"]) == (live["5"], live["10"])
+    # (T1299) the day's `move` is new beside them; the rest is as published
+    assert tuple({k: v for k, v in ahead[h].items() if k != "move"} for h in ("5", "10")) == (live["5"], live["10"])
     # where CLEVER runs, T177 joins COFFEE in on the days both reach (+1, +3); the values here sit in the bottom tenth
     # either way (0.05); +5 and +10 unchanged
     _, ahead_c, rc = recorded("08MH001")
@@ -109,7 +110,7 @@ def test_the_horizons_now_take_coffee_before_elf():
     assert [ahead_c[h]["model"] for h in ("1", "3", "5", "10")] == ["CLEVER+COFFEE", "CLEVER+COFFEE", "CLEVER", "ELF"]
     assert [live_c[h]["model"] for h in ("1", "3", "5", "10")] == ["CLEVER", "CLEVER", "CLEVER", "ELF"]
     assert [ahead_c[h]["discharge"] for h in ("1", "3")] == [live_c[h]["discharge"] for h in ("1", "3")] == [0.05, 0.05]
-    assert (ahead_c["5"], ahead_c["10"]) == (live_c["5"], live_c["10"])
+    assert tuple({k: v for k, v in ahead_c[h].items() if k != "move"} for h in ("5", "10")) == (live_c["5"], live_c["10"])
 
 
 # ------------------------------------------------------------------------------------------- built days ----

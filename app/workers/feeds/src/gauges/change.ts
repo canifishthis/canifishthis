@@ -336,6 +336,37 @@ export function dayPicks(runs: Runs | null | undefined, now: number, observed: n
   return [first, picks];
 }
 
+/**
+ * change.day_moves (T1299): EACH FORECAST DAY'S FLOW AGAINST THE DAY BEFORE, day N's mean over day N-1's (day 1's over
+ * today's mean in the same run, never the clock hour's value: T1278); the app's rising/falling arrows. PER MODEL, THEN JOINED by `combineDay`: the
+ * ratio of two joined days jumps where the model mix changes with no water moving. The runs are `dayPicks`' (fresh;
+ * COFFEE only with a reading to scale by). Discharge only.
+ */
+export function dayMoves(runs: Runs | null | undefined, now: number, observed: number | null | undefined): Array<number | null> {
+  const first = addDays(dayOf(centreWall(now)), 1);
+  const byModel = new Map<string, Map<string, number>>();
+  for (const model of Object.keys(runs || {}).sort()) {
+    const run = (runs || {})[model];
+    const series = (run || {}).series;
+    if (!series || !Object.keys(series).length || stale(run, now) || gaugeScale(model, run!, now, observed) === null) continue;
+    byModel.set(model, dayMeans(series));
+  }
+  const moves: Array<number | null> = [];
+  for (let k = 0; k < AHEAD_DAYS; k++) {
+    const d = addDays(first, k);
+    const before = addDays(first, k - 1);
+    const ratios: Record<string, number | null> = {};
+    for (const [m, means] of byModel) {
+      const a = means.get(before) ?? null;
+      const b = means.get(d) ?? null;
+      ratios[m] = a !== null && b !== null && a > 0 && b > 0 ? b / a : null;
+    }
+    const got = combineDay(ratios);
+    moves.push(got ? got[1] : null);
+  }
+  return moves;
+}
+
 export function forecastDays(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null): Record<string, any> | null {
   if (!runs || !Object.keys(runs).length || rank === null) return null;
   const [first, picks] = dayPicks(runs, now, observed);

@@ -612,6 +612,8 @@ export interface ForecastGauge {
   /** its record in the quantity shown (`recordYears`) */
   readonly years: number;
   readonly readings: readonly (number | null)[];
+  /** (T1299) its flow over the day before per day (index 0 unused; null: none). Flow only; absent: no move known */
+  readonly moves?: readonly (number | null)[];
 }
 
 /**
@@ -631,6 +633,11 @@ export interface GroupForecastDay {
   readonly elsewhere: boolean;
   /** a forecast day only: steady gauges forecast it but none has a record long enough to weigh (`recordFactor` 0) */
   readonly unweighed: boolean;
+  /**
+   * (T1299) a forecast day only: the group's flow over the day before, the weighted geometric mean of the moves of the
+   * gauges that vote the day (the vote's own weights); null on Now, under Level, or where none of them carries a move
+   */
+  readonly move: number | null;
 }
 
 /**
@@ -657,14 +664,29 @@ export function forecastGroup(gauges: readonly ForecastGauge[], last: number): G
     (area > 0 ? Math.max(0, g.areaKm2 ?? 0) : 1) * recordFactor(g.years);
   const nowW = nowGauges.reduce((a, g) => a + weight(g), 0);
   const steady = nowGauges.filter((g) => reads(g, 1) !== null);
+  // (T1299) the day's move: the voting gauges' moves, logs averaged under the vote's weights (a ratio is averaged as a log)
+  const moveOf = (gs: readonly ForecastGauge[], d: number): number | null => {
+    let w = 0;
+    let wl = 0;
+    for (const g of gs) {
+      const m = g.moves?.[d];
+      if (typeof m !== "number" || !Number.isFinite(m) || m <= 0) continue;
+      const gw = weight(g);
+      if (gw <= 0) continue;
+      w += gw;
+      wl += gw * Math.log(m);
+    }
+    return w > 0 ? Math.exp(wl / w) : null;
+  };
   const out: GroupForecastDay[] = [{ day: 0, percentile: vote(gauges, 0), cover: null,
-                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false, unweighed: false }];
+                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false, unweighed: false,
+                                     move: null }];
   for (let d = 1; d <= last; d++) {
     const present = steady.filter((g) => reads(g, d) !== null);
     const cover = nowW > 0 ? present.reduce((a, g) => a + weight(g), 0) / nowW : 0;
     const p = present.length ? vote(present, d) : null;
     out.push({ day: d, percentile: p, cover, steadyPercentile: null, unweighed: present.length > 0 && p === null,
-               elsewhere: gauges.some((g) => !steady.includes(g) && reads(g, d) !== null) });
+               elsewhere: gauges.some((g) => !steady.includes(g) && reads(g, d) !== null), move: p === null ? null : moveOf(present, d) });
   }
   return out;
 }
