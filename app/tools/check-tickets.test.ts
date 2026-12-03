@@ -379,7 +379,7 @@ describe("T539 the docs guard", () => {
   it("(T1081) a restart page outside restart/ fails (no legacy page is left)", () => {
     expect(LEGACY_RESTART).toHaveLength(0);
     expect(checkDocs({ ...live(), restartFiles: [...docs.restartFiles, "docs/RESTART-new-chat.md"] })).toEqual([
-      "docs/RESTART-new-chat.md is a restart page outside docs/agents/restart/ (T1081): move it there, link it from START-HERE.md (LEGACY_RESTART names the only ones left where they are)"]);
+      "docs/RESTART-new-chat.md is a restart page outside docs/agents/restart/ (T1081): move it there, link it from START-HERE.md"]);
     expect(checkDocs({ ...live(), restartFiles: [...docs.restartFiles, "docs/NEXT-SESSION-2026-11-25-x.md"] })[0]).toMatch(/NEXT-SESSION-2026-11-25-x\.md is a restart page outside/);
     expect(checkDocs({ ...live(), restartFiles: [...docs.restartFiles, "docs/agents/RESTART-ios-release-chat.md"] })[0]).toMatch(/RESTART-ios-release-chat\.md is a restart page outside/);
   });

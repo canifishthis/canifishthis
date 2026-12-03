@@ -299,7 +299,7 @@ export function checkDocs({ status, startHere, restartPages, restartFiles, agent
   }
   for (const p of restartFiles ?? [])
     if (!p.startsWith(`${RESTART_DIR}/`) && !LEGACY_RESTART.includes(p))
-      problems.push(`${p} is a restart page outside ${RESTART_DIR}/ (T1081): move it there, link it from START-HERE.md (LEGACY_RESTART names the only ones left where they are)`);
+      problems.push(`${p} is a restart page outside ${RESTART_DIR}/ (T1081): move it there, link it from START-HERE.md`);
   const seen = new Map();
   for (const { id, line } of ruleIds(agents)) {
     if (seen.has(id)) problems.push(`AGENTS.md: rule id ${id} is used at lines ${seen.get(id)} and ${line}`);
