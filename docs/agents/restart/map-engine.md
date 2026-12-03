@@ -1,52 +1,48 @@
-# Restart: the map engine chat (T1154)
+# Restart: the map engine chat (T1154's build switch, then the T1155 Mapbox trial)
 
-The chat that builds T1154, the seam that makes a later map engine switch easy. Nothing the user sees may change.
-State of the work is the T1154 ticket and its ledger row; this page says how the chat works and what is owed.
+The chat that finishes T1154's seam and runs the Mapbox trial on a test build. Nothing from it ships to testers or
+the stores; MapLibre stays the default and switching back is one setting. State is the T1154 and T1155 tickets and
+their ledger rows; this page says how the chat works and what is next.
 
-## Scope (frozen, owner 2026-11-26)
-- T1154 only. The Mapbox trial and the local tile server are T1155, later. MapLibre stays on `pmtiles://file://`.
-- Refactors stay within noise: 5% cold start, 2 fps, 10 MB. Offline imagery is the interface only, no downloads.
-- Not to be touched: the MapLibre patch's behaviour, `.github/workflows`, the release tooling, the data build.
-- The design is the scoping notes `T1154-scoping.md` (the ticket names the archive that holds them); they overrule
-  the owner's pasted handoff wherever the two differ.
+## Scope (owner 2026-12-03, T1155 "## Owner")
+- A trial on a test build, not a release: the next release's map stays MapLibre.
+- Order: the build switch merges first, on its own. Then the Mapbox engine code, written WITHOUT a token; the owner
+  makes the Mapbox account and tokens from steps this chat hands him. Device tests start once he has them. He
+  decides go or no-go from the numbers and pictures.
+- MapLibre stays on `pmtiles://file://`. The local tile server (127.0.0.1) is for the Mapbox engine only: on Android
+  MapLibre holds http requests offline, fills its cache with them and loses the per-tile ids (T1154 scoping).
+- The design notes are T1154's scoping (`T1154-scoping.md` in the archive the ticket names); they overrule the
+  owner's pasted handoff where the two differ.
 
-## Order, and where each stands (2026-11-26, about 04:00, when the owner closed the chats)
-0. The two missing tests (the still tap, the per-tile event): MERGED, #284.
-1. The style dialect and tile addresses, composed styles byte-identical: MERGED, #288.
-2. The imagery provider and the offline-imagery interface: #300, reviewed (merge), in the merge queue.
-3. The native split (a shell over `app/packages/map/src/native/maplibre`) and the boundary rule: #303, reviewed
-   (merge), its fixes in, auto-merge on; it holds #300's commits until #300 lands. If its `commits` check is
-   still red, it is the old title (94 characters): the title is fixed, re-run the check.
-4. The build-time switch (`EXPO_PUBLIC_MAP_ENGINE`, one engine per build): started, NOT reviewed, no PR. Branch
-   `refactor/T1154-engine-switch` (on top of 3). What is done and left is in its last commit messages. Off
-   limits and so left for later: the CI bundle job naming the engine, the `build-apk.sh` checks, the native glue.
-Before it: T1148's wording, MERGED, #287 (owner 2026-11-26: the "Shortest" sentence; both app lines fixed). T1148
-stays PARTIAL: the look inside the cache on an Android phone and an iPhone is owed.
+## Where it stands (2026-12-03)
+- T1154 steps 0-3 MERGED (#284, #288, #300, #303).
+- Step 4, the build switch: branch `chore/T1154-engine-switch` (worktree `~/dev/personal/wt-T1154-switch`), the two
+  2026-11-26 commits on today's main. The pinned Expo config was taken again from main in the test commit (it now
+  hands the binding the pinned iOS MapLibre, T1326); the switch commit leaves it identical, 12 of 12. The old
+  branch `refactor/T1154-engine-switch` is left as it was.
+- Then T1155, in order: the token plan (owner steps + the letter to Mapbox in the ticket), the engine folder (a
+  `mapbox` folder beside `app/packages/map/src/native/maplibre/`), the local tile server, everything provable
+  without a token, the token steps to the owner (dialog + push), and with the tokens the measurements of T1155 Work 3.
 
 ## How this chat works
-- A scratchpad worktree of `origin/main` per branch; never the main checkout. A fresh worktree needs
-  `pnpm -C app install --frozen-lockfile --prefer-offline` and a `.venv` link to the main checkout's (T1112).
-- Orchestrated on Fable; at most two Opus lanes; one independent review per PR; every PR through the merge queue
-  with auto-merge; Conventional Commits; PR titles 93 characters or less.
-- Each lane proves its change neutral: the golden style file (`app/fixtures/map-style/composed.json`) stays
-  byte-identical, the render contract tests keep their assertions, and each new test is shown to fail by a mutation.
-- The planning chat numbers tickets and is asked before any PR that edits a docs file is queued. New finds go to it.
-- Questions to the owner: multiple choice, in the chat, with pictures.
+- A worktree off a fresh `origin/main` per branch; never the main checkout. A fresh worktree needs
+  `pnpm -C app install --frozen-lockfile --prefer-offline` and a `.venv` link to the main checkout's.
+- Every branch pushed. PRs: `scripts/before_pr.sh --title`, a second-agent review, `gh pr merge --merge --auto`.
+- Heavy jobs (gates, emulators, APK builds) only through `scripts/heavy.sh`; servers never through it.
+- The repo move (T1333) is running elsewhere: `data/source/` and its tools are off limits; continue in
+  `~/dev/personal/canifishthis` once the owner says it is live.
 
-## Owed before T1154 can close (needs the Mac and phones; wait for the planning chat's word)
+## Owed before T1154 can close (on the Mac and phones)
 - The device bench on one test-bed APK and one iPhone build, before and after: `perf`, `pan`, `glide`,
   `zoom-pinch`, `switch`, `regs-open`, `offline`, `satellite`, `back-flash`, and the iOS `regs-open`.
 - Pictures before and after at the same places, one set per theme and basemap.
 - After the build switch: the APK carries the same `libmaplibre.so` build id (`check-loaded.sh`).
+- The CI bundle job naming the engine, and `build-apk.sh` checking it.
 - The open "## Owner" lines of T1154, answered or moved.
-- `scripts/before_pr.sh` was skipped for the PRs of 2026-11-26 on the owner's word (the Mac was in use); CI was
-  the whole-suite run. From the next session it runs again before each PR.
 
-## For the planning chat (finds sent 2026-11-26, to number)
+## Finds from 2026-11-26 still to number
 - The licences table still holds Esri's name and wording as its own literal (`app/packages/core/src/menu/licences.ts`).
 - The ArcGIS key is passed whatever the imagery provider is (`app/apps/mobile/src/config.ts`).
 - A kept imagery region of unknown size would add 0 to "Storage used" (unreachable until a `file` region exists).
-- The pre-push hook's related tests time out under load (WaterScreen.sources, palette.render).
-- The golden style file is re-recorded on any intended look change (`STYLE_GOLDEN=write`); retire it after step 4.
+- The golden style file is re-recorded on any intended look change (`STYLE_GOLDEN=write`).
 - The shell still uses MapLibre's gesture prop names and event shapes: T1155's engine adapts to them.
-- T1122's store-form table: the satellite row follows #287's privacy sentence.
