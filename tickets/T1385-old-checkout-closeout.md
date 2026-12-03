@@ -1,10 +1,10 @@
 # T1385 — Close out the old checkout's unfinished branches before it is deleted
 
-Status: IN PROGRESS — every local-only branch pushed but the two the owner dropped; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR; owner: the branch deletions below.
+Status: IN PROGRESS — every local-only branch pushed but the two the owner dropped; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR; then Claude deletes the listed branches and this chat's worktrees (owner said yes).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1385 | Close out the old checkout's unfinished branches before it is deleted | IN PROGRESS | — | Claude: T1092 PR; owner: say yes to the branch deletions in ## Owner |
+| T1385 | Close out the old checkout's unfinished branches before it is deleted | IN PROGRESS | — | Claude: T1092 PR, then delete the listed branches (owner yes 2026-12-03) |
 
 Source: the owner's brief 2026-12-03 for a chat in the old checkout `~/dev/personal/BC-freshwater-fishing-regulations`,
 which is deleted after T1333's step 6: "finish or close the unfinished work listed below, so nothing is lost when this
@@ -35,7 +35,11 @@ were exactly the brief's list, plus T1154's two branches (another chat's).
 - [x] 2026-12-03 — Two archive branches the push hook refuses (old commit messages): `lane/t978-maplibre-measure`,
   `archive/t23-review-fixes-wf` → "if it isnt important anymore just drop them" (2026-12-03): neither is needed (T978's
   conclusion was acted on in #15; T23 closed in October), so they are not pushed and go with the old checkout.
-- [ ] 2026-12-03 — Say yes to deleting these GitHub branches (nothing on them is lost: each is landed, superseded or
+- [x] 2026-12-03 — Say yes to deleting these GitHub branches (nothing on them is lost: each is landed, superseded or
   noted above): `test/T1317-testbed-first-run`, `docs/T1296-rings-answers`, `fix/T1140-single-section-mouth`, `fix/T1092-web-db-deleted`,
   `fix/T1105-yielded-closure-detail`, `lane/le-t940`, the three dependabot branches; and `fix/T1093-location-settings`
-  once T1093 is built.
+  once T1093 is built. → "yes delete the branches once the PRs merge" (2026-12-03): deleted after this PR and
+  T1092's merge; `fix/T1093-location-settings` waits for T1093.
+- [x] 2026-12-03 — This chat's worktrees (`~/dev/personal/wt-T1081`, `wt-T1352`, `wt-T1385`, `wt-T1092`) and their local
+  branches → "also remove the worktrees once merged" (2026-12-03): removed after the PRs merge (the T1154, T1155 and
+  T1333 worktrees are other chats' and stay).
