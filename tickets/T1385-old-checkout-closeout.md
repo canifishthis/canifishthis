@@ -1,10 +1,10 @@
 # T1385 — Close out the old checkout's unfinished branches before it is deleted
 
-Status: IN PROGRESS — every local-only branch pushed but the two the owner dropped; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR; then Claude deletes the listed branches and this chat's worktrees (owner said yes).
+Status: DONE (62518b2a9..482fad4ab in #549) — every local-only branch pushed but the two the owner dropped; each branch's work landed, superseded or noted in its ticket; T1092's fix is its own PR (#552); the nine listed GitHub branches deleted and this chat's worktrees removed (2026-12-03, owner yes); `fix/T1093-location-settings` kept for T1093.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1385 | Close out the old checkout's unfinished branches before it is deleted | IN PROGRESS | — | Claude: T1092 PR, then delete the listed branches (owner yes 2026-12-03) |
+| T1385 | Close out the old checkout's unfinished branches before it is deleted | DONE | 62518b2a9, 219f0cdac, 5f1777937, d5d78b953, 16fd4a2ca, 482fad4ab (#549); #546; #552 | — |
 
 Source: the owner's brief 2026-12-03 for a chat in the old checkout `~/dev/personal/BC-freshwater-fishing-regulations`,
 which is deleted after T1333's step 6: "finish or close the unfinished work listed below, so nothing is lost when this
@@ -23,7 +23,7 @@ were exactly the brief's list, plus T1154's two branches (another chat's).
 | `lane/t978-maplibre-measure` (was local only) | T978's MapLibre 0002 measurement ("within noise") | dropped by the owner (## Owner): T978 closed, its conclusion acted on (#15); the push hook refuses its old message; lost with the old checkout |
 | `archive/t23-review-fixes-wf` (was local only) | T23 review fixes, 2026-10-21 | dropped by the owner (## Owner): T23 closed; the push hook refuses its old message; lost with the old checkout |
 | `fix/T1140-single-section-mouth` | one-section main line oriented by its flow pointer | superseded by T1172 e0f0b9704 (orients by FWA's measure order; it measured the flow pointer 588 m off on that line). Note in T1140 Work left 4 |
-| `fix/T1092-web-db-deleted` | the web "Database deleted" fix | rebased as `fix/T1092-web-db-cleared` (9929aeb4d, b0674e6f5, fb6b92a0f), its own PR |
+| `fix/T1092-web-db-deleted` | the web "Database deleted" fix | rebased as `fix/T1092-web-db-cleared` (9929aeb4d, b0674e6f5, fb6b92a0f, 2f51d4a1a, 8aef7b146), its own PR #552 |
 | `fix/T1093-location-settings` | a deviceOff note, expo codes, untested | does not match the 12-03 plan (no system prompt, a note with no ✕); not landed; reusable pieces listed in T1093 |
 | `fix/T1105-yielded-closure-detail` | research only (b468d5356) | its "Found" note carried into T1105 here; the owner picked the words and the timing (T1105 ## Owner) |
 | `lane/le-t940` | an earlier T940 satellite colour set | superseded: T940 DONE by 7a9213671 and #68 |
