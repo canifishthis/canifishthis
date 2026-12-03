@@ -1,10 +1,10 @@
 # T1092 — Web: "Database deleted by request of the user" arrives as a crash report
 
-Status: IN REVIEW — fix built; proof: crash kind `790ae7cc172f9424` no longer arriving from web builds that carry it (the old kind stays classed `expected`).
+Status: IN REVIEW — fix built and tested; owner: see ## Owner; proof: kind `790ae7cc172f9424` stops arriving from web builds that carry the fix; a real-browser clear of site data under an open tab not yet run.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1092 | Web: "Database deleted by request of the user" arrives as a crash report (kind `790ae7cc172f9424`) | IN REVIEW — kind 790ae7cc172f9424 stops arriving | (this branch) | proof is the kind not arriving; no real-browser clear was run |
+| T1092 | Web: "Database deleted by request of the user" arrives as a crash report (kind `790ae7cc172f9424`) | IN REVIEW — fix 9929aeb4d, b0674e6f5; owner: see ## Owner | 9929aeb4d, b0674e6f5 | proof: kind 790ae7cc172f9424 stops arriving from web builds that carry the fix; a real-browser clear of site data under an open tab not yet run |
 
 Source: production feeds worker, crash kind `790ae7cc172f9424`, 1 report, 2026-11-25 01:24Z, app 0.8.5 (web, by the
 message: it is the browser's IndexedDB error when the site's stored data is cleared while a tab is open). Read by
@@ -38,3 +38,14 @@ Severity: low (one report; the user cleared the data). Release: 0.9.2. Model: So
   notice, which needs a place for it: the owner's call).
 - Worker: `EXPECTED` in `workers/feeds/src/crashes.ts` classes the old builds' kind (with a negative case).
 - Left: a real-browser check (clear site data under an open tab); the stack of the kind was not read.
+
+## Built (rebased onto main, 2026-12-03)
+- The two code commits of the old branch `fix/T1092-web-db-deleted` were cherry-picked onto a fresh main (`-x`); main had
+  moved only in the import lines of `store.web.ts` (T1317 folders) and the `EXPECTED` list of `crashes.ts` (T1365 "Script
+  error"), so both were kept side by side.
+- Tests: `idbCleared.test.ts` (4 tests, real clear of a fake IndexedDB under an open store) passes; with the cleared-words
+  match switched off, the in-flight-request test fails (restored). Spots suite 328 passed, feeds crash test 28 passed,
+  `tsc -b` and the worker typecheck clean.
+
+## Owner
+- [ ] 2026-12-03 — Review and merge; after a web release carries the fix, check that kind 790ae7cc172f9424 stops arriving; a real-browser clear of site data under an open tab is still to run.
