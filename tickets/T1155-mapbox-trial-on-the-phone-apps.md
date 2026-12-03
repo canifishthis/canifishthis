@@ -107,6 +107,12 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
   for app and android tokens etc too" -> `~/.canifishthis/mapbox-token` beside the other build keys, and the GitHub
   secret `MAPBOX_PUBLIC_TOKEN` (token plan above). Moving every secret to one cloud store: "make that a future ticket"
   -> T1387.
+- [x] 2026-12-03 — Checking our style against Mapbox's rules: he asked for a Mapbox style validator test; Mapbox's
+  validator (`@mapbox/mapbox-gl-style-spec`) is licensed only to Mapbox account holders, so not for a public repo's
+  CI. → "Mac-only script (Recommended)": `app/tools/mapbox-style-check.mjs`, run by hand, installs it outside the repo
+  and checks every phone look the Mapbox engine composes. Its first run found MapLibre's `text-variable-anchor-offset`
+  (the route map's labels) unknown to Mapbox; the Mapbox dialect now writes Mapbox's spelling, pinned in
+  `tools/style-golden.test.ts`; 28 looks, no errors.
 - [ ] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures.
 - [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
   (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all
