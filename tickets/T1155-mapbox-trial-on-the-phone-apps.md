@@ -4,7 +4,7 @@ Status: OPEN — after T1154's build switch (owner 2026-12-03); a trial on test 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: T1154's build switch merges first; then the Mapbox engine code with the token steps and draft letter; the owner makes the tokens; then device tests, numbers to him, he decides go / no-go |
+| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: T1154's build switch merges first; then the Mapbox engine code with the token steps and draft letter (owner made the single token `canifishthis` 2026-12-03); then device tests, numbers to him, he decides go / no-go |
 
 Source: owner 2026-11-25 evening (planning chat), verbatim: "then we could have. the next ticket after that be a
 testing it out for the apps. basically we can get a free token figure out how to properly have it in the map
@@ -48,10 +48,73 @@ The local tile server for our PMTiles is built HERE, for the Mapbox engine only 
 trial also has to prove on Mapbox what MapLibre gets from the file path: the map offline in airplane mode, the
 per-tile feature ids for colouring, and that the server's tiles do not evict the satellite cache.
 
+## Token plan (Work 1; read 2026-12-03 from Mapbox's own pages and rnmapbox's)
+- No secret download token: Mapbox dropped it ("MAPBOX_DOWNLOADS_TOKEN is no longer needed", rnmapbox
+  `android/install.md`; mapbox-maps-ios v11.8.0 notes; the SDK's maven files answer without a login, checked
+  2026-12-03). The engine uses `@rnmapbox/maps` 10.3.19 (2026-11-22, Maps SDK 11.33.0). Should one come back, it is
+  `RNMAPBOX_MAPS_DOWNLOAD_TOKEN` in the shell only, never the plugin option (that one writes it into gradle files).
+- The public token (`pk.`) lives where the app's other keys live (owner 2026-12-03: "good place to store it github
+  can use too", "the same secret location for app and android tokens"): on the Mac `~/.canifishthis/mapbox-token`
+  (beside the Play and App Store keys), and the GitHub Actions secret `MAPBOX_PUBLIC_TOKEN`; both listed in
+  `docs/runbooks/secrets.md`. A Mapbox build reads `EXPO_PUBLIC_MAPBOX_TOKEN` from the environment (CI sets it from
+  the secret) or else from that file, and stops, named, when both are missing. Never in git or a CI log; contributors
+  use their own.
+- It CANNOT be locked to our app ids: Mapbox's token limits are by web address only and "Requests from mobile
+  applications built with the Mapbox Maps or Navigation SDKs" are listed as not supported (tokens guide). Anyone who
+  pulls it out of an APK can use it on the owner's card. ONE TOKEN, `canifishthis`, for the trial and, on a go, for
+  release (owner 2026-12-03, Owner below): kept on test builds while the trial runs; on a no-go it is deleted. Once a
+  release carries it, deleting it blanks every installed map until an update, so before it ships the over-use warnings
+  (T1386) are in place.
+- No spending cap exists ("Mapbox does not provide the ability to cap your monthly billing"; usage emails "never pause
+  your service"). The kill switch is deleting the token: the map then shows no Mapbox tiles. The free tier is 25,000
+  monthly users on the phone SDK, offline downloads included ("included in the regular monthly active user (MAU)
+  billing"); a trial on a few phones is a handful of users. At most 750 tile packs offline.
+- Telemetry off from the first launch: `Mapbox.setTelemetryEnabled(false)`, and on iOS
+  `MGLMapboxMetricsEnabledSettingShownInApp`.
+
+### The owner's steps (about 5 minutes)
+1. In the Mapbox console (console.mapbox.com), Tokens, "Create a token". Name it `canifishthis`. Leave every
+   public scope as it is (styles:tiles, styles:read, fonts:read, datasets:read) and tick NO secret scope. No URL limit
+   (it would not apply to the phone apps).
+2. Copy the token (it starts `pk.`). In Terminal: `pbpaste > ~/.canifishthis/mapbox-token` (the token alone, one
+   line), then `gh secret set MAPBOX_PUBLIC_TOKEN < ~/.canifishthis/mapbox-token` from the repo folder. Do not paste
+   it in the chat or a ticket.
+3. Billing, Usage notifications: turn on the email at the lowest marks it offers for "Maps SDKs for Mobile".
+4. On a no-go, delete `canifishthis` in Tokens (on a go it stays: it is the release token too).
+Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis/mapbox-token` (mode 600, one line,
+`pk.`, checked without printing it) and the GitHub secret `MAPBOX_PUBLIC_TOKEN` is set. Step 3 is his to confirm.
+
+### Letter to Mapbox (Work 4; the owner sends it to support)
+> Hello. I build Can I Fish This?, a free, open-source fishing regulations app for British Columbia (Android and
+> iOS). I am testing the Maps SDK (v11, through @rnmapbox/maps) on test builds and would like to confirm three things
+> before deciding:
+> 1. Offline tile regions downloaded with TileStore in Maps SDK v11 are billed only through monthly active users, with
+>    no per-tile or per-download charge, including Mapbox Satellite.
+> 2. The app's source code is public. The token is passed in at build time and is not in the repository. Is anything
+>    else needed for an open-source app to meet the "no redistribution" terms, given that users only see tiles inside
+>    the SDK and the offline cache stays inside the app?
+> 3. Is a free public-interest app like this eligible for the Mapbox Community (nonprofit) program, and when is the
+>    next review?
+> Thank you.
+
 ## Owner
 
 - [ ] 2026-11-25 — When T1154 is done: create a free Mapbox account and a restricted public token for the trial builds (steps will be handed to you), and send the confirmation questions to Mapbox (a draft comes with them).
   2026-12-03: moved later: the steps and the draft now come with the Mapbox engine PR (answer below).
+- [x] 2026-12-03 — The card: he has added a card to the Mapbox account (his words: "i have added a card to my account
+  can we link account?"). So the trial is not the no-card trial (100 monthly users, no satellite, one token that cannot
+  be deleted); satellite can be measured. Linking is a token he makes and keeps in a file on the Mac, outside the repo
+  (steps in this ticket's token plan); nothing logs in to his account.
+- [x] 2026-12-03 — Over-use protection: "we need to make sure we build in protections for over usage that would notify
+  me long before through the worker. this is an after trial task" -> T1386, after the trial, only on a go.
+- [x] 2026-12-03 — Where the token lives: "good place to store it github can use too" and "the same secret location
+  for app and android tokens etc too" -> `~/.canifishthis/mapbox-token` beside the other build keys, and the GitHub
+  secret `MAPBOX_PUBLIC_TOKEN` (token plan above). Moving every secret to one cloud store: "make that a future ticket"
+  -> T1387.
+- [x] 2026-12-03 — One token or two: Claude advised a trial token now and a fresh release token after a go (a token
+  in released apps cannot be deleted without blanking their maps; usage stays apart). He chose one: "i made a token
+  called canifishthis and ran command to add it. it will be the single token" -> `canifishthis` is the trial's and,
+  on a go, the release's token (token plan above); file and secret checked in place the same turn.
 - [ ] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures.
 - [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
   (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all
