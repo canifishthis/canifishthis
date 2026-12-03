@@ -1,5 +1,5 @@
 // (T1155) Mac harness for the Kotlin readers: `ids <archive> <list>` prints the same lines as tools/reference.mjs;
-// `serve <archive>` runs the real HTTP server (tools/swift-http-check.sh curls it); see README.md.
+// `serve <archive>` runs the real HTTP server (tools/swift-http-check.sh curls it); see NOTES.txt.
 import ca.canifishthis.tileserver.MvtIds
 import ca.canifishthis.tileserver.PmTilesReader
 import ca.canifishthis.tileserver.TileServer

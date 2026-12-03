@@ -1,5 +1,5 @@
 // (T1155) Mac harness for the Swift readers: `ids <archive> <list>` prints the same lines as tools/reference.mjs;
-// `serve <archive>` runs the real HTTP server (curl it); see README.md.
+// `serve <archive>` runs the real HTTP server (curl it); see NOTES.txt.
 import CryptoKit
 import Foundation
 

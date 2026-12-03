@@ -7,7 +7,7 @@ import Foundation
  * ids of the watched source-layers (`onTileIds`): the colouring paints sections by feature id. MapLibre builds do not use it.
  *
  * JS surface (all synchronous): archive(path) -> {url, tag}; watch(tag, sourceLayers); stats(); event onTileIds
- * {tag, z, x, y, layers: {name: ids[]}}. README.md in this folder has the rest.
+ * {tag, z, x, y, layers: {name: ids[]}}. NOTES.txt in this folder has the rest.
  */
 public class TileServerModule: Module {
   private var server: TileServer?
