@@ -69,16 +69,15 @@ or for the app), makes `.venv`, then fetches:
 |---|---|---|---|
 | the source files, one per upstream dataset (`data/README.md` "The layout of `source/`"): `fwa/fwa.gpkg` (FWA 2024, 8.7 GB), `fwa/coast.gpkg` (the atlas's coast cut, 0.6 GB), `bc/`, `osm/`, `parcelmap/`, `dfo/`, the water facts' `bc/habitat_access.gpkg` (7.0 GB) and `weller/thermalscapes.gdb.zip` (1.9 GB), and the 510 depth vector zips in `bc/bathymetry_vectors/` | `build.canifishthis.ca/source/<sha16>/` | 18.9 GB | sha256 in `data/source/pins.json` |
 | `hydat.sqlite3` (HYDAT 20261019) | same bucket | 1.3 GB | sha256 |
-| `bc.pmtiles` (the raw basemap, Protomaps 2026-03-05, pruned upstream; only a basemap rebuild, the tidal audit tools and the manifest's basemap date read it) | `data.canifishthis.ca/bc.pmtiles`: **404 since 2026-11-25, so the fetch exits 1 here** (T1120 find; copy the file from a machine that has it until its ticket lands) | 4.4 GB | sha256 |
-| `basemap.pmtiles` (the RELEASED basemap, basemap-6960ed933a82: the live release's ground) | `build.canifishthis.ca/source/<sha16>/` | 225 MB | sha256; bootstrap then releases it (`pipeline.deliver.tiles.basemap --release-only`) |
-| `generated/regs/extraction/{synopsis_raw_data,row_boxes}.json` (the synopsis extraction and its row boxes: the PDF highlight of every rule) | `build.canifishthis.ca/source/<sha16>/` | 0.8 MB | sha256 (the old `extraction/` backup was stale; a release without the row boxes is refused) |
+| `bc.pmtiles` (the raw basemap, Protomaps 2026-03-05, pruned upstream; a basemap build, the tidal audit tools and the manifest's basemap date read it) | **no bucket copy** (T1383; the old `data.canifishthis.ca/bc.pmtiles` is 404 since 2026-11-25), so the fetch exits 1 naming the upstream fetch: `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers basemap` (the latest Protomaps build by range requests, the same box to z15; a new file, pinned again by T1333 step 6; until that pin `source_pins fetch` keeps naming it off, so run bootstrap's later steps by hand) | 4.4 GB | sha256; the fetch verifies and records the build in `bc.source.json` |
+| the basemap the app ships (`data/generated/tiles/basemap.pmtiles`) | BUILT here from `bc.pmtiles` (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383: nothing we make is) | 225 MB | the build checks `bc.pmtiles` against its sidecar |
 | DFO salmon pages, typed | DFO's live pages (`pipeline.regs.dfo_salmon.live`) | small | today's pages |
 
 Downloads resume (`curl -C -`); rerun the script after a drop (the message says "rerun to resume" for a 404 too). A file whose sha256 differs is deleted and the run fails.
 About 17 minutes for the 25 GB at ~24 MB/s (derived, not timed since the split); on 2026-11-25 (3-8 MB/s, a shared link) the old 10 GB file dropped three times and took four runs.
 
-Everything else the build reads is in git (curated data, places, stations, the synopsis PDF, municipal layers, DFO
-tidal pages, run-timing parse). Map fonts and sprites are fetched by the tiles stage itself, pinned to a commit.
+Everything else the build reads is in git (curated data, places, stations, the synopsis PDF and its extraction and row
+boxes, `data/curated/regulations/{synopsis_raw_data,row_boxes}.json` (T1383), municipal layers, DFO tidal pages, run-timing parse). Map fonts and sprites are fetched by the tiles stage itself, pinned to a commit.
 
 ## 6. The data build
 
@@ -90,9 +89,9 @@ bash scripts/heavy.sh first-build 50 -- .venv/bin/python -m pipeline build --atl
 Stages and peak memory: atlas 26 min, 23 GB (the machine needs about 24 GB free); clim 24 s; tiles 9 min, 11 GB; reach
 11 min, 17 GB; deliver 12 min, 14 GB. About 1h15 in all.
 
-**The basemap is not a build stage**: bootstrap releases the pinned one, so the release names the same ground as the live
-one, and a release without a basemap is refused. For a newer OSM ground, build it from `bc.pmtiles`:
-`python -m pipeline.deliver.tiles.basemap` (then pin it again). After the first build, `python -m pipeline release
+**The basemap is not a build stage**: bootstrap builds it from `bc.pmtiles` and releases it (a release without a basemap
+is refused). The same `bc.pmtiles` gives the same ground; for a newer OSM ground, fetch a new `bc.pmtiles` (section 7)
+and run `python -m pipeline.deliver.tiles.basemap` again. After the first build, `python -m pipeline release
 --staging` works as in `release.md` (the first release has no live baseline: fetch `data/release/` from R2 or accept the
 first binding diff).
 
@@ -100,7 +99,9 @@ first binding diff).
 
 The pins are the exact bytes the live release was built from. To move to newer upstream data:
 `PYTHONPATH=. .venv/bin/python data/fetch_data.py --missing-only` (without the flag, everything, about 55 min; `--layers
-lakes` one dataset), then `.venv/bin/python -m pipeline.tools.source_pins pin data/source/fwa/fwa.gpkg --upstream "…"`
+lakes` one dataset). One command fetches every upstream source (T1383): the Province's layers, OSM, the depth vector
+zips (`bathymetry_vectors`, checked against their committed hash list) and the basemap source (`basemap`: Protomaps'
+latest build, kept when the file is there; delete it to move to a newer build). HYDAT stays its own run (AGENTS 64). Then `.venv/bin/python -m pipeline.tools.source_pins pin data/source/fwa/fwa.gpkg --upstream "…"`
 for each file it rewrote. Live layers drift between fetches, so a refreshed file gives a slightly different release: a
 data update, reviewed through the binding diff.
 

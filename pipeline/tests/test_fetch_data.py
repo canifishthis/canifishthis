@@ -59,7 +59,7 @@ def test_an_fwa_layer_is_dated_by_its_publication_not_the_reupload(tmp_path, mon
                                "x-amz-meta-s3b-last-modified": "20240326T172119Z"})
     g = tmp_path / "fwa.gpkg"
     F.record_layer_day(_cfg("FWA_STREAMS", g, "streams", ftp="https://x/FWA_STREAM_NETWORKS_SP.zip"))
-    assert seen == [("HEAD", "https://x/FWA_STREAM_NETWORKS_SP.zip")]
+    assert seen == [("GET", "https://x/FWA_STREAM_NETWORKS_SP.zip")]
     assert source_dates.day(g, "streams") == "2024-03-26"
 
 
@@ -185,7 +185,7 @@ def tree(tmp_path, monkeypatch):
 
 _WRITERS = ("fetch_wfs_paginated", "fetch_parcel_fabric", "extract_gdb_layer", "combine_streams", "fetch_r2_gpkg_layer",
             "fetch_overpass_aboriginal_lands", "fetch_overpass_land_access", "fetch_overpass_waterfalls",
-            "fetch_r2_file", "fetch_csv_download", "fetch_bathymetry_pdfs", "fetch_osm_places",
+            "fetch_protomaps_extract", "fetch_depth_vectors", "fetch_csv_download", "fetch_bathymetry_pdfs", "fetch_osm_places",
             "fetch_hydrometric_stations", "fetch_hydat", "fetch_bathymetry_sheets",
             # (T1332) the water facts' plain-file fetches
             "fetch_parks_api", "fetch_access_points", "fetch_fishways", "fetch_zenodo_file", "fetch_zip_member")
@@ -300,8 +300,8 @@ def test_a_plain_file_records_its_licence_beside_itself_keeping_what_its_sidecar
 
 
 def test_every_type_writes_a_dated_record(tmp_path, monkeypatch):
-    """(T1333) No type is left without its day: HYDAT from its release, the basemap copy from its source stage's
-    record (refused without one), never a `pass`."""
+    """(T1333) No type is left without its day: HYDAT from its release, the basemap source from its source stage's
+    record (refused without one), the depth zips from their first fetch, never a `pass`."""
     h = tmp_path / "hydat.sqlite3"
     h.write_bytes(b"x")
     h.with_suffix(".release").write_text("20261019")
@@ -310,17 +310,83 @@ def test_every_type_writes_a_dated_record(tmp_path, monkeypatch):
     b = tmp_path / "bc.pmtiles"
     b.write_bytes(b"x")
     with pytest.raises(RuntimeError, match="no dated record in bc.source.json"):
-        F.record_layer_day({"type": "R2_FILE", "dest": b, "licence": _LIC})
+        F.record_layer_day({"type": "PROTOMAPS_EXTRACT", "dest": b, "licence": _LIC})
     source_dates.record(b, "bc", "2026-03-05", "the OSM replication", upstream={"sha256": "ab"})
-    F.record_layer_day({"type": "R2_FILE", "dest": b, "licence": _LIC})
+    F.record_layer_day({"type": "PROTOMAPS_EXTRACT", "dest": b, "licence": _LIC})
     assert source_dates.read_licence(b) == _LIC and source_dates.upstream(b) == {"sha256": "ab"}
+    # (T1383) the depth zips: dated by the fetch that first wrote them, then kept (their bytes are the hash list's)
+    v = tmp_path / "bathymetry_vectors"
+    v.mkdir()
+    for n in ("a.zip", "b.zip", "status.json", "sheets.json"):
+        (v / n).write_bytes(b"x")
+    F.record_layer_day({"type": "DEPTH_VECTORS", "dest": v, "licence": _LIC})
+    rec = source_dates.read(v)["bathymetry_vectors"]
+    assert rec["rows"] == 2 and "the fetch day" in rec["basis"] and source_dates.read_licence(v) == _LIC
+    source_dates.record(v, "bathymetry_vectors", "2026-11-27", "first fetched", rows=510)
+    F.record_layer_day({"type": "DEPTH_VECTORS", "dest": v, "licence": _LIC})
+    assert source_dates.day(v, "bathymetry_vectors") == "2026-11-27"
+
+
+# ---- T1383: one fetch_data.py for every upstream source ------------------------------------------------------------
+
+def test_the_basemap_source_is_fetched_from_the_latest_protomaps_build(tmp_path, monkeypatch):
+    """No bucket copy: the BC extract comes straight from Protomaps (range requests, the stage's box and zoom)."""
+    from pipeline.deliver.tiles import basemap_source as B
+    cfg = F.datasets()["basemap"]
+    assert cfg["type"] == "PROTOMAPS_EXTRACT" and Path(cfg["dest"]).name == "bc.pmtiles" and "url" not in cfg
+    calls = []
+    monkeypatch.setattr(B, "latest_build", lambda: "20261203")
+    monkeypatch.setattr(B, "fetch", lambda url, out, **kw: calls.append((url, out, kw)))
+    dest = tmp_path / "bc.pmtiles"
+    F.fetch_protomaps_extract("basemap", dest)
+    assert calls == [("https://build.protomaps.com/20261203.pmtiles", dest, {})]
+    dest.write_bytes(b"x")                                    # already there: kept (a new source is fetched on purpose)
+    F.fetch_protomaps_extract("basemap", dest)
+    assert len(calls) == 1
+
+
+def test_a_refused_basemap_fetch_fails_its_layer_not_the_run(tmp_path, monkeypatch):
+    from pipeline.deliver.tiles import basemap_source as B
+    monkeypatch.setattr(B, "latest_build", lambda: "20261203")
+
+    def refuse(url, out, **kw):
+        raise SystemExit("basemap source: the merged archive does not carry the upstream build's metadata")
+    monkeypatch.setattr(B, "fetch", refuse)
+    with pytest.raises(RuntimeError, match="basemap: basemap source: the merged archive"):
+        F.fetch_protomaps_extract("basemap", tmp_path / "bc.pmtiles")
+
+
+def test_the_depth_zips_are_a_layer_fetched_and_checked_by_fetch_vectors(tmp_path, monkeypatch):
+    from pipeline.bathymetry import fetch_vectors as V
+    keys = list(F.datasets())
+    assert keys.index("bathymetry_vectors") > keys.index("bathymetry_sheet_footprints")   # the footprints name the zips
+    assert "DEPTH_VECTORS" in F.SELF_GATED                    # resumable: --missing-only never skips a partial folder
+    seen = []
+    monkeypatch.setattr(V, "main", lambda argv: seen.append(argv) or 0)
+    F.fetch_depth_vectors("bathymetry_vectors", tmp_path / "v")
+    assert seen == [["--out", str(tmp_path / "v")]]
+    monkeypatch.setattr(V, "main", lambda argv: 1)
+    with pytest.raises(RuntimeError, match="do not match bathymetry_vectors.sha256.json"):
+        F.fetch_depth_vectors("bathymetry_vectors", tmp_path / "v")
+
+    def refused(argv):
+        raise SystemExit(2)
+    monkeypatch.setattr(V, "main", refused)
+    with pytest.raises(RuntimeError, match="refused \\(exit 2\\)"):
+        F.fetch_depth_vectors("bathymetry_vectors", tmp_path / "v")
+
+
+def test_the_retired_parsing_restore_is_refused_naming_where_the_files_are(monkeypatch):
+    monkeypatch.setattr(F.sys, "argv", ["fetch_data.py", "--add-parsing-data"])
+    with pytest.raises(SystemExit, match=r"in git, data/curated/regulations/\{synopsis_raw_data,row_boxes\}\.json"):
+        F.main()
 
 
 def test_our_r2_copy_is_dated_by_its_upload_and_says_so(tmp_path, monkeypatch):
     seen = _head(monkeypatch, {"Last-Modified": "Sun, 12 Jul 2026 20:52:58 GMT"})
     g = tmp_path / "tidal_boundary.gpkg"
     F.record_layer_day(_cfg("R2_GPKG", g, "tidal_boundary", url="https://r2/T.gpkg"))
-    assert seen == [("HEAD", "https://r2/T.gpkg")]
+    assert seen == [("GET", "https://r2/T.gpkg")]
     rec = source_dates.read(g)["tidal_boundary"]
     assert rec["date"] == "2026-07-12" and "the day it was uploaded" in rec["basis"]
     assert source_dates.read_licence(g) == _LIC

@@ -1,30 +1,47 @@
-"""T416: the pins manifest names every git-ignored input a fresh clone needs — data/source files, and `generated/…`
-keys for the generated inputs no stage makes (the synopsis extraction, its row boxes)."""
+"""T416: the pins manifest names every git-ignored input a fresh clone needs. (T1383) Only data/source files, frozen
+copies of upstream bytes: the synopsis extraction and its row boxes are in git, the shipped basemap is rebuilt."""
 from __future__ import annotations
 
 import pytest
 
-from pipeline.common.curated import SOURCE
+from pipeline.common.curated import ROOT, SOURCE
 from pipeline.tests import under_test
 from pipeline.tools import source_pins as P
 
 
-def test_a_generated_key_lives_under_data_generated_and_round_trips():
-    rb = under_test.generated().regs.extraction / "row_boxes.json"
-    assert P.key_of(rb) == "generated/regs/extraction/row_boxes.json"
-    assert P.local(P.key_of(rb)) == rb
+def test_a_key_is_a_source_path_and_nothing_we_make_is_pinned():
     assert P.key_of(SOURCE / "hydat.sqlite3") == "hydat.sqlite3"
     assert P.local("hydat.sqlite3") == SOURCE / "hydat.sqlite3"
-    with pytest.raises(SystemExit, match="under neither"):
-        P.key_of(P.ROOT / "pipeline" / "build.py")
+    # (T1383) the generated tree is not pinned any more: the extraction and row boxes moved into git
+    for p in (under_test.generated().regs.extraction / "row_boxes.json", ROOT / "pipeline" / "build.py"):
+        with pytest.raises(SystemExit, match="only upstream source files are pinned"):
+            P.key_of(p)
 
 
-def test_the_release_inputs_a_fresh_clone_lacked_are_pinned():
-    # each was found missing on the fresh clone (T416): no basemap -> `basemap: null`; no row boxes -> no highlights
+def test_the_release_inputs_a_fresh_clone_lacked_are_pinned_or_in_git():
+    # each was found missing on the fresh clone (T416): no row boxes -> no highlights. (T1383) The row boxes and the
+    # extraction are in git now, and the shipped basemap is built from bc.pmtiles (bootstrap), never pinned
     files = P.load()["files"]
-    for k in ("basemap.pmtiles", "generated/regs/extraction/row_boxes.json",
-              "generated/regs/extraction/synopsis_raw_data.json", "fwa/fwa.gpkg", "hydat.sqlite3"):
+    for k in ("fwa/fwa.gpkg", "hydat.sqlite3"):
         assert k in files and len(files[k]["sha256"]) == 64 and files[k]["url"].startswith("https://")
+    assert not [k for k in files if k.startswith("generated/") or k == "basemap.pmtiles"]
+    regs = under_test.curated().regulations
+    assert regs.synopsis_raw_data.is_file() and regs.row_boxes.is_file()
+
+
+def test_a_pin_with_no_bucket_copy_fails_the_fetch_naming_its_upstream(tmp_path, monkeypatch, capsys):
+    # (T1383) bc.pmtiles' old fixed-name url is gone: the fetch says how to re-fetch it from upstream, never a curl 404
+    import json
+    src = tmp_path / "source"
+    src.mkdir()
+    (src / "pins.json").write_text(json.dumps({"files": {"bc.pmtiles": {
+        "bytes": 1, "sha256": "0" * 64, "url": None, "upstream": "python data/fetch_data.py --layers basemap"}}}))
+    monkeypatch.setattr(P, "SOURCE", src)
+    monkeypatch.setattr(P, "MANIFEST", src / "pins.json")
+    monkeypatch.setattr(P.subprocess, "call", lambda *a, **k: pytest.fail("no download without a url"))
+    assert P.fetch() == 1
+    assert "bc.pmtiles: missing, and it has no bucket copy — python data/fetch_data.py --layers basemap" in \
+        capsys.readouterr().out
 
 
 def test_pin_copies_the_fetchs_layer_dates_into_the_manifest(tmp_path, monkeypatch):

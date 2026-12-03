@@ -6,7 +6,7 @@ extractor would SAVE A ROW CROP, records the crop's box instead (`save_row_crop`
 recorder — the row numbering, the table bounds and the column divider are the extractor's, never
 re-derived). Nothing else is written: not `synopsis_raw_data.json`, not `row_images/`.
 
-    python -m pipeline.regs.extraction.row_boxes            # -> <generated>/regs/extraction/row_boxes.json
+    python -m pipeline.regs.extraction.row_boxes            # -> data/curated/regulations/row_boxes.json
     python -m pipeline.regs.extraction.row_boxes --out X     # anywhere else
 
 Why: the row crop the extractor saved is the whole table width (~530 pt) at 400 dpi, 2,855 px
@@ -25,7 +25,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
@@ -35,16 +34,24 @@ from pathlib import Path
 VERSION = 1
 #: the extractor's own crop margin around a row, in points (`save_row_crop`)
 MARGIN_PT = 5.0
+#: (AGENTS 36a) the file's own word on what it is: a curated JSON since T1383
+ABOUT = ("T134/T1383: where each synopsis row is on its PDF page (`box` [x0, top, x1, bottom] in points, origin "
+         "top-left; `page_size`), keyed by the row's image key in synopsis_raw_data.json, cut from that extraction "
+         "(`raw_data_sha256`) and the repo synopsis PDF (`pdf_sha256`). Machine-made: python -m "
+         "pipeline.regs.extraction.row_boxes. Read by the release's book highlight (`rules[].book_box`, "
+         "pipeline.deliver.answers.display.decided) and the review tool (tools/curation-review/backend/evidence.py).")
 
 
 def default_out() -> Path:
-    from pipeline.common.curated import GENERATED
-    return GENERATED.regs.extraction / "row_boxes.json"
+    """The row boxes every reader uses: in git beside the extraction they were cut from (T1383)."""
+    from pipeline.common.curated import CURATED
+    return CURATED.regulations.row_boxes
 
 
 def raw_data_path() -> Path:
-    from pipeline.common.curated import GENERATED
-    return GENERATED.regs.extraction / "synopsis_raw_data.json"
+    """THE extraction (in git, T1383): the one the parsed entries were read from."""
+    from pipeline.common.curated import CURATED
+    return CURATED.regulations.synopsis_raw_data
 
 
 def sha256(path: Path) -> str:
@@ -112,7 +119,7 @@ def build(pdf_path: Path, raw_path: Path, workers: int = 4) -> dict:
         raise SystemExit("row_boxes: the extractor does not reproduce the extraction on disk — "
                          "re-run the extraction first:\n  " + "\n  ".join(bad[:40]))
     keep = {r["image"] for r in rows}
-    return {"version": VERSION, "margin_pt": MARGIN_PT,
+    return {"_about": ABOUT, "version": VERSION, "margin_pt": MARGIN_PT,
             "pdf_sha256": sha256(pdf_path), "raw_data_sha256": sha256(raw_path),
             "text_drift": drift,
             "rows": {k: {x: v for x, v in boxes[k].items() if x != "raw_regs"}
@@ -128,9 +135,9 @@ def main(argv=None) -> int:
     out = args.out or default_out()
     doc = build(default_pdf(), raw_data_path(), args.workers)
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, out)
+    # the default is a curated file (T1383): through the one writer (backed up, logged); `--out` elsewhere is plain
+    from pipeline.common import curated_write
+    curated_write.write_any(out, json.dumps(doc, indent=1, ensure_ascii=False) + "\n", tool="row_boxes")
     drift = doc["text_drift"]
     print(f"row_boxes: {len(doc['rows'])} rows -> {out}"
           + (f" ({len(drift)} read in another glyph order this run: {', '.join(drift)})"

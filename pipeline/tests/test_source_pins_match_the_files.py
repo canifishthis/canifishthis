@@ -3,8 +3,8 @@ no hashing, so it runs in CI's no-data tier).
 
     1. every FILE dataset of `pipeline.common.sources` is in git or pinned (a fresh clone can have it), and its
        `<stem>.source.json` is in git;
-    2. every pin names a FILE dataset (or a file in a pinned folder dataset), or is one of `NOT_A_DATASET`: no orphan
-       pin survives the file it pinned;
+    2. every pin names a FILE dataset (or a file in a pinned folder dataset): no orphan pin survives the file it pinned,
+       and nothing we make is pinned (T1383: our small files are in git, our build outputs are rebuilt);
     3. a pin's `layer_dates` are its sidecar's `layers` (what `source_pins pin` copies), and a pin has them exactly
        when its file has a sidecar of its own;
     4. a pin's url is the hash-keyed object `source_pins pin` uploads (`<BASE_URL>/source/<sha256[:16]>/<name>`).
@@ -33,14 +33,6 @@ from pipeline.tools import source_pins as P
 #: the source root as git names it (`data/source/`)
 _PREFIX = Path(SOURCE._dir()).relative_to(ROOT).as_posix() + "/"
 
-#: pins that are no `sources` dataset, each a build input of its own (bootstrap fetches every pin)
-NOT_A_DATASET = {
-    "basemap.pmtiles": "the RELEASED basemap (built from bc.pmtiles, `pipeline.deliver.tiles.basemap`): bootstrap "
-                       "releases it as the live release's ground (T416)",
-    "generated/regs/extraction/row_boxes.json": "a generated input no build stage makes (T416: the row highlight boxes)",
-    "generated/regs/extraction/synopsis_raw_data.json": "a generated input no build stage makes (T416: the synopsis "
-                                                        "extraction)",
-}
 #: FILE datasets neither in git nor pinned: a fresh clone has none of them, on purpose
 UNPINNED = {
     "bathymetry_pdfs": "owner 2026-11-30 (T1333, the depth-vector pins): the survey chart PDFs are not read by the "
@@ -49,9 +41,9 @@ UNPINNED = {
 }
 #: pins whose url is not the hash-keyed object `source_pins pin` uploads
 URL_NOT_BY_SHA = {
-    "bc.pmtiles": "pinned 2026-07 at a fixed name on the data bucket (https://data.canifishthis.ca/bc.pmtiles, 404 "
-                  "since 2026-11-25, T1120), never uploaded hash-keyed; making it so is a 4.4 GB upload "
-                  "(`source_pins pin data/source/bc.pmtiles`), not a metadata fix",
+    "bc.pmtiles": "no bucket copy (url null, T1383): pinned 2026-07 at a fixed name on the data bucket, 404 since "
+                  "2026-11-25 (T1120), never uploaded hash-keyed. `fetch_data.py --layers basemap` re-fetches it from "
+                  "Protomaps, a new file that T1333 step 6 pins hash-keyed (this exception then goes)",
 }
 
 
@@ -97,15 +89,11 @@ def problems(pins: dict, tracked: set[str], layers=_layers) -> list[str]:
             out.append(f"{key} ({p}): its sidecar {_sidecar(p)} is not in git")
     # 2. no orphan pin
     for k in sorted(pins):
-        if k in NOT_A_DATASET or k in files.values() or any(k.startswith(f + "/") for f in folders):
+        if k in files.values() or any(k.startswith(f + "/") for f in folders):
             continue
         out.append(f"pin {k}: names no dataset of pipeline.common.sources (an orphan: the file it pinned is gone?)")
-    for k in sorted(set(NOT_A_DATASET) - set(pins)):
-        out.append(f"pin {k}: listed in NOT_A_DATASET but not pinned: remove the exception")
     # 3. layer dates: the sidecar's, exactly when the pinned file has a sidecar of its own
     for k, pin in sorted(pins.items()):
-        if k.startswith(P.GENERATED_PREFIX):
-            continue
         side = _sidecar(k)
         if side in tracked:
             want = layers(k)
@@ -140,6 +128,10 @@ def _orphan_pin(pins, tracked):
     pins["bc_fisheries_data.gpkg"] = copy.deepcopy(pins["fwa/fwa.gpkg"])
 
 
+def _pin_our_build_output(pins, tracked):
+    pins["basemap.pmtiles"] = copy.deepcopy(pins["fwa/fwa.gpkg"])
+
+
 def _layer_date(pins, tracked):
     pins["fwa/fwa.gpkg"]["layer_dates"]["streams"]["date"] = "1999-01-01"
 
@@ -152,10 +144,13 @@ def _drop_sidecar(pins, tracked):
     tracked.discard("bc/dams.source.json")
 
 
-#: the five pin mutations the pins review made (all survived every test then), each with the line it must raise
+#: the five pin mutations the pins review made (all survived every test then), and T1383's, each with the line it must
+#: raise
 MUTATIONS = {
     "drop a pin": (_drop_pin, "fwa (fwa/fwa.gpkg): neither in git nor pinned"),
     "add an orphan pin": (_orphan_pin, "pin bc_fisheries_data.gpkg: names no dataset"),
+    # (T1383) the shipped basemap is our build output: rebuilt from bc.pmtiles, never pinned again
+    "pin our build output": (_pin_our_build_output, "pin basemap.pmtiles: names no dataset"),
     "change a layer date": (_layer_date, "pin fwa/fwa.gpkg: layer_dates"),
     "change a url's sha": (_url_sha, "pin hydat.sqlite3: url"),
     "drop a sidecar": (_drop_sidecar, "dams (bc/dams.gpkg): its sidecar bc/dams.source.json is not in git"),

@@ -1,17 +1,11 @@
 {
-  "_about": "T416: the build's big inputs that are not in git, pinned by sha256 (python -m pipeline.tools.source_pins fetch|check|pin). url = where a fresh clone downloads them; upstream = where the bytes first came from. A pin's key holds its hash, so it never changes; refresh with data/fetch_data.py, then pin again.",
+  "_about": "T416/T1383: frozen copies of UPSTREAM bytes the build reads that are not in git, pinned by sha256 (python -m pipeline.tools.source_pins fetch|check|pin), so an old build can be repeated exactly. url = where a fresh clone downloads them (null: no bucket copy, re-fetch upstream as `upstream` says); upstream = where the bytes first came from. Nothing we make is pinned: our own small files are in git, our build outputs are rebuilt. A pin's key holds its hash, so it never changes; refresh with data/fetch_data.py, then pin again.",
   "files": {
-    "basemap.pmtiles": {
-      "bytes": 225356297,
-      "sha256": "6960ed933a82f6f6833ebfc64438a629f0bcdab84109286b204ff8f253e4874b",
-      "url": "https://build.canifishthis.ca/source/6960ed933a82f6f6/basemap.pmtiles",
-      "upstream": "the released basemap (python -m pipeline.deliver.tiles.basemap from bc.pmtiles, z13 cap, T202): basemap-6960ed933a82, the live release's ground. bootstrap releases it (--release-only) so a fresh release names it"
-    },
     "bc.pmtiles": {
       "bytes": 4360240464,
       "sha256": "53aec653a5314e4d7405b479909ed6f1524023a14432495e966491c64ed06aac",
-      "url": "https://data.canifishthis.ca/bc.pmtiles",
-      "upstream": "Protomaps daily build 2026-03-05 (pruned upstream; bc.source.json `upstream`). Served from the data bucket, not a hash-keyed pin: fetch fails loudly if those bytes ever change.",
+      "url": null,
+      "upstream": "Protomaps daily build 2026-03-05 (pruned upstream; bc.source.json `upstream`): the frozen copy the live basemap was cut from. NO BUCKET COPY (its old fixed-name url, data.canifishthis.ca/bc.pmtiles, is gone, T1120): a fresh machine re-fetches the extract from Protomaps with `python data/fetch_data.py --layers basemap` (pipeline.deliver.tiles.basemap_source, the latest build, the same box to z15). That is a new file, so it is pinned again (T1333 step 6), hash-keyed.",
       "layer_dates": {
         "bc": {
           "date": "2026-03-05",
@@ -3381,18 +3375,6 @@
           "rows": 375178
         }
       }
-    },
-    "generated/regs/extraction/row_boxes.json": {
-      "bytes": 320063,
-      "sha256": "5cdef13c55a5b2017e377bbe85b422c6e09ebc61b8acd362f4e7efd9912f9f92",
-      "url": "https://build.canifishthis.ca/source/5cdef13c55a5b201/row_boxes.json",
-      "upstream": "python -m pipeline.regs.extraction.row_boxes over the repo synopsis PDF + this extraction (T215 highlight boxes; no stage makes it)"
-    },
-    "generated/regs/extraction/synopsis_raw_data.json": {
-      "bytes": 532252,
-      "sha256": "5786254f0e5ac8720827a02fe4cf97dab9a16aa1078ff33869f7e0e54bcdbbc6",
-      "url": "https://build.canifishthis.ca/source/5786254f0e5ac872/synopsis_raw_data.json",
-      "upstream": "the synopsis extraction (pipeline.regs.extraction.extract_synopsis), the Mac's current copy (the older build-assets extraction/ backup is 3bbf3b3c, stale)"
     },
     "hydat.sqlite3": {
       "bytes": 1302107136,

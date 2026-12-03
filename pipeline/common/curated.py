@@ -406,6 +406,15 @@ class Regulations(_Tree):
     #: by the synopsis (`region-*.json`, each entry a water's closure with its `authority` cited). A second ENTRY SOURCE
     #: beside `synopsis` (`parsing.io.entry_sources`); read and checked by `pipeline.regs.local_closures`.
     local_closures: Annotated[DirectoryPath, At("regulations/local_closures")]
+    #: MACHINE-MADE, ADOPTED (T1383): THE synopsis extraction the parsed entries were read from (`pdfplumber` over the
+    #: synopsis PDF, `pipeline.regs.extraction.extract_synopsis`; no LLM). In git beside `synopsis`, not a bucket pin: a
+    #: new book's extraction is adopted by copying it here (docs/runbooks/annual-synopsis.md step 9). A plain `Path`:
+    #: the mini world's curated tree has none (nothing it builds reads it); a reader of a missing file fails loudly.
+    synopsis_raw_data: Annotated[Path, At("regulations/synopsis_raw_data.json")]
+    #: MACHINE-MADE (T1383): where each row of `synopsis_raw_data` is on its PDF page, the rules' book highlight
+    #: (`python -m pipeline.regs.extraction.row_boxes`, cut from that very extraction). A plain `Path`, as
+    #: `synopsis_raw_data`.
+    row_boxes: Annotated[Path, At("regulations/row_boxes.json")]
 
     _abs = field_validator("*", mode="before")(_under("curated"))
 
@@ -595,7 +604,8 @@ class GeneratedAtlas(_Tree):
 class GeneratedRegs(_Tree):
     model_config = _STRICT
 
-    #: `synopsis_raw_data.json` and `row_images/` (`pipeline.regs.extraction`).
+    #: The extractor's working output (`pipeline.regs.extraction.extract_synopsis` with no output named): `row_images/`,
+    #: the row crops the review tool shows. The extraction itself is in git (`CURATED.regulations.synopsis_raw_data`, T1383).
     extraction: Annotated[Path, At("regs/extraction")]
     #: The LLM parse work dir: batches/, responses/, reviews/ (`pipeline.regs.parsing.io.default_work_dir`).
     parse: Annotated[Path, At("regs/parse")]
@@ -1138,6 +1148,7 @@ RETIRED_ENV = {
     "CURATION_DFO_DIR": "dfo_salmon.places",
     "CURATION_INSEASON_MATCHES": "inseason.notice_waters",
     "CURATION_SLOUGH_PAGE_MARKS": "waters.slough_page_calls",
+    "CURATION_ROW_BOXES": "regulations.row_boxes",
 }
 
 
@@ -1176,7 +1187,6 @@ RETIRED_GENERATED_ENV = {
     "CURATION_NAME_CANDIDATES": "GENERATED.review / name-variants/candidates.json",
     "CURATION_PROPOSALS_DIR": "GENERATED.review / proposals",
     "CURATION_Q154_SAMPLE": "GENERATED.review / q154/sample.json",
-    "CURATION_ROW_BOXES": "GENERATED.regs.extraction / row_boxes.json",
     "CURATION_SLOUGH_AUTOMARK": "GENERATED.sloughs / slough-automark.json",
     "CURATION_SLOUGH_FINDER": "GENERATED.sloughs / candidates_v2.json.gz",
     "CURATION_T89_AWAITING_WATER": "GENERATED.review / t89-awaiting-water.json",

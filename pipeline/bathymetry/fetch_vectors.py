@@ -15,6 +15,7 @@ CHECKED against the committed hash list (`pipeline.bathymetry.vectors`): exit 1 
 510 zips cover 512 sheets: 00153501 and 00153701 each hold a second line coverage repeating the first.
 
     python -m pipeline.bathymetry.fetch_vectors              # fetch what is missing, then check
+    python data/fetch_data.py --layers bathymetry_vectors    # the same (T1383: one command fetches every source)
     python -m pipeline.bathymetry.fetch_vectors --check      # check only (no network)
     python -m pipeline.bathymetry.fetch_vectors --write-hashes   # a DELIBERATE new fetch: rewrite the list, review the diff
 """

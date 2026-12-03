@@ -147,7 +147,7 @@ _RETIRED = {
     "extraction_dir": "GENERATED.regs.extraction",
     # No replacement: it held the retired prose parser's synopsis_parsed.json.
     "parsing_dir": None,
-    "synopsis_raw_data_path": 'GENERATED.regs.extraction / "synopsis_raw_data.json"',
+    "synopsis_raw_data_path": "CURATED.regulations.synopsis_raw_data",
     "fwa_output_dir": "GENERATED.build()",
     "fwa_graph_path": 'GENERATED.build() / "graph.pkl"',
     "builds_dir": "GENERATED.atlas.builds",

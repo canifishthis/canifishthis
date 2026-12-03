@@ -155,8 +155,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     name is declared on its schema field); CI refuses a literal `"data/..."` path in pipeline code (tests exempt).
 36a. **Curated naming.** `*_calls.json` are the owner's per-item decisions, `*_waters.json` a list of waters,
     `*_stations.json` a list of gauges. Every dict-shaped curated JSON has an `_about` (what, who writes, who reads);
-    every curated folder has a README. Machine output (proposals, the gauge review queue) lives in `data/generated/`.
-    Check hand-edited waters files with `python -m pipeline.tools.audit.check_curated --waters`.
+    every curated folder has a README. Machine output (proposals, gauge queue) is in `data/generated/`; made by a machine
+    then curated by people is curated (T1383). Check waters files: `python -m pipeline.tools.audit.check_curated --waters`.
 36b. **One writer for curated data.** A program that changes a curated file calls
     `pipeline.common.curated_write.write` (or `write_any`): it validates, keeps `_about`, backs up, writes
     atomically and logs who wrote what. `test_curated_writer.py` fails on a module that writes curated files any
