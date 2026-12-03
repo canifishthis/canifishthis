@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — steps 0-2d, 3a (#490), 3b (#513), 4, the water-facts (#495) and depth vector (#505) pins merged; fresh-clone proof done; next 5, 6
+Status: IN PROGRESS — steps 0-5 merged (5: #543); the fresh clone ~/dev/personal/canifishthis is set up (owner 12-03, re-clone); next: step 6 in that clone, then T1382
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161 | facts inputs (#495) and depth vector zips (#505) pinned; 3b (#513) and the fresh-clone proof done; left: 5 removal (old names, old vectors folder: tell T1296 first), 6 the refetch (T1336 split off) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161 | step 6 (refetch, full build in ~/dev/personal/canifishthis, binding diff + --accept-diff to the owner); then T1382 (layout moves, one PR) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
@@ -99,3 +99,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-12-03 — The old source files on disk (`bc_fisheries_data.gpkg`, `fwa_coast.gpkg`, the old `fish_obstacles/` and
   `bathymetry_vectors/`, leftovers) → "delete the old data files after it merges" (2026-12-03): after step 5's PR merges.
 - [x] 2026-12-03 — Step 6 (refetch) runs in the new clone, not the old checkout (one 25 GB download, not two).
+- [x] 2026-12-03 — The 25 loose source files (the rest of step 5's layout moves): A all first / B the easy ones / C ticket
+  them. → "move them after but as one pr. also a new chat will do that we should try to start a nerw chat here soon"
+  (2026-12-03): T1382, one PR, after step 6, by a new chat.
