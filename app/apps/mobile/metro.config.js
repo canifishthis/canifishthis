@@ -11,9 +11,6 @@ const workspaceRoot = path.resolve(projectRoot, "../.."); // app/
 // app does not have stops every bundle here (web, Android, iOS), named, never a fallback to maplibre
 const engines = require("./map-engine");
 const engine = engines.mapEngine();
-// (T1155) a Mapbox build reads its public token (the environment, else ~/.canifishthis/mapbox-token) into
-// EXPO_PUBLIC_MAPBOX_TOKEN, which Metro inlines where the Mapbox engine reads it; no token stops every bundle here, named
-if (engine === "mapbox") engines.mapboxToken();
 
 // (T251) the app's version, build number, commit and build day, inlined into the bundle as EXPO_PUBLIC_* (version-stamp.js)
 require("./version-stamp").stampVersion(projectRoot);

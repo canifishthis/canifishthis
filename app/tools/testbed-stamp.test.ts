@@ -146,6 +146,11 @@ describe("session.sh and run.mjs", () => {
     expect(sh).toMatch(/grep -qx 'lib\/arm64-v8a\/libmaplibre\.so' <<<"\$LIBS" && \{ rm -f "\$APK"/);
     expect(sh).toMatch(/grep -qx 'lib\/arm64-v8a\/libmapbox-maps\.so' <<<"\$LIBS" \|\| \{ rm -f "\$APK"/);
     expect(sh).toMatch(/build-stamp\.mjs" write "\$APK" mapbox "\$MBX_GOT"/);
+    // the token: no secret token anywhere in the APK; the public one in resources.arsc, never in the JS bundle
+    expect(sh).toMatch(/unzip -p "\$APK" \| LC_ALL=C grep -aqE 'sk\\\.eyJ\[A-Za-z0-9\._-\]\{20,\}' && \{ rm -f "\$APK"/);
+    expect(sh).toMatch(/assets\/index\.android\.bundle \| LC_ALL=C grep -aqF "\$MBX_TOKEN" && \{ rm -f "\$APK"/);
+    expect(sh).toMatch(/resources\.arsc \| LC_ALL=C grep -aqF "\$MBX_TOKEN" \|\| \{ rm -f "\$APK"/);
+    expect(sh.indexOf("unset MBX_TOKEN")).toBeLessThan(sh.indexOf("node \"$HERE/lib/build-stamp.mjs\" write \"$APK\" mapbox"));
   });
   it("run.mjs and the report print the build at the top", () => {
     expect(read("app/tools/testbed/run.mjs")).toMatch(/build under test: \$\{run\.build\}/);

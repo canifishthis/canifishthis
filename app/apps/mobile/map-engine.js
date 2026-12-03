@@ -8,8 +8,9 @@
  * Plain CommonJS: Expo's and Metro's configs are loaded by Node before any TypeScript exists.
  *
  * (T1155) THE MAPBOX TRIAL (`mapbox`), test builds only. Its build needs the trial's public token (`mapboxToken`), which
- * the app reads from its bundle (Metro inlines `process.env.EXPO_PUBLIC_MAPBOX_TOKEN`): it is never printed, never put
- * in the Expo config (Expo embeds that config in the generated app project), never written to a file.
+ * prebuild writes into the generated native project, where the SDK reads it (`plugins/with-mapbox-trial.js`): it is
+ * never printed, never put in the Expo config (Expo embeds that config in the app), never in the JS bundle, never
+ * committed (android/ and ios/ are generated).
  */
 const { readFileSync, existsSync, realpathSync } = require("node:fs");
 const { homedir } = require("node:os");
@@ -51,8 +52,8 @@ const tokenFile = (home) => join(home, ".canifishthis", "mapbox-token");
 /**
  * (T1155) THE MAPBOX BUILD'S PUBLIC TOKEN: `EXPO_PUBLIC_MAPBOX_TOKEN` from the environment (CI: from the secret
  * MAPBOX_PUBLIC_TOKEN), else `~/.canifishthis/mapbox-token`; both missing STOPS the build, named (W46). Only a public
- * token (`pk.`) is taken: a secret one (`sk.`) would ship inside the app. Set into `env` so Metro inlines it. No message
- * here holds the token.
+ * token (`pk.`) is taken: a secret one (`sk.`) would ship inside the app. Read by app.config.js (a build without one
+ * stops at the config) and by the plugin that writes it into the native project. No message here holds the token.
  */
 function mapboxToken(env = process.env, home = homedir()) {
   let raw = env[TOKEN_VAR];

@@ -166,6 +166,13 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
     LIBS=$(unzip -Z1 "$APK" 'lib/arm64-v8a/*' 2>/dev/null)
     grep -qx 'lib/arm64-v8a/libmaplibre.so' <<<"$LIBS" && { rm -f "$APK"; log "the Mapbox APK carries libmaplibre.so: two map SDKs; refusing (APK removed)"; exit 1; }
     grep -qx 'lib/arm64-v8a/libmapbox-maps.so' <<<"$LIBS" || { rm -f "$APK"; log "the Mapbox APK has no libmapbox-maps.so (its libs: $(echo $LIBS)); refusing (APK removed)"; exit 1; }
+    # (T1155) THE TOKEN IN THE APK, never printed: no Mapbox SECRET token in any file of it; the public one in Mapbox's
+    # own string resource (resources.arsc, written at prebuild by plugins/with-mapbox-trial.js), never in the JS bundle
+    unzip -p "$APK" | LC_ALL=C grep -aqE 'sk\.eyJ[A-Za-z0-9._-]{20,}' && { rm -f "$APK"; log "the Mapbox APK holds a Mapbox SECRET token (sk.); refusing (APK removed)"; exit 1; }
+    MBX_TOKEN=$(node -e 'process.stdout.write(require(process.argv[1]).mapboxToken())' "$ROOT/app/apps/mobile/map-engine.js") && [[ -n $MBX_TOKEN ]] || { log "--engine mapbox: no token to check the APK against"; exit 1; }
+    unzip -p "$APK" assets/index.android.bundle | LC_ALL=C grep -aqF "$MBX_TOKEN" && { rm -f "$APK"; log "the Mapbox token is in the JS bundle (it belongs to the native project only); refusing (APK removed)"; exit 1; }
+    unzip -p "$APK" resources.arsc | LC_ALL=C grep -aqF "$MBX_TOKEN" || { rm -f "$APK"; log "the Mapbox token is not in the APK's resources (mapbox_access_token, plugins/with-mapbox-trial.js); refusing (APK removed)"; exit 1; }
+    unset MBX_TOKEN; log "token check: no secret token in the APK; the public token only in Mapbox's resource, not the JS bundle"
     MBX_GOT=$(mln_id "$APK" lib/arm64-v8a/libmapbox-maps.so)
     MBX_SDK=$(sed -n 's/^const MAPBOX_SDK = "\(.*\)";$/\1/p' "$ROOT/app/apps/mobile/app.config.js")
     MBX_RN=$(cd "$ROOT/app/apps/mobile" && node -p 'require("@rnmapbox/maps/package.json").version')
