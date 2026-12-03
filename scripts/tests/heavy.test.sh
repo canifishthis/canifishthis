@@ -2,7 +2,7 @@
 # Shell test for scripts/heavy.sh (T536, T638): fake jobs, a stubbed `memory_pressure` and `footprint`, scratch lanes.
 # No real build runs and the live lanes (~/.claude/heavy-job*.lock) are never touched: every call gets
 # HEAVY_LANES_DIR=<scratch>. Run by scripts/fast-fail.sh when heavy.sh or this file changes (~1 min).
-# (T1384) Tests 18-26 cover the pool, the pause and the kill order; HEAVY_RAMP 1 and HEAVY_SETTLE 2 in the wrapper.
+# (T1384) Tests 18-32 cover the pool, the pause and the kill order; HEAVY_RAMP 1 and HEAVY_SETTLE 2 in the wrapper.
 # (T1225) The first-come tests (13-17) also run the heavy.sh from before T1225 (HEAVY_OLD, else `git show
 # 118d8e4f8:scripts/heavy.sh`) beside this one, on the same scratch lanes, for the mixed-version cases.
 #
@@ -508,10 +508,9 @@ wait "$cp"; rc=$?
 check "c (paused, newest) exits 137 with a message naming the spike and that it was the newest" \
   bash -c "[ $rc = 137 ] && grep -q 'KILLED: system free memory 3% < 6%: this job is the newest of 3 live' '$T/c.out'"
 check "c's group is gone" bash -c "! kill -0 -- -$(cat "$T/c.pid") 2>/dev/null"
+echo 80 > "$T/free"   # memory is back once c is gone (section 30: what happens when it is not)
 sleep 2
-check "a and b are alive and not killed (settle: no second kill within HEAVY_SETTLE)" \
-  bash -c "kill -0 $ap && kill -0 $bp && ! grep -q KILLED '$T/a.out' '$T/b.out'"
-echo 80 > "$T/free"
+check "a and b are alive and not killed" bash -c "kill -0 $ap && kill -0 $bp && ! grep -q KILLED '$T/a.out' '$T/b.out'"
 go a b; wait "$ap" "$bp"
 
 echo "25. (T1384) a stop signal to a paused job's wrapper ends it within the grace time (CONT before TERM)"
@@ -567,6 +566,35 @@ started_ p
 check "p cleared b's stale paused mark, said so, and started in slot 3" bash -c "grep -q 'resumed the paused job of heavy-job-2.lock' '$T/p.out' && [ \"\$(sed -n 's/^state: //p' '$S2/owner')\" = running ] && grep -q ' p ' '$S3/owner'"
 go a b p; wait "$ap" "$pp"
 until_ "! kill -0 $(cat "$T/b.pid") 2>/dev/null" 50
+
+echo "30. (T1384 review) memory still under KILL_PCT after the newest is gone: the next newest stops after HEAVY_KILL_GAP s,"
+echo "    not a whole HEAVY_SETTLE"
+reset
+HEAVY_SETTLE=60 pool_job a; ap=$pw; started_ a
+HEAVY_SETTLE=60 pool_job b; bp=$pw; started_ b
+HEAVY_SETTLE=60 pool_job c; cp=$pw; started_ c
+t1=$SECONDS; echo 3 > "$T/free"
+wait "$cp"; rc_c=$?
+until_ "! kill -0 $bp 2>/dev/null" 200; wait "$bp"; rc_b=$?; took=$((SECONDS - t1))
+check "c, then b, stopped (137 both) in $took s, well inside the 60 s settle" bash -c "[ $rc_c = 137 ] && [ $rc_b = 137 ] && [ $took -le 20 ]"
+check "a, the oldest, still runs" kill -0 "$ap"
+echo 80 > "$T/free"; go a; wait "$ap"
+
+echo "31. (T1384 review) a paused job resumes when no other job runs, even with free memory under HEAVY_RESUME_PCT"
+reset
+pool_job a; ap=$pw; started_ a
+pool_job b; bp=$pw; started_ b
+echo 8 > "$T/free"; until_ "is_paused b" 50
+go a; wait "$ap"
+echo 15 > "$T/free"
+until_ "! is_paused b" 50
+check "b resumed with free 15 % and nothing else running, and says why" bash -c "! [[ \$(ps -o stat= -p $(cat "$T/b.pid") | tr -d ' ') == T* ]] && grep -q 'RESUMED: system free memory 15%, no other job running' '$T/b.out'"
+echo 80 > "$T/free"; go b; wait "$bp"
+
+echo "32. (T1384 review) an explicit HEAVY_LOCK of another lane inside a heavy job is not re-entrant: it takes that lane"
+reset
+H outer 10 -- env PATH="$T/bin:$PATH" HEAVY_LANES_DIR="$T" HEAVY_LOCK="$S2" HEAVY_RAMP=0 bash "$HEAVY" inner 10 -- echo inner-ok > "$T/n3.out" 2>&1
+check "inner took lane 2 on its own, not run under the outer job's lane 1" bash -c "grep -q 'inner-ok' '$T/n3.out' && ! grep -q 'inside heavy job' '$T/n3.out' && grep -q 'lane heavy-job-2.lock' '$T/n3.out'"
 
 echo "heavy.test: $fails failed in $((SECONDS - t0)) s"
 (( fails == 0 ))

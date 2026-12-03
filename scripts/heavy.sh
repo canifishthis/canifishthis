@@ -68,10 +68,19 @@ set -u
 LANES_DIR=${HEAVY_LANES_DIR:-$HOME/.claude}      # tests point this at a scratch dir; nothing else should
 # (T1384) the slots: heavy-job.lock, heavy-job-2.lock ... heavy-job-<N>.lock; a job with no HEAVY_LOCK takes the lowest free one
 # of the first MAX_SLOTS; HEAVY_LOCK may name any of them (never fewer than the three lanes that always existed)
+KILL_GAP=${HEAVY_KILL_GAP:-5}   # (T1384 review) seconds after the last killed job is gone before the next kill
 MAX_SLOTS=${HEAVY_MAX_SLOTS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)}
 [[ $MAX_SLOTS =~ ^[0-9]+$ ]] && (( MAX_SLOTS >= 1 )) || MAX_SLOTS=4
 slot() { if (( $1 == 1 )); then echo "$LANES_DIR/heavy-job.lock"; else echo "$LANES_DIR/heavy-job-$1.lock"; fi; }
 LANES=(); for ((_n = 1; _n <= (MAX_SLOTS > 3 ? MAX_SLOTS : 3); _n++)); do LANES+=("$(slot "$_n")"); done
+# (T1384 review) every slot directory on disk, whatever this wrapper's HEAVY_MAX_SLOTS: wrappers with different values
+# still see (and count) each other's jobs when they read the pressure picture or look for a paused job
+slots_on_disk() {
+  local s
+  for s in "$LANES_DIR"/heavy-job.lock "$LANES_DIR"/heavy-job-*.lock; do
+    [[ -d $s && $s =~ /heavy-job(-[0-9]+)?\.lock$ ]] && echo "$s"
+  done
+}
 POOL_PREFIX="$LANES_DIR/heavy-pool"      # its line is $POOL_PREFIX.queue
 LAST_START="$LANES_DIR/heavy-last-start"; LAST_KILL="$LANES_DIR/heavy-last-kill"
 LAST_PAUSE="$LANES_DIR/heavy-last-pause"; LAST_RESUME="$LANES_DIR/heavy-last-resume"
@@ -398,11 +407,11 @@ pool_wait() {
       elif (( now - $(mtime "$LAST_START") < RAMP )); then
         why="ramp: the last start was $(( now - $(mtime "$LAST_START") ))s ago < ${RAMP}s (HEAVY_RAMP): memory use takes time to show"
       else
-        for s in "${LANES[@]}"; do
-          [[ -d $s ]] && ! lock_stale "$s" && [[ "$(owner_field "$s" state)" == paused ]] || continue
+        while IFS= read -r s; do
+          [[ -n $s && -d $s ]] && ! lock_stale "$s" && [[ "$(owner_field "$s" state)" == paused ]] || continue
           orphan_resume "$s" && continue
           why="a job is paused for memory (${s##*/}): not starting another"; break
-        done
+        done < <(slots_on_disk)
       fi
       if [[ -z $why ]]; then
         for ((n = 1; n <= MAX_SLOTS; n++)); do
@@ -410,9 +419,15 @@ pool_wait() {
           [[ -d $s ]] && lock_stale "$s" && takeover_stale "$s"
           [[ -d $s ]] && continue
           [[ -n $(queue_list "$s") ]] && continue   # a slot with its own waiters is left to them
-          if mkdir "$s" 2>/dev/null; then LOCK=$s; touch "$LAST_START"; return 0; fi
+          if mkdir "$s" 2>/dev/null; then
+            # (T1384 review) memory can fall between the check above and the mkdir: re-read it, and give the slot
+            # back rather than wait holding it
+            f=$(free_pct)
+            if [[ -n $f ]] && (( f >= need )); then LOCK=$s; touch "$LAST_START"; return 0; fi
+            rmdir "$s" 2>/dev/null; why="free memory fell to ${f:-UNREADABLE}% as the slot was taken: slot given back"; break
+          fi
         done
-        why="all $MAX_SLOTS slots are taken or have their own waiters"
+        [[ -n $why ]] || why="all $MAX_SLOTS slots are taken or have their own waiters"
       fi
       msg="pool: $why (in line: ${place:-?} of $in_line)"
       if [[ $msg != "$said" ]] || (( loops % SAY_EVERY == 0 )); then echo "[heavy:$label] $msg"; said=$msg; fi
@@ -516,40 +531,50 @@ write_owner
 # one resumes (at or over RESUME_PCT); each kind HEAVY_SETTLE s after the last of its kind.
 jobs_live() {   # "<started> <pid> <state>" of every live job (wrapper alive, job group recorded), oldest first
   local s pid st sf
-  for s in "${LANES[@]}"; do
-    [[ -s $s/owner ]] || continue
+  while IFS= read -r s; do
+    [[ -n $s && -s $s/owner ]] || continue
     pid=$(owner_pid "$s"); alive "$pid" || continue
     [[ -n $(owner_field "$s" pgid) ]] || continue
     st=$(owner_field "$s" started); [[ $st =~ ^[0-9]+$ ]] || continue
     sf=$(owner_field "$s" state); echo "$st $pid ${sf:-running}"
-  done | sort -n -k1,1 -k2,2
+  done < <(slots_on_disk) | sort -n -k1,1 -k2,2
 }
 settled() { (( $(date +%s) - $(mtime "$1") >= SETTLE )); }   # a missing file reads as long ago
+# (T1384 review) the kill settle must not hold off a kill the machine needs: once the job killed last is gone (its
+# wrapper exits only after its job group has), the next kill waits only HEAVY_KILL_GAP s (5) for memory to show it
+kill_settled() {
+  local last; last=$(head -1 "$LAST_KILL" 2>/dev/null)
+  settled "$LAST_KILL" && return 0
+  [[ -n $last ]] && ! alive "$last" && (( $(date +%s) - $(mtime "$LAST_KILL") >= KILL_GAP ))
+}
 pressure() {
   local f=$1 tab newest nrun newest_run oldest_paused n
   if (( f < KILL_PCT )); then
     tab=$(jobs_live); newest=$(awk 'END { print $2 }' <<<"$tab"); n=$(grep -c . <<<"$tab")
     grep -q "^[0-9]* $$ " <<<"$tab" || newest=$$   # my own owner file is not readable: act as the newest, the safe side
-    [[ $newest == "$$" ]] && settled "$LAST_KILL" || return 0
-    touch "$LAST_KILL"
-    echo "[heavy:$label] KILLED: system free memory ${f}% < ${KILL_PCT}%: this job is the newest of $n live (the spike stops the newest only, one per ${SETTLE}s)" >&2
+    [[ $newest == "$$" ]] && kill_settled || return 0
+    echo "$$" > "$LAST_KILL"
+    echo "[heavy:$label] KILLED: system free memory ${f}% < ${KILL_PCT}%: this job is the newest of $n live (the spike stops the newest only, one at a time)" >&2
     stop_job; exit 137
-  elif (( f < PAUSE_PCT )); then
-    [[ $state == running ]] || return 0
+  elif (( f < PAUSE_PCT )) && [[ $state == running ]]; then
     tab=$(jobs_live)
     nrun=$(awk '$3 == "running"' <<<"$tab" | grep -c .)
     newest_run=$(awk '$3 == "running" { p = $2 } END { print p }' <<<"$tab")
     (( nrun > 1 )) && [[ $newest_run == "$$" ]] && settled "$LAST_PAUSE" || return 0
     touch "$LAST_PAUSE"
     kill -STOP -- "-$job" 2>/dev/null; state=paused; write_owner
-    echo "[heavy:$label] PAUSED: system free memory ${f}% < ${PAUSE_PCT}% (HEAVY_PAUSE_PCT): this job is the newest of $nrun running; it resumes when free >= ${RESUME_PCT}% (HEAVY_RESUME_PCT)" >&2
-  elif (( f >= RESUME_PCT )) && [[ $state == paused ]]; then
+    echo "[heavy:$label] PAUSED: system free memory ${f}% < ${PAUSE_PCT}% (HEAVY_PAUSE_PCT): this job is the newest of $nrun running; it resumes when free >= ${RESUME_PCT}% (HEAVY_RESUME_PCT) or no job runs" >&2
+  elif [[ $state == paused ]]; then
+    # (T1384 review) the oldest paused job resumes when memory is back, OR when no job runs at all (the others ended and
+    # free memory settled under RESUME_PCT: pausing then frees nothing and would hold the job, and the pool, for ever)
     tab=$(jobs_live)
+    nrun=$(awk '$3 == "running"' <<<"$tab" | grep -c .)
+    (( f >= RESUME_PCT || nrun == 0 )) || return 0
     oldest_paused=$(awk '$3 == "paused" { print $2; exit }' <<<"$tab")
     [[ $oldest_paused == "$$" ]] && settled "$LAST_RESUME" || return 0
     touch "$LAST_RESUME"
     kill -CONT -- "-$job" 2>/dev/null; state=running; write_owner
-    echo "[heavy:$label] RESUMED: system free memory ${f}% >= ${RESUME_PCT}% (HEAVY_RESUME_PCT): this job is the oldest paused"
+    echo "[heavy:$label] RESUMED: system free memory ${f}%$( (( f >= RESUME_PCT )) && echo " >= ${RESUME_PCT}% (HEAVY_RESUME_PCT)" || echo ", no other job running"): this job is the oldest paused"
   fi
   return 0
 }
