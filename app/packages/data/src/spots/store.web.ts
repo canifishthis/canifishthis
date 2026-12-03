@@ -95,7 +95,7 @@ export function openGaugeHistoryStore(idb: IDBFactory | undefined = globalThis.i
       return typeof text === "string" ? text : null;
     },
     write: (text) => {
-      void conn.run((d) => done(d.transaction(STORE, "readwrite").objectStore(STORE).put(text, KEY)))
+      void conn.run((d) => done(d.transaction(STORE, "readwrite").objectStore(STORE).put(text, KEY)), { quiet: true })
         .catch((e: unknown) => reportOnce("gauge-history-write", e));
     },
   };

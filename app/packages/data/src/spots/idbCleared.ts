@@ -35,15 +35,16 @@ export const done = <T>(r: IDBRequest<T>): Promise<T> => new Promise((res, rej) 
 /**
  * One kept IndexedDB connection that survives the browser clearing its data. `run` opens it when needed and runs the job;
  * a connection the browser closed (its `close` event) is dropped and `onCleared` runs; the next `run` says
- * `STORAGE_CLEARED_WORDS` once (the environment's) and the one after opens a fresh database. A job that meets the dead
+ * `STORAGE_CLEARED_WORDS` once (the environment's) and the one after opens a fresh database. A `quiet` run (a background
+ * write nobody sees) opens the fresh database without taking that telling, so the next showing request still says it. A job that meets the dead
  * connection (InvalidStateError, or the browser's cleared words) drops it and is retried once on a fresh one.
  */
 export function keptConnection(o: { idb: IDBFactory | undefined; name: string; setup: (d: IDBDatabase) => void; none: () => Error; onCleared?: () => void }) {
   let db: Promise<IDBDatabase> | null = null;
   let live: IDBDatabase | null = null;               // the connection whose end still counts (a cleared one is let go of once)
   let told = true;                                   // false: the browser cleared the data and the reader has not been told
-  const open = (): Promise<IDBDatabase> => {
-    if (!told) { told = true; db = null; return Promise.reject(clearedError()); }
+  const open = (quiet: boolean): Promise<IDBDatabase> => {
+    if (!told && !quiet) { told = true; return Promise.reject(clearedError()); }
     return db ??= (() => {
       if (!o.idb) return Promise.reject(o.none());
       const r = o.idb.open(o.name, 1);
@@ -57,16 +58,16 @@ export function keptConnection(o: { idb: IDBFactory | undefined; name: string; s
     })().catch((e) => { db = null; throw e; });
   };
   return {
-    async run<T>(job: (d: IDBDatabase) => Promise<T>): Promise<T> {
-      try { return await job(await open()); }
+    async run<T>(job: (d: IDBDatabase) => Promise<T>, how: { quiet?: boolean } = {}): Promise<T> {
+      try { return await job(await open(!!how.quiet)); }
       catch (e) {
         if (isCleared(e)) {                          // the cleared words reached a request: drop the connection, say it (once)
           live = null; db = null; told = true; o.onCleared?.();
           throw e;
         }
         if (!(e instanceof Error && e.name === "InvalidStateError")) throw e;
-        live = null; db = null;                      // the connection is closed under us: retried once on a fresh one
-        return job(await open());
+        live = null; db = null; o.onCleared?.();     // closed under us: cached pictures dropped (uri re-reads), retried once on a fresh one
+        return job(await open(!!how.quiet));
       }
     },
   };

@@ -82,6 +82,16 @@ describe("the photos when the browser clears the site's data (T1092)", () => {
     expect([opens(), [...data.get("photos")!.keys()]]).toEqual([2, ["photos/a-2.jpg"]]);
   });
 
+  it("closed with no close event: a picture cached from the old photos is not handed out again", async () => {
+    const { factory, clear } = fakeIdb();
+    const files = photoFiles(factory);
+    await files.keep("photos/a-1.jpg", { blob: new Blob(["one"]) });
+    expect(typeof await files.uri("photos/a-1.jpg")).toBe("string");
+    clear({ quiet: true });
+    await files.keep("photos/a-2.jpg", { blob: new Blob(["two"]) });
+    expect(await files.uri("photos/a-1.jpg")).toBeNull();
+  });
+
   it("cleared under a request in flight: the same words, once (the connection's close that follows says nothing more), then it works", async () => {
     const { factory, data, opens, breakNext } = fakeIdb();
     const files = photoFiles(factory);
@@ -111,5 +121,19 @@ describe("the gauges' kept week when the browser clears the site's data (T1092)"
     await settle();
     undo();
     expect([seen, opens(), data.get("kept")!.get("week")]).toEqual([[], 2, "third"]);
+  });
+
+  it("the background write is the first request after the clear: it lands, and the next load still says the words once", async () => {
+    const { factory, data, clear } = fakeIdb();
+    const store = openGaugeHistoryStore(factory);
+    store.write("first");
+    await settle();
+    clear();
+    await settle();
+    store.write("second");
+    await settle();
+    const why = await store.load!().then(() => null, (e: unknown) => e);
+    const after = await store.load!();
+    expect([data.get("kept")!.get("week"), (why as Error).message, isEnvironment(why), after]).toEqual(["second", WORDS, true, "second"]);
   });
 });

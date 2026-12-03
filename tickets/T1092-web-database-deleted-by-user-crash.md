@@ -46,6 +46,11 @@ Severity: low (one report; the user cleared the data). Release: 0.9.2. Model: So
 - Tests: `idbCleared.test.ts` (4 tests, real clear of a fake IndexedDB under an open store) passes; with the cleared-words
   match switched off, the in-flight-request test fails (restored). Spots suite 328 passed, feeds crash test 28 passed,
   `tsc -b` and the worker typecheck clean.
+- Review fixes: `keptConnection.run(job, { quiet: true })` (the gauges' background write) opens the fresh database without
+  taking the one telling, so the next `load` or photo request still says the cleared words; a connection found closed with
+  no `close` event now also runs `onCleared` (cached photo pictures dropped; `uri()` re-reads).
+- Known limit: in that no-close-event case the cleared words are not said (we cannot know the data was cleared); the
+  connection is only reopened.
 
 ## Owner
 - [ ] 2026-12-03 — Review and merge; after a web release carries the fix, check that kind 790ae7cc172f9424 stops arriving; a real-browser clear of site data under an open tab is still to run.
