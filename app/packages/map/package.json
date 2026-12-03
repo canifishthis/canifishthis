@@ -14,6 +14,7 @@
     "@app/core": "workspace:*",
     "@maplibre/maplibre-react-native": "11.5.0",
     "@protomaps/basemaps": "^5.7.2",
+    "@rnmapbox/maps": "10.3.19",
     "maplibre-gl": "^6.19.0",
     "pmtiles": "^4.5.0"
   },

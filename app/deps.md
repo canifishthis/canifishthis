@@ -60,6 +60,11 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
   feature-states, stretchable images, a still-tap event, safe rejection of calls before the map is ready. Android builds
   use a local MapLibre Native build of one pinned upstream commit (`tools/maplibre-android/pin.env`); iPhone builds pin a MapLibre iOS release (`tools/maplibre-ios/pin.env`, T1326).
   Bump the binding only with the patch re-applied and the emulator and simulator pans re-run. Android `vulkan` variant is provisional.
+- `@rnmapbox/maps` — TRIAL ONLY (T1155): the Mapbox Maps SDK binding (10.3.19 exact; Maps SDK 11.33.0; no download token)
+  as the phone map's second engine, imported only by its engine folder `packages/map/src/native/mapbox/` (its own layer
+  in layers.json). Listed in `apps/mobile` too for autolinking, which links it only in a Mapbox build
+  (`EXPO_PUBLIC_MAP_ENGINE=mapbox`, `apps/mobile/react-native.config.js`). Test builds only: a production Mapbox config is
+  refused (`app.config.js`). Unpatched. Released 2026-11-22, under two weeks old when added (2026-12-03): the ticket's pick.
 - `pmtiles` — the `pmtiles://` protocol: one archive read by byte range, from R2 on the web and local storage on the phone.
 - `@protomaps/basemaps` — the OSM basemap style, so the ground looks like every other OSM map.
 - `expo-sqlite` — the native bundle driver (opens a database from bytes).
