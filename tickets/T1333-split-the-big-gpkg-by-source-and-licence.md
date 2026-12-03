@@ -1,6 +1,6 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — steps 0-5 merged (5: #543); the fresh clone ~/dev/personal/canifishthis is set up (owner 12-03, re-clone); next: step 6 in that clone, then T1382
+Status: IN PROGRESS — steps 0-5 merged (5: #543); the fresh clone ~/dev/personal/canifishthis is set up (owner 12-03, re-clone); step 6's refetch done and compared (restart page); next: the full build there, the binding diff to the owner, then T1382
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
