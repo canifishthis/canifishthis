@@ -1,10 +1,10 @@
 # T1155 — Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today
 
-Status: OPEN — after T1154 (owner 2026-11-25); a trial on test builds, not a release
+Status: OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154 (owner 2026-11-25); a trial on test builds, not a release | — | owner 2026-12-03: T1154's build switch merges first, then the Mapbox engine folder is built without a token; the owner then makes the account and tokens; then the spike list below, numbers to him, he decides go / no-go |
+| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: T1154's build switch merges first; then the Mapbox engine code with the token steps and draft letter; the owner makes the tokens; then device tests, numbers to him, he decides go / no-go |
 
 Source: owner 2026-11-25 evening (planning chat), verbatim: "then we could have. the next ticket after that be a
 testing it out for the apps. basically we can get a free token figure out how to properly have it in the map
@@ -51,16 +51,17 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
 ## Owner
 
 - [ ] 2026-11-25 — When T1154 is done: create a free Mapbox account and a restricted public token for the trial builds (steps will be handed to you), and send the confirmation questions to Mapbox (a draft comes with them).
+  2026-12-03: moved later: the steps and the draft now come with the Mapbox engine PR (answer below).
 - [ ] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures.
 - [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
   (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all
   the small UI improvements plus this trial (T1373).
 - [x] 2026-12-03 — Start order: the build switch (T1154 step 4, `EXPO_PUBLIC_MAP_ENGINE`, branch
   `refactor/T1154-engine-switch`, unreviewed since 2026-11-26) first, or all in one branch? → "Finish the switch first
-  (Recommended)": brought up to date with main, reviewed and merged on its own (no change anyone sees); the Mapbox
-  engine folder follows in its own PR, MapLibre stays the default.
+  (Recommended)": the switch is brought up to date with main, reviewed and merged on its own. The Mapbox engine
+  follows in its own PR. MapLibre stays the default.
 - [x] 2026-12-03 — The Mapbox account and tokens: → "I build first, token later (Recommended)": the engine code and the
-  token handling are written now without running on Mapbox; he gets the account and token steps ($0 overage, kill
-  switch) and the draft letter to Mapbox with that PR. Device tests start once he has the tokens. Plan for two tokens:
-  a public one in the app (restricted to our app id) and a secret DOWNLOADS:READ one for fetching the SDK at build
-  time only (rnmapbox's install guides still ask for it; recheck against the SDK version picked).
+  token handling are written now, not yet run on Mapbox. The account and token steps ($0 overage, kill switch) and the
+  draft letter to Mapbox come with that PR. Device tests start once he has the tokens.
+  Claude's plan, not an owner answer: two tokens, a public one in the app (locked to our app id) and a secret one used
+  only to download the SDK at build time. Check at build time whether the SDK still needs the secret one.
