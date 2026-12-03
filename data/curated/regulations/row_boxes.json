@@ -1,4 +1,5 @@
 {
+ "_about": "T134/T1383: where each synopsis row is on its PDF page (`box` [x0, top, x1, bottom] in points, origin top-left; `page_size`), keyed by the row's image key in synopsis_raw_data.json, cut from that extraction (`raw_data_sha256`) and the repo synopsis PDF (`pdf_sha256`). Machine-made: python -m pipeline.regs.extraction.row_boxes. Read by the release's book highlight (`rules[].book_box`, pipeline.deliver.answers.display.decided) and the review tool (tools/curation-review/backend/evidence.py).",
  "version": 1,
  "margin_pt": 5.0,
  "pdf_sha256": "08f58537261ffe51c513193013ba165754285719dec8d0332beaef1cbab8ecfa",

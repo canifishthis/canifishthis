@@ -34,6 +34,12 @@ from pathlib import Path
 VERSION = 1
 #: the extractor's own crop margin around a row, in points (`save_row_crop`)
 MARGIN_PT = 5.0
+#: (AGENTS 36a) the file's own word on what it is: a curated JSON since T1383
+ABOUT = ("T134/T1383: where each synopsis row is on its PDF page (`box` [x0, top, x1, bottom] in points, origin "
+         "top-left; `page_size`), keyed by the row's image key in synopsis_raw_data.json, cut from that extraction "
+         "(`raw_data_sha256`) and the repo synopsis PDF (`pdf_sha256`). Machine-made: python -m "
+         "pipeline.regs.extraction.row_boxes. Read by the release's book highlight (`rules[].book_box`, "
+         "pipeline.deliver.answers.display.decided) and the review tool (tools/curation-review/backend/evidence.py).")
 
 
 def default_out() -> Path:
@@ -113,7 +119,7 @@ def build(pdf_path: Path, raw_path: Path, workers: int = 4) -> dict:
         raise SystemExit("row_boxes: the extractor does not reproduce the extraction on disk — "
                          "re-run the extraction first:\n  " + "\n  ".join(bad[:40]))
     keep = {r["image"] for r in rows}
-    return {"version": VERSION, "margin_pt": MARGIN_PT,
+    return {"_about": ABOUT, "version": VERSION, "margin_pt": MARGIN_PT,
             "pdf_sha256": sha256(pdf_path), "raw_data_sha256": sha256(raw_path),
             "text_drift": drift,
             "rows": {k: {x: v for x, v in boxes[k].items() if x != "raw_regs"}
