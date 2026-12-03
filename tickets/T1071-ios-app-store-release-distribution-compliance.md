@@ -86,7 +86,7 @@ Owner: yes (App Store Connect entries, the submit, any legal answers).
   chat's PR #238. Left: select the 0.10.0 build, Add for Review, Submit, after the privacy page (T1098) is live.
 
 ## Results (iOS release chat, 2026-11-24)
-- The page: `docs/ios/APP-STORE-SUBMISSION.md`. Restart page: `docs/agents/RESTART-ios-release-chat.md`.
+- The page: `docs/ios/APP-STORE-SUBMISSION.md`. Its restart page was retired 2026-12-03 (git history keeps it).
 - Read against the uploaded build's code (0.9.0 (45), 65f84020c, an Opus lane, read only). What changed against the
   T727 drafts: the push token is new (sent as `{platform, token, env}` only, never with the install id; kept until
   unregistered or dead, no age limit; declared under Device ID); Apple's "Precise" means 3 or more decimals, so the
@@ -108,6 +108,8 @@ Owner: yes (App Store Connect entries, the submit, any legal answers).
   the reader is), the walkthrough after the first-run notice, the manifest's "not linked" flags named. Kept against
   the review: the Analytics purpose on Device ID (owner 2026-11-14), `fetch` in the background modes (read from a
   built Info.plist on 2026-11-14, T727; not re-read on build 45).
+
+Also left at the iOS chat's hand-over (2026-11-25, not re-checked): after the owner's production site command, open `https://canifishthis.ca/privacy` and check the T1098 words are live; export compliance, if asked: "None of the algorithms mentioned above"; record the submission and Apple's answer here and in STATUS; after the release, the push proof (T996) on a second iPhone.
 
 ## Owner
 

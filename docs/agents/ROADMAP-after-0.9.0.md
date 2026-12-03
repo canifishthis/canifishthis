@@ -74,7 +74,7 @@ like hardening items and patches."). Its fixes are on main; `release/0.10.0` is 
 the strategy and his words. In order:
 1. **Finish what is open** (tonight): the clean-up chat (second markdown cut #273, then the folder rename, the
    review tool's home, close T1081) and the repo-move chat (T1131 Linux render proof, T1120 fresh-clone proof).
-2. **Speed** (the speed build chat, `docs/agents/restart/speed.md`): T1144 (CI: one test run not three, in
+2. **Speed** (the speed build chat; its restart page was retired 2026-12-03): T1144 (CI: one test run not three, in
    parallel), T1161 (the Mac awake, stage times), T1135 (the checks after a build: 48 to about 21 min, pins in one
    file, resume), T1171 (data build cache holes, then a hashed store), T1063 + T1170 (phone builds: lock,
    watchdogs, the MapLibre library as a stored build), T1159 (the pre-cut owner pack and gate), T1165 (a web-only
@@ -95,11 +95,11 @@ the strategy and his words. In order:
 | P planning | `bc-freshwater-fishing-regulations-8e` | this file + the ledger; it alone numbers tickets (from T1055) |
 | 1 ship 0.9.0 | `bc-freshwater-fishing-regulations-37` | `docs/NEXT-SESSION-2026-11-24-after-090.md` (chat finished 2026-11-24) |
 | 2 0.9.1 follow-ups | `bc-freshwater-fishing-regulations-56` | closed (0.10.0 shipped 2026-11-29); its page is in git history |
-| 5i iOS full release | RETIRED 2026-11-25 by the owner; its leftovers (the privacy page check, his three submit clicks, the T1071 record, the T996 push proof) are the planning chat's. Was `bc-freshwater-fishing-regulations-06` (started 2026-11-24 23:10) | `docs/agents/RESTART-ios-release-chat.md`; the paste-from page is `docs/ios/APP-STORE-SUBMISSION.md` |
-| S store content | CLOSED 2026-11-25 by the owner; PR #256 (T1134) is finished by the repo-move chat, PR #238 (T1072) waits for his look at frame 3. Was `bc-freshwater-fishing-regulations-a1` (started 2026-11-24 ~23:30) | `docs/agents/RESTART-store-content-chat.md` |
-| 3 repo move | `bc-freshwater-fishing-regulations-38` (started 2026-11-25 13:12; the move is DONE and checked 2026-11-25 15:55, the merge queue is on, T1062 is built; left: PR #256's fix, then T1120 and T1131) | `docs/agents/RESTART-repo-move-chat.md`; prep in the repo-move folder beside it |
-| D clean-up (T1081) | `bc-freshwater-fishing-regulations-c8` (second cut PR #273; the rename on the planning chat's word; the first chat -77 stopped 2026-11-25 19:27) | `docs/agents/restart/cleanup.md` |
-| Speed build | `bc-freshwater-fishing-regulations-ae` (started 2026-11-25 late by the owner; CI and release speed, no Mac builds) | `docs/agents/restart/speed.md` |
+| 5i iOS full release | RETIRED 2026-11-25 by the owner; its leftovers (the privacy page check, his three submit clicks, the T1071 record, the T996 push proof) are the planning chat's. Was `bc-freshwater-fishing-regulations-06` (started 2026-11-24 23:10) | T1071; the paste-from page is `docs/ios/APP-STORE-SUBMISSION.md` |
+| S store content | CLOSED 2026-11-25 by the owner; PR #256 (T1134) is finished by the repo-move chat, PR #238 (T1072) waits for his look at frame 3. Was `bc-freshwater-fishing-regulations-a1` (started 2026-11-24 ~23:30) | T1072 |
+| 3 repo move | `bc-freshwater-fishing-regulations-38` (started 2026-11-25 13:12; the move is DONE and checked 2026-11-25 15:55, the merge queue is on, T1062 is built; left: PR #256's fix, then T1120 and T1131) | T1120, T1131, T1172; prep in the repo-move folder beside it |
+| D clean-up (T1081) | `bc-freshwater-fishing-regulations-c8` (second cut PR #273; the rename on the planning chat's word; the first chat -77 stopped 2026-11-25 19:27) | T1081 |
+| Speed build | `bc-freshwater-fishing-regulations-ae` (started 2026-11-25 late by the owner; CI and release speed, no Mac builds) | T1144, T1165 |
 
 Build chats list new finds under "For the planning chat" on their restart page and message the planning chat; it
 replies with the Tnnn.
@@ -182,7 +182,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > scripts/heavy.sh, never while a release build runs; no production step, no parser run); fix the docs it trips on.
 > (5) T1062: the release-candidate plan, one page for me to agree, nothing built.
 > Ask me as multiple choice in chat. CONFIRM_PROD is only ever mine. New finds go to the planning chat, which numbers
-> the tickets. Keep your own restart page (docs/agents/RESTART-repo-move-chat.md).
+> the tickets. Keep T1120 and T1131 current.
 
 **5i. iOS full release (first after 0.9.1)**
 > First make a scratchpad worktree of origin/main and read from it. Then docs/agents/START-HERE.md (step 0),
@@ -237,8 +237,8 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 
 **D2. Finish the clean-up** (owner 2026-11-25 evening, relayed by the first clean-up chat: "Why can't we do that stuff now before 0.10 all of it seems fine to do. Also it feels like we could remove more markdown. The ticket mark down is okay but we want to simplify the other files. It should be simple enough to be human resdble in not a super long period if time. Without an agent summarizing it."). The prompt above (D) is done: its cut is PR #262.
 > First make a scratchpad worktree of origin/main of canifishthis/canifishthis and read from it; never touch the
-> main checkout (the 0.10.0 release runs from it). Read docs/agents/restart/cleanup.md (your restart page: what is
-> done, what is left, what never to touch), AGENTS.md, and T1081. You finish T1081. You orchestrate on Fable;
+> main checkout (the 0.10.0 release runs from it). Read T1081 (what is
+> done, what is left, what never to touch), AGENTS.md. You finish T1081. You orchestrate on Fable;
 > Sonnet lanes, at most 3, by folder; Opus only where a rule or contract is judged; lanes spawn no sub-agents; one
 > review round; every PR through the merge queue, one docs PR at a time (few runners). No code is cut; code
 > candidates and new finds go to the planning chat, which alone numbers tickets. Never my review files or marks.
@@ -255,7 +255,7 @@ Triage of everything ticketed since the roadmap was written. Severity / model / 
 > notes that spell the old paths.
 > Step 3: the curation review tool gets one home, with a saved-mark write-through test proven before and after.
 > Step 4: close T1081 with the final counts; fix what T1120 (the fresh-clone check) tripped on in the docs.
-> Ask me as multiple choice in chat. Keep docs/agents/restart/cleanup.md current (60 lines at most).
+> Ask me as multiple choice in chat. Keep T1081 current.
 
 **4a / 4b / 4c. A 0.10 feature** (one chat per feature)
 > Start at docs/agents/START-HERE.md and ROADMAP-after-0.9.0.md row 4a (or 4b, 4c). Feature chat for 0.10. Research

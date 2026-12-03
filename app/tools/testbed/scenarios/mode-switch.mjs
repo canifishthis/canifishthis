@@ -26,8 +26,9 @@ const AT = (process.env.MS_AT ?? '-121.95,49.17,11').split(',').map(Number);
 const WAIT_MS = 5000;
 /** each leg: the control pressed, and what the map shows after it */
 const LEGS = [['Salmon', 'salmon'], ['Conditions', 'conditions'], ['Info', 'runs'], ['Rules', 'salmon'], ['Trout', 'trout']];
-/** what each control says aloud (the rail's radios: `SALMON_WORDS.toggle.said`; the tabs: their label) */
-const SAID = { Trout: "Colour by trout and other species' rules", Salmon: 'Colour by salmon openings', Rules: 'RULES',
+/** what each control says aloud (the rail's radios: `SALMON_WORDS.toggle.said`; the tabs: their label). (T1323) the
+ *  standard cell says "Game fish" now, aloud "Colour by game fish rules" (`Trout` stays this scenario's key) */
+const SAID = { Trout: 'Colour by game fish rules', Salmon: 'Colour by salmon openings', Rules: 'RULES',
                Conditions: 'CONDITIONS', Info: 'INFO' };
 const TABS = ['Rules', 'Conditions', 'Info'];
 

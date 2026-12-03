@@ -73,6 +73,11 @@ of reserve, and on 156 waters the lead part is open while another is closed. It 
 4. First patch (audit of #265, pipeline): `side_channels.join_measure` orients the main-line section it lands on by the
    NEAREST section below it by distance, not the one its flow pointer says is directly below; adjacent sections touch, so
    every real join measured today lands right, but the flow pointer is the sounder rule.
+   (T1385, 2026-12-03) Read T1172's e0f0b9704 first: it measured `section_down` as the gauges' route pointer (on the
+   Old Kootenay River Channel it lands 588 m up the line) and orients by FWA's own measure order instead, guarded by
+   `check_stem_order`. So the "flow pointer is sounder" premise needs re-checking before this is built. Branch
+   `fix/T1140-single-section-mouth` (53a96c0e4, the one-section main line oriented by `section_down`) is superseded by
+   that commit and was not landed.
 5. Left for hardening (the review of #265's last changes, 2026-11-25; one MED, three LOW):
    - MED: a NAME of several side channels can say "joining" for a channel that does not join (`part.py` `side_words`
      never reads `section_join.how`); no real name does today, but the range labels do (Manson, Squamish).

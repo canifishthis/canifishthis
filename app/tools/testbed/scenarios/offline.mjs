@@ -21,6 +21,10 @@ export const offline = {
     });
     await ctx.step("a water's regulations open offline", async () => {
       ctx.flow('open-result', { LINE: 'Lake · Region 2 · MU 2-3 · near Lindell Beach.*' });
+      // (T925) a search result opens the water on its Map view: its Rules view asked for, as `openWater` does (the rule
+      // book's link below is on the Rules view; "Rules" alone is also the view strip's own tab, so it proves nothing)
+      await ctx.until(() => ctx.hasId('water-view-regs'), { ms: 20_000, what: 'the water screen of Cultus Lake (water-view-regs)' });
+      ctx.flow('tap-id', { ID: 'water-view-regs' });
       await ctx.waitText(/^Rules$/, 20_000);
       const words = ctx.device.screenText();
       const stuck = words.find((w) => /not available offline|Loading the regulations|this will load when/.test(w));
