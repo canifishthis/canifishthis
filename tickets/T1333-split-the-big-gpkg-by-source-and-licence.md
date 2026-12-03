@@ -90,3 +90,5 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-12-03 — The fresh repo (steps 5-6, then the fresh clone), when? → "After ticket closing (Recommended)" (2026-12-03):
   this lifts the 2026-12-01 hold (steps 5-6 on hold till the next credit cycle); steps 5 and 6, then the fresh clone,
   start once the ticket close-out (T1373) has merged.
+- [x] 2026-12-03 — Steps 5-6 and the cutover were put on hold (12-01) until the next credit cycle: when now? → "After ticket
+  closing" (2026-12-03): after the ticket close-out (#539, merged). The 0.11.0 patch is in production (2026-12-03).
