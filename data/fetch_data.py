@@ -154,14 +154,15 @@ def _osm_base_day(raw: dict) -> str:
 
 
 def _http_day(url: str, header: str) -> str:
-    """The day a downloadable source states for itself in one response header (a HEAD request), as YYYY-MM-DD.
+    """The day a downloadable source states for itself in one response header, as YYYY-MM-DD. Asked with a one-byte
+    GET (`Range: bytes=0-0`), not HEAD: pub.data.gov.bc.ca answers HEAD with 404 while serving the file (T1383).
 
     The FWA zips on the government object store carry their 2024 publication in ``x-amz-meta-s3b-last-modified``
     (``20240326T172119Z``) while ``Last-Modified`` is the 2026 re-upload, so the caller names the header that dates the
     data; a response without it raises rather than dating the layer by another clock (T561)."""
     import email.utils
 
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": _DOWNLOAD_USER_AGENT})
+    req = urllib.request.Request(url, headers={"User-Agent": _DOWNLOAD_USER_AGENT, "Range": "bytes=0-0"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         value = resp.headers.get(header)
     if not value:
@@ -1937,6 +1938,7 @@ def datasets() -> dict:
         # member kept byte for byte (its layer stays the Province's `model_access`): skipped when the file is there.
         # `regs.steelhead.known_waters` reads it too.
         "habitat_access": {"type": "ZIP_MEMBER", "url": HABITAT_MODEL_ZIP,
+                           "member": "freshwater_fish_habitat_accessibility_MODEL.gpkg",
                            "dest": SOURCE.habitat_access, "layer": "model_access"},
         "lakes": _fwa("FWA_LAKES_POLY", "lakes"),
         "wetlands": _fwa("FWA_WETLANDS_POLY", "wetlands"),

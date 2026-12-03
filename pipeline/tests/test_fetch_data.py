@@ -59,7 +59,7 @@ def test_an_fwa_layer_is_dated_by_its_publication_not_the_reupload(tmp_path, mon
                                "x-amz-meta-s3b-last-modified": "20240326T172119Z"})
     g = tmp_path / "fwa.gpkg"
     F.record_layer_day(_cfg("FWA_STREAMS", g, "streams", ftp="https://x/FWA_STREAM_NETWORKS_SP.zip"))
-    assert seen == [("HEAD", "https://x/FWA_STREAM_NETWORKS_SP.zip")]
+    assert seen == [("GET", "https://x/FWA_STREAM_NETWORKS_SP.zip")]
     assert source_dates.day(g, "streams") == "2024-03-26"
 
 
@@ -386,7 +386,7 @@ def test_our_r2_copy_is_dated_by_its_upload_and_says_so(tmp_path, monkeypatch):
     seen = _head(monkeypatch, {"Last-Modified": "Sun, 12 Jul 2026 20:52:58 GMT"})
     g = tmp_path / "tidal_boundary.gpkg"
     F.record_layer_day(_cfg("R2_GPKG", g, "tidal_boundary", url="https://r2/T.gpkg"))
-    assert seen == [("HEAD", "https://r2/T.gpkg")]
+    assert seen == [("GET", "https://r2/T.gpkg")]
     rec = source_dates.read(g)["tidal_boundary"]
     assert rec["date"] == "2026-07-12" and "the day it was uploaded" in rec["basis"]
     assert source_dates.read_licence(g) == _LIC

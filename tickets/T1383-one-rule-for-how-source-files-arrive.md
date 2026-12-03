@@ -32,6 +32,21 @@ Done on the branch: the extraction and row boxes are `data/curated/regulations/{
 `bathymetry_vectors` layers; bootstrap builds the basemap; the `bc.pmtiles` pin has no bucket copy (`url` null) until
 step 6, and `source_pins fetch` names its upstream fetch.
 
+Found by the step 6 refetch (2026-12-03), fixed here: pub.data.gov.bc.ca answers HEAD with 404 while serving the file,
+so dating `parcels_by_owner_type` failed after a good download (`_http_day` now asks a one-byte GET); `habitat_access`
+named no zip `member` after the T1333 rename (the zip holds `freshwater_fish_habitat_accessibility_MODEL.gpkg`).
+
+## Owner
+- [x] 2026-12-03 — AGENTS 36a says machine output lives in generated/. → "Reword but also they were generated then human
+  curated on top of generated content" (2026-12-03): 36a says a file a machine made once and people curated on top is
+  curated.
+- [x] 2026-12-03 — The rebuilt basemap may name a new basemap version in the next release. → "Yes it is fine but we
+  don't want that for every release" (2026-12-03): the basemap version changes only when `bc.pmtiles` is refreshed on
+  purpose. Step 6 builds the basemap twice from the same `bc.pmtiles` and compares; if the builds differ, the build is
+  made repeatable (or the released basemap is pinned per `bc.pmtiles`) before this closes.
+- [x] 2026-12-03 — A fresh machine's bootstrap stops at `bc.pmtiles` until step 6 re-pins it. → "Leave the caveat
+  (Recommended)" (2026-12-03).
+
 ## Acceptance
 On a fresh clone, `fetch_data.py` (all layers) plus the owner's HYDAT run brings every input the build needs; no build
 input comes from a bucket-only copy of something we made; `source_pins check` and the orphan guard pass.

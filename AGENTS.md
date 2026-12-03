@@ -156,6 +156,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 36a. **Curated naming.** `*_calls.json` are the owner's per-item decisions, `*_waters.json` a list of waters,
     `*_stations.json` a list of gauges. Every dict-shaped curated JSON has an `_about` (what, who writes, who reads);
     every curated folder has a README. Machine output (proposals, the gauge review queue) lives in `data/generated/`.
+    A file a machine made once and people then curated on top (the synopsis extraction and its row boxes, owner
+    2026-12-03) is curated: it lives in `data/curated/`, its folder's README says what made it (T1383).
     Check hand-edited waters files with `python -m pipeline.tools.audit.check_curated --waters`.
 36b. **One writer for curated data.** A program that changes a curated file calls
     `pipeline.common.curated_write.write` (or `write_any`): it validates, keeps `_about`, backs up, writes
