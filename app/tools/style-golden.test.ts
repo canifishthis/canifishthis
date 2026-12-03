@@ -19,7 +19,7 @@
  * Re-record (from app/): `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`. It writes the file and
  * FAILS, so a recording run is never a pass.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { STYLE_META, runtimeStyle } from "@app/map";
@@ -193,16 +193,57 @@ if (WRITE) {
 vi.mock("expo", () => ({ requireNativeModule: () => ({
   archive: (path: string) => ({ url: `http://127.0.0.1:8123/${encodeURIComponent(path)}.json`, tag: 1 }),
 }) }));
+/**
+ * (T1155) Mapbox's own rule for an absolute `text-offset` under `text-variable-anchor`, restated here from mapbox-gl-js
+ * (`fromTextOffset`: left +x, right -x, top +y, bottom -y, a corner both), apart from the dialect's copy.
+ */
+const mapboxPlaces = (anchor: string, [x, y]: number[]) => [
+  anchor.includes("left") ? Math.abs(x!) : anchor.includes("right") ? -Math.abs(x!) : 0,
+  anchor.includes("top") ? Math.abs(y!) : anchor.includes("bottom") ? -Math.abs(y!) : 0];
+/** `MAPBOX_STYLE_DUMP=<file>`: every phone look composed for Mapbox, written for `tools/mapbox-style-check.mjs`. */
+const DUMP = process.env.MAPBOX_STYLE_DUMP;
+const dumped: Record<string, unknown> = {};
+afterAll(() => { if (DUMP) writeFileSync(DUMP, JSON.stringify(dumped)); });
 describe("(T1155) the Mapbox engine's style: MapLibre's, each archive read from the tile server", () => {
   const served = (text: string) => text.replace(/"pmtiles:\/\/([^"]+)"/g, (_m, p: string) =>
     JSON.stringify(`http://127.0.0.1:8123/${encodeURIComponent(p)}.json`));
+  type Layer = { id: string; layout?: Record<string, unknown> };
   for (const name of Object.keys(NATIVE)) {
     it(name, () => {
-      const libre = JSON.stringify(nativeStyle(NATIVE[name]!, maplibreDialect).style);
-      const box = JSON.stringify(nativeStyle(NATIVE[name]!, mapboxDialect).style);
-      expect(libre).toContain('"pmtiles://');
-      expect(box).not.toContain("pmtiles://");
-      expect(box).toBe(served(libre));
+      const libreText = JSON.stringify(nativeStyle(NATIVE[name]!, maplibreDialect).style);
+      const boxStyle = nativeStyle(NATIVE[name]!, mapboxDialect).style as unknown as { layers: Layer[] };
+      if (DUMP) dumped[name] = boxStyle;
+      expect(libreText).toContain('"pmtiles://');
+      expect(JSON.stringify(boxStyle)).not.toContain("pmtiles://");
+      // the one spelling Mapbox does not share: every anchor table lands each anchor where MapLibre's table puts it
+      const libre = JSON.parse(served(libreText)) as { layers: Layer[] };
+      const box = JSON.parse(JSON.stringify(boxStyle)) as { layers: Layer[] };
+      let tables = 0;
+      libre.layers.forEach((l, i) => {
+        const table = l.layout?.["text-variable-anchor-offset"] as [string, unknown[]] | undefined;
+        if (!table) return;
+        tables++;
+        const flat = table[1] as unknown[];
+        const b = box.layers[i]!;
+        expect(b.id).toBe(l.id);
+        expect(b.layout!["text-variable-anchor-offset"]).toBeUndefined();
+        const anchors = b.layout!["text-variable-anchor"] as string[];
+        expect(anchors).toEqual(flat.filter((_x, k) => k % 2 === 0));
+        anchors.forEach((a, k) => expect(mapboxPlaces(a, b.layout!["text-offset"] as number[])).toEqual(flat[2 * k + 1]));
+        // and nothing else of the layer moves: put MapLibre's spelling back and the layers are the same
+        const { "text-variable-anchor": _a, "text-offset": _o, ...others } = b.layout!;
+        b.layout = { ...others, "text-variable-anchor-offset": table };
+      });
+      expect(tables).toBe(libre.layers.filter((l) => l.layout?.["text-variable-anchor-offset"]).length);
+      const sorted = (x: { layers: Layer[] }) => JSON.stringify({ ...x, layers: x.layers.map((l) =>
+        l.layout ? { ...l, layout: Object.fromEntries(Object.entries(l.layout).sort(([p], [q]) => p.localeCompare(q))) } : l) });
+      expect(sorted(box)).toBe(sorted(libre));
     });
   }
+  it("the route map's labels are the anchor tables (a look without them would test nothing)", () => {
+    const style = nativeStyle(NATIVE["phone · plain · dark · satellite · route pins and lines, focus, obstacles and depth"]!,
+      mapboxDialect).style as unknown as { layers: Layer[] };
+    const ids = style.layers.filter((l) => l.layout?.["text-variable-anchor"]).map((l) => l.id);
+    expect(ids).toEqual(expect.arrayContaining(["trace-label", "trace-join-label"]));
+  });
 });
