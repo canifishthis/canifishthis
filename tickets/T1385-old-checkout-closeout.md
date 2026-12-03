@@ -1,6 +1,6 @@
 # T1385 — Close out the old checkout's unfinished branches before it is deleted
 
-Status: IN PROGRESS — every local-only branch pushed; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR, T1105's words; owner: the branch deletions below.
+Status: IN PROGRESS — every local-only branch pushed but the two the owner dropped; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR, T1105's words; owner: the branch deletions below.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -20,8 +20,8 @@ were exactly the brief's list, plus T1154's two branches (another chat's).
 |---|---|---|
 | `test/T1317-testbed-first-run` (was local only) | 1 fix + 3 test-bed updates | fix eece964bc superseded: T1361 put `role="listitem"` on main with its own guard (`app/tools/a11y-roles.test.ts`). The three scenario updates (mode-switch T1323 words, two-days T1212 day sheet, offline T925 Rules view) checked against main's ids and words and landed in this PR |
 | `docs/T1296-rings-answers` (was local only) | T1352 note: the self-lobe areas, where 18,000 m2 comes from | not in T1352 on main; its own PR (`docs/T1352-selflobe-areas`) |
-| `lane/t978-maplibre-measure` (was local only) | T978's MapLibre 0002 measurement ("within noise") | T978 closed; kept on GitHub only so nothing is lost |
-| `archive/t23-review-fixes-wf` (was local only) | T23 review fixes, 2026-10-21 | long closed; kept on GitHub only so nothing is lost |
+| `lane/t978-maplibre-measure` (was local only) | T978's MapLibre 0002 measurement ("within noise") | dropped by the owner (## Owner): T978 closed, its conclusion acted on (#15); the push hook refuses its old message; lost with the old checkout |
+| `archive/t23-review-fixes-wf` (was local only) | T23 review fixes, 2026-10-21 | dropped by the owner (## Owner): T23 closed; the push hook refuses its old message; lost with the old checkout |
 | `fix/T1140-single-section-mouth` | one-section main line oriented by its flow pointer | superseded by T1172 e0f0b9704 (orients by FWA's measure order; it measured the flow pointer 588 m off on that line). Note in T1140 Work left 4 |
 | `fix/T1092-web-db-deleted` | the web "Database deleted" fix | rebased as `fix/T1092-web-db-cleared` (9929aeb4d, b0674e6f5, fb6b92a0f), its own PR |
 | `fix/T1093-location-settings` | a deviceOff note, expo codes, untested | does not match the 12-03 plan (no system prompt, a note with no ✕); not landed; reusable pieces listed in T1093 |
@@ -32,8 +32,10 @@ were exactly the brief's list, plus T1154's two branches (another chat's).
 
 ## Owner
 
+- [x] 2026-12-03 — Two archive branches the push hook refuses (old commit messages): `lane/t978-maplibre-measure`,
+  `archive/t23-review-fixes-wf` → "if it isnt important anymore just drop them" (2026-12-03): neither is needed (T978's
+  conclusion was acted on in #15; T23 closed in October), so they are not pushed and go with the old checkout.
 - [ ] 2026-12-03 — Say yes to deleting these GitHub branches (nothing on them is lost: each is landed, superseded or
-  noted above): `test/T1317-testbed-first-run`, `docs/T1296-rings-answers`, `lane/t978-maplibre-measure`,
-  `archive/t23-review-fixes-wf`, `fix/T1140-single-section-mouth`, `fix/T1092-web-db-deleted`,
+  noted above): `test/T1317-testbed-first-run`, `docs/T1296-rings-answers`, `fix/T1140-single-section-mouth`, `fix/T1092-web-db-deleted`,
   `fix/T1105-yielded-closure-detail`, `lane/le-t940`, the three dependabot branches; and `fix/T1093-location-settings`
   once T1093 is built.

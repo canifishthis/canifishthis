@@ -1,10 +1,10 @@
 # T1105 — Sources "Technical detail" should show the effective value when an inherited closure yields to a nearer row
 
-Status: OPEN.
+Status: OPEN — the owner picked the words and the timing 2026-12-03 (## Owner); left (Claude): build way A with the next data release.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1105 | Sources "Technical detail" should show the effective value when an inherited closure yields to a nearer row | OPEN — 0.10.1 (after T1053 ships); owner picks the words | | 0.9.1 chat 2026-11-24, T1053's leftover |
+| T1105 | Sources "Technical detail" should show the effective value when an inherited closure yields to a nearer row | OPEN — words picked 2026-12-03; with the next data release | | left (Claude): build way A (a per-part bundle field) and the top line, with the next data release |
 
 Source: 0.9.1 chat 2026-11-24 ~23:55, a proposal left unbuilt by T1053 (draft PR #166): with the head-lake walk and
 the "own row wins" rule (`read.ladder.ALL_YEAR_INHERITED_CLOSURE_YIELDS`), an inherited all-year "No Fishing" can
@@ -47,3 +47,20 @@ a data build, and its words are the owner's; the lane's brief excludes both.
   new field: the rule sheet opened FROM a row's Sources sheet takes that row's `lost` entry (reason + winner) and the
   existing reason words. (B) is app-only and needs no data build; both need the owner's words and pictures on Dove
   Creek and Frosst Creek.
+
+## 2026-12-03 pictures (T1385)
+Of the live bundle's all-year closures that yield, only one changes the answer: **Frosst Creek**, where Sweltzer River's
+inherited "No Fishing" (p.26) gives way to Frosst Creek's own row "No Fishing Oct 15-Apr 15" (own_row, every fish). The
+nearer_row cases (Comox Creek: Puntledge's closure gives way to Cruickshank River) lose to another all-year closure, so
+the answer is the same. Dove Creek above Anderson Lake has no yield in this bundle. A `rule:<key>` sheet also opens from
+the ladder and flow steps, "Source ›" links, possession, share and multi sheets and the `?sheet=` link, none of which
+carries a row, and the yield is per fish: only way A (a bundle field) reaches every way in. Also seen: the yielded
+sheet says "This water's own row … Sweltzer River" while it is opened on Frosst Creek; check that line when building.
+
+## Owner
+
+- [x] 2026-12-03 — Which words the yielded rule's sheet shows (pictures of Frosst Creek on Jul 15: today, the ticket's
+  words in Technical detail, other words, the row's Overruled fold) → "Top line, plain (Recommended)": at the top of the
+  sheet, under its title: "This rule does not apply here. Frosst Creek's own rule replaces it." (2026-12-03)
+- [x] 2026-12-03 — When to build it (only a bundle field reaches every way in) → "With next data release (Recommended)":
+  the bundle field and the sheet line, shipped with the next data release and app build (2026-12-03)
