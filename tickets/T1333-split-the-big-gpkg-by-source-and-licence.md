@@ -13,7 +13,7 @@ holds 22 layers from FWA, DataBC WFS, OpenStreetMap, ParcelMap BC and a repo-bui
 ## Findings (2026-11-30): per layer in #452 (five "Access Only" = OGL-BC, below; four with no reader go)
 
 ## Target (B, decided 2026-11-30: one immutable file per upstream dataset, a folder per publisher and licence)
-The layout is `data/README.md` "The layout of `source/`"; old -> new names `split_source_gpkg.RENAMES`. Deleted, not moved
+The layout is `data/README.md` "The layout of `source/`"; old -> new names `split_source_gpkg.RENAMES` (git history). Deleted, not moved
 (owner: "remove all the stale data"): `forest_service_roads`, `water_access_points`, `land_parcels_private`,
 `osm_admin_boundaries` and the dead fetcher entries. "Handled": fetched alone, dated and licensed in its source.json,
 pinned alone, credited in NOTICE and `licences.ts`, one entry in the release `sources` block. Release and tile OUTPUTS
@@ -43,7 +43,7 @@ weird for this one to be. instead we watn consistency"): an OSM-derived table is
 
 ## Layer names (owner 2026-11-30: "you could make layer names consistnet while tou are at it too. so they are easier to read etc.")
 snake_case, a plural noun for one feature, no publisher or licence (the folder says it); a one-dataset file is named for
-its layer. Old -> new: `pipeline/tools/split_source_gpkg.py` `RENAMES` (and #458).
+its layer. Old -> new: `pipeline/tools/split_source_gpkg.py` `RENAMES` (in git history since step 5; and #458).
 
 ## Acceptance
 Each reader step: a side build (never live, AGENTS 17) and `build_parity.py` against live shows 0 changed items and 0

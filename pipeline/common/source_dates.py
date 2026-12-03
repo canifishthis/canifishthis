@@ -34,7 +34,7 @@ _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def sidecar(gpkg) -> Path:
-    """`bc_fisheries_data.gpkg` -> `bc_fisheries_data.source.json` beside it (a folder `runtiming/` ->
+    """`fwa/fwa.gpkg` -> `fwa/fwa.source.json` beside it (a folder `runtiming/` ->
     `runtiming.source.json`)."""
     g = Path(gpkg)
     return g.with_name(g.stem + ".source.json")

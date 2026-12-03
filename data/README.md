@@ -33,7 +33,9 @@ layer (one exception: `bc/habitat_access.gpkg` keeps the Province's layer name `
 mean writing into the file); a file of no layer (a JSON, a zip) is named for its content. Code reads a layer as
 `SOURCE.require("lakes")` (the table is `pipeline.common.curated.SOURCE_LAYERS`); `fetch_data.py --layers lakes`
 refreshes one. A new source is one `Dataset` in `pipeline/common/sources.py` (licence, credit, NOTICE), one
-`datasets()` entry and one `Source` field. The one-file `bc_fisheries_data.gpkg` is being retired by T1333's steps.
+`datasets()` entry and one `Source` field. The one-file `bc_fisheries_data.gpkg` (and `fwa_coast.gpkg`,
+`fish_obstacles/`) it replaced is retired (T1333 step 5): no code names it, and `pins.json` pins only the layout's
+files (`pipeline/tests/test_source_pins_match_the_files.py` ties each pin to its file and sidecar).
 
 ## Notes on `source/`
 

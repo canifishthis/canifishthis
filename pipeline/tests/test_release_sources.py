@@ -124,12 +124,12 @@ def test_record_refuses_a_date_without_its_basis(tmp_path):
 
 
 def test_the_committed_sidecar_dates_the_fwa_as_its_pin_does():
-    # the FWA file's sidecar (in git) names the FWA publication pins.json records for the same streams (the one-file
-    # gpkg's pin until T1333 step 4 pins `fwa/fwa.gpkg`), and that is the date the release states, not a write day
+    # the FWA file's sidecar (in git) names the FWA publication pins.json records for the same streams (`fwa/fwa.gpkg`),
+    # and that is the date the release states, not a write day
     from pipeline.common.curated import SOURCE
     fwa = source_dates.day(SOURCE.fwa, "streams")
     assert fwa == "2024-03-26"
-    pin = json.loads((SOURCE / "pins.json").read_text())["files"]["bc_fisheries_data.gpkg"]
+    pin = json.loads((SOURCE / "pins.json").read_text())["files"]["fwa/fwa.gpkg"]
     assert pin["layer_dates"]["streams"]["date"] == fwa
     assert sources_block(SOURCE, synopsis_title=TITLE, dfo_rules=SOURCE / "nope")["fwa"] == {"date": fwa}
 

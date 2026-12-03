@@ -7,7 +7,7 @@ The one current map of `pipeline/` (T63). How the book is *read* is
 ## The flow
 
 ```
-data/source/  (fetched: FWA gpkg, HYDAT, synopsis PDF, stations …)  ─┐
+data/source/  (fetched: FWA files, HYDAT, synopsis PDF, stations …) ─┐
 data/curated/ (authored + reviewed: cuts, names, areas, synopsis,    ├─▶ ATLAS ─▶ CLIM ─▶ REACH ─▶ TILES ─▶ DELIVER ─▶ data/release/r-*/
                gauge matches, steelhead list …)                      ─┘   (side      (gauge   (rules →   (PMTiles) (bundle → … →     + LATEST
                                                                            build,     envelope) sections)            release)

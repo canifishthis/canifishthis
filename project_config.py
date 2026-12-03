@@ -126,9 +126,9 @@ class ProjectConfig:
     # existed, and hand it to seven parser tools as their default registry. Two front doors
     # to the same paths is the condition that let it hide; there is now one.
 
-    # `synopsis_pdf_path`, `fwa_data_gpkg`, `fwa_coast_gpkg`, `fetch_output_gpkg_path` and `fetch_temp_dir` are the
-    # named source files now, `pipeline.common.curated.SOURCE` (`SOURCE.fwa_gpkg`): the gpkg had three names here and
-    # in config.yaml, and the fetcher wrote the coast file by a fourth (`_RETIRED` names each replacement).
+    # `synopsis_pdf_path` and `fetch_temp_dir` are named source files now, `pipeline.common.curated.SOURCE`
+    # (`_RETIRED` names each replacement). The one-file gpkg's accessors (`fwa_data_gpkg`, `fwa_coast_gpkg`,
+    # `fetch_output_gpkg_path`) went with the file (T1333 step 5): a source layer is `SOURCE.layer("<layer>")`.
 
     # ========================================================================
     # Caches
@@ -155,9 +155,6 @@ _RETIRED = {
     "added_streams_dir": "GENERATED.added_streams",
     # the named source files (config.yaml `source:`)
     "synopsis_pdf_path": "SOURCE.synopsis_pdf",
-    "fwa_data_gpkg": "SOURCE.fwa_gpkg",
-    "fwa_coast_gpkg": "SOURCE.coast_gpkg",
-    "fetch_output_gpkg_path": "SOURCE.fwa_gpkg",
     "fetch_temp_dir": "SOURCE.fetch_temp",
 }
 

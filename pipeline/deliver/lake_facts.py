@@ -29,7 +29,7 @@ WHAT A FUTURE FEED MUST PROVIDE (a first lane used the FFSBC stocking report and
 rosters; both were dropped — the first has no open licence, the catalogue entries are "Access Only"):
   * a licence that permits redistributing a derived per-lake value;
   * per water, an identifier the FWA lakes layer carries — the 50K waterbody identifier (`00330VICT`) is
-    `WATERBODY_KEY_GROUP_CODE_50K` in the lakes layer of `bc_fisheries_data.gpkg`, and the lake's section is
+    `WATERBODY_KEY_GROUP_CODE_50K` in the FWA `lakes` layer (`fwa/fwa.gpkg`), and the lake's section is
     `lake:<WATERBODY_KEY>` in the atlas's handle table (`pipeline.common.section_handles`) — PLUS the water's name(s);
   * survey: per water, none / sheet (a bathymetric sheet exists) / digitised (the sheet was traced into contours);
   * stocking: per water, the release dates (ISO days); the file keeps the LATEST release on or before the feed's own

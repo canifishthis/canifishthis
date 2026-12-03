@@ -135,7 +135,9 @@ NOT_ATLAS_INPUTS: dict[str, str] = {
 #: (T1223, T1333) the fetched source files, recorded by content through `pipeline.common.source_hash` (read-only here)
 SOURCE_KEYS = tuple(k for k in ATLAS_INPUTS if k.startswith("source:"))
 #: (T1333) the one-file gpkg every atlas built before the split recorded (`source:fwa_gpkg`): such an atlas read none of
-#: today's source files, so it is behind on every source key (`behind` says why) and never backfilled
+#: today's source files, so it is behind on every source key (`behind` says why) and never backfilled. Kept after step 5
+#: retired the file: an atlas built before the split is still on disk on this machine, and without this key `backfill`
+#: would "prove" today's per-dataset files for it by their mtime
 RETIRED_SOURCE_KEY = "source:fwa_gpkg"
 SPLIT = "T1333, 2026-11-30"
 #: (T1223) how an atlas built before T1223 recorded them (size + mtime): never compared, only named by `behind`

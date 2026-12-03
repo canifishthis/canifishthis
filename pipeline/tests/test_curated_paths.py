@@ -122,7 +122,7 @@ class TestAWrongPathIsLoud:
 
 
 def _real_blob() -> dict:
-    """config.yaml as the file states it (the roots, the gpkg's name, `atlas_build`)."""
+    """config.yaml as the file states it (the roots and `atlas_build`)."""
     return yaml.safe_load(C.CONFIG.read_text(encoding="utf-8"))
 
 
@@ -177,19 +177,17 @@ class TestTheWholeFileIsStrict:
         dotted = ".".join((*at, "t1192_typo"))
         with pytest.raises(C.ConfigError) as e:
             C.parse_config(p)
-        # `source` holds the schema's names beside the gpkg: a new key there is a file stated in the wrong place
-        assert str(e.value).splitlines() == [f"{p}: unknown key {dotted}" + (DECLARE if at == ("source",) else "")]
+        assert str(e.value).splitlines() == [f"{p}: unknown key {dotted}"]
 
     @pytest.mark.parametrize("at", KEYS, ids=".".join)
     def test_a_missing_key_is_refused_naming_it(self, tmp_path, at):
         p = _edit(tmp_path, at, lambda n, last: n.pop(last))
         with pytest.raises(C.ConfigError) as e:
             C.parse_config(p)
-        want = {"source": "source.fwa_gpkg"}.get(".".join(at), ".".join(at))   # the block's other names are the schema's
-        assert str(e.value).splitlines() == [f"{p}: missing key {want}"]
+        assert str(e.value).splitlines() == [f"{p}: missing key {'.'.join(at)}"]
 
-    @pytest.mark.parametrize("at", [("curated", "waters"), ("generated",), ("generated", "regs"), ("cache",)],
-                             ids=".".join)
+    @pytest.mark.parametrize("at", [("curated", "waters"), ("generated",), ("generated", "regs"), ("cache",),
+                                    ("source",)], ids=".".join)
     def test_an_unknown_key_under_a_block_of_schema_names_is_refused_naming_it(self, tmp_path, at):
         p = _edit(tmp_path, (*at, "t1192_typo"), lambda n, last: n.__setitem__(last, "x"))
         with pytest.raises(C.ConfigError) as e:
@@ -209,7 +207,7 @@ class TestTheWholeFileIsStrict:
         assert str(e.value) == f"{p}: unknown key roots.new"
 
     @pytest.mark.parametrize("at", [("curated",), ("cache",), ("generated",), ("curated", "waters"),
-                                    ("generated", "atlas")], ids=".".join)
+                                    ("generated", "atlas"), ("source",)], ids=".".join)
     @pytest.mark.parametrize("value", [{}, None], ids=["empty", "null"])
     def test_a_block_of_only_schema_names_stated_empty_or_null_is_refused_naming_it(self, tmp_path, at, value):
         """A block config.yaml has nothing of its own in states nothing when empty or null: refused by name, for the
@@ -223,14 +221,15 @@ class TestTheWholeFileIsStrict:
                                     "pipeline/common/curated.py)")
 
     def test_a_block_with_keys_of_its_own_says_what_it_needs(self, tmp_path):
-        p = _edit(tmp_path, ("source",), lambda n, last: n.__setitem__(last, {}))
+        # (T1333 step 5) `roots` is the one block config.yaml states keys of its own in (`source` was, with the gpkg)
+        p = _edit(tmp_path, ("roots",), lambda n, last: n.__setitem__(last, {}))
         with pytest.raises(C.ConfigError) as e:
             C.parse_config(p)
-        assert str(e.value) == f"{p}: missing key source.fwa_gpkg"
-        p = _edit(tmp_path, ("source",), lambda n, last: n.__setitem__(last, None))
+        assert str(e.value).splitlines() == [f"{p}: missing key roots.{k}" for k in C.Roots.model_fields]
+        p = _edit(tmp_path, ("roots",), lambda n, last: n.__setitem__(last, None))
         with pytest.raises(C.ConfigError) as e:
             C.parse_config(p)
-        assert str(e.value) == f"{p}: source is null: state its keys"
+        assert str(e.value).startswith(f"{p}: roots is null")
         p = _edit(tmp_path, ("curated",), lambda n, last: n.__setitem__(last, "waters"))
         with pytest.raises(C.ConfigError) as e:
             C.parse_config(p)
@@ -246,7 +245,7 @@ class TestTheWholeFileIsStrict:
                                 f"\"full\"), never a path, `.`, `..` or empty (got {value!r})")
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("generated", "atlas", "builds"),
-                                    ("source", "coast_gpkg"), ("cache", "dfo_salmon")], ids=".".join)
+                                    ("source", "fwa"), ("cache", "dfo_salmon")], ids=".".join)
     def test_a_name_the_schema_declares_is_refused_in_config_yaml(self, tmp_path, at):
         """(T1192 Option A) one name per file, in one place: config.yaml stating a name the schema declares (`At`) is
         refused naming the key, never merged and never preferred (a second home for the file list)."""
@@ -281,19 +280,19 @@ class TestTheWholeFileIsStrict:
     def test_a_key_stated_twice_is_refused_by_every_reader(self, tmp_path, monkeypatch):
         # PyYAML keeps the LAST of two equal keys without a word: a second `cuts:` repointed the cuts (T1192 review).
         text = C.CONFIG.read_text(encoding="utf-8")
-        line = next(l for l in text.splitlines() if l.strip().startswith("fwa_gpkg:"))
+        line = next(l for l in text.splitlines() if l.strip().startswith("source:"))      # roots.source
         p = tmp_path / "config.yaml"
         indent = line[: len(line) - len(line.lstrip())]
-        other = "other.gpkg"
-        p.write_text(text.replace(line, f"{line}\n{indent}fwa_gpkg: {other}", 1), encoding="utf-8")
-        assert yaml.safe_load(p.read_text())["source"]["fwa_gpkg"] == other     # what PyYAML alone would load
-        want = f"{p}: duplicate key source.fwa_gpkg"
+        other = "elsewhere"
+        p.write_text(text.replace(line, f"{line}\n{indent}source: {other}", 1), encoding="utf-8")
+        assert yaml.safe_load(p.read_text())["roots"]["source"] == other     # what PyYAML alone would load
+        want = f"{p}: duplicate key roots.source"
         with pytest.raises(C.ConfigError, match=re.escape(want)):
             C.parse_config(p)
         from pipeline.common import stepcache as SC
         monkeypatch.setattr(SC, "config_path", lambda: p)
         with pytest.raises(C.ConfigError, match=re.escape(want)):
-            SC.config_now(["source"])
+            SC.config_now(["roots"])
 
     def test_every_path_of_the_model_is_absolute(self):
         # A field left out of a model's `_abs` validator stays relative (resolved against the cwd) with nothing failing.
@@ -328,8 +327,8 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 115 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
-        assert {k for k, (a, s) in got.items() if s} == {"source.fwa_gpkg"}          # the file's one path
+        assert len(got) == 113 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert {k for k, (a, s) in got.items() if s} == set()      # (T1333 step 5) the file states no path but roots
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
     def test_no_field_has_a_default(self):
@@ -381,7 +380,7 @@ import pipeline.common.curated, project_config
 for read in sys.argv[2:]:
     if read == "source":
         from pipeline.common.curated import SOURCE
-        SOURCE.fwa_gpkg
+        SOURCE.fwa
     elif read == "curated":
         from pipeline.common.curated import CURATED
         CURATED.waters.cuts
@@ -411,8 +410,8 @@ def test_no_config_read_loads_a_dotenv_file(reads):
 
 
 class TestNamedSourceFiles:
-    """(T1192) config.yaml `source:`: each named source file has ONE name, relative to the source root, read as
-    `SOURCE.<name>` by the fetcher that writes it and by every reader."""
+    """(T1192) the `source:` names: each named source file has ONE name, relative to the source root, read as
+    `SOURCE.<name>` by the fetcher that writes it and by every reader (since T1333 step 5 every one is the schema's)."""
 
     def test_each_file_is_named_once_in_the_config(self):
         blob = _resolved()
@@ -429,38 +428,31 @@ class TestNamedSourceFiles:
         assert C.SOURCE / "bc_places.json" == root / "bc_places.json" and str(C.SOURCE) == str(root)
 
     def test_the_same_names_under_another_source_tree(self, tmp_path):
-        blob = _real_blob()
-        assert C.SOURCE.under(tmp_path).fwa_gpkg == tmp_path / blob["source"]["fwa_gpkg"]
+        assert C.SOURCE.under(tmp_path).fwa == tmp_path / "fwa" / "fwa.gpkg"
         assert C.SOURCE.under(tmp_path) / "x.json" == tmp_path / "x.json"
 
     def test_a_read_records_its_own_name_and_the_root_only(self, monkeypatch):
         from pipeline import _trace
         monkeypatch.setattr(_trace, "_config_seen", {})
-        C.SOURCE.fwa_gpkg
-        assert set(_trace._config_seen) == {"source.fwa_gpkg", "roots.source"}
+        C.SOURCE.fwa
+        assert set(_trace._config_seen) == {"source.fwa", "roots.source"}
         monkeypatch.setattr(_trace, "_config_seen", {})
-        C.SOURCE.under("/elsewhere").coast_gpkg
-        assert set(_trace._config_seen) == {"source.coast_gpkg"}
-
-    @pytest.mark.parametrize("bad", ["/abs/x.gpkg", "../x.gpkg", "sub/../../x.gpkg", "", "."])
-    def test_a_name_outside_the_source_root_is_refused_naming_it(self, tmp_path, bad):
-        p = _edit(tmp_path, ("source", "fwa_gpkg"), lambda n, last: n.__setitem__(last, bad))
-        with pytest.raises(C.ConfigError, match=r"source\.fwa_gpkg: Value error, a name under the source root"):
-            C.parse_config(p)
+        C.SOURCE.under("/elsewhere").fwa_coast
+        assert set(_trace._config_seen) == {"source.fwa_coast"}
 
     def test_a_name_the_block_does_not_declare_is_refused(self):
-        with pytest.raises(AttributeError, match=r"names no 'gpkg' \(it names fwa_gpkg, coast_gpkg"):
+        with pytest.raises(AttributeError, match=r"names no 'gpkg' \(it names synopsis_pdf, fetch_temp"):
             C.SOURCE.gpkg
+        with pytest.raises(AttributeError, match=r"names no 'fwa_gpkg'"):      # (T1333 step 5) the one-file gpkg
+            C.SOURCE.fwa_gpkg
 
     def test_get_path_refuses_a_named_source_file(self):
         from project_config import ProjectConfig
-        with pytest.raises(KeyError, match=r"source\.fwa_gpkg is a named source file: read it as "
-                                           r"`SOURCE\.fwa_gpkg`"):
-            ProjectConfig().get_path("source", "fwa_gpkg")
+        with pytest.raises(KeyError, match=r"source\.fwa is a named source file: read it as "
+                                           r"`SOURCE\.fwa`"):
+            ProjectConfig().get_path("source", "fwa")
 
-    @pytest.mark.parametrize("old,new", [("fwa_data_gpkg", "SOURCE.fwa_gpkg"), ("fwa_coast_gpkg", "SOURCE.coast_gpkg"),
-                                         ("fetch_output_gpkg_path", "SOURCE.fwa_gpkg"),
-                                         ("fetch_temp_dir", "SOURCE.fetch_temp"),
+    @pytest.mark.parametrize("old,new", [("fetch_temp_dir", "SOURCE.fetch_temp"),
                                          ("synopsis_pdf_path", "SOURCE.synopsis_pdf")])
     def test_the_retired_accessors_name_their_replacement(self, old, new):
         from project_config import get_config
@@ -486,12 +478,12 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 115                    # +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg
+        assert len(leaves) == 113                    # -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
                                     ("generated", "reaches"), ("generated", "atlas", "builds"),
-                                    ("cache", "dfo_salmon"), ("source", "fwa_gpkg")], ids=".".join)
+                                    ("cache", "dfo_salmon"), ("source", "fwa")], ids=".".join)
     @pytest.mark.parametrize("bad", ["/abs/x", "../x", "a/../../x", "", "."])
     def test_a_name_that_leaves_its_root_is_refused_naming_it(self, at, bad):
         blob = _resolved()                         # a schema-side name (`At`) as much as config.yaml's own
@@ -781,7 +773,6 @@ class TestEachReadRecordsItsLeaf:
 #: missing), so this is the file list as it was, not a copy of a typo. `At("side")` -> `At("sides")` repoints a folder
 #: with every other test passing; here it fails until the same rename is made below.
 FROZEN_NAMES = {
-    "source.coast_gpkg": "fwa_coast.gpkg",
     "source.synopsis_pdf": "fishing_synopsis.pdf",
     "source.fetch_temp": "temp_bc_data",
     "source.bathymetry_vectors": "bc/bathymetry_vectors",
@@ -917,12 +908,13 @@ def test_every_schema_name_is_pinned():
 
 
 @pytest.mark.parametrize("key, home", [
-    ("source.fwa_gpkg", "config.yaml"), ("roots.curated", "config.yaml"), ("roots", "config.yaml"),
-    ("atlas_build", "config.yaml"), ("*", "config.yaml"), ("source.coast_gpkg", "pipeline/common/curated.py"),
+    ("roots.curated", "config.yaml"), ("roots", "config.yaml"),
+    ("atlas_build", "config.yaml"), ("*", "config.yaml"), ("source.fwa_coast", "pipeline/common/curated.py"),
+    ("source.fwa_gpkg", "pipeline/common/curated.py"), ("source", "pipeline/common/curated.py"),
     ("curated.waters.cuts", "pipeline/common/curated.py"), ("curated.waters", "pipeline/common/curated.py"),
     ("generated", "pipeline/common/curated.py"), ("generated.atlas.default_build", "pipeline/common/curated.py"),
     ("curated.waters.t1192_gone", "pipeline/common/curated.py")])
 def test_a_key_is_named_where_it_is_stated(key, home):
-    """`declared_in` (the atlas-behind line's label): config.yaml only for the keys it states (the roots, the gpkg's
-    name, `atlas_build`, the whole file); a schema name, a whole block of them and a key gone since are curated.py's."""
+    """`declared_in` (the atlas-behind line's label): config.yaml only for the keys it states (the roots,
+    `atlas_build`, the whole file); a schema name, a whole block of them and a key gone since are curated.py's."""
     assert C.declared_in(key) == home

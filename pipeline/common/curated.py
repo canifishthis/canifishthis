@@ -20,7 +20,7 @@ is already in `requirements.txt` for the parsing models.
 ONE SCHEMA FOR THE WHOLE FILE. `Config` covers every block of config.yaml, refuses an unknown key at every
 level and has no field default and no `null`: `parse_config` is the one load path, the loaders here and
 `project_config.get_config()` are views on it, and a bad key fails as "config.yaml: unknown key curated.waters.cutz" /
-"config.yaml: missing key source.fwa_gpkg" (`ConfigError`).
+"config.yaml: missing key roots.source" (`ConfigError`).
 
 THREE KINDS OF DATA, AND THE DIFFERENCE IS WHAT IT COSTS TO LOSE:
 
@@ -41,9 +41,8 @@ another and neither said so. There is one answer to "where is the curated data":
 `roots.curated` in `config.yaml`, and each file's name under it is declared HERE, on its field
 (`At`). Generated paths work the same way, under `roots.generated` — see `GENERATED`.
 
-WHAT LIVES WHERE. config.yaml holds the five roots, the one named source file that is a real
-choice (`source.fwa_gpkg`) and the one setting (`atlas_build`); every other file's name, what it
-is and who owns it are this module's (`At` on the field, the `#:` note above it). `parse_config`
+WHAT LIVES WHERE. config.yaml holds the five roots and the one setting (`atlas_build`); every
+file's name, what it is and who owns it are this module's (`At` on the field, the `#:` note above it). `parse_config`
 puts the two together (`read_config`) before validating, so a name stated in both places, a key
 in neither, or one missing is refused naming the key.
 
@@ -209,7 +208,7 @@ class ConfigError(ValueError):
     """config.yaml does not match `Config`: one line per offending key, named by its dotted path."""
 
 
-#: THE JOIN RULE. Every path name (an `At`, or `source.fwa_gpkg` in config.yaml) is a name under the root of the block
+#: THE JOIN RULE. Every path name (an `At`) is a name under the root of the block
 #: it sits in: a `curated:` path under `roots.curated`, a `generated:` one under `roots.generated`, and so on for these
 #: blocks; the roots themselves are relative to the repo root. `CURATED_ROOT` moves the curated root and nothing else.
 TREES = ("source", "curated", "generated", "cache")
@@ -558,7 +557,7 @@ class Roots(BaseModel):
     model_config = _STRICT
 
     #: Fetched from an authority, re-downloadable. Read through `SOURCE` (`SOURCE / "bc_places.json"`,
-    #: `SOURCE.fwa_gpkg`).
+    #: `SOURCE.layer("lakes")`).
     source: DirectoryPath
     #: Human-owned, not recreatable at any price. Read through `CURATED`.
     curated: DirectoryPath
@@ -767,24 +766,18 @@ class Generated(_Tree):
 
 class Source(BaseModel):
     """The source files that have a name of their own (`source:`), each RELATIVE to the source root (`roots.source`).
-    Read them as `SOURCE.fwa_gpkg`, never as a literal: one name per file, so the fetcher that writes a file and the readers that open it cannot disagree about where it is. Everything `data/fetch_data.py` writes
-    lands under the source root: a fetcher that writes where no reader looks is how a freshness gate goes quiet about a
-    file nobody is reading. Every other source file is still `SOURCE / "<file>"`.
+    Read them as `SOURCE.fwa` (a layer as `SOURCE.layer("lakes")`), never as a literal: one name per file, so the
+    fetcher that writes a file and the readers that open it cannot disagree about where it is. Everything
+    `data/fetch_data.py` writes lands under the source root: a fetcher that writes where no reader looks is how a
+    freshness gate goes quiet about a file nobody is reading. Every other source file is still `SOURCE / "<file>"`.
 
-    config.yaml states the gpkg's name (the one a machine may choose); the other names are declared here (`At`). The
-    validated model holds each one joined to the source root (`TREES`), so every path of the model is absolute and none
-    resolves against the current directory. Fetched, so nothing here must exist: a CI
+    Every name is declared here (`At`); config.yaml states none (T1333 step 5 retired the one it stated, the one-file
+    gpkg's, with the file). The validated model holds each one joined to the source root (`TREES`), so every path of
+    the model is absolute and none resolves against the current directory. Fetched, so nothing here must exist: a CI
     runner has no gpkg, and a reader raises naming the file."""
 
     model_config = _STRICT
 
-    #: THE FWA GeoPackage (about 9.5 GB): streams, lakes, wetlands, the management units and the other layers
-    #: `data/fetch_data.py` writes. The atlas and the tiles read it, and its size and modified time are an input of every
-    #: atlas (`pipeline.atlas.inputs`), so a layer added to it moves every atlas.
-    fwa_gpkg: Path
-    #: The FWA coast (`rivers`: the river polygons, `land`: the land mass) the atlas's coast-crossing tidal cut reads
-    #: (`pipeline.atlas.splits.coast`). A file of its own so that fetching it never moves the main gpkg's stamp.
-    coast_gpkg: Annotated[Path, At("fwa_coast.gpkg")]
     #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's file is
     #: the same edition, but its bytes move day to day). The page numbers, the synopsis period and the extractor read it.
     synopsis_pdf: Annotated[Path, At("fishing_synopsis.pdf")]
@@ -965,7 +958,7 @@ DECLARE_HERE = ("a new file's name is declared in pipeline/common/curated.py: a 
 
 def _schema_only(model: type[BaseModel], at: tuple = ()) -> set[tuple]:
     """The dotted place of every block of `model` whose keys are ALL the schema's names (`At`): config.yaml has
-    nothing of its own to state in one (`curated`, `generated.atlas`, `cache`; not `source`, which holds the gpkg)."""
+    nothing of its own to state in one (`curated`, `generated.atlas`, `cache`, `source`)."""
     out = set()
     for key, f in model.model_fields.items():
         if isinstance(f.annotation, type) and issubclass(f.annotation, BaseModel):
@@ -992,8 +985,8 @@ def _names_block(at: tuple) -> bool:
 
 
 def _config_side(model: type[BaseModel], at: tuple = ()) -> set[str]:
-    """Every dotted key config.yaml itself states: each field with no `At` that is not a block (the roots, the gpkg's
-    name, `atlas_build`), and each block that holds one (`roots`, `source`)."""
+    """Every dotted key config.yaml itself states: each field with no `At` that is not a block (the roots,
+    `atlas_build`), and each block that holds one (`roots`)."""
     out = set()
     for key, f in model.model_fields.items():
         if isinstance(f.annotation, type) and issubclass(f.annotation, BaseModel):
@@ -1022,7 +1015,7 @@ def _where(path: Path) -> str:
 def _validate(model: type[BaseModel], blob: object, path: Path, prefix: tuple = (), note: str = "",
               roots: dict | None = None):
     """`model` validated from `blob`, or `ConfigError` with one line per offending key ("config.yaml: unknown key
-    curated.waters.cutz", "... missing key source.fwa_gpkg", "... curated.gauges.matches is null"). `roots`: {tree:
+    curated.waters.cutz", "... missing key roots.source", "... curated.gauges.matches is null"). `roots`: {tree:
     absolute root} each path is joined to (`TREES`)."""
     try:
         return model.model_validate(blob, context={"roots": roots})
@@ -1192,10 +1185,6 @@ RETIRED_GENERATED_ENV = {
     "CURATION_TIDAL_PREVERIFY": "GENERATED.review / tidal/tidal-preverify.json",
 }
 
-#: The one source-file override the review tool had (T1192): refused when set; a source file has no override at all.
-RETIRED_SOURCE_ENV = {"CURATION_TIDAL_GPKG": "SOURCE.fwa_gpkg"}
-
-
 def refuse_retired_env() -> None:
     """Raise when a retired per-file override is set (`RETIRED_ENV`, `RETIRED_GENERATED_ENV`)."""
     for retired, what, root, how in ((RETIRED_ENV, "curated", ROOT_ENV, "make_root, T422"),
@@ -1207,10 +1196,6 @@ def refuse_retired_env() -> None:
                 f"retired {what}-path override(s) set: " + ", ".join(f"{k} (was {retired[k]})" for k in bad)
                 + f" — unset them; point {root} at a whole copy of the {what} tree instead "
                   f"(pipeline.common.curated.{how})")
-    bad = sorted(k for k in RETIRED_SOURCE_ENV if k in os.environ)
-    if bad:
-        raise RuntimeError("retired source-file override(s) set: " + ", ".join(
-            f"{k} (was {RETIRED_SOURCE_ENV[k]})" for k in bad) + " — unset them: a source file has no override")
 
 
 def sandbox_root() -> Path | None:
@@ -1468,11 +1453,11 @@ def _root_read(name: str) -> Path:
 
 
 class _SourceTree(_Lazy):
-    """`SOURCE`: the source root (`SOURCE / "bc_places.json"`) and its named files (`SOURCE.fwa_gpkg`, `Source`).
+    """`SOURCE`: the source root (`SOURCE / "bc_places.json"`) and its named files (`SOURCE.fwa`, `Source`).
 
     A named file is the source root joined with its name. Each read records the two config values it is made of,
     `source.<name>` and `roots.source` (`_trace.config_read`), never the whole block: a stage that reads only the
-    gpkg is not keyed on the coast file. `SOURCE.under(d)` is the same names under another source tree (a scratch
+    FWA is not keyed on the coast file. `SOURCE.under(d)` is the same names under another source tree (a scratch
     `source/` a test or the mini release writes, a `--source` flag): it records `source.<name>` alone."""
 
     def __init__(self, loader, root: Path | None = None):
@@ -1528,7 +1513,7 @@ class _SourceTree(_Lazy):
         return self._root if self._root is not None else _root_read("source")
 
 
-#: `SOURCE / "bc_hydrometric_stations.json"`, `SOURCE.fwa_gpkg` — fetched data, addressed through config so a
+#: `SOURCE / "bc_hydrometric_stations.json"`, `SOURCE.fwa` — fetched data, addressed through config so a
 #: fetcher and a reader cannot disagree about where a file went.
 SOURCE = _SourceTree(load_roots)
 

@@ -17,8 +17,6 @@ REPO = Path(__file__).resolve().parents[2]
 
 #: the code that opens source layers (tests excluded: a test may build an old-shaped fixture on purpose)
 READERS = ("pipeline", "tools/curation-review/backend", "data")
-#: the one module that names the old layers: the one-off copy out of them (gone in step 5)
-ALLOWED = {"pipeline/tools/split_source_gpkg.py"}
 #: the names the split retired (renamed) or deleted (stale); a few renamed ones (`manmade`, `watersheds`, `rivers`,
 #: `land`) are words other code uses for other things, so they are left to the call-site check below
 RETIRED = {"wmu", "wma", "parks_bc", "parks_nat", "pfma_areas", "bathymetry_polygons", "land_access",
@@ -35,7 +33,7 @@ SQL_FROM = re.compile(r"\b(?:FROM|JOIN)\s+[\"'`]?(\w+)", re.I)
 def _sources() -> list[tuple[str, ast.AST]]:
     out = subprocess.run(["git", "ls-files", "--", *READERS], cwd=REPO, capture_output=True, text=True,
                          check=True).stdout.split()
-    files = [f for f in out if f.endswith(".py") and "/tests/" not in f and f not in ALLOWED]
+    files = [f for f in out if f.endswith(".py") and "/tests/" not in f]
     return [(f, ast.parse((REPO / f).read_text(encoding="utf-8"), f)) for f in files]
 
 
@@ -66,21 +64,18 @@ def test_no_code_names_a_retired_layer_in_python_or_in_its_sql():
     assert bad == [], "a retired source layer is still named:\n" + "\n".join(bad)
 
 
-#: the retired one-file files: `SOURCE.fwa_gpkg`, `SOURCE.coast_gpkg` and the old obstacles gpkg. Only their
-#: declaration (curated.py) and the one-off copy out of them name them, until step 5 deletes all three
+#: the retired one-file files: `SOURCE.fwa_gpkg`, `SOURCE.coast_gpkg` and the old obstacles gpkg, deleted by step 5
+#: with their fields and the one-off copy out of them: no code names them again
 OLD_FIELDS = {"fwa_gpkg", "coast_gpkg"}
 OLD_FILE = "fish_obstacles.gpkg"
-DECLARES = "pipeline/common/curated.py"
 
 
 def test_no_reader_opens_the_retired_one_file_gpkgs():
     """A reader that still opened the old one-file gpkg would work on a machine that has it and parity would not
-    see it (the files are identical); it breaks only when step 5 deletes it. (The 2b/2c review: two such breaks
-    passed every test.)"""
+    see it (the files are identical); it breaks on a machine without it (step 5 deleted them). (The 2b/2c review: two
+    such breaks passed every test.)"""
     bad = []
     for f, tree in _sources():
-        if f == DECLARES:
-            continue
         for node in ast.walk(tree):
             if isinstance(node, ast.Attribute) and node.attr in OLD_FIELDS:
                 bad.append(f"{f}:{node.lineno}: .{node.attr}")

@@ -59,7 +59,7 @@ need a data release are marked `needs_bundle`. The region PDFs are not kept: the
 `pnpm -C app dev:web` serves Expo web on http://localhost:39218 and needs only Node and no data release; the map and
 the waters need one (section 6, or fetch one from staging R2).
 
-## 5. The data: fetch the pinned sources (heavy: about 16 GB)
+## 5. The data: fetch the pinned sources (heavy: about 25 GB)
 
 `bash scripts/bootstrap.sh` (the installs of section 2 first, then the fetches; `PYTHON=` names another Python)
 `bootstrap.sh` checks the tools (tippecanoe, tile-join, pmtiles, curl, git; rclone and node are needed only to upload
@@ -67,14 +67,12 @@ or for the app), makes `.venv`, then fetches:
 
 | what | from | size | how it is checked |
 |---|---|---|---|
-| `bc_fisheries_data.gpkg` (FWA 2024 + live layers as of the Mac's fetch) | `build.canifishthis.ca/source/<sha16>/` | 10.2 GB | sha256 in `data/source/pins.json` |
+| the source files, one per upstream dataset (`data/README.md` "The layout of `source/`"): `fwa/fwa.gpkg` (FWA 2024, 8.7 GB), `fwa/coast.gpkg` (the atlas's coast cut, 0.6 GB), `bc/`, `osm/`, `parcelmap/`, `dfo/`, the water facts' `bc/habitat_access.gpkg` (7.0 GB) and `weller/thermalscapes.gdb.zip` (1.9 GB), and the 510 depth vector zips in `bc/bathymetry_vectors/` | `build.canifishthis.ca/source/<sha16>/` | 18.9 GB | sha256 in `data/source/pins.json` |
 | `hydat.sqlite3` (HYDAT 20261019) | same bucket | 1.3 GB | sha256 |
-| `fish_obstacles/fish_obstacles.gpkg` | same bucket | 33 MB | sha256 |
 | `bc.pmtiles` (the raw basemap, Protomaps 2026-03-05, pruned upstream; only a basemap rebuild, the tidal audit tools and the manifest's basemap date read it) | `data.canifishthis.ca/bc.pmtiles`: **404 since 2026-11-25, so the fetch exits 1 here** (T1120 find; copy the file from a machine that has it until its ticket lands) | 4.4 GB | sha256 |
 | `basemap.pmtiles` (the RELEASED basemap, basemap-6960ed933a82: the live release's ground) | `build.canifishthis.ca/source/<sha16>/` | 225 MB | sha256; bootstrap then releases it (`pipeline.deliver.tiles.basemap --release-only`) |
 | `generated/regs/extraction/{synopsis_raw_data,row_boxes}.json` (the synopsis extraction and its row boxes: the PDF highlight of every rule) | `build.canifishthis.ca/source/<sha16>/` | 0.8 MB | sha256 (the old `extraction/` backup was stale; a release without the row boxes is refused) |
 | DFO salmon pages, typed | DFO's live pages (`pipeline.regs.dfo_salmon.live`) | small | today's pages |
-| `fwa_coast.gpkg` (the atlas's coast cut, `SOURCE.coast_gpkg`; without it the atlas fails in one second) | same bucket (pinned 2026-11-26; upstream: `data/fetch_data.py` layers `fwa_rivers`, `fwa_land`) | 0.6 GB | sha256 |
 
 Downloads resume (`curl -C -`); rerun the script after a drop (the message says "rerun to resume" for a 404 too). A file whose sha256 differs is deleted and the run fails.
 About 7 minutes at ~24 MB/s; on 2026-11-25 (3-8 MB/s, a shared link) the 10 GB file dropped three times and took four runs.
@@ -101,9 +99,10 @@ first binding diff).
 ## 7. Refreshing the inputs (not part of a rebuild)
 
 The pins are the exact bytes the live release was built from. To move to newer upstream data:
-`PYTHONPATH=. .venv/bin/python data/fetch_data.py --missing-only` (without the flag, everything, about 55 min), then
-`.venv/bin/python -m pipeline.tools.source_pins pin data/source/bc_fisheries_data.gpkg --upstream "…"`. Live layers drift
-between fetches, so a refreshed gpkg gives a slightly different release: a data update, reviewed through the binding diff.
+`PYTHONPATH=. .venv/bin/python data/fetch_data.py --missing-only` (without the flag, everything, about 55 min; `--layers
+lakes` one dataset), then `.venv/bin/python -m pipeline.tools.source_pins pin data/source/fwa/fwa.gpkg --upstream "…"`
+for each file it rewrote. Live layers drift between fetches, so a refreshed file gives a slightly different release: a
+data update, reviewed through the binding diff.
 
 Not mirrored on purpose: `data/source/steelhead/` (steelhead records; only `known_waters` reads and re-fetches them),
 the region PDFs (no longer kept; nothing reads them),

@@ -197,7 +197,7 @@ def test_the_fed_inputs_are_written_from_the_world_alone(tmp_path):
     assert tuple(synopsis_period(SOURCE.under(got["source"]).synopsis_pdf)) == ("2025-04-01", "2027-03-31")
     # (T1333) the bundle's copy of the scratch tree: every layout file, nothing of the old one-file gpkg
     fed = SOURCE.under(got["source"])
-    assert fed.require("named_watersheds")[0] == fed.fwa and not fed.fwa_gpkg.exists()
+    assert fed.require("named_watersheds")[0] == fed.fwa and not (got["source"] / "bc_fisheries_data.gpkg").exists()
     clim = json.loads(got["clim"].read_text())
     assert set(clim["stations"]) == set(clim["stats"]) == {"99MA001"}
     typed = sorted(p.name for p in got["dfo_typed"].glob("region-*.json"))
