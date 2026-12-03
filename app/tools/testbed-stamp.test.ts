@@ -56,6 +56,17 @@ describe("makeStamp / stampLine", () => {
     expect(stampLine({ ...stamp(), maplibre: "patched" })).toMatch(/patched, T420 lean \(before T978\)/);   // an old stamp still reads
     expect(stampLine(null)).toMatch(/UNSTAMPED/);
   });
+  it("(T1155) a Mapbox build names Mapbox's library and no MapLibre; it needs its build id and version", () => {
+    const mb = makeStamp({ tree: clean, engine: "mapbox", buildId: "9f3c11aa", version: "Maps SDK 11.33.0, @rnmapbox/maps 10.3.19" });
+    expect(mb).toMatchObject({ engine: "mapbox", mapbox_build_id: "9f3c11aa" });
+    expect(mb).not.toHaveProperty("maplibre");
+    expect(stampLine(mb)).toMatch(/MAPBOX build: libmapbox-maps build id 9f3c11aa \(Maps SDK 11\.33\.0, @rnmapbox\/maps 10\.3\.19; no MapLibre\)/);
+    expect(stampLine(mb)).not.toMatch(/libmaplibre/);
+    expect(() => makeStamp({ tree: clean, engine: "mapbox", buildId: "x" })).toThrow(/SDK version/);
+    expect(() => makeStamp({ tree: clean, engine: "mapbox", buildId: "", version: "v" })).toThrow(/libmapbox-maps build id/);
+    expect(() => makeStamp({ tree: clean, engine: "mapbox", maplibre: "pinned", buildId: "x", version: "v" })).toThrow(/no MapLibre/);
+    expect(() => makeStamp({ tree: clean, engine: "other", maplibre: "pinned", buildId: "x", version: "v" })).toThrow(/engine/);
+  });
   it("readTree lists the dirty paths git reports", () => {
     const git = (a: string[]) => (a[0] === "rev-parse" ? `${HEAD}\n` : " M app/a.ts\n?? app/b.ts\n");
     expect(readTree(git)).toEqual({ commit: HEAD, dirty_files: ["app/a.ts", "app/b.ts"] });
@@ -87,6 +98,14 @@ describe("the CLI session.sh calls (kept APK check)", () => {
     expect(r.stdout).toMatch(/STALE APK ALLOWED — only a scenario file changed/);
   });
   it("an empty reason is refused", () => expect(run(null, "--allow-stale", "").status).toBe(2));
+  it("(T1155) write mapbox stamps a Mapbox build", () => {
+    const d = mkdtempSync(join(tmpdir(), "stamp-"));
+    const apk = join(d, "a.apk");
+    writeFileSync(apk, "x");
+    const r = spawnSync("node", [CLI, "write", apk, "mapbox", "9f3c11aa", "Maps SDK 11.33.0"], { encoding: "utf8" });
+    expect(r.status).toBe(0);
+    expect(JSON.parse(readFileSync(`${apk}.stamp.json`, "utf8"))).toMatchObject({ engine: "mapbox", mapbox_version: "Maps SDK 11.33.0" });
+  });
 });
 
 describe("session.sh and run.mjs", () => {
@@ -116,6 +135,17 @@ describe("session.sh and run.mjs", () => {
     expect(sh).toMatch(/export EXPO_PUBLIC_GIT_SHA=\$\(git -C "\$ROOT" rev-parse HEAD\)/);
     expect(sh).toMatch(/MLN_GOT == "\$MLN_WANT"/);
     expect(sh).toMatch(/build-stamp\.mjs" write "\$APK"/);
+  });
+  it("(T1155) --engine mapbox: its own APK name, no MapLibre flags, the token checked before the lock, one SDK in the APK", () => {
+    expect(sh).toMatch(/if \[\[ \$ENGINE == mapbox \]\]; then export EXPO_PUBLIC_MAP_ENGINE=mapbox; else unset EXPO_PUBLIC_MAP_ENGINE; fi/);
+    expect(sh).toMatch(/APK="\$OUT\/app-testbed\$\(\[\[ \$ENGINE == mapbox \]\] && echo -mapbox\)/);
+    const token = sh.indexOf(".mapboxToken()");
+    expect(token).toBeGreaterThan(-1);
+    expect(token).toBeLessThan(sh.indexOf("HEAVY_PRECHECK"));
+    expect(sh).toMatch(/-z \$STOCK_MLN && -z \$VARIANT && -z \$\{MLN_LOCAL_MAVEN:-\}/);
+    expect(sh).toMatch(/grep -qx 'lib\/arm64-v8a\/libmaplibre\.so' <<<"\$LIBS" && \{ rm -f "\$APK"/);
+    expect(sh).toMatch(/grep -qx 'lib\/arm64-v8a\/libmapbox-maps\.so' <<<"\$LIBS" \|\| \{ rm -f "\$APK"/);
+    expect(sh).toMatch(/build-stamp\.mjs" write "\$APK" mapbox "\$MBX_GOT"/);
   });
   it("run.mjs and the report print the build at the top", () => {
     expect(read("app/tools/testbed/run.mjs")).toMatch(/build under test: \$\{run\.build\}/);

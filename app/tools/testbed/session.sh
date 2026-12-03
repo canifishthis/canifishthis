@@ -14,6 +14,9 @@
 #                  upstream build (T978, app/tools/maplibre-android/pin.env, cache/maplibre/<MLN_VERSION>), as every shipped APK.
 #   --no-r8="<reason>"  (T1003) build with R8 OFF (own APK name, `-nor8`): a comparison build only. Every shipped build has
 #                  R8 on (plugins/with-r8.js); build-apk.sh refuses this escape (CANIFISHTHIS_NO_R8) for every build it makes.
+#   --engine mapbox  (T1155) the Mapbox trial build (EXPO_PUBLIC_MAP_ENGINE=mapbox, own APK name, `-mapbox`): no MapLibre
+#                  at all (the APK is refused if it carries libmaplibre.so or lacks libmapbox-maps.so); needs the trial's
+#                  public token (map-engine.js mapboxToken, checked before the lock). Unset, the build is MapLibre's.
 #   --opengl       (T360) build with MapLibre's OpenGL variant instead of Vulkan (app.json changed for the build only)
 #                  instead of staging: for a release that is promoted locally but not uploaded (SALMON_NEEDS)
 #   --crash-stub   (T242) the APK's crash reports go to http://localhost:39256/crash on the phone, `adb reverse`d to this
@@ -29,7 +32,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 OUT="$HERE/out"; mkdir -p "$OUT"
 AVD=${TESTBED_AVD:-n1_pixel}
-BUILD=0; MAX_MIN=45; CMD=(); ENV=staging; VARIANT=; STUB=; ALLOW_STALE=; STOCK_MLN=; STUB_PORT=${TESTBED_STUB_PORT:-39256}
+ENGINE=maplibre; BUILD=0; MAX_MIN=45; CMD=(); ENV=staging; VARIANT=; STUB=; ALLOW_STALE=; STOCK_MLN=; STUB_PORT=${TESTBED_STUB_PORT:-39256}
 NO_R8=${CANIFISHTHIS_NO_R8:-}   # (T1003) set in the environment it is the flag: the APK name says so either way
 while (( $# )); do
   case $1 in
@@ -37,6 +40,7 @@ while (( $# )); do
     --crash-stub) STUB=1 ;;
     --local) ENV=local ;;
     --opengl) VARIANT=opengl ;;
+    --engine) ENGINE=${2:-}; shift ;;
     --allow-stale) ALLOW_STALE=${2:-}; shift; [[ -n ${ALLOW_STALE// /} ]] || { echo "session.sh: --allow-stale needs a reason" >&2; exit 2; } ;;
     --stock-maplibre) echo 'session.sh: --stock-maplibre needs a reason: --stock-maplibre="<why the stock SDK>"' >&2; exit 2 ;;
     --stock-maplibre=*) STOCK_MLN=${1#--stock-maplibre=}; [[ -n ${STOCK_MLN// /} ]] || { echo "session.sh: --stock-maplibre= needs a reason" >&2; exit 2; } ;;
@@ -47,7 +51,10 @@ while (( $# )); do
     *) echo "session.sh: unknown $1" >&2; exit 2 ;;
   esac; shift
 done
-APK="$OUT/app-testbed$([[ $ENV == local ]] && echo -local)${VARIANT:+-$VARIANT}${STUB:+-stub}${STOCK_MLN:+-stock}${NO_R8:+-nor8}${TESTBED_APK_TAG:+-$TESTBED_APK_TAG}.apk"   # (T420) TESTBED_APK_TAG: an experiment build beside the others
+# (T1155) the engine is the flag's, never an inherited EXPO_PUBLIC_MAP_ENGINE: map-engine.js names the engines
+[[ $ENGINE == maplibre || $ENGINE == mapbox ]] || { echo "session.sh: --engine $ENGINE: the engines are maplibre, mapbox (app/apps/mobile/map-engine.js)" >&2; exit 2; }
+if [[ $ENGINE == mapbox ]]; then export EXPO_PUBLIC_MAP_ENGINE=mapbox; else unset EXPO_PUBLIC_MAP_ENGINE; fi
+APK="$OUT/app-testbed$([[ $ENGINE == mapbox ]] && echo -mapbox)$([[ $ENV == local ]] && echo -local)${VARIANT:+-$VARIANT}${STUB:+-stub}${STOCK_MLN:+-stock}${NO_R8:+-nor8}${TESTBED_APK_TAG:+-$TESTBED_APK_TAG}.apk"   # (T420) TESTBED_APK_TAG: an experiment build beside the others
 export JAVA_HOME=${JAVA_HOME:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.maestro/maestro/bin:$PATH"
@@ -62,7 +69,12 @@ if [[ -n $NO_R8 ]]; then export CANIFISHTHIS_NO_R8=$NO_R8; log "R8 OFF (--no-r8)
 source "$ROOT/app/tools/maplibre-android/pin.env"
 MLN_DEFAULT="$ROOT/cache/maplibre/$MLN_VERSION"
 MLN_AAR=; MLN_KIND=
-if [[ -n $STOCK_MLN ]]; then
+if [[ $ENGINE == mapbox ]]; then
+  # (T1155) no MapLibre in a Mapbox build: its flags and an experiment repo are refused, not ignored
+  [[ -z $STOCK_MLN && -z $VARIANT && -z ${MLN_LOCAL_MAVEN:-} ]] || { log "--engine mapbox links no MapLibre: drop --stock-maplibre, --opengl and MLN_LOCAL_MAVEN"; exit 1; }
+  node -e 'require(process.argv[1]).mapboxToken()' "$ROOT/app/apps/mobile/map-engine.js" || { log "--engine mapbox: no usable trial token (above)"; exit 1; }
+  log "MAPBOX engine (T1155 trial): the token is present (never printed)"
+elif [[ -n $STOCK_MLN ]]; then
   [[ -z ${MLN_LOCAL_MAVEN:-} ]] || { log "--stock-maplibre with MLN_LOCAL_MAVEN set: pick one"; exit 1; }
   log "STOCK MapLibre (--stock-maplibre): $STOCK_MLN"
 else
@@ -149,12 +161,23 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
   READELF=$(ls -d "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf 2>/dev/null | tail -1)
   [[ -n $READELF ]] || { log "no llvm-readelf under $ANDROID_HOME/ndk: cannot name the MapLibre build id"; exit 1; }
   mln_id() { local d; d=$(mktemp -d); unzip -q -o "$1" "$2" -d "$d"; "$READELF" -n "$d/$2" | awk '/Build ID/ {print $3}'; rm -rf "$d"; }
+  if [[ $ENGINE == mapbox ]]; then
+    # (T1155) ONE MAP SDK PER BUILD, proved on the artifact: Mapbox's library in, MapLibre's out
+    LIBS=$(unzip -Z1 "$APK" 'lib/arm64-v8a/*' 2>/dev/null)
+    grep -qx 'lib/arm64-v8a/libmaplibre.so' <<<"$LIBS" && { rm -f "$APK"; log "the Mapbox APK carries libmaplibre.so: two map SDKs; refusing (APK removed)"; exit 1; }
+    grep -qx 'lib/arm64-v8a/libmapbox-maps.so' <<<"$LIBS" || { rm -f "$APK"; log "the Mapbox APK has no libmapbox-maps.so (its libs: $(echo $LIBS)); refusing (APK removed)"; exit 1; }
+    MBX_GOT=$(mln_id "$APK" lib/arm64-v8a/libmapbox-maps.so)
+    MBX_SDK=$(sed -n 's/^const MAPBOX_SDK = "\(.*\)";$/\1/p' "$ROOT/app/apps/mobile/app.config.js")
+    MBX_RN=$(cd "$ROOT/app/apps/mobile" && node -p 'require("@rnmapbox/maps/package.json").version')
+    node "$HERE/lib/build-stamp.mjs" write "$APK" mapbox "$MBX_GOT" "Maps SDK $MBX_SDK, @rnmapbox/maps $MBX_RN" || { rm -f "$APK"; exit 1; }
+  else
   MLN_GOT=$(mln_id "$APK" lib/arm64-v8a/libmaplibre.so)
   if [[ -n $MLN_AAR ]]; then
     MLN_WANT=$(mln_id "$MLN_AAR" jni/arm64-v8a/libmaplibre.so)
     [[ -n $MLN_WANT && $MLN_GOT == "$MLN_WANT" ]] || { rm -f "$APK"; log "the APK's libmaplibre.so is build id '$MLN_GOT', not the local AAR's '$MLN_WANT'; refusing (APK removed)"; exit 1; }
   fi
   node "$HERE/lib/build-stamp.mjs" write "$APK" "${MLN_KIND:-stock}" "$MLN_GOT" "${STOCK_MLN:-$(basename "$MLN_AAR" .aar | sed "s/^android-sdk-vulkan-//")}" || { rm -f "$APK"; exit 1; }
+  fi
   (cd android && ./gradlew --stop >/dev/null 2>&1); rm -f "$OUT/gradle-used"
   log "APK built in $(( $(date +%s) - t0 )) s: $APK ($(du -h "$APK" | cut -f1))"
   cd "$ROOT"
