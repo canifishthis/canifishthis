@@ -92,3 +92,10 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   start once the ticket close-out (T1373) has merged.
 - [x] 2026-12-03 — Steps 5-6 and the cutover were put on hold (12-01) until the next credit cycle: when now? → "After ticket
   closing" (2026-12-03): after the ticket close-out (#539, merged). The 0.11.0 patch is in production (2026-12-03).
+- [x] 2026-12-03 — The fresh repo: A re-clone the same GitHub repo / B same repo, history cleaned (ids change) / C new repo, no
+  history. The folder name? → "i jsut want default name on clonse canifishthis/ should be in same folder as current repo"
+  and "A. Re-clone, same repo" (2026-12-03): `~/dev/personal/canifishthis`, a fresh clone of canifishthis/canifishthis;
+  "no bloat" = no old branches, worktrees, stale data or caches carried over; history and commit ids kept.
+- [x] 2026-12-03 — The old source files on disk (`bc_fisheries_data.gpkg`, `fwa_coast.gpkg`, the old `fish_obstacles/` and
+  `bathymetry_vectors/`, leftovers) → "delete the old data files after it merges" (2026-12-03): after step 5's PR merges.
+- [x] 2026-12-03 — Step 6 (refetch) runs in the new clone, not the old checkout (one 25 GB download, not two).
