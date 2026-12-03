@@ -109,4 +109,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   depth zips in fetch_data, the extraction and row boxes in git, basemap.pmtiles rebuilt, not pinned).
 - [x] 2026-12-03 — Old folders: `~/dev/personal/fresh-T1333` (36 GB) and the old checkout. → "Delete fresh-T1333 now,
   old checkout after step 6 (Recommended)" (2026-12-03): fresh-T1333 deleted 12-03 (its one change, a test edit of
-  pins.json, superseded); the old checkout is asked about again after step 6.
+  pins.json, superseded); the old checkout is asked about again after step 6. Owner: "We want to make sure new one is
+  good before deleting old one too" (2026-12-03): the old checkout goes only after the new clone is proven: every
+  source compared with the old copy, a full build there with its binding diff read by him, the full gate passing there.
