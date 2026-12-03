@@ -103,6 +103,10 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
   (steps in this ticket's token plan); nothing logs in to his account.
 - [x] 2026-12-03 — Over-use protection: "we need to make sure we build in protections for over usage that would notify
   me long before through the worker. this is an after trial task" -> T1386, after the trial, only on a go.
+- [x] 2026-12-03 — Where the token lives: "good place to store it github can use too" and "the same secret location
+  for app and android tokens etc too" -> `~/.canifishthis/mapbox-token` beside the other build keys, and the GitHub
+  secret `MAPBOX_PUBLIC_TOKEN` (token plan above). Moving every secret to one cloud store: "make that a future ticket"
+  -> T1387.
 - [ ] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures.
 - [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
   (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all
