@@ -27,14 +27,14 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pipeline.common.curated import GENERATED
+from pipeline.common.curated import CURATED
 from pipeline.regs.parsing.catalogue import clean_verbatim
 
 import synopsis_pages
 
-#: the sidecar (moved only with the whole generated tree, `GENERATED_ROOT`)
-ROW_BOXES_PATH = GENERATED.regs.extraction / "row_boxes.json"
-RAW_DATA_PATH = GENERATED.regs.extraction / "synopsis_raw_data.json"
+#: the sidecar and its extraction, in git (T1383; moved only with the whole curated tree, `CURATED_ROOT`)
+ROW_BOXES_PATH = CURATED.regulations.row_boxes
+RAW_DATA_PATH = CURATED.regulations.synopsis_raw_data
 ROW_BOXES_COMMAND = "python -m pipeline.regs.extraction.row_boxes"
 ROW_BOXES_VERSION = 1
 

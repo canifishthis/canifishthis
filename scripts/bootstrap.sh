@@ -5,9 +5,10 @@
 #   bash scripts/bootstrap.sh --setup-only # the same up to and including the installs; fetches NOTHING (T1120)
 #
 # Re-runnable: each step skips what is already done (the pinned downloads resume). It never fetches the live sources:
-# `data/source/pins.json` names the exact bytes the live release was built from. Refreshing from upstream is a separate
-# choice (`python data/fetch_data.py`, then `python -m pipeline.tools.source_pins pin …`). Runbook:
-# docs/runbooks/fresh-machine.md.
+# `data/source/pins.json` names the exact upstream bytes the live release was built from. Refreshing from upstream is a
+# separate choice (`python data/fetch_data.py`, then `python -m pipeline.tools.source_pins pin …`). Nothing we make is
+# pinned (T1383): the synopsis extraction and its row boxes are in git, and the shipped basemap is built here from
+# bc.pmtiles. Runbook: docs/runbooks/fresh-machine.md.
 #
 # Secrets are not needed to build. To upload: rclone remote `r2:` (R2 S3 token) and wrangler login (staging deploys).
 set -euo pipefail
@@ -58,15 +59,16 @@ fi
 t "pinned inputs (data/source/pins.json)"
 .venv/bin/python -m pipeline.tools.source_pins fetch
 
-# (T416) the released basemap: the pinned bytes are the live release's ground; releasing them writes
-# data/release/basemap/<id>/ and the sidecar beside the tiles, which the release refuses to go without
-t "basemap (pinned, released)"
+# (T416, T1383) the released basemap: BUILT from the basemap source (bc.pmtiles, checked against its sidecar), never a
+# pinned copy of our own output; releasing it writes data/release/basemap/<id>/ and the sidecar beside the tiles, which
+# the release refuses to go without. A rerun releases the archive already built (delete it to build again).
+t "basemap (built from bc.pmtiles, released)"
 mkdir -p data/generated/tiles
-cmp -s data/source/basemap.pmtiles data/generated/tiles/basemap.pmtiles || cp data/source/basemap.pmtiles data/generated/tiles/basemap.pmtiles
-PYTHONPATH="$PWD" .venv/bin/python -m pipeline.deliver.tiles.basemap --release-only --out data/generated/tiles/basemap.pmtiles
-
-# (the synopsis extraction + its row boxes are pins too, `generated/…`: the old `fetch_data.py --add-parsing-data`
-#  backup was a stale copy, and without the row boxes every rule shipped without its highlight — T416)
+if [[ -s data/generated/tiles/basemap.pmtiles ]]; then
+  PYTHONPATH="$PWD" .venv/bin/python -m pipeline.deliver.tiles.basemap --release-only --out data/generated/tiles/basemap.pmtiles
+else
+  PYTHONPATH="$PWD" .venv/bin/python -m pipeline.deliver.tiles.basemap --out data/generated/tiles/basemap.pmtiles
+fi
 
 # the DFO salmon pages, typed (git-ignored; the bundle reads them): today's pages, ~15 s, no credits, no secrets
 t "DFO salmon feed"

@@ -483,9 +483,9 @@ def main(argv=None) -> int:
     from pipeline.common.synopsis_pages import default_pdf
     pdf = a.pdf or Path(default_pdf())
     if a.cmd == "cut":
-        from pipeline.common.curated import GENERATED
-        raw = a.raw or GENERATED.regs.extraction / "synopsis_raw_data.json"
-        boxes = a.boxes or GENERATED.regs.extraction / "row_boxes.json"
+        from pipeline.common.curated import CURATED
+        raw = a.raw or CURATED.regulations.synopsis_raw_data
+        boxes = a.boxes or CURATED.regulations.row_boxes
         doc = cut(raw, boxes, pdf, book=a.book, commit=a.commit, note=a.note)
         write_json(doc, a.out)
         write_json({"_about": ACCEPTED_ABOUT, "baseline": a.out.name, "baseline_rows": rows_digest(doc),

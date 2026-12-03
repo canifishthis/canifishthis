@@ -160,8 +160,7 @@ def test_the_review_backend_reads_every_generated_input_from_the_copy(tmp_path, 
                "reuse.ROW_IMAGES_DIR": reuse.ROW_IMAGES_DIR, "reuse._proposals_dir": reuse._proposals_dir(),
                "dfo.SUGGESTIONS_PATH": dfo.SUGGESTIONS_PATH, "dfo._fixes_path": dfo._fixes_path(),
                "dfo._closures_path": dfo._closures_path(), "dfo._closed_geometry_path": dfo._closed_geometry_path(),
-               "awaiting_water.PATH": awaiting_water.PATH, "evidence.ROW_BOXES_PATH": evidence.ROW_BOXES_PATH,
-               "evidence.RAW_DATA_PATH": evidence.RAW_DATA_PATH, "inseason.feed_path": inseason.feed_path(),
+               "awaiting_water.PATH": awaiting_water.PATH, "inseason.feed_path": inseason.feed_path(),
                "app.refused_log": app.refused_log(), "app.WRITE_THROUGH.log_path": app.WRITE_THROUGH.log_path,
                "app.INPUTS_SYNC.log_path": app.INPUTS_SYNC.log_path, "names._path": names._path(),
                "q154._path": q154._path(), "tidal.path": tidal.path(), "tidal.pass2_path": tidal.pass2_path(),
@@ -169,6 +168,8 @@ def test_the_review_backend_reads_every_generated_input_from_the_copy(tmp_path, 
                **{f"preverify.FILES[{k}]": v for k, v in preverify.FILES.items()},
                **{f"slough._paths[{i}]": v for i, v in enumerate(slough._paths())}}
         assert {k: v for k, v in got.items() if root not in Path(v).parents} == {}
+        # (T1383) the row boxes and their extraction are curated files now, in git: they stay with the curated tree
+        assert root not in Path(evidence.ROW_BOXES_PATH).parents and root not in Path(evidence.RAW_DATA_PATH).parents
     finally:
         for m in mods:
             sys.modules.pop(m, None)
@@ -229,7 +230,7 @@ def test_a_real_backend_start_lands_every_import_time_path_in_the_copy(tmp_path,
              "from pipeline.deliver.bundle.read import records\n"
              "print(json.dumps({'writes.BACKUP_ROOT': str(writes.BACKUP_ROOT), 'records.BUNDLE': records.BUNDLE,\n"
              "  'read.BUNDLE': read.BUNDLE, 'preverify': [str(v) for v in preverify.FILES.values()],\n"
-             "  'awaiting_water.PATH': str(awaiting_water.PATH), 'evidence.ROW_BOXES_PATH': str(evidence.ROW_BOXES_PATH),\n"
+             "  'awaiting_water.PATH': str(awaiting_water.PATH),\n"
              "  'dfo.SUGGESTIONS_PATH': str(dfo.SUGGESTIONS_PATH), 'refused': str(app.refused_log())}))\n")
     got = subprocess.run([sys.executable, "-c", probe], cwd=BACKEND, env=env, capture_output=True, text=True)
     assert got.returncode == 0, got.stderr[-2000:]

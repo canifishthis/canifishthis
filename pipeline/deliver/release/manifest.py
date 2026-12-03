@@ -251,7 +251,8 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
 def basemap_block(release_root, basemap_meta) -> dict:
     """`basemap`: `{id, url, bytes, sha256}` of the released basemap (T75). A release WITHOUT one is refused (T416):
     no `basemap.meta.json` beside the tiles used to give `basemap: null`, and a fresh machine then shipped a release
-    with no ground at all, silently. Release one first (bootstrap does: the pinned `data/source/basemap.pmtiles`).
+    with no ground at all, silently. Release one first (bootstrap does: it builds it from `data/source/bc.pmtiles`,
+    T1383; our build output is never pinned).
 
     Which basemap is current is what the sidecar the basemap step wrote says (`tiles.basemap.to_release`), never "the
     last folder". Its released copy is hashed again here, so a manifest can never name bytes it does not point at; a
@@ -259,8 +260,8 @@ def basemap_block(release_root, basemap_meta) -> dict:
     import json
     from pipeline.deliver.tiles.version import sha256_file
     meta = Path(basemap_meta)
-    fix = ("release one first: scripts/bootstrap.sh (the pinned basemap), or "
-           "python -m pipeline.deliver.tiles.basemap --release-only --out <tiles>/basemap.pmtiles")
+    fix = ("build and release one first: scripts/bootstrap.sh (from bc.pmtiles), or "
+           "python -m pipeline.deliver.tiles.basemap --out <tiles>/basemap.pmtiles")
     if not meta.exists():
         raise SystemExit(f"release: no released basemap ({meta} is missing) — a release must name its ground; {fix}")
     m = json.loads(meta.read_text())

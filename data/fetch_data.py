@@ -207,7 +207,8 @@ def _plain_rows(dest: Path) -> "int | None":
 #: (T1333) what each plain-file type is fetched from, said in its record's basis
 _PLAIN_BASIS = {"OSM_PLACES": "OpenStreetMap via Overpass", "HYDRO_STATIONS": "ECCC's station list and OGC API",
                 "CSV_DOWNLOAD": "the BC Data Catalogue download", "PDF_BULK": "the Province's survey map PDFs",
-                "BATHY_SHEETS": "live DataBC WFS WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW"}
+                "BATHY_SHEETS": "live DataBC WFS WHSE_FISH.BATH_SURVEY_MAP_SHEETS_SVW",
+                "DEPTH_VECTORS": "the Province's 2001 vector depth zips (FIDQ, pipeline.bathymetry.fetch_vectors)"}
 #: the plain-file types whose fetch function writes its own dated record (`_record_plain`)
 _SELF_RECORDED = ("BC_PARKS", "OSM_SNAPSHOT", "CABD_FISHWAYS", "ZENODO_FILE", "ZIP_MEMBER")
 
@@ -240,13 +241,21 @@ def record_layer_day(cfg: dict, osm_day: "str | None" = None, fresh: bool = True
                                                          f"was uploaded; built by data/build_tidal_boundary.py)")
     elif t in _SELF_RECORDED:
         source_dates.record_licence(dest, lic)        # the fetch dated it; the licence is the registry's today
-    elif t == "R2_FILE":
-        # our copy of the basemap source: its day and build are the basemap source stage's record (`upstream`,
-        # `pipeline.deliver.tiles.basemap_source`), which travels in git beside it
+    elif t == "PROTOMAPS_EXTRACT":
+        # the basemap source: its day and build are the basemap source stage's record (`upstream`, written by
+        # `pipeline.deliver.tiles.basemap_source` as it fetches), which travels in git beside it
         if source_dates.entry(dest) not in (source_dates.read(dest) or {}):
             raise RuntimeError(f"{dest}: no dated record in {source_dates.sidecar(dest).name} — describe it: "
                                "python -m pipeline.deliver.tiles.basemap_source describe")
         source_dates.record_licence(dest, lic)
+    elif t == "DEPTH_VECTORS":
+        # (T1383) the 2001 vector zips: their bytes are held to the committed hash list, so a re-run that fetched
+        # nothing new keeps the day first recorded; a folder with no record is dated by this fetch
+        if source_dates.entry(dest) not in (source_dates.read(dest) or {}):
+            _record_plain(dest, today, f"{_PLAIN_BASIS[t]}, the fetch day; their sha256: "
+                          f"{SOURCE.bathymetry_vectors_sha256.name}", sum(1 for _ in dest.glob("*.zip")), lic)
+        else:
+            source_dates.record_licence(dest, lic)
     elif t == "HYDAT":
         release = dest.with_suffix(".release").read_text(encoding="utf-8").strip()
         _record_plain(dest, f"{release[:4]}-{release[4:6]}-{release[6:8]}",
@@ -1546,46 +1555,38 @@ def fetch_r2_gpkg_layer(short_name, r2_url, source_layer, gpkg_path):
 # ==========================================
 
 
-def fetch_r2_file(name, url, dest_path):
-    """Download a static asset from our R2-backed data domain into ``data/``.
-
-    Used for large binaries that aren't produced by the pipeline but are needed
-    for local dev / deploy (e.g. the ``bc.pmtiles`` basemap). Skips the download
-    when a non-empty file already exists so re-runs stay cheap.
-    """
-    dest_path = Path(dest_path)
-    if dest_path.exists() and dest_path.stat().st_size > 0:
-        logger.info(
-            "%s: %s already present — skipping download", name, dest_path.name
-        )
+def fetch_protomaps_extract(name: str, dest: Path) -> None:
+    """(T1383) The basemap SOURCE, `bc.pmtiles`: the BC extract of the latest Protomaps daily build, by HTTP range
+    requests (`pipeline.deliver.tiles.basemap_source.fetch`: the box -148,45,-108,63.5 to z15, resumable by zoom band,
+    verified; ~4.4 GB), with its sidecar's `upstream` record. Replaced the copy on our data bucket (a fixed name that
+    went 404, T1120). SKIPPED when `dest` is already there (like `fetch_zip_member`): a new extract is a new basemap
+    source, fetched on purpose — delete the file, or
+    `python -m pipeline.deliver.tiles.basemap_source fetch --replace`."""
+    from pipeline.deliver.tiles import basemap_source
+    if dest.exists() and dest.stat().st_size > 0:
+        print(f"\n[{name}] {dest.name} already present — skipping download (delete it to fetch the latest build)")
         return
-    dest_path.parent.mkdir(parents=True, exist_ok=True)
-    logger.info("%s: downloading %s", name, url)
-    _download_with_progress(url, dest_path, desc=dest_path.name)
+    url = basemap_source.UPSTREAM.format(build=basemap_source.latest_build())
+    print(f"\n[{name}] {url} -> {dest} (range requests over {basemap_source.BBOX} to z{basemap_source.MAXZOOM})")
+    try:
+        basemap_source.fetch(url, dest)
+    except SystemExit as e:              # the stage refuses with SystemExit; here it fails this layer, not the run
+        raise RuntimeError(f"{name}: {e}") from None
 
 
-# Build-assets bucket (custom domain) that hosts backed-up, expensive-to-
-# regenerate pipeline inputs.  Only referenced when the user explicitly opts in
-# via --add-parsing-data so a rebuild can skip the synopsis extraction step.
-BUILD_ASSETS_BASE_URL = "https://build.canifishthis.ca"
-
-
-def fetch_parsing_backup():
-    """Restore the backed-up synopsis extraction from the build-assets bucket.
-
-    Downloads the expensive-to-regenerate raw synopsis extraction so the pipeline can be
-    rebuilt without re-running it. Overwrites any local copy so the restore is deterministic.
-
-    The prose parser's `synopsis_parsed.json` and `session_state.json` were restored here too.
-    That parser is retired: parsed entries are curated files
-    (`data/curated/regulations/synopsis`), in git, and need no restore.
-    """
-    # T416: the extraction lives in data/source/pins.json now (`generated/regs/extraction/…`, by sha256): the fixed
-    # `extraction/synopsis_raw_data.json` key held a STALE copy (3bbf3b3c, not the 5786254f the release was cut from)
-    # and the row boxes were not backed up at all. Restore through the pins, verified.
-    import subprocess
-    print("\n[Backup] Restoring the synopsis extraction + row boxes from the pins (python -m pipeline.tools.source_pins fetch)")
-    subprocess.run([sys.executable, "-m", "pipeline.tools.source_pins", "fetch"], check=True)
+def fetch_depth_vectors(name: str, dest: Path) -> None:
+    """(T1383) The 2001 vector depth zips (`pipeline.bathymetry.fetch_vectors`): every zip the sheet footprints flag,
+    fetched politely (one at a time, resumable: a zip on disk is never fetched again), then each checked against the
+    committed hash list. Needs `bathymetry_sheet_footprints` first (it runs after it). Fails naming any zip missing or
+    differing, or the server's refusal."""
+    from pipeline.bathymetry import fetch_vectors
+    try:
+        rc = fetch_vectors.main(["--out", str(dest)])
+    except SystemExit as e:              # the server refused (fetch_vectors stops at the first 403 / 429 / 5xx)
+        raise RuntimeError(f"{name}: the depth zip server refused (exit {e.code}); rerun later to resume") from None
+    if rc:
+        raise RuntimeError(f"{name}: the zips do not match {SOURCE.bathymetry_vectors_sha256.name} (see the check "
+                           "above)")
 
 
 # ==========================================
@@ -1760,8 +1761,8 @@ def fetch_zenodo_file(name: str, record: str, fname: str, dest: Path, licence_re
 def fetch_zip_member(name: str, url: str, member: str, dest: Path, licence_rec: dict,
                      layer: "str | None" = None) -> None:
     """A big GeoPackage the Province serves zipped: download, extract the one `member` into `dest`, rename into
-    place, delete the zip. SKIPPED when `dest` is already there (6.7 GB; like `fetch_r2_file`); its record is written
-    when it has none."""
+    place, delete the zip. SKIPPED when `dest` is already there (6.7 GB; like `fetch_protomaps_extract`); its record is
+    written when it has none."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     fresh = not (dest.exists() and dest.stat().st_size > 0)
     if fresh:
@@ -1791,7 +1792,7 @@ GPKG_TYPES = ("WFS", "PARCEL_FABRIC", "FWA_GDB", "FWA_STREAMS", "R2_GPKG", "OVER
 
 #: types that decide for themselves whether to download (HYDAT against its release date) or are cheap and always
 #: refreshed (the station roster, the sheets): `--missing-only` never skips them
-SELF_GATED = ("HYDAT", "HYDRO_STATIONS", "BATHY_SHEETS")
+SELF_GATED = ("HYDAT", "HYDRO_STATIONS", "BATHY_SHEETS", "DEPTH_VECTORS")
 
 
 def _layer_already_fetched(cfg: dict) -> bool:
@@ -1973,9 +1974,13 @@ def datasets() -> dict:
         # placed_contours bands its slices on the lakes no vector chart covers.
         "lake_depth_slices": {"type": "WFS", "source": "WHSE_FISH.BATH_LAKE_BATHYMETRIC_SP",
                               "dest": SOURCE.lake_depth_slices, "layer": "lake_depth_slices"},
-        # Protomaps basemap tiles (OSM-derived). Not produced by the pipeline — downloaded from our R2 data domain so
-        # local dev / deploy can serve the map background at /bc.pmtiles.
-        "basemap": {"type": "R2_FILE", "url": "https://data.canifishthis.ca/bc.pmtiles", "dest": SOURCE / "bc.pmtiles"},
+        # (T1383) The 2001 vector depth zips the sheet footprints flag (git-ignored; their sha256 list is in git). After
+        # bathymetry_sheet_footprints, which names them. Resumable: a zip on disk is never fetched again.
+        "bathymetry_vectors": {"type": "DEPTH_VECTORS", "dest": SOURCE.bathymetry_vectors},
+        # The basemap SOURCE (T280, T1383): the Protomaps BC extract (OSM-derived), straight from the latest daily build
+        # by range requests (pipeline.deliver.tiles.basemap_source). The shipped basemap is built from it
+        # (pipeline.deliver.tiles.basemap), never fetched.
+        "basemap": {"type": "PROTOMAPS_EXTRACT", "dest": SOURCE / "bc.pmtiles"},
         "bathymetry_maps": {"type": "CSV_DOWNLOAD", "url": BATHY_CSV_URL, "dest": SOURCE / "wsa_bathymetry_maps.csv"},
         # Bulk download of every survey map PDF referenced by bathymetry_maps and the sheet footprints, gitignored,
         # later mirrored to R2 under bathymetry/ by scripts/seed-r2.sh. Runs after both (their files must exist).
@@ -2029,8 +2034,10 @@ def _fetch(cfg: dict, name: str, temp_dir: Path) -> "str | None":
     elif t == "ZIP_MEMBER":
         # the zip's member is named as `dest` (a `member` names it when the layout renames the file, T1333 pin PR)
         fetch_zip_member(name, cfg["url"], cfg.get("member", dest.name), dest, cfg["licence"], cfg.get("layer"))
-    elif t == "R2_FILE":
-        fetch_r2_file(name, cfg["url"], dest)
+    elif t == "PROTOMAPS_EXTRACT":
+        fetch_protomaps_extract(name, dest)
+    elif t == "DEPTH_VECTORS":
+        fetch_depth_vectors(name, dest)
     elif t == "CSV_DOWNLOAD":
         fetch_csv_download(name, cfg["url"], dest)
     elif t == "PDF_BULK":
@@ -2068,24 +2075,16 @@ def main():
             "without re-fetching everything already done)."
         ),
     )
-    parser.add_argument(
-        "--add-parsing-data",
-        action="store_true",
-        help=(
-            "Restore the backed-up synopsis extraction from the build-assets "
-            "bucket (build.canifishthis.ca) so the pipeline can be rebuilt without "
-            "re-running extraction, then exit."
-        ),
-    )
+    # (T1383) retired: refused naming where the files are, never ignored
+    parser.add_argument("--add-parsing-data", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+
+    if args.add_parsing_data:
+        sys.exit("--add-parsing-data is retired (T1383): the synopsis extraction and its row boxes are in git, "
+                 "data/curated/regulations/{synopsis_raw_data,row_boxes}.json (nothing to restore)")
 
     if not temp_dir.exists():
         temp_dir.mkdir(parents=True)
-
-    if args.add_parsing_data:
-        fetch_parsing_backup()
-        print("\n✅ Parsing data restored from backup!")
-        return
 
     # Filtering Logic
     if args.layers:

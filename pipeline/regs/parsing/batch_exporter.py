@@ -270,7 +270,7 @@ def main() -> None:
     ap.add_argument("--out-dir", help="working dir (default: data/generated/regs/parse).")
     ap.add_argument("--rows", type=Path,
                     help="synopsis_raw_data.json to export (default: the extraction's, "
-                    "GENERATED.regs.extraction) — a new book's extraction in a scratch dir (T239)")
+                    "CURATED.regulations.synopsis_raw_data) — a new book's extraction in a scratch dir (T239)")
     ap.add_argument("--force", action="store_true", help="re-export rows already in the catalogue.")
     ap.add_argument("--skip-existing", action="store_true",
                     help="drop rows already in the catalogue (CHANGES the batch layout — breaks "

@@ -127,6 +127,11 @@ CLASSIFIED = {
     "pipeline/deliver/bundle/build.py": "continuations_held.json beside the bundle",
     "pipeline/deliver/sync_inputs.py": "copies curated inputs INTO a staging dir (reads curated)",
     "pipeline/regs/classified_waters.py": "T841: --write-pins writes its pins file beside the module (reads the corpus)",
+    # --- (T1383) the synopsis extraction and its row boxes are curated files (in git)
+    "pipeline/regs/extraction/extract_synopsis.py": "the extraction via the writer (write_any); the row crops, debug "
+                                                    "images and the PDF copy to its generated work dir",
+    "pipeline/regs/extraction/baseline.py": "READS the extraction + row boxes; writes only the baseline manifests and "
+                                            "the test fixture it is told (--out)",
     # --- tools whose outputs are generated (review inputs, feeds, proposals, worklists)
     "pipeline/bathymetry/contours.py": "generated bathymetry contours",
     "pipeline/bathymetry/propose.py": "generated bathymetry proposals",

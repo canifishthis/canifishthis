@@ -1,6 +1,11 @@
 """T416: THE BUILD'S PINNED INPUTS — the big `data/source/` files that are not in git, mirrored to the build-assets
 bucket by content, so a fresh clone builds from the same bytes this Mac did.
 
+(T1383) Only frozen copies of UPSTREAM bytes are pinned: a file we make ourselves is either small and in git (the
+synopsis extraction and its row boxes, `CURATED.regulations`) or a build output the build makes again (the shipped
+`basemap.pmtiles`, from `bc.pmtiles`). A pin whose `url` is null has no bucket copy: `fetch` refuses it naming how its
+source is re-fetched (its `upstream`).
+
     python -m pipeline.tools.source_pins fetch            # download every pin that is missing or differs, then verify
     python -m pipeline.tools.source_pins check            # verify only (exit 1 naming each file that is off)
     python -m pipeline.tools.source_pins pin PATH [...]   # hash + upload a data/source file and record it (rclone)
@@ -22,13 +27,9 @@ import sys
 from pathlib import Path
 
 from pipeline.common import source_dates
-from pipeline.common.curated import ROOT, SOURCE
+from pipeline.common.curated import SOURCE
 
 MANIFEST = SOURCE / "pins.json"
-#: a pin keyed `generated/<path>` is a git-ignored GENERATED input the build reads (T416: the synopsis extraction and
-#: its row boxes, which no build stage makes); every other key is under data/source
-GENERATED_PREFIX = "generated/"
-GENERATED_ROOT = ROOT / "data" / "generated"
 BUCKET = "r2:bc-fishing-build-assets"
 BASE_URL = "https://build.canifishthis.ca"
 
@@ -47,18 +48,19 @@ def load() -> dict:
 
 def local(rel: str) -> Path:
     """Where a pin's key lives on disk."""
-    return GENERATED_ROOT / rel[len(GENERATED_PREFIX):] if rel.startswith(GENERATED_PREFIX) else SOURCE / rel
+    return SOURCE / rel
 
 
 def key_of(p: Path) -> str:
-    """A file's pin key: its path under data/source, or `generated/<path>` under data/generated (else refused). The path
-    as named, never its link's target (T1333: a worktree links each source file to the main checkout's; the key is
-    where the file sits in the tree, `data/source/fwa/fwa.gpkg` -> `fwa/fwa.gpkg`)."""
+    """A file's pin key: its path under data/source (else refused: T1383, nothing we make is pinned). The path as named,
+    never its link's target (T1333: a worktree links each source file to the main checkout's; the key is where the file
+    sits in the tree, `data/source/fwa/fwa.gpkg` -> `fwa/fwa.gpkg`)."""
     p = Path(os.path.abspath(p))
-    for root, prefix in ((Path(os.path.abspath(SOURCE)), ""), (Path(os.path.abspath(GENERATED_ROOT)), GENERATED_PREFIX)):
-        if p.is_relative_to(root):
-            return prefix + p.relative_to(root).as_posix()
-    raise SystemExit(f"pins: {p} is under neither {SOURCE} nor {GENERATED_ROOT}")
+    root = Path(os.path.abspath(SOURCE))
+    if p.is_relative_to(root):
+        return p.relative_to(root).as_posix()
+    raise SystemExit(f"pins: {p} is not under {SOURCE}: only upstream source files are pinned (T1383); a file we make "
+                     f"is in git or rebuilt")
 
 
 def off(rel: str, pin: dict) -> str | None:
@@ -84,8 +86,13 @@ def fetch() -> int:
     """Each pin that is off is downloaded (curl, resumable into `<name>.part`), then hashed; a mismatch fails the run."""
     failed = []
     for rel, pin in load()["files"].items():
-        if not off(rel, pin):
+        why = off(rel, pin)
+        if not why:
             print(f"  ✓ {rel}")
+            continue
+        if pin["url"] is None:
+            # (T1383) no bucket copy of these bytes: never a silent skip, the run fails naming the upstream fetch
+            failed.append(f"{rel}: {why}, and it has no bucket copy — {pin['upstream']}")
             continue
         dest = local(rel)
         part = dest.with_name(dest.name + ".part")

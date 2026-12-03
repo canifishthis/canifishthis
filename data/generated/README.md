@@ -19,7 +19,7 @@ construction.
 | `reaches/<name>/` | `pipeline.atlas.reach.cli --out` | rule → sections tables |
 | `bundle/` | `pipeline.deliver.bundle` | `bundle.sqlite` (what ships) |
 | `tiles/` | `pipeline.deliver.tiles` | `atlas.pmtiles` + per-layer geojsonseq |
-| `regs/extraction/` | `pipeline.regs.extraction` | `synopsis_raw_data.json`, `row_images/` |
+| `regs/extraction/` | `pipeline.regs.extraction` | `row_images/` (the extraction and its row boxes are in git: `curated/regulations/synopsis_raw_data.json`, `row_boxes.json`, T1383) |
 | `regs/parse/` | `run_parse.sh` | transient work dir: `batches/ responses/ reviews/` |
 | `regs/dfo_salmon/` | `pipeline.regs.dfo_salmon.{locations,parse,untangle}` | the scrape |
 | `regs/entries_backup/` | `pipeline.tools.audit.reparse_candidates --apply` | copies of the catalogue region files, taken before it deletes entries to queue them for re-parse |

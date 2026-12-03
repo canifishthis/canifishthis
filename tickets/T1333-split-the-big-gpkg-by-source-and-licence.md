@@ -102,3 +102,8 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-12-03 — The 25 loose source files (the rest of step 5's layout moves): A all first / B the easy ones / C ticket
   them. → "move them after but as one pr. also a new chat will do that we should try to start a nerw chat here soon"
   (2026-12-03): T1382, one PR, after step 6, by a new chat.
+- [x] 2026-12-03 — Step 6's refetch: keep the copied pins or refetch? → "delete then refetch upstream then compare byte
+  for byte with the ones in this old repo folder" (2026-12-03).
+- [x] 2026-12-03 — How source files reach a fresh machine: A one rule / B one rule, extraction stays in the bucket / C
+  only fix bc.pmtiles now. → "One rule (Recommended)" (2026-12-03): T1383 (bc.pmtiles from Protomaps by fetch_data, the
+  depth zips in fetch_data, the extraction and row boxes in git, basemap.pmtiles rebuilt, not pinned).

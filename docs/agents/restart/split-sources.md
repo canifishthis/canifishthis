@@ -20,7 +20,9 @@ Heavy jobs only through `scripts/heavy.sh`, at most two on the machine; a read-o
 ## Next, in `~/dev/personal/canifishthis`
 1. `git pull`, then `.venv/bin/python -m pipeline.tools.source_pins check` (must say every file ok).
 2. Step 6, the clean fresh state: `scripts/heavy.sh refetch 30 -- env PYTHONPATH=. .venv/bin/python data/fetch_data.py`
-   (every dataset, about 55 min). Not refetched: HYDAT (AGENTS 64, the owner's run), `bc.pmtiles` (T1120, no url).
+   (every dataset, about 55 min). Since T1383 that one command fetches every upstream source: `bc.pmtiles` from
+   Protomaps' latest build, the depth zips. Not refetched: HYDAT (AGENTS 64, the owner's run). Pin the new `bc.pmtiles`
+   hash-keyed (its pin has no bucket copy until then; drop its `URL_NOT_BY_SHA` exception).
    Then a FULL build in the new clone (no atlas there yet; that build is also the fresh-clone proof), compared with
    the live release: `build_parity.py`, the per-rule binding diff (AGENTS 63) and the release's `--accept-diff` list
    go to the owner. Pin the refetched files (`source_pins pin`, uploads to the build bucket) only after he reads the
