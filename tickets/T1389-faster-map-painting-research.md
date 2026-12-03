@@ -15,7 +15,7 @@ loops single calls), T1154 (the engine seam), T74 / T369 / T451 (the phone's col
 ## How the map is painted today (read the code; it wins over this summary)
 - One colouring engine, `app/packages/map/src/colouring.ts`: every atlas section (its MVT feature id) gets a label per
   channel (status, standing, lake modes, salmon, method, issue, halves, runs) as feature-state, set tile by tile as
-  tiles arrive. The labels come from the release and `@app/core`; the map decides nothing (AGENTS 23, 32).
+  tiles arrive. The labels come from the release and `@app/core`; the map decides nothing (AGENTS 23).
 - Web (`web/useChannels.ts`, maplibre-gl 6): feature-state per section through the adapter.
 - Phone, MapLibre (`native/useColouring.ts`): the patched binding (`app/patches/@maplibre__maplibre-react-native@11.5.0.patch`)
   reports each requested tile's ids, read from the same local PMTiles archive, and takes ONE batched
