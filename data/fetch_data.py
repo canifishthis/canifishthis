@@ -1566,7 +1566,11 @@ def fetch_protomaps_extract(name: str, dest: Path) -> None:
     if dest.exists() and dest.stat().st_size > 0:
         print(f"\n[{name}] {dest.name} already present — skipping download (delete it to fetch the latest build)")
         return
-    url = basemap_source.UPSTREAM.format(build=basemap_source.latest_build())
+    # an interrupted fetch resumes from the build it started on (its parts folder names it), not today's latest,
+    # which basemap_source would refuse against those parts
+    state = dest.with_name(dest.name + ".parts") / "state.json"
+    url = (json.loads(state.read_text())["upstream_url"] if state.exists()
+           else basemap_source.UPSTREAM.format(build=basemap_source.latest_build()))
     print(f"\n[{name}] {url} -> {dest} (range requests over {basemap_source.BBOX} to z{basemap_source.MAXZOOM})")
     try:
         basemap_source.fetch(url, dest)
