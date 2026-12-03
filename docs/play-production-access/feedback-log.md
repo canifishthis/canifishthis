@@ -69,6 +69,18 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F25 | 2026-11-23 | in-app report (staging) | R-7 | 0.8.5 Android | Odd highlighting on a lake (not reproduced on the web yet) | T1024 | fixed, owner read pending | 0.9.0 |
 | F54 | 2026-11-26 | in-app report (prod) | R-9 | 0.9.0 | A feature ask: no "Report a problem" on a saved-spot page, and the layout and flow for a spot visited more than once | T1197 | open (design first) | — |
 | F59 | 2026-11-29 | in-app report (staging) | R-10 | staging build | A feature ask on gnis:9630: at the zoom the page opens at, the attribution and the whole-water button cover the water's label; make whole-water match the zoom buttons and centre better | T1349 | open | — |
+| F61 | 2026-12-02 | in-app report (staging) | R-11 | 0.11.0 staging | A feature ask: no "Report a problem" on the Info tab; the "may be private" launch mark is too close in colour to the other launches | T1364 | open | — |
+| F62 | 2026-12-02 | in-app report (staging) | R-12 | 0.11.0 staging Android | The Info tab's map should grow and shrink with a slide up or down | T1362 | open (design first) | — |
+| F63 | 2026-12-02 | in-app report (staging) | R-12 | 0.11.0 staging Android | The Info tab's "modelled fish up the river" highlight misses the canal | T1363 | open | — |
+| F64 | 2026-12-02 | in-app report (prod) | R-13 | 0.11.0 Android | Opening Add a spot ended the app | T1361 | fixed (build 49 on Play Internal and Closed; production is the owner's) | 0.11.0 build 49 |
+| F65 | 2026-12-02 | in-app report (staging) | R-14 | 0.11.0 staging | On a spot's page the tapped forecast day does not show it is selected; the spot picker should offer satellite | T1379, T1378 | open | — |
+| F66 | 2026-12-02 | in-app report (staging) | R-14 | 0.11.0 staging | While a new app version downloads, the open notification shade blocks the Done button | T1381 | open | — |
+| F67 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | With Location off, the locate button leaves a note on screen that never goes away; it should ask to turn Location on | T1093 | open | — |
+| F68 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | Satellite cannot be turned on or off on every tab; maps with no switch should go back to the basemap | T1378 | open | — |
+| F69 | 2026-12-03 | in-app report (prod) | R-15 | production Android (0.11.0 era) | In search the keyboard covers some results | T1377 | open | — |
+| F70 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | Asked why Sources shows the publishers and the linked sources as two lists | T1380 | open (owner pick) | — |
+| F71 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | The glossary's synopsis-page buttons are hard to tap; asked for highlighting there too | T1380 | open | — |
+| F72 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | The map lags when panning around | T1376 | open (measure first) | — |
 
 ## Crash reports (automatic)
 
@@ -101,37 +113,15 @@ Each row is one crash kind, or one triage of many kinds. Counts and stacks are i
 | F55 | 2026-11-26 | crash report (staging) | auto | 0.7.3-0.8.0 | Triage: 26 staging error reports from builds 0.7.3 to 0.8.0 (2026-11-13 to 11-18) marked old-build noise, no tickets (owner: "Mark as old-build noise, no tickets"); a kind that reproduces on 0.9.0 or later gets its own row | T1057 | declined (old builds; reopened per kind if it reproduces) | — |
 | F56 | 2026-11-26 | crash report (prod) | auto | 0.9.0 | A fresh occurrence of the known "app ended while on screen" native crash kind (about 191 MB in use); still reported on 0.9.0 | T1057 (nearest: T1094) | open | — |
 | F60 | 2026-11-28 | crash report (staging) | auto | 0.7.11, 0.9.0 | The More tab's DFO "checked" line threw: no DFO feed was read (x10) | T1350 | open | — |
+| F73 | 2026-12-02 | crash report (prod) | auto | 0.11.0 Android | The app ended on screen and in the background right after Add a spot opened (x3 and x1) | T1361 | fixed (build 49; production is the owner's) | 0.11.0 build 49 |
+| F74 | 2026-12-02 | crash report (prod, staging) | auto | 0.10.0, 0.11.0 staging | Four web error kinds: the rules worker failed with no message, a map style expression error, a lost graphics context, and a bare "Script error." | T1365 | in progress (classes and the cause line on main; the worker deploy is next) | — |
+| F75 | 2026-12-03 | crash report (prod) | auto | 0.8.1–0.11.0 | "Wrong magic number for PMTiles archive" (x128) and a tile parse error (x5): triaged in T1005 as one search engine's renderer, now also on 0.11.0 | T1374 | open | — |
+| F76 | 2026-12-03 | crash report (prod) | auto | 0.11.0 web | The web map's background worker file failed to load (first one since it was made loud) | T1375 | open | — |
+| F77 | 2026-12-03 | crash report (prod, staging) | auto | 0.7.9, 0.10.0 | A file move or copy failed because the destination already existed | T1375 | open | — |
 
 ## The developer's own finds on a shipped build (not tester feedback)
 
-The owner uses the same builds. His finds are listed so the record is whole, but the questionnaire's tester numbers
-leave them out.
-
-| ID | Date | Channel | Tester | Version | Summary | Ticket | Status | Fixed in |
-|---|---|---|---|---|---|---|---|---|
-| D01 | 2026-11-10 | crash report (staging) | owner | 0.7.0 Android | A data download failed on a missing partial file | T596 | fixed, owner read pending | 0.7.4 |
-| D02 | 2026-11-20 | in-app report (prod) | owner | 0.8.3 iPhone | The water page's Map tab could show a much bigger map | T979 | fixed | 0.8.5 |
-| D03 | 2026-11-21 | in person | owner | 0.8.4 | After updating, expired in-season notices showed as New | T983 | fixed | 0.8.5 |
-| D04 | 2026-11-21 | in person | owner | 0.8.4 | The Sources menu's Done button did not close it (not reproduced; every sheet pinned by tests) | T988 | fixed | 0.8.5 |
-| D05 | 2026-11-21 | in person | owner | 0.8.4 web | Opened from a search result, back went to the default map instead of the water | T989 | fixed | 0.8.5 |
-| D06 | 2026-11-23 | in person | owner | 0.8.5 web | The public gauge page's chart was a low-resolution 7-day chart with no forecast | T1039 | fixed, owner read pending | 0.9.0 |
-| D07 | 2026-11-23 | in person | owner | 0.8.5 | A gauge with a live level on the Water Office page showed no Level in the app | T1043 | fixed | 0.9.0 |
-| D08 | 2026-11-23 | in-app report (staging) | owner | 0.8.5 Android | A lake's lake trout read "hatchery only"; asked why (the book read the agreed way; added to the gotchas) | — (answered; T1046 cites it) | answered, no change | — |
-| D09 | 2026-11-24 | in-app report (staging) | owner | 0.9.0 web | A water closed to all fishing said it twice, salmon and game fish under separate headings | T1052 | open | — |
-| D10 | 2026-11-24 | in-app report (staging) | owner | 0.9.0 web | A creek closed with its tributaries: the sources did not say "tributaries", and streams above its head lake were left out | T1053 | open (part waits on an owner ruling) | — |
-| D11 | 2026-11-24 | in-app report (staging) | owner | 0.9.0 web | Asked whether treble hooks are allowed on a lake: the gear tab did not say | T1051 | open | — |
-| D12 | 2026-11-24 | in-app report (staging) | owner | 0.9.0 web | Ice fishing repeated the gear tab's line and hook counts | T1050 | open | — |
-| D13 | 2026-11-24 | in person | owner | 0.8.5 → 0.9.0 Android | The app announced an update while the build was on a track the phone could not install from yet | T1073 | open | — |
-| D14 | 2026-11-25 | in person | owner | web | The gauges page, found by a visitor through a web search, had no way to search for a gauge by place or river | T1107 | open | — |
-| D15 | 2026-11-25 | in person | owner | 0.9.0 | Notifications are off after install and the app never asks to turn on new-data notices | T1110 | open | — |
-| D16 | 2026-11-25 | in person | owner | 0.9.0 | The More page does not refresh by pulling down | T1111 | open | — |
-| D17 | 2026-11-25 | in person | owner | 0.9.0 | The saved-spot page still feels clunky; a fresh redesign is wanted | T1115 | open | — |
-| D18 | 2026-11-25 | found in development | owner | 0.9.0 data | A lake and its creek showed another, same-named lake's stricter rules (a name bound across management units) | T1117 (audit: T1118) | open | — |
-| D19 | 2026-11-25 | in person | owner | 0.9.0 web | A river's plain link opened the rules of one unnamed part (an ecological reserve side channel) and read "Closed"; parts were numbered instead of named | T1140 (T1146, T1149) | open | 0.10.0 (names); the landing in the next patch |
-| D20 | 2026-11-25 | in person | owner | 0.10.0 candidate | The game-fish status bar showed "open" in a different colour from the salmon bar | T1145 | fixed (#260) | 0.10.0 |
-| D21 | 2026-11-26 | seen in a tester's picture | Claude | 0.9.0 Android | At a larger system font the Salmon label of the mode switch wrapped onto two lines and the Conditions tab label was cut short | T1201 (follow-up T1203) | in progress (fixed on `main`; the screens not yet walked: T1203) | 0.10.0 (pending) |
-| D22 | 2026-11-26 | seen in a tester's picture | Claude | 0.9.0 Android | A lake with no salmon (Arctic drainage) led with a Salmon status bar (the regional rule applies; the question is whether to show it) | T1202 | answered, no change | — |
-| D23 | 2026-11-27 | Play Console warning | owner | 0.9.0 Android (closed testing) | Three Play Console warnings: deprecated edge-to-edge APIs (Android 15), orientation and resizability limits ignored on large screens (Android 16), native libraries not aligned for 16 KB pages (may fail to install or start) | T1261, T1262, T1263 | open | - |
+The D rows are in `developer-finds.md` (same columns; left out of the questionnaire's tester numbers).
 
 ## Counts (refresh before applying)
 

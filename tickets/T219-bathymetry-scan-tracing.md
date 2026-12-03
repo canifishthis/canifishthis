@@ -70,3 +70,17 @@ whether to use a vision model for pre-labelling). Default: top 100 lakes, human 
 The study (T201, planning chat notes `bathymetry-pdf-to-vector`): tracing is doable but slow; the hard part is which
 line is which depth (the prototype got 2 of 8 levels). About 400 lakes have vector data already (T201, T218). No bulk
 tracing: a 3-lake pilot comes last, after the vector sources, and gives real minutes per lake.
+
+## 2026-11-30 trial: tracing scored against the vector files (owner: "in the future but not for a little bit")
+20 charts with both a scan and a vector file (the 7 named ones, plus 13 by seed 219), 5 of them held out and run once
+with the code frozen. Report, tables, pictures and code: `night-notes-2026-11-30-T219-trial/` in the memory directory,
+not in git. Verdict: **good enough only with a human check, and the check is mostly numbering the lines.**
+- Lines: on the sheets that registered, recall is a median 90 % (88 % held out) within 1 mm on the page, and precision
+  81 % (80 %). Most false length is the shoreline traced as a depth line (the shore flood leaked on 13 of 16 sheets).
+- Depths: 46 % of the traced length right (29 % held out). A printed label read by local OCR is right 75 % of the time
+  (65 %); counting by nesting is right 38 to 43 % (9 %). Foot-marked labels ("20'") are not read yet.
+- Fit to the vector frame: 12 of 23 dev sheets and 2 of 7 held-out sheets passed. Multi-sheet charts fail: the vector
+  file is a mosaic, and some sheets were drawn from another drawing. A real run fits to FWA instead.
+- Time: 10 to 35 s to trace one sheet; the fit search takes up to 8 min.
+Next, if this is picked up: shore removal from the scan, foot-mark labels, then a numbering review page (stage 4)
+over the traced lines. Nesting alone will not number the lakes.

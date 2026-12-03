@@ -27,3 +27,6 @@ block and deletes the section here. `node app/tools/ledger.mjs` lists the open l
 
 ## Re-issue the feeds worker's GitHub token before it expires (2027-11-25)
 - [ ] 2026-11-25 — The worker's GitHub token on the new org expires 2027-11-25 (your words: "365 days away is expiry"). Two weeks before: re-issue it on the org, `wrangler secret put` on staging and production, run check-github on each.
+
+## Forecast days with only CLEVER (from T1278, closed 2026-12-03)
+- [ ] 2026-11-28 — For a LATER release (not built now): the genuine upstream pulses, 12 stations on days 4-10 where the Centre's CLEVER model is the only one and starts 6-8 times below the observed flow. Options: (A, recommended to decide after seeing the 12) mark such days low-confidence in the feed and the app; (B) scale CLEVER onto the gauge like COFFEE, so the day reads on the observed level; (C) leave as is (the day is the model's honest word, however odd).
