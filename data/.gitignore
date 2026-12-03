@@ -10,7 +10,8 @@ source/bathymetry_pdfs
 # T1267: the 2001 vector depth zips (187 MB, each pinned, T1333); their sha256 list bc/bathymetry_vectors.sha256.json
 # and their bc/bathymetry_vectors.source.json ARE tracked
 source/bc/bathymetry_vectors
-# T1333: the zips' folder before the layout (hard links of the folder above), kept until step 5 removes it
+# T1333: the zips' folder before the layout (hard links of the folder above). Step 5 retired the name in code; the rule
+# stays while a machine still holds the folder (deleting it is a data step), so it never reaches a `git add`
 source/bathymetry_vectors
 source/hydat.sqlite3
 # a kept previous HYDAT (update-hydat.sh / T301 keep the old archive as hydat.<YYYYMMDD>.sqlite3, 1.2 GB)
@@ -36,8 +37,8 @@ source/bc/parks.json
 source/osm/access_points.json
 source/cwf/fishways.json
 source/weller/*.zip
-# T1333: the four files' names before the layout, kept on a machine until step 5 removes them (hard links of the files
-# above), so neither reaches a `git add`
+# T1333: the four files' names before the layout (hard links of the files above). Step 5 retired the names in code; the
+# rules stay while a machine still holds the files, so neither reaches a `git add`
 source/bc/parks_api.json
 source/cabd/fishways.json
 source/zenodo/*.zip

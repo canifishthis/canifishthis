@@ -7,6 +7,4 @@ roots:
   generated: "data/generated"
   release: "data/release"
   cache: "cache"
-source:
-  fwa_gpkg: "bc_fisheries_data.gpkg"   # the FWA GeoPackage, under roots.source
-atlas_build: "full"                     # the atlas build the review app serves, and every reader's default
+atlas_build: "full"   # the atlas build the review app serves, and every reader's default

@@ -82,12 +82,12 @@ def test_the_gate_refuses_a_planted_data_or_cache_literal(tmp_path, where):
 
 #: (T1192) each a named source file spelt by its file name in pipeline code: the forms the ~20 gpkg readers had
 NAMED = [
-    'G = SOURCE / "bc_fisheries_data.gpkg"',
-    'G = Path(data_dir) / "bc_fisheries_data.gpkg"',
-    'G = os.path.join(d, "bc_fisheries_data.gpkg")',
-    "G = f'{d}/bc_fisheries_data.gpkg'",
-    'SPEC = {"dest": "fwa_coast.gpkg", "as": "rivers"}',
-    'G = SOURCE / "sub/fwa_coast.gpkg"',
+    'G = SOURCE / "fwa.gpkg"',
+    'G = Path(data_dir) / "fwa.gpkg"',
+    'G = os.path.join(d, "fwa.gpkg")',
+    "G = f'{d}/fwa.gpkg'",
+    'SPEC = {"dest": "coast.gpkg", "as": "river_polygons"}',
+    'G = SOURCE / "fwa/coast.gpkg"',
 ]
 
 
@@ -101,18 +101,18 @@ def test_the_gate_refuses_a_named_source_file_spelt_by_its_file_name(tmp_path, w
     assert got.returncode == 1, got.stdout + got.stderr
     missed = [line for i, line in enumerate(NAMED) if f"{where}/n{i}.py:3:" not in got.stdout]
     assert missed == [], got.stdout
-    assert "(a named source file: read it as SOURCE.coast_gpkg)" in got.stdout
+    assert "(a named source file: read it as SOURCE.fwa_coast)" in got.stdout
     assert f"named source file spelt in code          {len(NAMED)}" in got.stdout
 
 
 def test_the_gate_lets_prose_that_mentions_a_named_file_through(tmp_path):
     tree = _tree(tmp_path, {"pipeline/ok.py": "\n".join([
-        '"""Reads `bc_fisheries_data.gpkg` (SOURCE.fwa_gpkg)."""',
-        "# copies into bc_fisheries_data.gpkg",
-        'HELP = "Skip copy to bc_fisheries_data.gpkg"',
-        'WHY = "an FWA lake polygon (bc_fisheries_data.gpkg lakes)"',
-        'SAID = "the lake outlines are read from the FWA gpkg, sub/bc_fisheries_data.gpkg"',   # prose ending in a path
-        'G = SOURCE.fwa_gpkg',
+        '"""Reads `fwa.gpkg` (SOURCE.fwa)."""',
+        "# copies into fwa.gpkg",
+        'HELP = "Skip copy to fwa.gpkg"',
+        'WHY = "an FWA lake polygon (fwa.gpkg lakes)"',
+        'SAID = "the lake outlines are read from the FWA gpkg, fwa/fwa.gpkg"',   # prose ending in a path
+        'G = SOURCE.fwa',
     ]) + "\n"})
     got = _gate(tree)
     assert got.returncode == 0, got.stdout + got.stderr
@@ -123,14 +123,14 @@ def test_each_offender_carries_its_kind():
     spec = importlib.util.spec_from_file_location("check_data_paths", REPO / "scripts" / "check_data_paths.py")
     cdp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cdp)
-    bad, _let, _stale = cdp.check("pipeline/x.py", 'A = SOURCE / "fwa_coast.gpkg"\nB = Path("data/source/x.json")\n')
+    bad, _let, _stale = cdp.check("pipeline/x.py", 'A = SOURCE / "coast.gpkg"\nB = Path("data/source/x.json")\n')
     assert [k for k, _ in bad] == [cdp.NAMED_FILE, cdp.PATH]
-    assert bad[0][1] == "pipeline/x.py:1: 'fwa_coast.gpkg'  (a named source file: read it as SOURCE.coast_gpkg)"
+    assert bad[0][1] == "pipeline/x.py:1: 'coast.gpkg'  (a named source file: read it as SOURCE.fwa_coast)"
 
 
-def test_the_gate_names_the_gpkg_files_config_yaml_declares():
-    """The gate is standard library only, so it holds the two file names itself: pinned to the `source:` names
-    (config.yaml's and the schema's, `read_config`: every .gpkg there), so a renamed file moves the gate too; the
+def test_the_gate_names_the_gpkg_files_the_schema_declares():
+    """The gate is standard library only, so it holds the file names itself: pinned to the schema's `source:` names
+    (`curated.Source`, through `read_config`: every .gpkg there), so a renamed or retired file moves the gate too; the
     schema that declares them spells each only as the string of its `At("…")`: anywhere else there, it is refused."""
     import importlib.util
     from pipeline.common.curated import read_config
@@ -139,12 +139,16 @@ def test_the_gate_names_the_gpkg_files_config_yaml_declares():
     spec.loader.exec_module(cdp)
     declared = {Path(v).name: f"SOURCE.{k}" for k, v in read_config()["source"].items() if v.endswith(".gpkg")}
     assert cdp.NAMED == declared
-    declaring = 'coast_gpkg: Annotated[Path, At("fwa_coast.gpkg")]\n'
+    assert not {"bc_fisheries_data.gpkg", "fwa_coast.gpkg"} & set(cdp.NAMED)      # (T1333 step 5) retired files
+    for old in cdp.RETIRED:                                                          # refused, naming the replacement
+        (kind, line), = cdp.check("pipeline/x.py", f'X = SOURCE / "{old}"\n')[0]
+        assert kind == cdp.NAMED_FILE and "a retired source file, T1333 step 5" in line, line
+    declaring = 'fwa_coast: Annotated[Path, At("fwa/coast.gpkg")]\n'
     assert cdp.check(cdp.DECLARES, declaring)[0] == []
-    assert [k for k, _ in cdp.check(cdp.DECLARES, 'X = "fwa_coast.gpkg"\n')[0]] == [cdp.NAMED_FILE]
-    assert [k for k, _ in cdp.check(cdp.DECLARES, 'X = SOURCE / "bc_fisheries_data.gpkg"\n')[0]] == [cdp.NAMED_FILE]
+    assert [k for k, _ in cdp.check(cdp.DECLARES, 'X = "fwa/coast.gpkg"\n')[0]] == [cdp.NAMED_FILE]
+    assert [k for k, _ in cdp.check(cdp.DECLARES, 'X = SOURCE / "fwa.gpkg"\n')[0]] == [cdp.NAMED_FILE]
     assert [k for k, _ in cdp.check("pipeline/x.py", declaring)[0]] == [cdp.NAMED_FILE]
-    assert [k for k, _ in cdp.check("pipeline/x.py", 'X = "fwa_coast.gpkg"\n')[0]] == [cdp.NAMED_FILE]
+    assert [k for k, _ in cdp.check("pipeline/x.py", 'X = "coast.gpkg"\n')[0]] == [cdp.NAMED_FILE]
 
 
 def test_the_gate_takes_comments_docs_tests_labels_and_other_words(tmp_path):

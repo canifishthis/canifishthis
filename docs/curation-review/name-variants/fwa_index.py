@@ -20,7 +20,7 @@ import shapely
 from pyproj import Transformer
 
 ROOT = Path(__file__).resolve().parents[4]
-GPKG = ROOT / "data/source/bc_fisheries_data.gpkg"
+GPKG = ROOT / "data/source/fwa/fwa.gpkg"           # (T1333) the FWA file of the source layout
 REGISTRY = ROOT / "data/generated/atlas/full/registry.json"
 CACHE = Path(os.environ.get("NV_CACHE", "/tmp/nv-cache"))
 
@@ -73,7 +73,7 @@ def lines_near(g, pad: float = 60.0):
     return [(str(b), n, gpkg_geom(geom), et) for b, n, geom, et in rows]
 
 
-def polys_near(g, pad: float = 30.0, layers=("lakes", "wetlands", "manmade")):
+def polys_near(g, pad: float = 30.0, layers=("lakes", "wetlands", "manmade_waterbodies")):
     minx, miny, maxx, maxy = g.bounds
     out = []
     for lyr in layers:

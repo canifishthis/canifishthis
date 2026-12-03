@@ -19,7 +19,7 @@ does not bind correctly).
   * a lake part ("within 100 m of the outlet", "north of a line between signs") is a lake area, deferred by
     owner rule (lake-splits-deferred): confidence none, the reason says so, no cut is invented.
   * `RESEARCH` holds the hand-checked items (OSM via Overpass, FWA snaps, web) with their sources; the
-    measures were snapped to the FWA lines of `data/source/bc_fisheries_data.gpkg`.
+    measures were snapped to the FWA lines (then the one-file gpkg; the same `streams` layer is in `fwa/fwa.gpkg`).
 
 Duplicates (the same place named by several rules, or by a DFO suggestion / tidal candidate) point at one
 canonical item with `duplicate_of` ("dfo:<location_id>" / "tidal:<blk>" for the other queues).

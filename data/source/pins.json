@@ -11,7 +11,13 @@
       "bytes": 4360240464,
       "sha256": "53aec653a5314e4d7405b479909ed6f1524023a14432495e966491c64ed06aac",
       "url": "https://data.canifishthis.ca/bc.pmtiles",
-      "upstream": "Protomaps daily build 2026-03-05 (pruned upstream; bc.source.json `upstream`). Served from the data bucket, not a hash-keyed pin: fetch fails loudly if those bytes ever change."
+      "upstream": "Protomaps daily build 2026-03-05 (pruned upstream; bc.source.json `upstream`). Served from the data bucket, not a hash-keyed pin: fetch fails loudly if those bytes ever change.",
+      "layer_dates": {
+        "bc": {
+          "date": "2026-03-05",
+          "basis": "the OpenStreetMap replication the Protomaps build was cut from (pmtiles metadata planetiler:osm:osmosisreplicationtime)"
+        }
+      }
     },
     "bc/bathymetry_sheet_footprints.gpkg": {
       "bytes": 18075648,
@@ -3294,119 +3300,6 @@
         }
       }
     },
-    "bc_fisheries_data.gpkg": {
-      "bytes": 10219569152,
-      "sha256": "9b35a8a7f394e6c86e97f37c1a077cfae79b14460d7c97039bc5f8a8b35d49f2",
-      "url": "https://build.canifishthis.ca/source/9b35a8a7f394e6c8/bc_fisheries_data.gpkg",
-      "upstream": "data/fetch_data.py: FWA (2024-03-26, nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public) + live WFS/Overpass layers as fetched on this Mac (they drift: T416); per-layer source days in layer_dates (bc_fisheries_data.source.json, T561)",
-      "layer_dates": {
-        "aboriginal_lands": {
-          "date": "2026-07-15",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
-          "rows": 929
-        },
-        "bathymetry_polygons": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 2744
-        },
-        "forest_service_roads": {
-          "date": "2026-07-20",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 284669
-        },
-        "historic_sites": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 5696
-        },
-        "lakes": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
-          "rows": 386025
-        },
-        "land_access": {
-          "date": "2026-07-22",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
-          "rows": 136
-        },
-        "land_parcels_crown": {
-          "date": "2026-07-22",
-          "basis": "ParcelMap BC bulk download, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 9
-        },
-        "land_parcels_private": {
-          "date": "2026-07-15",
-          "basis": "ParcelMap BC bulk download, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 1290764
-        },
-        "manmade": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
-          "rows": 1812
-        },
-        "osm_admin_boundaries": {
-          "date": "2026-07-15",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
-          "rows": 1
-        },
-        "parks_bc": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 930
-        },
-        "parks_nat": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 102
-        },
-        "pfma_areas": {
-          "date": "2026-09-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 171
-        },
-        "streams": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_STREAM_NETWORKS_SP.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
-          "rows": 4907441
-        },
-        "water_access_points": {
-          "date": "2026-07-20",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
-          "rows": 16704
-        },
-        "waterfalls": {
-          "date": "2026-07-20",
-          "basis": "OpenStreetMap via Overpass, the fetch day (the answer's osm3s base was not kept then; recorded 2026-11-10 from gpkg last_change)",
-          "rows": 2411
-        },
-        "watershed_groups": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-09-04)",
-          "rows": 246
-        },
-        "watersheds": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
-          "rows": 11580
-        },
-        "wetlands": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified 2024-03-26 (probed 2026-11-10; the layer was written locally 2026-07-15)",
-          "rows": 375178
-        },
-        "wma": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 35
-        },
-        "wmu": {
-          "date": "2026-07-15",
-          "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-          "rows": 225
-        }
-      }
-    },
     "cwf/fishways.json": {
       "bytes": 138369,
       "sha256": "cf750e4c5ee6ccc782af5caa9c38d4f4a5c558de0093e6cf119a1f04f61dda2d",
@@ -3432,12 +3325,6 @@
           "rows": 1
         }
       }
-    },
-    "fish_obstacles/fish_obstacles.gpkg": {
-      "bytes": 32698368,
-      "sha256": "73befc72a74a08778dbf03d25ec3a8bd54adda397f13193199e40161e7c52574",
-      "url": "https://build.canifishthis.ca/source/73befc72a74a0877/fish_obstacles.gpkg",
-      "upstream": "data/fetch_data.py WFS (fish_obstacles_fiss/dams/pscis), Mac copy of 2026-10"
     },
     "fwa/coast.gpkg": {
       "bytes": 586153984,
@@ -3495,24 +3382,6 @@
         }
       }
     },
-    "fwa_coast.gpkg": {
-      "bytes": 586203136,
-      "sha256": "b3b695ea9bee9fb218e81a8036cf14d6c0799729c7c8c12ddf98f5afb4450411",
-      "url": "https://build.canifishthis.ca/source/b3b695ea9bee9fb2/fwa_coast.gpkg",
-      "upstream": "FWA river polygons + land mass (data/fetch_data.py layers fwa_rivers, fwa_land, from the province's FWA_BC.zip; fwa_coast.source.json): the coast cut's input since T678. The owner's Mac copy as of 2026-11-26.",
-      "layer_dates": {
-        "land": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
-          "rows": 19479
-        },
-        "rivers": {
-          "date": "2024-03-26",
-          "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
-          "rows": 37083
-        }
-      }
-    },
     "generated/regs/extraction/row_boxes.json": {
       "bytes": 320063,
       "sha256": "5cdef13c55a5b2017e377bbe85b422c6e09ebc61b8acd362f4e7efd9912f9f92",
@@ -3529,7 +3398,13 @@
       "bytes": 1302107136,
       "sha256": "a2c84de258187fb91645beea56b954c4b7bd363786660c21bf48b78cb7ec315a",
       "url": "https://build.canifishthis.ca/source/a2c84de258187fb9/hydat.sqlite3",
-      "upstream": "ECCC HYDAT release 20261019 (Hydat_sqlite3_20261019.zip; old releases are pruned upstream)"
+      "upstream": "ECCC HYDAT release 20261019 (Hydat_sqlite3_20261019.zip; old releases are pruned upstream)",
+      "layer_dates": {
+        "hydat": {
+          "date": "2026-10-19",
+          "basis": "ECCC HYDAT release 20261019 (hydat.release)"
+        }
+      }
     },
     "osm/aboriginal_lands.gpkg": {
       "bytes": 4014080,

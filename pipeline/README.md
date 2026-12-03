@@ -77,5 +77,5 @@ No build stage reads `marks.jsonl`; they read the curated files the apply paths 
 
 ## Notes
 
-`data/source/bc_fisheries_data.gpkg` (the FWA source; `bash scripts/bootstrap.sh` fetches it) must be present
-for the atlas and tiles. After editing code, `graphify update .` keeps the knowledge graph current.
+The source files of `data/README.md` "The layout of `source/`" (`fwa/fwa.gpkg`, the FWA, and the rest;
+`bash scripts/bootstrap.sh` fetches them by their pins) must be present for the atlas and tiles. After editing code, `graphify update .` keeps the knowledge graph current.

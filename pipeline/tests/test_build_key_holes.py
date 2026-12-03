@@ -107,7 +107,7 @@ RUN = textwrap.dedent("""
     pathlib.Path(sys.argv[1]).read_text()            # code that is no module: the schema
     pathlib.Path(sys.argv[2]).read_text()            # data: keyed by the stage's own parts, never as code
     from pipeline.common.curated import SOURCE
-    SOURCE.fwa_gpkg                                  # one named source file: two config values (C lines)
+    SOURCE.fwa                                       # one named source file: two config values (C lines)
 """)
 
 
@@ -209,20 +209,20 @@ def test_pick_a_only_a_package_the_stage_imports_moves_its_key(scratch, config_c
 
 def test_pick_a_only_a_config_value_the_stage_reads_moves_its_key(scratch, config_copy):
     key, code, plan_key, _files = _keyed(scratch, "clim")
-    assert {"source.fwa_gpkg", "roots.source"} <= set(code["config"])
+    assert {"source.fwa", "roots.source"} <= set(code["config"])
     config_copy("cache.dfo_salmon", "elsewhere/dfo")          # a path this stage never reads
     assert plan_key() == key
-    config_copy("source.fwa_gpkg", "elsewhere.gpkg")
+    config_copy("source.fwa", "elsewhere.gpkg")
     assert plan_key() != key
 
 
 def test_a_named_source_file_keys_its_own_name_and_the_source_root_only(scratch, config_copy):
-    """(T1192) `SOURCE.fwa_gpkg` is the source root joined with the gpkg's name, and records exactly those two values:
+    """(T1192) `SOURCE.fwa` is the source root joined with the gpkg's name, and records exactly those two values:
     a stage that reads only the gpkg is not keyed on the coast file, the other names or the other roots, and is keyed
     on the root its gpkg sits under."""
     key, code, plan_key, _files = _keyed(scratch, "tiles")
-    assert {k for k in code["config"] if k.startswith(("source", "roots"))} == {"source.fwa_gpkg", "roots.source"}
-    for other in ("source.coast_gpkg", "source.synopsis_pdf", "source.fetch_temp", "roots.generated", "roots.release",
+    assert {k for k in code["config"] if k.startswith(("source", "roots"))} == {"source.fwa", "roots.source"}
+    for other in ("source.fwa_coast", "source.synopsis_pdf", "source.fetch_temp", "roots.generated", "roots.release",
                   "roots.curated", "roots.cache"):
         config_copy(other, "elsewhere")
         assert plan_key() == key, other
@@ -337,9 +337,9 @@ def test_l1_a_config_value_edited_while_the_stage_ran_keys_nothing(scratch, conf
     the value read, so it cannot be keyed on the value there now."""
     _mod, schema, data = _tree(scratch)
     tr = _traced_run(scratch, schema, data)
-    config_copy("source.fwa_gpkg", "elsewhere.gpkg")           # after the stage read it
+    config_copy("source.fwa", "elsewhere.gpkg")                # after the stage read it
     key, _i, _c, note = B._traced_key("deliver", tr, {"x": 1})
-    assert key is None and "config source.fwa_gpkg" in note
+    assert key is None and "config source.fwa" in note
 
 
 def test_l1_a_config_value_read_before_the_recorder_is_still_written(tmp_path):
@@ -604,7 +604,7 @@ ATLAS = textwrap.dedent("""
     import t1171mod
     import yaml
     from pipeline.common.curated import SOURCE
-    SOURCE.fwa_gpkg
+    SOURCE.fwa
     from pipeline.atlas import inputs as I
     from pipeline.common import stepcache as SC
     SC.CODE_READ_ROOTS = (sys.argv[3],)
@@ -631,7 +631,8 @@ def test_hole3_an_atlas_code_package_or_config_change_is_behind(scratch, config_
     atlas = _atlas(scratch, schema)
     code = I.read_meta(atlas)[I.CODE]
     assert rel(mod) in code["modules"] and rel(schema) in code["reads"]
-    assert "pyyaml" in code["packages"] and "source.fwa_gpkg" in code["config"]
+    assert "pyyaml" in code["packages"] and "source.fwa" in code["config"]
+    real_fwa = C.NAMES["source"]["fwa"]
     assert {code["python"], code["sqlite"]} == set(SC.stage_env().values())
     monkeypatch.setattr(I, "ATLAS_INPUTS", {"k": "a stand-in input"})
     current = lambda: I.behind(atlas, {"k": "v"})              # noqa: E731
@@ -649,9 +650,9 @@ def test_hole3_an_atlas_code_package_or_config_change_is_behind(scratch, config_
     config_copy("cache.dfo_salmon", "elsewhere/dfo")          # a value it never read
     bump(monkeypatch, "pytest")                                # a package it never imported
     assert current() == []
-    config_copy("source.fwa_gpkg", "elsewhere.gpkg")
+    config_copy("source.fwa", "elsewhere.gpkg")
     assert [g.split(" (")[1].split(")")[0] for g in current()] == ["code: config"]
-    config_copy("source.fwa_gpkg", yaml.safe_load((REPO_ROOT / "config.yaml").read_text())["source"]["fwa_gpkg"])
+    config_copy("source.fwa", real_fwa)
     bump(monkeypatch, "pyyaml")
     got = current()
     # (L5, owner pick A) a routine bump of a package it imports is a reason, naming the package and both versions
@@ -994,7 +995,7 @@ def test_pr5_the_atlas_is_behind_only_for_a_config_key_it_read(scratch, config_c
     assert SC.config_now(["curated.waters.area_closures"]) == {"curated.waters.area_closures": "missing"}
     assert I.code_behind(atlas) == ["config key curated.waters.area_closures (code: config): no longer in config.yaml "
                                     "or pipeline/common/curated.py (renamed or deleted since the atlas was built)"]
-    config_copy("source.fwa_gpkg", "other.gpkg")            # (T1333) stated in config.yaml, never read by the atlas
+    config_copy("source.fetch_temp", "other")               # a source name the atlas never reads
     assert len(I.code_behind(atlas)) == 1
     config_copy("roots.source", "t1333/elsewhere")           # a key config.yaml states is named as config.yaml's
     assert I.code_behind(atlas)[-1] == "config.yaml roots.source (code: config): changed since the atlas was built"

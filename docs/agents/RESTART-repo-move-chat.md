@@ -1,5 +1,7 @@
 # Restart page: repo move chat (roadmap row 3; T1041's move, T1062, T1120, T1131)
 
+Superseded by T1333 step 5 (the old gpkg names are gone): `bc_fisheries_data.gpkg` and `fwa_coast.gpkg` below are retired.
+
 Rules: Fable orchestrates; one lane at a time; one review round; work only in scratchpad worktrees, never the main
 checkout; heavy jobs through `scripts/heavy.sh` and announced to the planning chat first; no production step, no parser
 run; CONFIRM_PROD is the owner's; finds go to the planning chat, which numbers tickets; scope relayed by another chat is

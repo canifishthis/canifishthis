@@ -15,10 +15,10 @@ second tree from any other directory; a path read or written comes from config.y
 WHAT IS NOT: a docstring (the first string of a module, class or function) and a comment. Nothing else is exempt by
 its shape — a code line that happens to hold a backtick is code (the grep this replaced dropped every such line).
 
-A NAMED SOURCE FILE TYPED BY ITS FILE NAME (T1192) is refused too: the FWA GeoPackages are read as `SOURCE.fwa_gpkg` /
-`SOURCE.coast_gpkg` (the `source:` names: config.yaml's gpkg, the schema's coast file), so a string that IS one of
-their file names, or ends a path in one (`SOURCE / "bc_fisheries_data.gpkg"`, `f"{d}/fwa_coast.gpkg"`), is a second
-spelling of a name declared once. Prose that mentions the file (`"copy into bc_fisheries_data.gpkg"`) is not a path and
+A NAMED SOURCE FILE TYPED BY ITS FILE NAME (T1192) is refused too: each source GeoPackage is read as `SOURCE.<name>`
+(the schema's `source:` names: `SOURCE.fwa`, `SOURCE.fwa_coast`, …), so a string that IS one of their file names, or
+ends a path in one (`SOURCE / "fwa.gpkg"`, `f"{d}/coast.gpkg"`), is a second spelling of a name declared once.
+Prose that mentions the file (`"copy into fwa/fwa.gpkg"`) is not a path and
 passes; the schema that declares the names (`DECLARES`) spells each once, as the string of its `At("…")`.
 
 A STRING THAT ONLY NAMES A PATH (provenance written into an output, git pathspecs, a repo-relative name a repo-root
@@ -49,8 +49,7 @@ BARE = re.compile(r"^(\./)*(data|cache)/?$", re.I)
 PATH_CALLS = {"Path", "PurePath", "PosixPath", "join"}
 #: (T1192) the named source files a string may not spell, and how they are read (`pipeline/tests/test_data_path_gate.py`
 #: pins this against the `source:` names, `curated.read_config`)
-NAMED = {"bc_fisheries_data.gpkg": "SOURCE.fwa_gpkg", "fwa_coast.gpkg": "SOURCE.coast_gpkg",
-         "fwa.gpkg": "SOURCE.fwa", "coast.gpkg": "SOURCE.fwa_coast",
+NAMED = {"fwa.gpkg": "SOURCE.fwa", "coast.gpkg": "SOURCE.fwa_coast",
          "provincial_parks.gpkg": "SOURCE.provincial_parks", "national_parks.gpkg": "SOURCE.national_parks",
          "historic_sites.gpkg": "SOURCE.historic_sites",
          "wildlife_management_areas.gpkg": "SOURCE.wildlife_management_areas",
@@ -67,12 +66,16 @@ NAMED = {"bc_fisheries_data.gpkg": "SOURCE.fwa_gpkg", "fwa_coast.gpkg": "SOURCE.
          "fish_observations.gpkg": "SOURCE.fish_observations", "lake_surveys.gpkg": "SOURCE.lake_surveys",
          "rec_sites.gpkg": "SOURCE.rec_sites", "fwa_obstructions.gpkg": "SOURCE.fwa_obstructions",
          "habitat_access.gpkg": "SOURCE.habitat_access"}
-#: the schema, where the coast file's name is declared: there, and only as the string of an `At("…")`, a `NAMED`
+#: (T1333 step 5) the retired one-file gpkgs, and what replaced each: a string spelling one is refused too (the old files
+#: can still sit on a machine, so a reader of one would work there and nowhere else)
+RETIRED = {"bc_fisheries_data.gpkg": 'SOURCE.fwa / SOURCE.layer("<layer>")', "fwa_coast.gpkg": "SOURCE.fwa_coast",
+           "fish_obstacles.gpkg": 'SOURCE.layer("fiss_obstacles"), "dams", "pscis_crossings"'}
+#: the schema, where each file's name is declared: there, and only as the string of an `At("…")`, a `NAMED`
 #: string is the declaration (anywhere else in that file it is a second spelling, as in any other file)
 DECLARES = "pipeline/common/curated.py"
 #: a string that is one of `NAMED`, or a path ending in one (a string with whitespace is prose that mentions the file:
-#: `"copy into data/source/bc_fisheries_data.gpkg"` names it, opens nothing)
-SPELLS = re.compile(r"(?:^|/)(" + "|".join(re.escape(n) for n in NAMED) + r")$")
+#: `"copy into data/source/fwa/fwa.gpkg"` names it, opens nothing)
+SPELLS = re.compile(r"(?:^|/)(" + "|".join(re.escape(n) for n in {**NAMED, **RETIRED}) + r")$")
 #: the two kinds of offender `check` returns: a data/ or cache/ path, a named source file spelt by its file name
 PATH, NAMED_FILE = "path", "named source file"
 
@@ -144,7 +147,8 @@ def check(rel: str, src: str) -> tuple[list[tuple[str, str]], list[str], list[st
              if UNDER.match(text) or (BARE.match(text) and _starts_a_path(node, parent))]
     seen = {id(n) for n, *_ in paths}
     declared = _declarations(tree) if rel == DECLARES else set()
-    named = [(node, text, NAMED_FILE, f"  (a named source file: read it as {NAMED[m.group(1)]})")
+    named = [(node, text, NAMED_FILE, f"  (a named source file: read it as {NAMED[m.group(1)]})" if m.group(1) in NAMED
+              else f"  (a retired source file, T1333 step 5: read {RETIRED[m.group(1)]})")
              for node, text in every_string(tree)
              if (m := SPELLS.search(text)) and not re.search(r"\s", text) and id(node) not in seen | declared]
     for node, text, kind, note in sorted(paths + named, key=lambda x: (x[0].lineno, x[0].col_offset)):

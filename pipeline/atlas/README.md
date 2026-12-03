@@ -5,7 +5,7 @@ and (in `reach/`) binds each rule to the sections it covers.
 
 - Entry: `python -m pipeline.atlas.build --full --out data/generated/atlas/full_next` (a side build, heavy: `scripts/heavy.sh`), then
   `python -m pipeline.atlas.promote <dir> [--dry-run]`; normally `python -m pipeline build --atlas`. A small area: `--gnis "Campbell River" --out ...`.
-- Reads `data/source/bc_fisheries_data.gpkg` (FWA, pinned), `data/curated/waters/` (cuts, names, areas, added waters). Writes
+- Reads the source files of the layout (`SOURCE.layer(...)`: `fwa/fwa.gpkg` the FWA, `fwa/coast.gpkg`, the management units and areas; pinned), `data/curated/waters/` (cuts, names, areas, added waters). Writes
   `data/generated/atlas/<build>/` (`graph.pkl`, `registry.json`, `section_handles.txt`, sidecars); not in git (~9 GB).
 - Folders: `graph/` (network, prune, tributary walk, name tuples), `splits/` (sectionizer, anchors, area and coast cuts), `registry/` (named waters, regions,
   lake loops), `waters/` (waters the FWA lacks), `reach/` (rules to sections). `inputs.py` digests every curated input into the build's meta.

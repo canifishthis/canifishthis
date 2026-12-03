@@ -118,23 +118,6 @@ def test_build_paths_follow_the_build_flags(gpkg):
     assert "curated:waters.name_variants" not in got     # the default file
 
 
-def test_an_atlas_built_from_the_one_file_gpkg_is_behind_on_every_source_file(tmp_path, gpkg, monkeypatch):
-    """(T1333) An atlas recorded under the one-file gpkg's key (`source:fwa_gpkg`) read none of today's source files:
-    it reads behind on each, saying why (never "records no digest", never a crash), and the backfill proves none."""
-    now = I.digests(_src(gpkg))
-    rec = {k: v for k, v in now.items() if not k.startswith("source:")}
-    rec[I.RETIRED_SOURCE_KEY] = "sha256:" + "1" * 64
-    rec["source:fwa_coast"] = "sha256:" + "2" * 64                  # the old coast key: the same name, another file
-    d = _atlas(tmp_path, rec)
-    got = I.behind(d, now)
-    assert [g.split(" (")[1].split(")")[0] for g in got] == list(SOURCES)
-    assert all(f"the atlas read the one-file gpkg ({I.RETIRED_SOURCE_KEY}), not this file of its own" in g for g in got)
-    monkeypatch.setattr(I, "default_path", lambda key: gpkg if key in SOURCES else I.curated_path(key))
-    os.utime(gpkg, (0, 0))                                          # older than the build: the mtime proof would pass
-    _got, unproven = I.backfill(d, log=lambda *_: None)
-    assert sorted(u.split(" (")[1].rstrip(")") for u in unproven) == sorted(k for k in SOURCES if k not in rec)
-
-
 def test_every_area_layer_and_area_cut_layer_is_keyed_by_its_file():
     """(T1333) The atlas key holds the file of every fetched layer `area_closures.json` names (derived from the file:
     `area_source_keys`) and of every layer an `area_boundary` cut names (`get_area_polys`); each resolves through

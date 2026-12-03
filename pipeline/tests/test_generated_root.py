@@ -47,9 +47,10 @@ def test_a_retired_override_is_refused_loudly(name, monkeypatch):
 
 
 def test_a_retired_source_override_says_a_source_file_has_none(monkeypatch):
+    # (T1333 step 5) it named the one-file gpkg; the refusal names what replaced it
     monkeypatch.setenv("CURATION_TIDAL_GPKG", "/anywhere")
-    with pytest.raises(RuntimeError, match=r"CURATION_TIDAL_GPKG \(was SOURCE\.fwa_gpkg\).* a source file has no "
-                                           r"override$"):
+    with pytest.raises(RuntimeError, match=r"CURATION_TIDAL_GPKG \(now SOURCE\.layer\(\"tidal_boundary\"\) \(the FWA: "
+                                           r"SOURCE\.fwa\)\).* a source file has no override$"):
         C.generated()
 
 
