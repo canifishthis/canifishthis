@@ -1,10 +1,10 @@
 # T1385 — Close out the old checkout's unfinished branches before it is deleted
 
-Status: IN PROGRESS — every local-only branch pushed but the two the owner dropped; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR, T1105's words; owner: the branch deletions below.
+Status: IN PROGRESS — every local-only branch pushed but the two the owner dropped; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR; owner: the branch deletions below.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1385 | Close out the old checkout's unfinished branches before it is deleted | IN PROGRESS | — | Claude: T1092 PR, T1105 words; owner: say yes to the branch deletions in ## Owner |
+| T1385 | Close out the old checkout's unfinished branches before it is deleted | IN PROGRESS | — | Claude: T1092 PR; owner: say yes to the branch deletions in ## Owner |
 
 Source: the owner's brief 2026-12-03 for a chat in the old checkout `~/dev/personal/BC-freshwater-fishing-regulations`,
 which is deleted after T1333's step 6: "finish or close the unfinished work listed below, so nothing is lost when this
@@ -25,7 +25,7 @@ were exactly the brief's list, plus T1154's two branches (another chat's).
 | `fix/T1140-single-section-mouth` | one-section main line oriented by its flow pointer | superseded by T1172 e0f0b9704 (orients by FWA's measure order; it measured the flow pointer 588 m off on that line). Note in T1140 Work left 4 |
 | `fix/T1092-web-db-deleted` | the web "Database deleted" fix | rebased as `fix/T1092-web-db-cleared` (9929aeb4d, b0674e6f5, fb6b92a0f), its own PR |
 | `fix/T1093-location-settings` | a deviceOff note, expo codes, untested | does not match the 12-03 plan (no system prompt, a note with no ✕); not landed; reusable pieces listed in T1093 |
-| `fix/T1105-yielded-closure-detail` | research only (b468d5356) | its "Found" note carried into T1105 here; the words go to the owner |
+| `fix/T1105-yielded-closure-detail` | research only (b468d5356) | its "Found" note carried into T1105 here; the owner picked the words and the timing (T1105 ## Owner) |
 | `lane/le-t940` | an earlier T940 satellite colour set | superseded: T940 DONE by 7a9213671 and #68 |
 | `dependabot/npm_and_yarn/app/vitest-4.1.11` | vitest 3 to 4 | PR #305 closed by the owner; planned as T1174 (hardening) |
 | `dependabot/…/curation-review/frontend/vite-8.3.8`, `…/maplibre-gl-6.4.1` | old curation-review bumps | superseded: main has vite ^8.4.0 and maplibre-gl ^6.20.0 in `tools/curation-review/frontend` |
