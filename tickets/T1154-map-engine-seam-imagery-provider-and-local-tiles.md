@@ -4,7 +4,7 @@ Status: OPEN — the first step of the satellite work (owner 2026-11-25); scopin
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1154 | Under the hood: an engine seam for the phone map, an imagery provider, and one way to read our tiles (no change the user sees) | OPEN — the first step of the satellite work (owner 2026-11-25); scoping then build; no behaviour change | ca4a7da12, fa2716493 (step 4, the build switch) | steps 0-4 merged (#284, #288, #300, #303, the switch); owed: the device bench and pictures before / after, the `libmaplibre.so` build id, CI and `build-apk.sh` naming the engine; the owner's open lines |
+| T1154 | Under the hood: an engine seam for the phone map, an imagery provider, and one way to read our tiles (no change the user sees) | OPEN — the first step of the satellite work (owner 2026-11-25); scoping then build; no behaviour change | ca4a7da12, fa2716493 (step 4, the build switch) | steps 0-3 merged (#284, #288, #300, #303), step 4 in #548; owed: the device bench and pictures before / after, the `libmaplibre.so` build id, CI and `build-apk.sh` naming the engine; the owner's open lines |
 
 Source: owner 2026-11-25 evening (planning chat), with a research handoff he pasted, kept whole at
 `docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md`. His words,
