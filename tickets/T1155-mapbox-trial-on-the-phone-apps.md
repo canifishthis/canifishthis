@@ -52,3 +52,6 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
 
 - [ ] 2026-11-25 — When T1154 is done: create a free Mapbox account and a restricted public token for the trial builds (steps will be handed to you), and send the confirmation questions to Mapbox (a draft comes with them).
 - [ ] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures.
+- [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
+  (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all
+  the small UI improvements plus this trial (T1373).

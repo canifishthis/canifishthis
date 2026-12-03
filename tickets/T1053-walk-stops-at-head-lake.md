@@ -1,10 +1,10 @@
 # T1053 — Eagle Creek "including tributaries": the walk stops at its head lake (Dick Lake), and Sources never says "tributaries"
 
-Status: PARTIAL — the head-lake list is superseded by the walk rulings of 2026-11-26/27 (#365 merged; ## Owner); the Sources words are approved. Lane L21, 2026-11-24: built on `feat/T1053-walk-climbs-head-lakes` (walk 21f13ae62, words 61829dbbf, own-row yield ab9cfb59b + 9159e65fc), PR #166 merged. left (Claude): T1105, T1106 (below). Left (no build, proposals): the Technical detail's effective value (T1105); DFO places and licensing records do not climb (T1106).
+Status: DONE — 21f13ae62, 61829dbbf, ab9cfb59b, 9159e65fc, 4d3e0e079 (#166), df6e8a89b (#365) (0.10.0). The proposals left are their own tickets: T1105, T1106.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1053 | Eagle Creek ✱: the walk stops at its head lake (Dick Lake), and Sources never says "tributaries" | PARTIAL — head-lake list superseded by the walk rulings (#365); words approved; PR #166 merged; left (Claude): T1105, T1106 | 21f13ae62, 61829dbbf, ab9cfb59b, 9159e65fc | staging report 3eaf5ac25fc39d73 (owner 2026-11-24); lane L19 |
+| T1053 | Eagle Creek ✱: the walk stops at its head lake (Dick Lake), and Sources never says "tributaries" | DONE | 4d3e0e079 (#166), df6e8a89b (#365), 0.10.0 | — (rest: T1105, T1106) |
 
 Source: in-app report `3eaf5ac25fc39d73` (staging feeds worker, the owner, 2026-11-24 18:45 UTC), reason "rule", on
 Eagle Creek `gnis:9405`, part 0, "Today, Nov 24", Regulations view, web, app 0.9.0 (build 43, 127bf43), release

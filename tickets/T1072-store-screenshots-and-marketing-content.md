@@ -154,12 +154,12 @@ The first App Store version has no "What's New" field (Apple shows it from the s
 The owner picked a direction; the set and the text are in the repo and regenerate by one command; both listings and
 the website use them.
 
-Depends: T319. Severity: launch work. Release: before the iOS full release (T1071) and the Play launch (chat 5).
-Model: Sonnet. Size: M. Owner: yes (picks the look and the words).
+Release: before T1071 (iOS) and the Play launch; T319 closed into this ticket 2026-12-03. Size: M. Owner: yes.
 
 ## Owner
 
 - [x] 2026-11-25 — Decide, do or drop: the website landing and share-page words, and the store video (T709) — the two parts never started that keep this ticket open. → "Drop both for now (Recommended)" (2026-11-25 17:39)
 - [x] 2026-11-25 — One word: "before prods release" for the Play pictures means the Play production release (the public launch), not the 0.10.0 data release. Correct? → "will update play store listing when play launch is ready" (2026-11-25 17:39)
 - [x] 2026-11-25 — Store pictures → "Drop tablet set. And you can get them to fix picture" (12:33); "hold play p[ictures until before prods release" (13:43); store pictures made by a hand-started GitHub workflow → "yes", "can be part of new repo transfer" (T1131).
+- [ ] 2026-11-19 — Store screenshots: nothing was uploaded (a permission block). Run the two upload commands in this ticket, or approve them when Claude runs them (carried over from T319, closed 2026-12-03 as a duplicate of this ticket).
 - [ ] 2026-11-25 — PR #238 (the native 6.3" iPhone set) merged 2026-11-25 16:15: look at frame 3, redo only if wrong (not a gate; the resized set is already uploaded to App Store Connect).

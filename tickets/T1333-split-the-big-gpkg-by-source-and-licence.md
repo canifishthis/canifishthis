@@ -87,3 +87,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-12-01 — Steps 5-6 and the cutover, when? → "all of these plus a fresh clone repo start over (just fresh clone
   reset rerpo state with new repo name and no bloat etc etc) after 0.11" (2026-12-01): after 0.11.0 ships, steps 5 and 6,
   then the fresh clone swapped in; the folder name and what "no bloat" covers are asked before the swap
+- [x] 2026-12-03 — The fresh repo (steps 5-6, then the fresh clone), when? → "After ticket closing (Recommended)" (2026-12-03):
+  this lifts the 2026-12-01 hold (steps 5-6 on hold till the next credit cycle); steps 5 and 6, then the fresh clone,
+  start once the ticket close-out (T1373) has merged.

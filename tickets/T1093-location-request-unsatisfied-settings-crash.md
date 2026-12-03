@@ -4,7 +4,7 @@ Status: OPEN.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1093 | "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0 (kind `f7cb406a97ce7436`) | OPEN — 0.10.1 (missed the 0.10.0 cut) | | planning chat 2026-11-24 |
+| T1093 | "Location request failed due to unsatisfied device settings" is an unhandled crash on 0.9.0 (kind `f7cb406a97ce7436`) | OPEN — 0.12.0 (UI; with report 38544c0b1c58c944) | | planning chat 2026-11-24; T1373: the locate-me note stays on screen, ask for Settings instead |
 
 Source: production feeds worker, crash kind `f7cb406a97ce7436`, 1 report, 2026-11-24 23:08Z, app 0.9.0 (the first
 crash kind seen on 0.9.0). The message is the Android location library's refusal when the phone's Location setting
@@ -21,6 +21,13 @@ crash kind seen on 0.9.0). The message is the Android location library's refusal
    iPhone, read 2026-11-24 by the iOS chat at 65f84020c: no twin found, every iOS location caller catches the
    refusal (`app/packages/ui/src/myLocation.ts`:93–104, 171; `mapRail.ts`:251–263; `SpotHost.tsx`:118–121;
    `locate.native.ts`:46–49). Web is still to check.
+
+## 2026-12-03: the same button, a production report (T1373)
+Production report 38544c0b1c58c944 (2026-12-03 03:11 UTC, bug): "Tapping locate me button when location settings off makes a
+permanent elecwment appear saying location settings are off and instead should just prompt user for location settings to
+turn on". So with Location off the locate button now shows a note that never goes away. Fix with item 2: on Android ask the
+system's own "turn on location" prompt (the settings resolution dialog) first; show the note only if the reader declines,
+and let it close (a ✕, or gone on the next tap or when Location comes back on). Marked 0.12.0 (UI).
 
 ## Acceptance
 A test makes the location call reject with this error on each caller: the message shows, nothing is thrown past the
