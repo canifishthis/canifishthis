@@ -119,9 +119,9 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       full-build guards live, are left out either way: Tier 2 runs `-m slow` explicitly. Runner scripts source
       `scripts/test-env.sh`.
     - **Heavy jobs** (atlas build, reach run, `pipeline.deliver`, tile builds, full pytest, emulators and simulators)
-      run as `scripts/heavy.sh <label> <min free %> -- <cmd>`: one at a time per lane (three lane locks), waiting
-      for free memory and killed when it runs out. Ask `scripts/heavy.sh --status` before deciding a job died or
-      starting it again; an identical job is refused while one holds or waits (`--again` to mean it).
+      run as `scripts/heavy.sh <label> <min free %> -- <cmd>`: heavy.sh decides how many run at once (a pool
+      of slots, started when memory allows; a spike pauses, then stops, the newest only; `HEAVY_LOCK=<slot>` = one
+      explicit lane). Ask `scripts/heavy.sh --status` before deciding a job died or starting it again; an identical job is refused while one holds or waits (`--again` to mean it).
 19. **Determinism is a precondition.** Sorted iteration everywhere; no clocks in output. The reach builder's digest
     and the atlas build are identical across runs; a diff between two builds is real signal.
 20. **Bump `pipeline.atlas.reach.cache.POLICY_VERSION`, with a changelog line, when `classify.py` changes an

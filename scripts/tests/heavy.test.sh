@@ -2,6 +2,7 @@
 # Shell test for scripts/heavy.sh (T536, T638): fake jobs, a stubbed `memory_pressure` and `footprint`, scratch lanes.
 # No real build runs and the live lanes (~/.claude/heavy-job*.lock) are never touched: every call gets
 # HEAVY_LANES_DIR=<scratch>. Run by scripts/fast-fail.sh when heavy.sh or this file changes (~1 min).
+# (T1384) Tests 18-26 cover the pool, the pause and the kill order; HEAVY_RAMP 1 and HEAVY_SETTLE 2 in the wrapper.
 # (T1225) The first-come tests (13-17) also run the heavy.sh from before T1225 (HEAVY_OLD, else `git show
 # 118d8e4f8:scripts/heavy.sh`) beside this one, on the same scratch lanes, for the mixed-version cases.
 #
@@ -61,7 +62,9 @@ echo 80 > "$T/free"; echo 1000 > "$T/fp"; echo $((100 * 1048576)) > "$T/disk"
 # when backgrounded), so `"$T/H" … &` puts heavy.sh's own pid in $! and a signal to it reaches the wrapper.
 cat > "$T/H" <<EOF
 #!/bin/bash
-exec env -u HEAVY_HELD PATH="$T/bin:\$PATH" HEAVY_LANES_DIR="$T" HEAVY_LOCK="\${LANE:-$T/heavy-job.lock}" \\
+if [[ \${LANE:-} == pool ]]; then lockarg=(); else lockarg=("HEAVY_LOCK=\${LANE:-$T/heavy-job.lock}"); fi   # (T1384) LANE=pool: no HEAVY_LOCK
+exec env -u HEAVY_HELD -u HEAVY_LOCK PATH="$T/bin:\$PATH" HEAVY_LANES_DIR="$T" "\${lockarg[@]}" \\
+  HEAVY_RAMP="\${HEAVY_RAMP:-1}" HEAVY_SETTLE="\${HEAVY_SETTLE:-2}" HEAVY_MAX_SLOTS="\${HEAVY_MAX_SLOTS:-4}" \\
   HEAVY_PAUSE="$T/no-pause" HEAVY_POLL=0.2 HEAVY_WAIT_POLL=0.2 HEAVY_FOOTPRINT_EVERY=0 HEAVY_DISK_EVERY=0 HEAVY_STOP_GRACE=1 \\
   HEAVY_UNREADABLE_MAX=3 bash "$HEAVY" "\$@"
 EOF
@@ -88,7 +91,7 @@ ok() { echo "  ok   $1"; }
 bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 alive() { kill -0 "$1" 2>/dev/null; }
-reset() { rm -rf "$T"/heavy-job*.lock* "$T"/*.pid "$T/events" "$T"/*.out "$T"/go.* "$T/disk_tmp" "$T/caffeinate.args"; echo 80 > "$T/free"; echo 1000 > "$T/fp"
+reset() { rm -rf "$T"/heavy-job*.lock* "$T"/heavy-last-* "$T"/heavy-pool.queue "$T"/*.pid "$T/events" "$T"/*.out "$T"/go.* "$T/disk_tmp" "$T/caffeinate.args"; echo 80 > "$T/free"; echo 1000 > "$T/fp"
           echo $((100 * 1048576)) > "$T/disk"; }
 L=$T/heavy-job.lock
 
@@ -401,6 +404,152 @@ check "long holder flagged, with the reason" \
 H --status > "$T/st17b.out" 2>&1
 check "not flagged under the default (1 h)" bash -c "! grep -q 'LONG HOLDER' '$T/st17b.out'"
 go srv; wait "$sv"
+
+# ── (T1384) the pool, the pause, the kill order ─────────────────────────────────────────────────────────────────────
+# pool_job <name>: a hold.sh job with no HEAVY_LOCK (LANE=pool), started in the background; its wrapper pid goes to $pw
+pool_job() { LANE=pool "$T/H" "$1" 10 -- "$T/hold.sh" "$1" > "$T/$1.out" 2>&1 & pw=$!; }
+st() { ps -o stat= -p "$(cat "$T/$1.pid")" 2>/dev/null | tr -d ' '; }   # a stopped job reads T...
+is_paused() { [[ $(st "$1") == T* ]]; }
+owner_state() { sed -n 's/^state: //p' "$2/owner" 2>/dev/null; }
+S1=$T/heavy-job.lock S2=$T/heavy-job-2.lock S3=$T/heavy-job-3.lock
+
+echo "18. (T1384) a pool job (no HEAVY_LOCK) takes slot 2 while lane 1 is held"
+reset
+"$T/H" holder 10 -- "$T/hold.sh" h > "$T/h.out" 2>&1 & hp=$!
+started_ h
+pool_job p; pp=$pw
+started_ p
+check "p runs at once, in slot 2 (owner file names it)" bash -c "grep -q ' p ' '$S2/owner' && grep -q ' holder ' '$S1/owner'"
+check "its owner file says state: running" [ "$(owner_state x "$S2")" = running ]
+H --status > "$T/st18.out" 2>&1
+check "--status shows slot 2 held and the pool line (empty)" bash -c "grep -q '── $S2' '$T/st18.out' && grep -q '── pool line' '$T/st18.out'"
+go h p; wait "$hp" "$pp"
+check "both slots released" bash -c "[ ! -d '$S1' ] && [ ! -d '$S2' ]"
+
+echo "19. (T1384) a pool job waits for memory holding NO slot, and is in the pool line"
+reset; echo 10 > "$T/free"
+LANE=pool "$T/H" gated 30 -- "$T/hold.sh" g > "$T/g.out" 2>&1 & gp=$!
+until_ "grep -q 'free 10% < 30%' $T/g.out" 50
+check "says it waits for memory" grep -q 'pool: free 10% < 30%' "$T/g.out"
+check "no slot dir exists" bash -c "! ls -d '$T'/heavy-job*.lock >/dev/null 2>&1"
+H --status > "$T/st19.out" 2>&1
+check "--status lists it in the pool line" grep -q "^   queued 1: $gp gated " "$T/st19.out"
+echo 80 > "$T/free"
+started_ g
+check "starts once memory is back, in slot 1" grep -q ' gated ' "$S1/owner"
+go g; wait "$gp"
+
+echo "20. (T1384) ramp: a second pool job waits HEAVY_RAMP s after the first one's start, with a slot free"
+reset
+HEAVY_RAMP=4 pool_job a; ap=$pw
+started_ a
+HEAVY_RAMP=4 pool_job b; bp=$pw
+until_ "grep -q 'ramp:' $T/b.out" 50
+sleep 1
+check "b has not started (ramp), and says why" bash -c "! grep -q 'start b' '$T/events' && grep -q 'pool: ramp: the last start was' '$T/b.out'"
+check "b holds no slot while it waits" bash -c "[ ! -d '$S2' ]"
+started_ b
+check "b then starts, in slot 2, with a still running" bash -c "grep -q ' b ' '$S2/owner' && [ -d '$S1' ]"
+go a b; wait "$ap" "$bp"
+
+echo "21. (T1384) a slot that has a waiter of its own is skipped by the pool"
+reset
+"$T/H" holder 10 -- "$T/hold.sh" h > "$T/h.out" 2>&1 & hp=$!
+started_ h
+sleep 60 & sp=$!; sleep 1.05
+mkdir -p "$S2.queue"; now=$(date +%s)
+printf '%s\n%s\nsince: %s\n' "$(date -r "$now" '+%F %T')" "waiter :: / :: x" "$now" > "$S2.queue/$sp"
+pool_job p; pp=$pw
+started_ p
+check "p took slot 3, not slot 2 (which has its own waiter)" bash -c "grep -q ' p ' '$S3/owner' && [ ! -d '$S2' ]"
+rm -f "$S2.queue/$sp"; kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
+go h p; wait "$hp" "$pp"
+
+echo "22. (T1384) a spike (free 8 %) pauses the NEWEST job only, and it resumes when memory is back"
+reset
+HEAVY_SETTLE=5 pool_job a; ap=$pw; started_ a
+HEAVY_SETTLE=5 pool_job b; bp=$pw; started_ b
+HEAVY_SETTLE=5 pool_job c; cp=$pw; started_ c
+echo 8 > "$T/free"
+until_ "is_paused c" 50
+check "c (the newest) is paused, its owner file says so" bash -c "[ \"\$(sed -n 's/^state: //p' '$S3/owner')\" = paused ]"
+check "it says why (free %, newest of 3 running)" grep -q 'PAUSED: system free memory 8% < 12%.*newest of 3 running' "$T/c.out"
+sleep 1
+check "a and b still run (one pause per settle)" bash -c "! [[ \$(ps -o stat= -p $(cat "$T/a.pid") | tr -d ' ') == T* ]] && ! [[ \$(ps -o stat= -p $(cat "$T/b.pid") | tr -d ' ') == T* ]]"
+H --status > "$T/st22.out" 2>&1
+check "--status marks the paused job" grep -q 'PAUSED for memory' "$T/st22.out"
+echo 80 > "$T/free"
+until_ "! is_paused c" 50
+check "c resumes when memory is back, state running" bash -c "[ \"\$(sed -n 's/^state: //p' '$S3/owner')\" = running ] && grep -q 'RESUMED' '$T/c.out'"
+go a b c; wait "$ap" "$bp" "$cp"
+check "all three ran to the end" bash -c "[[ \$(grep -c '^end ' '$T/events') == 3 ]]"
+
+echo "23. (T1384) the last running job is never paused: with a and b, the spike pauses b and leaves a"
+reset
+pool_job a; ap=$pw; started_ a
+pool_job b; bp=$pw; started_ b
+echo 8 > "$T/free"
+until_ "is_paused b" 50
+sleep 5   # more than two settles: the next newest running job (a) is the only one left and must stay
+check "b paused; a, the last running job, never paused" bash -c "! [[ \$(ps -o stat= -p $(cat "$T/a.pid") | tr -d ' ') == T* ]]"
+check "a's state is still running" [ "$(owner_state x "$S1")" = running ]
+echo 80 > "$T/free"; until_ "! is_paused b" 50
+go a b; wait "$ap" "$bp"
+
+echo "24. (T1384) a deep spike (free 3 %) stops only the newest job, paused or not; the others keep running"
+reset
+HEAVY_SETTLE=30 pool_job a; ap=$pw; started_ a
+HEAVY_SETTLE=30 pool_job b; bp=$pw; started_ b
+HEAVY_SETTLE=30 pool_job c; cp=$pw; started_ c
+echo 8 > "$T/free"; until_ "is_paused c" 50   # c is paused when the deep spike comes
+echo 3 > "$T/free"
+until_ "! kill -0 $cp 2>/dev/null" 100 || kill -TERM "$cp"   # bounded: a wrapper that never stops is ended, then fails below
+wait "$cp"; rc=$?
+check "c (paused, newest) exits 137 with a message naming the spike and that it was the newest" \
+  bash -c "[ $rc = 137 ] && grep -q 'KILLED: system free memory 3% < 6%: this job is the newest of 3 live' '$T/c.out'"
+check "c's group is gone" bash -c "! kill -0 -- -$(cat "$T/c.pid") 2>/dev/null"
+sleep 2
+check "a and b are alive and not killed (settle: no second kill within HEAVY_SETTLE)" \
+  bash -c "kill -0 $ap && kill -0 $bp && ! grep -q KILLED '$T/a.out' '$T/b.out'"
+echo 80 > "$T/free"
+go a b; wait "$ap" "$bp"
+
+echo "25. (T1384) a stop signal to a paused job's wrapper ends it within the grace time (CONT before TERM)"
+reset
+pool_job a; ap=$pw; started_ a
+pool_job b; bp=$pw; started_ b
+echo 8 > "$T/free"; until_ "is_paused b" 50
+check "b is paused (its group stopped) before the stop signal" is_paused b
+t1=$SECONDS; kill -TERM "$bp"; wait "$bp"; rc=$?
+check "b was paused, then the wrapper exits 143 within 4 s (took $((SECONDS - t1)) s)" bash -c "[ $rc = 143 ] && [ $((SECONDS - t1)) -le 4 ]"
+check "b's job group is gone" bash -c "! kill -0 -- -$(cat "$T/b.pid") 2>/dev/null"
+echo 80 > "$T/free"; go a; wait "$ap"
+
+echo "26. (T1384) the heavy.sh from before T1225 runs beside it: its job counts as running and is never acted on"
+reset
+"$T/O" oldjob 10 -- "$T/hold.sh" o > "$T/o.out" 2>&1 & op=$!
+started_ o
+check "the old holder writes no state line" bash -c "! grep -q '^state:' '$S1/owner'"
+pool_job p; pp=$pw; started_ p
+check "the pool job took slot 2 beside the old holder" grep -q ' p ' "$S2/owner"
+echo 8 > "$T/free"; until_ "is_paused p" 50
+check "p (newest) pauses: the old job counts as a running one, and is left alone" bash -c "! [[ \$(ps -o stat= -p $(cat "$T/o.pid") | tr -d ' ') == T* ]]"
+echo 80 > "$T/free"; until_ "! is_paused p" 50
+go o p; wait "$op" "$pp"
+
+echo "27. (T1384) a stale lock on a pool slot is taken over by the pool"
+reset
+"$T/H" holder 10 -- "$T/hold.sh" h > "$T/h.out" 2>&1 & hp=$!
+started_ h
+dead=$(bash -c 'echo $$'); mkdir "$S2"; echo "$dead old 2026-01-01 00:00:00" > "$S2/owner"
+pool_job p; pp=$pw; started_ p
+check "p took over slot 2 and ran" bash -c "grep -q 'stale lock taken over' '$T/p.out' && grep -q ' p ' '$S2/owner'"
+go h p; wait "$hp" "$pp"
+
+echo "28. (T1384) a re-entrant call inside a pool job runs under its slot"
+reset
+LANE=pool "$T/H" outer 10 -- env PATH="$T/bin:$PATH" HEAVY_LANES_DIR="$T" bash "$HEAVY" inner 10 -- echo nested-ok > "$T/n2.out" 2>&1
+check "nested ran under the outer job's slot, not queued" bash -c "grep -q 'inside heavy job .* running under its lock' '$T/n2.out' && grep -q nested-ok '$T/n2.out'"
 
 echo "heavy.test: $fails failed in $((SECONDS - t0)) s"
 (( fails == 0 ))

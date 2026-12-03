@@ -47,11 +47,36 @@
 #   others wait for it. --status lists each lane's line in order (label, wait), says when a holder is still waiting
 #   for free memory (the owner file's `gate:` line, its start gate; no job group yet), and marks a holder past
 #   HEAVY_LONG_HOLD s (3600) as a long holder: a server that never ends does not belong on a heavy lock.
+# (T1384) A POOL, AS MANY JOBS AS MEMORY ALLOWS (owner 2026-12-03: "heavy should allow as many as possible based on
+#   resources ... it also should kill or pause jobs as needed if resources spike"). The slots are heavy-job.lock,
+#   heavy-job-2.lock ... heavy-job-<N>.lock, N = HEAVY_MAX_SLOTS (default the core count).
+#   - HEAVY_LOCK=<a slot> is first come, first served on that slot, exactly as above. Without HEAVY_LOCK a job joins ONE
+#     line ($LANES_DIR/heavy-pool.queue; only the first in line acts) and holds NO slot while it waits: it takes the
+#     lowest free slot (one with no live waiter of its own) once free memory is at or over its start gate, no job
+#     started in the last HEAVY_RAMP s (60; memory use takes time to show; $LANES_DIR/heavy-last-start, touched at
+#     every start), and no job is paused for memory.
+#   - PRESSURE, by the monitor loop of every wrapper, through the slots' owner files (`state: running|paused`; an older
+#     heavy.sh writes none: it counts as running and is never acted on). Jobs are ranked by `started:` (a tie: pid).
+#     Free % under KILL_PCT: only the NEWEST live job (paused or not) stops itself (exit 137), HEAVY_SETTLE s (30) apart
+#     ($LANES_DIR/heavy-last-kill). Under HEAVY_PAUSE_PCT (12): the newest RUNNING job pauses itself (SIGSTOP to its
+#     group), unless it is the only running job (that frees nothing), HEAVY_SETTLE s apart (heavy-last-pause). At or over
+#     HEAVY_RESUME_PCT (25): the OLDEST paused job resumes (SIGCONT), HEAVY_SETTLE s apart (heavy-last-resume).
+#     A paused job's clock keeps running. Stopping a paused job's wrapper sends CONT before TERM.
 # Exit codes: the job's own; 137 killed for memory (free % or footprint); 74 memory unreadable; 73 disk short; 143
 # stopped (INT/TERM); 2 usage / unknown lane; 3 duplicate.
 set -u
 LANES_DIR=${HEAVY_LANES_DIR:-$HOME/.claude}      # tests point this at a scratch dir; nothing else should
-LANES=("$LANES_DIR/heavy-job.lock" "$LANES_DIR/heavy-job-2.lock" "$LANES_DIR/heavy-job-3.lock")
+# (T1384) the slots: heavy-job.lock, heavy-job-2.lock ... heavy-job-<N>.lock; a job with no HEAVY_LOCK takes the lowest free one
+# of the first MAX_SLOTS; HEAVY_LOCK may name any of them (never fewer than the three lanes that always existed)
+MAX_SLOTS=${HEAVY_MAX_SLOTS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)}
+[[ $MAX_SLOTS =~ ^[0-9]+$ ]] && (( MAX_SLOTS >= 1 )) || MAX_SLOTS=4
+slot() { if (( $1 == 1 )); then echo "$LANES_DIR/heavy-job.lock"; else echo "$LANES_DIR/heavy-job-$1.lock"; fi; }
+LANES=(); for ((_n = 1; _n <= (MAX_SLOTS > 3 ? MAX_SLOTS : 3); _n++)); do LANES+=("$(slot "$_n")"); done
+POOL_PREFIX="$LANES_DIR/heavy-pool"      # its line is $POOL_PREFIX.queue
+LAST_START="$LANES_DIR/heavy-last-start"; LAST_KILL="$LANES_DIR/heavy-last-kill"
+LAST_PAUSE="$LANES_DIR/heavy-last-pause"; LAST_RESUME="$LANES_DIR/heavy-last-resume"
+PAUSE_PCT=${HEAVY_PAUSE_PCT:-12}; RESUME_PCT=${HEAVY_RESUME_PCT:-25}
+SETTLE=${HEAVY_SETTLE:-30}; RAMP=${HEAVY_RAMP:-60}
 KILL_PCT=${KILL_PCT:-6}
 POLL=${HEAVY_POLL:-5}                  # seconds between memory samples while the job runs
 WAIT_POLL=${HEAVY_WAIT_POLL:-20}       # seconds between lock / start-gate checks
@@ -149,7 +174,12 @@ status() {
   f=$(free_pct)
   d=$(free_disk)
   echo "free memory: ${f:-UNREADABLE (memory_pressure -Q)}%   free disk: $(if [[ -n $d ]]; then echo "${d%% *} GB on ${d#* }"; else echo "UNREADABLE (df)"; fi)   pause file: $([[ -e ${HEAVY_PAUSE:-$HOME/.claude/heavy-job.pause} ]] && echo PRESENT || echo none)"
-  for lock in "${LANES[@]}"; do
+  # (T1384) every slot directory that exists, and at least the three lanes that always existed
+  local nums nn
+  nums=$( { echo 1; echo 2; echo 3; for lock in "$LANES_DIR"/heavy-job-*.lock; do
+      nn=${lock##*/heavy-job-}; nn=${nn%.lock}; [[ -d $lock && $nn =~ ^[0-9]+$ ]] && echo "$nn"; done; } | sort -nu)
+  for nn in $nums; do
+    lock=$(slot "$nn")
     echo "── $lock"
     if [[ ! -d $lock ]]; then echo "   free"
     else
@@ -161,6 +191,8 @@ status() {
       echo "   elapsed: $([[ -n $started ]] && elapsed "$started" || echo '?')   wrapper $pid: $(alive "$pid" && echo alive || echo GONE)" \
            "  job group ${pgid:-?}: $(if [[ -z $pgid ]]; then echo 'not recorded'; elif group_alive "$pgid"; then echo alive; else echo GONE; fi)"
       lock_stale "$lock" && echo "   STALE: the next waiter takes it over"
+      # (T1384) a job paused for memory (SIGSTOP to its group): it resumes, oldest first, when free memory is back
+      [[ "$(owner_field "$lock" state)" == paused ]] && echo "   PAUSED for memory: the job's group is stopped; it resumes when free memory >= $RESUME_PCT %"
       # (T1225) the memory gate is taken after the lock: a holder with no job group yet is waiting for free memory
       gate=$(owner_field "$lock" gate)
       if [[ -z $pgid && -n $gate ]] && alive "$pid"; then
@@ -194,6 +226,17 @@ status() {
         [[ $kind == old ]] && echo "  [older heavy.sh: takes the lock out of turn]")"
     done <<<"$(queue_list "$lock")"
   done
+  # (T1384) the pool line: jobs with no HEAVY_LOCK, holding no slot until memory allows
+  echo "── pool line ($POOL_PREFIX.queue; $MAX_SLOTS slots, HEAVY_MAX_SLOTS; ramp ${RAMP}s since the last start: $(
+    if [[ -e $LAST_START ]]; then echo "$(( $(date +%s) - $(mtime "$LAST_START") ))s ago"; else echo "none yet"; fi))"
+  for q in "$POOL_PREFIX.queue"/*; do [[ -f $q ]] && ! alive "${q##*/}" && rm -f "$q"; done
+  n=0
+  while IFS=' ' read -r qpid since kind job; do
+    [[ -n $qpid ]] || continue
+    n=$((n + 1))
+    echo "   queued $n: $qpid ${job%% :: *}  waiting $(elapsed "$since") (since $(date -r "$since" '+%F %T'))"
+  done <<<"$(queue_list "$POOL_PREFIX")"
+  [[ $n == 0 ]] && echo "   (empty)"
 }
 
 [[ ${1:-} == --status ]] && { status; exit 0; }
@@ -208,14 +251,21 @@ label=$1; need=$2; shift 2; [[ $1 == -- ]] && shift
 # are what keep the machine up once a job runs; the start gate only spaces jobs out. HEAVY_MAX_GATE overrides the cap.
 MAX_GATE=${HEAVY_MAX_GATE:-30}
 if (( need > MAX_GATE )); then echo "[heavy:$label] start gate $need % lowered to $MAX_GATE % (the cap; HEAVY_MAX_GATE)" >&2; need=$MAX_GATE; fi
-LOCK=${HEAVY_LOCK:-${LANES[0]}}
-known=0; for l in "${LANES[@]}"; do [[ $LOCK == "$l" ]] && known=1; done
+# (T1384) no HEAVY_LOCK: the pool (one shared line, any free slot); HEAVY_LOCK=<a slot>: that slot's own line, as before
+POOL=0; LOCK=${HEAVY_LOCK:-}
+[[ -z $LOCK ]] && { POOL=1; LOCK=""; }
+known=1; if (( ! POOL )); then known=0; for l in "${LANES[@]}"; do [[ $LOCK == "$l" ]] && known=1; done; fi
 if (( ! known )); then
   echo "[heavy:$label] unknown lane $LOCK — only ${LANES[*]} (max ${#LANES[@]} heavy lanes)" >&2; exit 2
 fi
-if [[ -n ${HEAVY_HELD:-} && -d $LOCK && "$(owner_pid "$LOCK")" == "$HEAVY_HELD" ]]; then
-  echo "[heavy:$label] inside heavy job $HEAVY_HELD — running under its lock: $*"
-  exec "$@"
+if [[ -n ${HEAVY_HELD:-} ]]; then
+  for l in "${LANES[@]}"; do   # (T1384) in the pool, the parent holds whichever slot it took
+    (( POOL )) || [[ $l == "$LOCK" ]] || continue
+    if [[ -d $l && "$(owner_pid "$l")" == "$HEAVY_HELD" ]]; then
+      echo "[heavy:$label] inside heavy job $HEAVY_HELD — running under its lock: $*"
+      exec "$@"
+    fi
+  done
 fi
 # PRECHECK BEFORE THE LOCK (T483 fast-fail; caught 2026-11-09: `session.sh --build` with MLN_LOCAL_MAVEN and no
 # TESTBED_APK_TAG failed only after waiting for the lock). A script whose text says `heavy-precheck: yes` is run once
@@ -251,6 +301,11 @@ if (( ! again )); then
       exit 3
     done
   done
+  for q in "$POOL_PREFIX.queue"/*; do
+    [[ -f $q ]] && alive "${q##*/}" && [[ "$(sed -n 2p "$q")" == "$cmd" ]] || continue
+    echo "[heavy:$label] refused: the same label + command is already waiting in the pool line (pid ${q##*/}); --again runs it a second time" >&2
+    exit 3
+  done
 fi
 
 if [[ -n ${HEAVY_LOG:-} ]]; then log=$HEAVY_LOG
@@ -259,16 +314,18 @@ else
   [[ -n $log && -f $log ]] || log="(stdout is not a file; HEAVY_LOG=<path> names one)"
 fi
 
-QUEUE="$LOCK.queue/$$"
+if (( POOL )); then QPREFIX=$POOL_PREFIX; else QPREFIX=$LOCK; fi
+QUEUE="$QPREFIX.queue/$$"
 job=""; nap_pid=""; held=0
 release() {
   [[ -n $nap_pid ]] && kill "$nap_pid" 2>/dev/null
-  rm -f "$QUEUE" "$LOCK.queue/.$$.tmp"
+  rm -f "$QUEUE" "$QPREFIX.queue/.$$.tmp"
   # only this run's lock: a lock taken over after it went stale belongs to someone else now
   (( held )) && [[ "$(owner_pid "$LOCK")" == "$$" ]] && rm -rf "$LOCK"
 }
 stop_job() {   # TERM the job's group, wait up to GRACE s, then KILL
   alive "$job" || group_alive "$job" || return 0
+  kill -CONT -- "-$job" 2>/dev/null   # (T1384) a stopped (paused) group does not act on TERM
   kill -TERM -- "-$job" 2>/dev/null
   local t=0
   while group_alive "$job" && (( t < GRACE * 2 )); do sleep 0.5; t=$((t + 1)); done
@@ -286,14 +343,72 @@ trap on_stop INT TERM HUP
 # (T1225) the entry is written whole (a dot file, then mv: a reader never sees half of it); lines 1-2 are what an older
 # heavy.sh reads (its --status the date, its duplicate check the job), line 3 the order this one serves by
 queued_at=$(date +%s)
-mkdir -p "$LOCK.queue" && printf '%s\n%s\nsince: %s\n' "$(date -r "$queued_at" '+%F %T')" "$cmd" "$queued_at" \
-  > "$LOCK.queue/.$$.tmp" && mv "$LOCK.queue/.$$.tmp" "$QUEUE"
+mkdir -p "$QPREFIX.queue" && printf '%s\n%s\nsince: %s\n' "$(date -r "$queued_at" '+%F %T')" "$cmd" "$queued_at" \
+  > "$QPREFIX.queue/.$$.tmp" && mv "$QPREFIX.queue/.$$.tmp" "$QUEUE"
 PAUSE=${HEAVY_PAUSE:-$HOME/.claude/heavy-job.pause}
 while [[ -e $PAUSE ]]; do echo "[heavy:$label] PAUSED ($(cat "$PAUSE")) — remove $PAUSE to resume"; nap 60; done
 # (T1225) FIRST COME, FIRST SERVED: only the first in line (queue_list) tries the lock; a stale lock is cleared by any
 # waiter (under the takeover mutex, as before), then taken by the first in line. A run that cannot see its own entry in
 # the line (ps unreadable) says so and tries the lock as a heavy.sh before T1225 did: in no order, never stuck.
+# (T1384) the POOL: only the first in line acts, and it waits holding NO slot until memory is at its gate, the ramp
+# since the last start has passed and no job is paused; then it takes the lowest free slot with no waiter of its own.
+takeover_stale() {   # as the explicit lane's takeover below: one waiter, under the mutex, mv then delete
+  local s=$1 gone
+  if mkdir "$s.takeover" 2>/dev/null; then
+    if lock_stale "$s"; then
+      gone=$(head -1 "$s/owner" 2>/dev/null)
+      if mv "$s" "$s.stale.$$" 2>/dev/null; then
+        rm -rf "$s.stale.$$"
+        echo "[heavy:$label] stale lock taken over (holder and its job are gone: ${gone:-no owner file})"
+      fi
+    fi
+    rmdir "$s.takeover" 2>/dev/null
+  elif (( $(date +%s) - $(mtime "$s.takeover") > 60 )); then
+    rmdir "$s.takeover" 2>/dev/null
+  fi
+}
+pool_wait() {
+  local line first_pid place in_line blind=0 said="" loops=0 f age s n why msg now
+  while :; do
+    line=$(queue_list "$QPREFIX")
+    first=${line%%$'\n'*}; first_pid=${first%% *}
+    place=$(awk -v me="$$" '$1 == me { print NR; exit }' <<<"$line"); in_line=$(grep -c . <<<"$line")
+    if [[ -z $place ]]; then
+      (( blind )) || echo "[heavy:$label] WARNING: this run is not in the pool line it reads ($QPREFIX.queue, ps -o etime): acting in no order" >&2
+      blind=1
+    fi
+    if [[ -z $place || $first_pid == "$$" ]]; then
+      why=""; f=$(free_pct); now=$(date +%s)
+      if [[ -z $f ]]; then why="free memory UNREADABLE (memory_pressure -Q) — not starting blind"
+      elif (( f < need )); then why="free $f% < $need% — waiting for memory (no slot held)"
+      elif (( now - $(mtime "$LAST_START") < RAMP )); then
+        why="ramp: the last start was $(( now - $(mtime "$LAST_START") ))s ago < ${RAMP}s (HEAVY_RAMP): memory use takes time to show"
+      else
+        for s in "${LANES[@]}"; do
+          [[ -d $s ]] && ! lock_stale "$s" && [[ "$(owner_field "$s" state)" == paused ]] \
+            && { why="a job is paused for memory (${s##*/}): not starting another"; break; }
+        done
+      fi
+      if [[ -z $why ]]; then
+        for ((n = 1; n <= MAX_SLOTS; n++)); do
+          s=$(slot "$n")
+          [[ -d $s ]] && lock_stale "$s" && takeover_stale "$s"
+          [[ -d $s ]] && continue
+          [[ -n $(queue_list "$s") ]] && continue   # a slot with its own waiters is left to them
+          if mkdir "$s" 2>/dev/null; then LOCK=$s; touch "$LAST_START"; return 0; fi
+        done
+        why="all $MAX_SLOTS slots are taken or have their own waiters"
+      fi
+      msg="pool: $why (in line: ${place:-?} of $in_line)"
+      if [[ $msg != "$said" ]] || (( loops % SAY_EVERY == 0 )); then echo "[heavy:$label] $msg"; said=$msg; fi
+      loops=$((loops + 1)); nap "$HEAD_POLL"
+    else
+      echo "[heavy:$label] pool: waiting for my turn (in line: $place of $in_line; first is pid $first_pid)"; loops=0; nap "$WAIT_POLL"
+    fi
+  done
+}
 said="" loops=0 blind=0
+if (( POOL )); then pool_wait; else
 while :; do
   line=$(queue_list "$LOCK")
   first=${line%%$'\n'*}; first_pid=${first%% *}
@@ -342,14 +457,16 @@ while :; do
     echo "[heavy:$label] $msg"; said=$msg; loops=0; nap "$WAIT_POLL"
   fi
 done
+fi
 held=1
 rm -f "$QUEUE"
 write_owner() {
   # (T1225) `gate:` is the start gate's free %, for --status; an older heavy.sh and pipeline/release.py read line 1
   # and keyed lines only, so a new key is invisible to them
-  printf '%s\npgid: %s\ncmd: %s\ncwd: %s\nlog: %s\nstarted: %s\ngate: %s\n' "$$ $label $(date '+%F %T')" "${job}" "$cmd" \
-    "$PWD" "$log" "$started" "$need" > "$LOCK/owner.tmp" && mv "$LOCK/owner.tmp" "$LOCK/owner"
+  printf '%s\npgid: %s\ncmd: %s\ncwd: %s\nlog: %s\nstarted: %s\ngate: %s\nstate: %s\n' "$$ $label $(date '+%F %T')" "${job}" "$cmd" \
+    "$PWD" "$log" "$started" "$need" "$state" > "$LOCK/owner.tmp" && mv "$LOCK/owner.tmp" "$LOCK/owner"
 }
+state=running   # (T1384) running | paused (SIGSTOP to the job's group, for memory); an older heavy.sh writes no state line
 started=$(date +%s); write_owner
 export HEAVY_HELD=$$        # a nested heavy.sh in the command runs under this lock (re-entrant, above)
 
@@ -360,6 +477,7 @@ while :; do
   else break; fi
   nap "$WAIT_POLL"
 done
+touch "$LAST_START"   # (T1384) the ramp: the next pool job waits HEAVY_RAMP s after this
 echo "[heavy:$label] start (free $f%, lane ${LOCK##*/}, footprint limit ${MAX_FP_GB} GB): $*"
 
 set -m                      # job control: the command gets its own process group (pgid = its pid)
@@ -378,6 +496,48 @@ if [[ $(uname -s) == Darwin ]]; then
   fi
 fi
 write_owner
+# (T1384) PRESSURE. Every wrapper reads the same picture (the slots' owner files) and acts only on its own job: the newest
+# stops (under KILL_PCT), the newest running one pauses (under PAUSE_PCT, never the only running job), the oldest paused
+# one resumes (at or over RESUME_PCT); each kind HEAVY_SETTLE s after the last of its kind.
+jobs_live() {   # "<started> <pid> <state>" of every live job (wrapper alive, job group recorded), oldest first
+  local s pid st sf
+  for s in "${LANES[@]}"; do
+    [[ -s $s/owner ]] || continue
+    pid=$(owner_pid "$s"); alive "$pid" || continue
+    [[ -n $(owner_field "$s" pgid) ]] || continue
+    st=$(owner_field "$s" started); [[ $st =~ ^[0-9]+$ ]] || continue
+    sf=$(owner_field "$s" state); echo "$st $pid ${sf:-running}"
+  done | sort -n -k1,1 -k2,2
+}
+settled() { (( $(date +%s) - $(mtime "$1") >= SETTLE )); }   # a missing file reads as long ago
+pressure() {
+  local f=$1 tab newest nrun newest_run oldest_paused n
+  if (( f < KILL_PCT )); then
+    tab=$(jobs_live); newest=$(awk 'END { print $2 }' <<<"$tab"); n=$(grep -c . <<<"$tab")
+    grep -q "^[0-9]* $$ " <<<"$tab" || newest=$$   # my own owner file is not readable: act as the newest, the safe side
+    [[ $newest == "$$" ]] && settled "$LAST_KILL" || return 0
+    touch "$LAST_KILL"
+    echo "[heavy:$label] KILLED: system free memory ${f}% < ${KILL_PCT}%: this job is the newest of $n live (the spike stops the newest only, one per ${SETTLE}s)" >&2
+    stop_job; exit 137
+  elif (( f < PAUSE_PCT )); then
+    [[ $state == running ]] || return 0
+    tab=$(jobs_live)
+    nrun=$(awk '$3 == "running"' <<<"$tab" | grep -c .)
+    newest_run=$(awk '$3 == "running" { p = $2 } END { print p }' <<<"$tab")
+    (( nrun > 1 )) && [[ $newest_run == "$$" ]] && settled "$LAST_PAUSE" || return 0
+    touch "$LAST_PAUSE"
+    kill -STOP -- "-$job" 2>/dev/null; state=paused; write_owner
+    echo "[heavy:$label] PAUSED: system free memory ${f}% < ${PAUSE_PCT}% (HEAVY_PAUSE_PCT): this job is the newest of $nrun running; it resumes when free >= ${RESUME_PCT}% (HEAVY_RESUME_PCT)" >&2
+  elif (( f >= RESUME_PCT )) && [[ $state == paused ]]; then
+    tab=$(jobs_live)
+    oldest_paused=$(awk '$3 == "paused" { print $2; exit }' <<<"$tab")
+    [[ $oldest_paused == "$$" ]] && settled "$LAST_RESUME" || return 0
+    touch "$LAST_RESUME"
+    kill -CONT -- "-$job" 2>/dev/null; state=running; write_owner
+    echo "[heavy:$label] RESUMED: system free memory ${f}% >= ${RESUME_PCT}% (HEAVY_RESUME_PCT): this job is the oldest paused"
+  fi
+  return 0
+}
 unread=0; last_fp=-$FP_EVERY; last_disk=-$DISK_EVERY; last_beat=$SECONDS; fp=""
 while alive "$job"; do
   if (( SECONDS - last_disk >= DISK_EVERY )); then
@@ -401,10 +561,7 @@ while alive "$job"; do
     fi
   else
     unread=0
-    if (( f < KILL_PCT )); then
-      echo "[heavy:$label] KILLED: system free memory ${f}% < ${KILL_PCT}%" >&2
-      stop_job; exit 137
-    fi
+    pressure "$f"
   fi
   if (( SECONDS - last_fp >= FP_EVERY )); then
     last_fp=$SECONDS
@@ -416,7 +573,7 @@ while alive "$job"; do
   fi
   if (( SECONDS - last_beat >= BEAT )); then
     last_beat=$SECONDS
-    beat="$(date '+%F %T') running $(elapsed "$started"), free ${f:-?}%, footprint ${fp:-?} GB"
+    beat="$(date '+%F %T') $([[ $state == paused ]] && echo "PAUSED for memory (job group stopped), running" || echo running) $(elapsed "$started"), free ${f:-?}%, footprint ${fp:-?} GB"
     echo "[heavy:$label] $beat"; echo "$beat" > "$LOCK/beat"
   fi
   nap "$POLL"
