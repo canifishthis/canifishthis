@@ -3,7 +3,7 @@
  * are served to it over http on the phone's own loopback by the local Expo module `TileServer`
  * (`apps/mobile/modules/tile-server`, linked in a Mapbox build). Its contract, typed here and nowhere else:
  *   archive(path)          sync: the archive at `path` (a `TileEndpoints` archive path, `file://…`) served; its TileJSON
- *                          url (`http://127.0.0.1:<port>/…`) and its TAG, the number every tile event of it carries.
+ *                          url (`http://` on the loopback, the module's own port) and its TAG, the number every tile event of it carries.
  *                          Asked again for the same path, the same answer.
  *   watch(tag, layers)     report each tile of that archive Mapbox requests, with its ids per source-layer in `layers`
  *                          (the colouring's label layers): `onTileIds` on EVERY request, never a repeat without ids.

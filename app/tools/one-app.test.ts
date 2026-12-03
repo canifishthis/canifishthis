@@ -22,6 +22,8 @@ describe("one app shell", () => {
       "packages/data/src/sql/drivers", "packages/data/src/release/drivers", "packages/data/src/spots",
       // (T1154) the phone map's engine: the one place its SDK is named
       "packages/map/src/native/maplibre",
+      // (T1155) the Mapbox trial's engine, beside it
+      "packages/map/src/native/mapbox",
     ]);
   });
 });

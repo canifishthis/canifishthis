@@ -24,6 +24,7 @@ const ALSO_ROOTS = ["tools/seo", "workers/feeds/src"];
 const FRAME_TIMERS: Record<string, { n: number; why: string }> = {
   "packages/data/src/openProbe.ts": { n: 1, why: "the open probe's spans (dev timing)" },
   "packages/map/src/Map.native.tsx": { n: 1, why: "the open probe's press stamp, the same timer as openProbe" },
+  "packages/map/src/native/mapbox/handle.ts": { n: 2, why: "(T1155) a Mapbox feature-state burst's cost, a duration, for the colour probe" },
   "packages/map/src/native/useColouring.ts": { n: 2, why: "(T420 lab) the gap between colour batches, a duration" },
   "packages/map/src/web/useChannels.ts": { n: 2, why: "a channel push's cost (dev timing)" },
   "packages/map/src/web/useMapInstance.ts": { n: 4, why: "a style and a tile request's cost (dev timing)" },

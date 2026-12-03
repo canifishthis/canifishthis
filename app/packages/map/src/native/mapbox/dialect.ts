@@ -3,7 +3,7 @@
  * differently from the web, and why.
  *
  *   tiles        Mapbox reads no PMTiles: each archive is a TileJSON url of the app's local tile server
- *                (`http://127.0.0.1:<port>/…`, `tileServer.ts`), which also reports each tile's ids (`tiles.ts`).
+ *                (`http://` on the loopback, the module's own port, `tileServer.ts`), which also reports each tile's ids (`tiles.ts`).
  *   the rest     what every phone engine does alike (promoteId dropped, the area layers' values as literal tables, the
  *                generated images under a name per theme): `../engineStyle.ts`, MapLibre Native's pass unchanged. (The
  *                Maps SDK does read promoteId; dropping it keeps a section addressed by its MVT id on both engines.)
