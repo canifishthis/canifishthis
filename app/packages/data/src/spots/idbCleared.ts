@@ -62,7 +62,11 @@ export function keptConnection(o: { idb: IDBFactory | undefined; name: string; s
       try { return await job(await open(!!how.quiet)); }
       catch (e) {
         if (isCleared(e)) {                          // the cleared words reached a request: drop the connection, say it (once)
-          live = null; db = null; told = true; o.onCleared?.();
+          live = null; db = null; o.onCleared?.();
+          // a quiet run (a background write nobody sees) leaves the telling to the next request that shows it, and is
+          // retried once on a fresh database so the write lands
+          if (how.quiet) { told = false; return job(await open(true)); }
+          told = true;
           throw e;
         }
         if (!(e instanceof Error && e.name === "InvalidStateError")) throw e;

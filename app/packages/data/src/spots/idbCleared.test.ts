@@ -136,4 +136,17 @@ describe("the gauges' kept week when the browser clears the site's data (T1092)"
     const after = await store.load!();
     expect([data.get("kept")!.get("week"), (why as Error).message, isEnvironment(why), after]).toEqual(["second", WORDS, true, "second"]);
   });
+
+  it("the clear meets the background write in flight: the write lands on a fresh database, the next load says the words once", async () => {
+    const { factory, data, breakNext } = fakeIdb();
+    const store = openGaugeHistoryStore(factory);
+    store.write("first");
+    await settle();
+    breakNext();                     // the browser's cleared words reach the write's own request
+    store.write("second");
+    await settle();
+    const why = await store.load!().then(() => null, (e: unknown) => e);
+    const after = await store.load!();
+    expect([data.get("kept")!.get("week"), (why as Error).message, isEnvironment(why), after]).toEqual(["second", WORDS, true, "second"]);
+  });
 });
