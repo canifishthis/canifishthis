@@ -23,7 +23,7 @@ def test_the_release_inputs_a_fresh_clone_lacked_are_pinned():
     # each was found missing on the fresh clone (T416): no basemap -> `basemap: null`; no row boxes -> no highlights
     files = P.load()["files"]
     for k in ("basemap.pmtiles", "generated/regs/extraction/row_boxes.json",
-              "generated/regs/extraction/synopsis_raw_data.json", "bc_fisheries_data.gpkg", "hydat.sqlite3"):
+              "generated/regs/extraction/synopsis_raw_data.json", "fwa/fwa.gpkg", "hydat.sqlite3"):
         assert k in files and len(files[k]["sha256"]) == 64 and files[k]["url"].startswith("https://")
 
 
@@ -34,14 +34,14 @@ def test_pin_copies_the_fetchs_layer_dates_into_the_manifest(tmp_path, monkeypat
     from pipeline.common import source_dates
     src = tmp_path / "source"
     src.mkdir()
-    g = src / "bc_fisheries_data.gpkg"
+    g = src / "fwa.gpkg"
     g.write_bytes(b"gpkg")
     source_dates.record(g, "streams", "2024-03-26", "FWA publication")
     monkeypatch.setattr(P, "SOURCE", src)
     monkeypatch.setattr(P, "MANIFEST", src / "pins.json")
     monkeypatch.setattr(P.subprocess, "run", lambda *a, **k: None)
     assert P.pin([str(g)], "upstream") == 0
-    pinned = json.loads((src / "pins.json").read_text())["files"]["bc_fisheries_data.gpkg"]
+    pinned = json.loads((src / "pins.json").read_text())["files"]["fwa.gpkg"]
     assert pinned["layer_dates"] == {"streams": {"date": "2024-03-26", "basis": "FWA publication"}}
 
 
@@ -52,7 +52,7 @@ def test_a_layer_that_lost_rows_is_refused_at_pin_unless_accepted(tmp_path, monk
     from pipeline.common import source_dates
     src = tmp_path / "source"
     src.mkdir()
-    g = src / "bc_fisheries_data.gpkg"
+    g = src / "fwa.gpkg"
     g.write_bytes(b"gpkg")
     monkeypatch.setattr(P, "SOURCE", src)
     monkeypatch.setattr(P, "MANIFEST", src / "pins.json")
@@ -64,7 +64,7 @@ def test_a_layer_that_lost_rows_is_refused_at_pin_unless_accepted(tmp_path, monk
     source_dates.record(g, "waterfalls", "2026-11-10", "osm", rows=2300)      # 5 % fewer: fine
     with pytest.raises(SystemExit, match=r"land_access: 136 -> 60 rows \(56% fewer\)"):
         P.pin([str(g)], None)
-    assert json.loads((src / "pins.json").read_text())["files"]["bc_fisheries_data.gpkg"]["layer_dates"][
+    assert json.loads((src / "pins.json").read_text())["files"]["fwa.gpkg"]["layer_dates"][
         "land_access"]["rows"] == 136                                           # the old pin stands
     assert P.pin([str(g)], None, accept_drop=True) == 0
     assert "land_access" in capsys.readouterr().out                             # the counts are printed
