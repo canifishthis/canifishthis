@@ -92,3 +92,5 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 No package: `apps/mobile/modules/bg-download` is a local Expo module (Kotlin, Swift) that hands the first install's big
 files to Android's `DownloadManager` / one iOS background `URLSession`, so they continue with the app closed; the JS
 half is `packages/data/src/release/bgDownload.ts`, bound in `apps/mobile/src/bgDownload.ts`.
+`apps/mobile/modules/tile-server` is a local Expo module (Kotlin, Swift) for the Mapbox trial build only: the Mapbox SDK reads no
+PMTiles, so it serves the installed archives over http on 127.0.0.1 and reports each tile's feature ids to JS (T1155).
