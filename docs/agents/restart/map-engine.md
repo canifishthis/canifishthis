@@ -14,15 +14,13 @@ their ledger rows; this page says how the chat works and what is next.
 - The design notes are T1154's scoping (`T1154-scoping.md` in the archive the ticket names); they overrule the
   owner's pasted handoff where the two differ.
 
-## Where it stands (2026-12-03)
-- T1154 steps 0-3 MERGED (#284, #288, #300, #303).
-- Step 4, the build switch: branch `chore/T1154-engine-switch` (worktree `~/dev/personal/wt-T1154-switch`), the two
-  2026-11-26 commits on today's main. The pinned Expo config was taken again from main in the test commit (it now
-  hands the binding the pinned iOS MapLibre, T1326); the switch commit leaves it identical, 12 of 12. The old
-  branch `refactor/T1154-engine-switch` is left as it was.
-- Then T1155, in order: the token plan (owner steps + the letter to Mapbox in the ticket), the engine folder (a
-  `mapbox` folder beside `app/packages/map/src/native/maplibre/`), the local tile server, everything provable
-  without a token, the token steps to the owner (dialog + push), and with the tokens the measurements of T1155 Work 3.
+## Where it stands (2026-12-03, evening)
+- T1154 MERGED, build switch included (#548). Token plan and single token `canifishthis` in place (#553); T1389 filed.
+- `feat/T1155-mapbox-engine` (worktree `~/dev/personal/wt-T1155-mapbox`): the `mapbox` engine folder, the tile-server
+  module, the Mapbox anchor spelling, `tools/mapbox-style-check.mjs` (Mac only, 28 looks clean), `session.sh --engine
+  mapbox`. Not yet a PR: the first Mapbox APK (heavy.sh testbed, `install offline`) says whether rnmapbox builds here.
+- Next: the emulator proof (layers from the local server, airplane mode), the PR, then T1155 Work 3 with numbers and
+  same-place pictures, the report and a recommendation. Mapbox's logo/attribution on before any Mapbox tiles show.
 
 ## How this chat works
 - A worktree off a fresh `origin/main` per branch; never the main checkout. A fresh worktree needs

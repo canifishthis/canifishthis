@@ -32,7 +32,8 @@
  * off: the credits and the scale are the shell's, and today's style draws no Mapbox data. (Mapbox's terms want its logo
  * and attribution on any map that draws Mapbox tiles: the trial's satellite layer must turn them on.)
  */
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
 import { mapboxMapGestures } from "../../gestures";
@@ -49,6 +50,7 @@ import { atlasHandle, bindingRefs, cameraHandle, clusterHandle, copyHandle, mapH
 import { HeldLabels } from "./HeldLabels";
 import { SpecLayer, specStyle, type Spec } from "./SpecLayer";
 import { mapLoadingError, type MapLoadingError } from "./log";
+import { tokenReady, tokenSet } from "./setup";
 
 type Pos = [number, number];
 /** `CAMERA_BOUNDS` (`[[w, s], [e, n]]`) as the binding's `{ ne, sw }`. */
@@ -74,7 +76,22 @@ function imageEntries(images: Record<string, unknown>) {
   }));
 }
 
-export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
+/**
+ * THE TOKEN GATE: an empty view of the map's size until the SDK holds the token (`./setup` `tokenSet`), then the map.
+ * Mounting `MapView` before that throws on Android (rnmapbox sets the token on a later UI-thread turn).
+ */
+export function EngineView(props: EngineViewProps) {
+  const [ready, setReady] = useState(tokenReady);
+  useEffect(() => {
+    if (ready) return;
+    let live = true;
+    void tokenSet.then(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, [ready]);
+  return ready ? <MapboxView {...props} /> : <View style={[{ flex: 1 }, props.style]} onLayout={props.onLayout} />;
+}
+
+function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,

@@ -327,6 +327,14 @@ vi.mock("expo", () => ({ requireNativeModule: () => ({
     return { remove: () => { tileServerFake.listeners = tileServerFake.listeners.filter((x) => x !== l); } };
   },
 }) }));
+/** (T1155) the Mapbox engine's token gate (`native/mapbox/setup.ts`), the real one unless a case holds it: as rnmapbox's
+ *  Android, which holds the token a UI-thread turn after it is asked */
+const tokenGate = vi.hoisted(() => ({ held: null as null | { promise: Promise<void>; release: () => void } }));
+vi.mock("./native/mapbox/setup", async (real) => {
+  const setup = await real<typeof import("./native/mapbox/setup")>();
+  return { tokenReady: () => !tokenGate.held && setup.tokenReady(),
+           get tokenSet() { return tokenGate.held?.promise ?? setup.tokenSet; } };
+});
 vi.mock("./native/engine", async () => {
   const libre = await vi.importActual<typeof import("./native/maplibre")>("./native/maplibre");
   const box = await vi.importActual<typeof import("./native/mapbox")>("./native/mapbox");
@@ -659,6 +667,17 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
     const style = native.props!.mapStyle as { sources: Record<string, { url?: string }> };
     expect({ setup: engine.setup, atlas: style.sources.atlas!.url!.replace(/\/\d+\.json/, "/N.json") })
       .toEqual({ setup: ["telemetry false", "token pk.contract-test"], atlas: `http://127.0.0.1:8123/N.json?${AT.atlas}` });
+  });
+  it("no map is mounted until the SDK holds the token (the first Mapbox APK crashed: MapboxConfigurationException)", async () => {
+    let release = () => {};
+    tokenGate.held = { promise: new Promise<void>((ok) => { release = ok; }), release };
+    try {
+      render(<NativeMap {...base()} />);
+      await new Promise((ok) => setTimeout(ok, 50));
+      expect(native.props).toBeNull();
+      await act(async () => { release(); });
+      await waitFor(() => expect(native.props).toBeTruthy());
+    } finally { tokenGate.held = null; }
   });
   it("the colouring watches the atlas archive's tiles on the tile server", async () => {
     render(<NativeMap {...base()} />);
