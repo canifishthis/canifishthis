@@ -325,9 +325,11 @@ fi
 
 if (( POOL )); then QPREFIX=$POOL_PREFIX; else QPREFIX=$LOCK; fi
 QUEUE="$QPREFIX.queue/$$"
-job=""; nap_pid=""; held=0
+job=""; nap_pid=""; held=0; taking=""
 release() {
   [[ -n $nap_pid ]] && kill "$nap_pid" 2>/dev/null
+  # (T1384 review) a slot mkdir'd but not yet owned (the memory re-read in pool_wait) is ours: give it back
+  [[ -n $taking ]] && rmdir "$taking" 2>/dev/null
   rm -f "$QUEUE" "$QPREFIX.queue/.$$.tmp"
   # only this run's lock: a lock taken over after it went stale belongs to someone else now
   (( held )) && [[ "$(owner_pid "$LOCK")" == "$$" ]] && rm -rf "$LOCK"
@@ -420,11 +422,12 @@ pool_wait() {
           [[ -d $s ]] && continue
           [[ -n $(queue_list "$s") ]] && continue   # a slot with its own waiters is left to them
           if mkdir "$s" 2>/dev/null; then
+            taking=$s
             # (T1384 review) memory can fall between the check above and the mkdir: re-read it, and give the slot
             # back rather than wait holding it
             f=$(free_pct)
-            if [[ -n $f ]] && (( f >= need )); then LOCK=$s; touch "$LAST_START"; return 0; fi
-            rmdir "$s" 2>/dev/null; why="free memory fell to ${f:-UNREADABLE}% as the slot was taken: slot given back"; break
+            if [[ -n $f ]] && (( f >= need )); then LOCK=$s; taking=""; touch "$LAST_START"; return 0; fi
+            rmdir "$s" 2>/dev/null; taking=""; why="free memory fell to ${f:-UNREADABLE}% as the slot was taken: slot given back"; break
           fi
         done
         [[ -n $why ]] || why="all $MAX_SLOTS slots are taken or have their own waiters"
@@ -555,7 +558,7 @@ pressure() {
     [[ $newest == "$$" ]] && kill_settled || return 0
     echo "$$" > "$LAST_KILL"
     echo "[heavy:$label] KILLED: system free memory ${f}% < ${KILL_PCT}%: this job is the newest of $n live (the spike stops the newest only, one at a time)" >&2
-    stop_job; exit 137
+    stop_job; touch "$LAST_KILL"; exit 137   # (T1384 review) the next kill's gap counts from this job gone
   elif (( f < PAUSE_PCT )) && [[ $state == running ]]; then
     tab=$(jobs_live)
     nrun=$(awk '$3 == "running"' <<<"$tab" | grep -c .)
