@@ -1,10 +1,10 @@
 # T1389 — Research: faster ways to paint the map's waters from changing information (web, MapLibre phone, Mapbox phone)
 
-Status: OPEN — information only (owner 2026-12-03); no app change from this ticket
+Status: DONE — b4e244105, 84e10dbd5 (#557); the owner's pick is T1390
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1389 | Research: faster ways to paint the map's waters from changing information (web, MapLibre phone, Mapbox phone) | OPEN — information only (owner 2026-12-03); no app change from this ticket | — | findings written (2026-12-03, "## Findings"); owner: pick which way, if any, is measured or built as its own ticket |
+| T1389 | Research: faster ways to paint the map's waters from changing information (web, MapLibre phone, Mapbox phone) | DONE | b4e244105, 84e10dbd5 (#557) | — (the owner's pick follows as T1390) |
 
 Source: owner 2026-12-03, in the T1155 (Mapbox trial) chat, verbatim: "what about painting? for the real time map
 colouring? could we make a new ticket and a prompt where we could have a new agent look at the way painting is done
@@ -105,4 +105,9 @@ and big `match` tables (no evidence they beat feature-state, and an old report s
 
 ## Owner
 
-- [ ] 2026-12-03 — After the findings: which way, if any, gets measured or built (its own ticket).
+- [x] 2026-12-03 — After the findings: which way, if any, gets measured or built (its own ticket). Answered 2026-12-03,
+  verbatim: "Can't bake them in because it can change daily etc and we don't want to regen the tiles...  We need to
+  make  sure the colors won't flash their base color before rendering the new color.  We will want to create a ticket
+  to just run some basic tests on a simple throw away app to see how they behave. Especially maplibre one. But that
+  could be a ticket profiling the options with checks that panning etc won't flash wrong color". So the values-in-tiles
+  way is out, and the profiling is T1390.
