@@ -22,4 +22,4 @@ On every map surface the reader can see and change satellite; the spot picker sh
 Size: M. Owner: yes (the A/B/C pick).
 
 ## Owner
-- [ ] 2026-12-03 — Satellite on every map: A the layer switch on every map; B one app-wide satellite choice, shown on each map; C maps with no switch always open on the basemap. Default: A.
+- [x] 2026-12-03 — Satellite on every map: A the layer switch on every map; B one app-wide satellite choice, shown on each map; C maps with no switch always open on the basemap. Default: A. → "Switch on every map (Recommended)" (2026-12-03)

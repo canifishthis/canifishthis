@@ -23,4 +23,4 @@ Glossary links pass a tap-size check at default and large text; Sources built as
 Size: S. Owner: yes (the Sources pick).
 
 ## Owner
-- [ ] 2026-12-03 — The Sources page's two lists (who publishes the data / the linked sources): A one list, each publisher with its sources under it; B keep two lists, each with a one-line heading saying why. Default: B.
+- [x] 2026-12-03 — The Sources page's two lists (who publishes the data / the linked sources): A one list, each publisher with its sources under it; B keep two lists, each with a one-line heading saying why. Default: B. → "One joined list" (2026-12-03)
