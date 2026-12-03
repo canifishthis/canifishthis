@@ -53,8 +53,6 @@ Size: S.
 > second-agent review. Questions go to the owner as dialogs with a push notification, and his answers go into the
 > ticket's "## Owner" the same turn.
 
-## Owner" the same turn.
-
 ## Owner
 
 - [ ] 2026-12-03 — After the findings: which way, if any, gets measured or built (its own ticket).
