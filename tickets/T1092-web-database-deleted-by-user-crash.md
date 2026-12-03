@@ -4,7 +4,7 @@ Status: IN REVIEW — fix built and tested; owner: see ## Owner; proof: kind `79
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1092 | Web: "Database deleted by request of the user" arrives as a crash report (kind `790ae7cc172f9424`) | IN REVIEW — fix 9929aeb4d, b0674e6f5; owner: see ## Owner | 9929aeb4d, b0674e6f5 | proof: kind 790ae7cc172f9424 stops arriving from web builds that carry the fix; a real-browser clear of site data under an open tab not yet run |
+| T1092 | Web: "Database deleted by request of the user" arrives as a crash report (kind `790ae7cc172f9424`) | IN REVIEW — fix 9929aeb4d, b0674e6f5, 2f51d4a1a, 8aef7b146; owner: see ## Owner | 9929aeb4d, b0674e6f5, 2f51d4a1a, 8aef7b146 | proof: kind 790ae7cc172f9424 stops arriving from web builds that carry the fix; a real-browser clear of site data under an open tab not yet run |
 
 Source: production feeds worker, crash kind `790ae7cc172f9424`, 1 report, 2026-11-25 01:24Z, app 0.8.5 (web, by the
 message: it is the browser's IndexedDB error when the site's stored data is cleared while a tab is open). Read by
