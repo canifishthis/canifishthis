@@ -50,3 +50,5 @@ Sonnet. Size: S–M. Owner: yes (looks at the first Linux-rendered set).
 Added 2026-11-25 (iOS chat): Apple refused the 6.9" set and now requires the 6.1"/6.3" size (1206 x 2622); the
 native set at that size is the store chat's PR #238. The workflow makes every size the push list names, that one
 included, and its size check is the list's.
+
+Left, from a retired restart page (2026-12-03): the `open_pr` test (after the owner's org switch "Allow workflows to open PRs"); two low review items: a run from a non-main branch carries that branch's commits, and a rerun collides on artifact and branch name.

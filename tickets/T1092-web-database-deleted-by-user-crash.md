@@ -19,6 +19,8 @@ message: it is the browser's IndexedDB error when the site's stored data is clea
 3. Class the kind `expected` in the worker's crash classes (the user's own act), with the reason, so it stops
    counting as a defect; a shown failure still reports (`no-silent-fallbacks`).
 
+Left (2026-12-03): the local branch `fix/T1092-web-db-deleted` holds committed review fixes whose tests were never run; run its test file first.
+
 ## Acceptance
 A test deletes the database under an open page: no unhandled rejection, the page states what happened, and the next
 write works. The kind is cited here and classed. Fails without the change.

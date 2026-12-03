@@ -37,6 +37,8 @@ T1120, T1140, T1146, T1149, T1176.
   `data/generated/.deliver-staging-*` behind.
 - Skipped by the proof (#304): the iPhone simulator build and the `open_pr` test.
 
+Smaller finds, not yet in the setup page (from a retired restart page, 2026-12-03): the Android precheck wants the debug keystore restored (never fresh) at `app/apps/mobile/android/app/debug.keystore`, the page says otherwise; `build-apk.sh --help` is not a help option (it runs the precheck); the build's `--status` says "running" after a crash; a worktree with a symlinked `app/node_modules` fails knip; the pre-push docs step can time out on a loaded Mac with every test passing; `bootstrap.sh` fetching `fwa_coast.gpkg` on a clean machine is not yet proved.
+
 ## The open blocker: main cannot build a release on real data (2026-11-26)
 Rerun on current main (0745ce824) in the clean clone, 26 min 56 s: no release. The night's gnis:10607 stop is gone
 (#265 fixed it). The new stop is in deliver's answers step: "gnis:2123 part 1: a side channel with no named end and

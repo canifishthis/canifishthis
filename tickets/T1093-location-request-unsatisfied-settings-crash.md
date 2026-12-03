@@ -22,6 +22,8 @@ crash kind seen on 0.9.0). The message is the Android location library's refusal
    refusal (`app/packages/ui/src/myLocation.ts`:93–104, 171; `mapRail.ts`:251–263; `SpotHost.tsx`:118–121;
    `locate.native.ts`:46–49). Web is still to check.
 
+Left (2026-12-03): the local branch `fix/T1093-location-settings` holds committed review fixes whose tests were never run, so they are unproven; run its test files first.
+
 ## 2026-12-03: the same button, a production report (T1373)
 Production report 38544c0b1c58c944 (2026-12-03 03:11 UTC, bug): "Tapping locate me button when location settings off makes a
 permanent elecwment appear saying location settings are off and instead should just prompt user for location settings to
