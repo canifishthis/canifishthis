@@ -4,7 +4,7 @@ Status: OPEN — building (2026-12-03)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1384 | heavy.sh runs as many jobs as memory allows, and pauses or stops the newest when memory spikes | OPEN — building (2026-12-03) | — | built and tested (heavy.test.sh 18-28, old script fails them); review; merge; then decide whether before_pr.sh's tier moves to the pool (its app suite stays on lane 2) |
+| T1384 | heavy.sh runs as many jobs as memory allows, and pauses or stops the newest when memory spikes | OPEN — building (2026-12-03) | — | built and tested (heavy.test.sh 18-29); review; merge. Later: before_pr.sh's app suite into the pool too |
 
 Source: owner 2026-12-03, verbatim, in order: "can you see if the other chat is actually using heavy? the computer
 still has a lot of resoruces heavy should be able to manage the queueing"; "we shoudl let heavy decide how many ...

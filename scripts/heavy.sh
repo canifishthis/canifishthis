@@ -367,6 +367,20 @@ takeover_stale() {   # as the explicit lane's takeover below: one waiter, under 
     rmdir "$s.takeover" 2>/dev/null
   fi
 }
+# (T1384) a PAUSED job whose wrapper is gone (SIGKILLed while the job was stopped): the kernel sends the orphaned group
+# HUP then CONT, so a job that ignores HUP runs on, but its slot still says `state: paused` and the pool starts nothing
+# while a job is paused. Any waiter that finds one sends CONT (in case) and marks it running; it then ends as any job
+# whose wrapper died, and its slot goes stale.
+# Returns 0 when it resumed one (the slot no longer counts as paused).
+orphan_resume() {
+  local s=$1 pg
+  alive "$(owner_pid "$s")" && return 1
+  pg=$(owner_field "$s" pgid); group_alive "$pg" || return 1
+  kill -CONT -- "-$pg" 2>/dev/null
+  sed 's/^state: paused$/state: running/' "$s/owner" > "$s/owner.tmp.$$" && mv "$s/owner.tmp.$$" "$s/owner"
+  echo "[heavy:$label] resumed the paused job of ${s##*/} (group $pg): its wrapper is gone, so nothing else would" >&2
+  return 0
+}
 pool_wait() {
   local line first_pid place in_line blind=0 said="" loops=0 f age s n why msg now
   while :; do
@@ -385,8 +399,9 @@ pool_wait() {
         why="ramp: the last start was $(( now - $(mtime "$LAST_START") ))s ago < ${RAMP}s (HEAVY_RAMP): memory use takes time to show"
       else
         for s in "${LANES[@]}"; do
-          [[ -d $s ]] && ! lock_stale "$s" && [[ "$(owner_field "$s" state)" == paused ]] \
-            && { why="a job is paused for memory (${s##*/}): not starting another"; break; }
+          [[ -d $s ]] && ! lock_stale "$s" && [[ "$(owner_field "$s" state)" == paused ]] || continue
+          orphan_resume "$s" && continue
+          why="a job is paused for memory (${s##*/}): not starting another"; break
         done
       fi
       if [[ -z $why ]]; then

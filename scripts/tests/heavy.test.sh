@@ -551,5 +551,22 @@ reset
 LANE=pool "$T/H" outer 10 -- env PATH="$T/bin:$PATH" HEAVY_LANES_DIR="$T" bash "$HEAVY" inner 10 -- echo nested-ok > "$T/n2.out" 2>&1
 check "nested ran under the outer job's slot, not queued" bash -c "grep -q 'inside heavy job .* running under its lock' '$T/n2.out' && grep -q nested-ok '$T/n2.out'"
 
+echo "29. (T1384) a paused job whose wrapper was SIGKILLed: the kernel resumes the orphaned group (HUP then CONT); one"
+echo "    that ignores HUP keeps running, its slot still says paused, and the next pool job clears that and starts"
+reset
+pool_job a; ap=$pw; started_ a
+LANE=pool "$T/H" b 10 -- bash -c "trap '' HUP; exec '$T/hold.sh' b" > "$T/b.out" 2>&1 & bp=$!
+started_ b
+echo 8 > "$T/free"; until_ "is_paused b" 50
+kill -KILL "$bp"; wait "$bp" 2>/dev/null
+echo 80 > "$T/free"
+until_ "! is_paused b" 50
+check "the kernel resumed b's job, but its slot still says paused" bash -c "kill -0 $(cat "$T/b.pid") && [ \"\$(sed -n 's/^state: //p' '$S2/owner')\" = paused ]"
+pool_job p; pp=$pw
+started_ p
+check "p cleared b's stale paused mark, said so, and started in slot 3" bash -c "grep -q 'resumed the paused job of heavy-job-2.lock' '$T/p.out' && [ \"\$(sed -n 's/^state: //p' '$S2/owner')\" = running ] && grep -q ' p ' '$S3/owner'"
+go a b p; wait "$ap" "$pp"
+until_ "! kill -0 $(cat "$T/b.pid") 2>/dev/null" 50
+
 echo "heavy.test: $fails failed in $((SECONDS - t0)) s"
 (( fails == 0 ))
