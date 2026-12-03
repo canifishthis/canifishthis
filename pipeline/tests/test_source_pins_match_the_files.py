@@ -9,6 +9,10 @@ no hashing, so it runs in CI's no-data tier).
        when its file has a sidecar of its own;
     4. a pin's url is the hash-keyed object `source_pins pin` uploads (`<BASE_URL>/source/<sha256[:16]>/<name>`).
 
+Not checked: a file INSIDE a folder dataset (the 510 zips of `bc/bathymetry_vectors`, a page of `runtiming`): a dropped
+or orphan pin there passes checks 1 and 2. The depth zips' pins are tied to their committed hash list by
+`test_source_pins.py` (`test_every_depth_vector_zip_is_pinned_as_its_committed_hash`).
+
 Before this, nothing tied the pins to the files: the pins review's five pin mutations survived every test. Each check
 is proved to bite (`MUTATIONS`). An exception is named here with its reason, and an exception that no longer needs to
 be one fails, so it is removed when it is fixed.
@@ -141,7 +145,7 @@ def _layer_date(pins, tracked):
 
 
 def _url_sha(pins, tracked):
-    pins["hydat.sqlite3"]["url"] = pins["hydat.sqlite3"]["url"].replace("/source/a", "/source/b")
+    pins["hydat.sqlite3"]["url"] = f"{P.BASE_URL}/source/{'0' * 16}/hydat.sqlite3"
 
 
 def _drop_sidecar(pins, tracked):

@@ -126,9 +126,9 @@ class ProjectConfig:
     # existed, and hand it to seven parser tools as their default registry. Two front doors
     # to the same paths is the condition that let it hide; there is now one.
 
-    # `synopsis_pdf_path` and `fetch_temp_dir` are named source files now, `pipeline.common.curated.SOURCE`
-    # (`_RETIRED` names each replacement). The one-file gpkg's accessors (`fwa_data_gpkg`, `fwa_coast_gpkg`,
-    # `fetch_output_gpkg_path`) went with the file (T1333 step 5): a source layer is `SOURCE.layer("<layer>")`.
+    # `synopsis_pdf_path`, `fetch_temp_dir` and the one-file gpkg's accessors (`fwa_data_gpkg`, `fwa_coast_gpkg`,
+    # `fetch_output_gpkg_path`) are the named source files of `pipeline.common.curated.SOURCE` now (`_RETIRED` names
+    # each replacement; T1333 step 5 split the gpkg: a source layer is `SOURCE.layer("<layer>")`).
 
     # ========================================================================
     # Caches
@@ -153,9 +153,13 @@ _RETIRED = {
     "builds_dir": "GENERATED.atlas.builds",
     "review_build_dir": "GENERATED.build()",
     "added_streams_dir": "GENERATED.added_streams",
-    # the named source files (config.yaml `source:`)
+    # the named source files (`pipeline.common.curated.Source`)
     "synopsis_pdf_path": "SOURCE.synopsis_pdf",
     "fetch_temp_dir": "SOURCE.fetch_temp",
+    # (T1333 step 5) the one-file gpkg is split by dataset: the FWA, its coast
+    "fwa_data_gpkg": "SOURCE.fwa",
+    "fwa_coast_gpkg": "SOURCE.fwa_coast",
+    "fetch_output_gpkg_path": "SOURCE.fwa",
 }
 
 
@@ -173,7 +177,7 @@ def _retired(self, name):
         )
     if name in _RETIRED:
         new = _RETIRED[name]
-        was = "with the `output:` tree" if new.startswith("GENERATED") else "for config.yaml's `source:` block"
+        was = "with the `output:` tree" if new.startswith("GENERATED") else "for the named source files (`curated.Source`)"
         raise AttributeError(
             f"ProjectConfig.{name} was retired {was}. "
             f"Use `from pipeline.common.curated import {new.split('.')[0]}` and {new}."

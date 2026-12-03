@@ -25,8 +25,7 @@ VALUES: `sha256:<hex>` of the file's bytes, except
     A miss is hashed in memory. The files: the FWA (`fwa`), its coast (`fwa_coast`), the management units and DFO's
     Areas (always read), and the file of every fetched layer `area_closures.json` names (derived from that file,
     `area_source_keys`, so a new area layer cannot go unkeyed). An atlas built before T1223 records
-    `stamp:<size>:<mtime>` here, and one built before T1333 records the one-file gpkg (`RETIRED_SOURCE_KEY`): both read
-    behind on every source key (`behind` says why) and are rebuilt;
+    `stamp:<size>:<mtime>` here: it reads behind on every source key (`behind` says why) and is rebuilt;
   - `not read (<flag>)` when the build was told to skip the file (`--no-splits`, `--no-added-lakes`, …): an atlas
     built without a curated input is behind it.
 
@@ -134,12 +133,6 @@ NOT_ATLAS_INPUTS: dict[str, str] = {
 
 #: (T1223, T1333) the fetched source files, recorded by content through `pipeline.common.source_hash` (read-only here)
 SOURCE_KEYS = tuple(k for k in ATLAS_INPUTS if k.startswith("source:"))
-#: (T1333) the one-file gpkg every atlas built before the split recorded (`source:fwa_gpkg`): such an atlas read none of
-#: today's source files, so it is behind on every source key (`behind` says why) and never backfilled. Kept after step 5
-#: retired the file: an atlas built before the split is still on disk on this machine, and without this key `backfill`
-#: would "prove" today's per-dataset files for it by their mtime
-RETIRED_SOURCE_KEY = "source:fwa_gpkg"
-SPLIT = "T1333, 2026-11-30"
 #: (T1223) how an atlas built before T1223 recorded them (size + mtime): never compared, only named by `behind`
 OLD_STAMP = "stamp:"
 
@@ -277,10 +270,7 @@ def behind(build_dir: Path, now: dict[str, str] | None = None) -> list[str]:
             continue
         name = default_path(key).name
         how = REBUILD
-        if key.startswith("source:") and RETIRED_SOURCE_KEY in rec:
-            out.append(f"{name} ({key}): the atlas read the one-file gpkg ({RETIRED_SOURCE_KEY}), not this file of its "
-                       f"own ({SPLIT}) — rebuild: {how}")
-        elif have is None and key in LISTED_AFTER:
+        if have is None and key in LISTED_AFTER:
             out.append(f"{name} ({key}): the atlas was recorded before this input was listed ({LISTED_AFTER[key]}) — "
                        f"rebuild: {how}")
         elif have is None:
@@ -546,9 +536,7 @@ def backfill(build_dir: Path, *, log=print) -> tuple[dict[str, str], list[str]]:
     # coast inputs on the first coast-cut atlas) is proven and added
     for key in missing:
         path = default_path(key)
-        if key.startswith("source:") and RETIRED_SOURCE_KEY in have:
-            why = None                  # (T1333) built from the one-file gpkg: it read none of today's source files
-        elif key.startswith("source:"):
+        if key.startswith("source:"):
             why = f"mtime {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))} before the build" \
                 if path.stat().st_mtime <= ts else None
         else:

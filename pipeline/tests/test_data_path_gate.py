@@ -128,9 +128,9 @@ def test_each_offender_carries_its_kind():
     assert bad[0][1] == "pipeline/x.py:1: 'coast.gpkg'  (a named source file: read it as SOURCE.fwa_coast)"
 
 
-def test_the_gate_names_the_gpkg_files_config_yaml_declares():
-    """The gate is standard library only, so it holds the file names itself: pinned to the `source:` names
-    (the schema's, `read_config`: every .gpkg there), so a renamed or retired file moves the gate too; the
+def test_the_gate_names_the_gpkg_files_the_schema_declares():
+    """The gate is standard library only, so it holds the file names itself: pinned to the schema's `source:` names
+    (`curated.Source`, through `read_config`: every .gpkg there), so a renamed or retired file moves the gate too; the
     schema that declares them spells each only as the string of its `At("…")`: anywhere else there, it is refused."""
     import importlib.util
     from pipeline.common.curated import read_config
@@ -140,6 +140,9 @@ def test_the_gate_names_the_gpkg_files_config_yaml_declares():
     declared = {Path(v).name: f"SOURCE.{k}" for k, v in read_config()["source"].items() if v.endswith(".gpkg")}
     assert cdp.NAMED == declared
     assert not {"bc_fisheries_data.gpkg", "fwa_coast.gpkg"} & set(cdp.NAMED)      # (T1333 step 5) retired files
+    for old in cdp.RETIRED:                                                          # refused, naming the replacement
+        (kind, line), = cdp.check("pipeline/x.py", f'X = SOURCE / "{old}"\n')[0]
+        assert kind == cdp.NAMED_FILE and "a retired source file, T1333 step 5" in line, line
     declaring = 'fwa_coast: Annotated[Path, At("fwa/coast.gpkg")]\n'
     assert cdp.check(cdp.DECLARES, declaring)[0] == []
     assert [k for k, _ in cdp.check(cdp.DECLARES, 'X = "fwa/coast.gpkg"\n')[0]] == [cdp.NAMED_FILE]

@@ -67,7 +67,7 @@ def test_no_code_names_a_retired_layer_in_python_or_in_its_sql():
 #: the retired one-file files: `SOURCE.fwa_gpkg`, `SOURCE.coast_gpkg` and the old obstacles gpkg, deleted by step 5
 #: with their fields and the one-off copy out of them: no code names them again
 OLD_FIELDS = {"fwa_gpkg", "coast_gpkg"}
-OLD_FILE = "fish_obstacles.gpkg"
+OLD_FILES = {"bc_fisheries_data.gpkg", "fwa_coast.gpkg", "fish_obstacles.gpkg"}
 
 
 def test_no_reader_opens_the_retired_one_file_gpkgs():
@@ -79,7 +79,7 @@ def test_no_reader_opens_the_retired_one_file_gpkgs():
         for node in ast.walk(tree):
             if isinstance(node, ast.Attribute) and node.attr in OLD_FIELDS:
                 bad.append(f"{f}:{node.lineno}: .{node.attr}")
-        bad += [f"{f}:{n.lineno}: {OLD_FILE}" for n in _strings(tree) if OLD_FILE in n.value]
+        bad += [f"{f}:{n.lineno}: {old}" for n in _strings(tree) for old in sorted(OLD_FILES) if old in n.value]
     assert bad == [], "code still opens a retired one-file gpkg:\n" + "\n".join(bad)
 
 
@@ -91,4 +91,5 @@ def test_the_guard_sees_what_it_guards(tmp_path):
     assert {m.group(1) for n in _strings(tree) for m in SQL_FROM.finditer(n.value)} & RETIRED == {"pfma_areas"}
     old = ast.parse('gpd.read_file(SOURCE.fwa_gpkg)\np = SOURCE / "fish_obstacles" / "fish_obstacles.gpkg"\n')
     assert [n.attr for n in ast.walk(old) if isinstance(n, ast.Attribute) and n.attr in OLD_FIELDS] == ["fwa_gpkg"]
-    assert [n.value for n in _strings(old) if OLD_FILE in n.value] == [OLD_FILE]
+    old = ast.parse('a = "bc_fisheries_data.gpkg"\nb = f"{d}/fwa_coast.gpkg"\nc = "fish_obstacles.gpkg"\n')
+    assert sorted(o for n in _strings(old) for o in OLD_FILES if o in n.value) == sorted(OLD_FILES)

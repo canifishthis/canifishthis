@@ -1185,6 +1185,11 @@ RETIRED_GENERATED_ENV = {
     "CURATION_TIDAL_PREVERIFY": "GENERATED.review / tidal/tidal-preverify.json",
 }
 
+#: The one source-file override the review tool had (T1192): refused when set; a source file has no override at all.
+#: (T1333 step 5) it named the one-file gpkg, split since: the tidal boundary is its own layer.
+RETIRED_SOURCE_ENV = {"CURATION_TIDAL_GPKG": 'SOURCE.layer("tidal_boundary") (the FWA: SOURCE.fwa)'}
+
+
 def refuse_retired_env() -> None:
     """Raise when a retired per-file override is set (`RETIRED_ENV`, `RETIRED_GENERATED_ENV`)."""
     for retired, what, root, how in ((RETIRED_ENV, "curated", ROOT_ENV, "make_root, T422"),
@@ -1196,6 +1201,10 @@ def refuse_retired_env() -> None:
                 f"retired {what}-path override(s) set: " + ", ".join(f"{k} (was {retired[k]})" for k in bad)
                 + f" — unset them; point {root} at a whole copy of the {what} tree instead "
                   f"(pipeline.common.curated.{how})")
+    bad = sorted(k for k in RETIRED_SOURCE_ENV if k in os.environ)
+    if bad:
+        raise RuntimeError("retired source-file override(s) set: " + ", ".join(
+            f"{k} (now {RETIRED_SOURCE_ENV[k]})" for k in bad) + " — unset them: a source file has no override")
 
 
 def sandbox_root() -> Path | None:

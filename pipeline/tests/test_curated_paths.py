@@ -452,7 +452,9 @@ class TestNamedSourceFiles:
                                            r"`SOURCE\.fwa`"):
             ProjectConfig().get_path("source", "fwa")
 
-    @pytest.mark.parametrize("old,new", [("fetch_temp_dir", "SOURCE.fetch_temp"),
+    @pytest.mark.parametrize("old,new", [("fwa_data_gpkg", "SOURCE.fwa"), ("fwa_coast_gpkg", "SOURCE.fwa_coast"),
+                                         ("fetch_output_gpkg_path", "SOURCE.fwa"),
+                                         ("fetch_temp_dir", "SOURCE.fetch_temp"),
                                          ("synopsis_pdf_path", "SOURCE.synopsis_pdf")])
     def test_the_retired_accessors_name_their_replacement(self, old, new):
         from project_config import get_config

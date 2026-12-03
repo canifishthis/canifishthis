@@ -2,9 +2,8 @@
 
 `GENERATED_ROOT` moves the whole generated tree (`pipeline.common.curated`), honoured only by a process that opted in
 (the review backend, the tests' helper); every other process refuses it, and a traced build stage refuses it even
-then. The review tool's per-file `CURATION_*` path overrides it replaced (`RETIRED_GENERATED_ENV`) are refused when
-set, never ignored, and no code names one. (Its one source-file override, `CURATION_TIDAL_GPKG`, named the one-file
-gpkg and went with it, T1333 step 5.)
+then. The review tool's per-file `CURATION_*` path overrides it replaced (`RETIRED_GENERATED_ENV`,
+`RETIRED_SOURCE_ENV`) are refused when set, never ignored, and no code names one.
 """
 from __future__ import annotations
 
@@ -28,7 +27,7 @@ ALLOWED = {REPO / "pipeline/common/curated.py", Path(__file__).resolve()}
 
 
 def test_no_code_names_a_retired_generated_override():
-    pat = re.compile(r"\b(" + "|".join(map(re.escape, C.RETIRED_GENERATED_ENV)) + r")\b")
+    pat = re.compile(r"\b(" + "|".join(map(re.escape, {**C.RETIRED_GENERATED_ENV, **C.RETIRED_SOURCE_ENV})) + r")\b")
     hits = [f"{p.relative_to(REPO)}:{i}: {line.strip()}"
             for p in _code_files() if p.resolve() not in ALLOWED
             for i, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
@@ -45,6 +44,14 @@ def test_a_retired_override_is_refused_loudly(name, monkeypatch):
         C.GENERATED.review                                   # noqa: B018 — the access is the check
     with pytest.raises(RuntimeError, match=name):
         C.CURATED.waters                                     # noqa: B018 — and every curated read refuses it too
+
+
+def test_a_retired_source_override_says_a_source_file_has_none(monkeypatch):
+    # (T1333 step 5) it named the one-file gpkg; the refusal names what replaced it
+    monkeypatch.setenv("CURATION_TIDAL_GPKG", "/anywhere")
+    with pytest.raises(RuntimeError, match=r"CURATION_TIDAL_GPKG \(now SOURCE\.layer\(\"tidal_boundary\"\) \(the FWA: "
+                                           r"SOURCE\.fwa\)\).* a source file has no override$"):
+        C.generated()
 
 
 def test_a_process_that_did_not_opt_in_refuses_the_root(tmp_path, monkeypatch):

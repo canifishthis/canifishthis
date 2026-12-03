@@ -59,7 +59,7 @@ copied; the repo is public. Sources: the repo's scripts and docs read from `main
 
 | What | Where | Needed for | How it comes back | Written down today? |
 |---|---|---|---|---|
-| FWA `bc_fisheries_data.gpkg` (10.2 GB) | `data/source/` | atlas | bootstrap, sha256 in `data/source/pins.json` | yes: fresh-machine.md |
+| FWA `bc_fisheries_data.gpkg` (10.2 GB; superseded by T1333 step 5: the old gpkg names are gone, one file per dataset now) | `data/source/` | atlas | bootstrap, sha256 in `data/source/pins.json` | yes: fresh-machine.md |
 | `hydat.sqlite3` (1.3 GB) | `data/source/` | gauges, flow stage | bootstrap, pinned | yes: fresh-machine.md |
 | `fish_obstacles/fish_obstacles.gpkg` | `data/source/` | atlas | bootstrap, pinned | yes: fresh-machine.md |
 | `bc.pmtiles` (4.4 GB) | `data/source/` | basemap build only | bootstrap, pinned | yes: fresh-machine.md |

@@ -75,7 +75,7 @@ or for the app), makes `.venv`, then fetches:
 | DFO salmon pages, typed | DFO's live pages (`pipeline.regs.dfo_salmon.live`) | small | today's pages |
 
 Downloads resume (`curl -C -`); rerun the script after a drop (the message says "rerun to resume" for a 404 too). A file whose sha256 differs is deleted and the run fails.
-About 7 minutes at ~24 MB/s; on 2026-11-25 (3-8 MB/s, a shared link) the 10 GB file dropped three times and took four runs.
+About 17 minutes for the 25 GB at ~24 MB/s (derived, not timed since the split); on 2026-11-25 (3-8 MB/s, a shared link) the old 10 GB file dropped three times and took four runs.
 
 Everything else the build reads is in git (curated data, places, stations, the synopsis PDF, municipal layers, DFO
 tidal pages, run-timing parse). Map fonts and sprites are fetched by the tiles stage itself, pinned to a commit.
