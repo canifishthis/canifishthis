@@ -22,7 +22,12 @@ crash kind seen on 0.9.0). The message is the Android location library's refusal
    refusal (`app/packages/ui/src/myLocation.ts`:93–104, 171; `mapRail.ts`:251–263; `SpotHost.tsx`:118–121;
    `locate.native.ts`:46–49). Web is still to check.
 
-Left (2026-12-03): the local branch `fix/T1093-location-settings` holds committed review fixes whose tests were never run, so they are unproven; run its test files first.
+Left (2026-12-03, T1385): branch `fix/T1093-location-settings` (8ff79adb6, 21ae766bf; on GitHub) does NOT match the plan
+below: it adds a `MY_LOCATION.deviceOff` note with no ✕ and never asks Android's own "turn on location" prompt, and
+its last commit says its tests were never run. Not landed. Pieces worth reusing when this is built: `isLocationSettingsOff`
+in `core/src/failure.ts` on expo-location's `ERR_` codes (word match only as a backstop), `locate.native.ts` marking the
+refusal where it is thrown (current position, last known, the watch), the watch saying it or reporting any other
+failure once, and the worker's `expected` class for kind `f7cb406a97ce7436`.
 
 ## 2026-12-03: the same button, a production report (T1373)
 Production report 38544c0b1c58c944 (2026-12-03 03:11 UTC, bug): "Tapping locate me button when location settings off makes a

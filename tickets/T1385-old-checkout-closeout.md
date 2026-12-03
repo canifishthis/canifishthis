@@ -1,0 +1,39 @@
+# T1385 — Close out the old checkout's unfinished branches before it is deleted
+
+Status: IN PROGRESS — every local-only branch pushed; each branch's work landed, superseded or noted in its ticket; left (Claude): T1092's PR, T1105's words; owner: the branch deletions below.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1385 | Close out the old checkout's unfinished branches before it is deleted | IN PROGRESS | — | Claude: T1092 PR, T1105 words; owner: say yes to the branch deletions in ## Owner |
+
+Source: the owner's brief 2026-12-03 for a chat in the old checkout `~/dev/personal/BC-freshwater-fishing-regulations`,
+which is deleted after T1333's step 6: "finish or close the unfinished work listed below, so nothing is lost when this
+checkout is deleted"; and, mid-chat, "clean up old saved restarts too" (answered in T1081 ## Owner).
+
+## Sweep (2026-12-03 14:00 MST)
+No open PRs; no stash in any worktree; no uncommitted change in any worktree but the two known ones in the old checkout
+(the data/source deletion and the T219 edit, left alone). Branches with commits not on main (`git cherry origin/main`)
+were exactly the brief's list, plus T1154's two branches (another chat's).
+
+## Each branch
+| branch | what it held | outcome |
+|---|---|---|
+| `test/T1317-testbed-first-run` (was local only) | 1 fix + 3 test-bed updates | fix eece964bc superseded: T1361 put `role="listitem"` on main with its own guard (`app/tools/a11y-roles.test.ts`). The three scenario updates (mode-switch T1323 words, two-days T1212 day sheet, offline T925 Rules view) checked against main's ids and words and landed in this PR |
+| `docs/T1296-rings-answers` (was local only) | T1352 note: the self-lobe areas, where 18,000 m2 comes from | not in T1352 on main; its own PR (`docs/T1352-selflobe-areas`) |
+| `lane/t978-maplibre-measure` (was local only) | T978's MapLibre 0002 measurement ("within noise") | T978 closed; kept on GitHub only so nothing is lost |
+| `archive/t23-review-fixes-wf` (was local only) | T23 review fixes, 2026-10-21 | long closed; kept on GitHub only so nothing is lost |
+| `fix/T1140-single-section-mouth` | one-section main line oriented by its flow pointer | superseded by T1172 e0f0b9704 (orients by FWA's measure order; it measured the flow pointer 588 m off on that line). Note in T1140 Work left 4 |
+| `fix/T1092-web-db-deleted` | the web "Database deleted" fix | rebased as `fix/T1092-web-db-cleared` (9929aeb4d, b0674e6f5, fb6b92a0f), its own PR |
+| `fix/T1093-location-settings` | a deviceOff note, expo codes, untested | does not match the 12-03 plan (no system prompt, a note with no ✕); not landed; reusable pieces listed in T1093 |
+| `fix/T1105-yielded-closure-detail` | research only (b468d5356) | its "Found" note carried into T1105 here; the words go to the owner |
+| `lane/le-t940` | an earlier T940 satellite colour set | superseded: T940 DONE by 7a9213671 and #68 |
+| `dependabot/npm_and_yarn/app/vitest-4.1.11` | vitest 3 to 4 | PR #305 closed by the owner; planned as T1174 (hardening) |
+| `dependabot/…/curation-review/frontend/vite-8.3.8`, `…/maplibre-gl-6.4.1` | old curation-review bumps | superseded: main has vite ^8.4.0 and maplibre-gl ^6.20.0 in `tools/curation-review/frontend` |
+
+## Owner
+
+- [ ] 2026-12-03 — Say yes to deleting these GitHub branches (nothing on them is lost: each is landed, superseded or
+  noted above): `test/T1317-testbed-first-run`, `docs/T1296-rings-answers`, `lane/t978-maplibre-measure`,
+  `archive/t23-review-fixes-wf`, `fix/T1140-single-section-mouth`, `fix/T1092-web-db-deleted`,
+  `fix/T1105-yielded-closure-detail`, `lane/le-t940`, the three dependabot branches; and `fix/T1093-location-settings`
+  once T1093 is built.
