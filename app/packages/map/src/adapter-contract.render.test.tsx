@@ -12,7 +12,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useEffect, useImperativeHandle, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useMemo, type ReactNode } from "react";
 import { DeviceEventEmitter } from "react-native";
 import { CAMERA_BOUNDS, MIN_ZOOM, MAP_GESTURES, fitCamera, fitZoomLimit, fitZoomOf, setFailureSink } from "@app/core";
 import type { MapProps } from "./map-props";
@@ -210,15 +210,135 @@ const maplibreSdk = () => ({
   // a view annotation draws its children over the map
   Marker: ({ children }: { children?: ReactNode }) => <>{children}</>,
 });
-/**
- * (T1154) THE PHONE MAP'S ENGINES, as a table of `{ id, sdk, sdkMock }`: one row today (MapLibre Native,
- * `native/maplibre/`), and only that row is read — its `sdkMock` is the module mock below, so every native case runs
- * over it. A second engine is NOT run by adding a row: it needs per-row module mocking (`vi.doMock` of its SDK and
- * `vi.resetModules` before importing `./Map.native` again, under the engine its build would alias), which this file
- * does not do yet.
+// ---- @rnmapbox/maps, recorded (T1155) -------------------------------------------------------------------------------
+/*
+ * Mapbox's binding, faked AT ITS BOUNDARY like MapLibre's above, and made to answer the SAME harness: its map view
+ * writes `native.props` in MapLibre's shape (the parsed style, a press with `nativeEvent`, a region, the frame with the
+ * tiles in) and turns each back into what Mapbox sends (a GeoJSON point with `screenPointX/Y`, `onCameraChanged` then
+ * `onMapIdle`), so every case of the contract drives both engines with the same ops and reads the same log. The SDK's
+ * own conventions are undone here, never in the assertions: a box is Mapbox's `[top, left, bottom, right]`, and an id is
+ * a STRING on its bridge (`setFeatureState(id: string, …)`) — logged as `number:<id>` only when it is the section's
+ * decimal text, the MVT id Mapbox reads, so a non-string or a non-number id fails the same assertions.
  */
-const ENGINES = [{ id: "maplibre", sdk: "@maplibre/maplibre-react-native", sdkMock: maplibreSdk }] as const;
+const tileServerFake = { tags: 0, listeners: [] as ((e: unknown) => void)[] };
+const mbId = (id: unknown) => (typeof id === "string" && /^\d+$/.test(id) ? `number:${id}` : `BAD-ID ${fmt(id)}`);
+const mbAt = (src: string, layer?: string) => (layer ? `${src}/${layer}` : src);
+type MbState = { properties: { center: number[]; zoom: number; bounds: { ne: number[]; sw: number[] } }; gestures: { isGestureActive: boolean } };
+const mbState = (n?: { center?: number[]; zoom?: number; bounds?: number[]; userInteraction?: boolean }): MbState => {
+  const b = n?.bounds ?? [-123, 48, -121, 50];
+  return { properties: { center: n?.center ?? [-122, 49], zoom: n?.zoom ?? 9, bounds: { sw: [b[0]!, b[1]!], ne: [b[2]!, b[3]!] } },
+           gestures: { isGestureActive: !!n?.userInteraction } };
+};
+const mapboxSdk = () => {
+  const layer = (type: string) => ({ id, style }: { id: string; style?: unknown }) => {
+    (native.layers ??= {})[id] = { type, paint: style };
+    return null;
+  };
+  return {
+    setAccessToken: async (t: string) => { engine.setup.push(`token ${t}`); },
+    setTelemetryEnabled: (on: boolean) => { engine.setup.push(`telemetry ${on}`); },
+    MapView: ({ ref, children, ...props }: { ref?: unknown; children?: ReactNode } & Record<string, unknown>) => {
+      const p = props as Record<string, (...a: any[]) => void>;
+      const style = useMemo(() => JSON.parse(props.styleJSON as string), [props.styleJSON]);
+      let last = mbState();
+      native.props = {
+        mapStyle: style,
+        onPress: (e: Press) => p.onPress!({ type: "Feature", geometry: { type: "Point", coordinates: e.nativeEvent!.lngLat },
+                                            properties: { screenPointX: e.nativeEvent!.point[0], screenPointY: e.nativeEvent!.point[1] } }),
+        onLongPress: p.onLongPress && ((e: Press) => p.onLongPress!({ type: "Feature",
+          geometry: { type: "Point", coordinates: e.nativeEvent!.lngLat },
+          properties: { screenPointX: e.nativeEvent!.point[0], screenPointY: e.nativeEvent!.point[1] } })),
+        // a camera that moved: Mapbox's camera frame; the frame with every tile in: its idle
+        onRegionDidChange: (e: { nativeEvent: Parameters<typeof mbState>[0] }) => { last = mbState(e.nativeEvent); p.onCameraChanged!(last); },
+        onDidFinishRenderingMapFully: () => p.onMapIdle!(last),
+      };
+      useImperativeHandle(ref as never, () => ({
+        queryRenderedFeaturesInRect: async (rect: number[], _filter: unknown, layers: string[] | null) => {
+          // Mapbox's [top, left, bottom, right], read back as the shell's [[x1, y1], [x2, y2]]
+          const box = rect.length ? [[rect[1], rect[0]], [rect[3], rect[2]]] : null;
+          log.push(`query ${box ? JSON.stringify(box) : "viewport"} ${(layers ?? []).join(",")}`);
+          if (native.hold) await native.hold;
+          return { type: "FeatureCollection", features: answer(layers ?? [], true) };
+        },
+        getVisibleBounds: async () => [[-121, 50], [-123, 48]],
+        getPointInView: async ([lon, lat]: [number, number]) => { log.push(`project ${lon},${lat}`); return [362, 400]; },
+        setFeatureState: async (id: unknown, s: unknown, src: string, sl?: string) => {
+          log.push(`set ${mbAt(src, sl)} ${mbId(id)} ${JSON.stringify(s)}`);
+        },
+        removeFeatureState: async (id: unknown, key: string | null, src: string, sl?: string) => {
+          log.push(`remove ${mbAt(src, sl)} ${mbId(id)} ${key ?? "*"}`);
+        },
+        getFeatureState: async () => ({}),
+        querySourceFeatures: async () => ({ type: "FeatureCollection", features: [] }),
+      }));
+      // a style finishes loading after the view mounts, and again after every style swap, then the map goes idle
+      useEffect(() => { p.onDidFinishLoadingStyle?.(); if (!native.holdRender) p.onMapIdle!(last); }, [props.styleJSON]);
+      return <>{children}</>;
+    },
+    Camera: ({ ref, ...props }: { ref?: unknown } & Record<string, unknown>) => {
+      const mb = props.maxBounds as { ne: number[]; sw: number[] };
+      // read back in MapLibre's shape (`[w, s, e, n]`, `minZoom`), as the contract asks of either engine
+      native.camera = { ...props, maxBounds: [mb.sw[0], mb.sw[1], mb.ne[0], mb.ne[1]], minZoom: props.minZoomLevel };
+      useImperativeHandle(ref as never, () => ({
+        setCamera: (o: { bounds?: { ne: number[]; sw: number[] }; centerCoordinate?: number[]; zoomLevel?: number; animationDuration?: number }) => {
+          if (o.bounds) {
+            (native.fitOpts ??= []).push(o);
+            log.push(`fit ${JSON.stringify([o.bounds.sw[0], o.bounds.sw[1], o.bounds.ne[0], o.bounds.ne[1]])}`);
+          } else {
+            (native.easeOpts ??= []).push({ center: o.centerCoordinate, zoom: o.zoomLevel, duration: o.animationDuration });
+            log.push(`ease ${JSON.stringify(o.centerCoordinate)} z${o.zoomLevel} ${o.animationDuration}ms`);
+          }
+        },
+      }));
+      return null;
+    },
+    VectorSource: ({ children }: { children?: ReactNode }) => <>{children}</>,
+    ShapeSource: ({ id, shape, ref, children }: { id: string; shape: unknown; ref?: unknown; children?: ReactNode }) => {
+      native.geojson[id] = shape;
+      useImperativeHandle(ref as never, () => ({ getClusterExpansionZoom: async () => 12 }));
+      return <>{children}</>;
+    },
+    Images: ({ images }: { images: Record<string, unknown> }) => { native.images = images; return null; },
+    FillLayer: layer("fill"), LineLayer: layer("line"), CircleLayer: layer("circle"), SymbolLayer: layer("symbol"),
+  };
+};
+/**
+ * (T1154, T1155) THE PHONE MAP'S ENGINES. Each row's SDK is mocked at its module, and `./native/engine` (the shell's one
+ * way in) is mocked to hand over the engine of the row now running (`engine.id`): the build-time choice Metro makes
+ * (`apps/mobile/map-engine.js`), made here per case. The contract cases run once per engine (`CONTRACT`); the cases
+ * that read one binding's own patches (the still tap, the batch, the per-tile ids) stay MapLibre's.
+ */
+const engine = vi.hoisted(() => {
+  process.env.EXPO_PUBLIC_MAPBOX_TOKEN = "pk.contract-test";
+  /** `setup`: what the Mapbox engine asked of its SDK as it loaded, in order */
+  return { id: "maplibre" as "maplibre" | "mapbox", setup: [] as string[] };
+});
+const ENGINES = [{ id: "maplibre", sdk: "@maplibre/maplibre-react-native", sdkMock: maplibreSdk },
+                 { id: "mapbox", sdk: "@rnmapbox/maps", sdkMock: mapboxSdk }] as const;
 vi.mock("@maplibre/maplibre-react-native", () => ENGINES[0].sdkMock());
+vi.mock("@rnmapbox/maps", () => ENGINES[1].sdkMock());
+// the app's tile server (`native/mapbox/tileServer.ts`), as its module answers
+vi.mock("expo", () => ({ requireNativeModule: () => ({
+  archive: (path: string) => ({ url: `http://127.0.0.1:8123/${++tileServerFake.tags}.json?${path}`, tag: tileServerFake.tags }),
+  watch: async (_tag: number, layers: string[]) => { native.watched = layers; (native.watches ??= []).push(layers); },
+  stats: () => ({}),
+  addListener: (_e: string, l: (e: unknown) => void) => {
+    tileServerFake.listeners.push(l);
+    return { remove: () => { tileServerFake.listeners = tileServerFake.listeners.filter((x) => x !== l); } };
+  },
+}) }));
+vi.mock("./native/engine", async () => {
+  const libre = await vi.importActual<typeof import("./native/maplibre")>("./native/maplibre");
+  const box = await vi.importActual<typeof import("./native/mapbox")>("./native/mapbox");
+  const now = (): typeof libre => (engine.id === "mapbox" ? box : libre);
+  const each = <K extends "engineTiles" | "engineLog" | "engineDialect">(k: K) =>
+    new Proxy({}, { get: (_t, prop) => (now()[k] as unknown as Record<string | symbol, unknown>)[prop] }) as (typeof libre)[K];
+  return {
+    EngineView: (p: Parameters<typeof libre.EngineView>[0]) => { const V = now().EngineView; return <V {...p} />; },
+    useEngineRefs: () => now().useEngineRefs(),
+    engineTiles: each("engineTiles"), engineLog: each("engineLog"), engineDialect: each("engineDialect"),
+  };
+});
 
 const { Map: WebMap } = await import("./Map.web");
 const { Map: NativeMap } = await import("./Map.native");
@@ -231,6 +351,7 @@ afterEach(() => {
   web.fitOpts = []; web.canvasH = 800; web.data = {}; webCam.lng = -122; webCam.lat = 49;
   native.hold = undefined; native.props = null; native.camera = null; native.geojson = {}; native.holdRender = false; native.layers = {}; native.fitOpts = []; native.easeOpts = [];
   native.watches = [];
+  engine.id = "maplibre";
 });
 
 const AT = { atlas: "file:///d/atlas.pmtiles", basemap: "file:///d/basemap.pmtiles" };
@@ -302,8 +423,13 @@ let platform = "";
 const selected = (id: number, on: boolean) => ["wetland", "lake", "stream"]
   .map((sl) => (on ? `set atlas/${sl} number:${id} {"selected":true}` : unset(sl, id, "selected")));
 
-describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name, P) => {
-  beforeEach(() => { platform = _name; });
+/** (T1155) The contract's rows: each map, and the phone's map once per engine (the same ops, the same log). */
+const CONTRACT = { ...PLATFORMS, "native · mapbox": PLATFORMS.native } as const;
+describe.each(Object.entries(CONTRACT))("the map adapter contract: %s", (_name, P) => {
+  beforeEach(() => {
+    platform = _name === "web" ? "web" : "native";
+    engine.id = _name === "native · mapbox" ? "mapbox" : "maplibre";
+  });
   it("pushed colours and the selection go to feature-state by the section's NUMBER id, on its source-layer", async () => {
     const r = render(<P.Map {...base({ data: P.data })} />);
     // on mount the pushed data and the selection are independent effects: which lands first is the renderer's business
@@ -522,6 +648,22 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     P.settle();
     await waitFor(() => expect([...new Set(errors)].sort()).toEqual(
       ["no query: depth_band_fine", "no query: stream,lake,lake_flowing,wetland_flowing"]));
+  });
+});
+
+describe("(T1155) the Mapbox engine's own wiring", () => {
+  beforeEach(() => { engine.id = "mapbox"; });
+  it("telemetry off and the build's token set when the engine loads, before any map; the archives served by the tile server", async () => {
+    render(<NativeMap {...base({ data: undefined })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    const style = native.props!.mapStyle as { sources: Record<string, { url?: string }> };
+    expect({ setup: engine.setup, atlas: style.sources.atlas!.url!.replace(/\/\d+\.json/, "/N.json") })
+      .toEqual({ setup: ["telemetry false", "token pk.contract-test"], atlas: `http://127.0.0.1:8123/N.json?${AT.atlas}` });
+  });
+  it("the colouring watches the atlas archive's tiles on the tile server", async () => {
+    render(<NativeMap {...base()} />);
+    await waitFor(() => expect(native.watches!.length).toBeGreaterThan(0));
+    expect(native.watched).toEqual(expect.arrayContaining(["stream"]));
   });
 });
 

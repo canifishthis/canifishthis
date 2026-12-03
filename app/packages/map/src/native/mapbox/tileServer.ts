@@ -1,0 +1,57 @@
+/**
+ * (T1155) THE APP'S LOCAL TILE SERVER, as the Mapbox engine uses it. Mapbox reads no PMTiles, so the installed archives
+ * are served to it over http on the phone's own loopback by the local Expo module `TileServer`
+ * (`apps/mobile/modules/tile-server`, linked in a Mapbox build). Its contract, typed here and nowhere else:
+ *   archive(path)          sync: the archive at `path` (a `TileEndpoints` archive path, `file://…`) served; its TileJSON
+ *                          url (`http://127.0.0.1:<port>/…`) and its TAG, the number every tile event of it carries.
+ *                          Asked again for the same path, the same answer.
+ *   watch(tag, layers)     report each tile of that archive Mapbox requests, with its ids per source-layer in `layers`
+ *                          (the colouring's label layers): `onTileIds` on EVERY request, never a repeat without ids.
+ *   stats()                the server's own counts (requests, bytes, errors), for the trial's measurements (read by
+ *                          the device walks, not by the map).
+ *   onTileIds              `{ tag, z, x, y, layers }`, the event `../../tile-hold.ts` types (`TileIdsEvent`).
+ *
+ * The module is asked for once, lazily (`tileServer()`): a phone build without it (a MapLibre build: it is not linked
+ * there, or not yet built) fails at the first map with the module's own error, never a map with no tiles.
+ */
+import { requireNativeModule } from "expo";
+import type { TileIdsEvent } from "../../tile-hold";
+
+/** The native module, as lane S's `modules/tile-server` declares it (T1155). */
+export interface TileServerModule {
+  archive(path: string): { url: string; tag: number };
+  watch(tag: number, sourceLayers: string[]): Promise<void>;
+  stats(): Record<string, number>;
+  addListener(event: "onTileIds", listener: (e: TileIdsEvent) => void): { remove(): void };
+}
+
+let native: TileServerModule | null = null;
+const server = (): TileServerModule => (native ??= requireNativeModule<TileServerModule>("TileServer"));
+
+/** Each archive served, by its TileJSON url: the tag a source with that url reads tiles under. */
+const tags = new Map<string, number>();
+const byPath = new Map<string, { url: string; tag: number }>();
+
+export const tileServer = {
+  /** The archive at `path`, served: its TileJSON url (remembered with its tag for `tagOf`). */
+  archive(path: string): string {
+    let a = byPath.get(path);
+    if (!a) {
+      a = server().archive(path);
+      byPath.set(path, a);
+      tags.set(a.url, a.tag);
+    }
+    return a.url;
+  },
+  /** The tag of the archive a source reads from its `url`: thrown when this app never served that url. */
+  tagOf(url: string): number {
+    const t = tags.get(url);
+    if (t === undefined) throw new Error(`TileServer: ${url} is not an archive this app serves`);
+    return t;
+  },
+  watch: (tag: number, sourceLayers: string[]): Promise<void> => server().watch(tag, sourceLayers),
+  onTileIds(listener: (e: TileIdsEvent) => void): () => void {
+    const sub = server().addListener("onTileIds", listener);
+    return () => sub.remove();
+  },
+};

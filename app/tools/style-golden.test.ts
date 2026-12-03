@@ -19,13 +19,14 @@
  * Re-record (from app/): `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`. It writes the file and
  * FAILS, so a recording run is never a pass.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { STYLE_META, runtimeStyle } from "@app/map";
 import { PMTILES } from "../packages/map/src/tile-access";
 import { nativeStyle, type NativeStyleInput } from "../packages/map/src/native-style";
 import { maplibreDialect } from "../packages/map/src/native/maplibre/dialect";
+import { mapboxDialect } from "../packages/map/src/native/mapbox/dialect";
 import { NO_VALUES } from "../packages/map/src/style";
 
 const GOLDEN = fileURLToPath(new URL("../fixtures/map-style/composed.json", import.meta.url));
@@ -182,3 +183,26 @@ if (WRITE) {
     });
   });
 }
+
+/*
+ * (T1155) THE MAPBOX ENGINE'S STYLE IS MAPLIBRE'S, BUT FOR WHERE THE TILES ARE READ. Both phone engines take the same
+ * pass (`native/engineStyle.ts`); only the archives' addresses differ: MapLibre reads `pmtiles://file://…`, Mapbox the
+ * app's tile server's TileJSON url for the same archive (`native/mapbox/tileServer.ts`, its module faked here). Every
+ * phone look above, composed for Mapbox, is the held MapLibre style with each archive url swapped, byte for byte.
+ */
+vi.mock("expo", () => ({ requireNativeModule: () => ({
+  archive: (path: string) => ({ url: `http://127.0.0.1:8123/${encodeURIComponent(path)}.json`, tag: 1 }),
+}) }));
+describe("(T1155) the Mapbox engine's style: MapLibre's, each archive read from the tile server", () => {
+  const served = (text: string) => text.replace(/"pmtiles:\/\/([^"]+)"/g, (_m, p: string) =>
+    JSON.stringify(`http://127.0.0.1:8123/${encodeURIComponent(p)}.json`));
+  for (const name of Object.keys(NATIVE)) {
+    it(name, () => {
+      const libre = JSON.stringify(nativeStyle(NATIVE[name]!, maplibreDialect).style);
+      const box = JSON.stringify(nativeStyle(NATIVE[name]!, mapboxDialect).style);
+      expect(libre).toContain('"pmtiles://');
+      expect(box).not.toContain("pmtiles://");
+      expect(box).toBe(served(libre));
+    });
+  }
+});

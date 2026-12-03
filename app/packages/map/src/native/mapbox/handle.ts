@@ -1,0 +1,184 @@
+/**
+ * (T1155) THE MAPBOX BINDING'S ELEMENTS AS THE SHELL'S HANDLES (`EngineRefs`, `EngineAtlas`, `ClusterSource`,
+ * `../engine.ts`). MapLibre's binding hands the shell refs that already have the handles' shapes; `@rnmapbox/maps` puts
+ * every map call on the MAP VIEW (`setFeatureState(id, state, sourceId, sourceLayerId)`, `queryRenderedFeaturesInRect`,
+ * `querySourceFeatures(sourceId, …)`), so each handle here is a small adapter over the map view's ref (and the camera's,
+ * and a clustered source's). What differs, all of it here:
+ *
+ *   a box          the shell's `[[x1, y1], [x2, y2]]` (dp) is Mapbox's `[top, left, bottom, right]`. Android reads it in
+ *                  that order and iOS as `[top, right, bottom, left]`, both through min/max of the two x and the two y,
+ *                  so `[y1, x1, y2, x2]` is the same rectangle on both (RNMBXMapView.kt / .swift, 10.3.19).
+ *   bounds         `getVisibleBounds()` is `[[east, north], [west, south]]`; the shell's `[w, s, e, n]`.
+ *   a feature id   a string on the bridge (`featureId: string`); the shell's number is sent as its decimal text, the id
+ *                  Mapbox gives a vector tile feature. Ids come back from a query as strings on Android (`sectionIdOf`).
+ *   no batch       Mapbox has no `setFeatureStates`: a burst is one `setFeatureState` per section, all sent at once and
+ *                  awaited together, and with the colour probe on (`EXPO_PUBLIC_COLOUR_PROBE`) each burst's count and
+ *                  time are logged (`../probe.ts` `burstProbe`), so a whole-province pass can be timed on a phone.
+ *   clear a layer  Mapbox removes feature-state only per feature (`removeFeatureState(id, key, …)`). The handle keeps
+ *                  the ids it has set per source-layer (and on the water copy) and removes each: what it set, it can
+ *                  clear. (A style swap drops every state on the map; an id kept from before one is removed again
+ *                  harmlessly.)
+ *   the tag        the atlas handle's `nativeTag()` is the atlas ARCHIVE's tag on the tile server (the tile events'
+ *                  `tag`, `tiles.ts`), read from the url of the style's atlas source, not a view's.
+ *   a gone map     a call after the map view is gone is dropped, as `../goneView.ts` drops a MapLibre call to a view
+ *                  known gone; a call before it exists is the binding's (it queues it until the view is there).
+ */
+import { useRef, type RefObject } from "react";
+import type { Camera, MapView, ShapeSource } from "@rnmapbox/maps";
+import type { ClusterSource, EngineAtlas, EngineCamera, EngineCopySource, EngineFeature, EngineMap, EngineRefs } from "../engine";
+import { burstProbe } from "../probe";
+import { COPY_SOURCE } from "../../water-copy";
+import { tileServer } from "./tileServer";
+
+type Box = [[number, number], [number, number]];
+type State = Record<string, string | number | boolean>;
+const ATLAS = "atlas";
+
+/** The binding's own refs, beside the shell's handles: `View.tsx` fills both. */
+export interface MapboxRefs extends EngineRefs {
+  view: RefObject<MapView | null>;
+  cam: RefObject<Camera | null>;
+}
+
+export function useEngineRefs(): EngineRefs {
+  const view = useRef<MapView | null>(null);
+  const cam = useRef<Camera | null>(null);
+  const map = useRef<EngineMap | null>(null);
+  const camera = useRef<EngineCamera | null>(null);
+  const copy = useRef<EngineCopySource | null>(null);
+  const refs: MapboxRefs = { view, cam, map, camera, copy };
+  return refs;
+}
+
+/** The same refs, handed back to `View.tsx`: they are the ones `useEngineRefs` made. */
+export const bindingRefs = (refs: EngineRefs): MapboxRefs => refs as MapboxRefs;
+
+const features = (fc: GeoJSON.FeatureCollection | undefined): EngineFeature[] =>
+  (fc?.features ?? []) as EngineFeature[];
+
+/** The shell's map handle over the map view. */
+export function mapHandle(v: MapView): EngineMap {
+  const query = (box: Box | null, layers: string[] | undefined) => v.queryRenderedFeaturesInRect(
+    box ? [box[0][1], box[0][0], box[1][1], box[1][0]] : [], [], layers ?? null).then(features);
+  return {
+    queryRenderedFeatures: ((a?: Box | { layers?: string[] }, b?: { layers?: string[] }) =>
+      Array.isArray(a) ? query(a, b?.layers) : query(null, a?.layers)) as EngineMap["queryRenderedFeatures"],
+    getBounds: async () => {
+      const [ne, sw] = await v.getVisibleBounds();
+      return [sw[0]!, sw[1]!, ne[0]!, ne[1]!];
+    },
+    project: (lngLat) => v.getPointInView(lngLat),
+  };
+}
+
+/** The shell's camera handle (`adapters/native.ts` moves it) over the binding's camera: every move eased. */
+export function cameraHandle(c: Camera): EngineCamera {
+  return {
+    fitBounds: ([w, s, e, n], o) => {
+      const p = o.padding as number | { top: number; right: number; bottom: number; left: number } | undefined;
+      const pad = typeof p === "number" ? { top: p, right: p, bottom: p, left: p } : p;
+      c.setCamera({
+        bounds: { ne: [e, n], sw: [w, s], ...(pad ? { paddingTop: pad.top, paddingRight: pad.right,
+                                                       paddingBottom: pad.bottom, paddingLeft: pad.left } : {}) },
+        animationDuration: o.duration as number | undefined, animationMode: "easeTo",
+      });
+    },
+    easeTo: ({ center, zoom, duration }) =>
+      c.setCamera({ centerCoordinate: center, zoomLevel: zoom, animationDuration: duration, animationMode: "easeTo" }),
+  };
+}
+
+/** The ids a handle has set feature-state on, per source-layer ("" for a source with none), to clear them later. */
+class Worn {
+  private by = new Map<string, Set<string>>();
+  add(layer: string, id: string): void {
+    let s = this.by.get(layer);
+    if (!s) this.by.set(layer, s = new Set());
+    s.add(id);
+  }
+  /** Every id kept for `layer`, forgotten as it is handed back. */
+  take(layer: string): string[] {
+    const s = this.by.get(layer);
+    this.by.delete(layer);
+    return s ? [...s] : [];
+  }
+}
+
+/** The water copy's GeoJSON source (T175) by its id, through the map view. */
+export function copyHandle(view: () => MapView | null): EngineCopySource {
+  const worn = new Worn();
+  const removeAll = async () => {
+    const v = view();
+    const ids = worn.take("");
+    if (v) await Promise.all(ids.map((id) => v.removeFeatureState(id, null, COPY_SOURCE)));
+  };
+  return {
+    setFeatureState: async (f, s) => {
+      const v = view();
+      if (!v) return;
+      worn.add("", String(f.id));
+      await v.setFeatureState(String(f.id), s as State, COPY_SOURCE);
+    },
+    removeFeatureState: ((f?: { id: string | number }, key?: string) => {
+      if (!f) return removeAll();
+      const v = view();
+      return v ? v.removeFeatureState(String(f.id), key ?? null, COPY_SOURCE) : Promise.resolve();
+    }) as EngineCopySource["removeFeatureState"],
+  };
+}
+
+/**
+ * The atlas source's handle (the shell's `atlasAttached`): feature-state one by one and per burst, the source's
+ * features, the tile server's watch and tag. `atlasUrl()` is the style's atlas source url now (`View.tsx`).
+ */
+export function atlasHandle(view: () => MapView | null, atlasUrl: () => string | undefined): EngineAtlas {
+  const worn = new Worn();
+  const set = (v: MapView, layer: string, id: string, s: Record<string, unknown>) => {
+    worn.add(layer, id);
+    return v.setFeatureState(id, s as State, ATLAS, layer);
+  };
+  const tag = () => {
+    const url = atlasUrl();
+    if (url === undefined) throw new Error("map: the style has no atlas source (Mapbox engine)");
+    return tileServer.tagOf(url);
+  };
+  return {
+    setFeatureState: async (f, s) => {
+      const v = view();
+      if (v) await set(v, f.sourceLayer, String(f.id), s);
+    },
+    removeFeatureState: async (f, key) => {
+      const v = view();
+      if (!v) return;
+      const ids = f.id === undefined ? worn.take(f.sourceLayer) : [String(f.id)];
+      await Promise.all(ids.map((id) => v.removeFeatureState(id, key ?? null, ATLAS, f.sourceLayer)));
+    },
+    getFeatureState: async (f) => {
+      const v = view();
+      return v ? v.getFeatureState(String(f.id), ATLAS, f.sourceLayer) : null;
+    },
+    querySourceFeatures: async ({ sourceLayer, filter }) => {
+      const v = view();
+      return v ? features(await v.querySourceFeatures(ATLAS, (filter ?? []) as never, [sourceLayer])) : [];
+    },
+    // NO BATCH IN MAPBOX: one call per section, sent together, timed per burst for the probe
+    setFeatureStates: async (layer, ids, states) => {
+      const v = view();
+      if (!v) return;
+      const t0 = performance.now();          // a duration, not a time of day: the frame timer
+      await Promise.all(ids.map((id, i) => set(v, layer, id, states[i]!)));
+      burstProbe("mapbox", layer, ids.length, performance.now() - t0);
+    },
+    watchTiles: (layers) => tileServer.watch(tag(), layers),
+    nativeTag: tag,
+  };
+}
+
+/** A clustered source's handle: Mapbox asks for the cluster as a feature (its `cluster_id`), not by its id alone. */
+export function clusterHandle(s: ShapeSource): ClusterSource {
+  return {
+    getClusterExpansionZoom: (clusterId) => s.getClusterExpansionZoom({
+      type: "Feature", geometry: { type: "Point", coordinates: [0, 0] }, properties: { cluster: true, cluster_id: clusterId },
+    }),
+  };
+}

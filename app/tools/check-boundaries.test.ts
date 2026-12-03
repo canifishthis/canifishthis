@@ -29,14 +29,15 @@ const ROOT = new URL("..", import.meta.url).pathname;
  * under the OS temp dir — the app's `layers.json` and the fixture, nothing else — and the real gate runs on it through
  * `CHECK_ROOT`. The real tree is checked as is by each gate's "passes on a clean tree".
  */
-/** (T1154) The map's engine folder, as the app has it: the engine rule fails a tree without it (W46). */
+/** (T1154) The map's engine folders, as the app has them (T1155 added Mapbox's): the engine rule fails a tree without one (W46). */
 const ENGINE_DIR = "packages/map/src/native/maplibre";
+const ENGINE_DIRS = [ENGINE_DIR, "packages/map/src/native/mapbox"];
 
 function inScratch<T>(files: Record<string, string>, run: (root: string) => T, { engine = true } = {}): T {
   const root = mkdtempSync(join(tmpdir(), "app-gate-"));
   try {
     copyFileSync(`${ROOT}layers.json`, join(root, "layers.json"));
-    if (engine) mkdirSync(join(root, ENGINE_DIR), { recursive: true });
+    if (engine) for (const d of ENGINE_DIRS) mkdirSync(join(root, d), { recursive: true });
     for (const [f, src] of Object.entries(files)) {
       mkdirSync(dirname(join(root, f)), { recursive: true });
       writeFileSync(join(root, f), src);
@@ -154,6 +155,13 @@ describe("(T1154) the map engine stays in its folder", () => {
     ["NativeModules", "packages/map/src/Map.native.tsx", 'import { NativeModules } from "react-native";\nexport const m = NativeModules;\n'],
     ["requireNativeComponent", "packages/map/src/native/labelHold.tsx",
       'import { requireNativeComponent } from "react-native";\nexport const v = requireNativeComponent("X");\n'],
+    // (T1155) two engines never meet: neither imports the other's folder, nor names the other's SDK
+    ["an engine importing another engine's folder", "packages/map/src/native/mapbox/View.tsx",
+      'export { areaLayer } from "../maplibre/dialect";\n'],
+    ["MapLibre's SDK in Mapbox's folder", "packages/map/src/native/mapbox/View.tsx",
+      'import { MapView } from "@maplibre/maplibre-react-native";\nexport const x = MapView;\n'],
+    ["Mapbox's SDK in MapLibre's folder", "packages/map/src/native/maplibre/Tree.tsx",
+      'import { MapView } from "@rnmapbox/maps";\nexport const x = MapView;\n'],
     // a folder of native/ that is not a named engine is scanned like any other
     ["a helper folder beside the engine", "packages/map/src/native/helpers/events.ts",
       'import { DeviceEventEmitter } from "react-native";\nexport const e = DeviceEventEmitter;\n'],
@@ -164,6 +172,10 @@ describe("(T1154) the map engine stays in its folder", () => {
   it.each([
     ["the SDK inside its engine folder", "packages/map/src/native/maplibre/Tree.tsx",
       'import { Map } from "@maplibre/maplibre-react-native";\nimport { useRef } from "react";\nexport const x = [Map, useRef];\n'],
+    ["Mapbox's SDK and expo's native module in Mapbox's folder", "packages/map/src/native/mapbox/Tree.tsx",
+      'import { MapView } from "@rnmapbox/maps";\nimport { requireNativeModule } from "expo";\nexport const x = [MapView, requireNativeModule];\n'],
+    ["an engine using what the engines share, beside them", "packages/map/src/native/mapbox/dialect.ts",
+      'export { areaLayer } from "../engineStyle";\n'],
     ["the one way in", "packages/map/src/native/engine.ts", 'export { View } from "./maplibre/View";\n'],
     ["the shell through the one way in", "packages/map/src/Map.native.tsx", 'export { View } from "./native/engine";\n'],
     ["a test mocking the SDK at its boundary", "packages/map/src/_bnd.render.test.tsx",
