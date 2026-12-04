@@ -3,7 +3,7 @@
 Plan, answers, rows: `tickets/T1333-split-the-big-gpkg-by-source-and-licence.md` (## Owner holds every answer).
 Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each merge.
 
-## Where things are (2026-12-03, evening)
+## Where things are (2026-12-03, night)
 - THE NEW CHECKOUT is `~/dev/personal/canifishthis`: a fresh clone (owner 12-03: "A. Re-clone, same repo"), on main,
   hooks, its own `.venv`, app installed. Run it in a clean env: `env -u VIRTUAL_ENV` and a PATH without the old
   checkout's `.venv` (the old one leaks in from a shell started there).
@@ -35,15 +35,18 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
   copied to `data/generated/release/baseline/`. The full build STOPPED at the atlas: park-outline rounding moved closed
   water where an edge is drawn on a river; cause, proof, fix: `tickets/T1392-water-on-a-closure-edge-is-edge-water.md`
   (worktree `~/dev/personal/wt-T1392`). Old sources + main's code = live atlas exactly: the new clone's code is good.
+- T1392 (12-03 late): the side atlas found a second bug (one point sided a whole line; fixed 2df23c424); side atlas B
+  (fix + new sources + both edge rows out, `wt-T1392/data/generated/atlas/t1392b`) passes the gate; the owner accepted
+  the closure moves and both rows' removal from pictures. `wt-T1392` has the new clone's untracked `data/source` files
+  linked in and 27 refetched `*.source.json` copied over (restore with `git checkout -- data/source` before before_pr).
+- Found by B, for step 3 below: non-closure areas (regions, indigenous lands, parks, WMAs) move by km against live with
+  the new sources; cause not found yet (T1392 ticket, Findings). Read it before the binding diff goes to the owner.
 - Scratch, ask before deleting: worktrees `~/dev/personal/wt-T1333-x1`, `-x2` (x2's curated edit is scratch), the
-  failed `full_next`. The refetch's `*.source.json` stay uncommitted until the pins. FIDQ still down (12-03 17:19).
+  failed `full_next`, `wt-T1392`'s side atlases `t1392` (failed) and `t1392b`. The refetch's `*.source.json` stay uncommitted until the pins. FIDQ still down (12-03 17:19).
   Long jobs: Mac on power, lid open (the side atlases slept 2 h).
 
 ## Next, in `~/dev/personal/canifishthis`
-1. T1392: a side atlas with the fix on the NEW sources (worktree `wt-T1392`, its `data/source` symlinked to the new
-   clone's files, `pipeline.atlas.build --full --out ...` through `scripts/heavy.sh`); compare with live and X1
-   (`area_cut_gate.json` per area, membership intervals by blk); the moved list and the Klanawa / Beaverfoot rows to
-   the owner as a question dialog; review; `before_pr.sh`; PR; merge.
+1. T1392: restore the copied sidecars in `wt-T1392`; an independent read-only review; `before_pr.sh`; PR; merge.
 2. The FULL build in the new clone after T1392 merges (basemap B is released): `python -m pipeline build --atlas
    --promote --hold-latest`, `env PYTHONPATH=.`, through `scripts/heavy.sh`.
 3. Compare with the live release (`data/release/LATEST`): `pipeline/tools/audit/build_parity.py`; the binding diff and

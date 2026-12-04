@@ -117,14 +117,15 @@ def test_the_file_is_checked():
     assert E.MATCH_M == 5.0
 
 
-def test_the_curated_file_is_well_formed_and_holds_the_owners_two_closed_calls():
-    """Owner 2026-11-27 (T1199): "Merge with the list; close both edge stretches"; then, for the Klanawa creek, shown
-    the picture: "Stop at 370 m"."""
+def test_the_curated_file_is_well_formed_and_the_two_t1199_calls_are_gone():
+    """The owner's two closed calls of T1199 (2026-11-27) lie on water the on-edge mark closes itself (T1392), where
+    the gate reads them stale. Shown the side atlas's pictures with both out (Klanawa unchanged; the Beaverfoot's
+    12,049-12,099 m outside Yoho opens), owner 2026-12-03: "they both seem fine to me if not better now"."""
     from pipeline.tests import under_test
     p = under_test.curated().waters.area_edge_calls
     assert E.problems(json.loads(p.read_text())) == []
     got = {(c.blk, c.from_m, c.to_m, c.call) for c in E.load(p)}
-    assert got >= {("356566041", 11976.2, 12099.2, "closed"), ("354154906", 318.3, 370.0, "closed")}
+    assert not got & {("356566041", 11976.2, 12099.2, "closed"), ("354154906", 318.3, 370.0, "closed")}
 
 
 def _hug_two_grazes():
