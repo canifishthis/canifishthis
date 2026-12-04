@@ -6,7 +6,7 @@
  * "you are here" marker, on a map whose whole job is to say which of five pins is you.
  */
 import { describe, expect, it } from "vitest";
-import { CVD, DARK, FORECAST_PALE_ALPHA, flowRampStops, inkOn, laid, LIGHT, NO_ACCESS_BAND, rampColour, type Palette } from "./theme";
+import { CVD, DARK, GUTTER, MAP_EDGE, SPACE, FORECAST_PALE_ALPHA, flowRampStops, inkOn, laid, LIGHT, NO_ACCESS_BAND, rampColour, type Palette } from "./theme";
 
 /** `fill` laid over `under` at `a`, as one opaque colour (what the block's tint is). */
 const laidOver = (fill: string, under: string, a: number) => {
@@ -200,5 +200,12 @@ describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)(
   });
   it("the key's five swatches are the band's typical colour, five different ones", () => {
     expect(new Set(Object.values(p.band)).size).toBe(5);
+  });
+});
+
+describe("(T1395) the spacing scale", () => {
+  it("is multiples of 4 up to 48, and a map overlay's edge is the page gutter", () => {
+    expect(Object.values(SPACE)).toEqual([4, 8, 12, 16, 24, 32, 48]);
+    expect(MAP_EDGE).toBe(GUTTER);
   });
 });

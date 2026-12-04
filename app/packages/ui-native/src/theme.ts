@@ -207,9 +207,11 @@ export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0 };
 export const round = (side: number): number => side / 2;
 
 /** The regs page's spacing scale (the prototype's --s1..--s4; T22, tokens.md §3). */
-export const SPACE = { s1: 4, s2: 8, s3: 12, s4: 16 } as const;
+export const SPACE = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
 /** The regs page's side gutter (.row.ledger / .wstrip / .sec / #pins .pl padding). */
 export const GUTTER = 16;
+/** (T1395) A map overlay's edge (rail, key chip, attribution, search): the page gutter, one number. Not applied yet; the UI sweep moves the typed 14 / 10 / 8 onto it. */
+export const MAP_EDGE = GUTTER;
 
 /**
  * T44 — THE WATER FRAME's layout (`WaterFrame`): what every view of a water (Regulations · Conditions · Map) shares, so
