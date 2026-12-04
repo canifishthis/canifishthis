@@ -1,11 +1,10 @@
 # T1392 — Water lying on a closure area's edge is edge water: closed, whatever side rounding puts it
 
-Status: IN PROGRESS — fix, tests, row removal and the owner's answers on `fix/T1392-edge-water-mark`; the side atlas on
-the new sources passes the gate; next: independent review, `before_pr.sh`, PR, merge
+Status: DONE — 5e87b5a1d, 2df23c424, 9a4b2ab91 (#572). The review's two gaps and the membership rounding are T1399.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1392 | Water lying on a closure area's edge is edge water: closed, whatever side rounding puts it | IN PROGRESS | 5e87b5a1d 2df23c424 (fix/T1392-edge-water-mark) | independent review, before_pr.sh, PR, merge |
+| T1392 | Water lying on a closure area's edge is edge water: closed, whatever side rounding puts it | DONE | 5e87b5a1d, 2df23c424, 9a4b2ab91 (#572) | — (review gaps: T1399) |
 
 Source: T1333 step 6 (2026-12-03). The full build in the new clone stopped at the atlas's area-cut gate: the owner's
 Klanawa edge call (`data/curated/waters/area_edge_calls.json`, unnamed creek 318.3-370.0 m) went stale.

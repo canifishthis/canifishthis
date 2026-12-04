@@ -33,7 +33,11 @@ A CLOSURE AREA'S EDGE (T1199, owner 2026-11-26: option D, rule C2 at 50 / 100; `
                        T1333): the Beaverfoot along Yoho crosses the old outline 301 times and the new 73 times over
                        12.5 km within 1 cm, while its stretches within 1 m are the same under both. A cut end touches
                        the edge for about 2 m (a line across it), so the floor of `SLIVER_M` never marks an end alone
-                       (owner 2026-12-03: "Ends alone: not in").
+                       (owner 2026-12-03: "Ends alone: not in"), nor a line's end meeting the edge at a shallow
+                       angle (T1399, `clean_cut.AN_APPROACH_IS_NOT_ON_EDGE`). T1399 (owner 2026-12-04): the same mark
+                       decides every membership test that is not the closure cutter (regions, MUs, other areas:
+                       `border.ALONG_A_LINE_IS_IN_BOTH_SIDES`): along the line = both sides; a threshold counts only
+                       past this zone.
 
     RUN_WHOLLY_INSIDE_M 0.5: a closure area's member run whose inside part falls short of its whole length by at most
                        this lies wholly inside the polygon, however short (`area_cut_gate` G5: FWA's own 1.5-3.8 m lines
