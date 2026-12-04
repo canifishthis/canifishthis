@@ -1,10 +1,10 @@
 # T1405 — A short mark running on into inside water seeds the band with it (the Morice's reserve gap)
 
-Status: IN PROGRESS — rule and failing-first test written; side atlas against t1399, then the owner's read, gate, PR.
+Status: IN PROGRESS — rule, failing-first test and side atlas done (only the Morice moves); gate, review, PR.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1405 | A short mark running on into inside water seeds the band with it (the Morice's reserve gap) | IN PROGRESS | — | side atlas vs t1399 (Claude), owner reads what moves, gate, PR |
+| T1405 | A short mark running on into inside water seeds the band with it (the Morice's reserve gap) | IN PROGRESS | — | gate, second review, PR, merge (Claude) |
 
 Source: T1333 step 4 (2026-12-04), the binding diff of the new clone's full build against live: one real loss. The
 Morice (blk 360885316) forms the east edge of the Morice River Ecological Reserve (a No Fishing closure); live and
@@ -32,6 +32,14 @@ T1392's side atlas closed 29,735-32,909 m whole, the T1399 build closes 29,728-2
    Morice's shape; fails on the code before it; the switch off gives the old two runs).
 3. Side atlas on the new downloads against t1399 / the full build (closures only can move); what moves, with pictures,
    to the owner; then fast-fail, before_pr, PR, merge, and T1333's full build again.
+
+## Side atlas t1402 against the full build (2026-12-04)
+`wt-T1405/data/generated/atlas/t1402` (d0f777f63, the new clone's downloads; 63 min, rc=0, area-cut gate passed, 156
+areas) against T1333's full build: one area differs, the Morice reserve: +140.5 m (29,828.4-29,968.9, the gap) and
+-6.4 m (29,728.4-29,734.8, the closure again starts at the reserve's corner); now 29,734.8-32,909 m, as live.
+build_parity: 0 items added or removed, 5 changed, all the Morice's piece count (sections -9). No region, MU or other
+area moves. The rule fired on 225 blocks (national parks 28, ecological reserves 187, Chilkoot 10); every other one
+was already joined whole by the band. Picture: the Morice before / after (chat).
 
 ## Owner
 - [x] 2026-12-04 — (asked in T1333) the binding diff's one loss, the Morice's 141 m: A staging now, fix before prod / B
