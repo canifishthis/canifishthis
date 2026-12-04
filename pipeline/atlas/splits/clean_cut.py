@@ -219,6 +219,13 @@ AN_APPROACH_IS_NOT_ON_EDGE = True
 #: comes within 1 m of it for 6 m once is still a line that never crosses ("Never inside"); its mark is inside and the
 #: floor grows it, nothing more. A mark of the floor or longer (a river drawn on the edge) seeds the band as before.
 A_SHORT_MARK_SEEDS_NO_BAND = True
+#: A MARK TOUCHING INSIDE WATER SEEDS WITH IT (T1405, owner 2026-12-04 "please fix morice"): `A_SHORT_MARK_SEEDS_NO_BAND`
+#: is for a mark standing alone. A short mark that runs straight on into real inside water (no outside water between)
+#: is that inside water's edge: the block seeds the band as its inside water does, whichever of them the band reaches
+#: first. The Morice enters its ecological reserve along the edge: an 87 m mark, 147 m up to 9.5 m off the line, then a
+#: 17 m mark running on into 49 m inside; judged one run at a time, the 17 m mark refused the band and the 147 m stayed
+#: open (live and T1392 closed it). The review's creek never enters: its mark stands alone, as before.
+A_MARK_TOUCHING_INSIDE_WATER_SEEDS_WITH_IT = True
 #: A run inside shorter than `DIP_M` is positional error, dropped BEFORE the band joins anything: a line beside the
 #: edge that grazes it by 2 m is still a line that never crosses (owner 2026-11-26 "Never inside"; review of T1199:
 #: joined first, one graze closed 2 km of a creek hugging the edge 20 m out).
@@ -418,7 +425,9 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
         in one download, 73 in the next). A cut end touches the edge for less than `dip_m`, so an end alone is never
         marked ("Ends alone: not in"), nor a line's end meeting the edge at a shallow angle
         (`AN_APPROACH_IS_NOT_ON_EDGE`, T1399); a mark shorter than `min_piece_m` is inside but the band joins nothing
-        to it (`A_SHORT_MARK_SEEDS_NO_BAND`, T1399). `on_zone` is `edge_zone(boundary)` (made here when not given).
+        to it (`A_SHORT_MARK_SEEDS_NO_BAND`, T1399), unless it runs on into real inside water, whose edge it is
+        (`A_MARK_TOUCHING_INSIDE_WATER_SEEDS_WITH_IT`, T1405). `on_zone` is `edge_zone(boundary)` (made here when not
+        given).
       * `forced_in` (relative intervals): stretches the OWNER called edge water of this area
         (`area_edge_calls.json` `closed`), inside whatever the crossings say; the floor and the move apply to them."""
     L = g.length
@@ -464,13 +473,28 @@ def _by_crossings(g, poly, boundary, band, edge_m: float, dip_m: float, stats: d
     sides = _sides(g, poly, boundary, ms)
     edges = [0.0] + ms + [L]
     seeds = [True] * len(sides)            # an inside run the band may join outside water to
+    marked = [False] * len(sides)
     for i, (lo, hi) in enumerate(zip(edges, edges[1:])):
         mark = next(((a, b) for a, b in on if a - SAME_PLACE_M <= lo and hi <= b + SAME_PLACE_M), None)
         if mark is not None:
             sides[i] = "in"
+            marked[i] = True
             _count(stats, "stretches_on_the_edge")
             if A_SHORT_MARK_SEEDS_NO_BAND and mark[1] - mark[0] < min_piece_m:
                 seeds[i] = False
+    if A_MARK_TOUCHING_INSIDE_WATER_SEEDS_WITH_IT:
+        # each block of runs touching end to end with no outside water between seeds as one (T1405): a short mark
+        # running on into real inside water (not a dip) is its edge
+        i = 0
+        while i < len(sides):
+            j = i
+            while j < len(sides) and sides[j] != "out":
+                j += 1
+            real = any(not marked[k] and edges[k + 1] - edges[k] >= dip_m for k in range(i, j))
+            if real and not all(seeds[i:j]):
+                seeds[i:j] = [True] * (j - i)
+                _count(stats, "marks_seeding_with_inside_water")
+            i = j + 1
 
     def hugs(lo: float, hi: float) -> bool:
         """The outside run lo..hi never strays farther than the edge band."""

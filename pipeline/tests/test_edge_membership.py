@@ -241,6 +241,31 @@ def test_a_short_mark_on_a_creek_beside_the_edge_grows_no_band(monkeypatch):
     assert CC.decide_area(line, TALL, TALL.boundary)[1] == [(0.0, line.length)]
 
 
+def _morice():
+    """T1405: the Morice entering its ecological reserve along the edge. From 70 m out it reaches the edge, runs on it
+    (0.3 m out) for 87 m, drifts up to 9 m off for about 150 m, runs on it again for 17 m, and goes straight on inside."""
+    return LineString([(930, 0), (999.7, 200), (999.7, 287), (991, 360), (999.7, 434), (999.7, 451), (1030, 470),
+                       (1030, 700)])
+
+
+def test_a_short_mark_running_on_into_inside_water_seeds_the_band_with_it(monkeypatch):
+    """Judged one run at a time, the 17 m mark refused the band (a short mark seeds none) before the inside water it
+    runs on into was reached, so the 150 m between the marks was left open (the Morice, 141 m of its reserve's
+    closure, T1333's binding diff). The mark is that inside water's edge: the band joins the whole entry, from the
+    first mark to the line's end. The approach from 70 m out stays open. The review's creek is still one mark alone
+    (test above). The switch off: the gap is open again."""
+    line = _morice()
+    on = CC.on_edge(line, CC.edge_zone(TALL.boundary))
+    assert len(on) == 2 and on[1][1] - on[1][0] < CC.MIN_PIECE_M and on[0][1] - on[0][0] < CC.MIN_PIECE_M
+    st = {}
+    inside = CC.decide_area(line, TALL, TALL.boundary, stats=st)[1]
+    assert inside == [(on[0][0], line.length)], inside
+    assert st.get("marks_seeding_with_inside_water") == 1, st
+    monkeypatch.setattr(CC, "A_MARK_TOUCHING_INSIDE_WATER_SEEDS_WITH_IT", False)
+    old = CC.decide_area(line, TALL, TALL.boundary)[1]
+    assert len(old) == 2 and old[0][1] < on[1][0] and old[1] == (on[1][0], line.length), old
+
+
 def _pieces(line, cuts, member):
     """`line` cut at `cuts` (relative), pieces whose middle lies in `member` intervals are members."""
     from shapely.ops import substring
