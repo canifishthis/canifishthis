@@ -297,7 +297,7 @@ def test_every_entry_names_a_row_the_synopsis_actually_prints():
     class _M:
         def __init__(self, water): self.water = water
 
-    need(None, "source", under_test.generated().regs.extraction / "synopsis_raw_data.json", ROWS_HINT)
+    need(None, "source", under_test.curated().regulations.synopsis_raw_data, ROWS_HINT)
     rows = list(load_synopsis_rows())
     assert rows, "the synopsis rows file holds no rows"
     real = {_row_entry_id(r, _M(r["water"])) for r in rows}
@@ -389,7 +389,7 @@ def test_every_stored_row_text_is_the_extractions():
     class _M:
         def __init__(self, water): self.water = water
 
-    need(None, "source", under_test.generated().regs.extraction / "synopsis_raw_data.json", ROWS_HINT)
+    need(None, "source", under_test.curated().regulations.synopsis_raw_data, ROWS_HINT)
     rows = {_row_entry_id(r, _M(r["water"])): r for r in load_synopsis_rows()}
 
     bad: list[str] = []

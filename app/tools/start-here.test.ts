@@ -1,7 +1,7 @@
 // (T437, T1081) ONE START-HERE, ONE SHORT PAGE PER LIVE CHAT. `docs/agents/START-HERE.md` is a pointer of at most 30
 // lines; it links every page of `docs/agents/restart/` (one short page per live chat, at most 60 lines, deleted when its
-// chat ends) and nothing that is missing; the only restart pages left elsewhere are the three named in LEGACY_RESTART (their
-// chats edit them where they are, until the rename commit moves them). The guard itself is `check-tickets.mjs` checkDocs;
+// chat ends) and nothing that is missing; no restart page is left elsewhere (LEGACY_RESTART is empty since the last three
+// were retired, T1385). The guard itself is `check-tickets.mjs` checkDocs;
 // this test holds the same facts on the real files, in its own words, so a guard that goes quiet shows here. The
 // agent-instructions file only points at AGENTS.md.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -35,11 +35,11 @@ describe("one start-here, one page per live chat (T437, T1081)", () => {
     for (const n of pages) expect([n, lines(readFileSync(join(AGENTS, "restart", n), "utf8")) <= 60]).toEqual([n, true]);
   });
 
-  it("no restart page is left outside restart/ except the three named ones; NEXT-SESSION pages are gone", () => {
+  it("no restart page is left outside restart/; NEXT-SESSION pages are gone", () => {
     const found = readdirSync(PLAN, { recursive: true }).map(String).filter((p) => /^(RESTART|NEXT-SESSION)[^/]*\.md$/.test(p.split("/").pop()!))
       .map((p) => `docs/${p}`).filter((p) => !p.startsWith("docs/agents/restart/"));
     expect(found.filter((p) => !LEGACY_RESTART.includes(p))).toEqual([]);
-    expect(LEGACY_RESTART).toHaveLength(3);
+    expect(LEGACY_RESTART).toHaveLength(0);
     expect(readdirSync(PLAN).filter((f) => /^NEXT-SESSION.*\.md$/.test(f))).toEqual([]);
   });
 

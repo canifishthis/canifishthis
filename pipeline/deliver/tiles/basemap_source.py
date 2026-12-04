@@ -18,7 +18,7 @@ verified again and moved into place with the sidecar:
 
     {upstream_url, upstream_version, osm_replication_time, bbox, maxzoom, fetched_at, bytes, sha256}
 
-Run:
+Run (T1383: `python data/fetch_data.py --layers basemap` runs the latest-build fetch, as one of every upstream source):
     python -m pipeline.deliver.tiles.basemap_source fetch --build latest   (or --build 20261029; ~4 GB)
     python -m pipeline.deliver.tiles.basemap_source check                  the source matches its sidecar
     python -m pipeline.deliver.tiles.basemap_source describe --url URL     write the sidecar for a file already there

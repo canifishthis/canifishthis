@@ -197,7 +197,7 @@ def test_the_marker_named_follows_the_tree():
     assert at("generated/atlas/full/graph.pkl") == "needs_atlas"
     assert at("generated/reaches/full/x") == "needs_reach_run"
     assert at("generated/tiles/layers") == "needs_tiles"
-    assert at("generated/regs/extraction/synopsis_raw_data.json") == "needs_source"
+    assert at("generated/regs/extraction/row_images/page_016_row_000.png") == "needs_source"
     assert at("generated/inseason/resolved.json") == "needs_bundle"
     assert at("release/LATEST") == "needs_bundle"
 

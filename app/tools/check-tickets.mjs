@@ -200,13 +200,9 @@ export const RESTART_DIR = "docs/agents/restart";
 /** (T1081) the numbers live in check-size.mjs BUDGETS, the one table of limits */
 export const RESTART_MAX = BUDGETS.restart[0];
 export const START_HERE_MAX = BUDGETS.startHere[0];
-/** (T1081) The restart pages of chats that were running when the scheme began; their chats edit them where they are, so
- *  these three paths (and only these) are tolerated until the rename commit moves them into restart/ and this list goes. */
-export const LEGACY_RESTART = [
-  "docs/agents/RESTART-repo-move-chat.md",
-  "docs/agents/RESTART-store-content-chat.md",
-  "docs/agents/RESTART-ios-release-chat.md",
-];
+/** (T1081) The restart pages of chats that were running when the scheme began and still sat outside restart/. None is
+ *  left (the last three were retired 2026-12-03), so every restart page outside restart/ fails; the list stays empty. */
+export const LEGACY_RESTART = /** @type {string[]} */ ([]);
 /** Every file name that is a restart page wherever it sits (a stray one outside restart/ fails). */
 export const RESTART_NAME = /^(RESTART|NEXT-SESSION)[^/]*\.md$/;
 /** Paths a runbook's own steps CREATE (so they do not exist until it is followed), per runbook. A listed path that
@@ -303,7 +299,7 @@ export function checkDocs({ status, startHere, restartPages, restartFiles, agent
   }
   for (const p of restartFiles ?? [])
     if (!p.startsWith(`${RESTART_DIR}/`) && !LEGACY_RESTART.includes(p))
-      problems.push(`${p} is a restart page outside ${RESTART_DIR}/ (T1081): move it there, link it from START-HERE.md (LEGACY_RESTART names the only ones left where they are)`);
+      problems.push(`${p} is a restart page outside ${RESTART_DIR}/ (T1081): move it there, link it from START-HERE.md`);
   const seen = new Map();
   for (const { id, line } of ruleIds(agents)) {
     if (seen.has(id)) problems.push(`AGENTS.md: rule id ${id} is used at lines ${seen.get(id)} and ${line}`);

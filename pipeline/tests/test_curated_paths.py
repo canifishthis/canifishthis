@@ -327,7 +327,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 113 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 115 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == set()      # (T1333 step 5) the file states no path but roots
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -480,7 +480,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 113                    # -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg
+        assert len(leaves) == 115                    # +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -564,9 +564,10 @@ class TestOneRootPerTree:
         loose = {f"{g}.{k}" for g, f in C.Curated.model_fields.items()
                  for k, sub in f.annotation.model_fields.items()
                  if sub.annotation is Path and not [m for m in sub.metadata if not isinstance(m, C.At)]}
+        # (T1383) the synopsis extraction and its row boxes: in git, but the mini world's curated tree has none
         assert loose == {"review.marks", "review.closed", "review.owner_carries", "review.recheck",
                          "dfo_salmon.closed_areas", "bathymetry.matches", "bathymetry.contour_matches",
-                         "stocking.matches"}
+                         "stocking.matches", "regulations.synopsis_raw_data", "regulations.row_boxes"}
 
     def test_a_generated_folder_is_made_only_for_a_declared_key(self, tmp_path):
         p = _edit(tmp_path, ("roots", "generated"), lambda n, last: n.__setitem__(last, str(tmp_path / "gen")))
@@ -836,6 +837,8 @@ FROZEN_NAMES = {
     "curated.regulations.word_reads": "regulations/word_reads.json",
     "curated.regulations.under_closure_calls": "regulations/under_closure_calls.json",
     "curated.regulations.local_closures": "regulations/local_closures",
+    "curated.regulations.synopsis_raw_data": "regulations/synopsis_raw_data.json",
+    "curated.regulations.row_boxes": "regulations/row_boxes.json",
     "curated.review.marks": "review/marks.jsonl",
     "curated.review.proposal_overrides": "review/proposal_overrides.json",
     "curated.review.closed": "review/closed.json",

@@ -40,12 +40,12 @@ def load_synopsis_rows(raw_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     ----------
     raw_path:
         Path to ``synopsis_raw_data.json``.  When ``None`` the path is resolved
-        from ``GENERATED.regs.extraction / 'synopsis_raw_data.json'``.
+        from ``CURATED.regulations.synopsis_raw_data`` (THE extraction, in git: T1383).
     """
     if raw_path is None:
-        from pipeline.common.curated import GENERATED
+        from pipeline.common.curated import CURATED
 
-        raw_path = GENERATED.regs.extraction / "synopsis_raw_data.json"
+        raw_path = CURATED.regulations.synopsis_raw_data
 
     with open(raw_path, encoding="utf-8") as f:
         pages = json.load(f)

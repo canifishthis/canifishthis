@@ -29,8 +29,8 @@
 # whole suites catch what an import graph cannot (a fixture or a pinned JSON read off disk, a conftest); on 2026-11-23
 # both red CI runs (#63 app vitest, #67 the no-data tier) were checks no local run had made, each an hour or two.
 #
-# The lanes: the tier on HEAVY_LOCK (heavy.sh's default lane unless set), the app suite on BEFORE_PR_APP_LOCK
-# (default ~/.claude/heavy-job-2.lock). Each waits for its lane and for free memory (heavy.sh's 30 % start gate). Each
+# The slots: the tier on HEAVY_LOCK, or heavy.sh's pool when unset; the app suite in the pool (T1384: any free slot),
+# or on BEFORE_PR_APP_LOCK when set. Each waits for a slot and for free memory (heavy.sh's 30 % start gate). Each
 # one's output goes to its own log (named at the end; a failed one's last lines are printed). Unfiltered, never rtk.
 # BEFORE_PR_SELFTEST="<app rc> <tier rc>" stands the two suites in for exits of those codes (pipeline/tests/
 # test_before_pr.py proves the verdict line with it; nothing else sets it).
@@ -111,8 +111,9 @@ if [[ -n ${BEFORE_PR_SELFTEST:-} ]]; then
   app_cmd=(bash -c "echo selftest app; exit $app_rc"); tier_cmd=(bash -c "echo selftest tier; exit $tier_rc")
 else
   # the label names the checkout: heavy.sh refuses a second job with the same label + command (two lanes at once)
-  app_cmd=(env "HEAVY_LOCK=${BEFORE_PR_APP_LOCK:-$HOME/.claude/heavy-job-2.lock}" bash scripts/heavy.sh
-           "before-pr-app-$here" 30 -- pnpm -C app exec vitest run)
+  # (T1384) the app suite joins the pool, not lane 2: pinned, it queued behind another gate's while slots sat free
+  if [[ -n ${BEFORE_PR_APP_LOCK:-} ]]; then app_env=(env "HEAVY_LOCK=$BEFORE_PR_APP_LOCK"); else app_env=(env -u HEAVY_LOCK); fi
+  app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- pnpm -C app exec vitest run)
   tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh -- -q -m "$markers")
 fi
 t0=$SECONDS

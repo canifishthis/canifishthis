@@ -4,7 +4,7 @@ Status: OPEN — after T1154's build switch (owner 2026-12-03); a trial on test 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: T1154's build switch merges first; then the Mapbox engine code with the token steps and draft letter; the owner makes the tokens; then device tests, numbers to him, he decides go / no-go |
+| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: T1154's build switch merges first; then the Mapbox engine code with the token steps and draft letter (owner made the single token `canifishthis` 2026-12-03); then device tests, numbers to him, he decides go / no-go |
 
 Source: owner 2026-11-25 evening (planning chat), verbatim: "then we could have. the next ticket after that be a
 testing it out for the apps. basically we can get a free token figure out how to properly have it in the map
@@ -61,8 +61,10 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
   use their own.
 - It CANNOT be locked to our app ids: Mapbox's token limits are by web address only and "Requests from mobile
   applications built with the Mapbox Maps or Navigation SDKs" are listed as not supported (tokens guide). Anyone who
-  pulls it out of an APK can use it on the owner's card. So: one token for the trial only, on test builds only, deleted
-  when the trial ends; a token for a release is a new decision after a go (T1386).
+  pulls it out of an APK can use it on the owner's card. ONE TOKEN, `canifishthis`, for the trial and, on a go, for
+  release (owner 2026-12-03, Owner below): kept on test builds while the trial runs; on a no-go it is deleted. Once a
+  release carries it, deleting it blanks every installed map until an update, so before it ships the over-use warnings
+  (T1386) are in place.
 - No spending cap exists ("Mapbox does not provide the ability to cap your monthly billing"; usage emails "never pause
   your service"). The kill switch is deleting the token: the map then shows no Mapbox tiles. The free tier is 25,000
   monthly users on the phone SDK, offline downloads included ("included in the regular monthly active user (MAU)
@@ -71,14 +73,16 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
   `MGLMapboxMetricsEnabledSettingShownInApp`.
 
 ### The owner's steps (about 5 minutes)
-1. In the Mapbox console (console.mapbox.com), Tokens, "Create a token". Name it `canifishthis-trial`. Leave every
+1. In the Mapbox console (console.mapbox.com), Tokens, "Create a token". Name it `canifishthis`. Leave every
    public scope as it is (styles:tiles, styles:read, fonts:read, datasets:read) and tick NO secret scope. No URL limit
    (it would not apply to the phone apps).
 2. Copy the token (it starts `pk.`). In Terminal: `pbpaste > ~/.canifishthis/mapbox-token` (the token alone, one
    line), then `gh secret set MAPBOX_PUBLIC_TOKEN < ~/.canifishthis/mapbox-token` from the repo folder. Do not paste
    it in the chat or a ticket.
 3. Billing, Usage notifications: turn on the email at the lowest marks it offers for "Maps SDKs for Mobile".
-4. When the trial ends (go or no-go), delete `canifishthis-trial` in Tokens.
+4. On a no-go, delete `canifishthis` in Tokens (on a go it stays: it is the release token too).
+Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis/mapbox-token` (mode 600, one line,
+`pk.`, checked without printing it) and the GitHub secret `MAPBOX_PUBLIC_TOKEN` is set. Step 3 is his to confirm.
 
 ### Letter to Mapbox (Work 4; the owner sends it to support)
 > Hello. I build Can I Fish This?, a free, open-source fishing regulations app for British Columbia (Android and
@@ -113,6 +117,10 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
   and checks every phone look the Mapbox engine composes. Its first run found MapLibre's `text-variable-anchor-offset`
   (the route map's labels) unknown to Mapbox; the Mapbox dialect now writes Mapbox's spelling, pinned in
   `tools/style-golden.test.ts`; 28 looks, no errors.
+- [x] 2026-12-03 — One token or two: Claude advised a trial token now and a fresh release token after a go (a token
+  in released apps cannot be deleted without blanking their maps; usage stays apart). He chose one: "i made a token
+  called canifishthis and ran command to add it. it will be the single token" -> `canifishthis` is the trial's and,
+  on a go, the release's token (token plan above); file and secret checked in place the same turn.
 - [ ] 2026-11-25 — After the trial: go / no-go on the Mapbox engine for the phone apps, from the numbers and pictures.
 - [x] 2026-12-03 — 0.12.0 and Mapbox: switch engines in 0.12.0, or a trial only? → "Test-build trial only (Recommended)"
   (2026-12-03): 0.12.0's UI fixes ship on MapLibre; this trial runs on a test build, then he decides. 0.12.0 scope = all

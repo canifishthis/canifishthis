@@ -119,9 +119,9 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       full-build guards live, are left out either way: Tier 2 runs `-m slow` explicitly. Runner scripts source
       `scripts/test-env.sh`.
     - **Heavy jobs** (atlas build, reach run, `pipeline.deliver`, tile builds, full pytest, emulators and simulators)
-      run as `scripts/heavy.sh <label> <min free %> -- <cmd>`: one at a time per lane (three lane locks), waiting
-      for free memory and killed when it runs out. Ask `scripts/heavy.sh --status` before deciding a job died or
-      starting it again; an identical job is refused while one holds or waits (`--again` to mean it).
+      run as `scripts/heavy.sh <label> <min free %> -- <cmd>`; it decides how many run from free memory (a spike
+      pauses, then stops, the newest job; `HEAVY_LOCK=<slot>` pins one lane). Ask `scripts/heavy.sh --status` before
+      deciding a job died or starting it again; an identical job is refused while one waits (`--again` to mean it).
 19. **Determinism is a precondition.** Sorted iteration everywhere; no clocks in output. The reach builder's digest
     and the atlas build are identical across runs; a diff between two builds is real signal.
 20. **Bump `pipeline.atlas.reach.cache.POLICY_VERSION`, with a changelog line, when `classify.py` changes an
@@ -155,8 +155,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     name is declared on its schema field); CI refuses a literal `"data/..."` path in pipeline code (tests exempt).
 36a. **Curated naming.** `*_calls.json` are the owner's per-item decisions, `*_waters.json` a list of waters,
     `*_stations.json` a list of gauges. Every dict-shaped curated JSON has an `_about` (what, who writes, who reads);
-    every curated folder has a README. Machine output (proposals, the gauge review queue) lives in `data/generated/`.
-    Check hand-edited waters files with `python -m pipeline.tools.audit.check_curated --waters`.
+    every curated folder has a README. Machine output (proposals, gauge queue) is in `data/generated/`; made by a machine
+    then curated by people is curated (T1383). Check waters files: `python -m pipeline.tools.audit.check_curated --waters`.
 36b. **One writer for curated data.** A program that changes a curated file calls
     `pipeline.common.curated_write.write` (or `write_any`): it validates, keeps `_about`, backs up, writes
     atomically and logs who wrote what. `test_curated_writer.py` fails on a module that writes curated files any

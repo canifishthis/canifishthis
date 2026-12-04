@@ -66,7 +66,7 @@ pytestmark = [pytest.mark.needs_atlas, pytest.mark.needs_source]
 @pytest.fixture(scope="module")
 def env(request, tmp_path_factory):
     need(request, "atlas", under_test.atlas(request) / "registry.json", ATLAS_HINT)
-    raw = need(request, "source", under_test.generated().regs.extraction / "synopsis_raw_data.json",
+    raw = need(request, "source", under_test.curated().regulations.synopsis_raw_data,
                EXTRACTION_HINT)
     root = tmp_path_factory.mktemp("screen")
     # the sidecar, made by the helper itself for page 16 (Adam River's page)

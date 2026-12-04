@@ -44,6 +44,8 @@ ledger). The replacement text for this ticket is in the notes; in short:
   re-cut by one command, the rest turned into properties; the rehearsal never gives up early; the failing test
   named. Estimates: clean about 21 min (was 48); one real failure about 35-40 min (was about 2 h).
 
+Left after #282 (state 2026-11-26): the T1140 fixture and the T1053 / T666 pins, two property conversions, the vintage guard, items 1, 3, 4.
+
 ## Owner
 
 - [x] 2026-11-25 — Picks (defaults first): the data tier in parallel / only add resume / split part of it to weekly; the fresh-copy run: drop it and require green CI on the shipped commit / run it once / keep; release literals: one pins file plus properties / properties only / as today; the side release before merge: app and pipeline tests first / all / not before merge; the 4 minutes of CI repeats inside the follows: keep / drop. → "Yes, the recommended set" (2026-11-25 23:23)

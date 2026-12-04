@@ -39,7 +39,7 @@ skip them. Tickets are in `../tickets/` (`../tickets/README.md`). Rules for work
 | `agents/ROADMAP-after-0.9.0.md` | the chats in order, and their prompts |
 | `agents/STATUS.md` | where things stand: the release state, newest entry first |
 | `agents/INBOX.md` | the owner's notes for Claude to turn into tickets |
-| `agents/START-HERE-ios.md`, `agents/RESTART-ios-release-chat.md` | the iOS chat's start and hand-over pages |
+| `agents/START-HERE-ios.md` | the iOS chat's start page |
 
 ## Stores and the sites
 | folder | what |

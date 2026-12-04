@@ -30,6 +30,8 @@ A fresh clone builds the Android app without compiling MapLibre; moving the pin 
 tampered file is refused (test). Severity: enabling + removes a single-copy risk. Model: Opus. Size: S–M. Owner:
 the store pick below.
 
+Note (2026-12-03): every `libmaplibre.so` shipped since T978 holds the owner's account name and a worktree path; a runner build has neither.
+
 ## Owner
 
 - [x] 2026-11-25 — Where the built library is kept: a GitHub Release file (default) or R2. → "Yes to all four" (2026-11-26: a public GitHub Release file)

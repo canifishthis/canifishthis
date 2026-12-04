@@ -289,7 +289,7 @@ _BOOK: dict = {}
 
 
 def book_files() -> tuple:
-    """(synopsis PDF, row-boxes sidecar) the highlights read: `use_book`'s, else the repo copy and the generated one."""
+    """(synopsis PDF, row-boxes sidecar) the highlights read: `use_book`'s, else the repo copies (both in git, T1383)."""
     from pipeline.common.synopsis_pages import default_pdf
     from pipeline.regs.extraction.row_boxes import default_out
     return (Path(_BOOK["pdf"]) if _BOOK.get("pdf") else default_pdf(),
@@ -309,14 +309,14 @@ def _row_boxes() -> dict:
     """T215: the synopsis rows' boxes, `{(printed page, water): [{pdf, box, size}]}`, from the extractor's own
     `row_boxes.json` sidecar (`pipeline.regs.extraction.row_boxes`) — and only when it was cut from THE synopsis PDF the
     release ships (its `pdf_sha256`). A missing sidecar, or one cut from another PDF, is REFUSED (T416): it used to give
-    no boxes silently, and a fresh clone (no sidecar) shipped every rule without its highlight. Bootstrap fetches the
-    pinned sidecar; after a new PDF, `python -m pipeline.regs.extraction.row_boxes`."""
+    no boxes silently, and a fresh clone (no sidecar) shipped every rule without its highlight. The sidecar is in git
+    (`CURATED.regulations.row_boxes`, T1383); after a new PDF, `python -m pipeline.regs.extraction.row_boxes`."""
     if "rows" in _BOXES:
         return _BOXES["rows"]
     out: dict = {}
     from pipeline.regs.extraction.row_boxes import sha256
     pdf, path = book_files()
-    fix = "python -m pipeline.regs.extraction.row_boxes (no credits), or scripts/bootstrap.sh"
+    fix = "python -m pipeline.regs.extraction.row_boxes (no credits; it is in git: data/curated/regulations/row_boxes.json)"
     if not path.exists():
         raise AnswersError(f"display: no synopsis row boxes ({path} is missing) — every rule would lose its "
                            f"highlight; {fix}")

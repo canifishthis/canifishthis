@@ -44,6 +44,8 @@ Finds from the independent review, not built (left, Claude):
 - Whether remounting `App` on the root boundary's Try again registers its listeners twice (the module-level installs run once; the effects re-run).
 - The report cannot say which boundary caught a fault: `reportFailure(error)` carries only the error (the payload is kind, name, scrubbed message and stack, and the route's screen kind). Adding the screen name needs a place in the crash payload and its scrubbing rules.
 
+Left, finds from a retired restart page (2026-12-03): `gear.count_nouns` / `statics.countNouns` is read by nothing in core; Kamloops Lake's ice-fishing way in the trout fixture release prints "Lines: 1.".
+
 ## Acceptance
 Each item has a test that fails without it. Severity: low each; item 1 medium. Model: Opus (1-4). Owner: no.
 

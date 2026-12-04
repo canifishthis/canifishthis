@@ -17,23 +17,41 @@ const PANE_BAND = { top: 720, bottom: 2300 };
 /** core `FORECAST_WINDOW` (gauge-policy FORECAST_DAYS: 1..10): the first day past it */
 const PAST = 11;
 
-/** The map's day strip pressed until it is `want` days from today (it starts wherever it was left). */
+/**
+ * The map's day set to `want` days from today (it starts wherever it was left). (T1212) The map's day is ONE chip now
+ * (`map-day-pick`, said "Map coloured for <day>. Choose a day"), with ✕ "Back to today" (`map-day-today`) beside it on any
+ * other day; the ‹ › arrows went. So: ✕ back to today, then the chip opens the day sheet (its "Showing …" line), its "Day after ›"
+ * (said "One day later") pressed `want` times, each waited for on the sheet's "Showing …" line, and the sheet closed by Done.
+ */
 async function setDay(ctx, want) {
   const d = ctx.device;
   await closeWaters(ctx);
   await toMap(ctx);
   const said = async () => find(await look(d), 'resource-id="map-day"', { ends: '-pick' })?.desc ?? '';
-  // back to today first: the strip names it, so the count below starts from a known day
-  for (let i = 0; i < 40 && !/coloured for today/i.test(await said()); i++) {
-    tap(d, find(await look(d), 'resource-id="map-day"', { ends: '-earlier' }));
-    await d.sleep(500);   // poll interval: the strip redraws
+  // back to today first: the chip names it, so the count below starts from a known day
+  if (!/coloured for today/i.test(await said())) {
+    const home = find(await look(d), 'resource-id="map-day"', { ends: '-today' });
+    if (!home) throw new Error(`the map's day is not today ("${await said()}") and there is no "Back to today" (map-day-today)`);
+    tap(d, home);
+    await ctx.until(async () => /coloured for today/i.test(await said()), { ms: 5000, what: `the map's day back on today (it says "${await said()}")` });
   }
-  if (!/coloured for today/i.test(await said())) throw new Error(`the map's day would not go back to today (it says "${await said()}")`);
+  if (!want) return said();
+  const pick = find(await look(d), 'resource-id="map-day"', { ends: '-pick' });
+  if (!pick) throw new Error('no day chip on the map (map-day-pick)');
+  const showing = async () => (await look(d)).find((n) => /^Showing /.test(n.text))?.text ?? '';
+  tap(d, pick);
+  await ctx.until(showing, { ms: 8000, what: 'the day sheet (its "Showing …" line)' });
   for (let i = 0; i < want; i++) {
-    const before = await said();
-    tap(d, find(await look(d), 'resource-id="map-day"', { ends: '-later' }));
-    await ctx.until(async () => (await said()) !== before, { ms: 5000, what: `the map's day moving on from "${before}"` });
+    const before = await showing();
+    const later = (await look(d)).find((n) => n.desc === 'One day later');
+    if (!later) throw new Error(`no "Day after ›" (One day later) on the day sheet (it says "${before}")`);
+    tap(d, later);
+    await ctx.until(async () => (await showing()) !== before, { ms: 5000, what: `the day sheet moving on from "${before}"` });
   }
+  const done = (await look(d)).find((n) => n.desc === 'Done' || n.text === 'Done');
+  if (!done) throw new Error('no Done on the day sheet');
+  tap(d, done);
+  await ctx.until(async () => !(await showing()), { ms: 8000, what: 'the day sheet closing after Done' });
   return said();
 }
 

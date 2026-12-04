@@ -36,6 +36,8 @@ Maps directions, the Wi-Fi / Low Data wording, the alert wording, the "inactive"
   after the archive guard (one line, pinned by a test); never run on a real build yet.
 - Not verified on a device: the Settings button, the rough-fix line and a real built plist.
 
+Left, from a retired restart page (2026-12-03): a comment in `legal.ts` still says a wording change re-asks; the owner's pick is no re-ask.
+
 ## Acceptance
 The list is run and recorded for the 0.10.0 App Store build; the script fails on a plist missing a declared mode
 (mutation). Severity: low–medium. Model: Sonnet. Size: S. Owner: the 12 steps on his iPhone.

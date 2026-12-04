@@ -114,7 +114,7 @@ After step 10 the owner reviews in the app: `bash tools/curation-review/run.sh`,
 ```bash
 cp -r $OLD /tmp/catalogue-before-$Y                                  # AGENTS.md A2: back up first
 cp $W/book/region-*.json $OLD/ && git diff --stat -- $OLD             # only the diff's entries may move
-cp $W/extraction/synopsis_raw_data.json data/generated/regs/extraction/
+cp $W/extraction/synopsis_raw_data.json data/curated/regulations/       # in git (T1383)
 bash pipeline/regs/parsing/run_parse.sh seed-ledger                   # no credits
 ```
 
@@ -132,7 +132,7 @@ git rm pipeline/regs/extraction/baseline/2025-27.json      # one book at a time
   --rows page_0NN_row_0NN.png …                             # then fix the page lists in the two test files
 ```
 
-`synopsis_diff /tmp/catalogue-before-$Y $OLD` must equal `$W/diff.txt`. Commit with `git commit -m "…" -- data/curated/regulations/synopsis`;
+`synopsis_diff /tmp/catalogue-before-$Y $OLD` must equal `$W/diff.txt`. Commit with `git commit -m "…" -- data/curated/regulations/{synopsis,synopsis_raw_data.json,row_boxes.json}`;
 removed rows go only on the owner's confirmation.
 
 ## 10. Build and deliver (Claude)

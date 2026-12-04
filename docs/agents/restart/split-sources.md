@@ -1,31 +1,49 @@
 # Restart: the source-split and repo-move chat (T1333, then T1382)
 
 Plan, answers, rows: `tickets/T1333-split-the-big-gpkg-by-source-and-licence.md` (## Owner holds every answer).
-Heavy jobs only through `scripts/heavy.sh`, at most two on the machine; a read-only review agent before each merge.
+Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each merge.
 
-## Where things are (2026-12-03)
-- THE NEW CHECKOUT is `~/dev/personal/canifishthis`: a fresh clone of canifishthis/canifishthis (owner 12-03: "A.
-  Re-clone, same repo", git's default folder name). Hooks, a fresh `.venv` and the app install are done
-  (`bootstrap.sh --setup-only`). Copied in as APFS clones (`cp -c`) and checked: every pinned source file (542, every
-  hash equal to `pins.json`), the live release (LATEST, its tiles and basemap), `data/sourcemaps/`, the pinned MapLibre
-  build, `fixtures-full/`, the feeds run tokens, the debug keystore, `app/dist/*/last-*`, `CLAUDE.md`, `.claude/`
-  settings and skills, `.rtk/`. NOT copied: old releases, `data/generated/` (rebuilt there), `.env` (dead keys),
-  old branches.
-- The OLD checkout `~/dev/personal/BC-freshwater-fishing-regulations` is still on disk; keep it until the owner says.
-  `~/dev/personal/fresh-T1333` (36 GB, the 12-01 proof clone) goes at the swap, on his word.
-- Step 5 done: #543 (old names out of the code, the pins orphan guard). The 29 old worktrees and the old side-build
-  folders are gone (owner 12-03); their branches are kept (the 4 T1317 test-bed commits and T1352's 15a890f04 are on
-  branches only, not on main).
+## Where things are (2026-12-03, evening)
+- THE NEW CHECKOUT is `~/dev/personal/canifishthis`: a fresh clone (owner 12-03: "A. Re-clone, same repo"), on main,
+  hooks, its own `.venv`, app installed. Run it in a clean env: `env -u VIRTUAL_ENV` and a PATH without the old
+  checkout's `.venv` (the old one leaks in from a shell started there).
+- The OLD checkout `~/dev/personal/BC-freshwater-fishing-regulations` stays until the new clone is proven (owner 12-03:
+  "We want to make sure new one is good before deleting old one too"): every source compared, a full build there with
+  its binding diff read by him, and the full gate passing there. Then ask him. `fresh-T1333` is deleted.
+- T1383 (#547) merged: `data/fetch_data.py` fetches every upstream source (`bc.pmtiles` from Protomaps, the depth zips
+  as `bathymetry_vectors`); the synopsis extraction and row boxes are in git (`data/curated/regulations/`); the basemap
+  is built, not pinned. T1388 (#550) filed: explore proving the full build on GitHub.
+- Step 6 refetch, done in the new clone and compared with the old checkout's files (scripts and results in the chat's
+  scratchpad, gone after a reboot; the summary is here):
+  - Same content: the FWA layers (streams 4.9 M rows; `watershed_groups` gained 4 columns AREA_HA, FEATURE_CODE,
+    GEOMETRY_Area, GEOMETRY_Length), coast, tidal_boundary, fishways, fwa_obstructions. Not refetched (byte-equal,
+    copied): HYDAT (the owner's run), weller thermalscapes.
+  - Same data, new bytes: the WFS layers' per-request `id`/OBJECTID and coordinate rounding (every geometry within
+    1 cm): fishery_management_areas, national_parks, wildlife_management_units, fiss_obstacles, pscis_crossings,
+    lake_surveys, lake_depth_slices, bathymetry_sheet_footprints.
+  - Real upstream changes, small: dams 2490 -> 2485; historic_sites 5696 -> 5708 (UTM_NORTHING REAL -> MEDIUMINT);
+    wildlife_management_areas 35 -> 36; fish_observations ~16k ids renumbered, 120 life stages; a few edits in
+    provincial_parks, rec_sites, bc/parks.json; OSM waterfalls +28, access points +11/-4, 21 aboriginal_lands and 12
+    restricted_access_areas outlines; parcels_by_owner_type outlines; `bc.pmtiles` a newer Protomaps build.
+  - habitat_access, a real model update: barriers salmon 172066 -> 172049, steelhead 143210 -> 143151; crossings
+    525540 -> 525645 (~22k edited); model_access 4272395 -> 4272444 (~83k of 4.27 M edited); 386 observations edited.
+  - Depth zips: the Province's FIDQ server (a100.gov.bc.ca/pub/fidq) timed out all day; the 510 zips were copied from
+    the old checkout (owner 12-03: "move over the depth map then check fetch later"), every hash equal. Still owed:
+    `fetch_data.py --layers bathymetry_vectors` when it answers, compared with these copies.
 
 ## Next, in `~/dev/personal/canifishthis`
-1. `git pull`, then `.venv/bin/python -m pipeline.tools.source_pins check` (must say every file ok).
-2. Step 6, the clean fresh state: `scripts/heavy.sh refetch 30 -- env PYTHONPATH=. .venv/bin/python data/fetch_data.py`
-   (every dataset, about 55 min). Not refetched: HYDAT (AGENTS 64, the owner's run), `bc.pmtiles` (T1120, no url).
-   Then a FULL build in the new clone (no atlas there yet; that build is also the fresh-clone proof), compared with
-   the live release: `build_parity.py`, the per-rule binding diff (AGENTS 63) and the release's `--accept-diff` list
-   go to the owner. Pin the refetched files (`source_pins pin`, uploads to the build bucket) only after he reads the
-   diff. Staging only; production is his.
-3. Update `docs/repo-move/OUTSIDE-GIT.md` (its 11-25 tables are superseded), `docs/runbooks/fresh-machine.md`, this page.
-4. T1382: the 25 loose `data/source/` files into publisher folders, ONE PR, after step 6 (owner 12-03).
-5. Claude memory lives under `~/.claude/projects/<path with dashes>/memory/`; the new path's folder was seeded with a
-   copy on 12-03. A note written in an old-path chat after that needs copying by hand.
+1. The FULL build (no atlas there yet; it is the fresh-clone proof): `python -m pipeline build --atlas` through
+   `scripts/heavy.sh`. Build the basemap twice from the same `bc.pmtiles` and compare (owner 12-03, T1383 ## Owner:
+   the basemap version changes only when `bc.pmtiles` is refreshed on purpose; if two builds differ, make the build
+   repeatable or pin the released basemap per `bc.pmtiles`).
+2. Compare with the live release (copied in; `data/release/LATEST`): `pipeline/tools/audit/build_parity.py`, the per-rule
+   binding diff (AGENTS 63) and the release's `--accept-diff` list go to the owner as a question dialog. Expect
+   changes from the upstream edits above (dams, fish observations, new WMA, parks, OSM).
+3. After he reads it: pin the refetched files (`source_pins pin`, uploads to the build bucket), `bc.pmtiles`
+   hash-keyed (drop its `URL_NOT_BY_SHA` exception and the bootstrap caveat); then the full gate there
+   (`scripts/before_pr.sh`). Staging only; production is his.
+4. Ask him about deleting the old checkout. Update `docs/repo-move/OUTSIDE-GIT.md`, `docs/runbooks/fresh-machine.md`,
+   this page.
+5. T1382: the loose `data/source/` files into publisher folders, ONE PR, after step 6 (owner 12-03).
+6. Claude memory lives under `~/.claude/projects/<path with dashes>/memory/`; a note written under one checkout's
+   path is copied to the other's by hand.

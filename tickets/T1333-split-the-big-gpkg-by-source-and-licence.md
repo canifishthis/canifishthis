@@ -1,6 +1,6 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — steps 0-5 merged (5: #543); the fresh clone ~/dev/personal/canifishthis is set up (owner 12-03, re-clone); next: step 6 in that clone, then T1382
+Status: IN PROGRESS — steps 0-5 merged (5: #543); the fresh clone ~/dev/personal/canifishthis is set up (owner 12-03, re-clone); step 6's refetch done and compared (restart page); next: the full build there, the binding diff to the owner, then T1382
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -102,3 +102,13 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 - [x] 2026-12-03 — The 25 loose source files (the rest of step 5's layout moves): A all first / B the easy ones / C ticket
   them. → "move them after but as one pr. also a new chat will do that we should try to start a nerw chat here soon"
   (2026-12-03): T1382, one PR, after step 6, by a new chat.
+- [x] 2026-12-03 — Step 6's refetch: keep the copied pins or refetch? → "delete then refetch upstream then compare byte
+  for byte with the ones in this old repo folder" (2026-12-03).
+- [x] 2026-12-03 — How source files reach a fresh machine: A one rule / B one rule, extraction stays in the bucket / C
+  only fix bc.pmtiles now. → "One rule (Recommended)" (2026-12-03): T1383 (bc.pmtiles from Protomaps by fetch_data, the
+  depth zips in fetch_data, the extraction and row boxes in git, basemap.pmtiles rebuilt, not pinned).
+- [x] 2026-12-03 — Old folders: `~/dev/personal/fresh-T1333` (36 GB) and the old checkout. → "Delete fresh-T1333 now,
+  old checkout after step 6 (Recommended)" (2026-12-03): fresh-T1333 deleted 12-03 (its one change, a test edit of
+  pins.json, superseded); the old checkout is asked about again after step 6. Owner: "We want to make sure new one is
+  good before deleting old one too" (2026-12-03): the old checkout goes only after the new clone is proven: every
+  source compared with the old copy, a full build there with its binding diff read by him, the full gate passing there.

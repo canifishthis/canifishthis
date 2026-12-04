@@ -1156,9 +1156,8 @@ class SynopsisExtractor:
     def __init__(self, output_dir="output"):
         self.parser = FishingSynopsisParser(output_dir=output_dir)
         self.base_output_dir = output_dir
-        # JSON output lives in the canonical ``extraction`` subfolder — the
-        # single source of truth referenced by config.synopsis_raw_data_path,
-        # the enrichment builder, and the debug-dir logic in main().
+        # The work dir's ``extraction`` subfolder: the row crops and debug images (the JSON goes where main() is told,
+        # by default THE extraction in the curated tree, T1383).
         self.output_dir = os.path.join(output_dir, "extraction")
         # PDF stays in base output directory for shared access
         self.pdf_path = os.path.join(self.base_output_dir, "fishing_synopsis.pdf")
@@ -1269,25 +1268,33 @@ class SynopsisExtractor:
         print(f"\nComplete: {len(all_pages)} pages with regulation tables")
         return ExtractionResults(pages=all_pages)
 
-    def save_to_json(self, data: ExtractionResults, filename: str = "synopsis_raw_data.json") -> str:
-        """Save the extracted data to a JSON file."""
-        output_path = os.path.join(self.output_dir, filename)
-
-        # Convert dataclasses to dicts for JSON serialization
-        json_data = data.to_dict()
-
-        with open(output_path, "w", encoding="utf-8") as f:
-            json.dump(json_data, f, indent=2, ensure_ascii=False)
+    @staticmethod
+    def save_to_json(data: ExtractionResults, output_path: Path) -> Path:
+        """Save the extracted data to `output_path`. The default is THE extraction, a curated file (T1383): written
+        through the one writer (backed up, logged); any other path (a new book's scratch dir) is a plain write."""
+        from pipeline.common import curated_write
+        curated_write.write_any(Path(output_path), json.dumps(data.to_dict(), indent=2, ensure_ascii=False),
+                                tool="extract_synopsis")
         print(f"Saved data to {output_path}")
-        return output_path
+        return Path(output_path)
+
+
+def _work_dir(output_path: str, default_output: str, generated) -> str:
+    """Where the row crops, debug images and the PDF copy go (`<work>/extraction/row_images/`): beside a named output
+    (`$W/extraction/synopsis_raw_data.json` -> `$W`, as before), and the generated tree for the default, so a run that
+    writes THE extraction never puts images into the curated tree (T1383)."""
+    if os.path.abspath(output_path) == os.path.abspath(default_output):
+        return str(generated.regs.extraction.parent)
+    return os.path.dirname(os.path.dirname(output_path) or "output") or "."
 
 
 def main(argv: Optional[List[str]] = None) -> None:
     default_pdf = str(SOURCE.synopsis_pdf)
     # `synopsis_raw_data_path` was retired with the `output:` tree and raises on access, so this
-    # entry point could not start at all. The generated path comes from GENERATED (AGENTS 41).
-    from pipeline.common.curated import GENERATED
-    default_output = str(GENERATED.regs.extraction / "synopsis_raw_data.json")
+    # entry point could not start at all. (T1383) The default output is THE extraction, in git beside the parsed
+    # entries (`CURATED.regulations.synopsis_raw_data`); its row crops still go to the generated tree (`GENERATED.regs`).
+    from pipeline.common.curated import CURATED, GENERATED
+    default_output = str(CURATED.regulations.synopsis_raw_data)
 
     parser = argparse.ArgumentParser(
         description="Extract fishing regulations from BC synopsis PDF",
@@ -1341,17 +1348,13 @@ def main(argv: Optional[List[str]] = None) -> None:
         print("\n💾 Output:")
         print(f"  Raw data JSON: {args.output_path}")
         if args.debug:
-            output_dir = os.path.dirname(args.output_path) or "output"
-            debug_dir = os.path.join(
-                os.path.dirname(output_dir), "extraction", "debug"
-            )
-            print(f"  Debug visualizations: {debug_dir}")
+            work = _work_dir(args.output_path, default_output, GENERATED)
+            print(f"  Debug visualizations: {os.path.join(work, 'extraction', 'debug')}")
         print()
 
     if args.pdf_path and args.output_path:
         # Extract raw data from specified PDF
-        output_dir = os.path.dirname(args.output_path) or "output"
-        extractor = SynopsisExtractor(output_dir=os.path.dirname(output_dir))
+        extractor = SynopsisExtractor(output_dir=_work_dir(args.output_path, default_output, GENERATED))
 
         # Copy PDF to expected location if it's different
         if not os.path.exists(extractor.pdf_path) or os.path.abspath(
@@ -1362,8 +1365,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             print(f"Copied PDF to {extractor.pdf_path}")
 
         raw_data = extractor.extract_all_pages(save_debug=args.debug, workers=args.workers)
-        output_file = os.path.basename(args.output_path)
-        extractor.save_to_json(raw_data, filename=output_file)
+        extractor.save_to_json(raw_data, Path(args.output_path))
         print("\nRaw extraction complete.")
 
     elif args.page:
