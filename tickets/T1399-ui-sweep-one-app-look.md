@@ -69,3 +69,7 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
 - [x] 2026-12-04 — batch 2: Q7 "A: Facts (Recommended)"; Q2 "A: 2 px (Recommended)"; Q1 "A: 16 px, as today
   (Recommended)"; badge "2 tiles a rwo but make the tiles look better and have less white space and have better words
   think esl" (tile redesign proposals next, with T1368).
+- [x] 2026-12-04 — batch 3: tiles "A: plain names, tight boxes (Recommended)" (and T1368's words); T1397 "A: a More
+  setting (Recommended)"; T1302 "A: only what every tab shares (Recommended)"; T1362 no pick: "maybe the name of the lake could be over the map so we get more room there too? then the map expand could be a icon
+  instead? also what are the thoughts on different shaped maps depending on the item in frame? also website we want 2
+  column. also like the map tab we want to make the other items aroudn it go away or be much harder to see etc".

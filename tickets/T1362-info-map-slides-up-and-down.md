@@ -18,6 +18,9 @@ edge so the reader makes it taller to look at the water or shorter to read the f
 3. T1366 owns the wide window (a split column); this ticket is the phone and narrow window only.
 ## Owner
 - [ ] 2026-12-02 — Pick the design for the Info map's slide up/down: A a drag handle on the map's lower edge, B the map as a sheet the facts slide over, C two fixed sizes with a button (asked after the phone look, as pictures).
+  2026-12-04 (T1399, picture), no pick; instead: "maybe the name of the lake could be over the map so we get more room there too? then the map expand could be a icon
+  instead? also what are the thoughts on different shaped maps depending on the item in frame? also website we want 2
+  column. also like the map tab we want to make the other items aroudn it go away or be much harder to see etc". New options with pictures follow.
 ## Acceptance
 On a phone the Info map is made taller and shorter by a drag and by a button, the page's text never hides behind it, and the pan and pinch of the map are
 unchanged.
