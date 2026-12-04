@@ -52,6 +52,8 @@ const { mapChrome, MAP_GEOMETRY } = await import("../packages/map/src/index");
 const { footCreditsInset } = await import("../packages/ui-native/src/shell/FootLine");
 const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
 const { creditsRoom } = await import("../packages/ui-native/src/shell/FootLine");
+const { Badge, BadgeRow } = await import("../packages/ui-native/src/Badge");
+const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
 
 /** every text-holding leaf: its words, how many lines it drew, whether it is cut (ellipsis or hidden overflow), its width and its cell's */
 const MEASURE = `(() => {
@@ -355,6 +357,49 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     const bad = Object.entries(m).filter(([, r]) => !(r.card > 0 && r.rail > 0 && r.card <= r.rail - 4))
       .map(([k, r]) => `${k}: card right ${r.card}, rail left ${r.rail}`);
+    expect(bad).toEqual([]);
+  }, 120_000);
+});
+
+/**
+ * (T1399) THE SHARED PARTS AT A LARGER TEXT SIZE: the Badge (one line, never wrapped, never cut, a row of them drops one to the
+ * next line whole) and a LegendRow (its words never cut, the swatch cell kept) at 320, 360 and 390 wide, text 1, 1.15 and 1.3.
+ */
+const BADGE_WORDS = ["Estimate", "Spawning", "DFO", "B.C."] as const;
+const KEY_WORDS = ["Very low", "Tap a ring on the map to open that stretch and see its rules"] as const;
+function partsLaidOut(): Record<string, Label[]> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  for (const scale of SCALES) for (const w of [320, 360, 390]) {
+    SCALE.v = scale; WIN.w = w;
+    render(h(View, { style: { flex: 1, padding: 16, rowGap: 8 } },
+             h(BadgeRow, null, ...BADGE_WORDS.map((t, i) => h(Badge, { key: t, palette: LIGHT, look: i === 1 ? "strong" : "quiet", label: t }))),
+             ...KEY_WORDS.map((t) => h(LegendRow, { key: t, palette: LIGHT, swatch: h(Swatch, { kind: "line", colour: LIGHT.ink }) }, t))));
+    const file = join(dir, `parts-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 240], measure: join(dir, "measure.js") });
+    keys.push(`${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out) as { labels: Label[] }[];
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]!.labels]));
+}
+
+describe("T1399 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wide", () => {
+  it("every badge is one line and whole; every key row's words are whole (they may wrap, never cut)", () => {
+    const m = partsLaidOut();
+    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+    expect(faults(m, BADGE_WORDS)).toEqual([]);
+    const bad: string[] = [];
+    for (const [k, labels] of Object.entries(m)) for (const word of KEY_WORDS) {
+      const l = labels.find((x) => x.t === word);
+      if (!l) { bad.push(`${k}: "${word}" not drawn`); continue; }
+      if (l.cut) bad.push(`${k}: "${word}" is cut`);
+      if (l.w > l.cellW + 0.5) bad.push(`${k}: "${word}" is ${l.w} wide in a ${l.cellW} cell`);
+    }
     expect(bad).toEqual([]);
   }, 120_000);
 });

@@ -1,0 +1,39 @@
+/**
+ * (T1399, UI-SPEC 6.3) THE BADGE: one geometry for every badge. One line, never wraps, never shrinks, square, 1 px border,
+ * padding 2 / 6, `TYPE.pill`, `flexShrink: 0`, `alignSelf: flex-start`, a min width from `labelMinWidth`. No fill, ever
+ * (fill is for tappable things); a badge is not pressable. Two looks: `quiet` (`sub`: MODELLED, DFO, B.C.) and `strong`
+ * (`ink`: SPAWNING, a fact the angler acts on). The words come in as a prop (rule 25). Put badges in a `BadgeRow`, so one
+ * that does not fit drops to the next line whole.
+ */
+import type { ReactNode } from "react";
+import { View, useWindowDimensions } from "react-native";
+import { Text } from "./Text";
+import { LABEL_PROPS, LABEL_SCALE, TYPE, labelMinWidth } from "./type";
+import type { Palette } from "./theme";
+
+export type BadgeLook = "quiet" | "strong";
+
+/** padding 6 + 6, border 1 + 1 (the min width counts the frame) */
+const BADGE_FRAME = 14;
+
+export function Badge({ palette, look = "quiet", label, testID, a11yLabel }: {
+  palette: Palette; look?: BadgeLook; label: string; testID?: string;
+  /** what a screen reader says when it is not the printed word (the caller's whole string, rule 33) */
+  a11yLabel?: string;
+}) {
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE);
+  const colour = look === "strong" ? palette.ink : palette.sub;
+  return (
+    <View testID={testID} accessibilityLabel={a11yLabel}
+          style={{ flexShrink: 0, alignSelf: "flex-start", borderWidth: 1, borderColor: colour, borderRadius: palette.r.chip,
+                   paddingVertical: 2, paddingHorizontal: 6, minWidth: labelMinWidth(label, TYPE.pill, scale, BADGE_FRAME) }}>
+      <Text {...LABEL_PROPS} style={{ ...TYPE.pill, color: colour }}>{label}</Text>
+    </View>
+  );
+}
+
+/** The badges' parent: a row that wraps, 8 between columns and 4 between rows. */
+export function BadgeRow({ children, testID }: { children: ReactNode; testID?: string }) {
+  return <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 4 }}>{children}</View>;
+}
