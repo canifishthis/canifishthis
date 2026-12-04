@@ -82,9 +82,15 @@ const MEASURE = `(() => {
   let left = Infinity;
   const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = all.nextNode());) {
-    if (!n.textContent.trim() || hidden(n)) continue;
+    // (T1399) a tab is a toggle chip: its FRAME is on the gutter, its words sit one chip padding in (and a check before them), so a tab
+    // is measured by its frame (below), not by its words
+    if (!n.textContent.trim() || hidden(n) || n.parentElement.closest('[role=tab]')) continue;
     range.selectNodeContents(n);
     for (const r of range.getClientRects()) if (r.width > 0 && r.top >= below && r.top < innerHeight) left = Math.min(left, r.left);
+  }
+  for (const t of document.querySelectorAll('[role=tab]')) {
+    const r = R(t);
+    if (!hidden(t.firstChild || t) && r.width > 0 && r.top >= below && r.top < innerHeight) left = Math.min(left, r.left);
   }
   const page = R(content), scroll = document.querySelector('[data-testid=regs-scroll]'), room = R(scroll);
   const roomMid = room.left + scroll.clientWidth / 2, pageMid = (page.left + page.right) / 2;

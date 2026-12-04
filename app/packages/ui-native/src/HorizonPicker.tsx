@@ -40,7 +40,7 @@ export function HorizonPicker({ palette, chips, onPick, testID, coach, cellHeigh
   // (T1304) THE MIDDLE SEGMENT HOLDS ITS WIDEST WORDS ("Forecast", or any day's name), so picking a day never moves the segments after it
   // (it said "Forecast", then "Wed 5": the strip changed width on every pick). The padding and the chevron are the segment's own.
   const scale = Math.min(PixelRatio.getFontScale(), LABEL_SCALE);
-  const middleMin = Math.max(...[HORIZON_PICK.forecast, ...days.map((d) => d.chip)].map((t) => labelMinWidth(t, TYPE.micro, scale, 20 + 5 + 13, 0.62)));
+  const middleMin = Math.max(...[HORIZON_PICK.forecast, ...days.map((d) => d.chip)].map((t) => labelMinWidth(t, TYPE.micro, scale, 20 + 5 + 16, 0.62)));
   const segments: CornerSegment[] = [
     ...(now ? [seg(now)] : []),
     ...(days.length ? [{

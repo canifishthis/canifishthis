@@ -138,6 +138,7 @@ const registeredSurfaces = () => new Set(drawing().flatMap((p) =>
  */
 const COVERED: Record<string, string> = {
   "packages/ui-native/src/DeveloperCard.tsx#DeveloperCard: takes onClose": "(T476) the Developer card's body: DeveloperModal draws it in a Modal and registers the back (its onClose is DeveloperModal's requestClose)",
+  "packages/ui-native/src/CardPicker.tsx#CardPicker: draws CardPicker": "(T1399) the water card's Flow | Level | Temp | Change segments: a control inside the card, it opens nothing; the water view's back is the Shell's",
   "packages/ui-native/src/menu/UpdatesLogPage.tsx#ChannelPicker: draws ChannelPicker": "(T476) a section of the Developer card (Data source / channel): it opens nothing of its own; DeveloperModal's back layer closes the card",
   "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer": "(T354) the web's viewer draws nothing (the browser's own PDF tab is the viewer); the native one registers its back",
   "packages/ui-native/src/MapRail.tsx#MapRail: takes dismiss": "(T303) the rail's one-line location notice over the map (why there is no dot): a tap puts it away and the button retries; it hides nothing, so system back stays the map's",
@@ -234,6 +235,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/AlertMe.tsx#AlertEditor: takes onCancel",
       // (T888) the newer-version popup on opening: a <Sheet> (registered); back is Not now
       "packages/ui-native/src/AppUpdatePopup.tsx#AppUpdatePopup: takes onDismiss",
+      // (T1399) the water card's segment picker: a control, not a surface (COVERED)
+      "packages/ui-native/src/CardPicker.tsx#CardPicker: draws CardPicker",
       // (T1330) the downloaded-data popup: a <Sheet> (registered); back is Later
       "packages/ui-native/src/DataUpdatePopup.tsx#DataUpdatePopup: takes onDismiss",
       // (T476) the Developer card, open: its own Modal, registered (useBackLayer); MapScreen hands it devOpen
