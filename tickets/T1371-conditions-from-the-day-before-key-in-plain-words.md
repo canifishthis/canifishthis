@@ -14,6 +14,8 @@ arrows and its words; drawn by `ForecastRow.tsx`) uses a phrase an ESL reader ma
    words are a PROPOSAL: owner rule, ESL plain, big enough for bad eyes). One place in core; the app and the web read it.
 2. Update the tests that pin the old words; show before and after as a picture; ONE question to the owner as whole options.
 ## Owner
-- [ ] 2026-12-02 — Pick the plain words for the Conditions arrows' key once the picture is shown.
+- [x] 2026-12-02 — Pick the plain words for the Conditions arrows' key once the picture is shown.
+  Answered 2026-12-04 (T1399 Q6, picture): "A: arrows (Recommended)": ↑ more water, ↑↑ much more, ↓ less water,
+  ↓↓ much less, – same, under "Compared with yesterday:". Built in T1399.
 ## Acceptance
 The key says in plain short words that each arrow compares a day with the day before, and what rising, falling and steady mean for the flow.

@@ -33,6 +33,8 @@ Corrections to D, from reading the code (UI-SPEC section 10):
 Group A to D into batches (legends and keys; controls and chevrons; badges and tiers; names and layout), measure on phone and web at large text, show before / after, one PR per batch, one whole-options question per decision (3, 5, 7, 16 are the real choices).
 ## Owner
 - [ ] 2026-12-02 — Items 3, 5, 7 and 16 need your pick when this is taken up (how the Conditions map matches its key, the flow-change cue, the info button and change control, the name for "Info").
+  Answered 2026-12-04 (T1399, pictures): item 3 "A: 5 flat colours (Recommended)"; item 7 "A: 4th segment + Key chip
+  (Recommended)"; item 5 "A: arrows (Recommended)"; item 16 "facts or data? which is better" (Claude: Facts; asked again).
   Defaults until he picks (GSD UI-SPEC section 9, a proposal): 3 the key shows the colour ramp with the 5 bands marked;
   5 signed marks "++ + = - --"; 7 no second button, the Key chip is the info button and Change is the 4th segment;
   16 "Facts". Asked as whole options with pictures, one question each, when the batch that needs it starts.

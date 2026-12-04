@@ -10,3 +10,7 @@ Seen by him, not yet reproduced by an agent: A. map on Change (T1284), tap a wat
 Work: 1. reproduce A, B, C (phone width, web and emulator), with pictures; find when B and C came in. 2. the flow as one design: 2 to 4 whole options with pictures to the owner. 3. build the pick.
 Acceptance: from a card opened in Change one obvious tap returns to a day; every forecast day can be picked at phone width; the row never overflows; no button moves when another is picked; pinned by a test.
 Depends: T1284, T1283. Size: M. Owner: picks the flow. Default: n/a.
+
+## Owner
+- [x] 2026-12-04 — The flow (T1399 Q5, picture): "A: 4th segment + Key chip (Recommended)": Flow | Level | Temp | Change in
+  one picker, shown in the card too, so tapping Flow is the way back; the key moves into the one Key chip. Built in T1399.
