@@ -82,8 +82,8 @@ describe("the conditions panel", () => {
     expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy();
     expect(screen.getByText("Lower than normal · lower than 9 days in 10 for this date")).toBeTruthy();
     // The donor panel above it is drawn for the CHOSEN day.
-    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · the land that drains to this spot covers "
-                            + "50 km²")).toBeTruthy();
+    expect(screen.getByText("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains "
+                            + "to this spot")).toBeTruthy();
   });
 
   it("(T585 F8, F14) a figure the index did not rank says both times, a kept one says it is the phone's copy — never 'no record'", async () => {
@@ -94,7 +94,7 @@ describe("the conditions panel", () => {
       rankedAt: "2026-09-04T05:00:00Z" } }) } as unknown as WaterSource;
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
-    expect(screen.getByText("Compared at 2026-09-03 at 22:00 PT. This reading 2026-09-03 at 23:00 PT.")).toBeTruthy();
+    expect(screen.getByText("We compared the reading from 2026-09-03 at 22:00 PT with past years. This number is from 2026-09-03 at 23:00 PT.")).toBeTruthy();
     expect(screen.queryByText(standingLong(null))).toBeNull();
     expect(screen.queryByTestId("reading-dot")).toBeNull();              // no rank, no standing dot
     expect(screen.getByTestId("gauge-card-foot").textContent)
@@ -159,7 +159,7 @@ describe("the conditions panel", () => {
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("reading-other-quantity")).toBeTruthy());
     expect(screen.getByTestId("reading-other-quantity").textContent)
-      .toBe("Reports water level only today, not flow. Choose Level to see it.");
+      .toBe("Reports water level only today, not flow. Choose Level to see the reading.");
     expect(screen.queryByTestId("reading-figure")).toBeNull();
   });
 

@@ -59,7 +59,7 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
 
 /**
  * A choice in the chart's gauge switcher, for a screen reader: "Chart 08MH016, Chilliwack River at outlet of
- * Chilliwack Lake, counts for 35% of the estimate" — "Showing …" for the one on the chart. A member that does not count says its
+ * Chilliwack Lake, 35% of the estimate" — "Showing …" for the one on the chart. A member that does not count says its
  * state in the words its dot and its row say (T157: "flow forecast only" on a flow-only day under Level, never "not
  * counted today").
  */
@@ -67,7 +67,7 @@ export function gaugeChoiceLabel(r: MapFacts & Pick<DonorFacts, "station" | "rou
                                  o: DonorAsk = {}): string {
   const name = r.route?.name ? `, ${r.route.name}` : "";
   const said = donorMapLabel(r, o);
-  const what = donorState(r, o).kind === "reads" ? `gives ${said} of the estimate` : said;
+  const what = donorState(r, o).kind === "reads" ? `${said} of the estimate` : said;
   return `${on ? "Showing" : "Chart"} ${r.station}${name}, ${what}`;
 }
 
@@ -140,7 +140,7 @@ export interface DonorRelationFacts {
   alongKm?: number | null;
   /** (T252) The water whose mouth the confluence is (`PanelRoute.joinWater`); null/absent when unnamed or not known. */
   joinWater?: string | null;
-  /** "45× apart" (`sizeApart`): how far the gauge's drainage is from this water's. */
+  /** "45 times different in size" (`sizeApart`): how far the gauge's drainage is from this water's. */
   apart: string;
 }
 
@@ -156,20 +156,22 @@ export function donorRelation(r: DonorRelationFacts): string {
   const water = stationWater(r.name);
   const where = water ? `${r.station} is on ${water}` : r.station;
   const along = r.alongKm ?? null;
-  const scaled = `adjusted for river size (${r.apart})`;
+  const scaled = `We adjust the gauge's number for river size (${r.apart}).`;
   if (r.joined) {
     const at = r.joinWater ? `at the mouth of ${r.joinWater}` : "below here";
     const far = along !== null ? `, ${aboutKm(along)} along the river`
       : r.km === null ? "" : ` (the gauge is ${aboutKm(r.km)} away)`;
-    return `${where}. It joins this water ${at}${far}. The number is ${scaled}.`;
+    // "The gauge's river", never "It" or "That river": `where` names no river when the station's name has none
+    return `${where}. The gauge's river joins this water ${at}${far}. ${scaled}`;
   }
   const way = r.role === "up" ? "upstream" : "downstream";
   if (r.reaches > 1)
     return along !== null
-      ? `${where}, ${aboutKm(along)} ${way} on this water's line. The number is ${scaled}.`
-      : `${where}, ${r.reaches - 1} ${r.reaches === 2 ? "stretch" : "stretches"} ${way} on this water's line. The number is ${scaled}.`;
-  if (r.reaches === 1) return `${where}, on this stretch. The number is ${scaled}.`;
-  return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}: no mapped river joins it to this water. We use it because the land is similar. The number is ${scaled}.`;
+      ? `${where}, ${aboutKm(along)} ${way} on this water's line. ${scaled}`
+      : `${where}, ${r.reaches - 1} ${r.reaches === 2 ? "river segment" : "river segments"} ${way} on this water's line. ${scaled}`;
+  if (r.reaches === 1) return `${where}, on this river segment. ${scaled}`;
+  return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. No mapped river joins this gauge to this water. `
+    + `We use this gauge because its land is similar. ${scaled}`;
 }
 
 /**

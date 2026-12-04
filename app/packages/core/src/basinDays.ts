@@ -26,13 +26,13 @@ export const BASIN_DAYS_WORDS = {
   /** a day no gauge in the group reaches */
   none: "No gauge reading",
   /** the card's foot when a day has no reading: what the dash means */
-  noneKey: "– no gauge in this watershed has a reading for that day",
+  noneKey: "— no gauge in this watershed has a reading for that day",
   /** the group itself cannot be had */
   noGroup: { browse: "No watershed group is on the map", water: "This water is in no watershed group" },
   /** what is loading or failed, for core's part line (`partLine`) */
   part: "Watershed days",
   /** the row's name aloud */
-  list: (name: string) => `${name} watershed, by day`,
+  list: (name: string) => `${name} watershed, compared with past years, by day`,
   /**
    * (T872, owner 2026-11-18: "These section should be collapsed in conditions I think unless someone expands") THE FOLDED
    * CARD'S ONE LINE: the first day, then only the days the standing CHANGES ("Now: Normal · Much above normal from Wed 25
@@ -356,7 +356,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const outside = ahead.some((t) => t.elsewhere || t.unweighed);
   const note = readable ? null : outside ? W.noSteadyFor[quantity] : W.noForecastFor[quantity];
   return { quantity, offline: false, sentence: forecastSentence(name, tiles), tiles, note, key,
-           paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days mean: ${FORECAST_PALE_WORD}` : null,
+           paleKey: ahead.some((t) => t.state === "unsure") ? `Pale days are ${FORECAST_PALE_WORD}` : null,
            moves: ahead.some((t) => t.move !== null), moveLine: quantity === "discharge",
            // Change is a Flow forecast: under Level (answers as Now) or with no forecast to read it would do nothing
            change: quantity === "discharge" && note === null

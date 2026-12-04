@@ -179,7 +179,7 @@ describe("(T377) seasonPeak", () => {
     expect(seasonPeak([])).toBeNull();
   });
   it("its words, whole", () => {
-    expect(RUN_WORDS.slider.peak("Chinook", 0)).toBe(`Chinook peak: in the water in the most watershed groups, ${pentadLabel(0)}`);
-    expect(RUN_WORDS.slider.peak(null, 0)).toBe(`Peak: in the water in the most watershed groups, ${pentadLabel(0)}`);
+    expect(RUN_WORDS.slider.peak("Chinook", 0)).toBe(`Chinook peak, ${pentadLabel(0)}. Most watershed groups have this run in the water then.`);
+    expect(RUN_WORDS.slider.peak(null, 0)).toBe(`Peak, ${pentadLabel(0)}. Most watershed groups have this run in the water then.`);
   });
 });

@@ -146,25 +146,25 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   estimate: [
     "ESTIMATE FOR THIS SPOT",
     "Normal for the time of year",
-    "Lower than 7 days in 10 at this time of year. Fairly confident. The reading comes from 2 gauges nearby.",
-    "Lower than 5 to 9 days in 10 for early September · the land that drains to this spot covers 50 km²",
+    "Lower than 7 days in 10 at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby gauges.",
+    "Lower than 5 to 9 days in 10 for early September · 50 km² of land drains to this spot",
     "Now",
     "Forecast",
     "3 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
     "LEAD",
     "Lead Creek near Town",
-    "gives 80% of the estimate",
+    "80% of the estimate comes from this gauge",
     // (T920 round 3) the legend row's second line: what it reads and its facts, one line
-    "Reads lower than normal · lower than 9 days in 10 · upstream · the land that drains to it covers 60 km² · same size · on this stretch",
-    "It counts this much because it is on a river almost the same size as this one.",
+    "Reads lower than normal · lower than 9 days in 10 · upstream · 60 km² of land drains to this gauge · same size · on this river segment",
+    "This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot.",
     "DAM",
     "Dam Creek below the Dam",
-    "gives 20% of the estimate",
-    "Reads higher than normal · higher than 8 days in 10 · downstream · the land that drains to it covers 55 km² · same size · dam-controlled · on this stretch",
-    "It counts this much because it is on a river almost the same size as this one; it is downstream, so it has more water than this spot; it has only 6 years of data, so it counts for 30%.",
+    "20% of the estimate comes from this gauge",
+    "Reads higher than normal · higher than 8 days in 10 · downstream · 55 km² of land drains to this gauge · same size · dam-controlled · on this river segment",
+    "This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot. This gauge is downstream. The river there has more water than at this spot. This gauge has only 6 years of data. We count this gauge only 30% as much as a gauge with many years of data.",
     "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.",
-    "These gauges differ by 46 points. Different parts of this river basin act differently. The range above shows this. It is not an average.",
-    "There is no gauge at this spot. The estimate uses nearby gauges. A gauge counts more if its river is about the same size, if it is upstream, and if it has many years of data. The % beside each gauge shows how much of the estimate comes from it.",
+    "These gauges differ by 46 points. Different parts of this watershed are doing different things. The range above covers what all the gauges say. The range is not their average.",
+    "This estimate comes from nearby gauges. There is no gauge at this spot. A gauge counts more if its river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of data. The % beside each gauge shows how much of the estimate comes from that gauge.",
     "12.5",
     "m³/s",
     "· 1.20 m water level",
@@ -183,7 +183,7 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   none: [
     "NO ESTIMATE",
     "We cannot show the flow here. No nearby gauge is on a river this size.",
-    "This water has no gauge, so we have no conditions. The nearest gauges are on much bigger rivers. Their numbers would not fit here.",
+    "We cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.",
     "SOURCES",
     "Hydrometric data: Environment and Climate Change Canada",
     "Forecast data provided by the BC River Forecast Centre",
@@ -230,7 +230,7 @@ describe("P16: one reading order", () => {
 
   it("folds the notes with the rest of the small print, closed by default", async () => {
     await draw("estimate");
-    const DISAGREE = "These gauges differ by 46 points. Different parts of this river basin act differently. The range above shows this. It is not an average.";
+    const DISAGREE = "These gauges differ by 46 points. Different parts of this watershed are doing different things. The range above covers what all the gauges say. The range is not their average.";
     const DAM = "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.";
     // SHUT: the notes are not on screen.
     expect(screen.queryByText(DISAGREE)).toBeNull();
@@ -311,11 +311,11 @@ describe("P16: one reading order", () => {
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText(CONDITIONS_WORDS.explainer)).toBeNull();
     expect(screen.queryByText("SOURCES")).toBeNull();
-    expect(screen.queryByText("It counts this much because it is on a river almost the same size as this one.")).toBeNull();
+    expect(screen.queryByText("This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot.")).toBeNull();
     fireEvent.click(fold);
     expect(fold.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(CONDITIONS_WORDS.explainer)).toBeTruthy();
-    expect(screen.getByText("It counts this much because it is on a river almost the same size as this one.")).toBeTruthy();
+    expect(screen.getByText("This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot.")).toBeTruthy();
     expect(screen.getByText("SOURCES")).toBeTruthy();
     expect(screen.getByText(CREDITS[0]!)).toBeTruthy();
   });

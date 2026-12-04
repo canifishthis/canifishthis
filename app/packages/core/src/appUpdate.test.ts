@@ -152,12 +152,12 @@ describe("(T1073) the update shows only when the store says this install can upd
     expect(vm).toMatchObject({
       strength: "strong", title: "App update", offered: false, answered: true, counts: true, button: null, failed: false,
       text: "New data needs a newer app. It is not available for your phone yet.",
-      sub: "The app keeps using the old data. It checks the app store again each time you open it.",
+      sub: "The app keeps using the old data. The app checks the app store again each time you open the app.",
       label: "New data needs a newer app, not available for your phone yet",
     });
     expect(popupOf("play", notOffered)).toMatchObject({
       key: "needed-wait", strength: "strong", title: "New data needs a newer app", button: null,
-      sub: "The app keeps using the old data. It checks the app store again each time you open it." });
+      sub: "The app keeps using the old data. The app checks the app store again each time you open the app." });
   });
   it("the strong prompt before the store has answered (not asked, offline, a failed check): no claim of availability, no popup", () => {
     for (const check of [{ state: "unknown" } as const, failed, { state: "failed", offline: true } as const]) {
@@ -172,7 +172,7 @@ describe("(T1073) the update shows only when the store says this install can upd
   it("the strong prompt on a phone with no Google Play: the noPlay words, no 'asks the store again'", () => {
     const check: AppUpdateCheck = { state: "failed", offline: false, noPlay: true };
     expect(appUpdateVM({ channel: "play", check, tooOld: true, start: "idle" })).toMatchObject({
-      text: "New data needs a newer app. This phone has no Google Play, so the app cannot look for a new version.",
+      text: "New data needs a newer app. This phone has no Google Play. The app cannot look for a new version.",
       sub: "The app keeps using the data it has until it is updated.", button: null, offered: false });
     expect(popupOf("play", check)).toMatchObject({ key: "needed-wait", button: null });
   });

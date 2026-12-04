@@ -12,7 +12,7 @@
  * Change chip is greyed "Flow only" and a tap moves to Flow (T130, `horizonChips` / `pickHorizon` in @app/ui).
  */
 import { CHANGE_POLICY } from "./gauge-policy.generated";
-import { monthAbbr, standing, weekdayAbbr } from "./flow";
+import { confidenceSentence, monthAbbr, nearbyGauges, standing, weekdayAbbr } from "./flow";
 import { daysInTen, standingHeadline } from "./standing";
 import { normCdf, probit } from "./trust";
 
@@ -258,8 +258,8 @@ export function changeSourceLine(c: SourceChange, today: string, named = true): 
  * rise "are not recommended … because the model has no meteorological data input"), so it is said whenever ELF alone
  * makes a station's change.
  */
-export const CHANGE_LOW_WATER = "ELF is a low-water model. It continues the river's recent fall. It does not use "
-  + "rain or snow melt, so it cannot predict a rise.";
+export const CHANGE_LOW_WATER = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's "
+  + "recent fall. ELF does not use rain or snow melt.";
 
 /**
  * THE SECTION'S LOW-WATER CAVEAT (T157; T144 said it only on the charted gauge's Change block): the gauges whose change
@@ -370,16 +370,15 @@ export function changeModelsNote(parts: readonly { model: string; change: RunCha
  * lower than 9 days in 10 today to about higher than 9 days in 10 (about 3× today's flow) — …". Today's is a reading, the extreme's a forecast
  * ("about"); each for its own date, so a rise can end at a lower percentile in a season that climbs faster.
  */
-export function changeSentence(ratio: number, confidence: string, donors: number,
+export function changeSentence(ratio: number, plusMinus: number, donors: number,
                                ends?: { from: number; to: number }): string {
-  const gauges = donors === 1 ? "one gauge" : `${donors} gauges`;
   const what = changeKind(ratio) === "steady"
     ? "Staying near today's flow"
     : ends
       ? `At its ${ratio >= 1 ? "highest" : "lowest"}, from ${daysInTen(ends.from)} today to about `
         + `${daysInTen(ends.to)} (${ratioWords(ratio)})`
       : `At its ${ratio >= 1 ? "highest" : "lowest"}, ${ratioWords(ratio)}`;
-  return `${what}. ${confidence.charAt(0).toUpperCase()}${confidence.slice(1)}. The forecast comes from ${gauges} nearby.`;
+  return `${what}. ${confidenceSentence(plusMinus, "forecast")} The forecast comes from ${nearbyGauges(donors)}.`;
 }
 
 /** What one donor expects, for its row (`donorReads` under Change). */
@@ -418,8 +417,8 @@ const LEGEND_TITLE = `Expected change, next ${CHANGE_POLICY.days} days`;
  * them), which carries the river's recent fall forward and cannot see a rise coming. Said under the Change legend,
  * the meaning of the dots' `CHANGE_LOW_WATER_MARK`.
  */
-const LEGEND_LOW_WATER = `"${CHANGE_LOW_WATER_MARK}": forecast by ELF alone, which does not use rain and cannot `
-  + "predict a rise.";
+const LEGEND_LOW_WATER = `"${CHANGE_LOW_WATER_MARK}": only ELF made this forecast. ELF does not use rain. `
+  + "ELF cannot predict a rise.";
 
 /** The Change legend's words; its middle bracket is "little change" (`STEADY_RATIO` either way). */
 export const CHANGE_LEGEND = {
@@ -442,6 +441,6 @@ export function changeMarkWords(at: number): string {
  * THE CAVEAT the owner's own words imply (a spike, "then drop"): each gauge is read for its own largest move, so the
  * gauges behind a spot may peak on different days. Said once, under the answer.
  */
-export const CHANGE_EXPLAINER = `For each gauge we find the biggest rise or fall in the next `
-  + `${CHANGE_POLICY.days} days, compared with its own forecast for today. The number for this spot joins them, `
-  + "like every estimate here. So the gauges may peak on different days.";
+export const CHANGE_EXPLAINER = `For each gauge, we find the biggest rise or fall in the next ${CHANGE_POLICY.days} `
+  + "days. We compare each day with that gauge's forecast for today. The number for this spot combines the gauges, "
+  + "like every estimate here. The gauges may peak on different days.";

@@ -8,7 +8,7 @@
  */
 import { STEADY_RATIO } from "./change";
 import { SITE_ORIGIN } from "./share";
-import { BACKWATER_NOTE, DIVERSION_NOTE, FLOW_LEGEND, TIDAL_NOTE } from "./conditions";
+import { FLOW_LEGEND } from "./conditions";
 
 /** "Chilliwack/Vedder River" -> "chilliwack-vedder-river"; "Écho Lake" -> "echo-lake". (T192: waters and gauges alike) */
 export function slugOf(name: string): string {
@@ -84,7 +84,7 @@ export const GAUGE_PAGE_WORDS = {
   /** the header's ‹ on the page itself, and its name for a screen reader */
   back: "Back to Conditions",
   stationLine: (station: string): string => `Station ${station}`,
-  servesHeading: "Waters this gauge measures",
+  servesHeading: "Waters that use this gauge",
   /** the waiting lines: the screen's release facts, and the live reading */
   loading: "Loading this gauge",
   reading: "Reading the gauge",
@@ -110,9 +110,14 @@ export const GAUGE_PAGE_WORDS = {
   /** the waters list folds past `GAUGE_SERVES_SHOWN` */
   more: (n: number): string => `Show ${n} more`,
   fewer: "Show fewer",
-  tidal: TIDAL_NOTE,
-  backwater: BACKWATER_NOTE,
-  diversion: DIVERSION_NOTE,
+  /** (T1343 review) the page is about ONE gauge, so its notes say "this gauge" — never the water card's "One of these
+   *  gauges" (`TIDAL_NOTE`, `BACKWATER_NOTE`, `DIVERSION_NOTE`) */
+  tidal: "The tide reaches this gauge. The level here goes up and down with the tide. Water pushed back from "
+    + "downstream also moves the level. The level is not only from this river.",
+  backwater: "This gauge is where a lake meets the river. The level here goes up and down with the lake, as well as "
+    + "with this river.",
+  diversion: "This gauge is on a canal. The canal takes water out of the river. The gauge shows the water in the "
+    + "canal, not all of the river.",
 } as const;
 
 /** How many served waters show before the list folds (the best trust first). */

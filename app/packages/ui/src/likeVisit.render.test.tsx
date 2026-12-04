@@ -38,13 +38,13 @@ describe("likeVisitView", () => {
     const v = likeVisitView(spot, FETCHED, false, NOW);
     expect([v.heading, v.intro, v.visit, v.age, v.note]).toEqual([
       "Days like your visit",
-      "Shows how similar each of the next 5 days is to the day you were here. The river flow and the rain in the "
-        + "3 days before count most. Then cloud and air pressure. Then air temperature and wind.",
+      "This shows how similar each of the next 5 days is to the day you were here. River flow and rain in the "
+        + "3 days before count most. Cloud and air pressure count next. Air temperature and wind count least.",
       { top: "Your visit", sub: "Sun 30 Aug", label: "Your visit, Sun 30 Aug: the day the others are compared with." },
       "Forecast checked 2h ago.", null]);
     const ALL = ["Flow: the same", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
                  "Air temperature: the same", "Wind: the same"];
-    const CARRIED = "There is no river forecast for this day, so we use today's flow. This is less sure.";
+    const CARRIED = "We use today's flow for this day. There is no river forecast for this day. The score for this day is less sure.";
     expect(v.days!.map((d) => [d.date, d.score, d.read, d.basis, d.best, d.reasons])).toEqual([
       ["2026-10-22", "100%", "Very similar", null, true, ALL],
       // flow 25 points up and the air 6° down, each half-way to its span: 1 − 0.25×0.5 − 0.1×0.5 = 82.5 → 83
@@ -83,7 +83,7 @@ describe("likeVisitView", () => {
       "Pressure: 1014 hPa then, 1014 hPa forecast at 09:00. The same: 100% similar, 15% of the score.",
       "Air temperature: 14°C then, 14°C forecast at 09:00. The same: 100% similar, 10% of the score.",
       "Wind: 8 km/h then, 8 km/h forecast at 09:00. The same: 100% similar, 10% of the score.",
-      "ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.",
+      "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.",
     ]);
   });
 

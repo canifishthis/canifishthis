@@ -30,7 +30,7 @@ export const UPDATE_WORDS = {
   /** the names in a sentence, lower-cased after the first word ("live gauge readings") */
   inline: {
     gauges: "the live gauge readings", dfo: "the DFO salmon feed", inseason: "the in-season changes",
-    release: "the data release",
+    release: "the regulations, map and salmon data",
   } satisfies Record<UpdateSourceKey, string>,
   row: {
     title: "Updates",
@@ -40,7 +40,7 @@ export const UPDATE_WORDS = {
     notUpdated: "not updated on this device yet",
     downloading: (pct: number) => `Downloading an update, ${pct}%`,
     waitingWifi: "An update is waiting for Wi-Fi",
-    ready: "An update is ready. It will be used the next time you leave the app and come back",
+    ready: "New data is downloaded. The app uses the new data the next time you leave the app and come back",
     /** (T251) the release states a minAppVersion newer than this app: the data in use is kept */
     appTooOld: "Update the app to get new regulations",
     /** (T676 item 2) a live feed asks for a newer app: its last copy stays in use (the app-update prompt's words) */
@@ -54,10 +54,10 @@ export const UPDATE_WORDS = {
     sub: "The app keeps using the old data.",
     offline: "No connection",
     server: "The server did not answer",
-    bytes: "A downloaded file was damaged",
+    bytes: "A downloaded file did not pass its check",
     other: "The download could not be read",
     lastOk: (ago: string) => `Last succeeded ${ago}`,
-    neverOk: "No success on this device yet",
+    neverOk: "This device has not reached this source yet",
     retry: "Retry",
     retrying: "Retrying…",
     aloud: (name: string, problem: string, last: string) => `${name}. ${problem}. ${last}.`,
@@ -85,7 +85,7 @@ export const UPDATE_WORDS = {
       confirmNo: "Not now",
       downloading: (pct: number) => `Downloading new regulations… ${pct}%`,
       // (T1330) applied by restarting the app: on "Apply now", or the next time the reader comes back to the app
-      ready: "New regulations are downloaded. They will be used the next time you open the app again.",
+      ready: "New regulations are downloaded. The app uses the new regulations the next time you leave the app and come back.",
       apply: "Apply now",
       /** the bell's label aloud for this section (it is a count of one); a release refused for an old app is T390's
        *  "App update" section (`APP_UPDATE_WORDS.needed`) */

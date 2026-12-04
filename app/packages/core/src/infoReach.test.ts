@@ -49,12 +49,12 @@ describe("the sea-run tile (R3)", () => {
 
 describe("the reach as a small table (owner 2026-11-30 \"B\", plain English)", () => {
   it("a row per answered fish, salmon first; the dam said in short sentences when one stands below; the note always", () => {
-    const NOTE = "This is an estimate from known barriers. The estimate is not a count of fish.";
+    const NOTE = "Our fish map comes from known barriers. The fish map is not a count of fish.";
     expect(reachWords(ENGLISHMAN, "river")).toEqual({ title: "How far fish can swim up",
       rows: [{ fish: "Salmon", value: "Up to 16.1 km" }, { fish: "Steelhead", value: "Up to 33.6 km" }], dam: null, note: NOTE });
     expect(reachWords(reach({ salmon: "whole", salmon_dam_below: true, steelhead: "none" }), "creek")).toEqual({ title: "How far fish can swim up",
       rows: [{ fish: "Salmon", value: "The whole creek" }, { fish: "Steelhead", value: "Cannot swim up" }],
-      dam: "There is a dam on this creek. Fish may not get past the dam. Our estimate does not include dams.", note: NOTE });
+      dam: "There is a dam on this creek. Fish may not get past the dam. Our fish map does not include dams.", note: NOTE });
     expect(reachWords(reach({ steelhead: "lower", steelhead_km: null }), "river")!.rows)
       .toEqual([{ fish: "Steelhead", value: "Only the lower part" }]);
     expect(reachWords(null, "river")).toBeNull();

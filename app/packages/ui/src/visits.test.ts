@@ -57,7 +57,7 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     const d = v.days![0]!;
     expect([d.date, d.top, d.score, d.read, d.basis, d.best]).toEqual(
       ["2026-10-22", "Today", "4.0★", "Good", "From 3 rated visits", true]);
-    expect(d.reasons).toEqual(["Most like your 5★ visit on Sun 30 Aug (100% alike)", "Flow: the same",
+    expect(d.reasons).toEqual(["Most like your 5★ visit on Sun 30 Aug (100% similar)", "Flow: the same",
       "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same", "Air temperature: the same",
       "Wind: the same"]);
     expect(d.label).toBe("Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits.");

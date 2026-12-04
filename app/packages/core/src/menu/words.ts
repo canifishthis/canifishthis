@@ -75,7 +75,7 @@ export const MENU_WORDS = {
       { k: "dark", t: "Dark" },
       { k: "cvd", t: "Colour-blind" },
     ],
-    cvd: "The colour-blind colours change only the colours. They work on a light background only.",
+    cvd: "The colour-blind setting changes only the colours. The setting works only with a light background.",
   },
   glossary: {
     search: "Search the glossary",
@@ -165,7 +165,7 @@ export const MENU_WORDS = {
     link: "Website",
   },
   report: {
-    intro: "Tell me what is wrong. Nothing leaves this device until you send it. I send only what you see below.",
+    intro: "Tell me what is wrong. Nothing leaves this device until you send it. The report has only what you see below.",
     what: "What's wrong?",
     whatHint: "For example: the closure dates on this river do not match the Synopsis.",
     diagnostics: "Include with your report",

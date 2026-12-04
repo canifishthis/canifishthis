@@ -85,7 +85,7 @@ export const ADD_SPOT_WORDS = {
   rateClear: (n: number) => `${n} stars, press again to clear`,
   clarityLabel: (n: number, word: string) => `${n} of 5 drops, ${word}`,
   notes: "What happened this day",
-  notesHint: "What you caught, what worked, what the water looked like",
+  notesHint: "What you caught, what worked, what the water was like",
   save: "Save spot and visit",
   saveVisit: "Save visit",
   /** (T1317 E) beside the save on a new spot: the spot alone, with no visit */

@@ -109,7 +109,7 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
       onMove: () => {}, onReport: () => {}, onDelete: () => {}, share: { press: () => {}, said: null, busy: false } }));
     fireEvent.click(screen.getByTestId("page-more"));
     const labels = ["move", "share", "report", "delete"].map((k) => screen.getByTestId(`menu-${k}`).getAttribute("aria-label"));
-    expect(labels).toEqual(["Move to folder", "Share this spot", "Report a problem. Sends only the spot's ID number, never its place",
+    expect(labels).toEqual(["Move to folder", "Share this spot", "Report a problem. Sends only the spot's ID, never its place",
                             "Delete spot. With its 3 visits and photos"]);
   });
 

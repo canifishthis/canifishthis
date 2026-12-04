@@ -331,31 +331,31 @@ export function readingDay(at: string): string {
 
 export const NOTIFY_WORDS = {
   intro: "The phone makes the notifications. Nothing is sent to a server. The app checks the gauges and the data "
-    + "by itself, about every 15 minutes at best. Android may check less often when the phone is idle.",
+    + "by itself, about every 15 minutes. Android may check less often when you are not using the phone.",
   /**
    * (T722 F3, audit G3) iOS has no interval to promise: expo-background-task submits a BGProcessingTaskRequest
    * (`BackgroundTaskScheduler.swift:92`), which iOS runs when the phone is idle, often overnight; none in Low Power Mode
    * or for an app swiped away in the app switcher (until it is opened again).
    */
   introIos: "The phone makes the notifications. Nothing is sent to a server. The app checks the gauges and the data "
-    + "by itself, when iOS lets it run in the background. iOS runs these checks when the phone is idle, often overnight. "
+    + "by itself, when iOS lets it run in the background. iOS runs these checks when you are not using the phone, often overnight. "
     + "A notice can come hours late. No checks run in Low Power Mode, or after you swipe the app away, until you open it again.",
   /**
    * (T739) WITH PUSH WAKE-UPS (this build registered a push token with our server): the worker sends a content-free
    * "check now" when a feed changes or a new release is out; the check and every notice are still made on the phone.
    * The server learns a push token and the platform, never the alerts, the waters or a location.
    */
-  introPushIos: "The phone makes the notifications. Our server sends this phone a silent signal to check now when our "
-    + "gauge, salmon or in-season data changes, or when new regulations data is ready. The app then checks the gauges "
-    + "and the data by itself. The server keeps only a push token for this phone. It never knows your alerts, your "
-    + "waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an app you "
-    + "swiped away until you open it again.",
+  introPushIos: "The phone makes the notifications. Our server can send this phone a silent signal to check now. "
+    + "The server sends the signal when our gauge, salmon or in-season data changes. The server also sends one when new "
+    + "regulations data is ready. The app then checks the gauges and the data by itself. The server keeps only a push "
+    + "token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a "
+    + "check, often in Low Power Mode. iOS does not wake an app you swiped away until you open it again.",
   /**
    * (T822) THE PUSH REGISTRATION, said under the intro (a build with push): whether our server can wake this phone, and
    * why not when it cannot. Never silent: before T822 a phone that never registered looked exactly like one that had.
    */
   push: {
-    idle: "This phone is not set up for server signals yet. We set it up when you turn a notification on.",
+    idle: "This phone is not set up for server signals yet. We set up this phone when you turn on a notification.",
     sending: "Setting up this phone for server signals…",
     registered: (at: string) => `This phone is set up for server signals (${at}).`,
     withdrawn: "Server signals are off, because no notification is on. Our server keeps no push token for this phone.",
@@ -380,7 +380,7 @@ export const NOTIFY_WORDS = {
   sections: { alerts: "Gauge alerts", other: "Other notifications" },
   alerts: {
     none: "No gauge alerts yet. Add one here, or from a gauge's chart on a water's Conditions: \"Alert me\".",
-    how: "Each alert tells you one time when the gauge crosses its line. It is ready again after the reading crosses back.",
+    how: "Each alert tells you one time when the gauge crosses its line. The alert is ready again after the reading crosses back.",
     add: "Add an alert",
     remove: "Delete",
     removeAloud: (line: string) => `Delete the alert: ${line}`,
@@ -399,7 +399,7 @@ export const NOTIFY_WORDS = {
     searchAloud: "Search for a gauge to set an alert on",
     none: "No gauge by that name or number.",
     loading: "Reading the gauges…",
-    noQuantity: "This gauge has no flow or level record in this release, so no alert can be set on it.",
+    noQuantity: "You cannot set an alert on this gauge. The app has no past flow or level data for this gauge.",
     cancel: "Cancel",
   },
   /** the editor: steps 2 and 3, the condition and the value (the gauge card's "Alert me", and after step 1 above) */
@@ -409,12 +409,12 @@ export const NOTIFY_WORDS = {
     condition: "When it",
     directions: { above: "Crosses above", below: "Crosses below" } as Record<AlertDirection, string>,
     line: "Line",
-    lineKinds: { value: "A value", percentile: "A level for the day, compared with other years" },
+    lineKinds: { value: "A value", percentile: "A level for the day, compared with past years" },
     value: (q: AlertQuantity) => `Value in ${unitOf(q)}`,
     percentile: "Level for the day",
     presets: (p: number) => levelChip(p),
     custom: "Custom",
-    customLabel: `Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the middle)`,
+    customLabel: `Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the median, the middle of past years)`,
     save: "Save alert",
     cancel: "Cancel",
     bad: "Type a number.",
@@ -425,7 +425,7 @@ export const NOTIFY_WORDS = {
     normalUnknown: "no normal range for today",
     loading: "Reading the gauge…",
     /** why the percentile line cannot be picked (the chip is shown disabled, with this under it) */
-    noRecord: (q: AlertQuantity) => `This gauge has no past data on its ${quantityWord(q)}, so we cannot set an alert on usual levels.`,
+    noRecord: (q: AlertQuantity) => `You cannot set a level-for-the-day alert here. This gauge has no past data on its ${quantityWord(q)}.`,
     recordLoading: "Reading the gauge's record…",
     recordFailed: (why: string) => `The gauge's record could not be read, so no level for the day can be set: ${why}`,
   },
@@ -439,13 +439,13 @@ export const NOTIFY_WORDS = {
   /** (T527) saved alerts this version could not keep */
   refused: {
     title: "Alerts not kept",
-    note: "This version sends an alert when a gauge crosses a line. These old alerts could not be changed to that type. Set them again if you still want them.",
+    note: "We could not keep these old alerts. This version only sends an alert when a gauge crosses a line. Set them again if you still want them.",
     change: "alerts for a change within a day are no longer available",
     unreadable: "we could not read it",
     unreadableLine: "A saved alert",
     /** (T554 item 2) the whole alerts file (notify.json) could not be read: kept aside, never overwritten unkept */
     fileLine: "Your saved alerts",
-    file: "we could not read them, so we kept a copy on this phone",
+    file: "we could not read them. We kept a copy on this phone",
     item: (r: RefusedAlert) => `${r.line}: ${r.why}`,
     ok: "OK, remove this note",
   },
@@ -536,11 +536,12 @@ export function alertSummary(r: Pick<GaugeAlertRule, "quantity" | "direction" | 
   const line = now ? thresholdAt(r.threshold, now.at) : null;
   if (r.threshold.kind === "percentile")
     parts.push(line !== null && now
-      ? `We work out the line for each day from the gauge's past data, so it changes with the date: ${figureIn(line, r.quantity)} ${u} for ${readingDay(now.at)}.`
-      : "We work out the line for each day from the gauge's past data, so it changes with the date.");
-  parts.push(`It is ready again after the ${q} goes back ${r.direction === "above" ? "below" : "above"} the line.`);
+      ? `The line changes with the date. We work out the line for each day from the gauge's past data. For ${readingDay(now.at)}, the line is ${figureIn(line, r.quantity)} ${u}.`
+      : "The line changes with the date. We work out the line for each day from the gauge's past data.");
+  const back = r.direction === "above" ? "below" : "above";
+  parts.push(`The alert is ready again after the ${q} goes back ${back} the line.`);
   if (now && line !== null && isPast(r.direction, now.value, line))
-    parts.push(`The ${q} is ${r.direction} the line now (${figureIn(now.value, r.quantity)} ${u}). You get the first notification after it goes back and then crosses ${r.direction} again.`);
+    parts.push(`The ${q} is ${r.direction} the line now (${figureIn(now.value, r.quantity)} ${u}). You get the first notification after the ${q} goes back ${back} the line, then crosses ${r.direction} it again.`);
   return parts.join(" ");
 }
 

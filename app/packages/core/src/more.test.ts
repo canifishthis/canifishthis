@@ -163,7 +163,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "stale: Regulations out of date",
       "stale: Regulations out of date · 1 likely out of date",
       "stale: Regulations out of date · 2 likely out of date",
-      "stale: Newer data available",
+      "stale: Newer data is available",
     ]);
   });
 
@@ -235,7 +235,7 @@ describe("the Data block: always on More, compact — every source, one row each
       sum({ ...fresh, sources: { ...fresh.sources, fwa: undefined } }),
       sum(fresh),
     ]).toEqual([
-      "stale: Newer data available",
+      "stale: Newer data is available",
       "stale: 2 likely out of date",
       "stale: 1 likely out of date",
       "stale: 1 likely out of date",
@@ -248,7 +248,7 @@ describe("the Data block: always on More, compact — every source, one row each
     expect([sum(odd), dataVM(odd).rows.filter((r) => r.badge.kind === "stale").length])
       .toEqual(["stale: 3 likely out of date", 3]);
     expect([dataVM({ ...LIVE, newRelease: "r-new" }).newRelease, dataVM(LIVE).newRelease])
-      .toEqual(["New data is ready. Close the app and open it again to use the new data.", null]);
+      .toEqual(["Newer data is available. Close the app and open it again to get the newer data.", null]);
   });
 });
 
@@ -262,7 +262,7 @@ describe("the More tab, top to bottom", () => {
       back: { to: "Back", label: "Back" },
       data: "Data",
       display: { title: "Display", palette: "Colours",
-                 note: "The colour-blind colours change only the colours. They work on a light background only.",
+                 note: "The colour-blind setting changes only the colours. The setting works only with a light background.",
                  options: [{ k: "light", t: "Light" }, { k: "dark", t: "Dark" }, { k: "cvd", t: "Colour-blind" }] },
       rows: [
         { k: "offline", label: "Offline maps", hint: "What is kept on this device, region by region" },
@@ -300,7 +300,7 @@ describe("the sync icon: fresh, needs a refresh, checking — said aloud", () =>
     ]).toEqual([
       "fresh | Refresh data: up to date",
       "checking | Refresh data: checking now",
-      "stale | Refresh data: new data is ready. Close the app and open it again to use the new data",
+      "stale | Refresh data: newer data is available. Close the app and open it again to get the newer data",
       "fresh | Refresh data: up to date",
       "stale | Refresh data: last checked on this device 31 min ago",
       "stale | Refresh data: last checked on this device 5h ago",
@@ -331,7 +331,7 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
                  now: Date.parse("2026-11-13T12:00:00Z") };
   it("fresh and just-checked say the name; a newer release, a feed not reached, checking say their words", () => {
     expect(syncRowWords(syncVM(base))).toBe(SYNC_WORDS.name);
-    expect(syncRowWords(syncVM({ ...base, newRelease: "r-9" }))).toBe("Refresh data: new data is ready. Close the app and open it again to use the new data");
+    expect(syncRowWords(syncVM({ ...base, newRelease: "r-9" }))).toBe("Refresh data: newer data is available. Close the app and open it again to get the newer data");
     expect(syncRowWords(syncVM({ ...base, checkedAt: null }))).toBe("Refresh data: we could not load the river flows");
     expect(syncRowWords(syncVM({ ...base, checking: true }))).toBe("Refresh data: checking now");
   });

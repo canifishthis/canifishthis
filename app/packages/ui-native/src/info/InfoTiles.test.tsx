@@ -50,7 +50,7 @@ describe("the answer tiles", () => {
     draw(RIVER);
     expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["Water in August17 °Cat the mouthEstimate", "Steelhead go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
     expect(screen.queryByTestId("info-tile-big-modelled")).toBeNull();
-    expect(screen.getByTestId("tiles-caption").textContent).toBe("This is an estimate from known barriers. The estimate is not a count of fish.");
+    expect(screen.getByTestId("tiles-caption").textContent).toBe("Our fish map comes from known barriers. The fish map is not a count of fish.");
   });
   it("each tile is read whole by a screen reader (core's line)", () => {
     draw(RIVER);

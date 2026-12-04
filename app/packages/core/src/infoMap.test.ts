@@ -112,7 +112,7 @@ describe("the stream's map card (M2 + R3)", () => {
     expect(v.noun).toBe("river");
     expect(v.words).toEqual({ title: "How far fish can swim up",
                               rows: [{ fish: "Salmon", value: "Up to 16.1 km" }, { fish: "Steelhead", value: "Up to 33.6 km" }], dam: null,
-                              note: "This is an estimate from known barriers. The estimate is not a count of fish." });
+                              note: "Our fish map comes from known barriers. The fish map is not a count of fish." });
     expect(v.reach!.dark).toEqual([56957, 56958, 56959, 56960]);
     expect(v.reach!.light).toEqual([]);
     expect(v.reach!.pieces).toEqual([

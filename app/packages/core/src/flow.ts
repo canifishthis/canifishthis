@@ -120,6 +120,21 @@ export function confidenceWord(plusMinus: number): string {
   return "very roughly";
 }
 
+/**
+ * (T1343) THE SAME THRESHOLDS AS `confidenceWord`, said as a whole sentence about the number shown (`noun`: "estimate"
+ * or "forecast"). A bare "Roughly." after the headline said nothing on its own.
+ */
+export function confidenceSentence(plusMinus: number, noun: string): string {
+  const w = confidenceWord(plusMinus);
+  return w === "fairly confident" ? `We are fairly sure of the ${noun}.`
+    : w === "roughly" ? `The ${noun} is rough.` : `The ${noun} is very rough.`;
+}
+
+/** (T1343) Where an estimate or a forecast comes from: "one nearby gauge", "3 nearby gauges". */
+export function nearbyGauges(n: number): string {
+  return n === 1 ? "one nearby gauge" : `${n} nearby gauges`;
+}
+
 /** How many pentads an envelope holds: five-day buckets over a year, 0..72. */
 export const PENTADS = 73;
 

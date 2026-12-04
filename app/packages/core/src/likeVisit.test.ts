@@ -91,7 +91,7 @@ describe("likeDay — flow with and without, said", () => {
     // weights re-normalised: 0.125 / (0.125 + 0.75) of the score, 25 points apart → 50 % alike
     expect([f.share, f.likeness, d.score, d.basis, d.note]).toEqual([0.125 / 0.875, 0.5, 93, "all", null]);
     expect(f.line).toBe("Flow: 6 in 10 days higher then, 8 in 10 days higher from today's reading. 25 points lower: 50% similar, 14% of the score.");
-    expect(d.caveat).toBe("There is no river forecast for this day, so we use today's flow. This is less sure.");
+    expect(d.caveat).toBe("We use today's flow for this day. There is no river forecast for this day. The score for this day is less sure.");
     // against a forecast day with the same flow: the carried one is pulled less by the same difference
     expect(d.score!).toBeGreaterThan(likeDay(THEN, same({ flow: 0.17, flowModel: "CLEVER" })).score!);
   });
@@ -100,7 +100,7 @@ describe("likeDay — flow with and without, said", () => {
     const d = likeDay(THEN, same({ flow: 0.17, flowModel: "ELF", flowLowWater: true }));
     expect([d.score, d.basis, d.note, d.caveat, d.factors[0]!.line]).toEqual([
       88, "all", null,
-      "ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.",
+      "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.",
       "Flow: 6 in 10 days higher then, 8 in 10 days higher forecast by ELF. 25 points lower: 50% similar, 25% of the score."]);
     // a flood model's day says "forecast" and carries no caveat; nor does today's reading, whoever forecast it
     const c = likeDay(THEN, same({ flow: 0.17, flowModel: "CLEVER", flowLowWater: false }));

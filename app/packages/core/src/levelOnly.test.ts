@@ -17,7 +17,7 @@ describe("conditionsOpening: Flow leads wherever flow is measured; Level only wh
 
   it("level only (Harrison Lake's own gauge; a panel of level-only gauges): opens on Level, with the line, offers Level", () => {
     expect(conditionsOpening([["level"]]))
-      .toEqual({ quantity: "level", note: "Water level only. No flow is measured here.", offer: ["level"] });
+      .toEqual({ quantity: "level", note: "Water level only. No gauge here measures flow.", offer: ["level"] });
     expect(conditionsOpening([["level"], ["level"]])).toEqual({ quantity: "level", note: LEVEL_ONLY_WATER, offer: ["level"] });
   });
 

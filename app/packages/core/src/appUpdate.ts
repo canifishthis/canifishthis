@@ -34,12 +34,12 @@ export const APP_UPDATE_WORDS = {
   /** (T1073) the strong prompt once the STORE ANSWERED that it does not offer this phone the app (not yet on its
    *  track): it says what is so and promises no install; the app asks again each time it opens */
   neededNotOffered: "New data needs a newer app. It is not available for your phone yet.",
-  neededNotOfferedSub: "The app keeps using the old data. It checks the app store again each time you open it.",
+  neededNotOfferedSub: "The app keeps using the old data. The app checks the app store again each time you open the app.",
   /** (T1073) the strong prompt before the store has answered (not asked yet, offline, or the check failed): no claim
    *  about availability, and no install promised */
   neededUnasked: "New data needs a newer app.",
   /** (T595 + T1073) the strong prompt on a phone with no Google Play to ask: the noPlay words, no promise */
-  neededNoPlay: "New data needs a newer app. This phone has no Google Play, so the app cannot look for a new version.",
+  neededNoPlay: "New data needs a newer app. This phone has no Google Play. The app cannot look for a new version.",
   /** the one button, everywhere */
   update: "Update",
   /** a sideloaded staging build: the button opens the test-build page */

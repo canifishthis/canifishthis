@@ -450,7 +450,7 @@ export const RUN_WORDS = {
   slider: { label: "Day of the year", today: "Today", play: "Play through the year", pause: "Pause",
             value: (p: number, today: boolean) => (today ? `${pentadLabel(p)} (today)` : pentadLabel(p)),
             /** (T377) a peak marker on the histogram: when most watershed groups have that run in the water */
-            peak: (name: string | null, p: number) => `${name ? `${name} peak` : "Peak"}: in the water in the most watershed groups, ${pentadLabel(p)}` },
+            peak: (name: string | null, p: number) => `${name ? `${name} peak` : "Peak"}, ${pentadLabel(p)}. Most watershed groups have this run in the water then.` },
   /** the run-size key: the sheet's bars are on this scale */
   scale: { title: "Spawning fish counted by DFO. Total, or adults if no total. Tap a stream.", ticks: ["10", "100", "1k", "10k", "100k"] as const,
            none: "No counts. We never guess a count." },

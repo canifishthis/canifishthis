@@ -105,20 +105,20 @@ export const LAYER_WORDS = {
     "load-failed": "Could not load",
   },
   reasons: {
-    "no-data": "No data yet. It turns on by itself when data arrives.",
+    "no-data": "No data yet. This layer turns on by itself when data arrives.",
     "online-only": IMAGERY.words.offline,
     "coming-soon": "Coming soon.",
     // (T1269, PROPOSAL for the owner's look) not "No data yet": the lake file is read only when the Layers sheet opens
     loading: "Checking the lake data…",
-    "load-failed": "We could not load the lake data, so this is off. This is an error in the app. The data is not missing.",
+    "load-failed": "This layer is off. We could not load the lake data. This is an error in the app. The data is not missing.",
   },
   /** The legend under the chosen water colouring: what a feature it does not cover looks like, said once. */
   legend: {
     regulations: "Coloured by the day's regulations.",
-    stockedNeutral: "Not stocked, or no record. Rivers and wetlands have no colour here. Stocking is recorded for lakes only.",
+    stockedNeutral: "Not stocked, or no record. Streams and wetlands have no colour here. Stocking is recorded for lakes only.",
     // (T1269, an honest default the owner judges) a plain lake may have a paper chart nobody has placed yet, so it is
     // "No depth lines", never "Not surveyed"; "Chart only" is a lake with an accepted chart and no lines (none today)
-    depthNeutral: "No depth lines. Rivers and wetlands have no colour here. Depth lines are for lakes only.",
+    depthNeutral: "No depth lines. Streams and wetlands have no colour here. Depth lines are for lakes only.",
     surveyDigitised: "Depth lines drawn",
     surveySheet: "Depth chart only. No depth lines.",
     stocked: {
@@ -150,7 +150,7 @@ export const LAYERS: readonly LayerEntry[] = [
   { id: "ground.satellite", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
     sets: { basemap: "satellite" }, needs: { network: true }, label: "Satellite", note: IMAGERY.words.note },
   { id: "ground.corridors", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
-    needs: { built: false }, label: "Corridors", note: "Close-up photos of rivers. Download them to use with no signal." },
+    needs: { built: false }, label: "Corridors", note: "Close-up photos of rivers. Download them to use offline." },
   // ── Colour the water by (streams, lakes and wetlands together). T1302 / T1401: no sheet offers a colouring any more (colour choices
   // and key rows left the sheet; the key is the one Key card). Stocked is a Facts-map choice, not drawn until a release carries it, and an
   // old saved Stocked choice is read as the default (`RETIRED_LAYER_IDS`). ──
@@ -168,7 +168,7 @@ export const LAYERS: readonly LayerEntry[] = [
   // (T173) FISH OBSTACLES: falls, cascades, canyons, velocity barriers, culverts and dams (FISS + WRIS), off by default;
   // a tap on a mark names it (`obstacleSheet`)
   { id: "overlay.obstacles", kind: "overlay", views: ["map", "water", "conditions", "info"], default: false,
-    sets: { groups: ["obstacles"] }, label: "Fish obstacles", note: "Waterfalls, culverts and dams. Zoom in to see them." },
+    sets: { groups: ["obstacles"] }, label: "Fish obstacles", note: "Waterfalls, cascades, culverts and dams. Zoom in to see them." },
   { id: "overlay.gauges", kind: "overlay", views: ["conditions"], tab: true, default: true,
     sets: { layers: ["gauges"] }, label: "Gauges", note: "Gauges, coloured by their reading" },
   { id: "overlay.arrows", kind: "overlay", views: ["conditions"], tab: true, default: true,

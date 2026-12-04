@@ -25,7 +25,7 @@ describe("syncVM: the update service's states", () => {
                                                                  label: "Refresh data: downloading an update, 42%" });
     expect(at({ done: true, ready: true }).label).toBe("Refresh data: up to date, just checked");
     expect(at({ ready: true })).toMatchObject({ kind: "stale",
-      label: "Refresh data: an update is downloaded. It will be used the next time you leave the app and come back" });
+      label: "Refresh data: new data is downloaded. The app uses the new data the next time you leave the app and come back" });
     expect(at({ waitingWifi: true }).label).toBe("Refresh data: an update is waiting for Wi-Fi");
     expect(at({}).kind).toBe("fresh");
     expect(at({}, { checkedAt: null }).kind).toBe("stale");
@@ -35,7 +35,7 @@ describe("syncVM: the update service's states", () => {
 describe("the sources' words", () => {
   it("failures in the reader's words; offline shows red only after a manual check", () => {
     expect(failureWords("x: HTTP 503", false)).toBe("The server did not answer");
-    expect(failureWords("core: sha256 0123…, the manifest says ab…", false)).toBe("A downloaded file was damaged");
+    expect(failureWords("core: sha256 0123…, the manifest says ab…", false)).toBe("A downloaded file did not pass its check");
     expect(failureWords("x: Network request failed", true)).toBe("No connection");
     expect(failureWords("x: not a feed", false)).toBe("The download could not be read");
     const s = [src("gauges", { error: "offline", offline: true }), src("dfo", { error: "x: HTTP 500" }), src("inseason")];
@@ -69,7 +69,7 @@ describe("the sources' words", () => {
     expect(kept(vm({ phase: "current", progress: null, refused: "r-2" })))
       .toEqual(["The new data could not be used on this device. The app keeps using the old data.", null, 0]);
     expect(kept(vm({ phase: "waiting-wifi", progress: null }))).toEqual([null, "An update is waiting for Wi-Fi", 0]);
-    expect(kept(vm({ phase: "ready", progress: null }))).toEqual([null, "An update is ready. It will be used the next time you leave the app and come back", 0]);
+    expect(kept(vm({ phase: "ready", progress: null }))).toEqual([null, "New data is downloaded. The app uses the new data the next time you leave the app and come back", 0]);
     expect(kept(vm(null, [src("gauges", { error: "HTTP 500" })]))).toEqual([null, null, 1]);
   });
 
@@ -79,9 +79,9 @@ describe("the sources' words", () => {
     expect(vm.rows).toEqual([
       { k: "dfo", name: "DFO salmon", problem: "The server did not answer", last: "Last succeeded 3 min ago",
         label: "DFO salmon. The server did not answer. Last succeeded 3 min ago." },
-      { k: "release", name: "Regulations, map and salmon data", problem: "A downloaded file was damaged",
-        last: "No success on this device yet",
-        label: "Regulations, map and salmon data. A downloaded file was damaged. No success on this device yet." }]);
+      { k: "release", name: "Regulations, map and salmon data", problem: "A downloaded file did not pass its check",
+        last: "This device has not reached this source yet",
+        label: "Regulations, map and salmon data. A downloaded file did not pass its check. This device has not reached this source yet." }]);
     expect(vm.retry).toBe("Retry");
   });
 

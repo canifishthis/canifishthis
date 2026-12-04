@@ -254,7 +254,7 @@ export const SEARCH_BAR = {
   seeHead: "In the regulations",
   /** The sheet before two letters are typed. */
   start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
-  none: "No water has that name.",
+  none: "Nothing found with that name.",
   failed: "Search could not load its data.",
   /** (T180) The sheet's head: what the count counts, and the spinner's name aloud while search reads. */
   namedWaters: "named waters",

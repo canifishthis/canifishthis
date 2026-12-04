@@ -74,28 +74,28 @@ describe("the route map's words", () => {
 
 describe("donorRelation (owner 2026-10-28)", () => {
   const base = { station: "08MH006", name: "NORTH ALOUETTE RIVER AT 232ND STREET, MAPLE RIDGE", role: "up" as const,
-                 reaches: 5, joined: true, km: 12.4, apart: "45× apart" };
+                 reaches: 5, joined: true, km: 12.4, apart: "45 times different in size" };
   it("names the donor's water, says where it joins and that it is adjusted for river size", () => {
     expect(donorRelation(base)).toBe(
-      "08MH006 is on North Alouette River. It joins this water below here (the gauge is about 12 km away). The number is adjusted for river size (45× apart).");
+      "08MH006 is on North Alouette River. The gauge's river joins this water below here (the gauge is about 12 km away). We adjust the gauge's number for river size (45 times different in size).");
   });
   it("says a gauge on this water's line by its reaches, and an unjoined one by its country", () => {
-    expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3 })).toContain("2 stretches downstream on this water's line");
-    expect(donorRelation({ ...base, joined: false, reaches: 0 })).toContain("about 12 km away: no mapped river joins it to this water");
+    expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3 })).toContain("2 river segments downstream on this water's line");
+    expect(donorRelation({ ...base, joined: false, reaches: 0 })).toContain("about 12 km away. No mapped river joins this gauge to this water");
   });
   it("names the station alone when its name has no water to split off", () => {
     expect(stationWater("SOMEWHERE")).toBeNull();
-    expect(donorRelation({ ...base, name: null, km: null })).toMatch(/^08MH006\. It joins this water below here\./);
+    expect(donorRelation({ ...base, name: null, km: null })).toMatch(/^08MH006\. The gauge's river joins this water below here\./);
   });
   // T252: a drawn path says its distance along the river and where the waters meet; the straight line only without one
   it("says a joined gauge's distance along the river and the confluence, not the straight line", () => {
     expect(donorRelation({ ...base, alongKm: 34.2, joinWater: "Alouette River" })).toBe(
-      "08MH006 is on North Alouette River. It joins this water at the mouth of Alouette River, about 34 km along the river. The number is adjusted for river size (45× apart).");
-    expect(donorRelation({ ...base, alongKm: 4.26, joinWater: null })).toContain("It joins this water below here, about 4.3 km along the river.");
+      "08MH006 is on North Alouette River. The gauge's river joins this water at the mouth of Alouette River, about 34 km along the river. We adjust the gauge's number for river size (45 times different in size).");
+    expect(donorRelation({ ...base, alongKm: 4.26, joinWater: null })).toContain("The gauge's river joins this water below here, about 4.3 km along the river.");
     expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3, alongKm: 7.04 }))
       .toContain("about 7.0 km downstream on this water's line");
     // no path: the straight line stays, whatever lengths there are
-    expect(donorRelation({ ...base, joined: false, reaches: 0, alongKm: 50 })).toContain("about 12 km away: no mapped river");
+    expect(donorRelation({ ...base, joined: false, reaches: 0, alongKm: 50 })).toContain("about 12 km away. No mapped river");
   });
   it("labels the confluence on the map with the same distance", () => {
     expect(joinMapLabel("Alouette River", 34.2)).toBe("joins at the mouth of Alouette River · about 34 km along the river");

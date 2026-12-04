@@ -33,12 +33,12 @@ describe("the start-up stages", () => {
 describe("the rollback line (a new set would not open, so the one it replaced is used)", () => {
   it("names the set refused and the set in use, whole", () => {
     expect(rolledBackLine({ refused: "r-2b2b2b2b2b2b", using: "r-1a1a1a1a1a1a" }))
-      .toBe("The new map data (r-2b2b2b2b2b2b) could not be opened, so the app is using the older data " +
-            "(r-1a1a1a1a1a1a).");
+      .toBe("The app is using the older map data (r-1a1a1a1a1a1a). " +
+            "The new map data (r-2b2b2b2b2b2b) did not open.");
   });
   it("leaves out a name it does not have rather than making one up", () => {
     expect(rolledBackLine({ refused: null, using: null }))
-      .toBe("The new map data could not be opened, so the app is using the older data.");
+      .toBe("The app is using the older map data. The new map data did not open.");
   });
 });
 
@@ -74,7 +74,7 @@ describe("(T746) a downloaded release put in use", () => {
   });
 
   it("a failed apply is said plainly, unchanged", () => {
-    expect(APPLY_WORDS.failed).toBe("The new regulations could not be installed. The app is still using the old data.");
+    expect(APPLY_WORDS.failed).toBe("We could not install the new regulations. The app is still using the old data.");
     expect(APPLY_WORDS.ok).toBe("OK");
   });
 });
@@ -147,7 +147,7 @@ describe("(T722) iOS-truthful download words, and the full-disk sentence", () =>
 
 describe("(T760) a first-install download that does not move", () => {
   it("under the bar after a minute with no new byte: the carry-on words, or the offline waiting words", () => {
-    expect(stillLine(false)).toBe("The download has stopped for a minute. It will continue by itself. If it stays stopped, the app starts that file again.");
+    expect(stillLine(false)).toBe("The download has stopped for a minute. The download will continue by itself. If the download stays stopped, the app starts that file again.");
     expect(stillLine(true)).toBe("Offline. The page loads when you are back online.");
   });
   it("a start failed on a file that would not download says so above Try again; other failures keep their words", () => {

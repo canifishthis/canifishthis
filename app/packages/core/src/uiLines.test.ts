@@ -39,7 +39,7 @@ describe("generic joins", () => {
 
 describe("the trace panel and the bell", () => {
   it("reach count, said in the panel's kicker", () => {
-    expect([TRACE_WORDS.reaches(1), TRACE_WORDS.reaches(3)]).toEqual(["1 stretch", "3 stretches"]);
+    expect([TRACE_WORDS.reaches(1), TRACE_WORDS.reaches(3)]).toEqual(["1 river segment", "3 river segments"]);
   });
   it("the bell badge stops at 99+", () => {
     expect([bellCount(7), bellCount(99), bellCount(100)]).toEqual(["7", "99", "99+"]);

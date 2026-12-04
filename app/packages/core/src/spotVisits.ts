@@ -74,18 +74,18 @@ export const VISIT_CONFIRM_WORDS = {
 } as const;
 
 export const PREDICT_WORDS = {
-  intro: "Shows how good each of the next 5 days may be. It uses your ratings of past visits here and how similar each "
-    + "day is to them. The river flow and the rain in the 3 days before count most. Then cloud and air pressure. "
-    + "Then air temperature and wind. It is not a promise of fish.",
+  intro: "This shows how good each of the next 5 days may be. We use your ratings of past visits here. We also use "
+    + "how similar each day is to those visits. River flow and rain in the 3 days before count most. Cloud and air "
+    + "pressure count next. Air temperature and wind count least. The score is not a promise of fish.",
   /** the band over the days: whose ratings */
   top: "From your ratings",
   /** the mark on the coming day your ratings favour most */
   best: "Best going by your ratings",
   /** how many rated visits a day's prediction rests on */
   restsOn: (n: number) => (n === 1 ? "From 1 rated visit" : `From ${n} rated visits`),
-  /** the visit the day is most like, with its rating, date and how alike: "Most like your 5★ visit on 12 Oct (84% alike)" */
+  /** the visit the day is most like, with its rating, date and how alike: "Most like your 5★ visit on 12 Oct (84% similar)" */
   mostLike: (rating: number, date: string, score: number) =>
-    `Most like your ${starsText(rating)} visit on ${date} (${score}% alike)`,
+    `Most like your ${starsText(rating)} visit on ${date} (${score}% similar)`,
   /** no rated visit is even "similar" to the day (LIKE_READS.similar) */
   far: "None of your rated visits looks much like this day.",
   /** no rated visit could be compared with the day at all */

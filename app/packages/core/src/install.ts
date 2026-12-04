@@ -16,7 +16,7 @@ export const INSTALL_WORDS = {
   /** (T180) under a failed start, for a developer: the local tile server serves the release */
   serve: "Run `pnpm tiles` to serve the release.",
   /** (T760) the first install's download has not moved for a minute, a network up (under the bar, gone when bytes move) */
-  still: "The download has stopped for a minute. It will continue by itself. If it stays stopped, the app starts that file again.",
+  still: "The download has stopped for a minute. The download will continue by itself. If the download stays stopped, the app starts that file again.",
   /**
    * (T760) a big file the system's downloader would not move, queued again and again: the first start fails with this
    * (the error's message, so the failed screen says it with its Retry)
@@ -93,7 +93,7 @@ export const APPLY_WORDS = {
     "Tying on the new regulations…",
     "Casting the new regulations into place…",
   ],
-  failed: "The new regulations could not be installed. The app is still using the old data.",
+  failed: "We could not install the new regulations. The app is still using the old data.",
   ok: "OK",
 } as const;
 
@@ -185,7 +185,7 @@ export function installLine(p: { bytes: number; of: number }): string {
  */
 export function rolledBackLine(r: { refused: string | null; using: string | null }): string {
   const refused = r.refused ? ` (${r.refused})` : "", using = r.using ? ` (${r.using})` : "";
-  return `The new map data${refused} could not be opened, so the app is using the older data${using}.`;
+  return `The app is using the older map data${using}. The new map data${refused} did not open.`;
 }
 
 /**

@@ -205,7 +205,7 @@ describe("the Change block for the charted gauge", () => {
     const vm = changeView([{ model: "ELF", change: ELF }], TODAY, ATTRIBUTION, { width: 40, height: 40 }, low);
     expect([vm.runs.map((r) => r.line), vm.caveat, vm.note]).toEqual([
       ["ELF: falls to about 45% of today's flow by Sun 1 Nov, still falling on the last day shown."],
-      "ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.",
+      "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.",
       null]);
   });
 
@@ -224,7 +224,7 @@ describe("the donor panel under Change", () => {
     if (!vm.ok) throw new Error("expected an answer");
     expect([vm.heading, vm.headline, vm.headlineSuffix, vm.sentence]).toEqual([
       "EXPECTED CHANGE · NEXT 10 DAYS", "A big rise expected", null,
-      "At its highest, about 2× today's flow. Fairly confident. The forecast comes from 2 gauges nearby."]);
+      "At its highest, about 2× today's flow. We are fairly sure of the forecast. The forecast comes from 2 nearby gauges."]);
     expect(vm.rows.map((r) => r.reads)).toEqual([
       "Expects about 3× today's flow at its highest.", "Expects about 50% more than today's flow at its highest."]);
     // (T1189) the panel header offers the row's days and no Change chip: nothing in the header is lit for it
@@ -244,7 +244,7 @@ describe("the donor panel under Change", () => {
     expect(a.changeEnds.to).toBeLessThan(0.9);
     const vm = view(at);
     if (!vm.ok) throw new Error("expected an answer");
-    expect(vm.sentence).toMatch(/^At its highest, from (?:lower|higher) than [^()]+ today to about (?:lower|higher) than [^()]+ \(about 2× today's flow\)\. Fairly confident\./);
+    expect(vm.sentence).toMatch(/^At its highest, from (?:lower|higher) than [^()]+ today to about (?:lower|higher) than [^()]+ \(about 2× today's flow\)\. We are fairly sure of the forecast\./);
     // MUTATION PIN: no member carrying its extreme's percentile → no ends; a Now question never carries them
     expect(answerFrom(PANEL, IDX, "discharge", "change").changeEnds).toBeUndefined();
     expect(answerFrom(PANEL, at, "discharge", 0).changeEnds).toBeUndefined();
@@ -261,7 +261,7 @@ describe("the donor panel under Change", () => {
       B: { percentile: 0.6, discharge: 0.6, parameter: "discharge", change: { discharge: codedChange(1.5), ...(s.B ? { lowWater: true } : {}) } },
     } }) as never;
     const said = (idx: never) => { const vm = view(idx); if (!vm.ok) throw new Error("expected an answer"); return vm.lowWater; };
-    const CAVEAT = "ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.";
+    const CAVEAT = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.";
     expect(said(low({ B: true }))).toBe(`Part of this change comes from ELF alone (B). ${CAVEAT}`);
     expect(said(low({ A: true, B: true }))).toBe(`This change comes from ELF alone (A and B). ${CAVEAT}`);
     expect(said(IDX)).toBeNull();
@@ -292,7 +292,7 @@ describe("the donor panel under Change", () => {
       return [a.rows.filter((r) => r.weight === 0 && r.percentile !== null).map((r) => [r.station, r.lowWater ?? null]),
               vm.lowWater];
     };
-    const CAVEAT = "ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.";
+    const CAVEAT = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.";
     // the two reserve gauges stood back: the core's change is not ELF's, and nothing is said
     expect(said(idx({ core: false, reserve: true }))).toEqual([[["R1", null], ["R2", null]], null]);
     // the core's change IS all ELF's: "This change", whatever the stood-back reserve is
@@ -303,8 +303,8 @@ describe("the donor panel under Change", () => {
   it("out of season: the honest refusal, the chips kept to step back, never steady", () => {
     expect(view(QUIET)).toEqual({
       ok: false, heading: "NO ESTIMATE",
-      reason: "There is no forecast for these gauges now. The River Forecast Centre only makes forecasts in some months. "
-        + "So there is no expected change to show.",
+      reason: "We cannot show an expected change now. The gauges here have no forecast running. "
+        + "The River Forecast Centre makes forecasts only in some months.",
       horizons: horizonChips("change", "discharge"),
       silent: "No forecast now: A (last report date unknown) · B (last report date unknown)", map: null });
   });

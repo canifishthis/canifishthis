@@ -117,7 +117,7 @@ export const DEPTH_UNCHARTED = "Not charted";
 
 /** (T1294, owner 2026-11-30: "A only") the key's entry for a chart larger than its Atlas lake (Og Lake): its bands run past the dotted
  *  Atlas shore. One line; the chart itself is drawn as it is. */
-export const DEPTH_PAST_SHORE = "Chart goes past the mapped shore";
+export const DEPTH_PAST_SHORE = "Depth chart goes past the dotted shore line";
 
 /** (T1269, T1397, T1401) the depth lines' key rows while they are drawn, in the reader's one unit: the thin line with its number, and the heavier line every 10 m (33 ft). */
 export function depthLineWords(unit: DepthUnit = DEFAULT_DEPTH_UNIT): { readonly line: string; readonly index: string } {

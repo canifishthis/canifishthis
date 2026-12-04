@@ -9,7 +9,7 @@ import { coldStart, toMap } from './common.mjs';
 
 const PORT = Number(process.env.TESTBED_STUB_PORT ?? 39256);
 /** the Android intro (core NOTIFY_WORDS.intro), the start of it */
-const INTRO = /^The phone makes the notifications\. Nothing is sent to a server\. .*about every 15 minutes at best\./;
+const INTRO = /^The phone makes the notifications\. Nothing is sent to a server\. .*about every 15 minutes\./;
 
 export const pushAbsent = {
   id: 'push-absent',

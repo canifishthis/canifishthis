@@ -127,7 +127,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         open: "Open Chilliwack River",
         seeHead: "In the regulations",
         start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
-        none: "No water has that name.",
+        none: "Nothing found with that name.",
         failed: "Search could not load its data.",
         // (T180) moved from the sheet's components, unchanged
         namedWaters: "named waters",

@@ -74,31 +74,43 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "no-record": "We cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
     "regulated": "We cannot show the flow here. The only nearby gauges are below dams. They show dam releases, not rain.",
     "too-uncertain": "We cannot show the flow here. The nearby gauges do not agree.",
-    "offline": "We could not get the live readings.",
+    "offline": "We cannot show the flow here now. We could not get the live readings.",
     "own-gauge": "This lake has its own gauge. We show its real reading. Nothing is estimated.",
     // The chosen day is past every forecast run for these gauges (the owner's +10 day often
     // is). Said as that, not as "no gauge close enough", which would be false.
-    "no-forecast": "The gauges here have no forecast for this day.",
+    "no-forecast": "We cannot show the flow for this day. The gauges here have no forecast that far ahead.",
     // Under Level, a day the runs forecast in flow only (T143): the forecast is there, in the other quantity.
-    "flow-forecast-only": "These gauges forecast flow for this day. They have no level forecast we can compare with past years. Choose Flow to see it.",
+    "flow-forecast-only": "We cannot show the water level for this day. The gauges here have no level forecast to compare with past years. Choose Flow to see their flow forecast.",
     // A day the runs forecast at gauges with no record to rank it against (T157: 07FC008, 08FB012).
-    "forecast-unranked": "These gauges have a forecast for this day, but no past years to compare it with.",
+    "forecast-unranked": "We cannot show the flow for this day. The gauges here have a forecast, but no past years to compare with.",
     // Today, the gauges report the other quantity only (T567: Fraser at Mission reports a level, no flow).
-    "level-only": "These gauges measure water level today, not flow. Choose Level to see it.",
-    "flow-only": "These gauges measure flow today, not water level. Choose Flow to see it.",
+    "level-only": "We cannot show the flow here today. The gauges here report only water level today. Choose Level to see their readings.",
+    "flow-only": "We cannot show the water level here today. The gauges here report only flow today. Choose Flow to see their readings.",
   };
   it.each(Object.entries(WHY))("%s", (why, sentence) => {
     expect(donorReason(why as NoEstimate)).toBe(sentence);
+  });
+  // (T1343 review) the refusal shows under Level too: there it names the water level, never "the flow"
+  it.each([
+    ["no-station", "We cannot show the water level here. No nearby gauge is on a river this size."],
+    ["no-record", "We cannot show the water level here today. The nearby gauges have no reading to compare with past years."],
+    ["regulated", "We cannot show the water level here. The only nearby gauges are below dams. They show dam releases, not rain."],
+    ["too-uncertain", "We cannot show the water level here. The nearby gauges do not agree."],
+    ["offline", "We cannot show the water level here now. We could not get the live readings."],
+    ["no-forecast", "We cannot show the water level for this day. The gauges here have no forecast that far ahead."],
+    ["forecast-unranked", "We cannot show the water level for this day. The gauges here have a forecast, but no past years to compare with."],
+  ] as const)("under Level, %s", (why, sentence) => {
+    expect(donorReason(why, 3, "level")).toBe(sentence);
   });
 });
 
 describe("sizeApart", () => {
   it("says same size below 1.5×, one decimal below 10×, whole above", () => {
     expect(sizeApart(1.49)).toBe("same size");
-    expect(sizeApart(1.5)).toBe("1.5× apart");
-    expect(sizeApart(9.94)).toBe("9.9× apart");
-    expect(sizeApart(10)).toBe("10× apart");
-    expect(sizeApart(155.4)).toBe("155× apart");
+    expect(sizeApart(1.5)).toBe("1.5 times different in size");
+    expect(sizeApart(9.94)).toBe("9.9 times different in size");
+    expect(sizeApart(10)).toBe("10 times different in size");
+    expect(sizeApart(155.4)).toBe("155 times different in size");
     expect(sizeApart(Infinity)).toBe("—");
   });
 });
@@ -114,8 +126,8 @@ describe("donorShare: what a donor contributed", () => {
     expect(donorShare(row({ weight: 0.6 }))).toBe("60%");
   });
   it("says it as a labelled line under the bar", () => {
-    expect(donorWeightLine(row())).toBe("gives 60% of the estimate");
-    expect(donorWeightLine(row({ weight: 0.003 }))).toBe("gives <1% of the estimate");
+    expect(donorWeightLine(row())).toBe("60% of the estimate comes from this gauge");
+    expect(donorWeightLine(row({ weight: 0.003 }))).toBe("<1% of the estimate comes from this gauge");
     expect(donorWeightLine(row({ percentile: null }))).toBe("not counted today");
   });
 });
@@ -123,15 +135,15 @@ describe("donorShare: what a donor contributed", () => {
 describe("donorBecause: the model's three factors in words", () => {
   it("near-identical country, nothing discounted", () => {
     expect(donorBecause(row({ factors: { share: 0.995, role: 1, record: 1 } })))
-      .toBe("It counts this much because it is on a river almost the same size as this one.");
+      .toBe("This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot.");
   });
   it("every factor at once", () => {
     expect(donorBecause(row({ years: 10, factors: { share: 0.42, role: 0.85, record: 0.5 } })))
-      .toBe("It counts this much because it is about 42% as useful as a gauge right on this water; it is downstream, so it has more water than this spot; it has only 10 years of data, so it counts for 50%.");
+      .toBe("This gauge counts this much for these reasons. This gauge is 42% as useful as a gauge right on this water. This gauge is downstream. The river there has more water than at this spot. This gauge has only 10 years of data. We count this gauge only 50% as much as a gauge with many years of data.");
   });
   it("one year is a year", () => {
     expect(donorBecause(row({ years: 1, factors: { share: 0.42, role: 1, record: 0.1 } })))
-      .toBe("It counts this much because it is about 42% as useful as a gauge right on this water; it has only 1 year of data, so it counts for 10%.");
+      .toBe("This gauge counts this much for these reasons. This gauge is 42% as useful as a gauge right on this water. This gauge has only 1 year of data. We count this gauge only 10% as much as a gauge with many years of data.");
   });
 });
 
@@ -142,27 +154,27 @@ describe("the donor row's other lines", () => {
   });
 
   it("states role, size and route as facts", () => {
-    expect(donorFacts(row())).toBe("upstream · the land that drains to it covers 120 km² · 2.4× apart");
+    expect(donorFacts(row())).toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
     expect(donorFacts(row({ role: "down", regulated: true })))
-      .toBe("downstream · the land that drains to it covers 120 km² · 2.4× apart · dam-controlled");
+      .toBe("downstream · 120 km² of land drains to this gauge · 2.4 times different in size · dam-controlled");
     expect(donorFacts(row({ route: { path: ["a"], name: null } })))
-      .toBe("upstream · the land that drains to it covers 120 km² · 2.4× apart · on this stretch");
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this river segment");
     expect(donorFacts(row({ route: { path: ["a", "b"], name: null } })))
-      .toBe("upstream · the land that drains to it covers 120 km² · 2.4× apart · 1 stretch away");
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · 1 river segment away");
     expect(donorFacts(row({ route: { path: ["a", "b", "c"], name: null } })))
-      .toBe("upstream · the land that drains to it covers 120 km² · 2.4× apart · 2 stretches away");
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · 2 river segments away");
     expect(donorFacts(row({ route: { path: [], name: null } })))
-      .toBe("upstream · the land that drains to it covers 120 km² · 2.4× apart");
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
   });
 
   it("describes the row for a screen reader", () => {
     expect(donorRowLabel(row(), false, false))
-      .toBe("08MH001, upstream, 2.4× apart, 60% of the estimate");
+      .toBe("08MH001, upstream, 2.4 times different in size, 60% of the estimate");
     expect(donorRowLabel(row(), true, false))
-      .toBe("08MH001, upstream, 2.4× apart, 60% of the estimate. Show this gauge's "
+      .toBe("08MH001, upstream, 2.4 times different in size, 60% of the estimate. Show this gauge's "
             + "chart");
     expect(donorRowLabel(row({ percentile: null, role: "down" }), true, true))
-      .toBe("08MH001, downstream, 2.4× apart, not reporting today, so it counts for "
+      .toBe("08MH001, downstream, 2.4 times different in size, not reporting today, so it counts for "
             + "nothing. Showing this gauge's chart");
   });
 
@@ -181,16 +193,16 @@ describe("the estimate's headline, sentence and range", () => {
 
   it("says now and forecast, one gauge and several", () => {
     expect(estimateSentence(est(), 0))
-      .toBe("Lower than 9 days in 10 at this time of year. Fairly confident. The reading comes from 2 gauges nearby.");
+      .toBe("Lower than 9 days in 10 at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby gauges.");
     expect(estimateSentence(est({ donors: 1, plusMinus: 22 }), 3))
-      .toBe("Lower than 9 days in 10 at this time of year. Very roughly. The forecast comes from one "
-            + "gauge nearby.");
+      .toBe("Lower than 9 days in 10 at this time of year. The forecast is very rough. The forecast comes from one "
+            + "nearby gauge.");
   });
 
   it("gives the clamped range for the chosen day, plus the spot's catchment", () => {
     const day = new Date(2026, 8, 4, 12);            // 4 September, local
     expect(estimateRange(est(), day, 0, 50))
-      .toBe("Lower than 7 to 9 days in 10 for early September · the land that drains to this spot covers 50 km²");
+      .toBe("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains to this spot");
     // The horizon moves the day the range is FOR: 4 Sep + 5 = 9 Sep, still early; the
     // day itself is the caller's, never the clock's.
     expect(estimateRange(est(), new Date(2026, 8, 8, 12), 5, null))
@@ -209,9 +221,9 @@ describe("the notes under the working", () => {
 
   it("warns when most of the answer rests on a short record", () => {
     expect(shortRecordNote([row({ years: 6, weight: 0.8 }), row({ years: 60, weight: 0.2 })]))
-      .toBe("Most of this comes from a gauge with only 6 years of data. With so few years, \"normal for this week\" is only a rough guess. This is one reason the range above is wide.");
+      .toBe("Most of this estimate comes from a gauge with only 6 years of data. With so few years, \"normal for this week\" is only a rough guess. The few years of data are one reason the range above is wide.");
     expect(shortRecordNote([row({ years: 1, weight: 1 })]))
-      .toBe("Most of this comes from a gauge with only 1 year of data. With so few years, \"normal for this week\" is only a rough guess. This is one reason the range above is wide.");
+      .toBe("Most of this estimate comes from a gauge with only 1 year of data. With so few years, \"normal for this week\" is only a rough guess. The few years of data are one reason the range above is wide.");
     expect(shortRecordNote([row({ years: 6, weight: 0.2 }), row({ years: 60, weight: 0.8 })]))
       .toBeNull();
     expect(shortRecordNote([row({ years: 6, weight: 0.8, percentile: null })])).toBeNull();
@@ -232,7 +244,7 @@ describe("the notes under the working", () => {
   it("says the tide in the Level view, about a reporting tidal gauge, and nowhere else", () => {
     const tidal = row({ route: { path: [], name: "PITT RIVER NEAR PORT COQUITLAM", tidal: true } });
     expect(tidalNote([row(), tidal], "level"))
-      .toBe("One of these gauges is near the sea. Its level goes up and down with the tide, and with water pushed back from downstream. So it does not only show this river.");
+      .toBe("The tide reaches one of these gauges. That gauge's level goes up and down with the tide. Water pushed back from downstream also moves that level. The level is not only from this river.");
     expect(TIDAL_NOTE).toBe(tidalNote([tidal], "level"));
     expect(tidalNote([row(), tidal], "discharge")).toBeNull();
     expect(tidalNote([row({ ...tidal, percentile: null })], "level")).toBeNull();
@@ -276,7 +288,7 @@ describe("the notes under the working", () => {
 
   it("warns in words when the gauges disagree, above 25 points", () => {
     expect(disagreeNote(est({ spread: 44 })))
-      .toBe("These gauges differ by 44 points. Different parts of this river basin act differently. The range above shows this. It is not an average.");
+      .toBe("These gauges differ by 44 points. Different parts of this watershed are doing different things. The range above covers what all the gauges say. The range is not their average.");
     expect(disagreeNote(est({ spread: 25 }))).toBeNull();
   });
 });
@@ -303,10 +315,10 @@ describe("the gauge reading under the estimate", () => {
       .toBe("There is a reading, but no past years to compare it with.");
     // another publisher run's reading (or, offline, a newer kept row): both times
     expect(readingStanding({ percentile: null, rankedAt: "2026-09-01T10:30:00Z", observedAt: "2026-09-01T11:30:00Z" }, VAN))
-      .toBe("Compared at 2026-09-01 at 03:30 PDT. This reading 2026-09-01 at 04:30 PDT.");
+      .toBe("We compared the reading from 2026-09-01 at 03:30 PDT with past years. This number is from 2026-09-01 at 04:30 PDT.");
     // this reading's own time unknown; the index naming no time at all
     expect(readingStanding({ percentile: null, rankedAt: "2026-09-01T10:30:00Z", observedAt: null }, VAN))
-      .toBe("Compared at 2026-09-01 at 03:30 PDT. This is a different reading.");
+      .toBe("We compared the reading from 2026-09-01 at 03:30 PDT with past years. This number is from another time.");
     expect(readingStanding({ percentile: null, rankedAt: null, observedAt: "2026-09-01T11:30:00Z" }, VAN))
       .toBe("We have not compared this reading with past years yet.");
     // a rank always wins: rankedAt beside a percentile cannot happen, and would still say the standing
@@ -320,7 +332,7 @@ describe("the gauge reading under the estimate", () => {
   });
 
   it("refuses in words when no gauge may speak", () => {
-    expect(noGaugeSentence()).toBe("This water has no gauge, so we have no conditions. The nearest gauges are on much bigger rivers. Their numbers would not fit here.");
+    expect(noGaugeSentence()).toBe("We cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.");
   });
 });
 
@@ -331,7 +343,7 @@ describe("the chart's words", () => {
   });
 
   it("explains an empty chart per span", () => {
-    expect(noChartSentence("year")).toBe("We have no normal range for this gauge, so we cannot show the year here.");
+    expect(noChartSentence("year")).toBe("We cannot show the whole year for this gauge. This gauge has no normal range for the Flow or Level you chose.");
     expect(noChartSentence("72h")).toBe("This gauge has sent no recent readings.");
   });
 
@@ -377,7 +389,7 @@ describe("a quiet gauge: what it says and when it last spoke (owner 2026-10-21)"
   });
   it("does not call a gauge that reported today silent", () => {
     expect(donorReads(row({ percentile: null, observedAt: "2026-10-20T20:30:00-08:00" }), { ref: REF }))
-      .toBe("It reports, but we cannot compare today's reading with past years.");
+      .toBe("This gauge reports today. We cannot compare its reading with past years.");
     // MUTATION PIN: without the day the answer is for, the old words stand.
     expect(donorReads(row({ percentile: null, observedAt: "2026-10-20T20:30:00-08:00" })))
       .toBe("Not reporting today.");
@@ -391,13 +403,13 @@ describe("a quiet gauge: what it says and when it last spoke (owner 2026-10-21)"
       .toBe("This gauge does not give live readings.");
     expect(donorReads(row({ percentile: null, realtime: true }), { ref: REF })).toBe("Not reporting today.");
     expect(donorRowLabel(row({ percentile: null, realtime: false }), false, false))
-      .toBe("08MH001, upstream, 2.4× apart, no live readings, so it counts for nothing");
+      .toBe("08MH001, upstream, 2.4 times different in size, no live readings, so it counts for nothing");
     expect(donorRowLabel(row({ percentile: null, realtime: true }), false, false))
-      .toBe("08MH001, upstream, 2.4× apart, not reporting today, so it counts for nothing");
+      .toBe("08MH001, upstream, 2.4 times different in size, not reporting today, so it counts for nothing");
     // A gauge that reports but cannot be ranked: the screen reader hears what the row reads, not "not reporting".
     expect(donorRowLabel(row({ percentile: null, observedAt: "2026-10-20T20:30:00-08:00" }), false, false,
                          { ref: REF }))
-      .toBe("08MH001, upstream, 2.4× apart, reporting, but we cannot compare it with past years today, so it counts for nothing");
+      .toBe("08MH001, upstream, 2.4 times different in size, reporting, but no past years to compare today, so it counts for nothing");
   });
   it("a day ahead with no forecast is a missing forecast", () => {
     expect(donorReads(row({ percentile: null }), { ref: REF, horizon: 3 }))
@@ -407,8 +419,8 @@ describe("a quiet gauge: what it says and when it last spoke (owner 2026-10-21)"
   });
   it("names the last report local and labelled, or says it is not known", () => {
     expect(donorLastReport("2026-10-18T20:30:00-08:00", VAN)).toBe("Last reported 2026-10-18 at 21:30 PDT.");
-    expect(donorLastReport(null, VAN)).toBe("We do not know when it last reported.");
-    expect(donorLastReport("garbage", VAN)).toBe("We do not know when it last reported.");
+    expect(donorLastReport(null, VAN)).toBe("We do not know when this gauge last reported.");
+    expect(donorLastReport("garbage", VAN)).toBe("We do not know when this gauge last reported.");
   });
   it("says a day-only report (a daily mean) as its own day, never the evening before", () => {
     expect(donorLastReport("2026-09-25", VAN)).toBe("Last reported on 2026-09-25.");
@@ -469,7 +481,7 @@ describe("silent panel members", () => {
     expect(donorSilent(row({ percentile: 0.3 }), { ref: REF })).toBe(false);
     expect(donorSilent(row({ percentile: null }), { ref: REF })).toBe(true);
     expect(donorSilent(row({ percentile: null, observedAt: "2026-10-17T09:00:00-08:00" }), { ref: REF })).toBe(true);
-    // Within a day of the reference: "It reports, but we cannot compare today's reading with past years." — a row, not the line.
+    // Within a day of the reference: "This gauge reports today. We cannot compare its reading with past years." — a row, not the line.
     expect(donorSilent(row({ percentile: null, observedAt: "2026-10-20T20:35:00-08:00" }), { ref: REF })).toBe(false);
     expect(donorSilent(row({ percentile: null, realtime: false, observedAt: "2026-10-20T20:35:00-08:00" }),
                        { ref: REF })).toBe(true);
@@ -484,7 +496,7 @@ describe("silent panel members", () => {
                    row({ percentile: null, realtime: false }), row({ percentile: 0.4 })];
     expect(cases.map((r) => [donorSilent(r, { ref: REF }), donorReads(r, { ref: REF })])).toEqual([
       [true, "Not reporting today."],
-      [false, "It reports, but we cannot compare today's reading with past years."],
+      [false, "This gauge reports today. We cannot compare its reading with past years."],
       [true, "This gauge does not give live readings."],
       [false, "Reads normal · lower than 6 days in 10."],
     ]);
@@ -546,16 +558,16 @@ describe("silent panel members", () => {
 import { leadGapLine as _gap, LEVEL_ONLY_LEAD as _lo } from "./conditions";
 describe("T567 lead gauge words", () => {
   it("says the gap and the level-only lead whole", () => {
-    expect(_gap("Wed 12 Nov")).toBe("Wed 12 Nov: this gauge forecasts flow, not water level. Choose Flow to see it.");
-    expect(_lo).toBe("No gauge here reports flow today. We chose the gauge by water level.");
+    expect(_gap("Wed 12 Nov")).toBe("Wed 12 Nov: this gauge forecasts flow, not water level. Choose Flow to see the flow forecast.");
+    expect(_lo).toBe("No gauge here reports flow today. We picked the gauge shown by its water level.");
   });
 });
 
 describe("(T920) the gauge legend's detail line", () => {
   it("joins the reading, the last report and the facts on one line, the reading's full stop dropped only where more follows", async () => {
     const { donorDetailLine } = await import("./conditions");
-    expect(donorDetailLine("Reads normal · higher than 6 days in 10.", null, "upstream · the land that drains to it covers 478 km² · 2.9× apart"))
-      .toBe("Reads normal · higher than 6 days in 10 · upstream · the land that drains to it covers 478 km² · 2.9× apart");
+    expect(donorDetailLine("Reads normal · higher than 6 days in 10.", null, "upstream · 478 km² of land drains to this gauge · 2.9 times different in size"))
+      .toBe("Reads normal · higher than 6 days in 10 · upstream · 478 km² of land drains to this gauge · 2.9 times different in size");
     expect(donorDetailLine("Not reporting today.", "last report Nov 18 at 21:20", null))
       .toBe("Not reporting today · last report Nov 18 at 21:20");
     expect(donorDetailLine("Reads normal.", null, null)).toBe("Reads normal.");

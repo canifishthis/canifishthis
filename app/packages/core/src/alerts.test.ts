@@ -360,17 +360,17 @@ describe("the words (whole strings, AGENTS 33)", () => {
   it("the editor's one plain line: what happens, when it is ready again, a moving line, already past", () => {
     const v = rule({ stationName: "Vedder Crossing" });
     expect(alertSummary(v)).toBe("You get one notification each time the flow at Vedder Crossing crosses above 50 m³/s. "
-      + "It is ready again after the flow goes back below the line.");
+      + "The alert is ready again after the flow goes back below the line.");
     expect(alertSummary(v, { value: 62, at: iso(0) })).toBe("You get one notification each time the flow at Vedder Crossing "
-      + "crosses above 50 m³/s. It is ready again after the flow goes back below the line. The flow is above the line now (62 m³/s). "
-      + "You get the first notification after it goes back and then crosses above again.");
+      + "crosses above 50 m³/s. The alert is ready again after the flow goes back below the line. The flow is above the line now (62 m³/s). "
+      + "You get the first notification after the flow goes back below the line, then crosses above it again.");
     expect(alertSummary(v, { value: 40, at: iso(0) })).toBe(alertSummary(v));
     const p = { ...pct(50, "below"), stationName: "Vedder Crossing" };
     expect(alertSummary(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("You get one notification each time the flow "
-      + "at Vedder Crossing crosses below the median for the day. We work out the line for each day from the gauge's past data, so it changes with the date: 40 m³/s for Nov 9. "
-      + "It is ready again after the flow goes back above the line.");
+      + "at Vedder Crossing crosses below the median for the day. The line changes with the date. We work out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. "
+      + "The alert is ready again after the flow goes back above the line.");
     expect(alertSummary(p)).toBe("You get one notification each time the flow at Vedder Crossing crosses below the median "
-      + "for the day. We work out the line for each day from the gauge's past data, so it changes with the date. It is ready again after the flow goes back above the line.");
+      + "for the day. The line changes with the date. We work out the line for each day from the gauge's past data. The alert is ready again after the flow goes back above the line.");
   });
 
   it("the editor's context line and the normal range", () => {
@@ -401,17 +401,17 @@ describe("finding a gauge (Add an alert, step 1)", () => {
 describe("(T722 F3) the notifications intro per platform", () => {
   it("Android keeps its interval; iOS promises none (the system decides), whole", () => {
     expect(NOTIFY_WORDS.intro).toBe("The phone makes the notifications. Nothing is sent to a server. The app checks "
-      + "the gauges and the data by itself, about every 15 minutes at best. Android may check less often when the phone is idle.");
+      + "the gauges and the data by itself, about every 15 minutes. Android may check less often when you are not using the phone.");
     expect(NOTIFY_WORDS.introIos).toBe("The phone makes the notifications. Nothing is sent to a server. The app checks "
-      + "the gauges and the data by itself, when iOS lets it run in the background. iOS runs these checks when the phone is "
-      + "idle, often overnight. A notice can come hours late. No checks run in Low Power Mode, or after you swipe the app "
+      + "the gauges and the data by itself, when iOS lets it run in the background. iOS runs these checks when you are not "
+      + "using the phone, often overnight. A notice can come hours late. No checks run in Low Power Mode, or after you swipe the app "
       + "away, until you open it again.");
   });
   it("(T739) with push wake-ups: what the server sends and keeps, and what iOS may still hold back, whole", () => {
-    expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. Our server sends this phone a silent signal "
-      + "to check now when our gauge, salmon or in-season data changes, or when new regulations data is ready. The app then "
-      + "checks the gauges and the data by itself. The server keeps only a push token for this phone. It never knows your "
-      + "alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
+    expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. Our server can send this phone a silent "
+      + "signal to check now. The server sends the signal when our gauge, salmon or in-season data changes. The server also "
+      + "sends one when new regulations data is ready. The app then checks the gauges and the data by itself. The server "
+      + "keeps only a push token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
       + "app you swiped away until you open it again.");
     // the push wake's notice is its own; the periodic check's stays as it was
     expect(`${UPDATE_DOWNLOAD_NOTE.title}. ${UPDATE_DOWNLOAD_NOTE.body}`).toBe("New regulations data is ready to download. Open the app to download it.");
@@ -419,7 +419,7 @@ describe("(T722 F3) the notifications intro per platform", () => {
   });
   it("(T822) the push registration's line, whole: registered, refused, offline, never silent", () => {
     const P = NOTIFY_WORDS.push;
-    expect(P.idle).toBe("This phone is not set up for server signals yet. We set it up when you turn a notification on.");
+    expect(P.idle).toBe("This phone is not set up for server signals yet. We set up this phone when you turn on a notification.");
     expect(P.sending).toBe("Setting up this phone for server signals…");
     expect(P.registered("2026-11-16 at 21:52 PDT")).toBe("This phone is set up for server signals (2026-11-16 at 21:52 PDT).");
     expect(P.withdrawn).toBe("Server signals are off, because no notification is on. Our server keeps no push token for this phone.");

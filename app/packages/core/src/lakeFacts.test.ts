@@ -63,7 +63,7 @@ describe("(T1189 lane ii) a lake's depth block: only what the file says, the who
       { state: "fact", title: "Depth", line: "Depth lines drawn" },
       { state: "loading", title: "Depth", line: "Checking this lake's depth data…" },
       { state: "loading", title: "Depth", line: "Checking this lake's depth data…" },
-      { state: "failed", title: "Depth", line: "We cannot show lake depths. We could not read the depth file. This is an error. The depths are not missing." },
+      { state: "failed", title: "Depth", line: "We cannot show lake depths. We could not read the depth file. This is an error in the app. The depths are not missing." },
     ]);
     expect(LAKE_DEPTH_WORDS.digitised).toBe("Depth lines drawn");
   });

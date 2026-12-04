@@ -18,7 +18,7 @@ describe("basinDaysVM", () => {
     expect(vm.verdict).toBe("Fri 6 · higher than normal");
     expect(basinDaysVM("Chilliwack River", st, "change", "discharge", TUE).verdict).toBeNull();
     expect(basinDaysVM("Chilliwack River", st, 0, "level", TUE).scale).toBe("Water level compared with past years, by day");
-    expect(vm.list).toBe("Chilliwack River watershed, by day");
+    expect(vm.list).toBe("Chilliwack River watershed, compared with past years, by day");
   });
 
   it("one row per day the map can be asked for (Now .. +7, T1189: the foot row's days), dated as the chips are; Level lists Now alone", () => {

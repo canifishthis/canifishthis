@@ -18,7 +18,7 @@ export const ADD_COORD_WORDS = {
   /** a letter or mark that is none of digits, N S E W, a minus, a point, ° ' " */
   badCharacter: (c: string) => `I cannot read "${c}" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`,
   /** a comma between digits and no point anywhere: a decimal comma or a separator, and neither reading gave a point */
-  commaAmbiguous: "A comma between digits is not clear. Use a point for decimals (49.0975, -121.9671).",
+  commaAmbiguous: "We cannot tell if this comma is a decimal or a gap between two numbers. Use a point for decimals (49.0975, -121.9671).",
   badLat: "Latitude must be from -90 to 90.",
   badLon: "Longitude must be from -180 to 180.",
   letters: "Give one latitude (N or S) and one longitude (E or W).",

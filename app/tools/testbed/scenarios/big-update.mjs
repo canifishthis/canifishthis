@@ -47,7 +47,7 @@ export const bigUpdate = {
     await ctx.step('Wi-Fi back → the download starts by itself, with progress', async () => {
       await ctx.device.net('wifi');
       ctx.flow('tab', { TAB: 'Rules' });
-      try { return await ctx.waitText(/^Refresh data: (downloading an update, \d+%|an update is downloaded)/, 120_000); }
+      try { return await ctx.waitText(/^Refresh data: (downloading an update, \d+%|new data is downloaded)/, 120_000); }
       catch (e) { throw new Error(`${e.message.split(' (saw')[0]} — still held for Wi-Fi: ticket T265`); }
     });
     await ctx.step('(T265 until fixed) Check now on Wi-Fi → it downloads and is staged', async () => {

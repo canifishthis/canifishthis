@@ -135,10 +135,10 @@ const LABELS: Readonly<Record<LikeFactorKey, string>> =
 
 export const LIKE_WORDS = {
   heading: "Days like your visit",
-  intro: "Shows how similar each of the next 5 days is to the day you were here. The river flow and the rain in the "
-    + "3 days before count most. Then cloud and air pressure. Then air temperature and wind.",
+  intro: "This shows how similar each of the next 5 days is to the day you were here. River flow and rain in the "
+    + "3 days before count most. Cloud and air pressure count next. Air temperature and wind count least.",
   /** A coming day no river forecast reaches: today's reading stands in, and counts for less. */
-  carried: "There is no river forecast for this day, so we use today's flow. This is less sure.",
+  carried: "We use today's flow for this day. There is no river forecast for this day. The score for this day is less sure.",
   carriedWhen: "from today's reading",
   /** The mark on the day that looks most like the visit (T284). */
   best: "Closest to your visit",

@@ -128,7 +128,7 @@ describe("the caution line (core's throughLakeNote)", () => {
 
   it("says where the gauges stand when every counted one crosses one named lake", () => {
     expect(throughLakeNote([row("08MH035", below), row("08MH006", below)]))
-      .toBe("Measured below Pitt Lake. A lake changes slowly, so treat this number as rough.");
+      .toBe("Measured below Pitt Lake. The lake makes river changes slower and smaller. Use this estimate only as a rough guide.");
     expect(THROUGH_LAKE_WORDS.named("below", "Pitt Lake")).toContain("Pitt Lake");
   });
 

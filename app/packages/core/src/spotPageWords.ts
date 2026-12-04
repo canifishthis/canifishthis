@@ -51,7 +51,7 @@ export const SPOT_PAGE_WORDS = {
     share: "Share this spot",
     removeVisit: "Remove this visit",
     report: "Report a problem",
-    reportDetail: "Sends only the spot's ID number, never its place",
+    reportDetail: "Sends only the spot's ID, never its place",
     delete: "Delete spot",
     deleteDetail: (visits: number): string =>
       (visits === 0 ? "It has no visits or photos" : `With its ${visits === 1 ? "1 visit" : `${visits} visits`} and photos`),

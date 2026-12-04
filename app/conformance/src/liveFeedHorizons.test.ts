@@ -65,7 +65,7 @@ describe("the Chilliwack panel on the owner's feed", () => {
       .toEqual([flow("08MH016"), flow("08MH103"), flow("08MH001"), off("08MH055"), flow("08MH056"), off("08MH047"),
                 off("08MH094"), off("08MH131")]);
     expect(donorReads(rows[0]!, ask)).toBe(
-      "It forecasts flow for this day, but not level that we can compare with past years.");
+      "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.");
   });
 });
 
@@ -119,7 +119,7 @@ describe("every station of the owner's feed, as a one-gauge panel", () => {
     // and each member's own words, at +3: its row, its dot and its switcher entry say the same as the sheet
     const row = answerFrom(one("07FC008"), INDEX, "discharge", 3).rows[0]!;
     expect([row.aheadWhy, donorReads(row, { horizon: 3 }), donorMapLabel(row, { horizon: 3 })]).toEqual(
-      ["no-record", "It has a forecast for this day, but no past years to compare it with.", "no past years to compare with"]);
+      ["no-record", "This gauge has a forecast for this day. We have no past years to compare the forecast with.", "no past years to compare with"]);
   });
 });
 

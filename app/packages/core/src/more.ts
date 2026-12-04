@@ -35,9 +35,9 @@ export const MORE_WORDS = {
       /** the edition has lapsed (`regsLapsed`): said first and without "likely", never folded into the count */
       lapsed: "Regulations out of date",
       unknown: "Some dates not recorded",
-      release: "Newer data available",
+      release: "Newer data is available",
     },
-    newRelease: "New data is ready. Close the app and open it again to use the new data.",
+    newRelease: "Newer data is available. Close the app and open it again to get the newer data.",
     /** In-season changes (T230): shown where placed; the warning stays for rows not yet placed (owner 2026-10-29 reword) */
     inseason: {
       title: MENU_WORDS.sources.names.inseason,
@@ -231,7 +231,7 @@ export const SYNC_WORDS = {
   hint: "Checks again for river flows, salmon notices, in-season changes and new data",
   errorHint: "Shows what could not be updated, and lets you try again",
   checking: "checking now",
-  release: "new data is ready. Close the app and open it again to use the new data",
+  release: "newer data is available. Close the app and open it again to get the newer data",
   checkedOld: (ago: string) => `last checked on this device ${ago}`,
   feedNot: "we could not load the river flows",
   /** fresh here, but the server's feed is old: nothing a tap can fetch, said without the dot */
@@ -240,7 +240,7 @@ export const SYNC_WORDS = {
   /** (T231) */
   done: "up to date, just checked",
   downloading: (pct: number) => `downloading an update, ${pct}%`,
-  ready: "an update is downloaded. It will be used the next time you leave the app and come back",
+  ready: "new data is downloaded. The app uses the new data the next time you leave the app and come back",
   waitingWifi: "an update is waiting for Wi-Fi",
   error: (what: string) => `could not update ${what}`,
 } as const;

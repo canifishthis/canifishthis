@@ -108,7 +108,7 @@ describe("pale days: few of the water's gauges forecast them", () => {
     expect(pale.backgroundColor).not.toBe(sure.backgroundColor);
     expect(pale.backgroundColor).not.toBe(rgb(LIGHT.band.below));          // washed, not the band's own colour
     expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, forecast from few gauges");
-    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days mean: forecast from few gauges");
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days are forecast from few gauges");
   });
 
   it("a water whose every forecast day is pale reads 'forecast from few gauges' in the sentence (Harrison's shape)", () => {
@@ -220,7 +220,7 @@ describe("the row keeps one size while the map moves (T1283)", () => {
     cleanup();
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
     expect(room()).toEqual(["38px", "40px"]);
-    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days mean: forecast from few gauges");
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days are forecast from few gauges");
   });
 
   it("a one-line sentence and a long one are drawn in the same reserved room", () => {

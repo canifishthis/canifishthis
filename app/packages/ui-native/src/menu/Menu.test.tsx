@@ -224,7 +224,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
   it("a newer release is said at the top of the block, and in its badge", () => {
     render(<App out={{}} data={{ ...DATA, newRelease: "r-newer" }} />);
     expect([text("data-summary"), text("data-new-release")])
-      .toEqual(["Newer data available", "New data is ready. Close the app and open it again to use the new data."]);
+      .toEqual(["Newer data is available", "Newer data is available. Close the app and open it again to get the newer data."]);
   });
 
   it("(T167) a phone: one column, the data first; a wide screen: the data in its own column beside the rest", () => {
@@ -301,7 +301,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
     // no phone-only / website-only / reporter control exists in this harness: Data and Privacy draw nothing, never an empty heading
     expect(Array.from(page.querySelectorAll("[role=heading]")).map((e) => e.textContent)).toEqual(["Settings", "Display"]);
     expect(text("display-palette")).toBe(
-      "LightDarkColour-blindThe colour-blind colours change only the colours. They work on a light background only.");
+      "LightDarkColour-blindThe colour-blind setting changes only the colours. The setting works only with a light background.");
     expect(screen.getAllByRole("radio").map((r) => `${r.textContent}${r.getAttribute("aria-checked") === "true" ? " *" : ""}`))
       .toEqual(["Light", "Dark *", "Colour-blind"]);
     expect(screen.getByRole("radiogroup").getAttribute("aria-label")).toBe("Colours");
@@ -574,7 +574,7 @@ describe("report a problem", () => {
     // the diagnostics, each visible with its switch
     expect(screen.getAllByTestId(/^report-diag-/).map((e) => e.getAttribute("data-testid"))).toEqual(
       ["report-diag-app", "report-diag-platform", "report-diag-tiles", "report-diag-where", "report-diag-errors"]);
-    expect(screen.getByText("Tell me what is wrong. Nothing leaves this device until you send it. I send only "
+    expect(screen.getByText("Tell me what is wrong. Nothing leaves this device until you send it. The report has only "
       + "what you see below.")).toBeTruthy();
     expect(text("report-empty")).toBe("Write a few words about the problem first.");
     press("Share…");                                   // inert while empty

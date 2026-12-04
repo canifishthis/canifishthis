@@ -59,8 +59,8 @@ describe("(T168) on this water first", () => {
         fold: { label: "1 not reporting", closed: "1 gauge on this water not reporting. Show them",
                 open: "1 gauge on this water not reporting. Hide them" } },
       { side: "donor", heading: "ESTIMATE FROM OTHER WATERS", shown: [["SECOND", 1, false]],
-        folded: [["COAL", 3, true, "This gauge does not give live readings.", "We do not know when it last reported."],
-                 ["RANKLESS", 4, true, "It reports, but we cannot compare today's reading with past years.",
+        folded: [["COAL", 3, true, "This gauge does not give live readings.", "We do not know when this gauge last reported."],
+                 ["RANKLESS", 4, true, "This gauge reports today. We cannot compare its reading with past years.",
                   "Last reported 2026-10-20 at 21:35 PDT."]],
         fold: { label: "2 not reporting, or no past years to compare",
                 closed: "2 gauges from other waters not reporting, or no past years to compare. Show them",
@@ -115,7 +115,7 @@ describe("(owner 2026-10-28) a donor on another water joins through the confluen
       ["down", ["s1", "s2"], true, false], ["up", ["s2", "s3", "s9"], false, true]]);
     expect(new Set(mine.map((r) => r.row)).size).toBe(1);
     const row = vm.groups!.flatMap((g) => [...g.shown, ...g.folded]).find((r) => r.station === "SECOND")!;
-    expect(row.relation).toMatch(/^SECOND. It joins this water below here \(the gauge is about [\d.]+ km away\). The number is adjusted for river size/);
+    expect(row.relation).toMatch(/^SECOND. The gauge's river joins this water below here \(the gauge is about [\d.]+ km away\). We adjust the gauge's number for river size/);
     // a gauge on this water has no such line
     expect(vm.groups!.flatMap((g) => [...g.shown, ...g.folded]).find((r) => r.station === "LEAD")!.relation).toBeNull();
     // no reach lengths in this release: no confluence words on the map beyond the place
@@ -135,6 +135,6 @@ describe("(owner 2026-10-28) a donor on another water joins through the confluen
                               label: "joins at the mouth of Alouette River · about 34 km along the river" });
     const row = vm.groups!.flatMap((g) => [...g.shown, ...g.folded]).find((r) => r.station === "SECOND")!;
     expect(row.relation).toMatch(
-      /^SECOND. It joins this water at the mouth of Alouette River, about 34 km along the river. The number is adjusted for river size/);
+      /^SECOND. The gauge's river joins this water at the mouth of Alouette River, about 34 km along the river. We adjust the gauge's number for river size/);
   });
 });

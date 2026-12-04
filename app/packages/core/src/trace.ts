@@ -351,13 +351,13 @@ export function shareWord(t: AnyTrace): string | null {
  */
 export const TRACE_WORDS = {
   title: "How this spot connects to the gauge",
-  label: { distance: "distance", reach: "this stretch", gauge: "at the gauge", share: "share", trust: "so it shows" },
-  onTheReach: "on this stretch",
-  atTheTop: "at the upper end of this stretch",
-  atTheFoot: "at the lower end of this stretch",
+  label: { distance: "distance", reach: "this river segment", gauge: "at the gauge", share: "share", trust: "so it shows" },
+  onTheReach: "on this river segment",
+  atTheTop: "at the upper end of this river segment",
+  atTheFoot: "at the lower end of this river segment",
   magnitude: (m: number) => `magnitude ${m}`,
   /** the reach count over the panel, "1 reach" / "3 reaches" (the kicker face sets it in capitals) */
-  reaches: (n: number) => plural(n, "stretch", "stretches"),
+  reaches: (n: number) => plural(n, "river segment", "river segments"),
   gaugeDot: "the gauge",
   notKnown: "not known",
 } as const;
@@ -372,19 +372,19 @@ export function traceSentence(t: AnyTrace,
                               /** (T819 item 7) how the station is said: a saved spot names it; the code by default */
                               said: string | null = t.station): string {
   if (t.station === null)
-    return "No gauge covers enough of this water to be used. A gauge that does not " +
-           "would still give a number, but the number would be wrong.";
-  if (onTheReach(t)) return `The gauge is on this stretch.`;
+    return "We cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a "
+      + "wrong number.";
+  if (onTheReach(t)) return `The gauge is on this river segment.`;
   const d = t.rel ? aboutWord(t.metres) : distanceWord(t.metres);
   // (T93) THE STATION IS UPSTREAM: water here has already passed it — "drains through" and "flows down to" would both
   // be false (the Vedder below 08MH001). The release says so in `rel`; without it the walk's downstream words stand.
   if (t.rel === "up" || t.rel === "up_branch") {
     const on = t.rel === "up" ? "on this water" : "on a tributary of this water";
     return d === null || (t.metres ?? 0) < 500
-      ? `${said} is just upstream, ${on}. Water at this spot has already flowed past it.`
-      : `${said} is ${d} upstream, ${on}. Water at this spot has already flowed past it.`;
+      ? `${said} is just upstream, ${on}. Water at this spot has already flowed past the gauge.`
+      : `${said} is ${d} upstream, ${on}. Water at this spot has already flowed past the gauge.`;
   }
   return d === null
-    ? `Water from this stretch flows past ${said}.`
+    ? `Water from this river segment flows past ${said}.`
     : `Water here flows ${d} down to ${said}.`;
 }

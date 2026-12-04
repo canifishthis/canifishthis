@@ -120,7 +120,7 @@ const GUIDE_STEPS: readonly GuideStepWords[] = [
     "Tap any stream or lake to open its page, with its rules for the day shown."),
   // (T1212) the day is one chip now (the arrows went): a tap opens the calendar
   step("days", "rules", ["days"], "Pick the day you plan to go",
-    "Tap the day to pick another day, and the map and all pages change to that day."),
+    "Tap the day to pick another day for the map and every page."),
   step("modes", "rules", ["modes"], "Game fish or salmon",
     `${RAIL.standard} / ${RAIL.salmon} here colours the map by game fish or salmon rules.`,
     { names: [RAIL.standard, RAIL.salmon] }),
@@ -250,7 +250,7 @@ export const HELP_WORDS = {
   } satisfies Record<RunState | "none", string | null>,
   fresh: {
     fresh: null,
-    stale: "Refresh before you trust it.",
+    stale: "Refresh before you trust this data.",
     unknown: "No date recorded.",
     live: null,
     dated: "Map base data: age doesn't matter.",

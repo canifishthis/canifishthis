@@ -14,7 +14,7 @@ export type LowWhy = "setting" | "save-data" | "measured" | "browser" | "cellula
 export const NET_WORDS = Object.freeze({
   setting: {
     label: "Low-bandwidth mode",
-    hint: "For a slow connection. We load only the regulations you open. We download nothing ahead of time. Large files come only when you ask.",
+    hint: "For a slow connection. The regulations you open load first. We download nothing ahead of time. Large files come only when you ask.",
     choices: { auto: "Automatic", on: "On", off: "Off" } as Record<DataSetting, string>,
   },
   /** the setting's state now, under it */

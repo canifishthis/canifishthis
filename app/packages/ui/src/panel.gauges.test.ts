@@ -38,7 +38,7 @@ describe("a quiet gauge says when it last reported", () => {
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads, r.lastReport])).toEqual([
       ["LEAD", "Reads lower than normal · lower than 8 days in 10.", null],
-      ["RANKLESS", "It reports, but we cannot compare today's reading with past years.", "Last reported 2026-10-20 at 21:35 PDT."],
+      ["RANKLESS", "This gauge reports today. We cannot compare its reading with past years.", "Last reported 2026-10-20 at 21:35 PDT."],
     ]);
     expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report date unknown)");
   });
@@ -80,8 +80,8 @@ describe("a gauge ECCC does not list as real-time (index.json `listed`)", () => 
     expect(vm.rows.map((r) => [r.station, r.reads, r.label])).toEqual([
       ["LEAD", "Reads lower than normal · lower than 8 days in 10.",
        "LEAD, upstream, same size, 100% of the estimate"],
-      ["RANKLESS", "It reports, but we cannot compare today's reading with past years.",
-       "RANKLESS, downstream, same size, reporting, but we cannot compare it with past years today, so it counts for nothing"],
+      ["RANKLESS", "This gauge reports today. We cannot compare its reading with past years.",
+       "RANKLESS, downstream, same size, reporting, but no past years to compare today, so it counts for nothing"],
     ]);
     expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (no live readings)");
   });
@@ -91,7 +91,7 @@ describe("a gauge ECCC does not list as real-time (index.json `listed`)", () => 
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads])).toEqual([
       ["LEAD", "Reads lower than normal · lower than 8 days in 10."],
-      ["RANKLESS", "It reports, but we cannot compare today's reading with past years."],
+      ["RANKLESS", "This gauge reports today. We cannot compare its reading with past years."],
     ]);
     expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report date unknown)");
   });
@@ -105,7 +105,7 @@ describe("the chart's gauge switcher", () => {
     expect(gaugeChoices(rows, "STALE" as StationId, { ref: DAY.getTime(), horizon: 0 })
       .map((g) => [g.station, g.share, g.on, g.quiet, g.row, g.label]))
       .toEqual([
-        ["LEAD", "100%", false, false, 0, "Chart LEAD, gives 100% of the estimate"],
+        ["LEAD", "100%", false, false, 0, "Chart LEAD, 100% of the estimate"],
         ["STALE", "not reporting", true, true, 1, "Showing STALE, not reporting"],
         ["RANKLESS", "reporting, no past years to compare", false, true, 2, "Chart RANKLESS, reporting, no past years to compare"],
         ["GONE", "not reporting", false, true, 3, "Chart GONE, not reporting"],

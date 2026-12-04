@@ -156,7 +156,7 @@ describe("the tiles", () => {
     const row = vm([HI, LO], { cover: 0.3, moves: [null, 0.8] });
     expect(row.tiles[1]!.label).toBe("Sun: low, flow down a little from the day before, forecast from few gauges");
     expect(vm([HI, LO], { cover: 0.3 }).tiles[1]!.label).toBe("Sun: low, forecast from few gauges");
-    expect(row.paleKey).toBe("Pale days mean: forecast from few gauges");
+    expect(row.paleKey).toBe("Pale days are forecast from few gauges");
   });
   it("the picked day is the one showing", () => {
     const row = forecastRowVM("X", days([HI, HI], { moves: [null, 1.02] }), 1, "discharge", TODAY);

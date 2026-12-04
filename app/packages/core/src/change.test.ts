@@ -192,18 +192,18 @@ describe("the Change horizon on the conditions surfaces", () => {
   it("heads, says and ranges a section's expected change", () => {
     expect(estimateHeadline(e(3), "change")).toBe("A big rise expected");
     expect(estimateSentence(e(3), "change")).toBe(
-      "At its highest, about 3× today's flow. Fairly confident. The forecast comes from 2 gauges nearby.");
+      "At its highest, about 3× today's flow. We are fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
     expect(estimateSentence(e(1.1), "change")).toBe(
-      "Staying near today's flow. Fairly confident. The forecast comes from 2 gauges nearby.");
+      "Staying near today's flow. We are fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
     expect(estimateRange(e(3), new Date(2026, 9, 22), "change", 50)).toBe(
-      "Between 1.8× and 6× today's flow over the next 10 days · the land that drains to this spot covers 50 km²");
+      "Between 1.8× and 6× today's flow over the next 10 days · 50 km² of land drains to this spot");
     expect(changeRange(0.5, 0.5)).toBe("About 1.0× today's flow over the next 10 days");
   });
 
   it("refuses honestly when no donor has a forecast running — never steady", () => {
     expect(donorReason("no-forecast", "change")).toBe(
-      "There is no forecast for these gauges now. The River Forecast Centre only makes forecasts in some months. So there is no expected change to show.");
-    expect(donorReason("no-forecast", 3)).toBe("The gauges here have no forecast for this day.");
+      "We cannot show an expected change now. The gauges here have no forecast running. The River Forecast Centre makes forecasts only in some months.");
+    expect(donorReason("no-forecast", 3)).toBe("We cannot show the flow for this day. The gauges here have no forecast that far ahead.");
   });
 
   it("words each donor's own expectation, and a silent one", () => {
@@ -219,22 +219,22 @@ describe("the Change horizon on the conditions surfaces", () => {
 
   it("says the caveat the spike implies", () => {
     expect(CONDITIONS_WORDS.changeExplainer).toBe(
-      "For each gauge we find the biggest rise or fall in the next 10 days, compared with its own forecast for today. The number for this spot joins them, like every estimate here. So the gauges may peak on different days.");
+      "For each gauge, we find the biggest rise or fall in the next 10 days. We compare each day with that gauge's forecast for today. The number for this spot combines the gauges, like every estimate here. The gauges may peak on different days.");
   });
 
   it("T380: says the percentile today and at the extreme when both answer, each for its own date", () => {
-    expect(changeSentence(3, "fairly confident", 4, { from: 0.05, to: 0.95 })).toBe(
-      "At its highest, from lower than almost every day on record today to about higher than almost every day on record (about 3× today's flow). Fairly confident. The forecast comes from 4 gauges nearby.");
-    expect(changeSentence(0.59, "roughly", 1, { from: 0.6, to: 0.2 })).toBe(
-      "At its lowest, from higher than 6 days in 10 today to about lower than 8 days in 10 (about 60% of today's flow). Roughly. The forecast comes from one gauge nearby.");
+    expect(changeSentence(3, 10, 4, { from: 0.05, to: 0.95 })).toBe(
+      "At its highest, from lower than almost every day on record today to about higher than almost every day on record (about 3× today's flow). We are fairly sure of the forecast. The forecast comes from 4 nearby gauges.");
+    expect(changeSentence(0.59, 16, 1, { from: 0.6, to: 0.2 })).toBe(
+      "At its lowest, from higher than 6 days in 10 today to about lower than 8 days in 10 (about 60% of today's flow). The forecast is rough. The forecast comes from one nearby gauge.");
     // steady says no percentile move; without ends the sentence is the ratio's alone
-    expect(changeSentence(1.1, "roughly", 1, { from: 0.5, to: 0.52 })).toBe(
-      "Staying near today's flow. Roughly. The forecast comes from one gauge nearby.");
+    expect(changeSentence(1.1, 16, 1, { from: 0.5, to: 0.52 })).toBe(
+      "Staying near today's flow. The forecast is rough. The forecast comes from one nearby gauge.");
   });
 
   it("a sentence for one gauge", () => {
-    expect(changeSentence(0.59, "roughly", 1)).toBe(
-      "At its lowest, about 60% of today's flow. Roughly. The forecast comes from one gauge nearby.");
+    expect(changeSentence(0.59, 16, 1)).toBe(
+      "At its lowest, about 60% of today's flow. The forecast is rough. The forecast comes from one nearby gauge.");
   });
 });
 
@@ -247,15 +247,15 @@ describe("a gauge dot under Change (T126)", () => {
   it("marks a gauge whose change is ELF's alone, and the legend says what the mark means (T157)", () => {
     // mutation: `lowWater` ignored -> the first fails; the legend line not naming the mark -> the second fails
     expect(changeDotLabel(0.88, true)).toBe("0.9× today · low-water model");
-    expect(CHANGE_LEGEND.lowWater).toBe('"low-water model": forecast by ELF alone, which does not use rain and cannot predict a rise.');
+    expect(CHANGE_LEGEND.lowWater).toBe('"low-water model": only ELF made this forecast. ELF does not use rain. ELF cannot predict a rise.');
   });
 });
 
 describe("the section's low-water caveat (T157)", () => {
   it("names the gauges whose change is ELF's alone, whole, and says whether that is all of it", () => {
-    expect(changeLowWaterNote(["08MG013"], false)).toBe("Part of this change comes from ELF alone (08MG013). ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.");
+    expect(changeLowWaterNote(["08MG013"], false)).toBe("Part of this change comes from ELF alone (08MG013). ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.");
     expect(changeLowWaterNote(["08MG013", "08MG005", "08MF040"], true)).toBe("This change comes from ELF alone "
-      + "(08MG013, 08MG005 and 08MF040). ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.");
+      + "(08MG013, 08MG005 and 08MF040). ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.");
     expect(changeLowWaterNote([], true)).toBeNull();
   });
 });
@@ -310,7 +310,7 @@ describe("the station's change, by the models the publisher chose (T144)", () =>
   it("says ELF alone with its own name, and the low-water caveat in full", () => {
     expect(changeSourceLine(LOW, TODAY)).toBe("ELF: falls to about 40% of today's flow by Sun, "
       + "still falling on the last day shown.");
-    expect(CHANGE_LOW_WATER).toBe("ELF is a low-water model. It continues the river's recent fall. It does not use rain or snow melt, so it cannot predict a rise.");
+    expect(CHANGE_LOW_WATER).toBe("ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.");
   });
 });
 

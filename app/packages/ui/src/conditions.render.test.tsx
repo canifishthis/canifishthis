@@ -50,7 +50,7 @@ describe("donorView", () => {
                            routesReady: true }, { ...opts, horizon: 7 });
     expect(vm).toEqual({
       ok: false, heading: "NO ESTIMATE",
-      reason: "The gauges here have no forecast for this day.",
+      reason: "We cannot show the flow for this day. The gauges here have no forecast that far ahead.",
       horizons: ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 7), on: d === 7 })),
       silent: null, map: null,
     });
@@ -67,7 +67,7 @@ describe("donorView", () => {
     expect(vm.sentence).toBe(estimateSentence(e, 3));
     expect(vm.range).toBe(estimateRange(e, DAY, 3, 50));
     // The day, not the clock: the same inputs give the same range whenever this runs.
-    expect(vm.range).toBe("Lower than 7 to 9 days in 10 for early September · the land that drains to this spot covers 50 km²");
+    expect(vm.range).toBe("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains to this spot");
   });
 
   it("has no suffix now, and offers every horizon with its own label", () => {
@@ -105,11 +105,11 @@ describe("donorView", () => {
         because: donorBecause(a), label: donorRowLabel(a, true, false) },
       // A quiet gauge says when it last reported (owner 2026-10-21).
       { station: "08MH024", row: 1, name: null, quiet: true, on: true, bar: "1%",
-        weightLine: donorWeightLine(b), reads: "It reports, but we cannot compare today's reading with past years.",
+        weightLine: donorWeightLine(b), reads: "This gauge reports today. We cannot compare its reading with past years.",
         lastReport: donorLastReport(early), facts: donorFacts(b), relation: null,
-        detail: `It reports, but we cannot compare today's reading with past years · ${donorLastReport(early)} · ${donorFacts(b)}`,
+        detail: `This gauge reports today. We cannot compare its reading with past years · ${donorLastReport(early)} · ${donorFacts(b)}`,
         because: null,
-        label: "08MH024, upstream, 2.4× apart, reporting, but we cannot compare it with past years today, so it counts for nothing. "
+        label: "08MH024, upstream, 2.4 times different in size, reporting, but no past years to compare today, so it counts for nothing. "
           + "Showing this gauge's chart" },
     ]);
     expect(vm.silent).toBe("Not reporting: 08MH099 (last report date unknown)");
@@ -127,7 +127,7 @@ describe("donorView", () => {
     const plain = donorView(value(), { ...opts, quantity: "level" });
     if (!level.ok || !flow.ok || !unsaid.ok || !plain.ok) throw new Error("expected an estimate");
     expect([level.tidal, flow.tidal, unsaid.tidal, plain.tidal]).toEqual([
-      "One of these gauges is near the sea. Its level goes up and down with the tide, and with water pushed back from downstream. So it does not only show this river.",
+      "The tide reaches one of these gauges. That gauge's level goes up and down with the tide. Water pushed back from downstream also moves that level. The level is not only from this river.",
       null, null, null]);
     expect([level.backwater, plain.backwater]).toEqual([null, null]);
   });
@@ -365,7 +365,7 @@ describe("useConditionsView", () => {
             result.current.panel.answer]).toEqual(["LAKE", null,
       lakeQuietHead("Lake at Outlet", null, DAY.getTime(), 0), false, { ok: false, why: "own-gauge" }]);
     expect(result.current.quiet).toEqual({ heading: readingHeading("Lake at Outlet"), title: "Lake at Outlet", reads: "Not reporting today.",
-                                           lastReport: "We do not know when it last reported." });
+                                           lastReport: "We do not know when this gauge last reported." });
   });
 
   it("a panel offline with no reading: the panel says the readings did not arrive, the sheet does not refuse (T105 review)", async () => {
