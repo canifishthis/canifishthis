@@ -1,0 +1,111 @@
+/**
+ * (T1155, owner 2026-12-03: "make sure all the tests dont use up MAU for mapbox dev should only be a single user
+ * ideally") Mapbox counts a monthly user per install. A Mapbox test run keeps one install: every act that would make a
+ * new user (an uninstall, a `pm clear`, the session's first install on its emulator) is refused without a reason and
+ * logged with one; session.sh boots the Mapbox emulator with its disk kept and never uninstalls there. No emulator here.
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+// @ts-expect-error plain .mjs, no types
+import { monthCount, newUser } from "./testbed/lib/mapbox-users.mjs";
+// @ts-expect-error plain .mjs, no types
+import { cleanApp, clearData } from "./testbed/lib/device.mjs";
+
+const root = resolve(__dirname, "../..");
+const CLI = resolve(__dirname, "testbed/lib/mapbox-users.mjs");
+const code = (p: string) => readFileSync(resolve(root, p), "utf8").split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+const KEYS = ["TESTBED_ENGINE", "TESTBED_MAPBOX_NEW_USER", "MAPBOX_USERS_FILE", "TESTBED_APK_FILE", "TESTBED_SERIAL", "TESTBED_MAPBOX_FRESH"] as const;
+let saved: Record<string, string | undefined>;
+let log: string;
+
+beforeEach(() => {
+  saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
+  for (const k of KEYS) delete process.env[k];
+  log = join(mkdtempSync(join(tmpdir(), "mbx-users-")), "sub", "mapbox-users.tsv");
+  process.env.MAPBOX_USERS_FILE = log;
+});
+afterEach(() => { for (const k of KEYS) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; });
+
+describe("newUser", () => {
+  it("a MapLibre run never reaches the log", () => {
+    expect(newUser("clean app")).toBeNull();
+    expect(existsSync(log)).toBe(false);
+  });
+  it("a Mapbox run without a reason is refused, naming the count and the way out", () => {
+    process.env.TESTBED_ENGINE = "mapbox";
+    expect(() => newUser("clean app")).toThrow(/NEW Mapbox monthly user \(0 logged this month\).*TESTBED_MAPBOX_NEW_USER/);
+    expect(() => newUser("clean app", "   ")).toThrow(/NEW Mapbox monthly user/);
+    expect(existsSync(log)).toBe(false);
+  });
+  it("with a reason it is logged (time, reason, what) and counted", () => {
+    process.env.TESTBED_ENGINE = "mapbox";
+    const now = new Date("2026-12-03T20:00:00Z");
+    expect(newUser("clean app", "first\tinstall", now)).toBe(1);
+    expect(newUser("pm clear", "again", now)).toBe(2);
+    expect(readFileSync(log, "utf8")).toBe("2026-12-03T20:00:00.000Z\tfirst install\tclean app\n"
+      + "2026-12-03T20:00:00.000Z\tagain\tpm clear\n");
+  });
+  it("the month's count leaves other months out", () => {
+    process.env.TESTBED_ENGINE = "mapbox";
+    newUser("a", "r", new Date("2026-11-30T23:00:00Z"));
+    newUser("b", "r", new Date("2026-12-01T01:00:00Z"));
+    expect(monthCount(new Date("2026-12-15T00:00:00Z"))).toBe(1);
+  });
+});
+
+describe("the device helpers refuse a wipe on a Mapbox run before touching the phone", () => {
+  it("cleanApp and clearData", () => {
+    process.env.TESTBED_ENGINE = "mapbox";
+    process.env.TESTBED_SERIAL = "emulator-0";      // never reached: the refusal comes first
+    const apk = join(mkdtempSync(join(tmpdir(), "mbx-apk-")), "a.apk");
+    writeFileSync(apk, "");
+    process.env.TESTBED_APK_FILE = apk;
+    expect(() => cleanApp()).toThrow(/clean app \(uninstall \+ install\) would make a NEW Mapbox monthly user/);
+    expect(() => clearData()).toThrow(/pm clear would make a NEW Mapbox monthly user/);
+  });
+  it("the session's fresh first install is used once (asked of the phone), never twice", () => {
+    process.env.TESTBED_ENGINE = "mapbox";
+    process.env.TESTBED_SERIAL = "emulator-0";      // no such phone: asking it throws, so the fresh path was taken
+    const apk = join(mkdtempSync(join(tmpdir(), "mbx-apk-")), "a.apk");
+    writeFileSync(apk, "");
+    process.env.TESTBED_APK_FILE = apk;
+    process.env.TESTBED_MAPBOX_FRESH = "1";
+    expect(() => cleanApp()).toThrow(/adb|emulator-0|ENOENT|spawn/);
+    expect(process.env.TESTBED_MAPBOX_FRESH).toBe("");
+    expect(() => cleanApp()).toThrow(/would make a NEW Mapbox monthly user/);
+  });
+});
+
+describe("the CLI session.sh calls", () => {
+  const run = (args: string[], env: Record<string, string>) =>
+    spawnSync(process.execPath, [CLI, ...args], { env: { PATH: process.env.PATH!, MAPBOX_USERS_FILE: log, ...env }, encoding: "utf8" });
+  it("new: refused (exit 1) without a reason, logged with one; count prints it", () => {
+    const no = run(["new", "first install"], { TESTBED_ENGINE: "mapbox" });
+    expect(no.status).toBe(1);
+    expect(no.stderr).toMatch(/testbed: first install would make a NEW Mapbox monthly user/);
+    const yes = run(["new", "first install"], { TESTBED_ENGINE: "mapbox", TESTBED_MAPBOX_NEW_USER: "the one emulator's first" });
+    expect(yes.status).toBe(0);
+    expect(yes.stdout.trim()).toBe("1");
+    expect(run(["count"], {}).stdout.trim()).toBe("1");
+  });
+});
+
+describe("session.sh keeps one Mapbox install", () => {
+  const sh = code("app/tools/testbed/session.sh");
+  it("a Mapbox run boots its own emulator with the disk kept (no snapshot), MapLibre keeps the throwaway disk", () => {
+    expect(sh).toMatch(/if \[\[ \$ENGINE == mapbox \]\]; then\s+AVD=\$\{TESTBED_MAPBOX_AVD:-n1_pixel_mapbox\}; SNAP=\(-no-snapshot\)\s+else\s+SNAP=\(-no-snapshot-save\)/);
+    expect(sh).toMatch(/emulator -avd "\$AVD" -port "\$PORT" -no-window -no-audio -no-boot-anim "\$\{SNAP\[@\]\}"/);
+  });
+  it("a Mapbox run never uninstalls; a first install there goes through the log; the month's count is printed", () => {
+    const at = sh.indexOf("uninstall ca.canifishthis.app");
+    const gate = sh.lastIndexOf("if [[ $ENGINE != mapbox ]]; then", at);
+    expect(gate).toBeGreaterThan(0);
+    expect(sh.slice(gate, at)).not.toMatch(/\bfi\b/);
+    expect(sh).toMatch(/if ! adb -s "\$SERIAL" shell pm path ca\.canifishthis\.app[^\n]*; then\s+node "\$HERE\/lib\/mapbox-users\.mjs" new "first install on \$AVD" >\/dev\/null \|\| exit 1\s+export TESTBED_MAPBOX_FRESH=1/);
+    expect(sh).toMatch(/Mapbox users this month[^\n]*mapbox-users\.mjs" count/);
+    expect(sh).toMatch(/export TESTBED_ENGINE=\$ENGINE/);
+  });
+});

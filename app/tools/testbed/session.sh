@@ -194,12 +194,20 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
 fi
 
 # 2. THE EMULATOR — headless, its own console port so a stray emulator elsewhere is never ours
+# (T1155, owner: "dont use up MAU for mapbox dev should only be a single user ideally") Mapbox counts a monthly user
+# per install (its id is in the app's data): a Mapbox run uses its own emulator with its DISK KEPT (cold boot, no
+# snapshot) and only ever `install -r`s, so one install, one user, run after run (lib/mapbox-users.mjs logs any new one)
+if [[ $ENGINE == mapbox ]]; then
+  AVD=${TESTBED_MAPBOX_AVD:-n1_pixel_mapbox}; SNAP=(-no-snapshot)
+else
+  SNAP=(-no-snapshot-save)
+fi
 PORT=${TESTBED_PORT:-5580}
 SERIAL="emulator-$PORT"
 if adb devices | grep -q "^$SERIAL"; then log "$SERIAL already up (not ours: left running at the end)"; else
   # (T420) TESTBED_EMU_ARGS: extra emulator flags (e.g. `-cores 2`); TESTBED_EMU_ECORES=1: the emulator runs at background
   # QoS (macOS `taskpolicy -b`: the efficiency cores only), a slower CPU for the whole phone — the low-end stress run
-  ${TESTBED_EMU_ECORES:+taskpolicy -b} emulator -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu host \
+  ${TESTBED_EMU_ECORES:+taskpolicy -b} emulator -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim "${SNAP[@]}" -gpu host \
     ${TESTBED_EMU_ARGS:-} >"$OUT/emulator.log" 2>&1 &
   EMU_PID=$!
   log "emulator pid $EMU_PID on $SERIAL"
@@ -213,7 +221,16 @@ adb -s "$SERIAL" shell settings put global http_proxy :0   # (T760) a bg-install
 adb -s "$SERIAL" shell svc wifi enable; adb -s "$SERIAL" shell svc data enable
 # (T760) uninstall first: the uid's rows in the system downloader go with it (a batch cut short mid-download left
 # "paused" rows that the next batch's cleared app adopted and waited on for ever)
-adb -s "$SERIAL" uninstall ca.canifishthis.app >/dev/null 2>&1 && log "uninstalled the app left by the last batch (its system downloads with it)"
+if [[ $ENGINE != mapbox ]]; then
+  adb -s "$SERIAL" uninstall ca.canifishthis.app >/dev/null 2>&1 && log "uninstalled the app left by the last batch (its system downloads with it)"
+else
+  export TESTBED_ENGINE=$ENGINE
+  if ! adb -s "$SERIAL" shell pm path ca.canifishthis.app 2>/dev/null | grep -q package:; then
+    node "$HERE/lib/mapbox-users.mjs" new "first install on $AVD" >/dev/null || exit 1
+    export TESTBED_MAPBOX_FRESH=1   # the first clean app of the batch is this install (lib/device.mjs cleanApp)
+  fi
+  log "Mapbox users this month (logged on this Mac): $(node "$HERE/lib/mapbox-users.mjs" count)"
+fi
 adb -s "$SERIAL" install -r "$APK" >/dev/null && log "installed $APK"
 # (T242) the stub APK's crash address is the phone's localhost:<port>, carried to this machine's stub
 if [[ -n $STUB ]]; then adb -s "$SERIAL" reverse "tcp:$STUB_PORT" "tcp:$STUB_PORT" >/dev/null && log "crash stub: phone localhost:$STUB_PORT → this machine"; fi

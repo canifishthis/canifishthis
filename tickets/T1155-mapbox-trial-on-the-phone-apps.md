@@ -129,3 +129,11 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
 - [x] 2026-12-03 — Owner: "make sure the secrets are not visible to users of the app". No secret token ships (an `sk.`
   stops the build). The public `pk.` token ships in Mapbox's native resource, as in every Mapbox app, never in the JS
   bundle. session.sh refuses an APK that breaks either rule. Owner also: no "magic waits" (the token is native, not timed).
+- [x] 2026-12-03 — Owner: "make sure all the tests dont use up MAU for mapbox dev should only be a single user
+  ideally". Mapbox counts a user per install: a reinstall or a wiped app is a new one (its id lives in the app's data,
+  `MapboxSharedPreferences.xml`). Until then each Mapbox test run made 2-3 (a fresh emulator disk, the session's
+  uninstall, the install scenario's clean app): 8 Mapbox runs by 20:30, so 8-16 users (Mapbox's statistics page has the
+  real count). Now a Mapbox run uses its own emulator whose disk is
+  kept (`n1_pixel_mapbox`, cold boot, no snapshots), updates the app with `install -r` (same user), and refuses any
+  uninstall or wipe without a stated reason; each new Mapbox user is logged in `~/.canifishthis/mapbox-users.tsv`
+  and the month's count is printed on every run.
