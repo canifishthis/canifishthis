@@ -83,11 +83,13 @@ printf 'sdk.dir=%s\ncmake.dir=%s\n' "$ANDROID_HOME" "$ANDROID_HOME/cmake/$CMAKE"
 mkdir -p "$OUT"
 cd "$SRC/platform/android"
 t0=$(date +%s)
-./gradlew --init-script "$HERE/jobpool.init.gradle" --max-workers=1 \
+# its daemons in their own registry: its `--stop` below ends only them, never another job's build (heavy.sh's pool)
+GRADLE_OWN=(-Dorg.gradle.daemon.registry.base="$WORK/gradle-daemons")
+./gradlew "${GRADLE_OWN[@]}" --init-script "$HERE/jobpool.init.gradle" --max-workers=1 \
   -Pmaplibre.abis="$ABIS" -PpublicationRepositoryUrl="file://$OUT" \
   :MapLibreAndroid:assembleVulkanRelease :MapLibreAndroid:publishVulkanreleasePublicationToConfiguredRepository \
   >"$LOG" 2>&1 || { tail -40 "$LOG"; exit 1; }
-./gradlew --stop >/dev/null 2>&1 || true
+./gradlew "${GRADLE_OWN[@]}" --stop >/dev/null 2>&1 || true
 AAR=$OUT/org/maplibre/gl/android-sdk-vulkan/$MLN_VERSION/android-sdk-vulkan-$MLN_VERSION.aar
 [[ -f $AAR ]] || { echo "no AAR at $AAR after the build ($LOG)"; exit 1; }
 printf 'maplibre-native %s (upstream, no patch), version %s, built %s from %s\n' \
