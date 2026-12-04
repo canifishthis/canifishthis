@@ -24,3 +24,7 @@ Re-filed 2026-11-30: written as T1335 in the 02:45 intake, never committed; that
   applied. Release notes: "A: new notes only (Recommended)" (old entries stay as shipped; new ones plain, no "Kind:"
   label). The search and loading jokes stay, made better (T1401 batch 4).
 
+- [x] 2026-12-04 — word questions (strike list sent the same hour): length of river ("reach", then "stretch", then
+  "river segment"): "could it use distance instead?" (Claude: yes; the km where it is known, "on this water" where the
+  gauge sits on it, no segment counts); "median": "A: the middle level"; "N days in 10": "A: keep today's wording";
+  data credits: "use B and the sources are listed in sources" (plain words: "Past/Live river flow and level data").
