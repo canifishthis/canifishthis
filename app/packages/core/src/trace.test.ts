@@ -6,7 +6,7 @@
  * and the camera must be the same for both, or a saved spot says something the app never said.
  */
 import { describe, expect, it } from "vitest";
-import { freezeTrace, metresOfBucket, onTheReach, reachCount, relOfCode, routeCamera, shareWord, traceSentence, tracePath,
+import { freezeTrace, metresOfBucket, onTheReach, reachCount, relOfCode, routeCamera, shareWord, traceFar, traceSentence, tracePath,
          whereWord,
          type GaugeTrace } from "./trace";
 import type { SectionKey } from "./section";
@@ -41,7 +41,7 @@ describe("freezeTrace", () => {
   });
 
   it("sentence for a frozen trace on the gauge's own reach is whole", () => {
-    expect(traceSentence(freezeTrace(live([5])))).toBe("The gauge is on this river segment.");
+    expect(traceSentence(freezeTrace(live([5])))).toBe("The gauge is on this water.");
   });
 });
 
@@ -56,11 +56,13 @@ describe("traceSentence, all four branches", () => {
     expect(traceSentence(trace({ station: null })))
       .toBe("We cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a wrong number.");
   });
-  it("the gauge is on this river segment", () => {
-    expect(traceSentence(trace({ path: ["a" as never] }))).toBe("The gauge is on this river segment.");
+  it("the gauge is on this water: how far where it is known, never a count", () => {
+    expect(traceSentence(trace({ path: ["a" as never] }))).toBe("The gauge is on this water, 12.3 km away.");
+    expect(traceSentence(trace({ path: ["a" as never], metres: null }))).toBe("The gauge is on this water.");
+    expect(traceSentence(trace({ path: ["a" as never], metres: 0 }))).toBe("The gauge is on this water, under 500 m away.");
   });
   it("downstream, distance unknown", () => {
-    expect(traceSentence(trace({ metres: null }))).toBe("Water from this river segment flows past 08MH001.");
+    expect(traceSentence(trace({ metres: null }))).toBe("Water from here flows past 08MH001.");
   });
   it("downstream, distance known", () => {
     expect(traceSentence(trace())).toBe("Water here flows 12.3 km down to 08MH001.");
@@ -108,20 +110,29 @@ describe("the relationship's words", () => {
     expect(whereWord(trace({ rel: "up", metres: 5_063 }))).toBe("about 5.1 km upstream");
     expect(traceSentence(trace({ rel: "up", metres: 5_063 })))
       .toBe("08MH001 is about 5.1 km upstream, on this water. Water at this spot has already flowed past the gauge.");
-    // the reach that starts at the station: no "0 m"
-    expect(whereWord(trace({ rel: "up", metres: 0 }))).toBe("at the upper end of this river segment");
+    // the reach that starts at the station: no "0 m", the bucket's distance
+    expect(whereWord(trace({ rel: "up", metres: 0 }))).toBe("under 500 m upstream");
+    expect(whereWord(trace({ rel: "down", metres: 0 }))).toBe("under 500 m downstream");
     expect(traceSentence(trace({ rel: "up", metres: 0 })))
       .toBe("08MH001 is just upstream, on this water. Water at this spot has already flowed past the gauge.");
-    // a one-reach walk is not "on this river segment" when the release says the station is upstream
+    // a one-reach walk is not "on this water" when the release says the station is upstream
     expect(onTheReach(trace({ rel: "up", metres: 0, path: ["a" as never] }))).toBe(false);
   });
-  it("on this river segment is the release's word when it has one", () => {
+  it("on this water is the release's word when it has one, with how far", () => {
     expect(onTheReach(trace({ rel: "on", metres: 0 }))).toBe(true);
-    expect(whereWord(trace({ rel: "on", metres: 0 }))).toBe("on this river segment");
+    expect(whereWord(trace({ rel: "on", metres: 0 }))).toBe("on this water, under 500 m away");
+    expect(whereWord(trace({ rel: "on", metres: null }))).toBe("on this water");
+    expect(traceSentence(trace({ rel: "on", metres: 1_500 }))).toBe("The gauge is on this water, about 1.5 km away.");
   });
   it("a release cut before T93 (no rel): the bare distance, or nothing", () => {
     expect(whereWord(trace())).toBe("12.3 km");
     expect(whereWord(trace({ metres: null }))).toBeNull();
+  });
+  it("(T1343) the panel's kicker is how far, never a count of reaches", () => {
+    expect(traceFar(trace())).toBe("12.3 km");
+    expect(traceFar(trace({ rel: "down", metres: 11_391 }))).toBe("about 11 km");
+    expect(traceFar(trace({ metres: 0 }))).toBe("under 500 m");
+    expect(traceFar(trace({ metres: null }))).toBeNull();
   });
   it("freezes with the spot", () => {
     const f = freezeTrace(trace({ rel: "up", metres: 5_063 }));

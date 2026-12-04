@@ -157,12 +157,15 @@ describe("the donor row's other lines", () => {
     expect(donorFacts(row())).toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
     expect(donorFacts(row({ role: "down", regulated: true })))
       .toBe("downstream · 120 km² of land drains to this gauge · 2.4 times different in size · dam-controlled");
+    // (T1343) distance along the river, never a count of reaches; no length carried, no distance said
     expect(donorFacts(row({ route: { path: ["a"], name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this river segment");
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this water");
+    expect(donorFacts(row({ route: { path: ["a"], alongM: 320, name: null } })))
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this water, under 500 m along the river");
     expect(donorFacts(row({ route: { path: ["a", "b"], name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · 1 river segment away");
-    expect(donorFacts(row({ route: { path: ["a", "b", "c"], name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · 2 river segments away");
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
+    expect(donorFacts(row({ route: { path: ["a", "b", "c"], alongM: 7_040, name: null } })))
+      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
     expect(donorFacts(row({ route: { path: [], name: null } })))
       .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
   });

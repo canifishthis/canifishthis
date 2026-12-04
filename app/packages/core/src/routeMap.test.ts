@@ -79,8 +79,17 @@ describe("donorRelation (owner 2026-10-28)", () => {
     expect(donorRelation(base)).toBe(
       "08MH006 is on North Alouette River. The gauge's river joins this water below here (the gauge is about 12 km away). We adjust the gauge's number for river size (45 times different in size).");
   });
-  it("says a gauge on this water's line by its reaches, and an unjoined one by its country", () => {
-    expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3 })).toContain("2 river segments downstream on this water's line");
+  it("(T1343) says a gauge on this water's line by distance, never a count of reaches; an unjoined one by its country", () => {
+    expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3 })).toBe(
+      "08MH006 is on North Alouette River, downstream on this water's line (the gauge is about 12 km away). We adjust the gauge's number for river size (45 times different in size).");
+    expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3, km: null })).toBe(
+      "08MH006 is on North Alouette River, downstream on this water's line. We adjust the gauge's number for river size (45 times different in size).");
+    expect(donorRelation({ ...base, joined: false, reaches: 1, alongKm: 0.42 })).toBe(
+      "08MH006 is on North Alouette River. The gauge is on this water, about 0.4 km upstream. We adjust the gauge's number for river size (45 times different in size).");
+    expect(donorRelation({ ...base, joined: false, reaches: 1 })).toBe(
+      "08MH006 is on North Alouette River. The gauge is on this water, about 12 km away. We adjust the gauge's number for river size (45 times different in size).");
+    expect(donorRelation({ ...base, joined: false, reaches: 1, km: null })).toBe(
+      "08MH006 is on North Alouette River. The gauge is on this water. We adjust the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, reaches: 0 })).toContain("about 12 km away. No mapped river joins this gauge to this water");
   });
   it("names the station alone when its name has no water to split off", () => {

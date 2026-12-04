@@ -52,8 +52,8 @@ Templates show `${...}` for the filled-in part.
 | conditions.ts | No forecast running" : o.horizon ? (has ? "Not counted this far ahead" : "No forecast this far ahead | No forecast now" : o.horizon ? (has ? "Not used for this day" : "No forecast for this day |
 | conditions.ts | When it last reported is not known. | We do not know when this gauge last reported. |
 | conditions.ts |  |  |
-| conditions.ts | on this reach | on this river segment |
-| conditions.ts | reach" : "reaches | river segment" : "river segments |
+| conditions.ts | on this reach | on this water ("on this water, under 500 m along the river" where the route has a length) |
+| conditions.ts | ${n} reaches away | ${aboutWord(alongM)} along the river ("about 7.0 km along the river"); left out where the route has no length |
 | conditions.ts | it drains almost exactly the same country" : `it is ${Math.round(r.factors.share * 100)}% as informative as a gauge on this very water | Almost the same land drains to this gauge as to this spot." : `This gauge is ${Math.round(r.factors.share * 100)}% as useful as a gauge right on this water. |
 | conditions.ts | it sits downstream, so it carries extra water | This gauge is downstream. The river there has more water than at this spot. |
 | conditions.ts | it has only ${r.years} ${r.years === 1 ? "year" : "years"} of record, so it counts ${Math.round(r.factors.record * 100)}%`); return `Counts this much because ${bits.join("; ")}. | This gauge has only ${r.years} ${r.years === 1 ? "year" : "years"} of data. We count this gauge only ${Math.round(r.factors.record * 100)}% as much as a gauge with many years of data.`); return `This gauge counts this much for these reasons. ${bits.join(" ")} |

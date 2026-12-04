@@ -16,6 +16,7 @@ import { isIsoDay, localStamp, shortDay, shortStamp } from "./day";
 import { monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
+import { aboutWord } from "./trace";
 import { readingCurrentNow } from "./freshness";
 import { CHANGE_EXPLAINER, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
          changeSentence } from "./change";
@@ -425,7 +426,8 @@ export interface DonorFacts {
   /** `backwater`: a lake below backs water up onto this station (`PanelRoute.backwater`, T160). */
   /** `diversion`: this station stands on a diversion canal (`PanelRoute.diversion`, T696). */
   /** `throughLake` / `lakeName` / `lakeSide`: the path to this gauge crosses a lake (`PanelRoute.throughLake`, T296). */
-  route?: { path: readonly unknown[]; name?: string | null; tidal?: boolean; backwater?: boolean; diversion?: boolean;
+  /** `alongM`: metres along the river from here to this station (`PanelRoute.alongM`, T252); absent when not known. */
+  route?: { path: readonly unknown[]; alongM?: number; name?: string | null; tidal?: boolean; backwater?: boolean; diversion?: boolean;
             throughLake?: boolean; lakeName?: string; lakeSide?: "below" | "above" } | undefined;
   /** When the station last reported, from the feed's index (ISO), where the feed says. */
   observedAt?: string | null;
@@ -678,13 +680,18 @@ export function donorLastReport(observedAt: string | null | undefined, zone?: st
     : "We do not know when this gauge last reported.";
 }
 
-/** "upstream · 120 km² of land drains to this gauge · 2.4 times different in size · dam-controlled · 2 river segments away". */
+/**
+ * "upstream · 120 km² of land drains to this gauge · 2.4 times different in size · dam-controlled · about 7.0 km along
+ * the river". (T1343, owner 2026-12-04: "could it use distance instead?") never a count of reaches: the distance along the
+ * river where the route carries one (`PanelRoute.alongM`), "on this water" where the gauge is on the spot's own reach.
+ */
 export function donorFacts(r: DonorFacts): string {
   const bits = [ROLE[r.role], `${catchmentLabel(r.areaKm2)} of land drains to this gauge`, sizeApart(r.areaRatio)];
   if (r.regulated) bits.push("dam-controlled");
   const n = r.route?.path.length ?? 0;
-  if (n === 1) bits.push("on this river segment");
-  else if (n > 1) bits.push(`${n - 1} ${n === 2 ? "river segment" : "river segments"} away`);
+  const along = n > 0 && r.route?.alongM != null ? `${aboutWord(r.route.alongM)} along the river` : null;
+  if (n === 1) bits.push(along ? `on this water, ${along}` : "on this water");
+  else if (along) bits.push(along);
   return bits.join(" · ");
 }
 

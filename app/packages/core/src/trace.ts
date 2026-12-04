@@ -14,7 +14,6 @@
 import type { GaugeTrust } from "./flow";
 import { DIST_STEP, GAUGE_RELS, type GaugeRel } from "./gauge-policy.generated";
 import type { SectionKey } from "./section";
-import { plural } from "./format";
 
 export interface GaugeTrace {
   /** The station this reach drains through. Null means no station may speak for it. */
@@ -323,16 +322,23 @@ const WAY: Partial<Record<GaugeRel, string>> = {
 };
 
 /**
- * The distance row's value (T93): "about 11 km downstream", "under 1 km upstream", the bare distance when the release says no
- * direction, or null when there is no distance. Never "0 m" — a reach that starts at the station is "at the gauge".
+ * (T1343, owner 2026-12-04: "could it use distance instead?") HOW FAR the station is, as the panel's kicker says it: the
+ * release's bucket with "about" ("about 11 km", "under 500 m"), the exact metres on a release cut before T93, or null
+ * when nothing has computed it. Never a count of reaches, and never "0 m": zero is "under 500 m".
+ */
+export function traceFar(t: AnyTrace): string | null {
+  return t.rel || t.metres === 0 ? aboutWord(t.metres) : distanceWord(t.metres);
+}
+
+/**
+ * The distance row's value (T93): "about 11 km downstream", "under 500 m upstream", the bare distance when the release
+ * says no direction, or null when there is no distance. Never "0 m": a bucket under 500 m says "under 500 m". A gauge on
+ * the spot's own reach is "on this water", with how far when that is known ("on this water, under 500 m away").
  */
 export function whereWord(t: AnyTrace): string | null {
-  if (onTheReach(t)) return TRACE_WORDS.onTheReach;
+  const d = traceFar(t);
+  if (onTheReach(t)) return d === null ? TRACE_WORDS.onTheReach : `${TRACE_WORDS.onTheReach}, ${d} away`;
   const way = t.rel ? WAY[t.rel] : undefined;
-  if (way && t.metres !== null && t.metres < 500)
-    return t.rel === "up" || t.rel === "up_branch" ? TRACE_WORDS.atTheTop : TRACE_WORDS.atTheFoot;
-  // a release that says the relationship says the distance as a bucket: "about", never false precision
-  const d = t.rel ? aboutWord(t.metres) : distanceWord(t.metres);
   if (d === null) return null;
   return way ? `${d} ${way}` : d;
 }
@@ -351,13 +357,11 @@ export function shareWord(t: AnyTrace): string | null {
  */
 export const TRACE_WORDS = {
   title: "How this spot connects to the gauge",
-  label: { distance: "distance", reach: "this river segment", gauge: "at the gauge", share: "share", trust: "so it shows" },
-  onTheReach: "on this river segment",
-  atTheTop: "at the upper end of this river segment",
-  atTheFoot: "at the lower end of this river segment",
+  /** `reach`: the row whose value is this spot's own stream magnitude, beside the gauge's ("at the gauge") */
+  label: { distance: "distance", reach: "here", gauge: "at the gauge", share: "share", trust: "so it shows" },
+  /** the gauge stands on the spot's own reach (`onTheReach`); the distance is added where it is known */
+  onTheReach: "on this water",
   magnitude: (m: number) => `magnitude ${m}`,
-  /** the reach count over the panel, "1 reach" / "3 reaches" (the kicker face sets it in capitals) */
-  reaches: (n: number) => plural(n, "river segment", "river segments"),
   gaugeDot: "the gauge",
   notKnown: "not known",
 } as const;
@@ -374,8 +378,10 @@ export function traceSentence(t: AnyTrace,
   if (t.station === null)
     return "We cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a "
       + "wrong number.";
-  if (onTheReach(t)) return `The gauge is on this river segment.`;
-  const d = t.rel ? aboutWord(t.metres) : distanceWord(t.metres);
+  const d = traceFar(t);
+  // (T1343) on the spot's own reach: "on this water", and how far where it is known — no direction, which the walk
+  // does not say for a gauge on the same reach
+  if (onTheReach(t)) return d === null ? "The gauge is on this water." : `The gauge is on this water, ${d} away.`;
   // (T93) THE STATION IS UPSTREAM: water here has already passed it — "drains through" and "flows down to" would both
   // be false (the Vedder below 08MH001). The release says so in `rel`; without it the walk's downstream words stand.
   if (t.rel === "up" || t.rel === "up_branch") {
@@ -385,6 +391,6 @@ export function traceSentence(t: AnyTrace,
       : `${said} is ${d} upstream, ${on}. Water at this spot has already flowed past the gauge.`;
   }
   return d === null
-    ? `Water from this river segment flows past ${said}.`
+    ? `Water from here flows past ${said}.`
     : `Water here flows ${d} down to ${said}.`;
 }

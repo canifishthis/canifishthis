@@ -165,11 +165,17 @@ export function donorRelation(r: DonorRelationFacts): string {
     return `${where}. The gauge's river joins this water ${at}${far}. ${scaled}`;
   }
   const way = r.role === "up" ? "upstream" : "downstream";
+  // (T1343, owner 2026-12-04: "could it use distance instead?") never a count of reaches: the distance along the river,
+  // else the straight line, else no distance at all
+  const away = r.km === null ? "" : ` (the gauge is ${aboutKm(r.km)} away)`;
   if (r.reaches > 1)
     return along !== null
       ? `${where}, ${aboutKm(along)} ${way} on this water's line. ${scaled}`
-      : `${where}, ${r.reaches - 1} ${r.reaches === 2 ? "river segment" : "river segments"} ${way} on this water's line. ${scaled}`;
-  if (r.reaches === 1) return `${where}, on this river segment. ${scaled}`;
+      : `${where}, ${way} on this water's line${away}. ${scaled}`;
+  if (r.reaches === 1) {
+    const far = along !== null ? `, ${aboutKm(along)} ${way}` : r.km === null ? "" : `, ${aboutKm(r.km)} away`;
+    return `${where}. The gauge is on this water${far}. ${scaled}`;
+  }
   return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. No mapped river joins this gauge to this water. `
     + `We use this gauge because its land is similar. ${scaled}`;
 }

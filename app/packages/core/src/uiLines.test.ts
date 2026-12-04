@@ -38,8 +38,8 @@ describe("generic joins", () => {
 });
 
 describe("the trace panel and the bell", () => {
-  it("reach count, said in the panel's kicker", () => {
-    expect([TRACE_WORDS.reaches(1), TRACE_WORDS.reaches(3)]).toEqual(["1 river segment", "3 river segments"]);
+  it("(T1343) the trace panel's own-reach word and its magnitude row's label", () => {
+    expect([TRACE_WORDS.onTheReach, TRACE_WORDS.label.reach]).toEqual(["on this water", "here"]);
   });
   it("the bell badge stops at 99+", () => {
     expect([bellCount(7), bellCount(99), bellCount(100)]).toEqual(["7", "99", "99+"]);

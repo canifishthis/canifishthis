@@ -6,21 +6,21 @@
 | basinDays.ts | only gauges with too short a record forecast this day | only gauges with too few years of data forecast this day |
 | basinDays.ts | Pale days: ${FORECAST_PALE_WORD} | Pale days are ${FORECAST_PALE_WORD} |
 | trace.ts | How this spot reaches the gauge | How this spot connects to the gauge |
-| trace.ts | this reach | this river segment |
-| trace.ts | on the reach | on this river segment |
-| trace.ts | at the top of this reach | at the upper end of this river segment |
-| trace.ts | at the foot of this reach | at the lower end of this river segment |
-| trace.ts | reach", "reaches | river segment", "river segments |
+| trace.ts | this reach | here (the label of this spot's magnitude row, beside "at the gauge") |
+| trace.ts | on the reach | on this water ("on this water, under 500 m away" where the distance is known) |
+| trace.ts | at the top of this reach | under 500 m upstream (the distance itself) |
+| trace.ts | at the foot of this reach | under 500 m downstream (the distance itself) |
+| trace.ts | 1 reach / 3 reaches (the panel's kicker) | the distance: ABOUT 11 KM, 12.3 KM; nothing where none is known |
 | trace.ts | No station drains enough of this water to speak for it. One that did not would still give you a number, and the number would be wrong. | We cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a wrong number. |
-| trace.ts | The gauge sits on this reach. | The gauge is on this river segment. |
+| trace.ts | The gauge sits on this reach. | The gauge is on this water, ${d} away. ("The gauge is on this water." with no distance) |
 | trace.ts | ${said} is just upstream, ${on}: water here has already passed it. | ${said} is just upstream, ${on}. Water at this spot has already flowed past the gauge. |
 | trace.ts | ${said} is ${d} upstream, ${on}: water here has already passed it. | ${said} is ${d} upstream, ${on}. Water at this spot has already flowed past the gauge. |
-| trace.ts | This reach drains through ${said}. | Water from this river segment flows past ${said}. |
+| trace.ts | This reach drains through ${said}. | Water from here flows past ${said}. |
 | routeMap.ts | scaled by drainage (${r.apart}) | We adjust the gauge's number for river size (${r.apart}). |
 | routeMap.ts | ${where}, which joins this water ${at}${far}; ${scaled}. | ${where}. The gauge's river joins this water ${at}${far}. ${scaled} |
 | routeMap.ts | ${where}, ${aboutKm(along)} ${way} on this water's line; ${scaled}. | ${where}, ${aboutKm(along)} ${way} on this water's line. ${scaled} |
-| routeMap.ts | reach" : "reaches"} ${way} on this water's line; ${scaled}. | river segment" : "river segments"} ${way} on this water's line. ${scaled} |
-| routeMap.ts | ${where}, on this reach; ${scaled}. | ${where}, on this river segment. ${scaled} |
+| routeMap.ts | ${where}, ${n} reaches ${way} on this water's line; ${scaled}. | ${where}, ${way} on this water's line (the gauge is ${aboutKm(km)} away). ${scaled} (no count; the straight line where known, else no distance) |
+| routeMap.ts | ${where}, on this reach; ${scaled}. | ${where}. The gauge is on this water, ${aboutKm(along)} ${way}. ${scaled} (else ", ${aboutKm(km)} away", else no distance) |
 | routeMap.ts |  |  |
 | layers.ts | How much water, against its record for the date | How much water, compared with past years on this date |
 | layers.ts | How high the water stands, from level gauges only | How high the water is. Level gauges only. |
@@ -49,7 +49,7 @@ Review pass (T1343 review, 2026-12-04): rows the lanes' lists did not hold. "tod
 |---|---|---|
 | conditions.ts, change.ts | ${W}. Fairly confident. The reading comes from 2 gauges nearby. (also "Roughly.", "Very roughly.") | ${W}. We are fairly sure of the estimate. The estimate comes from 2 nearby gauges. (also "The estimate is rough.", "The estimate is very rough."; "forecast" on a day ahead and under Change) |
 | conditions.ts | WHY: "We cannot show the flow here. …" under Flow and Level alike | the same sentences name the quantity asked: "We cannot show the water level here. …" under Level |
-| conditions.ts | upstream · the land that drains to it covers 120 km² · 2.4× apart · 2 stretches away | upstream · 120 km² of land drains to this gauge · 2.4 times different in size · 2 river segments away |
+| conditions.ts | upstream · the land that drains to it covers 120 km² · 2.4× apart · 2 stretches away | upstream · 120 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river (no count; nothing where the route has no length) |
 | conditions.ts | 155× apart (sizeApart, in the donor facts, the row's name and the route line) | 155 times different in size |
 | gaugePage.ts | One of these gauges is near the sea. … / One of these gauges is where a lake meets the river. … / One of these gauges is on a canal. … (the water card's notes, on a page about ONE gauge) | The tide reaches this gauge. The level here goes up and down with the tide. Water pushed back from downstream also moves the level. The level is not only from this river. / This gauge is where a lake meets the river. The level here goes up and down with the lake, as well as with this river. / This gauge is on a canal. The canal takes water out of the river. The gauge shows the water in the canal, not all of the river. |
 | change.ts | "${MARK}": forecast by ELF alone, which does not use rain and cannot predict a rise. | "${MARK}": only ELF made this forecast. ELF does not use rain. ELF cannot predict a rise. |
@@ -64,7 +64,7 @@ Review pass (T1343 review, 2026-12-04): rows the lanes' lists did not hold. "tod
 - "median" (chart key and readout) and "10th-90th" band: left. "normal" is easier but less exact.
 - "Not reporting: Liard River (last 14 Oct)" in silentLine: left. A "Kind: text" label, but short and clear.
 - "120 km² of land drains to this gauge" (donor facts and estimate range; the review shortened "the land that drains to it covers"): is "watershed" a better plain word? The disagree note now says "watershed".
-- "reach" became "stretch", then "river segment" in the review: "stretch" and "part" are the regulations' words ("Closed all year on 3 stretches").
+- "reach" became "stretch", then "river segment"; owner 2026-12-04: "could it use distance instead?" Now the distance in km or m where known, "on this water" where the gauge is on the spot's own reach, and no counts.
 - "Show Flow / Show Level" became "Choose Flow / Choose Level" (works for tap and click).
 - "Real-time only" (forecast-off key entry) and "watershed group" (basinDays noGroup): left.
 - "× apart" (sizeApart): this list said it became "N times different in size", but the lane did not change the code. The review pass changed it ("2.4 times different in size"); "N times the size" would be wrong when the gauge is smaller.
