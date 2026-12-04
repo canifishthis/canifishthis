@@ -33,7 +33,7 @@ import { LegendRows } from "../Chrome";
 import { FOOT_ROW_GAP } from "./FootLine";
 import { Icon } from "../icons";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
-import { SPACE, type Palette } from "../theme";
+import { MAP_EDGE, SPACE, type Palette } from "../theme";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
 export const RAIL_CLEAR = 76;
@@ -41,8 +41,8 @@ export const RAIL_CLEAR = 76;
 export const KEY_TARGET = 44;
 /** (T1189, PROPOSAL) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
 const CHIP_SAMPLE = 8;
-/** (T1212, option A "Tidy") the chip's edge: 14 px in, the search field's, the rail's and the ©'s (the sweep's one edge, `MAP_EDGE`, waits for the owner's margin pick, Q1) */
-const KEY_EDGE = 14;
+/** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1399 Q1), the search field's, the rail's and the ©'s */
+const KEY_EDGE = MAP_EDGE;
 
 /** (T1211) a tap on the map: the open key closes (the map's tap still does what it does) */
 const mapTapped = new Set<() => void>();
@@ -129,7 +129,7 @@ export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, 
           {word}
         </Text>
         {/* the set's chevron (one icon set, N1): up while the key would open above, down while it is open */}
-        <Icon name={open ? "expand" : "collapse"} colour={isolated ? palette.ink : palette.accent} size={14} />
+        <Icon name={open ? "expand" : "collapse"} colour={isolated ? palette.ink : palette.accent} size={16} />
       </Pressable>
       {isolated && onShowAll && (
         <Pressable testID="map-key-show-all" accessibilityRole="button" accessibilityLabel={MAP_KEY.chip.showAll}
