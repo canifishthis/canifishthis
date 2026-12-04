@@ -38,7 +38,9 @@ export type IconName =
   // (T1349) the water map's whole-water button, a zoom-button look: Lucide's maximize-2
   | "whole"
   // (T1299) the forecast row's flow move from the day before: two up (a lot), one up (a little), a flat line, one down, two down
-  | "moveUpLot" | "moveUp" | "moveSame" | "moveDown" | "moveDownLot";
+  | "moveUpLot" | "moveUp" | "moveSame" | "moveDown" | "moveDownLot"
+  // (T1399) the external / jump-to-the-map mark: Lucide's arrow-up-right (UI-SPEC 6.2)
+  | "external";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -74,6 +76,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   plus: "plus",
   whole: "maximize-2",
   moveUpLot: "chevrons-up", moveUp: "chevron-up", moveSame: "minus", moveDown: "chevron-down", moveDownLot: "chevrons-down",
+  external: "arrow-up-right",
 };
 
 /** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
@@ -227,6 +230,8 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   moveSame: [{ path: "M5 12h14" }],
   moveDown: [{ path: "m6 9 6 6 6-6" }],
   moveDownLot: [{ path: "m7 6 5 5 5-5" }, { path: "m7 13 5 5 5-5" }],
+  // (T1399) Lucide's arrow-up-right
+  external: [{ path: "M7 7h10v10" }, { path: "M7 17 17 7" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */
