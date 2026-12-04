@@ -8,7 +8,7 @@ brief says "load the ui-change skill first"), Sonnet for UI work.
 - Worktree `~/dev/personal/wt-ui-sweep`, branch `feat/ui-sweep`, from `origin/main` (owner 12-04: "a new release so we
   can work off main etc etc normal release pathway"). It carries T1398's three commits (the skill, the `ui` agent,
   T1395-T1397) until T1398 has its own PR; rebase onto main once that merges.
-- `.venv` and `data/generated/tiles`, `data/release` are links to the old checkout (read only; never commit them).
+- `.venv`, the generated tiles and the release folder are links to the old checkout (read only; never commit them).
 - Web: `bash scripts/app-dev.sh` in the worktree, then http://localhost:39218. Owner 12-04: "ideally use the webapp
   to do all the changes and only the emulater at the end". Dev never serves `/assets/fonts/` (Metro owns `/assets`),
   so a test browser routes those requests to `app/tools/seo/fonts/<Face>.woff2`; without it every picture is drawn in

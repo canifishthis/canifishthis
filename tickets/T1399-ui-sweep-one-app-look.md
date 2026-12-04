@@ -80,3 +80,5 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
   any ewnu back to map" (a new line on every return to the map; better lines proposed next).
 - [x] 2026-12-04 — batch 4b: marks (bare icons, picture) "i hate the icons but 26px is good" (26 px kept; other icon
   drawings next); search lines "A: 8 clearer lines (Recommended)" (a new line on every return to the map).
+- [x] 2026-12-04 — batch 4c: marks (round 3, picture) "A: solid, dark (Recommended)": Font Awesome solid sailboat
+  (launch), tent (camping), anchor (dock), 26 px, no box, a white edge; may be private: brown with a small "?".

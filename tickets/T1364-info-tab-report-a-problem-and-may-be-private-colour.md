@@ -19,7 +19,9 @@ Source: staging report a00948e832cbba36 (2026-12-02 08:34 UTC, Powell Lake `wbk:
    a design decision is whole options on one sheet); the pick must still pass the contrast checks and not rely on colour alone (a different shape or
    outline).
 ## Owner
-- [ ] 2026-12-02 — Pick how "may be private" launches look different from plain docks (colour AND shape or outline, not colour alone): options as pictures come with the ticket's part 2; nothing about the colour was changed yet.
+- [x] 2026-12-02 — Pick how "may be private" launches look different from plain docks (colour AND shape or outline, not colour alone): options as pictures come with the ticket's part 2; nothing about the colour was changed yet.
+  Answered 2026-12-04 (T1399 batch 4c, pictures): "A: solid, dark (Recommended)": marks are 26 px solid icons with no
+  box; a launch that may be private is the same icon in brown with a small "?" (shape and colour).
 ## Acceptance
 The Info tab opens the report form with its own context; a possibly-private launch is told apart from a plain one at a glance on every theme, with and
 without colour.
