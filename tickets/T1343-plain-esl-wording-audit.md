@@ -34,3 +34,5 @@ Re-filed 2026-11-30: written as T1335 in the 02:45 intake, never committed; that
 - [x] 2026-12-04 — after the independent review, three asked again (`T1343-files/rule-answers.md` "After the review"):
   the decided sheet's order "B: flip the list, keep your words"; repeated label and reason "A: reason only"; "My
   server" "A: 'The server'".
+- [x] 2026-12-04 — the review fixes' new lines ("This rule and the limit both apply.", "No other rule replaces this
+  rule.", "The rule that lifts it:") and the longer lines on a phone: "these look good i think".
