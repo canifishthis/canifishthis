@@ -30,21 +30,21 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
   - Depth zips: the Province's FIDQ server (a100.gov.bc.ca/pub/fidq) timed out all day; the 510 zips were copied from
     the old checkout (owner 12-03: "move over the depth map then check fetch later"), every hash equal. Still owed:
     `fetch_data.py --layers bathymetry_vectors` when it answers, compared with these copies.
-
-- Step 6 build (12-03 night): basemap built twice = same bytes (`basemap-bde434178b47`); live reach run copied to
-  `data/generated/release/baseline/`. The full build stopped at the atlas on park-edge rounding: T1392 (fixed; side
-  atlas B `wt-T1392/data/generated/atlas/t1392b` passes; owner accepted). Old sources + main's code = live atlas exactly.
-- B's non-closure moves, explained 12-04: every membership test (regions, MUs, uncut areas) reads mm-exact geometry;
-  owner A, one edge rule = T1399 (its Findings hold the numbers and the real upstream edits).
+- Step 6 build (12-03): basemap twice = same bytes (`basemap-bde434178b47`); live reach run in
+  `data/generated/release/baseline/`; old sources + main's code = live atlas. New downloads move areas by rounding:
+  closures fixed by T1392, membership by T1399 (its Findings: numbers, real upstream edits).
 - Scratch, ask before deleting: worktrees `~/dev/personal/wt-T1333-x1`, `-x2` (x2's curated edit is scratch), the
   failed `full_next`, `wt-T1392`'s side atlases `t1392` (failed) and `t1392b`. The refetch's `*.source.json` stay uncommitted until the pins.
   FIDQ still down (12-03 17:19). Long jobs: Mac on power, lid open (the side atlases slept 2 h).
 
 ## Next, in `~/dev/personal/canifishthis`
-1. T1392: sidecars restored, reviewed (12-04, gaps to T1399); `before_pr.sh`; PR; merge.
-2. T1399 (the edge rule for membership + T1392's two review gaps): branch, tests, side atlas on the new sources
-   against X1 (scripts in /private/tmp/claude-502/s/012377515377/scratchpad/areas: member_diff.py, edge_share.py,
-   mu_touch_count.py, pictures.py; gone after a reboot), the list and pictures to the owner, review, PR, merge.
+1. T1392 merged (#572). T1399 (owner A) coded on `fix/T1399-edge-membership` (worktree `~/dev/personal/wt-T1399`,
+   84026a68b + 06069a05f, two read-only reviews done); its side atlas `wt-T1399/data/generated/atlas/t1399` started
+   12-04 02:12 (heavy label atlas-t1399b, log in the old chat's scratchpad). wt-T1399 has the new downloads linked
+   in and 27 `*.source.json` copied (`git checkout -- data/source` before before_pr).
+2. T1399 next: diff t1399 against X1 (areas, regions, MUs; scripts and pictures in
+   /private/tmp/claude-502/s/012377515377/scratchpad/areas, gone after a reboot), the list and pictures to the owner,
+   fast-fail, before_pr, PR, merge.
 3. The FULL build in the new clone after T1399 merges (basemap B is released): `python -m pipeline build --atlas
    --promote --hold-latest`, `env PYTHONPATH=.`, through `scripts/heavy.sh`.
 4. Compare with the live release (`data/release/LATEST`): `pipeline/tools/audit/build_parity.py`; the binding diff and
