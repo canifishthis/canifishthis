@@ -1,9 +1,9 @@
 # T1408 — The Conditions foot gives the map more room: less white space, the floating line not stacked
-Status: OPEN
+Status: DONE — 92c4548e5, 2c0ebd556, d1548d6c4, 8668fa496. One key line under the day tiles (20 px more map); the one Key chip (three bars in fixed colours: ink, accent, live) is the first cell of the foot line on Rules, Conditions and Facts; the line is one row at 320-390 px at text 1 and wraps cleanly at 1.15 and 1.3.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1408 | The Conditions foot gives the map more room: less white space, the floating line not stacked | OPEN | 92c4548e5 | owner picks the floating line (options A-C in `.playwright-mcp/t1408/`) |
+| T1408 | The Conditions foot gives the map more room: less white space, the floating line not stacked | DONE | 92c4548e5, 2c0ebd556, d1548d6c4, 8668fa496 | — |
 
 Source: owner 2026-12-04, with `T1408-files/owner-2026-12-04.png` (a narrow phone-size window, Conditions, Flow on Now,
 Harrison River): "so much white space here... could get more map space? especially with stuff stacking weird".
