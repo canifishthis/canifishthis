@@ -24,10 +24,13 @@
 # batches so the atlas rebuilds and other heavy jobs are never held behind an emulator nobody is using.
 #
 # Kills only what it started: its own emulator PID, the Gradle daemon it used (`gradlew --stop`). Never pkill.
+# Its Gradle daemons live in their own registry (out/gradle-daemons): `gradlew --stop` stops every daemon of a registry, so
+# another job's stop never ends this build, and this one's never ends another's (two Android jobs under heavy.sh's pool).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 OUT="$HERE/out"; mkdir -p "$OUT"
+GRADLE_OWN=(-Dorg.gradle.daemon.registry.base="$OUT/gradle-daemons")   # this job's daemons only (above)
 AVD=${TESTBED_AVD:-n1_pixel}
 BUILD=0; MAX_MIN=45; CMD=(); ENV=staging; VARIANT=; STUB=; ALLOW_STALE=; STOCK_MLN=; STUB_PORT=${TESTBED_STUB_PORT:-39256}
 NO_R8=${CANIFISHTHIS_NO_R8:-}   # (T1003) set in the environment it is the flag: the APK name says so either way
@@ -95,7 +98,7 @@ source "$HERE/lib/xcrun-shim.sh"   # (T313) Maestro's startup `xcrun simctl list
 EMU_PID=""
 cleanup() {
   log "shutting down"
-  [[ -f $OUT/gradle-used ]] && (cd "$ROOT/app/apps/mobile/android" && ./gradlew --stop >/dev/null 2>&1; rm -f "$OUT/gradle-used")
+  [[ -f $OUT/gradle-used ]] && (cd "$ROOT/app/apps/mobile/android" && ./gradlew "${GRADLE_OWN[@]}" --stop >/dev/null 2>&1; rm -f "$OUT/gradle-used")
   if [[ -n $EMU_PID ]]; then
     adb -s "$SERIAL" emu kill >/dev/null 2>&1; sleep 5
     kill -0 "$EMU_PID" 2>/dev/null && kill "$EMU_PID"
@@ -141,7 +144,7 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
   # (T534) the build names its commit in the app (EXPO_PUBLIC_GIT_SHA, as build-apk.sh) and in a sidecar stamp below
   export EXPO_PUBLIC_GIT_SHA=$(git -C "$ROOT" rev-parse HEAD)
   ( cd android && EXPO_PUBLIC_APP_ENV=$ENV EXPO_PUBLIC_ENV_SWITCH=1 EXPO_PUBLIC_UPDATE_CHANNEL=$CHANNEL EXPO_PUBLIC_PAN_PROBE=${TESTBED_PROBE:-1} EXPO_PUBLIC_MAP_LAB=1 \
-      ./gradlew app:assembleRelease --max-workers=4 -PreactNativeArchitectures=arm64-v8a -x lint ) >"$OUT/gradle.log" 2>&1 \
+      ./gradlew "${GRADLE_OWN[@]}" app:assembleRelease --max-workers=4 -PreactNativeArchitectures=arm64-v8a -x lint ) >"$OUT/gradle.log" 2>&1 \
     || { log "gradle failed (out/gradle.log)"; tail -30 "$OUT/gradle.log"; exit 1; }
   cp android/app/build/outputs/apk/release/app-release.apk "$APK"
   # (T534) the libmaplibre.so the APK carries: the local AAR's build id (pinned or an experiment) (a Gradle cache or a missed prebuild
@@ -155,7 +158,7 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
     [[ -n $MLN_WANT && $MLN_GOT == "$MLN_WANT" ]] || { rm -f "$APK"; log "the APK's libmaplibre.so is build id '$MLN_GOT', not the local AAR's '$MLN_WANT'; refusing (APK removed)"; exit 1; }
   fi
   node "$HERE/lib/build-stamp.mjs" write "$APK" "${MLN_KIND:-stock}" "$MLN_GOT" "${STOCK_MLN:-$(basename "$MLN_AAR" .aar | sed "s/^android-sdk-vulkan-//")}" || { rm -f "$APK"; exit 1; }
-  (cd android && ./gradlew --stop >/dev/null 2>&1); rm -f "$OUT/gradle-used"
+  (cd android && ./gradlew "${GRADLE_OWN[@]}" --stop >/dev/null 2>&1); rm -f "$OUT/gradle-used"
   log "APK built in $(( $(date +%s) - t0 )) s: $APK ($(du -h "$APK" | cut -f1))"
   cd "$ROOT"
 fi
