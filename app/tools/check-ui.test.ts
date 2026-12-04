@@ -59,7 +59,7 @@ describe("each rule catches its offence and passes its clean form", () => {
     expect(has(`{ fontSize: 12 }`, "U5", "packages/ui-native/src/shell/DepthBandKey.tsx")).toBe(true);
   });
   it("U6 allows the data dashes by file name (UI-SPEC 6.4)", () => {
-    expect([...DASH_DATA].sort()).toEqual(["DepthBandKey.tsx", "DonorMap.tsx", "ForecastRow.tsx", "RulesFoot.tsx"]);
+    expect([...DASH_DATA].sort()).toEqual(["ConditionsKey.tsx", "DepthBandKey.tsx", "DonorMap.tsx", "ForecastRow.tsx", "RulesFoot.tsx"]);
     expect(has(`{ borderStyle: "dashed" }`, "U6", "packages/ui-native/src/shell/ForecastRow.tsx")).toBe(false);
     expect(has(`{ borderStyle: "dashed" }`, "U6", "packages/ui-native/src/WaterMapView.tsx")).toBe(true);
   });

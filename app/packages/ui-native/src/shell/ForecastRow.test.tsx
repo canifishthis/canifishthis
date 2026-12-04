@@ -7,11 +7,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { CHANGE_LEGEND, forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
+import { forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
 import { LayoutWidthContext, type ForecastRowState, type Horizon } from "@app/ui";
 import { ConditionsFoot } from "./ConditionsFoot";
-import { ChangeKey, changeKeyOn } from "./ChangeKey";
-import { CORNER_CLEAR } from "./InfoFoot";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { hitArea } from "../regs/hit";
 import { SAY_AFTER_MS } from "../regs/NetWaiting";
@@ -285,23 +283,5 @@ describe("Change is the row's last cell (T1284)", () => {
       const t = [screen.queryByTestId("change-key"), screen.getByTestId("forecast-row").innerHTML.replace(/aria-pressed="\w+"|style="[^"]*"/g, "").length]; r.unmount(); return t; };
     expect(heightOf(0)[0]).toBeNull();
     expect(heightOf("change")[0]).toBeNull();
-  });
-});
-
-describe("the change key, on the map like the Runs key (T1284)", () => {
-  it("is a small card of three swatches and their words, named aloud, taking no touch, over the corner furniture like the Runs key", () => {
-    render(<ChangeKey theme="light" palette={LIGHT} bottom={120} />);
-    const key = screen.getByTestId("change-key");
-    expect(key.textContent).toBe(`${CHANGE_LEGEND.high}${CHANGE_LEGEND.mid}${CHANGE_LEGEND.low}`);
-    // (owner 2026-11-28: the "Expected change" heading took way too much space) no heading: three words, nothing longer
-    expect(key.textContent).toBe("RisingSteadyFalling");
-    expect(key.getAttribute("aria-label")).toBe(CHANGE_LEGEND.describe);
-    const st = getComputedStyle(key);
-    expect([st.pointerEvents, st.position, st.right, parseFloat(st.bottom)]).toEqual(["none", "absolute", "8px", 120 + CORNER_CLEAR]);
-  });
-  it("is drawn by the map foot only on the Conditions tab, while Change is on, under Flow", () => {
-    expect([["conditions", "change", "discharge"], ["conditions", 0, "discharge"], ["conditions", 3, "discharge"], ["conditions", "change", "level"],
-            ["conditions", "change", "temperature"], ["map", "change", "discharge"]]
-      .map(([t, h, q]) => changeKeyOn(t as string, h as Horizon, q as string))).toEqual([true, false, false, false, false, false]);
   });
 });

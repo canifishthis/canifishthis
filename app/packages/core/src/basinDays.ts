@@ -252,6 +252,23 @@ export const FORECAST_ROW_WORDS = {
   moveKeyLead: "From the day before:",
 } as const;
 
+/**
+ * (T1399, T1372 items 5 and 9; the owner's pick 2026-12-04, "A: arrows") THE FLOW-CHANGE LINE OF THE CONDITIONS KEY CARD: a lead, then
+ * one whole phrase per move, arrow first, in the owner's words. Each phrase is drawn as ONE string (never an arrow and a word apart), so
+ * a key never cuts it. Same moves as `FORECAST_ROW_WORDS.move` says aloud on a tile. (It replaces `moveKeyLead` and `moveKey`, which
+ * the forecast row's own key line still reads until that line leaves the foot.)
+ */
+export const MOVE_KEY_WORDS = {
+  lead: "Compared with yesterday:",
+  moves: [
+    { move: "up", word: "\u2191 more water" },
+    { move: "upLot", word: "\u2191\u2191 much more" },
+    { move: "down", word: "\u2193 less water" },
+    { move: "downLot", word: "\u2193\u2193 much less" },
+    { move: "same", word: "\u2013 same" },
+  ] as readonly { readonly move: Move; readonly word: string }[],
+} as const;
+
 export interface ForecastTile {
   readonly day: DayHorizon;
   /** "Now", "Sun" (the weekday of `today` + day) */
