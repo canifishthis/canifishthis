@@ -1195,6 +1195,12 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         <View pointerEvents="none" accessibilityLabel="scale"
               style={{ position: "absolute", left: GEOMETRY.scaleLeft, bottom: GEOMETRY.scaleBottom + insetBottom,
                        width: Math.round(scale.width) }}>
+          {/* (T1400) THE CARD UNDER THE RULER, over the map: a gauge label ("1.4× today") is a symbol in the map and can sit
+              where the scale is; the map cannot keep a symbol clear of this view, so this is opaque and hides it. The web's
+              scale has the same card (controls.css), 5 px round the ruler and a muted frame. */}
+          <View pointerEvents="none"
+                style={{ position: "absolute", left: -6, right: -6, top: -5, bottom: -6, backgroundColor: furniture.card,
+                         borderWidth: 1, borderColor: furniture.sub }} />
           <Text numberOfLines={1}
                 style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, letterSpacing: 0.2, paddingLeft: 4,
                          marginBottom: 2, fontFamily: "Archivo_600SemiBold", fontVariant: ["tabular-nums"],
