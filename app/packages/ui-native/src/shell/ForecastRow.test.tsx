@@ -229,7 +229,7 @@ describe("the row keeps one size while the map moves (T1283)", () => {
   });
 
   it("the ring note in the slot (hint + pale line + ring line do not fit one line) reserves two lines at 1x, with and without a pale day", () => {
-    const note = { label: "Ring: gauge reports level", fill: "#888888", ring: "#000000" };
+    const note = { label: "Ring: gauge reports level", fill: LIGHT.sub, ring: LIGHT.ink };
     expect(keySlotHeight(1, true)).toBe(40);
     show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])), () => {}, LIGHT, note);
     expect([getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight, screen.getByTestId("gauge-only-key").textContent]).toEqual(["40px", note.label]);

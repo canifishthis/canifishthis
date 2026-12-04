@@ -199,8 +199,8 @@ describe("(T425, T1189) the Trout & char / Salmon switch (the floating line's pi
     // named aloud (unchanged words)
     expect([std, sal].map((e) => e!.getAttribute("aria-label")))
       .toEqual(["Colour by game fish rules", "Colour by salmon openings"]);
-    // 44 tall (the strip cell is 44, MAP_CELL) and 46 wide to the touch
-    expect([std, sal].map((e) => hitArea(e!.getAttribute("data-hitslop")!))).toEqual([{ w: 46, h: 44 }, { w: 46, h: 44 }]);
+    // 44 tall (the strip cell is 44, MAP_CELL) and 44 wide to the touch
+    expect([std, sal].map((e) => hitArea(e!.getAttribute("data-hitslop")!))).toEqual([{ w: 44, h: 44 }, { w: 44, h: 44 }]);
     expect(screen.queryByTestId("regs-paint-method")).toBeNull();
     expect(screen.getAllByTestId("icon-fish")).toHaveLength(2);
     fireEvent.click(sal!);
