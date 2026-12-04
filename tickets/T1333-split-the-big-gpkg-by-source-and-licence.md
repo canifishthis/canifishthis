@@ -135,3 +135,13 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   sent. A one edge rule / B touch still counts both / C ship as downloaded / D old outlines. → "so if i understand
   right A is correct so items like west road straddling get bioth but one end touching like kluskoil or mu touch only
   get one ?" (2026-12-04): A, confirmed as read: T1399, before the full build.
+- [x] 2026-12-04 — Step 4: the new clone had no DFO salmon feed; the old checkout's (live's) was copied in. Which DFO
+  data for the diff? A snapshot now, fresh later / B DFO's changes now / C fetch now. → "A. Snapshot now, fresh later
+  (Recommended)": the diff is T1333 only; after it, `dfo_salmon.live run --dry-run` to him, then the real fetch.
+- [x] 2026-12-04 — Preflight would stop on HEAD not on `release/0.11.0`; the commits compute 0.12.0 (said in chat). →
+  "yes 0.12 makes sense": the release is cut as 0.12.0 (`release --cut`).
+- [x] 2026-12-04 — Binding diff (rehearsal, candidate r-e22b659c4c63, LATEST held): 375 rules; 12,258 of 13,343 (rule,
+  stream) pairs move <= 25 m (re-cut pieces), the rest T1399's along-the-line gains; DFO outcomes and Campbell tidal
+  unchanged. One loss, picture sent: 141 m of the Morice River Ecological Reserve closure open (said 1-2.1 m off the
+  line, measured at vertices: up to 9.5 m, T1405). A staging, fix before prod / B fix first / C as built / D hold. →
+  "we dont want to do a staging release from this repo yet. but yes please fix morice": T1405; no staging release yet.
