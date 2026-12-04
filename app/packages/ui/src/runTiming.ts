@@ -13,6 +13,7 @@ import { pentadOf, restoreRunSpecies, runSpecies, saveRunSpecies, slotsFor, type
          type RunTimingFacts, bcNow, now as clockNow } from "@app/core";
 import type { RunTimingSource } from "@app/data";
 import { useAsync } from "./async";
+import { frontInterval } from "./frontTimer";
 
 /** What the map is handed (`MapProps.runs`): the facts, the slots painted and the pentad (0..72). */
 export interface RunsFeedVM {
@@ -103,8 +104,8 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   // PLAY: a pentad a step, round the year, until the reader touches the slider or presses Pause
   useEffect(() => {
     if (!playing) return;
-    const t = setInterval(() => setPentadRaw((p) => (p + 1) % 73), RUNS_PLAY_MS);
-    return () => clearInterval(t);
+    // (T1402) only at the front: the play holds in the background and goes on at the return
+    return frontInterval(() => setPentadRaw((p) => (p + 1) % 73), RUNS_PLAY_MS);
   }, [playing]);
   const painted = useThrottled(pentad, RUNS_PAINT_MS);
 

@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { IMAGERY, IMAGERY_START, imageryReach, imageryUp } from "@app/core";
 import type { NetHints } from "@app/data";
+import { frontInterval } from "./frontTimer";
 
 export interface Connectivity {
   /** Can this platform say whether the device is online at all. */
@@ -85,8 +86,8 @@ export function useImageryReach({ wanted, connectivity, probe, recheckMs = 30_00
   // and again while it is down; a phone, whose map never says a tile failed, also while it is up
   useEffect(() => {
     if (!asks || (!s.failed && !connectivity.probeWhileUp)) return;
-    const id = setInterval(check, s.failed ? recheckMs : recheckMs * 4);
-    return () => clearInterval(id);
+    // (T1402) only at the front
+    return frontInterval(check, s.failed ? recheckMs : recheckMs * 4);
   }, [asks, s.failed, connectivity.probeWhileUp, recheckMs, check]);
 
   const tileFailed = useCallback((status: number | undefined) => {

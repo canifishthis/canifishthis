@@ -12,6 +12,7 @@ import { createContext, createElement, useCallback, useContext, useEffect, useMe
          type ReactNode } from "react";
 import { DATA_SETTINGS, netMode, NO_HINTS, type ActivitySnapshot, type DataSetting, type Net, type NetHints,
          type NetMode } from "@app/data";
+import { frontInterval } from "./frontTimer";
 import type { Connectivity } from "./imagery";
 
 export const NET_POLL_MS = 2000;
@@ -88,15 +89,16 @@ export function useNetState(net: Net | null, o: { connectivity?: Connectivity | 
   // a stall sends no event: while anything is downloading, the meter is read again every NET_POLL_MS
   useEffect(() => {
     if (!net) return;
-    let t: ReturnType<typeof setInterval> | null = null;
+    // (T1402) only at the front (`frontInterval`): the download goes on in the background, its meter is read on return
+    let stop: (() => void) | null = null;
     const watch = () => {
       const busy = net.activity.snapshot().downloads.some((d) => !d.waiting);
-      if (busy && !t) t = setInterval(bump, NET_POLL_MS);
-      if (!busy && t) { clearInterval(t); t = null; bump(); }
+      if (busy && !stop) stop = frontInterval(bump, NET_POLL_MS);
+      if (!busy && stop) { stop(); stop = null; bump(); }
     };
     watch();
     const off = net.activity.subscribe(watch);
-    return () => { off(); if (t) clearInterval(t); };
+    return () => { off(); stop?.(); };
   }, [net, bump]);
   const wasLow = useRef(false);
   const bps = net?.meter.bps() ?? null;
@@ -121,8 +123,8 @@ export function useNetBps(net: Net | null): number | null {
     const read = () => { const b = net.meter.bps(); setBps(b === null ? null : Math.round(b / 5000) * 5000); };
     read();
     const off = net.meter.subscribe(read);
-    const t = setInterval(read, NET_POLL_MS);
-    return () => { off(); clearInterval(t); };
+    const stop = frontInterval(read, NET_POLL_MS);
+    return () => { off(); stop(); };
   }, [net]);
   return bps;
 }
