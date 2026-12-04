@@ -80,6 +80,6 @@
     // share a number today (UI-SPEC 1); theme.test.ts pins both.
     "packages/ui-native/src/theme.ts": ["duplicates"],
     // T1399: shared part, adopted in the sweep (UI-SPEC 6; T1395). Built ahead of the screens that will use them.
-    "packages/ui-native/src/{Badge,Divider,Chevron,Disclosure,Legend,Card,SectionHead}.tsx": ["files", "exports", "types"]
+    "packages/ui-native/src/{Disclosure,Legend,Card}.tsx": ["files", "exports", "types"]
   }
 }

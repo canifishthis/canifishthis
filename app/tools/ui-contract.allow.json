@@ -117,11 +117,11 @@
     },
     "packages/ui-native/src/Chip.tsx": {
       "U3": {
-        "count": 6,
+        "count": 5,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 2,
+        "count": 1,
         "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
@@ -275,7 +275,7 @@
         "reason": "before T1399: a typed stroke width (charts and swatches keep named constants); moves in the UI sweep"
       },
       "U3": {
-        "count": 7,
+        "count": 3,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
@@ -321,11 +321,11 @@
     },
     "packages/ui-native/src/LayersSheet.tsx": {
       "U3": {
-        "count": 12,
+        "count": 11,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 4,
+        "count": 2,
         "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
@@ -411,7 +411,7 @@
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 3,
+        "count": 2,
         "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
@@ -495,11 +495,11 @@
     },
     "packages/ui-native/src/SpotsScreen.tsx": {
       "U3": {
-        "count": 10,
+        "count": 8,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 2,
+        "count": 1,
         "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
@@ -611,10 +611,6 @@
       "U3": {
         "count": 4,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/barParts.tsx": {
@@ -639,16 +635,6 @@
       "U3": {
         "count": 1,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      }
-    },
-    "packages/ui-native/src/info/FishSeen.tsx": {
-      "U3": {
-        "count": 1,
-        "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/info/InfoTiles.tsx": {
@@ -705,11 +691,11 @@
     },
     "packages/ui-native/src/menu/InfoPages.tsx": {
       "U3": {
-        "count": 4,
+        "count": 2,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 3,
+        "count": 2,
         "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
@@ -869,17 +855,13 @@
     },
     "packages/ui-native/src/regs/KeepBlocks.tsx": {
       "U3": {
-        "count": 52,
+        "count": 51,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U7": {
-        "count": 2,
-        "reason": "before T1399: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/regs/KeepBox.tsx": {
       "U3": {
-        "count": 30,
+        "count": 27,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       }
     },
@@ -913,16 +895,6 @@
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       }
     },
-    "packages/ui-native/src/regs/RegionRules.tsx": {
-      "U3": {
-        "count": 5,
-        "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 2,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      }
-    },
     "packages/ui-native/src/regs/RegsHeader.tsx": {
       "U3": {
         "count": 16,
@@ -953,12 +925,8 @@
     },
     "packages/ui-native/src/regs/SourceTag.tsx": {
       "U3": {
-        "count": 4,
+        "count": 2,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/regs/SwipePages.tsx": {
@@ -1271,7 +1239,7 @@
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 2,
+        "count": 1,
         "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
@@ -1287,7 +1255,7 @@
     },
     "packages/ui-native/src/spot/VisitCard.tsx": {
       "U3": {
-        "count": 6,
+        "count": 5,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       }
     },
@@ -1295,10 +1263,6 @@
       "U3": {
         "count": 5,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/spot/VisitSummaryCard.tsx": {
@@ -1323,7 +1287,7 @@
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
-        "count": 2,
+        "count": 1,
         "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
