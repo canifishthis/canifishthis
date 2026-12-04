@@ -145,3 +145,6 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   unchanged. One loss, picture sent: 141 m of the Morice River Ecological Reserve closure open (said 1-2.1 m off the
   line, measured at vertices: up to 9.5 m, T1405). A staging, fix before prod / B fix first / C as built / D hold. →
   "we dont want to do a staging release from this repo yet. but yes please fix morice": T1405; no staging release yet.
+- [x] 2026-12-04 — Full build again (T1405 in): binding diff = the one above minus the Morice loss (closes as live,
+  picture sent); DFO dry-run: no change in 9 regions. Accept? Pins to the build bucket a release? → "A. Accept, still
+  no staging", "A. Pins are fine now": step 5 goes on; staging waits for his word.
