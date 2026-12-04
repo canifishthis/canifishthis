@@ -281,7 +281,7 @@ def test_the_edge_band_and_floor_are_the_tolerances_modules():
     from pipeline.common import tolerances as T
     assert (CC.EDGE_M, CC.MIN_PIECE_M) == (T.AREA_EDGE_M, T.AREA_MIN_PIECE_M) == (50.0, 100.0)
     assert CC.EDGE_WATER_IS_INSIDE and CC.NO_PIECE_UNDER_THE_FLOOR and CC.A_CUT_NEAR_A_BOUNDARY_MOVES_ONTO_IT
-    assert CC.GRAZES_ARE_NOT_CROSSINGS
+    assert CC.GRAZES_ARE_NOT_CROSSINGS and CC.ON_EDGE_IS_EDGE_WATER
 
 
 def _hug(out_m, along=1500.0):
@@ -528,3 +528,34 @@ def test_a_region_crossing_on_the_outline_follows_the_border():
     pts = resolve_area_splits({"B": B}, [_chain(line)], border=(out_bd, {}))
     assert pts == [], "the border cut nothing here: neither does the region"
 
+
+
+def test_the_edge_drawn_on_the_river_is_edge_water_whatever_the_rounding(monkeypatch):
+    """T1392 (owner 2026-12-03): a river ON the edge, its side flipped by millimetres (the Beaverfoot along Yoho:
+    301 crossings in one download, 73 in the next), is inside under both roundings, and a line merely crossing the
+    edge is not marked at its crossing ("Ends alone: not in"). The switch off: the rounding decides again."""
+    a = LineString([(1000 + (0.004 if k % 3 else -0.004), 100 + 7.0 * k) for k in range(200)])
+    b = LineString([(1000 + (-0.004 if k % 5 else 0.004), 100 + 7.0 * k) for k in range(200)])
+    assert _area(a)[1] == [(0.0, a.length)] and _area(b)[1] == [(0.0, b.length)]
+    across = LineString([(0, 500), (1900, 500)])
+    assert CC.on_edge(across, CC.edge_zone(RESERVE.boundary)) == []
+    just_out = LineString([(999.7, 100), (999.7, 1500)])          # 0.3 m outside, never crossing: on the edge
+    assert _area(just_out)[1] == [(0.0, just_out.length)]
+    monkeypatch.setattr(CC, "ON_EDGE_IS_EDGE_WATER", False)
+    assert _area(just_out)[1] == [], "the switch off: a line beside the edge is never inside, however near"
+
+
+def test_a_line_entering_along_the_edge_has_each_run_asked_its_own_side():
+    """T1392's side atlas: a line that enters or leaves the area ALONG the edge has no real crossing left once the
+    crossings on its marked stretch are dropped, yet its runs off the edge lie on different sides. Each run is asked
+    its own side: the deep run stays inside and the far run outside, whichever is longer (one point asked for all
+    put 1.6 km of the Beaverfoot deep inside Yoho out, and 15 km of a creek far outside Yoho in)."""
+    out_long = LineString([(1500, 500), (1000.002, 500), (1000.002, 200), (200, 200)])   # inside, edge, far out
+    cuts, inside, _ = _area(out_long, RESERVE)
+    assert len(inside) == 1 and inside[0][0] == 0.0, "the deep run inside stays inside"
+    assert 795.0 < inside[0][1] < 805.0, "the edge run is inside; the run 800 m out is not"
+    in_long = LineString([(200, 200), (1000.002, 200), (1000.002, 500), (1800, 500)])    # far out, edge, deep in
+    cuts, inside, _ = _area(in_long, RESERVE)
+    L = in_long.length
+    assert len(inside) == 1 and inside[0][1] == L, "the deep run inside stays inside"
+    assert 795.0 < inside[0][0] < 805.0, "the run 800 m out is not inside"

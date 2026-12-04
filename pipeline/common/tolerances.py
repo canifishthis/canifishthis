@@ -27,6 +27,13 @@ A CLOSURE AREA'S EDGE (T1199, owner 2026-11-26: option D, rule C2 at 50 / 100; `
                        area-cut gate holds both (`area_cut_gate`). Measured over every reserve, park and the
                        Chilkoot (night notes 2026-11-26 `cut-rule-design/`): 0 pieces under 100 m, the Skeena's
                        island-bank channels 30-50 m out stay closed.
+    AREA_ON_EDGE_M     1: a stretch of a line lying within this of a closure area's edge for at least `SLIVER_M` is ON
+                       THE EDGE (T1392, owner 2026-12-03: the edge drawn on the river): edge water, closed, and the
+                       crossings on it are ignored. The two downloads of one outline differ by up to 4 mm (step 6 of
+                       T1333): the Beaverfoot along Yoho crosses the old outline 301 times and the new 73 times over
+                       12.5 km within 1 cm, while its stretches within 1 m are the same under both. A cut end touches
+                       the edge for about 2 m (a line across it), so the floor of `SLIVER_M` never marks an end alone
+                       (owner 2026-12-03: "Ends alone: not in").
 
     RUN_WHOLLY_INSIDE_M 0.5: a closure area's member run whose inside part falls short of its whole length by at most
                        this lies wholly inside the polygon, however short (`area_cut_gate` G5: FWA's own 1.5-3.8 m lines
@@ -58,6 +65,7 @@ TOUCH_M = 60.0
 
 AREA_EDGE_M = 50.0
 AREA_MIN_PIECE_M = 100.0
+AREA_ON_EDGE_M = 1.0
 RUN_WHOLLY_INSIDE_M = 0.5
 
 CONFLUENCE_NEAR_M = 150.0
