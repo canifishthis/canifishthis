@@ -1,10 +1,10 @@
 # T1390 — Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour
 
-Status: OPEN — quick tests run and written below (2026-12-03); the owner picks next
+Status: OPEN — round 1 written below; round 2 (more tests, mixed ways, pictures of the trade-offs) next (owner 2026-12-03)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1390 | Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour | OPEN — quick tests run and written below (2026-12-03); the owner picks next | — | the owner picks which option, if any, the real app takes up (its own ticket); Mapbox (T1155) and a real phone not yet tested |
+| T1390 | Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour | OPEN — round 1 written below; round 2 (more tests, mixed ways, pictures of the trade-offs) next (owner 2026-12-03) | — | round 2: test more options, mixed and new ways, with numbers and pictures of each trade-off (owner 2026-12-03); then the owner picks |
 
 Source: owner 2026-12-03, answering T1389's question (which way gets measured), verbatim: "Can't bake them in because it
 can change daily etc and we don't want to regen the tiles...  We need to make  sure the colors won't flash their base
@@ -101,10 +101,30 @@ recording came back unreadable), CPU, zoom, and Mapbox.
   lab found no public Android hook that hands over a loaded tile's ids (the web engine has `sourcedata` with the tile).
 - Keeping only the loaded tiles' ids labelled is much cheaper than labelling all 1.28M up front.
 
+## Round 2 (owner 2026-12-03)
+
+The owner, answering round 1's question (which option the real app takes up), verbatim: "test more also we could think of mixed ways to approach problem maybe or think outside the box the goal is to test a lot here and get numbers with visual exaples of trade offs".
+
+So round 1 picks nothing yet. Round 2 tests many more ways, mixed ways included, each with numbers and a picture of its
+trade-off (screen captures or a short clip, side by side, of a pan and a day change). The same throwaway set-up
+applies: a throwaway worktree and branch, removed after; only this ticket's text merges. Ideas to test, not a
+limit:
+- the open gaps from round 1: global state on the phone with labels set after load; a real phone; Mapbox (T1155); zoom;
+  CPU; how much #4919 speeds up labelling;
+- labelling each tile as it loads on the phone (any hook, native or patched), against labelling after it draws;
+- mixed ways: for example a neutral colour (grey, not a wrong colour) until a tile is labelled, so first load never
+  shows a false open or closed; labelling the tiles around the screen before they come into view; the day's colour in
+  paint plus labels only for loaded tiles;
+- other ways round the problem: colour from a small lookup the GPU reads (an image or a data source the style can
+  index), a second source of small day-changing tiles drawn over the base, or anything else that keeps the tiles
+  unchanged and never shows a wrong colour.
+
 ## Bounds
 A throwaway app only: nothing in the real app changes here. The answer stays one function in `core/` whatever is
 picked (AGENTS 23). Emulator and device runs go through `scripts/heavy.sh` (rule 18). Severity: research. Size: M.
 
 ## Owner
 
-- [ ] 2026-12-03 — After the profiling: which option, if any, the real app takes up (its own ticket).
+- [x] 2026-12-03 — After the profiling: which option, if any, the real app takes up (its own ticket). Answered
+  2026-12-03, verbatim: "test more also we could think of mixed ways to approach problem maybe or think outside the box the goal is to test a lot here and get numbers with visual exaples of trade offs". Round 2 above.
+- [ ] 2026-12-03 — After round 2: which way, if any, the real app takes up (its own ticket).
