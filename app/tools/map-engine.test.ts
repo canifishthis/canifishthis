@@ -182,8 +182,14 @@ describe("(T1155) a Mapbox build's config", () => {
 });
 
 describe("(T1155) the Mapbox token: the environment, else ~/.canifishthis/mapbox-token, never printed", () => {
-  /** Metro's config, loaded: the token is not the bundle's (the native project holds it), so Metro never reads it. */
-  const METRO = `require('./metro.config.js'); process.stdout.write(process.env.${engines.TOKEN_VAR} === undefined ? 'unread' : 'read')`;
+  /**
+   * The CLI's one process (T1155 review): `expo start` / `run:android` evaluates app.config.js (which reads the token)
+   * and runs Metro, whose Expo serializer copies EVERY `EXPO_PUBLIC_*` variable into a development bundle. After the
+   * config and Metro's config are loaded in one process, no `EXPO_PUBLIC_*` variable may hold the token.
+   */
+  const METRO = "require('./app.config.js')({ config: require('./app.json').expo }); require('./metro.config.js');"
+    + `const leak = Object.keys(process.env).filter((k) => k.startsWith('EXPO_PUBLIC_') && (process.env[k] || '').includes(${JSON.stringify(TOKEN.slice(3))}));`
+    + "process.stdout.write(leak.length ? 'leak ' + leak.join(',') : 'unread')";
   const neverPrinted = (r: { stdout: string; stderr: string }) => {
     expect(r.stdout).not.toContain(TOKEN.slice(3));
     expect(r.stderr).not.toContain(TOKEN.slice(3));
@@ -197,9 +203,13 @@ describe("(T1155) the Mapbox token: the environment, else ~/.canifishthis/mapbox
     const m = inNode(METRO, { ...MAPBOX, HOME: home });
     expect([m.status, m.stdout, m.stderr]).toEqual([0, "unread", ""]);
   });
-  it("from the environment, which wins over the file", () => {
+  it("from the environment, which wins over the file; its name is not EXPO_PUBLIC_ (Expo would bundle it), never written back", () => {
     const home = homeWith("pk.the-file-token-not-taken");
-    expect(engines.mapboxToken({ [engines.TOKEN_VAR]: ` ${TOKEN} ` }, home)).toBe(TOKEN);
+    const env: Record<string, string> = { [engines.TOKEN_VAR]: ` ${TOKEN} ` };
+    expect(engines.mapboxToken(env, home)).toBe(TOKEN);
+    expect(env).toEqual({ [engines.TOKEN_VAR]: ` ${TOKEN} ` });
+    expect(engines.mapboxToken({}, homeWith(`${TOKEN}\n`))).toBe(TOKEN);
+    expect(engines.TOKEN_VAR).toBe("MAPBOX_PUBLIC_TOKEN");
   });
   it("neither: the config STOPS, naming both places (W46)", () => {
     const home = homeWith(null);

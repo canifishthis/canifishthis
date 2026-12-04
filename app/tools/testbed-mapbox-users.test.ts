@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs, no types
 import { monthCount, newUser } from "./testbed/lib/mapbox-users.mjs";
 // @ts-expect-error plain .mjs, no types
-import { cleanApp, clearData } from "./testbed/lib/device.mjs";
+import { cleanApp, clearData, launch } from "./testbed/lib/device.mjs";
 
 const root = resolve(__dirname, "../..");
 const CLI = resolve(__dirname, "testbed/lib/mapbox-users.mjs");
@@ -77,6 +77,16 @@ describe("the device helpers refuse a wipe on a Mapbox run before touching the p
     expect(process.env.TESTBED_MAPBOX_FRESH).toBe("");
     expect(() => cleanApp()).toThrow(/would make a NEW Mapbox monthly user/);
   });
+  it("the app opened (launch) or a scenario over: the fresh install is fresh no more", () => {
+    process.env.TESTBED_ENGINE = "mapbox";
+    process.env.TESTBED_SERIAL = "emulator-0";
+    process.env.TESTBED_MAPBOX_FRESH = "1";
+    expect(() => launch()).toThrow();               // no such phone; the flag is cleared before asking it
+    expect(process.env.TESTBED_MAPBOX_FRESH).toBe("");
+    const run = readFileSync(resolve(__dirname, "testbed/run.mjs"), "utf8");
+    const end = run.indexOf("ctx.rec.ms = Date.now() - t0;");
+    expect(run.slice(end, end + 400)).toMatch(/process\.env\.TESTBED_MAPBOX_FRESH = '';/);
+  });
 });
 
 describe("the CLI session.sh calls", () => {
@@ -107,5 +117,14 @@ describe("session.sh keeps one Mapbox install", () => {
     expect(sh).toMatch(/if ! adb -s "\$SERIAL" shell pm path ca\.canifishthis\.app[^\n]*; then\s+node "\$HERE\/lib\/mapbox-users\.mjs" new "first install on \$AVD" >\/dev\/null \|\| exit 1\s+export TESTBED_MAPBOX_FRESH=1/);
     expect(sh).toMatch(/Mapbox users this month[^\n]*mapbox-users\.mjs" count/);
     expect(sh).toMatch(/export TESTBED_ENGINE=\$ENGINE/);
+  });
+  it("an emulator already up is used only when it is this run's AVD (either engine), before any install", () => {
+    const up = sh.indexOf('if adb devices | grep -q "^$SERIAL"; then');
+    const check = sh.indexOf('UP_AVD=$(adb -s "$SERIAL" emu avd name', up);
+    expect(up).toBeGreaterThan(0);
+    expect(check).toBeGreaterThan(up);
+    expect(sh.slice(check, check + 300)).toMatch(/\[\[ \$UP_AVD == "\$AVD" \]\] \|\| \{[^}]*exit 1; \}/);
+    expect(check).toBeLessThan(sh.indexOf("uninstall ca.canifishthis.app"));
+    expect(sh.indexOf("SNAP=(-no-snapshot)")).toBeLessThan(up);   // the Mapbox AVD is chosen before the check
   });
 });

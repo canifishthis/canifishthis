@@ -56,7 +56,7 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
 - The public token (`pk.`) lives where the app's other keys live (owner 2026-12-03: "good place to store it github
   can use too", "the same secret location for app and android tokens"): on the Mac `~/.canifishthis/mapbox-token`
   (beside the Play and App Store keys), and the GitHub Actions secret `MAPBOX_PUBLIC_TOKEN`; both listed in
-  `docs/runbooks/secrets.md`. A Mapbox build reads `EXPO_PUBLIC_MAPBOX_TOKEN` from the environment (CI sets it from
+  `docs/runbooks/secrets.md`. A Mapbox build reads `MAPBOX_PUBLIC_TOKEN` (never an `EXPO_PUBLIC_` name: Expo bundles those) from the environment (CI sets it from
   the secret) or else from that file, and stops, named, when both are missing. Never in git or a CI log; contributors
   use their own.
 - It CANNOT be locked to our app ids: Mapbox's token limits are by web address only and "Requests from mobile

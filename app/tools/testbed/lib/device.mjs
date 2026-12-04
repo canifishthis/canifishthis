@@ -104,7 +104,8 @@ export function probe() {
 }
 
 // ---------- the app ----------
-export const launch = () => sh(`am start -W -n ${APP_ID}/.MainActivity`);
+/** (T1155 review) the app opened: the session's fresh Mapbox install is fresh no more (`cleanApp`). */
+export function launch() { if (process.env.TESTBED_MAPBOX_FRESH) process.env.TESTBED_MAPBOX_FRESH = ''; return sh(`am start -W -n ${APP_ID}/.MainActivity`); }
 export const stop = () => sh(`am force-stop ${APP_ID}`);
 /** `pm clear`: on a Mapbox run, a new Mapbox user (`mapbox-users.mjs`): refused without a reason. */
 export function clearData() { newUser('pm clear'); return sh(`pm clear ${APP_ID}`); }

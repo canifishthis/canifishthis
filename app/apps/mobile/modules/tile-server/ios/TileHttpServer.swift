@@ -24,7 +24,7 @@ final class TileServer {
   private var archives: [Int: PmTilesReader] = [:]
   private var tags: [String: Int] = [:]
   private var watched: [Int: Set<String>] = [:]
-  /// (T1155) each archive's tiles served so far, oldest first (at most `replayMax`): `watch` reports them again
+  /// (T1155) each archive's tiles served so far, first served first (at most `replayMax`): `watch` reports them again
   private var served: [Int: [UInt64]] = [:]
   private var servedSet: [Int: Set<UInt64>] = [:]
   /// tiles kept per archive for a watch's replay: a phone screen is ~30, a pan's worth a few hundred
@@ -91,19 +91,24 @@ final class TileServer {
   }
 
   private func acceptLoop(_ fd: Int32, _ gen: Int) {
+    var aborted = 0
     while true {
       let c = accept(fd, nil, nil)
       if c < 0 {
-        if errno == EINTR || errno == ECONNABORTED { continue }
+        let err = errno
+        // (T1155 review) the generation first, on EVERY error: once a newer listener owns the port, this loop's fd number
+        // may already be another socket's, and a defunct listener answering ECONNABORTED for ever must not spin
         lock.lock()
         let current = gen == generation
         lock.unlock()
-        if current {
-          log("tile server: accept failed (\(String(cString: strerror(errno)))); rebinding 127.0.0.1:\(port)")
-          rebind(after: gen)
-        }
+        if !current { return }
+        if err == EINTR { continue }
+        if err == ECONNABORTED && aborted < 100 { aborted += 1; continue }
+        log("tile server: accept failed (\(String(cString: strerror(err)))); rebinding 127.0.0.1:\(port)")
+        rebind(after: gen)
         return
       }
+      aborted = 0
       var one: Int32 = 1
       setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
       var tv = timeval(tv_sec: 5, tv_usec: 0)
@@ -162,7 +167,7 @@ final class TileServer {
   /// for the Mac harness: close the listening socket from outside, as iOS does to a suspended app
   func simulateListenerDeath() {
     lock.lock()
-    if listenFd >= 0 { close(listenFd) }
+    if listenFd >= 0 { close(listenFd); listenFd = -1 }   // -1: `rebind` must not close the number again (a client's by then)
     lock.unlock()
   }
 
@@ -228,13 +233,11 @@ final class TileServer {
     let k = (UInt64(z) << 52) | (UInt64(x) << 26) | UInt64(y)
     lock.lock()
     defer { lock.unlock() }
-    var list = served[tag] ?? []
-    var set = servedSet[tag] ?? []
-    if set.contains(k) { list.removeAll { $0 == k } } else { set.insert(k) }
-    list.append(k)
-    if list.count > replayMax { set.remove(list.removeFirst()) }
-    served[tag] = list
-    servedSet[tag] = set
+    // in place (`default:`), never a copy of the list per request; a tile seen again is not moved (a replay order only)
+    if servedSet[tag, default: []].insert(k).inserted {
+      served[tag, default: []].append(k)
+      if served[tag]!.count > replayMax { servedSet[tag]!.remove(served[tag]!.removeFirst()) }
+    }
   }
 
   /// One served tile's ids to the watcher (`onTile`); an unreadable tile or an id above 2^53 is counted and logged.

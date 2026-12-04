@@ -204,7 +204,13 @@ else
 fi
 PORT=${TESTBED_PORT:-5580}
 SERIAL="emulator-$PORT"
-if adb devices | grep -q "^$SERIAL"; then log "$SERIAL already up (not ours: left running at the end)"; else
+if adb devices | grep -q "^$SERIAL"; then
+  # (T1155 review) a running emulator is used only when it is THIS run's AVD: a MapLibre run on the Mapbox emulator would
+  # uninstall its one Mapbox user; a Mapbox run on another would install over its app without the users log
+  UP_AVD=$(adb -s "$SERIAL" emu avd name 2>/dev/null | head -1 | tr -d '\r')
+  [[ $UP_AVD == "$AVD" ]] || { log "$SERIAL is already up with AVD '$UP_AVD', not this run's '$AVD': refusing (stop it, or TESTBED_PORT=<another port>)"; exit 1; }
+  log "$SERIAL already up (not ours: left running at the end)"
+else
   # (T420) TESTBED_EMU_ARGS: extra emulator flags (e.g. `-cores 2`); TESTBED_EMU_ECORES=1: the emulator runs at background
   # QoS (macOS `taskpolicy -b`: the efficiency cores only), a slower CPU for the whole phone — the low-end stress run
   ${TESTBED_EMU_ECORES:+taskpolicy -b} emulator -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim "${SNAP[@]}" -gpu host \

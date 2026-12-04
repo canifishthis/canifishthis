@@ -2,7 +2,8 @@ tile-server (T1155): notes (a .txt so the markdown line budget stays; README.md 
 
 A local Expo module (Kotlin, Swift) for the **Mapbox build only**. The Mapbox map SDK cannot read PMTiles, so this serves
 the installed PMTiles v3 archives over plain http on `127.0.0.1` and tells JS which feature ids each served tile holds (the
-colouring paints sections by MVT feature id). MapLibre builds do not use it. JS caller: `packages/map/src/native/mapbox/`.
+colouring paints sections by MVT feature id). MapLibre builds never call it (Expo autolinks it into them too; its
+server starts only on the first `archive`). JS caller: `packages/map/src/native/mapbox/`.
 
 ## Interface (Expo module `TileServer`, every function synchronous)
 

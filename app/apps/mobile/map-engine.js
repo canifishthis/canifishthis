@@ -45,15 +45,19 @@ function unlinkedSdks(engine) {
     .map(([, sdk]) => [sdk, { platforms: { android: null, ios: null } }]));
 }
 
-const TOKEN_VAR = "EXPO_PUBLIC_MAPBOX_TOKEN";
+/**
+ * NOT `EXPO_PUBLIC_*`: Expo copies every `EXPO_PUBLIC_*` variable into a development bundle whether code reads it or
+ * not (`@expo/metro-config` environmentVariableSerializerPlugin), so the token would reach the JS (T1155 review).
+ */
+const TOKEN_VAR = "MAPBOX_PUBLIC_TOKEN";
 /** Where the Mac keeps the trial's token (T1155's token plan, beside the store keys): the token alone, one line. */
 const tokenFile = (home) => join(home, ".canifishthis", "mapbox-token");
 
 /**
- * (T1155) THE MAPBOX BUILD'S PUBLIC TOKEN: `EXPO_PUBLIC_MAPBOX_TOKEN` from the environment (CI: from the secret
- * MAPBOX_PUBLIC_TOKEN), else `~/.canifishthis/mapbox-token`; both missing STOPS the build, named (W46). Only a public
+ * (T1155) THE MAPBOX BUILD'S PUBLIC TOKEN: `MAPBOX_PUBLIC_TOKEN` from the environment (CI: the secret of that name), else `~/.canifishthis/mapbox-token`; both missing STOPS the build, named (W46). Only a public
  * token (`pk.`) is taken: a secret one (`sk.`) would ship inside the app. Read by app.config.js (a build without one
- * stops at the config) and by the plugin that writes it into the native project. No message here holds the token.
+ * stops at the config) and by the plugin that writes it into the native project. No message here holds the token, and
+ * it is never written back into the environment (where Metro, in the same process, could pass it on).
  */
 function mapboxToken(env = process.env, home = homedir()) {
   let raw = env[TOKEN_VAR];
@@ -74,7 +78,6 @@ function mapboxToken(env = process.env, home = homedir()) {
     throw new Error(`the Mapbox token in ${from} is not a public token ("pk."): a secret token would ship inside the app `
       + "(T1155)");
   }
-  env[TOKEN_VAR] = token;
   return token;
 }
 

@@ -8,7 +8,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
 /**
  * (T1155) THE MAPBOX TRIAL'S TILE SERVER. The Mapbox map SDK cannot read PMTiles, so this serves the installed archives over
  * http on 127.0.0.1 (see TileHttpServer.kt) and reports, for every tile it serves from a watched archive, the MVT feature
- * ids of the watched source-layers (`onTileIds`): the colouring paints sections by feature id. MapLibre builds do not use it.
+ * ids of the watched source-layers (`onTileIds`): the colouring paints sections by feature id. MapLibre builds never
+ * call it (it is autolinked there too; nothing starts).
  *
  * JS surface (all synchronous): archive(path) -> {url, tag}; watch(tag, sourceLayers); stats(); event onTileIds
  * {tag, z, x, y, layers: {name: ids[]}}. NOTES.txt in this folder has the rest.

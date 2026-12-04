@@ -1,7 +1,8 @@
 /**
  * (T1155) THE APP'S LOCAL TILE SERVER, as the Mapbox engine uses it. Mapbox reads no PMTiles, so the installed archives
  * are served to it over http on the phone's own loopback by the local Expo module `TileServer`
- * (`apps/mobile/modules/tile-server`, linked in a Mapbox build). Its contract, typed here and nowhere else:
+ * (`apps/mobile/modules/tile-server`: Expo autolinks it into EVERY phone build, MapLibre's too; it does nothing
+ * until the Mapbox engine asks it for an archive). Its contract, typed here and nowhere else:
  *   archive(path)          sync: the archive at `path` (a `TileEndpoints` archive path, `file://…`) served; its TileJSON
  *                          url (`http://` on the loopback, the module's own port) and its TAG, the number every tile event of it carries.
  *                          Asked again for the same path, the same answer.
@@ -14,8 +15,10 @@
  *                          the device walks, not by the map).
  *   onTileIds              `{ tag, z, x, y, layers }`, the event `../../tile-hold.ts` types (`TileIdsEvent`).
  *
- * The module is asked for once, lazily (`tileServer()`): a phone build without it (a MapLibre build: it is not linked
- * there, or not yet built) fails at the first map with the module's own error, never a map with no tiles.
+ * The module is asked for once, lazily (`tileServer()`): a phone build without it (not yet rebuilt with it) fails at the
+ * first map with the module's own error, never a map with no tiles. A MapLibre build never asks it, so its server never
+ * starts there. (T1155 review) Unlinking it from MapLibre builds is for a go, not the trial: Expo's autolinking
+ * exclude is per app, not per build switch.
  */
 import { requireNativeModule } from "expo";
 import type { TileIdsEvent } from "../../tile-hold";
@@ -34,6 +37,8 @@ const server = (): TileServerModule => (native ??= requireNativeModule<TileServe
 
 /** Each archive served, by its TileJSON url: the tag a source with that url reads tiles under. */
 const tags = new Map<string, number>();
+/** Each archive path asked for, for the life of the app: a release's archive paths name its content hash
+ * (`tiles/<hash>/atlas-<hash>.pmtiles`), so a new release is a new path, never the same file rewritten. */
 const byPath = new Map<string, { url: string; tag: number }>();
 
 export const tileServer = {
