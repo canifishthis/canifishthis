@@ -1,10 +1,10 @@
 # T1405 — A short mark running on into inside water seeds the band with it (the Morice's reserve gap)
 
-Status: IN PROGRESS — review found the join one-way; both-ways join written, side atlas t1402b running; gate, PR.
+Status: IN PROGRESS — both-ways join; side atlas t1402b: only the Morice moves; gate, PR.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1405 | A short mark running on into inside water seeds the band with it (the Morice's reserve gap) | IN PROGRESS | — | side atlas t1402b, gate, PR, merge (Claude) |
+| T1405 | A short mark running on into inside water seeds the band with it (the Morice's reserve gap) | IN PROGRESS | — | gate, PR, merge (Claude) |
 
 Source: T1333 step 4 (2026-12-04), the binding diff of the new clone's full build against live: one real loss. The
 Morice (blk 360885316) forms the east edge of the Morice River Ecological Reserve (a No Fishing closure); live and
@@ -41,8 +41,10 @@ T1392's side atlas closed 29,735-32,909 m whole, the T1399 build closes 29,728-2
 area-cut gate passed, 156 areas) against T1333's full build: one area differs, the Morice reserve: +140.5 m
 (29,828.4-29,968.9, the gap) and -6.4 m (29,728.4-29,734.8, the closure again starts at the reserve's corner); now
 29,734.8-32,909 m, as live. build_parity: 0 items added or removed, 5 changed, all the Morice's piece count (sections
--9). No region, MU or other area moves. Picture: the Morice before / after (chat). t1402b (the both-ways join):
-running.
+-9). No region, MU or other area moves. Picture: the Morice before / after (chat). t1402b (the both-ways join,
+fbec7dfe2; 53 min, rc=0, area-cut gate passed): the same, the Morice alone, interval for interval; build_parity the
+same 5 items. The pass joined 7 runs back (national parks 2, ecological reserves 5); the 6 besides the Morice were
+already members.
 
 ## Owner
 - [x] 2026-12-04 — (asked in T1333) the binding diff's one loss, the Morice's 141 m: A staging now, fix before prod / B
