@@ -271,7 +271,8 @@ export function Shell(p: ShellProps) {
   // (T717) the colouring the browse map was last handed on the browse screen (below, `look`)
   const browseLook = useRef<{ col: typeof col; lookKey: string } | null>(null);
   const lookKey = JSON.stringify(col.mm.modes);
-  lookStore.ask({ col, tab }, lookKey);
+  // (T1369) the Spots and More tabs take the map's place: nothing is drawn there, so the key holds no old look across them
+  lookStore.ask({ col, tab }, lookKey, !(route.mode === "browse" && (tab === "spots" || tab === "more")));
   // (T369 D10) the day and the Conditions horizon are the address's (and a recreated activity's): told on each change
   const tellAddress = useRef(p.onAddress);
   tellAddress.current = p.onAddress;

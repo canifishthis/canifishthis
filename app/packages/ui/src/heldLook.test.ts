@@ -64,3 +64,24 @@ describe("the store tells only its readers, and only on the map's word (T566)", 
     expect(st.get()).toBe(a);
   });
 });
+
+describe("Info -> Spots -> Conditions draws Conditions' key first (T1369)", () => {
+  const info = { tab: "runs" }, cond = { tab: "conditions" }, spots = { tab: "spots" };
+  function walk(): HeldLookStore<{ tab: string }> {
+    const st = new HeldLookStore<{ tab: string }>();
+    st.ask(info, "info"); st.drawn("info");                 // the Info map is drawn
+    st.ask(spots, "spots", false);                          // the Spots tab: no map on screen
+    return st;
+  }
+  it("the first render back on the Conditions map holds Conditions, not the Info key the map had before", () => {
+    const st = walk();
+    st.ask(cond, "conditions");
+    expect(st.get().shown).toEqual(cond);
+  });
+  it("a Info -> Conditions press (the map stays up) still holds Info's key until the map says Conditions is drawn", () => {
+    const st = new HeldLookStore<{ tab: string }>();
+    st.ask(info, "info"); st.drawn("info"); st.ask(cond, "conditions");
+    expect(st.get().shown).toEqual(info);
+    st.drawn("conditions"); expect(st.get().shown).toEqual(cond);
+  });
+});
