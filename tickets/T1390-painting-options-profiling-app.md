@@ -1,10 +1,10 @@
 # T1390 — Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour
 
-Status: OPEN — round 1 written below; round 2 (more tests, mixed ways, pictures of the trade-offs) next (owner 2026-12-03)
+Status: OPEN — rounds 1 and 2 written below (2026-12-03); the owner picks the way for the website and for phones
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1390 | Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour | OPEN — round 1 written below; round 2 (more tests, mixed ways, pictures of the trade-offs) next (owner 2026-12-03) | — | round 2: test more options, mixed and new ways, with numbers and pictures of each trade-off (owner 2026-12-03); then the owner picks |
+| T1390 | Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour | OPEN — rounds 1 and 2 written below (2026-12-03); the owner picks the way for the website and for phones | — | the owner picks the website way and the phone way (each its own ticket); not yet tested: a real phone, iOS, Mapbox, CPU |
 
 Source: owner 2026-12-03, answering T1389's question (which way gets measured), verbatim: "Can't bake them in because it
 can change daily etc and we don't want to regen the tiles...  We need to make  sure the colors won't flash their base
@@ -68,13 +68,13 @@ labels 80 ms late flashed (36 frames, up to 685 px), which shows the check catch
 | `Style.setGlobalStateProperty` | 0 ms | 1–2 ms | 10–14 ms (states not applied in that run, see below) | none |
 | `setStyle` swap, then label again | 1–10 ms | 5.5–13.5 s | 5.5–26 s | no magenta seen (the screen is blank, then the new colour); but every state is dropped, and labelling again takes 5.5–7.5 s on the main thread |
 
-**Feature-state set before a tile loads never applies.** Labelling all 1,275,684 stream ids (every id in zoom levels 4 to 13)
+**Feature-state set before the source loads never applies** (corrected in round 2: this first said "before a tile
+loads"). Labelling all 1,275,684 stream ids (every id in zoom levels 4 to 13)
 right after the style loads, before any tile exists, left every line magenta for the whole run, including tiles that
 loaded later during pans. Same on android-v13.7.1, which lacks #4919, so #4919 did not cause it. The same labels set
-4 s later, once the tiles had loaded, coloured correctly (13.8.0). So on the phone the labels must be set after a
-tile loads, which is what the web engine already does through its tile event. The `setGlobalStateProperty` timings
-above come from the up-front run, so they were measured without states applied. They still need a run with labels
-set after load.
+4 s later, once the tiles had loaded, coloured correctly (13.8.0). Round 2 showed the limit is the source, not
+each tile: labels set when the source has loaded, before any tile, colour every tile that loads later. The `setGlobalStateProperty` timings
+above come from the up-front run, so they were measured without states applied; round 2 measured it with labels.
 
 **Labelling after tiles draw** (`querySourceFeatures` at most every 100 ms after a frame, the public late route): one
 flash at first load (3.2 s, up to 2,530 px) and no flash during pans (one frame had 32 px of magenta, under the 40 px
@@ -94,11 +94,10 @@ recording came back unreadable), CPU, zoom, and Mapbox.
 
 ### What this says
 - Changing the day's colours by paint is instant (1–4 ms to the first frame) and never flashes, on web and phone.
-  Global state is the same on the web. On the phone it is fast to call, but no run shows it colouring correctly yet:
-  that needs a run with labels set after load. The whole style swap is far slower and drops every label.
-- The flash risk is in labelling, not in the day change. On the phone, labels set before a tile loads are lost, and
-  labels set after it draws flash at first load. A flash-free phone path needs labels set as each tile loads; the
-  lab found no public Android hook that hands over a loaded tile's ids (the web engine has `sourcedata` with the tile).
+  Global state is the same on the web (on the phone: see round 2). The whole style swap is far slower and drops every
+  label.
+- The flash risk is in labelling, not in the day change. Labels set after a tile draws flash at first load. (Round 1
+  said no public Android hook gives a tile as it loads; that was wrong: see round 2.)
 - Keeping only the loaded tiles' ids labelled is much cheaper than labelling all 1.28M up front.
 
 ## Round 2 (owner 2026-12-03)
@@ -125,6 +124,88 @@ limit:
 - other ways round the problem: colour from a small lookup the GPU reads (an image or a data source the style can
   index), a second source of small day-changing tiles drawn over the base, or anything else that keeps the tiles
   unchanged and never shows a wrong colour.
+
+## Round 2 results (2026-12-03)
+
+Same throwaway lab as round 1, new cases. Phone: MapLibre Native android-v13.8.0 Vulkan, Android emulator. Web:
+maplibre-gl 6.19, headless Chromium, Apple M5 Pro. Each case: 6 day changes, 6 pans, 2 zooms (to 12.6 and back to 11).
+Magenta means "no label yet" (a flash), except in the grey cases, where grey means it.
+
+**Pictures.** `T1390-shots/phone-ways.png`: phone, left to right: labels per tile on an open day and a closed day (no
+flash); labels after the tile draws, first load (wrong colour, from round 1); the same with a grey fallback, during a
+pan (new lines grey for about 0.1 s); all 1.28M ids labelled, in the middle of a day change (half old, half new for
+0.7 s). `T1390-shots/web-ways.png`: web, labels per tile on an open and a closed day; labels 80 ms late (wrong colour);
+the same with a grey fallback.
+
+### New ways tested
+- **Labels per tile, on the phone, set natively.** Android has a per-tile hook: `MapView.addOnTileActionListener`
+  fires when a tile is requested, before it loads, with its z/x/y. The real app already listens to it (the binding
+  patch, T74 and T420: `MLRNVectorSource` reads the tile's ids from the PMTiles archive on a reader thread and sends
+  them to JS, and JS sets the labels). The lab skips the trip to JS: it sets the labels on the spot, in native code,
+  from a small index made ahead of time (z10 to z13 round the test area: 3,294 tiles, 300 KB). Whether the app's
+  route through JS loses the race and flashes was not tested here. Not tried on iOS.
+- **Labels when the source loads** (`addOnSourceChangedListener`), all 1.28M ids at once, before any tile.
+- **Colour from the id alone** (`["%", ["id"], 12]` in the paint, no labels at all): a stand-in for labels baked into
+  the tiles, as the fastest possible reference. Not a real option (the owner ruled baking out), only the yardstick.
+- **Grey fallback**: a missing label shows grey, not a wrong colour.
+- **Global state on the phone with labels**, as the owner's "set global state once when data updates".
+- **The label map in global state, set once per data download** (owner 2026-12-03, verbatim: "what if the colors only change when updates happen very few weeks then when we download the updates could we set global state and color map?"): the
+  id-to-label map goes into global state when an update downloads (every few weeks), and the paint reads each line's
+  label from it (`["get", ["to-string", ["id"]], ["global-state", "labels"]]`), so no feature-state and no per-tile
+  race. The day's lists still change by date, through global state or paint. Results below.
+
+### Phone (emulator)
+| Labels | Day change by | First frame | Fully drawn | Pan frame gap p50 / p95 / max | Zoom gap max | Flash (wrong colour) |
+|---|---|---|---|---|---|---|
+| per tile on request | paint | 1–7 ms | 10–19 ms | 17 / 21 / 86 ms | 47 ms | none |
+| per tile on request | global state | 1–8 ms | 8–46 ms | 17 / 23 / 115 ms | 38 ms | none |
+| all 1.28M when the source loads | paint | 1–2 ms | 650–747 ms | 17 / 18 / 522 ms | 814 ms | none |
+| all 1.28M when the source loads | global state | 1–2 ms | 676–722 ms | 17 / 18 / 489 ms | 502 ms | none |
+| none, colour from the id (yardstick) | paint | 2–8 ms | 7–30 ms | 17 / 18 / 93 ms | 19 ms | none |
+| none, colour from the id (yardstick) | global state | 1–3 ms | 10–17 ms | 17 / 18 / 58 ms | 31 ms | none |
+| after the tile draws, grey fallback | paint | 1–2 ms | 10–12 ms | 17 / 18 / 62 ms | 20 ms | no wrong colour; grey for about 0.1 s on one pan (1,374 px) |
+
+**How late can per-tile labels be?** The same per-tile case, with the labels held back on purpose after the request
+(paint day change): at once or 16 ms late (about one frame), no flash; 50 ms late, 3 flash frames during pans (up to
+1,905 px); 150 ms late, 13 flash frames, at first load and during pans (up to 1,954 px). So labels must land within
+about one frame of the tile request. The app's route through JS (T74) is only flash-free if it is that fast; it was
+not measured here.
+
+Costs of labelling: per tile, 229 ids over 47–50 tile requests cost 7–16 ms in total, and reading the index 154–198 ms.
+All 1.28M at once: 5.9 s on the main thread, plus 0.6–0.7 s to read the id list.
+
+### Web
+| Labels | Day change by | New colour on screen | Pan frame gap p50 / p95 / max | Flash (pans and zooms) |
+|---|---|---|---|---|
+| per tile (`sourcedata`, today's way) | paint | 11–23 ms | 8.3 / 10.2 / 11.5 ms | none |
+| per tile (`sourcedata`) | global state | 9–32 ms | 8.3 / 10.2 / 11.0 ms | none |
+| none, colour from the id (yardstick) | paint | 9–20 ms | 8.3 / 10.3 / 11.4 ms | none |
+| none, colour from the id (yardstick) | global state | 9–31 ms | 8.3 / 10.2 / 11.1 ms | none |
+| 80 ms late (control) | paint | 10–58 ms | 8.3 / 10.0 / 12.0 ms | 33 pan + 9 zoom frames, up to 723 px |
+| 80 ms late, grey fallback | paint | 11–60 ms | 8.3 / 10.1 / 10.7 ms | grey instead: 33 pan + 10 zoom frames, up to 470 px |
+
+Global state works on the website in this lab (maplibre-gl 6.19): nothing stopped it. If the real website has a reason
+it cannot use global state, it was not found here.
+
+### What round 2 says
+- **Website, fastest flash-free:** today's way already is: labels per tile from `sourcedata`, and the day's colours by
+  paint or by global state (the same speed, within noise, and as fast as the yardstick). Nothing to change for speed.
+- **Phones, fastest flash-free:** labels per tile from `addOnTileActionListener`, and the day's colours by paint or by
+  global state, in place of today's whole style swap. The day change drops from seconds to 10–46 ms, close to the
+  yardstick, with no flash on load, pans, zooms or day changes. The app already has the hook and reads the ids
+  (T74); what would change is setting the labels in native code at the request instead of a round trip through JS,
+  plus the same on iOS (not tested).
+- **Labelling everything up front** is flash-free once the source has loaded, but it costs 6 s on the main thread at
+  start and makes each day change take 0.7 s to redraw (half old, half new on screen) and pans stall 0.5 s.
+- **Grey fallback** never shows a wrong colour, but grey lines still show briefly when labels are late. It is a cheap
+  safety net under any way, not a fix.
+- **Paint against global state:** the same speed on both platforms. Global state lets the day's lists change without
+  touching the paint, which fits "set global state once when data updates".
+
+**Not tested in round 2:** a real phone (emulator only), iOS, Mapbox (T1155), CPU, the #4919 gain, and two ideas from
+the list: colour from a lookup image the GPU reads, and a second source of small day-changing tiles drawn over the
+base. The emulator's recorder writes a frame only when the screen changes, so a flash shorter than one frame could be
+missed on the phone; the web check reads every frame.
 
 ## Bounds
 A throwaway app only: nothing in the real app changes here. The answer stays one function in `core/` whatever is
