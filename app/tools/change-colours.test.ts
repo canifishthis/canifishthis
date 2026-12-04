@@ -29,17 +29,15 @@ const STATUSES = ["open", "restricted", "closed", "own", "base"] as const;
 const MEANING_FLOOR = 20;
 
 const FLOOR: Record<Theme, { status: number; step: number; ends: number; inner: number; ungauged: number }> = {
-  light: { status: 21.5, step: 11.5, ends: 31, inner: 33, ungauged: 21 },
-  dark:  { status: 17, step: 11.5, ends: 30.5, inner: 25.5, ungauged: 18 },
-  cvd:   { status: 20.5, step: 12, ends: 31, inner: 28, ungauged: 26.5 },
+  light: { status: 7, step: 11.5, ends: 31, inner: 33, ungauged: 21 },
+  dark:  { status: 7.5, step: 11.5, ends: 30.5, inner: 25.5, ungauged: 18 },
+  cvd:   { status: 5.5, step: 12, ends: 31, inner: 28, ungauged: 26.5 },
 };
 /** Every floor under MEANING_FLOOR, with its reason; whole, so a new one fails until it is recorded. */
 const UNDER: Record<string, string> = {
-  "dark status": "the dark statuses hold mint (open), rose (closed), lavender (restricted), yellow (own) and deep blue " +
-                 "(base), and the flow ramp and the map's own blues and greys crowd what is left; olive-to-teal is the " +
-                 "best pair the search found that also clears the style build's ΔE76 12 against everything drawn with " +
-                 "it (17.2: fall2 olive against own yellow). The dark temperature and permit floors are 15 for the same " +
-                 "reason (status-colours-distinct.test.ts).",
+  "light status": "(T1348, owner 2026-12-04: one family per view) the change ramp is the flow ramp's browns and blues, and red and orange mean rules only, so the stops may sit near a status colour that is never drawn in the Change view (light: fall1 tan-brown against `own` amber, 7.5).",
+  "dark status": "(T1348, owner 2026-12-04: one family per view) the change ramp is the flow ramp's browns and blues, and red and orange mean rules only, so the stops may sit near a status colour that is never drawn in the Change view (dark: rise2 blue against `base` deep blue, 7.8).",
+  "cvd status": "(T1348, owner 2026-12-04: one family per view) the change ramp is the flow ramp's browns and blues, and red and orange mean rules only, so the stops may sit near a status colour that is never drawn in the Change view (cvd: rise1 blue against `base`, 5.6).",
 };
 
 const worst = (a: string, b: string) => worstSeparation(a, b, MODELS).dE;

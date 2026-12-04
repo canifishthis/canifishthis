@@ -141,6 +141,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const kept = shown.kept;
   const d = shown.value;
   const dv = d.vm, dt = d.tidal;
+  const dayLine = DAY_LABELS.map(day, bcNow());
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null);
 
@@ -233,7 +234,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
             {split && steps(dv)}
             {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} />}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
-            <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{DAY_LABELS.map(day, bcNow())}</Text>
+            {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             <Text style={{ ...TYPE.section, color: palette.faint }} testID="water-map-where">{dv.where}</Text>
             {/* (T214 item 4) two lines are kept for the name at every part: a name that wraps in one part and not in the
                 next must not move the steps when the reader steps between them (a longer name is cut; its full words are the label) */}

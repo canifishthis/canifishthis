@@ -34,7 +34,7 @@ const FRAMES = [
   { id: 'okanagan', q: 'Okanagan River', row: 'Show Okanagan River,.*', clears: true },
 ];
 // style.ts colorExpression("stream", "standing", resolveTheme("light")): the 0..100 stops, and `missing`
-const RAMP = ['7A1608', 'E0552A', 'E08A2B', '12857C', '1E86B8', '1D4ED8', '122A8F']
+const RAMP = ['5C3A12', 'B98443', 'E08A2B', '12857C', '1E86B8', '1D4ED8', '122A8F']
   .map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const MISSING = [0xd5, 0xd5, 0xd5];
 // the foot's forecast row (shell/ForecastRow.tsx, testID "forecast-row"): its tiles are `forecast-row-day-<d>` (0 is Now, 1..7 the
