@@ -4,7 +4,7 @@ Status: OPEN — after T1154's build switch (owner 2026-12-03); a trial on test 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: T1154's build switch merges first; then the Mapbox engine code with the token steps and draft letter (owner made the single token `canifishthis` 2026-12-03); then device tests, numbers to him, he decides go / no-go |
+| T1155 | Trial: the Mapbox engine on the phone apps (online satellite, corridor downloads, our own layers and painting), measured against today | OPEN — after T1154's build switch (owner 2026-12-03); a trial on test builds, not a release | — | owner 2026-12-03: speed numbers and a go recommendation are in (Work 3 result); he decides go / no-go; the letter to Mapbox is his to send |
 
 Source: owner 2026-11-25 evening (planning chat), verbatim: "then we could have. the next ticket after that be a
 testing it out for the apps. basically we can get a free token figure out how to properly have it in the map
@@ -43,10 +43,8 @@ the MapLibre build still builds and passes its tests at the end (switching back 
 feature trial. Model: Opus. Size: M–L. Owner: the Mapbox account and token, the letter to Mapbox, the decision.
 
 ## 2026-11-25 night: from T1154's scoping
-The local tile server for our PMTiles is built HERE, for the Mapbox engine only (MapLibre stays on
-`pmtiles://file://`: moving it would blank the map offline on Android and drop the colours; see T1154). So the
-trial also has to prove on Mapbox what MapLibre gets from the file path: the map offline in airplane mode, the
-per-tile feature ids for colouring, and that the server's tiles do not evict the satellite cache.
+The local tile server for our PMTiles is for the Mapbox engine only (MapLibre stays on `pmtiles://file://`; T1154).
+Still to prove on Mapbox (not in Work 3): the map offline in airplane mode, and no eviction of the satellite cache.
 
 ## Token plan (Work 1; read 2026-12-03 from Mapbox's own pages and rnmapbox's)
 - No secret download token: Mapbox dropped it ("MAPBOX_DOWNLOADS_TOKEN is no longer needed", rnmapbox
@@ -72,17 +70,10 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
 - Telemetry off from the first launch: `Mapbox.setTelemetryEnabled(false)`, and on iOS
   `MGLMapboxMetricsEnabledSettingShownInApp`.
 
-### The owner's steps (about 5 minutes)
-1. In the Mapbox console (console.mapbox.com), Tokens, "Create a token". Name it `canifishthis`. Leave every
-   public scope as it is (styles:tiles, styles:read, fonts:read, datasets:read) and tick NO secret scope. No URL limit
-   (it would not apply to the phone apps).
-2. Copy the token (it starts `pk.`). In Terminal: `pbpaste > ~/.canifishthis/mapbox-token` (the token alone, one
-   line), then `gh secret set MAPBOX_PUBLIC_TOKEN < ~/.canifishthis/mapbox-token` from the repo folder. Do not paste
-   it in the chat or a ticket.
-3. Billing, Usage notifications: turn on the email at the lowest marks it offers for "Maps SDKs for Mobile".
-4. On a no-go, delete `canifishthis` in Tokens (on a go it stays: it is the release token too).
-Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis/mapbox-token` (mode 600, one line,
-`pk.`, checked without printing it) and the GitHub secret `MAPBOX_PUBLIC_TOKEN` is set. Step 3 is his to confirm.
+### The owner's steps
+Done 2026-12-03: the token `canifishthis` (public scopes only, no URL limit) is in `~/.canifishthis/mapbox-token`
+(mode 600, `pk.`, checked without printing it) and the GitHub secret `MAPBOX_PUBLIC_TOKEN` is set. His to confirm:
+usage emails at the lowest marks for "Maps SDKs for Mobile". On a no-go, he deletes `canifishthis` in Tokens.
 
 ### Letter to Mapbox (Work 4; the owner sends it to support)
 > Hello. I build Can I Fish This?, a free, open-source fishing regulations app for British Columbia (Android and
@@ -96,6 +87,13 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
 > 3. Is a free public-interest app like this eligible for the Mapbox Community (nonprofit) program, and when is the
 >    next review?
 > Thank you.
+
+## Work 3 result: speed, MapLibre against Mapbox (2026-12-03, emulator)
+Report: `docs/app-integration/T1155-files/head-to-head.md`. Cold start to the drawn map: Mapbox median 3.8 s, MapLibre
+5.4-6.3 s. Pans equal (p95 about 19 ms). Slower on Mapbox: tap marker 330 ms against 55 ms (the double-tap wait), theme
+paint 470 against 240 ms, mode switch 450 against 340 ms; +13 MB native (arm64), +15-45 MB memory. Mapbox users: 9
+emulators plus his phone; Work 3 made none. Recommendation: go; fix the tap marker and repaints first, check once on
+real phones, keep MapLibre one setting away until the build ticket ships.
 
 ## Owner
 
@@ -132,8 +130,6 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
 - [x] 2026-12-03 — The Mapbox account and tokens: → "I build first, token later (Recommended)": the engine code and the
   token handling are written now, not yet run on Mapbox. The account and token steps ($0 overage, kill switch) and the
   draft letter to Mapbox come with that PR. Device tests start once he has the tokens.
-  Claude's plan, not an owner answer: two tokens, a public one in the app (locked to our app id) and a secret one used
-  only to download the SDK at build time. Check at build time whether the SDK still needs the secret one.
 - [x] 2026-12-03 — Owner: "make sure the secrets are not visible to users of the app". No secret token ships (an `sk.`
   stops the build). The public `pk.` token ships in Mapbox's native resource, as in every Mapbox app, never in the JS
   bundle. session.sh refuses an APK that breaks either rule. Owner also: no "magic waits" (the token is native, not timed).
@@ -148,3 +144,7 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
 - [x] 2026-12-03 — Head-to-head in a new chat ("i meant a new chat since this one is long"): `wt-T1155-h2h`. A Mapbox
   build to Play internal ("only my phone is on play internal track"): build 51, `exp/T1155-play-internal`, +1 user; no
   libmaplibre.so check for Mapbox ("seem like overkil test"); fast-fail skipped once ("since it is play internal only").
+- [x] 2026-12-03 — Work 3: the Mapbox emulator lost its app install -> "Keep the data (Recommended)": reinstalled,
+  Mapbox's id file unchanged, no new user. "river corridor isnt implement yet? this chat shouldnt implement those" ->
+  "Skip it and remove my test-only code". Scope: "this chat is just to see general speed comparison"; his phone: "the
+  internal test build with mapbox is very fast and feels faster then maplibre". "doesnt need second agent review".
