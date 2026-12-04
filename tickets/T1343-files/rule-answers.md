@@ -26,3 +26,15 @@ Questions from `applied-r.md` `## Questions` (lane R) as whole options. "Built" 
 | 20 | regs/decidedWords.ts INTRO | "we had a simialr question before that worded this better" (line 11); asked again: A: "The rule closest to this water comes first. This water’s own rules come before the region’s base rules." | |
 | 21 | regs/decidedWords.ts WHY_* / OV_* / MOOT (12 lines) | A: plain, e.g. "A closure sets the answer. A closure wins over any limit that lets you keep fish."; "No rule on this water changes the base rule. The base rule is used." | |
 | 22 | regs/decidedWords.ts labels | A: "Sets the answer", "Limits some fish", "Replaced", "Says the same as {who}’s rule", "Base rules for all of B.C." (plain words first in the other heads) | |
+| 23 | regs/decidedWords.ts TIDAL | A: "This is tidal water. Fisheries and Oceans Canada’s tidal rules apply here. The B.C. rules below do not apply." | |
+| 24 | salmon.ts varies | A: label "Changes along this water"; "The salmon rules change along this water. Tap a stretch on the map to see the rules there." | |
+| 25 | salmon.ts in-part lines | B: keep today's (all four) | — |
+| 26 | salmon.ts notes | A: "DFO sets the salmon rules. The B.C. rules above also apply. Follow both." (the rule-book variant the same way) | |
+| 27 | salmon.ts gearSalmonOnly, legend.check | A: "Gear for salmon fishing. Follow the B.C. gear rules below and DFO's conditions."; "DFO has not decided yet, or the app could not read the DFO row" | |
+| 28 | dayPicker.ts afterUntil (and outsideYear the same way) | "it should be effective until march 2027 (EFFECTIVE APRIL 1, 2025 THROUGH MARCH 31, 2027)" (the picker already ends there: the example was wrong); asked again: A: "You cannot choose days after {day}. These regulations end on {day}." | |
+| 29 | access.ts no-access banner | A: "{Some} of {it} is in {names}. That land is closed to the public. The fishing rules below do not give you the right to enter that land." | |
+| 30 | inseasonInbox.ts notOnMapNote | "single developer so is I better across all?"; the voice asked: B: "I" for the developer's own acts, "the app" for the screen: "I have not put this change on the map yet. Read the notice before you fish." | |
+
+## The app's voice (owner 2026-12-04, from line 30)
+B: "I" for what the developer does (reports, placing notices on the map, checking data, replying); "the app" for what
+the screen can or cannot show ("The app cannot show the flow here."). No "we" in app words.
