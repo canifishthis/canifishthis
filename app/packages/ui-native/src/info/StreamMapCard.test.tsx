@@ -46,8 +46,7 @@ const model = (f: WaterFactsOf, stem = STEM): StreamMapModel =>
 
 describe("(T1332) the stream map card", () => {
   it("Englishman River: the map handed the reach and the numbers; the key, the sentences, the list, the caption, the link", () => {
-    const opened: string[] = [];
-    render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} onOpen={() => opened.push("info")} />);
+    render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} />);
     const map = JSON.parse(screen.getByTestId("mini-map").textContent!);
     expect(map.height).toBe(220);
     expect(map.bare).toBe(true);
@@ -69,9 +68,8 @@ describe("(T1332) the stream map card", () => {
     expect(screen.getByTestId("stream-map-card-along").textContent).toBe(
       "Along the riverkm from the mouth1Englishman River Falls15.72Little Qualicum Falls †9 m high16.13Fishway16.2"
       + "Some fishways may be missing from this list. † © OpenStreetMap contributors.");
-    expect(screen.getByTestId("stream-map-card-open").textContent).toBe("Open on the Info mapThe whole river on the big map, with its fish runs");
-    fireEvent.click(screen.getByTestId("stream-map-card-open"));
-    expect(opened).toEqual(["info"]);
+    // (T1372 19) the mid-page "Open on the Info map" row is gone: the Map view and the split already show it
+    expect(screen.queryByTestId("stream-map-card-open")).toBeNull();
   });
 
   it("nothing placed (no stem measured): no map and no key; the words and the list alone, no link without a way there", () => {
@@ -91,11 +89,10 @@ describe("(T1332) the stream map card", () => {
 
   it("a creek with only a dam listed and no reach answer: the list and its caption, no sentences, no map", () => {
     render(<StreamMapCard model={model(facts({ stream: { ...RIVER, size_word: "small creek" }, dams: [{ km: 0.4, name: "Weir", height_m: 2 }] }), null)}
-                          tiles={{} as never} theme="light" palette={LIGHT} onOpen={() => undefined} />);
+                          tiles={{} as never} theme="light" palette={LIGHT} />);
     expect(screen.queryByTestId("mini-map")).toBeNull();
     expect(screen.queryByTestId("stream-map-card-words")).toBeNull();
     expect(screen.getByTestId("stream-along-1").textContent).toBe("1Weirdam, 2 m high0.4");
-    expect(screen.getByTestId("stream-map-card-open").textContent).toBe("Open on the Info mapThe whole creek on the big map, with its fish runs");
   });
 });
 

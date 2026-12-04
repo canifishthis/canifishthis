@@ -7,7 +7,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { Icon, type IconName } from "./icons";
+import { Chevron } from "./Chevron";
+import { Divider } from "./Divider";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { round, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
@@ -19,7 +20,7 @@ import type { Camera, MapProps, TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { infoMarkColours } from "@app/map/colours";
 
-const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
+const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
 
 /**
@@ -39,7 +40,7 @@ export function InfoSection({ title, summary, open: first = true, palette, testI
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{title}</Text>
           {!open && summary ? <Text numberOfLines={2} style={{ ...TYPE.small, color: palette.sub }}>{summary}</Text> : null}
         </View>
-        <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
+        <Chevron kind="fold" open={open} colour={palette.sub} size={16} />
       </Pressable>
       {open && <View style={{ ...card(palette), padding: SPACE.s3, gap: SPACE.s2 }}>{children}</View>}
     </View>
@@ -51,32 +52,37 @@ export function InfoRow({ label, value, sub = null, palette, testID }: {
   label: string; value: string; /** a quiet line under the value (a survey year) */ sub?: string | null; palette: Palette; testID?: string;
 }) {
   return (
-    <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline",
-                                   columnGap: SPACE.s3, rowGap: 2, paddingVertical: SPACE.s1,
-                                   borderTopWidth: 1, borderTopColor: palette.line }}>
-      <Text style={{ ...TYPE.small, color: palette.sub }}>{label}</Text>
-      <View style={{ flexShrink: 1, alignItems: "flex-end" }}>
-        <Text style={{ ...TYPE.bodyStrong, color: palette.ink, textAlign: "right" }}>{value}</Text>
-        {sub ? <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "right" }}>{sub}</Text> : null}
+    <View testID={testID}>
+      <Divider palette={palette} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline",
+                     columnGap: SPACE.s3, rowGap: 2, paddingVertical: SPACE.s1 }}>
+        <Text style={{ ...TYPE.small, color: palette.sub }}>{label}</Text>
+        <View style={{ flexShrink: 1, alignItems: "flex-end" }}>
+          <Text style={{ ...TYPE.bodyStrong, color: palette.ink, textAlign: "right" }}>{value}</Text>
+          {sub ? <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "right" }}>{sub}</Text> : null}
+        </View>
       </View>
     </View>
   );
 }
 
 /** A row that goes somewhere: the same row, a chevron at its end. */
-export function InfoLink({ label, hint, icon = "next", onPress, palette, testID }: {
-  label: string; hint?: string; icon?: IconName; onPress: () => void; palette: Palette; testID: string;
+export function InfoLink({ label, hint, kind = "next", onPress, palette, testID }: {
+  /** `next` goes to another screen; `external` leaves the app or jumps to the map (UI-SPEC 6.2) */
+  label: string; hint?: string; kind?: "next" | "external"; onPress: () => void; palette: Palette; testID: string;
 }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} {...hitProps({ w: 200, h: MIN_HIT })}
-               style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT,
-                        borderTopWidth: 1, borderTopColor: palette.line }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{label}</Text>
-        {hint ? <Text style={{ ...TYPE.small, color: palette.sub }}>{hint}</Text> : null}
-      </View>
-      <Icon name={icon} colour={palette.sub} size={16} />
-    </Pressable>
+    <View>
+      <Divider palette={palette} />
+      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} {...hitProps({ w: 200, h: MIN_HIT })}
+                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{label}</Text>
+          {hint ? <Text style={{ ...TYPE.small, color: palette.sub }}>{hint}</Text> : null}
+        </View>
+        <Chevron kind={kind} colour={palette.sub} size={16} />
+      </Pressable>
+    </View>
   );
 }
 
