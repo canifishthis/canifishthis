@@ -1,10 +1,10 @@
 # T1395 — UI batch 0: the shared parts (badge, divider, chevrons, key rows) and a `pnpm ui` gate, before T1372's batches
 
-Status: OPEN.
+Status: DONE — 4fa1296c2, 6a2873477, 9ce3ce38f, 0210c4045, b58d0f42e, d75219da7, d2d97cceb, ef2c1603f, 6540b67e5, f1bb0c978 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1395 | UI batch 0: shared parts (badge, divider, chevrons, key rows) and a `pnpm ui` gate, before T1372's batches | OPEN | — | build batch 0 from `T1395-files/UI-SPEC.md` sections 1-7 with the defaults (margin 16, drawn stroke 2); owner picks D1 and D2 with pictures |
+| T1395 | UI batch 0: shared parts (badge, divider, chevrons, key rows) and a `pnpm ui` gate, before T1372's batches | DONE | 4fa1296c2, 6a2873477, 9ce3ce38f, 0210c4045, b58d0f42e, d75219da7, d2d97cceb, ef2c1603f, 6540b67e5, f1bb0c978 (#577) | — |
 
 Release: NEXT update, with T1372 (it goes first; T1372's batches build on it).
 

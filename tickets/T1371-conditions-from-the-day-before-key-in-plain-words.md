@@ -1,10 +1,10 @@
 # T1371 — Conditions: "From the day before:" says how the flow changed in words an ESL reader understands
 
-Status: OPEN — owner 2026-12-02 (said in the chat): the Conditions text "From the day before" should be simpler, so a reader whose first language is not English understands how the flow changes; left (Claude): write the words as a proposal, show the owner
+Status: DONE — 59c14bcef (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1371 | Conditions arrows' key: plain words for how the flow changed | OPEN | — | propose the words, show before and after as a picture |
+| T1371 | Conditions arrows' key: plain words for how the flow changed | DONE | 59c14bcef (#577) | — |
 
 Source: owner, 2026-12-02. The key under the forecast row (T1299, `app/packages/core/src/basinDays.ts` `moveKeyLead`: "From the day before:", then each pair of
 arrows and its words; drawn by `ForecastRow.tsx`) uses a phrase an ESL reader may not follow.

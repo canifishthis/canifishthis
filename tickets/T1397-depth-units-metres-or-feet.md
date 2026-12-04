@@ -1,10 +1,10 @@
 # T1397 — Depth units: metres or feet, one unit on the depth key
 
-Status: OPEN.
+Status: DONE — 4fa1296c2, 0e0d797a4 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1397 | Depth units: metres or feet, one unit on the depth key | OPEN | — | owner picks how the unit is chosen (a More setting, or a tap on the unit); then core conversion and words, then the key |
+| T1397 | Depth units: metres or feet, one unit on the depth key | DONE | 4fa1296c2, 0e0d797a4 (#577) | — |
 
 Release: NEXT update (moved out of T1372 item 15, 2026-12-03).
 

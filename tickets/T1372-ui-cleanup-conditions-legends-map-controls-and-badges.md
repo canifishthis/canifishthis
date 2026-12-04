@@ -1,12 +1,12 @@
 # T1372 — UI cleanup: Conditions legend and pins, one map key, persistent controls, badges, chevrons, tab names
 
-Status: OPEN — owner 2026-12-02 (chat, with tester feedback): ALL of this is ONE ticket for later, nothing implemented now; left (Claude): plan batches with pictures; ONE whole-options question per decision
+Status: DONE — 4fa1296c2, af9fc5efb, 59c14bcef, 37e653c82, 45b3455d8, e624345bc, 42ff40a64, 4ab0508d5, 9bdf91214, 5a7c6a560, 35dc88b92, 05de07cee, abcf3d919, f15a23f29 (#577). Every item is built in T1401 (its table maps items 1-19 and D), except item 11 (T1396, open) and item 15 (T1397, done in T1401).
 
 Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1372 | One UI-cleanup pass: Conditions legend and pins, map key, controls, badges, chevrons, names | OPEN | — | planned 2026-12-03: batch 0 is T1395 (goes first); batches 1-4 per `T1395-files/UI-SPEC.md` section 8; item 11 is T1396, item 15 is T1397; owner picks 3, 5, 7, 16 |
+| T1372 | One UI-cleanup pass: Conditions legend and pins, map key, controls, badges, chevrons, names | DONE | 4fa1296c2, af9fc5efb, 59c14bcef, 37e653c82, 45b3455d8, e624345bc, 42ff40a64, 4ab0508d5, 9bdf91214, 5a7c6a560, 35dc88b92, 05de07cee, abcf3d919, f15a23f29 (#577) | — (item 11: T1396) |
 
 Source: owner's list and tester feedback, 2026-12-02. Every item is a PROPOSAL until picked (plain ESL words; colour, contrast, 44 px and test-anchor guards stay). Owner's pick so far: the map key is the Rules tab's collapsible "Key".
 A. Conditions: (1) legend cut off: "Very low" shows "Very"; every key whole, also at large text. (2) The "Tap a [circle] …" line is broken with a gap: "○ Hollow ring = water level only"; "Pinch to zoom, tap or drag the bar to" cuts off: "Drag or pinch chart to inspect". (3) The map's gradient does not match the 5-colour key: map uses only the 5 colours, or the key shows how to read the gradient. (4) Rounded pins clash with the sharp look: square marks. (5) Chevron flow arrows need the legend: a trend line or +/- marks (with T1371). (6) The floating attribution looks like a button: plain text. (7) An info button per Conditions item (frees height, holds the key); the change control joins Flow | Level | Temp | Flow change. (8) Model boxes (CLEVER · 10d …) read as toggles (filled when on, muted off); chart zoom controls get larger presses (44 px rule).
@@ -32,7 +32,7 @@ Corrections to D, from reading the code (UI-SPEC section 10):
 ## Work
 Group A to D into batches (legends and keys; controls and chevrons; badges and tiers; names and layout), measure on phone and web at large text, show before / after, one PR per batch, one whole-options question per decision (3, 5, 7, 16 are the real choices).
 ## Owner
-- [ ] 2026-12-02 — Items 3, 5, 7 and 16 need your pick when this is taken up (how the Conditions map matches its key, the flow-change cue, the info button and change control, the name for "Info").
+- [x] 2026-12-02 — Items 3, 5, 7 and 16 need your pick when this is taken up (how the Conditions map matches its key, the flow-change cue, the info button and change control, the name for "Info").
   Answered 2026-12-04 (T1401, pictures): item 3 "A: 5 flat colours (Recommended)"; item 7 "A: 4th segment + Key chip
   (Recommended)"; item 5 "A: arrows (Recommended)"; item 16 "facts or data? which is better" (Claude: Facts; asked again).
   2026-12-04 again: item 16 "A: Facts (Recommended)". Items 17/18 badge: "2 tiles a rwo but make the tiles look better

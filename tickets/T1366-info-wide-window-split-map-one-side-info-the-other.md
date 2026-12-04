@@ -1,12 +1,12 @@
 # T1366 — Info on a wide window: a split with the map on one side and the facts on the other
 
-Status: IN PROGRESS — built in PR fix/T1361-android-add-crash-and-info-batch (commit 49961a81c); the 900 / 1280 / 1920 px light and dark look is NOT yet compared side by side (needs the web build with tiles); the owner's look after; left (Claude): see the row
+Status: IN REVIEW — built in 49961a81c (#534); the web look is proven in T1401 at 900 and 1280 px, light, dark and cvd (`.playwright-mcp/sweep/proof/{900,1280}-*-stave.png`; 1920 not taken); owner: see ## Owner
 
 Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1366 | Info, desktop/tablet width: split column, map one side, facts the other | IN PROGRESS — PR open | 49961a81c | the web look at 900, 1280, 1920 px, light and dark, before and after; the owner's look; a water with no pinned map (streams) stays one column |
+| T1366 | Info, desktop/tablet width: split column, map one side, facts the other | IN REVIEW | 49961a81c (#534) | the owner's look (T1401 proof pictures) |
 
 Source: owner 2026-12-02: "make the map in desktop mode for info a split column with map on one side and info on other like here" and the link above
 (Wahleach Lake, view=info on the staging site).
@@ -25,3 +25,7 @@ Source: owner 2026-12-02: "make the map in desktop mode for info a split column 
 ## Acceptance
 At 900 px and wider the Info view is two columns, facts and map, each with its own scroll; under 900 it is unchanged; no new layout code duplicates
 `WaterSplit`.
+
+## Owner
+- [ ] 2026-12-04 — Look at the wide-window split (Info, map one side, facts the other) in T1401's pictures
+  `.playwright-mcp/sweep/proof/900-*-stave.png` and `1280-*-stave.png`, light, dark and cvd: keep it, or say what to change.

@@ -27,12 +27,11 @@ says "load the ui-change skill first"), Sonnet.
   13 steps on the last push; the lane T merge is not pushed yet.
 
 ## Next
-1. `scripts/before_pr.sh --title "feat(T1401): UI sweep: one look across the app"` (link aside; read its log).
-2. An independent second-agent review of `main...feat/ui-sweep`; fix what it finds.
-3. Close the covered tickets (DONE with hashes, or IN REVIEW naming the proof): T1395, T1372 items (mark "done in
-   T1401" in its list), T1397, T1368, T1362, T1302, T1304, T1348, T1364 p2, T1366, T1371, T1061, T1369, T1121, T1400,
-   T1402, T1398, T1401. T1394 and T1396 stay OPEN (label points in the tiles).
-4. The PR, `gh pr merge --merge --auto`; the notes below go in it.
+Done 2026-12-04: before_pr PASS (fourth run; the first three hit load timeouts), the second review fixed
+(`fffb79383`, `50d186787`), the tickets closed (T1366 IN REVIEW for the owner's look), PR #577 with auto-merge.
+1. Watch #577 into main; after it merges, remove `~/dev/personal/wt-t1403` once #575 is in too.
+2. T1343 (plain words) is stacked on this branch in `~/dev/personal/wt-esl` (`feat/T1343-plain-words`, lanes C, R, S
+   merged); its PR opens after #577 merges.
 
 ## For the PR notes (owner looks, not blocking)
 - Light "low flow" f2 is #B98443, not #A86F35 (too near the Indigenous brown); Change status floors in
