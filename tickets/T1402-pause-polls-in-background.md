@@ -4,7 +4,7 @@ Status: OPEN.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1402 | Android ended the app for CPU use in the background (kind `2dc5e89461ea7cdd`): polls stop off screen | OPEN — next release | | the fix, gate, review, PR |
+| T1402 | Android ended the app for CPU use in the background (kind `2dc5e89461ea7cdd`): polls stop off screen | OPEN — next release | ba96d0f17, 9f6c2b395 | gate, PR, merge (Claude); then watch the kind two weeks after the release ships |
 
 Source: production feeds worker, crash kind `2dc5e89461ea7cdd`, class defect, 1 report from 1 install
 (`6350b678775de1ca`), app 0.11.0 (build 50, 39f47bc), android 37: "NativeExit EXCESSIVE_RESOURCE_USAGE while
@@ -35,6 +35,16 @@ Not confirmed on a device: one report, no stack. The polls are the cause the cod
 2. `usePoll`, `net.ts`, `imagery.ts` and `runTiming.ts` use it.
 3. Tests: a poll makes no tick while the app is away, ticks once on return when due and not when not due; each
    converted timer stops off screen.
+
+## Done so far
+- `ba96d0f17`: `frontInterval` (`frontTimer.ts`); `usePoll`, `net.ts`, `imagery.ts`, `runTiming.ts` use it; a scan test
+  fails on a bare `setInterval` in `packages/ui/src` (`feedVersion.ts` keeps its own gate).
+- `9f6c2b395` (independent review, 2026-12-04): the in-front value began true and moved only on a change event, so a
+  start straight into the background ran the polls there. `useResumed` now reports a background start at mount
+  (`"background"` only; `"unknown"` counts as the front, as App.tsx's retry reads it); the gauge beat waits for the front.
+- Not changed, from the review: `useBcToday`'s one-a-minute clock read (a state set that changes nothing until the day
+  turns); every overdue poll fires together at the return (a stagger only if a device shows it); the map's native
+  render loop in the background was not measured. If the kind comes back on the release carrying this, measure that.
 
 ## Acceptance
 No shared-UI interval runs while the app is in the background (tests); the kind does not come back on the release
