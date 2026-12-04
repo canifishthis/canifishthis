@@ -115,6 +115,13 @@ limit:
 - mixed ways: for example a neutral colour (grey, not a wrong colour) until a tile is labelled, so first load never
   shows a false open or closed; labelling the tiles around the screen before they come into view; the day's colour in
   paint plus labels only for loaded tiles;
+- both ways side by side (owner 2026-12-03, verbatim: "the app we could set gobal state once when data updates too. but on the website that wouldnt work so we could look at doing both options?"): on the app, global state set once when
+  the data updates, not on every day change; on the website, its own way. Test each on its own platform, with numbers
+  and pictures, and say where the two differ. Note for the test: round 1 ran `setGlobalStateProperty` on the web
+  (maplibre-gl 6.19) and it worked there (new colour in 8–28 ms, no flash), so round 2 also checks what stops it on
+  the website;
+  the goal (owner 2026-12-03, verbatim: "what ever is fastest for website and then fastest for phones"): the fastest flash-free way on the website, and the fastest
+  flash-free way on phones, picked on their own; the two may differ;
 - other ways round the problem: colour from a small lookup the GPU reads (an image or a data source the style can
   index), a second source of small day-changing tiles drawn over the base, or anything else that keeps the tiles
   unchanged and never shows a wrong colour.
