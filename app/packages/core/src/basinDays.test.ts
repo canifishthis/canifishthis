@@ -3,7 +3,7 @@
  * name as sourced with core's word around it, and a day no gauge reads said — never blank.
  */
 import { describe, expect, it } from "vitest";
-import { BASIN_DAYS_WORDS, basinDaysSummary, basinDaysVM, ROW_HORIZONS } from "./basinDays";
+import { BASIN_DAYS_WORDS, basinDaysSummary, basinDaysVM, MOVE_KEY_WORDS, ROW_HORIZONS } from "./basinDays";
 import { type DayHorizon } from "./conditions";
 
 const TUE = new Date(2026, 10, 3, 12);   // Tue 3 Nov 2026
@@ -88,5 +88,16 @@ describe("basinDaysVM", () => {
       expect(basinDaysVM("X", st, "change", "discharge", WED18).summary).toBe(a);
       expect(basinDaysSummary([])).toBe("");
     });
+  });
+});
+
+describe("(T1401) the Conditions key card's flow-change line, whole strings", () => {
+  it("says the lead and each move in the owner's words, arrow first", () => {
+    expect([MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word)]).toEqual([
+      "Compared with yesterday:", "↑ more water", "↑↑ much more", "↓ less water", "↓↓ much less", "– same",
+    ]);
+  });
+  it("names every move a tile can wear, once", () => {
+    expect(MOVE_KEY_WORDS.moves.map((m) => m.move).sort()).toEqual(["down", "downLot", "same", "up", "upLot"]);
   });
 });

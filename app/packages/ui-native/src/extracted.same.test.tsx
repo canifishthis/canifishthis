@@ -41,16 +41,6 @@ describe.each([["light", LIGHT], ["dark", DARK]] as const)("extracted unchanged 
     expect(html(<Chip palette={palette} look="day" role="button" label="Today" on={on} onPress={() => {}} />)).toBe(html(old));
   });
 
-  it.each([true, false])("Chip chart (ChartControls' switch), on=%s", (on) => {
-    const old = (
-      <Pressable {...hitProps({ w: 80, h: 28 })} onPress={() => {}} accessibilityRole="radio" aria-selected={on} accessibilityLabel="Flow"
-                 style={{ paddingVertical: 7, paddingHorizontal: 13, borderRadius: palette.r.pill, borderWidth: 1,
-                          borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.tint : palette.card, ...palette.lift }}>
-        <Text style={{ ...TYPE.micro, fontSize: 11.5, fontWeight: on ? "700" : "600", color: on ? palette.accent : palette.ink }}>Flow</Text>
-      </Pressable>);
-    expect(html(<Chip palette={palette} look="chart" label="Flow" on={on} onPress={() => {}} />)).toBe(html(old));
-  });
-
   it("EmptyState (the Spots tab's title and line)", () => {
     const old = (
       <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6, gap: 6 }}>
@@ -67,7 +57,7 @@ describe.each([["light", LIGHT], ["dark", DARK]] as const)("extracted unchanged 
 });
 
 describe("the caption token", () => {
-  it("is `small` at 11.5, which is what the screens typed out", () => {
-    expect(TYPE.caption).toEqual({ ...TYPE.small, fontSize: 11.5 });
+  it("is `small` at 12 (T1401: nothing under 12 px; it was 11.5)", () => {
+    expect(TYPE.caption).toEqual({ ...TYPE.small, fontSize: 12 });
   });
 });

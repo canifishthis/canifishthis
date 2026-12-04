@@ -139,7 +139,7 @@ async function withLake() {
 function where(): string {
   const parts: string[] = [];
   const bar = screen.queryByRole("tab", { name: "Spots" });   // only the bottom bar has a Spots tab (a water's view strip has Conditions too)
-  const tab = bar ? ["Rules", "Conditions", "Info", "Spots", "More"]
+  const tab = bar ? ["Rules", "Conditions", "Facts", "Spots", "More"]
     .find((k) => screen.getByRole("tab", { name: k }).getAttribute("aria-selected") === "true") : null;
   const strip = screen.queryByRole("tablist", { name: "Views of this water" });
   if (strip) {
@@ -456,13 +456,13 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     const chilliwack = { mode: "water", from: HOME,
                          // (T517) part 0 is the mouth (river order), where it flows into the Vedder
                          stack: [{ item: CHILLIWACK, part: 0, tapSid: null, at: null, view: "map" }] } as const;
-    const flows = () => screen.getByRole("link", { name: "Flows into Vedder River ›" });
+    const flows = () => screen.getByRole("link", { name: "Flows into Vedder River" });
     // the dev fixture source holds no Vedder: its title, so the page says which water opened
     const base = makeFixtureSource();
     const source: WaterSource = { ...base, water: async (i) => (i === "gnis:3062"
       ? { item: i, name: "Vedder River", kind: "river", sections: [] } : base.water(i)) };
     await mount(chilliwack, nativeBack, openRegsFixture(), { source });
-    await onWaterMap(); await until(() => screen.queryByRole("link", { name: "Flows into Vedder River ›" }) !== null);
+    await onWaterMap(); await until(() => screen.queryByRole("link", { name: "Flows into Vedder River" }) !== null);
     await act(async () => { fireEvent.click(flows()); });
     // (T1023) the receiving water opens on its MAP, not its Regulations: the link was pressed on a map
     await waitFor(() => expect(where()).toBe("water Vedder River on Map · no bar"), { timeout: 20_000 });
@@ -472,7 +472,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     opened.push(`back -> ${where()}`);
     cleanup();
     await mount(chilliwack, nativeBack, openRegsFixture(), { source });
-    await onWaterMap(); await until(() => screen.queryByRole("link", { name: "Flows into Vedder River ›" }) !== null);
+    await onWaterMap(); await until(() => screen.queryByRole("link", { name: "Flows into Vedder River" }) !== null);
     // the press and back in one go: back lands before the receiving water's areas are read
     act(() => {
       fireEvent.click(flows());

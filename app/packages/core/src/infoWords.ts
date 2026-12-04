@@ -8,18 +8,22 @@
  * is marked NEW here, for the owner's review.
  */
 import { LICENCES } from "./sources.generated";
+import { dotted, plural } from "./format";
+import { grouped } from "./grouped";
 
 /** A count and its noun: "1 launch", "3 launches". */
-const counted = (n: number, one: string, many: string): string =>
-  `${n.toLocaleString("en-CA")} ${n === 1 ? one : many}`;
+const counted = plural;
 
 /** "a", "a and b", "a, b and c". */
 const listWords = (xs: readonly string[]): string =>
   xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
+/** the tag word for a figure a model gives (T1401, owner: "Estimate"), in the tag and in the screen reader's line */
+const MODELLED_WORD = "Estimate";
+
 export const INFO_CARD_WORDS = {
-  /** the MODELLED tag a tile (August water, sea-run reach) and the reach legend carry */
-  modelled: "Modelled",
+  /** the ESTIMATE tag (the Badge draws it in caps) a tile (August water, sea-run reach) and the reach legend carry */
+  modelled: MODELLED_WORD,
   /** the mark on an OpenStreetMap value, and the credit said wherever one is shown */
   osmMark: "†",
   osmCredit: `† ${LICENCES.odbl.attribution}.`,
@@ -27,22 +31,27 @@ export const INFO_CARD_WORDS = {
   factsFailed: "This water's facts could not be read. That is a fault, not missing data.",
 
   tiles: {
-    deep: "How deep?",
-    big: "How big?",
-    clear: "How clear?",
-    launch: "Launch?",
-    road: "Road in?",
-    camping: "Camping?",
-    august: "August water?",
-    seaRun: "How far up?",
+    /** (T1401, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
+    deep: "Deepest",
+    big: "Size",
+    clear: "See down to",
+    launch: "Boat launch",
+    road: "Road",
+    camping: "Camping",
+    august: "Water in August",
+    seaRun: "Salmon go up",
+    /** (T1401 review) the same tile when steelhead go farther, or only steelhead are modelled: the label names the fish
+     *  whose reach the big answer is, so the tile never says salmon reach water only steelhead reach. NEW: a proposal */
+    seaRunSteelhead: "Steelhead go up",
     /** NEW: the deepest figure is the chart's deepest line (no survey holds one) */
     chartLine: "deepest charted line",
-    secchi: "Secchi",
+    /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
+    clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
     lengthKm: (km: string) => `${km} km long`,
     atMouth: "at the mouth",
     /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
     warmest: (c: number) => `warmest ${c} °C`,
-    publicLaunches: (n: number) => `${n.toLocaleString("en-CA")} public`,
+    publicLaunches: (n: number) => `${grouped(n)} public`,
     /** NEW: a public dock / marina at the water, said under the launches */
     dockToo: "dock too",
     marinaToo: "marina too",
@@ -50,13 +59,15 @@ export const INFO_CARD_WORDS = {
     road4wd: "4WD",
     /** NEW: Rec Sites' "trail or boat access only" */
     roadTrail: "Trail or boat",
+    /** (T1401) what each road class means, plain and short, under the answer */
+    roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "no road for cars" },
     sites: (n: number) => counted(n, "site", "sites"),
     recSite: "rec site",
     /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
      *  no campground point: the park, not a campground, is near) */
     parkCampground: "In a BC Park with camping",
-    /** NEW (T1354): the same, beside Rec Sites camp sites */
-    bcParksToo: "in a BC Park with camping too",
+    /** (T1354, T1401) a BC Park with camping too, beside Rec Sites camp sites */
+    recSiteAndPark: "rec site and BC Park",
     /** the caption under an access tile: what was asked, and whose */
     accessSubjects: { launch: "launch", road: "road", camping: "camping" },
     accessCaption: (subjects: readonly string[], sources: readonly string[]) => {
@@ -68,9 +79,10 @@ export const INFO_CARD_WORDS = {
     bcParksSource: "BC Parks",
   },
 
-  /** the screen reader's one line for a tile: its question, answer and sub line, and MODELLED when it is */
+  /** the screen reader's one line for a tile: its label, answer and sub line, and ESTIMATE when it is; a label is a plain
+   *  name now, not a question, so a stop ends it ("Size. 5,641 ha."), or the reader runs the two together */
   tileLabel: (question: string, answer: string, sub: string | null, modelled: boolean) =>
-    `${question} ${answer}.${sub ? ` ${sub.charAt(0).toUpperCase()}${sub.slice(1)}.` : ""}${modelled ? " Modelled." : ""}`,
+    `${question}${/[?.:]$/.test(question) ? "" : "."} ${answer}.${sub ? ` ${sub.charAt(0).toUpperCase()}${sub.slice(1)}.` : ""}${modelled ? ` ${MODELLED_WORD}.` : ""}`,
 
   fish: {
     title: "Fish seen here",
@@ -157,7 +169,7 @@ export const INFO_CARD_WORDS = {
     rapids: "Rapids",
     fromMouth: (km: string) => `${km} km from the mouth`,
     summary: {
-      mean: (m: string) => `Average ${m} m`,
+      mean: (depth: string) => `Average ${depth}`,
       shoal: (pct: number) => `shoal ${pct}%`,
       elevation: (m: string) => `elevation ${m} m`,
       shoreline: (km: string) => `shoreline ${km} km`,
@@ -204,7 +216,7 @@ export const INFO_CARD_WORDS = {
     /**
      * (T1354, owner 2026-12-01 "Shorter") OpenStreetMap launches, docks and marinas next to private land: one line under
      * the access tiles, never counted as public. One point: its kind; more: each kind's count ("2 boat launches and 1
-     * marina"). On the map they wear their own grey mark, and `privateKey` is its line in the key under the map (NEW).
+     * marina"). On the map they wear their own brown mark, and `privateKey` is its line in the key under the map (NEW).
      */
     possiblyPrivate: {
       one: (kind: string) => `${kind.charAt(0).toUpperCase()}${kind.slice(1)} next to private land: may be private.`,
@@ -219,3 +231,11 @@ export const INFO_CARD_WORDS = {
     },
   },
 } as const;
+
+/** The depth section's one-line summary: "43 m · 2019"; one part alone; null when it has none. */
+export const infoDepthSummary = (deepest: string | null | undefined, year: string | null | undefined): string | null =>
+  dotted([deepest, year]) || null;
+
+/** The about section's one-line summary: "Lake · 520 ha"; one part alone; null when it has none. */
+export const infoAboutSummary = (kind: string | null | undefined, area: string | null | undefined): string | null =>
+  dotted([kind, area]) || null;

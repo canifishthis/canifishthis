@@ -30,18 +30,18 @@ describe("the sea-run tile (R3)", () => {
   const t = (r: ReachRow, noun = "river") => { const x = reachTile(r, noun)!; return [x.question, x.answer, x.sub, x.modelled]; };
 
   it("two lower limits: the farther answers, the nearer under it", () => {
-    expect(t(ENGLISHMAN)).toEqual(["How far up?", "Up to 33.6 km", "salmon up to 16.1 km", true]);
-    expect(reachTile(ENGLISHMAN, "river")!.label).toBe("How far up? Up to 33.6 km. Salmon up to 16.1 km. Modelled.");
+    expect(t(ENGLISHMAN)).toEqual(["Steelhead go up", "Up to 33.6 km", "salmon up to 16.1 km", true]);
+    expect(reachTile(ENGLISHMAN, "river")!.label).toBe("Steelhead go up. Up to 33.6 km. Salmon up to 16.1 km. Estimate.");
   });
 
   it("whole, none, the same for both, one fish unanswered, a limit off the main stem", () => {
-    expect(t(reach({ salmon: "whole", steelhead: "whole" }), "creek")).toEqual(["How far up?", "Whole creek", "salmon and steelhead", true]);
-    expect(t(reach({ salmon: "lower", salmon_km: 2.6, steelhead: "whole" }))).toEqual(["How far up?", "Whole river", "salmon up to 2.6 km", true]);
-    expect(t(reach({ salmon: "none", steelhead: "lower", steelhead_km: 2.8 }))).toEqual(["How far up?", "Up to 2.8 km", "salmon cannot swim up", true]);
-    expect(t(reach({ salmon: "none", steelhead: "none" }))).toEqual(["How far up?", "Cannot swim up", "salmon and steelhead", true]);
-    expect(t(reach({ steelhead: "lower", steelhead_km: 1375.2 }))).toEqual(["How far up?", "Up to 1,375.2 km", "steelhead (salmon not modelled)", true]);
-    expect(t(reach({ salmon: "whole" }))).toEqual(["How far up?", "Whole river", "salmon (steelhead not modelled)", true]);
-    expect(t(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }))).toEqual(["How far up?", "Whole river", "salmon: only the lower part", true]);
+    expect(t(reach({ salmon: "whole", steelhead: "whole" }), "creek")).toEqual(["Salmon go up", "Whole creek", "salmon and steelhead", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: 2.6, steelhead: "whole" }))).toEqual(["Steelhead go up", "Whole river", "salmon up to 2.6 km", true]);
+    expect(t(reach({ salmon: "none", steelhead: "lower", steelhead_km: 2.8 }))).toEqual(["Steelhead go up", "Up to 2.8 km", "salmon cannot swim up", true]);
+    expect(t(reach({ salmon: "none", steelhead: "none" }))).toEqual(["Salmon go up", "Cannot swim up", "salmon and steelhead", true]);
+    expect(t(reach({ steelhead: "lower", steelhead_km: 1375.2 }))).toEqual(["Steelhead go up", "Up to 1,375.2 km", "steelhead (salmon not modelled)", true]);
+    expect(t(reach({ salmon: "whole" }))).toEqual(["Salmon go up", "Whole river", "salmon (steelhead not modelled)", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }))).toEqual(["Steelhead go up", "Whole river", "salmon: only the lower part", true]);
     expect(reachTile(reach({}), "river")).toBeNull();
     expect(reachTile(null, "river")).toBeNull();
   });

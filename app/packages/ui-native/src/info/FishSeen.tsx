@@ -10,6 +10,7 @@ import { InfoSection } from "../InfoPanels";
 import type { FishImages } from "../regs/types";
 import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
+import { Badge, BadgeRow } from "../Badge";
 
 export function FishSeenSection({ fish, fishImages, palette }: { fish: FishSeen; fishImages?: FishImages; palette: Palette }) {
   return (
@@ -25,12 +26,12 @@ export function FishSeenSection({ fish, fishImages, palette }: { fish: FishSeen;
                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingVertical: SPACE.s1,
                          borderTopWidth: 1, borderTopColor: palette.line }}>
             {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
-            <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, rowGap: 2 }}>
+            <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, rowGap: SPACE.s1 }}>
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.name}</Text>
               {r.spawning && (
-                <View style={{ paddingHorizontal: SPACE.s2, borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.chip }}>
-                  <Text testID={`info-fish-${r.code}-spawning`} style={{ ...TYPE.pill, color: palette.ink }}>{fish.spawningTag}</Text>
-                </View>
+                <BadgeRow>
+                  <Badge palette={palette} look="strong" label={fish.spawningTag} textTestID={`info-fish-${r.code}-spawning`} />
+                </BadgeRow>
               )}
             </View>
             {r.lastYear !== null && <Text style={{ ...TYPE.figure, color: palette.ink }}>{r.lastYear}</Text>}

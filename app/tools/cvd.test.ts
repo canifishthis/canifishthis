@@ -32,7 +32,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveTheme } from "@app/map";
 import { CVD, DARK, LIGHT, type Palette } from "../packages/ui-native/src/theme";
-import { contrast, deltaE, parseHex, simulate } from "./cvd";
+import { contrast, deltaE, parseHex, simulate, worstSeparation } from "./cvd";
 
 /** A status colour drawn as TEXT over a 13% tint of itself — so that is the ground. */
 function tintOf(colour: string, card: string): string {
@@ -166,14 +166,20 @@ describe("the colour-blind theme", () => {
               ["indigenous", cvdMap["color.indigenous.fill"]!]], 15, 15);
   });
 
-  it("keeps the flow ramp readable step to step", () => {
-    const flow = [1, 2, 3, 4, 5, 6, 7].map((i) =>
+  it("keeps the five flow band colours readable, band to band and all five at once (T1401: five flat colours, no blend)", () => {
+    /*
+     * T1401 (owner 2026-12-04, "A: 5 flat colours"): the map, the gauge dots, the tiles and the key paint a percentile with ONE of five
+     * colours (f1 f2 f4 f5 f7), so the pin was "step to step in a blended ramp" (f1..f7, each neighbour >= 10 under red/green). It is now
+     * "any two of the five a reader may see side by side": every PAIR, not only neighbours, holds the same floor under red/green.
+     * f3 and f6 left the palette (nothing draws them). The floor is unchanged (10); the pairs it covers grew from 6 to 10.
+     */
+    const flow = [1, 2, 4, 5, 7].map((i) =>
       [`f${i}`, cvdMap[`color.flow.f${i}`]!] as [string, string]);
-    for (let i = 0; i < flow.length - 1; i++) {
-      const s = separation(flow[i]![1], flow[i + 1]![1]);
-      expect(s.rg, `${flow[i]![0]}/${flow[i + 1]![0]} under red/green`)
-        .toBeGreaterThanOrEqual(10);
-    }
+    for (let i = 0; i < flow.length; i++)
+      for (let j = i + 1; j < flow.length; j++) {
+        const s = separation(flow[i]![1], flow[j]![1]);
+        expect(s.rg, `${flow[i]![0]}/${flow[j]![0]} under red/green`).toBeGreaterThanOrEqual(10);
+      }
     /* There is no no-baseline colour to hold apart any more. `color.flow.nobaseline` was a
        purple no layer drew — the sentinel became a DASH (`stream-nobaseline`) — and in the
        dark theme it was the accent's exact hex. It was deleted rather than defended. */
@@ -204,5 +210,35 @@ describe("the colour-blind theme", () => {
     expect([["light", LIGHT], ["dark", DARK], ["cvd", CVD]].map(([n, p]) => [n, ratio((p as Palette).sub, (p as Palette).card) >= 6.5]))
       .toEqual([["light", true], ["dark", true], ["cvd", true]]);
     expect([ratio(LIGHT.faint, LIGHT.card) >= 6.5, ratio(DARK.faint, DARK.card) >= 6.5]).toEqual([false, false]);
+  });
+});
+
+describe("the access marks' brown (T1401, owner 2026-12-04: solid icons, a \"?\" disc for a mark that may be private)", () => {
+  /*
+   * The marks are SOLID ICONS now (a sailboat, an anchor, a tent: `access-icons.ts`), no circle and no letter, so the cvd theme's
+   * old assumption (a grey disc against an ink disc, told apart by the shade of the disc alone) is gone. A mark that may be
+   * private is the SAME icon in `color.ui.maybe-private` with a "?" disc at its top right: the disc is shape, so colour is only
+   * the second channel; but the brown still has to be seen on the map and told from the dock ink by every reader (lightness
+   * does it: no deficiency touches luminance much).
+   */
+  const themes = ["light", "dark", "cvd"] as const;
+  const t = (theme: string, token: string) => resolveTheme(theme)[token] as string;
+
+  it("is seen on the basemap: 3:1 on the ground, the water and the paper edge's own colour", () => {
+    for (const theme of themes)
+      for (const under of ["color.ui.basemap.ground", "color.ui.basemap.water", "color.outside"])
+        expect(contrast(t(theme, "color.ui.maybe-private"), t(theme, under)), `${theme} brown on ${under}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("is told from the dock ink by every reader: ΔE 12 or more under normal vision and all three deficiencies", () => {
+    for (const theme of themes) {
+      const w = worstSeparation(t(theme, "color.ui.maybe-private"), t(theme, "color.info.mark"));
+      expect(w.dE, `${theme}: brown vs dock ink, worst under ${w.under}`).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it("carries a white \"?\" you can read: the paper on the brown disc is 4.5:1 or better", () => {
+    for (const theme of themes)
+      expect(contrast(t(theme, "color.outside"), t(theme, "color.ui.maybe-private")), `${theme} paper on brown`).toBeGreaterThanOrEqual(4.5);
   });
 });

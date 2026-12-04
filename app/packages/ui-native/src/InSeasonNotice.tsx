@@ -6,6 +6,7 @@
  * scrolling sheet at every width (a centred dialog on a wide screen).
  */
 import { useState } from "react";
+import { Divider } from "./Divider";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { DFO_NOTICE_WORDS, INBOX_WORDS, INSEASON_WORDS, syncErrorVM, type DfoNoticeVM, UPDATE_WORDS, type AppUpdateVM, type ReleaseNoticeVM,
@@ -16,6 +17,8 @@ import { InSeasonInbox, InSeasonInboxDetail, type InboxProps } from "./InSeasonI
 import { Sheet } from "./Sheet";
 import { TYPE } from "./type";
 import type { Palette } from "./theme";
+import { errorTone } from "@app/core";
+import { toneColour } from "./tone";
 
 export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = null, release = null, app = null, dfo = null }: {
   open: boolean; palette: Palette; onClose: () => void;
@@ -74,7 +77,7 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             {(rel || others) && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{upd.title}</Text>}
             <Text testID="notice-app-text"
                   style={{ ...(upd.strength === "strong" ? TYPE.bodyStrong : TYPE.body),
-                           color: upd.failed && !upd.button && !upd.said ? palette.closed : palette.ink }}>
+                           color: toneColour(palette, errorTone(upd.failed && !upd.button && !upd.said, "ink")) }}>
               {upd.text}
             </Text>
             {!!upd.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{upd.sub}</Text>}
@@ -95,11 +98,11 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             )}
             {!!upd.said && (
               <Text testID="notice-app-said" accessibilityLiveRegion="polite"
-                    style={{ ...TYPE.small, color: upd.failed ? palette.closed : palette.sub }}>{upd.said}</Text>
+                    style={{ ...TYPE.small, color: toneColour(palette, errorTone(upd.failed, "sub")) }}>{upd.said}</Text>
             )}
           </View>
         )}
-        {upd && (rel || others) && <View style={{ height: 1, backgroundColor: palette.line }} />}
+        {upd && (rel || others) && <Divider palette={palette} />}
         {rel && release && (
           <View testID="notice-release" style={{ gap: 8 }}>
             {others && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{rel.title}</Text>}
@@ -120,7 +123,7 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             )}
           </View>
         )}
-        {rel && others && <View style={{ height: 1, backgroundColor: palette.line }} />}
+        {rel && others && <Divider palette={palette} />}
         {failed && (
           <View testID="notice-sync" style={{ gap: 8 }}>
             {(inboxOn || !!rel) && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{failed.title}</Text>}

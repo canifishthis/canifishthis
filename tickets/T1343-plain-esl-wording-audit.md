@@ -1,10 +1,10 @@
 # T1343 — Plain, ESL-friendly wording: audit every string in the app
 
-Status: OPEN — not yet reproduced by an agent.
+Status: OPEN — audit list made 2026-12-04 (`T1343-files/`); left (Claude): a stricter rewrite pass, then apply the non-rule rows on their own branch for the owner to strike from; rule lines asked one at a time
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1343 | Plain, ESL-friendly wording: audit every string in the app | OPEN | — | list every user-facing string, propose plain rewrites for the owner |
+| T1343 | Plain, ESL-friendly wording: audit every string in the app | OPEN | — | stricter rewrite pass; apply non-rule rows on own branch; owner strikes; rule rows as questions |
 
 Source: owner 2026-11-30: "text liek this "No gauge on this water is close enough in size to speak for it." is worded weird. we need to make wording simple and more ESL friendly. dont sound smart. we need to audit entire app for that sort of stuff."
 Seen: Conditions card on https://canifishthis.ca/water/hart-lake-fort-st-james.
@@ -15,3 +15,12 @@ Owner-approved list applied; the example line reads plainly (e.g. "No gauge near
 Depends: none. Size: L. Owner: yes (approve the rewrite list).
 
 Re-filed 2026-11-30: written as T1335 in the 02:45 intake, never committed; that number went to another ticket.
+
+## Owner
+- [x] 2026-12-04 — (11:35) how to review the ~270 flagged lines: "option A but your example is still bad" (Claude applies
+  every non-rule rewrite on its own branch, the owner strikes from a before/after list; rule lines come one at a time as
+  questions). The sample "No nearby gauge is about the same size as this water. We cannot estimate it." is still bad:
+  every rewrite gets a stricter pass (one short idea per sentence, the angler's question answered first) before it is
+  applied. Release notes: "A: new notes only (Recommended)" (old entries stay as shipped; new ones plain, no "Kind:"
+  label). The search and loading jokes stay, made better (T1401 batch 4).
+

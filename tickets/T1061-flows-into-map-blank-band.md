@@ -1,10 +1,10 @@
 # T1061 — A Map opened through "Flows into" shows a blank band of about 120 px (Skeena)
 
-Status: OPEN.
+Status: DONE — a2a55cdd0, 176c14865, 6de28f7ae (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1061 | A Map opened through "Flows into" shows a blank band of about 120 px (Skeena) | OPEN — 0.10.1 (missed the 0.10.0 cut) | | planning chat 2026-11-24 |
+| T1061 | A Map opened through "Flows into" shows a blank band of about 120 px (Skeena) | DONE | a2a55cdd0, 176c14865, 6de28f7ae (#577) | — |
 
 Source: the 0.9.0 device pass, emulator-5554, 2026-11-24 (the 0.9.0 chat). Seen on the Skeena River's Map opened from a tributary's "Flows into" (T1023).
 

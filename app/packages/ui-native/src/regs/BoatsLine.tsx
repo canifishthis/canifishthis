@@ -22,7 +22,7 @@ export function BoatsLine({ boats, palette, onSheet }: { boats: RegsPage["boats"
                    style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8,
                             borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
           <Text style={[TYPE.bodyStrong, { color: palette.ink, flex: 1 }]}>{b.text}</Text>
-          <Icon name="next" colour={palette.sub} size={14} />
+          <Icon name="next" colour={palette.sub} size={16} />
         </RegsPress>
       ))}
     </View>

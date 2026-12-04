@@ -24,7 +24,7 @@ import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { useLayoutClass, useNotifications } from "@app/ui";
-import { menuVM, syncRowWords, WORDS, type DataInput, type MenuPageKey, type MoreVM, type SyncVM } from "@app/core";
+import { labelled, menuVM, syncRowWords, WORDS, type DataInput, type MenuPageKey, type MoreVM, type SyncVM } from "@app/core";
 import { SyncButton, TOP_BAR } from "../TopBar";
 import { TYPE } from "../type";
 import { GUTTER, MORE_WIDE, SPACE, type Palette, type ThemeName } from "../theme";
@@ -143,7 +143,7 @@ function Group({ palette, children, testID }: { palette: Palette; children: Reac
 
 function Chevron({ palette }: { palette: Palette }) {
   return (
-    <Icon name="next" colour={palette.faint} size={18} />
+    <Icon name="next" colour={palette.faint} size={20} />
   );
 }
 
@@ -238,7 +238,7 @@ function UpdateLines({ vm, palette, indent, showRelease }: { vm: NonNullable<Mor
                                                            showRelease: boolean }) {
   const lines = [
     ...(vm.notice ? [{ k: "notice", text: vm.notice, problem: true }] : []),
-    ...(showRelease && vm.release ? [{ k: "release", text: `${vm.title}: ${vm.release}`, problem: false }] : []),
+    ...(showRelease && vm.release ? [{ k: "release", text: labelled(vm.title, vm.release), problem: false }] : []),
     ...vm.sources.filter((s) => s.problem).map((s) => ({ k: s.k, text: s.shown, problem: true })),
   ];
   if (lines.length === 0) return null;
@@ -298,7 +298,7 @@ function ContactBlock({ vm, palette }: { vm: MoreVM["contact"]; palette: Palette
             ? <Text testID="contact-placeholder" style={{ ...TYPE.small, color: palette.sub }}>{c.text}</Text>
             : (
               <Pressable {...hitProps({ w: 120, h: 32 })} onPress={linkTo(c.url)} accessibilityRole="link"
-                         accessibilityLabel={`${c.label}: ${c.value}`}
+                         accessibilityLabel={labelled(c.label, c.value)}
                          style={{ flexDirection: "row", alignItems: "baseline", gap: SPACE.s2, minHeight: 32 }}>
                 <Text style={{ ...TYPE.section, color: palette.sub }}>{c.label}</Text>
                 <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{c.value}</Text>

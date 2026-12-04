@@ -27,7 +27,9 @@ describe("T582: the regulations day against the Conditions window", () => {
   });
   it("each tab names its own day", () => {
     expect(DAY_LABELS.regulations(plus(20), NOW)).toBe("Regulations: Mon 30 Nov");
-    expect(DAY_LABELS.map(null, NOW)).toBe("Map: today's rules");
+    expect(DAY_LABELS.map(null, NOW)).toBeNull();
+    expect(DAY_LABELS.map(plus(0), NOW)).toBeNull();
+    expect(DAY_LABELS.map(plus(20), NOW)).toBe("Rules for Mon 30 Nov");
     // Runs names its own pentad, and "(today)" only when it holds B.C.'s today (T624)
     expect(DAY_LABELS.runs(pentadOf(NOW), pentadOf(NOW))).toBe(`Runs: ${pentadLabel(pentadOf(NOW))} (today)`);
     expect(DAY_LABELS.runs(pentadOf(NOW) + 3, pentadOf(NOW))).toBe(`Runs: ${pentadLabel(pentadOf(NOW) + 3)}`);

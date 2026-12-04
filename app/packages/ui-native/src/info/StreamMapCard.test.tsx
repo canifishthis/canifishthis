@@ -46,8 +46,7 @@ const model = (f: WaterFactsOf, stem = STEM): StreamMapModel =>
 
 describe("(T1332) the stream map card", () => {
   it("Englishman River: the map handed the reach and the numbers; the key, the sentences, the list, the caption, the link", () => {
-    const opened: string[] = [];
-    render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} onOpen={() => opened.push("info")} />);
+    render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} />);
     const map = JSON.parse(screen.getByTestId("mini-map").textContent!);
     expect(map.height).toBe(220);
     expect(map.bare).toBe(true);
@@ -63,15 +62,14 @@ describe("(T1332) the stream map card", () => {
     expect(screen.getByTestId("stream-map-card-key").textContent).toBe("salmon and steelheadsteelhead only");
     // (owner 2026-11-30 "B: a small table", plain English) a row per fish, MODELLED on the heading; the dam in short sentences
     expect(screen.getByTestId("stream-map-card-words").textContent).toBe(
-      "How far fish can swim upModelledSalmonUp to 16.1 kmSteelheadUp to 33.6 km"
+      "How far fish can swim upEstimateSalmonUp to 16.1 kmSteelheadUp to 33.6 km"
       + "There is a dam on this river. Fish may not get past it. The model does not count dams.");
     expect(screen.getByTestId("stream-along-1").getAttribute("aria-label")).toBe("1. 15.7 km from the mouth: Englishman River Falls.");
     expect(screen.getByTestId("stream-map-card-along").textContent).toBe(
       "Along the riverkm from the mouth1Englishman River Falls15.72Little Qualicum Falls †9 m high16.13Fishway16.2"
       + "Some fishways may be missing from this list. † © OpenStreetMap contributors.");
-    expect(screen.getByTestId("stream-map-card-open").textContent).toBe("Open on the Info mapThe whole river on the big map, with its fish runs");
-    fireEvent.click(screen.getByTestId("stream-map-card-open"));
-    expect(opened).toEqual(["info"]);
+    // (T1372 19) the mid-page "Open on the Info map" row is gone: the Map view and the split already show it
+    expect(screen.queryByTestId("stream-map-card-open")).toBeNull();
   });
 
   it("nothing placed (no stem measured): no map and no key; the words and the list alone, no link without a way there", () => {
@@ -91,11 +89,10 @@ describe("(T1332) the stream map card", () => {
 
   it("a creek with only a dam listed and no reach answer: the list and its caption, no sentences, no map", () => {
     render(<StreamMapCard model={model(facts({ stream: { ...RIVER, size_word: "small creek" }, dams: [{ km: 0.4, name: "Weir", height_m: 2 }] }), null)}
-                          tiles={{} as never} theme="light" palette={LIGHT} onOpen={() => undefined} />);
+                          tiles={{} as never} theme="light" palette={LIGHT} />);
     expect(screen.queryByTestId("mini-map")).toBeNull();
     expect(screen.queryByTestId("stream-map-card-words")).toBeNull();
     expect(screen.getByTestId("stream-along-1").textContent).toBe("1Weirdam, 2 m high0.4");
-    expect(screen.getByTestId("stream-map-card-open").textContent).toBe("Open on the Info mapThe whole creek on the big map, with its fish runs");
   });
 });
 

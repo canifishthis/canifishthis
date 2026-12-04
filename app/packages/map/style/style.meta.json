@@ -574,7 +574,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -582,11 +594,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -598,9 +610,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -710,7 +728,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -718,11 +748,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -734,9 +764,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -894,7 +930,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -902,11 +950,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -918,9 +966,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1134,7 +1188,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -1142,11 +1208,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -1158,9 +1224,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1528,7 +1600,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -1536,11 +1620,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -1552,9 +1636,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1805,7 +1895,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -1813,11 +1915,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -1829,9 +1931,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1934,7 +2042,21 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1",
+              "shade": "shade.lake.edge"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2",
+              "shade": "shade.lake.edge"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2",
               "shade": "shade.lake.edge"
@@ -1943,12 +2065,12 @@
           [
             25,
             {
-              "token": "color.flow.f3",
+              "token": "color.flow.f4",
               "shade": "shade.lake.edge"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4",
               "shade": "shade.lake.edge"
@@ -1962,9 +2084,16 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5",
+              "shade": "shade.lake.edge"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6",
+              "token": "color.flow.f7",
               "shade": "shade.lake.edge"
             }
           ],
@@ -2361,7 +2490,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -2369,11 +2510,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -2385,9 +2526,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -3471,6 +3618,8 @@
       "color.water.context": "#D5D5D5",
       "opacity.water.context": 0.55,
       "opacity.water.near": 0.7,
+      "color.veil": "#FFFFFF",
+      "opacity.veil": 0.6,
       "opacity.overlay": 0.55,
       "color.water.route": "#A3AEB4",
       "color.lake.fill": "#94C9E0",
@@ -3530,7 +3679,7 @@
         2.5
       ],
       "color.survey.digitised": "#101E4D",
-      "color.survey.sheet": "#7B3294",
+      "color.survey.sheet": "#7B4FB5",
       "color.survey.none": "#8E8E8E",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
@@ -3551,16 +3700,14 @@
       "opacity.outside.mid": 0.5,
       "color.flow.f1": "#5E2A00",
       "color.flow.f2": "#9A5A12",
-      "color.flow.f3": "#E0A83C",
       "color.flow.f4": "#AE9A74",
       "color.flow.f5": "#5E8FC7",
-      "color.flow.f6": "#2A3F8F",
       "color.flow.f7": "#101E4D",
-      "color.change.fall2": "#1B7223",
-      "color.change.fall1": "#65A561",
+      "color.change.fall2": "#5E2A00",
+      "color.change.fall1": "#A8834B",
       "color.change.steady": "#6D8171",
-      "color.change.rise1": "#D179B2",
-      "color.change.rise2": "#A43A83",
+      "color.change.rise1": "#5E8FC7",
+      "color.change.rise2": "#101E4D",
       "color.gauge.only": "#0A1116",
       "color.gauge.dot": "#0A1116",
       "color.temp.warm": "#BC7864",
@@ -3622,6 +3769,7 @@
       "color.ui.line2": "#D3D5CF",
       "color.ui.ink": "#15181C",
       "color.ui.sub": "#555C62",
+      "color.ui.maybe-private": "#8A5200",
       "color.ui.rule": "#46627F",
       "color.ui.faint": "#646B71",
       "color.ui.tab-none": "#70777D",
@@ -3688,10 +3836,9 @@
       "color.reach.casing": "#F8F8F2",
       "color.info.mark": "#0A1116",
       "color.info.mark.text": "#F8F8F2",
-      "color.info.mark.private": "#555C62",
-      "color.run.spawn": "#7B3294",
-      "color.run.pass": "#B35806",
-      "color.run.off": "#9C8FB0",
+      "color.run.spawn": "#4A1E78",
+      "color.run.pass": "#8A62B8",
+      "color.run.off": "#B8A5D4",
       "color.run.none": "#C9CFD4",
       "dash.run.pass": [
         2,
@@ -3748,6 +3895,8 @@
       "color.water.context": "#39434B",
       "opacity.water.context": 0.55,
       "opacity.water.near": 0.7,
+      "color.veil": "#15181B",
+      "opacity.veil": 0.6,
       "opacity.overlay": 0.45,
       "color.status.closed": "#FF3B6D",
       "color.status.own": "#FFD307",
@@ -3811,7 +3960,7 @@
         3
       ],
       "color.survey.digitised": "#6F7FFF",
-      "color.survey.sheet": "#FF8A4C",
+      "color.survey.sheet": "#7A8F5A",
       "color.survey.none": "#39434B",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
@@ -3830,18 +3979,16 @@
       "color.outside": "#0A0B0D",
       "opacity.outside": 0.7,
       "opacity.outside.mid": 0.49,
-      "color.flow.f1": "#E0466E",
-      "color.flow.f2": "#F79A5E",
-      "color.flow.f3": "#FBD24A",
+      "color.flow.f1": "#8A5524",
+      "color.flow.f2": "#D8C27C",
       "color.flow.f4": "#3FCBAE",
       "color.flow.f5": "#63ACF2",
-      "color.flow.f6": "#5A83F7",
       "color.flow.f7": "#A8B8FF",
-      "color.change.fall2": "#BCBA6E",
-      "color.change.fall1": "#85844E",
-      "color.change.steady": "#7B6354",
-      "color.change.rise1": "#208F92",
-      "color.change.rise2": "#21C9CE",
+      "color.change.fall2": "#8A5524",
+      "color.change.fall1": "#D8C27C",
+      "color.change.steady": "#948F7A",
+      "color.change.rise1": "#63ACF2",
+      "color.change.rise2": "#2A44D0",
       "color.gauge.only": "#F4F8F5",
       "color.gauge.dot": "#F4F8F5",
       "color.temp.warm": "#FC9C28",
@@ -3903,6 +4050,7 @@
       "color.ui.line2": "#343B42",
       "color.ui.ink": "#F0F2F0",
       "color.ui.sub": "#B0B8BF",
+      "color.ui.maybe-private": "#E3A15A",
       "color.ui.rule": "#93A8BE",
       "color.ui.faint": "#848D94",
       "color.ui.tab-none": "#798289",
@@ -3969,10 +4117,9 @@
       "color.reach.casing": "#0A0B0D",
       "color.info.mark": "#F4F8F5",
       "color.info.mark.text": "#0A0B0D",
-      "color.info.mark.private": "#B0B8BF",
-      "color.run.spawn": "#FF8A4C",
-      "color.run.pass": "#FFD27A",
-      "color.run.off": "#7A6E8F",
+      "color.run.spawn": "#A678F0",
+      "color.run.pass": "#8A55D8",
+      "color.run.off": "#6E5F8F",
       "color.run.none": "#33404C",
       "dash.run.pass": [
         2,
@@ -4033,6 +4180,8 @@
       "color.water.context": "#D5D5D5",
       "opacity.water.context": 0.55,
       "opacity.water.near": 0.7,
+      "color.veil": "#FFFFFF",
+      "opacity.veil": 0.6,
       "opacity.overlay": 0.55,
       "color.water.route": "#2E62A8",
       "color.lake.fill": "#64B5F6",
@@ -4092,7 +4241,7 @@
         3
       ],
       "color.survey.digitised": "#122A8F",
-      "color.survey.sheet": "#C2410C",
+      "color.survey.sheet": "#9B6FC4",
       "color.survey.none": "#D5D5D5",
       "color.ui.run-species.steelhead": "#56B4E9",
       "color.ui.run-species.chinook": "#0072B2",
@@ -4111,18 +4260,16 @@
       "color.outside": "#F8F8F2",
       "opacity.outside": 0.72,
       "opacity.outside.mid": 0.5,
-      "color.flow.f1": "#7A1608",
-      "color.flow.f2": "#E0552A",
-      "color.flow.f3": "#E08A2B",
+      "color.flow.f1": "#5C3A12",
+      "color.flow.f2": "#B98443",
       "color.flow.f4": "#12857C",
       "color.flow.f5": "#1E86B8",
-      "color.flow.f6": "#1D4ED8",
       "color.flow.f7": "#122A8F",
-      "color.change.fall2": "#1B7223",
-      "color.change.fall1": "#3C983F",
+      "color.change.fall2": "#5C3A12",
+      "color.change.fall1": "#B98443",
       "color.change.steady": "#7C9081",
-      "color.change.rise1": "#D080C8",
-      "color.change.rise2": "#A850F8",
+      "color.change.rise1": "#1E86B8",
+      "color.change.rise2": "#122A8F",
       "color.gauge.only": "#0A1116",
       "color.gauge.dot": "#0A1116",
       "color.temp.warm": "#E86C48",
@@ -4184,6 +4331,7 @@
       "color.ui.line2": "#D3D5CF",
       "color.ui.ink": "#15181C",
       "color.ui.sub": "#555C62",
+      "color.ui.maybe-private": "#8A4B00",
       "color.ui.rule": "#46627F",
       "color.ui.faint": "#646B71",
       "color.ui.tab-none": "#70777D",
@@ -4250,10 +4398,9 @@
       "color.reach.casing": "#F8F8F2",
       "color.info.mark": "#0A1116",
       "color.info.mark.text": "#F8F8F2",
-      "color.info.mark.private": "#555C62",
-      "color.run.spawn": "#C2410C",
-      "color.run.pass": "#D99A00",
-      "color.run.off": "#9C8FB0",
+      "color.run.spawn": "#5B2A86",
+      "color.run.pass": "#9B6FC4",
+      "color.run.off": "#B49AD2",
       "color.run.none": "#B7C2CC",
       "dash.run.pass": [
         2,
@@ -4326,19 +4473,11 @@
       "type": "color",
       "themeable": true
     },
-    "color.flow.f3": {
-      "type": "color",
-      "themeable": true
-    },
     "color.flow.f4": {
       "type": "color",
       "themeable": true
     },
     "color.flow.f5": {
-      "type": "color",
-      "themeable": true
-    },
-    "color.flow.f6": {
       "type": "color",
       "themeable": true
     },
@@ -4412,6 +4551,16 @@
       "type": "number",
       "themeable": false,
       "$comment": "T459: the other waters' opacity on a water's Map view (times their own), under `color.water.context`."
+    },
+    "color.veil": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "T1362 (owner 2026-12-04, 'A: all four ideas'): the white sheet laid over the base map on the Facts map of a lake, so only the lake (and its marks) stands out. The theme's card colour: white in the light and cvd themes, the dark theme's paper in dark. Drawn by the shared ground wash (`basemap-wash`) at `opacity.veil`; never a status."
+    },
+    "opacity.veil": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "T1362: how much of the ground the veil covers (about 60 %). The same share fades every other water on that map (their opacity times 1 - this), so a lake of the same colour as the veil's ground still reads as the one thing left strong."
     },
     "opacity.water.near": {
       "type": "number",
@@ -5032,6 +5181,11 @@
       "themeable": true,
       "$comment": "secondary text, 4.5:1 on the card"
     },
+    "color.ui.maybe-private": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1364 part 2 / T1401, owner 2026-12-04) AN ACCESS MARK THAT MAY BE PRIVATE (an OpenStreetMap launch, dock or marina next to private land): the mark's own icon in this brown instead of the dock ink (`color.info.mark`), with a small disc and a \"?\" at its top right, so shape carries it as well as colour. A brown, not a status hue: >= 3:1 on the basemap, clear of the ink in lightness, in each theme."
+    },
     "color.ui.rule": {
       "type": "color",
       "themeable": true,
@@ -5325,15 +5479,10 @@
       "themeable": true,
       "$comment": "(T1332 M2) The number or letter inside an Info mark, its ring, and the halo round a cluster's words: the paper (an alias of `color.outside`)."
     },
-    "color.info.mark.private": {
-      "type": "color",
-      "themeable": true,
-      "$comment": "(T1354, owner 2026-12-01 \"Own grey mark\") An access mark that MAY BE PRIVATE (an OpenStreetMap launch, dock or marina next to private land): the app's secondary-text grey (an alias of `color.ui.sub`: a round mark, not a line) in place of `color.info.mark`, its letter and ring still `color.info.mark.text` (6.4:1 light, 9.8:1 dark), so it reads apart from a public mark; the key under the map names it. No hue: it is no status."
-    },
     "color.run.spawn": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): a LOCAL run of the chosen species is in the water this month — spawning in its Conservation Unit (PSF) or seen in this stream by DFO's spawner surveys. Solid. A warm salmon-flesh hue in light and dark, a purple in the colour-blind theme (its highlight is orange); never a status hue: no regulation is drawn in this mode."
+      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): a LOCAL run of the chosen species is in the water this month — spawning in its Conservation Unit (PSF) or seen in this stream by DFO's spawner surveys. Solid. The darkest of the Runs purples (T1348, owner 2026-12-04: one family per view), in every theme; never a status hue: no regulation is drawn in this mode."
     },
     "color.run.pass": {
       "type": "color",
@@ -5343,7 +5492,7 @@
     "color.run.off": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): a run of the species is recorded here, but not in the water this month. A muted violet-grey: present in the record, absent today."
+      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): a run of the species is recorded here, but not in the water this month. The palest of the Runs purples, still a visible line: present in the record, absent today."
     },
     "color.run.none": {
       "type": "color",

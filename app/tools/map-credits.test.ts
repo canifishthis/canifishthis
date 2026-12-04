@@ -44,6 +44,13 @@ describe("web and phone draw the same credits, and the corners never meet (T424)
   });
 });
 
+describe("(T1401) the scale's words are 12 px, the floor, on both maps", () => {
+  it("the web ruler's font is 12 px and the phone's Text is 12", () => {
+    expect(css).toMatch(/\.maplibregl-ctrl-scale \{[^}]*font: 12px\/1 Archivo/);
+    expect(native).toMatch(/fontSize: 12, lineHeight: 15, letterSpacing: 0\.2, paddingLeft: 4/);
+  });
+});
+
 describe("(T1212) the © and the scale on one grid; + / − for wide windows only", () => {
   it("both maps hand MapCredits the ©'s own inset (insetCredits, else insetBottom); the scale stays over the foot", () => {
     expect(web).toContain("insetBottom={insetCredits ?? insetBottom}");
@@ -51,9 +58,9 @@ describe("(T1212) the © and the scale on one grid; + / − for wide windows onl
     expect(native).toMatch(/left: GEOMETRY\.scaleLeft, bottom: GEOMETRY\.scaleBottom \+ insetBottom/);
   });
 
-  it("the web's scale is 14 px in (GEOMETRY.scaleLeft), past MapLibre's 10 px corner margin", () => {
-    expect(GEOMETRY.scaleLeft).toBe(14);
-    expect(css).toMatch(/\.maplibregl-ctrl-bottom-left \.maplibregl-ctrl\.maplibregl-ctrl-scale \{ margin-left: 14px; \}/);
+  it("the web's scale is 16 px in (GEOMETRY.scaleLeft), past MapLibre's 10 px corner margin", () => {
+    expect(GEOMETRY.scaleLeft).toBe(16);
+    expect(css).toMatch(/\.maplibregl-ctrl-bottom-left \.maplibregl-ctrl\.maplibregl-ctrl-scale \{ margin-left: 16px; \}/);
   });
 
   it("a phone-wide web map hides MapLibre's + / − (zoomButtons false); wide windows and bare maps keep theirs", () => {

@@ -1,9 +1,9 @@
 # T1302 — Layers sheet holds only what every map tab shares; Stocked moves to Info
-Status: OPEN
+Status: DONE — b51398f25 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1302 | Layers sheet holds only what every map tab shares; Stocked moves to Info | OPEN | — | after 0.10.0: the whole ticket |
+| T1302 | Layers sheet holds only what every map tab shares; Stocked moves to Info | DONE | b51398f25 (#577) | — |
 
 Owner 2026-11-29 (for a future release): "for the main map the later menu should have stocked layer removed and that
 will become part of the info tab instead. The layer menu will then become only stuff shared between all the map
@@ -19,3 +19,8 @@ tabs. Like spots, obstacles, etc etc. satellite or corridor etc."
 The sheet shows the same rows on Rules, Conditions and Info; no row changes one tab only. Stocking is reachable on
 Info. No saved choice breaks a restore.
 Depends: T1297; goes with T1298 (stocking records on Info). Size: M. Owner: confirms the row list. Default: n/a.
+
+## Owner
+- [x] 2026-12-04 — The row list (T1401, picture): "A: only what every tab shares (Recommended)": every tab, Facts too: Map /
+  Satellite / Corridors, Spots, Private land, Fish obstacles; colour choices and key rows leave the sheet; Conditions keeps
+  "This tab": Gauges, Flow arrows; Stocked moves to Facts.

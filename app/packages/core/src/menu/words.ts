@@ -250,7 +250,7 @@ export const MENU_WORDS = {
       map: "water · map",
       info: "water · info",
       /** the tab a report from these views names */
-      tabs: { conditions: "Conditions", map: "Map", info: "Info" },
+      tabs: { conditions: "Conditions", map: "Map", info: "Facts" },
       /** the screen a regulations tab's report names */
       regs: "water · regulations",
     },
@@ -296,3 +296,6 @@ export const DEV_WORDS = {
   noUpdatesLog: "This build keeps no Updates log.",
   build: { platform: "Platform", release: "Data release", env: "Environment", origin: "Origin", channel: "Channel" },
 } as const;
+
+/** A back control's label aloud when it says where it goes: "Back to More". */
+export const menuBackTo = (from: string): string => `${MENU_WORDS.back} to ${from}`;

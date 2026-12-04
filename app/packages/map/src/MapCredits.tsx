@@ -1,5 +1,5 @@
 /**
- * (T424) THE MAP'S CREDITS, ONE COMPONENT FOR BOTH MAPS: a square "©" chip at the map's bottom-right that opens a card
+ * (T424) THE MAP'S CREDITS, ONE COMPONENT FOR BOTH MAPS: a plain "©" (T1401: text, no frame or ground, 44 px press) at the map's bottom-right that opens a card
  * naming every source drawn (`creditLines(look)`, credits.ts — the only list). Neither renderer's own attribution control
  * is on any more (the web's HTML one and the binding's "i" differed in what they listed and how), so the wording, order
  * and look are the same on the web and the phone, and the licences' wording is ours to keep right: ODbL's
@@ -109,16 +109,19 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
           <View testID="esri-badge" pointerEvents="none"
                 style={{ height: G.chip, justifyContent: "center", paddingHorizontal: 6, backgroundColor: chrome.card, marginRight: out,
                          borderWidth: 1, borderColor: chrome.ink }}>
-            <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 11, lineHeight: 14 }}>{IMAGERY.badge}</Text>
+            <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{IMAGERY.badge}</Text>
           </View>
         )}
         <Pressable testID="map-credits-chip" accessibilityRole="button" accessibilityLabel="Map credits"
                    aria-expanded={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress}
                    style={{ width: G.target, height: G.target, alignItems: "center", justifyContent: "center" }}>
-          <View testID="map-credits-face" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center",
-                                                   backgroundColor: on ? chrome.tint : chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-            {/* the glyph grows with the system text to 1.3 (a phone tab bar's cap, ui-native type.ts LABEL_SCALE): 20 px in a 28 px chip */}
-            <Text maxFontSizeMultiplier={1.3} style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 15, lineHeight: 18 }}>©</Text>
+          {/* (T1401, T1372 item 6) PLAIN TEXT, not a button: no frame, no ground. The press stays 44 x 44 (the Pressable above); a `card`
+              halo keeps the glyph readable over any map colour; `sub` for a quiet credit, `ink` while its card is open */}
+          <View testID="map-credits-face" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
+            {/* the glyph grows with the system text to 1.3 (a phone tab bar's cap, ui-native type.ts LABEL_SCALE) */}
+            <Text maxFontSizeMultiplier={1.3}
+                  style={{ color: on ? chrome.ink : chrome.sub, fontFamily: SEMI, fontSize: 15, lineHeight: 18, textDecorationLine: "underline",
+                           textShadowColor: chrome.card, textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } }}>©</Text>
           </View>
         </Pressable>
       </View>
@@ -132,7 +135,7 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
                             bottom: Math.max(bottom + G.chip + G.gap + (badge ? G.chip + out : 0), footBottom + G.bottom),
                             maxWidth: startupMaxWidth(width), paddingHorizontal: 6,
                             paddingVertical: 3, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-          <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 11, lineHeight: 14 }}>{STARTUP_CREDIT}</Text>
+          <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{STARTUP_CREDIT}</Text>
         </Pressable>
       )}
       {on && (

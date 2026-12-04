@@ -19,6 +19,7 @@ import { runNow, runSliced, SLICE_MS, YIELD_EVERY, type Steps } from "./sliced";
 
 const YM = YIELD_EVERY - 1;
 import type { RecordYears } from "./trust";
+import { hex2 } from "./format";
 
 export class PaintError extends Error {}
 
@@ -203,7 +204,7 @@ export function decodeAccessFile(bytes: Uint8Array, expectHandles: string | null
     throw new PaintError("access: not an access/1 file");
   const r = new Reader(bytes, 5);
   let handles = "";
-  for (const b of r.bytes(8)) handles += b.toString(16).padStart(2, "0");
+  for (const b of r.bytes(8)) handles += hex2(b);
   if (expectHandles !== null && handles !== expectHandles)
     throw new PaintError(`access: cut for section handles ${handles}, not ${expectHandles}`);
   const access = readAccess(r);

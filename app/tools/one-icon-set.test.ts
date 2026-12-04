@@ -37,6 +37,11 @@ const DRAWINGS: Record<string, string> = {
   "packages/ui-native/src/SyncRing.tsx": "(T231) how much of an update has downloaded, round the sync glyph",
 };
 
+/** Path data that is rasterised, never drawn as an svg: the map's access marks' icons (T1401, Font Awesome Free, `app/LICENSES/fontawesome.txt`). */
+const PATH_DATA: Record<string, string> = {
+  "packages/map/src/access-icons.ts": "a sailboat, a tent and an anchor, rasterised into the map's generated images",
+};
+
 function sources(dir: string, out: string[] = []): string[] {
   let names: string[];
   try { names = readdirSync(dir); } catch { return out; }
@@ -64,7 +69,7 @@ describe("one icon set (N1)", () => {
 
   it("no raw <svg> or svg path data in chrome: a path string lives in the icon table or a data drawing", () => {
     const pathData = /["'`]\s*[Mm]\s*-?\d[\d.]*[\s,]+-?\d[\d.]*\s*(?:[LlHhVvCcSsQqTtAaZz]|[\s,]+-?\d)/;
-    const bad = files().filter((f) => f !== ICONS_FILE && !(f in DRAWINGS))
+    const bad = files().filter((f) => f !== ICONS_FILE && !(f in DRAWINGS) && !(f in PATH_DATA))
       .filter((f) => /<svg[\s>]/.test(read(f)) || pathData.test(read(f)));
     expect(bad).toEqual([]);
   });

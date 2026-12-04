@@ -10,11 +10,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
-import { decodeLakeFacts, infoMapLock, type LakeFacts } from "@app/core";
+import { decodeLakeFacts, factsMapFrame, infoMapLock, type LakeFacts } from "@app/core";
 import { STYLE_META } from "@app/map";
 import { DEPTH_CARD_GROUPS } from "./InfoPanels";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
+import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "./theme";
 
 type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean;
@@ -47,10 +48,11 @@ const source = (kind: string, sections: number[], areaHa: number | null = 1234) 
   waterBox: async () => BOX,
 });
 const runs = { facts: null, problem: "failed", loading: false, chosen: [], pentad: 58 } as never;
+// a phone's layout (T1362: the Facts map's height and the title row are the phone's), whatever width jsdom's window has
 const mount = (src: ReturnType<typeof source>, over: Record<string, unknown> = {}) =>
-  render(<WaterInfo source={src as never} item={LAKE} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered
+  render(<LayoutWidthContext.Provider value={390}><WaterInfo source={src as never} item={LAKE} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered
                     lakes={{ file: "ready", facts: FACTS }} tiles={{} as never} lakeFeed={{ facts: FACTS } as never}
-                    onView={() => undefined} {...over} />);
+                    onView={() => undefined} {...over} /></LayoutWidthContext.Provider>);
 
 describe("(T1297) a charted lake: the map pinned, then the facts", () => {
   it("hands the pinned map the shared style's Depth colouring and keeps the lake's own line; the key strip and Depth chart say metres AND feet", async () => {
@@ -60,8 +62,8 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
                           depth: true, water: [12], lakes: true, bare: true, chip: true });
     // the credits stay behind the (c) button: the bare map is handed it, and a look with the Depth colouring on credits "Lake depth"
     // (credits.ts `creditLines`, pinned in packages/map T1269.tint-credit.test.ts)
-    expect([screen.getByTestId("info-tile-deep").textContent, screen.getByTestId("info-tile-year").textContent]).toEqual(["Deepest line61 m200 ft", "Chart dated1971"]);
-    expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft");
+    expect([screen.getByTestId("info-tile-deep").textContent, screen.getByTestId("info-tile-year").textContent]).toEqual(["Deepest line61 m", "Chart dated1971"]);
+    expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m");
     expect(screen.getByTestId("info-depth-units").textContent).toBe("Chart lines numbered inFeet");
   });
   it("a failed run load is one quiet line inside Fish runs, never the page; a section folds", async () => {
@@ -80,9 +82,14 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     mount(source("stream", [12], null));
     expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
   });
-  it("(T1332, owner) the pinned map is held to the lake: core's lock for its box, framed as the map frames it (340 x 168, 24 px in, at most z15)", async () => {
+  it("(T1332, owner; T1362) the pinned map is held to the lake: core's lock for its box, framed as the map frames it (the window's width, the height the lake's shape gives, the chip's room in, at most z15)", async () => {
+    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    window.dispatchEvent(new Event("resize"));
     mount(source("lake", [12]));
-    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, { maxZoom: 15, width: 340, height: 168, pad: 24 }));
+    const width = 390;
+    const frame = factsMapFrame(BOX, { width, edge: 16, maxZoom: 15 });
+    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, { maxZoom: 15, width, height: frame.height, pad: frame.room.top }));
   });
   it("Show on map hands over the water's box", async () => {
     const seen: unknown[] = [];
@@ -106,7 +113,7 @@ describe("(T1297) no map without a chart: a lake with no depth lines, and a stre
     expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null]);
     expect(screen.getByTestId("info-depth-fact").textContent).toBe("A depth chart exists for this lake, but no lines are drawn");
     // (T1332) the size is an answer tile now, never a second row in About
-    expect(screen.getByTestId("info-tile-big").textContent).toBe("How big?1,234 ha3,049 acres");
+    expect(screen.getByTestId("info-tile-big").textContent).toBe("Size1,234 ha3,049 acres");
     expect(screen.queryByTestId("info-area")).toBeNull();
   });
   it("a stream: no map, no Depth section at all, no area row; kind and the links", async () => {
@@ -148,7 +155,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     await screen.findByTestId("info-about");
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
   });
-  it("(T1354) a possibly private point is marked (grey, its key line) and its line is said under the tiles", async () => {
+  it("(T1354) a possibly private point is marked (brown, its key line) and its line is said under the tiles", async () => {
     const PRIVATE = { kind: "launch", lon: -122.42, lat: 49.34, name: null, source: "osm", camp_sites: null, possibly_private: true };
     held.facts = facts([...POINTS, PRIVATE]);
     mount(source("lake", [13]));
@@ -159,7 +166,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     expect(screen.getByTestId("info-tiles-caption").textContent)
       .toBe("Boat launch next to private land: may be private. † © OpenStreetMap contributors.");
     cleanup();
-    // its one point possibly private: the uncharted lake still gets the map for its grey mark, and the line is said
+    // its one point possibly private: the uncharted lake still gets the map for its brown mark, and the line is said
     held.facts = facts([PRIVATE]);
     mount(source("lake", [13]));
     expect((await screen.findByTestId("info-tiles-caption")).textContent)
@@ -189,7 +196,7 @@ describe("(T1332 review) failures said, and the Depth chart fold beside a survey
                      secchi_year: null, shoal_pct: null, shoal_year: null, elevation: null, shoreline: null, survey_report: null };
     held.facts = lakeFacts(survey);
     mount(source("lake", [12]));
-    expect((await screen.findByTestId("info-depth-deepest")).textContent).toBe("Deepest charted line61 m · 200 ft");
+    expect((await screen.findByTestId("info-depth-deepest")).textContent).toBe("Deepest charted line61 m");
     expect(screen.getByTestId("info-depth-year").textContent).toBe("Chart dated1971");
     cleanup();
     held.facts = lakeFacts({ ...survey, max_depth: 61, max_depth_source: "chart", max_depth_year: 1971 });

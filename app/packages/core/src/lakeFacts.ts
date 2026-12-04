@@ -14,6 +14,9 @@
  * (T1269) FED FOR SURVEYS: a release marks `digitised` every lake whose depth lines its tiles draw; no stocking yet (T200).
  * The layers menu greys Stocked and Depth until a release carries values for each (`surveyed` / `stocked` below).
  */
+import { hex2 } from "./format";
+import { grouped } from "./grouped";
+import { DEFAULT_DEPTH_UNIT, depthText, type DepthUnit } from "./depthUnits";
 
 /** The style's `survey_state` enum, as the file codes it (1, 2). */
 export type SurveyState = "sheet" | "digitised";
@@ -84,7 +87,7 @@ export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
   if (b.length < 13 || b[0] !== 0x42 || b[1] !== 0x43 || b[2] !== 0x4c || b[3] !== 0x4b || b[4] !== 2)
     throw new LakeFactsError("lake facts: not a lakes/2 file");
   let digest = "";
-  for (let i = 5; i < 13; i++) digest += b[i]!.toString(16).padStart(2, "0");
+  for (let i = 5; i < 13; i++) digest += hex2(b[i]!);
   if (digest !== handles) throw new LakeFactsError(`lake facts: built for handles ${digest}, not ${handles}`);
   let i = 13;
   const varint = (): number => {
@@ -165,8 +168,7 @@ export function lakeDepthBlock(i: { waterKind: string | null; sections: readonly
 
 /**
  * (T1297, owner 2026-11-29) THE LAKE'S INFO TAB, DEPTH FACTS: what the release's `lake-facts` says of ONE lake's chart, as labelled
- * rows. Depth is the deepest charted LINE (a contour the chart draws), never a sounded maximum, and shows in metres AND feet ("the
- * label should always be in meters and feet on front end"). A value the file does not carry makes no row: absence is the claim.
+ * rows. Depth is the deepest charted LINE (a contour the chart draws), never a sounded maximum, and shows in the reader's one unit, metres or feet (T1397; it was both). A value the file does not carry makes no row: absence is the claim.
  */
 export const LAKE_INFO_WORDS = {
   deepest: "Deepest charted line",
@@ -183,24 +185,16 @@ export const LAKE_INFO_WORDS = {
   depthTitle: "Depth chart",
   aboutTitle: "About this water",
   showOnMap: "Show on map",
-  showOnMapHint: "Opens the Info map on this lake with the depth chart on",
+  showOnMapHint: "Opens the Facts map on this lake with the depth chart on",
   toRules: "Rules for this water",
   toConditions: "Flow, level and gauge",
   map: "Depth chart map of this lake",
   note: "The depth lines on the map come from a survey chart of the lake. The deepest line drawn is not always the deepest spot.",
 } as const;
 
-const FT_PER_M = 1 / 0.3048;
-
-/** A depth in metres AND feet, whole numbers from 10 m (one decimal under it): "61 m · 200 ft". */
-export function depthWords(m: number): string {
-  const metres = m >= 10 ? String(Math.round(m)) : String(Math.round(m * 10) / 10);
-  return `${metres} m · ${Math.round(m * FT_PER_M)} ft`;
-}
-
 /** A lake's size in hectares and acres: "1,234 ha · 3,049 acres". */
 export function areaWords(ha: number): string {
-  return `${Math.round(ha).toLocaleString("en-CA")} ha · ${Math.round(ha * 2.47105).toLocaleString("en-CA")} acres`;
+  return `${grouped(Math.round(ha))} ha · ${grouped(Math.round(ha * 2.47105))} acres`;
 }
 
 export interface LakeChartFacts {
@@ -212,7 +206,8 @@ export interface LakeChartFacts {
 }
 
 /** The chart facts of a lake, from the file's rows for its sections (the deepest section's chart speaks); null: no file / not a lake. */
-export function lakeChartFacts(i: { waterKind: string | null; sections: readonly number[]; facts: LakeFacts | null }): LakeChartFacts | null {
+export function lakeChartFacts(i: { waterKind: string | null; sections: readonly number[]; facts: LakeFacts | null;
+                                    /** (T1397) the reader's depth unit; metres when absent */ unit?: DepthUnit }): LakeChartFacts | null {
   if (i.waterKind !== "lake" || !i.facts) return null;
   const f = i.facts;
   const charted = i.sections.some((s) => f.survey(s) === "digitised");
@@ -221,7 +216,7 @@ export function lakeChartFacts(i: { waterKind: string | null; sections: readonly
   const top = charts.reduce<LakeChart | null>((a, c) => (a === null || (c.deepestM ?? 0) > (a.deepestM ?? 0) ? c : a), null);
   return {
     charted,
-    deepest: top?.deepestM ? depthWords(top.deepestM) : null,
+    deepest: top?.deepestM ? depthText(top.deepestM, i.unit ?? DEFAULT_DEPTH_UNIT) : null,
     year: top?.year ? String(top.year) : null,
     units: top?.units ? LAKE_INFO_WORDS[top.units] : null,
   };

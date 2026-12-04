@@ -134,6 +134,8 @@ export interface Palette {
   survey: readonly [string, string];
   /** (T1269) the depth line's own colour (`color.contour.line`), for the map key's "Depth line" entry */
   contour: string;
+  /** (T1401) private land's fill and edge (`color.parcel.private`), for the map key's "Private land" entry */
+  parcelPrivate: string;
   /** (T1289) the depth bands' 13 steps, shallow to deep (`color.depth.0`..`12`), for the depth key */
   depthBands: readonly string[];
   /** (T1289) a charted lake's dotted FWA shore and its uncharted hatch (`color.chartshore`), for the depth key */
@@ -207,9 +209,11 @@ export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0 };
 export const round = (side: number): number => side / 2;
 
 /** The regs page's spacing scale (the prototype's --s1..--s4; T22, tokens.md §3). */
-export const SPACE = { s1: 4, s2: 8, s3: 12, s4: 16 } as const;
+export const SPACE = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
 /** The regs page's side gutter (.row.ledger / .wstrip / .sec / #pins .pl padding). */
 export const GUTTER = 16;
+/** (T1395) A map overlay's edge (rail, key chip, attribution, search): the page gutter, one number. Applied to the rail, the foot line, the key card and the ©/scale (T1401). */
+export const MAP_EDGE = GUTTER;
 
 /**
  * T44 — THE WATER FRAME's layout (`WaterFrame`): what every view of a water (Regulations · Conditions · Map) shares, so
@@ -387,6 +391,7 @@ export function paletteFor(theme: string): Palette {
             c("color.ui.donor.4")],
     survey: [c("color.survey.digitised"), c("color.survey.sheet")],
     contour: c("color.contour.line"),
+    parcelPrivate: c("color.parcel.private"),
     depthBands: Array.from({ length: 13 }, (_v, i) => c(`color.depth.${i}`)),
     chartShore: c("color.chartshore"),
     runSpecies: Object.fromEntries(RUN_SPECIES.map((n) => [n, c(`color.ui.run-species.${n.toLowerCase()}`)])),

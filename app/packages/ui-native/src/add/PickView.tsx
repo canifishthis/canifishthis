@@ -3,7 +3,7 @@
  * (a tap on the water is the place too); `only` narrows it to Move the pin ("point") or to the water ("water").
  */
 import { View } from "react-native";
-import { ADD_SPOT_WORDS as W, latLon, SPOT_CAPTURE_WORDS as CW, type SectionKey } from "@app/core";
+import { labelled, ADD_SPOT_WORDS as W, latLon, SPOT_CAPTURE_WORDS as CW, type SectionKey } from "@app/core";
 import type { SectionId, WaterSource } from "@app/data";
 import type { Camera, TileEndpoints } from "@app/map";
 import type { AddSpotApi } from "@app/ui";
@@ -42,7 +42,7 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
         <View style={{ gap: 3 }}>
           <Text accessibilityRole="header" style={{ ...TYPE.name, fontSize: 17, color: palette.ink }}>{title}</Text>
           {wantsWater && <Text testID="add-pick-chose" style={{ ...TYPE.bodyStrong, fontSize: 13.5, color: palette.accent }}>
-            {add.water ? `${W.pickChose}: ${add.water.name ?? W.unnamedWater}` : W.pickNoWater}</Text>}
+            {add.water ? labelled(W.pickChose, add.water.name ?? W.unnamedWater) : W.pickNoWater}</Text>}
           {p && <Text style={{ ...TYPE.small, color: palette.sub }}>{latLon(p)}</Text>}
           {add.pickError !== null && <ErrorState palette={palette} message={add.pickError} />}
           {advancing && !ready && <Text testID="add-pick-need" style={{ ...TYPE.small, color: palette.sub }}>{W.pickNeed}</Text>}

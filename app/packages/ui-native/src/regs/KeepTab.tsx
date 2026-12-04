@@ -39,6 +39,8 @@ import { CoachSpot } from "../CoachMarks";
 import { TaggedTitle } from "./SourceTag";
 import type { KeepActions } from "./LineText";
 import type { FishImages } from "./types";
+import { keepTone } from "@app/core";
+import { toneColour } from "../tone";
 
 export function KeepTab({ keep, dateLabel, palette, actions, images, glance = null, salmonStrip = null, daylight = null, troutSources }: {
   keep: KeepVM; dateLabel: string; palette: Palette; actions: KeepActions; images?: FishImages;
@@ -111,7 +113,7 @@ export function KeepTab({ keep, dateLabel, palette, actions, images, glance = nu
         <View testID="salmon-bare" style={{ paddingTop: 10, paddingHorizontal: GUTTER, paddingBottom: 2 }}>
           <TaggedTitle text={SOURCE_WORDS.salmon} tag={SOURCE_WORDS.tag.dfo} palette={palette} testID="salmon-strip-title" />
           {bareStatus && <Text testID={`salmon-bare-st:${glance!.salmon!.row.tone}`}
-            style={[TYPE.answer, { color: glance!.salmon!.row.tone === "closed" ? palette.closed : glance!.salmon!.row.tone === "release" ? palette.restricted : palette.ink }]}>{bareStatus}</Text>}
+            style={[TYPE.answer, { color: toneColour(palette, keepTone(glance!.salmon!.row.tone)) }]}>{bareStatus}</Text>}
         </View>
       )}
     </View>

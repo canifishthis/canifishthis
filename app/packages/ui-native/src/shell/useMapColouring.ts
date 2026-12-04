@@ -33,9 +33,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, layersOpen = false }: {
-  /** (T1269) The Layers sheet is open: the lake file is read only once someone could look at it (`wantsLakeFacts`). */
-  layersOpen?: boolean;
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -130,11 +128,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
-  // (T1269) READ ONLY WHEN ASKED: the sheet open (Stocked's tag), or a kept Stocked choice: a fresh start asks nothing.
+  // (T1269, T1401) READ ONLY WHEN ASKED: a kept Stocked choice, or the Info map below. The Layers sheet lists no lake colouring now (Stocked moved off it), so opening the sheet asks for nothing.
   // (T1189 lane ii, T1288) AND THE INFO MAP OPEN: its picker has to know whether a Depth segment exists, and the release says so only by
   // carrying the file, so opening Info (the map, or a card's Info view: its depth block reads the same file) is the ask (the picker says "Checking" until the answer; nothing is read at start-up).
   // Depth is no kept choice any more, so a kept colouring never asks for the file on Depth's account.
-  const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, layersOpen || mapTab === "runs" || infoAsked) });
+  const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, mapTab === "runs" || infoAsked) });
   const lakeFeed = lakeColour.feed;
   // PREPARED, NOT FED (owner 2026-10-21): a lake mode with no values in the release is greyed in Layers and drawn plain
   const lakeReady = useMemo(() => lakeModesReady(lakeFeed), [lakeFeed]);
@@ -175,6 +173,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
     [layersView, layerChoice, carried.stocked, lakeFile, imagery.up]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
+  // (T1372 item 10) the Info map's Layers sheet: the ground alone (Runs and Depth draw their own colours); the draw above stays the Map's
+  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
+    [layerChoice, carried.stocked, lakeFile, imagery.up]);
+  const sheetLayers = mapTab === "runs" ? infoLayers : layers;
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
   // kept; going back to Flow returns to it
@@ -297,7 +300,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ source, paired, statusOk, mapTab: mapTab === "map", settled });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,
@@ -306,11 +309,17 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            isolated, isolate,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
            runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
-           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`)
-           runsProblem: mapTab === "runs" ? runs.problem : null,
+           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1401) only while Runs is the picked
+           // segment: the Depth segment draws no run timing, so its map is not "not drawn" for that reason
+           runsProblem: runsBannerProblem(mapTab, infoDepth, runs.problem),
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
            forecastRow: mm.horizonsShown && paired ? forecastRow : null };
+}
+
+/** (T1401) the run-timing fault the bar over the map says: on the Info tab while Runs is the picked segment, never under Depth (no run timing is drawn there) */
+export function runsBannerProblem<P>(mapTab: string, infoDepth: boolean, problem: P): P | null {
+  return mapTab === "runs" && !infoDepth ? problem : null;
 }
 
 export type MapColouring = ReturnType<typeof useMapColouring>;

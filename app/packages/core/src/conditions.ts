@@ -992,3 +992,6 @@ export function forecastChartLabel(run: ForecastRunFacts): string {
 export function forecastModelOption(run: ForecastRunFacts): string {
   return `${run.model} · ${run.horizonDays}d`;
 }
+
+/** A chart mark's legend entry: "● Today". */
+export const chartMarkLine = (label: string): string => `● ${label}`;

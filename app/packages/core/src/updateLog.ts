@@ -6,7 +6,7 @@
  * Updates log page, copyable whole for a bug report (`updateLogText`). Production builds keep none.
  */
 import { MENU_WORDS } from "./menu";
-import { bcFields } from "./day";
+import { bcFields, pad2 } from "./day";
 import type { UpdateSourceKey } from "./updates";
 
 export const UPDATE_LOG_CAP = 200;
@@ -77,7 +77,7 @@ export const UPDATE_LOG_WORDS = {
   title: "Updates log",
   aboutLink: "Updates log",
   /** About's link, its arrow included */
-  aboutLinkShown: "Updates log ›",
+  aboutLinkShown: "Updates log",
   intro: "Every check for new data on this device, newest first. Development and staging builds only.",
   sources: { gauges: "Gauges", dfo: MENU_WORDS.sources.names.dfo, inseason: "In-season", release: "Release",
              app: "App", prefetch: "Prefetch" } satisfies Record<UpdateLogSource, string>,
@@ -135,8 +135,7 @@ export interface UpdateLogRowVM {
   readonly label: string;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const clock = (ms: number) => { const f = bcFields(ms); return `${pad(f.hour)}:${pad(f.minute)}:${pad(Math.floor(ms / 1000) % 60)}`; };
+const clock = (ms: number) => { const f = bcFields(ms); return `${pad2(f.hour)}:${pad2(f.minute)}:${pad2(Math.floor(ms / 1000) % 60)}`; };
 
 /** "0 B", "812 B", "12.4 kB", "3.1 MB" */
 export function byteWords(n: number): string {

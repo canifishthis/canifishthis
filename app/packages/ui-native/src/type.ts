@@ -38,12 +38,14 @@ export const FACES_REQUIRED = Object.values(FACE);
 export interface TextStyle {
   fontFamily: string; fontSize: number; lineHeight?: number;
   letterSpacing?: number; textTransform?: "uppercase";
+  /** (T1395) set on every Archivo (sans) entry by `tabular`: figures keep one width, so a column lines up */
+  fontVariant?: readonly ["tabular-nums"];
 }
 
 /** (T283) the map legend's words, one size in every map mode (it was 11.5, hard to read on a phone): the legend text floor. */
 export const LEGEND_TEXT = 15;
 
-export const TYPE = {
+const TYPE_RAW = {
   /** A water's name at the top of its sheet. */
   title:    { fontFamily: FACE.displayHeavy, fontSize: 30, lineHeight: 34, letterSpacing: -0.7 },
   /** A water's name in a list. */
@@ -51,14 +53,14 @@ export const TYPE = {
   /** A screen header. */
   screen:   { fontFamily: FACE.displayHeavy, fontSize: 23, lineHeight: 27, letterSpacing: -0.4 },
   /** Section headings inside a sheet. */
-  section:  { fontFamily: FACE.textBold, fontSize: 11, lineHeight: 14, letterSpacing: 1.4,
+  section:  { fontFamily: FACE.textBold, fontSize: 12, lineHeight: 14, letterSpacing: 1.4,
               textTransform: "uppercase" },
   body:     { fontFamily: FACE.text, fontSize: 14.5, lineHeight: 21 },
   bodyStrong: { fontFamily: FACE.textSemi, fontSize: 14.5, lineHeight: 21 },
   small:    { fontFamily: FACE.text, fontSize: 12.5, lineHeight: 18 },
-  /** (T260) the line under a row or a control: `small` at 11.5 (what eighteen screens typed out as `...TYPE.small, fontSize: 11.5`). */
-  caption:  { fontFamily: FACE.text, fontSize: 11.5, lineHeight: 18 },
-  micro:    { fontFamily: FACE.textMedium, fontSize: 11, lineHeight: 14, letterSpacing: 0.3 },
+  /** (T260) the line under a row or a control: `small` at 12 (T1401; was 11.5; what eighteen screens typed out as `...TYPE.small, fontSize: 11.5`). */
+  caption:  { fontFamily: FACE.text, fontSize: 12, lineHeight: 18 },
+  micro:    { fontFamily: FACE.textMedium, fontSize: 12, lineHeight: 15, letterSpacing: 0.3 },
   /** The word in a status pill. Never smaller than this — it is the answer. */
   pill:     { fontFamily: FACE.textBold, fontSize: 12, lineHeight: 14, letterSpacing: 0.7,
               textTransform: "uppercase" },
@@ -74,7 +76,7 @@ export const TYPE = {
    * "this is a label, not a sentence" (see `section` and `pill`), and it is what makes the
    * bar read as printed rather than typed.
    */
-  tab:      { fontFamily: FACE.textBold, fontSize: 9.5, lineHeight: 12, letterSpacing: 1.1,
+  tab:      { fontFamily: FACE.textBold, fontSize: 12, lineHeight: 15, letterSpacing: 0,
               textTransform: "uppercase" },
 
   // --- the Regulations page (T22; tokens.md §2.3, copied exactly). Sizes are the prototype's rem × 16; no entry carries a
@@ -101,7 +103,7 @@ export const TYPE = {
   duty:         { fontFamily: FACE.textBold,  fontSize: 15, lineHeight: 20.25 },   // .k28 .duty (--t3/1.35, 700)
   /** (T34) a Gear line's value (.gline .gval: 700 --t2/1.35) and a changes line's chip (.chg .chgi: 700 .69rem/1.6, caps, .4). */
   value:        { fontFamily: FACE.textBold,  fontSize: 17, lineHeight: 22.95 },
-  chip:         { fontFamily: FACE.textBold,  fontSize: 11.04, lineHeight: 17.66, letterSpacing: 0.4, textTransform: "uppercase" },
+  chip:         { fontFamily: FACE.textBold,  fontSize: 12, lineHeight: 17.66, letterSpacing: 0.4, textTransform: "uppercase" },
   /** Meta, --t4. `meta` = /1.42 (notes, legend, captions); the /1.3 forms for labels and short lines. */
   /** (T531) a year bar's legend: full ink, larger than the meta text it was */
   legend:      { fontFamily: FACE.textSemi,  fontSize: 14, lineHeight: 20 },
@@ -114,8 +116,15 @@ export const TYPE = {
   /** The four header tabs (.segm[role=tablist] button: 700 --t4, tracking .2, sentence case; line-height normal → 15). */
   regsTab:     { fontFamily: FACE.textBold, fontSize: 12.48, lineHeight: 15, letterSpacing: 0.2 },
   /** The strip's month initials (.smonths: JetBrains Mono .625rem/1). */
-  month:       { fontFamily: FACE.figure, fontSize: 10, lineHeight: 10 },
+  month:       { fontFamily: FACE.figure, fontSize: 12, lineHeight: 14 },
 } as const satisfies Record<string, TextStyle>;
+
+/** (T1395, UI-SPEC 3) every sans (Archivo) entry draws tabular figures, once here and not at each call site; Archivo carries `tnum`
+ *  (`tools/type-tnum.test.ts` reads the files). The display face and the figure face (mono: already tabular) are left as they are. */
+const tabular = <T extends Record<string, TextStyle>>(t: T): T =>
+  Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.fontFamily.startsWith("Archivo_") ? { ...v, fontVariant: ["tabular-nums"] } : v])) as T;
+
+export const TYPE = tabular(TYPE_RAW);
 
 /**
  * (T816) Each face's vertical metrics per em, from its font file (hhea ascent / descent, OS/2 cap height; `type.lineBox.test.ts`

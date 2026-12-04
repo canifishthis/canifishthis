@@ -33,16 +33,16 @@ import { LegendRows } from "../Chrome";
 import { FOOT_ROW_GAP } from "./FootLine";
 import { Icon } from "../icons";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
-import type { Palette } from "../theme";
+import { MAP_EDGE, SPACE, type Palette } from "../theme";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
 export const RAIL_CLEAR = 76;
 /** the chip's least height and width: a thumb's target */
 export const KEY_TARGET = 44;
 /** (T1189, PROPOSAL) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
-const CHIP_SAMPLE = 8;
-/** (T1212, option A "Tidy") the chip's edge: 14 px in, the search field's, the rail's and the ©'s */
-const KEY_EDGE = 14;
+export const CHIP_SAMPLE = 8;
+/** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1401 Q1), the search field's, the rail's and the ©'s */
+const KEY_EDGE = MAP_EDGE;
 
 /** (T1211) a tap on the map: the open key closes (the map's tap still does what it does) */
 const mapTapped = new Set<() => void>();
@@ -78,10 +78,12 @@ export type KeyIsolated = { label: string; colour: string } | null;
  */
 export const BADGE_LIFT = MAP_GEOMETRY.chip + MAP_GEOMETRY.gap - FOOT_ROW_GAP;
 
-export function MapKeyCard({ palette, rows, lines, lift = 0 }: {
+export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
   palette: Palette;
   /** the opened key's rows (`LegendRows`): the colours a reader decides by first, then the rest, as the bar had them */
-  rows: readonly (readonly ReactNode[])[];
+  rows?: readonly (readonly ReactNode[])[];
+  /** (T1401) `LegendRow` groups for the quantity or colouring shown (Conditions, Info: `ConditionsKeyGroups`, `RunsKeyGroups`, `DepthKeyGroups`) */
+  groups?: ReactNode;
   /** under the rows: the map's other marks (the region boundary, the fish obstacles while on), not regulations classes */
   lines?: ReactNode;
   /** px to stand higher over the line (`BADGE_LIFT` over satellite's badge); 0: on the row's gap */
@@ -90,16 +92,17 @@ export function MapKeyCard({ palette, rows, lines, lift = 0 }: {
   const { width } = useWindowDimensions();
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label}
-          style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: 10,
-                   rowGap: 6, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), marginBottom: lift, ...palette.lift }}>
-      <LegendRows rows={rows.filter((r) => r.length > 0)} />
+          style={{ backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, padding: SPACE.s3,
+                   rowGap: SPACE.s2, maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), marginBottom: lift, ...palette.lift }}>
+      {rows.length > 0 && <LegendRows rows={rows.filter((r) => r.length > 0)} />}
+      {groups}
       {lines != null && <View testID="map-key-lines" style={{ rowGap: 6 }}>{lines}</View>}
     </View>
   );
 }
 
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, onShowAll }: {
+export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, onShowAll, compact = false }: {
   palette: Palette;
   /** the chip's samples: the lead colours, drawn as short lines */
   samples: readonly string[];
@@ -108,9 +111,11 @@ export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, 
   isolated?: KeyIsolated;
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
+  /** (T1401) no colour samples: the chip is "Key" and its chevron, so the picker and the chip fit one line on a phone (the card has the colours) */
+  compact?: boolean;
 }) {
   const word = isolated ? MAP_KEY.chip.showing(isolated.label) : MAP_KEY.chip.word;
-  const chipSamples = isolated ? [isolated.colour] : samples;
+  const chipSamples = isolated ? [isolated.colour] : compact ? [] : samples;
   return (
     <>
       <Pressable testID="map-key-chip" accessibilityRole="button"
@@ -126,7 +131,7 @@ export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, 
           {word}
         </Text>
         {/* the set's chevron (one icon set, N1): up while the key would open above, down while it is open */}
-        <Icon name={open ? "expand" : "collapse"} colour={isolated ? palette.ink : palette.accent} size={14} />
+        <Icon name={open ? "expand" : "collapse"} colour={isolated ? palette.ink : palette.accent} size={16} />
       </Pressable>
       {isolated && onShowAll && (
         <Pressable testID="map-key-show-all" accessibilityRole="button" accessibilityLabel={MAP_KEY.chip.showAll}

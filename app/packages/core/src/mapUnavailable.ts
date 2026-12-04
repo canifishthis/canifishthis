@@ -50,3 +50,14 @@ export function noWebGLError(e: Error): Error {
   out.name = "MapUnavailable";
   return out;
 }
+
+/**
+ * The map's two halves came from different builds (the tiles and the data bundle), so nothing is coloured. Said in the
+ * red bar over the map, with the two builds' names under it ("unknown" where a build has none).
+ */
+export const MAP_MISMATCH_WORDS = {
+  body: "Map data is out of step — the tiles and the data bundle came from different builds, so nothing is coloured. "
+    + "Rebuild or re-download both.",
+  vintage: (tiles: string | null | undefined, data: string | null | undefined): string =>
+    `tiles ${tiles ?? "unknown"} · bundle ${data ?? "unknown"}`,
+} as const;

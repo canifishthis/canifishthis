@@ -12,7 +12,7 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { RUN_WORDS, unprovenLine } from "@app/core";
+import { MAP_MISMATCH_WORDS, RUN_WORDS, unprovenLine } from "@app/core";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import type { HeldLookStore } from "@app/ui";
@@ -75,11 +75,10 @@ export function PairBanner({ col, palette }: { col: MapColouring; palette: Palet
               same pair a danger button wears. It was its own #7A1F2B behind a white typed
               in twice, a third red with no theme. */}
           <Text style={{ color: palette.onAccent, fontSize: 12, fontWeight: "600" }}>
-            Map data is out of step — the tiles and the data bundle came from different
-            builds, so nothing is coloured. Rebuild or re-download both.
+            {MAP_MISMATCH_WORDS.body}
           </Text>
-          <Text style={{ color: palette.onAccent, fontSize: 11, opacity: 0.85, marginTop: 2 }}>
-            tiles {vintage.tiles ?? "unknown"} · bundle {vintage.data ?? "unknown"}
+          <Text style={{ color: palette.onAccent, fontSize: 12, opacity: 0.85, marginTop: 2 }}>
+            {MAP_MISMATCH_WORDS.vintage(vintage.tiles, vintage.data)}
           </Text>
         </View>
       )}

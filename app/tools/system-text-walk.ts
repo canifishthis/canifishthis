@@ -274,8 +274,8 @@ const SCREENS: Screen[] = [
   // (T1194) a gauge's own page over the Conditions map (its release facts are mocked in the shell-map shard): Back, the name, the reading line, the waters it serves, the foot card
   { id: "gauge-page", must: /Fraser River at Mission/, start: reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge("08MH024" as StationId)) },
   // T1189 (owner 2026-11-28): the bar says Info (key `runs`); a tap on its map opens the water's card on Info (the runs sheet is gone)
-  { id: "runs", must: "runs-legend", props: { runTiming: FEED }, go: async () => { tab("Info"); await settle(600); } },
-  { id: "info-card", must: "water-info", props: { runTiming: FEED }, go: async () => { tab("Info"); await settle(600); pressLabel("tap a stream"); await settle(1200); } },
+  { id: "runs", must: "runs-legend", props: { runTiming: FEED }, go: async () => { tab("Facts"); await settle(600); } },
+  { id: "info-card", must: "water-info", props: { runTiming: FEED }, go: async () => { tab("Facts"); await settle(600); pressLabel("tap a stream"); await settle(1200); } },
   { id: "spots-empty", must: "spots-screen", go: () => tab("Spots") },
   { id: "spots", spots: true, must: /Tamihi/, go: () => tab("Spots") },
   { id: "spot-page", spots: true, must: /Tamihi/, start: { ...HOME, tab: "spots", spot: "s1" } },

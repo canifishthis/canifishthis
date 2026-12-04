@@ -131,6 +131,7 @@ export const PUBLISHERS = {
   "dfo": "Fisheries and Oceans Canada",
   "eccc": "Environment and Climate Change Canada",
   "esri": "Esri",
+  "fontawesome": "Fonticons, Inc. (Font Awesome)",
   "lucide": "Lucide Contributors",
   "mapzen": "Mapzen (Terrain Tiles, AWS Open Data)",
   "open_meteo": "Open-Meteo.com",
@@ -168,6 +169,16 @@ export const CREDITS = {
     "shows": "Provincial parks and ecological reserves. National parks. Historic sites. Wildlife management areas. Private land (ParcelMap BC).",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
+  },
+  "access_icons": {
+    "also": [],
+    "files": [],
+    "from": "Fonticons, Inc. (Font Awesome)",
+    "licence": "ccBy",
+    "name": "Map mark icons (Font Awesome Free)",
+    "shows": "The map's boat launch, dock, marina and campground marks.",
+    "url": "https://fontawesome.com",
+    "wording": "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0)"
   },
   "bcparks": {
     "also": [],
@@ -545,5 +556,6 @@ export const CREDIT_ORDER = [
   "runs",
   "weather",
   "imagery",
-  "icons"
+  "icons",
+  "access_icons"
 ] as const;

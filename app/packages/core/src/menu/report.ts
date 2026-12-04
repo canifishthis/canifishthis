@@ -311,3 +311,7 @@ export function reportPayload(i: { id: string; created: string; reason: ReportRe
   return { format: REPORT_FORMAT, id: i.id, created: i.created, reason: i.reason,
            text: cut(i.what.trim(), REPORT_LIMITS.text), email, contact: !!email && !!i.contact, context: c };
 }
+
+/** The report's map layer line: "conditions flow · satellite", "runs · satellite", or "<water colouring> · <ground>". */
+export const reportLayerLine = (mapTab: string, flowParam: string, water: string, basemap: string): string =>
+  `${mapTab === "conditions" ? `conditions ${flowParam}` : mapTab === "runs" ? "runs" : water} · ${basemap}`;

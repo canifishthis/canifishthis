@@ -25,8 +25,8 @@ const ST = "08MH001" as StationId;
 
 describe("the chart's size", () => {
   it("is built for the width it is drawn at, between 260 and 420 high (T367, T920)", () => {
-    expect(chartBox(1000)).toEqual({ width: 1000, height: 420, padLeft: 4, padRight: 4, padTop: 34, padBottom: 24 });
-    expect(chartBox(358)).toEqual({ width: 358, height: 420, padLeft: 4, padRight: 4, padTop: 34, padBottom: 24 });
+    expect(chartBox(1000)).toEqual({ width: 1000, height: 420, padLeft: 4, padRight: 4, padTop: 44, padBottom: 24 });
+    expect(chartBox(358)).toEqual({ width: 358, height: 420, padLeft: 4, padRight: 4, padTop: 44, padBottom: 24 });
     // (T920 review) a 360 dp phone's card inside (302) is drawn 1:1, never forced to 320 and scaled down
     expect(chartBox(302).width).toBe(302);
     expect(chartBox(100).width).toBe(200);

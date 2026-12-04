@@ -1,10 +1,10 @@
 # T1369 — Returning to a water from Spots shows the Info tab for a second before it switches to Conditions
 
-Status: OPEN — owner 2026-12-02 (said in the chat): "click info then go to spots then back to conditions and you see info tab for a second before it switches to conditions"; left (Claude): reproduce, find the load path
+Status: DONE — c67acef3b, a5f64a9a0 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1369 | Info -> Spots -> back to Conditions: the Info tab shows for a second first | OPEN | — | reproduce on the web and the test bed; one load path per screen |
+| T1369 | Info -> Spots -> back to Conditions: the Info tab shows for a second first | DONE | c67acef3b, a5f64a9a0 (#577) | — |
 
 Source: owner, 2026-12-02. Steps: open a water on Info, go to the Spots tab, come back to the water's Conditions: Info is drawn for about a second, then Conditions.
 

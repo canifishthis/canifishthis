@@ -31,8 +31,8 @@
 .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: var(--map-inset-bottom, 0px); }
 /* (T1212) no + / − on a phone-wide window (MapProps.zoomButtons): the stack is hidden, the keys still zoom */
 [data-zoom-buttons="off"] .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: none; }
-/* (T1212) the scale on the 14 px grid (MapLibre's own corner margin is 10): GEOMETRY.scaleLeft */
-.maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-scale { margin-left: 14px; }
+/* (T1212) the scale on the 16 px grid (MapLibre's own corner margin is 10): GEOMETRY.scaleLeft */
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-scale { margin-left: 16px; }
 /* (T856) the desktop nav rail floats over the map's left edge: the scale bar sits right of it */
 .maplibregl-ctrl-bottom-left { left: var(--map-inset-left, 0px); }
 
@@ -63,19 +63,19 @@
 .maplibregl-ctrl-group button:active { background: var(--map-tint); }
 
 /*
- * THE SCALE BAR: A RULER, NOT A BOX (refinement pass, owner 2026-10-22: "make the scale bar nicer").
+ * THE SCALE BAR: A RULER ON A SMALL CARD (owner 2026-10-22: "make the scale bar nicer"; owner 2026-12-04 "A: small white card", T1400).
  *
  * It was OpenStreetMap's default squared off: a translucent card with a 2px rule on three sides and the distance
  * centred inside — a little framed panel, the heaviest object in the map's corner after the controls. Every consumer
  * map draws the scale as a RULER instead: a hairline with a tick at each end, the distance written above its left
- * end, and nothing behind it but a halo of the map's own paper. The LENGTH is the measurement and the number names it,
+ * end, and (T1400) a card of the map's own paper behind it, so a gauge label cannot run under it. The LENGTH is the measurement and the number names it,
  * exactly as before; the frame was never information.
  *
  * Drawn from background gradients (the rule and two 7px ticks) so MapLibre's control keeps sizing the element's width
  * to the distance through every frame of a pinch — the ruler IS the element. One halo (`drop-shadow` in the card
  * colour, stacked so it reads as a cut-out rather than a glow) carries both the line and the words over any ground:
  * forest, a lake, the dark theme, satellite. App type (Archivo semibold, tabular figures so "200 m" and "500 m" sit
- * the same), 11px. The phone draws the same ruler (`Map.native.tsx`).
+ * the same), 12px. The phone draws the same ruler (`Map.native.tsx`).
  */
 .maplibregl-ctrl-scale {
   border: 0;
@@ -85,7 +85,7 @@
     linear-gradient(var(--map-ink), var(--map-ink)) right bottom / 1.5px 7px no-repeat,
     linear-gradient(var(--map-ink), var(--map-ink)) left bottom / 100% 1.5px no-repeat;
   color: var(--map-ink);
-  font: 11px/1 Archivo_600SemiBold, Archivo, system-ui, sans-serif;
+  font: 12px/1 Archivo_600SemiBold, Archivo, system-ui, sans-serif;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
@@ -94,8 +94,14 @@
   text-align: left;
   white-space: nowrap;
   box-sizing: border-box;
-  filter: drop-shadow(0 0 0.6px var(--map-card)) drop-shadow(0 0 0.6px var(--map-card))
-          drop-shadow(0 0 1px var(--map-card));
+  /*
+   * (T1400) A CARD UNDER THE RULER, drawn over the map: a gauge label ("1.4× today") is a symbol in the map's canvas and
+   * can sit where the scale is; MapLibre cannot keep a symbol clear of a DOM control, so the control is opaque and the
+   * label is hidden behind it, never under the ruler's words. The card is the box-shadow's rings (card fill, then a
+   * muted frame), so the element's own box, and the ruler's length, stay the measurement.
+   */
+  background-color: var(--map-card);
+  box-shadow: 0 0 0 5px var(--map-card), 0 0 0 6px var(--map-sub);
 }
 
 /*

@@ -249,8 +249,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 23. **Status is rendered by ONE function in `core/`, never re-implemented per surface.** Navigation may differ
     between phone and desktop; the answer may not.
 24. **Hooks are shared; components are not.** A hook returns data, so it runs under both renderers.
-25. **Logic never lives in a component**; it lives in `core/` or a hook. A layout that wants to duplicate logic has
-    it in the wrong place.
+25. **Logic never lives in a component**; it lives in `core/` or a hook. A layout that wants to duplicate logic has it in the wrong place.
 26. **Phone web renders the same `packages/ui-native` components as the native app** (react-native-web), and
     desktop is a layout class, not a second app: the same components arrange themselves by `useLayoutClass()`.
     There is no `apps/web` and no separate DOM component set.
@@ -276,8 +275,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     supplied cannot fail (one passed while a broken sentence shipped).
     Sentences are composed in `core/`, where a test pins the finished string.
 34. **`accessibilityState` is dead; use the ARIA props.** react-native-web ignores it silently. `aria-checked`
-    (role=radio), `aria-selected` (role=tab) and `aria-disabled` work on both targets; `app/tools/check-platform.mjs`
-    fails on the old spelling.
+    (role=radio), `aria-selected` (role=tab) and `aria-disabled` work on both targets; `app/tools/check-platform.mjs` fails on the old spelling.
 34a. **Web and native code are split by FILE, never by branch.** Code that differs by platform is a pair,
     `foo.web.ts(x)` + `foo.native.ts(x)`, typed by one `foo.d.ts`, doing the same job; a fix to one half is checked
     against the other in the same commit. Shared files have no `Platform.OS` and no `typeof window / document /
@@ -292,6 +290,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     native module, or a library in `with-r8.js` `IGNORED_RULES` added or updated, gets a keep-rule review and a
     walk of its path. Before the app SCHEDULES a notification for later, R8 must keep what expo-notifications'
     triggers' serialVersionUID is computed from (keep rule 8), or it will not load after an update.
+34c. **UI work loads the `ui-change` skill** (`.claude/skills/ui-change/`); a UI sub-agent runs as the `ui` agent type (`.claude/agents/ui.md`, which loads it) or its brief says to load it (owner 2026-12-03: "it will be for consistent appearance etc").
 
 ## Reading the regulations, and the pipeline that builds the answer
 
@@ -442,7 +441,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 
 ## Owner-only steps
 
-64. **A newer HYDAT is the owner's run: `scripts/update-hydat.sh`; agents never run it.** It rebuilds through
+64. **A newer HYDAT: `scripts/update-hydat.sh`; agents may run it** (owner 2026-12-03: "update hydat is okay to run"). It rebuilds through
     `scripts/heavy.sh`, uploads nothing and prints the release command. Every feed run writes what is due
     (`index.json` `maintenance`, with the exact command) and tells the owner once through `FEED_NOTIFY_URL`.
 

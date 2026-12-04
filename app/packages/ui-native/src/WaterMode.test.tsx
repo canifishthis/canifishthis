@@ -95,7 +95,7 @@ const look = () => {
     `${t.getAttribute("aria-label")}${t.getAttribute("aria-selected") === "true" ? "*" : ""}`).join(" · ") : "no strip";
   const back = screen.queryAllByLabelText(BACK).map((b) => b.textContent).join() || "no back";
   const bar = screen.queryByRole("tab", { name: "Spots" })
-    ? ["Rules", "Conditions", "Info", "Spots", "More"].map((k) =>
+    ? ["Rules", "Conditions", "Facts", "Spots", "More"].map((k) =>
       `${k}${screen.getByRole("tab", { name: k }).getAttribute("aria-selected") === "true" ? "*" : ""}`).join(" ")
     : "no bar";
   const title = screen.queryByText("Chilliwack River") ? "Chilliwack River" : "no title";
@@ -147,10 +147,10 @@ describe("one water screen, whichever map you tapped", () => {
     seen.condRegulations = look();
 
     expect(seen).toEqual({
-      mapFront: "Rules | Rules* · Conditions · Info · Map | Chilliwack River | regs page | no bar",
-      mapConditions: `Rules | Rules · Conditions* · Info · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      condFront: `Conditions | Rules · Conditions* · Info · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      condRegulations: "Conditions | Rules* · Conditions · Info · Map | Chilliwack River | regs page | no bar",
+      mapFront: "Rules | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
+      mapConditions: `Rules | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      condFront: `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      condRegulations: "Conditions | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
     });
     // the same screen: strip, title and body equal view for view — only where back goes (each map) differs
     const strip = (s: string) => s.replace(/^\w+ \| /, "");
@@ -175,14 +175,14 @@ describe("one water screen, whichever map you tapped", () => {
     act(() => { fireEvent.click(screen.getByLabelText(BACK)); });
     seen.push(look());
     expect(seen).toEqual([
-      "no back | no strip | no title | the map | Rules Conditions* Info Spots More",
-      `Conditions | Rules · Conditions* · Info · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      "Conditions | Rules* · Conditions · Info · Map | Chilliwack River | regs page | no bar",
-      `Conditions | Rules · Conditions* · Info · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      "Conditions | Rules · Conditions · Info* · Map | Chilliwack River | no panel | no bar",
-      "Conditions | Rules · Conditions · Info · Map* | Chilliwack River | the map | no bar",
+      "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
+      `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      "Conditions | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
+      `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      "Conditions | Rules · Conditions · Facts* · Map | Chilliwack River | no panel | no bar",
+      "Conditions | Rules · Conditions · Facts · Map* | Chilliwack River | the map | no bar",
       // back from any view leaves the water: the Conditions map, as it was
-      "no back | no strip | no title | the map | Rules Conditions* Info Spots More",
+      "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
     ]);
   });
 
@@ -192,7 +192,7 @@ describe("one water screen, whichever map you tapped", () => {
     await until(() => regsShown() && titled());
     fireEvent.click(screen.getByRole("tab", { name: "Conditions" }));
     act(() => { fireEvent.click(screen.getByLabelText(BACK)); });
-    expect(look()).toBe("no back | no strip | no title | the map | Rules* Conditions Info Spots More");
+    expect(look()).toBe("no back | no strip | no title | the map | Rules* Conditions Facts Spots More");
   });
 
   it("(T53) an unnamed reach: Regulations · Conditions (no Map) from either map; the Map tab puts Regulations in front", async () => {
@@ -213,14 +213,14 @@ describe("one water screen, whichever map you tapped", () => {
     const on = screen.getByTestId("regs-on").textContent;
     act(() => { fireEvent.click(screen.getByLabelText(BACK)); });
     expect([opened, swiped, backed, mapOpened, on, look()]).toEqual([
-      `Conditions | Rules · Conditions* · Info | no title | panel for ${UNNAMED} at 49.1 | no bar`,
-      "Conditions | Rules* · Conditions · Info | no title | regs page | no bar",
+      `Conditions | Rules · Conditions* · Facts | no title | panel for ${UNNAMED} at 49.1 | no bar`,
+      "Conditions | Rules* · Conditions · Facts | no title | regs page | no bar",
       // a view move replaced the frame: one back leaves the reach
-      "no back | no strip | no title | the map | Rules Conditions* Info Spots More",
+      "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
       // the Map tab opens the very same screen with Regulations in front; only where back goes differs
-      "Rules | Rules* · Conditions · Info | no title | regs page | no bar",
+      "Rules | Rules* · Conditions · Facts | no title | regs page | no bar",
       "regs on null part null",
-      "no back | no strip | no title | the map | Rules* Conditions Info Spots More",
+      "no back | no strip | no title | the map | Rules* Conditions Facts Spots More",
     ]);
   });
 

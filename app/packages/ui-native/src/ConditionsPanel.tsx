@@ -15,7 +15,7 @@ import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, View, type LayoutChangeEvent } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
+import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan } from "@app/core";
 import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
@@ -276,7 +276,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const foot = reading?.age ?? vm.quiet?.lastReport ?? null;
   const graph = station ? (
     <View testID="gauge-card" onLayout={measure}
-          style={{ gap: SPACE.s3, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line2,
+          style={{ gap: SPACE.s3, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line,
                    borderRadius: palette.r.box, backgroundColor: palette.card }}>
       {/* (T920) the title row: the gauge picker and Share; the chart's switches moved to the row over the chart */}
       <GaugeTitle palette={palette} title={title} gauges={vm.gauges} groups={vm.gaugeGroups} share={gaugeShare}
@@ -329,7 +329,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   // legend: no `onSelect`; the chart's gauge is picked only in the gauge card's title. `selected` still marks it on the map.
                   from={from} selected={station} horizon={horizon}
                   chain={vm.chain} standing={vm.route.standing}
-                  onHorizon={onHorizon} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
+                  onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} place={waterBox}
                   own={vm.own} />
@@ -417,7 +417,7 @@ function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
                             backgroundColor: palette.tint }}>
           <View style={{ flex: 1, minWidth: 0 }}>{head}</View>
           <Text testID="gauge-pick-count" style={{ ...TYPE.metaBold, color: palette.accent }}>{W.card.count(gauges.length)}</Text>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={18} />
+          <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
         </Pressable>
       )}
       {open && (
@@ -453,7 +453,7 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
             {/* the ×today axis: each gridline's ratio at its height */}
             <View style={{ width: CHANGE_AXIS, height: H }}>
               {c.grid.map((g) => (
-                <Text key={g.label} style={{ ...TYPE.micro, fontSize: 11, color: palette.sub, position: "absolute",
+                <Text key={g.label} style={{ ...TYPE.micro, fontSize: 12, color: palette.sub, position: "absolute",
                                              right: 6, top: g.y - 7 }}>{g.label}</Text>
               ))}
             </View>
@@ -484,7 +484,7 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
           </View>
           {(c.mark || c.series.length > 1) && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, marginLeft: CHANGE_AXIS, marginTop: 4 }}>
-              {c.mark && <Text style={{ ...TYPE.meta, color: palette.ink }}>{`● ${c.mark.label}`}</Text>}
+              {c.mark && <Text style={{ ...TYPE.meta, color: palette.ink }}>{chartMarkLine(c.mark.label)}</Text>}
               {c.series.map((s) => (
                 <View key={s.model} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                   <View style={{ width: 16, height: 0, borderTopWidth: s.bold ? 2.4 : 1.2, borderTopColor: s.bold ? colour : palette.sub }} />

@@ -25,6 +25,7 @@ import type { SectionAccess } from "./access";
 import { CALENDAR_DAYS, readingDay } from "./calendar.generated";
 import type { SectionKey } from "./section";
 import { runNow, YIELD_EVERY, type Steps } from "./sliced";
+import { hex2 } from "./format";
 
 /** What the file can say about a section on a day. `tidal` and `outside` are not statuses. */
 export type StatusCode = "base" | "own" | "closed" | "tidal" | "outside";
@@ -128,7 +129,7 @@ export function* statusIndexSteps(bytes: Uint8Array, expectHandles: string | nul
   if (version !== VERSION) fail(`version ${version}, this app reads ${VERSION}`);
   const hex = (): string => {
     let h = "";
-    for (let i = 0; i < 8; i++) h += byte().toString(16).padStart(2, "0");
+    for (let i = 0; i < 8; i++) h += hex2(byte());
     return h;
   };
   const handles = hex();

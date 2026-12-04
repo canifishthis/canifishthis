@@ -257,10 +257,11 @@ export function updatedToast(day: string | null): string {
  * (T231, owner 2026-10-28: "the notification bell should also list sync failures") The bell's label aloud, over its two
  * sections: the in-season changes not on the map (`inseason`: T230's own words for them) and the sources that failed.
  */
-export function bellLabel(inseason: string | null, failed: number, release: ReleaseNoticeVM | null = null,
-                          app: { readonly label: string } | null = null): string {
+export function bellLabel(inseason: string | null | readonly (string | null | undefined)[], failed: number,
+                          release: ReleaseNoticeVM | null = null, app: { readonly label: string } | null = null): string {
   // (T390) a newer app, or new data that needs one, is said first
-  return [app?.label ?? null, release?.label ?? null, inseason, failed > 0 ? UPDATE_WORDS.bell.count(failed) : null]
+  const changes = typeof inseason === "string" || inseason === null ? [inseason] : inseason;
+  return [app?.label ?? null, release?.label ?? null, ...changes, failed > 0 ? UPDATE_WORDS.bell.count(failed) : null]
     .filter(Boolean).join("; ") || UPDATE_WORDS.bell.none;
 }
 

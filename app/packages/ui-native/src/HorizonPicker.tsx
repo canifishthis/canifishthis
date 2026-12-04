@@ -7,7 +7,7 @@
  * is dropped for now), so every control lists the same days and sets ONE horizon state.
  */
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { PixelRatio, ScrollView, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { HORIZON_PICK } from "@app/core";
@@ -15,7 +15,7 @@ import { useBackLayer, type Horizon, type HorizonChipVM } from "@app/ui";
 import { CornerStrip, type CornerSegment } from "./CornerStrip";
 import { useCoachTarget } from "./CoachMarks";
 import { hitProps } from "./regs/hit";
-import { TYPE } from "./type";
+import { LABEL_SCALE, TYPE, labelMinWidth } from "./type";
 import type { Palette } from "./theme";
 
 const DAY_HIT = hitProps({ w: 52, h: 34 });
@@ -37,10 +37,14 @@ export function HorizonPicker({ palette, chips, onPick, testID, coach, cellHeigh
     onPress: () => { setOpen(false); onPick(h.day); },
   });
   const now = chips.find((c) => c.day === 0);
+  // (T1304) THE MIDDLE SEGMENT HOLDS ITS WIDEST WORDS ("Forecast", or any day's name), so picking a day never moves the segments after it
+  // (it said "Forecast", then "Wed 5": the strip changed width on every pick). The padding and the chevron are the segment's own.
+  const scale = Math.min(PixelRatio.getFontScale(), LABEL_SCALE);
+  const middleMin = Math.max(...[HORIZON_PICK.forecast, ...days.map((d) => d.chip)].map((t) => labelMinWidth(t, TYPE.micro, scale, 20 + 5 + 16, 0.62)));
   const segments: CornerSegment[] = [
     ...(now ? [seg(now)] : []),
     ...(days.length ? [{
-      key: "days", chip: lit ? lit.chip : HORIZON_PICK.forecast, on: !!lit, expanded: open,
+      key: "days", chip: lit ? lit.chip : HORIZON_PICK.forecast, on: !!lit, expanded: open, minWidth: middleMin,
       label: lit ? lit.label : HORIZON_PICK.open,
       trail: open ? "collapse" as const : "expand" as const, onPress: () => setOpen((o) => !o),
     }] : []),

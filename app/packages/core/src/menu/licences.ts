@@ -80,7 +80,7 @@ export const LICENCE_WORDS = {
   /** the About page's link here */
   fromAbout: "Sources and licences",
   /** the About page's link, with its go mark */
-  fromAboutLink: "Sources and licences ›",
+  fromAboutLink: "Sources and licences",
 } as const;
 
 /** A further licence as the page shows it: named, linked, and its words unless the row's own words hold them. */

@@ -54,5 +54,8 @@ import { notifyFire } from './notify-fire.mjs';
 import { smallLooks } from './small-looks.mjs';
 import { startLand } from './start-land.mjs';
 import { releaseFollow } from './release-follow.mjs';
+import { tabContent } from './tab-content.mjs';
+import { flowsIntoBand } from './flows-into-band.mjs';
+import { depthFoot } from './depth-foot.mjs';
 
-export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow];
+export const SCENARIOS = [install, feeds, bigUpdate, offline, spots, savedSpots, newScreens, twoDays, routeScroll, report, crash, crashBed, nearCold, satellite, pan, perf, regsOpen, updateFreeze, bgInstall, bgUpdate, bgUpdateMinimized, locate, gestures, walkthrough, gaugeOffline, gaugeLevel, memory, waterNav, heapprof, edge, feel, partSteps, tabSwitch, glide, photoZoom, stepShots, paneOpen, mapIdle, switchPan, regsSwitch, retireSwap, zoomFlick, zoomPinch, tapStalls, backFlash, openRace, troutTable, oldAppGate, modeSwitch, pushAbsent, notifyFire, smallLooks, startLand, releaseFollow, tabContent, flowsIntoBand, depthFoot];

@@ -4,8 +4,8 @@
  * (core `inSeasonBanner`); which changes, from `@app/ui` `useInSeasonBanners`. INFORMATIONAL: drawn above the rules,
  * never changing them; the attention bar is not a water-status colour.
  *
- * (T472, owner 2026-11-07) One card line just above the species table ("In-season change (since May 16, 2025) · see ›", or
- * "3 in-season changes · see ›"), the Access notice strip's pattern — a press on it folds or opens the notices under it.
+ * (T472, owner 2026-11-07) One card line just above the species table ("In-season change (since May 16, 2025) · see", or
+ * "3 in-season changes · see"), the Access notice strip's pattern — a press on it folds or opens the notices under it.
  * Never hidden.
  *
  * (T694) An unread notice says so: "New · …" / "Updated · …" on the line (core `inSeasonSummary`) and a mark on its
@@ -53,7 +53,7 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {line.warn && <Text testID="inseason-warn" aria-hidden style={[TYPE.regsBodyBold, { color: palette.ink }]}>{line.warn}</Text>}
           <Text testID="inseason-summary" style={[TYPE.regsBodyBold, { color: palette.ink, flex: 1 }]}>{summary}</Text>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={14} />
+          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
         </View>
       </Pressable>
       {open && banners.map((b) => (

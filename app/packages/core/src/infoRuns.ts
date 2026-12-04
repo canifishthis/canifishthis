@@ -17,6 +17,7 @@ import { FISH_SEEN_NAMES } from "./infoCard";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { MONTH_PENTADS, pentadLabel, pentadMonth, RUN_WORDS, type RunCountsVM, type RunSheetVM } from "./runTiming";
 import { WATER_FACTS_ENUMS } from "./waterFacts.generated";
+import { labelled } from "./a11y";
 
 const RW = INFO_CARD_WORDS.runs;
 
@@ -196,3 +197,16 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     caption: RW.caption, riverEntry: vm.riverEntry, km: vm.km, countsNote: vm.countsNote, credit: vm.credit,
   };
 }
+
+/** The line under the runs table: "Enters the Fraser at 12 km"; the river's entry alone when there is no km. */
+export const runsRiverLine = (riverEntry: string, km: string | null | undefined): string => (km ? `${riverEntry} ${km}` : riverEntry);
+
+/** A fish's "in the water now" mark: "● Running now" (the dot and its words). */
+export const runsNowLine = (nowWords: string): string => `● ${nowWords}`;
+
+/** A lane's "how" words, joined: "Spawning · Passing". */
+export const runsHowLine = (how: readonly string[]): string => how.join(" · ");
+
+/** A counts series read aloud: "Chinook: 2019 12, 2020 8" (its label, then each bar's label). */
+export const runsSeriesLabel = (label: string, bars: readonly { readonly label: string }[]): string =>
+  labelled(label, bars.map((b) => b.label).join(", "));

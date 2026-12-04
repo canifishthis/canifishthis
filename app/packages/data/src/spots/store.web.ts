@@ -139,6 +139,11 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return keyStore("canifishthis.zoomButtons.v1");
 }
 
+/** (T1397) The "Depth units" choice ("metres" | "feet"; nothing stored = metres), one key of its own. */
+export function openDepthUnitStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.depthUnit.v1");
+}
+
 /** (T242) The newest Android exit record already looked at (epoch ms as text), one key of its own. */
 export function openCrashExitStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.crashExitSeen.v1");

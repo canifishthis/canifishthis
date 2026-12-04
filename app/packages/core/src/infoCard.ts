@@ -13,8 +13,11 @@
  * (T1354) OSM points next to private land (`access_points.possibly_private`) are in no tile: one line in the caption,
  * just before the OSM credit, says they may be private.
  */
-import { areaWords, depthWords } from "./lakeFacts";
+import { areaWords } from "./lakeFacts";
+import { DEFAULT_DEPTH_UNIT, depthText, feetOf, type DepthUnit } from "./depthUnits";
 import { INFO_CARD_WORDS } from "./infoWords";
+import { grouped } from "./grouped";
+import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
 import { reachTile, reachWords } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
@@ -22,7 +25,6 @@ import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type Access
          type StreamRow } from "./waterFacts.generated";
 
 const W = INFO_CARD_WORDS;
-const FT_PER_M = 1 / 0.3048;
 
 /** One answer tile. `sub` null: no sub line. `modelled`: the MODELLED tag is drawn inside it. `osm`: an OpenStreetMap
  *  value is in it (the † is already in the words; the caption carries the credit). */
@@ -37,7 +39,7 @@ export interface InfoTile {
   readonly label: string;
 }
 
-/** The tiles in order (3 a row, wrapping) and the caption under them (null: none). */
+/** The tiles in order (2 a row, wrapping) and the caption under them (null: none). */
 export interface InfoTiles {
   readonly tiles: readonly InfoTile[];
   readonly caption: string | null;
@@ -57,17 +59,15 @@ export function infoNoun(kind: string | null, stream: StreamRow | null): string 
   return w ? w.split(" ").pop()! : "stream";
 }
 
-/** A km as the card says it: "16.1", "1,375", "0.4" (the data's 0.1 km steps). */
-export const kmText = (km: number): string =>
-  (Math.round(km * 10) / 10).toLocaleString("en-CA", { maximumFractionDigits: 1 });
-
-/** A depth in metres as the tiles say it: whole from 10 m, one decimal under (`depthWords`' rule). */
-const metresText = (m: number): string => (m >= 10 ? String(Math.round(m)) : String(Math.round(m * 10) / 10));
-const feetText = (m: number): string => `${Math.round(m * FT_PER_M).toLocaleString("en-CA")} ft`;
+/** An elevation's feet (not a depth: it keeps metres and feet together). */
+const feetText = (m: number): string => `${grouped(feetOf(m))} ft`;
 const join = (xs: readonly (string | null | undefined | false)[]): string | null => {
   const s = xs.filter((x): x is string => typeof x === "string" && x.length > 0).join(" · ");
   return s || null;
 };
+
+/** (T1401, owner's data: 2,464 lakes) the Secchi depth as a plain band: under 2 m cloudy, 2 to 5 m fairly clear, over 5 m clear */
+const clarityBand = (m: number): string => (m < 2 ? W.tiles.clarity.cloudy : m <= 5 ? W.tiles.clarity.fairly : W.tiles.clarity.clear);
 
 function tile(key: InfoTile["key"], question: string, answer: string, sub: string | null, modelled = false, osm = false): InfoTile {
   return { key, question, answer, sub, modelled, osm, label: W.tileLabel(question, answer, sub, modelled) };
@@ -100,13 +100,13 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     osm ||= usesOsm;
   }
   if (a?.road) {
-    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, null));
+    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
     subjects.push(T.accessSubjects.road);
     rec = true;
   }
   const sites = a?.camp_sites ?? 0;
   if (sites > 0) {
-    tiles.push(tile("camping", T.camping, T.sites(sites), join([T.recSite, a?.park_camping && T.bcParksToo])));
+    tiles.push(tile("camping", T.camping, T.sites(sites), a?.park_camping ? T.recSiteAndPark : T.recSite));
     subjects.push(T.accessSubjects.camping);
     rec = true;
     parks ||= a?.park_camping === true;
@@ -128,21 +128,21 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
 
 // ---- tiles -----------------------------------------------------------------------------------------------------------
 
-function lakeTiles(l: LakeRow | null, areaHa: number | null): InfoTile[] {
+function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
   if (l?.max_depth) {
     const chart = l.max_depth_source === "chart";
-    out.push(tile("deep", T.deep, `${metresText(l.max_depth)} m`,
-      join([feetText(l.max_depth), l.max_depth_year !== null && String(l.max_depth_year), chart && T.chartLine])));
+    out.push(tile("deep", T.deep, depthText(l.max_depth, unit),
+      join([l.max_depth_year !== null && String(l.max_depth_year), chart && T.chartLine])));
   }
   if (areaHa) {
     const [ha, acres] = areaWords(areaHa).split(" · ");
     out.push(tile("big", T.big, ha!, acres ?? null));
   }
   if (l?.secchi) {
-    out.push(tile("clear", T.clear, `${metresText(l.secchi)} m`,
-      join([feetText(l.secchi), T.secchi, l.secchi_year !== null && String(l.secchi_year)])));
+    out.push(tile("clear", T.clear, depthText(l.secchi, unit),
+      join([clarityBand(l.secchi), l.secchi_year !== null && String(l.secchi_year)])));
   }
   return out;
 }
@@ -150,7 +150,7 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null): InfoTile[] {
 function streamTiles(s: StreamRow | null): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
-  const len = s?.length ? T.lengthKm(s.length < 10 ? kmText(s.length) : Math.round(s.length).toLocaleString("en-CA")) : null;
+  const len = s?.length ? T.lengthKm(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length))) : null;
   if (s?.size_word) out.push(tile("big", T.big, s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1), len));
   else if (len) out.push(tile("big", T.big, len, null));
   if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
@@ -162,20 +162,20 @@ function streamTiles(s: StreamRow | null): InfoTile[] {
 }
 
 /**
- * THE ANSWER TILES of one water, in the owner's order. Lake: How deep? / How big? / How clear? / Launch? / Road in? /
- * Camping?. Stream: How big? / August water? (MODELLED) / How far up? (MODELLED, R3), then any Launch? /
- * Road in? / Camping? the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
+ * THE ANSWER TILES of one water, in the owner's order. Lake: Deepest / Size / See down to / Boat launch / Road /
+ * Camping. Stream: Size / Water in August (ESTIMATE) / Salmon go up (ESTIMATE, R3), then any Boat launch /
+ * Road / Camping the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
  * tile and no caption at all (no facts, or a kind the card does not word). (T1354) No tile but a caption: the water's one
  * access fact is a possibly private point, said in the caption alone.
  */
-export function infoTiles(w: InfoWater): InfoTiles | null {
+export function infoTiles(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): InfoTiles | null {
   const f = w.facts;
   if (!f && !(w.kind === "lake" && w.areaHa)) return null;
   const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? []);
   const captions: string[] = [];
   let tiles: InfoTile[];
   if (w.kind === "lake") {
-    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa), ...acc.tiles];
+    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit), ...acc.tiles];
   } else if (w.kind === "stream") {
     const noun = infoNoun(w.kind, f?.stream ?? null);
     const reach = reachTile(f?.reach ?? null, noun);
@@ -267,14 +267,14 @@ export const surveyReportUrl = (id: number): string =>
 
 const row = (key: string, label: string, value: string | null, sub: string | null = null, url: string | null = null,
              osm = false): MoreRow => ({ key, label, value, sub, url, osm });
-const metresFeet = (m: number): string => `${Math.round(m).toLocaleString("en-CA")} m · ${feetText(m)}`;
+const metresFeet = (m: number): string => `${grouped(Math.round(m))} m · ${feetText(m)}`;
 
 /**
  * THE "MORE ABOUT THIS …" FOLD (rank 4, shut): a lake's average depth, elevation, shoreline, shoal share and survey report
  * (each with its survey year where the data has one), and a public dock / marina no launch tile carried; a stream's
  * drainage area, elevation mouth → source and named rapids. Null: none of these held.
  */
-export function moreAbout(w: InfoWater): MoreFold | null {
+export function moreAbout(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): MoreFold | null {
   const f = w.facts;
   if (!f) return null;
   const M = W.more, S = M.summary;
@@ -283,8 +283,8 @@ export function moreAbout(w: InfoWater): MoreFold | null {
   if (w.kind === "lake") {
     const l = f.lake;
     if (l?.mean_depth) {
-      rows.push(row("mean", M.meanDepth, depthWords(l.mean_depth), l.mean_depth_year !== null ? M.survey(l.mean_depth_year) : null));
-      sum.push(S.mean(metresText(l.mean_depth)));
+      rows.push(row("mean", M.meanDepth, depthText(l.mean_depth, unit), l.mean_depth_year !== null ? M.survey(l.mean_depth_year) : null));
+      sum.push(S.mean(depthText(l.mean_depth, unit)));
     }
     if (l?.shoal_pct !== null && l?.shoal_pct !== undefined) {
       rows.push(row("shoal", M.shoal, M.shoalValue(l.shoal_pct), l.shoal_year !== null ? M.survey(l.shoal_year) : null));
@@ -292,7 +292,7 @@ export function moreAbout(w: InfoWater): MoreFold | null {
     }
     if (l?.elevation !== null && l?.elevation !== undefined) {
       rows.push(row("elevation", M.elevation, metresFeet(l.elevation)));
-      sum.push(S.elevation(l.elevation.toLocaleString("en-CA")));
+      sum.push(S.elevation(grouped(l.elevation)));
     }
     if (l?.shoreline) {
       rows.push(row("shoreline", M.shoreline, `${kmText(l.shoreline)} km`));
@@ -314,13 +314,13 @@ export function moreAbout(w: InfoWater): MoreFold | null {
   } else if (w.kind === "stream") {
     const s = f.stream;
     if (s?.drainage) {
-      const area = s.drainage.toLocaleString("en-CA", { maximumSignificantDigits: 2 });
+      const area = grouped(Number(s.drainage.toPrecision(2)));
       rows.push(row("drainage", M.drainage, `${area} km²`));
       sum.push(S.drains(area));
     }
     if (s?.mouth_elev !== null && s?.mouth_elev !== undefined) {
-      const mouth = s.mouth_elev.toLocaleString("en-CA");
-      const source = s.source_rise !== null ? (s.mouth_elev + s.source_rise).toLocaleString("en-CA") : null;
+      const mouth = grouped(s.mouth_elev);
+      const source = s.source_rise !== null ? grouped(s.mouth_elev + s.source_rise) : null;
       rows.push(row("elevation", M.elevation, M.atMouth(mouth), source !== null ? M.atSource(source) : null));
       if (source !== null) sum.push(S.rise(mouth, source));
     }

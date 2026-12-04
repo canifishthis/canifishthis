@@ -8,21 +8,19 @@
  * points (launch, dock, marina, campground) to mark. A STREAM gets a map card after its tiles: the R3 reach line, the
  * "Along the river" marks numbered on it with the same numbers in the list under it, the key, "Open on the Info map".
  */
-import { ACCESS_CLUSTER_COUNT, ACCESS_CLUSTER_PRIVATE_COUNT, ACCESS_KINDS, type AccessKind, type AccessPoint } from "./infoAccess";
+import { ACCESS_CLUSTER_COUNT, ACCESS_CLUSTER_PRIVATE_COUNT, ACCESS_ICON, ACCESS_ICON_CODE, ACCESS_ICONS, ACCESS_IMAGE_PREFIX, ACCESS_KINDS, MAYBE_SUFFIX,
+         type AccessIcon, type AccessKind, type AccessPoint } from "./infoAccess";
 import { alongTheRiver, type AlongRiver } from "./infoAlong";
 import { infoNoun } from "./infoCard";
 import { reachDraw, reachWords, type ReachDraw, type ReachWords, type Stem, type StemPoint } from "./infoReach";
 import { INFO_CARD_WORDS } from "./infoWords";
-import { fitCamera } from "./ladder";
+import { boxAspect, fitCamera, fitCameraIn } from "./ladder";
 import type { WaterFactsOf } from "./waterFacts";
 
 const AW = INFO_CARD_WORDS.access;
 
 /** The map cards' own words (NEW, for the owner's review; the looks named the link "Open on the Info map"). */
 export const INFO_MAP_WORDS = {
-  open: "Open on the Info map",
-  /** the link's second line, the water's noun ("river", "creek") */
-  openHint: (noun: string) => `The whole ${noun} on the big map, with its fish runs`,
   /** the stream map's screen-reader label */
   streamMap: (noun: string) => `Map of this ${noun}: how far sea-run fish swim up, and what is along it`,
   /** the lake map's access key heading, read before its kinds */
@@ -47,23 +45,26 @@ export function lakeGetsPinnedMap(o: { readonly charted: boolean; readonly acces
   return o.charted || (o.access?.length ?? 0) > 0;
 }
 
-/** NEW (the looks' key: "B boat launch", "C campground"): the letter a single access mark wears on the map. */
-export const ACCESS_LETTER: Readonly<Record<AccessKind, string>> = { launch: "B", dock: "D", marina: "M", camp: "C" };
-
 /** The screen-reader label of an UNCHARTED lake's pinned map: what its marks are (T1354: public, grey, or both). */
 export function lakeAccessMapLabel(points: readonly AccessPoint[] | null): string {
   const pub = !!points?.some((p) => !p.possibly_private), grey = !!points?.some((p) => p.possibly_private);
   return grey ? (pub ? INFO_MAP_WORDS.lakeAccessMapAndPrivate : INFO_MAP_WORDS.lakeAccessMapPrivate) : INFO_MAP_WORDS.lakeAccessMap;
 }
 
-/** The access key under a lake's map: each kind a PUBLIC mark shows, its letter and its name ("B", "boat launch"); a
- *  possibly private mark is the key's grey line (`accessPrivateKey`), never an ink entry (T1354 review). */
-export function accessKey(points: readonly AccessPoint[] | null): { readonly kind: AccessKind; readonly letter: string; readonly words: string }[] {
+/** The access key under a lake's map: each kind a PUBLIC mark shows, its icon and its name ("sail", "boat launch"); a
+ *  possibly private mark is the key's brown line (`accessPrivateKey`), never an ink entry (T1354 review). */
+export function accessKey(points: readonly AccessPoint[] | null): { readonly kind: AccessKind; readonly icon: AccessIcon; readonly words: string }[] {
   const pub = (points ?? []).filter((p) => !p.possibly_private);
-  return ACCESS_KINDS.filter((k) => pub.some((p) => p.kind === k)).map((k) => ({ kind: k, letter: ACCESS_LETTER[k], words: AW.kind[k] }));
+  return ACCESS_KINDS.filter((k) => pub.some((p) => p.kind === k)).map((k) => ({ kind: k, icon: ACCESS_ICON[k], words: AW.kind[k] }));
 }
 
-/** (T1354, owner 2026-12-01 "Own grey mark") The key's line for the grey mark, when the map holds one: "may be private". */
+/** (T1401) The icons the key's "may be private" line draws: those of the possibly private marks on the map, in the key's order. */
+export function accessPrivateIcons(points: readonly AccessPoint[] | null): AccessIcon[] {
+  const flagged = (points ?? []).filter((p) => p.possibly_private);
+  return ACCESS_ICONS.filter((i) => flagged.some((p) => ACCESS_ICON[p.kind] === i));
+}
+
+/** (T1354, owner 2026-12-01, T1401 2026-12-04) The key's line for the brown mark, when the map holds one: "may be private". */
 export function accessPrivateKey(points: readonly AccessPoint[] | null): string | null {
   return points?.some((p) => p.possibly_private) ? AW.possiblyPrivate.privateKey : null;
 }
@@ -79,23 +80,28 @@ export const accessNeedsOsmCredit = (points: readonly AccessPoint[] | null): boo
 
 // ---- the cluster badge, as the map composes it -------------------------------------------------------------------------
 
-/** (T1354) A single mark that may be private (drawn grey), as a map expression. */
+/** (T1354) A single mark that may be private (drawn brown, with a "?"), as a map expression. */
 export const ACCESS_PRIVATE_MARK = ["to-boolean", ["get", "private"]] as const;
-/** (T1354) A cluster of possibly private marks only (drawn grey, wearing their letters), as a map expression. */
+/** (T1354) A cluster of possibly private marks only (drawn brown, wearing their icons), as a map expression. */
 export const ACCESS_PRIVATE_CLUSTER = ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]] as const;
 
-const lettersOf = (sums: Readonly<Record<AccessKind, string>>): unknown[] =>
-  ["concat", ...ACCESS_KINDS.map((k) => ["case", [">", ["coalesce", ["get", sums[k]], 0], 0], ACCESS_LETTER[k], ""])];
+const MAYBE = ["case", ACCESS_PRIVATE_MARK, MAYBE_SUFFIX, ""];
 
-/** A cluster's letters (the icons its badge draws: "BC"), as a map expression over the same sums: its PUBLIC kinds'; a
- *  cluster of possibly private marks only wears theirs (T1354: it is grey). */
-export function accessClusterLetters(): unknown[] {
-  return ["case", ACCESS_PRIVATE_CLUSTER, lettersOf(ACCESS_CLUSTER_PRIVATE_COUNT), lettersOf(ACCESS_CLUSTER_COUNT)];
+/** A single mark's image name, as a map expression over its `kind` and `private` (`suffix`: a phone's per-theme name ending). */
+export function accessMarkImage(suffix = ""): unknown[] {
+  const code = ["match", ["get", "kind"], ...ACCESS_KINDS.flatMap((k) => [k, ACCESS_ICON_CODE[ACCESS_ICON[k]]]), ""];
+  return ["concat", ACCESS_IMAGE_PREFIX, code, MAYBE, suffix];
 }
 
-/** A single mark's letter, as a map expression over its `kind`. */
-export function accessMarkLetter(): unknown[] {
-  return ["match", ["get", "kind"], ...ACCESS_KINDS.flatMap((k) => [k, ACCESS_LETTER[k]]), ""];
+/** A cluster's image name, as a map expression over the same sums: the icons of the kinds in it side by side (its PUBLIC
+ *  kinds'; a cluster of possibly private marks only wears theirs, brown). Same names as `accessImageName`. */
+export function accessClusterImage(suffix = ""): unknown[] {
+  const has = (sums: Readonly<Record<AccessKind, string>>, icon: AccessIcon): unknown[] =>
+    [">", ["+", ...ACCESS_KINDS.filter((k) => ACCESS_ICON[k] === icon).map((k) => ["coalesce", ["get", sums[k]], 0])], 0];
+  const flag = (icon: AccessIcon): unknown[] => ["case", ACCESS_PRIVATE_CLUSTER,
+    ["case", has(ACCESS_CLUSTER_PRIVATE_COUNT, icon), ACCESS_ICON_CODE[icon], ""],
+    ["case", has(ACCESS_CLUSTER_COUNT, icon), ACCESS_ICON_CODE[icon], ""]];
+  return ["concat", ACCESS_IMAGE_PREFIX, ...ACCESS_ICONS.map(flag), ["case", ACCESS_PRIVATE_CLUSTER, MAYBE_SUFFIX, ""], suffix];
 }
 
 // ---- the stream's numbers, as the map composes them ------------------------------------------------------------------
@@ -181,4 +187,43 @@ export function infoMapLock(box: readonly [number, number, number, number],
     box: [(cx - hw) * 360 - 180, Math.max(worldLat(Math.min(cy + hh, 1)), -85), (cx + hw) * 360 - 180, Math.min(worldLat(Math.max(cy - hh, 0)), 85)],
     minZoom: cam.zoom - 1,
   };
+}
+
+// ---- the lake's Facts map: its words, its height and its frame (T1362) ---------------------------------------------------
+
+/** (T1362) NEW words of the Facts map's expand button (a proposal until the owner says yes; plain, short). */
+export const FACTS_MAP_WORDS = {
+  /** the expand button's screen-reader name: it opens this water's Map tab */
+  open: "Open the big map",
+} as const;
+
+/** The Facts map's least and greatest height on a phone, px (owner 2026-12-04: "160-320 px"). */
+export const FACTS_MAP_HEIGHT = { min: 160, max: 320 } as const;
+/** What the two corner pieces take: the name chip's and the expand button's own height (a 44 px press). */
+export const FACTS_MAP_PIECE = 44;
+
+export interface FactsMapFrame {
+  /** the map's height, px */
+  readonly height: number;
+  /** where it looks and how close (`fitCameraIn`) */
+  readonly camera: { readonly lon: number; readonly lat: number; readonly zoom: number };
+  /** the room kept clear of the lake: the chip above, the button below, `edge` at the sides */
+  readonly room: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
+}
+
+/**
+ * (T1362, owner 2026-12-04 "A: all four ideas") THE FACTS MAP'S HEIGHT AND FRAME FROM THE LAKE'S SHAPE. The map is `width`
+ * wide; the lake is fitted across the width left inside `edge` at both sides (`inner`), so on screen it is `inner` wide and
+ * `inner x (its height over its width)` tall (that ratio is the box's, Mercator, the same at every zoom). The map is that
+ * tall plus the room the chip (top) and the button (bottom) take, held between `FACTS_MAP_HEIGHT.min` and `.max`: a tall
+ * lake gets a tall map, a long one a short map. The camera frames the lake in what the room leaves, never closer than
+ * `maxZoom` (a pond is not blown up to fill the map).
+ */
+export function factsMapFrame(box: readonly [number, number, number, number],
+                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number }): FactsMapFrame {
+  const room = { top: o.edge + FACTS_MAP_PIECE, right: o.edge, bottom: o.edge + FACTS_MAP_PIECE, left: o.edge };
+  const inner = Math.max(1, o.width - room.left - room.right);
+  const wanted = inner * boxAspect(box) + room.top + room.bottom;
+  const height = Math.round(Math.min(FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
+  return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, room), room };
 }

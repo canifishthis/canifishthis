@@ -5,6 +5,7 @@
  * More, where the Data setting is. The words are core's (`netBanner`); the app's tokens only.
  */
 import { Platform, View } from "react-native";
+import { Chevron } from "./Chevron";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { NET_WORDS, netBanner } from "@app/core";
@@ -30,7 +31,12 @@ export function NetBanner({ palette, onPress }: { palette: Palette; onPress?: ()
                      paddingHorizontal: SPACE.s3, backgroundColor: palette.tint, borderLeftWidth: 3,
                      borderLeftColor: palette.attention, borderBottomWidth: 1, borderBottomColor: palette.line }}>
         <Text numberOfLines={2} style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{text}</Text>
-        {press && <Text style={{ ...TYPE.metaBold, fontSize: 12.5, color: palette.accent }}>{NET_WORDS.banner.settingsLink}</Text>}
+        {press && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+            <Text style={{ ...TYPE.metaBold, fontSize: 12.5, color: palette.accent }}>{NET_WORDS.banner.settingsLink}</Text>
+            <Chevron kind="next" colour={palette.accent} size={16} />
+          </View>
+        )}
       </View>
     </Pressable>
   );

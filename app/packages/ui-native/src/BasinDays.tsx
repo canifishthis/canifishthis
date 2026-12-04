@@ -1,7 +1,7 @@
 /**
  * (T377 item 1, owner idea T367 round 3 A2) THE FORECAST DAYS OF ONE WATERSHED GROUP, in a water's Conditions view — a compact
  * card: the group's name ("Chilliwack River watershed"), what the colours rank, then one row per day (Now, then each forecast day
- * the horizon chips offer), each in the map's own ramp colour for that day's standing (`flowRampStops` → `rampAt`) with its
+ * the horizon chips offer), each in its band's colour for that day's standing (`palette.band`, T1401: five flat colours) with its
  * words; a day no gauge in the group reads wears the ungauged colour and a dash, said in the key. A tap on a day is the horizon
  * pick (`onPick`): the map and the view show that day. FOLDED by default (T872, owner 2026-11-18: "These section should be
  * collapsed in conditions I think unless someone expands"): the name and core's one line (`vm.summary`, the change points), a
@@ -10,15 +10,14 @@
  *
  * (T1189) The Conditions MAP's foot no longer draws this card's day strip: it draws the forecast row (`shell/ForecastRow`).
  */
-import { BASIN_DAYS_WORDS, type DayHorizon, type Horizon } from "@app/core";
+import { BASIN_DAYS_WORDS, type BasinDayVM, type DayHorizon, type Horizon } from "@app/core";
 import type { BasinDaysState } from "@app/ui";
 import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { PartPending } from "./regs/NetWaiting";
-import { rampAt } from "./DonorPanel";
-import { flowRampStops, SPACE, ungaugedColour, type Palette } from "./theme";
+import { SPACE, ungaugedColour, type Palette, type StandingBand } from "./theme";
 import { TYPE } from "./type";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { Icon } from "./icons";
@@ -46,9 +45,9 @@ export function BasinDays({ state, palette, theme, onPick, testID = "basin-days"
     );
   const { vm } = state;
   const open = openFor === state.basin.id;
-  const stops = flowRampStops(theme);
   const none = ungaugedColour(theme);
-  const fill = (p: number | null) => (p === null ? none : rampAt(stops, p));
+  // (T1401, owner 2026-12-04 "A: 5 flat colours") a day wears its band's one colour (`palette.band`), the map's and the key's
+  const fill = (s: BasinDayVM["standing"]) => (s === null || s === "no-record" ? none : palette.band[s as StandingBand]);
   const pick = (d: DayHorizon) => onPick?.(d);
   const buttons = vm.days.map((d) => (
     <Pressable key={d.day} testID={`${testID}-day-${d.day}`} accessibilityRole="button" accessibilityLabel={d.label}
@@ -60,9 +59,9 @@ export function BasinDays({ state, palette, theme, onPick, testID = "basin-days"
                         borderColor: d.on ? palette.ink : "transparent",
                         backgroundColor: d.on ? palette.tint : "transparent" }}>
       <Text style={{ ...TYPE.small, width: 56, color: d.on ? palette.ink : palette.sub }}>{d.chip}</Text>
-      <View style={{ width: 22, height: 12, backgroundColor: fill(d.percentile),
+      <View style={{ width: 22, height: 12, backgroundColor: fill(d.standing),
                      alignItems: "center", justifyContent: "center" }}>
-        {d.standing === null && <Text style={{ ...TYPE.caption, fontSize: 10, lineHeight: 12, color: palette.ink }}>—</Text>}
+        {d.standing === null && <Text style={{ ...TYPE.caption, fontSize: 12, lineHeight: 12, color: palette.ink }}>—</Text>}
       </View>
       <Text style={{ ...TYPE.small, flex: 1, color: d.standing === null ? palette.sub : palette.ink }}>{d.word}</Text>
     </Pressable>

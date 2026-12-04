@@ -20,13 +20,11 @@
  * `SNAP_M` of a section end is that end (the km are 0.1 km steps: ±50 m), so no sliver is drawn.
  */
 import { INFO_CARD_WORDS } from "./infoWords";
+import { kmText as km1 } from "./format";
 import type { InfoTile } from "./infoCard";
 import type { ReachRow } from "./waterFacts.generated";
 
 const R = INFO_CARD_WORDS.reach;
-
-/** A km as the reach says it ("16.1", "1,375"). */
-const km1 = (km: number): string => (Math.round(km * 10) / 10).toLocaleString("en-CA", { maximumFractionDigits: 1 });
 
 type Fish = "salmon" | "steelhead";
 interface Answer { readonly fish: Fish; readonly kind: "none" | "whole" | "lower"; readonly km: number | null }
@@ -45,7 +43,7 @@ const reachOf = (a: Answer): number => (a.kind === "none" ? 0 : a.kind === "whol
 const same = (a: Answer, b: Answer) => a.kind === b.kind && a.km === b.km;
 
 /**
- * THE TILE "How far up?": the farther answer ("Up to 33.6 km", "Whole river", "Cannot swim up"), the nearer
+ * THE TILE "Salmon go up" / "Steelhead go up" (the fish whose reach the answer is): the farther answer ("Up to 33.6 km", "Whole river", "Cannot swim up"), the nearer
  * fish's under it ("salmon up to 16.1 km"), MODELLED. Null: the model answered neither fish.
  */
 export function reachTile(r: ReachRow | null, noun: string): InfoTile | null {
@@ -59,7 +57,9 @@ export function reachTile(r: ReachRow | null, noun: string): InfoTile | null {
     : same(near, far) ? R.both
     : near.kind === "none" ? R.cannotSub(R[near.fish])
     : near.km !== null ? R.to(R[near.fish], km1(near.km)) : R.toPart(R[near.fish]);
-  const question = INFO_CARD_WORDS.tiles.seaRun;
+  // the label names the fish whose reach the answer is: steelhead when they go farther or are the only fish modelled
+  const steelheadAnswer = far.fish === "steelhead" && (as.length === 1 || !same(near, far));
+  const question = steelheadAnswer ? INFO_CARD_WORDS.tiles.seaRunSteelhead : INFO_CARD_WORDS.tiles.seaRun;
   return { key: "seaRun", question, answer, sub, modelled: true, osm: false,
            label: INFO_CARD_WORDS.tileLabel(question, answer, sub, true) };
 }

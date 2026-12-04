@@ -55,6 +55,7 @@ export declare function openReportOutboxStore(): { read(): string | null; write(
 export declare function openCrashSettingStore(): { read(): string | null; write(text: string): void };
 /** (T1214) The "Zoom buttons" switch ("on" | "off"; nothing stored = off), as whole text. */
 export declare function openZoomButtonsStore(): { read(): string | null; write(text: string): void };
+export declare function openDepthUnitStore(): { read(): string | null; write(text: string): void };
 /** (T242) The newest Android exit record already looked at (epoch ms as text), as whole text. */
 export declare function openCrashExitStore(): { read(): string | null; write(text: string): void };
 /** (T242) A fatal error kept for the next start (one JSON payload, or empty), as whole text. */

@@ -116,6 +116,22 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
       .toEqual([[true, true], true, "Search waters and towns"]);
   });
 
+  it("(T1401) a new placeholder line each time the Map tab comes back, never the same twice; the label stays", async () => {
+    mount();
+    await settle();
+    const seen = [field().placeholder];
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(screen.getByRole("tab", { name: "Conditions" }));
+      await settle();
+      fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+      await settle();
+      seen.push(field().placeholder);
+    }
+    const repeats = seen.filter((l, i) => i > 0 && l === seen[i - 1]);
+    expect([repeats, seen.every((l) => SEARCH_BAR.placeholders.includes(l as never)), field().value,
+            field().getAttribute("aria-label")]).toEqual([[], true, "", "Search waters and towns"]);
+  });
+
   it("(owner 2026-10-22) NO status text over the field; a feed the server has not published lately is said, not dotted",
      async () => {
     mount();

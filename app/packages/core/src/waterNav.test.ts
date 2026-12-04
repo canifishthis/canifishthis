@@ -341,7 +341,7 @@ describe("the exit, the highlight and the frame", () => {
   it("the exit is the receiving water at the part the mouth meets", () => {
     const g = waterGroup([CHILLIWACK], NO_ENDS);
     expect(g.exit).toEqual({ item: "gnis:3062", name: "Vedder River", part: 0 });
-    expect(exitLabel(g.exit!)).toBe("Flows into Vedder River ›");
+    expect(exitLabel(g.exit!)).toBe("Flows into Vedder River");
     expect(waterGroup([COWICHAN], NO_ENDS).exit).toBeNull();
   });
 

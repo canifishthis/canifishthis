@@ -6,16 +6,17 @@
  * "19699 named waters" on the same build, from two helpers nobody had noticed were two.
  */
 import { describe, expect, it } from "vitest";
-import { ago, count, plural } from "./format";
+import { count, hex2, kmText, plural } from "./format";
 
 describe("(T620 G25) counts do not follow the device's language", () => {
   it("groups with commas whatever the locale says", () => {
     const was = Number.prototype.toLocaleString;
-    Number.prototype.toLocaleString = function () { return String(this).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };   // a French-Canadian phone
+    Number.prototype.toLocaleString = function () { return String(this).replace(/\B(?=(\d{3})+(?!\d))/g, " "); };   // a French-Canadian phone
     try {
       expect(count(60648, "reaches")).toBe("60,648 reaches");
       expect(plural(1234, "stretch", "stretches")).toBe("1,234 stretches");
       expect([count(999, "x"), count(1000, "x"), count(1234567, "x")]).toEqual(["999 x", "1,000 x", "1,234,567 x"]);
+      expect([kmText(1375), kmText(16.14)]).toEqual(["1,375", "16.1"]);
     } finally { Number.prototype.toLocaleString = was; }
   });
 });
@@ -27,8 +28,6 @@ describe("count", () => {
   });
 
   it("returns undefined for a count we do not have, never a zero", () => {
-    // The whole point. `surveyed` is null until the bathymetry matcher lands, and the sheet
-    // has to OMIT that row rather than claim there are no surveyed lakes.
     expect(count(undefined, "reaches")).toBeUndefined();
     expect(count(null, "reaches")).toBeUndefined();
   });
@@ -50,22 +49,14 @@ describe("plural", () => {
   });
 });
 
-describe("ago", () => {
-  const NOW = Date.parse("2026-09-03T18:00:00Z");
-
-  it.each([
-    ["2026-09-03T17:59:40Z", "just now"],
-    ["2026-09-03T17:40:00Z", "20 min ago"],
-    ["2026-09-03T11:00:00Z", "7h ago"],
-    ["2026-09-02T17:33:00Z", "24h ago"],
-    // Past two days it switches to days, because "72h ago" is arithmetic the reader
-    // should not have to do.
-    ["2026-08-30T07:20:00Z", "4d ago"],   // 106.7h — the hardcoded stamp App.tsx used to ship
-  ])("%s -> %s", (iso, want) => {
-    expect(ago(iso, NOW)).toBe(want);
+describe("kmText: a km as the cards say it, in the data's 0.1 km steps", () => {
+  it.each([[16.14, "16.1"], [16.15, "16.2"], [1375, "1,375"], [0.4, "0.4"], [5, "5"], [0, "0"], [1375.04, "1,375"]])("%s -> %s", (km, want) => {
+    expect(kmText(km)).toBe(want);
   });
+});
 
-  it("says it does not know rather than inventing an age", () => {
-    expect(ago("not a date", NOW)).toBe("unknown age");
+describe("hex2: a byte as two hex digits", () => {
+  it("pads, never trims", () => {
+    expect([0, 10, 15, 16, 255].map(hex2)).toEqual(["00", "0a", "0f", "10", "ff"]);
   });
 });

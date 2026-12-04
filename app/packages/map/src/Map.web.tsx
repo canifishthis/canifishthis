@@ -66,7 +66,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                       onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
                       gauges, onVisible, onDepthFine, pins, bare, creditsChip, fit, basemap, trace, info, onImageryError, lockTo,
-                      zoomControls, zoomButtons = true, insetCredits, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, spots, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      zoomControls, zoomButtons = true, insetCredits, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, spots, me, insetTop = 0, insetBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   const refs = useWebMapRefs(onError);
   // (T243) the camera's own glides jump while the OS asks for reduced motion (`motion.ts`)
   useEffect(() => {
@@ -107,7 +107,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     zoom: (dir) => { const m = refs.map.current; if (m) m.easeTo({ zoom: asked.current.next(m.getZoom(), dir, now()) }, { duration: ZOOM_EASE_MS }); },
   }), [bare, refs, layer]);
   useLabelsInBC(refs.map, outsideData);
-  useLook(refs, { view, theme, modes, groups, hide, show, basemap, focus }, { lookKey, onLookDrawn });
+  useLook(refs, { at, view, theme, modes, groups, hide, show, basemap, focus, veil }, { lookKey, onLookDrawn });
   usePushedData(refs, data);
   useMoved(refs, onMoved);
   useLongPress(refs, onLongPress, at);

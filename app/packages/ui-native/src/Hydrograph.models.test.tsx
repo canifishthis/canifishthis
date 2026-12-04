@@ -56,7 +56,7 @@ describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)("(T895)
       const lines = { CLEVER: ALL.forecast!.line, COFFEE: ALL.alsoForecasts[0]!.line, ELF: ALL.alsoForecasts[1]!.line };
       for (const [m, d] of Object.entries(lines) as [keyof typeof lines, string][]) {
         expect(strokeOf(container, d), `${m}'s trace`).toEqual({ stroke: p.forecast[m], dash: FORECAST_DASH[m] });
-        expect(chipOf(m), `${m}'s switch`).toEqual({ checked: "true", border: rgb(p.forecast[m]), stroke: p.forecast[m],
+        expect(chipOf(m), `${m}'s switch`).toEqual({ checked: "true", border: rgb(p.accent), stroke: p.forecast[m],
                                                     dash: FORECAST_DASH[m] });
       }
       // the chosen model's ribbon is its own colour too, never the measured line's
@@ -76,7 +76,7 @@ describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)("(T895)
       expect(chipOf("COFFEE")).toEqual({ checked: "false", border: rgb(p.line2), stroke: p.sub, dash: FORECAST_DASH.COFFEE });
       expect(strokeOf(container, NO_COFFEE.forecast!.line)).toEqual({ stroke: p.forecast.CLEVER, dash: FORECAST_DASH.CLEVER });
       expect(strokeOf(container, NO_COFFEE.alsoForecasts[0]!.line)).toEqual({ stroke: p.forecast.ELF, dash: FORECAST_DASH.ELF });
-      expect(chipOf("ELF")).toEqual({ checked: "true", border: rgb(p.forecast.ELF), stroke: p.forecast.ELF, dash: FORECAST_DASH.ELF });
+      expect(chipOf("ELF")).toEqual({ checked: "true", border: rgb(p.accent), stroke: p.forecast.ELF, dash: FORECAST_DASH.ELF });
       expect(chipOf("CLEVER").stroke).toBe(p.forecast.CLEVER);
     });
   });
@@ -115,7 +115,7 @@ describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)("(T895)
     };
     const own = (m: "CLEVER" | "COFFEE" | "ELF") => ({ stroke: p.forecast[m], dash: FORECAST_DASH[m] });
     const offChip = (m: "CLEVER" | "COFFEE" | "ELF") => ({ checked: "false", border: rgb(p.line2), stroke: p.sub, dash: FORECAST_DASH[m] });
-    const onChip = (m: "CLEVER" | "COFFEE" | "ELF") => ({ checked: "true", border: rgb(p.forecast[m]), stroke: p.forecast[m],
+    const onChip = (m: "CLEVER" | "COFFEE" | "ELF") => ({ checked: "true", border: rgb(p.accent), stroke: p.forecast[m],
                                                            dash: FORECAST_DASH[m] });
 
     it("hands the ribbon to the next model drawn, then to none, every model keeping its colour and dash", () => {

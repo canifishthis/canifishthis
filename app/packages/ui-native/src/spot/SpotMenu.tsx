@@ -10,6 +10,8 @@ import { useBackLayer } from "@app/ui";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { hitProps } from "../regs/hit";
+import { errorTone } from "@app/core";
+import { toneColour } from "../tone";
 
 export interface MenuRow { key: string; label: string; detail?: string; danger?: boolean; onPress: () => void }
 
@@ -26,7 +28,7 @@ export function SpotMenu({ palette, rows, onClose }: { palette: Palette; rows: r
                      accessibilityLabel={r.detail ? `${r.label}. ${r.detail}` : r.label} testID={`menu-${r.key}`}
                      style={{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 10, justifyContent: "center", gap: 2,
                               borderTopWidth: i === 0 ? 0 : 1, borderTopColor: palette.line }}>
-            <Text style={{ ...TYPE.bodyStrong, color: r.danger ? palette.closed : palette.ink }}>{r.label}</Text>
+            <Text style={{ ...TYPE.bodyStrong, color: toneColour(palette, errorTone(!!r.danger, "ink")) }}>{r.label}</Text>
             {r.detail ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{r.detail}</Text> : null}
           </Pressable>
         ))}

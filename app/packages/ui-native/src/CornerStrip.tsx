@@ -19,6 +19,11 @@ import type { Palette } from "./theme";
 /** (T1212, owner 2026-11-26 option A "Tidy") the map's top-row cell: 42 inside the 1 px edge, a 44 px control like the rail's */
 export const MAP_CELL = 42;
 const SEGMENT_HIT = hitProps({ w: 46, h: 33 });
+/** a segment's side padding: 10, or `TIGHT_PAD` in a `tight` strip (T1401: the Conditions picker beside the Key chip on a 360 px phone) */
+export const SEGMENT_PAD = 10;
+export const TIGHT_PAD = 6;
+/** the least width of a segment */
+export const SEGMENT_MIN = 46;
 
 export interface CornerSegment {
   readonly key: string;
@@ -37,6 +42,8 @@ export interface CornerSegment {
   readonly expanded?: boolean;
   /** a MODE, not a day: set off from the days by a heavier divider (Conditions' Change) */
   readonly mode?: boolean;
+  /** (T1304) a width the segment never goes under: a segment whose words change (the day picked) holds its widest, so nothing after it moves */
+  readonly minWidth?: number;
   /** false: shown, refused (`aria-disabled`) */
   readonly enabled?: boolean;
   readonly onPress: () => void;
@@ -44,8 +51,10 @@ export interface CornerSegment {
   readonly busy?: boolean;
 }
 
-export function CornerStrip({ palette, segments, testID, label, radio = false, coach, cellHeight }: {
+export function CornerStrip({ palette, segments, testID, label, radio = false, coach, cellHeight, tight = false }: {
   palette: Palette; segments: readonly CornerSegment[]; testID: string; label?: string;
+  /** (T1401) narrower side padding (`TIGHT_PAD`), for a strip that shares the foot line with the Key chip */
+  tight?: boolean;
   /**
    * (T1212) a segment's least height inside the strip's 1 px edge: `MAP_CELL` makes the strip 44 px, the rail's buttons'
    * height, so the map's top row is one line (the day or the horizons, level with locate). Absent: the 33 px strip.
@@ -69,7 +78,7 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
                      accessibilityRole={radio ? "radio" : "button"} accessibilityLabel={h.label} aria-disabled={!enabled}
                      aria-busy={h.busy} {...(h.expanded !== undefined ? { "aria-expanded": h.expanded } : {})}
                      {...(radio ? { "aria-checked": h.on } : { "aria-pressed": h.on })} {...SEGMENT_HIT}>
-            <View style={{ minWidth: 46, minHeight: cellHeight, paddingVertical: h.note ? 4 : 8, paddingHorizontal: 10, flexDirection: "row",
+            <View style={{ minWidth: Math.max(SEGMENT_MIN, h.minWidth ?? 0), minHeight: cellHeight, paddingVertical: h.note ? 4 : 8, paddingHorizontal: tight ? TIGHT_PAD : SEGMENT_PAD, flexDirection: "row",
                            gap: 5, alignItems: "center", justifyContent: "center",
                            backgroundColor: h.on ? palette.accent : palette.card, opacity: enabled ? 1 : 0.45,
                            borderLeftWidth: i ? (h.mode ? 2 : 1) : 0, borderLeftColor: h.mode ? palette.ink : palette.line2 }}>
@@ -82,12 +91,12 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
                   </Text>
                 ) : null}
                 {h.note && (
-                  <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontSize: 10, lineHeight: 11, letterSpacing: 0, color: palette.sub }}>
+                  <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontSize: 12, lineHeight: 15, letterSpacing: 0, color: palette.sub }}>
                     {h.note}
                   </Text>
                 )}
               </View>
-              {h.trail && <Icon name={h.trail} colour={ink} size={13} />}
+              {h.trail && <Icon name={h.trail} colour={ink} size={16} />}
             </View>
           </Pressable>
         );

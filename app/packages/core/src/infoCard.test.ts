@@ -47,15 +47,15 @@ describe("info tiles (B+A)", () => {
   it("a surveyed lake with Rec Sites access: the six tiles in the owner's order, and whose access it is", () => {
     const t = infoTiles(BREWSTER)!;
     expect(words(BREWSTER)).toEqual([
-      ["How deep?", "56 m", "185 ft · 1960", false],
-      ["How big?", "500 ha", "1,236 acres", false],
-      ["How clear?", "9 m", "30 ft · Secchi · 1978", false],
-      ["Launch?", "3 public", "gravel", false],
-      ["Road in?", "2WD", null, false],
-      ["Camping?", "40 sites", "rec site", false],
+      ["Deepest", "56 m", "1960", false],
+      ["Size", "500 ha", "1,236 acres", false],
+      ["See down to", "9 m", "clear · 1978", false],
+      ["Boat launch", "3 public", "gravel", false],
+      ["Road", "2WD", "a normal car is fine", false],
+      ["Camping", "40 sites", "rec site", false],
     ]);
     expect(t.caption).toBe("Launch, road and camping: public sites only, BC Recreation Sites and Trails.");
-    expect(t.tiles[0]!.label).toBe("How deep? 56 m. 185 ft · 1960.");
+    expect(t.tiles[0]!.label).toBe("Deepest. 56 m. 1960.");
   });
 
   it("Rec Sites and OpenStreetMap launches add up, the best surface wins, and the OSM credit is said", () => {
@@ -65,10 +65,10 @@ describe("info tiles (B+A)", () => {
       access_osm: { launches: 2, launch_type: "concrete", marina: null, dock: true },
     }) })!;
     expect(t.tiles.map((x) => [x.question, x.answer, x.sub, x.osm])).toEqual([
-      ["How deep?", "62 m", "203 ft · 1984", false],
-      ["How big?", "604 ha", "1,493 acres", false],
-      ["Launch?", "3 public", "concrete · dock too · †", true],
-      ["Camping?", "11 sites", "rec site", false],
+      ["Deepest", "62 m", "1984", false],
+      ["Size", "604 ha", "1,493 acres", false],
+      ["Boat launch", "3 public", "concrete · dock too · †", true],
+      ["Camping", "11 sites", "rec site", false],
     ]);
     expect(t.caption).toBe("Launch and camping: public sites only, BC Recreation Sites and Trails. † © OpenStreetMap contributors.");
   });
@@ -78,10 +78,10 @@ describe("info tiles (B+A)", () => {
       lake: lakeRow({ max_depth: 7.4, max_depth_source: "chart", secchi: 3.25, secchi_year: 1990 }),
       access: { launches: null, launch_type: null, road: "trail_or_boat", camp_sites: null, park_camping: true, dock: null },
     }) })).toEqual([
-      ["How deep?", "7.4 m", "24 ft · deepest charted line", false],
-      ["How clear?", "3.3 m", "11 ft · Secchi · 1990", false],
-      ["Road in?", "Trail or boat", null, false],
-      ["Camping?", "In a BC Park with camping", null, false],
+      ["Deepest", "7.4 m", "deepest charted line", false],
+      ["See down to", "3.3 m", "fairly clear · 1990", false],
+      ["Road", "Trail or boat", "no road for cars", false],
+      ["Camping", "In a BC Park with camping", null, false],
     ]);
     expect(infoTiles({ kind: "lake", areaHa: null, facts: facts({
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) })!.caption)
@@ -89,18 +89,18 @@ describe("info tiles (B+A)", () => {
     // (T1354) Rec Sites camp sites beside a camping park: the park is near, not a campground
     expect(words({ kind: "lake", areaHa: null, facts: facts({
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) }))
-      .toEqual([["Camping?", "12 sites", "rec site · in a BC Park with camping too", false]]);
+      .toEqual([["Camping", "12 sites", "rec site and BC Park", false]]);
   });
 
-  it("a stream: size and main-stem length, August water MODELLED, the sea-run reach (R3), and the reach's note", () => {
+  it("a stream: size and main-stem length, August water ESTIMATE, the sea-run reach (R3), and the reach's note", () => {
     const t = infoTiles(ENGLISHMAN)!;
     expect(words(ENGLISHMAN)).toEqual([
-      ["How big?", "Small river", "40 km long", false],
-      ["August water?", "17 °C", "at the mouth", true],
-      ["How far up?", "Up to 33.6 km", "salmon up to 16.1 km", true],
+      ["Size", "Small river", "40 km long", false],
+      ["Water in August", "17 °C", "at the mouth", true],
+      ["Steelhead go up", "Up to 33.6 km", "salmon up to 16.1 km", true],
     ]);
     expect(t.caption).toBe("This is a model from known barriers. It is not a count of fish.");
-    expect(t.tiles[1]!.label).toBe("August water? 17 °C. At the mouth. Modelled.");
+    expect(t.tiles[1]!.label).toBe("Water in August. 17 °C. At the mouth. Estimate.");
   });
 
   it("a short creek keeps its decimal; a warmer reach upstream is said; a dam below the limit is said", () => {
@@ -119,10 +119,10 @@ describe("info tiles (B+A)", () => {
     expect(infoTiles({ kind: "stream", areaHa: null, facts: facts() })).toBeNull();
     expect(infoTiles({ kind: "wetland", areaHa: 12, facts: facts() })).toBeNull();
     // a lake no survey and no access names: its area alone (core ships it)
-    expect(words({ kind: "lake", areaHa: 12.4, facts: null })).toEqual([["How big?", "12 ha", "31 acres", false]]);
+    expect(words({ kind: "lake", areaHa: 12.4, facts: null })).toEqual([["Size", "12 ha", "31 acres", false]]);
     // a stream with a length but no size word: the length answers
     expect(words({ kind: "stream", areaHa: null, facts: facts({ stream: streamRow({ length: 125.4 }) }) }))
-      .toEqual([["How big?", "125 km long", null, false]]);
+      .toEqual([["Size", "125 km long", null, false]]);
   });
 });
 
@@ -151,13 +151,28 @@ describe("fish seen here", () => {
   });
 });
 
+describe("(T1397) depth in the reader's one unit, never both", () => {
+  it("feet: the Deepest and See down to tiles and the average depth say feet alone; the year and band follow", () => {
+    expect(infoTiles(BREWSTER, "feet")!.tiles.slice(0, 3).map((t) => [t.question, t.answer, t.sub])).toEqual([
+      ["Deepest", "185 ft", "1960"], ["Size", "500 ha", "1,236 acres"], ["See down to", "30 ft", "clear · 1978"]]);
+    expect(infoTiles(BREWSTER, "feet")!.tiles[0]!.label).toBe("Deepest. 185 ft. 1960.");
+    const m = moreAbout(BREWSTER, "feet")!;
+    expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
+    expect(m.rows[0]!.value).toBe("80 ft");
+  });
+  it("no unit given reads as metres", () => {
+    expect(infoTiles(BREWSTER)!.tiles[0]!.answer).toBe("56 m");
+    expect(moreAbout(BREWSTER)!.rows[0]!.value).toBe("25 m");
+  });
+});
+
 describe("more about this water (rank 4)", () => {
   it("a lake: average depth, shoal, elevation, shoreline, the survey report; each with its year; the one-line summary", () => {
     const m = moreAbout(BREWSTER)!;
     expect(m.title).toBe("More about this lake");
     expect(m.summary).toBe("Average 25 m · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
     expect(m.rows.map((r) => [r.label, r.value, r.sub, r.url])).toEqual([
-      ["Average depth", "25 m · 80 ft", "1960 survey", null],
+      ["Average depth", "25 m", "1960 survey", null],
       ["Shallow shoal", "6% of the lake", "1978 survey", null],
       ["Elevation", "187 m · 614 ft", null, null],
       ["Shoreline", "16.8 km", null, null],
@@ -186,8 +201,8 @@ describe("more about this water (rank 4)", () => {
       access: { launches: 3, launch_type: "gravel", road: null, camp_sites: null, park_camping: null, dock: null },
       access_points: [point("launch", -125.1), point("launch", -125.2), point("marina", -125.3)] }) })!;
     expect(t.tiles.map((x) => [x.question, x.answer, x.sub, x.osm])).toEqual([
-      ["How big?", "500 ha", "1,236 acres", false],
-      ["Launch?", "3 public", "gravel", false],
+      ["Size", "500 ha", "1,236 acres", false],
+      ["Boat launch", "3 public", "gravel", false],
     ]);
     expect(t.caption).toBe("Launch: public sites only, BC Recreation Sites and Trails. 2 boat launches and 1 marina next to "
       + "private land: may be private. † © OpenStreetMap contributors.");

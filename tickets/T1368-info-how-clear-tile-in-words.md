@@ -1,10 +1,10 @@
 # T1368 — Info card "How clear?" tile: say in words what the figure means
 
-Status: OPEN — owner 2026-12-02 (said in the chat while T1361's batch was built): "while in info card we should make (How clear? 6 m, 20 ft · Secchi · 1981) info more human readable like in words say what it means briefly"
+Status: DONE — 5673f5cde (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1368 | "How clear?" tile: a short plain sentence for the Secchi depth | OPEN | — | write the words as a PROPOSAL, build, show the owner as a picture |
+| T1368 | "How clear?" tile: a short plain sentence for the Secchi depth | DONE | 5673f5cde (#577) | — |
 
 Source: owner, 2026-12-02. The tile (`app/packages/core/src/infoCard.ts` `lakeTiles`, "clear": `${metres} m`, sub `20 ft · Secchi · 1981`) shows a figure and a
 jargon word; an angler does not know what "Secchi" means or whether 6 m is clear.
@@ -16,6 +16,8 @@ jargon word; an angler does not know what "Secchi" means or whether 6 m is clear
 2. Same words on the web page and the app (one core function, no copy in the view); the figure and its year stay visible, nothing is dropped.
 3. Words are a proposal (owner rule): show the tile before and after as a picture, one question as whole options.
 ## Owner
-- [ ] 2026-12-02 — Pick the band words and the cut points for "How clear?" once the pictures are shown (proposal in Work 1).
+- [x] 2026-12-02 — Pick the band words and the cut points for "How clear?" once the pictures are shown (proposal in Work 1).
+  Answered 2026-12-04 (T1401, tiles picture, from 2,464 lakes, median 4.3 m): "A: plain names, tight boxes (Recommended)":
+  label "See down to", line "fairly clear · 1987"; under 2 m cloudy, 2-5 m fairly clear, over 5 m clear.
 ## Acceptance
 The "How clear?" tile says in one short plain line what the depth means, with the year; large text and the screen reader read the same line.

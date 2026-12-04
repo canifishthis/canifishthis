@@ -9,6 +9,8 @@ import { Text } from "../Text";
 import Svg, { Circle, Path } from "react-native-svg";
 import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, SOURCE_WORDS, WORDS, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
 import { Icon } from "../icons";
+import { Chevron } from "../Chevron";
+import { Badge, BadgeRow } from "../Badge";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
 import { LineText, TermText, type KeepActions } from "./LineText";
@@ -16,6 +18,8 @@ import { RegsPress } from "./RegsPress";
 import type { FishImages } from "./types";
 import { useCoachTarget } from "../CoachMarks";
 import { SourceRow } from "../SourceRow";
+import { keepTone, releaseKeyTone, warnTone } from "@app/core";
+import { toneColour } from "../tone";
 
 /** (T40) a full-width press row at least 44 tall (`minHeight: 44`): its known box */
 const ROW = { w: 44, h: 44 } as const;
@@ -56,7 +60,7 @@ export function ClosedBanner({ banner, palette, actions }: { banner: BannerVM; p
             <View key={i} style={{ paddingVertical: 4, paddingLeft: 16 }}>
               <Text style={[TYPE.regsBody, { color: palette.ink }]}>{x.text}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 }}>
-                {x.level && <Text testID="chip:level" style={[TYPE.metaBold, { color: palette.sub, backgroundColor: palette.tint, paddingVertical: 3, paddingHorizontal: 8 }]}>{x.level}</Text>}
+                {x.level && <BadgeRow><Badge palette={palette} label={x.level} textTestID="chip:level" /></BadgeRow>}
                 <LineText line={x.book} style={TYPE.metaBold} color={palette.accent} palette={palette} actions={actions} />
               </View>
             </View>
@@ -164,9 +168,9 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
   const warn = caveat.kind === "partclosed";
   return (
     <View testID="keep-caveat" style={{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
-                                        borderLeftWidth: 3, borderLeftColor: warn ? palette.closed : palette.restricted }}>
+                                        borderLeftWidth: 3, borderLeftColor: toneColour(palette, warnTone(warn, "restricted")) }}>
       <Text testID={`kicker:${caveat.kind}`} accessibilityRole="header"
-            style={[warn ? TYPE.regsBodyBold : TYPE.metaBold, { color: warn ? palette.closed : palette.sub, marginBottom: 2 }]}>{head}</Text>
+            style={[warn ? TYPE.regsBodyBold : TYPE.metaBold, { color: toneColour(palette, warnTone(warn, "sub")), marginBottom: 2 }]}>{head}</Text>
       {body}
     </View>
   );
@@ -234,7 +238,7 @@ export function PossessionRow({ possession, palette, actions }: { possession: Po
           <Text key={i} testID="keep-possession-also" style={[TYPE.meta, { color: palette.ink, marginTop: 3 }]}>{t}</Text>
         ))}
       </View>
-      <Text style={[TYPE.regsBody, { color: palette.sub, marginLeft: 8 }]}>›</Text>
+      <View style={{ marginLeft: 8 }}><Chevron kind="next" colour={palette.sub} /></View>
     </RegsPress>
   );
 }
@@ -288,7 +292,7 @@ function FoldRow({ f, palette, images, coach }: { f: GlanceFold; palette: Palett
   coach?: string }) {
   const [open, setOpen] = useState(false);
   const ring = useCoachTarget(coach);
-  const tone = f.row.tone === "release" ? palette.restricted : f.row.tone === "closed" ? palette.closed : palette.ink;
+  const tone = toneColour(palette, keepTone(f.row.tone));
   // (T227) nothing more to see: a plain row, its word and no "Details"
   if (f.row.fold === false) return (
     <View testID={`glance:${f.key}`} style={{ paddingHorizontal: GUTTER }}>
@@ -338,7 +342,7 @@ function FoldRow({ f, palette, images, coach }: { f: GlanceFold; palette: Palett
                                                  borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
             {/* (owner 2026-10-28) the app's outline button: ink words, an ink 1 px outline, no accent (Button's ghost) */}
             <Text style={[TYPE.metaBold, { color: palette.ink }]}>{open ? GLANCE_WORDS.hide : GLANCE_WORDS.show}</Text>
-            <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={14} />
+            <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
           </View>
         </RegsPress>
       </View>
@@ -409,7 +413,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
   rows: readonly OtherFishRowVM[]; keys: readonly OtherFishKeyVM[]; palette: Palette; actions: KeepActions; images?: FishImages;
   folds?: readonly GlanceFold[];
 }) {
-  const tone = (t: OtherFishRowVM["tone"]) => (t === "release" ? palette.restricted : t === "closed" ? palette.closed : palette.ink);
+  const tone = (t: OtherFishRowVM["tone"]) => toneColour(palette, keepTone(t));
   const groups = folds.length > 0, firstGame = folds.find((f) => f.key !== "salmon");
   return (
     <View testID="species-rows">
@@ -444,7 +448,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
           <Text testID={`st:${o.tone}`} style={[TYPE.regsBodyBold, { color: tone(o.tone) }]}>
             {o.value}{o.sizeHint ? <Text style={[TYPE.metaSemi, { color: palette.sub }]}>{` ${o.sizeHint}`}</Text> : null}
           </Text>
-          <End><Text style={[TYPE.regsBody, { color: palette.sub }]}>›</Text></End>
+          <End><Chevron kind="next" colour={palette.sub} size={16} /></End>
           </>
         );
         const thumb = <Thumb code={o.thumb} images={images} palette={palette} />;
@@ -475,7 +479,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: palette.line }}>
           {keys.map((k) => (
             <Text key={k.status} style={[TYPE.meta, { color: palette.sub, marginBottom: 6 }]}>
-              <Text testID={`st:${k.status}`} style={[TYPE.metaBold, { color: k.status === "release" ? palette.restricted : palette.closed }]}>{k.status}</Text>
+              <Text testID={`st:${k.status}`} style={[TYPE.metaBold, { color: toneColour(palette, releaseKeyTone(k.status)) }]}>{k.status}</Text>
               {" "}
               <TermText ids={[k.term]} palette={palette} actions={actions} />
             </Text>

@@ -87,11 +87,12 @@ describe("T1207 the wrap and the one-line tag are the merged block's alone: ever
     cleanup();
     return out;
   };
-  it("wrap: the row wraps and the tag is clamped to one line; default: neither (the Game fish / Salmon / row tags everywhere else)", () => {
+  it("wrap: the row wraps; default: it does not (the Game fish / Salmon / row tags everywhere else)", () => {
     const on = row(true), off = row(false);
     expect([on.rowStyle.includes("flex-wrap: wrap"), off.rowStyle.includes("flex-wrap")]).toEqual([true, false]);
-    // numberOfLines 1 (`LABEL_PROPS`): react-native-web draws the one-line clamp as its own class, the default tag has none
-    expect(on.tagClass).not.toBe(off.tagClass);
+    // (T1401, UI-SPEC 6.3: a badge is one line, never wraps) every tag is the Badge now, clamped to one line either way: the
+    // `oneLine` switch is gone, so the tag is the same in both rows
+    expect(on.tagClass).toBe(off.tagClass);
   });
 });
 

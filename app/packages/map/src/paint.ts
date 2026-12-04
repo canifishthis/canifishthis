@@ -1072,6 +1072,7 @@ export function dimTheOthers(layerId: string, type: string | undefined, out: Rec
  */
 const NEAR = ["boolean", ["feature-state", "near"], false];
 const OWN = ["any", PART, WATER];
+const LIT = ["any", PART, WATER, SELECTED];
 const KEPT = ["any", PART, WATER, NEAR];
 
 const typeOf = (layerId: string) =>
@@ -1090,6 +1091,44 @@ export function focusTheOthers(layerId: string, out: Record<string, unknown>, to
   if (out[cprop] !== undefined) res[cprop] = withinZoomCurve(out[cprop], (v) => ["case", KEPT, v, grey]);
   res[oprop] = withinZoomCurve(out[oprop] ?? 1, (v) => ["case", OWN, v, NEAR, ["*", v, kn], ["*", v, kc]]);
   return res;
+}
+
+/*
+ * (T1362, owner 2026-12-04 "A: all four ideas") THE LAKE'S FACTS MAP, VEILED: every water that is not this one is drawn at its
+ * opacity times `1 - opacity.veil`, over the ground the shared wash (`basemap-wash`, `look.ts`) has already laid the veil
+ * (`color.veil` at `opacity.veil`) over. A water over a washed ground at that opacity is what the veil over it would give
+ * (white at 60 % over the whole map), without a second copy of the lake layers drawn above a sheet: this lake keeps its
+ * colours, its depth bands and its selection ring (feature-state `selected`), and what the map draws over the water
+ * (the access marks) is above all of it. Opacity, never colour, so every colouring (a depth band, a status) fades alike.
+ */
+export function veilTheOthers(layerId: string, out: Record<string, unknown>, tokens: Tokens): Record<string, unknown> {
+  const type = typeOf(layerId);
+  const owner = STYLE_META.follows?.[layerId] ?? layerId;
+  const k = 1 - Number(tokens["opacity.veil"]);
+  if ((type !== "line" && type !== "fill") || !STYLE_META.highlightable.some((h) => h.id === owner)) return out;
+  // a lake's own fills are veiled by `VEIL_LAYER` (one sheet over the lake polygons, depth bands and all), never twice
+  if (type === "fill" && sourceLayerOf(layerId) === "lake") return out;
+  if (!Number.isFinite(k)) throw new Error("veil: opacity.veil missing from the theme");
+  const oprop = `${type}-opacity`;
+  return { ...out, [oprop]: withinZoomCurve(out[oprop] ?? 1, (v) => ["case", LIT, v, ["*", v, k]]) };
+}
+
+const sourceLayerOf = (layerId: string) =>
+  (MAP_STYLE.layers.find((l) => l.id === layerId) as { "source-layer"?: string } | undefined)?.["source-layer"];
+
+/**
+ * (T1362 follow-up, owner: "other lakes' depth bands are not faded") THE LAKE VEIL: one fill over every lake polygon of the
+ * atlas, drawn ABOVE the depth layers (bands, fine bands, contours and their numbers) and the water names, in `color.veil` at
+ * `opacity.veil`, and 0 on the lit lake (feature-state `selected`, the polygon's own id, as every other layer reads it). The depth
+ * bands carry no lake id (and the contours' `item` is not a feature state key a phone can set), but every band lies in its
+ * lake's polygon, and the polygon has the id: so a lake's depth, however the tiles cut it, is veiled exactly where its own lake is,
+ * and this lake's is not. No union of clipped pieces, no geometry on the client; no pipeline change. Off (opacity 0) until `setVeil`.
+ */
+export const VEIL_LAYER = "lake-veil";
+export function veilPaint(on: boolean, tokens: Tokens): Record<string, unknown> {
+  const k = Number(tokens["opacity.veil"]);
+  if (typeof tokens["color.veil"] !== "string" || !Number.isFinite(k)) throw new Error("veil: color.veil / opacity.veil missing from the theme");
+  return { "fill-color": tokens["color.veil"], "fill-opacity": on ? ["case", LIT, 0, k] : 0 };
 }
 
 /** (T459) A stream mark layer's paint with its opacity 0 on every water but this one and the one it flows into. */

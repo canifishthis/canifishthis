@@ -4,8 +4,8 @@
  * emulator (the held picture), under a key that had already changed. Pinned here as the sequence of renderer events,
  * frame by frame — no clocks, no sleeps.
  */
-import { describe, expect, it } from "vitest";
-import { NativeLookTracker, webLookWatch, type LookWatchMap } from "./look-drawn";
+import { describe, expect, it, vi } from "vitest";
+import { LOOK_WAIT_MAX_MS, NativeLookTracker, webLookWatch, type LookWatchMap } from "./look-drawn";
 
 /** A GL JS map's slice: `frames` scripts, per render, whether the atlas has every tile laid out. */
 function fakeMap(atlas: boolean) {
@@ -107,5 +107,50 @@ describe("the phone says a look is drawn at the first full frame after its style
     t.handed("runs", true);
     t.styleLoaded();
     expect(t.fullFrame()).toBe("runs");
+  });
+});
+
+describe("(T1404) a key is never left waiting for a load that does not come", () => {
+  it("Conditions -> Facts handed three styles in 80 ms, the last equal to the one before: one load, and the key is said", () => {
+    const t = new NativeLookTracker();
+    expect(t.handedStyle("plain", "S-plain")).toBeNull();
+    expect(t.handedStyle("runs", "S-runs")).toBeNull();
+    t.styleLoaded();                                        // the one load, of S-runs
+    expect(t.handedStyle("runs", "S-runs")).toBeNull();     // a new object, the same style: the binding does not load it again
+    expect(t.fullFrame()).toBe("runs");                     // before the fix this hand-over re-armed a load that never came: never said
+    expect(t.waiting()).toBe(false);
+  });
+
+  it("a style whose content changed is still waited for", () => {
+    const t = new NativeLookTracker();
+    t.handedStyle("runs", "S-runs"); t.styleLoaded(); t.fullFrame();
+    expect(t.handedStyle("depth", "S-depth")).toBeNull();
+    expect(t.fullFrame()).toBeNull();
+    t.styleLoaded();
+    expect(t.fullFrame()).toBe("depth");
+  });
+
+  it("the wait runs out: the key waiting is said as it is, once", () => {
+    const t = new NativeLookTracker();
+    t.handedStyle("runs", "S-runs");                        // its load and frame never come
+    expect(t.expire()).toBe("runs");
+    expect(t.waiting()).toBe(false);
+    expect(t.expire()).toBeNull();
+    expect(t.handed("runs", false)).toBeNull();             // said already: not said twice
+  });
+
+  it("the web watch gives up after the cap: tiles that never all land do not hold the key", () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeMap(true);
+      const said: string[] = [];
+      webLookWatch(f.m, () => said.push("runs"), LOOK_WAIT_MAX_MS);
+      f.frame(false);
+      vi.advanceTimersByTime(LOOK_WAIT_MAX_MS - 1);
+      expect(said).toEqual([]);
+      vi.advanceTimersByTime(2);
+      expect(said).toEqual(["runs"]);
+      expect(f.listening()).toBe(0);
+    } finally { vi.useRealTimers(); }
   });
 });

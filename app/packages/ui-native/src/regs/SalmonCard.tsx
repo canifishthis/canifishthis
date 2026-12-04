@@ -19,9 +19,10 @@
  * No logic and no words of its own: everything is core `salmonCard`'s.
  */
 import { useState } from "react";
+import { Divider } from "../Divider";
 import { View } from "react-native";
 import { Text } from "../Text";
-import { FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
+import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
 import { TYPE } from "../type";
 import { RADIUS, SPACE, type Palette } from "../theme";
 import { WaterInset } from "../WaterFrame";
@@ -34,15 +35,17 @@ import type { FishImages } from "./types";
 import { CoachSpot } from "../CoachMarks";
 import { Icon } from "../icons";
 import { SourceRow } from "../SourceRow";
+import { salmonTone } from "@app/core";
+import { toneColour } from "../tone";
 
 const chipColour = (p: Palette, s: SalmonRowVM["status"]): string =>
-  s === "open" ? p.salmon.open : s === "release" ? p.salmon.release : s === "closed" ? p.salmon.closed : p.sub;
+  toneColour(p, salmonTone(s));
 
 function Chip({ status, label, palette }: { status: SalmonRowVM["status"]; label: string; palette: Palette }) {
   return (
     <View style={{ backgroundColor: chipColour(palette, status), paddingHorizontal: 6, paddingVertical: 2,
                    borderRadius: palette.r.chip }}>
-      <Text style={{ ...TYPE.pill, fontSize: 11, color: palette.onAccent }}>{label}</Text>
+      <Text style={{ ...TYPE.pill, fontSize: 12, color: palette.onAccent }}>{label}</Text>
     </View>
   );
 }
@@ -175,7 +178,8 @@ function SourceFold({ card, shown, palette, actions }: {
   const says = card.allClosed ? [] : salmonTable(card).says;
   const [open, setOpen] = useState(false);
   return (
-    <View testID="salmon-source-fold" style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: palette.line }}>
+    <View testID="salmon-source-fold" style={{ marginTop: 12 }}>
+      <Divider palette={palette} />
       <CoachSpot k="regs:both">
         <RegsPress testID="salmon-source-summary" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={{ w: 44, h: 44 }}
                    style={{ minHeight: 44, flexDirection: "row", alignItems: "center", columnGap: 8, paddingVertical: 6 }}>
@@ -267,14 +271,14 @@ function IssueBanners({ issues, palette }: { issues: readonly SalmonIssueVM[]; p
 export function SalmonCard({ card, palette, actions, images }: {
   card: SalmonCardVM & { readonly checked?: string | null }; palette: Palette; actions?: KeepActions; images?: FishImages }) {
   // every outside picture is credited where shown (T43): the looks drawn here, once each
-  const shown = [...new Set(salmonTable(card).species.flatMap((r) => { const l = spawningOf(r.code).look; return l ? [`${l.credit} (${l.source})`] : []; }))];
+  const shown = [...new Set(salmonTable(card).species.flatMap((r) => { const l = spawningOf(r.code).look; return l ? [salmonCreditLine(l)] : []; }))];
   return (
     <WaterInset style={{ paddingTop: SPACE.s4 }}>
       <View testID="salmon-card" accessibilityLabel={`${card.title}, ${card.badge}: ${card.headline}`}>
         <View style={{ paddingVertical: 8, borderTopWidth: 1.5, borderTopColor: palette.ink, backgroundColor: palette.card }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Text accessibilityRole="header" style={[TYPE.lead, { color: palette.ink, flex: 1 }]}>
-              {card.title}<Text style={[TYPE.kicker, { color: palette.sub }]}>{`  ${card.badge}`}</Text>
+              {card.title}<Text style={[TYPE.kicker, { color: palette.sub }]}>{salmonTitleBadge(card.badge)}</Text>
             </Text>
             <Chip status={card.headlineStatus} label={card.headline} palette={palette} />
           </View>

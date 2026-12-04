@@ -27,7 +27,7 @@ export function FolderPick({ palette, folders, current, onPick, onCancel }: {
                      aria-checked={r.id === current} testID={`folder-pick-${r.id ?? "none"}`}
                      style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Text style={{ ...TYPE.body, flex: 1, color: palette.ink }}>{r.name}</Text>
-            {r.id === current ? <Icon name="check" colour={palette.accent} size={18} /> : null}
+            {r.id === current ? <Icon name="check" colour={palette.accent} size={20} /> : null}
           </Pressable>
         ))}
         <Button palette={palette} kind="ghost" label={SPOT_PAGE_WORDS.folderPick.cancel} onPress={onCancel} />

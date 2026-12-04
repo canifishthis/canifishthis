@@ -20,7 +20,7 @@ const PAST = 11;
 /**
  * The map's day set to `want` days from today (it starts wherever it was left). (T1212) The map's day is ONE chip now
  * (`map-day-pick`, said "Map coloured for <day>. Choose a day"), with ✕ "Back to today" (`map-day-today`) beside it on any
- * other day; the ‹ › arrows went. So: ✕ back to today, then the chip opens the day sheet (its "Showing …" line), its "Day after ›"
+ * other day; the ‹ › arrows went. So: ✕ back to today, then the chip opens the day sheet (its "Showing …" line), its "Day after"
  * (said "One day later") pressed `want` times, each waited for on the sheet's "Showing …" line, and the sheet closed by Done.
  */
 async function setDay(ctx, want) {
@@ -44,7 +44,7 @@ async function setDay(ctx, want) {
   for (let i = 0; i < want; i++) {
     const before = await showing();
     const later = (await look(d)).find((n) => n.desc === 'One day later');
-    if (!later) throw new Error(`no "Day after ›" (One day later) on the day sheet (it says "${before}")`);
+    if (!later) throw new Error(`no "Day after" (One day later) on the day sheet (it says "${before}")`);
     tap(d, later);
     await ctx.until(async () => (await showing()) !== before, { ms: 5000, what: `the day sheet moving on from "${before}"` });
   }
@@ -62,13 +62,19 @@ async function conditions(ctx) {
   await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
   const top = await look(d);
   const link = find(top, 'resource-id="conditions-day-link"');
-  // the chart: its legend on screen means the plot above it is too
+  // the chart: its legend on screen means the plot above it is too, ...
   await scrollTo(d, 'resource-id="chart-legend"', { ...PANE_BAND, top: 1250 });
   await ctx.until(() => ctx.hasId('chart-mark-today'), { ms: 20_000, what: 'the chart drawn (chart-mark-today)', soft: true });
+  // (T1401) ... unless the page ends first: the pinned header (name, part line, land chips: ~780 px) plus the chart (~930 px) plus the
+  // legend, forecast chips and About leave the page's end with the plot's top (and the regulations-day mark's label) under the header. So the
+  // plot is brought WHOLE into the pane itself: scroll back until the today mark sits under the pane's top, then read the plot as the tall
+  // drawing that holds it. (The 0.11.0 sweep read "the regulations-day mark is outside the plot": a clipped plot, not a missing mark.)
+  const PLOT_TOP = 800;
+  await scrollTo(d, 'resource-id="chart-mark-today"', { ...PANE_BAND, top: PLOT_TOP, bottom: 1500 }).catch(() => null);
   const ns = await look(d);
-  const legend = find(ns, 'resource-id="chart-legend"');
-  // the plot: the drawing just above the legend
-  const plot = ns.filter((n) => n.cls === 'SvgView' && shown(n) && n.box.y1 <= legend.box.y0 && n.box.x1 - n.box.x0 > 400).at(-1) ?? null;
+  // the plot: the widest tall drawing of the chart whose top is in the pane
+  const plot = ns.filter((n) => n.cls === 'SvgView' && shown(n) && n.box.x1 - n.box.x0 > 400 && n.box.y1 - n.box.y0 > 400)
+    .sort((a, b) => (b.box.y1 - b.box.y0) - (a.box.y1 - a.box.y0))[0] ?? null;
   return { link, plot, today: find(ns, 'resource-id="chart-mark-today"'), regs: find(ns, 'resource-id="chart-mark-regs"') };
 }
 

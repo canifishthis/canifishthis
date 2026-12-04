@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type GaugeAlertRule } from "@app/core";
+import { named, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type GaugeAlertRule } from "@app/core";
 import type { StationId, WaterSource } from "@app/data";
 import { useAlertGauges, useGaugeParameters, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
@@ -25,6 +25,8 @@ import { Fold } from "../regs/sheet/Fold";
 import { hitProps } from "../regs/hit";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
+import { errorTone } from "@app/core";
+import { toneColour } from "../tone";
 
 const W = NOTIFY_WORDS;
 
@@ -118,7 +120,7 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
             )}
             {hits.state === "ready" && hits.value.map((h) => (
               <Pressable key={h.station} testID={`notify-add-hit-${h.station}`} onPress={() => setPicked(h)}
-                         accessibilityRole="button" accessibilityLabel={`${h.name} (${h.station})`} {...hitProps({ w: 300, h: 44 })}
+                         accessibilityRole="button" accessibilityLabel={named(h.name, h.station)} {...hitProps({ w: 300, h: 44 })}
                          style={{ minHeight: 44, justifyContent: "center", borderTopWidth: 1, borderTopColor: palette.line }}>
                 <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{h.name}</Text>
                 <Text style={{ ...TYPE.small, color: palette.sub }}>{h.station}</Text>
@@ -159,7 +161,7 @@ function PushLine({ n, palette }: { n: NotificationsVM; palette: Palette }) {
   return (
     <>
       <Text testID="notify-push-status" accessibilityLiveRegion="polite"
-            style={{ ...TYPE.small, color: st.state === "failed" ? palette.closed : palette.sub }}>{words}</Text>
+            style={{ ...TYPE.small, color: toneColour(palette, errorTone(st.state === "failed", "sub")) }}>{words}</Text>
       {(st.state === "failed" || st.state === "pending") && (
         <Button palette={palette} kind="link" size="meta" label={W.push.retry} testID="notify-push-retry" onPress={n.retryPush} />
       )}
@@ -182,7 +184,7 @@ export function NotificationsPage({ n, palette, source = null }: {
         <SwitchRow palette={palette} testID="notify-master" first label={W.master.label} hint={W.master.hint} on={s.on}
                    onPress={() => { void n.setOn(!s.on); }} />
         <Text testID="notify-permission" accessibilityLiveRegion="polite"
-              style={{ ...TYPE.small, color: p === "denied" && s.on ? palette.closed : palette.sub }}>
+              style={{ ...TYPE.small, color: toneColour(palette, errorTone(p === "denied" && s.on, "sub")) }}>
           {n.asking ? W.permission.asking : p ? W.permission[p] : ""}
         </Text>
         {p === "denied" && (

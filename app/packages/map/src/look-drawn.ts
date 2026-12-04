@@ -13,7 +13,16 @@
  *          asked for, so a look that changed no paint (no reload) is said at the next frame, never left waiting.
  *   phone  `NativeLookTracker`: a key handed with a NEW style waits for that style to load and then for a full frame
  *          (the frame the binding's held picture lifts at); a key handed with the style unchanged is drawn already.
+ *
+ * (T1404) A KEY IS NEVER LEFT WAITING FOR EVER. On the phone, Conditions -> Facts handed the map three styles in 80 ms (an
+ * in-between colouring, the Runs one, then the Runs one again in a new object): the binding loads a style once for equal
+ * content, so the last hand-over re-armed a load that never came, no key was ever said, and the Conditions foot stayed
+ * under a bar that said Facts for over 7 s. Two guards: a style is "new" by its CONTENT (`handedStyle`), and a key waits at
+ * most `LOOK_WAIT_MAX_MS` for the load and the full frame (`expire`; the web watch has the same cap).
  */
+
+/** The longest a key waits for its look (a style load and a full frame take ~200-450 ms on the emulator). */
+export const LOOK_WAIT_MAX_MS = 1500;
 
 /** The slice of a GL JS map the web watch reads. */
 export interface LookWatchMap {
@@ -33,9 +42,11 @@ const ATLAS = "atlas";
  * after — but never before the first frame since the paint was set: the reload for it starts in that frame, and until
  * then the tiles on screen still count as loaded.
  */
-export function webLookWatch(m: LookWatchMap, done: () => void): () => void {
+export function webLookWatch(m: LookWatchMap, done: () => void, maxMs = LOOK_WAIT_MAX_MS): () => void {
   let live = true, framed = false;
-  const stop = () => { live = false; m.off("render", onRender); m.off("sourcedata", onTile); };
+  const stop = () => { live = false; clearTimeout(cap); m.off("render", onRender); m.off("sourcedata", onTile); };
+  // (T1404) tiles that never all land (a tile failing, offline) must not hold the key for ever
+  const cap = setTimeout(() => { if (live) { stop(); done(); } }, maxMs);
   const check = () => {
     if (!live || !framed) return;
     if (m.getSource(ATLAS) !== undefined && !m.isSourceLoaded(ATLAS)) return;
@@ -55,6 +66,28 @@ export class NativeLookTracker {
   /** the key waiting to be said, and whether it waits for a style load first */
   private pending: { key: string; needsLoad: boolean } | null = null;
   private said: string | null = null;
+
+  /** the signature (content) of the style last handed, for `handedStyle` */
+  private sig: string | null = null;
+
+  /**
+   * (T1404) `handed` with "a new style" read from CONTENT: a style equal to the last one handed (a new object, the same words)
+   * is not new: the binding does not load it again, so waiting for a load of it waits for ever.
+   */
+  handedStyle(key: string, signature: string): string | null {
+    const changed = signature !== this.sig;
+    this.sig = signature;
+    return this.handed(key, changed);
+  }
+
+  /** (T1404) The wait ran out (`LOOK_WAIT_MAX_MS`): the key waiting is said as it is, the picture being whatever the map drew. */
+  expire(): string | null {
+    if (!this.pending) return null;
+    const { key } = this.pending;
+    this.pending = null;
+    this.said = key;
+    return key;
+  }
 
   /**
    * A render of the map with `key`; `styleChanged`: the style handed to the binding is a new one in this render. Returns

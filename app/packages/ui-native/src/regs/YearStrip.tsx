@@ -12,11 +12,13 @@ import { Text } from "../Text";
 import { TaggedTitle } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
-import { WORDS, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
+import { keepHeadWord, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { InSeasonBand, InSeasonLegend, InSeasonPointer } from "./InSeasonYear";
+import { stripTone, soonTone, salmonTone, salmonSoonTone } from "@app/core";
+import { toneColour } from "../tone";
 
 export const GAP = 2, H = 10;
 
@@ -132,7 +134,7 @@ export function YearStrip({ strip, dateLabel, palette, title = null, hours = nul
   let x = 0;
   const rects = strip.runs.map((r, i) => { const rw = (room * r.days) / total, at = x; x += rw + GAP; return { at, rw, bits: r.bits, i }; });
   // (owner 2026-11-25) the game-fish block's OPEN is the salmon block's open (`palette.salmon.open`): one "open" on both bars, word and swatch
-  const tone = strip.status === "open" ? palette.salmon.open : palette.closed;
+  const tone = toneColour(palette, stripTone(strip.status));
   const [status, ...rest] = strip.line;
   const coach = useCoachTarget("regs:answer");   // (T293) the walkthrough: today's answer and the year
   const when = rest.find((l) => l.kind === "when"), soon = rest.find((l) => l.kind !== "when");
@@ -140,10 +142,10 @@ export function YearStrip({ strip, dateLabel, palette, title = null, hours = nul
     <View ref={coach} collapsable={false} style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="keep-strip">
       {dated && <DateRow todayAt={strip.todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
       <BarHead title={title} tag={tag} one={one} titleID="keep-strip-title" palette={palette} tone={tone} wordID={`st:${strip.status}`}
-               word={(strip.status === "open" ? WORDS.CHECK.trim() : WORDS.CLOSED_MARK) + (status?.text ?? "")}
+               word={keepHeadWord(strip.status, status?.text ?? "")}
                meta={when ? <Text style={[TYPE.meta, { color: palette.sub }]}>{when.text}</Text> : null}
                soon={soon ? <Text testID={soon.kind === "soonOpen" ? "st:open" : "st:closed"} style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5,
-                 color: soon.kind === "soonOpen" ? palette.salmon.open : palette.closed, borderColor: soon.kind === "soonOpen" ? palette.salmon.open : palette.closed }]}>{soon.text}</Text> : null} />
+                 color: toneColour(palette, soonTone(soon.kind)), borderColor: toneColour(palette, soonTone(soon.kind)) }]}>{soon.text}</Text> : null} />
       {/* (T1167) a notice in force on the page: the status line points at it (the answer stays the book's) */}
       <InSeasonPointer palette={palette} on="strip" />
       {!!hours && <Text testID="keep-daylight" style={[TYPE.metaBold, { color: palette.ink, marginTop: 2 }]}>{hours}</Text>}
@@ -197,20 +199,19 @@ export function SalmonYearStrip({ strip, todayAt, dateLabel, palette, head = nul
   const room = Math.max(0, w - GAP * (strip.runs.length - 1));
   let x = 0;
   const rects = strip.runs.map((r, i) => { const rw = (room * r.days) / total, at = x; x += rw + GAP; return { at, rw, drawn: r.drawn, gear: r.gear, i }; });
-  const tone = strip.status === "open" ? palette.salmon.open : strip.status === "release" ? palette.salmon.release
-    : strip.status === "closed" ? palette.salmon.closed : palette.sub;
-  const soonTone = strip.soon?.kind === "soonOpen" ? palette.salmon.open : palette.salmon.closed;
+  const tone = toneColour(palette, salmonTone(strip.status));
+  const soonColour = toneColour(palette, salmonSoonTone(strip.soon?.kind));
   return (
     <View style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="salmon-strip">
       {dated && strip.runs.length > 0 && <DateRow todayAt={todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
       <BarHead title={head?.text ?? strip.title} tag={head?.tag ?? null} one={null} titleID="salmon-strip-title" palette={palette} tone={tone}
                wordID={`salmon-strip-st:${strip.status}`} word={strip.mark + strip.word}
                meta={strip.when ? <Text style={[TYPE.meta, { color: palette.sub }]}>{strip.when}</Text> : null}
-               soon={strip.soon ? <Text style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5, color: soonTone, borderColor: soonTone }]}>{strip.soon.text}</Text> : null} />
+               soon={strip.soon ? <Text style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5, color: soonColour, borderColor: soonColour }]}>{strip.soon.text}</Text> : null} />
       {/* (T820, owner 2026-11-16 21:37: "empty with no color on the calendar bar") a bar is its days: no runs, no track —
           an empty track is never drawn (core gives every card its year, a closed one the full closed bar) */}
       {strip.runs.length > 0 && <View testID="salmon-strip-bar" style={{ marginTop: 12, height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-            accessible accessibilityRole="image" accessibilityLabel={`${strip.title}: ${strip.word}${strip.when ? ` ${strip.when}` : ""}`}>
+            accessible accessibilityRole="image" accessibilityLabel={salmonStripAria(strip.title, strip.word, strip.when)}>
         {w > 0 && (
           <Svg {...bar.svg}>
             {rects.map((r) => <SalmonRect key={r.i} x={r.at} w={r.rw} drawn={r.drawn} gear={r.gear} palette={palette} />)}

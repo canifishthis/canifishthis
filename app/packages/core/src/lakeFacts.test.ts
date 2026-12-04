@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaWords, dayNumber, decodeLakeFacts, depthWords, LAKE_DEPTH_WORDS, lakeChartFacts, lakeDepthBlock, LakeFactsError, STOCK_RECENCY, stockRecency } from "./lakeFacts";
+import { areaWords, dayNumber, decodeLakeFacts, LAKE_DEPTH_WORDS, lakeChartFacts, lakeDepthBlock, LakeFactsError, STOCK_RECENCY, stockRecency } from "./lakeFacts";
 
 /** The bytes `pipeline/tests/test_lake_facts.py` pins for the same three sections — one layout, two languages. Synthetic:
  * no feed makes a lakes file yet (owner 2026-10-21, prepared not fed). */
@@ -74,14 +74,16 @@ describe("(T1189 lane ii) a lake's depth block: only what the file says, the who
   });
 });
 
-describe("(T1297) a lake's chart facts: the deepest charted line in metres AND feet, only what the file says", () => {
+describe("(T1297) a lake's chart facts: the deepest charted line in the reader's one unit, only what the file says", () => {
   const facts = decodeLakeFacts(RAW, "d768d6e135e62b99");
   it("decodes the chart per section: deepest line in cm, year, units; none for a section with no value", () => {
     expect([facts.chart(300), facts.chart(3), facts.chart(999)]).toEqual([{ deepestM: 60.96, year: 1971, units: "feet" }, null, null]);
   });
-  it("words: 61 m · 200 ft, the year, the chart's own units; a lake with no value has no row (null), never 'unknown'", () => {
+  it("words: 61 m (or 200 ft when the reader chose feet), the year, the chart's own units; a lake with no value has no row (null), never 'unknown'", () => {
     expect(lakeChartFacts({ waterKind: "lake", sections: [300], facts })).toEqual(
-      { charted: true, deepest: "61 m · 200 ft", year: "1971", units: "Feet" });
+      { charted: true, deepest: "61 m", year: "1971", units: "Feet" });
+    expect(lakeChartFacts({ waterKind: "lake", sections: [300], facts, unit: "feet" })).toEqual(
+      { charted: true, deepest: "200 ft", year: "1971", units: "Feet" });
     expect([lakeChartFacts({ waterKind: "lake", sections: [3], facts }), lakeChartFacts({ waterKind: "stream", sections: [300], facts }),
             lakeChartFacts({ waterKind: "lake", sections: [300], facts: null })]).toEqual([null, null, null]);
   });
@@ -92,8 +94,7 @@ describe("(T1297) a lake's chart facts: the deepest charted line in metres AND f
   it("refuses a chart units code it does not know", () => {
     expect(() => decodeLakeFacts(Uint8Array.from([...RAW.slice(0, 13), 0, 1, 5, 2, 0, 0, 0, 9]), "d768d6e135e62b99")).toThrow(/chart units code 9/);
   });
-  it("depth and area words", () => {
-    expect([depthWords(4.5), depthWords(27), depthWords(91.44), areaWords(1234.4)]).toEqual(
-      ["4.5 m · 15 ft", "27 m · 89 ft", "91 m · 300 ft", "1,234 ha · 3,050 acres"]);
+  it("area words", () => {
+    expect(areaWords(1234.4)).toBe("1,234 ha · 3,050 acres");
   });
 });

@@ -270,3 +270,11 @@ export function troutOf(inp: RegsInputs, day: Day, today: Day): TroutVM | TroutR
     src: t.src, covers: f.covers,
   };
 }
+
+/**
+ * A row's one screen-reader label, its texts in payload order (contract 2.8): each text a pause of its own (". "
+ * between, a text's own closing stop kept). Empty and missing texts are left out.
+ */
+export const keepRowLabel = (texts: readonly (string | null | undefined)[]): string =>
+  texts.filter((x): x is string => !!x)
+    .reduce((out, x) => (out ? `${out}${/[.!?]$/.test(out) ? " " : ". "}${x}` : x), "");

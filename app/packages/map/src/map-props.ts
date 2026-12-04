@@ -355,6 +355,12 @@ export interface MapProps {
    * first style, never a swap per step.
    */
   focus?: boolean;
+  /**
+   * (T1362) A LAKE'S FACTS MAP, VEILED: the ground under a white sheet (`color.veil` at `opacity.veil`) and every water but
+   * the lit one (`highlight`, feature-state `selected`) faded to the rest; the lit water, its depth colours, its ring and
+   * the marks over it stay as they are. One look for both engines (`look.ts` `veil`, `MapAdapter.setVeil`).
+   */
+  veil?: boolean;
   /** (T459) The water this one flows into, kept in its colours (muted) on a focused map: feature-state `near`. */
   near?: readonly SectionKey[];
   /**

@@ -26,10 +26,14 @@ const AT = (process.env.MS_AT ?? '-121.95,49.17,11').split(',').map(Number);
 const WAIT_MS = 5000;
 /** each leg: the control pressed, and what the map shows after it */
 const LEGS = [['Salmon', 'salmon'], ['Conditions', 'conditions'], ['Info', 'runs'], ['Rules', 'salmon'], ['Trout', 'trout']];
+/** (T1401) the bottom tab the app calls "Facts" (route key `runs`) is read from core's `WATER_VIEW_LABEL`, never typed here: a rename
+ *  there reaches this scenario (it looked for "Info" after the T1362 rename) */
+const FACTS = /info:\s*"([^"]+)"/.exec(fs.readFileSync(new URL('../../../packages/core/src/waterViews.ts', import.meta.url), 'utf8'))?.[1];
+if (!FACTS) throw new Error('core waterViews.ts: no WATER_VIEW_LABEL.info');
 /** what each control says aloud (the rail's radios: `SALMON_WORDS.toggle.said`; the tabs: their label). (T1323) the
  *  standard cell says "Game fish" now, aloud "Colour by game fish rules" (`Trout` stays this scenario's key) */
 const SAID = { Trout: 'Colour by game fish rules', Salmon: 'Colour by salmon openings', Rules: 'RULES',
-               Conditions: 'CONDITIONS', Info: 'INFO' };
+               Conditions: 'CONDITIONS', Info: FACTS };
 const TABS = ['Rules', 'Conditions', 'Info'];
 
 /** Each control's centre (px), from the screen's own layout. */

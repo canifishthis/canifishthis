@@ -7,7 +7,7 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
+import { flowBarDescribe, FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
 import type { VisitPageVM } from "@app/ui";
 import { LegendRamp } from "../Chrome";
 import { Icon, type IconName } from "../icons";
@@ -26,7 +26,7 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
       {f ? (
         <View style={{ gap: SPACE.s2 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Icon name="conditions" colour={palette.live} size={18} />
+            <Icon name="conditions" colour={palette.live} size={20} />
             <Text testID="visit-flow" style={{ ...TYPE.bodyStrong, color: palette.ink, flex: 1 }}>{f.head}</Text>
             {f.trend && (
               <View testID="visit-flow-trend" style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: round(12), backgroundColor: palette.tint }}>
@@ -38,7 +38,7 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
             <LegendRamp palette={palette} stops={flowRampStops(theme)} marks={[f.mark]} title=""
                         low={FLOW_LEGEND.low} mid={f.normal} high={FLOW_LEGEND.high} counted={false}
                         tickLabel={(_n, at) => GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(at))}
-                        describe={`${FLOW_LEGEND.scale(FLOW_LEGEND.title.discharge, FLOW_LEGEND.low, FLOW_LEGEND.high, f.normal)}. ${GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(f.mark))}`} />
+                        describe={flowBarDescribe("discharge", f.normal, f.mark)} />
           ) : null}
         </View>
       ) : (
@@ -51,7 +51,7 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
             <View key={t.key} testID={`visit-tile-${t.key}`} accessible role="group" accessibilityLabel={t.said}
                   style={{ flex: 1, minWidth: large ? "45%" : 0, minHeight: 84, alignItems: "center", justifyContent: "center", gap: 2, padding: 6,
                            borderRadius: palette.r.box, backgroundColor: palette.tint }}>
-              <Icon name={icon} colour={palette.sub} size={18} />
+              <Icon name={icon} colour={palette.sub} size={20} />
               <Text aria-hidden numberOfLines={large ? 2 : 1} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{t.top}</Text>
               <Text aria-hidden numberOfLines={large ? 2 : 1} style={{ ...TYPE.caption, color: palette.sub }}>{t.sub}</Text>
             </View>

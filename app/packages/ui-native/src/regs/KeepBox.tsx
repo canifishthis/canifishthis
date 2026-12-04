@@ -22,11 +22,14 @@
  * but the shape marks ↩ / ✕. Each row reads as ONE label, its texts joined in payload order (contract 2.8).
  */
 import { Image, PixelRatio, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
-import { WORDS, type TroutBand, type TroutBox, type TroutRow } from "@app/core";
+import { keepRowLabel, WORDS, type TroutBand, type TroutBox, type TroutRow } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
+import { Badge } from "../Badge";
 import { RegsPress } from "./RegsPress";
+import { keepTone } from "@app/core";
+import { toneColour } from "../tone";
 
 /** the OS text scale from which the right band folds into lines under the rows (spec 3.5: 200 % text) */
 const FOLD_AT = 1.5;
@@ -78,18 +81,13 @@ function useFolded(): boolean {
 /** a row's one label, its texts in payload order (contract 2.8): name, label, tag, sub, lines, quiet, band text, date — each
  *  text a pause of its own (". " between, a text's own closing stop kept) */
 const rowLabel = (r: KeepRowVM, band: readonly string[]) =>
-  [r.name, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, ...band, r.date].filter((x): x is string => !!x)
-    .reduce((out, x) => (out ? `${out}${/[.!?]$/.test(out) ? " " : ". "}${x}` : x), "");
+  keepRowLabel([r.name, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, ...band, r.date]);
 
-/** The filled label ("Hatchery only"), or (`outline`) the same badge drawn as an outline. Both carry a 1 px border in
- *  the ink, so the two are one size; the word is the payload's, drawn as is (the kicker face sets it in capitals: the
- *  page's label type, `kicker:badge`, so the table adds no size and its capitals are a label's). */
+/** The label ("Hatchery only") as a strong `Badge`, or (`outline`) a quiet one: one size, no fill (T1395). The word is the
+ *  payload's, drawn as is (the badge sets it in capitals; the printed word keeps its `kicker:badge` anchor). */
 function Label({ text, palette, outline = false, testID = "keep-label" }: { text: string; palette: Palette; outline?: boolean; testID?: string }) {
   return (
-    <View testID={testID} style={{ backgroundColor: outline ? "transparent" : palette.ink, borderWidth: 1, borderColor: palette.ink,
-                                   paddingHorizontal: 5, paddingVertical: 1, alignSelf: "center" }}>
-      <Text testID="kicker:badge" style={{ ...TYPE.kicker, color: outline ? palette.ink : palette.card }}>{text}</Text>
-    </View>
+    <Badge palette={palette} look={outline ? "quiet" : "strong"} label={text} testID={testID} textTestID="kicker:badge" />
   );
 }
 
@@ -97,9 +95,7 @@ function Label({ text, palette, outline = false, testID = "keep-label" }: { text
  *  colour, a 1 px accent outline. A row's tributary source is `RowTag` (round 2). The word is the payload's, drawn as is. */
 function Tag({ text, palette, testID }: { text: string; palette: Palette; testID: string }) {
   return (
-    <View testID={testID} style={{ borderWidth: 1, borderColor: palette.accent, paddingHorizontal: 5, flexShrink: 1 }}>
-      <Text testID="kicker:tag" style={{ ...TYPE.kicker, color: palette.accent }}>{text}</Text>
-    </View>
+    <Badge palette={palette} label={text} testID={testID} textTestID="kicker:tag" />
   );
 }
 
@@ -329,7 +325,7 @@ export function ShutGroup({ kind, head, date, rows, palette, testID = `keep-${ki
   readonly kind: "release" | "closed" | "other"; readonly head: string; readonly date?: string | null;
   readonly rows: readonly KeepRowVM[]; readonly palette: Palette; readonly testID?: string }) {
   const folded = useFolded();
-  const colour = kind === "closed" ? palette.closed : kind === "release" ? palette.restricted : palette.sub;
+  const colour = toneColour(palette, keepTone(kind, "sub"));
   const mark = MARK[kind];
   const word = (
     <View testID="keep-col">

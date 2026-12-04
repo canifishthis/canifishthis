@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { FOLDER_WORDS, SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
+import { FOLDER_WORDS, SPOT_PAGE_WORDS as W, SPOT_WORDS, labelled } from "@app/core";
 import { nextDaysState, useBackLayer, type LikeVisitView, type SpotPageVM } from "@app/ui";
 import type { PhotoStore } from "@app/data/spots";
 import { ForecastRow } from "../shell/ForecastRow";
@@ -20,6 +20,7 @@ import { Button } from "../Button";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { Icon } from "../icons";
 import { TYPE } from "../type";
+import { SectionHead } from "../SectionHead";
 import type { Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
@@ -122,11 +123,11 @@ export function SpotPage(p: SpotPageProps) {
                         onHere={p.onParkingHere} onPick={p.onParkingPick} onRemove={p.onParkingRemove} />
           {p.onFolder && (
             <Pressable {...hitProps({ w: 300, h: 48 })} onPress={p.onFolder} accessibilityRole="button" testID="spot-edit-folder"
-                       accessibilityLabel={`${W.menu.move}: ${p.folderName ?? FOLDER_WORDS.none}`}
+                       accessibilityLabel={labelled(W.menu.move, p.folderName ?? FOLDER_WORDS.none)}
                        style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: palette.r.box,
                                 borderWidth: 1, borderColor: palette.line2 }}>
               <Text style={{ ...TYPE.body, flex: 1, color: palette.ink }}>{p.folderName ?? FOLDER_WORDS.none}</Text>
-              <Icon name="next" colour={palette.accent} size={18} />
+              <Icon name="next" colour={palette.accent} size={20} />
             </Pressable>
           )}
         </View>
@@ -163,7 +164,7 @@ export function SpotPage(p: SpotPageProps) {
             <View testID="spot-next-days" ref={coachDays} collapsable={false} style={{ gap: 8 }}>
               <Section palette={palette} title={W.nextDays} testID="spot-next-days-section">
                 <Text style={{ ...TYPE.caption, color: palette.faint }}>{W.nextDaysKey}</Text>
-                <ForecastRow state={days} palette={palette} theme={p.theme} testID="spot-forecast"
+                <ForecastRow state={days} palette={palette} testID="spot-forecast"
                              onPick={(h) => setOpenDay(typeof h === "number" && h !== openDay ? h : null)} />
                 {pickedDay && (
                   <View testID="spot-day-why" style={{ gap: 2 }}>
@@ -186,9 +187,7 @@ export function SpotPage(p: SpotPageProps) {
 
           <View testID="spot-visits" style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text accessibilityRole="header" style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, color: palette.faint }}>
-                {vm.heading.toUpperCase()}
-              </Text>
+              <SectionHead palette={palette}>{vm.heading}</SectionHead>
               {p.onAddVisit && (
                 <Pressable {...hitProps({ w: 120, h: 44 })} onPress={p.onAddVisit} accessibilityRole="button" accessibilityLabel={W.addVisitLabel}
                            testID="visit-add" style={{ minHeight: 44, justifyContent: "center" }}>

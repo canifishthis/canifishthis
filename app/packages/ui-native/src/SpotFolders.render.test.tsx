@@ -57,7 +57,7 @@ describe.each([["light", LIGHT], ["dark", DARK]] as const)("the Spots list with 
   it("Folders over the folder rows, New folder, then \"Not in a folder · 2\" over the spots in none", () => {
     mount({ palette });
     const headings = screen.getAllByRole("heading").map((h) => h.textContent);
-    expect(headings).toEqual(["Spots", "FOLDERS", "NOT IN A FOLDER · 2"]);
+    expect(headings).toEqual(["Spots", "Folders", "Not in a folder · 2"]);
     expect(buttons()).toEqual([
       "Add a spot",
       "Steelhead. 2 spots. Opens the folder.", "Lakes. 1 spot. Opens the folder.", "Kamloops trip. 0 spots. Opens the folder.",

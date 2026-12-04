@@ -5,12 +5,12 @@
  * bar over the map's foot. The key chip's rows are the bar's own (T396), moved here unchanged out of `MapLegend.tsx` with the chip (T1211): the opened key
  * stands over the line. The picker is the strip that was the desktop's top-row switch (T856): one switch for every width now.
  */
-import { closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
+import { closedKey, depthLineWords, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
          type WaterStatus } from "@app/core";
 import { closedCueColour, gearEdgeColour, issueStripeColours, notFishingColours, regionEdgeStyle, salmonCasingColour, salmonStatusColour } from "@app/map/colours";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { tabsAsRail, useLayoutClass, type HeldLookStore } from "@app/ui";
+import { tabsAsRail, useDepthUnit, useLayoutClass, type HeldLookStore } from "@app/ui";
 import { ObstacleIcon } from "../icons";
 import { Text } from "../Text";
 import { LegendCount, LegendStrip } from "../Chrome";
@@ -22,6 +22,7 @@ import { FootLine } from "./FootLine";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
+import { PrivateLandKeyGroup } from "./PrivateLandKey";
 
 export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onLine }: {
   col: MapColouring; palette: Palette; theme: string;
@@ -37,6 +38,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
   const edgeOf = (colour: string) => (sat ? satelliteKeyEdge(palette, colour) : undefined);
   const phone = !tabsAsRail(useLayoutClass());
+  const depthLine = depthLineWords(useDepthUnit());   // (T1397) the depth-line rows follow the Depth units setting
   const key = useMapKey(!phone);   // (T1189 PROPOSAL) a desktop's key is open by default, as main's is
   // (T396) the regulations key's entries, laid in two rows below (`LegendRows`)
   const gearRows = col.gearMarked ? GEAR_LEGEND.map((m) => (
@@ -78,8 +80,8 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   // (T1269) DEPTH LINES ON: the thin line (numbered in metres) and the heavier 10 m line join the key, in the line's own colour
   const depthLines = layers.effective.groups.depth === true ? (
     <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
-      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={MAP_KEY.depthLine.line} />
-      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={MAP_KEY.depthLine.index} />
+      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={depthLine.line} />
+      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={depthLine.index} />
       {/* (T1289) the colour bands under the lines: their 13 steps, metres and feet */}
       <DepthBandKey palette={palette} />
     </View>
@@ -112,6 +114,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const lines = <>
     <LegendCount palette={palette} colour={region.colour} line boundary={region.dash} entryId="legend-region" tight label={MAP_KEY.region} />
     {obstacles}
+    {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
     {depthLines}
   </>;
   const samples = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
@@ -125,7 +128,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   return (
     <FootLine phone={phone} onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} lift={sat && phone ? BADGE_LIFT : 0} /> : undefined}>
       {strip}
-      <MapKeyChip palette={palette} samples={samples} open={key.open} onToggle={key.toggle}
+      <MapKeyChip palette={palette} samples={samples} open={key.open} onToggle={key.toggle} compact={phone}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
     </FootLine>
   );

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { WATER_STATUS, type WaterStatus } from "@app/core";
+import { WATER_STATUS, hitAria, type WaterStatus } from "@app/core";
 import { Icon } from "../icons";
 import { TYPE } from "../type";
 import { round, type Palette } from "../theme";
@@ -66,7 +66,7 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
       {/* The edge bar: a town's colour always, a water's only while it is selected. */}
       <View style={{ width: 4, backgroundColor: bar ? tone : selected ? tone : "transparent" }} />
       <Pressable {...hitProps({ w: 200, h: 50 })} onPress={onPress} accessibilityRole="button"
-                 accessibilityLabel={status ? `${label}. ${WATER_STATUS[status].label}` : label}
+                 accessibilityLabel={hitAria(label, status ? WATER_STATUS[status].label : null)}
                  aria-pressed={!!selected}
                  onPressIn={press}
                  onFocus={onFocusOf("row")} onBlur={blur}

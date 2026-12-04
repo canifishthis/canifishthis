@@ -5,6 +5,7 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { observedLine } from "@app/data/spots";
 import { TYPE } from "../type";
+import { SectionHead } from "../SectionHead";
 import type { Palette } from "../theme";
 import { IconText, type IconName } from "../icons";
 import { hitProps } from "../regs/hit";
@@ -27,8 +28,7 @@ export function Block({ palette, title, children }: {
 }) {
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6,
-                     color: palette.faint }}>{title.toUpperCase()}</Text>
+      <SectionHead palette={palette}>{title}</SectionHead>
       {children}
     </View>
   );

@@ -24,7 +24,7 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
@@ -212,8 +212,8 @@ export function Shell(p: ShellProps) {
   // (T1010) a page started on a box (`?fit=`, a region page's link): the map opens framed on it
   useEffect(() => { if (p.arriveAt) search.landOn(p.arriveAt); else if (p.fitAt) search.landOnBox(p.fitAt); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
-  /** ONE placeholder line per opening of the app, never cycled while on screen. */
-  const [placeholder] = useState(() => placeholderFor(Math.random() * 1e6));
+  /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
+  const [placeholder, setPlaceholder] = useState(() => placeholderFor(Math.random() * 1e6));
   /*
    * THE MAP RAIL (owner 2026-10-21): the Spots menu, the provisional pin a long press drops, and where "Show" sent the
    * map — `@app/ui` `useMapRail`. Every way of adding a spot ends in the route's `addSpot` at a point: one capture.
@@ -255,7 +255,7 @@ export function Shell(p: ShellProps) {
                                 epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader), dfoFeed: p.salmonFeed ?? null,
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0, layersOpen,
+                                initialHorizon: p.initialHorizon ?? 0,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info" });
   // (T1189) ON A PHONE THE © IS THE FLOATING LINE'S LAST CELL: the map's own © stands level with it (`footCreditsInset`); with no line
@@ -271,7 +271,8 @@ export function Shell(p: ShellProps) {
   // (T717) the colouring the browse map was last handed on the browse screen (below, `look`)
   const browseLook = useRef<{ col: typeof col; lookKey: string } | null>(null);
   const lookKey = JSON.stringify(col.mm.modes);
-  lookStore.ask({ col, tab }, lookKey);
+  // (T1369) the Spots and More tabs take the map's place: nothing is drawn there, so the key holds no old look across them
+  lookStore.ask({ col, tab }, lookKey, !(route.mode === "browse" && (tab === "spots" || tab === "more")));
   // (T369 D10) the day and the Conditions horizon are the address's (and a recreated activity's): told on each change
   const tellAddress = useRef(p.onAddress);
   tellAddress.current = p.onAddress;
@@ -375,6 +376,16 @@ export function Shell(p: ShellProps) {
    */
   const coach = useCoachRegistry();
   const onMapTab = route.mode === "browse" && tab === "map";
+  /**
+   * (T1401, owner 2026-12-04) a new placeholder line each time the Map tab comes back in front from any other tab, menu
+   * or page. Only the hint changes: never while search is open or the field holds text (the angler is using it).
+   */
+  const wasOnMapTab = useRef(onMapTab);
+  useEffect(() => {
+    const returned = onMapTab && !wasOnMapTab.current;
+    wasOnMapTab.current = onMapTab;
+    if (returned && !searching && searchMemory.q === "") setPlaceholder((last) => nextPlaceholder(last, Math.random() * 1e6));
+  }, [onMapTab]);   // eslint-disable-line react-hooks/exhaustive-deps -- only the edge matters, not the query
   // (T234) A NOTIFICATION'S TAP: a gauge alert opens its water's Conditions (an unnamed reach's: the Conditions map)
   const openReq = p.openRequest ?? null;
   useEffect(() => {
@@ -631,7 +642,7 @@ export function Shell(p: ShellProps) {
           <TopBar ref={field} palette={palette} placeholder={placeholder} sync={sync} onSync={onSync}
                   // (T231, owner 2026-10-28) one bell: the unread in-season notices (T700), and the updates that failed
                   notices={{ count: inbox.count + dfoNotice.count + syncState.failed.length + releaseCount,
-                             label: bellLabel([inbox.label, dfoNotice.label].filter(Boolean).join("; ") || null, syncState.failed.length, releaseVM?.counts ? releaseVM : null,
+                             label: bellLabel([inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
                                               appVM?.counts ? appVM : null),
                              onPress: () => setBellOpen(true) }}
                   open={searching}
@@ -761,7 +772,7 @@ export function Shell(p: ShellProps) {
       <PdfViewer palette={palette} />
       {/* G1: an open sheet is a back layer — every platform's back closes it before it pops the route */}
       <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} palette={palette}
-                   vm={col.layers} onChoose={col.onChooseLayer}
+                   vm={col.sheetLayers} onChoose={col.onChooseLayer}
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
                    overlay={layersOpen && guide.open ? guideCard : undefined} />
       {/*

@@ -59,11 +59,11 @@ import { pendingZoom, ZOOM_EASE_MS } from "./zoom-step";
 import { useMapLayer } from "./map-layer";
 import { onMapZoomRequest } from "./zoom-request";
 import { nativeStyle } from "./native-style";
-import { NativeLookTracker } from "./look-drawn";
+import { LOOK_WAIT_MAX_MS, NativeLookTracker } from "./look-drawn";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
-import { DEPTH_FINE_LAYERS, isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
+import { DEPTH_FINE_LAYERS, isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, tapRing, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
 import { withoutEngineKeys } from "./colouring";
-import { nativeImages } from "./images";
+import { nativeImageName, nativeImages } from "./images";
 import { useNativeColouring, type AtlasSource } from "./native/useColouring";
 import { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs, type EngineAtlas, type EnginePress,
          type EngineRegion, type ClusterSource } from "./native/engine";
@@ -91,7 +91,7 @@ import { watchStyleAssets } from "./native/styleAssets";
 import { MAX_PIXEL_RATIO } from "./pixel-ratio";
 import { EMPTY_TRACE, pinCollection } from "./trace-overlay";
 import { collectionBbox, traceOverlay, type TraceCollection } from "./trace-geometry";
-import { ACCESS_CLUSTER, EMPTY_INFO, INFO_CLUSTER_LAYERS, NUMBER_CLUSTER, accessData, clusterTap, infoLayers, infoOverlay,
+import { ACCESS_CLUSTER, CLUSTER_TAP, EMPTY_INFO, INFO_CLUSTER_LAYERS, NUMBER_CLUSTER, accessData, clusterTap, infoLayers, infoOverlay,
          type InfoCollection } from "./info-marks";
 
 /** (T831) The route map's pins before a style has loaded (`trace-pins`): none pushed, the style holds them. */
@@ -123,7 +123,7 @@ const SETTLE_ASK_MS = 700;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -248,17 +248,19 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const traceLinesNow = useRef(traceLines);
   traceLinesNow.current = traceLines;
   const look = useMemo(
-    () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus,
+    () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus, veil: !!veil,
                         gauges: gaugesNow.current ?? EMPTY_FC, tracePins: tracePinsNow.current,
                         traceLines: traceLinesNow.current, areaData: JSON.parse(areaKey) as Data, values: cv }, engineDialect),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, JSON.stringify(modes ?? {}),
-     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus]);
+     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus, !!veil]);
   // (T317) and the boundary mark label's box, named by its colours (the binding adds a name once and never replaces it)
   const markBoxName = `${MARK_BOX_IMAGE}.${furniture.card}.${furniture.ink}`.replace(/#/g, "");
   // (T316) and the spot faces and their name strip, named by the spot colours
   const spotColours = spots?.colours;
   const spotColourKey = spotColours ? `${spotColours.mark}|${spotColours.ground}` : "";
+  // (T1401) the access marks' icons go to the binding only on a map that has marks of that kind (`access-icons.ts`)
+  const hasAccess = !!info?.access?.length;
   const images = useMemo(() => {
     const g = markBoxImage(furniture.card, furniture.ink);
     const spotImgs: Record<string, unknown> = {};
@@ -268,10 +270,10 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       const b = spotBoxImage(spotColours);
       spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: b.pixelRatio } };
     }
-    return { ...nativeImages(theme), ...spotImgs,
+    return { ...nativeImages(theme, hasAccess), ...spotImgs,
              [markBoxName]: { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio },
                               stretchX: g.stretchX, stretchY: g.stretchY, content: g.content } };
-  }, [theme, markBoxName, spotColourKey]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [theme, markBoxName, spotColourKey, hasAccess]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const e of look.errors) report(e); }, [look, report]);
   // (T420) a lab build's switches (`lab.ts`): today's style, the same object, unless one is flipped
   const lab = useLab();
@@ -299,20 +301,26 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
    * a key waits.
    */
   const looks = useRef(new NativeLookTracker());
-  const shownWas = useRef<unknown>(null);
   const lookSaid = useRef(onLookDrawn);
   lookSaid.current = onLookDrawn;
   const [lookWaiting, setLookWaiting] = useState(false);
-  const sayLook = useCallback((key: string | null) => {
+  // (T1404) a key waits at most `LOOK_WAIT_MAX_MS`: a load or a frame that never comes must not hold the caller's key for ever
+  const lookTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** `handed`: a key was just handed (its wait starts afresh); a frame or a load only keeps the wait it has */
+  const sayLook = useCallback((key: string | null, handed = false) => {
     if (key !== null) lookSaid.current?.(key);
-    setLookWaiting(looks.current.waiting());
+    const waiting = looks.current.waiting();
+    setLookWaiting(waiting);
+    if (lookTimer.current && (handed || !waiting)) { clearTimeout(lookTimer.current); lookTimer.current = null; }
+    if (waiting && !lookTimer.current) lookTimer.current = setTimeout(() => { lookTimer.current = null; sayLook(looks.current.expire()); }, LOOK_WAIT_MAX_MS);
   }, []);
+  useEffect(() => () => { if (lookTimer.current) clearTimeout(lookTimer.current); }, []);
+  // (T1404) "a new style" by content: the binding loads an equal style once (`look-drawn.ts`)
+  const shownSig = useMemo(() => JSON.stringify(shown), [shown]);
   useEffect(() => {
     if (lookKey === undefined) return;
-    const changed = shownWas.current !== shown;
-    shownWas.current = shown;
-    sayLook(looks.current.handed(lookKey, changed));
-  }, [shown, lookKey, sayLook]);
+    sayLook(looks.current.handedStyle(lookKey, shownSig), true);
+  }, [shownSig, lookKey, sayLook]);
   // (T451, the pan probe's build) each style handed to the binding, and what changed since the last one
   const lookWas = useRef<Record<string, string> | null>(null);
   useEffect(() => {
@@ -374,7 +382,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }, [info?.key, at.atlas, traceRead, report]);
   const infoAccessKey = JSON.stringify(info?.access ?? null);
   const infoAccess = useMemo(() => accessData(info?.access), [infoAccessKey]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const infoLook = useMemo(() => infoLayers(theme), [theme]);
+  // the phone's images carry a per-theme name (`nativeImageName`): the access icons' layers ask for it by that name
+  const infoLook = useMemo(() => infoLayers(theme, nativeImageName("", theme)), [theme]);
   // (owner 2026-11-30, C) the clustered sources' handles, and whether either holds a mark: a tap on a cluster zooms in
   const numberSource = useRef<ClusterSource | null>(null), accessSource = useRef<ClusterSource | null>(null);
   const infoMarked = useRef(false);
@@ -863,7 +872,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     // is nothing else's. The phone's query names no layer, so each cluster layer is asked with its own source
     if (infoMarked.current && rendered.current) {
       for (const [layer, source] of Object.entries(INFO_CLUSTER_LAYERS)) {
-        const hit = clusterTap(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [layer] })
+        const hit = clusterTap(await mapRef.current?.queryRenderedFeatures(tapRing(x, y, CLUSTER_TAP / 2), { layers: [layer] })
           .catch((e: unknown) => { report(e); return []; }) ?? [], source);
         if (!hit) continue;
         const src = (hit.source === INFO_CLUSTER_LAYERS["t1332-info-access-cluster"] ? accessSource : numberSource).current;
@@ -1192,8 +1201,14 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         <View pointerEvents="none" accessibilityLabel="scale"
               style={{ position: "absolute", left: GEOMETRY.scaleLeft, bottom: GEOMETRY.scaleBottom + insetBottom,
                        width: Math.round(scale.width) }}>
+          {/* (T1400) THE CARD UNDER THE RULER, over the map: a gauge label ("1.4× today") is a symbol in the map and can sit
+              where the scale is; the map cannot keep a symbol clear of this view, so this is opaque and hides it. The web's
+              scale has the same card (controls.css), 5 px round the ruler and a muted frame. */}
+          <View pointerEvents="none"
+                style={{ position: "absolute", left: -6, right: -6, top: -5, bottom: -6, backgroundColor: furniture.card,
+                         borderWidth: 1, borderColor: furniture.sub }} />
           <Text numberOfLines={1}
-                style={{ color: furniture.ink, fontSize: 11, lineHeight: 13, letterSpacing: 0.2, paddingLeft: 4,
+                style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, letterSpacing: 0.2, paddingLeft: 4,
                          marginBottom: 2, fontFamily: "Archivo_600SemiBold", fontVariant: ["tabular-nums"],
                          textShadowColor: furniture.card, textShadowRadius: 2, textShadowOffset: { width: 0, height: 0 } }}>
             {scale.label}

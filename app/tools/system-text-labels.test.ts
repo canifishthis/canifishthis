@@ -46,12 +46,19 @@ const { FootLine } = await import("../packages/ui-native/src/shell/FootLine");
 const { TABS } = await import("../packages/ui-native/src/TabBar");
 const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
-const { MAP_KEY, SALMON_WORDS } = await import("@app/core");
+const { MAP_KEY, SALMON_WORDS, CONDITIONS_PICKER } = await import("@app/core");
+const { CornerStrip, MAP_CELL } = await import("../packages/ui-native/src/CornerStrip");
 const { MapCredits, resetStartupCredit } = await import("../packages/map/src/MapCredits");
 const { mapChrome, MAP_GEOMETRY } = await import("../packages/map/src/index");
 const { footCreditsInset } = await import("../packages/ui-native/src/shell/FootLine");
 const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
 const { creditsRoom } = await import("../packages/ui-native/src/shell/FootLine");
+const { Badge, BadgeRow } = await import("../packages/ui-native/src/Badge");
+const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
+const { MapKeyCard, RAIL_CLEAR } = await import("../packages/ui-native/src/shell/MapKey");
+const { ConditionsKeyGroups } = await import("../packages/ui-native/src/shell/ConditionsKey");
+const { RunsKeyGroups } = await import("../packages/ui-native/src/shell/InfoKey");
+const { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, LEVEL_RING_KEY, MOVE_KEY_WORDS, TEMP_LEGEND } = await import("@app/core");
 
 /** every text-holding leaf: its words, how many lines it drew, whether it is cut (ellipsis or hidden overflow), its width and its cell's */
 const MEASURE = `(() => {
@@ -75,7 +82,7 @@ type Label = { t: string; lines: number; cut: boolean; w: number; cellW: number;
 const SCALES = [1, 1.15, 1.3] as const;
 const WIDTHS = [320, 360, 412] as const;
 
-function laidOut(which: "tabs" | "switch" | "rail" | "key"): Record<string, Label[]> {
+function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Record<string, Label[]> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [];
   const keys: string[] = [];
   for (const scale of SCALES) for (const w of WIDTHS) {
@@ -84,6 +91,11 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key"): Record<string, Labe
     render(which === "key"
       // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] })))
+      : which === "conditions"
+      // (T1401) the Conditions picker in the floating line: Flow | Level | Temp | Change
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true },
+          h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL,
+                           segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
       : which === "tabs"
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(TabBar, { active: "map", onChange() {}, palette: LIGHT }))
       : which === "rail"
@@ -140,6 +152,13 @@ describe("T1201 fixed-size labels at a larger system text size, laid out in Chro
     const m = laidOut("switch");
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     expect(faults(m, [SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon])).toEqual([]);
+  }, 120_000);
+});
+
+describe("T1401 the Conditions picker's four labels (Flow | Level | Temp | Change)", () => {
+  it("are one line and whole at 320, 360 and 412 wide, text 1, 1.15 and 1.3 (labelMinWidth: the strip grows before a word is cut)", () => {
+    const m = laidOut("conditions");
+    expect(faults(m, CONDITIONS_PICKER.options.map((o) => o.chip))).toEqual([]);
   }, 120_000);
 });
 
@@ -355,6 +374,116 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     const bad = Object.entries(m).filter(([, r]) => !(r.card > 0 && r.rail > 0 && r.card <= r.rail - 4))
       .map(([k, r]) => `${k}: card right ${r.card}, rail left ${r.rail}`);
+    expect(bad).toEqual([]);
+  }, 120_000);
+});
+
+/**
+ * (T1401) THE SHARED PARTS AT A LARGER TEXT SIZE: the Badge (one line, never wrapped, never cut, a row of them drops one to the
+ * next line whole) and a LegendRow (its words never cut, the swatch cell kept) at 320, 360 and 390 wide, text 1, 1.15 and 1.3.
+ */
+const BADGE_WORDS = ["Estimate", "Spawning", "DFO", "B.C."] as const;
+const KEY_WORDS = ["Very low", "Tap a ring on the map to open that stretch and see its rules"] as const;
+function partsLaidOut(): Record<string, Label[]> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  for (const scale of SCALES) for (const w of [320, 360, 390]) {
+    SCALE.v = scale; WIN.w = w;
+    render(h(View, { style: { flex: 1, padding: 16, rowGap: 8 } },
+             h(BadgeRow, null, ...BADGE_WORDS.map((t, i) => h(Badge, { key: t, palette: LIGHT, look: i === 1 ? "strong" : "quiet", label: t }))),
+             ...KEY_WORDS.map((t) => h(LegendRow, { key: t, palette: LIGHT, swatch: h(Swatch, { kind: "line", colour: LIGHT.ink }) }, t))));
+    const file = join(dir, `parts-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 240], measure: join(dir, "measure.js") });
+    keys.push(`${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out) as { labels: Label[] }[];
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]!.labels]));
+}
+
+describe("T1401 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wide", () => {
+  it("every badge is one line and whole; every key row's words are whole (they may wrap, never cut)", () => {
+    const m = partsLaidOut();
+    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+    expect(faults(m, BADGE_WORDS)).toEqual([]);
+    const bad: string[] = [];
+    for (const [k, labels] of Object.entries(m)) for (const word of KEY_WORDS) {
+      const l = labels.find((x) => x.t === word);
+      if (!l) { bad.push(`${k}: "${word}" not drawn`); continue; }
+      if (l.cut) bad.push(`${k}: "${word}" is cut`);
+      if (l.w > l.cellW + 0.5) bad.push(`${k}: "${word}" is ${l.w} wide in a ${l.cellW} cell`);
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+});
+
+/**
+ * (T1401, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Conditions card (the five bands, the
+ * flow-change line, the ring) with Change's three colours and Temperature's bands, and the Runs card. Every row's words are
+ * whole (a row may wrap, a word is never cut or wider than its cell) and the card stops short of the rail.
+ */
+writeFileSync(join(dir, "measure-card.js"), `(() => { const m = JSON.parse(${MEASURE}); const c = document.querySelector('[data-testid="map-key-card"]')?.getBoundingClientRect();
+  m.card = c ? { r: c.right, w: c.width } : null; return JSON.stringify(m); })()`);
+const CARD_FOR = { temperature: false, moves: true, change: false,
+                   ring: { label: LEVEL_RING_KEY, fill: LIGHT.sub, ring: LIGHT.ink } } as const;
+const CARDS = {
+  conditions: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: CARD_FOR }),
+  change: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, change: true } }),
+  temperature: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, temperature: true, moves: false, ring: null } }),
+  runs: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light" }),
+} as const;
+const CARD_WORDS: Record<keyof typeof CARDS, readonly string[]> = {
+  conditions: [...BAND_SHORT_ORDER.map((b) => bandShort(b)!), MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word), LEVEL_RING_KEY],
+  change: [CHANGE_LEGEND.high, CHANGE_LEGEND.mid, CHANGE_LEGEND.low],
+  temperature: TEMP_LEGEND.map((b) => b.label),
+  runs: MAP_KEY.runs.rows.map((r) => r.label),
+};
+function cardsLaidOut(which: keyof typeof CARDS): Record<string, { labels: Label[]; card: { r: number; w: number } | null }> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [];
+  const keys: string[] = [];
+  for (const scale of SCALES) for (const w of [320, 360, 390]) {
+    SCALE.v = scale; WIN.w = w;
+    render(h(View, { style: { flex: 1, paddingLeft: 14, paddingTop: 16 } }, h(MapKeyCard, { palette: LIGHT, groups: CARDS[which]() })));
+    const file = join(dir, `card-${which}-${w}-${scale}.html`);
+    writeFileSync(file, snapshot());
+    cleanup();
+    jobs.push({ page: file, size: [w, 700], measure: join(dir, "measure-card.js") });
+    keys.push(`${which}: ${w} wide, text ${scale}x`);
+  }
+  SCALE.v = 1; WIN.w = 1024;
+  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
+                           { encoding: "utf8", timeout: 120_000 });
+  const res = JSON.parse(out) as { labels: Label[]; card: { r: number; w: number } | null }[];
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]!]));
+}
+
+describe("T1401 the key card's rows at 1, 1.15 and 1.3, 320 to 390 wide", () => {
+  for (const which of Object.keys(CARDS) as (keyof typeof CARDS)[]) {
+    it(`${which}: every row's words whole, none cut or wider than its cell, the card clear of the rail`, () => {
+      const m = cardsLaidOut(which);
+      if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
+      const bad: string[] = [];
+      for (const [k, r] of Object.entries(m)) {
+        const width = Number(/(\d+) wide/.exec(k)![1]);
+        if (!r.card) { bad.push(`${k}: card not drawn`); continue; }
+        if (r.card.r > width - RAIL_CLEAR + 0.5) bad.push(`${k}: card right ${r.card.r} reaches the rail's room (${width - RAIL_CLEAR})`);
+        for (const word of CARD_WORDS[which]) {
+          const l = r.labels.find((x) => x.t === word);
+          if (!l) { bad.push(`${k}: "${word}" not drawn`); continue; }
+          if (l.cut) bad.push(`${k}: "${word}" is cut`);
+          if (l.w > l.cellW + 0.5) bad.push(`${k}: "${word}" is ${l.w} wide in a ${l.cellW} cell`);
+        }
+      }
+      expect(bad).toEqual([]);
+    }, 120_000);
+  }
+  it("'Very low' is whole on one line at every size (the cut 'Very' of T1372 item 1)", () => {
+    const m = cardsLaidOut("conditions");
+    const bad = Object.entries(m).filter(([, r]) => r.labels.find((x) => x.t === "Very low")?.lines !== 1).map(([k]) => k);
     expect(bad).toEqual([]);
   }, 120_000);
 });

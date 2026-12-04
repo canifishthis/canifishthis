@@ -66,9 +66,9 @@ describe("the Chilliwack: ▼ / ▲ through its five parts, the ends disabled, t
     expect(s.at).toBe(0);
     expect(bar(g, s)).toBe(lead(g, 0)
       // ▼ at the mouth part goes on into the Vedder (`water_continue`); "Flows into" stays
-      + " | Downstream into Vedder River | Upstream | Flows into Vedder River ›");
+      + " | Downstream into Vedder River | Upstream | Flows into Vedder River");
     // (T517) the mouth meets the Vedder's upper part (the Vedder is two parts of one run too)
-    expect(view(g, s).exit).toEqual({ label: "Flows into Vedder River ›", item: "gnis:3062", part: 1 });
+    expect(view(g, s).exit).toEqual({ label: "Flows into Vedder River", item: "gnis:3062", part: 1 });
     const seen = [bar(g, s)];
     const top = g.parts.length - 1;
     for (let k = 0; k < top + 1; k += 1) { s = run(g, s, { type: "up" }); seen.push(bar(g, s)); }
@@ -361,7 +361,7 @@ describe("across waters: the Vedder goes on from the Chilliwack (`water_continue
     const g = await loadWaterGroup(st, "gnis:8634");
     expect([view(g, waterMapStart(0)).down, view(g, waterMapStart(0)).exit?.label]).toEqual([
       { label: "Downstream into Vedder River", aria: "Downstream into Vedder River", disabled: false,
-        cross: { item: "gnis:3062", part: 1 } }, "Flows into Vedder River ›"]);
+        cross: { item: "gnis:3062", part: 1 } }, "Flows into Vedder River"]);
     // (T768) only the lowest part crosses, however many parts the group has
     expect(g.parts.map((_, i) => [view(g, waterMapStart(i)).down.cross, view(g, waterMapStart(i)).up.cross]))
       .toEqual(g.parts.map((_, i) => (i === 0 ? [{ item: "gnis:3062", part: 1 }, null] : [null, null])));
@@ -399,7 +399,7 @@ describe("Cowichan, Vedder and the Kootenay Lake West Arm", () => {
     const g = await loadWaterGroup(st, "gnis:3062");
     // (T517) the fixture's core names every water a kept water flows into, so the Vedder's mouth links the Sumas
     expect(g.parts.map((_, i) => bar(g, waterMapStart(i)))).toEqual([
-      `${lead(g, 0)} | Lowest part (off) | Upstream | Flows into Sumas River ›`,
+      `${lead(g, 0)} | Lowest part (off) | Upstream | Flows into Sumas River`,
       `${lead(g, 1)} | Downstream | Upstream into Chilliwack River`]);
   });
 
@@ -407,7 +407,7 @@ describe("Cowichan, Vedder and the Kootenay Lake West Arm", () => {
     const g = await loadWaterGroup(st, "wbk:-20");
     expect(waterMapStartIx(g, "wbk:-20", 0)).toBe(2);
     expect(g.parts.map((_, i) => bar(g, waterMapStart(i)))).toEqual([
-      `${lead(g, 0)} | Lowest part (off) | Upstream | Flows into Kootenay River ›`,
+      `${lead(g, 0)} | Lowest part (off) | Upstream | Flows into Kootenay River`,
       `${lead(g, 1)} | Downstream | Upstream`,
       `${lead(g, 2)} | Downstream | Highest part (off)`]);
     expect([view(g, waterMapStart(2)).marks.filter((m) => !m.mouth), view(g, waterMapStart(2)).whole.label]).toEqual([[], "⤢ Whole lake"]);

@@ -2,8 +2,10 @@
  * (T1332 stage C: R3 + M2, owner 2026-11-30) THE INFO CARD'S MAP MARKS: a stream's sea-run reach line (dark where salmon
  * and steelhead both get, light and dashed where only the farther fish goes on), its "Along the river" numbers standing
  * where they are, and a lake's access marks (boat launch, dock, marina, campground) CLUSTERED by MapLibre so they never
- * overlap (owner: "make the icons like on brewster lake not overlap all weird"): a cluster wears its kinds' letters ("BC")
- * and no words (owner 2026-11-30, "C: no words on clusters": they ran off the map); a TAP on a cluster, of access marks or
+ * overlap (owner: "make the icons like on brewster lake not overlap all weird"): each mark is a SOLID ICON, 26 px, no box, in
+ * the dock ink with a paper edge (T1401, owner 2026-12-04: a sailboat, an anchor, a tent: `access-icons.ts`, generated images,
+ * symbol layers); a cluster is the icons of its kinds side by side in one group and no words (owner 2026-11-30, "C: no words
+ * on clusters": they ran off the map); a TAP on a cluster, of access marks or
  * of numbers, zooms the map in to where it splits (`clusterTap`, then the source's own expansion zoom, on both maps).
  *
  * RUNTIME GEOJSON, like the route overlay and the boundary marks (`trace-overlay.ts`, `point-marks.ts`): what they draw is
@@ -14,7 +16,7 @@
  * Platform-free (both maps read it): the sources' data and options, and the layers' specs. The web adds them at run time
  * (`web/useInfo.ts`); the phone mounts them as `GeoJSONSource` + `Layer` (`native/maplibre/View.tsx`).
  */
-import { ACCESS_CLUSTER_PROPERTIES, ACCESS_PRIVATE_CLUSTER, ACCESS_PRIVATE_MARK, accessClusterLetters, accessFeatures, accessMarkLetter,
+import { ACCESS_CLUSTER_PROPERTIES, accessClusterImage, accessFeatures, accessMarkImage,
          STREAM_MARK_CLUSTER_PROPERTIES, streamMarkClusterText, type AccessPoint, type ReachDraw, type Stem, type StreamMark } from "@app/core";
 import { colour } from "./chrome";
 import { joinPieces, orientStem, pointAlong, sliceParts } from "./info-geometry";
@@ -119,7 +121,6 @@ export async function infoOverlay(url: string, p: InfoMapProp, read?: ReadRange)
 const FONT = ["Noto Sans Medium"];
 /** Text sizes, px: the owner reads the card with bad eyes in mind, so never under 12. */
 export const INFO_NUMBER_TEXT = 13;
-export const INFO_LETTER_TEXT = 13;
 
 export interface InfoLook {
   reach: { id: string; type: "line"; source: string; filter?: unknown; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
@@ -127,13 +128,14 @@ export interface InfoLook {
   access: { id: string; type: "circle" | "symbol"; source: string; filter?: unknown; layout?: Record<string, unknown>; paint: Record<string, unknown> }[];
 }
 
-/** Every Info mark layer, in this theme: the reach under the numbers; the access marks a source of their own. */
-export function infoLayers(theme: string): InfoLook {
+/**
+ * Every Info mark layer, in this theme: the reach under the numbers; the access marks a source of their own. `images` is the
+ * ending of a generated image's name where the engine names them per theme (the phone: `nativeImageName`), else none.
+ */
+export function infoLayers(theme: string, images = ""): InfoLook {
   const both = colour(theme, "color.reach.both"), farther = colour(theme, "color.reach.farther");
   const casing = colour(theme, "color.reach.casing"), ink = colour(theme, "color.info.mark"), paper = colour(theme, "color.info.mark.text");
-  // (T1354, owner 2026-12-01 "Own grey mark") a possibly private access mark, and a cluster of them only, is grey
-  const grey = colour(theme, "color.info.mark.private");
-  const markFill = ["case", ACCESS_PRIVATE_MARK, grey, ink], clusterFill = ["case", ACCESS_PRIVATE_CLUSTER, grey, ink];
+  // (T1401) the access marks are icons: their colours (the ink, a possibly private one's brown, the paper edge) are in the images
   const dash = resolveTheme(theme)["dash.reach.farther"] as number[];
   const round = { "line-cap": "round" as const, "line-join": "round" as const };
   const isCluster = ["has", "point_count"];
@@ -161,23 +163,18 @@ export function infoLayers(theme: string): InfoLook {
         paint: { "text-color": paper } },
     ],
     access: [
-      { id: "t1332-info-access-dot", type: "circle", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
-        paint: { "circle-radius": 11, "circle-color": markFill, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
-      { id: "t1332-info-access-letter", type: "symbol", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
-        layout: { "text-field": accessMarkLetter(), "text-font": FONT, "text-size": INFO_LETTER_TEXT,
-                  "text-allow-overlap": true, "text-ignore-placement": true },
-        paint: { "text-color": paper } },
-      { id: "t1332-info-access-cluster", type: "circle", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        paint: { "circle-radius": 14, "circle-color": clusterFill, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
-      { id: "t1332-info-access-cluster-letters", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        layout: { "text-field": accessClusterLetters(), "text-font": FONT, "text-size": INFO_LETTER_TEXT,
-                  "text-allow-overlap": true, "text-ignore-placement": true },
-        paint: { "text-color": paper } },
+      { id: "t1332-info-access-dot", type: "symbol", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
+        layout: { "icon-image": accessMarkImage(images), "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+      { id: "t1332-info-access-cluster", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
+        layout: { "icon-image": accessClusterImage(images), "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
     ],
   };
 }
 
 // ---- a tap on a cluster -------------------------------------------------------------------------------------------------
+
+/** A tap on a cluster is asked of a box this wide (px) around the finger: the least a touch target may be (T1401: the icons are drawn smaller than that). */
+export const CLUSTER_TAP = 44;
 
 /** The cluster badges' layers, each with its source: a tap on one zooms in to where it splits (owner 2026-11-30, C). */
 export const INFO_CLUSTER_LAYERS: Readonly<Record<string, string>> = {

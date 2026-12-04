@@ -8,7 +8,7 @@ import { reportFailure } from "@app/core";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE, salmonCircleLayers, salmonCirclesData } from "../salmon-circles";
-import { afterLoad } from "./ready";
+import { afterLoad, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 
 type Layer = Parameters<maplibregl.Map["addLayer"]>[0];
@@ -35,7 +35,9 @@ export function useSalmonCircles({ map }: WebMapRefs, salmon: MapProps["salmon"]
     if (!m) return;
     let alive = true;
     const ensure = () => {
-      if (!alive || !m.isStyleLoaded()) return;
+      // the style having loaded ONCE, not `isStyleLoaded()` (false for as long as any tile or the sprite loads: a theme
+      // switch re-adds the layers while the new sprite is in flight, and no later `styledata` was to come, T1400)
+      if (!alive || !styledOnce.has(m)) return;
       const before = circlesBefore(m);
       if (before === null) return;
       if (!m.getSource(SALMON_CIRCLE_SOURCE)) m.addSource(SALMON_CIRCLE_SOURCE, { type: "geojson", data: dataNow.current as never });

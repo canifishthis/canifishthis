@@ -93,7 +93,7 @@ function SearchBox({ q, setQ, palette }: { q: string; setQ: (s: string) => void;
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, borderWidth: focused ? 2 : 1.5,
                      borderColor: focused ? palette.accent : palette.ink, borderRadius: palette.r.box,
                      paddingHorizontal: focused ? 11.5 : 12, backgroundColor: palette.card }}>
-        <Icon name="search" colour={palette.sub} size={18} />
+        <Icon name="search" colour={palette.sub} size={20} />
         <TextInput value={q} onChangeText={setQ} placeholder={MENU_WORDS.glossary.search}
                    accessibilityLabel={MENU_WORDS.glossary.search} placeholderTextColor={palette.faint}
                    autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
@@ -104,7 +104,7 @@ function SearchBox({ q, setQ, palette }: { q: string; setQ: (s: string) => void;
           <Pressable {...hitProps({ w: 32, h: 40 })} onPress={() => setQ("")} accessibilityRole="button"
                      accessibilityLabel={MENU_WORDS.glossary.clear}
                      style={{ width: 32, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
-            <Icon name="close" colour={palette.sub} size={18} />
+            <Icon name="close" colour={palette.sub} size={20} />
           </Pressable>
         ) : null}
       </View>
@@ -202,7 +202,7 @@ function Rail({ rail, palette, onLetter, onEnd }: {
                    aria-disabled={!r.has} disabled={!r.has}
                    onPress={() => { onLetter(r.letter); onEnd(); }}
                    style={{ height: h, minHeight: 14, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ ...TYPE.micro, fontSize: 11.5, color: r.has ? palette.accent : palette.faint,
+          <Text style={{ ...TYPE.micro, fontSize: 12, color: r.has ? palette.accent : palette.faint,
                          opacity: r.has ? 1 : 0.55 }}>{r.letter}</Text>
         </Pressable>
       ))}

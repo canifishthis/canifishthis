@@ -105,7 +105,7 @@ function About({ palette, label, children }: { palette: Palette; label: string; 
       <Pressable {...hitProps({ w: 200, h: 36 })} onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
                  style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, alignSelf: "flex-start" }}>
         <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{label}</Text>
-        <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={14} />
+        <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
       </Pressable>
       {open && <View testID="about-forecast" style={{ gap: SPACE.s1 }}>{children}</View>}
     </View>

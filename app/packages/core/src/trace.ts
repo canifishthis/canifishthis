@@ -14,6 +14,7 @@
 import type { GaugeTrust } from "./flow";
 import { DIST_STEP, GAUGE_RELS, type GaugeRel } from "./gauge-policy.generated";
 import type { SectionKey } from "./section";
+import { plural } from "./format";
 
 export interface GaugeTrace {
   /** The station this reach drains through. Null means no station may speak for it. */
@@ -355,6 +356,8 @@ export const TRACE_WORDS = {
   atTheTop: "at the top of this reach",
   atTheFoot: "at the foot of this reach",
   magnitude: (m: number) => `magnitude ${m}`,
+  /** the reach count over the panel, "1 reach" / "3 reaches" (the kicker face sets it in capitals) */
+  reaches: (n: number) => plural(n, "reach", "reaches"),
   gaugeDot: "the gauge",
   notKnown: "not known",
 } as const;

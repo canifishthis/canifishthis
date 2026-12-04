@@ -1,8 +1,7 @@
 # app/tools: gates, builders, walks and the ticket tools
 
-Node scripts and their tests for the app workspace. Run from `app/` (most through a `package.json` script). Every
-top-level `.mjs` is named below (`pipeline/tests/test_readmes_name_every_tool.py` fails when one is not). A tool marked
-"one-off (ran for Tnnn)" has no caller in code, a script or CI; it is kept for the next time that check is wanted.
+Node scripts and their tests for the app workspace, run from `app/`. Every top-level `.mjs` is named below (else
+`pipeline/tests/test_readmes_name_every_tool.py` fails); a "one-off (ran for Tnnn)" tool has no caller, kept for reuse.
 
 ## Gates (a `pnpm` name in parentheses means `pnpm check` runs it; the rest are named where they run)
 | tool | what |
@@ -13,6 +12,7 @@ top-level `.mjs` is named below (`pipeline/tests/test_readmes_name_every_tool.py
 | `check-no-render-throw.mjs` | no `throw` in a render path (`pnpm no-render-throw`) |
 | `check-platform.mjs` | the mechanically detectable "works on one platform only" faults (`pnpm platform`) |
 | `check-promises.mjs` | no floating promises in app source (`pnpm promises`) |
+| `check-ui.mjs` | the UI contract (UI-SPEC section 7): per-file counts of what it refuses, a ratchet that only goes down (`pnpm ui`; allowances in `ui-contract.allow.json`) |
 | `check-style.mjs` | `style.json` is generated, never hand-edited, and no app defines layers (inside `pnpm style`) |
 | `mapbox-style-check.mjs` | (T1155, Mac only, never CI) the Mapbox build's looks against Mapbox's own style validator, installed outside the repo |
 | `check-test-anchors.mjs` | a test stands on data it builds, a fixture or the release under test (`pnpm anchors`) |

@@ -22,6 +22,7 @@ import { followPixelRatio, webPixelRatio } from "./pixelRatio";
 import { glWorkerMissingError, isGlWorkerMissing } from "./glWorker";
 import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
+import { markStyledIn } from "./restyle";
 
 type Made = Pick<MapProps, "at" | "theme" | "modes" | "gauges" | "initial" | "bare" | "zoomControls" | "onError"
                           | "onImageryError" | "lockTo">;
@@ -108,6 +109,7 @@ export function useMapInstance(refs: WebMapRefs,
       return;
     }
     onUnavailable?.(null);
+    markStyledIn(m, theme);   // the theme this style is made in: a later switch restyles from it (`restyle.ts`, T1400)
     if (!touchRotation()) m.touchZoomRotate.disableRotation();
     if (!keyboardRotation()) m.keyboard.disableRotation();
 

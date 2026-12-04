@@ -7,15 +7,16 @@
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { NET_WORDS, SYNOPSIS_PDF } from "@app/core";
+import { NET_WORDS, SYNOPSIS_PDF, SYNOPSIS_WORDS as W } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import { LoadingState } from "../LoadingState";
 import { BottomInset } from "../WindowInset";
 import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 import { MIN_HIT } from "./hit";
+import { Chevron } from "../Chevron";
 import { openBook } from "./openBook";
-import { cancelSynopsisLoad, declineSynopsisOffer, dismissSynopsisError, percentOf, SYNOPSIS_WORDS as W, useSynopsisLoad } from "./synopsisLoad";
+import { cancelSynopsisLoad, declineSynopsisOffer, dismissSynopsisError, percentOf, useSynopsisLoad } from "./synopsisLoad";
 import { openLink } from "../openLink";
 
 /** The link's own words while its page is loading (null: it is not loading). */
@@ -37,10 +38,13 @@ export function SynopsisLoading({ palette, floating = false }: { palette: Palett
   const err = s.phase === "error";
   const failed = s.phase === "error" ? s : null;
   const n = s.phase === "loading" ? percentOf(s) : null;
-  const act = (label: string, onPress: () => void, testID: string) => (
+  const act = (label: string, onPress: () => void, testID: string, external = false) => (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} hitSlop={4}
                style={({ pressed }) => ({ minHeight: MIN_HIT, minWidth: MIN_HIT, justifyContent: "center", paddingHorizontal: SPACE.s3, opacity: pressed ? 0.6 : 1 })}>
-      <Text style={[TYPE.bodyStrong, { color: palette.accent }]}>{label}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s1 }}>
+        <Text style={[TYPE.bodyStrong, { color: palette.accent }]}>{label}</Text>
+        {external && <Chevron kind="external" colour={palette.sub} size={16} />}
+      </View>
     </Pressable>);
   // a snackbar: a bar the width of its host, fixed at the foot (the Shell's window, a sheet's foot), a 1.5 px ink rule above it
   // like the sheet's own, above the system bar's inset
@@ -62,7 +66,7 @@ export function SynopsisLoading({ palette, floating = false }: { palette: Palett
         <>
           {act(W.retry, () => { if (!failed) return; dismissSynopsisError(); void openBook(failed.pdf, failed.boxes).catch(() => undefined); }, "synopsis-retry")}
           {act(W.close, dismissSynopsisError, "synopsis-close")}
-          {act(W.fallback, () => { dismissSynopsisError(); void openLink(SYNOPSIS_PDF); }, "synopsis-fallback")}
+          {act(W.fallback, () => { dismissSynopsisError(); void openLink(SYNOPSIS_PDF); }, "synopsis-fallback", true)}
         </>
       ) : act(W.cancel, cancelSynopsisLoad, "synopsis-cancel")}
     </View>);

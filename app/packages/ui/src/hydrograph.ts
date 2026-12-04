@@ -31,10 +31,10 @@ export { niceTicks };
 
 /**
  * (T920, layout D) the value labels sit INSIDE the plot on its right (the renderer's), so the plot runs the card's width:
- * 4 px either side keeps a line's stroke whole; the 34 px top band holds the unit, the read-out and the zoom buttons.
+ * 4 px either side keeps a line's stroke whole; the 44 px top band (T1395: the zoom buttons are drawn 44 x 44) holds the unit, the read-out and the zoom buttons.
  */
 export const DEFAULT_BOX: Box = {
-  width: 320, height: 190, padLeft: 4, padRight: 4, padTop: 34, padBottom: 24,
+  width: 320, height: 200, padLeft: 4, padRight: 4, padTop: 44, padBottom: 24,
 };
 
 export interface Tick {

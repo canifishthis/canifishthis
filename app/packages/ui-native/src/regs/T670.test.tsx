@@ -27,7 +27,7 @@ describe("T670 the lines under a Keep row", () => {
     expect(texts(b.container, "keep-possession-also")).toEqual([]);
     cleanup();
     const c = render(<PossessionRow possession={{ ...KEEP.possession!, value: "", also }} palette={LIGHT} actions={actions} />);
-    expect(c.container.textContent).toBe(`${KEEP.possession!.label}${also.join("")}›`);
+    expect(c.container.textContent).toBe(`${KEEP.possession!.label}${also.join("")}`);
   });
 
   it("K2: a row's `back` lines are drawn under its name, each with its status", () => {

@@ -24,6 +24,8 @@ import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { NoneLine } from "../EmptyState";
 import { linkTo, openLink } from "../openLink";
+import { errorTone } from "@app/core";
+import { toneColour } from "../tone";
 
 export function ReportPage({ diagnostics, contact, palette, sender = null }: {
   diagnostics: Diagnostics; contact: string | null; palette: Palette;
@@ -99,10 +101,10 @@ export function ReportPage({ diagnostics, contact, palette, sender = null }: {
                      accessibilityLabel={w.email} placeholderTextColor={palette.faint} autoCapitalize="none"
                      autoCorrect={false} keyboardType="email-address" inputMode="email" autoComplete="email"
                      style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5,
-                              borderColor: emailBad ? palette.closed : palette.ink,
+                              borderColor: toneColour(palette, errorTone(!!emailBad, "ink")),
                               borderRadius: palette.r.box, padding: SPACE.s3, backgroundColor: palette.card }} />
           <Text testID={emailBad ? "report-email-bad" : undefined}
-                style={{ ...TYPE.small, color: emailBad ? palette.closed : palette.sub }}>{emailBad ?? w.emailHint}</Text>
+                style={{ ...TYPE.small, color: toneColour(palette, errorTone(!!emailBad, "sub")) }}>{emailBad ?? w.emailHint}</Text>
           {contactShown && (
             <Pressable {...hitProps({ w: 200, h: 44 })} testID="report-contact" onPress={() => setMayContact((c) => !c)} accessibilityRole="checkbox"
                        aria-checked={mayContact} accessibilityLabel={w.contact}

@@ -2,8 +2,8 @@
  * (T1332 stage C, owner 2026-11-30: positions in 0.11.0) THE ACCESS MARKS ON A WATER'S MAP: public boat launches, docks,
  * marinas and campgrounds, as GeoJSON points the map draws and CLUSTERS (owner: "can we make the icons like on brewster
  * lake not overlap all weird"): MapLibre's GeoJSON clustering joins near marks, and a cluster's badge SAYS WHAT IS IN IT
- * ("3 launches · 1 campground"). The looks' "BC · 3 launches · 1 campground" led with the kinds' map letters (B boat
- * launch, C campground, its legend) — the icons the badge draws — not a source; the source credit goes with an OSM mark
+ * ("3 launches · 1 campground"). The looks' "BC · 3 launches · 1 campground" led with the kinds' icons (sailboat, tent: its
+ * legend), not a source; the source credit goes with an OSM mark
  * (`osm` below), as everywhere an OSM row is shown.
  *
  * THE DATA (lane D, after PR #473): a many-row `access_points` table in the water facts — kind launch | dock | marina |
@@ -12,12 +12,12 @@
  *
  * POSSIBLY PRIVATE (T1354, owner 2026-11-30 / 2026-12-01): an OSM launch, dock or marina next to private land is a row
  * flagged `possibly_private`. It is never counted as public: the card says it in one plain line (`possiblyPrivateLine`),
- * and the map marks it with its OWN GREY MARK ("Own grey mark": its `private` property, `color.info.mark.private`) and a
- * line in the key. A cluster's kind sums count public marks only; its `private` sum and per-kind `*_private` sums say
- * the rest, and a cluster of possibly private marks only is grey and wears their letters.
+ * and the map marks it with its OWN BROWN MARK (its `private` property: the icon in `color.ui.maybe-private` and a "?" disc,
+ * T1401) and a line in the key. A cluster's kind sums count public marks only; its `private` sum and per-kind `*_private` sums say
+ * the rest, and a cluster of possibly private marks only is brown and wears their icons.
  *
  * The cluster's counts are MapLibre's: `ACCESS_CLUSTER_PROPERTIES` (plain JSON expressions, no map import) sums each
- * kind per cluster, and the badge wears the letters of the kinds in it ("BC"). (Owner 2026-11-30, "C: no words on
+ * kind per cluster, and the cluster wears the icons of the kinds in it side by side. (Owner 2026-11-30, "C: no words on
  * clusters": the words beside a cluster ran off the map; a tap on a cluster zooms in until its marks separate.)
  */
 import { INFO_CARD_WORDS } from "./infoWords";
@@ -31,13 +31,33 @@ export type AccessKind = AccessPoint["kind"];
 /** The kinds in the badge's and the legend's order. */
 export const ACCESS_KINDS: readonly AccessKind[] = ["launch", "dock", "marina", "camp"];
 
+/**
+ * (T1401, owner 2026-12-04) THE ICONS: a launch is a sailboat, a dock and a marina an anchor, a campground a tent; solid, dark,
+ * no box. `AccessIcon` names the drawings (the map package draws them: `access-icons.ts`); a cluster wears the icons of its kinds
+ * side by side. A mark that may be private wears the same icon in `color.ui.maybe-private` with a "?" disc.
+ */
+export type AccessIcon = "sail" | "anchor" | "camp";
+/** The icons in a cluster's and the key's order. */
+export const ACCESS_ICONS: readonly AccessIcon[] = ["sail", "anchor", "camp"];
+export const ACCESS_ICON: Readonly<Record<AccessKind, AccessIcon>> = { launch: "sail", dock: "anchor", marina: "anchor", camp: "camp" };
+/** One letter per icon in an image's NAME (never drawn): `access-sc` is the sailboat and the tent together. */
+export const ACCESS_ICON_CODE: Readonly<Record<AccessIcon, string>> = { sail: "s", anchor: "a", camp: "c" };
+export const ACCESS_IMAGE_PREFIX = "access-";
+/** The name ending of the brown "may be private" variant of an image. */
+export const MAYBE_SUFFIX = "-p";
+
+/** The generated image's name for these icons (side by side, in the key's order), brown with a "?" when `maybe`. */
+export function accessImageName(icons: readonly AccessIcon[], maybe: boolean): string {
+  return ACCESS_IMAGE_PREFIX + ACCESS_ICONS.filter((i) => icons.includes(i)).map((i) => ACCESS_ICON_CODE[i]).join("") + (maybe ? MAYBE_SUFFIX : "");
+}
+
 /** A mark's properties, as the map layer reads them (`name` and `sites` absent when the data has none). */
 export interface AccessMarkProps {
   readonly kind: AccessKind;
   readonly source: "rec" | "osm";
   readonly name?: string;
   readonly sites?: number;
-  /** (T1354) a possibly private mark: drawn grey */
+  /** (T1354) a possibly private mark: drawn brown with a "?" */
   readonly private?: true;
 }
 
@@ -129,7 +149,7 @@ export function accessMarkWords(p: AccessMarkProps): string {
   return [...head, ...sites].join(AW.sep) + (p.source === "osm" ? ` ${INFO_CARD_WORDS.osmMark}` : "");
 }
 
-/** The map card's legend for the kinds shown: a letter-free name per kind ("boat launch", "campground"). */
+/** The map card's legend for the kinds shown: a name per kind ("boat launch", "campground"). */
 export function accessLegend(points: readonly AccessPoint[]): { readonly kind: AccessKind; readonly words: string }[] {
   return ACCESS_KINDS.filter((k) => points.some((p) => p.kind === k)).map((k) => ({ kind: k, words: AW.kind[k] }));
 }

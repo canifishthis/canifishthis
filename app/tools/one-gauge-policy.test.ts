@@ -62,7 +62,11 @@ describe("the gauge policy constants", () => {
     };
     walk(style);
     expect(ramps.length).toBeGreaterThan(0);
-    for (const r of ramps) expect(r).toEqual(PERCENTILE_KNOTS.map((k) => Math.round(k * 100)));
+    // (T1401, owner: five flat bands) the cuts are 10, 25, 75, 90 and NO 50: each is a pair of stops 0.01 apart (a step, not a blend),
+    // the lower one just under the knot, so a value ON a knot takes the band above it, as `standing` does
+    const cuts = PERCENTILE_KNOTS.filter((k) => Math.round(k * 100) !== 50).map((k) => Math.round(k * 100));
+    expect(cuts).toEqual([10, 25, 75, 90]);
+    for (const r of ramps) expect(r).toEqual(cuts.flatMap((c) => [Math.round((c - 0.01) * 100) / 100, c]));
   });
 });
 

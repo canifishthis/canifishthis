@@ -18,16 +18,17 @@ const ramp = (palette: Palette, theme: "light" | "dark", marks?: number[]) => re
               low="Low" mid="Normal" high="High" marks={marks} />);
 
 describe("the Conditions legend", () => {
-  it("draws the map's ramp: each colour at the percentile its stop names, as the map interpolates it", () => {
+  it("draws the map's ramp: five flat colours, each band from its cut to the next (T1401: percentiles 10, 25, 75, 90), as the map paints it", () => {
     ramp(LIGHT, "light");
     const stops = [...screen.getByTestId("legend-bar").querySelectorAll("stop")]
       .map((s) => `${s.getAttribute("offset")} ${s.getAttribute("stop-color")}`);
     const meta = (STYLE_META.colorModes.stream!.standing as { stops: [number, unknown][] }).stops.map(([at]) => at);
     // -1 is "no record", not on the ramp; 200 and up are the Change view's own scale (T52), not this one
-    expect(meta.filter((at) => at <= 100)).toEqual([-1, 0, 10, 25, 50, 75, 90, 100]);
+    // each cut has a pair of stops 0.01 apart: the colour changes there and nowhere else (no blend)
+    expect(meta.filter((at) => at <= 100)).toEqual([-1, 0, 9.99, 10, 24.99, 25, 74.99, 75, 89.99, 90, 100]);
     expect(stops).toEqual(flowRampStops("light").map((s) => `${s.at} ${s.colour}`));
-    expect(flowRampStops("light").map((s) => s.at)).toEqual([0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]);
-    expect(new Set(flowRampStops("dark").map((s) => s.colour)).size).toBe(7);
+    expect(flowRampStops("light").map((s) => +s.at.toFixed(4))).toEqual([0, 0.0999, 0.1, 0.2499, 0.25, 0.7499, 0.75, 0.8999, 0.9, 1]);
+    expect(new Set(flowRampStops("dark").map((s) => s.colour)).size).toBe(5);
   });
 
   it("says what the scale is and how many REACHES it colours (T176: never \"gauges in view\"), in that order, in words", () => {

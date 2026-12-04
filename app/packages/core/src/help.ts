@@ -332,3 +332,10 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
       key: `fresh-${k}`, swatch: { kind: "fresh", fresh: k }, name: FRESHNESS_WORDS[k], note: HELP_WORDS.fresh[k] }))),
   ];
 }
+
+/** A walkthrough step said aloud as it comes up: "Find a water. Tap the search bar." */
+export const guideAnnounce = (title: string, body: string): string => `${title}. ${body}`;
+
+/** The walkthrough's count line: "Find a water · 1 of 7". */
+export const guideProgress = (phase: GuidePhase, at: number, n: number): string =>
+  `${WALKTHROUGH_WORDS.phases[phase]} · ${WALKTHROUGH_WORDS.step(at, n)}`;

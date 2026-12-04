@@ -38,7 +38,7 @@ function Wired() {
   return (
     <View>
       <View testID="map">
-        <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} theme="light" onPick={hz.pick} />
+        <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} onPick={hz.pick} />
         {/* What the map is painted for: the horizon the standings are asked at. */}
         <Text testID="painted">{`painted at +${mm.standingHorizon}`}</Text>
       </View>
@@ -92,7 +92,7 @@ function WiredShow({ start }: { start: FlowParam }) {
   const vm = forecastRowVM("Cowichan", DAYS, lit, q === "level" ? "level" : "discharge", SAT);
   return (
     <View testID="map">
-      <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} theme="light" onPick={hz.pick} />
+      <ForecastRow state={{ state: "ready", basin: { id: "COW", name: "Cowichan" }, vm }} palette={LIGHT} onPick={hz.pick} />
       <Pressable accessibilityRole="button" accessibilityLabel="show Level" onPress={() => setQ("level")}><Text>Level</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="show Flow" onPress={() => setQ("discharge")}><Text>Flow</Text></Pressable>
       <Text testID="shown">{`${q} at ${String(lit)}`}</Text>

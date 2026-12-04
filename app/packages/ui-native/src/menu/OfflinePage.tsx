@@ -35,7 +35,7 @@ function Row({ r, palette, first, strong }: { r: OfflineRowVM; palette: Palette;
         {r.size && <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{r.size}</Text>}
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1, flexWrap: "wrap" }}>
-        {r.kept && <Icon name="check" colour={palette.open} size={13} />}
+        {r.kept && <Icon name="check" colour={palette.open} size={16} />}
         <Text testID={`offline-state-${r.k}`} style={{ ...TYPE.small, color: r.kept ? palette.ink : palette.sub }}>{r.state}</Text>
       </View>
     </View>

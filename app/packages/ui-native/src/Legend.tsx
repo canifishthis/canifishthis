@@ -1,0 +1,40 @@
+/**
+ * (T1401, UI-SPEC 6.7) THE KEY'S PARTS, drawn once: `LegendRow` is `[swatch cell 24 fixed][words flex 1, wrap]`, the words at
+ * `LEGEND_TEXT` with no `numberOfLines` (a legend sentence is never cut: it wraps). `Swatch` copies the map's line (24 x 4) and
+ * area (16 x 16 square); `MarkSwatch` the square, diamond or ring the map's marks are. Colours are tokens passed in; the
+ * words are props (rule 25). `Chrome.tsx`'s `LegendCount` still draws today's keys; the screens move here in the sweep.
+ */
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import { Text } from "./Text";
+import { LEGEND_TEXT, typeAt } from "./type";
+import type { Palette } from "./theme";
+
+/** the swatch cell's width: every row's words start at the same x */
+export const SWATCH_CELL = 24;
+
+export type SwatchKind = "line" | "area";
+export type MarkShape = "square" | "diamond" | "ring";
+
+export function Swatch({ kind, colour, testID }: { kind: SwatchKind; colour: string; testID?: string }) {
+  return <View testID={testID ?? `swatch-${kind}`} style={kind === "line" ? { width: SWATCH_CELL, height: 4, backgroundColor: colour }
+                                                        : { width: 16, height: 16, backgroundColor: colour }} />;
+}
+
+/** a map mark's swatch: the square, the diamond (a square turned) or the ring (a hollow square), 14 px as the gauge mark */
+export function MarkSwatch({ shape, colour, testID }: { shape: MarkShape; colour: string; testID?: string }) {
+  return <View testID={testID ?? `swatch-${shape}`}
+               style={shape === "ring" ? { width: 14, height: 14, borderWidth: 3, borderColor: colour }
+                    : shape === "diamond" ? { width: 12, height: 12, backgroundColor: colour, transform: [{ rotate: "45deg" }] }
+                    : { width: 14, height: 14, backgroundColor: colour }} />;
+}
+
+/** One key row. `swatch` is a `Swatch`, a `MarkSwatch` or an icon; `children` are the words (a string, or Texts the caller styles). */
+export function LegendRow({ palette, swatch, children, testID }: { palette: Palette; swatch: ReactNode; children: ReactNode; testID?: string }) {
+  return (
+    <View testID={testID ?? "legend-row-item"} style={{ flexDirection: "row", alignItems: "flex-start", columnGap: 8 }}>
+      <View style={{ width: SWATCH_CELL, minHeight: 22, flexShrink: 0, alignItems: "center", justifyContent: "center" }}>{swatch}</View>
+      <Text style={{ ...typeAt("small", LEGEND_TEXT), color: palette.ink, flex: 1, flexShrink: 1 }}>{children}</Text>
+    </View>
+  );
+}

@@ -8,13 +8,13 @@ import { BROWSE_TABS } from "./tabs";
 import { WATER_VIEW_LABEL } from "./waterViews";
 
 describe("the bottom bar", () => {
-  it("prints Rules · Conditions · Info · Spots · More, under the keys it always had", () => {
+  it("prints Rules · Conditions · Facts · Spots · More, under the keys it always had", () => {
     expect(BROWSE_TABS.map((t) => [t.k, t.t])).toEqual([
-      ["map", "Rules"], ["conditions", "Conditions"], ["runs", "Info"], ["spots", "Spots"], ["more", "More"],
+      ["map", "Rules"], ["conditions", "Conditions"], ["runs", "Facts"], ["spots", "Spots"], ["more", "More"],
     ]);
   });
 
-  it("names the same place with the same word as the card's strip (Rules, Conditions, Info)", () => {
+  it("names the same place with the same word as the card's strip (Rules, Conditions, Facts)", () => {
     const word = (k: string) => BROWSE_TABS.find((t) => t.k === k)!.t;
     expect([word("map"), word("conditions"), word("runs")]).toEqual([WATER_VIEW_LABEL.regs, WATER_VIEW_LABEL.conditions, WATER_VIEW_LABEL.info]);
   });

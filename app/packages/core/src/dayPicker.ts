@@ -34,8 +34,8 @@ export const DAY_PICKER = {
   prevMonth: "Previous month",
   nextMonth: "Next month",
   /** the quick steps: tomorrow / yesterday without the grid */
-  earlier: "‹ Day before",
-  later: "Day after ›",
+  earlier: "Day before",
+  later: "Day after",
   earlierLabel: "One day earlier",
   laterLabel: "One day later",
   todayLabel: "Back to today",

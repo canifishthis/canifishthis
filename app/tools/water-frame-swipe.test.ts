@@ -47,7 +47,7 @@ const NAME = "Chilliwack River";
 // (T1189, owner 2026-11-28) the strip is Rules · Conditions · Info · Map: the Info view joins the guard; this file keeps its own
 // names for the views and maps them to the strip's words (Regulations is the tab "Rules" now)
 type View3 = "Regulations" | "Conditions" | "Info" | "Map";
-const TAB: Record<View3, string> = { Regulations: "Rules", Conditions: "Conditions", Info: "Info", Map: "Map" };
+const TAB: Record<View3, string> = { Regulations: "Rules", Conditions: "Conditions", Info: "Facts", Map: "Map" };
 
 // a phone-wide window (jsdom's is 0 x 0, which no swipe can start in); the spring home held (see above)
 const spring = vi.spyOn(Animated, "spring").mockImplementation(() => ({ start: () => {}, stop: () => {}, reset: () => {} }) as never);

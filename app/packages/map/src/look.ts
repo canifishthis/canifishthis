@@ -10,7 +10,7 @@
 import type { MapAdapter, MapHandle } from "./adapters/contract";
 import { creditDrawn, creditId, MAP_CREDITS_DRAWN } from "./credits";
 import { gaugeDotColour } from "./gaugeDots";
-import { STYLE_META } from "./style";
+import { resolveTheme, STYLE_META } from "./style";
 
 export interface Look {
   view: string;
@@ -29,6 +29,11 @@ export interface Look {
   basemap?: "map" | "satellite";
   /** (T459) A water's Map view: every other water grey (`MapAdapter.setFocus`). Absent: left as it is. */
   focus?: boolean;
+  /**
+   * (T1362) A lake's Facts map: a veil over the ground (`color.veil` at `opacity.veil`, the shared wash) and every water
+   * but the selected one faded (`MapAdapter.setVeil`). Absent: left as it is (no veil).
+   */
+  veil?: boolean;
 }
 
 /** `has`: is this layer in the style the handle writes to. */
@@ -39,11 +44,17 @@ export function applyLook(adapter: MapAdapter, h: MapHandle, has: (layerId: stri
   const asError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
   // (T459) first, so every layer this pass paints is painted focused (or not) once
   if (look.focus !== undefined) { try { adapter.setFocus(h, look.focus, theme); } catch (e) { report(asError(e)); } }
+  if (look.veil !== undefined) { try { adapter.setVeil(h, look.veil, theme); } catch (e) { report(asError(e)); } }
   try { adapter.applyView(h, view, theme); } catch (e) { report(asError(e)); }
   // THE WASH follows the stream layer's mode: the Conditions ramp needs a quiet ground, every other mode wants the map
   // legible as a map. 0.42: enough that roads and landcover stop competing with a 1.4 px coloured line, little enough
   // that a reader can still find the town they launched from.
-  if (has("basemap-wash")) h.setPaint("basemap-wash", "background-opacity", modes.stream === "standing" ? 0.42 : 0);
+  // (T1362) the same sheet is the lake Facts map's veil: white (the theme's card) at `opacity.veil` over the ground, never both at once
+  if (has("basemap-wash")) {
+    const veil = look.veil === true && modes.stream !== "standing";
+    h.setPaint("basemap-wash", "background-opacity", modes.stream === "standing" ? 0.42 : veil ? Number(resolveTheme(theme)["opacity.veil"]) : 0);
+    if (look.veil !== undefined) h.setPaint("basemap-wash", "background-color", resolveTheme(theme)[veil ? "color.veil" : "color.outside"]);
+  }
   // The gauge dots are a runtime layer, so the adapter cannot find them by id (`gaugeDotColour`). Repainted explicitly,
   // or a switch to temperature leaves the stations painted on the flow scale.
   if (has("gauge-dot")) h.setPaint("gauge-dot", "circle-color", gaugeDotColour(theme, modes.gauges));

@@ -17,11 +17,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { MAP_GEOMETRY } from "@app/map";
+import { MAP_EDGE } from "../theme";
 
 /** the line's cells are 44 px controls (a thumb's target, the rail's) */
 export const FOOT_CELL = 44;
-/** the line's edge: 14 px in, the search field's, the rail's and the ©'s */
-export const FOOT_EDGE = 14;
+/** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
+export const FOOT_EDGE = MAP_EDGE;
 /** the gap under the row, over the foot block or the tab bar */
 export const FOOT_UNDER = 10;
 /** the gap between the line's rows, and between the row and a card over it */

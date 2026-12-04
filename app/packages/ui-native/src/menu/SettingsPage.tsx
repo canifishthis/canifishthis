@@ -14,8 +14,8 @@
 import { Platform, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting } from "@app/ui";
-import { CRASH_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
+import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useDepthUnitSetting } from "@app/ui";
+import { labelled, CRASH_WORDS, DEPTH_UNIT_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { DottedSwatch } from "../Chrome";
@@ -51,6 +51,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
   const W = MENU_WORDS.settings;
   const crash = useCrashSetting();
   const zoom = useZoomButtonsSetting();
+  const depthUnit = useDepthUnitSetting();
   const { net } = useNet();
   // (T298, owner 2026-10-30) the low-bandwidth mode is a website setting: on a phone every regulation is on the device, and
   // large downloads are the "Download over mobile data" setting's
@@ -73,6 +74,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
           <Section title={W.sections.display} palette={palette} testID="display-palette">
             <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />
             {zoom && <ZoomRow palette={palette} zoom={zoom} />}
+            {depthUnit && <DepthUnitRow palette={palette} depth={depthUnit} />}
           </Section>
         </View>
       ) : null}
@@ -97,7 +99,7 @@ function MeteredSetting({ palette, metered, first }: { palette: Palette; metered
           const on = metered.value === k;
           return (
             <Pressable {...hitProps({ w: 64, h: 40 })} key={k} testID={`data-mobile-${k}`} onPress={() => metered.set(k)}
-                       accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${C.label}: ${C.choices[k]}`}
+                       accessibilityRole="radio" aria-checked={on} accessibilityLabel={labelled(C.label, C.choices[k])}
                        accessibilityHint={C.hint}
                        style={({ pressed }) => ({ minHeight: 40, minWidth: 64, paddingHorizontal: SPACE.s3,
                                                   justifyContent: "center", alignItems: "center", borderWidth: 1.5,
@@ -130,7 +132,7 @@ function LowDataRow({ palette, first }: { palette: Palette; first: boolean }) {
           const on = setting === k;
           return (
             <Pressable {...hitProps({ w: 64, h: 40 })} key={k} testID={`data-low-${k}`} onPress={() => setSetting(k)} accessibilityRole="radio"
-                       aria-checked={on} accessibilityLabel={`${W.label}: ${W.choices[k]}`}
+                       aria-checked={on} accessibilityLabel={labelled(W.label, W.choices[k])}
                        style={({ pressed }) => ({ minHeight: 40, minWidth: 64, paddingHorizontal: SPACE.s3, justifyContent: "center",
                                                   alignItems: "center", borderWidth: 1.5,
                                                   borderColor: on ? palette.accent : palette.line,
@@ -170,6 +172,33 @@ function ZoomRow({ palette, zoom }: { palette: Palette; zoom: NonNullable<Return
       <SwitchControl palette={palette} testID="display-zoom-switch" label={W.label} hint={W.hint} on={zoom.on}
                      onPress={() => zoom.set(!zoom.on)} words={W} />
       <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
+    </View>
+  );
+}
+
+/** (T1397, owner 2026-12-04 "A: a More setting") THE DEPTH UNITS CHOICE: Metres | Feet, metres by default; every depth follows it. Not drawn with no setting kept (a screen mounted alone). */
+function DepthUnitRow({ palette, depth }: { palette: Palette; depth: NonNullable<ReturnType<typeof useDepthUnitSetting>> }) {
+  const W = DEPTH_UNIT_WORDS;
+  return (
+    <View testID="display-depth-unit" style={ROW(palette, false)}>
+      <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{W.label}</Text>
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={W.label}
+            style={{ flexDirection: "row", gap: SPACE.s2, marginTop: SPACE.s1, flexWrap: "wrap" }}>
+        {(["metres", "feet"] as const).map((k) => {
+          const on = depth.unit === k;
+          return (
+            <Pressable {...hitProps({ w: 64, h: 40 })} key={k} testID={`display-depth-unit-${k}`} onPress={() => depth.set(k)} accessibilityRole="radio"
+                       aria-checked={on} accessibilityLabel={labelled(W.label, W.choices[k])}
+                       style={({ pressed }) => ({ minHeight: 40, minWidth: 64, paddingHorizontal: SPACE.s3, justifyContent: "center",
+                                                  alignItems: "center", borderWidth: 1.5,
+                                                  borderColor: on ? palette.accent : palette.line,
+                                                  backgroundColor: on || pressed ? palette.tint : palette.card })}>
+              <Text style={{ ...(on ? TYPE.metaBold : TYPE.meta), color: on ? palette.accent : palette.ink }}>{W.choices[k]}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

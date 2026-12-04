@@ -20,7 +20,7 @@
  */
 import { MONTHS } from "./calendar.generated";
 import { BC_TIME_LABEL } from "./clock";
-import { bcFields } from "./day";
+import { bcFields, pad2 } from "./day";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { reportFailure, reportOnce } from "./failure";
 import { isSalmonIssues, unknownIssueKinds, type SalmonIssues } from "./salmonIssues";
@@ -642,7 +642,7 @@ export function salmonFeedLine(f: SalmonFacts | null, regions?: readonly string[
   const t = new Date(salmonReadAt(live, regions));   // (T851) the card's own last good read, not a failed run's time
   if (Number.isNaN(t.getTime())) return null;
   // (T551, T580 F15) B.C.'s clock, labelled, not the device's `getHours()`: Hermes (OS tz data) and Chrome (ICU) disagreed
-  const b = bcFields(t.getTime()), h = b.hour, mm = String(b.minute).padStart(2, "0");
+  const b = bcFields(t.getTime()), h = b.hour, mm = pad2(b.minute);
   const when = `${MONTHS[b.month - 1]} ${b.day}, ${b.year}, ${h % 12 || 12}:${mm} ${h < 12 ? "am" : "pm"} ${BC_TIME_LABEL}`;
   const stale = live.stale.length
     ? ` (Region ${live.stale.map((s) => s.toUpperCase()).join(", ")} could not be read; its earlier rules shown)` : "";
