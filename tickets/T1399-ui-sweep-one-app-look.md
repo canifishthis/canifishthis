@@ -82,3 +82,7 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
   drawings next); search lines "A: 8 clearer lines (Recommended)" (a new line on every return to the map).
 - [x] 2026-12-04 — batch 4c: marks (round 3, picture) "A: solid, dark (Recommended)": Font Awesome solid sailboat
   (launch), tent (camping), anchor (dock), 26 px, no box, a white edge; may be private: brown with a small "?".
+- [x] 2026-12-04 — T1348 (colour sheet, today vs A): "A: one family per view (Recommended)": red and orange mean rules
+  only; Conditions Flow/Level brown (dry) → teal → blue (wet), Change the same browns and blues; Runs purples; Facts
+  depth navy; the "Map: today's rules" line goes, a "Rules for <day>" line stays when a later day is picked. "Release"
+  needs no pick: `salmon.release` is defined as `status.restricted`, one colour.
