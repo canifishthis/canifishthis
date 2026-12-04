@@ -25,13 +25,14 @@ fun main(a: Array<String>) {
             }
             println("$line\t${hex(sha(t))}\t$desc")
         }
-    } else if (a[0] == "serve") {
+    } else if (a[0] == "serve" || a[0] == "serve-late") {
         val server = TileServer({ System.err.println(it) }, { tag, z, x, y, layers ->
             System.err.println("onTileIds tag=$tag $z/$x/$y ${layers.mapValues { it.value.size }}")
         })
         server.start()
         val (url, tag) = server.register(a[1])
-        server.watch(tag, listOf("lake", "stream"))
+        // serve-late: no watch until stdin says "watch" (T1155: the map asks for tiles before the colouring watches)
+        if (a[0] == "serve") server.watch(tag, listOf("lake", "stream"))
         println(url)
         System.out.flush()
         while (true) {
@@ -39,6 +40,7 @@ fun main(a: Array<String>) {
                 "kill" -> { server.simulateListenerDeath(); println("killed") }
                 "revive" -> { server.revive(); println("revived") }
                 "stats" -> println(server.stats())
+                "watch" -> { server.watch(tag, listOf("lake", "stream")); println("watched") }
                 else -> break
             }
             System.out.flush()

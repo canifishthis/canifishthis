@@ -15,6 +15,9 @@ import java.util.concurrent.Executors
 // Mac JVM (tools/harness-kotlin). One request per connection (Connection: close); a pool of 4. The Swift twin is
 // ios/TileHttpServer.swift.
 
+/** (T1155) tiles kept per archive for a watch's replay: a phone screen is ~30, a pan's worth a few hundred */
+private const val REPLAY_MAX = 2048
+
 class TileServer(
     private val log: (String) -> Unit,
     /** (tag, z, x, y, ids per watched layer) for each served tile of a watched archive */
@@ -32,6 +35,8 @@ class TileServer(
     private val archives = HashMap<Int, PmTilesReader>()
     private val tags = HashMap<String, Int>()
     private val watched = HashMap<Int, Set<String>>()
+    /** (T1155) each archive's tiles served so far, newest last (at most REPLAY_MAX): `watch` reports them again */
+    private val served = HashMap<Int, LinkedHashSet<Long>>()
     private var requests = 0L
     private var bytes = 0L
     private var servedMs = 0.0
@@ -120,15 +125,61 @@ class TileServer(
             val tag = tags[path] ?: ((archives.keys.maxOrNull() ?: 0) + 1)
             tags[path] = tag
             archives.put(tag, reader)?.close()
+            served.remove(tag)   // another file: what was served of the old one is not its tiles
             return jsonUrl(tag) to tag
         }
     }
 
     private fun jsonUrl(tag: Int) = "http://127.0.0.1:$port/$secret/$tag.json"
 
-    fun watch(tag: Int, layers: List<String>) = synchronized(lock) {
-        if (archives[tag] == null) throw TileServerException("watch: no archive has tag $tag")
-        watched[tag] = layers.toSet()
+    /**
+     * (T1155, the 2026-12-03 emulator run) From now on report every served tile of `tag`, AND report again, off the
+     * caller's thread, every tile of it served before: the map asks for the tiles in view as soon as its style loads,
+     * before the colouring's watch, and keeps them, never asking again (seen: 8 requests before the watch, then no
+     * event). The colouring's contract is MapLibre's binding's: a watch sends every tile's ids again.
+     */
+    fun watch(tag: Int, layers: List<String>) {
+        val (r, set, keys) = synchronized(lock) {
+            val r = archives[tag] ?: throw TileServerException("watch: no archive has tag $tag")
+            val set = layers.toSet()
+            watched[tag] = set
+            Triple(r, set, served[tag]?.toList() ?: emptyList())
+        }
+        if (keys.isEmpty()) return
+        pool.execute {
+            for (k in keys) {
+                val z = (k ushr 52).toInt(); val x = ((k ushr 26) and 0x3FFFFFF).toInt(); val y = (k and 0x3FFFFFF).toInt()
+                try {
+                    val tile = r.tile(z, x, y) ?: continue
+                    report(tag, r, z, x, y, tile, set)
+                } catch (e: Exception) {
+                    synchronized(lock) { errors++ }
+                    log("tile server: ${r.path} $z/$x/$y: replay failed (${e.message})")
+                }
+            }
+        }
+    }
+
+    private fun remember(tag: Int, z: Int, x: Int, y: Int) = synchronized(lock) {
+        val s = served.getOrPut(tag) { LinkedHashSet() }
+        val k = (z.toLong() shl 52) or (x.toLong() shl 26) or y.toLong()
+        s.remove(k); s.add(k)
+        if (s.size > REPLAY_MAX) s.iterator().let { it.next(); it.remove() }
+    }
+
+    /** One served tile's ids to the watcher (`onTile`); an unreadable tile or an id above 2^53 is counted and logged. */
+    private fun report(tag: Int, r: PmTilesReader, z: Int, x: Int, y: Int, tile: ByteArray, layers: Set<String>) {
+        try {
+            val ids = MvtIds.read(tile, layers)
+            if (ids.tooBig > 0) {
+                synchronized(lock) { errors++ }
+                log("tile server: ${r.path} $z/$x/$y: ${ids.tooBig} feature id(s) above 2^53 left out")
+            }
+            onTile(tag, z, x, y, ids.layers)
+        } catch (e: Exception) {
+            synchronized(lock) { errors++ }
+            log("tile server: ${r.path} $z/$x/$y: ids unreadable (${e.message}); tile still served")
+        }
     }
 
     fun stats() = synchronized(lock) { Stats(requests, bytes, servedMs, errors) }
@@ -217,20 +268,9 @@ class TileServer(
         val r = reader(tag) ?: return notFound()
         try {
             val tile = r.tile(z, x, y) ?: return Reply(204, "", ByteArray(0))
+            remember(tag, z, x, y)
             val layers = synchronized(lock) { watched[tag] }
-            if (layers != null) {
-                try {
-                    val ids = MvtIds.read(tile, layers)
-                    if (ids.tooBig > 0) {
-                        synchronized(lock) { errors++ }
-                        log("tile server: ${r.path} $z/$x/$y: ${ids.tooBig} feature id(s) above 2^53 left out")
-                    }
-                    onTile(tag, z, x, y, ids.layers)
-                } catch (e: Exception) {
-                    synchronized(lock) { errors++ }
-                    log("tile server: ${r.path} $z/$x/$y: ids unreadable (${e.message}); tile still served")
-                }
-            }
+            if (layers != null) report(tag, r, z, x, y, tile, layers)
             return Reply(200, "application/x-protobuf", tile)
         } catch (e: Exception) {
             return fail("${r.path} $z/$x/$y: ${e.message}")

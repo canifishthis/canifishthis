@@ -20,13 +20,14 @@ if a[1] == "ids" {
     }.joined(separator: ";")
     print("\(line)\t\(hex(SHA256.hash(data: Data(t))))\t\(desc)")
   }
-} else if a[1] == "serve" {
+} else if a[1] == "serve" || a[1] == "serve-late" {
   let server = TileServer(log: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }, onTile: { tag, z, x, y, layers in
     FileHandle.standardError.write(Data("onTileIds tag=\(tag) \(z)/\(x)/\(y) \(layers.mapValues { $0.count })\n".utf8))
   })
   try server.start()
   let (url, tag) = try server.register(path: a[2])
-  try server.watch(tag: tag, layers: ["lake", "stream"])
+  // serve-late: no watch until stdin says "watch" (T1155: the map asks for tiles before the colouring watches)
+  if a[1] == "serve" { try server.watch(tag: tag, layers: ["lake", "stream"]) }
   print(url)
   fflush(stdout)
   // stdin commands: "kill" simulates the listener dying (iOS suspension); "stats"; anything else exits
@@ -34,6 +35,7 @@ if a[1] == "ids" {
     if l == "kill" { server.simulateListenerDeath(); print("killed"); fflush(stdout) }
     else if l == "revive" { server.revive(); print("revived"); fflush(stdout) }
     else if l == "stats" { print(server.stats()); fflush(stdout) }
+    else if l == "watch" { try server.watch(tag: tag, layers: ["lake", "stream"]); print("watched"); fflush(stdout) }
     else { break }
   }
 }

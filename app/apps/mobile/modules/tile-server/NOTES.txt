@@ -12,7 +12,9 @@ colouring paints sections by MVT feature id). MapLibre builds do not use it. JS 
   file whose size or mtime changed is re-opened under the same tag). A missing, unreadable, non-v3, non-MVT or
   unsupported-compression file **throws**, naming the path and the reason (AGENTS W46).
 - `watch(tag, sourceLayers)` from then on every tile of that archive served sends one `onTileIds` event (every request, no
-  memory of repeats; a later call replaces the list; an unknown tag throws).
+  memory of repeats; a later call replaces the list; an unknown tag throws), AND every tile of it served before (the last
+  2048, kept per archive) is reported again, off the caller's thread: the map asks for the tiles in view before the
+  colouring watches and never asks again (the 2026-12-03 emulator run: no event, no colours). `tools/replay-check.sh`.
 - `stats(): { requests, bytes, servedMs, errors }` totals since start.
 - event `onTileIds { tag, z, x, y, layers: { name: number[] } }`: each watched layer present with features, its feature ids.
   An id above 2^53 is counted in `errors`, logged and left out; the tile is still served. A tile whose ids cannot be read
@@ -60,6 +62,7 @@ node reference.mjs sample $ATLAS > /tmp/list.txt && node reference.mjs ids $ATLA
 ./build-harnesses.sh /tmp/h
 /tmp/h/harness-swift ids $ATLAS /tmp/list.txt | diff /tmp/ref.txt -  &&  /tmp/h/harness-kotlin ids $ATLAS /tmp/list.txt | diff /tmp/ref.txt -
 ./swift-http-check.sh /tmp/h/harness-swift $ATLAS /tmp/ref.txt   # and /tmp/h/harness-kotlin
+./replay-check.sh /tmp/h/harness-swift $ATLAS /tmp/ref.txt        # and /tmp/h/harness-kotlin: PASS (FAIL with no replay)
 ```
 
 Mutation check: with the `run_length`/offset-0 rule broken (`v == 0 && i > 0` made false) both harnesses fail on every line.

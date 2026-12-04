@@ -24,6 +24,11 @@ final class TileServer {
   private var archives: [Int: PmTilesReader] = [:]
   private var tags: [String: Int] = [:]
   private var watched: [Int: Set<String>] = [:]
+  /// (T1155) each archive's tiles served so far, oldest first (at most `replayMax`): `watch` reports them again
+  private var served: [Int: [UInt64]] = [:]
+  private var servedSet: [Int: Set<UInt64>] = [:]
+  /// tiles kept per archive for a watch's replay: a phone screen is ~30, a pan's worth a few hundred
+  private let replayMax = 2048
   private var counters = Stats()
   private let queue = NSCondition()
   private var pending: [Int32] = []
@@ -183,17 +188,68 @@ final class TileServer {
     let tag = tags[path] ?? (archives.keys.max() ?? 0) + 1
     tags[path] = tag
     archives[tag] = reader
+    served[tag] = nil; servedSet[tag] = nil   // another file: the old one's tiles are not its tiles
     return (jsonUrl(tag), tag)
   }
 
   /// caller holds `lock` or does not need it consistent: the port only changes at a rebind, to the same number
   private func jsonUrl(_ tag: Int) -> String { "http://127.0.0.1:\(port)/\(secret)/\(tag).json" }
 
+  /// (T1155, the 2026-12-03 emulator run) From now on report every served tile of `tag`, AND report again, off the
+  /// caller's thread, every tile of it served before: the map asks for the tiles in view as soon as its style loads,
+  /// before the colouring's watch, and keeps them, never asking again (seen on Android: 8 requests before the watch,
+  /// then no event). The colouring's contract is MapLibre's binding's: a watch sends every tile's ids again.
   func watch(tag: Int, layers: [String]) throws {
     lock.lock()
+    guard let r = archives[tag] else {
+      lock.unlock()
+      throw TileServerError(message: "watch: no archive has tag \(tag)")
+    }
+    let set = Set(layers)
+    watched[tag] = set
+    let keys = served[tag] ?? []
+    lock.unlock()
+    if keys.isEmpty { return }
+    DispatchQueue.global(qos: .utility).async { [self] in
+      for k in keys {
+        let z = Int(k >> 52), x = Int((k >> 26) & 0x3FFFFFF), y = Int(k & 0x3FFFFFF)
+        do {
+          guard let tile = try r.tile(z, x, y) else { continue }
+          report(tag, r, z, x, y, tile, set)
+        } catch {
+          bump { $0.errors += 1 }
+          log("tile server: \(r.path) \(z)/\(x)/\(y): replay failed (\(error))")
+        }
+      }
+    }
+  }
+
+  private func remember(_ tag: Int, _ z: Int, _ x: Int, _ y: Int) {
+    let k = (UInt64(z) << 52) | (UInt64(x) << 26) | UInt64(y)
+    lock.lock()
     defer { lock.unlock() }
-    guard archives[tag] != nil else { throw TileServerError(message: "watch: no archive has tag \(tag)") }
-    watched[tag] = Set(layers)
+    var list = served[tag] ?? []
+    var set = servedSet[tag] ?? []
+    if set.contains(k) { list.removeAll { $0 == k } } else { set.insert(k) }
+    list.append(k)
+    if list.count > replayMax { set.remove(list.removeFirst()) }
+    served[tag] = list
+    servedSet[tag] = set
+  }
+
+  /// One served tile's ids to the watcher (`onTile`); an unreadable tile or an id above 2^53 is counted and logged.
+  private func report(_ tag: Int, _ r: PmTilesReader, _ z: Int, _ x: Int, _ y: Int, _ tile: [UInt8], _ layers: Set<String>) {
+    do {
+      let ids = try MvtIds.read(tile, layers: layers)
+      if ids.tooBig > 0 {
+        bump { $0.errors += 1 }
+        log("tile server: \(r.path) \(z)/\(x)/\(y): \(ids.tooBig) feature id(s) above 2^53 left out")
+      }
+      onTile(tag, z, x, y, ids.layers)
+    } catch {
+      bump { $0.errors += 1 }
+      log("tile server: \(r.path) \(z)/\(x)/\(y): ids unreadable (\(error)); tile still served")
+    }
   }
 
   func stats() -> Stats {
@@ -298,22 +354,11 @@ final class TileServer {
     else { return (404, "text/plain", Data()) }
     do {
       guard let tile = try r.tile(z, x, y) else { return (204, "", Data()) }
+      remember(tag, z, x, y)
       lock.lock()
       let layers = watched[tag]
       lock.unlock()
-      if let layers {
-        do {
-          let ids = try MvtIds.read(tile, layers: layers)
-          if ids.tooBig > 0 {
-            bump { $0.errors += 1 }
-            log("tile server: \(r.path) \(z)/\(x)/\(y): \(ids.tooBig) feature id(s) above 2^53 left out")
-          }
-          onTile(tag, z, x, y, ids.layers)
-        } catch {
-          bump { $0.errors += 1 }
-          log("tile server: \(r.path) \(z)/\(x)/\(y): ids unreadable (\(error)); tile still served")
-        }
-      }
+      if let layers { report(tag, r, z, x, y, tile, layers) }
       return (200, "application/x-protobuf", Data(tile))
     } catch {
       return fail("\(r.path) \(z)/\(x)/\(y): \(error)")

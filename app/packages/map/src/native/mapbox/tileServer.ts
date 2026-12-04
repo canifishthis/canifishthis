@@ -7,7 +7,9 @@
  *                          Asked again for the same path, the same answer.
  *   watch(tag, layers)     SYNC (both platforms declare `Function("watch")`: it returns nothing, never a promise):
  *                          report each tile of that archive Mapbox requests, with its ids per source-layer in `layers`
- *                          (the colouring's label layers): `onTileIds` on EVERY request, never a repeat without ids.
+ *                          (the colouring's label layers): `onTileIds` on EVERY request, never a repeat without ids;
+ *                          and AGAIN for every tile of it served before the watch (Mapbox asks for the tiles in view
+ *                          before the colouring watches, then keeps them), as MapLibre's binding resends on a watch.
  *   stats()                the server's own counts (requests, bytes, errors), for the trial's measurements (read by
  *                          the device walks, not by the map).
  *   onTileIds              `{ tag, z, x, y, layers }`, the event `../../tile-hold.ts` types (`TileIdsEvent`).
