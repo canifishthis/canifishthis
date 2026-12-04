@@ -10,7 +10,7 @@ import { coldStart, openWater } from './common.mjs';
 import { find, look, tap } from '../lib/screen.mjs';
 
 const Q = process.env.FLOWS_Q ?? 'Stave Lake';
-const ROW = process.env.FLOWS_ROW ?? 'Stave Lake.*';
+const ROW = process.env.FLOWS_ROW ?? 'Lake · Region 2 · MU 2-8 · near Stave Falls.*';
 const GAP_MAX_PX = 90;
 
 const read = async (d) => {
