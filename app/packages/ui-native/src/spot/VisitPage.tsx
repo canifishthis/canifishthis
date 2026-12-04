@@ -18,6 +18,7 @@ import { Button } from "../Button";
 import { Icon } from "../icons";
 import { LeadUpStrip } from "../LeadUpStrip";
 import { TYPE } from "../type";
+import { SectionHead } from "../SectionHead";
 import type { Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
@@ -113,7 +114,7 @@ export function VisitPage(p: VisitPageProps) {
 
       {p.edit && p.onDay && (
         <View testID="visit-edit-day" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, color: palette.faint, flex: 1 }}>{W.visit.editDay.toUpperCase()}</Text>
+          <View style={{ flex: 1 }}><SectionHead palette={palette}>{W.visit.editDay}</SectionHead></View>
           <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => p.onDay!(-1)} accessibilityRole="button" accessibilityLabel={W.visit.earlierDay}
                      testID="visit-day-earlier" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Icon name="back" colour={palette.accent} size={24} />

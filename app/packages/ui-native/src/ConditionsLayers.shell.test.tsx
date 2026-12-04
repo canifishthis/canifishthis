@@ -111,7 +111,7 @@ const pick = (name: string) => act(() => { fireEvent.click(screen.getByRole("rad
 const flip = (name: string) => act(() => { fireEvent.click(screen.getByRole("switch", { name })); });
 /** The sheet's headings, its radios (chosen *) and switches (on +), whole. */
 const sheet = () => [
-  screen.getAllByRole("heading").map((h) => h.textContent).filter((h) => h === h?.toUpperCase()).join(" · "),
+  screen.getAllByRole("heading").map((h) => h.textContent).filter((h) => h !== "Layers").join(" · "),
   // (T1189) the sheet's radios only: the foot's own picker (Flow | Level | Temp, `conditions-show`) is the same state, pinned in T1189.foot.test.tsx
   screen.getAllByRole("radio").filter((r) => !r.closest('[data-testid="conditions-show"]')).map((r) => `${r.getAttribute("aria-label")}${r.getAttribute("aria-checked") === "true" ? "*" : ""}`).join(" "),
   screen.queryAllByRole("switch")
@@ -130,7 +130,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     press("Choose layers");
     expect([legendSwitch, sheet(), ramp(), asked, map()]).toEqual([
       false,
-      "SHOW · MAP · ON THE MAP | Flow* Level Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
+      "Show · Map · On the map | Flow* Level Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
       "Flow",
       { standing: "discharge", gauges: "flow" },
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show stream__arrows · ground map`,
@@ -143,7 +143,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     const before = map();
     pick("Level");
     expect([sheet(), ramp(), asked, map(), before]).toEqual([
-      "SHOW · MAP · ON THE MAP | Flow Level* Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
+      "Show · Map · On the map | Flow Level* Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
       "Level",
       { standing: "level", gauges: "level" },
       // the SAME modes object (#1), the same groups, hidden and shown layers and ground: nothing for the map to repaint
@@ -162,7 +162,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     flip("Gauges");
     flip("Flow arrows");
     expect([sheet(), asked.gauges, map()]).toEqual([
-      "SHOW · MAP · ON THE MAP | Flow* Level Temperature Map* Satellite | Spots+ Gauges Flow arrows",
+      "Show · Map · On the map | Flow* Level Temperature Map* Satellite | Spots+ Gauges Flow arrows",
       "off",
       `modes #1 · groups ${CONDITIONS_GROUPS} · hide mu,mu__edge,mu__label,region,region__edge,region-band,region-names · show - · ground map`,
     ]);
@@ -181,7 +181,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     const condLook = map();
     act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
     expect([mapSheet, mapLook, condLook, map()]).toEqual([
-      "MAP · COLOUR THE WATER BY · ON THE MAP | Map* Satellite Corridors Regulations* Stocked"
+      "Map · Colour the water by · On the map | Map* Satellite Corridors Regulations* Stocked"
         + " | Spots+ Private land Fish obstacles Pools and runs Relief",
       'modes #1 · groups {"ownership":true,"obstacles":false} · hide - · show - · ground map',
       // (the fixture is no proven pair, so both tabs' modes are plain — the same object; the private land is the point)
@@ -212,7 +212,7 @@ describe("Level as its own view, in the Conditions map's Layers", () => {
     press("Choose layers");
     expect([chart, after, asked.standing, sheet()]).toEqual([
       "chart discharge", "chart level", "level",
-      "SHOW · MAP · ON THE MAP | Flow Level* Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
+      "Show · Map · On the map | Flow Level* Temperature Map* Satellite | Spots+ Gauges+ Flow arrows+",
     ]);
   });
 });

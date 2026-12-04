@@ -20,6 +20,7 @@ import { Button } from "../Button";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { Icon } from "../icons";
 import { TYPE } from "../type";
+import { SectionHead } from "../SectionHead";
 import type { Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
@@ -186,9 +187,7 @@ export function SpotPage(p: SpotPageProps) {
 
           <View testID="spot-visits" style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text accessibilityRole="header" style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, color: palette.faint }}>
-                {vm.heading.toUpperCase()}
-              </Text>
+              <SectionHead palette={palette}>{vm.heading}</SectionHead>
               {p.onAddVisit && (
                 <Pressable {...hitProps({ w: 120, h: 44 })} onPress={p.onAddVisit} accessibilityRole="button" accessibilityLabel={W.addVisitLabel}
                            testID="visit-add" style={{ minHeight: 44, justifyContent: "center" }}>

@@ -103,13 +103,13 @@ describe("step 1, Where", () => {
     expect([step(), id("add-steps").textContent, screen.getByRole("heading", { name: "Where is the new spot?" }).textContent,
             ["add-mine", "add-pick", "add-coords"].map((t) => id(t).textContent),
             [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent),
-            screen.getByText("Or another visit to a saved spot".toUpperCase()).textContent,
+            screen.getByText("Or another visit to a saved spot").textContent,
             screen.getByLabelText("All saved spots").textContent]).toEqual([
       1, "1 Where2 The spot3 This visit", "Where is the new spot?",
       ["At my locationUses the phone's location once, only while the app is open",
        "Pick on the mapTap the water, then the exact place", "Enter coordinatesDecimal degrees, or degrees and minutes"],
       ["Crossing tailoutVedder River · 10 m away+ Visit", "Railway poolVedder River · 56 km away+ Visit"],
-      "OR ANOTHER VISIT TO A SAVED SPOT", "All saved spots"]);
+      "Or another visit to a saved spot", "All saved spots"]);
   });
 
   it("not granted (asked-not-yet or refused): no read at all, no distance said (never made up), the spots stay in the order given", async () => {
@@ -138,7 +138,7 @@ describe("step 1, Where", () => {
   it("no saved spots: no 'another visit' block", async () => {
     mount({ spots: [] });
     await settle();
-    expect([screen.queryByText(/ANOTHER VISIT/), screen.queryByLabelText("All saved spots")]).toEqual([null, null]);
+    expect([screen.queryByText(/another visit/i), screen.queryByLabelText("All saved spots")]).toEqual([null, null]);
   });
 });
 
@@ -248,11 +248,11 @@ describe("step 2, The spot", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the pin and its water, name, about, where you park, folder; Next", async (_n, palette) => {
     await mountAt({ palette, at: { lat: 49.0975, lon: -121.9671 }, folders: [{ id: "f1", name: "Steelhead" }] });
     expect([step(), id("add-where").textContent, id("mini-map").textContent,
-            screen.getByText("NAME").textContent, screen.getByText("ABOUT THIS SPOT").textContent,
-            screen.getByText("WHERE YOU PARK (OPTIONAL)").textContent, screen.getByText("FOLDER").textContent,
+            screen.getByText("Name").textContent, screen.getByText("About this spot").textContent,
+            screen.getByText("Where you park (optional)").textContent, screen.getByText("Folder").textContent,
             id("add-folder").textContent, screen.getByTestId("add-next").textContent]).toEqual([
       2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water", "pin 49.0975,-121.9671",
-      "NAME", "ABOUT THIS SPOT", "WHERE YOU PARK (OPTIONAL)", "FOLDER", "Not in a folder", "Next"]);
+      "Name", "About this spot", "Where you park (optional)", "Folder", "Not in a folder", "Next"]);
     press("Choose the folder: Not in a folder");
     expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Not in a folder", "Steelhead"]);
   });
@@ -281,14 +281,14 @@ describe("step 3, This visit", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) the day chips, arrival, two ratings, notes; 'Skip: spot only' beside Save spot and visit (T1317 E)", async (_n, palette) => {
     await mountAt({ palette, at: { lat: 49.1, lon: -121.9 } });
     press("Next");
-    expect([step(), screen.getByText("WHEN WERE YOU THERE?").textContent,
+    expect([step(), screen.getByText("When were you there?").textContent,
             screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => ["Today", "Yesterday", "2 days ago", "Pick a day…"].includes(n!)),
-            screen.getByText(/Arrived about/).textContent, screen.getByText("HOW GOOD WAS THE DAY?").textContent,
-            screen.getByText("WATER CLARITY").textContent, screen.getByText("WHAT HAPPENED THIS DAY").textContent,
+            screen.getByText(/Arrived about/).textContent, screen.getByText("How good was the day?").textContent,
+            screen.getByText("Water clarity").textContent, screen.getByText("What happened this day").textContent,
             screen.getByTestId("add-save").textContent, screen.getByTestId("add-skip").textContent,
             screen.getByLabelText("Skip this visit and save the spot only").textContent]).toEqual([
-      3, "WHEN WERE YOU THERE?", ["Today", "Yesterday", "2 days ago", "Pick a day…"], expect.stringMatching(/^Arrived about \d/),
-      "HOW GOOD WAS THE DAY?", "WATER CLARITY", "WHAT HAPPENED THIS DAY", "Save spot and visit", "Skip: spot only", "Skip: spot only"]);
+      3, "When were you there?", ["Today", "Yesterday", "2 days ago", "Pick a day…"], expect.stringMatching(/^Arrived about \d/),
+      "How good was the day?", "Water clarity", "What happened this day", "Save spot and visit", "Skip: spot only", "Skip: spot only"]);
   });
 
   it("five stars and five drops, with the core words; pressing the lit one again clears it", async () => {

@@ -21,6 +21,8 @@ import { Icon, ObstacleIcon, type IconName } from "./icons";
 import { Sheet } from "./Sheet";
 import { OptionRow, type Option } from "./OptionRow";
 import { TYPE } from "./type";
+import { Badge, BadgeRow } from "./Badge";
+import { SectionHead } from "./SectionHead";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
@@ -130,10 +132,7 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
 function Section({ palette, title, children }: { palette: Palette; title: string; children: React.ReactNode }) {
   return (
     <View style={{ paddingTop: 16, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: palette.line }}>
-      <Text accessibilityRole="header"
-            style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, color: palette.sub, marginBottom: 11 }}>
-        {title.toUpperCase()}
-      </Text>
+      <View style={{ marginBottom: 12 }}><SectionHead palette={palette}>{title}</SectionHead></View>
       {children}
     </View>
   );
@@ -166,9 +165,7 @@ function SwitchRow({ palette, row, onPress }: { palette: Palette; row: LayerTile
         )}
       </View>
       {row.tag
-        ? <Text style={{ ...TYPE.section, fontSize: 10, letterSpacing: 1.2, color: palette.sub }}>
-            {row.tag.toUpperCase()}
-          </Text>
+        ? <BadgeRow><Badge palette={palette} label={row.tag} /></BadgeRow>
         : (
           // a square switch, as everything here is square: filled accent with its knob right when on
           <View style={{ width: 40, height: 22, borderWidth: 1.5, borderColor: row.chosen ? palette.accent : palette.ink,

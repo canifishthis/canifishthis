@@ -22,6 +22,7 @@ import type { PhotoStore } from "@app/data/spots";
 import type { FolderBook, FolderPageVM, SpotsMenuVM } from "@app/ui";
 import { Icon } from "./icons";
 import { TYPE } from "./type";
+import { SectionHead } from "./SectionHead";
 import { GUTTER, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { CoachSpot } from "./CoachMarks";
@@ -115,7 +116,7 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
         )}
         {vm.folders && (
           <View testID="spots-folders">
-            <Text accessibilityRole="header" style={{ ...SECTION, color: palette.faint }}>{vm.folders.heading.toUpperCase()}</Text>
+            <View style={SECTION}><SectionHead palette={palette}>{vm.folders.heading}</SectionHead></View>
             {vm.folders.rows.map((f) => <FolderRowView key={f.id} row={f} palette={palette} onOpen={() => book?.openFolder(f.id)} />)}
             <Pressable {...hitProps({ w: 200, h: 48 })} onPress={() => setLayer("new")} accessibilityRole="button"
                        accessibilityLabel={vm.folders.newFolder.a11yLabel} testID="folder-new"
@@ -125,8 +126,7 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
               <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{vm.folders.newFolder.label}</Text>
             </Pressable>
             {vm.folders.looseHeading && (
-              <Text accessibilityRole="header" testID="spots-loose-heading"
-                    style={{ ...SECTION, color: palette.faint, paddingTop: 22 }}>{vm.folders.looseHeading.toUpperCase()}</Text>
+              <View style={{ ...SECTION, paddingTop: 24 }}><SectionHead palette={palette} testID="spots-loose-heading">{vm.folders.looseHeading}</SectionHead></View>
             )}
           </View>
         )}
@@ -150,4 +150,4 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
   );
 }
 
-const SECTION = { ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, paddingHorizontal: GUTTER, paddingTop: 14, paddingBottom: 8 } as const;
+const SECTION = { paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 8 } as const;

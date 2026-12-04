@@ -11,6 +11,7 @@ import { ErrorState } from "../ErrorState";
 import { Icon, type IconName } from "../icons";
 import { OpenSettings } from "../OpenSettings";
 import { TYPE } from "../type";
+import { SectionHead } from "../SectionHead";
 import { hitProps } from "../regs/hit";
 import type { Palette } from "../theme";
 
@@ -73,8 +74,7 @@ export function WhereStep({ palette, add, photoStore }: { palette: Palette; add:
               onPress={() => add.setView({ kind: "coords" })} />
       {add.rows.length > 0 && (
         <View style={{ gap: 4, paddingTop: 8 }}>
-          <Text accessibilityRole="header" style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.5, color: palette.faint }}>
-            {W.another.toUpperCase()}</Text>
+          <SectionHead palette={palette}>{W.another}</SectionHead>
           {add.rows.map((r) => (
             <SavedRow key={r.id} palette={palette} row={r} photoStore={photoStore} onVisit={() => add.visitTo(r.id)} />
           ))}

@@ -247,7 +247,7 @@ describe("(T1334) the Spots tab's folders, through the real Shell", () => {
                  onSaveSpot={async () => {}} onPatchSpot={async () => {}} layerStore={memory()} />
         </GestureHandlerRootView>);
       await waitFor(() => expect(screen.getByTestId("spots-screen")).toBeTruthy());
-      expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Spots", "FOLDERS", "NOT IN A FOLDER \u00b7 1"]);
+      expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Spots", "Folders", "Not in a folder \u00b7 1"]);
       expect(screen.getByTestId("folder-row-f1").textContent).toBe("Steelhead1 spot");
       expect(screen.getByTestId("folder-row-f2").textContent).toBe("Lakes0 spots");
       expect(screen.queryByText("Hope bar")).toBeNull();

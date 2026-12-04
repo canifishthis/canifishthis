@@ -258,7 +258,7 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     expect([last.id, last.title, last.about, last.visits]).toEqual(["spot_ab12", "Crossing tailout", "Park at the pull-out.", []]);
     expect(last.gauge).toEqual({ members: null, station: "S", trace: null });
     expect(screen.getByTestId("spot-title").textContent).toBe("Crossing tailout");
-    expect(screen.getByText("VISITS · 0")).toBeTruthy();
+    expect(screen.getByText("Visits · 0")).toBeTruthy();
     expect(screen.getByTestId("spot-visits-none").textContent).toBe("No visit is saved for this spot yet.");
     expect(screen.getByTestId("visit-add")).toBeTruthy();
     expect(screen.queryByTestId(/^visit-card-/)).toBeNull();
