@@ -35,11 +35,11 @@ const chipWord = () => screen.getByTestId("map-key-word").textContent;
 const words = () => screen.queryAllByTestId("legend-entry").map((e) => e.textContent);
 
 describe("(T1211) the floating Map key", () => {
-  it("closed: a chip named \"Key, closed\", a 44 x 44 target, no bar and no entries", () => {
+  it("closed: a chip named \"Key\", a 44 x 44 target, no bar and no entries", () => {
     show();
     const chip = screen.getByTestId("map-key-chip");
     expect([chip.getAttribute("role"), chip.getAttribute("aria-label"), chip.getAttribute("aria-expanded")])
-      .toEqual(["button", "Key, closed", "false"]);
+      .toEqual(["button", "Key", "false"]);
     // (T1408) no printed word: three bars in the key's colours
     expect([chip.textContent, screen.getByTestId("map-key-bars").children.length]).toEqual(["", 3]);
     expect([parseFloat(chip.style.minHeight), parseFloat(chip.style.minWidth)]).toEqual([KEY_TARGET, KEY_TARGET]);
@@ -52,8 +52,8 @@ describe("(T1211) the floating Map key", () => {
     show();
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-expanded")).toBe("true");
-    // (T1408) open says so aloud (and in a 3 px accent frame: pictures), the size unchanged
-    expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key, open");
+    // (T1408) open is aria-expanded alone (the label stays "Key"), and a 3 px accent frame in the pictures
+    expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key");
     expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No access", "Fly only", "Bait ban", "Not fishable"]);
     expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
     expect(screen.getByTestId("map-key-lines").textContent).toBe(MAP_KEY.region);

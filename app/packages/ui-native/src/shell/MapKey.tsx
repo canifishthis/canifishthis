@@ -125,7 +125,7 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   return (
     <>
       <Pressable testID="map-key-chip" accessibilityRole="button"
-                 accessibilityLabel={isolated ? MAP_KEY.chip.showingAloud(isolated.label) : open ? MAP_KEY.chip.labelOpen : MAP_KEY.chip.labelClosed}
+                 accessibilityLabel={isolated ? MAP_KEY.chip.showingAloud(isolated.label) : MAP_KEY.chip.chipLabel}
                  accessibilityHint={open ? MAP_KEY.chip.hintClose : MAP_KEY.chip.hintOpen} aria-expanded={open}
                  onPress={onToggle}
                  style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6,

@@ -6,6 +6,7 @@
  * tile is the one day pick, once.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PixelRatio } from "react-native";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
 import { LayoutWidthContext, type ForecastRowState, type Horizon } from "@app/ui";
@@ -29,8 +30,8 @@ const ready = (days: GroupForecastDay[] | null, quantity: "discharge" | "level" 
   ({ state: "ready", basin: { ...BASIN, name }, vm: forecastRowVM(name, days, on, quantity, SAT) });
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
-const show = (state: ForecastRowState, onPick: (d: Horizon) => void = () => {}, palette = LIGHT) =>
-  render(<ForecastRow state={state} palette={palette} onPick={onPick} />);
+const show = (state: ForecastRowState, onPick: (d: Horizon) => void = () => {}, palette = LIGHT, gaugeNote: { label: string; fill: string; ring: string } | null = null) =>
+  render(<ForecastRow state={state} palette={palette} onPick={onPick} gaugeNote={gaugeNote} />);
 /** one tile's drawn box: the bordered block under the day's name */
 const box = (d: number) => screen.getByTestId(`forecast-row-day-${d}`).children[1] as HTMLElement;
 /** (T1299, T1401) a tile's one mark: its move's arrows (`move-…`: one arrow a little, two a lot, a flat line the same), else none; the band is its colour and its label */
@@ -223,8 +224,26 @@ describe("the row keeps one size while the map moves (T1283)", () => {
     expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
   });
 
-  it("the key line's slot is one line at normal text and two lines above 1.1x (the pale line no longer fits beside the hint), never 40 px for nothing", () => {
-    expect([1, 1.1, 1.15, 1.3, 2].map(keySlotHeight)).toEqual([20, 20, 40, 40, 40]);
+  it("the key line's slot is one line at normal text and two lines above 1.05x (the pale line no longer fits beside the hint), never 40 px for nothing", () => {
+    expect([1, 1.05, 1.1, 1.15, 1.3, 2].map((f) => keySlotHeight(f))).toEqual([20, 20, 40, 40, 40, 40]);
+  });
+
+  it("the ring note in the slot (hint + pale line + ring line do not fit one line) reserves two lines at 1x, with and without a pale day", () => {
+    const note = { label: "Ring: gauge reports level", fill: "#888888", ring: "#000000" };
+    expect(keySlotHeight(1, true)).toBe(40);
+    show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])), () => {}, LIGHT, note);
+    expect([getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight, screen.getByTestId("gauge-only-key").textContent]).toEqual(["40px", note.label]);
+    cleanup();
+    show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])), () => {}, LIGHT, note);
+    expect(getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight).toBe("40px");
+  });
+
+  it("the slot follows the OS text size through textScale (PixelRatio.getFontScale), on web and native alike", () => {
+    const spy = vi.spyOn(PixelRatio, "getFontScale");
+    try {
+      const at = (f: number) => { spy.mockReturnValue(f); show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI]))); const h = getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight; cleanup(); return h; };
+      expect([at(1), at(1.15), at(1.3)]).toEqual(["20px", "40px", "40px"]);
+    } finally { spy.mockRestore(); }
   });
 
   it("a one-line sentence and a long one are drawn in the same reserved room", () => {

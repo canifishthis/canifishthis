@@ -20,8 +20,8 @@ export const MAP_KEY = {
   status: { own: "Its own rules", base: "Region rules only", no_access: "No access" } satisfies Record<Exclude<WaterStatus, "closed">, string>,
   /** (T1211) the key floating over the map: what its chip says aloud, and what a press does. (T1408, owner 2026-12-04 "key with hamburger icon with
    *  different colors") the chip is a three-bar icon in the key's colours and PRINTS NO WORD (the word did not fit one line at 320 px beside a picker whose
-   *  cells stay 44 px); it is named aloud "Key, open" / "Key, closed". `label` names the card. */
-  chip: { labelOpen: "Key, open", labelClosed: "Key, closed", label: "Map key", hintOpen: "Shows what the colours and lines mean", hintClose: "Hides the map key",
+   *  cells stay 44 px); it is named aloud "Key" (`chipLabel`) and its open state is `aria-expanded`, said once. `label` names the card. */
+  chip: { chipLabel: "Key", label: "Map key", hintOpen: "Shows what the colours and lines mean", hintClose: "Hides the map key",
           /** (T1211) a class shown alone (T377) is said ON the chip, open or closed, so a grey map is never unexplained.
            *  A PREFIX, never a suffix: "Region rules only only", "Closed Oct 10 only" (closed ONLY on Oct 10) misstated the rules */
           showing: (label: string) => `Showing: ${label}`,

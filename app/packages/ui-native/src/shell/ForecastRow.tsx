@@ -21,7 +21,7 @@
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
 import type { ForecastRowState } from "@app/ui";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
@@ -30,6 +30,7 @@ import { Icon } from "../icons";
 import { LegendCount } from "../Chrome";
 import { FORECAST_PALE_ALPHA, inkOn, laid, round, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
+import { useCappedScale } from "../textScale";
 
 /** how far the row bleeds into the foot bar's side padding (`LegendStrip`, full: 14 px), so nine cells share 356 px of a 360 px phone */
 const ROW_BLEED = 12;
@@ -44,13 +45,14 @@ const SENTENCE_LINE = 19;
 const SENTENCE_LINES = 2;
 /**
  * (T1408, owner 2026-12-04 "so much white space here") the key line's reserved room: ONE caption line. The tap hint and the pale line stand side by
- * side on one line (measured: 258 px of the 292 a 320 px phone gives, at normal text), so a second reserved line was 20 px of white
- * above the tab bar on every phone with nothing in it. Above `KEY_SLOT_BIG` times the normal text (the two no longer fit side by side) the
- * slot reserves two lines again, so the row still never changes size while the map moves (T1283).
+ * side on one line (measured at 320 wide, text 1x: 46 + 12 + 216 = 274 px of the 292 the row has), so a second reserved line was 20 px of white
+ * above the tab bar on every phone with nothing in it. TWO lines are reserved where the line can hold more: while the ring note shows
+ * (`gaugeNote`: three parts, they do not fit one line), and above `KEY_SLOT_BIG` times the normal text (292 / 274 = 1.066: the two no longer fit side
+ * by side). So the row still never changes size while the map moves (T1283). The text size is `useCappedScale` (`textScale.ts`), the same on web and native.
  */
 const KEY_LINE_H = 20;
-const KEY_SLOT_BIG = 1.1;
-export const keySlotHeight = (fontScale: number): number => KEY_LINE_H * (fontScale > KEY_SLOT_BIG ? 2 : 1);
+const KEY_SLOT_BIG = 1.05;
+export const keySlotHeight = (fontScale: number, ringNote = false): number => KEY_LINE_H * (ringNote || fontScale > KEY_SLOT_BIG ? 2 : 1);
 /** a cell's share is never less than this (a 360 px phone gives 39.5 px; the press reaches 44 through `hitSlop`) */
 const CELL_MIN = 32;
 const ARROW = 16;
@@ -118,12 +120,12 @@ function DayTile({ tile, palette, onPick, testID, width }: {
 
 /** (T1401) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
 function Foot({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean }) {
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useCappedScale();
   return (
     <View style={{ gap: 4 }}>
       {/* the key line's slot (T1283, T1284): the pale line and the gauge note live in it side by side, or wrapped inside it; the slot is
           there whether or not either shows: the row keeps one height while the map moves */}
-      <View testID="forecast-pale-slot" style={{ minHeight: keySlotHeight(fontScale), flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
+      <View testID="forecast-pale-slot" style={{ minHeight: keySlotHeight(fontScale, gaugeNote !== null), flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
                                                  alignItems: "center", columnGap: 12, rowGap: 0 }}>
         {tapHint && (
           <Text testID="forecast-tap-hint" style={{ ...TYPE.caption, color: palette.sub }}>{BASIN_DAYS_WORDS.tapDay}</Text>
