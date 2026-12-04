@@ -13,7 +13,7 @@ import { wallIso, type SalmonFacts, type StatusIndex } from "@app/core";
 import { parseManifest } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { PairingInput, StatusSource } from "@app/ui";
-import { useMapColouring } from "./useMapColouring";
+import { runsBannerProblem, useMapColouring } from "./useMapColouring";
 import { useResumed } from "./useResumed";
 
 const H = "d768d6e135e62b99";
@@ -118,5 +118,14 @@ describe("(T1296) the Depth key's shallow line is the map's answer, and only on 
     act(() => result.current.noteDepthFine(true));
     await waitFor(() => expect(result.current.depthSegment.fine).toBe(false));
     expect(result.current.infoDepth).toBe(false);
+  });
+});
+
+describe("(T1399) the run-timing bar over the map shows only while Runs is the picked segment", () => {
+  it("Runs on the Info tab: the fault is said; Depth on the Info tab, or any other tab: nothing", () => {
+    expect(runsBannerProblem("runs", false, "stale")).toBe("stale");
+    expect(runsBannerProblem("runs", true, "stale")).toBeNull();
+    expect(runsBannerProblem("map", false, "stale")).toBeNull();
+    expect(runsBannerProblem("runs", false, null)).toBeNull();
   });
 });
