@@ -297,6 +297,37 @@ def test_a_long_mark_reached_across_a_dip_or_a_step_joins_both_ways(step):
     assert len(back) == 1 and abs(back[0][0] - fwd[0][0]) < 1e-6 and abs(back[0][1] - fwd[0][1]) < 1e-6, (fwd, back)
 
 
+def test_the_join_back_runs_on_through_a_chain_of_short_marks():
+    """Three short marks 150 m apart along the edge, then a seed running deep inside (past the band): the pass back
+    joins the seed to the last mark, then the joined run (now seeded) to the one before, and so on: closed from the
+    first mark to the line's end, the same both ways (the mutation report of #578: one join back was all the tests
+    asked for)."""
+    line = LineString([(930, 0), (999.7, 200), (999.7, 287), (991, 360), (999.7, 434), (999.7, 451), (991, 520),
+                       (999.7, 590), (999.7, 607), (1030, 630), (1100, 700), (1100, 900)])
+    on = CC.on_edge(line, CC.edge_zone(TALL.boundary))
+    assert len(on) == 3 and all(b - a < CC.MIN_PIECE_M for a, b in on), on
+    st = {}
+    inside = CC.decide_area(line, TALL, TALL.boundary, stats=st)[1]
+    assert inside == [(on[0][0], line.length)], inside
+    assert st.get("outside_runs_joined_back_by_the_band") == 2, st
+    fwd, back = _both_ways(line)
+    assert len(back) == 1 and abs(back[0][0] - fwd[0][0]) < 1e-6 and abs(back[0][1] - fwd[0][1]) < 1e-6, (fwd, back)
+
+
+def test_the_join_back_stops_where_the_water_between_leaves_the_band():
+    """The Morice's shape, but between its two marks the river strays 100 m out (past the 50 m band): the pass back
+    joins nothing across it. The first mark stays the floor around it, the second runs on inside, either way."""
+    line = LineString([(930, 0), (999.7, 200), (999.7, 287), (900, 360), (999.7, 434), (999.7, 451), (1030, 470),
+                       (1100, 540), (1100, 700)])
+    on = CC.on_edge(line, CC.edge_zone(TALL.boundary))
+    assert len(on) == 2, on
+    fwd, back = _both_ways(line)
+    for inside in (fwd, back):
+        assert len(inside) == 2, inside
+        assert abs((inside[0][1] - inside[0][0]) - CC.MIN_PIECE_M) < 1e-6, inside
+        assert abs(inside[1][0] - on[1][0]) < 1e-6 and abs(inside[1][1] - line.length) < 1e-6, inside
+
+
 def test_a_dip_after_a_creeks_mark_is_no_seed():
     """The review's creek with a 4 m inside dip right after its mark: a dip is positional error, not inside water, so
     it seeds nothing and the creek stays the floor around its mark (not the whole 2 km), either way it is drawn."""

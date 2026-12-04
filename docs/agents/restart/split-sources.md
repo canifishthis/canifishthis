@@ -40,11 +40,13 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
 ## Next, in `~/dev/personal/canifishthis`
 1-2. T1392 (#572) and T1399 (#573, owner 12-04: "A. Go, as built"; RULINGS Z17) merged. T1399's side atlas `t1399` vs
    live: nothing unexplained; a run along a line at a piece's end counts (Z4). Scratch, ask before deleting:
-   `wt-T1399` (on `docs/T1399-done`) and its side atlas `t1399`.
-3. The FULL build in the new clone (basemap B is released): `python -m pipeline build --atlas
-   --promote --hold-latest`, `env PYTHONPATH=.`, through `scripts/heavy.sh`.
-4. Compare with the live release (`data/release/LATEST`): `pipeline/tools/audit/build_parity.py`; the binding diff and
-   `--accept-diff` list from `python -m pipeline release --staging --dry-run` (baseline is on disk) go to the owner.
+   `wt-T1399` (on `docs/T1399-done`) and its side atlas `t1399`; `wt-T1405` (side atlases `t1402`, `t1402b`) and the
+   unpushed local branch `fix/T1402-mark-seeds-with-inside-water` (superseded by T1405).
+3. The FULL build (`python -m pipeline build --atlas --promote --hold-latest` via `scripts/heavy.sh`). A new clone
+   lacks `data/generated/inseason/resolved.json`, `inseason/feed/`, `regs/dfo_salmon/`: copied (OUTSIDE-GIT, step 7).
+4. Binding diff read 12-04 (T1333 ## Owner): DFO snapshot kept, 0.12.0, NO staging release from the new clone until
+   he says; the Morice loss fixed by T1405 (#578). NEXT: full build again, `build_parity` vs side atlas `t1402b`, the
+   binding diff again plus `dfo_salmon.live run --dry-run`, to the owner; the 7 stale taps fixtures.
 5. After he reads it: pin the refetched files (`source_pins pin`, uploads to the build bucket; commit the sidecars with
    the pins), `bc.pmtiles` hash-keyed (drop its `URL_NOT_BY_SHA` exception and the bootstrap caveat); the full gate
    (`scripts/before_pr.sh`). Staging only; production is his.
