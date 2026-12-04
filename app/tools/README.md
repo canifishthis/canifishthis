@@ -14,6 +14,7 @@ top-level `.mjs` is named below (`pipeline/tests/test_readmes_name_every_tool.py
 | `check-platform.mjs` | the mechanically detectable "works on one platform only" faults (`pnpm platform`) |
 | `check-promises.mjs` | no floating promises in app source (`pnpm promises`) |
 | `check-style.mjs` | `style.json` is generated, never hand-edited, and no app defines layers (inside `pnpm style`) |
+| `mapbox-style-check.mjs` | (T1155, Mac only, never CI) the Mapbox build's looks against Mapbox's own style validator, installed outside the repo |
 | `check-test-anchors.mjs` | a test stands on data it builds, a fixture or the release under test (`pnpm anchors`) |
 | `check-tickets.mjs` | the ticket ledger and the docs guard (`pnpm tickets`; AGENTS W49); runs `check-size.mjs` |
 | `check-size.mjs` | the docs size budgets, with their exception maps (run by `check-tickets.mjs`) |
