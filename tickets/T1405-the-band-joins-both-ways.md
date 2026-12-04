@@ -1,15 +1,17 @@
-# T1405 — A short mark running on into inside water seeds the band with it (the Morice's reserve gap)
+# T1405 — The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap)
 
 Status: IN PROGRESS — both-ways join; side atlas t1402b: only the Morice moves; gate, PR.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1405 | A short mark running on into inside water seeds the band with it (the Morice's reserve gap) | IN PROGRESS | — | gate, PR, merge (Claude) |
+| T1405 | The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap) | IN PROGRESS | — | gate, PR, merge (Claude) |
 
 Source: T1333 step 4 (2026-12-04), the binding diff of the new clone's full build against live: one real loss. The
 Morice (blk 360885316) forms the east edge of the Morice River Ecological Reserve (a No Fishing closure); live and
 T1392's side atlas closed 29,735-32,909 m whole, the T1399 build closes 29,728-29,828 and 29,969-32,909 and leaves
 29,828-29,969 (141 m) open. Owner: "please fix morice" (T1333 ## Owner, 2026-12-04).
+Numbered T1402 first: another chat claimed the same number unpushed at the same minute and merged first (#576); this
+ticket and its commits were renumbered before they were pushed (the side atlases kept their t1402 / t1402b names).
 
 ## Findings (2026-12-04)
 - Caused by T1399's `clean_cut.A_SHORT_MARK_SEEDS_NO_BAND` (the T1392 review's creek gap). The river comes from 25 km
@@ -37,12 +39,12 @@ T1392's side atlas closed 29,735-32,909 m whole, the T1399 build closes 29,728-2
    to the owner; then fast-fail, before_pr, PR, merge, and T1333's full build again.
 
 ## Side atlas t1402 against the full build (2026-12-04)
-`wt-T1405/data/generated/atlas/t1402` (the first version, d0f777f63, the new clone's downloads; 63 min, rc=0,
+`wt-T1405/data/generated/atlas/t1402` (the first version, cc1964594, the new clone's downloads; 63 min, rc=0,
 area-cut gate passed, 156 areas) against T1333's full build: one area differs, the Morice reserve: +140.5 m
 (29,828.4-29,968.9, the gap) and -6.4 m (29,728.4-29,734.8, the closure again starts at the reserve's corner); now
 29,734.8-32,909 m, as live. build_parity: 0 items added or removed, 5 changed, all the Morice's piece count (sections
 -9). No region, MU or other area moves. Picture: the Morice before / after (chat). t1402b (the both-ways join,
-fbec7dfe2; 53 min, rc=0, area-cut gate passed): the same, the Morice alone, interval for interval; build_parity the
+11292cb25; 53 min, rc=0, area-cut gate passed): the same, the Morice alone, interval for interval; build_parity the
 same 5 items. The pass joined 7 runs back (national parks 2, ecological reserves 5); the 6 besides the Morice were
 already members.
 
