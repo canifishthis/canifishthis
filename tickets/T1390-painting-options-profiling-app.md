@@ -39,7 +39,7 @@ and removes the worktree and its branch afterwards. Nothing from it is merged ex
 5. Write the numbers and the flash results into this ticket. The owner picks what the real app takes up, as its own
    ticket.
 
-## Results (full write-up: `docs/research/T1390-map-painting-lab.md`, pictures: `T1390-shots/`)
+## Results (full write-up: `T1390-files/round-1.md` and `round-2.md`, pictures: `T1390-shots/`)
 Two rounds, 2026-12-03, in throwaway worktrees (removed). The owner's answers between them are in the write-up and
 under "## Owner".
 - **Website, fastest flash-free:** today's way. Labels per tile from `sourcedata`, the day's colours by paint or by
