@@ -926,7 +926,15 @@
         "text-letter-spacing": 0.03,
         "text-max-width": 8,
         "text-allow-overlap": false,
-        "text-padding": 3
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
       },
       "minzoom": 12,
       "filter": [
@@ -1034,7 +1042,15 @@
         "text-letter-spacing": 0.03,
         "text-max-width": 8,
         "text-allow-overlap": false,
-        "text-padding": 3
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
       },
       "minzoom": 9,
       "filter": [
@@ -1095,7 +1111,15 @@
         "text-letter-spacing": 0.08,
         "text-max-width": 9,
         "text-allow-overlap": false,
-        "text-padding": 3
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
       },
       "filter": [
         "all",
@@ -1202,7 +1226,15 @@
         "text-letter-spacing": 0.03,
         "text-max-width": 8,
         "text-allow-overlap": false,
-        "text-padding": 3
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
       },
       "minzoom": 9,
       "filter": [
@@ -1318,7 +1350,15 @@
         "text-letter-spacing": 0.03,
         "text-max-width": 8,
         "text-allow-overlap": false,
-        "text-padding": 3
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
       },
       "minzoom": 8,
       "filter": [
@@ -1434,7 +1474,15 @@
         "text-letter-spacing": 0.03,
         "text-max-width": 8,
         "text-allow-overlap": false,
-        "text-padding": 3
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
       },
       "minzoom": 8,
       "filter": [
@@ -1542,7 +1590,15 @@
         "text-letter-spacing": 0.03,
         "text-max-width": 8,
         "text-allow-overlap": false,
-        "text-padding": 3
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
       },
       "minzoom": 7,
       "filter": [
@@ -1912,6 +1968,218 @@
               ],
               5000000
             ]
+          ]
+        ],
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            14
+          ],
+          [
+            "!",
+            [
+              ">=",
+              [
+                "get",
+                "area_m2"
+              ],
+              [
+                "step",
+                [
+                  "zoom"
+                ],
+                10000000000000,
+                8,
+                290000000,
+                9,
+                73000000,
+                10,
+                18000000,
+                11,
+                4600000,
+                12,
+                1100000,
+                13,
+                290000
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "lake__label_wide",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "lake",
+      "layout": {
+        "visibility": "visible",
+        "symbol-placement": "point",
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Noto Sans Italic"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          8,
+          10.5,
+          12,
+          12.5,
+          15,
+          15
+        ],
+        "text-letter-spacing": 0.06,
+        "text-max-width": 9,
+        "symbol-sort-key": [
+          "-",
+          0,
+          [
+            "get",
+            "area_m2"
+          ]
+        ],
+        "text-allow-overlap": false,
+        "text-padding": [
+          "step",
+          [
+            "zoom"
+          ],
+          190,
+          14,
+          3
+        ]
+      },
+      "minzoom": 8,
+      "filter": [
+        "all",
+        [
+          "has",
+          "name"
+        ],
+        [
+          "!=",
+          [
+            "get",
+            "name"
+          ],
+          ""
+        ],
+        [
+          "!=",
+          [
+            "get",
+            "water"
+          ],
+          "stream"
+        ],
+        [
+          "any",
+          [
+            ">=",
+            [
+              "zoom"
+            ],
+            11
+          ],
+          [
+            "all",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              10
+            ],
+            [
+              ">=",
+              [
+                "get",
+                "area_m2"
+              ],
+              100000
+            ]
+          ],
+          [
+            "all",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              9
+            ],
+            [
+              ">=",
+              [
+                "get",
+                "area_m2"
+              ],
+              1000000
+            ]
+          ],
+          [
+            "all",
+            [
+              ">=",
+              [
+                "zoom"
+              ],
+              8
+            ],
+            [
+              ">=",
+              [
+                "get",
+                "area_m2"
+              ],
+              5000000
+            ]
+          ]
+        ],
+        [
+          "<",
+          [
+            "zoom"
+          ],
+          14
+        ],
+        [
+          ">=",
+          [
+            "get",
+            "area_m2"
+          ],
+          [
+            "step",
+            [
+              "zoom"
+            ],
+            10000000000000,
+            8,
+            290000000,
+            9,
+            73000000,
+            10,
+            18000000,
+            11,
+            4600000,
+            12,
+            1100000,
+            13,
+            290000
           ]
         ]
       ]
