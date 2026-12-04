@@ -106,7 +106,7 @@ def test_the_command_line_says_which_of_the_three(repo, monkeypatch):
 def test_a_file_that_is_not_prose_under_docs_or_tickets_takes_the_full_gate():
     """Two pipeline tests rglob every *.py in the repo, so a docs/ .py is read by the tier although CI's areas call it
     docs. Only *.md and tickets/ids/* are prose. Mutation: drop the kind check -> every case below is docs-only."""
-    for p in ("docs/x.json", "docs/shots/a.png", "docs/t.js", "docs/a.sh",
+    for p in ("docs/x.json", "docs/t.js", "docs/a.sh",
               "tickets/ids/sub/run.sh", "tickets/ids/T12x", "tickets/closed.tsv", "tickets/archive/closed-2026.tar.gz"):
         ok, why = CP.docs_only(["docs/a.md", p])
         assert not ok and p in why and "not prose" in why, (p, why)
@@ -115,6 +115,16 @@ def test_a_file_that_is_not_prose_under_docs_or_tickets_takes_the_full_gate():
                     ("docs/seo/outreach/tracker.csv", "app"), ("docs/seo/outreach/forum-post.md", "app")):
         ok, why = CP.docs_only(["docs/a.md", p])
         assert not ok and p in why and area in why and "not docs alone" in why, (p, why)
+
+
+def test_a_picture_in_the_docs_area_is_docs_only():
+    """(owner 2026-12-03, T1390: "png should count as docs") ticket and docs pictures take the docs-only gate; a picture
+    a test reads is in another area too and still takes the full gate. Mutation: drop images from is_prose -> fails."""
+    for p in ("tickets/T1390-shots/phone-ways.png", "docs/shots/a.PNG", "tickets/T1-shots/b.jpg", "docs/c.webp"):
+        ok, why = CP.docs_only(["docs/a.md", p])
+        assert ok, (p, why)
+    ok, why = CP.docs_only(["docs/a.md", "docs/seo/outreach/card.png"])
+    assert not ok and "not docs alone" in why, why
 
 
 def test_a_planted_docs_py_change_makes_the_branch_full_gate(repo):
