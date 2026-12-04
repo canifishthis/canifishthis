@@ -5,7 +5,7 @@ Templates show `${...}` for the filled-in part.
 | file | today | new |
 |---|---|---|
 | conditions.ts | ${dayName}: this gauge has a flow forecast but no water level forecast. Show Flow to see it. | ${dayName}: this gauge forecasts flow, not water level. Choose Flow to see the flow forecast. |
-| conditions.ts | No gauge here reports flow today, so the gauge shown is chosen on water level. | No gauge here reports flow today. The app picked the gauge shown by its water level. |
+| conditions.ts | No gauge here reports flow today, so the gauge shown is chosen on water level. | No gauge here reports flow today. The app picked this gauge by its water level. |
 | conditions.ts | Level only: no flow is measured here. | Water level only. No gauge here measures flow. |
 | conditions.ts | (ranked on ${declared === "level" ? "water level" : "flow"}) | (compared by ${declared === "level" ? "water level" : "flow"}) |
 | conditions.ts | Ranked at ${ranked}; this reading ${reading}. | The app compared the reading from ${ranked} with past years. This number is from ${reading}. |
@@ -90,7 +90,7 @@ Templates show `${...}` for the filled-in part.
 | gaugeSide.ts | ranked" : "reporting | with past years to compare" : "reporting |
 | gaugeSide.ts | ${donor} estimating from ${donor === 1 ? "another water" : "other waters"} | ${donor} on ${donor === 1 ? "another water" : "other waters"}, used for the estimate |
 | gaugeSide.ts | There is no gauge on this water, so no conditions were recorded. The nearest gauges are on much bigger rivers, so their numbers would be wrong here. | The app cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers. |
-| gaugePage.ts | This gauge is not matched to a water we cover. | The app does not link this gauge to any water. |
+| gaugePage.ts | This gauge is not matched to a water we cover. | This gauge is not linked to any water. |
 | gaugePage.ts | This gauge's details could not be read. | This gauge's details could not be loaded. |
 | gaugePage.ts | Waters this gauge serves | Waters that use this gauge |
 | gaugePage.ts | This gauge is tidal: its level rises and falls with the tide and with water backed up from downstream, not only with what this river carries. | tidal: TIDAL_NOTE |

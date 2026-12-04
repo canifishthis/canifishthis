@@ -46,3 +46,13 @@ the screen can or cannot show ("The app cannot show the flow here."). No "we" in
   "A: reason only" (the reason line starts with why: "A closure wins over any limit that lets you keep fish.").
 - Voice: "My server" sat on the Alerts screen beside "Alert me" and "At my location" (the angler). "A: 'The server'".
 
+- Built bf2c0f6b6: the sheet lists this water first, B.C. last (INTRO kept); WHY_CLOSED / RELEASE / OWN / AREA / DOWN
+  start with the reason; "My server" → "The server" (Alerts, the report form's retry line); LIFT_OWN "{who} lifts this
+  rule here." (a lift can be a size or quota lift, not only a closure).
+- New words in bf2c0f6b6 for the owner to strike (same review, same reasons): WHY_ALSO "This rule and the limit both
+  apply." (was "It applies as well, alongside the limit."); WHY_MORE "No other rule replaces this rule." (was "It applies
+  as well." under "Also applies"); WHERE_LIFTED_BY "The rule that lifts it: " (was "opens it"); a not-yet-mapped part that
+  starts with where it is leads its line: "Within 60 m of shore, you need …" (not "In within …").
+- Kept: WHY_BASE "No rule on this water changes the base rule. The base rule is used." (row 21's own example); the
+  flow rail (flow.ts) still builds from the B.C. base down to its "So:" answer; the website privacy page's "my servers"
+  (the developer speaking, not an app screen).
