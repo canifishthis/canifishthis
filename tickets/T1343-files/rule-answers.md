@@ -38,3 +38,11 @@ Questions from `applied-r.md` `## Questions` (lane R) as whole options. "Built" 
 ## The app's voice (owner 2026-12-04, from line 30)
 B: "I" for what the developer does (reports, placing notices on the map, checking data, replying); "the app" for what
 the screen can or cannot show ("The app cannot show the flow here."). No "we" in app words.
+
+## After the review (owner 2026-12-04, asked again)
+- Row 20: the sheet listed B.C. base rules first and this water last, so the picked words were false over it. Asked
+  again: "B: flip the list, keep your words" (this water's own rules first, the B.C. base rules last).
+- Row 21: the step label and its reason said the same words twice ("Sets the answer. A closure sets the answer. ...").
+  "A: reason only" (the reason line starts with why: "A closure wins over any limit that lets you keep fish.").
+- Voice: "My server" sat on the Alerts screen beside "Alert me" and "At my location" (the angler). "A: 'The server'".
+

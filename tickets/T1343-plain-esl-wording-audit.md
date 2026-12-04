@@ -31,3 +31,6 @@ Re-filed 2026-11-30: written as T1335 in the 02:45 intake, never committed; that
 - [x] 2026-12-04 — rule lines, asked one at a time: the answers are in `T1343-files/rule-answers.md` (asked as they come).
 - [x] 2026-12-04 — the fresh strike list (305 rows after the rule picks and the voice, 90 marked changed): "no
   strikes, go ahead with the PR".
+- [x] 2026-12-04 — after the independent review, three asked again (`T1343-files/rule-answers.md` "After the review"):
+  the decided sheet's order "B: flip the list, keep your words"; repeated label and reason "A: reason only"; "My
+  server" "A: 'The server'".
