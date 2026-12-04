@@ -163,7 +163,7 @@ export function SpotPage(p: SpotPageProps) {
             <View testID="spot-next-days" ref={coachDays} collapsable={false} style={{ gap: 8 }}>
               <Section palette={palette} title={W.nextDays} testID="spot-next-days-section">
                 <Text style={{ ...TYPE.caption, color: palette.faint }}>{W.nextDaysKey}</Text>
-                <ForecastRow state={days} palette={palette} theme={p.theme} testID="spot-forecast"
+                <ForecastRow state={days} palette={palette} testID="spot-forecast"
                              onPick={(h) => setOpenDay(typeof h === "number" && h !== openDay ? h : null)} />
                 {pickedDay && (
                   <View testID="spot-day-why" style={{ gap: 2 }}>

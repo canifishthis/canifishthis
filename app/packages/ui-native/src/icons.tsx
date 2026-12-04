@@ -37,8 +37,9 @@ export type IconName =
   | "folder" | "plus"
   // (T1349) the water map's whole-water button, a zoom-button look: Lucide's maximize-2
   | "whole"
-  // (T1299) the forecast row's flow move from the day before: two up (a lot), one up (a little), a flat line, one down, two down
-  | "moveUpLot" | "moveUp" | "moveSame" | "moveDown" | "moveDownLot"
+  // (T1299, T1399 "A: arrows") the forecast row's flow move from the day before: an arrow up (more water), an arrow down (less),
+  // a flat line (same); "a lot" is two arrows (`MoveMark`, never a chevron: a chevron means a screen, UI-SPEC 6.2)
+  | "moveUp" | "moveSame" | "moveDown"
   // (T1399) the external / jump-to-the-map mark: Lucide's arrow-up-right (UI-SPEC 6.2)
   | "external";
 
@@ -75,7 +76,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   folder: "folder",
   plus: "plus",
   whole: "maximize-2",
-  moveUpLot: "chevrons-up", moveUp: "chevron-up", moveSame: "minus", moveDown: "chevron-down", moveDownLot: "chevrons-down",
+  moveUp: "arrow-up", moveSame: "minus", moveDown: "arrow-down",
   external: "arrow-up-right",
 };
 
@@ -224,12 +225,10 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   folder: [{ path: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }],
   plus: [{ path: "M5 12h14" }, { path: "M12 5v14" }],
   whole: [{ path: "M15 3h6v6" }, { path: "m21 3-7 7" }, { path: "m3 21 7-7" }, { path: "M9 21H3v-6" }],
-  // (T1299) Lucide's chevrons-up, chevron-up, minus, chevron-down, chevrons-down: the forecast row's flow move
-  moveUpLot: [{ path: "m17 11-5-5-5 5" }, { path: "m17 18-5-5-5 5" }],
-  moveUp: [{ path: "m18 15-6-6-6 6" }],
+  // (T1299, T1399) Lucide's arrow-up, minus, arrow-down: the forecast row's flow move
+  moveUp: [{ path: "m5 12 7-7 7 7" }, { path: "M12 19V5" }],
   moveSame: [{ path: "M5 12h14" }],
-  moveDown: [{ path: "m6 9 6 6 6-6" }],
-  moveDownLot: [{ path: "m7 6 5 5 5-5" }, { path: "m7 13 5 5 5-5" }],
+  moveDown: [{ path: "M12 5v14" }, { path: "m19 12-7 7-7-7" }],
   // (T1399) Lucide's arrow-up-right
   external: [{ path: "M7 7h10v10" }, { path: "M7 17 17 7" }],
 };

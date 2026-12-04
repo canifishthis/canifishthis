@@ -2,12 +2,12 @@
  * (T1189) The foot pickers' words, whole, and the Info picker's rule: a segment appears from its data being present.
  */
 import { describe, expect, it } from "vitest";
-import { CONDITIONS_PICKER, INFO_PICKER, infoSegments } from "./footPickers";
+import { CONDITIONS_PICKER, INFO_PICKER, conditionsOptionOn, conditionsOptionPress, infoSegments, type ConditionsOption, type ConditionsPicked } from "./footPickers";
 import { SALMON_WORDS } from "./salmon";
 
 describe("the foot pickers", () => {
-  it("Conditions: Flow | Level | Temp; Info's words; the Rules picker: Game fish | Salmon (owner 2026-11-28)", () => {
-    expect(CONDITIONS_PICKER.options.map((o) => [o.key, o.chip])).toEqual([["discharge", "Flow"], ["level", "Level"], ["temperature", "Temp"]]);
+  it("Conditions: Flow | Level | Temp | Change (T1399); Info's words; the Rules picker: Game fish | Salmon (owner 2026-11-28)", () => {
+    expect(CONDITIONS_PICKER.options.map((o) => [o.key, o.chip])).toEqual([["discharge", "Flow"], ["level", "Level"], ["temperature", "Temp"], ["change", "Change"]]);
     expect(Object.entries(INFO_PICKER.segments).map(([k, v]) => [k, v.chip])).toEqual([["runs", "Runs"], ["stocked", "Stocked"], ["depth", "Depth"]]);
     expect([SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon]).toEqual(["Game fish", "Salmon"]);
   });
@@ -22,5 +22,17 @@ describe("the foot pickers", () => {
     // the Info foot asks `infoSegments({ runs, stocked: false, depth: releaseHasDepthTint(..) })`
     const info = (depth: boolean) => infoSegments({ runs: true, stocked: false, depth });
     expect([info(false), info(true)]).toEqual([["runs"], ["runs", "depth"]]);
+  });
+
+  it("(T1304, T1399) one segment is lit; Change is Flow on the Change horizon, and a tap on Flow is the way back to Now", () => {
+    const keys = CONDITIONS_PICKER.options.map((o) => o.key) as ConditionsOption[];
+    const lit = (at: ConditionsPicked) => keys.filter((k) => conditionsOptionOn(k, at));
+    expect([lit({ quantity: "discharge", horizon: 0 }), lit({ quantity: "discharge", horizon: 3 }), lit({ quantity: "discharge", horizon: "change" }),
+            lit({ quantity: "level", horizon: "change" }), lit({ quantity: "temperature", horizon: 2 })])
+      .toEqual([["discharge"], ["discharge"], ["change"], ["level"], ["temperature"]]);
+    expect(conditionsOptionPress("change", { quantity: "level", horizon: 2 })).toEqual({ quantity: "discharge", horizon: "change" });
+    expect(conditionsOptionPress("discharge", { quantity: "discharge", horizon: "change" })).toEqual({ quantity: "discharge", horizon: 0 });
+    expect(conditionsOptionPress("discharge", { quantity: "level", horizon: 3 })).toEqual({ quantity: "discharge", horizon: 3 });
+    expect(conditionsOptionPress("level", { quantity: "discharge", horizon: "change" })).toEqual({ quantity: "level", horizon: "change" });
   });
 });

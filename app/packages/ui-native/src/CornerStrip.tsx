@@ -37,6 +37,8 @@ export interface CornerSegment {
   readonly expanded?: boolean;
   /** a MODE, not a day: set off from the days by a heavier divider (Conditions' Change) */
   readonly mode?: boolean;
+  /** (T1304) a width the segment never goes under: a segment whose words change (the day picked) holds its widest, so nothing after it moves */
+  readonly minWidth?: number;
   /** false: shown, refused (`aria-disabled`) */
   readonly enabled?: boolean;
   readonly onPress: () => void;
@@ -69,7 +71,7 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
                      accessibilityRole={radio ? "radio" : "button"} accessibilityLabel={h.label} aria-disabled={!enabled}
                      aria-busy={h.busy} {...(h.expanded !== undefined ? { "aria-expanded": h.expanded } : {})}
                      {...(radio ? { "aria-checked": h.on } : { "aria-pressed": h.on })} {...SEGMENT_HIT}>
-            <View style={{ minWidth: 46, minHeight: cellHeight, paddingVertical: h.note ? 4 : 8, paddingHorizontal: 10, flexDirection: "row",
+            <View style={{ minWidth: Math.max(46, h.minWidth ?? 0), minHeight: cellHeight, paddingVertical: h.note ? 4 : 8, paddingHorizontal: 10, flexDirection: "row",
                            gap: 5, alignItems: "center", justifyContent: "center",
                            backgroundColor: h.on ? palette.accent : palette.card, opacity: enabled ? 1 : 0.45,
                            borderLeftWidth: i ? (h.mode ? 2 : 1) : 0, borderLeftColor: h.mode ? palette.ink : palette.line2 }}>

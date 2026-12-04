@@ -8,6 +8,7 @@
  */
 
 import { LAYER_WORDS } from "./layers";
+import type { Horizon } from "./conditions";
 
 /** The Conditions quantities, in the order the picker draws them: the key is the map's `FlowParam`. */
 export const CONDITIONS_PICKER = {
@@ -16,9 +17,34 @@ export const CONDITIONS_PICKER = {
     { key: "discharge", chip: "Flow", said: "Flow: how much water, against its record for the date" },
     { key: "level", chip: "Level", said: "Level: how high the water stands, from level gauges only" },
     { key: "temperature", chip: "Temp", said: "Temperature: at the gauges that measure it" },
+    /** (T1399, T1372 item 7, T1304; owner 2026-12-04 "A: 4th segment + Key chip") Change is a MODE of Flow: the picker's fourth segment, on the map and in the card */
+    { key: "change", chip: "Change", said: "Change: how the flow moves from the day before" },
   ],
 } as const;
 export type ConditionsOption = (typeof CONDITIONS_PICKER.options)[number]["key"];
+
+/** what the Conditions picker reads and sets: the quantity (Flow, Level, Temp) and the held horizon (a day, or `"change"`) */
+export interface ConditionsPicked { readonly quantity: "discharge" | "level" | "temperature"; readonly horizon: Horizon }
+
+/**
+ * (T1304, T1399) WHICH SEGMENT IS LIT: Change when Flow is shown on the Change horizon; Flow only when it is on a day, so exactly one
+ * segment is lit and a held Change never lights Flow too.
+ */
+export function conditionsOptionOn(key: ConditionsOption, at: ConditionsPicked): boolean {
+  if (key === "change") return at.quantity === "discharge" && at.horizon === "change";
+  if (key === "discharge") return at.quantity === "discharge" && at.horizon !== "change";
+  return at.quantity === key;
+}
+
+/**
+ * (T1304, T1399) WHAT A TAP SETS, the way back from Change included: Change is Flow on the Change horizon; Flow is Flow on Now when
+ * Change is held (a day is what Flow answers); Level and Temp set the quantity and leave the held horizon alone.
+ */
+export function conditionsOptionPress(key: ConditionsOption, at: ConditionsPicked): ConditionsPicked {
+  if (key === "change") return { quantity: "discharge", horizon: "change" };
+  if (key === "discharge") return { quantity: "discharge", horizon: at.horizon === "change" ? 0 : at.horizon };
+  return { quantity: key, horizon: at.horizon };
+}
 
 /** The Info map's segments (PROPOSAL, the owner judges the words "Info on the map", "Runs", "Stocked", "Depth" and their spoken forms): Runs is today's Runs map; Stocked and Depth are drawn once the release carries their values. */
 export const INFO_PICKER = {
