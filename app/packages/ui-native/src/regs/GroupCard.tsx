@@ -15,6 +15,8 @@ import { LineText, TermText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import type { FishImages } from "./types";
 import { Icon } from "../icons";
+import { notKeptTone } from "@app/core";
+import { toneColour } from "../tone";
 
 
 
@@ -151,7 +153,7 @@ function Release({ names, pictures, palette, actions, images }: { names: string;
 }
 
 function NotKept({ x, palette, actions, images }: { x: NotKeptVM; palette: Palette; actions: KeepActions; images?: FishImages }) {
-  const tone = x.status === "closed" ? palette.closed : palette.restricted;
+  const tone = toneColour(palette, notKeptTone(x.status));
   return (
     <View testID="krow" style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: palette.line, flexDirection: "row", gap: 12 }}>
       <View style={{ flex: 1 }}>

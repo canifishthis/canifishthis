@@ -34,9 +34,11 @@ import type { FishImages } from "./types";
 import { CoachSpot } from "../CoachMarks";
 import { Icon } from "../icons";
 import { SourceRow } from "../SourceRow";
+import { salmonTone } from "@app/core";
+import { toneColour } from "../tone";
 
 const chipColour = (p: Palette, s: SalmonRowVM["status"]): string =>
-  s === "open" ? p.salmon.open : s === "release" ? p.salmon.release : s === "closed" ? p.salmon.closed : p.sub;
+  toneColour(p, salmonTone(s));
 
 function Chip({ status, label, palette }: { status: SalmonRowVM["status"]; label: string; palette: Palette }) {
   return (

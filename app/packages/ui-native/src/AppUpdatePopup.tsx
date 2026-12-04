@@ -15,6 +15,8 @@ import { COHO_GROUND_PAD } from "./coho";
 import { Sheet } from "./Sheet";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
+import { errorTone } from "@app/core";
+import { toneColour } from "./tone";
 
 /** The coho's width here: smaller than the start screen's (192) so the bullets and both buttons fit a phone's sheet. */
 const POPUP_COHO = 160;
@@ -54,7 +56,7 @@ export function AppUpdatePopup({ popup, palette, onUpdate, onDismiss }: {
             )}
             {!!p.said && (
               <Text testID="app-update-popup-said" accessibilityLiveRegion="polite"
-                    style={{ ...TYPE.small, color: p.failed ? palette.closed : palette.sub, textAlign: "center" }}>{p.said}</Text>
+                    style={{ ...TYPE.small, color: toneColour(palette, errorTone(p.failed, "sub")), textAlign: "center" }}>{p.said}</Text>
             )}
             <Button palette={palette} kind="ghost" label={p.notNow} onPress={onDismiss} testID="app-update-popup-later" />
             <Text style={{ ...TYPE.small, color: palette.faint, textAlign: "center" }}>{p.later}</Text>

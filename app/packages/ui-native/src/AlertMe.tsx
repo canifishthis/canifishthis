@@ -28,6 +28,8 @@ import { DoneBar } from "./DoneBar";
 import { bringIntoView, CoachScrollContext, type Measurable } from "./coachScroll";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
+import { errorTone } from "@app/core";
+import { toneColour } from "./tone";
 
 const W = NOTIFY_WORDS.alertMe;
 const E = NOTIFY_WORDS.editor;
@@ -235,7 +237,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
                        accessibilityLabel={E.value(quantity)} placeholder={E.value(quantity)}
                        placeholderTextColor={palette.faint} keyboardType="decimal-pad" inputMode="decimal"
                        inputAccessoryViewID="alert-form-value-bar"
-                       style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: bad ? palette.closed : palette.ink,
+                       style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: toneColour(palette, errorTone(bad, "ink")),
                                 borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card, minHeight: 44,
                                 minWidth: 110 }} />
             <Text style={{ ...TYPE.bodyStrong, color: palette.sub }}>{CONDITIONS_WORDS.unit[quantity]}</Text>
@@ -259,14 +261,14 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
             <TextInput testID="alert-form-pct" value={pctText} onChangeText={(t) => { setPctText(t); setBad(false); }}
                        accessibilityLabel={E.customLabel} placeholder={E.customLabel} placeholderTextColor={palette.faint}
                        keyboardType="number-pad" inputMode="numeric" inputAccessoryViewID="alert-form-pct-bar"
-                       style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: bad ? palette.closed : palette.ink,
+                       style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: toneColour(palette, errorTone(bad, "ink")),
                                 borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card, minHeight: 44,
                                 maxWidth: 220 }} />
           )}
         </Field>
       )}
       <Text testID="alert-form-line" accessibilityLiveRegion="polite"
-            style={{ ...TYPE.small, color: bad ? palette.closed : palette.ink }}>
+            style={{ ...TYPE.small, color: toneColour(palette, errorTone(bad, "ink")) }}>
         {message}
       </Text>
       {/* (T723 G10) iOS's decimal and number pads have no return key: a Done bar rides on each (iOS only) */}

@@ -16,6 +16,8 @@ import { InSeasonInbox, InSeasonInboxDetail, type InboxProps } from "./InSeasonI
 import { Sheet } from "./Sheet";
 import { TYPE } from "./type";
 import type { Palette } from "./theme";
+import { errorTone } from "@app/core";
+import { toneColour } from "./tone";
 
 export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = null, release = null, app = null, dfo = null }: {
   open: boolean; palette: Palette; onClose: () => void;
@@ -74,7 +76,7 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             {(rel || others) && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{upd.title}</Text>}
             <Text testID="notice-app-text"
                   style={{ ...(upd.strength === "strong" ? TYPE.bodyStrong : TYPE.body),
-                           color: upd.failed && !upd.button && !upd.said ? palette.closed : palette.ink }}>
+                           color: toneColour(palette, errorTone(upd.failed && !upd.button && !upd.said, "ink")) }}>
               {upd.text}
             </Text>
             {!!upd.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{upd.sub}</Text>}
@@ -95,7 +97,7 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             )}
             {!!upd.said && (
               <Text testID="notice-app-said" accessibilityLiveRegion="polite"
-                    style={{ ...TYPE.small, color: upd.failed ? palette.closed : palette.sub }}>{upd.said}</Text>
+                    style={{ ...TYPE.small, color: toneColour(palette, errorTone(upd.failed, "sub")) }}>{upd.said}</Text>
             )}
           </View>
         )}

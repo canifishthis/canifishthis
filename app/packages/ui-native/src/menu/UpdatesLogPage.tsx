@@ -15,6 +15,8 @@ import type { UpdateLog, UpdateService } from "@app/data";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { NoneLine } from "../EmptyState";
+import { errorTone } from "@app/core";
+import { toneColour } from "../tone";
 
 export type UpdateChannelKey = "live" | "test";
 
@@ -157,7 +159,7 @@ export function UpdatesLogPage({ c, palette }: { c: UpdatesLogControls; palette:
               <Text style={{ ...TYPE.figure, fontSize: 12, color: palette.sub, width: 64 }}>{row.time}</Text>
               <Text style={{ ...TYPE.bodyStrong, fontSize: 13, color: palette.ink, width: 84 }}>{row.source}</Text>
               <Text style={{ ...TYPE.bodyStrong, fontSize: 13, flex: 1,
-                             color: row.kind === "failed" || row.kind === "app-too-old" ? palette.closed : palette.ink }}>
+                             color: toneColour(palette, errorTone(row.kind === "failed" || row.kind === "app-too-old", "ink")) }}>
                 {row.result}
               </Text>
             </View>

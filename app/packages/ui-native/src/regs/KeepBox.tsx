@@ -27,6 +27,8 @@ import { Text } from "../Text";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { RegsPress } from "./RegsPress";
+import { keepTone } from "@app/core";
+import { toneColour } from "../tone";
 
 /** the OS text scale from which the right band folds into lines under the rows (spec 3.5: 200 % text) */
 const FOLD_AT = 1.5;
@@ -328,7 +330,7 @@ export function ShutGroup({ kind, head, date, rows, palette, testID = `keep-${ki
   readonly kind: "release" | "closed" | "other"; readonly head: string; readonly date?: string | null;
   readonly rows: readonly KeepRowVM[]; readonly palette: Palette; readonly testID?: string }) {
   const folded = useFolded();
-  const colour = kind === "closed" ? palette.closed : kind === "release" ? palette.restricted : palette.sub;
+  const colour = toneColour(palette, keepTone(kind, "sub"));
   const mark = MARK[kind];
   const word = (
     <View testID="keep-col">
