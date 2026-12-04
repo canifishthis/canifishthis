@@ -17,10 +17,10 @@ says "load the ui-change skill first"), Sonnet.
 ## State (2026-12-04, evening): all built, all lanes merged, nothing waits on the owner
 - Every owner pick is built (T1401 `## Owner`, batches 1-4c, T1348 A, the scale bar card).
 - Also built: T1369, T1121, T1400 (a live light/dark switch half restyled the map), T1061 (bar floor kept the last
-  water's height), T1402 (phone map never said "look drawn": the Facts tab lit while Conditions stayed), Depth foot
+  water's height), T1404 (phone map never said "look drawn": the Facts tab lit while Conditions stayed), Depth foot
   clear, runs banner on Runs only, 12 px scale text. The 5 s opening OSM credit line stays (OSMF attribution).
 - Proof done: web 320/360/390/900/1280 light/dark/cvd (`.playwright-mcp/sweep/proof/`); emulator text 1/1.15/1.3,
-  T1400, T1369, T1061, T1402 10/10 (`.playwright-mcp/sweep/emu/`); release gate PASS twice; scenarios two-days,
+  T1400, T1369, T1061, T1404 10/10 (`.playwright-mcp/sweep/emu/`); release gate PASS twice; scenarios two-days,
   water-nav, back-flash, mode-switch, tab-content, flows-into-band, depth-foot PASS; a11y-walk clean where it reached
   (Offline/Help/Sources not reached: a Notifications sheet covered More in its headless run).
 - Gates on HEAD: typecheck, `pnpm ui` (804, none new), knip, `check:fast` (link aside). The pre-push hook passed all

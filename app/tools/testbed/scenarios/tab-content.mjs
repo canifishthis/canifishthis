@@ -1,4 +1,4 @@
-// (T1402) THE TAB AND THE SCREEN AGREE. On the Conditions map the Key is opened, then the Facts tab pressed: the bar must say Facts AND
+// (T1404) THE TAB AND THE SCREEN AGREE. On the Conditions map the Key is opened, then the Facts tab pressed: the bar must say Facts AND
 // the screen must be Facts' (its Runs / Depth picker, `info-show`) within a few seconds, never the Conditions foot (`conditions-show`,
 // its key card) under a bar that says Facts (seen 4 times in 7 on the 0.11.0 sweep, for over 7 s). Each round: Conditions tab, Key
 // open, Facts tab, then the screen read (a uiautomator dump each) for SETTLE_MS. FAILS the round when the Conditions foot is still up after it,
@@ -18,7 +18,7 @@ const tabNode = async (d, name) => (await look(d)).find((n) => n.desc === name &
 
 export const tabContent = {
   id: 'tab-content',
-  title: `The tab and the screen agree (T1402): Conditions, Key open, Facts tab, ${ROUNDS} times`,
+  title: `The tab and the screen agree (T1404): Conditions, Key open, Facts tab, ${ROUNDS} times`,
   async run(ctx) {
     const d = ctx.device;
     if (!FACTS) throw new Error('core waterViews.ts: no WATER_VIEW_LABEL.info');
@@ -50,7 +50,7 @@ export const tabContent = {
           if (ids.has('info-show') && !ids.has('conditions-show')) { ok = true; break; }
         }
         const ms = Date.now() - t0;
-        if (!ok) { bad.push(r); d.screenshot(path.join(ctx.dir, `T1402-round-${r}-conditions-under-facts.png`)); }
+        if (!ok) { bad.push(r); d.screenshot(path.join(ctx.dir, `T1404-round-${r}-conditions-under-facts.png`)); }
         console.log(`  round ${r}: ${ok ? `ok after ${ms} ms` : `FAIL: the ${FACTS} tab is lit and the screen is not Facts' after ${SETTLE_MS} ms`}`);
         await d.sleep(1200);
       }

@@ -110,7 +110,7 @@ describe("the phone says a look is drawn at the first full frame after its style
   });
 });
 
-describe("(T1402) a key is never left waiting for a load that does not come", () => {
+describe("(T1404) a key is never left waiting for a load that does not come", () => {
   it("Conditions -> Facts handed three styles in 80 ms, the last equal to the one before: one load, and the key is said", () => {
     const t = new NativeLookTracker();
     expect(t.handedStyle("plain", "S-plain")).toBeNull();
