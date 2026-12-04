@@ -14,7 +14,7 @@
  *   phone  `NativeLookTracker`: a key handed with a NEW style waits for that style to load and then for a full frame
  *          (the frame the binding's held picture lifts at); a key handed with the style unchanged is drawn already.
  *
- * (T1402) A KEY IS NEVER LEFT WAITING FOR EVER. On the phone, Conditions -> Facts handed the map three styles in 80 ms (an
+ * (T1404) A KEY IS NEVER LEFT WAITING FOR EVER. On the phone, Conditions -> Facts handed the map three styles in 80 ms (an
  * in-between colouring, the Runs one, then the Runs one again in a new object): the binding loads a style once for equal
  * content, so the last hand-over re-armed a load that never came, no key was ever said, and the Conditions foot stayed
  * under a bar that said Facts for over 7 s. Two guards: a style is "new" by its CONTENT (`handedStyle`), and a key waits at
@@ -45,7 +45,7 @@ const ATLAS = "atlas";
 export function webLookWatch(m: LookWatchMap, done: () => void, maxMs = LOOK_WAIT_MAX_MS): () => void {
   let live = true, framed = false;
   const stop = () => { live = false; clearTimeout(cap); m.off("render", onRender); m.off("sourcedata", onTile); };
-  // (T1402) tiles that never all land (a tile failing, offline) must not hold the key for ever
+  // (T1404) tiles that never all land (a tile failing, offline) must not hold the key for ever
   const cap = setTimeout(() => { if (live) { stop(); done(); } }, maxMs);
   const check = () => {
     if (!live || !framed) return;
@@ -71,7 +71,7 @@ export class NativeLookTracker {
   private sig: string | null = null;
 
   /**
-   * (T1402) `handed` with "a new style" read from CONTENT: a style equal to the last one handed (a new object, the same words)
+   * (T1404) `handed` with "a new style" read from CONTENT: a style equal to the last one handed (a new object, the same words)
    * is not new: the binding does not load it again, so waiting for a load of it waits for ever.
    */
   handedStyle(key: string, signature: string): string | null {
@@ -80,7 +80,7 @@ export class NativeLookTracker {
     return this.handed(key, changed);
   }
 
-  /** (T1402) The wait ran out (`LOOK_WAIT_MAX_MS`): the key waiting is said as it is, the picture being whatever the map drew. */
+  /** (T1404) The wait ran out (`LOOK_WAIT_MAX_MS`): the key waiting is said as it is, the picture being whatever the map drew. */
   expire(): string | null {
     if (!this.pending) return null;
     const { key } = this.pending;

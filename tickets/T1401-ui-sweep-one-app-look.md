@@ -1,10 +1,10 @@
 # T1401 — UI sweep: one look across the app, and the open UI tickets cleared in one PR
 
-Status: IN PROGRESS — on `feat/ui-sweep`, all lanes merged and proven (web and emulator); left (Claude): before_pr, a second review, ticket closures, the PR
+Status: DONE — b7d6ca872, bb2cca9fb, ba4d05972, 0caa3c366, a88ff772e, fffb79383, 50d186787 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1401 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | IN PROGRESS — on `feat/ui-sweep` | — | before_pr, second review, closures, the PR |
+| T1401 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | DONE | b7d6ca872, bb2cca9fb, ba4d05972, 0caa3c366, a88ff772e, fffb79383, 50d186787 (#577) | — |
 
 Number: was T1399 until 2026-12-04; main took T1399 first (water along an area line), so commit subjects
 before the renumber say T1399. Release: NEXT update (a new release off `main`, the normal path).

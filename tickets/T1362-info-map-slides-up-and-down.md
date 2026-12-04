@@ -1,10 +1,10 @@
 # T1362 — The map on the Info tab should expand and shrink with a slide up or down
 
-Status: OPEN — owner report 2026-12-02 (staging, 0.11.0 build 47); the phone's layout; the wide window is T1366
+Status: DONE — 8a154f9a4, e07dc1c27, 869ba3521 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1362 | The Info tab's map expands and shrinks with a slide up or down | OPEN | — | look at the tab on a phone, design the handle, show the owner |
+| T1362 | The Info tab's map expands and shrinks with a slide up or down | DONE | 8a154f9a4, e07dc1c27, 869ba3521 (#577) | — |
 
 Source: staging report 10ae7ee237f450f6 (2026-12-02 16:20 UTC, Wahleach Lake `wbk:329177886`, Android 37, sent as a "rule" report though it is a
 feature): "The map on into should be expandable /shrinkable with a slide up or down". Read: the map on the Info tab ("into" = Info) gets a draggable

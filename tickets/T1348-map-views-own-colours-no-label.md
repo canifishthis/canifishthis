@@ -1,10 +1,10 @@
 # T1348 — Map views: each view has its own colours, no "which view" label
 
-Status: IN PROGRESS — built on feat/ui-sweep-colours; left (Claude): pictures and the T1401 PR
+Status: DONE — d6c7509a5, 48fa13685, 8d90819f2 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1348 | Map views: each view has its own colours, no "which view" label | IN PROGRESS — built on feat/ui-sweep-colours | — | pictures and the T1401 PR |
+| T1348 | Map views: each view has its own colours, no "which view" label | DONE | d6c7509a5, 48fa13685, 8d90819f2 (#577) | — |
 
 Source: owner 2026-11-30: "also the map view shouldnt say which view it is. instead it should always be its own colour structure I think to avoid confusion."
 Seen: map on https://canifishthis.ca/water/hart-lake-fort-st-james shows the view's name as text.

@@ -10,6 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { reportFailure } from "@app/core";
+import { frontInterval } from "./frontTimer";
 
 export type Async<T> =
   | { state: "loading"; value: null; error: null }
@@ -183,10 +184,8 @@ export function useDebounced<T>(value: T, ms: number): T {
 /** A counter that ticks every `intervalMs` while `enabled`: put it in a `useAsync` key to re-ask on a schedule. */
 export function usePoll(intervalMs: number, enabled = true): number {
   const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    const id = setInterval(() => setTick((t) => t + 1), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs, enabled]);
+  // (T1402) only at the front: Android ended the app for the CPU these polls used in the background; an overdue tick
+  // comes at the return
+  useEffect(() => (enabled ? frontInterval(() => setTick((t) => t + 1), intervalMs) : undefined), [intervalMs, enabled]);
   return tick;
 }

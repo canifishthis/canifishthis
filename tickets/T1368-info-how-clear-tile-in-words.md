@@ -1,10 +1,10 @@
 # T1368 — Info card "How clear?" tile: say in words what the figure means
 
-Status: OPEN — owner 2026-12-02 (said in the chat while T1361's batch was built): "while in info card we should make (How clear? 6 m, 20 ft · Secchi · 1981) info more human readable like in words say what it means briefly"
+Status: DONE — 5673f5cde (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1368 | "How clear?" tile: a short plain sentence for the Secchi depth | OPEN | — | write the words as a PROPOSAL, build, show the owner as a picture |
+| T1368 | "How clear?" tile: a short plain sentence for the Secchi depth | DONE | 5673f5cde (#577) | — |
 
 Source: owner, 2026-12-02. The tile (`app/packages/core/src/infoCard.ts` `lakeTiles`, "clear": `${metres} m`, sub `20 ft · Secchi · 1981`) shows a figure and a
 jargon word; an angler does not know what "Secchi" means or whether 6 m is clear.

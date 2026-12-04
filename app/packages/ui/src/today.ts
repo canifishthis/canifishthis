@@ -24,12 +24,21 @@ export function onAppInactive(f: () => void): () => void {
   onInactive.add(f);
   return () => { onInactive.delete(f); };
 }
+/** (T1402) Where the app is now, by the shell's last word: at the front until it says otherwise. */
+let atFront = true;
+/** (T1402) Is the app at the front (not in the background), by the shell's last word? A timer started now asks this. */
+export function appAtFront(): boolean {
+  return atFront;
+}
+
 /** The app went to the background: said by the shell (`useResumed`), beside `appBecameActive`. */
 export function appBecameInactive(): void {
+  atFront = false;
   for (const f of [...onInactive]) f();
 }
 
 export function appBecameActive(): void {
+  atFront = true;
   for (const f of [...onActive]) f();
 }
 

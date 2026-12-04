@@ -1,10 +1,10 @@
 # T1398 — A `ui-change` skill, a `ui` agent type, and the shared Claude files (CLAUDE.md, a deny list) in the repo
 
-Status: IN PROGRESS — written on `docs/T1398-ui-skill-and-tickets`; left: the PR and its review
+Status: DONE — 4fa1296c2, 8cbf72c9c, 5cbe283b5 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1398 | A `ui-change` skill, a `ui` agent type, and the shared Claude files (CLAUDE.md, a deny list) in the repo | IN PROGRESS — on `docs/T1398-ui-skill-and-tickets` | — | the PR and its review; T1395 points the skill at `docs/design/ui-system.md` when it lands |
+| T1398 | A `ui-change` skill, a `ui` agent type, and the shared Claude files (CLAUDE.md, a deny list) in the repo | DONE | 4fa1296c2, 8cbf72c9c, 5cbe283b5 (#577) | — |
 
 Source: owner 2026-12-03 (chat): "are there any claude skils that would be worthwhile having? like if we do a ui refactor
 or similar that could help keep the ui consistent", then "this chat wnt implement anything only make tickets and add a

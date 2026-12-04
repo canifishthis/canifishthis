@@ -304,7 +304,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const lookSaid = useRef(onLookDrawn);
   lookSaid.current = onLookDrawn;
   const [lookWaiting, setLookWaiting] = useState(false);
-  // (T1402) a key waits at most `LOOK_WAIT_MAX_MS`: a load or a frame that never comes must not hold the caller's key for ever
+  // (T1404) a key waits at most `LOOK_WAIT_MAX_MS`: a load or a frame that never comes must not hold the caller's key for ever
   const lookTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** `handed`: a key was just handed (its wait starts afresh); a frame or a load only keeps the wait it has */
   const sayLook = useCallback((key: string | null, handed = false) => {
@@ -315,7 +315,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     if (waiting && !lookTimer.current) lookTimer.current = setTimeout(() => { lookTimer.current = null; sayLook(looks.current.expire()); }, LOOK_WAIT_MAX_MS);
   }, []);
   useEffect(() => () => { if (lookTimer.current) clearTimeout(lookTimer.current); }, []);
-  // (T1402) "a new style" by content: the binding loads an equal style once (`look-drawn.ts`)
+  // (T1404) "a new style" by content: the binding loads an equal style once (`look-drawn.ts`)
   const shownSig = useMemo(() => JSON.stringify(shown), [shown]);
   useEffect(() => {
     if (lookKey === undefined) return;

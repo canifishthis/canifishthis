@@ -1,10 +1,10 @@
 # T1400 — Light/dark switch while the app is open leaves the map half restyled
 
-Status: IN PROGRESS — built on feat/ui-sweep-theme; left (Claude): the T1401 PR, and the phone (emulator) switch check. Cause: the web map is built once in the theme it was handed (`runtimeStyle`: basemap flavour, ground, gauge label ink, sprite) and a switch repainted only the layers `applyLook` paints; the phone swaps its whole style so was already right. Fix: `web/restyle.ts` writes every paint value and the sprite that differs between the old and new theme's `runtimeStyle` before the look pass (one style path); salmon circles re-add on `styledOnce`.
+Status: DONE — 06f5ec81a, 7b4f9c8c7, d78d318b5, 049dabfeb, 22d6648a1, 6dd815c94 (#577).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1400 | Light/dark switch while the app is open leaves the map half restyled | IN PROGRESS — built on feat/ui-sweep-theme | — | the T1401 PR; phone (emulator) check |
+| T1400 | Light/dark switch while the app is open leaves the map half restyled | DONE | 06f5ec81a, 7b4f9c8c7, d78d318b5, 049dabfeb, 22d6648a1, 6dd815c94 (#577) | — |
 
 Release: NEXT update, with T1401. Source: Claude, T1401 pictures (2026-12-04). Size: S-M.
 

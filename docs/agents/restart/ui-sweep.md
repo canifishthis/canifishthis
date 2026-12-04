@@ -17,22 +17,21 @@ says "load the ui-change skill first"), Sonnet.
 ## State (2026-12-04, evening): all built, all lanes merged, nothing waits on the owner
 - Every owner pick is built (T1401 `## Owner`, batches 1-4c, T1348 A, the scale bar card).
 - Also built: T1369, T1121, T1400 (a live light/dark switch half restyled the map), T1061 (bar floor kept the last
-  water's height), T1402 (phone map never said "look drawn": the Facts tab lit while Conditions stayed), Depth foot
+  water's height), T1404 (phone map never said "look drawn": the Facts tab lit while Conditions stayed), Depth foot
   clear, runs banner on Runs only, 12 px scale text. The 5 s opening OSM credit line stays (OSMF attribution).
 - Proof done: web 320/360/390/900/1280 light/dark/cvd (`.playwright-mcp/sweep/proof/`); emulator text 1/1.15/1.3,
-  T1400, T1369, T1061, T1402 10/10 (`.playwright-mcp/sweep/emu/`); release gate PASS twice; scenarios two-days,
+  T1400, T1369, T1061, T1404 10/10 (`.playwright-mcp/sweep/emu/`); release gate PASS twice; scenarios two-days,
   water-nav, back-flash, mode-switch, tab-content, flows-into-band, depth-foot PASS; a11y-walk clean where it reached
   (Offline/Help/Sources not reached: a Notifications sheet covered More in its headless run).
 - Gates on HEAD: typecheck, `pnpm ui` (804, none new), knip, `check:fast` (link aside). The pre-push hook passed all
   13 steps on the last push; the lane T merge is not pushed yet.
 
 ## Next
-1. `scripts/before_pr.sh --title "feat(T1401): UI sweep: one look across the app"` (link aside; read its log).
-2. An independent second-agent review of `main...feat/ui-sweep`; fix what it finds.
-3. Close the covered tickets (DONE with hashes, or IN REVIEW naming the proof): T1395, T1372 items (mark "done in
-   T1401" in its list), T1397, T1368, T1362, T1302, T1304, T1348, T1364 p2, T1366, T1371, T1061, T1369, T1121, T1400,
-   T1402, T1398, T1401. T1394 and T1396 stay OPEN (label points in the tiles).
-4. The PR, `gh pr merge --merge --auto`; the notes below go in it.
+Done 2026-12-04: before_pr PASS (fourth run; the first three hit load timeouts), the second review fixed
+(`fffb79383`, `50d186787`), the tickets closed (T1366 IN REVIEW for the owner's look), PR #577 with auto-merge.
+1. Watch #577 into main; after it merges, remove `~/dev/personal/wt-t1403` once #575 is in too.
+2. T1343 (plain words) is stacked on this branch in `~/dev/personal/wt-esl` (`feat/T1343-plain-words`, lanes C, R, S
+   merged); its PR opens after #577 merges.
 
 ## For the PR notes (owner looks, not blocking)
 - Light "low flow" f2 is #B98443, not #A86F35 (too near the Indigenous brown); Change status floors in
