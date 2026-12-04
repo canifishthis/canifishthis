@@ -78,3 +78,5 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
   hard to see with then square etc around them" (asked mid-batch: "icons instead of circles?", "icons like boat symbol
   for boat launch"; next: bare icons, no frame). Search words: "keep jokes make them better and change when going from
   any ewnu back to map" (a new line on every return to the map; better lines proposed next).
+- [x] 2026-12-04 — batch 4b: marks (bare icons, picture) "i hate the icons but 26px is good" (26 px kept; other icon
+  drawings next); search lines "A: 8 clearer lines (Recommended)" (a new line on every return to the map).
