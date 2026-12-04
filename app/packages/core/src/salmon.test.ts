@@ -654,7 +654,7 @@ describe("(T321) DFO's rows in DFO's words", () => {
   it("a water whose rows include an unparsed one: the 'wording changed' block, species, dates, DFO's words, once each", () => {
     const c = salmonCard(withX(X), { sids: [101], item: null }, JUL20);
     expect(c.dfoWords).toEqual({
-      changedHead: "DFO changed the wording here — read their text",
+      changedHead: "DFO changed the words here. Read DFO's text.",
       changed: [{ species: "Coho", dates: "Jul 15 to Aug 23", words: "4 per day, fish from shore on Sundays" }],
       notesHead: SALMON_WORDS.wordingNotes,
       notes: [{ species: "Chinook", dates: "All year", words: "4 per day, only 1 over 65 cm (See exception below)." }],

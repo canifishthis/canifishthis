@@ -28,7 +28,7 @@ export const INFO_CARD_WORDS = {
   osmMark: "†",
   osmCredit: `† ${LICENCES.odbl.attribution}.`,
   /** the water-facts file is there and could not be read: said in place of the tiles, never an empty page (W46) */
-  factsFailed: "This water's facts could not be read. That is a fault, not missing data.",
+  factsFailed: "We cannot show the facts for this water. We could not read the facts file. This is an error. The facts are not missing.",
 
   tiles: {
     /** (T1401, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
@@ -44,7 +44,7 @@ export const INFO_CARD_WORDS = {
      *  whose reach the big answer is, so the tile never says salmon reach water only steelhead reach. NEW: a proposal */
     seaRunSteelhead: "Steelhead go up",
     /** NEW: the deepest figure is the chart's deepest line (no survey holds one) */
-    chartLine: "deepest charted line",
+    chartLine: "deepest chart line",
     /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
     lengthKm: (km: string) => `${km} km long`,
@@ -69,11 +69,10 @@ export const INFO_CARD_WORDS = {
     /** (T1354, T1401) a BC Park with camping too, beside Rec Sites camp sites */
     recSiteAndPark: "rec site and BC Park",
     /** the caption under an access tile: what was asked, and whose */
-    accessSubjects: { launch: "launch", road: "road", camping: "camping" },
+    accessSubjects: { launch: "boat launches", road: "roads", camping: "camping" },
     accessCaption: (subjects: readonly string[], sources: readonly string[]) => {
       const s = listWords(subjects);
-      const head = s.charAt(0).toUpperCase() + s.slice(1);
-      return sources.length ? `${head}: public sites only, ${listWords(sources)}.` : `${head}: public sites only.`;
+      return sources.length ? `We show only public sites for ${s}. The sites come from ${listWords(sources)}.` : `We show only public sites for ${s}.`;
     },
     recSitesSource: "BC Recreation Sites and Trails",
     bcParksSource: "BC Parks",
@@ -92,7 +91,7 @@ export const INFO_CARD_WORDS = {
     caption: "Seen in Known BC Fish Observations. A fish not listed may still be here.",
     /** NEW (screen reader) */
     label: (name: string, year: number | null, spawn: boolean) =>
-      `${name}.${year !== null ? ` Last seen ${year}.` : ""}${spawn ? " Spawning seen." : ""}`,
+      `${name}.${year !== null ? ` Last seen ${year}.` : ""}${spawn ? " Seen spawning." : ""}`,
   },
 
   reach: {
@@ -104,13 +103,13 @@ export const INFO_CARD_WORDS = {
     /** the nearer fish's own limit, under the farther one's */
     to: (fish: string, km: string) => `${fish} up to ${km} km`,
     /** NEW */
-    toPart: (fish: string) => `${fish}: only the lower part`,
+    toPart: (fish: string) => `${fish} reach only the lower part`,
     /** NEW */
     cannotSub: (fish: string) => `${fish} cannot swim up`,
     /** NEW: both fish reach the same */
     both: "salmon and steelhead",
     /** NEW: one fish answered by the model, the other not */
-    onlyModelled: (fish: string, other: string) => `${fish} (${other} not modelled)`,
+    onlyModelled: (fish: string, other: string) => `${fish} (no estimate for ${other})`,
     salmon: "salmon",
     steelhead: "steelhead",
     /** (owner 2026-11-30 "B: a small table", "readable for someone with ESL") the reach as a small table: a heading, then
@@ -122,8 +121,8 @@ export const INFO_CARD_WORDS = {
       lowerPart: "Only the lower part",
       none: "Cannot swim up",
     },
-    dam: (noun: string) => `There is a dam on this ${noun}. Fish may not get past it. The model does not count dams.`,
-    note: "This is a model from known barriers. It is not a count of fish.",
+    dam: (noun: string) => `There is a dam on this ${noun}. Fish may not get past the dam. Our estimate does not include dams.`,
+    note: "This is an estimate from known barriers. The estimate is not a count of fish.",
     /** the map card's legend: the dark shade, the light one */
     legend: { both: "salmon and steelhead", steelheadOnly: "steelhead only", salmonOnly: "salmon only",
               salmon: "salmon", steelhead: "steelhead" },
@@ -140,7 +139,7 @@ export const INFO_CARD_WORDS = {
     /** NEW: a lake on the main stem core has no name for */
     aLake: "A lake",
     kind: { falls: "falls", dam: "dam", fishway: "fishway" },
-    throughLake: (noun: string) => `the ${noun} flows through it`,
+    throughLake: (noun: string) => `the ${noun} flows through the lake`,
     high: (m: number) => `${m} m high`,
     caption: "Some fishways may be missing from this list.",
     summary: { falls: (n: number) => `${n} falls`, dams: (n: number) => counted(n, "dam", "dams"),
@@ -184,7 +183,7 @@ export const INFO_CARD_WORDS = {
 
   runs: {
     title: "Fish runs here",
-    caption: "Tap a fish for its runs: dates, spawning or passing, DFO counts.",
+    caption: "Tap a fish to see its runs. A run shows dates, spawning or passing, and DFO counts.",
     /** the season key's names (the colours are named, never a swatch alone) */
     season: { "early": "early", "spring": "spring", "early summer": "early summer", "summer": "summer", "fall": "fall",
               "late": "late", "winter": "winter", "other": "no season given" },
@@ -219,8 +218,8 @@ export const INFO_CARD_WORDS = {
      * marina"). On the map they wear their own brown mark, and `privateKey` is its line in the key under the map (NEW).
      */
     possiblyPrivate: {
-      one: (kind: string) => `${kind.charAt(0).toUpperCase()}${kind.slice(1)} next to private land: may be private.`,
-      many: (counts: readonly string[]) => `${listWords(counts)} next to private land: may be private.`,
+      one: (kind: string) => `A ${kind} here may be private. The ${kind} is next to private land.`,
+      many: (counts: readonly string[]) => `${listWords(counts)} here may be private. Each one is next to private land.`,
       count: {
         launch: (n: number) => counted(n, "boat launch", "boat launches"),
         dock: (n: number) => counted(n, "dock", "docks"),

@@ -122,7 +122,7 @@ export const WORDS = Object.freeze({
   // (T623 F4, owner 2026-11-11) a closure of a part of the water the map does not draw: a warning on every day, at the top
   PART_CLOSED_NOW: (noun: string, when: string) => `Part of this ${noun} is closed ${when}`,
   PART_CLOSED_LATER: (noun: string) => `Part of this ${noun} closes at times`,
-  PART_CLOSED_CALM: (noun: string) => `The map can’t draw that part yet, so this page shows the rest of the ${noun}.`,
+  PART_CLOSED_CALM: (noun: string) => `The map cannot show that part yet. This page shows the rest of the ${noun}.`,
   WHERE_SIGNS: "Where: some spots, marked by buoys and signs. Look for signs.",
   // (T208) a rule held on an area of the water the book maps: "Outlet area only (see map 1): …", the map's link after it
   // the map named ("see map 1"), the book's map unnamed ("see the map"), or no map at all (an outlet the book only words): none
@@ -218,7 +218,7 @@ export const WORDS = Object.freeze({
   CAPTION: (c: string) => `${c}\u00a0›`,   // U+00A0 keeps the › on the caption's line (T20)
   THE_NAME: (name: string) => `the ${name}`,
   // ── T19 tail + other fish (tail.ts, others.ts: prototype nk, worked, Other fish; page v36 noRulesLine, rowsHtml) ──
-  INTERPRET_EXAMPLES: "Examples of how to interpret regulations", EXCEPTION_REGIONAL: "Exception to regional quota", SEE_EVERY_LINE: "See every regulation line ›", OTHER_FISH: "Other fish",
+  INTERPRET_EXAMPLES: "Examples of how to read the regulations", EXCEPTION_REGIONAL: "Exception to regional quota", SEE_EVERY_LINE: "See every regulation line ›", OTHER_FISH: "Other fish",
   NO_LIMIT: "no limit", CLOSED_LC: "closed", RELEASE_LC: "release", SIZE_HINT: "· size limit", COLON: ":",
   CLOSED_MARK: "✕",
   /** (T829) the release group's shape mark (trout-table contract 2.4: the app draws the marks ↩ and ✕, never a rule) */

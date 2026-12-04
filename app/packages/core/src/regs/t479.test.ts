@@ -2,7 +2,7 @@
  * T479 (owner 2026-11-07, review of T475) — three words over the store's fields: "How to tell hatchery ›" beside the
  * hatchery-only wording; "Exception to regional quota" on a water's own line the store flags `over_region` (the pipeline
  * decides it from the resolved rules, test_answers_t479_over_region.py; the app only words the flag); the worked list
- * titled "Examples of how to interpret regulations" (ui-native draws it as a fold, closed by default).
+ * titled "Examples of how to read the regulations" (ui-native draws it as a fold, closed by default).
  */
 import { describe, expect, it } from "vitest";
 import type { GroupTotal } from "../answers.generated";
@@ -40,6 +40,6 @@ describe("T479 the words", () => {
     expect(groupHeadOf(ctxOf(GROUP()), { tot: "a" }).exception).toBeNull();
   });
   it("3: the worked list's title", () => {
-    expect(workedOf(ctxOf(GROUP()).row, GROUP())!.label).toBe("Examples of how to interpret regulations");
+    expect(workedOf(ctxOf(GROUP()).row, GROUP())!.label).toBe("Examples of how to read the regulations");
   });
 });

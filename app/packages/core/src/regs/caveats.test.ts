@@ -73,7 +73,7 @@ describe("(T623 F4) partClosedOf: a closure of a part of the water the map can't
   it("in force on the day: 'Part of this lake is closed today', that closure first, the others under Other dates", () => {
     const s = settled({ day: NOV10, inpart: [{ rule: albas, now: false }, { rule: bay, now: true }, { rule: release, now: true }] });
     expect(lines(partClosedOf(s, lake, NOV10))).toEqual(["partclosed", "Part of this lake is closed today",
-      "The map can’t draw that part yet, so this page shows the rest of the lake.", true,
+      "The map cannot show that part yet. This page shows the rest of the lake.", true,
       "No fishing · Sep 1–Dec 31 | Where: Salmon Arm Bay, west of line between Engineer's Point and Sunnybrae Point",
       ["No fishing · Mar 15–May 14 | Where: Entire area north of Albas (map B in the regulations)"]]);
     // another day than today says the day
@@ -82,7 +82,7 @@ describe("(T623 F4) partClosedOf: a closure of a part of the water the map can't
   it("not in force on the day: a standing warning, every closure listed with its dates", () => {
     const s = settled({ day: { month: 7, day: 1 }, inpart: [{ rule: albas, now: false }, { rule: bay, now: false }] });
     expect(lines(partClosedOf(s, { item: { kind: "stream" } } as unknown as RegsInputs, { month: 7, day: 1 }))).toEqual(["partclosed",
-      "Part of this river closes at times", "The map can’t draw that part yet, so this page shows the rest of the river.", false,
+      "Part of this river closes at times", "The map cannot show that part yet. This page shows the rest of the river.", false,
       "No fishing · Mar 15–May 14 | Where: Entire area north of Albas (map B in the regulations)",
       "No fishing · Sep 1–Dec 31 | Where: Salmon Arm Bay, west of line between Engineer's Point and Sunnybrae Point", null]);
   });

@@ -152,10 +152,10 @@ describe("run timing", () => {
     expect(vm.rows[0]!.year.filter(Boolean).length).toBe(3);
     expect([vm.mine, vm.moreWords]).toEqual([1, "1 run of another species here"]);
     expect(vm.noneOfSpecies).toBeNull();
-    expect(`${vm.riverEntry} ${vm.km}`).toBe("PSF dates are when fish enter fresh water. This water is about 120 km "
-      + "from the sea, so they reach it later.");
-    expect(vm.countsNote).toBe("Counts are DFO's spawner estimates for the surveyed stream: total spawners and adult spawners are "
-      + "separate estimates, shown apart. PSF runs carry no counts here.");
+    expect(`${vm.riverEntry} ${vm.km}`).toBe("Pacific Salmon Foundation (PSF) dates are when fish enter fresh water. This water is about 120 km "
+      + "from the sea. Fish reach this water later than those dates.");
+    expect(vm.countsNote).toBe("Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
+      + "separate estimates. We show them apart. PSF runs have no counts here.");
     expect(vm.credit).toBe("Run timing: Fisheries and Oceans Canada — Contains information licensed under the Open "
       + "Government Licence – Canada. Pacific Salmon Foundation (Salmon Watersheds Program) — Used with the written "
       + "permission of the Pacific Salmon Foundation.");
@@ -164,7 +164,7 @@ describe("run timing", () => {
   it("says no run of the species is recorded — never no fish", () => {
     const sp = runSpecies(facts);
     expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37).noneOfSpecies)
-      .toBe("No chinook and chum run is recorded on this water. That is not the same as no fish.");
+      .toBe("No chinook and chum run is recorded on this water. No record does not mean no fish.");
   });
 });
 
@@ -179,7 +179,7 @@ describe("(T377) seasonPeak", () => {
     expect(seasonPeak([])).toBeNull();
   });
   it("its words, whole", () => {
-    expect(RUN_WORDS.slider.peak("Chinook", 0)).toBe(`Chinook peak: most groups in the water ${pentadLabel(0)}`);
-    expect(RUN_WORDS.slider.peak(null, 0)).toBe(`Peak: most groups in the water ${pentadLabel(0)}`);
+    expect(RUN_WORDS.slider.peak("Chinook", 0)).toBe(`Chinook peak: in the water in the most watershed groups, ${pentadLabel(0)}`);
+    expect(RUN_WORDS.slider.peak(null, 0)).toBe(`Peak: in the water in the most watershed groups, ${pentadLabel(0)}`);
   });
 });

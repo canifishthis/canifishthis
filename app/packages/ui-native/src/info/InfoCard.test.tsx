@@ -62,7 +62,7 @@ describe("a lake with everything", () => {
     const order = ["info-tiles", "info-fish", "info-runs", "info-more"].map((id) => screen.getByTestId(id));
     order.slice(1).forEach((el, i) => expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
     expect(screen.getByTestId("info-fish-toggle").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Spawning seen.");
+    expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Seen spawning.");
     expect(screen.getByTestId("info-fish-caption").textContent).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
     expect(screen.getByTestId("runs-table")).toBeTruthy();
   });
@@ -97,7 +97,7 @@ describe("a stream", () => {
     const tiles = await screen.findByTestId("info-tiles");
     expect(["big", "august", "seaRun"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
       "SizeSmall river40 km long", "Water in August17 °Cat the mouthEstimate", "Steelhead go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
-    expect(within(tiles).getByTestId("info-tiles-caption").textContent).toBe("This is a model from known barriers. It is not a count of fish.");
+    expect(within(tiles).getByTestId("info-tiles-caption").textContent).toBe("This is an estimate from known barriers. The estimate is not a count of fish.");
     expect(screen.getByTestId("info-more-toggle").textContent).toBe("More about this riverDrains 320 km² · 1 m to 1,634 m · 1 named rapids");
     expect(screen.queryByText(/can reach|Along the/)).toBeNull();
     expect(screen.queryByTestId("info-depth-map")).toBeNull();

@@ -339,7 +339,7 @@ describe("(T321) DFO's words on the card", () => {
                    { k: "note", sp: "Chinook", d: "", t: "No fishing for chinook. (see exception below)" }] } } } as SalmonFacts;
     render(<SalmonCard card={salmonCard(facts, { sids: [101], item: null }, JUL20)} palette={LIGHT} />);
     const box = screen.getByTestId("salmon-wording-changed");
-    expect(box.textContent).toContain("DFO changed the wording here — read their text");
+    expect(box.textContent).toContain("DFO changed the words here. Read DFO's text.");
     expect(box.textContent).toContain("Coho · Jul 15 to Aug 23");
     expect(within(box).getByTestId("salmon-words-text").textContent).toBe("4 per day, fish from shore on Sundays");
     // (T828) the rows whose words matter as printed are in the source fold, closed by default; the warning is not

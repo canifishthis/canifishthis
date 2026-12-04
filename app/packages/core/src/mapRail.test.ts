@@ -12,15 +12,16 @@ describe("the map rail's words", () => {
         title: "Spots",
         add: "Add", addLabel: "Add a spot",
         addMine: "At my location",
-        mineOff: "Location access is turned off for this app, so At my location is not offered. "
+        mineOff: "Location is off for this app. You cannot use At my location. "
           + "The app uses your location only while it is open.",
-        mineNone: "Your location is not available here, so At my location is not offered. "
+        mineNone: "We cannot get your location here. You cannot use At my location. "
           + "The app uses your location only while it is open.",
-        noLocation: "Your location could not be read, so no spot was started. The app uses your location only while it is open.",
+        noLocation: "We could not get your location. We did not add a spot. The app uses your location only while it is open.",
         show: "Show",
         emptyTitle: "No spots yet",
-        emptyBody: "Save the places you fish: the water, the day, how the river and the weather were, and your notes and "
-          + "photos.\nAdd one below, or press and hold the map.\nSaved on this phone and in its backup. Not on the website yet.",
+        emptyBody: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your "
+          + "photos.\nAdd one below, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
+          + "They are not on the website yet.",
         refresh: "Refresh", refreshing: "Refreshing…", refreshLabel: "Refresh spots",
       },
       drop: { title: "New spot", detail: "Next you name the spot, then add your visit.",
@@ -28,11 +29,11 @@ describe("the map rail's words", () => {
       LOCATION_WHILE_OPEN: "The app uses your location only while it is open.",
     });
     // (T1315, owner: "every location service item ... only when app is open") the two lines a refused or lost fix says
-    expect(MY_LOCATION.far).toBe("You're outside British Columbia. This app only covers B.C. waters, so your location won't help here — "
-      + "the map and regulations still work. The app uses your location only while it is open.");
+    expect(MY_LOCATION.far).toBe("You are outside British Columbia. This app covers only B.C. waters. The map cannot use your location here. "
+      + "The map and the regulations still work. The app uses your location only while it is open.");
     expect([MY_LOCATION.denied, MY_LOCATION.noFix]).toEqual([
       "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.",
-      "Your location could not be found. Try again outside, or check location is on. The app uses your location only while it is open.",
+      "We could not find your location. Try again outside. Or check that location is on. The app uses your location only while it is open.",
     ]);
     expect([showLabel("Tamihi run"), where(49.09744, -121.96752)])
       .toEqual(["Show Tamihi run on the map", "49.0974, -121.9675"]);

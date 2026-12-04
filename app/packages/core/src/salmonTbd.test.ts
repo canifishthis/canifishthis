@@ -107,7 +107,7 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
     expect([c.headline, rowsOf(c), salmonGlance(c).value]).toEqual(["Check DFO today", ["Chinook · coho · sockeye · pink · chum: Check DFO"], "check DFO"]);
     const bar = c.year.bars[0]!;
     expect([bar.todayWord, bar.todayTbd, bar.keyTbd]).toEqual(["check DFO", undefined, undefined]);
-    expect(c.waterRules).toContain("DFO changed a row here that the app could not read, so its earlier answer is shown. Check DFO's page.");
+    expect(c.waterRules).toContain("DFO changed a row here. The app could not read the change. We show DFO's earlier answer. Check DFO's page.");
   });
 
   it("a held place on the chain that does not answer leaves the answering place's 'To be determined' as it is", () => {

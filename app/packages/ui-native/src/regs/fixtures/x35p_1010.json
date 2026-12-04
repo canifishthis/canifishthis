@@ -2477,7 +2477,7 @@
        }
       ],
       "worked": {
-       "label": "Examples of how to interpret regulations",
+       "label": "Examples of how to read the regulations",
        "lines": [],
        "says": "This lake’s rule: 5 a day here. Whitefish you kept anywhere else today count toward those 5."
       },
@@ -2830,7 +2830,7 @@
        }
       ],
       "worked": {
-       "label": "Examples of how to interpret regulations",
+       "label": "Examples of how to read the regulations",
        "lines": [
         {
          "a": "It counts here too: at most 1 over 44 cm (17 in) a day in all.",
@@ -3576,7 +3576,7 @@
        }
       ],
       "worked": {
-       "label": "Examples of how to interpret regulations",
+       "label": "Examples of how to read the regulations",
        "lines": [
         {
          "a": "It counts here too: at most 1 over 100 cm (39 in) a day in all.",

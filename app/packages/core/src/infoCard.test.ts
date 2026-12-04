@@ -54,7 +54,7 @@ describe("info tiles (B+A)", () => {
       ["Road", "2WD", "a normal car is fine", false],
       ["Camping", "40 sites", "rec site", false],
     ]);
-    expect(t.caption).toBe("Launch, road and camping: public sites only, BC Recreation Sites and Trails.");
+    expect(t.caption).toBe("We show only public sites for boat launches, roads and camping. The sites come from BC Recreation Sites and Trails.");
     expect(t.tiles[0]!.label).toBe("Deepest. 56 m. 1960.");
   });
 
@@ -70,7 +70,7 @@ describe("info tiles (B+A)", () => {
       ["Boat launch", "3 public", "concrete · dock too · †", true],
       ["Camping", "11 sites", "rec site", false],
     ]);
-    expect(t.caption).toBe("Launch and camping: public sites only, BC Recreation Sites and Trails. † © OpenStreetMap contributors.");
+    expect(t.caption).toBe("We show only public sites for boat launches and camping. The sites come from BC Recreation Sites and Trails. † © OpenStreetMap contributors.");
   });
 
   it("a depth from the chart says so; a BC Parks campground with no site count; a shallow lake keeps its decimal", () => {
@@ -78,14 +78,14 @@ describe("info tiles (B+A)", () => {
       lake: lakeRow({ max_depth: 7.4, max_depth_source: "chart", secchi: 3.25, secchi_year: 1990 }),
       access: { launches: null, launch_type: null, road: "trail_or_boat", camp_sites: null, park_camping: true, dock: null },
     }) })).toEqual([
-      ["Deepest", "7.4 m", "deepest charted line", false],
+      ["Deepest", "7.4 m", "deepest chart line", false],
       ["See down to", "3.3 m", "fairly clear · 1990", false],
       ["Road", "Trail or boat", "no road for cars", false],
       ["Camping", "In a BC Park with camping", null, false],
     ]);
     expect(infoTiles({ kind: "lake", areaHa: null, facts: facts({
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) })!.caption)
-      .toBe("Camping: public sites only, BC Recreation Sites and Trails and BC Parks.");
+      .toBe("We show only public sites for camping. The sites come from BC Recreation Sites and Trails and BC Parks.");
     // (T1354) Rec Sites camp sites beside a camping park: the park is near, not a campground
     expect(words({ kind: "lake", areaHa: null, facts: facts({
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) }))
@@ -99,7 +99,7 @@ describe("info tiles (B+A)", () => {
       ["Water in August", "17 °C", "at the mouth", true],
       ["Steelhead go up", "Up to 33.6 km", "salmon up to 16.1 km", true],
     ]);
-    expect(t.caption).toBe("This is a model from known barriers. It is not a count of fish.");
+    expect(t.caption).toBe("This is an estimate from known barriers. The estimate is not a count of fish.");
     expect(t.tiles[1]!.label).toBe("Water in August. 17 °C. At the mouth. Estimate.");
   });
 
@@ -111,7 +111,7 @@ describe("info tiles (B+A)", () => {
     }) })!;
     expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([
       ["Creek", "7.3 km long"], ["15 °C", "at the mouth · warmest 17 °C"], ["Whole creek", "salmon and steelhead"]]);
-    expect(t.caption).toBe("There is a dam on this creek. Fish may not get past it. The model does not count dams.");
+    expect(t.caption).toBe("There is a dam on this creek. Fish may not get past the dam. Our estimate does not include dams.");
   });
 
   it("absent is nothing (AGENTS 32): no tile for a fact the data does not hold, null for no facts at all", () => {
@@ -141,7 +141,7 @@ describe("fish seen here", () => {
     expect(f.caption).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
     expect(f.rows.map((r) => r.label)).toEqual([
       "Rainbow trout. Last seen 2018.", "Steelhead. Last seen 2014.", "Dolly Varden / bull trout.",
-      "Chinook salmon. Last seen 2001. Spawning seen.", "Chum salmon. Last seen 1999. Spawning seen.",
+      "Chinook salmon. Last seen 2001. Seen spawning.", "Chum salmon. Last seen 1999. Seen spawning.",
     ]);
   });
 
@@ -204,10 +204,10 @@ describe("more about this water (rank 4)", () => {
       ["Size", "500 ha", "1,236 acres", false],
       ["Boat launch", "3 public", "gravel", false],
     ]);
-    expect(t.caption).toBe("Launch: public sites only, BC Recreation Sites and Trails. 2 boat launches and 1 marina next to "
-      + "private land: may be private. † © OpenStreetMap contributors.");
+    expect(t.caption).toBe("We show only public sites for boat launches. The sites come from BC Recreation Sites and Trails. 2 boat launches and 1 marina here may be private. "
+      + "Each one is next to private land. † © OpenStreetMap contributors.");
     expect(infoTiles({ kind: "stream", areaHa: null, facts: facts({ access_points: [point("launch", -125.1)] }) }))
-      .toEqual({ tiles: [], caption: "Boat launch next to private land: may be private. † © OpenStreetMap contributors." });
+      .toEqual({ tiles: [], caption: "A boat launch here may be private. The boat launch is next to private land. † © OpenStreetMap contributors." });
   });
 
   it("a dock or marina with no launch tile is not lost: it is a row, OSM-credited", () => {

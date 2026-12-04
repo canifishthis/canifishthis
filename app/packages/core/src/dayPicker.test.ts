@@ -25,7 +25,7 @@ describe("the range the data covers: one calendar year, cut at the release's las
     expect([capped.last, capped.capped]).toEqual(["2027-12-31", true]);
     // the note for a capped end never says the regulations end then (the release runs on)
     const reason = monthVM(2027, 11, null, NOW, capped).reason!;
-    expect(reason).toBe("Days after December 31, 2027 can't be chosen yet.");
+    expect(reason).toBe("You cannot choose days after December 31, 2027 yet.");
     expect(reason).not.toContain("end then");
     // a release whose last day has passed still reads today (the menu's Data sources page says how old it is)
     expect(dayRange(NOW, "2026-04-01")).toEqual({ year: 2026, first: "2026-01-01", last: "2026-12-31", until: null, capped: false });
@@ -115,7 +115,7 @@ describe("T1026 (a tester: synopsis valid to March 31, 2027, the calendar stoppe
   });
   it("the start is said as a date when the range spans years, and the room holds the longest reason", () => {
     const jan = monthVM(2026, 0, null, NOW, R);
-    expect(jan.reason).toBe("Days before January 1, 2026 can't be chosen.");
+    expect(jan.reason).toBe("You cannot choose days before January 1, 2026.");
     expect(R.last >= "2027-01-01" && monthVM(2027, 2, null, NOW, R).reasonRoom.length).toBeGreaterThan(0);
   });
   it("a month step across New Year is allowed, one past the end is refused (not clamped)", () => {

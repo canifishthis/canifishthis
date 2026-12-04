@@ -296,7 +296,7 @@ describe("T700: the bell's in-season inbox", () => {
     expect(screen.getByTestId("notice-empty-sub").textContent).toBe("In-season changes posted by BC Fish and Wildlife appear here.");
   });
   it("the feed could not be read: the line, as an alert", () => {
-    draw({ failure: "The latest in-season notices could not be read by this version of the app. Shown: the last ones it read." });
+    draw({ failure: "This version of the app could not read the newest in-season notices. We show the last notices the app read." });
     expect(screen.getByTestId("inbox-failure").getAttribute("role")).toBe("alert");
   });
 });

@@ -26,7 +26,7 @@ export const MAP_KEY = {
           showing: (label: string) => `Showing: ${label}`,
           /** what the chip says aloud while one class is shown alone */
           showingAloud: (label: string) => `Map key. Showing ${label} alone on the map`,
-          showAll: "Show all", showAllHint: "Shows every class on the map again" },
+          showAll: "Show all", showAllHint: "Shows all the colours on the map again" },
   /** (T1208) the region boundary's entry: the dash-dot grey line with its band, the line between two regulation regions */
   region: "Region boundary",
   gear: { fly: "Fly only", bait: "Bait ban" } satisfies Record<GearMark, string>,
@@ -51,10 +51,10 @@ export const MAP_KEY = {
     rows: [
       { state: "spawn", label: "In the water now" },
       { state: "pass", label: "Passing through" },
-      { state: "off", label: "Run, not now" },
+      { state: "off", label: "A run here, not now" },
       { state: "none", label: "None recorded" },
     ] as const satisfies readonly { state: RunState | "none"; label: string }[],
-    describe: "Key to the colours: in the water now, passing through, a run here but not now, none recorded",
+    describe: "What the colours mean: in the water now, passing through, a run here but not now, none recorded",
   },
 } as const;
 
@@ -117,7 +117,7 @@ export const DEPTH_UNCHARTED = "Not charted";
 
 /** (T1294, owner 2026-11-30: "A only") the key's entry for a chart larger than its Atlas lake (Og Lake): its bands run past the dotted
  *  Atlas shore. One line; the chart itself is drawn as it is. */
-export const DEPTH_PAST_SHORE = "Chart reaches past the Atlas shore";
+export const DEPTH_PAST_SHORE = "Chart goes past the mapped shore";
 
 /** (T1269, T1397, T1401) the depth lines' key rows while they are drawn, in the reader's one unit: the thin line with its number, and the heavier line every 10 m (33 ft). */
 export function depthLineWords(unit: DepthUnit = DEFAULT_DEPTH_UNIT): { readonly line: string; readonly index: string } {
@@ -152,7 +152,7 @@ export function depthKeyWords(sheets: number): readonly string[] {
 export const KEY_ISOLATE_WORDS = {
   /** the entry's name, then what a tap does from here (`alone`: this class is the one shown) */
   entry: (label: string, alone: boolean) =>
-    alone ? `${label}, shown alone on the map. Tap to show every class.` : `${label}. Tap to show only this on the map.`,
+    alone ? `${label}, shown alone on the map. Tap to show all the colours.` : `${label}. Tap to show only this on the map.`,
 } as const;
 
 /**

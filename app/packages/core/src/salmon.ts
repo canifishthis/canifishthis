@@ -729,9 +729,9 @@ export const SALMON_WORDS = {
     + `${today ? `: ${today}` : ""}. Check DFO's page.`,
   /** (T549) feed places of a region this release neither shows nor states */
   feedOnly: (n: number, region: string) =>
-    `DFO lists ${n} place${n === 1 ? "" : "s"} in Region ${region.toUpperCase()} that this app's data does not hold yet. Check DFO's page.`,
+    `DFO lists ${n} place${n === 1 ? "" : "s"} in Region ${region.toUpperCase()} that are not in this app yet. Check DFO's page.`,
   /** (T549 item 5) a place whose DFO row the feed could not read: its last answer stands */
-  heldRow: "DFO changed a row here that the app could not read, so its earlier answer is shown. Check DFO's page.",
+  heldRow: "DFO changed a row here. The app could not read the change. We show DFO's earlier answer. Check DFO's page.",
   noteTwoAuthorities: "Salmon are set by DFO, not the provincial regulations above. Both apply.",
   /** (T482, owner 2026-11-07: "the source of the regs should be collapsible") the source block's fold, closed by default */
   sourceFold: "Source (DFO)",
@@ -739,7 +739,7 @@ export const SALMON_WORDS = {
    *  notes behind the card's answers: its head, then one group per DFO place (`placeFrom`) with its rows as printed, and one
    *  per region page header with the notes the card's lines (hours, the day total, the annual limit, the sizes, a water
    *  system's limit) were read from */
-  sourcesHead: "DFO's rows behind these answers",
+  sourcesHead: "The DFO rows these answers come from",
   sourceHeader: (region: string, name: string) => `Region ${region.toUpperCase()} ${name}`.trim() + " · page header",
   /** (T870 item 2, owner 2026-11-18: "the bait ban here is confusing idk where it is from") each gear line says whose it
    *  is: DFO's row "— DFO"; where DFO's plain bait ban and the B.C. rules' bait ban both hold that day, the ban is said
@@ -791,7 +791,7 @@ export const SALMON_WORDS = {
   /** (T320) a species whose DFO row is not one reading: no number, DFO's words under the table */
   quotaUnread: "Limit: see DFO's words below",
   /** (T321, owner 2026-10-31) a water whose DFO rows include one the app cannot read (new wording) */
-  wordingChanged: "DFO changed the wording here — read their text",
+  wordingChanged: "DFO changed the words here. Read DFO's text.",
   /** (T321) rows whose DFO words matter as printed */
   wordingNotes: "DFO's words for this water",
   wordingAllYear: "All year",

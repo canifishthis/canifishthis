@@ -269,11 +269,11 @@ describe("spots and the rail, through the Shell (T48)", () => {
     mount({ locate: null, spots: [] });
     tab("Spots");
     press("Add a spot");
-    await waitFor(() => expect(screen.queryByText(/is not available here/)).not.toBeNull());
+    await waitFor(() => expect(screen.queryByText(/cannot get your location here/)).not.toBeNull());
     expect([refused, screen.queryByTestId("add-mine"), screen.getByRole("alert").textContent]).toEqual([
       ["no bar | no map | add: 1 Where",
        "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.", []],
-      null, "Your location is not available here, so At my location is not offered. The app uses your location only while it is open."]);
+      null, "We cannot get your location here. You cannot use At my location. The app uses your location only while it is open."]);
   });
 
   it("Pick on the map: the add page's own map; a tap on a water names it and places the pin, and does NOT open the water; " +

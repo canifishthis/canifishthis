@@ -102,7 +102,7 @@ describe("the runs table (F5)", () => {
     const t = runsTable(sheet(ENGLISHMAN, [7]))!;
     const co = t.fish[2]!.lanes[0]!;
     expect([co.season, co.token, co.spans, co.now]).toEqual(["fall", "color.ui.run-season.fall", [[0, 1], [43, 73]], true]);
-    expect(co.how).toEqual(["In the water: spawning or surveyed here", "Passing through"]);
+    expect(co.how).toEqual(["In the water: spawning or counted here", "Passing through"]);
     expect(co.dates).toEqual(["Enters fresh water Aug 14 – Nov 19, peak Nov 17", "In the stream Sep 30 – Jan 1, peak Nov 15"]);
     const pk = t.fish[4]!.lanes[0]!;
     expect(pk.dates).toEqual(["Enters fresh water Sep 6 – Oct 22, peak Sep 29", "In the stream Sep 13 – Oct 15, peak Sep 28",
@@ -113,7 +113,7 @@ describe("the runs table (F5)", () => {
       ["Englishman River", "DFO surveys: 25 years, 1960–2002", "Latest count 313 (2025)"]]);
     expect(t.day).toEqual({ pentad: 51, words: "Sep 13–17", x: 51 / 73, month: 8, inMonth: 2 / 6 });
     expect([t.title, t.caption, t.riverEntry, t.credit]).toEqual(["Fish runs here",
-      "Tap a fish for its runs: dates, spawning or passing, DFO counts.", "PSF dates are when fish enter fresh water.",
+      "Tap a fish to see its runs. A run shows dates, spawning or passing, and DFO counts.", "Pacific Salmon Foundation (PSF) dates are when fish enter fresh water.",
       "Run timing: test credit"]);
     expect(t.monthLetters.join("")).toBe("JFMAMJJASOND");
   });

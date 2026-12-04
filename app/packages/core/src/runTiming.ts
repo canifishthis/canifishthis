@@ -440,27 +440,27 @@ export const RUN_WORDS = {
   /** (T367) the species row in the Runs bar: every species again; a chip's spoken name (a long press shows it alone) */
   allSpecies: "All",
   allSpeciesSaid: "Show every species",
-  chipSaid: (name: string, on: boolean) => `${name}, ${on ? "shown" : "hidden"}. Long-press to show only ${name}`,
+  chipSaid: (name: string, on: boolean) => `${name}, ${on ? "shown" : "hidden"}. Press and hold to show only ${name}`,
   loading: "Loading run timing…",
-  legend: { spawn: "In the water: spawning or surveyed here", pass: "Passing through", off: "A run here, not in the water then",
+  legend: { spawn: "In the water: spawning or counted here", pass: "Passing through", off: "A run here, but not on this day",
             none: "No run recorded" } satisfies Record<RunState | "none", string>,
   legendTitle: (species: readonly string[]) => `${speciesList(species)} runs`,
   /** below the field's handover: each watershed group by its runs */
-  field: "Each watershed group by its runs. Zoom in for the streams.",
+  field: "Each watershed group is coloured by its runs. Zoom in to see the streams.",
   slider: { label: "Day of the year", today: "Today", play: "Play through the year", pause: "Pause",
             value: (p: number, today: boolean) => (today ? `${pentadLabel(p)} (today)` : pentadLabel(p)),
             /** (T377) a peak marker on the histogram: when most watershed groups have that run in the water */
-            peak: (name: string | null, p: number) => `${name ? `${name} peak` : "Peak"}: most groups in the water ${pentadLabel(p)}` },
+            peak: (name: string | null, p: number) => `${name ? `${name} peak` : "Peak"}: in the water in the most watershed groups, ${pentadLabel(p)}` },
   /** the run-size key: the sheet's bars are on this scale */
-  scale: { title: "Spawners counted (DFO; total, else adults) — tap a stream", ticks: ["10", "100", "1k", "10k", "100k"] as const,
-           none: "No counts: shown as such, never guessed" },
+  scale: { title: "Spawning fish counted by DFO. Total, or adults if no total. Tap a stream.", ticks: ["10", "100", "1k", "10k", "100k"] as const,
+           none: "No counts. We never guess a count." },
   sheetTitle: "Fish runs here",
   none: (species: readonly string[]) =>
-    `No ${speciesList(species).toLowerCase()} run is recorded on this water. That is not the same as no fish.`,
+    `No ${speciesList(species).toLowerCase()} run is recorded on this water. No record does not mean no fish.`,
   inWater: (p: number) => `In the water ${pentadLabel(p)}`,
   notInWater: (p: number) => `Not in the water ${pentadLabel(p)}`,
-  riverEntry: "PSF dates are when fish enter fresh water.",
-  km: (n: number) => `This water is about ${n} km from the sea, so they reach it later.`,
+  riverEntry: "Pacific Salmon Foundation (PSF) dates are when fish enter fresh water.",
+  km: (n: number) => `This water is about ${n} km from the sea. Fish reach this water later than those dates.`,
   surveyed: (y: readonly [number, number, number]) => `DFO surveys: ${y[0]} years, ${y[1]}–${y[2]}`,
   noCounts: "No counts",
   /** the two series' labels: DFO's total and its adult-only estimate, side by side, never added */
@@ -469,15 +469,15 @@ export const RUN_WORDS = {
   trend: { up: "Recent counts are higher than the years before",
            down: "Recent counts are lower than the years before",
            flat: "Recent counts are about the same as the years before" },
-  countsNote: "Counts are DFO's spawner estimates for the surveyed stream: total spawners and adult spawners are "
-    + "separate estimates, shown apart. PSF runs carry no counts here.",
-  captured: (built: string) => `Offline: the run timing saved on this device (built ${built.slice(0, 10)}).`,
-  stale: "Run timing is out of date for this map, so it isn't drawn.",
-  failed: "Run timing could not be loaded, so it isn't drawn.",
+  countsNote: "Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
+    + "separate estimates. We show them apart. PSF runs have no counts here.",
+  captured: (built: string) => `You are offline. We show the run timing saved on this device, from ${built.slice(0, 10)}.`,
+  stale: "We cannot show run timing on this map. The run timing is out of date.",
+  failed: "We cannot show run timing. We could not load the run timing.",
   /** (T1189 PROPOSAL) a card's Info view in a build that has no run-timing source at all */
   notOffered: "Run timing is not available here.",
   /** (T1189 PROPOSAL, plainest wording) a card's Info view with no species chosen on the Info map: a heading never stands over nothing */
-  noSpeciesChosen: "No species is chosen, so no runs are listed here. Choose a species on the Facts map.",
+  noSpeciesChosen: "No runs are listed here. No species is chosen. Choose a species on the Facts map.",
   more: (n: number) => (n === 1 ? "1 run of another species here" : `${n} runs of other species here`),
   fewer: "Hide the other species",
   credit: (sources: readonly string[]) => `Run timing: ${sources.join(" ")}`,

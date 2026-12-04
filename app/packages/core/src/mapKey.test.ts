@@ -28,6 +28,6 @@ describe("(T377) isolateDay: one class alone, the rest to none", () => {
 
   it("a reader hears the whole entry", () => {
     expect(KEY_ISOLATE_WORDS.entry("Closed", false)).toBe("Closed. Tap to show only this on the map.");
-    expect(KEY_ISOLATE_WORDS.entry("Closed", true)).toBe("Closed, shown alone on the map. Tap to show every class.");
+    expect(KEY_ISOLATE_WORDS.entry("Closed", true)).toBe("Closed, shown alone on the map. Tap to show all the colours.");
   });
 });

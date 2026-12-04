@@ -265,9 +265,9 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
   it("(T1297) a lake whose depth lines are drawn: its Depth chart section says what the file carries (metres AND feet), a value it lacks is no row", async () => {
     const CHARTED = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 1, 12, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2]), H);
     await view(asLake([12]), "ready", CHARTED);
-    await waitFor(() => expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m"));
+    await waitFor(() => expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest chart line61 m"));
     expect([screen.getByTestId("info-depth-year").textContent, screen.getByTestId("info-depth-units").textContent])
-      .toEqual(["Chart dated1971", "Chart lines numbered inFeet"]);
+      .toEqual(["Chart dated1971", "Chart depths are inFeet"]);
     cleanup();
     await view(asLake([12]), "ready", FILE);    // digitised, the chart says nothing of its depth, year or units: no rows, never "unknown"
     await waitFor(() => expect(screen.getByTestId("info-depth")).toBeTruthy());
@@ -278,7 +278,7 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
     await waitFor(() => expect(block()).toEqual([undefined, "Checking this lake's depth data…", undefined, true]));
     cleanup();
     await view(asLake([12]), "failed", null);
-    await waitFor(() => expect(block()).toEqual([undefined, undefined, "This release's lake depth data could not be read. That is a fault, not missing data.", true]));
+    await waitFor(() => expect(block()).toEqual([undefined, undefined, "We cannot show lake depths. We could not read the depth file. This is an error. The depths are not missing.", true]));
     cleanup();
     await view(asLake([99]), "ready", FILE);
     await waitFor(() => expect(block()).toEqual([undefined, undefined, undefined, false]));

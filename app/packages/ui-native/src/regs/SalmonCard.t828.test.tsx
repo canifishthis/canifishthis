@@ -62,7 +62,7 @@ describe("(T828) DFO's rows as printed fold into Source (DFO)", () => {
   it("the wording DFO changed stays above the fold, visible while it is closed, and is not repeated inside it", () => {
     render(<SalmonCard card={card()} palette={LIGHT} />);
     const warn = screen.getByTestId("salmon-wording-changed");
-    expect(warn.textContent).toBe("DFO changed the wording here — read their textCoho · Jul 15 to Aug 234 per day, fish from shore on Sundays");
+    expect(warn.textContent).toBe("DFO changed the words here. Read DFO's text.Coho · Jul 15 to Aug 234 per day, fish from shore on Sundays");
     const fold = screen.getByTestId("salmon-source-fold");
     expect(fold.contains(warn)).toBe(false);
     expect(warn.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

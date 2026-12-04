@@ -33,7 +33,7 @@ describe("along the river", () => {
       [2, "34.1", "Skutz Falls fishway 1", null, false],
       [3, "34.2", "Skutz Falls", "5 m high", false],
       [4, "49.9", "Cowichan Lake Weir", "dam, 4 m high", false],
-      [5, "49.9", "Cowichan Lake", "the river flows through it", false],
+      [5, "49.9", "Cowichan Lake", "the river flows through the lake", false],
     ]);
     expect([a.kmHead, a.caption]).toEqual(["km from the mouth", "Some fishways may be missing from this list. † © OpenStreetMap contributors."]);
     expect(a.rows.map((r) => r.label)).toEqual([
@@ -41,7 +41,7 @@ describe("along the river", () => {
       "2. 34.1 km from the mouth: Skutz Falls fishway 1.",
       "3. 34.2 km from the mouth: Skutz Falls, 5 m high.",
       "4. 49.9 km from the mouth: Cowichan Lake Weir, dam, 4 m high.",
-      "5. 49.9 km from the mouth: Cowichan Lake, the river flows through it.",
+      "5. 49.9 km from the mouth: Cowichan Lake, the river flows through the lake.",
     ]);
     expect(a.rows[4]!.lake).toBe(LAKE_ORD);
   });
@@ -60,7 +60,7 @@ describe("along the river", () => {
     expect(a.title).toBe("Along the stream");
     expect(a.summary).toBe("1 falls · 1 dam · 1 fishway · 1 lake");
     expect(a.rows.map((r) => [r.kmText, r.words, r.sub])).toEqual([
-      ["0.4", "Dam", null], ["0.4", "Fishway", null], ["2.1", "Falls", "12 m high"], ["5", "A lake", "the stream flows through it"]]);
+      ["0.4", "Dam", null], ["0.4", "Fishway", null], ["2.1", "Falls", "12 m high"], ["5", "A lake", "the stream flows through the lake"]]);
     expect(a.caption).toBe("Some fishways may be missing from this list.");
     expect(alongTheRiver(facts({}), { lakeName: () => null, stem: null })).toBeNull();
     expect(alongTheRiver(null, { lakeName: () => null, stem: null })).toBeNull();
