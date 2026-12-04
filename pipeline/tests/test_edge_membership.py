@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 
+import pytest
 from shapely.geometry import LineString, box
 
 from pipeline.atlas.graph.blk_chains import build_blk_chains
@@ -248,22 +249,62 @@ def _morice():
                        (1030, 700)])
 
 
-def test_a_short_mark_running_on_into_inside_water_seeds_the_band_with_it(monkeypatch):
-    """Judged one run at a time, the 17 m mark refused the band (a short mark seeds none) before the inside water it
-    runs on into was reached, so the 150 m between the marks was left open (the Morice, 141 m of its reserve's
-    closure, T1333's binding diff). The mark is that inside water's edge: the band joins the whole entry, from the
-    first mark to the line's end. The approach from 70 m out stays open. The review's creek is still one mark alone
-    (test above). The switch off: the gap is open again."""
+def _rev(line):
+    return LineString(list(line.coords)[::-1])
+
+
+def _both_ways(line):
+    """`decide_area`'s inside for `line` and for it drawn the other way (mapped back to `line`'s measure)."""
+    L = line.length
+    fwd = CC.decide_area(line, TALL, TALL.boundary)[1]
+    back = sorted((L - hi, L - lo) for lo, hi in CC.decide_area(_rev(line), TALL, TALL.boundary)[1])
+    return fwd, back
+
+
+def test_a_short_mark_before_a_seed_is_joined_both_ways(monkeypatch):
+    """Judged from the mouth up, the band joined a seed only to the runs after it: the Morice's 17 m mark refused the
+    band (a short mark seeds none) before the inside water it runs on into was reached, so the 150 m between its two
+    marks stayed open (141 m of its reserve's closure, T1333's binding diff), while the same line drawn the other way
+    closed whole. Now the band joins both ways: from the first mark to the line's end, either way. The approach from
+    70 m out stays open. The review's creek is still one mark alone (tests above and below). The switch off: the gap
+    is open again, and only that way."""
     line = _morice()
     on = CC.on_edge(line, CC.edge_zone(TALL.boundary))
     assert len(on) == 2 and on[1][1] - on[1][0] < CC.MIN_PIECE_M and on[0][1] - on[0][0] < CC.MIN_PIECE_M
     st = {}
     inside = CC.decide_area(line, TALL, TALL.boundary, stats=st)[1]
     assert inside == [(on[0][0], line.length)], inside
-    assert st.get("marks_seeding_with_inside_water") == 1, st
-    monkeypatch.setattr(CC, "A_MARK_TOUCHING_INSIDE_WATER_SEEDS_WITH_IT", False)
-    old = CC.decide_area(line, TALL, TALL.boundary)[1]
-    assert len(old) == 2 and old[0][1] < on[1][0] and old[1] == (on[1][0], line.length), old
+    assert st.get("outside_runs_joined_back_by_the_band") == 1, st
+    fwd, back = _both_ways(line)
+    assert len(back) == 1 and abs(back[0][0] - fwd[0][0]) < 1e-6 and abs(back[0][1] - fwd[0][1]) < 1e-6, (fwd, back)
+    monkeypatch.setattr(CC, "THE_BAND_JOINS_BOTH_WAYS", False)
+    fwd, back = _both_ways(line)
+    assert len(fwd) == 2 and fwd[0][1] < on[1][0] and fwd[1] == (on[1][0], line.length), fwd
+    assert len(back) == 1, back
+
+
+@pytest.mark.parametrize("step", [(1002.5, "a 4 m dip inside"), (997.5, "a 3 m step 2 m out")])
+def test_a_long_mark_reached_across_a_dip_or_a_step_joins_both_ways(step):
+    """The review's probes: the Morice's two short marks, then a 145 m mark (it seeds) reached across a dip under
+    `DIP_M` inside or a step just outside the 1 m zone. One pass from the mouth up left the 134 m between the short
+    marks open; drawn the other way it closed. Now both ways close it."""
+    x, _why = step
+    line = LineString([(930, 0), (999.7, 200), (999.7, 287), (991, 360), (999.7, 434), (999.7, 451), (x, 452.5),
+                       (x, 453.5), (999.7, 455), (999.7, 600), (900, 650), (800, 1200)])
+    on = CC.on_edge(line, CC.edge_zone(TALL.boundary))
+    fwd, back = _both_ways(line)
+    assert len(fwd) == 1 and fwd[0][0] <= on[0][0] + 1e-6 and fwd[0][1] >= on[-1][1] - 1e-6, (fwd, on)
+    assert len(back) == 1 and abs(back[0][0] - fwd[0][0]) < 1e-6 and abs(back[0][1] - fwd[0][1]) < 1e-6, (fwd, back)
+
+
+def test_a_dip_after_a_creeks_mark_is_no_seed():
+    """The review's creek with a 4 m inside dip right after its mark: a dip is positional error, not inside water, so
+    it seeds nothing and the creek stays the floor around its mark (not the whole 2 km), either way it is drawn."""
+    line = LineString([(980, 100), (980, 1000), (999.5, 1010), (999.5, 1016), (1002, 1017), (1002, 1018), (980, 1028),
+                       (980, 2100)])
+    fwd, back = _both_ways(line)
+    for inside in (fwd, back):
+        assert len(inside) == 1 and inside[0][1] - inside[0][0] < 2 * CC.MIN_PIECE_M, inside
 
 
 def _pieces(line, cuts, member):
