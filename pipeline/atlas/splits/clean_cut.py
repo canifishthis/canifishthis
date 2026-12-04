@@ -203,6 +203,10 @@ EDGE_WATER_IS_INSIDE = True
 NO_PIECE_UNDER_THE_FLOOR = True
 #: An area cut within `MIN_PIECE_M` of another boundary moves outward onto it, or out to the floor from it.
 A_CUT_NEAR_A_BOUNDARY_MOVES_ONTO_IT = True
+#: THE ON-EDGE MARK (`tolerances.AREA_ON_EDGE_M`, 1 m; T1392): a stretch within this of the edge for at least `DIP_M`.
+ON_EDGE_M = _tol.AREA_ON_EDGE_M
+#: Water on the edge is edge water, inside, whatever side of the edge rounding puts it (owner 2026-12-03, T1392).
+ON_EDGE_IS_EDGE_WATER = True
 #: A run inside shorter than `DIP_M` is positional error, dropped BEFORE the band joins anything: a line beside the
 #: edge that grazes it by 2 m is still a line that never crosses (owner 2026-11-26 "Never inside"; review of T1199:
 #: joined first, one graze closed 2 km of a creek hugging the edge 20 m out).
@@ -216,6 +220,38 @@ def edge_band(poly, edge_m: float = EDGE_M):
     band = poly.buffer(edge_m, quad_segs=EDGE_QUAD_SEGS)
     shapely.prepare(band)
     return band
+
+
+def edge_zone(boundary, on_m: float = ON_EDGE_M):
+    """The polygon's edge widened by `on_m` both ways, prepared: where a line is ON THE EDGE (`on_edge`)."""
+    import shapely
+    zone = boundary.buffer(on_m, quad_segs=EDGE_QUAD_SEGS)
+    shapely.prepare(zone)
+    return zone
+
+
+def on_edge(g, zone, min_m: float = DIP_M) -> list[tuple[float, float]]:
+    """THE ON-EDGE MARK (T1392): the stretches of `g` lying within the edge zone (`edge_zone`) that run ALONG the edge
+    for at least `min_m` (their ends that far apart), relative to its mouth, ascending. Rounding of the outline by
+    millimetres moves no such stretch by more than that. A line across the edge lies in the zone for about twice
+    `ON_EDGE_M`, so a cut end is never one ("Ends alone: not in"); a dip in and back out (Trout Creek's 2.8 m V) ends
+    where it began, an isolated dip as before (`GRAZES_ARE_NOT_CROSSINGS`), never water along the edge."""
+    import shapely
+    part = g.intersection(zone)
+    if part.is_empty:
+        return []
+    out: list[tuple[float, float]] = []
+    for p in (part.geoms if hasattr(part, "geoms") else [part]):
+        if p.is_empty or p.geom_type != "LineString":
+            continue
+        a, b = sorted(g.project(shapely.Point(xy)) for xy in (p.coords[0], p.coords[-1]))
+        out.append((a, b))
+    return [(a, b) for a, b in _merge(out)
+            if b - a >= min_m and g.interpolate(a).distance(g.interpolate(b)) >= min_m]
+
+
+def _within(m: float, iv) -> bool:
+    return any(a - SAME_PLACE_M <= m <= b + SAME_PLACE_M for a, b in iv)
 
 
 def _merge(iv: list) -> list[tuple[float, float]]:
@@ -318,9 +354,19 @@ def _count(stats: dict | None, key: str) -> None:
         stats[key] = stats.get(key, 0) + 1
 
 
+def _off_edge_point(g, on):
+    """The middle of `g`'s longest stretch off the edge (the middle of `g` when none is on it): where a line that
+    never really crosses is asked whether it lies inside, away from the rounding on the edge."""
+    L = g.length
+    edges = [0.0] + [e for a, b in on for e in (a, b)] + [L]
+    gaps = [(edges[i], edges[i + 1]) for i in range(0, len(edges) - 1, 2) if edges[i + 1] > edges[i]]
+    lo, hi = max(gaps, key=lambda ab: (ab[1] - ab[0], -ab[0]), default=(0.0, L))
+    return g.interpolate((lo + hi) / 2.0)
+
+
 def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
                 min_piece_m: float = MIN_PIECE_M, dip_m: float = DIP_M, stats: dict | None = None,
-                forced_in=()) -> tuple[list[float], list[tuple[float, float]], list[tuple[float, float]]]:
+                forced_in=(), on_zone=None) -> tuple[list[float], list[tuple[float, float]], list[tuple[float, float]]]:
     """THE CLEAN-CUT RULE FOR A CLOSURE AREA (T1199, owner 2026-11-26: option D, rule C2): (cuts, inside intervals,
     ignored dips), relative to the line's mouth (0 .. g.length). `band` is `edge_band(poly, edge_m)` (made here when
     not given); `others` the other boundaries on this stretch, relative.
@@ -339,19 +385,32 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
         never shrinks.
       * A line that never crosses the edge is inside exactly when it lies inside: a river beside the edge is never
         inside (owner 2026-11-26, "Never inside").
+      * WATER ON THE EDGE IS EDGE WATER (T1392, owner 2026-12-03): a stretch lying within `ON_EDGE_M` of the edge for
+        at least `dip_m` (`on_edge`) is inside, and the crossings on it are ignored: where the edge is drawn on the
+        river, which side of it the line falls is millimetres of rounding (the Beaverfoot along Yoho: 301 crossings
+        in one download, 73 in the next). A cut end touches the edge for less than `dip_m`, so an end alone is never
+        marked ("Ends alone: not in"). `on_zone` is `edge_zone(boundary)` (made here when not given).
       * `forced_in` (relative intervals): stretches the OWNER called edge water of this area
         (`area_edge_calls.json` `closed`), inside whatever the crossings say; the floor and the move apply to them."""
     L = g.length
     forced = [(max(0.0, a), min(L, b)) for a, b in forced_in if min(L, b) > max(0.0, a)]
-    ms = crossings(g, boundary)
-    if not ms and not forced:
+    on: list[tuple[float, float]] = []
+    if ON_EDGE_IS_EDGE_WATER:
+        on = on_edge(g, edge_zone(boundary) if on_zone is None else on_zone, dip_m)
+    # the crossings ON the edge are rounding, not crossings (T1392)
+    ms = [m for m in crossings(g, boundary) if not _within(m, on)]
+    if not ms and not forced and not on:
         mid = g.interpolate(0.5, normalized=True)
         return [], ([(0.0, L)] if poly.contains(mid) else []), []
     if not ms:
-        # a called stretch on a line that never crosses: the floor and the move apply to it as below (one path)
-        inside, dips = ([(0.0, L)] if poly.contains(g.interpolate(0.5, normalized=True)) else []), []
+        # a called or on-edge stretch on a line that never really crosses: the floor and the move apply to it as
+        # below (one path); whether the rest lies inside is asked off the edge
+        inside, dips = ([(0.0, L)] if poly.contains(_off_edge_point(g, on)) else []), []
+        if on:
+            inside = _merge(inside + on)
+            _count(stats, "stretches_on_the_edge")
     else:
-        inside, dips = _by_crossings(g, poly, boundary, band, edge_m, dip_m, stats, ms)
+        inside, dips = _by_crossings(g, poly, boundary, band, edge_m, dip_m, stats, ms, on)
     if forced:
         inside = _merge(inside + forced)
         _count(stats, "stretches_called_edge_water")
@@ -364,14 +423,20 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
     return cuts, inside, dips
 
 
-def _by_crossings(g, poly, boundary, band, edge_m: float, dip_m: float, stats: dict | None, ms: list[float]
-                  ) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+def _by_crossings(g, poly, boundary, band, edge_m: float, dip_m: float, stats: dict | None, ms: list[float],
+                  on=()) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
     """`decide_area`'s inside from the real crossings `ms` (the band joins, the dips dropped), before the owner's
-    called stretches, the floor and the move: (inside, dips), relative."""
+    called stretches, the floor and the move: (inside, dips), relative. `on`: the on-edge stretches (`on_edge`),
+    inside whatever side of the edge they fall (T1392); their ends bound the runs the side is asked of."""
     L = g.length
     band = edge_band(poly, edge_m) if band is None else band
+    ms = sorted(set(ms) | {e for a, b in on for e in (a, b) if 0.0 < e < L})
     sides = _sides(g, poly, boundary, ms)
     edges = [0.0] + ms + [L]
+    for i, (lo, hi) in enumerate(zip(edges, edges[1:])):
+        if any(a - SAME_PLACE_M <= lo and hi <= b + SAME_PLACE_M for a, b in on):
+            sides[i] = "in"
+            _count(stats, "stretches_on_the_edge")
 
     def hugs(lo: float, hi: float) -> bool:
         """The outside run lo..hi never strays farther than the edge band."""
@@ -436,7 +501,7 @@ def stretches(chain, gaps=()) -> list[tuple[float, float, float | None, float | 
 
 
 def decide_chain(chain, poly, boundary, zone_m: float, gaps=(), band=None, existing=(),
-                 stats: dict | None = None, forced=()):
+                 stats: dict | None = None, forced=(), on_zone=None):
     """`decide` (the border's zone rule) or, with `band` (`edge_band`), `decide_area` (a closure area's rule) over
     each stretch of `chain` (`stretches`). `existing`: the ABSOLUTE measures of the other boundaries on this blue line
     (`decide_area`'s `others`). Returns (cuts, inside, grazes) in ABSOLUTE route measures: cuts as (measure, "enter" |
@@ -457,7 +522,8 @@ def decide_chain(chain, poly, boundary, zone_m: float, gaps=(), band=None, exist
         if band is not None:
             rel = [e - M0 - lo for e in existing if M0 + lo < e < M0 + lo + sub.length]
             frel = [(a - M0 - lo, b - M0 - lo) for a, b in forced if b > M0 + lo and a < M0 + lo + sub.length]
-            c, ins, gz = decide_area(sub, poly, boundary, band, others=rel, stats=stats, forced_in=frel)
+            c, ins, gz = decide_area(sub, poly, boundary, band, others=rel, stats=stats, forced_in=frel,
+                                     on_zone=on_zone)
         else:
             c, ins, gz = decide(sub, poly, boundary, zone_m, zx)
         lo_abs = lo_end if lo_end is not None else -math.inf
@@ -543,6 +609,7 @@ def resolve_clean_cuts(polys_by_name: dict, chains: list[BlkChain], label_of=Non
         shapely.prepare(poly)
         shapely.prepare(boundary)
         band = edge_band(poly, edge_m)
+        zone = edge_zone(boundary)
         want = (scope or {}).get(name)
         got: dict[str, list[tuple[float, float]]] = {}
         made: dict[str, list[float]] = {}
@@ -553,7 +620,8 @@ def resolve_clean_cuts(polys_by_name: dict, chains: list[BlkChain], label_of=Non
             gaps = outside_gaps(bc_inside[c.blk]) if bc_inside and c.blk in bc_inside else ()
             ex = ex_all.get(c.blk, ())
             cuts, inside, grazes = decide_chain(c, poly, boundary, 0.0, gaps, band=band, existing=ex,
-                                                stats=res.stats, forced=((forced or {}).get(name) or {}).get(c.blk, ()))
+                                                stats=res.stats, forced=((forced or {}).get(name) or {}).get(c.blk, ()),
+                                                on_zone=zone)
             cut_at = {M for M, *_ in cuts}
 
             def at(M: float) -> float:

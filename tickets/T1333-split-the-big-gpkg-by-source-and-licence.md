@@ -1,10 +1,10 @@
 # T1333 — Split the big GeoPackage: every source and licence in its own file, handled on its own
 
-Status: IN PROGRESS — steps 0-5 merged (5: #543); the fresh clone ~/dev/personal/canifishthis is set up (owner 12-03, re-clone); step 6's refetch done and compared (restart page); next: the full build there, the binding diff to the owner, then T1382
+Status: IN PROGRESS — steps 0-5 merged (5: #543); the fresh clone ~/dev/personal/canifishthis is set up (owner 12-03, re-clone); step 6's refetch done and compared (restart page); the full build stopped at the atlas (park-edge rounding): T1392 first, then the full build there, the binding diff to the owner, then T1382
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161 | step 6 (refetch, full build in ~/dev/personal/canifishthis, binding diff + --accept-diff to the owner); then T1382 (layout moves, one PR) |
+| T1333 | Split the big GeoPackage: every source and licence in its own file, handled on its own | IN PROGRESS | aba3f8fbd, eeaddb5c2, 08ab37871, 044efdfbd, 5af0017c9, b6d64a971, 8dc53521f, 4e2623c2b, d2310e93f, e64b858d0, 09cb943e4, 884c07e3c, 965f3fbe8, 650314ad5, b9b7ac996, bd0dee5ba, d69f7ac55, 0350113d9, 7a5ac9f4e, bffcc3706, 754596053, 1bb179161 | step 6 (T1392 the edge-water fix first; then the full build in ~/dev/personal/canifishthis, binding diff + --accept-diff to the owner); then T1382 (layout moves, one PR) |
 
 Source: owner 2026-11-30: "maybe all data should be split by license instead?", then "it would be nice for all dat aof
 different licnese/sources to be seperate and handled". `data/source/bc_fisheries_data.gpkg` (9.7 GB, `SOURCE.fwa_gpkg`)
@@ -112,3 +112,20 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   pins.json, superseded); the old checkout is asked about again after step 6. Owner: "We want to make sure new one is
   good before deleting old one too" (2026-12-03): the old checkout goes only after the new clone is proven: every
   source compared with the old copy, a full build there with its binding diff read by him, the full gate passing there.
+- [x] 2026-12-03 — Step 6's full build stopped at the atlas: the refetched park outlines are rounded 4 mm differently, and
+  where a park edge is drawn on a river (the Beaverfoot along Yoho, 12.5 km within 1 cm; 301 crossings old, 73 new) the
+  closure cutter moves closed water (Yoho -2.5 km, Nitinat -78 m, Bowser -46 m, 5 others 1-5 m) and the Klanawa call
+  (area_edge_calls, 318-370 m) goes stale. Proved by two side atlases: old sources = live atlas exactly; old sources +
+  new parks = every change. A fix the cutter / B accept / C old park outlines for now / D C then A. → "assuming the water
+  gets cut on the area boundary maybe during the cut it should be marked so that it is deterministic? i think we already
+  mark it but maybe we could use that to see if it should get it or not?" (2026-12-03): mark water lying on the edge
+  during the cut and decide from that mark; how the mark decides is asked next.
+- [x] 2026-12-03 — The mark (water within 1 m of the edge: the same under both downloads, matching today's closures within
+  10-20 m) decides how? A on edge = closed / B follows its neighbours / C a stop only. → "if only the ends are on the edge
+  then it should make the whole item in the area (like when cut on end is always on the edge that doe not make it becoem
+  in area)" (2026-12-03): a piece touching the edge only at its ends (every cut end is on the edge) is not put in the
+  area by the mark; my reading of the rest is confirmed next.
+- [x] 2026-12-03 — Confirm: A ends alone never put a piece in; only water running ALONG the edge (at least 5 m within 1 m
+  of it) is marked, and marked water is closed as edge water / B a piece with both ends on the edge goes in whole. →
+  "A. Ends alone: not in (Recommended)" (2026-12-03). Built as its own ticket before step 6's full build reruns; the
+  list of what moved against today goes to him before anything ships.

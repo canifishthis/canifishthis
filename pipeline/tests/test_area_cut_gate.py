@@ -130,9 +130,10 @@ def _one_piece(nid, coords, member, aid=AID):
 
 
 def test_g5_a_graze_then_a_hug_just_outside_is_refused():
-    """Review round 2: an 800 m member run that grazes the edge once and then runs 0.9 m OUTSIDE it is not a line lying
-    wholly inside; only a run whose inside part is its whole length (within `RUN_WHOLLY_INSIDE_M`) is."""
-    g, geoms = _one_piece("H:0", [(990, 100), (1001, 101), (999.1, 103), (999.1, 900)], member=True)
+    """Review round 2: an 800 m member run that grazes the edge once and then runs 1.5 m OUTSIDE it is not a line lying
+    wholly inside; only a run whose inside part is its whole length (within `RUN_WHOLLY_INSIDE_M`) is. (It ran 0.9 m out
+    until T1392: within the 1 m on-edge mark that is edge water, `test_g5_water_on_the_edge_is_inside_water`.)"""
+    g, geoms = _one_piece("H:0", [(990, 100), (1001, 101), (998.5, 103), (998.5, 900)], member=True)
     assert G.measure(g, geoms, [(AID, NAME, RESERVE)])["counts"]["G5"] == 1
     from pipeline.common import tolerances as T
     assert G.RUN_WHOLLY_INSIDE_M == T.RUN_WHOLLY_INSIDE_M == 0.5
@@ -141,9 +142,9 @@ def test_g5_a_graze_then_a_hug_just_outside_is_refused():
 TALL = box(1000, 0, 3000, 3000)
 
 
-def _wiggle(amp=0.5, step=4.0, length=2000.0, x=1000.0):
-    """The reviewer's probe: a boundary river DRAWN wiggling across the edge, +-0.5 m, a crossing every 4 m (each run in
-    or out 4 m, under the dip), for 2 km."""
+def _wiggle(amp=1.2, step=4.0, length=2000.0, x=1000.0):
+    """The reviewer's probe: a boundary river DRAWN wiggling across the edge, +-1.2 m, a crossing every 4 m (each run in
+    or out under the dip), for 2 km. Past the 1 m on-edge mark (T1392); within it, `amp=0.5`, it is edge water."""
     pts, y, k = [], 100.0, 0
     while y <= 100.0 + length:
         pts.append((x + (amp if k % 2 else -amp), y))
@@ -162,6 +163,27 @@ def test_g6_a_boundary_river_drawn_wiggling_across_the_edge_stops_the_build():
     res = G.measure(g, geoms, [(AID, NAME, TALL)])
     assert res["counts"]["G6"] == 1 and res["checks"]["G6"][0]["grazes"] > 100
     assert {k: v for k, v in res["counts"].items() if k != "G6"} == {"G1": 0, "G2": 0, "G3": 0, "G4": 0, "G5": 0, "G6_stale": 0}
+
+
+def test_water_on_the_edge_is_closed_by_the_cutter_whatever_side_rounding_puts_it():
+    """T1392 (owner 2026-12-03): the edge drawn ON the river. The same river wiggling +-0.5 m across the edge, and
+    the same river 0.3 m to either side of it, are closed whole: the crossings on it are rounding. G6 has nothing to
+    name and every check passes. Off the mark (+-1.2 m) the cutter leaves it open, as above."""
+    from pipeline.atlas.splits import clean_cut as CC
+    for coords in (_wiggle(amp=0.5), [(999.7, 100), (999.7, 2100)], [(1000.3, 100), (1000.3, 2100)]):
+        line = LineString(coords)
+        assert CC.decide_area(line, TALL, TALL.boundary)[1] == [(0.0, line.length)], coords[:2]
+        g, geoms = _one_piece("W:0", coords, member=True)
+        res = G.measure(g, geoms, [(AID, NAME, TALL)])
+        assert set(res["counts"].values()) == {0}, res["counts"]
+    assert CC.decide_area(LineString(_wiggle(amp=1.2)), TALL, TALL.boundary)[1] == []
+
+
+def test_g5_water_on_the_edge_is_inside_water():
+    """T1392: an 800 m member run 0.9 m outside the edge is ON it (the 1 m mark): the cutter's edge water, not a line
+    made inside by error. G5 passes it; at 1.5 m out it refuses it (`test_g5_a_graze_then_a_hug_just_outside_...`)."""
+    g, geoms = _one_piece("H:0", [(990, 100), (1001, 101), (999.1, 103), (999.1, 900)], member=True)
+    assert G.measure(g, geoms, [(AID, NAME, RESERVE)])["counts"]["G5"] == 0
 
 
 def test_g6_a_line_beside_the_edge_with_one_graze_or_none_is_never_inside_and_passes():

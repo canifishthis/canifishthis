@@ -31,19 +31,29 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
     the old checkout (owner 12-03: "move over the depth map then check fetch later"), every hash equal. Still owed:
     `fetch_data.py --layers bathymetry_vectors` when it answers, compared with these copies.
 
+- Step 6 build (12-03 night): basemap built twice = same bytes (`basemap-bde434178b47`; T1383 holds); live reach run
+  copied to `data/generated/release/baseline/`. The full build STOPPED at the atlas: park-outline rounding moved closed
+  water where an edge is drawn on a river; cause, proof, fix: `tickets/T1392-water-on-a-closure-edge-is-edge-water.md`
+  (worktree `~/dev/personal/wt-T1392`). Old sources + main's code = live atlas exactly: the new clone's code is good.
+- Scratch, ask before deleting: worktrees `~/dev/personal/wt-T1333-x1`, `-x2` (x2's curated edit is scratch), the
+  failed `full_next`. The refetch's `*.source.json` stay uncommitted until the pins. FIDQ still down (12-03 17:19).
+  Long jobs: Mac on power, lid open (the side atlases slept 2 h).
+
 ## Next, in `~/dev/personal/canifishthis`
-1. The FULL build (no atlas there yet; it is the fresh-clone proof): `python -m pipeline build --atlas` through
-   `scripts/heavy.sh`. Build the basemap twice from the same `bc.pmtiles` and compare (owner 12-03, T1383 ## Owner:
-   the basemap version changes only when `bc.pmtiles` is refreshed on purpose; if two builds differ, make the build
-   repeatable or pin the released basemap per `bc.pmtiles`).
-2. Compare with the live release (copied in; `data/release/LATEST`): `pipeline/tools/audit/build_parity.py`, the per-rule
-   binding diff (AGENTS 63) and the release's `--accept-diff` list go to the owner as a question dialog. Expect
-   changes from the upstream edits above (dams, fish observations, new WMA, parks, OSM).
-3. After he reads it: pin the refetched files (`source_pins pin`, uploads to the build bucket), `bc.pmtiles`
-   hash-keyed (drop its `URL_NOT_BY_SHA` exception and the bootstrap caveat); then the full gate there
+1. T1392: a side atlas with the fix on the NEW sources (worktree `wt-T1392`, its `data/source` symlinked to the new
+   clone's files, `pipeline.atlas.build --full --out ...` through `scripts/heavy.sh`); compare with live and X1
+   (`area_cut_gate.json` per area, membership intervals by blk); the moved list and the Klanawa / Beaverfoot rows to
+   the owner as a question dialog; review; `before_pr.sh`; PR; merge.
+2. The FULL build in the new clone after T1392 merges (basemap B is released): `python -m pipeline build --atlas
+   --promote --hold-latest`, `env PYTHONPATH=.`, through `scripts/heavy.sh`.
+3. Compare with the live release (`data/release/LATEST`): `pipeline/tools/audit/build_parity.py`; the binding diff and
+   `--accept-diff` list from `python -m pipeline release --staging --dry-run` (baseline is on disk) go to the owner.
+4. After he reads it: pin the refetched files (`source_pins pin`, uploads to the build bucket; commit the sidecars with
+   the pins), `bc.pmtiles` hash-keyed (drop its `URL_NOT_BY_SHA` exception and the bootstrap caveat); the full gate
    (`scripts/before_pr.sh`). Staging only; production is his.
-4. Ask him about deleting the old checkout. Update `docs/repo-move/OUTSIDE-GIT.md`, `docs/runbooks/fresh-machine.md`,
-   this page.
-5. T1382: the loose `data/source/` files into publisher folders, ONE PR, after step 6 (owner 12-03).
-6. Claude memory lives under `~/.claude/projects/<path with dashes>/memory/`; a note written under one checkout's
+5. Retry `fetch_data.py --layers bathymetry_vectors` into scratch and compare with the copied zips.
+6. Ask him about deleting the old checkout (and the scratch worktrees). Update `docs/repo-move/OUTSIDE-GIT.md`,
+   `docs/runbooks/fresh-machine.md`, this page.
+7. T1382: the loose `data/source/` files into publisher folders, ONE PR, after step 6 (owner 12-03).
+8. Claude memory lives under `~/.claude/projects/<path with dashes>/memory/`; a note written under one checkout's
    path is copied to the other's by hand.
