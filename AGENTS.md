@@ -441,7 +441,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 
 ## Owner-only steps
 
-64. **A newer HYDAT is the owner's run: `scripts/update-hydat.sh`; agents never run it.** It rebuilds through
+64. **A newer HYDAT: `scripts/update-hydat.sh`; agents may run it** (owner 2026-12-03: "update hydat is okay to run"). It rebuilds through
     `scripts/heavy.sh`, uploads nothing and prints the release command. Every feed run writes what is due
     (`index.json` `maintenance`, with the exact command) and tells the owner once through `FEED_NOTIFY_URL`.
 
