@@ -23,8 +23,24 @@ brief says "load the ui-change skill first"), Sonnet for UI work.
 4. One PR: T1395 parts and `pnpm ui` first, screens onto them, then the picked looks. Proof matrix per the skill;
    `before_pr.sh --title`, a second-agent review, auto-merge; close every covered ticket.
 
+## State (2026-12-04, ~03:00)
+- Owner picks so far are in T1399 `## Owner` (batches 1-3). Still to ask (batch 4): the Facts map header (T1362: his ideas,
+  name over the map, expand icon, shaped maps, 2 columns on web, fade the surroundings), square marks + "may be private"
+  (T1372 item 4, T1364 p2), T1394 tidal labels (before/after), T1348 per-view colours, the "release" colour conflict
+  (game fish `restricted` vs salmon `salmon.release`, found by the core lane).
+- Merged into `feat/ui-sweep`: lanes gate, parts, core (no visible change), cond (5 flat colours, arrows, 4-segment picker,
+  T1304 fix), keys (one Key card on every map tab, plain credits, Layers on Facts, no +/- on phone).
+- Lane `adopt` (worktree `wt-ui-sweep-adopt`) was running: Icon 2 px, chevrons, badges, borders, Facts rename, chips,
+  scrubber. Merge it next; then build: the tile redesign (picked A, InfoTiles.tsx + T1368 words), depth units in More
+  (T1397), Layers rows (T1302 A), then the batch 4 picks.
+- Pictures: Playwright saves under the old checkout's `.playwright-mcp/sweep/` (its allowed root); sheets are made with a
+  small PIL script (scratchpad, gone after a reboot: rewrite if needed).
+
+## Fix list (found in pictures, not yet built)
+- Conditions at 390: the Key chip drops to a second line under the 4 segments; make the line fit or accept the wrap.
+- Conditions key: drop the "Tap a day" row (a black square swatch with no meaning); keep the hint under the tiles once.
+- Facts tile "5,641 ha" wraps (fixed by the tile redesign); Rules month letters and day names under 12 px (check all).
+
 ## Known before the PR
 - check-tickets: markdown outside tickets is over its budget (T1398's files); cut lines, never raise the budget.
 
-## Step
-Step 1 and 2 running (read-only agents).
