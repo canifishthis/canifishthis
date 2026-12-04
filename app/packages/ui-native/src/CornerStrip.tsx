@@ -23,7 +23,7 @@ const SEGMENT_HIT = hitProps({ w: 46, h: 33 });
 export const SEGMENT_PAD = 10;
 export const TIGHT_PAD = 6;
 /** the least width of a segment */
-export const SEGMENT_MIN = 46;
+export const SEGMENT_MIN = 44;
 
 export interface CornerSegment {
   readonly key: string;

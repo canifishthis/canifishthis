@@ -128,7 +128,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   return (
     <FootLine phone={phone} onHeight={onLine} card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} lift={sat && phone ? BADGE_LIFT : 0} /> : undefined}>
       {strip}
-      <MapKeyChip palette={palette} samples={samples} open={key.open} onToggle={key.toggle} compact={phone}
+      <MapKeyChip palette={palette} samples={samples} open={key.open} onToggle={key.toggle}
                   isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
     </FootLine>
   );

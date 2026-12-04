@@ -52,10 +52,10 @@ describe("the Conditions foot: one Key chip, no key in the foot", () => {
   }) as never;
   const foot = (c: never) => render(<LayoutWidthContext.Provider value={390}><ConditionsFoot col={c} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
 
-  it("draws exactly one chip (named 'Map key'), the card closed until it is pressed, then exactly one card", () => {
+  it("draws exactly one chip (named 'Key, closed'), the card closed until it is pressed, then exactly one card", () => {
     foot(col("discharge"));
     expect(screen.getAllByTestId("map-key-chip")).toHaveLength(1);
-    expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Map key");
+    expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key, closed");
     expect(screen.queryByTestId("map-key-card")).toBeNull();
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getAllByTestId("map-key-card")).toHaveLength(1);

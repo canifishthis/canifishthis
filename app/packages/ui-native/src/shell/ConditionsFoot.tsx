@@ -91,7 +91,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                                                          if (next.quantity !== at.quantity) col.setFlowParam(next.quantity);
                                                          if (next.horizon !== at.horizon) col.pickDay(next.horizon);
                                                        } }))} />
-        {keyed && <MapKeyChip palette={palette} samples={conditionsKeySamples(palette, theme, f)} open={key.open} onToggle={key.toggle} compact={phone} />}
+        {keyed && <MapKeyChip palette={palette} samples={conditionsKeySamples(palette, theme, f)} open={key.open} onToggle={key.toggle} />}
       </FootLine>
       <ConditionsBar col={col} palette={drawnPalette} theme={theme} />
     </>

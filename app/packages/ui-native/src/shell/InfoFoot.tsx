@@ -142,7 +142,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                              ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),
                                            note: LAYER_WORDS.tags[wait], on: false, enabled: false, busy: wait === "loading", onPress: () => {} }] : []),
                            ]} />}
-          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} compact={phone}
+          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
                       samples={picked === "depth" ? depthKeySamples(col, palette, theme) : runsKeySamples(theme)} />
         </FootLine>
       )}

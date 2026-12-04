@@ -317,8 +317,8 @@ function keyIsolated(): Record<string, { chip: Box; all: Box; chipWord: { text: 
 }
 
 describe("T1211 the floating Map key's chip (T1201's rule)", () => {
-  it("its word is one line and whole at 1, 1.15 and 1.3, 320 to 412 wide; the chip grows round it", () => {
-    expect(faults(laidOut("key"), [MAP_KEY.chip.word])).toEqual([]);
+  it("the closed chip prints no word (T1408): nothing to cut at 1, 1.15 and 1.3, 320 to 412 wide", () => {
+    expect(faults(laidOut("key"), [])).toEqual([]);   // (T1408) no printed word on the closed chip any more
   }, 120_000);
 
   it("a class shown alone: \"Showing: Region rules only\" and Show all, whole, 44 px each, apart, inside the window", () => {
