@@ -160,7 +160,9 @@ print(json.dumps(out))`;
 
   it("every moment-split key, every day 0..367, every weekday (and none), inside and outside: the app answers as the Python", () => {
     const py = JSON.parse(execFileSync(`${REPO}.venv/bin/python`, ["-c", PY], {
-      cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26, input: JSON.stringify(cases) })) as (number | string)[];
+      // (2026-12-03) a timeout: once this Python waited 35 min on stdin that never closed and held the whole gate; a
+      // sync call blocks vitest's own test timeout, so only this one can end it (it takes seconds when it works)
+      cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26, input: JSON.stringify(cases), timeout: 120_000 })) as (number | string)[];
     expect(py.length).toBe(cases.length);
     const diff = cases.map((c, i) => [c, app(c), py[i]] as const).filter(([, a, p]) => a !== p)
       .slice(0, 5).map(([[starts, day, , w, inside], a, p]) => `${JSON.stringify(starts)} day ${day} ${w} inside=${inside}: app ${a}, python ${p}`);

@@ -1,10 +1,10 @@
 # T1384 — heavy.sh runs as many jobs as memory allows, and pauses or stops the newest when memory spikes
 
-Status: OPEN — building (2026-12-03)
+Status: DONE — 7274fd3e3, 41bf7c3fb, 192426f1d, 066d97b85, 349526316 (#551); before_pr.sh's app suite joined the pool in the follow-up PR.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1384 | heavy.sh runs as many jobs as memory allows, and pauses or stops the newest when memory spikes | OPEN — building (2026-12-03) | — | built and tested (heavy.test.sh 18-32), review fixes in; gate; merge. Later: before_pr.sh's app suite into the pool too |
+| T1384 | heavy.sh runs as many jobs as memory allows, and pauses or stops the newest when memory spikes | DONE | 7274fd3e3, 41bf7c3fb, 192426f1d, 066d97b85, 349526316 (#551) | — (before_pr.sh's app suite joined the pool in the follow-up) |
 
 Source: owner 2026-12-03, verbatim, in order: "can you see if the other chat is actually using heavy? the computer
 still has a lot of resoruces heavy should be able to manage the queueing"; "we shoudl let heavy decide how many ...
@@ -47,3 +47,5 @@ locks; it sees lanes 1-3 only). AGENTS rule 18 says heavy.sh decides how many ru
 - [x] 2026-12-03 — How many heavy jobs at once? → "we shoudl let heavy decide how many ... based on resources";
   "heavy shoudl allow as many as possible based on resources you can update script"; "it also should kill or pause
   jobs as needed if reosurces spike".
+- [x] 2026-12-03 — before_pr.sh's app suite into the pool too? → "okay do this when possible": done in the follow-up
+  to #551 (`BEFORE_PR_APP_LOCK` still pins a lane).

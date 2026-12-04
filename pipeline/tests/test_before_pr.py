@@ -57,7 +57,10 @@ def test_one_line_with_both_exit_codes_and_a_failure_fails():
 
 def test_it_runs_the_whole_suites_through_heavy_sh():
     text = SCRIPT.read_text()
-    assert 'bash scripts/heavy.sh\n           "before-pr-app-$here" 30 -- pnpm -C app exec vitest run)' in text
+    assert ('app_cmd=("${app_env[@]}" bash scripts/heavy.sh "before-pr-app-$here" 30 -- pnpm -C app exec vitest '
+            'run)') in text
+    # (T1384) the app suite takes any free slot unless BEFORE_PR_APP_LOCK pins one
+    assert 'else app_env=(env -u HEAVY_LOCK); fi' in text and 'heavy-job-2.lock' not in text
     assert ('tier_cmd=(bash scripts/heavy.sh "before-pr-tier-$here" 30 -- bash scripts/pytest-chunked.sh -- -q -m '
             '"$markers")') in text
     assert "markers=$(no_data_markers) || exit 1" in text            # CI's own marker expression
