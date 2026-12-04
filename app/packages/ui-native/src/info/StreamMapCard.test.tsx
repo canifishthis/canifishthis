@@ -63,7 +63,7 @@ describe("(T1332) the stream map card", () => {
     expect(screen.getByTestId("stream-map-card-key").textContent).toBe("salmon and steelheadsteelhead only");
     // (owner 2026-11-30 "B: a small table", plain English) a row per fish, MODELLED on the heading; the dam in short sentences
     expect(screen.getByTestId("stream-map-card-words").textContent).toBe(
-      "How far fish can swim upModelledSalmonUp to 16.1 kmSteelheadUp to 33.6 km"
+      "How far fish can swim upEstimateSalmonUp to 16.1 kmSteelheadUp to 33.6 km"
       + "There is a dam on this river. Fish may not get past it. The model does not count dams.");
     expect(screen.getByTestId("stream-along-1").getAttribute("aria-label")).toBe("1. 15.7 km from the mouth: Englishman River Falls.");
     expect(screen.getByTestId("stream-map-card-along").textContent).toBe(
