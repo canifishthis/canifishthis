@@ -22,7 +22,8 @@ T1399's table and `## Owner` lines: picks with pictures first, then one PR on T1
 ## State (2026-12-04, ~11:00)
 - Owner picks: all asked and answered (T1399 `## Owner`, batches 1-4c plus T1348 A). Nothing waits on the owner.
 - Merged into `feat/ui-sweep`: lanes gate, parts, core, cond, keys, adopt, tiles (G), units (H), chrome (I), suite (J),
-  factsmap (K, veil checked in pictures), search (M), marks (L: Font Awesome solid icons, brown "may be private").
+  factsmap (K, veil checked in pictures), search (M), marks (L: Font Awesome solid icons, brown "may be private"),
+  bugs (Q: T1369 key flash after Spots, T1121 gauge page leftovers; both tested).
 - Lane N (one label per lake/park/sea) was merged and REVERTED: its 190 px padding hid the names entirely. T1394 and
   T1396 stay open with the cause; the fix needs label points in the tiles.
 - Running: lane O (`wt-ui-sweep-marks`, branch `feat/ui-sweep-colours`): T1348 A colours and the "Map:" label. Lane P
