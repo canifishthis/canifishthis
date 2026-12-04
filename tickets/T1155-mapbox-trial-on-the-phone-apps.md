@@ -145,3 +145,6 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
   kept (`n1_pixel_mapbox`, cold boot, no snapshots), updates the app with `install -r` (same user), and refuses any
   uninstall or wipe without a stated reason; each new Mapbox user is logged in `~/.canifishthis/mapbox-users.tsv`
   and the month's count is printed on every run.
+- [x] 2026-12-03 — Head-to-head in a new chat ("i meant a new chat since this one is long"): `wt-T1155-h2h`. A Mapbox
+  build to Play internal ("only my phone is on play internal track"): build 51, `exp/T1155-play-internal`, +1 user; no
+  libmaplibre.so check for Mapbox ("seem like overkil test"); fast-fail skipped once ("since it is play internal only").
