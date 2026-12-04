@@ -1710,7 +1710,8 @@ def mark_membership(b: _Build) -> None:
     # where someone wrote a rule; `mus` is administrative geography that is true everywhere.
     # Zone regulations ("in MU 4-5, no bait") resolve through `mus` and nothing else — before
     # this pass, MU came only from the synopsis entry, so unnamed streams had no MU and no zone
-    # rule could reach them. Measured: 100% coverage, 99.14% of sections in exactly one MU.
+    # rule could reach them. Measured: every piece in B.C. has one (T1399: a piece outside B.C. ending on its line
+    # has none), 99.14% of sections in exactly one MU.
     from pipeline.atlas.splits.border import load_mu_polys, mark_mus
     _mu_polys = load_mu_polys(b.fwa.tree, bbox)
     if _mu_polys:

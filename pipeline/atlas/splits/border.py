@@ -660,16 +660,16 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
     ``intersects``, not ``covers``: a section is not cut at MU boundaries (they are drawn by a
     ministry and get redrawn; baking one into the geometry would re-cut the atlas on every
     revision), so a section that straddles legitimately belongs to both. Measured province-wide:
-    99.14% touch exactly one MU, 16,505 touch two, 196 touch three or more, coverage is 100%.
+    99.14% touch exactly one MU, 16,505 touch two, 196 touch three or more; every piece in B.C. has one (T1399:
+    a piece outside B.C. ending on its line has none).
     Where they disagree the app shows the most restrictive and says so.
 
     A LINE PIECE goes by the one edge rule (`ALONG_A_LINE_IS_IN_BOTH_SIDES`, T1399): in the MU, along its line (the
     T1392 mark), or more than `_AREA_MIN_OVERLAP_M` of it inside beyond the 1 m edge zone; a piece ending on an MU line
     is in its own MU only. A polygon (a minted waterbody) keeps `intersects`. A piece the rule leaves in no MU it
-    reaches goes to the side holding most of its length, outside every MU being a side
-    (`A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`): a piece across an MU line inside B.C. keeps the MU holding most of it
-    (`stats["kept_the_mu_holding_most"]`); a piece lying outside B.C. and ending on its line keeps none
-    (`stats["outside_every_mu"]`). Each is recorded in `stats["mu_fallback"]` (`write_mu_fallback` writes it as
+    reaches keeps the MU holding most of its length when it lies in B.C. (`stats["kept_the_mu_holding_most"]`), and
+    none when it lies outside B.C. (`node.out_of_bc`, set by the border pass; `A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`,
+    `stats["outside_every_mu"]`). Each is recorded in `stats["mu_fallback"]` (`write_mu_fallback` writes it as
     `MU_FALLBACK_FILE`): no silent pick, no silent drop.
     """
     from shapely.strtree import STRtree
@@ -722,14 +722,15 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
                 raise RuntimeError(f"border.mark_mus: {nids[i]} reaches MU {mu} but no edge chunk lies near it "
                                    "(outline_chunks missed part of the polygon's edge)")
             n += _stamp(i, mu)                  # a polygon keeps `intersects`
-    # A PIECE THE RULE LEAVES IN NO MU goes to the side holding most of its length (the first MU by id on a tie), and
-    # outside every MU is a side (`A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`). Every one is recorded: no silent pick or drop.
+    # A PIECE THE RULE LEAVES IN NO MU keeps the MU holding most of its length (the first by id on a tie) when it lies
+    # in B.C., however much of it lies past every MU (a mouth past the coast line): no zone rule drops in B.C. A piece
+    # the border pass put outside B.C. keeps none (`A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`). Every one is recorded.
     for i in sorted(reached):
         if graph.nodes[nids[i]].mus:
             continue
         held = sorted(((mu_polys[mu].intersection(gs[i]).length, mu) for mu in reached[i]), key=lambda t: (-t[0], t[1]))
         outside = max(0.0, gs[i].length - sum(m for m, _ in held))     # MUs tile B.C. without overlap
-        best = None if A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE and outside > held[0][0] else held[0][1]
+        best = None if A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE and graph.nodes[nids[i]].out_of_bc else held[0][1]
         if best is not None:
             n += _stamp(i, best)
         if stats is not None:
@@ -747,9 +748,9 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
 
 
 #: POLICY (T1399, owner answer A 2026-12-04: "one end touching like kluskoil or mu touch only get one", its own side):
-#: a piece the one edge rule leaves in no MU it reaches keeps NONE when more of it lies outside every MU than in the
-#: MU holding most of it. MUs tile B.C., so that piece lies outside the province (`out_of_bc`, where B.C. rules do not
-#: apply) and only ends on its line: its own side has no MU. Measured on the side atlas t1399 (2026-12-04): all 434
+#: a piece the one edge rule leaves in no MU it reaches keeps NONE when the border pass put it outside B.C.
+#: (`out_of_bc`, where B.C. rules do not apply): it only ends on the province's line, and its own side has no MU. One
+#: in B.C. always keeps the MU holding most of it, so no zone rule drops there (review: geometry alone cannot tell). Measured on the side atlas t1399 (2026-12-04): all 434
 #: such pieces were `out_of_bc` and in no region (the Kootenay's 263 km U.S. loop, the Tatshenshini in Alaska); live
 #: gave 238 of them the MU they touch and 196 none, by millimetre rounding. False = the mutation pin: every such
 #: piece keeps the MU holding most of it.
@@ -766,8 +767,8 @@ def write_mu_fallback(out_dir, rows: list[dict]) -> Path:
     p = Path(out_dir) / MU_FALLBACK_FILE
     rows = sorted(rows, key=lambda r: r["node"])
     p.write_text(json.dumps({"_about": "T1399: each piece the one edge rule (`border.ALONG_A_LINE_IS_IN_BOTH_SIDES`) "
-                             "left in no management unit it reaches: it goes to the side holding most of its length, "
-                             "outside every MU being a side (`kept` null: a piece outside B.C. ending on its line; "
+                             "left in no management unit it reaches: it keeps the MU holding most of its length, "
+                             "or none when it lies outside B.C. (`kept` null, `out_of_bc`; "
                              "`border.A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`); `tie_by_id` true = equal lengths, the "
                              "first MU id kept. Written by the atlas build (`border.write_mu_fallback`); read by people.",
                              "pieces": len(rows), "rows": rows}, indent=1, sort_keys=True) + "\n", encoding="utf-8")

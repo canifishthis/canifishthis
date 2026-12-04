@@ -138,24 +138,35 @@ def test_a_piece_the_rule_leaves_in_no_mu_keeps_the_one_holding_most_of_it_and_i
     assert t["tie_by_id"] is False and t["in_each_mu_m"] == {"1-1": 1.0, "1-2": 0.8}
 
 
-def test_a_piece_outside_every_mu_ending_on_the_outer_line_keeps_none_whichever_side_rounding_puts_its_end(
-        monkeypatch, tmp_path):
+def test_a_piece_outside_bc_ending_on_its_line_keeps_no_mu_and_one_in_bc_always_keeps_one(monkeypatch, tmp_path):
     """T1399 side atlas: all 434 pieces the rule left in no MU lay outside B.C. (`out_of_bc`: the Kootenay's 263 km
     U.S. loop) and ended on its line; the fallback gave them the MU they touch, and live gave 238 one and 196 none, by
-    millimetres. Its own side is outside every MU: none, whichever side 0.5 mm of rounding puts its end, recorded with
-    `kept` null. The switch off: it keeps the MU it touches again."""
+    millimetres. Its own side has no MU: none, whichever side 0.5 mm of rounding puts its end, recorded with `kept`
+    null. The SAME line in B.C. (a mouth past the coast line) keeps the MU it reaches: no zone rule drops in B.C.
+    (review: geometry alone cannot tell the two apart). The switch off: the piece outside keeps the MU it touches."""
     import json
+    from dataclasses import replace
+
+    def _outside(g):
+        for nid in [n for n in g.nodes if n.startswith("U:")]:
+            g.nodes[nid] = replace(g.nodes[nid], out_of_bc=True)
+        return g
+
     for end in (2000 - 0.0005, 2000 + 0.0005, 2000.0):
         g, geoms = _graph(("U", [(end, 500), (2400.0, 500)]))
         stats: dict = {}
-        BD.mark_mus(g, geoms, dict(MUS), stats=stats)
+        BD.mark_mus(_outside(g), geoms, dict(MUS), stats=stats)
         assert _mus(g, "U") == set(), end
     assert stats["outside_every_mu"] == 1 and "kept_the_mu_holding_most" not in stats
     (row,) = json.loads(BD.write_mu_fallback(tmp_path, stats["mu_fallback"]).read_text())["rows"]
     assert row["kept"] is None and row["outside_every_mu_m"] == 400.0 and row["tie_by_id"] is False
+    g, geoms = _graph(("U", [(2000.0, 500), (2400.0, 500)]))
+    stats = {}
+    BD.mark_mus(g, geoms, dict(MUS), stats=stats)
+    assert _mus(g, "U") == {"1-2"} and stats["kept_the_mu_holding_most"] == 1
     monkeypatch.setattr(BD, "A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE", False)
     g, geoms = _graph(("U", [(2000.0, 500), (2400.0, 500)]))
-    BD.mark_mus(g, geoms, dict(MUS))
+    BD.mark_mus(_outside(g), geoms, dict(MUS))
     assert _mus(g, "U") == {"1-2"}
 
 
