@@ -177,6 +177,7 @@ const EXPECTED = [
   /is not one this app reads/i,
   /SecurityException: Unsupported path \/data\/local\/tmp\//i,   // an emulator-only path the OS refuses (T603 item 6, T595)
   /names file out of date \(HTTP 404\)/,            // (T1010) a region page older than the release it sits on: its names file was replaced (the page says "reload it")
+  /gauge search file out of date \(HTTP 404\)/,        // (T1121) the same on /gauges: its search file was replaced by a newer release (the page says "reload it")
   // (T1365, kind 2a38ba13645968dc) the browser's report of an error in a script of ANOTHER origin, with its message and frames withheld.
   // All of our own scripts are served from our own origin, so such an error is by definition a foreign script (an extension, an
   // injected widget): no fix of ours reaches it. Only the bare message is matched, never a real message that merely contains it

@@ -52,7 +52,8 @@ export function gaugeSearchFile(full: SearchIndexData<IndexWater, IndexPlace>, g
 export interface GaugeHit { readonly station: string; readonly name: string; readonly path: string; readonly water: string | null; readonly km: number | null }
 /** one block of an answer: why these gauges, and which */
 export interface GaugeGroup { readonly kind: "station" | "water" | "place"; readonly title: string; readonly hits: readonly GaugeHit[] }
-export interface GaugeAnswer { readonly query: string; readonly groups: readonly GaugeGroup[] }
+/** `morePlaces`: more places match than the answer lists (T1121): the page says so */
+export interface GaugeAnswer { readonly query: string; readonly groups: readonly GaugeGroup[]; readonly morePlaces?: boolean }
 
 /** how many gauges a place's block lists, and how many places / waters are answered at most */
 export const NEAREST = 6, PLACES = 2, WATERS = 3, OTHERS = 3, STATIONS = 6;
@@ -84,7 +85,8 @@ export function nearestGauges(gauges: readonly SearchGauge[], at: { lat: number;
  * No block at all is `groups: []`: the page says so (never a blank).
  */
 export function answerGauges(f: GaugeFinder, query: string): GaugeAnswer {
-  const q = query.trim(), a = queryIndex(f.ix, q, 40, PLACES);
+  const q = query.trim(), a = queryIndex(f.ix, q, 40, PLACES + 1);   // one past the cap: tells whether more places exist
+  const morePlaces = a.places.length > PLACES;
   const groups: GaugeGroup[] = [];
   // a station typed by its number is that gauge alone (core's typo tolerance would add its neighbours)
   const key = q.toLowerCase().replace(/\s+/g, "");
@@ -103,12 +105,12 @@ export function answerGauges(f: GaugeFinder, query: string): GaugeAnswer {
     hits.push(...[...near.values()].sort((x, y) => x.km! - y.km!).slice(0, OTHERS));
     groups.push({ kind: "water", title: w.matchedAs ? `${w.name} (${w.matchedAs})` : w.name, hits });
   }
-  for (const p of a.places) groups.push({ kind: "place", title: p.name, hits: nearestGauges(f.file.gauges, p, NEAREST) });
+  for (const p of a.places.slice(0, PLACES)) groups.push({ kind: "place", title: p.name, hits: nearestGauges(f.file.gauges, p, NEAREST) });
   // the stations named by what was typed come first when nothing else was asked of; a gauge already shown under a water is not shown twice
   const shown = new Set(groups.flatMap((g) => g.hits.map((h) => h.station)));
   const lone = stations.filter((h) => !shown.has(h.station) && !(a.fuzzy && !numbered.length && groups.length));
   if (lone.length) groups.unshift({ kind: "station", title: lone.length === 1 ? "Gauge" : "Gauges", hits: lone });
-  return { query: q, groups };
+  return morePlaces ? { query: q, groups, morePlaces } : { query: q, groups };
 }
 
 // ── current data (owner 2026-11-25: "it should also indicate gauges without current data and ones with") ─────────────────

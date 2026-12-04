@@ -349,10 +349,10 @@ export const CONDITIONS_MAP_LINK = "Open the Conditions map";
 export function gaugesIndexBody(gs: readonly GaugeModel[], asOf: string, find: { index: string; script: string; cfg: { crash: string | null; env: string; release: string; live: string }; conditions: string } | null = null): string {
   return `<nav class="crumbs"><a href="/">Home</a> › River gauges</nav><h1>River gauges in BC</h1>` +
     `<p>${esc(GAUGES_LEDE)}</p>` + (find ? `<div class="card mapline"><p>${esc(CONDITIONS_MAP_WORDS)}</p><div class="opens"><a class="app" href="${esc(find.conditions)}">${esc(CONDITIONS_MAP_LINK)}</a></div></div>` : "") + (find ? `${gaugeFindForm(find.index, find.cfg)}<script src="${esc(find.script)}" defer></script>` : "") +
-    `<p>${gs.length} Water Survey of Canada gauges on waters with fishing regulations: each page shows the live flow, the last ` +
+    `<p>${gs.length} Water Survey of Canada ${gs.length === 1 ? "gauge" : "gauges"} on waters with fishing regulations: each page shows the live flow, the last ` +
     `7 days, the flow forecast where the BC River Forecast Centre runs one, and the weather at the gauge. ` +
     `List as of <time datetime="${esc(asOf)}">${esc(asOf)}</time>.</p>` +
-    `<ul class="cols">${gs.map((g) => `<li><a href="${esc(g.path)}">${esc(g.name)}</a> <span class="tag">${esc(g.station)}</span></li>`).join("")}</ul>`;
+    `<ul class="cols">${gs.map((g) => `<li data-station="${esc(g.station)}"><a href="${esc(g.path)}">${esc(g.name)}</a> <span class="tag">${esc(g.station)}</span></li>`).join("")}</ul>`;
 }
 
 /** what the feeds worker reads to know which cards to draw (src/gauges/card/card.ts `runCards`) */

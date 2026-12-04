@@ -43,10 +43,19 @@ export const heldLook = {
 /** One screen's held key: asked each render, told by the map, read by the key and the button. */
 export class HeldLookStore<T> {
   private s: HeldLook<T> | null = null;
+  /** the map was not on screen at the last ask (the Spots or More tab): nothing is drawn, so nothing is held */
+  private away = false;
   private readonly subs = new Set<() => void>();
-  /** The screen's render: the look it asks of the map now, and the key's value for it. */
-  ask(value: T, key: string): void {
-    this.s = this.s === null ? heldLook.start(value, key) : heldLook.asked(this.s, value, key);
+  /**
+   * The screen's render: the look it asks of the map now, and the key's value for it. (T1369) `mapOnScreen` false (the
+   * Spots and More tabs take the map's place): no colouring is drawn, so there is none to hold. The first render with the map
+   * back starts fresh at the look it asks, never at the look the map had before it went (Info -> Spots -> Conditions drew
+   * Info's key for a second). A map that stays under a page is on screen: it keeps its hold.
+   */
+  ask(value: T, key: string, mapOnScreen = true): void {
+    const fresh = this.s === null || !mapOnScreen || this.away;
+    this.away = !mapOnScreen;
+    this.s = fresh ? heldLook.start(value, key) : heldLook.asked(this.s!, value, key);
   }
   /** The map's `onLookDrawn`. */
   readonly drawn = (key: string): void => {

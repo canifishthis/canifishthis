@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { HOME, parseStartLink, reduce, routeSearch } from "@app/ui";
 import { gaugesIndexBody, CONDITIONS_MAP_LINK } from "./gauges";
-import { LIVE_FAILED, LIVE_OLD, LOAD_FAILED, NO_MATCH, STALE_FILE, gaugeFindForm, mountGaugeFind } from "./gaugeFind";
+import { LIVE_FAILED, LIVE_OLD, LOAD_FAILED, MORE_PLACES, NO_MATCH, STALE_FILE, gaugeFindForm, mountGaugeFind } from "./gaugeFind";
 import { gaugeSearchFile, type GaugeSearchFile, type LiveIndex, type SearchGauge } from "./gaugeSearch";
 
 const G = (station: string, name: string, lat: number, lon: number, water: string, on: string[]): SearchGauge => ({ station, name, path: `/gauge/${station}/x`, lat, lon, water, on });
@@ -74,6 +74,25 @@ describe("T1107 the /gauges search page", () => {
   it("a fresh live feed shows the words", async () => {
     mount({ live: () => res({ ...LIVE, fetchedAt: new Date().toISOString() }) }); await type("Alpha");
     expect(rows().join()).toContain("Reporting now"); expect(reports.length).toBe(0);
+  });
+  it("(T1121) more places than the cap: the page says so; one place: it does not", async () => {
+    const places = ["Smith A", "Smith B", "Smith C"].map((name, i) => ({ place: `p${i}`, name, kind: "town", lat: 50 + i * 0.01, lon: -120, pop: 500 }));
+    const many = gaugeSearchFile({ ...FILE.index, places } as never, GAUGES, "r-test");
+    mount({ file: () => res(many) }); await type("Smith");
+    expect(document.querySelectorAll(".gres .gh").length).toBe(2); expect(said()).toContain(MORE_PLACES);
+    mount(); await type("Townsville"); expect(said()).not.toContain(MORE_PLACES);
+  });
+  it("(T1121) the list under the search is marked with the same words, once the live feed is read", async () => {
+    document.body.innerHTML = gaugesIndexBody([{ station: "08AA001", name: "Alpha River at Town", path: "/gauge/08AA001/x" }, { station: "08BB001", name: "Beta", path: "/gauge/08BB001/x" }] as never, "2026-11-25",
+      { index: "/i.json", script: "/s.js", cfg, conditions: "/" });
+    mountGaugeFind(document, ((u: string) => (u === cfg.live ? res(LIVE) : res(FILE))) as unknown as typeof fetch, () => () => {}, { href: "x", reload: () => {} });
+    await tick(); await tick();
+    const tags = [...document.querySelectorAll("li[data-station]")].map((l) => l.querySelector(".dstate")?.textContent);
+    expect(tags).toEqual(["Reporting now", "Not a real-time gauge"]);
+  });
+  it("(T1121) one gauge is '1 gauge', not '1 gauges'", () => {
+    const g = (n: number) => gaugesIndexBody(Array.from({ length: n }, (_, i) => ({ station: `S${i}`, name: "N", path: "/p" })) as never, "2026-11-25");
+    expect(g(1)).toContain("1 Water Survey of Canada gauge on waters"); expect(g(2)).toContain("2 Water Survey of Canada gauges on waters");
   });
   it("the Conditions map link is the address the app itself writes for the Conditions tab, and it opens that tab", () => {
     const own = routeSearch(reduce(HOME, { type: "tab", tab: "conditions" }));
