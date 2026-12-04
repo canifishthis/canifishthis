@@ -14,7 +14,7 @@ make sure our pmtile thing we get working well and the painting etc still happen
 research handoff is `docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md`
 (its direction: the web stays on MapLibre + PMTiles; the phone app may move to the Mapbox SDK for the basemap and
 imagery only, our PMTiles layers stay; switching back must stay easy; provincial orthophotos later if GeoBC grants
-a licence). Related: T1108, T1154, T1148.
+a licence). Related: T1108, T1154, T1148. Corridor UI ideas (owner 12-04): `T1155-files/offline-satellite-ui-spec/`.
 
 ## Work
 1. The token in a public repo: a public (pk) token restricted by app id / bundle id and URL, never in git (build
