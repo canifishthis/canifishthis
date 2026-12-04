@@ -141,6 +141,11 @@ mln_id() { local d; d=$(mktemp -d); unzip -q -o "$1" "$2" -d "$d" && "$READELF" 
 # mln_check <apk|aab> <path of libmaplibre.so inside>: MLN_GOT / MLN_WHAT; refuses (1) when the pinned AAR is asked for
 # (MLN_AAR) and the archive carries another build id — the stock SDK slipping in (T512: Play builds 20, 21)
 mln_check() {
+  # (T1155, owner 2026-12-03: a Mapbox trial build to Play internal, his phone only) a Mapbox build carries no MapLibre:
+  # nothing to prove here (the owner: "other tests should be able to detect it instead")
+  if [[ ${EXPO_PUBLIC_MAP_ENGINE:-} == mapbox ]]; then
+    MLN_GOT=none; MLN_WHAT="Mapbox trial build, no MapLibre"; echo "no libmaplibre.so check: $MLN_WHAT"; return 0
+  fi
   # (T978) no pinned AAR found: never read as "stock" (the precheck lists the fix)
   if [[ -z $MLN_AAR ]]; then
     echo "build-apk: no pinned MapLibre AAR ($MLN_VERSION) in MLN_LOCAL_MAVEN=$MLN_LOCAL_MAVEN to prove $(basename "$1") against; refusing (--precheck says the fix)" >&2; return 1
