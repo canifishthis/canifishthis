@@ -241,7 +241,7 @@
     },
     "packages/ui-native/src/Faces.tsx": {
       "U3": {
-        "count": 6,
+        "count": 5,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {

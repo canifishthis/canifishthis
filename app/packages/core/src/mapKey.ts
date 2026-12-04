@@ -10,6 +10,7 @@ import type { SalmonMapStatus } from "./salmon";
 import type { WaterStatus } from "./status";
 import type { StockRecency } from "./lakeFacts";
 import { DEPTH_FINE_STEPS_M } from "./depthFine.generated";
+import { DEFAULT_DEPTH_UNIT, depthUnitMark, feetOf, type DepthUnit } from "./depthUnits";
 import type { WaterColour } from "./layers";
 import type { ObstacleIconKind } from "./obstacleIcons";
 import type { RunState } from "./runTiming";
@@ -64,25 +65,28 @@ export const MAP_KEY = {
  * two equal), so a colour means the same depth on every chart, metres or feet.
  */
 export const DEPTH_BAND_STEPS_M = [0, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 200] as const;
-const FT_PER_M = 1 / 0.3048;
+/** A step's shallow edge in the one unit, as a number (metres as they are, feet whole). */
+const stepIn = (m: number, unit: DepthUnit): number => (unit === "feet" ? feetOf(m) : m);
 
-/** (T1289) The depth bands' key, one entry per step, shallow to deep: its metres, its feet, and what it says aloud.
- *  (T1296) `steps`: the shallow lakes' own steps (`DEPTH_FINE_STEPS_M`) for their key; the 13 fixed steps otherwise. */
-export function depthBandKey(steps: readonly number[] = DEPTH_BAND_STEPS_M): readonly { readonly m: string; readonly ft: string; readonly said: string }[] {
-  return steps.map((lo, i) => {
-    const hi = steps[i + 1];
-    const lf = Math.round(lo * FT_PER_M);
-    if (hi === undefined) return { m: `${lo}+ m`, ft: `${lf}+ ft`, said: `deeper than ${lo} m, ${lf} ft` };
-    const hf = Math.round(hi * FT_PER_M);
-    return { m: `${lo}–${hi} m`, ft: `${lf}–${hf} ft`, said: `${lo} to ${hi} m, ${lf} to ${hf} ft` };
+/** (T1289, T1397) The depth bands' key, one entry per step, shallow to deep, in the reader's ONE unit: what it says (`range`) and what it
+ *  says aloud. (T1296) `steps`: the shallow lakes' own steps (`DEPTH_FINE_STEPS_M`) for their key; the 13 fixed steps otherwise. */
+export function depthBandKey(steps: readonly number[] = DEPTH_BAND_STEPS_M, unit: DepthUnit = DEFAULT_DEPTH_UNIT):
+    readonly { readonly range: string; readonly said: string }[] {
+  const mark = depthUnitMark(unit), word = unit === "feet" ? "feet" : "metres";
+  return steps.map((m, i) => {
+    const lo = stepIn(m, unit);
+    const next = steps[i + 1];
+    if (next === undefined) return { range: `${lo}+ ${mark}`, said: `deeper than ${lo} ${word}` };
+    const hi = stepIn(next, unit);
+    return { range: `${lo}–${hi} ${mark}`, said: `${lo} to ${hi} ${word}` };
   });
 }
 
-/** (T1289) The strip's two rows of numbers: each step's shallow edge in metres, then in feet ("150+" / "492+" last). */
-export function depthBandTicks(steps: readonly number[] = DEPTH_BAND_STEPS_M): { readonly m: readonly string[]; readonly ft: readonly string[] } {
+/** (T1289, T1397) The strip's row of numbers: each step's shallow edge in the one unit ("150+" / "492+" last), and the unit's mark. */
+export function depthBandTicks(steps: readonly number[] = DEPTH_BAND_STEPS_M, unit: DepthUnit = DEFAULT_DEPTH_UNIT):
+    { readonly ticks: readonly string[]; readonly mark: string } {
   const last = steps.length - 1;
-  const tick = (v: number, i: number) => `${v}${i === last ? "+" : ""}`;
-  return { m: steps.map((v, i) => tick(v, i)), ft: steps.map((v, i) => tick(Math.round(v * FT_PER_M), i)) };
+  return { ticks: steps.map((v, i) => `${stepIn(v, unit)}${i === last ? "+" : ""}`), mark: depthUnitMark(unit) };
 }
 
 /**
@@ -96,13 +100,15 @@ export function depthBandTicks(steps: readonly number[] = DEPTH_BAND_STEPS_M): {
 export { DEPTH_FINE_STEPS_M };
 
 /** (T1296) The line over a shallow lake's own steps in the Info map's key: plain words (an English-second-language reader), whole. */
-export const DEPTH_FINE_NOTE =
-  `A very shallow lake is on this map. Its deepest depth line is ${DEPTH_FINE_STEPS_M[DEPTH_FINE_STEPS_M.length - 1]} m or less. ` +
-  "On that lake, the colours mean these depths:";
+export function depthFineNote(unit: DepthUnit = DEFAULT_DEPTH_UNIT): string {
+  const deepest = DEPTH_FINE_STEPS_M[DEPTH_FINE_STEPS_M.length - 1]!;
+  return `A very shallow lake is on this map. Its deepest depth line is ${stepIn(deepest, unit)} ${depthUnitMark(unit)} or less. ` +
+    "On that lake, the colours mean these depths:";
+}
 
 /** (T1296) What the shallow lakes' strip says aloud: the line, then each step. */
-export function depthFineKeyAloud(): string {
-  return `${DEPTH_FINE_NOTE} ${depthBandKey(DEPTH_FINE_STEPS_M).map((e) => e.said).join("; ")}.`;
+export function depthFineKeyAloud(unit: DepthUnit = DEFAULT_DEPTH_UNIT): string {
+  return `${depthFineNote(unit)} ${depthBandKey(DEPTH_FINE_STEPS_M, unit).map((e) => e.said).join("; ")}.`;
 }
 
 /** (T1289, owner 2026-11-29: "a hatched fill in the uncharted part") the key's entry for a charted lake's water the chart
@@ -114,8 +120,8 @@ export const DEPTH_UNCHARTED = "Not charted";
 export const DEPTH_PAST_SHORE = "Chart reaches past the Atlas shore";
 
 /** (T1289) What the whole depth-colour strip says aloud. */
-export function depthBandKeyAloud(): string {
-  return `Depth colours, pale to dark: ${depthBandKey().map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
+export function depthBandKeyAloud(unit: DepthUnit = DEFAULT_DEPTH_UNIT): string {
+  return `Depth colours, pale to dark: ${depthBandKey(DEPTH_BAND_STEPS_M, unit).map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
 }
 
 /** The Closed row: "Closed" for today, "Closed Oct 10" for another day. */

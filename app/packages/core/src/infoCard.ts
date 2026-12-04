@@ -13,7 +13,8 @@
  * (T1354) OSM points next to private land (`access_points.possibly_private`) are in no tile: one line in the caption,
  * just before the OSM credit, says they may be private.
  */
-import { areaWords, depthWords } from "./lakeFacts";
+import { areaWords } from "./lakeFacts";
+import { DEFAULT_DEPTH_UNIT, depthText, feetOf, type DepthUnit } from "./depthUnits";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
@@ -24,7 +25,6 @@ import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type Access
          type StreamRow } from "./waterFacts.generated";
 
 const W = INFO_CARD_WORDS;
-const FT_PER_M = 1 / 0.3048;
 
 /** One answer tile. `sub` null: no sub line. `modelled`: the MODELLED tag is drawn inside it. `osm`: an OpenStreetMap
  *  value is in it (the † is already in the words; the caption carries the credit). */
@@ -59,9 +59,8 @@ export function infoNoun(kind: string | null, stream: StreamRow | null): string 
   return w ? w.split(" ").pop()! : "stream";
 }
 
-/** A depth in metres as the tiles say it: whole from 10 m, one decimal under (`depthWords`' rule). */
-const metresText = (m: number): string => (m >= 10 ? String(Math.round(m)) : String(Math.round(m * 10) / 10));
-const feetText = (m: number): string => `${grouped(Math.round(m * FT_PER_M))} ft`;
+/** An elevation's feet (not a depth: it keeps metres and feet together). */
+const feetText = (m: number): string => `${grouped(feetOf(m))} ft`;
 const join = (xs: readonly (string | null | undefined | false)[]): string | null => {
   const s = xs.filter((x): x is string => typeof x === "string" && x.length > 0).join(" · ");
   return s || null;
@@ -129,21 +128,21 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
 
 // ---- tiles -----------------------------------------------------------------------------------------------------------
 
-function lakeTiles(l: LakeRow | null, areaHa: number | null): InfoTile[] {
+function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
   if (l?.max_depth) {
     const chart = l.max_depth_source === "chart";
-    out.push(tile("deep", T.deep, `${metresText(l.max_depth)} m`,
-      join([feetText(l.max_depth), l.max_depth_year !== null && String(l.max_depth_year), chart && T.chartLine])));
+    out.push(tile("deep", T.deep, depthText(l.max_depth, unit),
+      join([l.max_depth_year !== null && String(l.max_depth_year), chart && T.chartLine])));
   }
   if (areaHa) {
     const [ha, acres] = areaWords(areaHa).split(" · ");
     out.push(tile("big", T.big, ha!, acres ?? null));
   }
   if (l?.secchi) {
-    out.push(tile("clear", T.clear, `${metresText(l.secchi)} m`,
-      join([feetText(l.secchi), clarityBand(l.secchi), l.secchi_year !== null && String(l.secchi_year)])));
+    out.push(tile("clear", T.clear, depthText(l.secchi, unit),
+      join([clarityBand(l.secchi), l.secchi_year !== null && String(l.secchi_year)])));
   }
   return out;
 }
@@ -169,14 +168,14 @@ function streamTiles(s: StreamRow | null): InfoTile[] {
  * tile and no caption at all (no facts, or a kind the card does not word). (T1354) No tile but a caption: the water's one
  * access fact is a possibly private point, said in the caption alone.
  */
-export function infoTiles(w: InfoWater): InfoTiles | null {
+export function infoTiles(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): InfoTiles | null {
   const f = w.facts;
   if (!f && !(w.kind === "lake" && w.areaHa)) return null;
   const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? []);
   const captions: string[] = [];
   let tiles: InfoTile[];
   if (w.kind === "lake") {
-    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa), ...acc.tiles];
+    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit), ...acc.tiles];
   } else if (w.kind === "stream") {
     const noun = infoNoun(w.kind, f?.stream ?? null);
     const reach = reachTile(f?.reach ?? null, noun);
@@ -275,7 +274,7 @@ const metresFeet = (m: number): string => `${grouped(Math.round(m))} m · ${feet
  * (each with its survey year where the data has one), and a public dock / marina no launch tile carried; a stream's
  * drainage area, elevation mouth → source and named rapids. Null: none of these held.
  */
-export function moreAbout(w: InfoWater): MoreFold | null {
+export function moreAbout(w: InfoWater, unit: DepthUnit = DEFAULT_DEPTH_UNIT): MoreFold | null {
   const f = w.facts;
   if (!f) return null;
   const M = W.more, S = M.summary;
@@ -284,8 +283,8 @@ export function moreAbout(w: InfoWater): MoreFold | null {
   if (w.kind === "lake") {
     const l = f.lake;
     if (l?.mean_depth) {
-      rows.push(row("mean", M.meanDepth, depthWords(l.mean_depth), l.mean_depth_year !== null ? M.survey(l.mean_depth_year) : null));
-      sum.push(S.mean(metresText(l.mean_depth)));
+      rows.push(row("mean", M.meanDepth, depthText(l.mean_depth, unit), l.mean_depth_year !== null ? M.survey(l.mean_depth_year) : null));
+      sum.push(S.mean(depthText(l.mean_depth, unit)));
     }
     if (l?.shoal_pct !== null && l?.shoal_pct !== undefined) {
       rows.push(row("shoal", M.shoal, M.shoalValue(l.shoal_pct), l.shoal_year !== null ? M.survey(l.shoal_year) : null));

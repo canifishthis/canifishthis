@@ -1,5 +1,5 @@
 /**
- * (T261; T1189) THE INFO TAB (key `runs`) THROUGH THE REAL SHELL: its own bottom tab (Rules · Conditions · Info · Spots · More), the
+ * (T261; T1189) THE INFO TAB (key `runs`) THROUGH THE REAL SHELL: its own bottom tab (Rules · Conditions · Facts · Spots · More), the
  * top bar (search, sync, the bell) where it is on every map, the species chips (several at once, kept in the store), the date
  * slider (a key steps it, Today returns) painting the map by slot and pentad, and a tap OPENING THE WATER'S CARD ON ITS INFO VIEW
  * (the runs sheet is gone, T1189): the year chart and DFO's counts ("No counts" for a PSF run) are the card's Info body. The
@@ -114,7 +114,7 @@ describe("(T261, T1189) the Info tab", () => {
     expect(screen.queryByRole("radio", { name: "Run timing" })).toBeNull();
     const topOnMap = [!!screen.queryByTestId("top-bar"), !!screen.queryByTestId("inseason-bell")];
 
-    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Info" })); });
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("6:58"));
     // (T566) the Runs key follows the map's word that the runs look is drawn (the stub says so at once)
     await waitFor(() => expect(screen.getByTestId("run-species")).toBeTruthy());
@@ -154,7 +154,7 @@ describe("(T261, T1189) the Info tab", () => {
 
     expect(topOnMap).toEqual([true, topOnMap[1]]);
     expect(seen).toEqual([
-      "Rules Conditions Info* Spots More",
+      "Rules Conditions Facts* Spots More",
       `top true,${topOnMap[1]}`,                                  // the bell is where it is on the Map tab
       "runs runs",
       "Runs: Oct 18–22 (today)",
@@ -162,7 +162,7 @@ describe("(T261, T1189) the Info tab", () => {
       "Steelhead and coho runs",
       "Runs: Oct 13–17",
       "Runs: Oct 18–22 (today)",
-      "card on Info",
+      "card on Facts",
       "Steelhead. In the water Oct 18–22. Winter: Oct. | Coho salmon. In the water Oct 18–22. Run: Oct.",
       "RunIn the water: spawning or surveyed here|months|Chilliwack River · Seen in this stream (DFO spawner surveys)"
         + "DFO surveys: 12 years, 2001–2024Total spawners2020–2022Latest count 2,900 (2022)Adult spawners2021–2022Latest count 800 (2022)",
@@ -185,7 +185,7 @@ describe("(T1189) run timing is read when asked, by the one hook, from either wa
     mount();
     await waitFor(() => expect(screen.getByTestId("map-modes").textContent).toBe("profile plain"));
     expect(asks.n).toBe(0);
-    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Info" })); });
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });
     await waitFor(() => expect(asks.n).toBe(1));
   });
 

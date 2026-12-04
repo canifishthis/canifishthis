@@ -115,7 +115,7 @@ const look = () => {
     : screen.queryByText("Tamihi run") ? "spot screen" : "nothing";
   return `${bar}${on ? ` (${on})` : ""} | ${map} | ${up}`;
 };
-const BAR = "Rules Conditions Info Spots More";
+const BAR = "Rules Conditions Facts Spots More";
 const ROOT = `${BAR} (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing`;
 const tab = (name: string) => act(() => { fireEvent.click(screen.getByRole("tab", { name })); });
 
@@ -302,7 +302,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
     await waitFor(() => expect(screen.queryByText("Chilliwack River")).not.toBeNull());
     // the water's own views strip, not the bottom bar: the water screen is up; (T717) the map it was opened over is kept
     // under it, hidden (TapCue.shell.test.tsx), as it was left: no pin, no fit
-    expect(look()).toBe("Rules Conditions Info Map (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing");
+    expect(look()).toBe("Rules Conditions Facts Map (Rules) | pin none · fit none · camera 49.15,-121.85,10 | nothing");
   });
 
   it("the add page is a back layer: back walks its steps and leaves to the Spots tab it was opened from; Cancel on step 1 " +
@@ -327,8 +327,8 @@ describe("the three maps are one map (T1288, owner 2026-11-28: switching Rules, 
     mount();
     press("move the map");
     const seen: string[] = [];
-    for (const name of ["Conditions", "Info", "Rules", "Info", "Conditions"]) { tab(name); seen.push(look()); }
-    expect(seen).toEqual(["Conditions", "Info", "Rules", "Info", "Conditions"].map((name) =>
+    for (const name of ["Conditions", "Facts", "Rules", "Facts", "Conditions"]) { tab(name); seen.push(look()); }
+    expect(seen).toEqual(["Conditions", "Facts", "Rules", "Facts", "Conditions"].map((name) =>
       `${BAR} (${name}) | pin none · fit none · camera 50.25,-122.5,8.5 | nothing`));
   });
 });

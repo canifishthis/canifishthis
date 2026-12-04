@@ -15,6 +15,7 @@ export * from "./today";
 export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";
+export * from "./depthUnit";
 export * from "./heldHeight";
 export * from "./heldLook";
 export * from "./hooks";

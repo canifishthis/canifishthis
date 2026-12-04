@@ -6,9 +6,9 @@ import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, WATER_VIEWS_LABEL, WATER_VIEW_
          type WaterView } from "./waterViews";
 
 describe("the views and their words", () => {
-  it("Rules · Conditions · Info · Map, left to right (owner 2026-10-21; T1189, owner 2026-11-28: the Info view, and Rules for Regulations)", () => {
+  it("Rules · Conditions · Facts · Map, left to right (owner 2026-10-21; T1189, owner 2026-11-28: the Info view, and Rules for Regulations; T1399, owner 2026-12-04: Info is called Facts)", () => {
     expect(WATER_VIEWS.map((v) => [v, WATER_VIEW_LABEL[v]]))
-      .toEqual([["regs", "Rules"], ["conditions", "Conditions"], ["info", "Info"], ["map", "Map"]]);
+      .toEqual([["regs", "Rules"], ["conditions", "Conditions"], ["info", "Facts"], ["map", "Map"]]);
     expect({ WATER_VIEWS_LABEL, TO_REGULATIONS }).toEqual({
       WATER_VIEWS_LABEL: "Views of this water",
       TO_REGULATIONS: { label: "Regulations", hint: "The fishing regulations for this water" },
@@ -66,7 +66,7 @@ describe("(T1342) the Conditions tab on a water no gauge fits", () => {
   it("is named and greyed only on a KNOWN none; unknown and fits leave every tab as it was", () => {
     expect(WATER_VIEWS.map((v) => viewTab(v, "none")))
       .toEqual([{ name: "Rules", grey: false }, { name: "Conditions, no gauge data", grey: true },
-                { name: "Info", grey: false }, { name: "Map", grey: false }]);
+                { name: "Facts", grey: false }, { name: "Map", grey: false }]);
     expect(viewTab("conditions", "unknown")).toEqual({ name: "Conditions", grey: false });
     expect(viewTab("conditions", "fits")).toEqual({ name: "Conditions", grey: false });
   });

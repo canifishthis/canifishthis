@@ -130,6 +130,7 @@ export * from "./gaugePage";
 export * from "./spotPins";
 export * from "./layers";
 export * from "./mapKey";
+export * from "./depthUnits";
 export * from "./footPickers";
 export * from "./obstacles";
 export * from "./obstacleIcons";

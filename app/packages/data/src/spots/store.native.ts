@@ -125,6 +125,11 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return fileStore("zoom-buttons.txt");
 }
 
+/** (T1397) The "Depth units" choice ("metres" | "feet"; nothing stored = metres), a small file of its own. */
+export function openDepthUnitStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("depth-unit.txt");
+}
+
 /** (T242) The newest Android exit record already looked at (epoch ms as text), a small file of its own. */
 export function openCrashExitStore(): { read(): string | null; write(text: string): void } {
   return fileStore("crash-exit-seen.txt");

@@ -47,15 +47,15 @@ describe("info tiles (B+A)", () => {
   it("a surveyed lake with Rec Sites access: the six tiles in the owner's order, and whose access it is", () => {
     const t = infoTiles(BREWSTER)!;
     expect(words(BREWSTER)).toEqual([
-      ["Deepest", "56 m", "185 ft · 1960", false],
+      ["Deepest", "56 m", "1960", false],
       ["Size", "500 ha", "1,236 acres", false],
-      ["See down to", "9 m", "30 ft · clear · 1978", false],
+      ["See down to", "9 m", "clear · 1978", false],
       ["Boat launch", "3 public", "gravel", false],
       ["Road", "2WD", "a normal car is fine", false],
       ["Camping", "40 sites", "rec site", false],
     ]);
     expect(t.caption).toBe("Launch, road and camping: public sites only, BC Recreation Sites and Trails.");
-    expect(t.tiles[0]!.label).toBe("Deepest 56 m. 185 ft · 1960.");
+    expect(t.tiles[0]!.label).toBe("Deepest 56 m. 1960.");
   });
 
   it("Rec Sites and OpenStreetMap launches add up, the best surface wins, and the OSM credit is said", () => {
@@ -65,7 +65,7 @@ describe("info tiles (B+A)", () => {
       access_osm: { launches: 2, launch_type: "concrete", marina: null, dock: true },
     }) })!;
     expect(t.tiles.map((x) => [x.question, x.answer, x.sub, x.osm])).toEqual([
-      ["Deepest", "62 m", "203 ft · 1984", false],
+      ["Deepest", "62 m", "1984", false],
       ["Size", "604 ha", "1,493 acres", false],
       ["Boat launch", "3 public", "concrete · dock too · †", true],
       ["Camping", "11 sites", "rec site", false],
@@ -78,8 +78,8 @@ describe("info tiles (B+A)", () => {
       lake: lakeRow({ max_depth: 7.4, max_depth_source: "chart", secchi: 3.25, secchi_year: 1990 }),
       access: { launches: null, launch_type: null, road: "trail_or_boat", camp_sites: null, park_camping: true, dock: null },
     }) })).toEqual([
-      ["Deepest", "7.4 m", "24 ft · deepest charted line", false],
-      ["See down to", "3.3 m", "11 ft · fairly clear · 1990", false],
+      ["Deepest", "7.4 m", "deepest charted line", false],
+      ["See down to", "3.3 m", "fairly clear · 1990", false],
       ["Road", "Trail or boat", "no road for cars", false],
       ["Camping", "In a BC Park with camping", null, false],
     ]);
@@ -151,13 +151,28 @@ describe("fish seen here", () => {
   });
 });
 
+describe("(T1397) depth in the reader's one unit, never both", () => {
+  it("feet: the Deepest and See down to tiles and the average depth say feet alone; the year and band follow", () => {
+    expect(infoTiles(BREWSTER, "feet")!.tiles.slice(0, 3).map((t) => [t.question, t.answer, t.sub])).toEqual([
+      ["Deepest", "185 ft", "1960"], ["Size", "500 ha", "1,236 acres"], ["See down to", "30 ft", "clear · 1978"]]);
+    expect(infoTiles(BREWSTER, "feet")!.tiles[0]!.label).toBe("Deepest 185 ft. 1960.");
+    const m = moreAbout(BREWSTER, "feet")!;
+    expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
+    expect(m.rows[0]!.value).toBe("80 ft");
+  });
+  it("no unit given reads as metres", () => {
+    expect(infoTiles(BREWSTER)!.tiles[0]!.answer).toBe("56 m");
+    expect(moreAbout(BREWSTER)!.rows[0]!.value).toBe("25 m");
+  });
+});
+
 describe("more about this water (rank 4)", () => {
   it("a lake: average depth, shoal, elevation, shoreline, the survey report; each with its year; the one-line summary", () => {
     const m = moreAbout(BREWSTER)!;
     expect(m.title).toBe("More about this lake");
     expect(m.summary).toBe("Average 25 m · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
     expect(m.rows.map((r) => [r.label, r.value, r.sub, r.url])).toEqual([
-      ["Average depth", "25 m · 80 ft", "1960 survey", null],
+      ["Average depth", "25 m", "1960 survey", null],
       ["Shallow shoal", "6% of the lake", "1978 survey", null],
       ["Elevation", "187 m · 614 ft", null, null],
       ["Shoreline", "16.8 km", null, null],
