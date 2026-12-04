@@ -1,10 +1,10 @@
 # T1405 — The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap)
 
-Status: IN PROGRESS — both-ways join; side atlas t1402b: only the Morice moves; gate, PR.
+Status: DONE — cc1964594, 11292cb25 (#578); the two tests the mutation report asked for in the DONE PR.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1405 | The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap) | IN PROGRESS | — | gate, PR, merge (Claude) |
+| T1405 | The band joins both ways: a short mark before a seed is joined (the Morice's reserve gap) | DONE | cc1964594, 11292cb25 (#578) | — |
 
 Source: T1333 step 4 (2026-12-04), the binding diff of the new clone's full build against live: one real loss. The
 Morice (blk 360885316) forms the east edge of the Morice River Ecological Reserve (a No Fishing closure); live and
@@ -34,7 +34,9 @@ ticket and its commits were renumbered before they were pushed (the side atlases
    area-cut gate needs no change: every join has a seed (a mark of the floor or real inside water of `DEEP_M`).
 2. Tests in `test_edge_membership.py`: the Morice's shape and the review's two shapes, each closed whole and the same
    both ways (fail on the code before T1405 and on the first version); a creek's mark with a 4 m dip after it stays
-   the floor; the switch off gives the old two runs one way only.
+   the floor; the switch off gives the old two runs one way only. After #578's mutation report: a chain of three short
+   marks joined back whole, and no join back where the water between leaves the band (kill 4 of its 6 survivors; the
+   other 2 are equivalent: the band is the area widened by 50 m, so it always covers an inside run).
 3. Side atlas on the new downloads against t1399 / the full build (closures only can move); what moves, with pictures,
    to the owner; then fast-fail, before_pr, PR, merge, and T1333's full build again.
 
