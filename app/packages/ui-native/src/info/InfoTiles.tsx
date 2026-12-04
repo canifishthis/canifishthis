@@ -1,7 +1,8 @@
 /**
- * (T1332 stage C, owner's pick "B+A") THE ANSWER TILES of a water's Info card: the old key strip's cell, three a row and
- * wrapping onto more rows (two, then one, at larger text sizes: `tileColumns`), each a question, a big answer, a sub line,
- * and the MODELLED tag INSIDE the tile when the figure is a model's. A tile with no answer is not in the list (core drops it).
+ * (T1332 stage C, owner's pick "B+A") THE ANSWER TILES of a water's Info card: the old key strip's cell, two a row and
+ * wrapping onto more rows (one a row at the largest text size: `tileColumns`), each a plain label, a big answer, a sub line,
+ * and the ESTIMATE tag INSIDE the tile when the figure is a model's. (T1399, owner "A: plain names, tight boxes") The boxes
+ * are tight (a small pad, no empty space), the tiles of a row share the row's height, and a short last row keeps half width. A tile with no answer is not in the list (core drops it).
  * An OpenStreetMap value carries its † in its words; the caption under the grid says the credit. The words are core's.
  */
 import { PixelRatio, View } from "react-native";
@@ -28,11 +29,11 @@ export function InfoTileGrid({ tiles, caption, palette, testID }: {
   const width = TILE_WIDTH[tileColumns(PixelRatio.getFontScale())];
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.s2 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: SPACE.s2 }}>
         {tiles.map((t) => (
           <View key={t.key} testID={`info-tile-${t.key}`} accessible accessibilityLabel={t.label}
                 style={{ width, flexGrow: 0, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
-                         backgroundColor: palette.card, padding: SPACE.s3, gap: 2 }}>
+                         backgroundColor: palette.card, paddingVertical: SPACE.s2, paddingHorizontal: SPACE.s2, gap: 0 }}>
             <Text style={{ ...TYPE.small, color: palette.sub }}>{t.question}</Text>
             <Text style={{ ...TYPE.figureBig, color: palette.ink }}>{t.answer}</Text>
             {t.sub ? <Text style={{ ...TYPE.small, color: palette.sub }}>{t.sub}</Text> : null}
