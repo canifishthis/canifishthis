@@ -28,12 +28,15 @@ T1399's table and `## Owner` lines: picks with pictures first, then one PR on T1
   open: the fix needs label points in the tiles.
 - Pictures after O and P: `.playwright-mcp/sweep/after/o-*.png`, `p-foot-sheet.png` (one line at 360/390, wraps at 320).
   The Runs map draws nothing in dev: the local run-timing data is out of date (banner), not a code fault.
-- Found: T1400 (a live light/dark switch half restyles the map). Running: lane R (`wt-ui-sweep-theme`, branch
-  `feat/ui-sweep-theme`): T1400 and the "1.4x today" gauge label over the scale bar (lane P left it).
-- Running: the full vitest on the merged branch (heavy.sh, log in the chat's scratchpad `vitest-full.log`).
-- Next: merge R, the proof matrix (phone 320/360/390, web 900/1280, light/dark/cvd, text 1/1.15/1.3),
-  system-text-labels, cvd, a11y-walk, emulator last (T1061 there), `before_pr.sh`, a second review, the PR; close or
-  update the covered tickets.
+- Merged since: lane R (T1400 live theme switch; scale bar card, owner "A: small white card").
+- Gates on the merged branch: typecheck, `pnpm ui` (804, none new), knip, style, every `check:fast` step; vitest 1000
+  files pass. check-tickets fails only while the `data/release` link is in place (move it aside: 54/54).
+- a11y-walk: clean wherever it reached; Offline/Help/Sources not reached (an auto-opened Notifications sheet covered the
+  More tab in its headless run). Proof pictures: `.playwright-mcp/sweep/proof/` (sheets `sheet-*.png`).
+- Running: lane S (`wt-ui-sweep-proof`, branch `feat/ui-sweep-proof`): Depth's blank band, the runs banner on Depth,
+  credits box open on load, scale text 11 -> 12 px.
+- Next: merge S, re-picture those, emulator pass (text 1.15/1.3, T1061, T1400 on the phone), close/update tickets,
+  `before_pr.sh` (link aside), a second review, the PR.
 
 ## For the PR notes (owner looks, not blocking)
 - T1348 lane O: light f2 is #B98443, not the sheet's #A86F35 (ΔE 10.9 to the Indigenous brown failed the build); the
@@ -45,3 +48,6 @@ T1399's table and `## Owner` lines: picks with pictures first, then one PR on T1
 
 ## Open for the owner (say in the PR, not blocking)
 - Temperature "warm" stays coral (#E86C48), which is near the "rules" reds. T1348 A named Flow/Level, Change, Runs.
+- Runs chips: Coho gold and Sockeye orange swatches (orange should mean rules only); the Runs histogram bars are blue.
+- Dark: faint fish pictures in the Runs chips; "None recorded" / "Run, not now" dim in the dark Runs key.
+- cvd: the "Normal" tan flow line is weak against beige land (cvd flow tokens unchanged by T1348).
