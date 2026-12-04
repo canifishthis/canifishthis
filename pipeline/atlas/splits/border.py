@@ -665,10 +665,12 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
 
     A LINE PIECE goes by the one edge rule (`ALONG_A_LINE_IS_IN_BOTH_SIDES`, T1399): in the MU, along its line (the
     T1392 mark), or more than `_AREA_MIN_OVERLAP_M` of it inside beyond the 1 m edge zone; a piece ending on an MU line
-    is in its own MU only. A polygon (a minted waterbody) keeps `intersects`. Every piece that reached an MU still ends
-    with one: one the rule leaves with none (a piece under 5 m lying on an MU line) keeps the MU holding most of its
-    length, counted in `stats["kept_the_mu_holding_most"]` and recorded in `stats["mu_fallback"]`
-    (`write_mu_fallback` writes it as `MU_FALLBACK_FILE`).
+    is in its own MU only. A polygon (a minted waterbody) keeps `intersects`. A piece the rule leaves in no MU it
+    reaches goes to the side holding most of its length, outside every MU being a side
+    (`A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`): a piece across an MU line inside B.C. keeps the MU holding most of it
+    (`stats["kept_the_mu_holding_most"]`); a piece lying outside B.C. and ending on its line keeps none
+    (`stats["outside_every_mu"]`). Each is recorded in `stats["mu_fallback"]` (`write_mu_fallback` writes it as
+    `MU_FALLBACK_FILE`): no silent pick, no silent drop.
     """
     from shapely.strtree import STRtree
 
@@ -720,29 +722,41 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
                 raise RuntimeError(f"border.mark_mus: {nids[i]} reaches MU {mu} but no edge chunk lies near it "
                                    "(outline_chunks missed part of the polygon's edge)")
             n += _stamp(i, mu)                  # a polygon keeps `intersects`
-    # COVERAGE STAYS 100%: a piece that reaches an MU never ends with none (no silent drop). The rule leaves one with
-    # none only when it lies on an MU line, shorter than the mark, without the threshold beyond the zone on any side:
-    # it keeps the MU holding most of its length (the first by id on a tie).
+    # A PIECE THE RULE LEAVES IN NO MU goes to the side holding most of its length (the first MU by id on a tie), and
+    # outside every MU is a side (`A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`). Every one is recorded: no silent pick or drop.
     for i in sorted(reached):
         if graph.nodes[nids[i]].mus:
             continue
         held = sorted(((mu_polys[mu].intersection(gs[i]).length, mu) for mu in reached[i]), key=lambda t: (-t[0], t[1]))
-        best = held[0][1]
-        n += _stamp(i, best)
+        outside = max(0.0, gs[i].length - sum(m for m, _ in held))     # MUs tile B.C. without overlap
+        best = None if A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE and outside > held[0][0] else held[0][1]
+        if best is not None:
+            n += _stamp(i, best)
         if stats is not None:
-            stats["kept_the_mu_holding_most"] = stats.get("kept_the_mu_holding_most", 0) + 1
+            key = "kept_the_mu_holding_most" if best is not None else "outside_every_mu"
+            stats[key] = stats.get(key, 0) + 1
             stats.setdefault("mu_fallback", []).append({
                 "node": nids[i], "kept": best, "length_m": round(gs[i].length, 3),
                 "in_each_mu_m": {mu: round(m, 3) for m, mu in sorted(held, key=lambda t: t[1])},
-                "tie_by_id": len(held) > 1 and held[1][0] == held[0][0]})
+                "outside_every_mu_m": round(outside, 3),
+                "tie_by_id": best is not None and len(held) > 1 and held[1][0] == held[0][0]})
     # T1240: NOT the single management units (a PROPOSED default, `A_CHANNEL_TAKES_ITS_RIVERS_UNITS`): they are never
     # cut, so a long main-line piece crossing an MU line holds both and its loops would take an MU they do not lie in
     # (2,894 loop pieces, 2,624 km on the live atlas). A loop's MUs stay by touch.
     return n
 
 
-#: The record of every piece `mark_mus` kept in one MU because the edge rule left it in none (T1399): the builder says
-#: what it decided (AGENTS rule 12). Written into the atlas's out dir by the build.
+#: POLICY (T1399, owner answer A 2026-12-04: "one end touching like kluskoil or mu touch only get one", its own side):
+#: a piece the one edge rule leaves in no MU it reaches keeps NONE when more of it lies outside every MU than in the
+#: MU holding most of it. MUs tile B.C., so that piece lies outside the province (`out_of_bc`, where B.C. rules do not
+#: apply) and only ends on its line: its own side has no MU. Measured on the side atlas t1399 (2026-12-04): all 434
+#: such pieces were `out_of_bc` and in no region (the Kootenay's 263 km U.S. loop, the Tatshenshini in Alaska); live
+#: gave 238 of them the MU they touch and 196 none, by millimetre rounding. False = the mutation pin: every such
+#: piece keeps the MU holding most of it.
+A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE = True
+
+#: The record of every piece the one edge rule left in no MU it reaches, and what `mark_mus` gave it (T1399): the
+#: builder says what it decided (AGENTS rule 12). Written into the atlas's out dir by the build.
 MU_FALLBACK_FILE = "mu_fallback.json"
 
 
@@ -752,9 +766,10 @@ def write_mu_fallback(out_dir, rows: list[dict]) -> Path:
     p = Path(out_dir) / MU_FALLBACK_FILE
     rows = sorted(rows, key=lambda r: r["node"])
     p.write_text(json.dumps({"_about": "T1399: each piece the one edge rule (`border.ALONG_A_LINE_IS_IN_BOTH_SIDES`) "
-                             "left in no management unit it reaches (a piece under the mark lying on an MU line): it "
-                             "keeps the MU holding most of its length; `tie_by_id` true = equal lengths, the first "
-                             "MU id kept. Written by the atlas build (`border.write_mu_fallback`); read by people.",
+                             "left in no management unit it reaches: it goes to the side holding most of its length, "
+                             "outside every MU being a side (`kept` null: a piece outside B.C. ending on its line; "
+                             "`border.A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`); `tie_by_id` true = equal lengths, the "
+                             "first MU id kept. Written by the atlas build (`border.write_mu_fallback`); read by people.",
                              "pieces": len(rows), "rows": rows}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return p
 
