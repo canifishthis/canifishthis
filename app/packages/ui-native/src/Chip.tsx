@@ -10,7 +10,7 @@
  *
  * `tools/one-button.test.ts` refuses a chip typed out again (an accent-filled pill Pressable with the same padding).
  */
-import type { ReactNode, Ref } from "react";
+import type { ComponentRef, ReactNode, Ref } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Icon } from "./icons";
@@ -64,7 +64,7 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
  * tabs). The row wraps, so a larger text size drops a chip to the next line whole. The caller says what it is (`role`, `label`).
  */
 export function ChipBar({ palette, children, role, label, viewRef }: {
-  palette: Palette; children: ReactNode; role?: "tablist"; label?: string; viewRef?: Ref<View>;
+  palette: Palette; children: ReactNode; role?: "tablist"; label?: string; viewRef?: Ref<ComponentRef<typeof View>>;
 }) {
   return (
     <View ref={viewRef} collapsable={false} accessibilityRole={role} accessibilityLabel={label}
