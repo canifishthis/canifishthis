@@ -219,6 +219,14 @@ AN_APPROACH_IS_NOT_ON_EDGE = True
 #: comes within 1 m of it for 6 m once is still a line that never crosses ("Never inside"); its mark is inside and the
 #: floor grows it, nothing more. A mark of the floor or longer (a river drawn on the edge) seeds the band as before.
 A_SHORT_MARK_SEEDS_NO_BAND = True
+#: THE BAND JOINS BOTH WAYS (T1405, owner 2026-12-04 "please fix morice"): the band joins the outside water between two
+#: inside runs when either of them seeds it. Judged from the mouth up, a seed joined only the runs after it: a short
+#: mark before it (`A_SHORT_MARK_SEEDS_NO_BAND`) was refused before the seed was reached, and the same line drawn the
+#: other way closed whole. The Morice enters its ecological reserve along the edge: an 87 m mark, 147 m up to 9.5 m off
+#: the line, a 17 m mark, then inside; the 147 m stayed open (live and T1392 closed it). Now a seed joins the runs on
+#: both sides: a chain of inside runs whose outside water between stays in the band is joined whole when any of them
+#: seeds. A chain with no seed joins nothing, as before: the review's creek (a mark standing alone) stays one floor.
+THE_BAND_JOINS_BOTH_WAYS = True
 #: A run inside shorter than `DIP_M` is positional error, dropped BEFORE the band joins anything: a line beside the
 #: edge that grazes it by 2 m is still a line that never crosses (owner 2026-11-26 "Never inside"; review of T1199:
 #: joined first, one graze closed 2 km of a creek hugging the edge 20 m out).
@@ -418,7 +426,9 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
         in one download, 73 in the next). A cut end touches the edge for less than `dip_m`, so an end alone is never
         marked ("Ends alone: not in"), nor a line's end meeting the edge at a shallow angle
         (`AN_APPROACH_IS_NOT_ON_EDGE`, T1399); a mark shorter than `min_piece_m` is inside but the band joins nothing
-        to it (`A_SHORT_MARK_SEEDS_NO_BAND`, T1399). `on_zone` is `edge_zone(boundary)` (made here when not given).
+        to it (`A_SHORT_MARK_SEEDS_NO_BAND`, T1399), though a seed before or after it joins it
+        (`THE_BAND_JOINS_BOTH_WAYS`, T1405). `on_zone` is `edge_zone(boundary)` (made here when not
+        given).
       * `forced_in` (relative intervals): stretches the OWNER called edge water of this area
         (`area_edge_calls.json` `closed`), inside whatever the crossings say; the floor and the move apply to them."""
     L = g.length
@@ -491,6 +501,16 @@ def _by_crossings(g, poly, boundary, band, edge_m: float, dip_m: float, stats: d
             if ins:
                 _count(stats, "excursions_cut")
             ins.append([lo, hi, seed])
+    if THE_BAND_JOINS_BOTH_WAYS:
+        # the pass above joins from the mouth up, a seed only to what follows it; this one joins each seed to the
+        # unseeded run before it, so the answer is the same whichever way the line is drawn (T1405, the Morice)
+        k = len(ins) - 1
+        while k > 0:
+            if ins[k][2] and not ins[k - 1][2] and hugs(ins[k - 1][1], ins[k][0]):
+                ins[k - 1][1], ins[k - 1][2] = ins[k][1], True
+                del ins[k]
+                _count(stats, "outside_runs_joined_back_by_the_band")
+            k -= 1
     if ins and 0.0 < ins[0][0] and (ins[0][0] < dip_m or (ins[0][2] and hugs(0.0, ins[0][0]))):
         ins[0][0] = 0.0
         _count(stats, "tails_joined_by_the_band")
