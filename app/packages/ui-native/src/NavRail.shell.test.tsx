@@ -40,7 +40,7 @@ describe("(T839) where the tabs are drawn", () => {
     mount(HOME, 1280); await settle();
     const rail = screen.getByTestId("nav-rail");
     expect(rail.querySelectorAll('[role="tab"]').length).toBe(5);
-    expect(names()).toEqual(["Rules", "Conditions", "Info", "Spots", "More"]);   // four, so the bottom bar is not also there
+    expect(names()).toEqual(["Rules", "Conditions", "Facts", "Spots", "More"]);   // four, so the bottom bar is not also there
     expect(screen.getByLabelText("Rules").getAttribute("aria-selected")).toBe("true");
     expect(screen.getByLabelText("Conditions").getAttribute("aria-selected")).toBe("false");
   });
@@ -58,7 +58,7 @@ describe("(T839) where the tabs are drawn", () => {
   it.each([390, 899, 1279])("%i: the bottom bar, no rail", async (w) => {
     mount(HOME, w); await settle();
     expect(screen.queryByTestId("nav-rail")).toBeNull();
-    expect(names()).toEqual(["Rules", "Conditions", "Info", "Spots", "More"]);
+    expect(names()).toEqual(["Rules", "Conditions", "Facts", "Spots", "More"]);
   });
 
   it.each([1280, 390])("%i: regs mode (a water's page) has neither the rail nor the bar", async (w) => {

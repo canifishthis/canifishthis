@@ -15,7 +15,7 @@ import { LIGHT } from "./theme";
 afterEach(cleanup);
 
 describe("(T1364) report a problem on the Info tab", () => {
-  it("is drawn, and opens the report form with the water and the Info tab named", async () => {
+  it("is drawn, and opens the report form with the water and the Facts tab named", async () => {
     const report = vi.fn();
     const runs = { facts: {} as never, problem: null, loading: false, chosen: [], pentad: 58 } as never;
     render(<MenuContext.Provider value={{ report } as unknown as MenuControls}>
@@ -26,8 +26,8 @@ describe("(T1364) report a problem on the Info tab", () => {
     fireEvent.click(link);
     expect(report).toHaveBeenCalledTimes(1);
     const where = report.mock.calls[0]![0];
-    expect(where).toMatchObject({ screen: "water · info", tab: "Info", water: "gnis:8634", section: null });
-    expect(whereLines(where)).toEqual(expect.arrayContaining(["Screen: water · info", "Tab: Info"]));
+    expect(where).toMatchObject({ screen: "water · info", tab: "Facts", water: "gnis:8634", section: null });
+    expect(whereLines(where)).toEqual(expect.arrayContaining(["Screen: water · info", "Tab: Facts"]));
   });
 
   it("draws nothing without the Shell's menu (a screen mounted alone)", async () => {
