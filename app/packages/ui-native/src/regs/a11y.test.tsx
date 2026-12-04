@@ -262,7 +262,8 @@ describe("6. font scaling", () => {
     expect(header.map((t) => t.id)).toContain("Vedder River");
     expect(header.filter((t) => t.mfm !== "2")).toEqual([]);
     // and nothing else is capped: the page's sentences grow as far as the reader asked
-    expect(keep.filter((t) => !t.id.startsWith("n:") && t.mfm !== "")).toEqual([]);
+    // (a `Badge`'s word is a control label: capped at `LABEL_SCALE` like every label, and its box grows instead, T1395)
+    expect(keep.filter((t) => !t.id.startsWith("n:") && !t.id.startsWith("kicker:badge") && !t.id.startsWith("kicker:tag") && t.mfm !== "")).toEqual([]);
   });
 
   it("the header's place row grows with the text — as many lines as the name needs, never cut (T517: the Vedder's part " +

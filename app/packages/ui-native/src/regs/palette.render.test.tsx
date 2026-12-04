@@ -109,14 +109,14 @@ describe("the dark census, measured (light beside it): each tab's text colours, 
   // the prototype's census at v38 (check.mjs r20g BOUND, tokens.json .census): Keep 7 (ink sub accent open closed
   // restricted rule), Gear 5, Methods 5, Licence 4 — the same in light and dark
   const want = (licenceFilled: "onAccent" | "card") => ({
-    // (T810 cutover) the trout table's filled badge (ALLOW `kicker:badge`) brings the filled colour; the size section's
-    // `rule` went with the old trout card. Still 7
-    keep: ["accent", "closed", "ink", licenceFilled, "open", "restricted", "sub"].sort(),
+    // (T810 cutover) the size section's `rule` went with the old trout card; (T1395) the trout table's badge is a `Badge` with no
+    // fill, so the filled colour left the Keep tab: 6
+    keep: ["accent", "closed", "ink", "open", "restricted", "sub"].sort(),
     gear: ["accent", "closed", "ink", "open", "sub"],
     methods: ["accent", "closed", "ink", "open", "sub"],
     licence: ["accent", "ink", licenceFilled, "sub"].sort(),
   });
-  it("vedder_1010 in dark: 7 / 5 / 5 / 4, the licence's filled choice in `card` (dark onAccent is not the card)", () => {
+  it("vedder_1010 in dark: 6 / 5 / 5 / 4, the licence's filled choice in `card` (dark onAccent is not the card)", () => {
     expect(drawPage(PAGES.vedder_1010!, DARK).colours).toEqual(want("card"));
   });
   it("vedder_1010 in light and CVD: the same counts (light onAccent IS the card, named onAccent)", () => {
@@ -130,7 +130,7 @@ describe("the gate reads the palette, never a hex (T47 swaps the status colours 
     const moved: Palette = { ...LIGHT, open: CVD.open, closed: CVD.closed, restricted: CVD.restricted };
     const d = drawPage(PAGES.vedder_1010!, moved);
     expect(RULES.flatMap((r) => d.faults[r])).toEqual([]);
-    expect(d.colours.keep).toEqual(["accent", "closed", "ink", "onAccent", "open", "restricted", "sub"]);
+    expect(d.colours.keep).toEqual(["accent", "closed", "ink", "open", "restricted", "sub"]);
   });
 });
 

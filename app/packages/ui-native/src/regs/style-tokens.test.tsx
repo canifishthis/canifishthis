@@ -52,6 +52,7 @@ function drawn(colour: string): string {
 }
 
 /** the four rules over one rendered tree */
+const BADGE_IDS = ["kicker:badge", "kicker:tag"];
 function audit(root: Element) {
   const hits = textCensus(root, SKIP);
   const links = [...root.querySelectorAll(LINK_SEL)];
@@ -61,7 +62,9 @@ function audit(root: Element) {
     // KEYED: the trout table's top line ("Up to 2 today") at TYPE.screen (23 px): owner 2026-11-17 23:29 (app chat dialog,
     // before/after pictures): "Keep it big, 23 px (Recommended)"; as signed off in the R picture pack (2026-11-17 21:33).
     // Its own element only, every other text still counts
-    sizes: [...new Set(hits.filter((h) => h.testID !== SIZE_ALLOW).map((h) => h.size))].sort(),
+    // (T1395) a badge's word is the shared `Badge`'s one size (`TYPE.pill`), not the page's: counted apart (`badgeSizes`)
+    sizes: [...new Set(hits.filter((h) => h.testID !== SIZE_ALLOW && !BADGE_IDS.includes(h.testID)).map((h) => h.size))].sort(),
+    badgeSizes: [...new Set(hits.filter((h) => BADGE_IDS.includes(h.testID)).map((h) => h.size))].sort(),
     weights: [...new Set(hits.map((h) => h.weight))].sort(),
     linkColours: [...new Set(hits.filter(inLink).map((h) => h.color))],
     underlined: hits.filter((h) => inLink(h) && h.underline).map((h) => h.text),
@@ -92,6 +95,7 @@ describe("r20c-style-tokens on the Keep tab", () => {
       expect(a.hits.length).toBeGreaterThan(20);   // not vacuous
       expect(a.sizes.length, `sizes ${a.sizes.join(", ")}`).toBeLessThanOrEqual(4);
       expect(a.weights.length, `weights ${a.weights.join(", ")}`).toBeLessThanOrEqual(4);
+      expect(a.badgeSizes.every((s) => s === TYPE.pill.fontSize.toFixed(1))).toBe(true);
       expect(a.linkColours).toEqual([drawn(LIGHT.accent)]);
       expect(a.underlined).toEqual([]);
       expect(a.caps).toEqual([]);
@@ -102,7 +106,7 @@ describe("r20c-style-tokens on the Keep tab", () => {
     expect([...new Set(all.flatMap((a) => a.sizes))].sort()).toEqual(["12.5", "15.0", "17.0", "26.0"]);
     expect([...new Set(all.flatMap((a) => a.weights))].sort()).toEqual([400, 600, 700, 800]);
     // and the kickers the caps rule lets through are kickers in the page's kicker face
-    const kickers = all.flatMap((a) => a.hits.filter((h) => h.transform === "uppercase"));
+    const kickers = all.flatMap((a) => a.hits.filter((h) => h.transform === "uppercase" && !BADGE_IDS.includes(h.testID)));
     expect(kickers.length).toBeGreaterThan(0);
     expect([...new Set(kickers.map((h) => `${h.size} ${h.weight}`))]).toEqual([`${TYPE.kicker.fontSize.toFixed(1)} 700`]);
   });

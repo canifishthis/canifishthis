@@ -14,6 +14,7 @@ import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { openOfficial } from "./openOfficial";
 import { openLink } from "../openLink";
+import { Badge, BadgeRow } from "../Badge";
 
 const open = (url: string) => { void openLink(url); };
 /** (T285) the official Synopsis: its link on the web, our copy on a phone (openOfficial.web / .native) */
@@ -81,11 +82,7 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog }: { v
 /** (T232) The data source's badge, small, at the head of About — a development or staging build only (T476: the rest is the Developer card). */
 function EnvBadge({ vm, palette }: { vm: AboutEnvVM; palette: Palette }) {
   return (
-    <View style={{ flexDirection: "row" }}>
-      <Text testID="about-env-badge" accessibilityLabel={`${vm.label}: ${vm.value}`}
-            style={{ ...TYPE.small, fontSize: 11, letterSpacing: 0.6, color: palette.sub, borderWidth: 1,
-                     borderColor: palette.line, paddingHorizontal: 6, paddingVertical: 1 }}>{vm.badge}</Text>
-    </View>
+    <BadgeRow><Badge palette={palette} label={vm.badge} testID="about-env-badge" a11yLabel={`${vm.label}: ${vm.value}`} /></BadgeRow>
   );
 }
 

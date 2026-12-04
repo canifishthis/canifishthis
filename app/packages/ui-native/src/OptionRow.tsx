@@ -9,6 +9,7 @@ import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { LABEL_SCALE, TYPE } from "./type";
+import { Badge, BadgeRow } from "./Badge";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 
@@ -71,8 +72,7 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
                              paddingHorizontal: 4, opacity: off ? 0.55 : 1 }}>{o.note}</Text>
             )}
             {o.tag && (
-              <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.section, fontSize: 9, letterSpacing: 1, color: on ? palette.accent : palette.ink,
-                             textAlign: "center" }}>{o.tag.toUpperCase()}</Text>
+              <BadgeRow><Badge palette={palette} look={on ? "strong" : "quiet"} label={o.tag} /></BadgeRow>
             )}
           </Pressable>
         );

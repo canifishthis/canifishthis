@@ -11,7 +11,8 @@ import type { VisitCardVM } from "@app/ui";
 import { usePhotoUris } from "@app/ui";
 import type { PhotoStore } from "@app/data/spots";
 import { TYPE } from "../type";
-import { round, type Palette } from "../theme";
+import type { Palette } from "../theme";
+import { Badge, BadgeRow } from "../Badge";
 import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
 import { Drops, Stars } from "./Rating";
@@ -38,10 +39,7 @@ export function VisitCard({ card, palette, photoStore, onOpen }: {
         <Stars vm={card.stars} palette={palette} testID={`visit-card-stars-${card.id}`} />
         <Drops vm={card.clarity} palette={palette} testID={`visit-card-drops-${card.id}`} />
         {card.pill && (card.pill.word || card.pill.trend) && (
-          <View testID={`visit-card-pill-${card.id}`}
-                style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: round(12), backgroundColor: palette.tint }}>
-            <Text style={{ ...TYPE.caption, color: palette.ink }}>{visitPillLine(card.pill)}</Text>
-          </View>
+          <BadgeRow><Badge palette={palette} label={visitPillLine(card.pill)} testID={`visit-card-pill-${card.id}`} /></BadgeRow>
         )}
       </View>
       {card.notes !== "" && (

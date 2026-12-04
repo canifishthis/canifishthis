@@ -74,8 +74,8 @@ describe("(T829) <KeepBox>", () => {
     expect(TYPE.regsBodyBold.fontSize).toBeGreaterThan(TYPE.meta.fontSize);
     expect([...new Set(next.map((e) => getComputedStyle(e).color))]).toEqual([rgb(LIGHT.sub)]);
     expect([...new Set(now.map((e) => getComputedStyle(e).color))]).toEqual([rgb(LIGHT.ink)]);
-    // the filled label: the ink block, the card's colour for its words
-    expect(getComputedStyle(screen.getByTestId("keep-label")).backgroundColor).toBe(rgb(LIGHT.ink));
+    // the label is a strong Badge (T1395): no fill, an ink frame
+    expect(getComputedStyle(screen.getByTestId("keep-label")).borderTopColor).toBe(rgb(LIGHT.ink));
   });
 
   it("each row reads as ONE label, its words in payload order: name, label, sub, lines, quiet, band, date (the row's press)", () => {
