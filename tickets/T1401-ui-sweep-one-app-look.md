@@ -1,10 +1,10 @@
 # T1401 — UI sweep: one look across the app, and the open UI tickets cleared in one PR
 
-Status: IN PROGRESS — on `feat/ui-sweep`, all lanes merged but lane T (emulator finds: T1061, a tab/content mismatch, the Depth foot on the phone); left (Claude): merge T, before_pr, a second review, the PR
+Status: IN PROGRESS — on `feat/ui-sweep`, all lanes merged and proven (web and emulator); left (Claude): before_pr, a second review, ticket closures, the PR
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1401 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | IN PROGRESS — on `feat/ui-sweep` | — | merge lane T, before_pr, second review, the PR |
+| T1401 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | IN PROGRESS — on `feat/ui-sweep` | — | before_pr, second review, closures, the PR |
 
 Number: was T1399 until 2026-12-04; main took T1399 first (water along an area line), so commit subjects
 before the renumber say T1399. Release: NEXT update (a new release off `main`, the normal path).
