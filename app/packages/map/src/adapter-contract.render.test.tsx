@@ -322,7 +322,8 @@ vi.mock("@rnmapbox/maps", () => ENGINES[1].sdkMock());
 // the app's tile server (`native/mapbox/tileServer.ts`), as its module answers
 vi.mock("expo", () => ({ requireNativeModule: () => ({
   archive: (path: string) => ({ url: `http://127.0.0.1:8123/${++tileServerFake.tags}.json?${path}`, tag: tileServerFake.tags }),
-  watch: async (_tag: number, layers: string[]) => { native.watched = layers; (native.watches ??= []).push(layers); },
+  // SYNC, as both platforms declare it (`Function("watch")`): it returns nothing, never a promise
+  watch: (_tag: number, layers: string[]) => { native.watched = layers; (native.watches ??= []).push(layers); return null; },
   stats: () => ({}),
   addListener: (_e: string, l: (e: unknown) => void) => {
     tileServerFake.listeners.push(l);

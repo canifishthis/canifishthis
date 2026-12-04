@@ -5,7 +5,8 @@
  *   archive(path)          sync: the archive at `path` (a `TileEndpoints` archive path, `file://…`) served; its TileJSON
  *                          url (`http://` on the loopback, the module's own port) and its TAG, the number every tile event of it carries.
  *                          Asked again for the same path, the same answer.
- *   watch(tag, layers)     report each tile of that archive Mapbox requests, with its ids per source-layer in `layers`
+ *   watch(tag, layers)     SYNC (both platforms declare `Function("watch")`: it returns nothing, never a promise):
+ *                          report each tile of that archive Mapbox requests, with its ids per source-layer in `layers`
  *                          (the colouring's label layers): `onTileIds` on EVERY request, never a repeat without ids.
  *   stats()                the server's own counts (requests, bytes, errors), for the trial's measurements (read by
  *                          the device walks, not by the map).
@@ -20,7 +21,7 @@ import type { TileIdsEvent } from "../../tile-hold";
 /** The native module, as lane S's `modules/tile-server` declares it (T1155). */
 export interface TileServerModule {
   archive(path: string): { url: string; tag: number };
-  watch(tag: number, sourceLayers: string[]): Promise<void>;
+  watch(tag: number, sourceLayers: string[]): void;
   stats(): Record<string, number>;
   addListener(event: "onTileIds", listener: (e: TileIdsEvent) => void): { remove(): void };
 }
@@ -49,7 +50,8 @@ export const tileServer = {
     if (t === undefined) throw new Error(`TileServer: ${url} is not an archive this app serves`);
     return t;
   },
-  watch: (tag: number, sourceLayers: string[]): Promise<void> => server().watch(tag, sourceLayers),
+  /** A promise for the callers (`EngineAtlas.watchTiles`): the module's own call is sync, so its throw is the rejection. */
+  watch: async (tag: number, sourceLayers: string[]): Promise<void> => { server().watch(tag, sourceLayers); },
   onTileIds(listener: (e: TileIdsEvent) => void): () => void {
     const sub = server().addListener("onTileIds", listener);
     return () => sub.remove();
