@@ -294,6 +294,9 @@ const mapboxSdk = () => {
     },
     VectorSource: ({ children }: { children?: ReactNode }) => <>{children}</>,
     ShapeSource: ({ id, shape, ref, children }: { id: string; shape: unknown; ref?: unknown; children?: ReactNode }) => {
+      // as rnmapbox 10.3.19 on Android: a string shape is stringified AGAIN (ShapeSource `_getShape` -> toJSONString), and
+      // the SDK refuses it ("GeoJSON Parse Error: GeoJSON must be an object", the first Mapbox APK's location dot)
+      if (typeof shape === "string") throw new Error(`rnmapbox ShapeSource ${id}: a string shape (GeoJSON must be an object)`);
       native.geojson[id] = shape;
       useImperativeHandle(ref as never, () => ({ getClusterExpansionZoom: async () => 12 }));
       return <>{children}</>;

@@ -132,6 +132,17 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, ini
     else mapLoadingError(e);
   };
   const has = (id: string) => declared.has(id);
+  // GEOJSON AS OBJECTS: the shell hands some sources' data as JSON text (MapLibre takes either), but rnmapbox sends a
+  // string shape as a JSON string and the SDK refuses it ("GeoJSON must be an object"): parsed here, once per new text
+  const parsed = useRef(new Map<string, { text: string; shape: unknown }>()).current;
+  const shape = (id: string, data: unknown): never => {
+    if (typeof data !== "string") return data as never;
+    const kept = parsed.get(id);
+    if (kept?.text === data) return kept.shape as never;
+    const next = JSON.parse(data) as unknown;
+    parsed.set(id, { text: data, shape: next });
+    return next as never;
+  };
   const spec = (l: unknown) => l as Spec;
 
   return (
@@ -169,53 +180,53 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       <VectorSource id="mus" existing><HeldLabels store={hold} ids={adopted.mus} now={heldNow.mus} /></VectorSource>
       {/* (T74) the hatches, the gauge pill and the route's pin, in this theme */}
       <Images images={imageEntries(images) as never} />
-      <ShapeSource id="gauges" existing={has("gauges")} shape={gaugeData}>
+      <ShapeSource id="gauges" existing={has("gauges")} shape={shape("gauges", gaugeData)}>
         <HeldLabels store={hold} ids={adopted.gauges} now={heldNow.gauges} />
       </ShapeSource>
       {/* (T1208, T1209) the towns' and the region names' sources, the style's own by id */}
-      <ShapeSource id={TOWN_SOURCE} existing={has(TOWN_SOURCE)} shape={TOWN_DATA as never}>
+      <ShapeSource id={TOWN_SOURCE} existing={has(TOWN_SOURCE)} shape={shape(TOWN_SOURCE, TOWN_DATA)}>
         <HeldLabels store={hold} ids={adopted[TOWN_SOURCE]} now={heldNow[TOWN_SOURCE]} />
       </ShapeSource>
-      <ShapeSource id={REGION_LABEL_SOURCE} existing={has(REGION_LABEL_SOURCE)} shape={REGION_LABEL_DATA as never}>
+      <ShapeSource id={REGION_LABEL_SOURCE} existing={has(REGION_LABEL_SOURCE)} shape={shape(REGION_LABEL_SOURCE, REGION_LABEL_DATA)}>
         <HeldLabels store={hold} ids={adopted[REGION_LABEL_SOURCE]} now={heldNow[REGION_LABEL_SOURCE]} />
       </ShapeSource>
       {/* (T831) the route map's lines and pins; (T175) the water copy: the style's own sources by id */}
-      <ShapeSource id={TRACE_SOURCE} existing={has(TRACE_SOURCE)} shape={trace as never} />
-      <ShapeSource id={TRACE_PINS_SOURCE} existing={has(TRACE_PINS_SOURCE)} shape={tracePins as never} />
-      <ShapeSource id={COPY_SOURCE} existing={has(COPY_SOURCE)} shape={copyData as never} />
+      <ShapeSource id={TRACE_SOURCE} existing={has(TRACE_SOURCE)} shape={shape(TRACE_SOURCE, trace)} />
+      <ShapeSource id={TRACE_PINS_SOURCE} existing={has(TRACE_PINS_SOURCE)} shape={shape(TRACE_PINS_SOURCE, tracePins)} />
+      <ShapeSource id={COPY_SOURCE} existing={has(COPY_SOURCE)} shape={shape(COPY_SOURCE, copyData)} />
       {/* (T812) THE CLOSED-AREA CIRCLES, under the streams */}
-      <ShapeSource id={SALMON_CIRCLE_SOURCE} existing={has(SALMON_CIRCLE_SOURCE)} shape={circleJson as never}>
+      <ShapeSource id={SALMON_CIRCLE_SOURCE} existing={has(SALMON_CIRCLE_SOURCE)} shape={shape(SALMON_CIRCLE_SOURCE, circleJson)}>
         {circleLook.map((l) => <SpecLayer key={l.id} spec={spec(l)} below={SALMON_CIRCLE_BEFORE} />)}
       </ShapeSource>
       {/* (T303) your location: the accuracy circle, then the dot over it, above every map layer */}
-      <ShapeSource id={ME_SOURCE} existing={has(ME_SOURCE)} shape={meJson as never}>
+      <ShapeSource id={ME_SOURCE} existing={has(ME_SOURCE)} shape={shape(ME_SOURCE, meJson)}>
         <CircleLayer id="me-accuracy" style={specStyle(meLook.accuracy as never, undefined) as never} />
         <CircleLayer id="me-dot" style={specStyle(meLook.dot as never, undefined) as never} />
       </ShapeSource>
       {/* (T317) the "where I tapped" marker and a panel's named points */}
-      <ShapeSource id={PIN_SOURCE} existing={has(PIN_SOURCE)} shape={pinJson as never}>
+      <ShapeSource id={PIN_SOURCE} existing={has(PIN_SOURCE)} shape={shape(PIN_SOURCE, pinJson)}>
         <SpecLayer spec={spec(pinLook)} />
       </ShapeSource>
       {/* (T131, T316) YOUR SPOTS: map layers; a tap is the map's (`onPress`) */}
-      <ShapeSource id={SPOT_SOURCE} existing={has(SPOT_SOURCE)} shape={spotJson as never}>
+      <ShapeSource id={SPOT_SOURCE} existing={has(SPOT_SOURCE)} shape={shape(SPOT_SOURCE, spotJson)}>
         {spotLook.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       {/* THE BOUNDARY MARKS (P15, T317) */}
-      <ShapeSource id={MARK_SOURCE} existing={has(MARK_SOURCE)} shape={markJson as never}>
+      <ShapeSource id={MARK_SOURCE} existing={has(MARK_SOURCE)} shape={shape(MARK_SOURCE, markJson)}>
         {markLook.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       {/* (T1332) THE INFO CARD'S MARKS: the reach line, the numbers and the access marks, the last two clustered */}
-      <ShapeSource id={INFO_REACH_SOURCE} existing={has(INFO_REACH_SOURCE)} shape={info.reach.data as never}>
+      <ShapeSource id={INFO_REACH_SOURCE} existing={has(INFO_REACH_SOURCE)} shape={shape(INFO_REACH_SOURCE, info.reach.data)}>
         {info.reach.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       <ShapeSource ref={clustered(info.numbers.source)} id={INFO_NUMBER_SOURCE} existing={has(INFO_NUMBER_SOURCE)}
-                   shape={info.numbers.data as never} cluster={info.numbers.cluster.cluster}
+                   shape={shape(INFO_NUMBER_SOURCE, info.numbers.data)} cluster={info.numbers.cluster.cluster}
                    clusterRadius={info.numbers.cluster.clusterRadius} clusterMaxZoomLevel={info.numbers.cluster.clusterMaxZoom}
                    clusterProperties={info.numbers.cluster.clusterProperties as never}>
         {info.numbers.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       <ShapeSource ref={clustered(info.access.source)} id={INFO_ACCESS_SOURCE} existing={has(INFO_ACCESS_SOURCE)}
-                   shape={info.access.data as never} cluster={info.access.cluster.cluster}
+                   shape={shape(INFO_ACCESS_SOURCE, info.access.data)} cluster={info.access.cluster.cluster}
                    clusterRadius={info.access.cluster.clusterRadius} clusterMaxZoomLevel={info.access.cluster.clusterMaxZoom}
                    clusterProperties={info.access.cluster.clusterProperties as never}>
         {info.access.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
