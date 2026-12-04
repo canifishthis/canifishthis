@@ -20,3 +20,9 @@ Questions from `applied-r.md` `## Questions` (lane R) as whole options. "Built" 
 | 14 | regs/words.ts METHODS | A: "not allowed for sport fishing"; "Fly fishing only. Only a fly on the line. No float, sinker or attractor."; ". Not for trout or other game fish." | |
 | 15 | regs/words.ts OUTSIDE_BC | A: "This part of the water is outside B.C. B.C. rules do not apply here." | |
 | 16 | regs/words.ts LIC.NYM_NOTE | "this needs a closer look in future all classified waters should be properly marked. but A is good": A: "The map does not show that part yet. The rule above is only for that part." (follow-up ticket filed) | |
+| 17 | regs/words.ts LIC (classified) | A: "Needed while this is a Classified Water: {period}"; ". Either one is enough"; "Part of this water is also marked “not a Classified Water”. Check where you fish." | |
+| 18 | regs/words.ts LIC exempt lines | A: "You do not need: {docs}."; "You do not need the basic angling licence."; "You do not need to buy anything"; "This angler needs nothing here."; "In {part}, you need {need} {doing}." | |
+| 19 | regs/words.ts EXCEPTION_REGIONAL / TOGETHER | "exception is hard word"; asked again: A: "This water's own limit"; " Together, these closures cover that time:" | |
+| 20 | regs/decidedWords.ts INTRO | "we had a simialr question before that worded this better" (line 11); asked again: A: "The rule closest to this water comes first. This water’s own rules come before the region’s base rules." | |
+| 21 | regs/decidedWords.ts WHY_* / OV_* / MOOT (12 lines) | A: plain, e.g. "A closure sets the answer. A closure wins over any limit that lets you keep fish."; "No rule on this water changes the base rule. The base rule is used." | |
+| 22 | regs/decidedWords.ts labels | A: "Sets the answer", "Limits some fish", "Replaced", "Says the same as {who}’s rule", "Base rules for all of B.C." (plain words first in the other heads) | |
