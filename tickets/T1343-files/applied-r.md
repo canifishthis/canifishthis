@@ -6,26 +6,26 @@ Branch `feat/T1343-r`; files under `app/packages/core/src/`. `{x}` is a slot. No
 |---|---|---|
 | regs/words.ts | The map can’t draw that part yet, so this page shows the rest of the {noun}. | The map cannot show that part yet. This page shows the rest of the {noun}. |
 | regs/words.ts | Examples of how to interpret regulations | Examples of how to read the regulations |
-| infoWords.ts | This water's facts could not be read. That is a fault, not missing data. | We cannot show the facts for this water. We could not read the facts file. This is an error. The facts are not missing. |
+| infoWords.ts | This water's facts could not be read. That is a fault, not missing data. | We cannot show the facts for this water. We could not read the facts file. This is an error in the app. The facts are not missing. |
 | infoWords.ts | deepest charted line (tile sub) | deepest chart line |
-| infoWords.ts | Launch, road and camping: public sites only, BC Recreation Sites and Trails. | We show only public sites for boat launches, roads and camping. The sites come from BC Recreation Sites and Trails. |
+| infoWords.ts | Launch, road and camping: public sites only, BC Recreation Sites and Trails. | We show boat launches, road access and camping at public sites only. The sites come from BC Recreation Sites and Trails. |
 | infoWords.ts | Rainbow trout. Last seen 2016. Spawning seen. (screen reader) | Rainbow trout. Last seen 2016. Seen spawning. |
 | infoWords.ts | {fish}: only the lower part | {fish} reach only the lower part |
 | infoWords.ts | {fish} ({other} not modelled) | {fish} (no estimate for {other}) |
-| infoWords.ts | There is a dam on this {noun}. Fish may not get past it. The model does not count dams. | There is a dam on this {noun}. Fish may not get past the dam. Our estimate does not include dams. |
-| infoWords.ts | This is a model from known barriers. It is not a count of fish. | This is an estimate from known barriers. The estimate is not a count of fish. |
+| infoWords.ts | There is a dam on this {noun}. Fish may not get past it. The model does not count dams. | There is a dam on this {noun}. Fish may not get past the dam. Our fish map does not include dams. |
+| infoWords.ts | This is a model from known barriers. It is not a count of fish. | Our fish map comes from known barriers. The fish map is not a count of fish. |
 | infoWords.ts | the {noun} flows through it | the {noun} flows through the lake |
 | infoWords.ts | Tap a fish for its runs: dates, spawning or passing, DFO counts. | Tap a fish to see its runs. A run shows dates, spawning or passing, and DFO counts. |
 | infoWords.ts | Boat launch next to private land: may be private. | A boat launch here may be private. The boat launch is next to private land. |
 | infoWords.ts | 2 boat launches and 1 marina next to private land: may be private. | 2 boat launches and 1 marina here may be private. Each one is next to private land. |
-| lakeFacts.ts | This release's lake depth data could not be read. That is a fault, not missing data. | We cannot show lake depths. We could not read the depth file. This is an error. The depths are not missing. |
+| lakeFacts.ts | This release's lake depth data could not be read. That is a fault, not missing data. | We cannot show lake depths. We could not read the depth file. This is an error in the app. The depths are not missing. |
 | lakeFacts.ts | A depth chart exists for this lake, but no lines are drawn | This lake has a depth chart. The map does not show the chart's lines. |
 | lakeFacts.ts | Deepest charted line | Deepest chart line |
 | lakeFacts.ts | Chart lines numbered in (then Metres / Feet) | Chart depths are in |
 | lakeFacts.ts | Opens the Facts map on this lake with the depth chart on | Opens the Facts map on this lake, with the depth chart shown |
 | mapKey.ts | Run, not now (Runs key row) | A run here, not now |
 | mapKey.ts | Key to the colours: in the water now, passing through, a run here but not now, none recorded | What the colours mean: in the water now, passing through, a run here but not now, none recorded |
-| mapKey.ts | Chart reaches past the Atlas shore | Chart goes past the mapped shore |
+| mapKey.ts | Chart reaches past the Atlas shore | Depth chart goes past the dotted shore line |
 | mapKey.ts | Shows every class on the map again | Shows all the colours on the map again |
 | mapKey.ts | {label}, shown alone on the map. Tap to show every class. | {label}, shown alone on the map. Tap to show all the colours. |
 | mapRail.ts | Your location could not be found. Try again outside, or check location is on. | We could not find your location. Try again outside. Or check that location is on. |
@@ -42,7 +42,7 @@ Branch `feat/T1343-r`; files under `app/packages/core/src/`. `{x}` is a slot. No
 | runTiming.ts | In the water: spawning or surveyed here | In the water: spawning or counted here |
 | runTiming.ts | A run here, not in the water then | A run here, but not on this day |
 | runTiming.ts | Each watershed group by its runs. Zoom in for the streams. | Each watershed group is coloured by its runs. Zoom in to see the streams. |
-| runTiming.ts | Chinook peak: most groups in the water {days} | Chinook peak: in the water in the most watershed groups, {days} |
+| runTiming.ts | Chinook peak: most groups in the water {days} | Chinook peak, {days}. Most watershed groups have this run in the water then. |
 | runTiming.ts | Spawners counted (DFO; total, else adults) — tap a stream | Spawning fish counted by DFO. Total, or adults if no total. Tap a stream. |
 | runTiming.ts | No counts: shown as such, never guessed | No counts. We never guess a count. |
 | runTiming.ts | No {fish} run is recorded on this water. That is not the same as no fish. | No {fish} run is recorded on this water. No record does not mean no fish. |
