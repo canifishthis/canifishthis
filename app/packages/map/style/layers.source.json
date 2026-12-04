@@ -265,7 +265,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "padding": 190, "until": 14,
+        "haloWidth": 1.4,
         "trimId": true
       }
     },
@@ -382,7 +382,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "padding": 190, "until": 14,
+        "haloWidth": 1.4,
         "trimId": true
       }
     },
@@ -499,7 +499,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "padding": 190, "until": 14,
+        "haloWidth": 1.4,
         "trimId": true
       },
       "$comment": "LAND YOU MAY ENTER, WITH PERMISSION — the UBC Malcolm Knapp Research Forest and three others. AMBER, NOT CRIMSON, and hatched like a closure because it is one until you have asked. v1 used the same two-tier red/amber language. These four were dropped from the map entirely until the `permit_land_access` area def existed."
@@ -610,7 +610,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "padding": 190, "until": 14,
+        "haloWidth": 1.4,
         "trimId": true
       }
     },
@@ -700,7 +700,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "padding": 190, "until": 14,
+        "haloWidth": 1.4,
         "trimId": true
       },
       "$comment": "PROVINCIAL PARKS AND PROTECTED AREAS — open water, in v1's green. OUTLINED (T311, owner 2026-10-31: \"the parks like Garibaldi park and other provincial parks didn't show up. Garibaldi is the important one at least because it closes the Pitt river\"). This layer used to have no outline on purpose, because you may fish on both sides of most park boundaries, and its fill was a 0.12 tint. Together that made every provincial park invisible, Garibaldi included, whose boundary is where the upper Pitt closes. The edge is a fine green hairline (`color.park.edge`, `width.park.edge`), never the closure crimson: it says where the park is, and the water's own colour still says whether it is open."
@@ -824,7 +824,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "padding": 190, "until": 14,
+        "haloWidth": 1.4,
         "trimId": true
       },
       "$comment": "NATIONAL PARKS AND THE CHILKOOT TRAIL — federal closures, drawn in v1's crimson and HATCHED. The hatch is the message: on a paper chart diagonal lines mean keep out, and a flat red tint would read as merely another kind of area. `kind` is what separates these from provincial parks in the same tile layer — a park with a kind of its own is a park with its own closing authority."
@@ -899,7 +899,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "padding": 190, "until": 14
+        "haloWidth": 1.4
       },
       "$comment": "(T166, owner 2026-10-28) TIDAL WATER: the DFO tidal-waters polygon (all BC coastal sea and the estuaries) plus the footprints of the stream pieces removed below a tidal boundary (pipeline/deliver/tiles). Freshwater regulations stop here; DFO's tidal rules begin. Drawn UNDER every freshwater layer (first in the water group, before the basin field) as a muted sea-teal wash and a thin edge, STATIC in every colour mode. It carries `area_id` (always \"tidal\") and `name` (\"Tidal water\"), property-based identity and no MVT id, for its label. (T692, owner 2026-11-12, RULINGS P52: \"Keep fill, no tap sheet\") It is NOT a tap target: a tap on it does nothing (the tidal sheet and its wiring were removed, c4f101908; src/tidal-fill-inert.test.ts). The tile has minzoom 6, maxzoom 13 (overzoomed past it). The label is the tile `name`; the full wording lives on a tidal water's page (its tidal card).\n\n(T461, owner 2026-11-06: \"might be overwhelming\") No edge below z12 (the ramp starts at z11 at 0 width; it ran along every shore and island from z6) and a lighter wash (opacity.tidal: light 0.4 -> 0.32, dark 0.45 -> 0.38). The shape's own simplification waits for a tile build with the next release (tiles and bundle share a vintage)."
     },
@@ -1772,7 +1772,7 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4, "wide": {"padding": 190, "until": 14, "areaAbove": [[8, 290000000], [9, 73000000], [10, 18000000], [11, 4600000], [12, 1100000], [13, 290000]]},
+        "haloWidth": 1.4,
         "$comment": "BIG LAKES GET NAMED EARLIER, and win collisions when they compete. `showAbove` is v1's area ladder — 5 km2 at z8, 1 km2 at z9, 0.1 km2 at z10, everything from z11 — and `sortBy: area_m2` becomes a NEGATED symbol-sort-key, so a cluster of ponds can no longer crowd out the lake somebody actually came looking for. Both read the same `area_m2` the outline width does, which is why that attribute survives.",
         "priority": 1
       },

@@ -159,11 +159,8 @@ describe("the style and the tiles agree", () => {
     // (T923) and one CASING line layer per outline that declares `satellite.casing`, drawn over satellite imagery only
     const cased = outlined.filter((l) => (l.outline as { satellite?: { casing?: unknown } }).satellite?.casing);
     for (const l of cased) expect(built.has(`${l.id}__casing`), `${l.id} declares a satellite casing but has none`).toBe(true);
-    // (T1396) a label that declares `wide` is two symbol layers: its plain one and `<id>__label_wide`
-    const widened = labelled.filter((l) => (l.label as { wide?: unknown }).wide);
-    for (const l of widened) expect(built.has(`${l.id}__label_wide`), `${l.id} declares a wide label but has none`).toBe(true);
     expect(Object.keys(STYLE_META.colorModes).length)
-      .toBe(source.layers.length + outlined.length + labelled.length + widened.length + arrowed.length + cased.length);
+      .toBe(source.layers.length + outlined.length + labelled.length + arrowed.length + cased.length);
   });
 
   it("the layers that say where you may not go cannot be switched off", () => {
@@ -213,10 +210,10 @@ describe("the style and the tiles agree", () => {
     // keeps its ground. This test used to demand the opposite order and so pinned the bug that
     // left the rivers unnamed under park and reserve names.
     const ids = MAP_STYLE.layers.map((l) => l.id);
-    const firstSymbol = ids.findIndex((id) => /__label(_wide)?$/.test(id) || id.endsWith("__arrows"));
+    const firstSymbol = ids.findIndex((id) => id.endsWith("__label") || id.endsWith("__arrows"));
     expect(firstSymbol, "no label layer in the built style").toBeGreaterThan(-1);
     for (const id of ids.slice(firstSymbol))
-      expect(/__label(_wide)?$/.test(id) || id.endsWith("__arrows"), `${id} is drawn after a label`).toBe(true);
+      expect(id.endsWith("__label") || id.endsWith("__arrows"), `${id} is drawn after a label`).toBe(true);
     // The flow arrows come UNDER every name, so they are placed after them: a name keeps its
     // spot, and an arrow that would land on it is the one dropped.
     const firstLabel = ids.findIndex((id) => id.endsWith("__label"));
@@ -227,8 +224,7 @@ describe("the style and the tiles agree", () => {
     // And among themselves, in DECLARED priority order — the winner (lowest number) LAST, on
     // top, placed first. A river name beats a lake name, as v1 had it.
     const prio = new Map(source.layers.filter((l) => l.label)
-      .flatMap((l) => [`${l.id}__label`, `${l.id}__label_wide`]
-        .map((id) => [id, (l.label as { priority?: number }).priority ?? 0] as const)));
+      .map((l) => [`${l.id}__label`, (l.label as { priority?: number }).priority ?? 0]));
     const drawn = ids.slice(firstLabel).map((id) => prio.get(id) ?? 0);
     expect(drawn, "labels are not in priority order")
       .toEqual([...drawn].sort((a, b) => b - a));

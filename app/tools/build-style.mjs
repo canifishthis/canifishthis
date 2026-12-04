@@ -822,34 +822,9 @@ for (const l of src.layers ?? []) {
                     ...(l.filter ? [l.filter] : []),
                     ...(ladder ? [ladder] : [])];
 
-    /*
-     * (T1394, T1396) ONE NAME PER FEATURE, NOT ONE PER TILE PIECE.
-     *
-     * A point label on a polygon is placed once per polygon PART per TILE: a lake, park or sea area that crosses a tile
-     * edge is cut into pieces and each piece is named, so one Stave Lake read three times (MapLibre only stops two
-     * labels that overlap). Data tiles are 512 px wide below the layer's top data zoom, so pieces' anchors lie about
-     * one tile apart; a `text-padding` of half a tile less half a name keeps one of them. Two forms, both zoom-bound
-     * (`until`: from there the data tile is overzoomed past a phone's width and one piece fills the screen):
-     *   `padding`  every feature of the layer. For the names placed LAST (parks, the tidal area), which take room from
-     *              no one but each other.
-     *   `wide`     only the features big enough to cross a tile at this zoom (`areaAbove`: area_m2 by zoom, about a
-     *              sixth of a tile's side squared), as a second layer `<id>__label_wide`, so the many small lakes,
-     *              which sit inside one tile, keep the plain padding and are not spaced apart.
-     */
-    const plainPad = lab.placement === "line" ? 6 : 3;
-    const spread = (px) => (px === undefined ? plainPad : ["step", ["zoom"], px, lab.until ?? 14, plainPad]);
-    const wide = lab.wide;
-    if (wide && (!lab.sortBy || !wide.areaAbove?.length || !wide.padding))
-      err(`${lw}: wide needs areaAbove [[zoom, magnitude]...], a padding, and the label's sortBy (the magnitude it reads)`);
-    const wideBy = wide ? ["step", ["zoom"], 1e13, ...wide.areaAbove.flat()] : null;
-    const wideUntil = wide ? (wide.until ?? 14) : null;
-    const isWide = wide ? [">=", ["get", lab.sortBy], wideBy] : null;
-
-    for (const variant of wide ? ["plain", "wide"] : ["plain"]) {
-    const vId = variant === "wide" ? `${l.id}__label_wide` : id;
     labelLayers.push({
       $priority: lab.priority ?? 0,
-      id: vId, type: "symbol", ...geom,
+      id, type: "symbol", ...geom,
       /*
        * (T299) A LABEL MAY READ ITS OWN TILE LAYER (`sourceLayer`): the stream's name is written along `stream_name`,
        * the named sections merged into whole lines (pipeline/deliver/tiles/layers.py), because a section is mostly
@@ -861,10 +836,7 @@ for (const l of src.layers ?? []) {
       // the thing on screen and hands over to the unit numbers at z7; without a maxzoom it
       // would keep drawing "3" across a valley the reader is looking at unit 3-17 in.
       ...(lab.maxzoom !== undefined ? { maxzoom: lab.maxzoom } : {}),
-      // (the wide layer stops by FILTER, not a maxzoom: no layer may stop before the camera's ceiling, tools/overzoom.test.ts)
-      filter: variant === "wide" ? ["all", ...filter.slice(1), ["<", ["zoom"], wideUntil], isWide]
-        : wide ? ["all", ...filter.slice(1), ["any", [">=", ["zoom"], wideUntil], ["!", isWide]]]
-        : filter,
+      filter,
       layout: {
         ...geom.layout,
         "symbol-placement": lab.placement,
@@ -896,11 +868,9 @@ for (const l of src.layers ?? []) {
         // collision. Biggest-first is the only ordering that is stable as you pan.
         ...(lab.sortBy ? { "symbol-sort-key": ["-", 0, ["get", lab.sortBy]] } : {}),
         "text-allow-overlap": false,
-        "text-padding": variant === "wide" ? spread(wide.padding) : spread(lab.padding),
+        "text-padding": lab.placement === "line" ? 6 : 3,
       },
     });
-    if (variant === "wide") labels.set(vId, l);
-    }
     labels.set(id, l);
   }
 
@@ -1128,7 +1098,7 @@ for (const id of arrows.keys())
 const RUNTIME_COMPANIONS = src.$runtimeCompanions ?? {};
 for (const v of src.views ?? [])
   if (v.hide)
-    v.hide = [...new Set(v.hide.flatMap((id) => [id, ...["__edge", "__label", "__label_wide", "__arrows"]
+    v.hide = [...new Set(v.hide.flatMap((id) => [id, ...["__edge", "__label", "__arrows"]
       .map((s) => `${id}${s}`).filter((c) => outById.has(c)), ...(RUNTIME_COMPANIONS[id] ?? [])]))];
 
 /*

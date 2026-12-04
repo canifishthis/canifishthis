@@ -139,7 +139,7 @@ describe("the map's names", () => {
   }
 
   it("names every name layer the style has", () => {
-    expect([...OWN_LABELS].sort()).toEqual(MAP_STYLE.layers.map((l) => l.id).filter((id) => /__label(_wide)?$/.test(id)).sort());
+    expect([...OWN_LABELS].sort()).toEqual(MAP_STYLE.layers.map((l) => l.id).filter((id) => id.endsWith("__label")).sort());
   });
 
   it("draws an area's name without the source's record id", () => {
