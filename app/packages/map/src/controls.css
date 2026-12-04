@@ -63,7 +63,7 @@
 .maplibregl-ctrl-group button:active { background: var(--map-tint); }
 
 /*
- * THE SCALE BAR: A RULER, NOT A BOX (refinement pass, owner 2026-10-22: "make the scale bar nicer").
+ * THE SCALE BAR: A RULER ON A SMALL CARD (owner 2026-10-22: "make the scale bar nicer"; owner 2026-12-04 "A: small white card", T1400).
  *
  * It was OpenStreetMap's default squared off: a translucent card with a 2px rule on three sides and the distance
  * centred inside — a little framed panel, the heaviest object in the map's corner after the controls. Every consumer
