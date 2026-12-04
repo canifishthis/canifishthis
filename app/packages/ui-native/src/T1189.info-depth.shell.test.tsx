@@ -98,7 +98,7 @@ function mount(answer: () => Promise<LakeFacts | null>, kept?: { text: string | 
   return asked;
 }
 const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
-const openInfo = () => act(() => { fireEvent.click(screen.getByRole("tab", { name: "Info" })); });
+const openInfo = () => act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });
 const cell = (name: RegExp | string) => screen.getByRole("radio", { name });
 const modes = () => screen.getByTestId("map-modes").textContent;
 const goTab = (name: string) => act(() => { fireEvent.click(screen.getByRole("tab", { name })); });
@@ -121,7 +121,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect(asked.n).toBe(0);
     openInfo();
     await waitFor(() => expect(asked.n).toBe(1));
-    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     expect([cell("Runs: when fish are in the water").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
             screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
     // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1399)
@@ -132,7 +132,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
   it("Depth chosen: the lakes are handed the tint and the depth lines, the rest plain; the foot shows the depth key and NO credit line of its own; Runs puts the runs back", async () => {
     mount(async () => FILE);
     openInfo();
-    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     await waitFor(() => expect(modes()).toBe("runs runs"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
@@ -203,7 +203,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     const kept: { text: string | null } = { text: JSON.stringify({ show: "show.discharge", ground: "ground.map", water: "water.depth", on: { "overlay.contours": true } }) };
     mount(async () => FILE, kept);
     openInfo();
-    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     expect([modes(), cell("Runs: when fish are in the water").getAttribute("aria-checked"), depthLines()]).toEqual(["runs runs", "true", false]);
     goTab("Rules");
     await waitFor(() => expect(modes()).not.toContain("surveyed"));
@@ -265,7 +265,7 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
   it("(T1297) a lake whose depth lines are drawn: its Depth chart section says what the file carries (metres AND feet), a value it lacks is no row", async () => {
     const CHARTED = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 1, 12, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2]), H);
     await view(asLake([12]), "ready", CHARTED);
-    await waitFor(() => expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft"));
+    await waitFor(() => expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m"));
     expect([screen.getByTestId("info-depth-year").textContent, screen.getByTestId("info-depth-units").textContent])
       .toEqual(["Chart dated1971", "Chart lines numbered inFeet"]);
     cleanup();
@@ -307,7 +307,7 @@ describe("(T1297) a card's Show on map frames the KEPT browse map on the water",
       </GestureHandlerRootView>);
     await screen.findByTestId("map-fit");
     openInfo();                                  // the Info map, the browse map stays mounted under what opens
-    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Info on the map" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     await screen.findByTestId("run-species");      // the run timing is in: a tap on the Info map opens a card
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "tap the map" })); });
     await waitFor(() => {

@@ -46,9 +46,9 @@ export function conditionsOptionPress(key: ConditionsOption, at: ConditionsPicke
   return { quantity: key, horizon: at.horizon };
 }
 
-/** The Info map's segments (PROPOSAL, the owner judges the words "Info on the map", "Runs", "Stocked", "Depth" and their spoken forms): Runs is today's Runs map; Stocked and Depth are drawn once the release carries their values. */
+/** The Info map's segments (PROPOSAL, the owner judges the words "Facts on the map", "Runs", "Stocked", "Depth" and their spoken forms): Runs is today's Runs map; Stocked and Depth are drawn once the release carries their values. */
 export const INFO_PICKER = {
-  label: "Info on the map",
+  label: "Facts on the map",
   segments: {
     runs: { chip: "Runs", said: "Runs: when fish are in the water" },
     stocked: { chip: "Stocked", said: "Stocked: when a lake was last stocked" },
