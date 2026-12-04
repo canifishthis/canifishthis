@@ -16,6 +16,8 @@ import { RegsPress } from "./RegsPress";
 import type { FishImages } from "./types";
 import { useCoachTarget } from "../CoachMarks";
 import { SourceRow } from "../SourceRow";
+import { keepTone, releaseKeyTone, warnTone } from "@app/core";
+import { toneColour } from "../tone";
 
 /** (T40) a full-width press row at least 44 tall (`minHeight: 44`): its known box */
 const ROW = { w: 44, h: 44 } as const;
@@ -164,9 +166,9 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
   const warn = caveat.kind === "partclosed";
   return (
     <View testID="keep-caveat" style={{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
-                                        borderLeftWidth: 3, borderLeftColor: warn ? palette.closed : palette.restricted }}>
+                                        borderLeftWidth: 3, borderLeftColor: toneColour(palette, warnTone(warn, "restricted")) }}>
       <Text testID={`kicker:${caveat.kind}`} accessibilityRole="header"
-            style={[warn ? TYPE.regsBodyBold : TYPE.metaBold, { color: warn ? palette.closed : palette.sub, marginBottom: 2 }]}>{head}</Text>
+            style={[warn ? TYPE.regsBodyBold : TYPE.metaBold, { color: toneColour(palette, warnTone(warn, "sub")), marginBottom: 2 }]}>{head}</Text>
       {body}
     </View>
   );
@@ -288,7 +290,7 @@ function FoldRow({ f, palette, images, coach }: { f: GlanceFold; palette: Palett
   coach?: string }) {
   const [open, setOpen] = useState(false);
   const ring = useCoachTarget(coach);
-  const tone = f.row.tone === "release" ? palette.restricted : f.row.tone === "closed" ? palette.closed : palette.ink;
+  const tone = toneColour(palette, keepTone(f.row.tone));
   // (T227) nothing more to see: a plain row, its word and no "Details"
   if (f.row.fold === false) return (
     <View testID={`glance:${f.key}`} style={{ paddingHorizontal: GUTTER }}>
@@ -409,7 +411,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
   rows: readonly OtherFishRowVM[]; keys: readonly OtherFishKeyVM[]; palette: Palette; actions: KeepActions; images?: FishImages;
   folds?: readonly GlanceFold[];
 }) {
-  const tone = (t: OtherFishRowVM["tone"]) => (t === "release" ? palette.restricted : t === "closed" ? palette.closed : palette.ink);
+  const tone = (t: OtherFishRowVM["tone"]) => toneColour(palette, keepTone(t));
   const groups = folds.length > 0, firstGame = folds.find((f) => f.key !== "salmon");
   return (
     <View testID="species-rows">
@@ -475,7 +477,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: palette.line }}>
           {keys.map((k) => (
             <Text key={k.status} style={[TYPE.meta, { color: palette.sub, marginBottom: 6 }]}>
-              <Text testID={`st:${k.status}`} style={[TYPE.metaBold, { color: k.status === "release" ? palette.restricted : palette.closed }]}>{k.status}</Text>
+              <Text testID={`st:${k.status}`} style={[TYPE.metaBold, { color: toneColour(palette, releaseKeyTone(k.status)) }]}>{k.status}</Text>
               {" "}
               <TermText ids={[k.term]} palette={palette} actions={actions} />
             </Text>

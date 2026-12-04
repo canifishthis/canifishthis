@@ -8,6 +8,7 @@
  */
 import { STEADY_RATIO } from "./change";
 import { SITE_ORIGIN } from "./share";
+import { FLOW_LEGEND } from "./conditions";
 
 /** "Chilliwack/Vedder River" -> "chilliwack-vedder-river"; "Écho Lake" -> "echo-lake". (T192: waters and gauges alike) */
 export function slugOf(name: string): string {
@@ -185,3 +186,7 @@ export function gaugeLevelTrend(at: readonly string[], values: readonly (number 
   const d = e.now - e.before;
   return d > LEVEL_DEADBAND_M ? "rise" : d < -LEVEL_DEADBAND_M ? "fall" : "steady";
 }
+
+/** The flow bar's aloud description: its scale (title, ends, middle) then the gauge's mark: "Flow vs. past years, this date: colours from low to high; normal is the middle half of past years. This gauge: near normal". */
+export const flowBarDescribe = (quantity: "level" | "discharge", mid: string, at: number): string =>
+  `${FLOW_LEGEND.scale(FLOW_LEGEND.title[quantity], FLOW_LEGEND.low, FLOW_LEGEND.high, mid)}. ${GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(at))}`;

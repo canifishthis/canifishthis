@@ -20,7 +20,7 @@
  */
 import { useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
+import { capFirst, infoDepthSummary, infoAboutSummary, waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import type { Horizon, PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -287,7 +287,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const tileCells: readonly TileCell[] = [...chartCells, ...base];
   const hasBig = base.some((t) => t.key === "big");
   const noun = waterKind ? waterNoun(waterKind, "page") : null;      // the one noun (T116), a value in a row: capitalised
-  const kindWord = noun ? noun.charAt(0).toUpperCase() + noun.slice(1) : null;
+  const kindWord = noun ? capFirst(noun) : null;
   const pinned = lakeMap && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
   const splitMap = pinned && split;
   const depthMap = pinned && (
@@ -326,7 +326,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           )}
           {section !== null && chart && (
             <InfoSection testID="info-depth" title={W.depthTitle} palette={palette}
-                         summary={[chart.deepest, chart.year].filter(Boolean).join(" · ") || null}>
+                         summary={infoDepthSummary(chart.deepest, chart.year)}>
               {chart.deepest && !tileIsChart && <InfoRow testID="info-depth-deepest" label={W.deepest} value={chart.deepest} palette={palette} />}
               {chart.year && !tileIsChart && <InfoRow testID="info-depth-year" label={W.year} value={chart.year} palette={palette} />}
               {chart.units && <InfoRow testID="info-depth-units" label={W.units} value={chart.units} palette={palette} />}
@@ -349,7 +349,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && more && <MoreAboutFold fold={more} palette={palette} />}
           {section !== null && (kindWord || (areaHaWords && !hasBig) || onView) && (
             <InfoSection key={chart ? "charted" : "plain"} testID="info-about" title={W.aboutTitle} palette={palette} open={!chart}
-                         summary={[kindWord, hasBig ? null : areaHaWords].filter(Boolean).join(" · ") || null}>
+                         summary={infoAboutSummary(kindWord, hasBig ? null : areaHaWords)}>
               {kindWord && <InfoRow testID="info-kind" label={W.kind} value={kindWord} palette={palette} />}
               {areaHa && !hasBig && <InfoRow testID="info-area" label={W.area} value={areaWords(areaHa)} palette={palette} />}
               {onView && <InfoLink testID="info-to-rules" label={W.toRules} palette={palette} onPress={() => onView("regs")} />}

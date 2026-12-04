@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { FOLDER_WORDS, SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
+import { FOLDER_WORDS, SPOT_PAGE_WORDS as W, SPOT_WORDS, labelled } from "@app/core";
 import { nextDaysState, useBackLayer, type LikeVisitView, type SpotPageVM } from "@app/ui";
 import type { PhotoStore } from "@app/data/spots";
 import { ForecastRow } from "../shell/ForecastRow";
@@ -122,7 +122,7 @@ export function SpotPage(p: SpotPageProps) {
                         onHere={p.onParkingHere} onPick={p.onParkingPick} onRemove={p.onParkingRemove} />
           {p.onFolder && (
             <Pressable {...hitProps({ w: 300, h: 48 })} onPress={p.onFolder} accessibilityRole="button" testID="spot-edit-folder"
-                       accessibilityLabel={`${W.menu.move}: ${p.folderName ?? FOLDER_WORDS.none}`}
+                       accessibilityLabel={labelled(W.menu.move, p.folderName ?? FOLDER_WORDS.none)}
                        style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: palette.r.box,
                                 borderWidth: 1, borderColor: palette.line2 }}>
               <Text style={{ ...TYPE.body, flex: 1, color: palette.ink }}>{p.folderName ?? FOLDER_WORDS.none}</Text>

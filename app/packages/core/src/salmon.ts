@@ -41,6 +41,7 @@ import { text, type Line } from "./regs/line";
 import type { TreeKind, TreeTier } from "./answers.generated";
 import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
 import { salmonIssueBanners, type SalmonIssues, type SalmonIssueVM } from "./salmonIssues";
+import { hex2 } from "./format";
 
 export const SALMON_SPECIES = ["CH", "CO", "SK", "PK", "CM"] as const;
 export type SalmonSpecies = typeof SALMON_SPECIES[number];
@@ -253,7 +254,7 @@ export interface SalmonFacts {
 
 export class SalmonError extends Error {}
 
-const digestOf = (b: Uint8Array) => { let d = ""; for (let i = 5; i < 13; i++) d += b[i]!.toString(16).padStart(2, "0"); return d; };
+const digestOf = (b: Uint8Array) => { let d = ""; for (let i = 5; i < 13; i++) d += hex2(b[i]!); return d; };
 
 /** The head (`salmon`): its handles and payload. */
 export function decodeSalmonHead(b: Uint8Array, handles: string): Payload {
@@ -2034,3 +2035,19 @@ export function salmonTableTexts(t: SalmonTableVM, gear: readonly string[] = [])
   const says = (xs: readonly SalmonSaysVM[]) => xs.flatMap((x) => x.lines);
   return [...(t.bucket ? [t.bucket.line, ...(t.bucket.tiers ?? []).map((x) => x.line)] : []), ...(t.waterBuckets ?? []).map((w) => w.line), ...species(t.species), ...says(t.says), ...gear];
 }
+
+/** The salmon strip's aloud label for its bar: "Region 6 Skeena: Open Jun 1 to Jul 15" (the when part, when it has one). */
+export const salmonStripAria = (title: string, word: string, when: string | null | undefined): string =>
+  `${title}: ${word}${when ? ` ${when}` : ""}`;
+
+/** The rules block's toggle: "Full wording ›" shut, "Hide wording ›" open. */
+export const salmonRuleToggle = (open: boolean): string => `${open ? SALMON_WORDS.ruleHideWording : SALMON_WORDS.ruleFullWording} ›`;
+
+/** A region's rules heading: "Region rules (DFO) · Region 6 Skeena". */
+export const salmonRegionHead = (label: string): string => `${SALMON_WORDS.regionRules} · ${label}`;
+
+/** A picture's credit: "Illustration X (Source Y)". */
+export const salmonCreditLine = (look: { readonly credit: string; readonly source: string }): string => `${look.credit} (${look.source})`;
+
+/** The badge after a salmon card's title, set off by two spaces. */
+export const salmonTitleBadge = (badge: string): string => `  ${badge}`;

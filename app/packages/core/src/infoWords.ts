@@ -8,10 +8,11 @@
  * is marked NEW here, for the owner's review.
  */
 import { LICENCES } from "./sources.generated";
+import { dotted, plural } from "./format";
+import { grouped } from "./grouped";
 
 /** A count and its noun: "1 launch", "3 launches". */
-const counted = (n: number, one: string, many: string): string =>
-  `${n.toLocaleString("en-CA")} ${n === 1 ? one : many}`;
+const counted = plural;
 
 /** "a", "a and b", "a, b and c". */
 const listWords = (xs: readonly string[]): string =>
@@ -42,7 +43,7 @@ export const INFO_CARD_WORDS = {
     atMouth: "at the mouth",
     /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
     warmest: (c: number) => `warmest ${c} °C`,
-    publicLaunches: (n: number) => `${n.toLocaleString("en-CA")} public`,
+    publicLaunches: (n: number) => `${grouped(n)} public`,
     /** NEW: a public dock / marina at the water, said under the launches */
     dockToo: "dock too",
     marinaToo: "marina too",
@@ -219,3 +220,11 @@ export const INFO_CARD_WORDS = {
     },
   },
 } as const;
+
+/** The depth section's one-line summary: "43 m · 2019"; one part alone; null when it has none. */
+export const infoDepthSummary = (deepest: string | null | undefined, year: string | null | undefined): string | null =>
+  dotted([deepest, year]) || null;
+
+/** The about section's one-line summary: "Lake · 520 ha"; one part alone; null when it has none. */
+export const infoAboutSummary = (kind: string | null | undefined, area: string | null | undefined): string | null =>
+  dotted([kind, area]) || null;

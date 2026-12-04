@@ -631,7 +631,7 @@ export function Shell(p: ShellProps) {
           <TopBar ref={field} palette={palette} placeholder={placeholder} sync={sync} onSync={onSync}
                   // (T231, owner 2026-10-28) one bell: the unread in-season notices (T700), and the updates that failed
                   notices={{ count: inbox.count + dfoNotice.count + syncState.failed.length + releaseCount,
-                             label: bellLabel([inbox.label, dfoNotice.label].filter(Boolean).join("; ") || null, syncState.failed.length, releaseVM?.counts ? releaseVM : null,
+                             label: bellLabel([inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
                                               appVM?.counts ? appVM : null),
                              onPress: () => setBellOpen(true) }}
                   open={searching}

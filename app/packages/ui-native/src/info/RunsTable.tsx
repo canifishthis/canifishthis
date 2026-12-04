@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import { Image, View } from "react-native";
-import { INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
+import { runsRiverLine, runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icons";
@@ -67,7 +67,7 @@ export function RunsTableView({ table, fishImages, palette }: { table: RunsTable
         <Text testID="runs-day-mark" style={{ ...TYPE.small, color: palette.sub }}>{RW.dayMark(table.day.words)}</Text>
       </View>
       {table.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>
-        {table.km ? `${table.riverEntry} ${table.km}` : table.riverEntry}</Text>}
+        {runsRiverLine(table.riverEntry, table.km)}</Text>}
       {table.countsNote && <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub }}>{table.countsNote}</Text>}
       <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{table.credit}</Text>
     </View>
@@ -85,7 +85,7 @@ function FishRow({ fish, table, open, onPress, art, palette }: {
           {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1, flexGrow: 1 }}>{fish.name}</Text>
           {fish.now && <Text testID="runs-now" style={{ ...TYPE.small, color: palette.ink, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>
-            {`● ${fish.nowWords}`}</Text>}
+            {runsNowLine(fish.nowWords)}</Text>}
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
         </View>
         <View testID="runs-cells" style={{ flexDirection: "row", gap: 2 }}>
@@ -115,7 +115,7 @@ function Lane({ lane, table, palette }: { lane: RunLane; table: RunsTable; palet
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: SPACE.s2, rowGap: 2 }}>
         <Swatch season={lane.season} palette={palette} />
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{lane.name}</Text>
-        {lane.how.length > 0 && <Text style={{ ...TYPE.small, color: palette.sub }}>{lane.how.join(" · ")}</Text>}
+        {lane.how.length > 0 && <Text style={{ ...TYPE.small, color: palette.sub }}>{runsHowLine(lane.how)}</Text>}
       </View>
       <View accessible accessibilityLabel={RW.dayAt(table.day.words)}>
         <View style={{ height: BAR_HEIGHT, backgroundColor: palette.wash }}>
@@ -154,7 +154,7 @@ function Counts({ c, palette }: { c: RunCountsVM | null; palette: Palette }) {
         <View key={s.label} testID="runs-series" style={{ gap: 3 }}>
           <Text style={{ ...TYPE.small, color: palette.ink, fontWeight: "600" }}>{s.label}</Text>
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 3, height: 26 }}
-                accessibilityLabel={`${s.label}: ${s.bars.map((b) => b.label).join(", ")}`}>
+                accessibilityLabel={runsSeriesLabel(s.label, s.bars)}>
             {s.bars.map((b) => (
               <View key={b.year} style={{ width: 12, height: Math.max(1, Math.round(b.h * 24)), backgroundColor: palette.ink,
                                           opacity: b.n > 0 ? 0.75 : 0.25 }} />

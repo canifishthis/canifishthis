@@ -5,7 +5,7 @@
  * one-line keys) edits this file and not the Shell, `BrowseHost` or `MapLegend`.
  */
 import { DepthBandKey } from "./DepthBandKey";
-import { DEPTH_PAST_SHORE, depthKeyWords, depthLegend, infoFootRoom, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, NO_INFO_FOOT_HEIGHTS, RUN_WORDS, slotsFor, withFootHeight,
+import { depthWaitAria, DEPTH_PAST_SHORE, depthKeyWords, depthLegend, infoFootRoom, INFO_PICKER, infoSegments, LAYER_WORDS, MAP_KEY, NO_INFO_FOOT_HEIGHTS, RUN_WORDS, slotsFor, withFootHeight,
          type InfoFootHeights, type InfoSegment } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useMemo, useState } from "react";
@@ -188,7 +188,7 @@ export function InfoFoot({ col, palette, theme, fishImages, bottom, onLine }: {
                            segments={[
                              ...segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
                                                        on: k === picked, onPress: () => choose(k) })),
-                             ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: `${INFO_PICKER.segments.depth.said}. ${LAYER_WORDS.tags[wait]}`,
+                             ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),
                                            note: LAYER_WORDS.tags[wait], on: false, enabled: false, busy: wait === "loading", onPress: () => {} }] : []),
                            ]} />}
         </FootLine>

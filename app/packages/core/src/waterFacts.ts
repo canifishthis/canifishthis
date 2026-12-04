@@ -24,6 +24,7 @@ import {
   WATER_FACTS_ORD_CODINGS, WATER_FACTS_TABLES,
   type WaterFactsColumn, type WaterFactsFile, type WaterFactsTable, type WaterFactsTables,
 } from "./waterFacts.generated";
+import { hex2 } from "./format";
 
 export type { WaterFactsTables } from "./waterFacts.generated";
 
@@ -184,7 +185,7 @@ interface Decoded {
 
 function hex(b: Uint8Array): string {
   let s = "";
-  for (const x of b) s += x.toString(16).padStart(2, "0");
+  for (const x of b) s += hex2(x);
   return s;
 }
 

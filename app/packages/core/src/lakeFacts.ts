@@ -14,6 +14,8 @@
  * (T1269) FED FOR SURVEYS: a release marks `digitised` every lake whose depth lines its tiles draw; no stocking yet (T200).
  * The layers menu greys Stocked and Depth until a release carries values for each (`surveyed` / `stocked` below).
  */
+import { hex2 } from "./format";
+import { grouped } from "./grouped";
 
 /** The style's `survey_state` enum, as the file codes it (1, 2). */
 export type SurveyState = "sheet" | "digitised";
@@ -84,7 +86,7 @@ export function decodeLakeFacts(b: Uint8Array, handles: string): LakeFacts {
   if (b.length < 13 || b[0] !== 0x42 || b[1] !== 0x43 || b[2] !== 0x4c || b[3] !== 0x4b || b[4] !== 2)
     throw new LakeFactsError("lake facts: not a lakes/2 file");
   let digest = "";
-  for (let i = 5; i < 13; i++) digest += b[i]!.toString(16).padStart(2, "0");
+  for (let i = 5; i < 13; i++) digest += hex2(b[i]!);
   if (digest !== handles) throw new LakeFactsError(`lake facts: built for handles ${digest}, not ${handles}`);
   let i = 13;
   const varint = (): number => {
@@ -200,7 +202,7 @@ export function depthWords(m: number): string {
 
 /** A lake's size in hectares and acres: "1,234 ha · 3,049 acres". */
 export function areaWords(ha: number): string {
-  return `${Math.round(ha).toLocaleString("en-CA")} ha · ${Math.round(ha * 2.47105).toLocaleString("en-CA")} acres`;
+  return `${grouped(Math.round(ha))} ha · ${grouped(Math.round(ha * 2.47105))} acres`;
 }
 
 export interface LakeChartFacts {

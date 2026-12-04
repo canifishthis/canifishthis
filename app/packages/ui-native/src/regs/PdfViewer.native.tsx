@@ -17,8 +17,7 @@ import { WindowInsets } from "../WindowInset";
 import { ModalBack } from "../ModalBack";
 import { MIN_HIT } from "./hit";
 import { closePdf, failPdf, usePdfView } from "./pdfView";
-import { SYNOPSIS_WORDS as W } from "./synopsisLoad";
-import { now } from "@app/core";
+import { now, SYNOPSIS_WORDS as W } from "@app/core";
 
 export function PdfViewer({ palette }: { palette: Palette }) {
   const v = usePdfView();

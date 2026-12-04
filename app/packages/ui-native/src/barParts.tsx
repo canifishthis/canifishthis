@@ -10,7 +10,7 @@ import { useCoachTarget } from "./CoachMarks";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import type { SyncVM } from "@app/core";
+import { bellCount, type SyncVM } from "@app/core";
 import { Icon } from "./icons";
 import { SyncRing } from "./SyncRing";
 import { TYPE } from "./type";
@@ -32,7 +32,7 @@ export function BellGlyph({ palette, count }: { palette: Palette; count: number 
             style={{ position: "absolute", top: -7, right: -9, minWidth: 16, height: 16, paddingHorizontal: 3,
                      borderRadius: round(16), backgroundColor: palette.attention, borderWidth: 1.5, borderColor: palette.card,
                      alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ ...TYPE.metaBold, fontSize: 10, lineHeight: 12, color: palette.card }}>{count > 99 ? "99+" : count}</Text>
+        <Text style={{ ...TYPE.metaBold, fontSize: 10, lineHeight: 12, color: palette.card }}>{bellCount(count)}</Text>
       </View>}
     </View>
   );

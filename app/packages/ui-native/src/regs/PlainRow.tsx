@@ -16,6 +16,8 @@ import { LineText, TermText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import { Pictures } from "./GroupCard";
 import type { FishImages } from "./types";
+import { notKeptTone } from "@app/core";
+import { toneColour } from "../tone";
 
 /** (T216) the angler's explanation: the layers (base → this water → exceptions), each rule with what it did today, why,
  *  the rule that beat or opened it, and its printed page; then today's answer. No logic: story.ts words it all. */
@@ -103,7 +105,7 @@ function Ladder({ ladder, more, palette, actions }: { ladder: LadderVM; more: Pl
 }
 
 export function PlainRow({ row, palette, actions, images }: { row: PlainRowVM; palette: Palette; actions: KeepActions; images?: FishImages }) {
-  const tone = row.pill?.kind === "closed" ? palette.closed : palette.restricted;
+  const tone = toneColour(palette, notKeptTone(row.pill?.kind));
   return (
     <View testID="keep-plain" style={{ paddingHorizontal: GUTTER, paddingBottom: 12, marginTop: 12 }}>
       <View style={{ marginHorizontal: -GUTTER, paddingHorizontal: GUTTER, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: palette.ink,

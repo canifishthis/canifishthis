@@ -460,3 +460,6 @@ export function inboxDetail(s: InboxState | null, id: string, today: string): In
   return { id, tag: tagOf(i, !i.read), head: `${i.water} · ${regionWords(i.region)}`, dates: inSeasonDates(i.from, i.to),
            text: i.text, url: i.url, note };
 }
+
+/** The bell badge's number: "7", and "99+" from 100. */
+export const bellCount = (n: number): string => (n > 99 ? "99+" : String(n));

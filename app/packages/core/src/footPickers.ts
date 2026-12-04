@@ -7,6 +7,8 @@
  *               still reads as one picker; today only Runs is fed (Stocked and Depth wait for lane (ii)'s data).
  */
 
+import { LAYER_WORDS } from "./layers";
+
 /** The Conditions quantities, in the order the picker draws them: the key is the map's `FlowParam`. */
 export const CONDITIONS_PICKER = {
   label: "Show on the map",
@@ -54,3 +56,6 @@ export function withFootHeight(seen: InfoFootHeights, which: keyof InfoFootHeigh
 export function infoFootRoom(seen: InfoFootHeights): number {
   return Math.max(seen.runs, seen.depth);
 }
+
+/** The Depth segment's spoken label while its data is not there: "Depth: lakes with a depth survey. <why>". */
+export const depthWaitAria = (wait: keyof typeof LAYER_WORDS.tags): string => `${INFO_PICKER.segments.depth.said}. ${LAYER_WORDS.tags[wait]}`;

@@ -7,7 +7,7 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
+import { flowBarDescribe, FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
 import type { VisitPageVM } from "@app/ui";
 import { LegendRamp } from "../Chrome";
 import { Icon, type IconName } from "../icons";
@@ -38,7 +38,7 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
             <LegendRamp palette={palette} stops={flowRampStops(theme)} marks={[f.mark]} title=""
                         low={FLOW_LEGEND.low} mid={f.normal} high={FLOW_LEGEND.high} counted={false}
                         tickLabel={(_n, at) => GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(at))}
-                        describe={`${FLOW_LEGEND.scale(FLOW_LEGEND.title.discharge, FLOW_LEGEND.low, FLOW_LEGEND.high, f.normal)}. ${GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(f.mark))}`} />
+                        describe={flowBarDescribe("discharge", f.normal, f.mark)} />
           ) : null}
         </View>
       ) : (

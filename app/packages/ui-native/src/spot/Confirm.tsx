@@ -6,6 +6,8 @@ import { ADD_SPOT_WORDS, SPOT_CONFIRM_WORDS, VISIT_CONFIRM_WORDS } from "@app/co
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { Button } from "../Button";
+import { errorTone } from "@app/core";
+import { toneColour } from "../tone";
 
 /**
  * A destructive or lossy step, asked before it happens. `draft`: leaving a spot being added that holds what the reader
@@ -35,7 +37,7 @@ export function Confirm({ palette, kind, onCancel, onConfirm, onSaveInstead }: {
   return (
     <View accessibilityLabel={w.label}
           style={{ marginHorizontal: 18, marginBottom: 8, padding: 16, borderRadius: palette.r.box,
-                   borderWidth: 1, borderColor: del ? palette.closed : palette.line2,
+                   borderWidth: 1, borderColor: toneColour(palette, errorTone(del, "line2")),
                    backgroundColor: palette.wash, gap: 12 }}>
       <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>
         {w.title}

@@ -20,13 +20,11 @@
  * `SNAP_M` of a section end is that end (the km are 0.1 km steps: ±50 m), so no sliver is drawn.
  */
 import { INFO_CARD_WORDS } from "./infoWords";
+import { kmText as km1 } from "./format";
 import type { InfoTile } from "./infoCard";
 import type { ReachRow } from "./waterFacts.generated";
 
 const R = INFO_CARD_WORDS.reach;
-
-/** A km as the reach says it ("16.1", "1,375"). */
-const km1 = (km: number): string => (Math.round(km * 10) / 10).toLocaleString("en-CA", { maximumFractionDigits: 1 });
 
 type Fish = "salmon" | "steelhead";
 interface Answer { readonly fish: Fish; readonly kind: "none" | "whole" | "lower"; readonly km: number | null }

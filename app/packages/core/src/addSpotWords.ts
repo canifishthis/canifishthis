@@ -5,6 +5,8 @@
  * `CLARITY`, `RATING`, `FOLDER_WORDS`).
  */
 
+import { latLon } from "./grouped";
+
 export const ADD_SPOT_WORDS = {
   title: "Add",
   /** the step bar, in order */
@@ -105,3 +107,7 @@ export const ADD_SPOT_WORDS = {
   /** said under the day */
   recorded: "The weather and the flow are recorded for this day.",
 } as const;
+
+/** The Where step's line under the map: "Lake Name · 49.0974, -121.9675"; "Water not picked · …" when none is. */
+export const addWhereLine = (name: string | null | undefined, p: { lat: number; lon: number }): string =>
+  [name ?? ADD_SPOT_WORDS.unnamedWater, latLon(p)].join(" · ");

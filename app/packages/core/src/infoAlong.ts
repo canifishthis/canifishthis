@@ -8,7 +8,8 @@
  * Fishways are NOT A COMPLETE LIST (owner): one listed is a fishway, none listed is no claim of none — said in the caption.
  * A falls from `falls_osm` leans on OpenStreetMap (ODbL): marked †, and the caption then credits it.
  */
-import { kmText, infoNoun } from "./infoCard";
+import { infoNoun } from "./infoCard";
+import { kmText } from "./format";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { stemPoint, type Stem, type StemPoint } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";

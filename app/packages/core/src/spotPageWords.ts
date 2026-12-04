@@ -8,6 +8,7 @@ import { bcFields, pad2, spotDay, spotIsoDay } from "./day";
 import { monthAbbr } from "./flow";
 import { SPOT_WORDS } from "./spotWords";
 import { CLARITY, RATING } from "./spotVisits";
+import { dotted } from "./format";
 
 export const SPOT_PAGE_WORDS = {
   /** the header's ⋯ button, said aloud */
@@ -115,3 +116,7 @@ export function visitTitle(visitedAt: number, now: number): string {
   const f = bcFields(visitedAt);
   return `${spotDay(visitedAt, now)}, ${f.hour}:${pad2(f.minute)}`;
 }
+
+/** The flow pill on a visit card: "Normal · rising"; the word or the trend alone. */
+export const visitPillLine = (pill: { readonly word?: string | null; readonly trend?: string | null }): string =>
+  dotted([pill.word, pill.trend]);
