@@ -134,26 +134,26 @@ const LABELS: Readonly<Record<LikeFactorKey, string>> =
     pressure: "Pressure" };
 
 export const LIKE_WORDS = {
-  heading: "Like your visit?",
-  intro: "How alike each of the next five days looks to the day you were here. The river's flow and the rain in the "
-    + "three days before count most, then cloud and air pressure, then air temperature and wind.",
+  heading: "Days like your visit",
+  intro: "Shows how similar each of the next 5 days is to the day you were here. The river flow and the rain in the "
+    + "3 days before count most. Then cloud and air pressure. Then air temperature and wind.",
   /** A coming day no river forecast reaches: today's reading stands in, and counts for less. */
-  carried: "No river forecast reaches this day, so its flow is today's reading carried forward: less certain.",
+  carried: "There is no river forecast for this day, so we use today's flow. This is less sure.",
   carriedWhen: "from today's reading",
   /** The mark on the day that looks most like the visit (T284). */
   best: "Closest to your visit",
   visit: "Your visit",
   today: "Today",
   tomorrow: "Tomorrow",
-  noFlowThen: "No flow then to compare: scored on the weather only.",
-  noFlowAhead: "No flow forecast for this day: scored on the weather only.",
+  noFlowThen: "No flow to compare. The score uses weather only.",
+  noFlowAhead: "No flow forecast for this day. The score uses weather only.",
   noScore: "Nothing to compare for this day.",
   /** (T819 item 9) a day's one line when no factor differs: every scored factor the same as at the visit */
   allSame: "Much the same as your visit",
-  nothingThen: "Nothing was recorded at this visit to compare with: no flow, no weather.",
+  nothingThen: "This visit has no flow or weather saved, so we cannot compare.",
   /** (T1317 E) a spot with no visit: nothing to compare the coming days with, and what would give it something */
-  noVisit: "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it.",
-  never: "The forecast has not been fetched yet. It is fetched when you are online.",
+  noVisit: "No visit is saved here yet, so we cannot compare the next days. Add a visit and rate it.",
+  never: "We have not loaded the forecast yet. We load it when you are online.",
   weatherOnly: "weather only",
   /** The cell's mark on a day whose flow the low-water model forecast (T171). */
   lowWater: CHANGE_LOW_WATER_MARK,
@@ -230,7 +230,7 @@ export function likeDay(then: LikeConditions, that: LikeConditions & { date: str
     const flowWhen = that.flowCarried ? LIKE_WORDS.carriedWhen : o.today ? "now" : that.flowLowWater ? `forecast by ${that.flowModel ?? "a low-water model"}` : "forecast";
     const when = k === "flow" ? flowWhen : k === "rain" ? "forecast" : `forecast${at}`;
     return { key: k, likeness: l, share, plain: `${label}: ${apart(k, a, b)}`,
-             line: `${label}: ${said(k, a)} then, ${said(k, b)} ${when}. ${cap(apart(k, a, b))}: ${pct(l)} alike, `
+             line: `${label}: ${said(k, a)} then, ${said(k, b)} ${when}. ${cap(apart(k, a, b))}: ${pct(l)} similar, `
                + `${pct(share)} of the score.` };
   });
   if (!known.length)

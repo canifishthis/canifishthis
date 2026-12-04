@@ -40,7 +40,7 @@ describe("the page's words", () => {
     expect(W.subtitle("Vedder River", "Steelhead", 3)).toBe("Vedder River · Steelhead · 3 visits");
     expect(W.subtitle(null, null, 1)).toBe("1 visit");
     expect(W.menu.deleteDetail(3)).toBe("With its 3 visits and photos");
-    expect(W.menu.reportDetail).toBe("Sends the spot's id, never its place");
+    expect(W.menu.reportDetail).toBe("Sends only the spot's ID number, never its place");
     expect(W.visit.subtitle("Vedder River", 3, 3)).toBe("Vedder River · visit 3 of 3");
     expect(W.visits(20)).toBe("Visits · 20");
   });

@@ -52,7 +52,7 @@ describe("what the search map shows", () => {
     const f = focusFor({ town: null, best: { ...chilliwack, extent: null } })!;
     expect(f.bbox).toBeNull();
     expect(f.highlight.length).toBe(3);
-    expect(f.caption).toBe("Chilliwack River — the map cannot place it yet");
+    expect(f.caption).toBe("Chilliwack River: the map cannot show this water yet");
   });
 
   it("a town wins over the water: every water near it lit, the town marked", () => {

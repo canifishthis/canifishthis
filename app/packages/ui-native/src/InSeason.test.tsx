@@ -128,7 +128,7 @@ describe("T263: the bell's Data update row", () => {
     // (T1310 review) HELD in the app (a slow line, no system downloader): nothing is queued, so it never says "by themselves"
     expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }, false).text).toBe("New regulations ready to download — waiting for Wi-Fi (120 MB).");
     expect(vm("downloading", { bytes: 30, of: 100 }).text).toBe("Downloading new regulations… 30%");
-    expect(vm("ready").text).toBe("New regulations downloaded — they'll apply next time you come back to the app.");
+    expect(vm("ready").text).toBe("New regulations are downloaded. They will be used the next time you open the app again.");
     expect([vm("waiting-wifi").counts, vm("downloading").counts, vm("ready").counts]).toEqual([true, false, true]);
     expect(releaseNoticeVM({ phase: "current", progress: null })).toBeNull();
     // (T390) a release refused for an old app is the App update section's strong prompt, not this row
@@ -176,7 +176,7 @@ describe("T390: the bell's App update section", () => {
   it("(T1073) the strong prompt while the store does not offer the app: whole words, no Update button", () => {
     draw({ vm: appUpdateVM({ channel: "play", check: { state: "current" }, tooOld: true, start: "idle" })!, onUpdate: () => {} });
     expect(screen.getByTestId("notice-app-text").textContent).toBe("New data needs a newer app. It is not available for your phone yet.");
-    expect(screen.getByText("The app keeps using the data it has, and asks the store again each time it opens.")).toBeTruthy();
+    expect(screen.getByText("The app keeps using the old data. It checks the app store again each time you open it.")).toBeTruthy();
     expect(screen.queryByTestId("notice-app-action")).toBeNull();
   });
   it("the gentle prompt sits first, above the data update; a failed start is said under the button", () => {

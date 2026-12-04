@@ -78,7 +78,7 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     expect(screen.queryByTestId(/^visit-card-/)).toBeNull();
     // the forecast row's "none" line, no tile and no made-up day; no "forecast not fetched" line (nothing is fetched)
     expect(screen.getByTestId("spot-next-days").textContent).toContain(
-      "No visit is saved here yet, so the next days cannot be compared. Add a visit and rate it.");
+      "No visit is saved here yet, so we cannot compare the next days. Add a visit and rate it.");
     expect(screen.queryByTestId("like-age")).toBeNull();
     expect(screen.getByTestId("spot-about").textContent).toBe("Park at the pull-out.");
     fireEvent.click(screen.getByTestId("page-more"));
@@ -109,7 +109,7 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
       onMove: () => {}, onReport: () => {}, onDelete: () => {}, share: { press: () => {}, said: null, busy: false } }));
     fireEvent.click(screen.getByTestId("page-more"));
     const labels = ["move", "share", "report", "delete"].map((k) => screen.getByTestId(`menu-${k}`).getAttribute("aria-label"));
-    expect(labels).toEqual(["Move to folder", "Share this spot", "Report a problem. Sends the spot's id, never its place",
+    expect(labels).toEqual(["Move to folder", "Share this spot", "Report a problem. Sends only the spot's ID number, never its place",
                             "Delete spot. With its 3 visits and photos"]);
   });
 
@@ -281,7 +281,7 @@ describe("the next few days on a spot page (T1317)", () => {
   const day = (date: string, top: string, best: boolean, over: Record<string, unknown> = {}) => ({ date, top, sub: "", score: "72%", fraction: 0.72, read: "Similar",
     basis: null, best, reasons: ["Air temperature: 4° cooler", "Wind: the same"], lead: "Air temperature: 4° cooler",
     label: `${top}: 72%, similar to your visit.`, why: [], ...over });
-  const LIKE = { mode: "like", best: "Closest to your visit", hint: null, heading: "Like your visit?", intro: "How alike each of the next five days looks.",
+  const LIKE = { mode: "like", best: "Closest to your visit", hint: null, heading: "Days like your visit", intro: "How alike each of the next five days looks.",
     note: null, visit: { top: "Your visit", sub: "30 Aug", label: "Your visit, 30 Aug." },
     days: [day("2026-12-01", "Today", false, { score: "61%", fraction: 0.61, basis: "weather only", label: "Today: 61%, different from your visit." }),
            day("2026-12-02", "Wed", true)], age: "Forecast checked 2h ago." } as never;

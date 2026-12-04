@@ -138,7 +138,7 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
     await waitFor(() => expect(syncSaid()).not.toBe("Refresh data: checking now"));
     expect([screen.queryByTestId("sync-status"), syncSaid(), !!screen.queryByTestId("sync-dot"),
             screen.queryByText(/Flows checked/)])
-      .toEqual([null, "Refresh data: nothing newer to fetch; river flows last published 3h ago", false, null]);
+      .toEqual([null, "Refresh data: no new data. River flows were last updated 3h ago", false, null]);
   });
 
   it("the sync icon's tap re-checks what a tap can fix: an unreached feed dots the icon, the tap clears it; it opens nothing",
@@ -152,9 +152,9 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
     // check is done) in a passive effect (react-native-web `usePressEvents`), and `waitFor` runs outside act, so it can
     // resolve on the commit that drew the label before that effect runs; the tap then lands on a button still disabled
     // and does nothing (CI, 2026-11-12: the label stayed "could not be reached"). act flushes effects before it returns.
-    for (const end = Date.now() + 2000; syncSaid() !== "Refresh data: river flows could not be reached" && Date.now() < end;)
+    for (const end = Date.now() + 2000; syncSaid() !== "Refresh data: we could not load the river flows" && Date.now() < end;)
       await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    expect(syncSaid()).toBe("Refresh data: river flows could not be reached");
+    expect(syncSaid()).toBe("Refresh data: we could not load the river flows");
     const dot = screen.getByTestId("sync-dot").firstElementChild as HTMLElement;
     const dotColour = getComputedStyle(dot).backgroundColor;
     up = true;

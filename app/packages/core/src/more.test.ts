@@ -88,7 +88,7 @@ describe("the Data block: always on More, compact — every source, one row each
     expect([row({ tilesPaired: true }, "tiles"), row({ tilesPaired: false }, "tiles"), row({ tilesPaired: null }, "tiles")]
       .map((r) => `${r.shown} / ${r.label}`)).toEqual([
       "Matches the data / Map tiles: Matches the data. Up to date.",
-      "Out of step with the data · Likely out of date / Map tiles: Out of step with the data. Likely out of date.",
+      "Does not match the data · Likely out of date / Map tiles: Does not match the data. Likely out of date.",
       "Not proven / Map tiles: Not proven. Unknown.",
     ]);
     expect(dataVM(LIVE).rows.some((r) => r.shown.includes("d768d6e1") || r.label.includes("d768d6e1"))).toBe(false);
@@ -137,9 +137,9 @@ describe("the Data block: always on More, compact — every source, one row each
       hy({ ...fresh, hydatNotice: { current: "2026-07-17" }, sources: old }),
       hy({ ...fresh, hydatNotice: null, sources: old }),
     ]).toEqual([
-      "Jul 17, 2026 · Newer release out | stale: 1 likely out of date",
+      "Jul 17, 2026 · Newer data is available | stale: 1 likely out of date",
       "Jan 1, 2023 | fresh: All up to date",
-      "Jan 1, 2023 · Newer release out | stale: 1 likely out of date",
+      "Jan 1, 2023 · Newer data is available | stale: 1 likely out of date",
       "Jan 1, 2023 · Likely out of date | stale: 1 likely out of date",
     ]);
     // the notice adds no "newer data" note (that is the DATA release)
@@ -248,7 +248,7 @@ describe("the Data block: always on More, compact — every source, one row each
     expect([sum(odd), dataVM(odd).rows.filter((r) => r.badge.kind === "stale").length])
       .toEqual(["stale: 3 likely out of date", 3]);
     expect([dataVM({ ...LIVE, newRelease: "r-new" }).newRelease, dataVM(LIVE).newRelease])
-      .toEqual(["A newer data release is available. Reopen the app to use it.", null]);
+      .toEqual(["New data is ready. Close the app and open it again to use the new data.", null]);
   });
 });
 
@@ -262,7 +262,7 @@ describe("the More tab, top to bottom", () => {
       back: { to: "Back", label: "Back" },
       data: "Data",
       display: { title: "Display", palette: "Colours",
-                 note: "The colour-blind palette changes the hues and nothing else. It has a light ground only.",
+                 note: "The colour-blind colours change only the colours. They work on a light background only.",
                  options: [{ k: "light", t: "Light" }, { k: "dark", t: "Dark" }, { k: "cvd", t: "Colour-blind" }] },
       rows: [
         { k: "offline", label: "Offline maps", hint: "What is kept on this device, region by region" },
@@ -300,15 +300,15 @@ describe("the sync icon: fresh, needs a refresh, checking — said aloud", () =>
     ]).toEqual([
       "fresh | Refresh data: up to date",
       "checking | Refresh data: checking now",
-      "stale | Refresh data: a newer data release is available; reopen the app to use it",
+      "stale | Refresh data: new data is ready. Close the app and open it again to use the new data",
       "fresh | Refresh data: up to date",
       "stale | Refresh data: last checked on this device 31 min ago",
       "stale | Refresh data: last checked on this device 5h ago",
-      "stale | Refresh data: river flows could not be reached",
+      "stale | Refresh data: we could not load the river flows",
       "fresh | Refresh data: up to date",
     ]);
     expect(syncVM({ feed: true, feedFetchedAt: null, checkedAt: null, checking: false, newRelease: null, now: NOW }).hint)
-      .toBe("Checks the river flows, the salmon and in-season feeds and the data release again");
+      .toBe("Checks again for river flows, salmon notices, in-season changes and new data");
   });
 
   it("a feed the SERVER has not published lately is no refresh prompt (a tap cannot fix it): no dot, said quietly", () => {
@@ -318,7 +318,7 @@ describe("the sync icon: fresh, needs a refresh, checking — said aloud", () =>
       sync({ feedFetchedAt: new Date(NOW - 2 * H).toISOString() }),
       sync({ feedFetchedAt: new Date(NOW - 27 * H).toISOString(), checkedAt: NOW - 2 * H }),
     ]).toEqual([
-      "fresh | Refresh data: nothing newer to fetch; river flows last published 27h ago",
+      "fresh | Refresh data: no new data. River flows were last updated 27h ago",
       "fresh | Refresh data: up to date",
       "stale | Refresh data: last checked on this device 2h ago",
     ]);
@@ -331,8 +331,8 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
                  now: Date.parse("2026-11-13T12:00:00Z") };
   it("fresh and just-checked say the name; a newer release, a feed not reached, checking say their words", () => {
     expect(syncRowWords(syncVM(base))).toBe(SYNC_WORDS.name);
-    expect(syncRowWords(syncVM({ ...base, newRelease: "r-9" }))).toBe("Refresh data: a newer data release is available; reopen the app to use it");
-    expect(syncRowWords(syncVM({ ...base, checkedAt: null }))).toBe("Refresh data: river flows could not be reached");
+    expect(syncRowWords(syncVM({ ...base, newRelease: "r-9" }))).toBe("Refresh data: new data is ready. Close the app and open it again to use the new data");
+    expect(syncRowWords(syncVM({ ...base, checkedAt: null }))).toBe("Refresh data: we could not load the river flows");
     expect(syncRowWords(syncVM({ ...base, checking: true }))).toBe("Refresh data: checking now");
   });
   it("Settings is a row of its own, first, with the headings of its screen", () => {

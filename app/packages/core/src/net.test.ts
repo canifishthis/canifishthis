@@ -24,13 +24,13 @@ describe("bad connections in words", () => {
     expect(waitingLine({ loaded: 1_200_000, total: 3_400_000, offline: false })).toBe("Loading the regulations… 1.2 MB of 3.4 MB");
     expect(waitingLine({ loaded: 0, total: null, offline: false })).toBe("Loading the regulations…");
     expect(waitingLine({ loaded: 5, total: 9, offline: true })).toBe(NET_WORDS.waiting.offline);
-    expect(waitingLine({ loaded: 5, total: 9, offline: false, attempt: 3 })).toBe("Connection dropped — trying again (2)");
+    expect(waitingLine({ loaded: 5, total: 9, offline: false, attempt: 3 })).toBe("Connection lost. Trying again (2)");
     expect([progressWords(812, null), progressWords(0, null)]).toEqual(["812 B", ""]);
   });
   it("a missing part says whether it is coming — never a silent gap", () => {
-    expect(partLine("Salmon rules", "loading", false)).toBe("Salmon rules: still loading (slow connection)");
-    expect(partLine("Salmon rules", "failed", true)).toBe("Salmon rules: not available offline");
-    expect(partLine("Salmon rules", "failed", false)).toBe("Salmon rules: couldn’t load");
+    expect(partLine("Salmon rules", "loading", false)).toBe("We are still loading Salmon rules (slow connection)");
+    expect(partLine("Salmon rules", "failed", true)).toBe("We cannot show Salmon rules offline");
+    expect(partLine("Salmon rules", "failed", false)).toBe("We could not load Salmon rules");
     expect(partLine("Salmon rules", "ready", false)).toBeNull();
   });
   it("the B.C. Synopsis is offered with its size and time", () => {

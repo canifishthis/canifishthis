@@ -16,7 +16,7 @@ export const RECENT_MAX = 4;
 /** The words search adds to the sheet beside its results: recents, the area heading, the typo note, what else it takes. */
 export const SEARCH_FIND = {
   /** under the start line: what else the field understands */
-  hint: "You can also type a management unit (2-8), a region (region 2) or a town (near Hope). Small slips in spelling are forgiven.",
+  hint: "You can also type a management unit (2-8), a region (region 2) or a town (near Hope). Small spelling mistakes are OK.",
   recent: "Recent searches",
   clear: "Clear",
   clearLabel: "Clear recent searches",
@@ -27,7 +27,7 @@ export const SEARCH_FIND = {
   /** … and when it named every unit of a region ("4-") */
   inUnits: (prefix: string, n: number) => `${n} ${n === 1 ? "water" : "waters"} in MUs ${prefix}…`,
   /** the waters group's heading when some matched only after a slip in spelling was forgiven */
-  closeSpellings: (n: number) => `${n} named ${n === 1 ? "water" : "waters"}, some by close spelling`,
+  closeSpellings: (n: number) => `${n} named ${n === 1 ? "water" : "waters"}, some with similar spelling`,
   /** (T927) the heading over the book's boundary places */
   cutsHead: "Where rules change",
   /** (T927) a boundary place's line: its water, and what the place is */

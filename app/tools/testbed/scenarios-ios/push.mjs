@@ -35,7 +35,7 @@ export const pushIos = {
     const words = async () => {
       for (let i = 0; i < 4; i++) {
         const w = d.screenText();
-        if (w.some((x) => /^Notifications are made on this phone/.test(x))) return w;
+        if (w.some((x) => /^The phone makes the notifications/.test(x))) return w;
         await sleep(1500);
       }
       return d.screenText();
@@ -62,7 +62,7 @@ export const pushIos = {
       }
       return 'no prompt (already answered)';
     };
-    const line = (w) => w.find((x) => /^Server wake-ups/.test(x)) ?? '(no line)';
+    const line = (w) => w.find((x) => /server signals/i.test(x)) ?? '(no line)';
     try {
       await ctx.step('light: cold start, More → Notifications, before', async () => {
         await openIn('light');
@@ -98,7 +98,7 @@ export const pushIos = {
       await ctx.step('unregister: Notifications off → the stub holds no token, the line says so', async () => {
         ctx.flow('tap-id', { ID: 'notify-master' });
         await ctx.until(async () => (await stubTokens()).length === 0, { ms: 60_000, what: 'the stub emptied' });
-        await ctx.until(async () => /^Server wake-ups: off/.test(line(await words())), { ms: 30_000, what: 'the line says off' });
+        await ctx.until(async () => /^Server signals are off/.test(line(await words())), { ms: 30_000, what: 'the line says off' });
         const dark = await save('3-off-dark');
         await openIn('light');
         const light = await save('4-off-light');

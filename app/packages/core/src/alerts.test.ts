@@ -301,9 +301,9 @@ describe("saved alerts from before T527: migrated explicitly, refused and said, 
 
   it("a v1.1 ±% alert is refused with its words (it has no line to cross)", () => {
     expect(migrateAlertRule({ ...base, kind: "rise", value: 50, gapH: null })).toEqual({ refused: {
-      line: "Vedder · Flow rises 50 % or more within 24 h", why: NOTIFY_WORDS.refused.change } });
+      line: "Vedder · Flow rises 50 % or more within 24 hours", why: NOTIFY_WORDS.refused.change } });
     expect(migrateAlertRule({ ...base, quantity: "level", kind: "fall", value: 20 })).toEqual({ refused: {
-      line: "Vedder · Level falls 20 % or more within 24 h", why: NOTIFY_WORDS.refused.change } });
+      line: "Vedder · Level falls 20 % or more within 24 hours", why: NOTIFY_WORDS.refused.change } });
   });
 
   it("the current shape reads as is, a percentile with its 366-day line", () => {
@@ -360,17 +360,17 @@ describe("the words (whole strings, AGENTS 33)", () => {
   it("the editor's one plain line: what happens, when it is ready again, a moving line, already past", () => {
     const v = rule({ stationName: "Vedder Crossing" });
     expect(alertSummary(v)).toBe("You get one notification each time the flow at Vedder Crossing crosses above 50 m³/s. "
-      + "It is ready again once the flow is back below the line.");
+      + "It is ready again after the flow goes back below the line.");
     expect(alertSummary(v, { value: 62, at: iso(0) })).toBe("You get one notification each time the flow at Vedder Crossing "
-      + "crosses above 50 m³/s. It is ready again once the flow is back below the line. It is above that now (62 m³/s), so "
-      + "the first notification comes after it crosses back and then above again.");
+      + "crosses above 50 m³/s. It is ready again after the flow goes back below the line. The flow is above the line now (62 m³/s). "
+      + "You get the first notification after it goes back and then crosses above again.");
     expect(alertSummary(v, { value: 40, at: iso(0) })).toBe(alertSummary(v));
     const p = { ...pct(50, "below"), stationName: "Vedder Crossing" };
     expect(alertSummary(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("You get one notification each time the flow "
-      + "at Vedder Crossing crosses below the median for the day. The line is worked out for each day from the gauge's record, so it moves with the date: 40 m³/s for Nov 9. "
-      + "It is ready again once the flow is back above the line.");
+      + "at Vedder Crossing crosses below the median for the day. We work out the line for each day from the gauge's past data, so it changes with the date: 40 m³/s for Nov 9. "
+      + "It is ready again after the flow goes back above the line.");
     expect(alertSummary(p)).toBe("You get one notification each time the flow at Vedder Crossing crosses below the median "
-      + "for the day. The line is worked out for each day from the gauge's record, so it moves with the date. It is ready again once the flow is back above the line.");
+      + "for the day. We work out the line for each day from the gauge's past data, so it changes with the date. It is ready again after the flow goes back above the line.");
   });
 
   it("the editor's context line and the normal range", () => {
@@ -400,36 +400,36 @@ describe("finding a gauge (Add an alert, step 1)", () => {
 
 describe("(T722 F3) the notifications intro per platform", () => {
   it("Android keeps its interval; iOS promises none (the system decides), whole", () => {
-    expect(NOTIFY_WORDS.intro).toBe("Notifications are made on this phone. Nothing is sent to a server: the app checks "
-      + "the gauges and the data itself, about every 15 minutes at best. Android may check less often while the phone is idle.");
-    expect(NOTIFY_WORDS.introIos).toBe("Notifications are made on this phone. Nothing is sent to a server: the app checks "
-      + "the gauges and the data itself, when iOS lets it run in the background. iOS runs these checks while the phone is "
-      + "idle, often overnight, so a notice can come hours late. None run in Low Power Mode or after the app is swiped "
+    expect(NOTIFY_WORDS.intro).toBe("The phone makes the notifications. Nothing is sent to a server. The app checks "
+      + "the gauges and the data by itself, about every 15 minutes at best. Android may check less often when the phone is idle.");
+    expect(NOTIFY_WORDS.introIos).toBe("The phone makes the notifications. Nothing is sent to a server. The app checks "
+      + "the gauges and the data by itself, when iOS lets it run in the background. iOS runs these checks when the phone is "
+      + "idle, often overnight. A notice can come hours late. No checks run in Low Power Mode, or after you swipe the app "
       + "away, until you open it again.");
   });
   it("(T739) with push wake-ups: what the server sends and keeps, and what iOS may still hold back, whole", () => {
-    expect(NOTIFY_WORDS.introPushIos).toBe("Notifications are made on this phone. When our gauge, salmon or in-season data "
-      + "changes, or new regulations data is out, our server sends this phone a silent signal to check now; the app then "
-      + "checks the gauges and the data itself. The server keeps only a push token for this phone, never your alerts, your "
-      + "waters or where you are. iOS may still hold a check back, often in Low Power Mode, and wakes no app that was swiped "
-      + "away until you open it again.");
+    expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. Our server sends this phone a silent signal "
+      + "to check now when our gauge, salmon or in-season data changes, or when new regulations data is ready. The app then "
+      + "checks the gauges and the data by itself. The server keeps only a push token for this phone. It never knows your "
+      + "alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
+      + "app you swiped away until you open it again.");
     // the push wake's notice is its own; the periodic check's stays as it was
     expect(`${UPDATE_DOWNLOAD_NOTE.title}. ${UPDATE_DOWNLOAD_NOTE.body}`).toBe("New regulations data is ready to download. Open the app to download it.");
     expect(`${UPDATE_READY_NOTE.title}. ${UPDATE_READY_NOTE.body}`).toBe("New regulations data is ready. Open the app to update.");
   });
   it("(T822) the push registration's line, whole: registered, refused, offline, never silent", () => {
     const P = NOTIFY_WORDS.push;
-    expect(P.idle).toBe("Server wake-ups: not registered yet. This phone registers when a notification is on.");
-    expect(P.sending).toBe("Server wake-ups: registering this phone…");
-    expect(P.registered("2026-11-16 at 21:52 PDT")).toBe("Server wake-ups: this phone is registered (2026-11-16 at 21:52 PDT).");
-    expect(P.withdrawn).toBe("Server wake-ups: off (no notification is on); our server keeps no push token for this phone.");
-    expect(P.failed("push register: HTTP 503", false)).toBe("Server wake-ups: this phone is not registered: push register: "
-      + "HTTP 503. It tries again when the app next starts.");
-    expect(P.failed("Network request failed", true)).toBe("Server wake-ups: this phone is not registered (no connection): "
-      + "Network request failed. It tries again when the app next starts.");
-    expect(P.pending).toBe("Server wake-ups: registration pending: our server is busy for this connection. It tries again "
+    expect(P.idle).toBe("This phone is not set up for server signals yet. We set it up when you turn a notification on.");
+    expect(P.sending).toBe("Setting up this phone for server signals…");
+    expect(P.registered("2026-11-16 at 21:52 PDT")).toBe("This phone is set up for server signals (2026-11-16 at 21:52 PDT).");
+    expect(P.withdrawn).toBe("Server signals are off, because no notification is on. Our server keeps no push token for this phone.");
+    expect(P.failed("push register: HTTP 503", false)).toBe("We could not set up this phone for server signals: push register: "
+      + "HTTP 503. We will try again when the app next starts.");
+    expect(P.failed("Network request failed", true)).toBe("We could not set up this phone for server signals (no connection): "
+      + "Network request failed. We will try again when the app next starts.");
+    expect(P.pending).toBe("Server signal setup is pending. Our server is busy for this connection. We will try again "
       + "when the app next starts.");
-    expect(P.pendingOff).toBe("Server wake-ups: turning off is pending; our server is busy for this connection. It tries "
+    expect(P.pendingOff).toBe("Turning off server signals is pending. Our server is busy for this connection. We will try "
       + "again when the app next starts.");
     expect(P.retry).toBe("Try again");
   });

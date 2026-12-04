@@ -90,6 +90,6 @@ describe("BasinDays", () => {
     expect(screen.getByTestId("basin-days-none").textContent).toBe("This water is in no watershed group");
     cleanup();
     render(<BasinDays state={{ state: "failed", error: new Error("x") }} palette={LIGHT} theme="light" />);
-    expect(screen.getByRole("alert").textContent).toBe("Watershed days: couldn’t load");
+    expect(screen.getByRole("alert").textContent).toBe("We could not load Watershed days");
   });
 });

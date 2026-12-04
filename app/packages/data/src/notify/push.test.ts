@@ -198,8 +198,8 @@ describe("a push wake-up (T739)", () => {
     expect(h.checks).toEqual([{ feeds: true, release: true }]);
     expect(r.downloading).toBe("r-2");
     expect(h.told).toEqual([]);
-    expect(r.line).toBe("woken by our server, new data downloading");
-    expect(h.settings.read().runs.map((x) => x.result)).toEqual(["woken by our server, new data downloading"]);
+    expect(r.line).toBe("started by our server, new data downloading");
+    expect(h.settings.read().runs.map((x) => x.result)).toEqual(["started by our server, new data downloading"]);
   });
 
   it("held (Wi-Fi only on mobile data, or no runtime to download in): ONE notice saying new data is ready to download", async () => {
@@ -208,7 +208,7 @@ describe("a push wake-up (T739)", () => {
       const r = await runWake(h.deps);
       await runWake(h.deps);
       expect(r.downloading).toBe(null);
-      expect(h.settings.read().runs.map((x) => x.result)).toEqual(["woken by our server, new data ready", "woken by our server, nothing to tell"]);
+      expect(h.settings.read().runs.map((x) => x.result)).toEqual(["started by our server, new data ready", "started by our server, nothing to tell"]);
       expect(h.told.map((n) => `${n.title}. ${n.body}`)).toEqual(["New regulations data is ready to download. Open the app to download it."]);
       expect(h.told[0]!.title).toBe(UPDATE_DOWNLOAD_NOTE.title);
     }
