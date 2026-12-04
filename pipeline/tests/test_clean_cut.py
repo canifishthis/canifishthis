@@ -543,3 +543,19 @@ def test_the_edge_drawn_on_the_river_is_edge_water_whatever_the_rounding(monkeyp
     assert _area(just_out)[1] == [(0.0, just_out.length)]
     monkeypatch.setattr(CC, "ON_EDGE_IS_EDGE_WATER", False)
     assert _area(just_out)[1] == [], "the switch off: a line beside the edge is never inside, however near"
+
+
+def test_a_line_entering_along_the_edge_has_each_run_asked_its_own_side():
+    """T1392's side atlas: a line that enters or leaves the area ALONG the edge has no real crossing left once the
+    crossings on its marked stretch are dropped, yet its runs off the edge lie on different sides. Each run is asked
+    its own side: the deep run stays inside and the far run outside, whichever is longer (one point asked for all
+    put 1.6 km of the Beaverfoot deep inside Yoho out, and 15 km of a creek far outside Yoho in)."""
+    out_long = LineString([(1500, 500), (1000.002, 500), (1000.002, 200), (200, 200)])   # inside, edge, far out
+    cuts, inside, _ = _area(out_long, RESERVE)
+    assert len(inside) == 1 and inside[0][0] == 0.0, "the deep run inside stays inside"
+    assert 795.0 < inside[0][1] < 805.0, "the edge run is inside; the run 800 m out is not"
+    in_long = LineString([(200, 200), (1000.002, 200), (1000.002, 500), (1800, 500)])    # far out, edge, deep in
+    cuts, inside, _ = _area(in_long, RESERVE)
+    L = in_long.length
+    assert len(inside) == 1 and inside[0][1] == L, "the deep run inside stays inside"
+    assert 795.0 < inside[0][0] < 805.0, "the run 800 m out is not inside"

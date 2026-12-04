@@ -354,16 +354,6 @@ def _count(stats: dict | None, key: str) -> None:
         stats[key] = stats.get(key, 0) + 1
 
 
-def _off_edge_point(g, on):
-    """The middle of `g`'s longest stretch off the edge (the middle of `g` when none is on it): where a line that
-    never really crosses is asked whether it lies inside, away from the rounding on the edge."""
-    L = g.length
-    edges = [0.0] + [e for a, b in on for e in (a, b)] + [L]
-    gaps = [(edges[i], edges[i + 1]) for i in range(0, len(edges) - 1, 2) if edges[i + 1] > edges[i]]
-    lo, hi = max(gaps, key=lambda ab: (ab[1] - ab[0], -ab[0]), default=(0.0, L))
-    return g.interpolate((lo + hi) / 2.0)
-
-
 def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
                 min_piece_m: float = MIN_PIECE_M, dip_m: float = DIP_M, stats: dict | None = None,
                 forced_in=(), on_zone=None) -> tuple[list[float], list[tuple[float, float]], list[tuple[float, float]]]:
@@ -402,14 +392,13 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
     if not ms and not forced and not on:
         mid = g.interpolate(0.5, normalized=True)
         return [], ([(0.0, L)] if poly.contains(mid) else []), []
-    if not ms:
-        # a called or on-edge stretch on a line that never really crosses: the floor and the move apply to it as
-        # below (one path); whether the rest lies inside is asked off the edge
-        inside, dips = ([(0.0, L)] if poly.contains(_off_edge_point(g, on)) else []), []
-        if on:
-            inside = _merge(inside + on)
-            _count(stats, "stretches_on_the_edge")
+    if not ms and not on:
+        # a called stretch on a line that never crosses: the floor and the move apply to it as below (one path)
+        inside, dips = ([(0.0, L)] if poly.contains(g.interpolate(0.5, normalized=True)) else []), []
     else:
+        # on-edge stretches with no real crossing left still bound runs of either side: a line enters or leaves the
+        # area ALONG the edge (the Beaverfoot into Yoho), so each run off the edge is asked its own side, never one
+        # point for them all (T1392's side atlas: one point put 1.6 km inside Yoho out and 15 km outside it in)
         inside, dips = _by_crossings(g, poly, boundary, band, edge_m, dip_m, stats, ms, on)
     if forced:
         inside = _merge(inside + forced)
