@@ -24,4 +24,18 @@ describe("(T731) useBarFloor", () => {
     rerender({ k: "gnis:8634" });                       // and back
     expect(result.current.minHeight).toBe(420);
   });
+
+  it("(T1061) a step into a water of another shape (river -> lake, no steps row) keeps no floor", () => {
+    const { result, rerender } = renderHook(({ k, shape }: { k: string | null; shape: string }) => useBarFloor(k, shape),
+                                            { initialProps: { k: "river" as string | null, shape: "steps" } });
+    lay(result, 540);
+    rerender({ k: "lake", shape: "no-steps" });          // Blind Slough -> Hayward Lake
+    expect(result.current.minHeight).toBeUndefined();
+    lay(result, 354);
+    rerender({ k: "river2", shape: "steps" });           // and on into a river: the lake's bar is the shorter floor, harmless
+    expect(result.current.minHeight).toBeUndefined();
+    lay(result, 540);
+    rerender({ k: "river3", shape: "steps" });           // same shape: floored as T731 says
+    expect(result.current.minHeight).toBe(540);
+  });
 });
