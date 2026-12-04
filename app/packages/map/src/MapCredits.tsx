@@ -12,36 +12,18 @@
  * at the narrowest width. A bare map (an illustration) draws none; the page that carries it credits the data.
  * The map UI rule: square corners, a card, our type, no loose text.
  *
- * SHOWN FIRST (OSMF attribution guideline, checked 2026-11-06): the credit must be visible when a map first shows, and
- * may then fold away — on a dismiss, or after five seconds — as long as the chip still finds it. So the first map of a
- * session shows "© OpenStreetMap contributors" beside the chip for `STARTUP_MS`, then folds to the chip; later maps in
- * the same session start folded (the guideline does not ask for it again on every map or on return from background).
+ * STARTS CLOSED (owner 2026-12-04, T1399): no credit line is open on a fresh load, on any map; the plain © is the whole credit
+ * until it is tapped, and the card it opens names every source ("© OpenStreetMap contributors" linked in its Basemap line).
  */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { IMAGERY, LICENCES } from "@app/core";
+import { IMAGERY } from "@app/core";
 import { GEOMETRY } from "./chrome";
 import { creditLines, type CreditPart } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
 
 const TEXT = "Archivo_400Regular", SEMI = "Archivo_600SemiBold";
-
-/** How long the startup credit shows before it folds to the chip (OSMF: "automatically after five seconds"). */
-export const STARTUP_MS = 5000;
-/** (T1333) ODbL's words, from the one source registry */
-export const STARTUP_CREDIT: string = LICENCES.odbl.attribution;
-/**
- * (T1212) the opening credit line's widest: from the © edge to `G.gap` past the scale bar's widest end (194 px at 320 wide;
- * the line wraps inside it); never under 140, a window not yet measured
- */
-export function startupMaxWidth(width: number): number {
-  return Math.max(140, width - GEOMETRY.right - (GEOMETRY.scaleLeft + GEOMETRY.scaleMax + GEOMETRY.gap));
-}
-/** One startup credit per session: true once any map has shown it. */
-let shownThisSession = false;
-/** Tests only: start a new session. */
-export function resetStartupCredit(): void { shownThisSession = false; }
 
 /** A link leaves through the app's one way (`onOpenLink`); with none given the licence is named, not linked. */
 function Parts({ parts, chrome, onOpenLink }: { parts: readonly CreditPart[]; chrome: MapChrome;
@@ -60,13 +42,8 @@ const ownBack = (_open: boolean, close: () => void) => close;
 /** No platform back around the card (the map alone): its children as they are. */
 function NoWrap({ children }: { onBack: () => void; children: ReactNode }) { return <>{children}</>; }
 
-export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOpenLink, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
+export function MapCredits({ look, chrome, insetBottom = 0, onOpenLink, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
   look: Pick<Look, "view" | "modes" | "groups" | "basemap">; chrome: MapChrome; insetBottom?: number;
-  /**
-   * (T1212) the height of the block over the map's foot (MapProps.insetBottom), when the © itself sits lower, beside a
-   * floating key: the opening credit line stands above that block, so it never meets the key chip or its isolate row
-   */
-  footBottom?: number;
   onOpenLink?: ((url: string) => void) | undefined;
   /** (T729) the app's one back for the open card (MapProps.useBackLayer); absent: the card's own close */
   useBackLayer?: ((open: boolean, close: () => void) => () => void) | undefined;
@@ -76,13 +53,6 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
   onLongPress?: (() => void) | undefined;
 }) {
   const [on, setOn] = useState(false);
-  const [startup, setStartup] = useState(() => !shownThisSession);
-  useEffect(() => {
-    if (!startup) return;
-    shownThisSession = true;
-    const t = setTimeout(() => setStartup(false), STARTUP_MS);
-    return () => clearTimeout(t);
-  }, [startup]);
   const requestClose = useBackLayer(on, () => setOn(false));
   // (T729) THE CARD DESCRIBES THE LOOK IT WAS OPENED ON: a tab change (Map, Conditions, Runs) changes the look, and the card
   // goes with it, scrim and all. One rule: if the card is not what the reader asked for, nothing of it is in the tree
@@ -125,19 +95,6 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
           </View>
         </Pressable>
       </View>
-      {startup && !on && (
-        // above the chip, where the card opens, and (T1212) above the foot block when the © sits beside a floating key, so
-        // it never touches the key chip or its isolate row; its width stops short of the bottom-left scale bar (it wraps
-        // rather than reach it, at any width or text size): the attribution stays whole and readable
-        <Pressable testID="map-credits-startup" accessibilityRole="button" accessibilityLabel={STARTUP_CREDIT}
-                   onPress={() => setStartup(false)}
-                   style={{ position: "absolute", right: G.right,
-                            bottom: Math.max(bottom + G.chip + G.gap + (badge ? G.chip + out : 0), footBottom + G.bottom),
-                            maxWidth: startupMaxWidth(width), paddingHorizontal: 6,
-                            paddingVertical: 3, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-          <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{STARTUP_CREDIT}</Text>
-        </Pressable>
-      )}
       {on && (
         // (T729) THE OPEN CARD IS IN A MODAL: drawn inside the map it sat under the app's own overlays (the legend and the
         // keys in the foot block are siblings of the map, painted over it), so a tap on the © opened a card nobody could

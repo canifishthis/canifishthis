@@ -83,6 +83,17 @@ describe("the Info foot's body", () => {
     expect(getComputedStyle(none.firstElementChild!.firstElementChild as Element).backgroundColor).toBe(rgb(grey));
   });
 
+  it("(T1399) under Depth the kept room is clear and takes no press, so the map shows through to the tab bar; under Runs it is the foot's card", async () => {
+    const view = (p: "runs" | "depth") => <LayoutWidthContext.Provider value={390}><InfoFoot col={info(p)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>;
+    const body = () => screen.getByTestId("info-foot-body") as HTMLElement;
+    const { rerender } = render(view("runs"));
+    await waitFor(() => expect(screen.getByTestId("info-foot-runs")).toBeTruthy());
+    expect(getComputedStyle(body()).backgroundColor).not.toBe("");
+    rerender(view("depth"));
+    expect(["", "transparent", "rgba(0, 0, 0, 0)"]).toContain(getComputedStyle(body()).backgroundColor);
+    expect(getComputedStyle(body()).pointerEvents).toBe("none");
+  });
+
   const room = () => (screen.getByTestId("info-foot-body") as HTMLElement).style.minHeight;
   it("starting on Depth and switching to Runs, the foot keeps the same room: the picker over it does not move", async () => {
     const view = (p: "runs" | "depth") => at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" />);

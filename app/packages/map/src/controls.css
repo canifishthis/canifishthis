@@ -75,7 +75,7 @@
  * to the distance through every frame of a pinch — the ruler IS the element. One halo (`drop-shadow` in the card
  * colour, stacked so it reads as a cut-out rather than a glow) carries both the line and the words over any ground:
  * forest, a lake, the dark theme, satellite. App type (Archivo semibold, tabular figures so "200 m" and "500 m" sit
- * the same), 11px. The phone draws the same ruler (`Map.native.tsx`).
+ * the same), 12px. The phone draws the same ruler (`Map.native.tsx`).
  */
 .maplibregl-ctrl-scale {
   border: 0;
@@ -85,7 +85,7 @@
     linear-gradient(var(--map-ink), var(--map-ink)) right bottom / 1.5px 7px no-repeat,
     linear-gradient(var(--map-ink), var(--map-ink)) left bottom / 100% 1.5px no-repeat;
   color: var(--map-ink);
-  font: 11px/1 Archivo_600SemiBold, Archivo, system-ui, sans-serif;
+  font: 12px/1 Archivo_600SemiBold, Archivo, system-ui, sans-serif;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;

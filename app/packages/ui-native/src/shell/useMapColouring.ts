@@ -309,11 +309,17 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            isolated, isolate,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
            runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
-           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`)
-           runsProblem: mapTab === "runs" ? runs.problem : null,
+           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1399) only while Runs is the picked
+           // segment: the Depth segment draws no run timing, so its map is not "not drawn" for that reason
+           runsProblem: runsBannerProblem(mapTab, infoDepth, runs.problem),
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
            forecastRow: mm.horizonsShown && paired ? forecastRow : null };
+}
+
+/** (T1399) the run-timing fault the bar over the map says: on the Info tab while Runs is the picked segment, never under Depth (no run timing is drawn there) */
+export function runsBannerProblem<P>(mapTab: string, infoDepth: boolean, problem: P): P | null {
+  return mapTab === "runs" && !infoDepth ? problem : null;
 }
 
 export type MapColouring = ReturnType<typeof useMapColouring>;

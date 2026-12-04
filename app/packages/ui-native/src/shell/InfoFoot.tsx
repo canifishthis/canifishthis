@@ -152,8 +152,10 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
         </View>
       )}
       {/* (T1301 A) the foot under the picker keeps the room the Runs foot (species, slider) took once it was seen, so the picker does not
-          move on a switch to Depth, whose foot is the line alone now that its key is in the card (T1399). */}
-      <View testID="info-foot-body" style={{ minHeight: infoFootRoom(seen), backgroundColor: phone ? palette.card : undefined }}>
+          move on a switch to Depth, whose foot is the line alone now that its key is in the card (T1399). (T1399) That room is the
+          Runs foot's own card: under Depth it holds nothing, so it is clear (the map shows through, down to the tab bar) and takes no press. */}
+      <View testID="info-foot-body" pointerEvents={picked === "runs" ? "auto" : "none"}
+            style={{ minHeight: infoFootRoom(seen), backgroundColor: phone && picked === "runs" ? palette.card : undefined }}>
         <View testID={`info-foot-${picked}`} onLayout={heard(picked)}>
           {picked === "runs" && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
         </View>

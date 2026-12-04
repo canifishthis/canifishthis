@@ -48,7 +48,7 @@ const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
 const { MAP_KEY, SALMON_WORDS, CONDITIONS_PICKER } = await import("@app/core");
 const { CornerStrip, MAP_CELL } = await import("../packages/ui-native/src/CornerStrip");
-const { MapCredits, resetStartupCredit } = await import("../packages/map/src/MapCredits");
+const { MapCredits } = await import("../packages/map/src/MapCredits");
 const { mapChrome, MAP_GEOMETRY } = await import("../packages/map/src/index");
 const { footCreditsInset } = await import("../packages/ui-native/src/shell/FootLine");
 const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
@@ -258,9 +258,6 @@ function keyOverCredits(): Record<string, { card: Box; badge: Box; face: Box; w:
                   regsLayer: "standard", salmonOffered, statusOk: true, salmonFacts: null, setRegsLayer() {}, isolated: null,
                   isolate() {}, layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: true } } } };
     SCALE.v = scale; WIN.w = w;
-    resetStartupCredit();
-    // the opening credit line is its own five seconds; this page is the settled map
-    const first = render(h(MapCredits, { look, chrome: mapChrome("light") })); first.unmount();
     render(h(View, { style: { height: 915, width: w, justifyContent: "flex-end", overflow: "hidden" } },
              h(MapLegend, { col: col as never, conditions: false, palette: LIGHT, theme: "light", mapDay: null }),
              h(MapCredits, { look, chrome: mapChrome("light"), insetBottom: footCreditsInset(44 + 10, 44 + 10) })));

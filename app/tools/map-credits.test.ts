@@ -44,6 +44,13 @@ describe("web and phone draw the same credits, and the corners never meet (T424)
   });
 });
 
+describe("(T1399) the scale's words are 12 px, the floor, on both maps", () => {
+  it("the web ruler's font is 12 px and the phone's Text is 12", () => {
+    expect(css).toMatch(/\.maplibregl-ctrl-scale \{[^}]*font: 12px\/1 Archivo/);
+    expect(native).toMatch(/fontSize: 12, lineHeight: 15, letterSpacing: 0\.2, paddingLeft: 4/);
+  });
+});
+
 describe("(T1212) the © and the scale on one grid; + / − for wide windows only", () => {
   it("both maps hand MapCredits the ©'s own inset (insetCredits, else insetBottom); the scale stays over the foot", () => {
     expect(web).toContain("insetBottom={insetCredits ?? insetBottom}");
@@ -62,10 +69,10 @@ describe("(T1212) the © and the scale on one grid; + / − for wide windows onl
     expect(css).toMatch(/\[data-zoom-buttons="off"\] \.maplibregl-ctrl-top-right \.maplibregl-ctrl-group \{ display: none; \}/);
   });
 
-  it("(T1212) both maps hand MapCredits the foot block as footBottom, and insetCredits (else insetBottom) as the © block", () => {
+  it("(T1212) both maps hand MapCredits insetCredits (else insetBottom) as the © block", () => {
     for (const src of [web, native]) {
       const call = /<MapCredits [^]*?\/>/.exec(src)?.[0] ?? "";
-      expect([call.includes("insetBottom={insetCredits ?? insetBottom}"), call.includes("footBottom={insetBottom}")]).toEqual([true, true]);
+      expect(call.includes("insetBottom={insetCredits ?? insetBottom}")).toBe(true);
     }
   });
 });
