@@ -1072,6 +1072,7 @@ export function dimTheOthers(layerId: string, type: string | undefined, out: Rec
  */
 const NEAR = ["boolean", ["feature-state", "near"], false];
 const OWN = ["any", PART, WATER];
+const LIT = ["any", PART, WATER, SELECTED];
 const KEPT = ["any", PART, WATER, NEAR];
 
 const typeOf = (layerId: string) =>
@@ -1090,6 +1091,24 @@ export function focusTheOthers(layerId: string, out: Record<string, unknown>, to
   if (out[cprop] !== undefined) res[cprop] = withinZoomCurve(out[cprop], (v) => ["case", KEPT, v, grey]);
   res[oprop] = withinZoomCurve(out[oprop] ?? 1, (v) => ["case", OWN, v, NEAR, ["*", v, kn], ["*", v, kc]]);
   return res;
+}
+
+/*
+ * (T1362, owner 2026-12-04 "A: all four ideas") THE LAKE'S FACTS MAP, VEILED: every water that is not this one is drawn at its
+ * opacity times `1 - opacity.veil`, over the ground the shared wash (`basemap-wash`, `look.ts`) has already laid the veil
+ * (`color.veil` at `opacity.veil`) over. A water over a washed ground at that opacity is what the veil over it would give
+ * (white at 60 % over the whole map), without a second copy of the lake layers drawn above a sheet: this lake keeps its
+ * colours, its depth bands and its selection ring (feature-state `selected`), and what the map draws over the water
+ * (the access marks) is above all of it. Opacity, never colour, so every colouring (a depth band, a status) fades alike.
+ */
+export function veilTheOthers(layerId: string, out: Record<string, unknown>, tokens: Tokens): Record<string, unknown> {
+  const type = typeOf(layerId);
+  const owner = STYLE_META.follows?.[layerId] ?? layerId;
+  const k = 1 - Number(tokens["opacity.veil"]);
+  if ((type !== "line" && type !== "fill") || !STYLE_META.highlightable.some((h) => h.id === owner)) return out;
+  if (!Number.isFinite(k)) throw new Error("veil: opacity.veil missing from the theme");
+  const oprop = `${type}-opacity`;
+  return { ...out, [oprop]: withinZoomCurve(out[oprop] ?? 1, (v) => ["case", LIT, v, ["*", v, k]]) };
 }
 
 /** (T459) A stream mark layer's paint with its opacity 0 on every water but this one and the one it flows into. */

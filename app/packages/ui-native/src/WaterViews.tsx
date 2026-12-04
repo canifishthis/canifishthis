@@ -19,8 +19,8 @@
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
 import { useContext, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
-import { capFirst, infoDepthSummary, infoAboutSummary, waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import { capFirst, infoDepthSummary, infoAboutSummary, waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
 import { useDepthUnit, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -32,7 +32,7 @@ import { Selectable } from "./Text";
 import { AccessNoticeBlock } from "./regs/AccessNoticeBlock";
 import { PartsOthers, Place } from "./regs/RegsHeader";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
-import { DepthMap, DEPTH_MAP_HEIGHT, InfoLink, InfoRow, InfoSection } from "./InfoPanels";
+import { DepthMap, InfoLink, InfoRow, InfoSection } from "./InfoPanels";
 import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
 import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
@@ -44,8 +44,8 @@ import type { FishImages } from "./regs/types";
 import type { MapColouring } from "./shell/useMapColouring";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
-import { type Palette } from "./theme";
-import { SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterSplit, WaterTitle } from "./WaterFrame";
+import { MAP_EDGE, WATER_FRAME, type Palette } from "./theme";
+import { SPLIT_MAP_MIN_HEIGHT, SPLIT_TEXT_WIDTH, SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterSplit, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
@@ -179,8 +179,13 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
  * asked when this view is in front (the Shell passes `wanted`) or the Info map is; read nowhere at start. A failure and a stale
  * pair are SHOWN in words (PROPOSAL: the map's own `RUN_WORDS.stale` / `failed` lines), never an empty page: runs bound to another atlas would name the wrong river.
  */
-/** How the pinned lake map frames its lake: the narrowest phone's card, the map's height, its padding (the lock's too). */
-const PIN_FIT = { maxZoom: 15, width: 340, height: DEPTH_MAP_HEIGHT, pad: 24 } as const;
+/** How the pinned lake map frames its lake: no closer than this zoom, and (the wide split's pane) its padding. */
+const PIN_FIT = { maxZoom: 15, pad: 24 } as const;
+/** The wide split's right-hand map pane, estimated from the window (the pane fills what the text column leaves; its height is the page's less the header, the name row and the foot) */
+const splitPane = (win: { width: number; height: number }) => ({
+  width: Math.max(200, Math.min(win.width, WATER_FRAME.maxWidth) - 2 * WATER_FRAME.gutter - SPLIT_TEXT_WIDTH - 16),
+  height: Math.max(SPLIT_MAP_MIN_HEIGHT, win.height - WATER_FRAME.headerHeight - WATER_FRAME.titleHeight - 16),
+});
 
 export function WaterInfo({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages, lakes,
                             tiles, basemap, lakeFeed, onView, onShowOnMap }: {
@@ -214,7 +219,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const water = useWaterName(source, item === null ? null : section);
   const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
   const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (water.state === "ready" ? water.value?.name ?? null : null) ?? (unnamed.value ?? null);
-  const bodySwipe = useContext(WaterViewsContext)?.bodySwipe ?? null;
+  const views = useContext(WaterViewsContext);
+  const bodySwipe = views?.bodySwipe ?? null;
   // (T1189 lane ii) A LAKE'S DEPTH BLOCK: from the one lake file, for the item's own sections; none for a water that is not a lake
   const depthUnit = useDepthUnit();   // (T1397) every depth on this view is written in the one unit
   const depth = lakes && sheet.state === "ready" && sheet.value
@@ -233,9 +239,17 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const access = infoMapAccess(waterKind, facts?.access_points ?? null);
   const lakeMap = waterKind === "lake" && lakeGetsPinnedMap({ charted: chart !== null, access });
   const box = useWaterBox(source, lakeMap ? item : null);
-  const mapCamera = useMemo(() => (box ? fitCamera(box, PIN_FIT.maxZoom, PIN_FIT.width, PIN_FIT.height, PIN_FIT.pad) : null), [box]);
+  // (T1362, owner 2026-12-04 "A: all four ideas") THE MAP FITS THE LAKE: on a phone its height comes from the lake's shape (core
+  // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
+  const win = useWindowDimensions();
+  const pane = splitPane(win);
+  const phoneWidth = Math.min(win.width, WATER_FRAME.maxWidth);
+  const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom }) : null), [box, split, phoneWidth]);
+  const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCamera(box, PIN_FIT.maxZoom, pane.width, pane.height, PIN_FIT.pad) : null), [box, frame, pane.width, pane.height]);
   // (owner 2026-11-30) the pinned map is held to the lake, framed as above: a pan or a zoom out stops around it
-  const mapLock = useMemo(() => (box ? infoMapLock(box, PIN_FIT) : null), [box]);
+  const mapLock = useMemo(() => (box ? infoMapLock(box, frame
+    ? { maxZoom: PIN_FIT.maxZoom, width: phoneWidth, height: frame.height, pad: frame.room.top }
+    : { maxZoom: PIN_FIT.maxZoom, width: pane.width, height: pane.height, pad: PIN_FIT.pad }) : null), [box, frame, phoneWidth, pane.width, pane.height]);
   // (T1332 U-map, M2 + R3) A STREAM'S MAP CARD: its sea-run reach and what is along it, on the release's own lines
   const lines = useReleaseLines(loader);
   const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null });
@@ -289,11 +303,14 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const kindWord = noun ? capFirst(noun) : null;
   const pinned = lakeMap && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
   const splitMap = pinned && split;
+  // (T1362) on a phone the name is a chip on the map and the title row above it is gone (the wide split keeps its title row)
+  const chipped = !!pinned && !split && frame !== null;
   const depthMap = pinned && (
     <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
               label={chart ? W.map : lakeAccessMapLabel(access)}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
-              lockTo={mapLock} fill={!!splitMap} />
+              lockTo={mapLock} fill={!!splitMap} height={frame?.height}
+              name={chipped ? name ?? "" : null} onOpen={chipped ? () => views?.onView("map") : undefined} />
   );
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
@@ -370,7 +387,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     </View>
   );
   return (
-    <WaterFrame palette={palette} face="info" title={<WaterTitle name={name} palette={palette} />}>
+    <WaterFrame palette={palette} face="info" title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
     </WaterFrame>
   );

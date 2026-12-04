@@ -13,7 +13,7 @@ import { alongTheRiver, type AlongRiver } from "./infoAlong";
 import { infoNoun } from "./infoCard";
 import { reachDraw, reachWords, type ReachDraw, type ReachWords, type Stem, type StemPoint } from "./infoReach";
 import { INFO_CARD_WORDS } from "./infoWords";
-import { fitCamera } from "./ladder";
+import { boxAspect, fitCamera, fitCameraIn } from "./ladder";
 import type { WaterFactsOf } from "./waterFacts";
 
 const AW = INFO_CARD_WORDS.access;
@@ -178,4 +178,43 @@ export function infoMapLock(box: readonly [number, number, number, number],
     box: [(cx - hw) * 360 - 180, Math.max(worldLat(Math.min(cy + hh, 1)), -85), (cx + hw) * 360 - 180, Math.min(worldLat(Math.max(cy - hh, 0)), 85)],
     minZoom: cam.zoom - 1,
   };
+}
+
+// ---- the lake's Facts map: its words, its height and its frame (T1362) ---------------------------------------------------
+
+/** (T1362) NEW words of the Facts map's expand button (a proposal until the owner says yes; plain, short). */
+export const FACTS_MAP_WORDS = {
+  /** the expand button's screen-reader name: it opens this water's Map tab */
+  open: "Open the big map",
+} as const;
+
+/** The Facts map's least and greatest height on a phone, px (owner 2026-12-04: "160-320 px"). */
+export const FACTS_MAP_HEIGHT = { min: 160, max: 320 } as const;
+/** What the two corner pieces take: the name chip's and the expand button's own height (a 44 px press). */
+export const FACTS_MAP_PIECE = 44;
+
+export interface FactsMapFrame {
+  /** the map's height, px */
+  readonly height: number;
+  /** where it looks and how close (`fitCameraIn`) */
+  readonly camera: { readonly lon: number; readonly lat: number; readonly zoom: number };
+  /** the room kept clear of the lake: the chip above, the button below, `edge` at the sides */
+  readonly room: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
+}
+
+/**
+ * (T1362, owner 2026-12-04 "A: all four ideas") THE FACTS MAP'S HEIGHT AND FRAME FROM THE LAKE'S SHAPE. The map is `width`
+ * wide; the lake is fitted across the width left inside `edge` at both sides (`inner`), so on screen it is `inner` wide and
+ * `inner x (its height over its width)` tall (that ratio is the box's, Mercator, the same at every zoom). The map is that
+ * tall plus the room the chip (top) and the button (bottom) take, held between `FACTS_MAP_HEIGHT.min` and `.max`: a tall
+ * lake gets a tall map, a long one a short map. The camera frames the lake in what the room leaves, never closer than
+ * `maxZoom` (a pond is not blown up to fill the map).
+ */
+export function factsMapFrame(box: readonly [number, number, number, number],
+                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number }): FactsMapFrame {
+  const room = { top: o.edge + FACTS_MAP_PIECE, right: o.edge, bottom: o.edge + FACTS_MAP_PIECE, left: o.edge };
+  const inner = Math.max(1, o.width - room.left - room.right);
+  const wanted = inner * boxAspect(box) + room.top + room.bottom;
+  const height = Math.round(Math.min(FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
+  return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, room), room };
 }

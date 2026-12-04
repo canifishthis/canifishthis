@@ -36,6 +36,8 @@
     "color.water.context": "@color.water.ungauged",
     "opacity.water.context": 0.55,
     "opacity.water.near": 0.7,
+    "color.veil": "@color.ui.card",
+    "opacity.veil": 0.6,
     "opacity.overlay": 0.55,
     "color.water.route": "#A3AEB4",
     "color.lake.fill": "#94C9E0",
