@@ -64,6 +64,4 @@ holdSplash();
 // Gestures (G1) need their root view above everything.
 // (T1164) the last resort under the gestures: a fault in the app's top level, the shell's own chrome or the boot screen
 // shows the app's line with Try again, and is reported; the screens have their own boundaries inside (`Shell.tsx`)
-// (T1155 Work 3, exp branch only) the head-to-head harness: Mapbox offline packs driven by a link (h2h.js)
-if (process.env.EXPO_PUBLIC_H2H === "1") require("./h2h");
 registerRootComponent(withGestureRoot(withRootBoundary(App)));

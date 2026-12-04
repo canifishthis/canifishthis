@@ -150,3 +150,9 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
   the app's data folder (Mapbox's settings in it) stayed. Asked how to reinstall -> "Keep the data (Recommended)":
   copy the data folder off first (root), install outside the guard, put the copy back if Android wiped it; logged in
   `~/.canifishthis/mapbox-users.tsv` with that reason either way.
+  Done 2026-12-03: the data was kept by `install -r` (Mapbox's id file unchanged), no restore, not a new user.
+- [x] 2026-12-03 — Work 3, the corridor download: "river corridor isnt implement yet? this chat shouldnt implement
+  those". Asked about the airplane-mode / satellite-cache test, which needs the same test-only build -> "Skip it and
+  remove my test-only code": no on-device corridor, airplane-mode or cache-eviction measure; the report says why and
+  gives only a desk estimate of a corridor's tile packs from Mapbox's published rules; the harness files are removed
+  from exp/T1155-head-to-head.

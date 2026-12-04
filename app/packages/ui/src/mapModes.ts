@@ -187,9 +187,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
   const activeGroups = infoDepth ? { ...i.groups, depth: true } : { ...i.groups };
   // THE GROUND DRAWN, of the provider in use (`IMAGERY`). No region of its imagery is held on this device: it keeps none
   // offline (`IMAGERY.offline` "none"), and the file method lists none (T1154).
-  // (T1155 Work 3, exp branch only) the head-to-head build keeps satellite drawn offline (Mapbox packs hold it)
-  const basemap = process.env.EXPO_PUBLIC_H2H_IMAGERY === "mapbox" ? i.basemap
-    : basemapInUse(i.basemap, i.imageryUp, IMAGERY, false);
+  const basemap = basemapInUse(i.basemap, i.imageryUp, IMAGERY, false);
   return {
     onConditions, quantity, standingParam,
     standingHorizon: temperature ? 0 : i.horizon,

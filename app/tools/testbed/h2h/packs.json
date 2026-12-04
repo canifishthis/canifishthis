@@ -1,0 +1,64 @@
+{
+ "river": "Dean River, lowest 40.8 km (FWA blue line 360883982)",
+ "km": 40.84,
+ "boxes": 11,
+ "rows": [
+  {
+   "maxZoom": 12,
+   "packs": 8,
+   "perBand": {
+    "0-5": 1,
+    "6-10": 1,
+    "11-14": 6
+   },
+   "tiles": 33,
+   "corridorsIn750": 93
+  },
+  {
+   "maxZoom": 13,
+   "packs": 8,
+   "perBand": {
+    "0-5": 1,
+    "6-10": 1,
+    "11-14": 6
+   },
+   "tiles": 60,
+   "corridorsIn750": 93
+  },
+  {
+   "maxZoom": 14,
+   "packs": 8,
+   "perBand": {
+    "0-5": 1,
+    "6-10": 1,
+    "11-14": 6
+   },
+   "tiles": 134,
+   "corridorsIn750": 93
+  },
+  {
+   "maxZoom": 15,
+   "packs": 240,
+   "perBand": {
+    "0-5": 1,
+    "6-10": 1,
+    "11-14": 6,
+    "15-16": 232
+   },
+   "tiles": 366,
+   "corridorsIn750": 3
+  },
+  {
+   "maxZoom": 16,
+   "packs": 240,
+   "perBand": {
+    "0-5": 1,
+    "6-10": 1,
+    "11-14": 6,
+    "15-16": 232
+   },
+   "tiles": 1175,
+   "corridorsIn750": 3
+  }
+ ]
+}
