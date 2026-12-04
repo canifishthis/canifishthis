@@ -1,8 +1,7 @@
 # app/tools: gates, builders, walks and the ticket tools
 
-Node scripts and their tests for the app workspace. Run from `app/` (most through a `package.json` script). Every
-top-level `.mjs` is named below (`pipeline/tests/test_readmes_name_every_tool.py` fails when one is not). A tool marked
-"one-off (ran for Tnnn)" has no caller in code, a script or CI; it is kept for the next time that check is wanted.
+Node scripts and their tests for the app workspace, run from `app/`. Every top-level `.mjs` is named below (else
+`pipeline/tests/test_readmes_name_every_tool.py` fails); a "one-off (ran for Tnnn)" tool has no caller, kept for reuse.
 
 ## Gates (a `pnpm` name in parentheses means `pnpm check` runs it; the rest are named where they run)
 | tool | what |
