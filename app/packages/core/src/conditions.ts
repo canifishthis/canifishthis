@@ -144,7 +144,7 @@ export function leadGapLine(dayName: string): string {
 }
 
 /** (T567) The water reports level only today, so its lead gauge was chosen on level. */
-export const LEVEL_ONLY_LEAD = "No gauge here reports flow today. The app picked the gauge shown by its water level.";
+export const LEVEL_ONLY_LEAD = "No gauge here reports flow today. The app picked this gauge by its water level.";
 
 /** (T817) The line at the top of a level-only water's Conditions view. */
 export const LEVEL_ONLY_WATER = "Water level only. No gauge here measures flow.";

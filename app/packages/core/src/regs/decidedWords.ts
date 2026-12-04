@@ -44,19 +44,20 @@ export const DECIDE = Object.freeze({
   V_MOOT: "Not used today",
   V_UNNEEDED: "Not needed here",
 
-  // why it decides
-  WHY_CLOSED: "A closure sets the answer. A closure wins over any limit that lets you keep fish.",
-  WHY_RELEASE: "Release-only sets the answer. Release-only wins over any limit that lets you keep fish.",
-  WHY_OWN: "This water’s own rule sets the answer. A water’s own rule wins over the region’s rule.",
-  WHY_DOWN: (name: string) => `${name}’s rules cover the streams that flow into ${name}. Those rules set the answer here.`,
-  WHY_AREA: "A rule for this area of the region sets the answer. An area’s rule wins over the region-wide rule.",
+  // why it decides (T1343 review, owner 2026-12-04 "A: reason only"): the step shows "{verdict}. {why}", so a why starts
+  // with the reason and never says the verdict again ("Sets the answer. A closure sets the answer." was the repeat)
+  WHY_CLOSED: "A closure wins over any limit that lets you keep fish.",
+  WHY_RELEASE: "Release-only wins over any limit that lets you keep fish.",
+  WHY_OWN: "This water’s own rule wins over the region’s rule.",
+  WHY_DOWN: (name: string) => `${name}’s rules cover the streams that flow into ${name}.`,
+  WHY_AREA: "This area’s rule wins over the region-wide rule.",
   WHY_BASE: "No rule on this water changes the base rule. The base rule is used.",
   WHY_CONTAINS: "The overall daily limit: these fish count toward it.",
   WHY_NARROWS: "A lower limit for this kind of water. When two limits apply, the stricter one wins.",
-  WHY_ALSO: "It applies as well, alongside the limit.",
+  WHY_ALSO: "This rule and the limit both apply.",
   WHY_FLOOR: "A size rule, on top of the daily limit.",
   WHY_LIMIT: "A smaller cap inside the daily limit: these fish count toward the total, but no more than this.",
-  WHY_MORE: "It applies as well.",
+  WHY_MORE: "No other rule replaces this rule.",
   WHY_POSSESSION: "How many you may have at once, counting fish kept on earlier days.",
 
   // why it lost: `who` is the rule that beat it, named by its level
@@ -68,7 +69,7 @@ export const DECIDE = Object.freeze({
   OV_FEDERAL: (who: string) => `${who} is used instead. Federal law wins over a B.C. rule.`,
   OV_STRICTER: (who: string) => `${who} is stricter. The stricter rule wins.`,
   SAME: (who: string) => `${who} says the same. Nothing changes.`,
-  LIFT_OWN: (who: string) => `${who} opens the fishing here. A water’s own rule wins over the region’s rule.`,
+  LIFT_OWN: (who: string) => `${who} lifts this rule here. A water’s own rule wins over the region’s rule.`,
   LIFT: (who: string) => `${who} lifts it here.`,
   MOOT: (who: string) => `${who} already sets the answer for these fish today.`,
   UNNEEDED: (who: string) => `${who} already covers these fish.`,
@@ -86,7 +87,8 @@ export const DECIDE = Object.freeze({
   WHERE_FEDERAL: "Federal law: it applies over the B.C. rules.",
   WHERE_DFO: `Set by Fisheries and Oceans Canada (DFO), not the ${RULE_BOOK}.`,
   WHERE_BY: "The rule used instead: ",
-  WHERE_LIFTED_BY: "The rule that opens it: ",
+  // (T1343 review) "lifted" is any exemption (a size or a quota lift too), so it lifts, never "opens"
+  WHERE_LIFTED_BY: "The rule that lifts it: ",
 
   // (T883, proposal) the one "How this was decided" every fish sheet draws (flow.ts): each step's kicker (who says it),
   // what it did, the closing answer, and the short lists under it

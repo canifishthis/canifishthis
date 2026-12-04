@@ -97,7 +97,7 @@ describe("likeVisitView", () => {
   it("a visit with nothing recorded says so, and draws no days", () => {
     const bare = spotOf({ ...visit, reading: null, weather: null, leadUp: null });
     expect(likeVisitView(bare, FETCHED, true, NOW)).toEqual(expect.objectContaining({
-      days: null, note: "This visit has no flow or weather saved. The app cannot compare.",
+      days: null, note: "This visit has no flow or weather saved. The app cannot compare this visit with the next days.",
       age: "Offline: showing the forecast checked 2h ago." }));
   });
 });

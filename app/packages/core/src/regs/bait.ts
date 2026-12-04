@@ -21,8 +21,12 @@ import { BAIT, ELEM, GEAR } from "./words";
 import { yesNo } from "./yesno";
 import type { StripState } from "./inputs";
 
-/** One bait element as page v36 draws it: ✓ or ✕, its name, its note (`s`, edited by moveAllowances), its rule. */
-export interface BaitItem { readonly ok: boolean; readonly name: string; s: string; readonly rix: number | null }
+/** One bait element as page v36 draws it: ✓ or ✕, its name, its note (`s`, edited by moveAllowances), its rule; its
+ *  element code, and (T1343 review) `excepted` when its note names the ban it is excepted from (set where that note is
+ *  made, so moveAllowances reads the fact, never the English). */
+export interface BaitItem {
+  readonly ok: boolean; readonly name: string; s: string; readonly rix: number | null; readonly element: string; readonly excepted: boolean;
+}
 
 const elemName = (e: string): string => ELEM[e] ?? e;
 
@@ -31,10 +35,11 @@ const elemName = (e: string): string => ELEM[e] ?? e;
 export function baitItems(g: GearAnswer): BaitItem[] {
   return g.bait.map((b) => {
     // (T922) roe reads as roe: no "not part of the fish or fish parts ban" note
-    const sub = b.excepted_from && b.element === "roe" ? BAIT.ALLOWED : b.excepted_from ? BAIT.EXCEPTED(elemName(b.excepted_from.element).toLowerCase())
+    const excepted = !!b.excepted_from && b.element !== "roe";
+    const sub = b.excepted_from && !excepted ? BAIT.ALLOWED : b.excepted_from ? BAIT.EXCEPTED(elemName(b.excepted_from.element).toLowerCase())
       : b.by ? (b.why ? (BAIT.WHY[b.why] ?? b.why) : "") : BAIT.ALLOWED;
     return { ok: b.ok, name: elemName(b.element), s: [sub, b.carry_kg != null ? BAIT.CARRY(b.carry_kg) : ""].filter(Boolean).join(BAIT.SEP),
-             rix: b.by?.[0] ?? null };
+             rix: b.by?.[0] ?? null, element: b.element, excepted };
   });
 }
 
@@ -76,16 +81,17 @@ export function note2(s: string): string {
   return s.replace(/^(allowed|banned|bait ban)(\s*·\s*)?/, "");
 }
 
-/** prototype UR2 7 / round 20h: "<x> is still OK" on a banned item moves to the allowed item it names — unless that item
- *  already names the ban it is excepted from, where the phrase is only dropped. */
+/** prototype UR2 7 / round 20h: "<x> is still OK" on a banned item moves to the allowed item it names (its element
+ *  code) — unless that item already names the ban it is excepted from (`excepted`), or is roe (T922), where the phrase is
+ *  only dropped. */
 export function moveAllowances(items: BaitItem[]): void {
   for (const x of items.filter((i) => !i.ok)) {
     const m = /^(.*?)(?:\s*·\s*)?\b(\w+) is still OK$/i.exec(note2(x.s));
     if (!m) continue;
-    const to = items.find((y) => y.ok && new RegExp("^" + m[2], "i").test(y.name));
+    const to = items.find((y) => y.ok && y.element === m[2]!.toLowerCase());
     if (!to) continue;
     x.s = m[1]!;
-    if (!/\bnot part of the .+ ban\b/i.test(to.s) && !/^roe\b/i.test(to.name)) to.s = [to.s, BAIT.STILL_OK(m[2]!)].filter(Boolean).join(BAIT.SEP);
+    if (!to.excepted && to.element !== "roe") to.s = [to.s, BAIT.STILL_OK(m[2]!)].filter(Boolean).join(BAIT.SEP);
   }
 }
 

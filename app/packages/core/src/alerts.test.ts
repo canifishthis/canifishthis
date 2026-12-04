@@ -408,8 +408,8 @@ describe("(T722 F3) the notifications intro per platform", () => {
       + "away, until you open it again.");
   });
   it("(T739) with push wake-ups: what the server sends and keeps, and what iOS may still hold back, whole", () => {
-    expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. My server can send this phone a silent "
-      + "signal to check now. The server sends the signal when the app's gauge, salmon or in-season data changes. The server also "
+    expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. The server can send this phone a silent "
+      + "signal to check now. The server sends the signal when the gauge, salmon or in-season data changes. The server also "
       + "sends one when new regulations data is ready. The app then checks the gauges and the data by itself. The server "
       + "keeps only a push token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
       + "app you swiped away until you open it again.");
@@ -422,14 +422,14 @@ describe("(T722 F3) the notifications intro per platform", () => {
     expect(P.idle).toBe("This phone is not set up for server signals yet. The app sets up this phone when you turn on a notification.");
     expect(P.sending).toBe("Setting up this phone for server signals…");
     expect(P.registered("2026-11-16 at 21:52 PDT")).toBe("This phone is set up for server signals (2026-11-16 at 21:52 PDT).");
-    expect(P.withdrawn).toBe("Server signals are off, because no notification is on. My server keeps no push token for this phone.");
+    expect(P.withdrawn).toBe("Server signals are off, because no notification is on. The server keeps no push token for this phone.");
     expect(P.failed("push register: HTTP 503", false)).toBe("The app could not set up this phone for server signals: push register: "
       + "HTTP 503. The app will try again the next time it starts.");
     expect(P.failed("Network request failed", true)).toBe("The app could not set up this phone for server signals (no connection): "
       + "Network request failed. The app will try again the next time it starts.");
-    expect(P.pending).toBe("Server signal setup is pending. My server is busy for this connection. The app will try again "
+    expect(P.pending).toBe("Server signal setup is pending. The server is busy for this connection. The app will try again "
       + "the next time it starts.");
-    expect(P.pendingOff).toBe("Turning off server signals is pending. My server is busy for this connection. The app will try "
+    expect(P.pendingOff).toBe("Turning off server signals is pending. The server is busy for this connection. The app will try "
       + "again the next time it starts.");
     expect(P.retry).toBe("Try again");
   });

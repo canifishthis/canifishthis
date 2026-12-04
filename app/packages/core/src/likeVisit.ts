@@ -150,7 +150,7 @@ export const LIKE_WORDS = {
   noScore: "Nothing to compare for this day.",
   /** (T819 item 9) a day's one line when no factor differs: every scored factor the same as at the visit */
   allSame: "Much the same as your visit",
-  nothingThen: "This visit has no flow or weather saved. The app cannot compare.",
+  nothingThen: "This visit has no flow or weather saved. The app cannot compare this visit with the next days.",
   /** (T1317 E) a spot with no visit: nothing to compare the coming days with, and what would give it something */
   noVisit: "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it.",
   never: "The app has not loaded the forecast yet. The app loads the forecast when you are online.",

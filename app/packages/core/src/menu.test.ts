@@ -573,6 +573,9 @@ describe("report a problem, sent (T237)", () => {
     expect(MENU_WORDS.report.privacy).toBe("I use your report only to fix the app's data. Your report has what you wrote and "
       + "the details you left on. If you give an email, I use it only to reply, and only if you tick "
       + "‘You may contact me’.");
+    // (T1343, owner 2026-12-04 "A: 'The server'") the app could not reach it; "my server" sat beside the angler's "me"
+    expect(MENU_WORDS.report.queuedRetry).toBe("The app could not reach the server. Your report is saved on this device and "
+      + "will be sent automatically.");
     expect(emailProblem("")).toBeNull();
     expect(emailProblem("a@b.ca")).toBeNull();
     expect(emailProblem("a b@c.ca")).toBe("That does not look like an email address.");

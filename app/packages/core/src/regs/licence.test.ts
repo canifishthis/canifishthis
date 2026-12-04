@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { LicenceValue, ProfileAnswer } from "../answers.generated";
 import type { MayNeed, RegsInputs, RuleView } from "./inputs";
 import {
-  actTxt, buildLicence, licenceBlockLines, lx, mayWhyTxt, needLine, patchNeeds, priceTxt, profileOf, whoTxt,
+  actTxt, buildLicence, licenceBlockLines, lx, mayWhyTxt, needLine, nymSays, patchNeeds, priceTxt, profileOf, whoTxt,
 } from "./licence";
 import type { NeedItemVM, Who } from "./model";
 import type { SpeciesBook } from "./names";
@@ -399,5 +399,60 @@ describe("T973 (owner 2026-11-20 13:22): a carried unit shows as Classified Wate
     const before = vm(WHO.adult_non!);
     expect(vm(WHO.adult_non!, []).blocks).toEqual(before.blocks);
     expect(whys(before)).toEqual([]);
+  });
+});
+
+describe("(T1343 review) nymSays: the not-yet-mapped line reads right for every start word of the curated undrawn parts", () => {
+  // one curated `undrawn_part` (the synopsis region files) per distinct first word, its shortest; whole sentences out
+  const say = (part: string) => nymSays(part, "a permit", "to fish");
+  it("a part that names a place takes \"In\"; a leading \"only\" and \"in\" are dropped first", () => {
+    expect([
+      "Big Lagoon (west side of lake)", "entire area north of Albas (map B)", "in wetlands",
+      "only the south end, within the Creston Valley Wildlife Management Area",
+      "Salmon Arm Bay, west of line between Engineer's Point and Sunnybrae Point", "south half",
+      "the area at the outlet of François Lake described on map 1", "various locations (as buoyed and signed)",
+      "waters lying west of a line between signs at Henstridge Road and Wharf Road",
+    ].map(say)).toEqual([
+      "In Big Lagoon (west side of lake), you need a permit to fish.",
+      "In entire area north of Albas (map B), you need a permit to fish.",
+      "In wetlands, you need a permit to fish.",
+      "In the south end, within the Creston Valley Wildlife Management Area, you need a permit to fish.",
+      "In Salmon Arm Bay, west of line between Engineer's Point and Sunnybrae Point, you need a permit to fish.",
+      "In south half, you need a permit to fish.",
+      "In the area at the outlet of François Lake described on map 1, you need a permit to fish.",
+      "In various locations (as buoyed and signed), you need a permit to fish.",
+      "In waters lying west of a line between signs at Henstridge Road and Wharf Road, you need a permit to fish.",
+    ]);
+  });
+  it("a part that already says where it is leads the sentence, capitalised: never \"In within …\"", () => {
+    expect([
+      "500 m upstream and downstream of Causeway Road", "at Grant Narrows",
+      "between 2 km upstream of the Site C dam site and the downstream construction bridge",
+      "east of a line between fishing boundary signs on Murdock and Semaphore points", "easterly of a line drawn from a boundary sign",
+      "from the community pier in the city of Salmon Arm", "inside the ecological reserve",
+      "near eastern shore and at south end, as buoyed and signed", "north of a line between Bald and Knob Points",
+      "northeast of fishing boundary signs near the mouth of Thunder Creek", "northwest of a line between fishing boundary signs",
+      "southeast of a line between fishing boundary signs", "southwest of a line between fishing boundary signs on opposite shores of Horsefly Bay",
+      "west of a line between fishing boundary signs on lakeshore near mouth of Corkscrew Creek", "within 60 m of shore",
+      "only within 100 m of the dam", "in at the outlet",
+    ].map(say)).toEqual([
+      "500 m upstream and downstream of Causeway Road, you need a permit to fish.",
+      "At Grant Narrows, you need a permit to fish.",
+      "Between 2 km upstream of the Site C dam site and the downstream construction bridge, you need a permit to fish.",
+      "East of a line between fishing boundary signs on Murdock and Semaphore points, you need a permit to fish.",
+      "Easterly of a line drawn from a boundary sign, you need a permit to fish.",
+      "From the community pier in the city of Salmon Arm, you need a permit to fish.",
+      "Inside the ecological reserve, you need a permit to fish.",
+      "Near eastern shore and at south end, as buoyed and signed, you need a permit to fish.",
+      "North of a line between Bald and Knob Points, you need a permit to fish.",
+      "Northeast of fishing boundary signs near the mouth of Thunder Creek, you need a permit to fish.",
+      "Northwest of a line between fishing boundary signs, you need a permit to fish.",
+      "Southeast of a line between fishing boundary signs, you need a permit to fish.",
+      "Southwest of a line between fishing boundary signs on opposite shores of Horsefly Bay, you need a permit to fish.",
+      "West of a line between fishing boundary signs on lakeshore near mouth of Corkscrew Creek, you need a permit to fish.",
+      "Within 60 m of shore, you need a permit to fish.",
+      "Within 100 m of the dam, you need a permit to fish.",
+      "At the outlet, you need a permit to fish.",
+    ]);
   });
 });

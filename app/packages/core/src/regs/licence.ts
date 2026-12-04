@@ -260,13 +260,27 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const fish = [...new Set(paperRules.map((r) => fishOf(r.f)))];
     out.push({ cls: "paper", lead: LIC.PAPER_LEAD(/^[aeiou]/.test(fish[0]!) ? LIC.AN : LIC.A, join(fish, WORDS.OR)), strong: LIC.PAPER_STRONG, tail: LIC.PAPER_TAIL });
   }
-  // (T1343 row 18) "In {part}, you need …": the part mid-sentence, its leading "only" dropped (the head and NYM_NOTE say only that part)
   for (const l of (H.not_yet_mapped ?? []).map((x) => lx(inp, x)))
     out.push({ cls: "nymbox", label: LIC.NYM_HEAD, note: LIC.NYM_NOTE,
-      says: LIC.NYM_SAYS((l.parts?.in_part || l.not_yet_mapped?.part || "").replace(/^only\s+/i, ""), l.parts?.need || DOC(l.fields.satisfied_by?.[0]?.hold?.[0] || ""), l.parts?.doing || LIC.NYM_DOING) });
+      says: nymSays(l.parts?.in_part || l.not_yet_mapped?.part || "", l.parts?.need || DOC(l.fields.satisfied_by?.[0]?.hold?.[0] || ""), l.parts?.doing || LIC.NYM_DOING) });
   if (!P.requirements.length && !P.none_needed) out.push({ cls: "muted", text: LIC.NOTHING });
   if ((P.guiding ?? []).length) out.push({ cls: "lostlist lopen", label: LIC.GUIDING, cards: P.guiding!.map((o) => otherCard(inp, o)) });
   return out;
+}
+
+/** A curated undrawn part that already starts by saying where it is: a preposition, a compass side followed by "of"
+ *  ("north of the signs", "easterly of a line"; "south half" is a place) or a distance ("500 m upstream of the road"). */
+const SAYS_WHERE = /^(?:(?:within|from|at|on|off|near|by|between|inside|outside|below|above|beyond|along|across|around|past|upstream|downstream)\b|(?:(?:north|south)(?:east|west)?|east|west)(?:erly)?\s+of\b|\d)/i;
+
+/**
+ * (T1343 row 18, and the review) The not-yet-mapped line, for every shape of curated `undrawn_part`: its leading "only"
+ * and "in" dropped (the head and NYM_NOTE say only that part), then "In {part}, you need …" for a part that names a place
+ * ("the drawdown area", "Big Lagoon"), or "{Part}, you need …" for one that already says where it is ("Within 100 m of the
+ * dam, you need …"), never "In within …".
+ */
+export function nymSays(part: string, need: string, doing: string): string {
+  const p = part.trim().replace(/^only\s+/i, "").replace(/^in\s+/i, "");
+  return SAYS_WHERE.test(p) ? LIC.NYM_SAYS_AT(cap(p), need, doing) : LIC.NYM_SAYS(p, need, doing);
 }
 
 /** page v36 otherCard (the guiding fold, drawn open): for whom, the record's label, each way to meet it. */

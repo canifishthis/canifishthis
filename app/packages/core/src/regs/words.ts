@@ -559,6 +559,8 @@ export const LIC = Object.freeze({
   ADULT: "adult ",
   // not yet mapped
   NYM_HEAD: "In one part of this water", NYM_SAYS: (part: string, need: string, doing: string) => `In ${part}, you need ${need} ${doing}.`,
+  /** (T1343 review) a part that already says where it is ("Within 100 m of the dam", "North of the signs") leads itself */
+  NYM_SAYS_AT: (part: string, need: string, doing: string) => `${part}, you need ${need} ${doing}.`,
   NYM_DOING: "to fish", NYM_NOTE: "The map does not show that part yet. The rule above is only for that part.",
   NOTHING: "This angler needs nothing here.",
   // folds and cards (otherCard / pathHtml)

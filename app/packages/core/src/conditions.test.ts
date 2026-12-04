@@ -562,7 +562,7 @@ import { leadGapLine as _gap, LEVEL_ONLY_LEAD as _lo } from "./conditions";
 describe("T567 lead gauge words", () => {
   it("says the gap and the level-only lead whole", () => {
     expect(_gap("Wed 12 Nov")).toBe("Wed 12 Nov: this gauge forecasts flow, not water level. Choose Flow to see the flow forecast.");
-    expect(_lo).toBe("No gauge here reports flow today. The app picked the gauge shown by its water level.");
+    expect(_lo).toBe("No gauge here reports flow today. The app picked this gauge by its water level.");
   });
 });
 

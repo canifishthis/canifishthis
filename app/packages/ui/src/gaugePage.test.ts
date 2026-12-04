@@ -105,7 +105,7 @@ describe("(T1194) the page's words", () => {
     expect(gaugeNotes({ tidal: false, backwater: false, diversion: false }, "level")).toEqual([]);
   });
   it("the finished strings of the page", () => {
-    expect(GAUGE_PAGE_WORDS.notMatched).toBe("The app does not link this gauge to any water.");
+    expect(GAUGE_PAGE_WORDS.notMatched).toBe("This gauge is not linked to any water.");
     expect(GAUGE_PAGE_WORDS.unknown("ZZZ")).toBe("This version of the data has no gauge ZZZ.");
     expect(GAUGE_PAGE_WORDS.servesHeading).toBe("Waters that use this gauge");
   });

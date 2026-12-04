@@ -201,7 +201,7 @@ export const MENU_WORDS = {
     sending: "Sending…",
     sent: "Thank you — your report was sent.",
     queued: "You are offline. Your report is saved on this device and will be sent when you are back online.",
-    queuedRetry: "I could not reach my server. Your report is saved on this device and will be sent automatically.",
+    queuedRetry: "The app could not reach the server. Your report is saved on this device and will be sent automatically.",
     refused: (why: string) => `The report was not accepted: ${why}`,
     another: "Report something else",
     /** the privacy line under the form */

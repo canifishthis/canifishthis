@@ -345,8 +345,8 @@ export const NOTIFY_WORDS = {
    * "check now" when a feed changes or a new release is out; the check and every notice are still made on the phone.
    * The server learns a push token and the platform, never the alerts, the waters or a location.
    */
-  introPushIos: "The phone makes the notifications. My server can send this phone a silent signal to check now. "
-    + "The server sends the signal when the app's gauge, salmon or in-season data changes. The server also sends one when new "
+  introPushIos: "The phone makes the notifications. The server can send this phone a silent signal to check now. "
+    + "The server sends the signal when the gauge, salmon or in-season data changes. The server also sends one when new "
     + "regulations data is ready. The app then checks the gauges and the data by itself. The server keeps only a push "
     + "token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a "
     + "check, often in Low Power Mode. iOS does not wake an app you swiped away until you open it again.",
@@ -358,13 +358,13 @@ export const NOTIFY_WORDS = {
     idle: "This phone is not set up for server signals yet. The app sets up this phone when you turn on a notification.",
     sending: "Setting up this phone for server signals…",
     registered: (at: string) => `This phone is set up for server signals (${at}).`,
-    withdrawn: "Server signals are off, because no notification is on. My server keeps no push token for this phone.",
+    withdrawn: "Server signals are off, because no notification is on. The server keeps no push token for this phone.",
     failed: (why: string, offline: boolean) => `The app could not set up this phone for server signals${offline ? " (no connection)" : ""}: ${why}. `
       + "The app will try again the next time it starts.",
     /** (review 2026-11-20, L1) the worker's per-address limit twice (several phones behind one address): not a fault */
-    pending: "Server signal setup is pending. My server is busy for this connection. The app will try again the next time it starts.",
+    pending: "Server signal setup is pending. The server is busy for this connection. The app will try again the next time it starts.",
     /** (re-review 2026-11-20) the same limit on the way OFF: the token is still on our server until the next start */
-    pendingOff: "Turning off server signals is pending. My server is busy for this connection. The app will try again the next time it starts.",
+    pendingOff: "Turning off server signals is pending. The server is busy for this connection. The app will try again the next time it starts.",
     retry: "Try again",
   },
   master: { label: "Notifications", on: "On", off: "Off", hint: "Turn every notification from this app on or off." },
@@ -471,7 +471,7 @@ export const NOTIFY_WORDS = {
     appVersion: "new app version",
     noRules: "no alerts set",
     /** (T739) the run a push from our server started (the periodic ones say nothing of how they began) */
-    woke: "started by my server",
+    woke: "started by the server",
     /** (T739) that wake started downloading the newer regulations data */
     downloading: "new data downloading",
     /** (T676 item 2) the gauge feed asks for a newer app: the alerts wait for the app update (not a failure) */

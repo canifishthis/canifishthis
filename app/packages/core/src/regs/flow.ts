@@ -6,7 +6,7 @@
  * that changed nothing are folded.
  *
  * Owner rule 2026-10-21: every role is the PIPELINE's (`rows_decided.roles`, gathered by decided.ts rowSources). This
- * file decides nothing: it groups the stored items by the level their rule speaks at (as story.ts does), orders a level's
+ * file decides nothing: it groups the stored items by the level their rule speaks at (story.ts's levels), orders a level's
  * items by role (story.ts orderOf), and words them. The trout sheet does NOT draw it (review 1): its `FishSheet.src` has
  * no roles; it keeps its Sources list until the pipeline's `steps[]` (T883 data spec) carry them.
  */
@@ -39,7 +39,8 @@ export function kickerOf(r: RuleView, water: string): string {
   return water && n === water ? D.K_WATER(n) : D.K_LISTED(n);   // no water to compare: the neutral word
 }
 
-/** The level order of story.ts (province, region, area, downstream, a listed water, this water, federal, part). */
+/** The rail's level order (province, region, area, downstream, a listed water, this water, federal, part): the base
+ *  first, building to the answer under it ("So: …"). story.ts's sheet reads the other way, closest first (T1343 review). */
 const layerOf = (r: RuleView, water: string): number =>
   r.part ? 9 : r.rank === -1 ? 8 : r.rank === 4 ? 0 : r.rank === 3 ? 1 : r.rank === 2 ? 2 : r.rank === 1 ? 3
     : (r.export.prov.entry_name || water) === water ? 5 : 4;
