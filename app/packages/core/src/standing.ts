@@ -11,7 +11,7 @@
  *   band       "Below normal"                                     the band alone (legend, day strip, hover, colour keys)
  *   headline   "Below normal for the time of year"                the top of a screen, before any number
  *   short      "Below normal · lower than 8 days in 10"           a row, a chart label, an alert line
- *   long       "Below normal · lower than 8 days in 10 for the date"  the gauge card's standing line
+ *   long       "Below normal · lower than 8 days in 10 for this date"  the gauge card's standing line
  *   reads      "Reads below normal · lower than 8 days in 10."    a donor's row
  *   daysInTen  "lower than 8 days in 10"                          the bare rank in a sentence (T598; was "20th percentile")
  *   daysShort  "8 in 10 days higher"                              THE SHORT FORM, where the long one does not fit: a map
@@ -129,7 +129,7 @@ export function standingShort(percentile: number | null, band: Standing | null =
   return percentile === null ? null : `${bandWord(band ?? standing(percentile))} · ${daysInTen(percentile)}`;
 }
 
-/** "Below normal · lower than 8 days in 10 for the date" — the gauge card's line, or the admission there is nothing to rank by. */
+/** "Below normal · lower than 8 days in 10 for this date" — the gauge card's line, or the admission there is nothing to rank by. */
 export function standingLong(percentile: number | null, band: Standing | null = null): string {
   if (percentile === null) return "There is a reading, but no past years to compare it with.";
   return `${standingShort(percentile, band)} for this date`;

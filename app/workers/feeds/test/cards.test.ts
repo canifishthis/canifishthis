@@ -83,7 +83,7 @@ describe("the card's letters and colours are the app's", () => {
     expect(st).toBe("Far lower than normal · lower than almost every day on record for this date");
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: 0.2, parameter: "discharge" } }), NOW).standing)
       .toBe(standingLong(0.2, standing(0.2)));
-    expect(standingLong(0.2, standing(0.2))).toMatch(/ · lower than 8 days in 10 for the date$/);
+    expect(standingLong(0.2, standing(0.2))).toBe("Lower than normal · lower than 8 days in 10 for this date");
     expect(st).not.toMatch(/percentile/i);
     // G28: no record to rank by is the app's sentence, not a second wording
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: null, parameter: "discharge" } }), NOW).standing)
