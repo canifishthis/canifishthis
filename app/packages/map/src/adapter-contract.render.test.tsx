@@ -242,7 +242,7 @@ const mapboxSdk = () => {
       const style = useMemo(() => JSON.parse(props.styleJSON as string), [props.styleJSON]);
       let last = mbState();
       native.props = {
-        mapStyle: style,
+        mapStyle: style, logoEnabled: props.logoEnabled, logoPosition: props.logoPosition,
         onPress: (e: Press) => p.onPress!({ type: "Feature", geometry: { type: "Point", coordinates: e.nativeEvent!.lngLat },
                                             properties: { screenPointX: e.nativeEvent!.point[0], screenPointY: e.nativeEvent!.point[1] } }),
         onLongPress: p.onLongPress && ((e: Press) => p.onLongPress!({ type: "Feature",
@@ -662,6 +662,11 @@ describe("(T1155) the Mapbox engine's own wiring", () => {
     const style = native.props!.mapStyle as { sources: Record<string, { url?: string }> };
     expect({ setup: engine.setup, atlas: style.sources.atlas!.url!.replace(/\/\d+\.json/, "/N.json") })
       .toEqual({ setup: ["telemetry false"], atlas: `http://127.0.0.1:8123/N.json?${AT.atlas}` });
+  });
+  it("the Mapbox wordmark is on (its terms, said in the SDK's own log), bottom right above the credits chip", async () => {
+    render(<NativeMap {...base({ data: undefined })} />);
+    await waitFor(() => expect(native.props).toBeTruthy());
+    expect({ on: native.props!.logoEnabled, at: native.props!.logoPosition }).toEqual({ on: true, at: { bottom: 64, right: 12 } });
   });
   it("the colouring watches the atlas archive's tiles on the tile server", async () => {
     render(<NativeMap {...base()} />);

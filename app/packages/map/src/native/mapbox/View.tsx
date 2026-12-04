@@ -28,9 +28,11 @@
  *   style, failure      `onDidFinishLoadingStyle`; `onMapLoadingError`: a style failure is `onFail`, a sprite, glyph or
  *                       source failure goes to the style-asset watch (`log.ts`), a tile failure to neither (as MapLibre's).
  * NOT CARRIED (MapLibre's patched props with no Mapbox counterpart): `maxPixelRatio` (T448: Mapbox draws at the device's
- * own density) and `prefetchZoomDelta` (T401: the SDK's own default). The binding's logo, attribution and scale bar are
- * off: the credits and the scale are the shell's, and today's style draws no Mapbox data. (Mapbox's terms want its logo
- * and attribution on any map that draws Mapbox tiles: the trial's satellite layer must turn them on.)
+ * own density) and `prefetchZoomDelta` (T401: the SDK's own default). THE MAPBOX LOGO IS ON: the SDK says its wordmark
+ * "must remain enabled in accordance with our Terms of Service" on every Mapbox map (its log, 2026-12-03 run), so it
+ * sits bottom right above the shell's credits chip (`LOGO_AT`), clear of the bottom bar. Attribution and the scale bar
+ * stay the shell's (the credits chip, the scale): today's style draws no Mapbox data; the satellite layer, if Mapbox
+ * imagery, adds Mapbox's attribution to the credits.
  */
 import { useCallback, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM } from "@app/core";
@@ -73,6 +75,9 @@ function imageEntries(images: Record<string, unknown>) {
     return [name, { image: { uri: source.uri, scale: source.scale }, scale: source.scale, ...rest }];
   }));
 }
+
+/** The Mapbox wordmark: bottom right, above the credits chip and the bottom bar (dp from the map's corner). */
+export const LOGO_AT = { bottom: 64, right: 12 } as const;
 
 export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
@@ -157,7 +162,8 @@ export function EngineView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       rotateEnabled={GESTURES.gestureSettings.rotateEnabled}
       pitchEnabled={GESTURES.gestureSettings.pitchEnabled}
       // the credits and the scale bar are the shell's (T424); today's style draws no Mapbox data
-      logoEnabled={false}
+      logoEnabled
+      logoPosition={LOGO_AT}
       attributionEnabled={false}
       scaleBarEnabled={false}
       onPress={(f) => onPress(pressOf(f))}

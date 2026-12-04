@@ -17,6 +17,7 @@
  */
 import { requireNativeModule } from "expo";
 import type { TileIdsEvent } from "../../tile-hold";
+import { panProbe } from "../panProbe";
 
 /** The native module, as lane S's `modules/tile-server` declares it (T1155). */
 export interface TileServerModule {
@@ -51,9 +52,17 @@ export const tileServer = {
     return t;
   },
   /** A promise for the callers (`EngineAtlas.watchTiles`): the module's own call is sync, so its throw is the rejection. */
-  watch: async (tag: number, sourceLayers: string[]): Promise<void> => { server().watch(tag, sourceLayers); },
+  watch: async (tag: number, sourceLayers: string[]): Promise<void> => {
+    server().watch(tag, sourceLayers);
+    // (T1155 trial) where the colouring's tile events start: logged on a probe build only (`[tiles] …`, ReactNativeJS)
+    if (panProbe.on()) console.log(`[tiles] watch tag ${tag} (${sourceLayers.length} layers); server ${JSON.stringify(server().stats())}`);
+  },
   onTileIds(listener: (e: TileIdsEvent) => void): () => void {
-    const sub = server().addListener("onTileIds", listener);
+    let seen = 0;
+    const sub = server().addListener("onTileIds", (e) => {
+      if (panProbe.on() && ++seen <= 3) console.log(`[tiles] event ${seen}: tag ${e.tag} ${e.z}/${e.x}/${e.y}, layers ${Object.keys(e.layers ?? {}).join(",") || "none"}`);
+      listener(e);
+    });
     return () => sub.remove();
   },
 };

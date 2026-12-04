@@ -27,6 +27,7 @@ import { useRef, type RefObject } from "react";
 import type { Camera, MapView, ShapeSource } from "@rnmapbox/maps";
 import type { ClusterSource, EngineAtlas, EngineCamera, EngineCopySource, EngineFeature, EngineMap, EngineRefs } from "../engine";
 import { burstProbe } from "../probe";
+import { panProbe } from "../panProbe";
 import { COPY_SOURCE } from "../../water-copy";
 import { tileServer } from "./tileServer";
 
@@ -139,8 +140,14 @@ export function atlasHandle(view: () => MapView | null, atlasUrl: () => string |
   };
   const tag = () => {
     const url = atlasUrl();
-    if (url === undefined) throw new Error("map: the style has no atlas source (Mapbox engine)");
-    return tileServer.tagOf(url);
+    try {
+      if (url === undefined) throw new Error("map: the style has no atlas source (Mapbox engine)");
+      return tileServer.tagOf(url);
+    } catch (e) {
+      // (T1155 trial) the colouring skips its tile watch quietly when the tag cannot be had: say why on a probe build
+      if (panProbe.on()) console.log(`[tiles] no atlas tag: ${(e as Error).message}`);
+      throw e;
+    }
   };
   return {
     setFeatureState: async (f, s) => {
