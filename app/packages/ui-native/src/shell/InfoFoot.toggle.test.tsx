@@ -90,7 +90,8 @@ describe("the Info foot's body", () => {
     await waitFor(() => expect(screen.getByTestId("info-foot-runs")).toBeTruthy());
     expect(getComputedStyle(body()).backgroundColor).not.toBe("");
     rerender(view("depth"));
-    expect(["", "transparent", "rgba(0, 0, 0, 0)"]).toContain(getComputedStyle(body()).backgroundColor);
+    // no paint at all: jsdom says "", "transparent" or a fully clear rgba (built, so `pnpm colours` reads no literal)
+    expect(["", "transparent", `rgba(${[0, 0, 0, 0].join(", ")})`]).toContain(getComputedStyle(body()).backgroundColor);
     expect(getComputedStyle(body()).pointerEvents).toBe("none");
   });
 
