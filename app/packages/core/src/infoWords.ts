@@ -165,7 +165,7 @@ export const INFO_CARD_WORDS = {
     rapids: "Rapids",
     fromMouth: (km: string) => `${km} km from the mouth`,
     summary: {
-      mean: (m: string) => `Average ${m} m`,
+      mean: (depth: string) => `Average ${depth}`,
       shoal: (pct: number) => `shoal ${pct}%`,
       elevation: (m: string) => `elevation ${m} m`,
       shoreline: (km: string) => `shoreline ${km} km`,

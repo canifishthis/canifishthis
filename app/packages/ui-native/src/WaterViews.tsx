@@ -22,7 +22,7 @@ import { useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { capFirst, infoDepthSummary, infoAboutSummary, waterNoun, areaWords, conditionsOpening, fishSeen, fitCamera, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey } from "@app/core";
 import type { ItemId, Parameter, WaterSource, SectionId } from "@app/data";
-import type { Horizon, PanelFeed } from "@app/ui";
+import { useDepthUnit, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
@@ -216,11 +216,12 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (water.state === "ready" ? water.value?.name ?? null : null) ?? (unnamed.value ?? null);
   const bodySwipe = useContext(WaterViewsContext)?.bodySwipe ?? null;
   // (T1189 lane ii) A LAKE'S DEPTH BLOCK: from the one lake file, for the item's own sections; none for a water that is not a lake
+  const depthUnit = useDepthUnit();   // (T1397) every depth on this view is written in the one unit
   const depth = lakes && sheet.state === "ready" && sheet.value
     ? lakeDepthBlock({ waterKind: sheet.value.kind, sections: sheet.value.sections.map(Number), file: lakes.file, facts: lakes.facts }) : null;
   // (T1297) A CHARTED LAKE: its depth lines are drawn. Only such a lake has the pinned map and the Depth section (owner 2026-11-29)
   const chart = lakes && sheet.state === "ready" && sheet.value
-    ? lakeChartFacts({ waterKind: sheet.value.kind, sections: sheet.value.sections.map(Number), facts: lakes.facts }) : null;
+    ? lakeChartFacts({ waterKind: sheet.value.kind, sections: sheet.value.sections.map(Number), facts: lakes.facts, unit: depthUnit }) : null;
   const waterKind = sheet.state === "ready" ? sheet.value?.kind ?? null : null;
   const areaHa = sheet.state === "ready" ? sheet.value?.areaHa ?? null : null;
   // (T1332) the water's facts (the release's water-facts file: none in an older release, then no tiles, fish or fold)
@@ -238,9 +239,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   // (T1332 U-map, M2 + R3) A STREAM'S MAP CARD: its sea-run reach and what is along it, on the release's own lines
   const lines = useReleaseLines(loader);
   const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null });
-  const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }), [waterKind, areaHa, facts]);
+  const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, depthUnit), [waterKind, areaHa, facts, depthUnit]);
   const fish = useMemo(() => fishSeen(facts?.species), [facts]);
-  const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }), [waterKind, areaHa, facts]);
+  const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, depthUnit), [waterKind, areaHa, facts, depthUnit]);
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
     ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad) : null),
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad]);
@@ -269,7 +270,6 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
                                 style={{ flex: 1, alignItems: "center", justifyContent: "center" }} /> : null
     : null;
   const W = LAKE_INFO_WORDS;
-  const [deepM, deepFt] = chart?.deepest ? chart.deepest.split(" · ") : [null, null];
   const [areaHaWords] = areaHa ? areaWords(areaHa).split(" · ") : [null, null];
   // the answer tiles are core's (the water's facts); a release with no water facts keeps the lake chart's own figures, drawn as tiles
   const cell = (key: string, question: string, answer: string, sub: string | null): TileCell =>
@@ -280,7 +280,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   // a tile with a survey's depth is another fact, and the fold keeps the chart's
   const tileIsChart = hasDeep && facts?.lake?.max_depth_source === "chart";
   const chartCells = chart && !hasDeep ? [
-    ...(deepM ? [cell("deep", W.deepestShort, deepM, deepFt ?? null)] : []),
+    ...(chart.deepest ? [cell("deep", W.deepestShort, chart.deepest, null)] : []),
     ...(chart.year ? [cell("year", W.year, chart.year, null)] : []),
   ] : [];
   const tileCells: readonly TileCell[] = [...chartCells, ...base];

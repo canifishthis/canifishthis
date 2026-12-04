@@ -7,9 +7,10 @@
  *
  * (T1296, owner 2026-11-30: "B: whole ramp") `fine`: a very shallow lake's OWN steps (`depth_band_fine`: 0.5 m each on the ramp's
  * first seven colours), drawn while one is on the map, under core's line that says on that lake the colours mean these depths
- * (`DEPTH_FINE_NOTE`); no "Not charted" row (the 13-step key above it has one).
+ * (`depthFineNote`); no "Not charted" row (the 13-step key above it has one).
  */
-import { DEPTH_FINE_NOTE, DEPTH_FINE_STEPS_M, DEPTH_UNCHARTED, depthBandKeyAloud, depthBandTicks, depthFineKeyAloud } from "@app/core";
+import { DEPTH_FINE_STEPS_M, DEPTH_UNCHARTED, depthBandKeyAloud, depthBandTicks, depthFineKeyAloud, depthFineNote } from "@app/core";
+import { useDepthUnit } from "@app/ui";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { LEGEND_TEXT, TYPE } from "../type";
@@ -17,22 +18,17 @@ import type { Palette } from "../theme";
 
 export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine?: boolean }) {
   const small = { ...TYPE.small, fontSize: LEGEND_TEXT - 3, lineHeight: 13, color: palette.sub } as const;
-  const ticks = fine ? depthBandTicks(DEPTH_FINE_STEPS_M) : depthBandTicks();
+  const unit = useDepthUnit();   // (T1397) one row of numbers, in the reader's one unit
+  const { ticks, mark } = fine ? depthBandTicks(DEPTH_FINE_STEPS_M, unit) : depthBandTicks(undefined, unit);
   const swatches = fine ? palette.depthBands.slice(0, DEPTH_FINE_STEPS_M.length) : palette.depthBands;
   const id = fine ? "legend-depth-fine" : "legend-depth-band";
-  const row = (unit: "m" | "ft") => (
-    <View style={{ flexDirection: "row" }} testID={`${id}-${unit}`}>
-      {ticks[unit].map((t) => <Text key={t} style={{ ...small, flex: 1 }}>{t}</Text>)}
-      <Text style={{ ...small, width: 16 }}>{unit}</Text>
-    </View>
-  );
   return (
     <View testID={fine ? "legend-depth-fine" : "legend-depth-bands"} accessible accessibilityRole="image"
-          accessibilityLabel={fine ? depthFineKeyAloud() : depthBandKeyAloud()}
+          accessibilityLabel={fine ? depthFineKeyAloud(unit) : depthBandKeyAloud(unit)}
           style={{ width: "100%", maxWidth: 420, rowGap: 1 }}>
       {fine && (
         <Text testID="legend-depth-fine-note" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink, marginBottom: 2 }}>
-          {DEPTH_FINE_NOTE}
+          {depthFineNote(unit)}
         </Text>
       )}
       <View style={{ flexDirection: "row" }}>
@@ -41,8 +37,10 @@ export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine
         ))}
         <View style={{ width: 16 }} />
       </View>
-      {row("m")}
-      {row("ft")}
+      <View style={{ flexDirection: "row" }} testID={`${id}-${mark}`}>
+        {ticks.map((t) => <Text key={t} style={{ ...small, flex: 1 }}>{t}</Text>)}
+        <Text style={{ ...small, width: 16 }}>{mark}</Text>
+      </View>
       {/* (T1289) the hatch of a charted lake's water the chart does not cover, in its dotted shore's ink */}
       {!fine && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>

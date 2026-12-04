@@ -60,8 +60,8 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
                           depth: true, water: [12], lakes: true, bare: true, chip: true });
     // the credits stay behind the (c) button: the bare map is handed it, and a look with the Depth colouring on credits "Lake depth"
     // (credits.ts `creditLines`, pinned in packages/map T1269.tint-credit.test.ts)
-    expect([screen.getByTestId("info-tile-deep").textContent, screen.getByTestId("info-tile-year").textContent]).toEqual(["Deepest line61 m200 ft", "Chart dated1971"]);
-    expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m · 200 ft");
+    expect([screen.getByTestId("info-tile-deep").textContent, screen.getByTestId("info-tile-year").textContent]).toEqual(["Deepest line61 m", "Chart dated1971"]);
+    expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest charted line61 m");
     expect(screen.getByTestId("info-depth-units").textContent).toBe("Chart lines numbered inFeet");
   });
   it("a failed run load is one quiet line inside Fish runs, never the page; a section folds", async () => {
@@ -189,7 +189,7 @@ describe("(T1332 review) failures said, and the Depth chart fold beside a survey
                      secchi_year: null, shoal_pct: null, shoal_year: null, elevation: null, shoreline: null, survey_report: null };
     held.facts = lakeFacts(survey);
     mount(source("lake", [12]));
-    expect((await screen.findByTestId("info-depth-deepest")).textContent).toBe("Deepest charted line61 m · 200 ft");
+    expect((await screen.findByTestId("info-depth-deepest")).textContent).toBe("Deepest charted line61 m");
     expect(screen.getByTestId("info-depth-year").textContent).toBe("Chart dated1971");
     cleanup();
     held.facts = lakeFacts({ ...survey, max_depth: 61, max_depth_source: "chart", max_depth_year: 1971 });

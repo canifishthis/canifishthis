@@ -43,7 +43,7 @@ describe("the answer tiles", () => {
   it("a lake with its facts: each tile reads question, answer and sub line, in the owner's order", () => {
     draw(LAKE);
     expect(["deep", "big", "clear", "launch", "road", "camping"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
-      "Deepest56 m185 ft · 1960", "Size500 ha1,236 acres", "See down to9 m30 ft · clear · 1978",
+      "Deepest56 m1960", "Size500 ha1,236 acres", "See down to9 m" + "clear · 1978",
       "Boat launch3 publicgravel", "Road2WDa normal car is fine", "Camping40 sitesrec site"]);
   });
   it("a modelled tile carries its ESTIMATE tag inside it, a measured one does not; the caption is under the grid", () => {

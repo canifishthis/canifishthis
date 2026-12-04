@@ -28,11 +28,12 @@ describe("the Facts tiles' plain words", () => {
     expect(INFO_CARD_WORDS.tiles).toMatchObject({ deep: "Deepest", big: "Size", clear: "See down to", launch: "Boat launch",
       road: "Road", camping: "Camping", august: "Water in August", seaRun: "Salmon go up" });
   });
-  it("clarity: a band, then its year, after the feet", () => {
+  it("clarity: a band, then its year (the depth itself is in the one unit, T1397)", () => {
     expect([1.5, 2, 3.3, 5, 5.1, 9].map((m) => clear(m).sub)).toEqual([
-      "5 ft · cloudy · 1987", "7 ft · fairly clear · 1987", "11 ft · fairly clear · 1987", "16 ft · fairly clear · 1987",
-      "17 ft · clear · 1987", "30 ft · clear · 1987"]);
-    expect(clear(4, null).sub).toBe("13 ft · fairly clear");
+      "cloudy · 1987", "fairly clear · 1987", "fairly clear · 1987", "fairly clear · 1987", "clear · 1987", "clear · 1987"]);
+    expect(clear(4, null).sub).toBe("fairly clear");
+    expect([1.5, 3.3, 9].map((m) => infoTiles(lake(m, 1987), "feet")!.tiles[0]!.answer)).toEqual(["5 ft", "11 ft", "30 ft"]);
+    expect([1.5, 3.3, 9].map((m) => clear(m).answer)).toEqual(["1.5 m", "3.3 m", "9 m"]);
   });
   it("each road class says what it means", () => {
     expect((["2wd", "4wd", "trail_or_boat"] as const).map((r) => infoTiles(road(r))!.tiles[0]!.sub)).toEqual([

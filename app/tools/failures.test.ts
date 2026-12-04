@@ -210,6 +210,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/spotFolders.ts": { n: 3, why: "T1334: an unreadable folders file is kept as the `cause` and reported once in an effect, and shown; a refused folder name (empty, taken) is the reader's input, answered as the form's own line; a failed spot patch was already reported (and its error set) by the spots hook that threw it, and is said here" },
   "packages/ui/src/imagery.ts": { n: 1, why: `the imagery probe: shown as the imagery state (${ENV})` },
   "packages/ui/src/layerChoice.ts": { n: 2, why: PREF },
+  "packages/ui/src/depthUnit.ts": { n: 2, why: PREF },
   "packages/ui/src/myLocation.ts": { n: 1, why: `location refused: said (refusedLine); ${ENV}` },
   "packages/ui/src/net.ts": { n: 1, why: PREF },
   "packages/ui/src/photos.ts": { n: 1, why: "an orphaned photo file, not a lost record" },
