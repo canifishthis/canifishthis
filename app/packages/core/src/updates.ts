@@ -44,7 +44,7 @@ export const UPDATE_WORDS = {
     /** (T251) the release states a minAppVersion newer than this app: the data in use is kept */
     appTooOld: "Update the app to get new regulations",
     /** (T676 item 2) a live feed asks for a newer app: its last copy stays in use (the app-update prompt's words) */
-    feedTooOld: "New data needs the latest app. We show the last copy of the data.",
+    feedTooOld: "New data needs the latest app. The app shows the last copy of the data.",
     /** (T555) a release this device proved defective and went back from: the data in use is kept, and it is not "updated" */
     refused: "The new data could not be used on this device. The app keeps using the old data.",
     failed: (n: number) => (n === 1 ? "1 source could not be updated" : `${n} sources could not be updated`),

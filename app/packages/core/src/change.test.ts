@@ -192,9 +192,9 @@ describe("the Change horizon on the conditions surfaces", () => {
   it("heads, says and ranges a section's expected change", () => {
     expect(estimateHeadline(e(3), "change")).toBe("A big rise expected");
     expect(estimateSentence(e(3), "change")).toBe(
-      "At its highest, about 3× today's flow. We are fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
+      "At its highest, about 3× today's flow. The app is fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
     expect(estimateSentence(e(1.1), "change")).toBe(
-      "Staying near today's flow. We are fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
+      "Staying near today's flow. The app is fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
     expect(estimateRange(e(3), new Date(2026, 9, 22), "change", 50)).toBe(
       "Between 1.8× and 6× today's flow over the next 10 days · 50 km² of land drains to this spot");
     expect(changeRange(0.5, 0.5)).toBe("About 1.0× today's flow over the next 10 days");
@@ -202,8 +202,8 @@ describe("the Change horizon on the conditions surfaces", () => {
 
   it("refuses honestly when no donor has a forecast running — never steady", () => {
     expect(donorReason("no-forecast", "change")).toBe(
-      "We cannot show an expected change now. The gauges here have no forecast running. The River Forecast Centre makes forecasts only in some months.");
-    expect(donorReason("no-forecast", 3)).toBe("We cannot show the flow for this day. The gauges here have no forecast that far ahead.");
+      "The app cannot show an expected change now. The gauges here have no forecast running. The River Forecast Centre makes forecasts only in some months.");
+    expect(donorReason("no-forecast", 3)).toBe("The app cannot show the flow for this day. The gauges here have no forecast that far ahead.");
   });
 
   it("words each donor's own expectation, and a silent one", () => {
@@ -219,12 +219,12 @@ describe("the Change horizon on the conditions surfaces", () => {
 
   it("says the caveat the spike implies", () => {
     expect(CONDITIONS_WORDS.changeExplainer).toBe(
-      "For each gauge, we find the biggest rise or fall in the next 10 days. We compare each day with that gauge's forecast for today. The number for this spot combines the gauges, like every estimate here. The gauges may peak on different days.");
+      "For each gauge, the app finds the biggest rise or fall in the next 10 days. The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, like every estimate here. The gauges may peak on different days.");
   });
 
   it("T380: says the percentile today and at the extreme when both answer, each for its own date", () => {
     expect(changeSentence(3, 10, 4, { from: 0.05, to: 0.95 })).toBe(
-      "At its highest, from lower than almost every day on record today to about higher than almost every day on record (about 3× today's flow). We are fairly sure of the forecast. The forecast comes from 4 nearby gauges.");
+      "At its highest, from lower than almost every day on record today to about higher than almost every day on record (about 3× today's flow). The app is fairly sure of the forecast. The forecast comes from 4 nearby gauges.");
     expect(changeSentence(0.59, 16, 1, { from: 0.6, to: 0.2 })).toBe(
       "At its lowest, from higher than 6 days in 10 today to about lower than 8 days in 10 (about 60% of today's flow). The forecast is rough. The forecast comes from one nearby gauge.");
     // steady says no percentile move; without ends the sentence is the ratio's alone

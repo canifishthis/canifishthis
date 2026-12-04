@@ -79,8 +79,8 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     const bare = { ...SPOT, visits: [] };
     const v = likeVisitView(bare, FETCHED, false, NOW);
     expect([v.mode, v.visit, v.days, v.hint, v.age, v.note]).toEqual(["like", null, null, null, null,
-      "No visit is saved here yet, so we cannot compare the next days. Add a visit and rate it."]);
+      "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it."]);
     expect(nextDaysState(v, "Vedder River")).toEqual({ state: "none",
-      line: "No visit is saved here yet, so we cannot compare the next days. Add a visit and rate it." });
+      line: "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it." });
   });
 });

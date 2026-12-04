@@ -156,7 +156,7 @@ export function donorRelation(r: DonorRelationFacts): string {
   const water = stationWater(r.name);
   const where = water ? `${r.station} is on ${water}` : r.station;
   const along = r.alongKm ?? null;
-  const scaled = `We adjust the gauge's number for river size (${r.apart}).`;
+  const scaled = `The app adjusts the gauge's number for river size (${r.apart}).`;
   if (r.joined) {
     const at = r.joinWater ? `at the mouth of ${r.joinWater}` : "below here";
     const far = along !== null ? `, ${aboutKm(along)} along the river`
@@ -177,7 +177,7 @@ export function donorRelation(r: DonorRelationFacts): string {
     return `${where}. The gauge is on this water${far}. ${scaled}`;
   }
   return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. No mapped river joins this gauge to this water. `
-    + `We use this gauge because its land is similar. ${scaled}`;
+    + `The app uses this gauge because its land is similar. ${scaled}`;
 }
 
 /**

@@ -176,7 +176,7 @@ describe("(T549) places the release does not show, feed places it does not hold,
   it("a held row (its last answers carried) is said on the pages of its place", () => {
     const f = parseSalmonFeed({ ...G.feed, regions: { ...G.feed.regions, "6": { ...G.feed.regions["6"], holds: [
       { location_id: "6:e", fingerprint: "x", why: "ValueError", kept: "carried" }] } } })!;
-    const held = "DFO changed a row here. The app could not read the change. We show DFO's earlier answer. Check DFO's page.";
+    const held = "DFO changed a row here. The app could not read the change. The app shows DFO's earlier answer. Check DFO's page.";
     expect(salmonCard(withSalmonFeed(release(), f), { sids: [60], item: null }, JUL).waterRules).toEqual([held]);
     expect(salmonCard(withSalmonFeed(release(), f), { sids: [70], item: null }, JUL).waterRules).toEqual([]);
     expect(parseSalmonFeed({ ...G.feed, regions: { "6": { ...G.feed.regions["6"], holds: [{ location_id: "6:e" }] } } })).toBeNull();

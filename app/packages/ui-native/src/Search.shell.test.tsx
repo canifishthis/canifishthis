@@ -152,9 +152,9 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
     // check is done) in a passive effect (react-native-web `usePressEvents`), and `waitFor` runs outside act, so it can
     // resolve on the commit that drew the label before that effect runs; the tap then lands on a button still disabled
     // and does nothing (CI, 2026-11-12: the label stayed "could not be reached"). act flushes effects before it returns.
-    for (const end = Date.now() + 2000; syncSaid() !== "Refresh data: we could not load the river flows" && Date.now() < end;)
+    for (const end = Date.now() + 2000; syncSaid() !== "Refresh data: the app could not load the river flows" && Date.now() < end;)
       await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    expect(syncSaid()).toBe("Refresh data: we could not load the river flows");
+    expect(syncSaid()).toBe("Refresh data: the app could not load the river flows");
     const dot = screen.getByTestId("sync-dot").firstElementChild as HTMLElement;
     const dotColour = getComputedStyle(dot).backgroundColor;
     up = true;

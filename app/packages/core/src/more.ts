@@ -233,7 +233,7 @@ export const SYNC_WORDS = {
   checking: "checking now",
   release: "newer data is available. Close the app and open it again to get the newer data",
   checkedOld: (ago: string) => `last checked on this device ${ago}`,
-  feedNot: "we could not load the river flows",
+  feedNot: "the app could not load the river flows",
   /** fresh here, but the server's feed is old: nothing a tap can fetch, said without the dot */
   serverOld: (ago: string) => `no new data. River flows were last updated ${ago}`,
   fresh: "up to date",

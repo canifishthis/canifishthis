@@ -28,9 +28,9 @@ describe("bad connections in words", () => {
     expect([progressWords(812, null), progressWords(0, null)]).toEqual(["812 B", ""]);
   });
   it("a missing part says whether it is coming — never a silent gap", () => {
-    expect(partLine("Salmon rules", "loading", false)).toBe("We are still loading Salmon rules (slow connection)");
-    expect(partLine("Salmon rules", "failed", true)).toBe("We cannot show Salmon rules offline");
-    expect(partLine("Salmon rules", "failed", false)).toBe("We could not load Salmon rules");
+    expect(partLine("Salmon rules", "loading", false)).toBe("The app is still loading Salmon rules (slow connection)");
+    expect(partLine("Salmon rules", "failed", true)).toBe("The app cannot show Salmon rules offline");
+    expect(partLine("Salmon rules", "failed", false)).toBe("The app could not load Salmon rules");
     expect(partLine("Salmon rules", "ready", false)).toBeNull();
   });
   it("the B.C. Synopsis is offered with its size and time", () => {

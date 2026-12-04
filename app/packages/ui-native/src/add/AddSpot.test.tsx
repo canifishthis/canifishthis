@@ -153,7 +153,7 @@ describe("Enter coordinates", () => {
       [null, "Found 49.0975, -121.9672", "pin 49.0975,-121.967167"],
       ["Longitude in British Columbia is west. Write it with a minus (-121.9671) or with W (121.9671 W).", null, null],
       ["That point is outside British Columbia. This app only covers B.C. waters.", null, null],
-      [`I cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`, null, null]]);
+      [`The app cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`, null, null]]);
     // Use this point: on to step 2 with the point set
     type("add-coords-field", "49.0975, -121.9671");
     press("Use this point");

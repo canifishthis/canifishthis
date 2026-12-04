@@ -119,7 +119,7 @@ describe("every station of the owner's feed, as a one-gauge panel", () => {
     // and each member's own words, at +3: its row, its dot and its switcher entry say the same as the sheet
     const row = answerFrom(one("07FC008"), INDEX, "discharge", 3).rows[0]!;
     expect([row.aheadWhy, donorReads(row, { horizon: 3 }), donorMapLabel(row, { horizon: 3 })]).toEqual(
-      ["no-record", "This gauge has a forecast for this day. We have no past years to compare the forecast with.", "no past years to compare with"]);
+      ["no-record", "This gauge has a forecast for this day. There are no past years to compare the forecast with.", "no past years to compare with"]);
   });
 });
 

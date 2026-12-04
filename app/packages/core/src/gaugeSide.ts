@@ -152,7 +152,7 @@ export const isDonorSide = (s: GaugeSide): boolean => s === "donor";
 
 /** The refusal where no gauge may speak for the water (T982 #5); a saved spot's record says the same. */
 export const NO_GAUGE_SENTENCE =
-  "We cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.";
+  "The app cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.";
 
 /** The refusal where no gauge may speak for the water. */
 export function noGaugeSentence(): string {

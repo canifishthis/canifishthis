@@ -453,7 +453,7 @@ export const RUN_WORDS = {
             peak: (name: string | null, p: number) => `${name ? `${name} peak` : "Peak"}, ${pentadLabel(p)}. Most watershed groups have this run in the water then.` },
   /** the run-size key: the sheet's bars are on this scale */
   scale: { title: "Spawning fish counted by DFO. Total, or adults if no total. Tap a stream.", ticks: ["10", "100", "1k", "10k", "100k"] as const,
-           none: "No counts. We never guess a count." },
+           none: "No counts. The app never guesses a count." },
   sheetTitle: "Fish runs here",
   none: (species: readonly string[]) =>
     `No ${speciesList(species).toLowerCase()} run is recorded on this water. No record does not mean no fish.`,
@@ -470,10 +470,10 @@ export const RUN_WORDS = {
            down: "Recent counts are lower than the years before",
            flat: "Recent counts are about the same as the years before" },
   countsNote: "Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
-    + "separate estimates. We show them apart. PSF runs have no counts here.",
-  captured: (built: string) => `You are offline. We show the run timing saved on this device, from ${built.slice(0, 10)}.`,
-  stale: "We cannot show run timing on this map. The run timing is out of date.",
-  failed: "We cannot show run timing. We could not load the run timing.",
+    + "separate estimates. The app shows the two estimates apart. PSF runs have no counts here.",
+  captured: (built: string) => `You are offline. The app shows the run timing saved on this device, from ${built.slice(0, 10)}.`,
+  stale: "The app cannot show run timing on this map. The run timing is out of date.",
+  failed: "The app cannot show run timing. The app could not load the run timing.",
   /** (T1189 PROPOSAL) a card's Info view in a build that has no run-timing source at all */
   notOffered: "Run timing is not available here.",
   /** (T1189 PROPOSAL, plainest wording) a card's Info view with no species chosen on the Info map: a heading never stands over nothing */

@@ -228,7 +228,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(screen.getByTestId("info-depth-fault")).toBeTruthy());
     expect([screen.getByTestId("info-depth-fault").textContent, cell(/^Depth/).textContent?.includes("Could not load"), cell(/^Depth/).getAttribute("aria-disabled")]).toEqual(
-      ["This layer is off. We could not load the lake data. This is an error in the app. The data is not missing.", true, "true"]);
+      ["This layer is off. The app could not load the lake data. This is an error in the app. The data is not missing.", true, "true"]);
   });
 
   it("a release with no lake file: no Depth segment at all, the picker is the plain Runs label (the one legitimate no-data)", async () => {
@@ -278,7 +278,7 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
     await waitFor(() => expect(block()).toEqual([undefined, "Checking this lake's depth data…", undefined, true]));
     cleanup();
     await view(asLake([12]), "failed", null);
-    await waitFor(() => expect(block()).toEqual([undefined, undefined, "We cannot show lake depths. We could not read the depth file. This is an error in the app. The depths are not missing.", true]));
+    await waitFor(() => expect(block()).toEqual([undefined, undefined, "The app cannot show lake depths. The app could not read the depth file. This is an error in the app. The depths are not missing.", true]));
     cleanup();
     await view(asLake([99]), "ready", FILE);
     await waitFor(() => expect(block()).toEqual([undefined, undefined, undefined, false]));

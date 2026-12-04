@@ -568,7 +568,7 @@ export const WATER_MAP_WORDS = {
   mouthA11y: "Mouth",
   loading: "Loading the parts of this water",
   /** No release to read the parts from, or it could not be read: the map is drawn, unlit. */
-  unavailable: "We cannot show the parts of this water",
+  unavailable: "The app cannot show the parts of this water",
 } as const;
 
 /**

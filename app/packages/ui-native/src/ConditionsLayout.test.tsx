@@ -146,7 +146,7 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   estimate: [
     "ESTIMATE FOR THIS SPOT",
     "Normal for the time of year",
-    "Lower than 7 days in 10 at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby gauges.",
+    "Lower than 7 days in 10 at this time of year. The app is fairly sure of the estimate. The estimate comes from 2 nearby gauges.",
     "Lower than 5 to 9 days in 10 for early September · 50 km² of land drains to this spot",
     "Now",
     "Forecast",
@@ -161,7 +161,7 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "Dam Creek below the Dam",
     "20% of the estimate comes from this gauge",
     "Reads higher than normal · higher than 8 days in 10 · downstream · 55 km² of land drains to this gauge · same size · dam-controlled · on this water",
-    "This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot. This gauge is downstream. The river there has more water than at this spot. This gauge has only 6 years of data. We count this gauge only 30% as much as a gauge with many years of data.",
+    "This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot. This gauge is downstream. The river there has more water than at this spot. This gauge has only 6 years of data. The app counts this gauge only 30% as much as a gauge with many years of data.",
     "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.",
     "These gauges differ by 46 points. Different parts of this watershed are doing different things. The range above covers what all the gauges say. The range is not their average.",
     "This estimate comes from nearby gauges. There is no gauge at this spot. A gauge counts more if its river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of data. The % beside each gauge shows how much of the estimate comes from that gauge.",
@@ -182,8 +182,8 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   ],
   none: [
     "NO ESTIMATE",
-    "We cannot show the flow here. No nearby gauge is on a river this size.",
-    "We cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.",
+    "The app cannot show the flow here. No nearby gauge is on a river this size.",
+    "The app cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.",
     "SOURCES",
     "Hydrometric data: Environment and Climate Change Canada",
     "Forecast data provided by the BC River Forecast Centre",

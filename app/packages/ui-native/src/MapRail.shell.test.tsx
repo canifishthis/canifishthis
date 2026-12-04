@@ -273,7 +273,7 @@ describe("spots and the rail, through the Shell (T48)", () => {
     expect([refused, screen.queryByTestId("add-mine"), screen.getByRole("alert").textContent]).toEqual([
       ["no bar | no map | add: 1 Where",
        "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.", []],
-      null, "We cannot get your location here. You cannot use At my location. The app uses your location only while it is open."]);
+      null, "The app cannot get your location here. You cannot use At my location. The app uses your location only while it is open."]);
   });
 
   it("Pick on the map: the add page's own map; a tap on a water names it and places the pin, and does NOT open the water; " +

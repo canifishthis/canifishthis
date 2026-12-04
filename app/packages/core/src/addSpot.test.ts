@@ -69,16 +69,16 @@ describe("parseCoordinates: refused with words", () => {
 
   it("pins the words whole", () => {
     const { badCharacter, ...words } = ADD_COORD_WORDS;
-    expect(badCharacter("V")).toBe(`I cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`);
+    expect(badCharacter("V")).toBe(`The app cannot read "V" in the coordinates. Use digits, N, S, E or W, a minus sign, a point, and the ° ' " marks.`);
     expect(words).toEqual({
       empty: "Type the coordinates, like 49.0975, -121.9671 or 49°5.85'N 121°58.03'W.",
-      unreadable: "I cannot read those coordinates. Try 49.0975, -121.9671 or 49°5.85'N 121°58.03'W.",
+      unreadable: "The app cannot read those coordinates. Try 49.0975, -121.9671 or 49°5.85'N 121°58.03'W.",
       needTwo: "A point needs a latitude and a longitude. Give two numbers, or two sets of degrees and minutes.",
       badMinutes: "Minutes must be 0 or more, and less than 60.",
       wholeDegrees: "With minutes, the degrees are a whole number (49°5.85').",
       wholeMinutes: "With seconds, the minutes are a whole number (49°5'51\").",
       badSeconds: "Seconds must be 0 or more, and less than 60.",
-      commaAmbiguous: "We cannot tell if this comma is a decimal or a gap between two numbers. Use a point for decimals (49.0975, -121.9671).",
+      commaAmbiguous: "The app cannot tell if this comma is a decimal or a gap between two numbers. Use a point for decimals (49.0975, -121.9671).",
       badLat: "Latitude must be from -90 to 90.",
       badLon: "Longitude must be from -180 to 180.",
       letters: "Give one latitude (N or S) and one longitude (E or W).",

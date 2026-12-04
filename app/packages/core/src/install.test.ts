@@ -74,7 +74,7 @@ describe("(T746) a downloaded release put in use", () => {
   });
 
   it("a failed apply is said plainly, unchanged", () => {
-    expect(APPLY_WORDS.failed).toBe("We could not install the new regulations. The app is still using the old data.");
+    expect(APPLY_WORDS.failed).toBe("The app could not install the new regulations. The app is still using the old data.");
     expect(APPLY_WORDS.ok).toBe("OK");
   });
 });

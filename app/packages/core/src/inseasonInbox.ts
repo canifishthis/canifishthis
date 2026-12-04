@@ -348,14 +348,14 @@ export const INBOX_WORDS = {
   endedNote: (day: string) => `This change ended ${day}.`,
   manyWaters: (n: number) => `Shown on the Regulations page of each of the ${n} waters it applies to.`,
   /** the inbox's line when the feed could not be read (the failure itself is reported by the source) */
-  failure: "This version of the app could not read the newest in-season notices. We show the last notices the app read.",
+  failure: "This version of the app could not read the newest in-season notices. The app shows the last notices it could read.",
   /** (T548 L5) the feed was refused because more than half its notices could not be read: how many, of how many */
   failureRows: (n: number, of: number) =>
-    `This version of the app could not read the newest in-season notices. The app could not read ${n} of ${of}. We show the last notices the app read.`,
+    `This version of the app could not read the newest in-season notices. The app could not read ${n} of ${of}. The app shows the last notices it could read.`,
   /** (T548 item 4) some rows of the feed could not be read: they were left out, the others are shown (also reported) */
   unreadRows: (n: number) => n === 1
-    ? "This version of the app could not read 1 in-season notice. We do not show that notice. We show the others."
-    : `This version of the app could not read ${n} in-season notices. We do not show those notices. We show the others.`,
+    ? "This version of the app could not read 1 in-season notice. The app does not show that notice. The app shows the others."
+    : `This version of the app could not read ${n} in-season notices. The app does not show those notices. The app shows the others.`,
 } as const;
 
 function dayWords(day: string, today: string): string {

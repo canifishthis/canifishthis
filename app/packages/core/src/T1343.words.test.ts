@@ -19,7 +19,7 @@ describe("(T1343) Conditions words, whole", () => {
     const t = Date.parse("2026-11-03T18:15:00Z");
     expect(CONDITIONS_WORDS.keptAsOf(t)).toBe(`Offline. The line shows readings saved on this phone on ${localStamp(t)}.`);
     expect(CONDITIONS_WORDS.keptAsOf(null))
-      .toBe("Offline. The line shows readings saved on this phone. We do not know when the readings were saved.");
+      .toBe("Offline. The line shows readings saved on this phone. The app does not know when the readings were saved.");
   });
   it("the chart key with no normal range", () => {
     expect(CONDITIONS_WORDS.key.noEnvelope).toBe("no normal range (too few years of data)");
@@ -49,7 +49,7 @@ describe("(T1343) a gauge's own page speaks of ONE gauge", () => {
 
 describe("(T1343) More, alerts and updates words, whole", () => {
   it("the low-bandwidth setting's hint", () => {
-    expect(NET_WORDS.setting.hint).toBe("For a slow connection. The regulations you open load first. We download nothing "
+    expect(NET_WORDS.setting.hint).toBe("For a slow connection. The regulations you open load first. The app downloads nothing "
       + "ahead of time. Large files come only when you ask.");
   });
   it("the alerts' lines", () => {
@@ -58,15 +58,15 @@ describe("(T1343) More, alerts and updates words, whole", () => {
     expect(NOTIFY_WORDS.add.noQuantity)
       .toBe("You cannot set an alert on this gauge. The app has no past flow or level data for this gauge.");
     expect(NOTIFY_WORDS.editor.customLabel).toBe("Custom level, 10 to 90 (50 is the middle level for the day in past years)");
-    expect(NOTIFY_WORDS.refused.note).toBe("We could not keep these old alerts. This version only sends an alert when a "
+    expect(NOTIFY_WORDS.refused.note).toBe("The app could not keep these old alerts. This version only sends an alert when a "
       + "gauge crosses a line. Set them again if you still want them.");
   });
   it("the data release's name in a sentence", () => {
     expect(UPDATE_WORDS.inline.release).toBe("the regulations, map and salmon data");
   });
   it("the predicted days' intro", () => {
-    expect(PREDICT_WORDS.intro).toBe("This shows how good each of the next 5 days may be. We use your ratings of past "
-      + "visits here. We also use how similar each day is to those visits. River flow and rain in the 3 days before count "
+    expect(PREDICT_WORDS.intro).toBe("This shows how good each of the next 5 days may be. The app uses your ratings of past "
+      + "visits here. The app also uses how similar each day is to those visits. River flow and rain in the 3 days before count "
       + "most. Cloud and air pressure count next. Air temperature and wind count least. The score is not a promise of fish.");
   });
 });

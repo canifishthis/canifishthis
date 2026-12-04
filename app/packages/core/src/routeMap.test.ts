@@ -77,19 +77,19 @@ describe("donorRelation (owner 2026-10-28)", () => {
                  reaches: 5, joined: true, km: 12.4, apart: "45 times different in size" };
   it("names the donor's water, says where it joins and that it is adjusted for river size", () => {
     expect(donorRelation(base)).toBe(
-      "08MH006 is on North Alouette River. The gauge's river joins this water below here (the gauge is about 12 km away). We adjust the gauge's number for river size (45 times different in size).");
+      "08MH006 is on North Alouette River. The gauge's river joins this water below here (the gauge is about 12 km away). The app adjusts the gauge's number for river size (45 times different in size).");
   });
   it("(T1343) says a gauge on this water's line by distance, never a count of reaches; an unjoined one by its country", () => {
     expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3 })).toBe(
-      "08MH006 is on North Alouette River, downstream on this water's line (the gauge is about 12 km away). We adjust the gauge's number for river size (45 times different in size).");
+      "08MH006 is on North Alouette River, downstream on this water's line (the gauge is about 12 km away). The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3, km: null })).toBe(
-      "08MH006 is on North Alouette River, downstream on this water's line. We adjust the gauge's number for river size (45 times different in size).");
+      "08MH006 is on North Alouette River, downstream on this water's line. The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, reaches: 1, alongKm: 0.42 })).toBe(
-      "08MH006 is on North Alouette River. The gauge is on this water, about 0.4 km upstream. We adjust the gauge's number for river size (45 times different in size).");
+      "08MH006 is on North Alouette River. The gauge is on this water, about 0.4 km upstream. The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, reaches: 1 })).toBe(
-      "08MH006 is on North Alouette River. The gauge is on this water, about 12 km away. We adjust the gauge's number for river size (45 times different in size).");
+      "08MH006 is on North Alouette River. The gauge is on this water, about 12 km away. The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, reaches: 1, km: null })).toBe(
-      "08MH006 is on North Alouette River. The gauge is on this water. We adjust the gauge's number for river size (45 times different in size).");
+      "08MH006 is on North Alouette River. The gauge is on this water. The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, reaches: 0 })).toContain("about 12 km away. No mapped river joins this gauge to this water");
   });
   it("names the station alone when its name has no water to split off", () => {
@@ -99,7 +99,7 @@ describe("donorRelation (owner 2026-10-28)", () => {
   // T252: a drawn path says its distance along the river and where the waters meet; the straight line only without one
   it("says a joined gauge's distance along the river and the confluence, not the straight line", () => {
     expect(donorRelation({ ...base, alongKm: 34.2, joinWater: "Alouette River" })).toBe(
-      "08MH006 is on North Alouette River. The gauge's river joins this water at the mouth of Alouette River, about 34 km along the river. We adjust the gauge's number for river size (45 times different in size).");
+      "08MH006 is on North Alouette River. The gauge's river joins this water at the mouth of Alouette River, about 34 km along the river. The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, alongKm: 4.26, joinWater: null })).toContain("The gauge's river joins this water below here, about 4.3 km along the river.");
     expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3, alongKm: 7.04 }))
       .toContain("about 7.0 km downstream on this water's line");

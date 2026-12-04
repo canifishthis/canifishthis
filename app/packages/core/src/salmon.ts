@@ -731,7 +731,7 @@ export const SALMON_WORDS = {
   feedOnly: (n: number, region: string) =>
     `DFO lists ${n} place${n === 1 ? "" : "s"} in Region ${region.toUpperCase()} that are not in this app yet. Check DFO's page.`,
   /** (T549 item 5) a place whose DFO row the feed could not read: its last answer stands */
-  heldRow: "DFO changed a row here. The app could not read the change. We show DFO's earlier answer. Check DFO's page.",
+  heldRow: "DFO changed a row here. The app could not read the change. The app shows DFO's earlier answer. Check DFO's page.",
   noteTwoAuthorities: "DFO sets the salmon rules. The B.C. rules above also apply. Follow both.",
   /** (T482, owner 2026-11-07: "the source of the regs should be collapsible") the source block's fold, closed by default */
   sourceFold: "Source (DFO)",

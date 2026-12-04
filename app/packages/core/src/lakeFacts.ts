@@ -143,7 +143,7 @@ export const LAKE_DEPTH_WORDS = {
   digitised: "Depth lines drawn",
   sheet: "This lake has a depth chart. The map does not show the chart's lines.",
   loading: "Checking this lake's depth data…",
-  failed: "We cannot show lake depths. We could not read the depth file. This is an error in the app. The depths are not missing.",
+  failed: "The app cannot show lake depths. The app could not read the depth file. This is an error in the app. The depths are not missing.",
 } as const;
 
 export type LakeDepthBlock =

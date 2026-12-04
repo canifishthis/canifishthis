@@ -295,7 +295,7 @@ describe("(T1269) the lake file's own states are said, never 'No data yet' for a
   const e = (id: string) => LAYERS.find((x) => x.id === id)!;
   const WORDS = {
     loading: { state: "loading", reason: "Checking the lake data…" },
-    failed: { state: "load-failed", reason: "This layer is off. We could not load the lake data. This is an error in the app. The data is not missing." },
+    failed: { state: "load-failed", reason: "This layer is off. The app could not load the lake data. This is an error in the app. The data is not missing." },
   };
   it("loading and failed beat no-data for a mode that needs values; a ready file with none is still no-data", () => {
     expect([availability(e("water.stocked"), { ...NONE, lakeFile: "loading" }), availability(e("water.stocked"), { ...NONE, lakeFile: "failed" }),

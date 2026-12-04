@@ -345,8 +345,8 @@ export const NOTIFY_WORDS = {
    * "check now" when a feed changes or a new release is out; the check and every notice are still made on the phone.
    * The server learns a push token and the platform, never the alerts, the waters or a location.
    */
-  introPushIos: "The phone makes the notifications. Our server can send this phone a silent signal to check now. "
-    + "The server sends the signal when our gauge, salmon or in-season data changes. The server also sends one when new "
+  introPushIos: "The phone makes the notifications. My server can send this phone a silent signal to check now. "
+    + "The server sends the signal when the app's gauge, salmon or in-season data changes. The server also sends one when new "
     + "regulations data is ready. The app then checks the gauges and the data by itself. The server keeps only a push "
     + "token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a "
     + "check, often in Low Power Mode. iOS does not wake an app you swiped away until you open it again.",
@@ -355,16 +355,16 @@ export const NOTIFY_WORDS = {
    * why not when it cannot. Never silent: before T822 a phone that never registered looked exactly like one that had.
    */
   push: {
-    idle: "This phone is not set up for server signals yet. We set up this phone when you turn on a notification.",
+    idle: "This phone is not set up for server signals yet. The app sets up this phone when you turn on a notification.",
     sending: "Setting up this phone for server signals…",
     registered: (at: string) => `This phone is set up for server signals (${at}).`,
-    withdrawn: "Server signals are off, because no notification is on. Our server keeps no push token for this phone.",
-    failed: (why: string, offline: boolean) => `We could not set up this phone for server signals${offline ? " (no connection)" : ""}: ${why}. `
-      + "We will try again when the app next starts.",
+    withdrawn: "Server signals are off, because no notification is on. My server keeps no push token for this phone.",
+    failed: (why: string, offline: boolean) => `The app could not set up this phone for server signals${offline ? " (no connection)" : ""}: ${why}. `
+      + "The app will try again the next time it starts.",
     /** (review 2026-11-20, L1) the worker's per-address limit twice (several phones behind one address): not a fault */
-    pending: "Server signal setup is pending. Our server is busy for this connection. We will try again when the app next starts.",
+    pending: "Server signal setup is pending. My server is busy for this connection. The app will try again the next time it starts.",
     /** (re-review 2026-11-20) the same limit on the way OFF: the token is still on our server until the next start */
-    pendingOff: "Turning off server signals is pending. Our server is busy for this connection. We will try again when the app next starts.",
+    pendingOff: "Turning off server signals is pending. My server is busy for this connection. The app will try again the next time it starts.",
     retry: "Try again",
   },
   master: { label: "Notifications", on: "On", off: "Off", hint: "Turn every notification from this app on or off." },
@@ -439,13 +439,13 @@ export const NOTIFY_WORDS = {
   /** (T527) saved alerts this version could not keep */
   refused: {
     title: "Alerts not kept",
-    note: "We could not keep these old alerts. This version only sends an alert when a gauge crosses a line. Set them again if you still want them.",
+    note: "The app could not keep these old alerts. This version only sends an alert when a gauge crosses a line. Set them again if you still want them.",
     change: "alerts for a change within a day are no longer available",
-    unreadable: "we could not read it",
+    unreadable: "the app could not read this alert",
     unreadableLine: "A saved alert",
     /** (T554 item 2) the whole alerts file (notify.json) could not be read: kept aside, never overwritten unkept */
     fileLine: "Your saved alerts",
-    file: "we could not read them. We kept a copy on this phone",
+    file: "the app could not read the alerts. The app kept a copy on this phone",
     item: (r: RefusedAlert) => `${r.line}: ${r.why}`,
     ok: "OK, remove this note",
   },
@@ -471,7 +471,7 @@ export const NOTIFY_WORDS = {
     appVersion: "new app version",
     noRules: "no alerts set",
     /** (T739) the run a push from our server started (the periodic ones say nothing of how they began) */
-    woke: "started by our server",
+    woke: "started by my server",
     /** (T739) that wake started downloading the newer regulations data */
     downloading: "new data downloading",
     /** (T676 item 2) the gauge feed asks for a newer app: the alerts wait for the app update (not a failure) */
@@ -536,8 +536,8 @@ export function alertSummary(r: Pick<GaugeAlertRule, "quantity" | "direction" | 
   const line = now ? thresholdAt(r.threshold, now.at) : null;
   if (r.threshold.kind === "percentile")
     parts.push(line !== null && now
-      ? `The line changes with the date. We work out the line for each day from the gauge's past data. For ${readingDay(now.at)}, the line is ${figureIn(line, r.quantity)} ${u}.`
-      : "The line changes with the date. We work out the line for each day from the gauge's past data.");
+      ? `The line changes with the date. The app works out the line for each day from the gauge's past data. For ${readingDay(now.at)}, the line is ${figureIn(line, r.quantity)} ${u}.`
+      : "The line changes with the date. The app works out the line for each day from the gauge's past data.");
   const back = r.direction === "above" ? "below" : "above";
   parts.push(`The alert is ready again after the ${q} goes back ${back} the line.`);
   if (now && line !== null && isPast(r.direction, now.value, line))

@@ -44,7 +44,7 @@ describe("likeVisitView", () => {
       "Forecast checked 2h ago.", null]);
     const ALL = ["Flow: the same", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
                  "Air temperature: the same", "Wind: the same"];
-    const CARRIED = "We use today's flow for this day. There is no river forecast for this day. The score for this day is less sure.";
+    const CARRIED = "The app uses today's flow for this day. There is no river forecast for this day. The score for this day is less sure.";
     expect(v.days!.map((d) => [d.date, d.score, d.read, d.basis, d.best, d.reasons])).toEqual([
       ["2026-10-22", "100%", "Very similar", null, true, ALL],
       // flow 25 points up and the air 6° down, each half-way to its span: 1 − 0.25×0.5 − 0.1×0.5 = 82.5 → 83
@@ -97,7 +97,7 @@ describe("likeVisitView", () => {
   it("a visit with nothing recorded says so, and draws no days", () => {
     const bare = spotOf({ ...visit, reading: null, weather: null, leadUp: null });
     expect(likeVisitView(bare, FETCHED, true, NOW)).toEqual(expect.objectContaining({
-      days: null, note: "This visit has no flow or weather saved, so we cannot compare.",
+      days: null, note: "This visit has no flow or weather saved. The app cannot compare.",
       age: "Offline: showing the forecast checked 2h ago." }));
   });
 });
@@ -119,7 +119,7 @@ describe("useLikeVisit", () => {
       feed: { index: async () => { asked.push("feed"); return null; } } }} />);
     await settle();
     expect([asked, out.v?.days, out.v?.age, out.v?.note]).toEqual([[], null, null,
-      "No visit is saved here yet, so we cannot compare the next days. Add a visit and rate it."]);
+      "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it."]);
   });
 
   it("opened offline, it fetches again when the device comes back online", async () => {

@@ -11,12 +11,12 @@
 | trace.ts | at the top of this reach | under 500 m upstream (the distance itself) |
 | trace.ts | at the foot of this reach | under 500 m downstream (the distance itself) |
 | trace.ts | 1 reach / 3 reaches (the panel's kicker) | the distance: ABOUT 11 KM, 12.3 KM; nothing where none is known |
-| trace.ts | No station drains enough of this water to speak for it. One that did not would still give you a number, and the number would be wrong. | We cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a wrong number. |
+| trace.ts | No station drains enough of this water to speak for it. One that did not would still give you a number, and the number would be wrong. | The app cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a wrong number. |
 | trace.ts | The gauge sits on this reach. | The gauge is on this water, ${d} away. ("The gauge is on this water." with no distance) |
 | trace.ts | ${said} is just upstream, ${on}: water here has already passed it. | ${said} is just upstream, ${on}. Water at this spot has already flowed past the gauge. |
 | trace.ts | ${said} is ${d} upstream, ${on}: water here has already passed it. | ${said} is ${d} upstream, ${on}. Water at this spot has already flowed past the gauge. |
 | trace.ts | This reach drains through ${said}. | Water from here flows past ${said}. |
-| routeMap.ts | scaled by drainage (${r.apart}) | We adjust the gauge's number for river size (${r.apart}). |
+| routeMap.ts | scaled by drainage (${r.apart}) | The app adjusts the gauge's number for river size (${r.apart}). |
 | routeMap.ts | ${where}, which joins this water ${at}${far}; ${scaled}. | ${where}. The gauge's river joins this water ${at}${far}. ${scaled} |
 | routeMap.ts | ${where}, ${aboutKm(along)} ${way} on this water's line; ${scaled}. | ${where}, ${aboutKm(along)} ${way} on this water's line. ${scaled} |
 | routeMap.ts | ${where}, ${n} reaches ${way} on this water's line; ${scaled}. | ${where}, ${way} on this water's line (the gauge is ${aboutKm(km)} away). ${scaled} (no count; the straight line where known, else no distance) |
@@ -33,7 +33,7 @@
 | layers.ts | The stations, coloured by what they read | Gauges, coloured by their reading |
 | layers.ts | No data yet: the release carries no values for it. It turns on by itself when one does. | No data yet. This layer turns on by itself when data arrives. |
 | layers.ts | Checking what this release carries for the lakes… | Checking the lake data… |
-| layers.ts | The lake data in this release could not be read, so this is off. That is a fault, not missing data. | This layer is off. We could not load the lake data. This is an error in the app. The data is not missing. |
+| layers.ts | The lake data in this release could not be read, so this is off. That is a fault, not missing data. | This layer is off. The app could not load the lake data. This is an error in the app. The data is not missing. |
 | layers.ts | Not stocked, or no record. Streams and wetlands draw plain: stocking is recorded for lakes only. | Not stocked, or no record. Streams and wetlands have no colour here. Stocking is recorded for lakes only. |
 | layers.ts | No depth lines. Streams and wetlands draw plain: depth lines are for lakes only. | No depth lines. Streams and wetlands have no colour here. Depth lines are for lakes only. |
 | layers.ts | Chart only, no lines drawn | Depth chart only. No depth lines. |
@@ -49,13 +49,13 @@ Review pass (T1343 review, 2026-12-04): rows the lanes' lists did not hold. "tod
 
 | file | today | new |
 |---|---|---|
-| conditions.ts, change.ts | ${W}. Fairly confident. The reading comes from 2 gauges nearby. (also "Roughly.", "Very roughly.") | ${W}. We are fairly sure of the estimate. The estimate comes from 2 nearby gauges. (also "The estimate is rough.", "The estimate is very rough."; "forecast" on a day ahead and under Change) |
-| conditions.ts | WHY: "We cannot show the flow here. …" under Flow and Level alike | the same sentences name the quantity asked: "We cannot show the water level here. …" under Level |
+| conditions.ts, change.ts | ${W}. Fairly confident. The reading comes from 2 gauges nearby. (also "Roughly.", "Very roughly.") | ${W}. The app is fairly sure of the estimate. The estimate comes from 2 nearby gauges. (also "The estimate is rough.", "The estimate is very rough."; "forecast" on a day ahead and under Change) |
+| conditions.ts | WHY: "We cannot show the flow here. …" under Flow and Level alike | the same sentences name the quantity asked: "The app cannot show the water level here. …" under Level |
 | conditions.ts | upstream · the land that drains to it covers 120 km² · 2.4× apart · 2 stretches away | upstream · 120 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river (no count; nothing where the route has no length) |
 | conditions.ts | 155× apart (sizeApart, in the donor facts, the row's name and the route line) | 155 times different in size |
 | gaugePage.ts | One of these gauges is near the sea. … / One of these gauges is where a lake meets the river. … / One of these gauges is on a canal. … (the water card's notes, on a page about ONE gauge) | The tide reaches this gauge. The level here goes up and down with the tide. Water pushed back from downstream also moves the level. The level is not only from this river. / This gauge is where a lake meets the river. The level here goes up and down with the lake, as well as with this river. / This gauge is on a canal. The canal takes water out of the river. The gauge shows the water in the canal, not all of the river. |
 | change.ts | "${MARK}": forecast by ELF alone, which does not use rain and cannot predict a rise. | "${MARK}": only ELF made this forecast. ELF does not use rain. ELF cannot predict a rise. |
-| routeMap.ts | ${where}, ${km} away: no mapped river joins it to this water. We use it because the land is similar. The number is ${scaled}. | ${where}, ${km} away. No mapped river joins this gauge to this water. We use this gauge because its land is similar. We adjust the gauge's number for river size (${apart}). |
+| routeMap.ts | ${where}, ${km} away: no mapped river joins it to this water. We use it because the land is similar. The number is ${scaled}. | ${where}, ${km} away. No mapped river joins this gauge to this water. The app uses this gauge because its land is similar. The app adjusts the gauge's number for river size (${apart}). |
 | alerts.ts | This gauge has no flow or level record in this release, so no alert can be set on it. | You cannot set an alert on this gauge. The app has no past flow or level data for this gauge. |
 | updates.ts | the data release | the regulations, map and salmon data (the source's title says "Regulations, map and salmon data") |
 | spotVisits.ts | Most like your ${stars} visit on ${date} (${score}% alike) | Most like your ${stars} visit on ${date} (${score}% similar) |

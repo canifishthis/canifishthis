@@ -92,10 +92,10 @@ describe("waiting, and a missing part", () => {
     const part = (st: "loading" | "failed", m: NetState["mode"]) => render(
       <NetContext.Provider value={state(null, m)}><PartPending palette={LIGHT} what="Salmon rules" state={st} onRetry={retry} testID="salmon-pending" /></NetContext.Provider>);
     part("loading", SLOW);
-    expect(screen.getByTestId("salmon-pending").textContent).toBe("We are still loading Salmon rules (slow connection)");
+    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app is still loading Salmon rules (slow connection)");
     cleanup();
     part("failed", OFFLINE);
-    expect(screen.getByTestId("salmon-pending").textContent).toBe("We cannot show Salmon rules offline");
+    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app cannot show Salmon rules offline");
     expect(screen.queryByText(NET_WORDS.part.retry)).toBeNull();
     cleanup();
     part("failed", GOOD);

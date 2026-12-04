@@ -138,7 +138,7 @@ export const LIKE_WORDS = {
   intro: "This shows how similar each of the next 5 days is to the day you were here. River flow and rain in the "
     + "3 days before count most. Cloud and air pressure count next. Air temperature and wind count least.",
   /** A coming day no river forecast reaches: today's reading stands in, and counts for less. */
-  carried: "We use today's flow for this day. There is no river forecast for this day. The score for this day is less sure.",
+  carried: "The app uses today's flow for this day. There is no river forecast for this day. The score for this day is less sure.",
   carriedWhen: "from today's reading",
   /** The mark on the day that looks most like the visit (T284). */
   best: "Closest to your visit",
@@ -150,10 +150,10 @@ export const LIKE_WORDS = {
   noScore: "Nothing to compare for this day.",
   /** (T819 item 9) a day's one line when no factor differs: every scored factor the same as at the visit */
   allSame: "Much the same as your visit",
-  nothingThen: "This visit has no flow or weather saved, so we cannot compare.",
+  nothingThen: "This visit has no flow or weather saved. The app cannot compare.",
   /** (T1317 E) a spot with no visit: nothing to compare the coming days with, and what would give it something */
-  noVisit: "No visit is saved here yet, so we cannot compare the next days. Add a visit and rate it.",
-  never: "We have not loaded the forecast yet. We load it when you are online.",
+  noVisit: "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it.",
+  never: "The app has not loaded the forecast yet. The app loads the forecast when you are online.",
   weatherOnly: "weather only",
   /** The cell's mark on a day whose flow the low-water model forecast (T171). */
   lowWater: CHANGE_LOW_WATER_MARK,

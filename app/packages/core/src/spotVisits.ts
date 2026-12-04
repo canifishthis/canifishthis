@@ -74,7 +74,7 @@ export const VISIT_CONFIRM_WORDS = {
 } as const;
 
 export const PREDICT_WORDS = {
-  intro: "This shows how good each of the next 5 days may be. We use your ratings of past visits here. We also use "
+  intro: "This shows how good each of the next 5 days may be. The app uses your ratings of past visits here. The app also uses "
     + "how similar each day is to those visits. River flow and rain in the 3 days before count most. Cloud and air "
     + "pressure count next. Air temperature and wind count least. The score is not a promise of fish.",
   /** the band over the days: whose ratings */

@@ -54,7 +54,7 @@ const trace = (over: Partial<GaugeTrace> = {}): GaugeTrace => ({
 describe("traceSentence, all four branches", () => {
   it("no station may speak", () => {
     expect(traceSentence(trace({ station: null })))
-      .toBe("We cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a wrong number.");
+      .toBe("The app cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a wrong number.");
   });
   it("the gauge is on this water: how far where it is known, never a count", () => {
     expect(traceSentence(trace({ path: ["a" as never] }))).toBe("The gauge is on this water, 12.3 km away.");

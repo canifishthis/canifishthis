@@ -78,7 +78,7 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     expect(screen.queryByTestId(/^visit-card-/)).toBeNull();
     // the forecast row's "none" line, no tile and no made-up day; no "forecast not fetched" line (nothing is fetched)
     expect(screen.getByTestId("spot-next-days").textContent).toContain(
-      "No visit is saved here yet, so we cannot compare the next days. Add a visit and rate it.");
+      "No visit is saved here yet. The app cannot compare the next days. Add a visit and rate it.");
     expect(screen.queryByTestId("like-age")).toBeNull();
     expect(screen.getByTestId("spot-about").textContent).toBe("Park at the pull-out.");
     fireEvent.click(screen.getByTestId("page-more"));

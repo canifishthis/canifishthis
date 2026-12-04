@@ -91,7 +91,7 @@ describe("likeDay — flow with and without, said", () => {
     // weights re-normalised: 0.125 / (0.125 + 0.75) of the score, 25 points apart → 50 % alike
     expect([f.share, f.likeness, d.score, d.basis, d.note]).toEqual([0.125 / 0.875, 0.5, 93, "all", null]);
     expect(f.line).toBe("Flow: 6 in 10 days higher then, 8 in 10 days higher from today's reading. 25 points lower: 50% similar, 14% of the score.");
-    expect(d.caveat).toBe("We use today's flow for this day. There is no river forecast for this day. The score for this day is less sure.");
+    expect(d.caveat).toBe("The app uses today's flow for this day. There is no river forecast for this day. The score for this day is less sure.");
     // against a forecast day with the same flow: the carried one is pulled less by the same difference
     expect(d.score!).toBeGreaterThan(likeDay(THEN, same({ flow: 0.17, flowModel: "CLEVER" })).score!);
   });
@@ -157,7 +157,7 @@ describe("the words around it", () => {
     const t = NOW - 2 * 3_600_000;
     expect([likeAgeLine(t, NOW, false), likeAgeLine(t - 3 * 3_600_000, NOW, true), likeAgeLine(null, NOW, true)])
       .toEqual(["Forecast checked 2h ago.", "Offline: showing the forecast checked 5h ago.",
-                "We have not loaded the forecast yet. We load it when you are online."]);
+                "The app has not loaded the forecast yet. The app loads the forecast when you are online."]);
   });
 });
 

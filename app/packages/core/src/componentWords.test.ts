@@ -56,7 +56,7 @@ describe("(T180) words moved from components to core, composed whole", () => {
     expect(SPOT_CONFIRM_WORDS.delete.detail).toBe(
       "The gauge reading and weather for this spot are saved only here. You cannot undo this.");
     expect([SPOT_CAPTURE_WORDS.whenDetail("Chilliwack River"), SPOT_CAPTURE_WORDS.whenDetail(null)]).toEqual([
-      "We save the weather and flow for this time on Chilliwack River, so pick the right time.",
-      "We save the weather and flow for this time, so pick the right time."]);
+      "The app saves the weather and flow for this time on Chilliwack River. Pick the right time.",
+      "The app saves the weather and flow for this time. Pick the right time."]);
   });
 });

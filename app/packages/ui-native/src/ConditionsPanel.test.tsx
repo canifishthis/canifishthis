@@ -94,7 +94,7 @@ describe("the conditions panel", () => {
       rankedAt: "2026-09-04T05:00:00Z" } }) } as unknown as WaterSource;
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
-    expect(screen.getByText("We compared the reading from 2026-09-03 at 22:00 PT with past years. This number is from 2026-09-03 at 23:00 PT.")).toBeTruthy();
+    expect(screen.getByText("The app compared the reading from 2026-09-03 at 22:00 PT with past years. This number is from 2026-09-03 at 23:00 PT.")).toBeTruthy();
     expect(screen.queryByText(standingLong(null))).toBeNull();
     expect(screen.queryByTestId("reading-dot")).toBeNull();              // no rank, no standing dot
     expect(screen.getByTestId("gauge-card-foot").textContent)

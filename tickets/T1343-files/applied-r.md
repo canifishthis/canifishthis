@@ -6,19 +6,19 @@ Branch `feat/T1343-r`; files under `app/packages/core/src/`. `{x}` is a slot. No
 |---|---|---|
 | regs/words.ts | The map can’t draw that part yet, so this page shows the rest of the {noun}. | The map cannot show that part yet. This page shows the rest of the {noun}. |
 | regs/words.ts | Examples of how to interpret regulations | Examples of how to read the regulations |
-| infoWords.ts | This water's facts could not be read. That is a fault, not missing data. | We cannot show the facts for this water. We could not read the facts file. This is an error in the app. The facts are not missing. |
+| infoWords.ts | This water's facts could not be read. That is a fault, not missing data. | The app cannot show the facts for this water. The app could not read the facts file. This is an error in the app. The facts are not missing. |
 | infoWords.ts | deepest charted line (tile sub) | deepest chart line |
-| infoWords.ts | Launch, road and camping: public sites only, BC Recreation Sites and Trails. | We show boat launches, road access and camping at public sites only. The sites come from BC Recreation Sites and Trails. |
+| infoWords.ts | Launch, road and camping: public sites only, BC Recreation Sites and Trails. | The app shows boat launches, road access and camping at public sites only. The sites come from BC Recreation Sites and Trails. |
 | infoWords.ts | Rainbow trout. Last seen 2016. Spawning seen. (screen reader) | Rainbow trout. Last seen 2016. Seen spawning. |
 | infoWords.ts | {fish}: only the lower part | {fish} reach only the lower part |
 | infoWords.ts | {fish} ({other} not modelled) | {fish} (no estimate for {other}) |
-| infoWords.ts | There is a dam on this {noun}. Fish may not get past it. The model does not count dams. | There is a dam on this {noun}. Fish may not get past the dam. Our fish map does not include dams. |
-| infoWords.ts | This is a model from known barriers. It is not a count of fish. | Our fish map comes from known barriers. The fish map is not a count of fish. |
+| infoWords.ts | There is a dam on this {noun}. Fish may not get past it. The model does not count dams. | There is a dam on this {noun}. Fish may not get past the dam. The app's fish map does not include dams. |
+| infoWords.ts | This is a model from known barriers. It is not a count of fish. | The app's fish map comes from known barriers. The fish map is not a count of fish. |
 | infoWords.ts | the {noun} flows through it | the {noun} flows through the lake |
 | infoWords.ts | Tap a fish for its runs: dates, spawning or passing, DFO counts. | Tap a fish to see its runs. A run shows dates, spawning or passing, and DFO counts. |
 | infoWords.ts | Boat launch next to private land: may be private. | A boat launch here may be private. The boat launch is next to private land. |
 | infoWords.ts | 2 boat launches and 1 marina next to private land: may be private. | 2 boat launches and 1 marina here may be private. Each one is next to private land. |
-| lakeFacts.ts | This release's lake depth data could not be read. That is a fault, not missing data. | We cannot show lake depths. We could not read the depth file. This is an error in the app. The depths are not missing. |
+| lakeFacts.ts | This release's lake depth data could not be read. That is a fault, not missing data. | The app cannot show lake depths. The app could not read the depth file. This is an error in the app. The depths are not missing. |
 | lakeFacts.ts | A depth chart exists for this lake, but no lines are drawn | This lake has a depth chart. The map does not show the chart's lines. |
 | lakeFacts.ts | Deepest charted line | Deepest chart line |
 | lakeFacts.ts | Chart lines numbered in (then Metres / Feet) | Chart depths are in |
@@ -28,39 +28,39 @@ Branch `feat/T1343-r`; files under `app/packages/core/src/`. `{x}` is a slot. No
 | mapKey.ts | Chart reaches past the Atlas shore | Depth chart goes past the dotted shore line |
 | mapKey.ts | Shows every class on the map again | Shows all the colours on the map again |
 | mapKey.ts | {label}, shown alone on the map. Tap to show every class. | {label}, shown alone on the map. Tap to show all the colours. |
-| mapRail.ts | Your location could not be found. Try again outside, or check location is on. | We could not find your location. Try again outside. Or check that location is on. |
+| mapRail.ts | Your location could not be found. Try again outside, or check location is on. | The app could not find your location. Try again outside. Or check that location is on. |
 | mapRail.ts | You're outside British Columbia. This app only covers B.C. waters, so your location won't help here — the map and regulations still work. | You are outside British Columbia. This app covers only B.C. waters. The map cannot use your location here. The map and the regulations still work. |
 | mapRail.ts | Location access is turned off for this app, so At my location is not offered. | Location is off for this app. You cannot use At my location. |
-| mapRail.ts | Your location is not available here, so At my location is not offered. | We cannot get your location here. You cannot use At my location. |
-| mapRail.ts | Your location could not be read, so no spot was started. | We could not get your location. We did not add a spot. |
+| mapRail.ts | Your location is not available here, so At my location is not offered. | The app cannot get your location here. You cannot use At my location. |
+| mapRail.ts | Your location could not be read, so no spot was started. | The app could not get your location. The app did not add a spot. |
 | mapRail.ts | Save the places you fish: the water, the day, how the river and the weather were, and your notes and photos. … Saved on this phone and in its backup. Not on the website yet. | Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your photos. … Spots are saved on this phone and in the phone's backup. They are not on the website yet. |
 | dayPicker.ts | Days before {day} can't be chosen. | You cannot choose days before {day}. |
 | dayPicker.ts | Days after {day} can't be chosen yet. | You cannot choose days after {day} yet. |
 | dayPicker.ts | {month}. Arrow keys move the day; Page Up and Page Down move the month (screen reader) | {month}. Arrow keys change the day. Page Up and Page Down change the month. |
-| waterNav.ts | The parts of this water are not available | We cannot show the parts of this water |
+| waterNav.ts | The parts of this water are not available | The app cannot show the parts of this water |
 | runTiming.ts | {name}, shown. Long-press to show only {name} | {name}, shown. Press and hold to show only {name} |
 | runTiming.ts | In the water: spawning or surveyed here | In the water: spawning or counted here |
 | runTiming.ts | A run here, not in the water then | A run here, but not on this day |
 | runTiming.ts | Each watershed group by its runs. Zoom in for the streams. | Each watershed group is coloured by its runs. Zoom in to see the streams. |
 | runTiming.ts | Chinook peak: most groups in the water {days} | Chinook peak, {days}. Most watershed groups have this run in the water then. |
 | runTiming.ts | Spawners counted (DFO; total, else adults) — tap a stream | Spawning fish counted by DFO. Total, or adults if no total. Tap a stream. |
-| runTiming.ts | No counts: shown as such, never guessed | No counts. We never guess a count. |
+| runTiming.ts | No counts: shown as such, never guessed | No counts. The app never guesses a count. |
 | runTiming.ts | No {fish} run is recorded on this water. That is not the same as no fish. | No {fish} run is recorded on this water. No record does not mean no fish. |
 | runTiming.ts | PSF dates are when fish enter fresh water. | Pacific Salmon Foundation (PSF) dates are when fish enter fresh water. |
 | runTiming.ts | This water is about {n} km from the sea, so they reach it later. | This water is about {n} km from the sea. Fish reach this water later than those dates. |
-| runTiming.ts | Counts are DFO's spawner estimates for the surveyed stream: total spawners and adult spawners are separate estimates, shown apart. PSF runs carry no counts here. | Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two separate estimates. We show them apart. PSF runs have no counts here. |
-| runTiming.ts | Offline: the run timing saved on this device (built {date}). | You are offline. We show the run timing saved on this device, from {date}. |
-| runTiming.ts | Run timing is out of date for this map, so it isn't drawn. | We cannot show run timing on this map. The run timing is out of date. |
-| runTiming.ts | Run timing could not be loaded, so it isn't drawn. | We cannot show run timing. We could not load the run timing. |
+| runTiming.ts | Counts are DFO's spawner estimates for the surveyed stream: total spawners and adult spawners are separate estimates, shown apart. PSF runs carry no counts here. | Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two separate estimates. The app shows the two estimates apart. PSF runs have no counts here. |
+| runTiming.ts | Offline: the run timing saved on this device (built {date}). | You are offline. The app shows the run timing saved on this device, from {date}. |
+| runTiming.ts | Run timing is out of date for this map, so it isn't drawn. | The app cannot show run timing on this map. The run timing is out of date. |
+| runTiming.ts | Run timing could not be loaded, so it isn't drawn. | The app cannot show run timing. The app could not load the run timing. |
 | runTiming.ts | No species is chosen, so no runs are listed here. Choose a species on the Facts map. | No runs are listed here. No species is chosen. Choose a species on the Facts map. |
 | salmon.ts | DFO lists {n} places in Region {r} that this app's data does not hold yet. Check DFO's page. | DFO lists {n} places in Region {r} that are not in this app yet. Check DFO's page. |
-| salmon.ts | DFO changed a row here that the app could not read, so its earlier answer is shown. Check DFO's page. | DFO changed a row here. The app could not read the change. We show DFO's earlier answer. Check DFO's page. |
+| salmon.ts | DFO changed a row here that the app could not read, so its earlier answer is shown. Check DFO's page. | DFO changed a row here. The app could not read the change. The app shows DFO's earlier answer. Check DFO's page. |
 | salmon.ts | DFO's rows behind these answers | The DFO rows these answers come from |
 | salmon.ts | DFO changed the wording here — read their text | DFO changed the words here. Read DFO's text. |
-| inseasonInbox.ts | The latest in-season notices could not be read by this version of the app. Shown: the last ones it read. | This version of the app could not read the newest in-season notices. We show the last notices the app read. |
-| inseasonInbox.ts | The latest in-season notices could not be read by this version of the app ({n} of {of} could not be read). Shown: the last ones it read. | This version of the app could not read the newest in-season notices. The app could not read {n} of {of}. We show the last notices the app read. |
-| inseasonInbox.ts | 1 in-season notice could not be read by this version of the app. It is not shown; the others are. | This version of the app could not read 1 in-season notice. We do not show that notice. We show the others. |
-| inseasonInbox.ts | {n} in-season notices could not be read by this version of the app. They are not shown; the others are. | This version of the app could not read {n} in-season notices. We do not show those notices. We show the others. |
+| inseasonInbox.ts | The latest in-season notices could not be read by this version of the app. Shown: the last ones it read. | This version of the app could not read the newest in-season notices. The app shows the last notices it could read. |
+| inseasonInbox.ts | The latest in-season notices could not be read by this version of the app ({n} of {of} could not be read). Shown: the last ones it read. | This version of the app could not read the newest in-season notices. The app could not read {n} of {of}. The app shows the last notices it could read. |
+| inseasonInbox.ts | 1 in-season notice could not be read by this version of the app. It is not shown; the others are. | This version of the app could not read 1 in-season notice. The app does not show that notice. The app shows the others. |
+| inseasonInbox.ts | {n} in-season notices could not be read by this version of the app. They are not shown; the others are. | This version of the app could not read {n} in-season notices. The app does not show those notices. The app shows the others. |
 
 Left: the Facts tile names and road lines ("Salmon go up", "See down to", "you need a 4WD truck"; T1401 pick 12-04),
 "species" in Runs, "rec site". Say if any should change too.

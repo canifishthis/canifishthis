@@ -188,7 +188,7 @@ describe("(T1332 review) failures said, and the Depth chart fold beside a survey
   it("(W46) a water-facts file that could not be read is said, and the rest of the page stays", async () => {
     held.read = { state: "failed", value: null, error: new Error("water-facts: another atlas") };
     mount(source("lake", [12]));
-    expect((await screen.findByTestId("info-facts-failed")).textContent).toBe("We cannot show the facts for this water. We could not read the facts file. This is an error in the app. The facts are not missing.");
+    expect((await screen.findByTestId("info-facts-failed")).textContent).toBe("The app cannot show the facts for this water. The app could not read the facts file. This is an error in the app. The facts are not missing.");
     expect(screen.getByTestId("info-depth")).toBeTruthy();
   });
   it("a How deep? tile from a SURVEY: the fold keeps the chart's own deepest line and year; from the CHART: the fold leaves them to the tile", async () => {

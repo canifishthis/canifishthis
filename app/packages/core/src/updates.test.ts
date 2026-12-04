@@ -97,7 +97,7 @@ describe("the sources' words", () => {
     const vm = updateSourcesVM({ sources: [src("gauges"), src("dfo", { needsApp: "0.9.0" })], release: { phase: "current", progress: null }, now: NOW });
     expect(vm.sources.map((s) => s.problem)).toEqual([null, UPDATE_WORDS.row.feedTooOld]);
     expect([vm.line, vm.notice]).toEqual([UPDATE_WORDS.row.feedTooOld, UPDATE_WORDS.row.feedTooOld]);
-    expect(UPDATE_WORDS.row.feedTooOld).toBe("New data needs the latest app. We show the last copy of the data.");
+    expect(UPDATE_WORDS.row.feedTooOld).toBe("New data needs the latest app. The app shows the last copy of the data.");
     // not a failure: the badge's count is untouched; a release too old for the app is said first
     expect(failedSources(vm.sources.map((s) => src(s.k, { needsApp: "0.9.0" })), true)).toEqual([]);
     expect(updateSourcesVM({ sources: [src("dfo", { needsApp: "0.9.0" })], release: { phase: "app-too-old", progress: null }, now: NOW }).notice)

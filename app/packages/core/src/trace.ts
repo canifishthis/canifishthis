@@ -376,7 +376,7 @@ export function traceSentence(t: AnyTrace,
                               /** (T819 item 7) how the station is said: a saved spot names it; the code by default */
                               said: string | null = t.station): string {
   if (t.station === null)
-    return "We cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a "
+    return "The app cannot show the flow here. No gauge measures enough of this water. Any other gauge would give a "
       + "wrong number.";
   const d = traceFar(t);
   // (T1343) on the spot's own reach: "on this water", and how far where it is known — no direction, which the walk

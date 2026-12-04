@@ -110,7 +110,7 @@ export const LAYER_WORDS = {
     "coming-soon": "Coming soon.",
     // (T1269, PROPOSAL for the owner's look) not "No data yet": the lake file is read only when the Layers sheet opens
     loading: "Checking the lake data…",
-    "load-failed": "This layer is off. We could not load the lake data. This is an error in the app. The data is not missing.",
+    "load-failed": "This layer is off. The app could not load the lake data. This is an error in the app. The data is not missing.",
   },
   /** The legend under the chosen water colouring: what a feature it does not cover looks like, said once. */
   legend: {

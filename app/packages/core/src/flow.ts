@@ -126,7 +126,7 @@ export function confidenceWord(plusMinus: number): string {
  */
 export function confidenceSentence(plusMinus: number, noun: string): string {
   const w = confidenceWord(plusMinus);
-  return w === "fairly confident" ? `We are fairly sure of the ${noun}.`
+  return w === "fairly confident" ? `The app is fairly sure of the ${noun}.`
     : w === "roughly" ? `The ${noun} is rough.` : `The ${noun} is very rough.`;
 }
 

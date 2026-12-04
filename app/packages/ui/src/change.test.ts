@@ -224,7 +224,7 @@ describe("the donor panel under Change", () => {
     if (!vm.ok) throw new Error("expected an answer");
     expect([vm.heading, vm.headline, vm.headlineSuffix, vm.sentence]).toEqual([
       "EXPECTED CHANGE · NEXT 10 DAYS", "A big rise expected", null,
-      "At its highest, about 2× today's flow. We are fairly sure of the forecast. The forecast comes from 2 nearby gauges."]);
+      "At its highest, about 2× today's flow. The app is fairly sure of the forecast. The forecast comes from 2 nearby gauges."]);
     expect(vm.rows.map((r) => r.reads)).toEqual([
       "Expects about 3× today's flow at its highest.", "Expects about 50% more than today's flow at its highest."]);
     // (T1189) the panel header offers the row's days and no Change chip: nothing in the header is lit for it
@@ -244,7 +244,7 @@ describe("the donor panel under Change", () => {
     expect(a.changeEnds.to).toBeLessThan(0.9);
     const vm = view(at);
     if (!vm.ok) throw new Error("expected an answer");
-    expect(vm.sentence).toMatch(/^At its highest, from (?:lower|higher) than [^()]+ today to about (?:lower|higher) than [^()]+ \(about 2× today's flow\)\. We are fairly sure of the forecast\./);
+    expect(vm.sentence).toMatch(/^At its highest, from (?:lower|higher) than [^()]+ today to about (?:lower|higher) than [^()]+ \(about 2× today's flow\)\. The app is fairly sure of the forecast\./);
     // MUTATION PIN: no member carrying its extreme's percentile → no ends; a Now question never carries them
     expect(answerFrom(PANEL, IDX, "discharge", "change").changeEnds).toBeUndefined();
     expect(answerFrom(PANEL, at, "discharge", 0).changeEnds).toBeUndefined();
@@ -303,7 +303,7 @@ describe("the donor panel under Change", () => {
   it("out of season: the honest refusal, the chips kept to step back, never steady", () => {
     expect(view(QUIET)).toEqual({
       ok: false, heading: "NO ESTIMATE",
-      reason: "We cannot show an expected change now. The gauges here have no forecast running. "
+      reason: "The app cannot show an expected change now. The gauges here have no forecast running. "
         + "The River Forecast Centre makes forecasts only in some months.",
       horizons: horizonChips("change", "discharge"),
       silent: "No forecast now: A (last report date unknown) · B (last report date unknown)", map: null });

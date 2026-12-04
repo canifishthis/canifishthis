@@ -367,10 +367,10 @@ describe("the words (whole strings, AGENTS 33)", () => {
     expect(alertSummary(v, { value: 40, at: iso(0) })).toBe(alertSummary(v));
     const p = { ...pct(50, "below"), stationName: "Vedder Crossing" };
     expect(alertSummary(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("You get one notification each time the flow "
-      + "at Vedder Crossing crosses below the middle level for the day. The line changes with the date. We work out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. "
+      + "at Vedder Crossing crosses below the middle level for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. "
       + "The alert is ready again after the flow goes back above the line.");
     expect(alertSummary(p)).toBe("You get one notification each time the flow at Vedder Crossing crosses below the middle level "
-      + "for the day. The line changes with the date. We work out the line for each day from the gauge's past data. The alert is ready again after the flow goes back above the line.");
+      + "for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. The alert is ready again after the flow goes back above the line.");
   });
 
   it("the editor's context line and the normal range", () => {
@@ -408,8 +408,8 @@ describe("(T722 F3) the notifications intro per platform", () => {
       + "away, until you open it again.");
   });
   it("(T739) with push wake-ups: what the server sends and keeps, and what iOS may still hold back, whole", () => {
-    expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. Our server can send this phone a silent "
-      + "signal to check now. The server sends the signal when our gauge, salmon or in-season data changes. The server also "
+    expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. My server can send this phone a silent "
+      + "signal to check now. The server sends the signal when the app's gauge, salmon or in-season data changes. The server also "
       + "sends one when new regulations data is ready. The app then checks the gauges and the data by itself. The server "
       + "keeps only a push token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
       + "app you swiped away until you open it again.");
@@ -419,18 +419,18 @@ describe("(T722 F3) the notifications intro per platform", () => {
   });
   it("(T822) the push registration's line, whole: registered, refused, offline, never silent", () => {
     const P = NOTIFY_WORDS.push;
-    expect(P.idle).toBe("This phone is not set up for server signals yet. We set up this phone when you turn on a notification.");
+    expect(P.idle).toBe("This phone is not set up for server signals yet. The app sets up this phone when you turn on a notification.");
     expect(P.sending).toBe("Setting up this phone for server signals…");
     expect(P.registered("2026-11-16 at 21:52 PDT")).toBe("This phone is set up for server signals (2026-11-16 at 21:52 PDT).");
-    expect(P.withdrawn).toBe("Server signals are off, because no notification is on. Our server keeps no push token for this phone.");
-    expect(P.failed("push register: HTTP 503", false)).toBe("We could not set up this phone for server signals: push register: "
-      + "HTTP 503. We will try again when the app next starts.");
-    expect(P.failed("Network request failed", true)).toBe("We could not set up this phone for server signals (no connection): "
-      + "Network request failed. We will try again when the app next starts.");
-    expect(P.pending).toBe("Server signal setup is pending. Our server is busy for this connection. We will try again "
-      + "when the app next starts.");
-    expect(P.pendingOff).toBe("Turning off server signals is pending. Our server is busy for this connection. We will try "
-      + "again when the app next starts.");
+    expect(P.withdrawn).toBe("Server signals are off, because no notification is on. My server keeps no push token for this phone.");
+    expect(P.failed("push register: HTTP 503", false)).toBe("The app could not set up this phone for server signals: push register: "
+      + "HTTP 503. The app will try again the next time it starts.");
+    expect(P.failed("Network request failed", true)).toBe("The app could not set up this phone for server signals (no connection): "
+      + "Network request failed. The app will try again the next time it starts.");
+    expect(P.pending).toBe("Server signal setup is pending. My server is busy for this connection. The app will try again "
+      + "the next time it starts.");
+    expect(P.pendingOff).toBe("Turning off server signals is pending. My server is busy for this connection. The app will try "
+      + "again the next time it starts.");
     expect(P.retry).toBe("Try again");
   });
 });

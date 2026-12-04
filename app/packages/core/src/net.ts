@@ -14,7 +14,7 @@ export type LowWhy = "setting" | "save-data" | "measured" | "browser" | "cellula
 export const NET_WORDS = Object.freeze({
   setting: {
     label: "Low-bandwidth mode",
-    hint: "For a slow connection. The regulations you open load first. We download nothing ahead of time. Large files come only when you ask.",
+    hint: "For a slow connection. The regulations you open load first. The app downloads nothing ahead of time. Large files come only when you ask.",
     choices: { auto: "Automatic", on: "On", off: "Off" } as Record<DataSetting, string>,
   },
   /** the setting's state now, under it */
@@ -45,9 +45,9 @@ export const NET_WORDS = Object.freeze({
   },
   /** a part of a page that is not there yet, or cannot come */
   part: {
-    loading: (what: string) => `We are still loading ${what} (slow connection)`,
-    offline: (what: string) => `We cannot show ${what} offline`,
-    failed: (what: string) => `We could not load ${what}`,
+    loading: (what: string) => `The app is still loading ${what} (slow connection)`,
+    offline: (what: string) => `The app cannot show ${what} offline`,
+    failed: (what: string) => `The app could not load ${what}`,
     retry: "Try again",
     salmon: "Salmon rules",
     /** (T368) a lazy part whose code could not be fetched */

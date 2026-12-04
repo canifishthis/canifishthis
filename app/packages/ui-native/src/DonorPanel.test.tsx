@@ -171,7 +171,7 @@ describe("the donor panel", () => {
     const onHorizon = vi.fn();
     draw({ value: { answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
                     routesReady: true }, horizon: 7, onHorizon });
-    expect(screen.getByText("We cannot show the flow for this day. The gauges here have no forecast that far ahead.")).toBeTruthy();
+    expect(screen.getByText("The app cannot show the flow for this day. The gauges here have no forecast that far ahead.")).toBeTruthy();
     expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
@@ -185,7 +185,7 @@ describe("the donor panel", () => {
                     sameRiver: true, observedAt: "2026-10-22T19:05:00-08:00" };
     draw({ value: { answer: { ok: false, why: "flow-forecast-only" }, rows: [quiet as never], areaKm2: 849,
                     routesReady: true }, horizon: 3, onHorizon });
-    expect(screen.getByText("We cannot show the water level for this day. The gauges here have no level forecast to compare with past years. Choose Flow to see their flow forecast.")).toBeTruthy();
+    expect(screen.getByText("The app cannot show the water level for this day. The gauges here have no level forecast to compare with past years. Choose Flow to see their flow forecast.")).toBeTruthy();
     expect(screen.queryByText(/No forecast this far ahead/)).toBeNull();
     expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
@@ -201,7 +201,7 @@ describe("the donor panel", () => {
   it("counts one gauge as one gauge", () => {
     // "1 gauges" is the kind of thing that survives review and then ships.
     draw({ value: { ...answer({ donors: 1 }), rows: [row("08MH001")] } });
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year. We are fairly sure of the estimate. "
+    expect(screen.getByText("Lower than 9 days in 10 at this time of year. The app is fairly sure of the estimate. "
                             + "The estimate comes from one nearby gauge.")).toBeTruthy();
   });
 
@@ -225,13 +225,13 @@ describe("the donor panel", () => {
     openFold();
     expect(screen.getByText("This gauge counts this much for these reasons. This gauge is 42% as useful as a gauge right on this water. "
       + "This gauge is downstream. The river there has more water than at this spot. This gauge has only 10 years of data. "
-      + "We count this gauge only 50% as much as a gauge with many years of data.")).toBeTruthy();
+      + "The app counts this gauge only 50% as much as a gauge with many years of data.")).toBeTruthy();
   });
 
   it("leads with a sentence, not a percentile", () => {
     draw({ value: answer({ percentile: 0.15 }) });
     expect(screen.getByText("Lower than normal for the time of year")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year. We are fairly sure of the estimate. "
+    expect(screen.getByText("Lower than 9 days in 10 at this time of year. The app is fairly sure of the estimate. "
                             + "The estimate comes from 2 nearby gauges.")).toBeTruthy();
   });
 
@@ -239,7 +239,7 @@ describe("the donor panel", () => {
     draw({ value: answer(), horizon: 3 });
     expect(screen.getByText("FORECAST · 3 DAYS AHEAD")).toBeTruthy();
     expect(screen.getByText("by then")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 days in 10 at this time of year. We are fairly sure of the forecast. "
+    expect(screen.getByText("Lower than 9 days in 10 at this time of year. The app is fairly sure of the forecast. "
                             + "The forecast comes from 2 nearby gauges.")).toBeTruthy();
   });
 
@@ -360,7 +360,7 @@ describe("the donor panel", () => {
       row("08A", { years: 6, factors: { share: 0.4, role: 1, record: 0.3 } }),
     ] } });
     openFold();
-    expect(screen.getByText("This gauge counts this much for these reasons. This gauge is 40% as useful as a gauge right on this water. This gauge has only 6 years of data. We count this gauge only 30% as much as a gauge with many years of data.")).toBeTruthy();
+    expect(screen.getByText("This gauge counts this much for these reasons. This gauge is 40% as useful as a gauge right on this water. This gauge has only 6 years of data. The app counts this gauge only 30% as much as a gauge with many years of data.")).toBeTruthy();
   });
 
   it("offers every horizon, above the number they change", () => {

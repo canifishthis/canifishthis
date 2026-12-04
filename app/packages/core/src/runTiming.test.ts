@@ -155,7 +155,7 @@ describe("run timing", () => {
     expect(`${vm.riverEntry} ${vm.km}`).toBe("Pacific Salmon Foundation (PSF) dates are when fish enter fresh water. This water is about 120 km "
       + "from the sea. Fish reach this water later than those dates.");
     expect(vm.countsNote).toBe("Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
-      + "separate estimates. We show them apart. PSF runs have no counts here.");
+      + "separate estimates. The app shows the two estimates apart. PSF runs have no counts here.");
     expect(vm.credit).toBe("Run timing: Fisheries and Oceans Canada — Contains information licensed under the Open "
       + "Government Licence – Canada. Pacific Salmon Foundation (Salmon Watersheds Program) — Used with the written "
       + "permission of the Pacific Salmon Foundation.");

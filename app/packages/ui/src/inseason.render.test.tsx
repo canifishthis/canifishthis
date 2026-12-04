@@ -197,7 +197,7 @@ describe("useInSeasonInbox (T700)", () => {
       const most = mount([A, bad, { ...bad, id: "is-bad2" }]);
       // (T548 L5) and both say it was the rows: the inbox line how many of how many, the report which
       await waitFor(() => expect(most.s!.failure).toBe(INBOX_WORDS.failureRows(2, 3)));
-      expect(most.s!.failure).toBe("This version of the app could not read the newest in-season notices. The app could not read 2 of 3. We show the last notices the app read.");
+      expect(most.s!.failure).toBe("This version of the app could not read the newest in-season notices. The app could not read 2 of 3. The app shows the last notices it could read.");
       expect(seen.map(String)).toEqual(["Error: in-season index.json: not a readable inseason-feed/1 feed: 2 of 3 rows could not be read (is-bad, is-bad2), more than half — refused"]);
     } finally { undo(); }
   });

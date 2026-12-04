@@ -91,7 +91,7 @@ export const GAUGE_PAGE_WORDS = {
   /** the app's foot: this gauge's page on the website (the website's own foot says "Open … in the web app") */
   openOnSite: "Open on the website",
   /** a gauge serving no water: the page opens and says so (owner 2026-11-26: "yes as long as they have up to date data") */
-  notMatched: "We do not link this gauge to any water in the app.",
+  notMatched: "The app does not link this gauge to any water.",
   /** a station the release does not hold (a stale link): shown, never the map and never a neighbour */
   unknown: (station: string): string => `This version of the data has no gauge ${station}.`,
   /** the release could not be read for this gauge */

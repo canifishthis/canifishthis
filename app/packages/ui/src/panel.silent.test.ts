@@ -57,7 +57,7 @@ describe("a silent panel member", () => {
     expect(vm.rows.map((r) => [r.station, r.row, r.quiet, r.reads])).toEqual([
       ["LEAD", 0, false, "Reads lower than normal · lower than 8 days in 10."],
       ["SECOND", 1, false, "Reads normal · lower than 7 days in 10."],
-      ["RANKLESS", 4, true, "This gauge reports today. We cannot compare its reading with past years."],
+      ["RANKLESS", 4, true, "This gauge reports today. The app cannot compare the gauge's reading with past years."],
     ]);
   });
 
@@ -122,7 +122,7 @@ describe("a silent panel member", () => {
     const vm = donorView(routed(answerFrom(PANEL, quiet, "discharge", 0)), opts());
     expect(vm).toEqual({
       ok: false, heading: "NO ESTIMATE",
-      reason: "We cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
+      reason: "The app cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
       horizons: null,
       silent: "Not reporting: Lead Creek (last report date unknown) · Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
         + "Second Creek (last report date unknown) · Coal River (no live readings) · "
@@ -146,7 +146,7 @@ describe("a silent panel member", () => {
 
   it("a refusal with no members says no line at all", () => {
     expect(donorView(answerFrom(undefined, INDEX), opts())).toEqual({
-      ok: false, heading: "NO ESTIMATE", reason: "We cannot show the flow here. No nearby gauge is on a river this size.",
+      ok: false, heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
       horizons: null, silent: null, map: null });
   });
 
@@ -182,7 +182,7 @@ describe("(T830) a live sheet asked at the clock", () => {
     for (const v of [at(MIDNIGHT.getTime()), at(CLOCK)]) {
       if (!v.ok) throw new Error("expected an estimate");
       expect(v.silent).not.toMatch(/Rankless Creek/);
-      expect(v.rows.find((r) => r.station === "RANKLESS")?.reads).toBe("This gauge reports today. We cannot compare its reading with past years.");
+      expect(v.rows.find((r) => r.station === "RANKLESS")?.reads).toBe("This gauge reports today. The app cannot compare the gauge's reading with past years.");
     }
   });
 });

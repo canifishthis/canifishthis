@@ -441,6 +441,6 @@ export function changeMarkWords(at: number): string {
  * THE CAVEAT the owner's own words imply (a spike, "then drop"): each gauge is read for its own largest move, so the
  * gauges behind a spot may peak on different days. Said once, under the answer.
  */
-export const CHANGE_EXPLAINER = `For each gauge, we find the biggest rise or fall in the next ${CHANGE_POLICY.days} `
-  + "days. We compare each day with that gauge's forecast for today. The number for this spot combines the gauges, "
+export const CHANGE_EXPLAINER = `For each gauge, the app finds the biggest rise or fall in the next ${CHANGE_POLICY.days} `
+  + "days. The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, "
   + "like every estimate here. The gauges may peak on different days.";

@@ -32,7 +32,7 @@ export const MY_LOCATION = {
   /** said when it was refused, or location is switched off: how to turn it on; the button stays usable to retry */
   denied: `Location is off for this app. Turn it on in your device settings, then tap again. ${LOCATION_WHILE_OPEN}`,
   /** a fix did not arrive (no signal, timed out) */
-  noFix: `We could not find your location. Try again outside. Or check that location is on. ${LOCATION_WHILE_OPEN}`,
+  noFix: `The app could not find your location. Try again outside. Or check that location is on. ${LOCATION_WHILE_OPEN}`,
   /**
    * (T864, owner 2026-11-18; PROPOSAL, the owner picks the words) the fix is outside B.C. and its ~50 km margin (`nearBC`):
    * not used — the map stays on B.C. — and said once per press (once per open for the open's own centring). Also the
@@ -51,9 +51,9 @@ export const SPOTS_MENU = {
   addMine: "At my location",
   /** Your location cannot be offered: said, so the missing choice is not a mystery. Refused; none on this platform. */
   mineOff: `Location is off for this app. You cannot use At my location. ${LOCATION_WHILE_OPEN}`,
-  mineNone: `We cannot get your location here. You cannot use At my location. ${LOCATION_WHILE_OPEN}`,
+  mineNone: `The app cannot get your location here. You cannot use At my location. ${LOCATION_WHILE_OPEN}`,
   /** The location could not be read (refused, timed out, no fix): said, and nothing is added. */
-  noLocation: `We could not get your location. We did not add a spot. ${LOCATION_WHILE_OPEN}`,
+  noLocation: `The app could not get your location. The app did not add a spot. ${LOCATION_WHILE_OPEN}`,
   /** A row's action besides opening it: the map goes to the spot. */
   show: "Show",
   showLabel: (title: string) => `Show ${title} on the map`,

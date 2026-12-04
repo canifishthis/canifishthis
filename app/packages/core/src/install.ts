@@ -93,7 +93,7 @@ export const APPLY_WORDS = {
     "Tying on the new regulations…",
     "Casting the new regulations into place…",
   ],
-  failed: "We could not install the new regulations. The app is still using the old data.",
+  failed: "The app could not install the new regulations. The app is still using the old data.",
   ok: "OK",
 } as const;
 

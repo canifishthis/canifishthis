@@ -14,9 +14,9 @@ describe("the map rail's words", () => {
         addMine: "At my location",
         mineOff: "Location is off for this app. You cannot use At my location. "
           + "The app uses your location only while it is open.",
-        mineNone: "We cannot get your location here. You cannot use At my location. "
+        mineNone: "The app cannot get your location here. You cannot use At my location. "
           + "The app uses your location only while it is open.",
-        noLocation: "We could not get your location. We did not add a spot. The app uses your location only while it is open.",
+        noLocation: "The app could not get your location. The app did not add a spot. The app uses your location only while it is open.",
         show: "Show",
         emptyTitle: "No spots yet",
         emptyBody: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your "
@@ -33,7 +33,7 @@ describe("the map rail's words", () => {
       + "The map and the regulations still work. The app uses your location only while it is open.");
     expect([MY_LOCATION.denied, MY_LOCATION.noFix]).toEqual([
       "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.",
-      "We could not find your location. Try again outside. Or check that location is on. The app uses your location only while it is open.",
+      "The app could not find your location. Try again outside. Or check that location is on. The app uses your location only while it is open.",
     ]);
     expect([showLabel("Tamihi run"), where(49.09744, -121.96752)])
       .toEqual(["Show Tamihi run on the map", "49.0974, -121.9675"]);

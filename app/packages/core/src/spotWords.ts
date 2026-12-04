@@ -125,7 +125,7 @@ export const SPOT_CAPTURE_WORDS = {
   when: "When were you there?",
   /** (T819 item 2) under the question: what is recorded for the moment picked. A spot keeps no rules, so it says none. */
   whenDetail: (water: string | null) =>
-    `We save the weather and flow for this time${water ? ` on ${water}` : ""}, so pick the right time.`,
+    `The app saves the weather and flow for this time${water ? ` on ${water}` : ""}. Pick the right time.`,
   day: "Day", hour: "Hour",
   earlierDay: "Earlier day", laterDay: "Later day", earlierHour: "Earlier hour", laterHour: "Later hour",
   back: "Back", cancel: "Cancel", next: "Next",
@@ -205,7 +205,7 @@ export const WEB_SPOTS_WORDS = {
       android: "Email me the address of your Google account and I'll add you to the Android test.",
       iphone: "Email me the address of your Apple ID and I'll add you to the iPhone test.",
       email: "Email me", copy: "Copy email", copied: "Copied",
-      refused: "I could not copy the address. Select it and copy it yourself:",
+      refused: "The app could not copy the address. Select it and copy it yourself:",
       close: "Close",
     },
   },

@@ -28,7 +28,7 @@ export const INFO_CARD_WORDS = {
   osmMark: "†",
   osmCredit: `† ${LICENCES.odbl.attribution}.`,
   /** the water-facts file is there and could not be read: said in place of the tiles, never an empty page (W46) */
-  factsFailed: "We cannot show the facts for this water. We could not read the facts file. This is an error in the app. The facts are not missing.",
+  factsFailed: "The app cannot show the facts for this water. The app could not read the facts file. This is an error in the app. The facts are not missing.",
 
   tiles: {
     /** (T1401, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
@@ -72,7 +72,7 @@ export const INFO_CARD_WORDS = {
     accessSubjects: { launch: "boat launches", road: "road access", camping: "camping" },
     accessCaption: (subjects: readonly string[], sources: readonly string[]) => {
       const s = listWords(subjects);
-      return sources.length ? `We show ${s} at public sites only. The sites come from ${listWords(sources)}.` : `We show ${s} at public sites only.`;
+      return sources.length ? `The app shows ${s} at public sites only. The sites come from ${listWords(sources)}.` : `The app shows ${s} at public sites only.`;
     },
     recSitesSource: "BC Recreation Sites and Trails",
     bcParksSource: "BC Parks",
@@ -121,8 +121,8 @@ export const INFO_CARD_WORDS = {
       lowerPart: "Only the lower part",
       none: "Cannot swim up",
     },
-    dam: (noun: string) => `There is a dam on this ${noun}. Fish may not get past the dam. Our fish map does not include dams.`,
-    note: "Our fish map comes from known barriers. The fish map is not a count of fish.",
+    dam: (noun: string) => `There is a dam on this ${noun}. Fish may not get past the dam. The app's fish map does not include dams.`,
+    note: "The app's fish map comes from known barriers. The fish map is not a count of fish.",
     /** the map card's legend: the dark shade, the light one */
     legend: { both: "salmon and steelhead", steelheadOnly: "steelhead only", salmonOnly: "salmon only",
               salmon: "salmon", steelhead: "steelhead" },

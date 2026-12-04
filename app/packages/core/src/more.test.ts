@@ -304,7 +304,7 @@ describe("the sync icon: fresh, needs a refresh, checking — said aloud", () =>
       "fresh | Refresh data: up to date",
       "stale | Refresh data: last checked on this device 31 min ago",
       "stale | Refresh data: last checked on this device 5h ago",
-      "stale | Refresh data: we could not load the river flows",
+      "stale | Refresh data: the app could not load the river flows",
       "fresh | Refresh data: up to date",
     ]);
     expect(syncVM({ feed: true, feedFetchedAt: null, checkedAt: null, checking: false, newRelease: null, now: NOW }).hint)
@@ -332,7 +332,7 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
   it("fresh and just-checked say the name; a newer release, a feed not reached, checking say their words", () => {
     expect(syncRowWords(syncVM(base))).toBe(SYNC_WORDS.name);
     expect(syncRowWords(syncVM({ ...base, newRelease: "r-9" }))).toBe("Refresh data: newer data is available. Close the app and open it again to get the newer data");
-    expect(syncRowWords(syncVM({ ...base, checkedAt: null }))).toBe("Refresh data: we could not load the river flows");
+    expect(syncRowWords(syncVM({ ...base, checkedAt: null }))).toBe("Refresh data: the app could not load the river flows");
     expect(syncRowWords(syncVM({ ...base, checking: true }))).toBe("Refresh data: checking now");
   });
   it("Settings is a row of its own, first, with the headings of its screen", () => {
