@@ -10,7 +10,7 @@
   },
   "layers": {
     "fishways": {
-      "date": "2026-11-30",
+      "date": "2026-12-03",
       "basis": "the CABD API https://cabd-web.azurewebsites.net/cabd-api/features/fishways?filter=province_territory_code:eq:bc, the fetch day (data_version {'fishways': '1.1'})",
       "rows": 74
     }

@@ -10,9 +10,9 @@
   },
   "layers": {
     "historic_sites": {
-      "date": "2026-07-15",
-      "basis": "live DataBC WFS, the fetch day (recorded 2026-11-10 from gpkg last_change)",
-      "rows": 5696
+      "date": "2026-12-03",
+      "basis": "live DataBC WFS WHSE_HUMAN_CULTURAL_ECONOMIC.HIST_HISTORIC_ENVIRONMNT_PA_SV, the fetch day",
+      "rows": 5708
     }
   }
 }

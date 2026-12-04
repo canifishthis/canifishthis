@@ -50,6 +50,7 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
 5. He said go (12-04: pins are not a release): pin the refetched files AND the copied depth zips (`source_pins pin`,
    uploads to the build bucket; commit the sidecars with the pins), `bc.pmtiles` hash-keyed (drop its `URL_NOT_BY_SHA`
    exception and the bootstrap caveat); the full gate (`scripts/before_pr.sh`). Staging only; production is his.
+   After it merges, delete the 26 old keys those pins replaced (owner 12-04: "yes delete old objects").
 6. Dropped (owner 12-04: "pin the charts vectors too and then the fact it is down is okay"): no FIDQ retry owed.
 7. Ask him about deleting the old checkout (and the scratch worktrees). Update `docs/repo-move/OUTSIDE-GIT.md`,
    `docs/runbooks/fresh-machine.md`, this page.

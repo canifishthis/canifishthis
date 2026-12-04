@@ -10,9 +10,9 @@
   },
   "layers": {
     "model_access": {
-      "date": "2026-11-27",
+      "date": "2026-12-02",
       "basis": "the Province's download https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip Last-Modified",
-      "rows": 4272395
+      "rows": 4272444
     }
   }
 }

@@ -54,8 +54,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
 ## Owner
 - [x] 2026-11-30 — How finely to split (whole options in #452): A one file per source group (7); B one file per
   dataset in a folder per publisher/licence (about 14); C B with FWA streams apart from its polygons; D one file per
-  licence (3). Default: B. → "please do what ever would be industry standard just make it very clean please."
-  (2026-11-30): B.
+  licence (3). Default: B. → "please do what ever would be industry standard just make it very clean please.": B.
 - [x] 2026-11-30 — The five Access Only layers: A re-source from open copies; B ask the Province; C keep as they are.
   Default: A. → "all of the access only layers when I asked the government they said they are under the OGL too just
   labelled wrong. so yes they are acceptable risk. this is the survery charts too for bathy map stuff and stocking."
@@ -88,8 +87,7 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   reset rerpo state with new repo name and no bloat etc etc) after 0.11" (2026-12-01): after 0.11.0 ships, steps 5 and 6,
   then the fresh clone swapped in; the folder name and what "no bloat" covers are asked before the swap
 - [x] 2026-12-03 — The fresh repo (steps 5-6, then the fresh clone), when? → "After ticket closing (Recommended)" (2026-12-03):
-  this lifts the 2026-12-01 hold (steps 5-6 on hold till the next credit cycle); steps 5 and 6, then the fresh clone,
-  start once the ticket close-out (T1373) has merged.
+  this lifts the 2026-12-01 hold; steps 5 and 6, then the fresh clone, start once T1373 (ticket close-out) merged.
 - [x] 2026-12-03 — Steps 5-6 and the cutover were put on hold (12-01) until the next credit cycle: when now? → "After ticket
   closing" (2026-12-03): after the ticket close-out (#539, merged). The 0.11.0 patch is in production (2026-12-03).
 - [x] 2026-12-03 — The fresh repo: A re-clone the same GitHub repo / B same repo, history cleaned (ids change) / C new repo, no
@@ -148,3 +146,5 @@ Depends: goes with T1332 (step 0 first; T1332 owns the new OSM access file), T11
   picture sent); DFO dry-run: no change in 9 regions. Accept? Pins to the build bucket a release? → "A. Accept, still
   no staging", "A. Pins are fine now": step 5 goes on; staging waits for his word. Then: "we can pin the charts vectors
   too and then the fact it is down is okay": the 510 depth zips (copied, hashes equal) are pinned too; no FIDQ retry.
+- [x] 2026-12-04 — The 27 re-pins add ~22 GB beside the old objects (kept so live's inputs stay fetchable): delete them
+  later? → "yes delete old objects": the 26 old keys go once the pins PR has merged (main stops naming them first).

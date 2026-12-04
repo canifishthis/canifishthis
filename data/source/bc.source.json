@@ -11,15 +11,15 @@
   },
   "layers": {
     "bc": {
-      "date": "2026-03-05",
+      "date": "2026-12-03",
       "basis": "the OpenStreetMap replication the Protomaps build was cut from (pmtiles metadata planetiler:osm:osmosisreplicationtime)"
     }
   },
   "upstream": {
-    "upstream_url": "https://build.protomaps.com/20260305.pmtiles",
-    "upstream_version": "4.14.1",
-    "osm_replication_time": "2026-03-05T04:00:00Z",
-    "osm_replication_seq": "118125",
+    "upstream_url": "https://build.protomaps.com/20261203.pmtiles",
+    "upstream_version": "4.15.2",
+    "osm_replication_time": "2026-12-03T04:00:00Z",
+    "osm_replication_seq": "124677",
     "bbox": [
       -148.0,
       45.0,
@@ -27,9 +27,8 @@
       63.5
     ],
     "maxzoom": 15,
-    "fetched_at": "2026-07-10",
-    "bytes": 4360240464,
-    "sha256": "53aec653a5314e4d7405b479909ed6f1524023a14432495e966491c64ed06aac",
-    "note": "Fetched before T280's source stage. The URL is inferred from the OSM replication time (2026-03-05); that build has since been pruned upstream, so the sha256 is what identifies this file."
+    "fetched_at": "2026-12-03T20:51:05+00:00",
+    "bytes": 4396000380,
+    "sha256": "a776680ae93c863baf5114ff154e934a6453cfa73e3878d7718e7abbabc1d60b"
   }
 }
