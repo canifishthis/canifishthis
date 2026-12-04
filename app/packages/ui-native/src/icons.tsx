@@ -40,7 +40,9 @@ export type IconName =
   // (T1299) the forecast row's flow move from the day before: two up (a lot), one up (a little), a flat line, one down, two down
   | "moveUpLot" | "moveUp" | "moveSame" | "moveDown" | "moveDownLot"
   // (T1399) the external / jump-to-the-map mark: Lucide's arrow-up-right (UI-SPEC 6.2)
-  | "external";
+  | "external"
+  // (T1399) a direction (the water map's Upstream / Downstream steps): Lucide's arrow-up / arrow-down, never a chevron
+  | "arrowUp" | "arrowDown";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -77,12 +79,12 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   whole: "maximize-2",
   moveUpLot: "chevrons-up", moveUp: "chevron-up", moveSame: "minus", moveDown: "chevron-down", moveDownLot: "chevrons-down",
   external: "arrow-up-right",
+  arrowUp: "arrow-up", arrowDown: "arrow-down",
 };
 
 /** (T1399, owner 2026-12-04) THE DRAWN LINE: 2 px at every icon size. The SVG's own stroke is in 24-grid units, so it is scaled. */
 export const DRAWN_STROKE = 2;
-/** The only icon sizes (UI-SPEC 6.1): 16 inline and in badges, 20 in rails and rows, 24 in the tab bar and large rows. */
-export const ICON_SIZES = [16, 20, 24] as const;
+/* The only icon sizes (UI-SPEC 6.1; gate U1): 16 inline and in badges, 20 in rails and rows, 24 in the tab bar and large rows. */
 /** The stroke in 24-grid units that draws `DRAWN_STROKE` px at `size` px. */
 export const gridStroke = (size: number) => (DRAWN_STROKE * 24) / size;
 
@@ -236,6 +238,9 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   moveDownLot: [{ path: "m7 6 5 5 5-5" }, { path: "m7 13 5 5 5-5" }],
   // (T1399) Lucide's arrow-up-right
   external: [{ path: "M7 7h10v10" }, { path: "M7 17 17 7" }],
+  // (T1399) Lucide's arrow-up and arrow-down
+  arrowUp: [{ path: "m5 12 7-7 7 7" }, { path: "M12 19V5" }],
+  arrowDown: [{ path: "M12 5v14" }, { path: "m19 12-7 7-7-7" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */

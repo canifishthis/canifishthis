@@ -28,7 +28,7 @@ export { OptionRow, type Option } from "./OptionRow";
 export { Button, type ButtonKind } from "./Button";
 export { SayingLine } from "./SayingLine";
 export { LoaderLine, loaderLineText } from "./LoaderLine";
-export { Icon, IconText, ICONS, DRAWN_STROKE, ICON_SIZES, gridStroke, LUCIDE_NAME, type IconName } from "./icons";
+export { Icon, IconText, ICONS, DRAWN_STROKE, gridStroke, LUCIDE_NAME, type IconName } from "./icons";
 export * from "./type";
 export type { FishImages } from "./regs/types";
 export { setSynopsisSource, setSynopsisNet } from "./regs/synopsisSource";

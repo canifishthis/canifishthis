@@ -43,7 +43,7 @@ describe("<KeepTab> over the frozen pages", () => {
     const keep = keepOf(vedder1010), { drawn } = mount(keep);
     expect(drawn).toEqual(["keep-strip", "keep-trout", "keep-otherfish", "keep-possession", "keep-wherenot"]);
     expect(drawn).toEqual(keep.order.map(idOf));
-    expect(screen.getByTestId("keep-possession").textContent).toBe("Possession2 days’ quota›");
+    expect(screen.getByTestId("keep-possession").textContent).toBe("Possession2 days’ quota");
   });
 
   it("vedder_1010 (rows 32): the white sturgeon row's stored stamp drawn under it, its document a link to the Licence tab", () => {
@@ -250,10 +250,10 @@ describe("(T879, owner 2026-11-18 \"Two headers, one table\") both blocks first,
       expect(getComputedStyle(ends[0]!).width).toBe("18px");
       expect(row.lastElementChild).toBe(ends[0]);
     }
-    // the trout fold's arrow and an Other fish row's › sit in the same slot
+    // the trout fold's arrow and an Other fish row's chevron sit in the same slot
     const trout = within(screen.getByTestId("glance:trout"));
     expect(trout.getByTestId("row-end").contains(trout.getByTestId("glance-arrow"))).toBe(true);
-    expect(within(list).getAllByText("›").every((e) => e.parentElement!.getAttribute("data-testid") === "row-end")).toBe(true);
+    expect(within(list).getAllByTestId("icon-next").every((e) => e.parentElement!.getAttribute("data-testid") === "row-end")).toBe(true);
   });
 
   it("a water with only B.C. rules: no salmon block, no tags, the game-fish heading as before, then the one list", () => {
@@ -425,7 +425,7 @@ describe("(T892, owner 2026-11-19 \"The table should say if it came from tributa
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={k} dateLabel="Oct 10" palette={LIGHT} actions={actions} glance={{ salmon }} />);
     expect(screen.getAllByTestId("row-from").map((e) => e.textContent)).toEqual([LINE]);
     const press = screen.getByText("Kokanee").closest("[role=button]")!;
-    expect(press.textContent).toBe(`Kokanee${LINE}${keep.otherFish![0]!.value}›`);
+    expect(press.textContent).toBe(`Kokanee${LINE}${keep.otherFish![0]!.value}`);
     expect(count(press.textContent!, LINE)).toBe(1);
     expect(screen.getByText("Whitefish").closest("[role=button]")!.querySelector("[data-testid=row-from]")).toBeNull();
   });

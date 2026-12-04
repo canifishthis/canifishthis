@@ -15,7 +15,7 @@ export function MoreAboutFold({ fold, palette }: { fold: MoreFold; palette: Pale
   return (
     <InfoSection testID="info-more" title={fold.title} summary={fold.summary} open={false} palette={palette}>
       {fold.rows.map((r) => r.url !== null
-        ? <InfoLink key={r.key} testID={`info-more-${r.key}`} icon="next" label={r.label} palette={palette} onPress={() => { void openLink(r.url!); }} />
+        ? <InfoLink key={r.key} testID={`info-more-${r.key}`} kind="external" label={r.label} palette={palette} onPress={() => { void openLink(r.url!); }} />
         : <InfoRow key={r.key} testID={`info-more-${r.key}`} label={r.label} value={r.value ?? ""} sub={r.sub} palette={palette} />)}
       {fold.rows.some((r) => r.osm) && (
         <Text testID="info-more-osm" style={{ ...TYPE.small, color: palette.sub }}>{INFO_CARD_WORDS.osmCredit}</Text>
