@@ -17,7 +17,7 @@ import { onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
-import { ConditionsKeyGroups, conditionsKeySamples, type ConditionsKeyFor } from "./ConditionsKey";
+import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
@@ -83,6 +83,8 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   return (
     <>
       <FootLine phone={phone} onHeight={onLine} card={card}>
+        {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
+        {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} />}
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
                      segments={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
                                                        onPress: () => {
@@ -91,7 +93,6 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                                                          if (next.quantity !== at.quantity) col.setFlowParam(next.quantity);
                                                          if (next.horizon !== at.horizon) col.pickDay(next.horizon);
                                                        } }))} />
-        {keyed && <MapKeyChip palette={palette} samples={conditionsKeySamples(palette, theme, f)} open={key.open} onToggle={key.toggle} />}
       </FootLine>
       <ConditionsBar col={col} palette={drawnPalette} theme={theme} />
     </>

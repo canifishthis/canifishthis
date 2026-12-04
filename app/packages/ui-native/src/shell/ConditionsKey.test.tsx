@@ -55,6 +55,8 @@ describe("the Conditions foot: one Key chip, no key in the foot", () => {
   it("draws exactly one chip (named 'Key, closed'), the card closed until it is pressed, then exactly one card", () => {
     foot(col("discharge"));
     expect(screen.getAllByTestId("map-key-chip")).toHaveLength(1);
+    // (T1408) the Key chip is the line's FIRST cell: the same place (x 16, the line's edge) on every map
+    expect(screen.getByTestId("foot-line").querySelector("[data-testid]:not([data-testid=foot-line])")!.getAttribute("data-testid")).toBe("map-key-chip");
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key, closed");
     expect(screen.queryByTestId("map-key-card")).toBeNull();
     fireEvent.click(screen.getByTestId("map-key-chip"));

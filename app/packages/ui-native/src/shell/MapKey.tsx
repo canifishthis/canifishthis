@@ -43,7 +43,13 @@ export const KEY_TARGET = 44;
  * bars (a hamburger), one per lead colour, 20 x 4 px on a 3 px gap: 18 px tall, so the chip is the picker's 44 px cell and 44 wide.
  */
 export const KEY_BAR = { w: 20, h: 4, gap: 3 } as const;
-export const KEY_BARS = 3;
+/**
+ * (T1408, owner 2026-12-04 "A: same 3 colours on every map") THE ONE SET OF BARS, on every map and tab: palette `ink`, `accent` and `live`. Chosen
+ * because none is a rules, flow or temperature colour (no orange or red, which mean rules; no flow-ramp blue/brown), the three differ in hue and
+ * in weight (a near-black or near-white, a violet, a teal or cyan) so they stay apart in light, dark and for colour-blind readers, and each holds
+ * its contrast on the card in both themes.
+ */
+export const keyBarColours = (palette: Palette): readonly [string, string, string] => [palette.ink, palette.accent, palette.live];
 /** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1401 Q1), the search field's, the rail's and the ©'s */
 const KEY_EDGE = MAP_EDGE;
 
@@ -105,19 +111,15 @@ export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
 }
 
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, onShowAll }: {
+export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll }: {
   palette: Palette;
-  /** the chip's samples: the three lead colours, one per bar (the key's own, `conditionsKeySamples` and its siblings) */
-  samples: readonly string[];
   open: boolean; onToggle: () => void;
   /** (T377) the class shown alone on the map, its key words and colour; null while every class is drawn */
   isolated?: KeyIsolated;
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
 }) {
-  // a class alone is said ON the chip in words (T377), its colour on all three bars; else the three lead colours
-  const colours = isolated ? Array<string>(KEY_BARS).fill(isolated.colour)
-    : Array.from({ length: KEY_BARS }, (_, i) => samples[i] ?? samples[samples.length - 1] ?? palette.accent);
+  const colours = keyBarColours(palette);
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
   const ink = isolated ? palette.ink : palette.accent;
   return (

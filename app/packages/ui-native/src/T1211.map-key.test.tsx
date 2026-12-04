@@ -13,7 +13,8 @@ import { waterMapStatus } from "./shell/WaterModeHost";
 import { BackLayerContext, LayoutWidthContext, type BackLayers } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
 import { KEY_TARGET, noteMapTap } from "./shell/MapKey";
-import { LIGHT } from "./theme";
+import { DARK, LIGHT } from "./theme";
+import { keyBarColours } from "./shell/MapKey";
 
 afterEach(cleanup);
 
@@ -161,6 +162,20 @@ describe("(T1211) the floating Map key", () => {
     expect(layers.back()).toBe(false);
     act(() => { noteMapTap(); });
     expect(words().length).toBeGreaterThan(0);
+  });
+
+  it("(T1408) the chip is the line's first cell and wears ONE set of three colours (ink, accent, live) on Game fish and on Salmon, in both themes", () => {
+    for (const mode of ["standard", "salmon"] as const) {
+      show(mode);
+      const line = screen.getByTestId("foot-line");
+      expect(line.querySelector("[data-testid]:not([data-testid=foot-line])")!.getAttribute("data-testid")).toBe("map-key-chip");
+      const bars = [...screen.getByTestId("map-key-bars").children].map((e) => (e as HTMLElement).style.backgroundColor);
+      expect(bars).toEqual(keyBarColours(LIGHT).map((c) => { const d = document.createElement("i"); d.style.backgroundColor = c; return d.style.backgroundColor; }));
+      cleanup();
+    }
+    expect(keyBarColours(LIGHT)).toEqual([LIGHT.ink, LIGHT.accent, LIGHT.live]);
+    expect(keyBarColours(DARK)).toEqual([DARK.ink, DARK.accent, DARK.live]);
+    expect(new Set(keyBarColours(LIGHT)).size + new Set(keyBarColours(DARK)).size).toBe(6);
   });
 
   it("Salmon's key is the same chip, its own entries behind it", () => {

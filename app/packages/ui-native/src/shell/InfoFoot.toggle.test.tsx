@@ -59,6 +59,8 @@ describe("the Info foot's body", () => {
     for (const p of ["runs", "depth"] as const) {
       render(at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" />));
       expect(screen.getAllByTestId("map-key-chip")).toHaveLength(1);
+      // (T1408) the Key chip is the line's FIRST cell: the same place (x 16, the line's edge) on every map
+      expect(screen.getByTestId("foot-line").querySelector("[data-testid]:not([data-testid=foot-line])")!.getAttribute("data-testid")).toBe("map-key-chip");
       expect([screen.queryByTestId("map-key-card"), screen.queryByTestId("runs-key"), screen.queryByTestId("info-foot-measure"), screen.queryByTestId("legend-strip")])
         .toEqual([null, null, null, null]);
       fireEvent.click(screen.getByTestId("map-key-chip"));

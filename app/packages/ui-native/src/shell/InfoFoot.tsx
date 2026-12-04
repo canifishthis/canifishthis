@@ -26,7 +26,7 @@ import { FootLine } from "./FootLine";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
-import { DepthKeyGroups, depthKeySamples, RunsKeyGroups, runsKeySamples } from "./InfoKey";
+import { DepthKeyGroups, RunsKeyGroups } from "./InfoKey";
 
 /**
  * (T261, T276) THE RUNS TAB'S FOOT: the day and species line with a "?" that replays the tutorial, and the date slider.
@@ -125,6 +125,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
                                                </>} /> : undefined}>
+          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} />
           {segments.length === 1 && !wait
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
             // the picker (a radiogroup) is drawn once a second segment exists
@@ -142,8 +143,6 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                              ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),
                                            note: LAYER_WORDS.tags[wait], on: false, enabled: false, busy: wait === "loading", onPress: () => {} }] : []),
                            ]} />}
-          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
-                      samples={picked === "depth" ? depthKeySamples(col, palette, theme) : runsKeySamples(theme)} />
         </FootLine>
       )}
       {wait === "load-failed" && (
