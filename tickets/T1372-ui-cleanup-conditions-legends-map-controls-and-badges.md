@@ -22,7 +22,7 @@ Corrections to D, from reading the code (UI-SPEC section 10):
 - Badges stay 12 px, not 10: `TYPE.pill` says "never smaller than this", and the poor-eyesight rule.
 - Rows 36 px only when they cannot be pressed; a pressable row is 44.
 - "One icon stroke" needs `Icon` fixed first: the line is drawn thinner at small sizes today (0.9 px at 12, 1.75 at 24).
-- Item 5 is decided with D tier 3: the flow-move arrows reuse the chevron shape.
+- Item 5 must be decided together with D tier 3: the flow-move arrows reuse the chevron shape.
 - Item 4 is sprite work: MapLibre circle layers cannot be square (`info-marks.ts`, `gaugeDots.ts`); do it with T1364 part 2.
 - Item 12 uses T1366's `WaterSplit` and its one width (`SPLIT_TEXT_WIDTH` 420), not a new ~360 px sidebar.
 - Item 9 removes the key from the bottom drawer, not the drawer: the forecast day tiles are a control.

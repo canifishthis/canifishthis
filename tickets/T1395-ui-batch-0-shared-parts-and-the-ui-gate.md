@@ -22,8 +22,8 @@ What the code shows (checked 2026-12-03 on `origin/main` 45a16373c, `app/package
   own. This is why "MODELLED" wraps and SPAWNING is clipped (T1372 items 17, 18).
 - 11 different SVG `strokeWidth` values. `ICON_STROKE` is one constant (1.75, `icons.tsx:80`) but is in 24-grid units,
   so the drawn line is 0.9 px at size 12 and 1.75 px at 24.
-- Chevrons: Lucide icons in one place, typed `>` / `›` text in others (`regs/KeepBlocks.tsx`, `regs/GroupCard.tsx`,
-  `menu/MoreScreen.tsx`), and the flow-move arrows reuse the chevron shape (`icons.tsx`).
+- Chevrons: Lucide icons in one place, typed `>` / `›` text in others (`regs/KeepBlocks.tsx:237`, `:447`;
+  `regs/GroupCard.tsx` inside word strings), and the flow-move arrows reuse the chevron shape (`icons.tsx`).
 - Dashed borders mean "disabled" in `water/WaterMapView.tsx:411` and "no forecast" in `shell/ForecastRow.tsx`.
 - `tabular-nums` is set in 3 files.
 
