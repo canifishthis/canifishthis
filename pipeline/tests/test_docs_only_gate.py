@@ -120,7 +120,7 @@ def test_a_file_that_is_not_prose_under_docs_or_tickets_takes_the_full_gate():
 def test_a_picture_in_the_docs_area_is_docs_only():
     """(owner 2026-12-03, T1390: "png should count as docs") ticket and docs pictures take the docs-only gate; a picture
     a test reads is in another area too and still takes the full gate. Mutation: drop images from is_prose -> fails."""
-    for p in ("tickets/T1390-shots/phone-ways.png", "docs/shots/a.PNG", "tickets/T1-shots/b.jpg", "docs/c.webp"):
+    for p in ("tickets/T9-shots/a.png", "docs/shots/a.PNG", "tickets/T1-shots/b.jpg", "docs/c.webp"):
         ok, why = CP.docs_only(["docs/a.md", p])
         assert ok, (p, why)
     ok, why = CP.docs_only(["docs/a.md", "docs/seo/outreach/card.png"])
