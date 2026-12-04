@@ -48,7 +48,7 @@ import type { StationId } from "@app/data";
 import { useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type HorizonChipVM, type PanelAnswer,
          type Quantity } from "@app/ui";
 import { DonorMap, routeMapHeight } from "./DonorMap";
-import { HorizonPicker } from "./HorizonPicker";
+import { CardPicker } from "./CardPicker";
 import { useCoachTarget } from "./CoachMarks";
 import { GaugeGroups } from "./GaugeGroups";
 import { Icon } from "./icons";
@@ -82,7 +82,7 @@ const placeMid = (b: readonly [number, number, number, number] | null | undefine
   (b ? { lon: (b[0] + b[2]) / 2, lat: (b[1] + b[3]) / 2 } : null);
 
 export function DonorPanel({ palette, value, day, askedAt, at, theme, from, selected,
-                             horizon = 0, onHorizon, chain: chainProp, standing,
+                             horizon = 0, onHorizon, onQuantity, chain: chainProp, standing,
                              detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, place, holdKey, own }: {
   palette: Palette; value: PanelAnswer;
   /**
@@ -121,6 +121,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   horizon?: Horizon;
   /** Change the horizon from here, when the caller owns it. Absent, no chips. */
   onHorizon?: (d: Horizon) => void;
+  /** (T1304, T1399) switch the card's quantity from its picker (Flow | Level | Change); absent: the strip is not drawn */
+  onQuantity?: (q: Quantity) => void;
   /** Drawn under the headline: the lead gauge's reading, or the no-gauge sentence. */
   detail?: ReactNode;
   /** Drawn between the headline and the donor list: the lead gauge's chart. */
@@ -218,7 +220,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
     return (
       <View style={{ gap: SPACE.s4 }} onLayout={onLayout}>
         {onHorizon && vm.horizons && (
-          <HorizonHeader palette={palette} chips={vm.horizons} onPick={onHorizon} />
+          <HorizonHeader palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} />
         )}
         <View {...topProps}>
         <Block palette={palette} first>
@@ -287,7 +289,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
             {/* (T1043, owner 2026-11-23: "add ranked on flow at top") the card below shows the other quantity */}
             {vm.rankedNote ? <Text testID="estimate-ranked-on" style={{ ...TYPE.meta, color: palette.sub }}>{vm.rankedNote}</Text> : null}
           </View>
-          {onHorizon && <HorizonHeader palette={palette} chips={vm.horizons} onPick={onHorizon} />}
+          {onHorizon && <HorizonHeader palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} />}
         </View>
         {/* the headline's place is TWO lines whatever it says: a quantity's answer that wraps to two must not move the map */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 2 * (TYPE.name.lineHeight ?? 25) }}>
@@ -391,14 +393,11 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
  * (the map's own day strip, `CornerStrip`), never a wrapping run of chips: on a phone "Now · +1d · +3d · +5d · +10d" was two lines.
  * (T367) Now · <day> ▾ (`HorizonPicker`): the forecast days, named by date, open under it. (T1189: Change is dropped for now, and the days are the foot row's, Now .. +7.)
  */
-function HorizonHeader({ palette, chips, onPick }: {
-  palette: Palette; chips: readonly HorizonChipVM[]; onPick: (d: Horizon) => void;
+function HorizonHeader({ palette, chips, horizon, quantity, onQuantity, onPick }: {
+  palette: Palette; chips: readonly HorizonChipVM[]; horizon: Horizon;
+  quantity?: Quantity; onQuantity?: (q: Quantity) => void; onPick: (d: Horizon) => void;
 }) {
-  return (
-    <View style={{ flexDirection: "row" }}>
-      <HorizonPicker palette={palette} testID="panel-horizons" coach="cond:horizons" chips={chips} onPick={onPick} />
-    </View>
-  );
+  return <CardPicker palette={palette} chips={chips} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onPick} />;
 }
 
 /** An all-caps section kicker — the regs page's `.lab` (T22). */

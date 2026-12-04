@@ -46,7 +46,8 @@ const { FootLine } = await import("../packages/ui-native/src/shell/FootLine");
 const { TABS } = await import("../packages/ui-native/src/TabBar");
 const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
-const { MAP_KEY, SALMON_WORDS } = await import("@app/core");
+const { MAP_KEY, SALMON_WORDS, CONDITIONS_PICKER } = await import("@app/core");
+const { CornerStrip, MAP_CELL } = await import("../packages/ui-native/src/CornerStrip");
 const { MapCredits, resetStartupCredit } = await import("../packages/map/src/MapCredits");
 const { mapChrome, MAP_GEOMETRY } = await import("../packages/map/src/index");
 const { footCreditsInset } = await import("../packages/ui-native/src/shell/FootLine");
@@ -77,7 +78,7 @@ type Label = { t: string; lines: number; cut: boolean; w: number; cellW: number;
 const SCALES = [1, 1.15, 1.3] as const;
 const WIDTHS = [320, 360, 412] as const;
 
-function laidOut(which: "tabs" | "switch" | "rail" | "key"): Record<string, Label[]> {
+function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Record<string, Label[]> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [];
   const keys: string[] = [];
   for (const scale of SCALES) for (const w of WIDTHS) {
@@ -86,6 +87,11 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key"): Record<string, Labe
     render(which === "key"
       // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] })))
+      : which === "conditions"
+      // (T1399) the Conditions picker in the floating line: Flow | Level | Temp | Change
+      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true },
+          h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL,
+                           segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
       : which === "tabs"
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(TabBar, { active: "map", onChange() {}, palette: LIGHT }))
       : which === "rail"
@@ -142,6 +148,13 @@ describe("T1201 fixed-size labels at a larger system text size, laid out in Chro
     const m = laidOut("switch");
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     expect(faults(m, [SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon])).toEqual([]);
+  }, 120_000);
+});
+
+describe("T1399 the Conditions picker's four labels (Flow | Level | Temp | Change)", () => {
+  it("are one line and whole at 320, 360 and 412 wide, text 1, 1.15 and 1.3 (labelMinWidth: the strip grows before a word is cut)", () => {
+    const m = laidOut("conditions");
+    expect(faults(m, CONDITIONS_PICKER.options.map((o) => o.chip))).toEqual([]);
   }, 120_000);
 });
 

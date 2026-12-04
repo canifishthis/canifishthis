@@ -1,12 +1,12 @@
 /**
- * (T1189) THE CONDITIONS MAP'S FOOT: its floating line (the quantity picker, Flow | Level | Temp) over the legend bar below it:
+ * (T1189) THE CONDITIONS MAP'S FOOT: its floating line (the picker, Flow | Level | Temp | Change) over the legend bar below it:
  * for Flow and Level "C: forecast row" (`ForecastRow`: a sentence, a tile per day, a key; owner 2026-11-28), for Temp its
  * three bands in words (`TemperatureRow`). THE ONE PLACE the Conditions foot is built. A tap on a day's tile is the day pick,
- * `col.pickDay`: the top-left Now | Forecast | Change chips are gone from this map, so the tiles and the row's last cell, Change
- * (T1284: the delta colouring of the streams; its key is on the map while it is on, `ChangeKey`), are the one control for the day. The
+ * `col.pickDay`: the top-left Now | Forecast | Change chips are gone from this map, so the tiles are the one control for the day and
+ * Change (T1284: the delta colouring of the streams; its key is on the map while it is on, `ChangeKey`) is the picker's fourth segment (T1399). The
  * ring's note ("Ring: gauge reports level") is a legend item in the row's key line (T1283).
  */
-import { CONDITIONS_PICKER, LEVEL_RING_KEY } from "@app/core";
+import { CONDITIONS_PICKER, LEVEL_RING_KEY, conditionsOptionOn, conditionsOptionPress } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { useMemo } from "react";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
@@ -42,7 +42,7 @@ export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapC
       {/* NO QUANTITY SWITCH HERE (owner 2026-10-22): the picker is the floating line above (T1189) */}
       {temperature
         ? <TemperatureRow palette={palette} />
-        : <ForecastRow state={forecastRow!} palette={palette} theme={theme} onPick={col.pickDay} gaugeNote={gaugeNote} />}
+        : <ForecastRow state={forecastRow!} palette={palette} onPick={col.pickDay} gaugeNote={gaugeNote} />}
     </LegendStrip>
   );
 }
@@ -55,12 +55,18 @@ export function ConditionsFoot({ col, palette, theme, onLine }: {
 }) {
   const phone = !tabsAsRail(useLayoutClass());
   const P = CONDITIONS_PICKER;
+  const at = { quantity: col.flowParam, horizon: col.pickedHorizon } as const;
   return (
     <>
       <FootLine phone={phone} onHeight={onLine}>
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL}
-                     segments={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: col.flowParam === o.key,
-                                                       onPress: () => col.setFlowParam(o.key) }))} />
+                     segments={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
+                                                       onPress: () => {
+                                                         // (T1304, T1399) one tap sets quantity and day together; Flow from Change is Flow on Now
+                                                         const next = conditionsOptionPress(o.key, at);
+                                                         if (next.quantity !== at.quantity) col.setFlowParam(next.quantity);
+                                                         if (next.horizon !== at.horizon) col.pickDay(next.horizon);
+                                                       } }))} />
       </FootLine>
       <ConditionsBar col={col} palette={palette} theme={theme} />
     </>
