@@ -123,7 +123,7 @@ const SETTLE_ASK_MS = 700;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetBottom = 0, insetCredits, insetTop = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -248,12 +248,12 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const traceLinesNow = useRef(traceLines);
   traceLinesNow.current = traceLines;
   const look = useMemo(
-    () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus,
+    () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", focus: !!focus, veil: !!veil,
                         gauges: gaugesNow.current ?? EMPTY_FC, tracePins: tracePinsNow.current,
                         traceLines: traceLinesNow.current, areaData: JSON.parse(areaKey) as Data, values: cv }, engineDialect),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, JSON.stringify(modes ?? {}),
-     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus]);
+     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, areaKey, valuesKey, !!focus, !!veil]);
   // (T317) and the boundary mark label's box, named by its colours (the binding adds a name once and never replaces it)
   const markBoxName = `${MARK_BOX_IMAGE}.${furniture.card}.${furniture.ink}`.replace(/#/g, "");
   // (T316) and the spot faces and their name strip, named by the spot colours

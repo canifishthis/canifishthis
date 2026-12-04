@@ -10,15 +10,17 @@ import { Pressable } from "./Pressable";
 import { Chevron } from "./Chevron";
 import { Divider } from "./Divider";
 import { hitProps, MIN_HIT } from "./regs/hit";
-import { round, SPACE, type Palette } from "./theme";
-import { TYPE } from "./type";
+import { MAP_EDGE, round, SPACE, type Palette } from "./theme";
+import { CAPPED_SCALE, TYPE } from "./type";
+import { useCappedScale } from "./textScale";
+import { Icon } from "./icons";
 import { MiniMap } from "./MiniMap";
 import { mapError, mapModes, useLayoutClass } from "@app/ui";
 import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { LABEL_SCALE } from "./type";
-import type { Camera, MapProps, TileEndpoints } from "@app/map";
-import { accessKey, accessKeyLabel, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
+import { MAP_GEOMETRY, type Camera, type MapProps, type TileEndpoints } from "@app/map";
+import { accessKey, accessKeyLabel, accessPrivateKey, FACTS_MAP_PIECE, FACTS_MAP_WORDS, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { infoMarkColours } from "@app/map/colours";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
@@ -100,7 +102,8 @@ export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
 export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
 
-export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false }: {
+export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false,
+                          height = DEPTH_MAP_HEIGHT, name = null, onOpen }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
   /**
@@ -114,6 +117,15 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   lockTo?: MapProps["lockTo"];
   /** (T1366) fill the pane it is in (the wide split's bordered map pane, which draws the frame) instead of its fixed height and own foot line */
   fill?: boolean;
+  /** (T1362) the map's height, px (the lake's shape: core `factsMapFrame`); the phone's Facts map only */
+  height?: number;
+  /**
+   * (T1362) the water's name, as a framed chip at the map's top-left (it is the page's heading, role `header`: the title row
+   * above the map is gone on this view). Null: no chip, the frame's title row says it.
+   */
+  name?: string | null;
+  /** (T1362) the expand button's press: this water's Map tab. Absent: no button. Only with a `name` chip (the phone's Facts map). */
+  onOpen?: () => void;
 }) {
   // (T1399, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
   const zoomControls = zoomButtonsShown(useLayoutClass());
@@ -123,15 +135,41 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T1354, owner 2026-12-01 "Own grey mark") a possibly private mark is grey on the map; the key names it
   const privateKey = accessPrivateKey(access);
   const { ink, paper, grey } = infoMarkColours(theme);
+  const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
+  const framed = name !== null && !fill;
+  // (T1362) the © stands above the expand button, as it stands in the Map tab's corner: the button's room, then the chip's gap
+  const creditLift = onOpen ? MAP_EDGE + FACTS_MAP_PIECE + MAP_GEOMETRY.gap - MAP_GEOMETRY.bottom : undefined;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
   return (
     <View testID={testID} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <View accessibilityLabel={label} style={fill ? { flex: 1, overflow: "hidden" } : { height: DEPTH_MAP_HEIGHT, overflow: "hidden" }}>
-        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={DEPTH_MAP_HEIGHT} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
+      <View accessibilityLabel={label} style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
+        {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
+        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-                 waterLine={{ sections }} info={info} onError={onError} lockTo={lockTo} />
+                 waterLine={{ sections }} highlight={sections} veil info={info} onError={onError} lockTo={lockTo} insetCredits={creditLift} />
+        {framed && name !== "" && (
+          // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
+          // map cards' hard shadow; the page's heading for a screen reader
+          <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
+            <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
+                                                    borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
+              <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+                    style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+            </View>
+          </View>
+        )}
+        {framed && onOpen && (
+          // (T1362) EXPAND: the same as the Map tab, one press; 44 px, framed like the map's other buttons
+          <Pressable testID={`${testID}-open`} onPress={onOpen} accessibilityRole="button" accessibilityLabel={FACTS_MAP_WORDS.open}
+                     {...hitProps({ w: FACTS_MAP_PIECE, h: FACTS_MAP_PIECE })}
+                     style={({ pressed }) => ({ position: "absolute", right: MAP_EDGE, bottom: MAP_EDGE, width: FACTS_MAP_PIECE, height: FACTS_MAP_PIECE,
+                                                alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: palette.line2,
+                                                borderRadius: palette.r.box, backgroundColor: pressed ? palette.tint : palette.card, ...palette.lift })}>
+            <Icon name="whole" colour={palette.ink} size={20} />
+          </Pressable>
+        )}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
       {/* (T1354 review) the grey line alone is a key too: a lake whose only marks may be private */}

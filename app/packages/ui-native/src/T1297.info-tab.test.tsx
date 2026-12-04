@@ -10,11 +10,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text, View } from "react-native";
-import { decodeLakeFacts, infoMapLock, type LakeFacts } from "@app/core";
+import { decodeLakeFacts, factsMapFrame, infoMapLock, type LakeFacts } from "@app/core";
 import { STYLE_META } from "@app/map";
 import { DEPTH_CARD_GROUPS } from "./InfoPanels";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
+import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "./theme";
 
 type Stub = { creditsChip?: boolean; waterLine?: { sections: readonly number[] }; modes?: Record<string, string>; groups?: Record<string, boolean>; lakes?: unknown; bare?: boolean;
@@ -47,10 +48,11 @@ const source = (kind: string, sections: number[], areaHa: number | null = 1234) 
   waterBox: async () => BOX,
 });
 const runs = { facts: null, problem: "failed", loading: false, chosen: [], pentad: 58 } as never;
+// a phone's layout (T1362: the Facts map's height and the title row are the phone's), whatever width jsdom's window has
 const mount = (src: ReturnType<typeof source>, over: Record<string, unknown> = {}) =>
-  render(<WaterInfo source={src as never} item={LAKE} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered
+  render(<LayoutWidthContext.Provider value={390}><WaterInfo source={src as never} item={LAKE} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered
                     lakes={{ file: "ready", facts: FACTS }} tiles={{} as never} lakeFeed={{ facts: FACTS } as never}
-                    onView={() => undefined} {...over} />);
+                    onView={() => undefined} {...over} /></LayoutWidthContext.Provider>);
 
 describe("(T1297) a charted lake: the map pinned, then the facts", () => {
   it("hands the pinned map the shared style's Depth colouring and keeps the lake's own line; the key strip and Depth chart say metres AND feet", async () => {
@@ -80,9 +82,14 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
     mount(source("stream", [12], null));
     expect((await screen.findByTestId("info-about-toggle")).getAttribute("aria-expanded")).toBe("true");
   });
-  it("(T1332, owner) the pinned map is held to the lake: core's lock for its box, framed as the map frames it (340 x 168, 24 px in, at most z15)", async () => {
+  it("(T1332, owner; T1362) the pinned map is held to the lake: core's lock for its box, framed as the map frames it (the window's width, the height the lake's shape gives, the chip's room in, at most z15)", async () => {
+    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    window.dispatchEvent(new Event("resize"));
     mount(source("lake", [12]));
-    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, { maxZoom: 15, width: 340, height: 168, pad: 24 }));
+    const width = 390;
+    const frame = factsMapFrame(BOX, { width, edge: 16, maxZoom: 15 });
+    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(BOX, { maxZoom: 15, width, height: frame.height, pad: frame.room.top }));
   });
   it("Show on map hands over the water's box", async () => {
     const seen: unknown[] = [];

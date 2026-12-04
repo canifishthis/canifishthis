@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessKeyLabel, accessMarkLetter, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { FACTS_MAP_WORDS, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterLetters, accessKey, accessKeyLabel, accessMarkLetter, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -175,4 +175,52 @@ describe("(T1332, owner) an Info card's map is held to its water", () => {
         .toEqual([true, true, true]);
       expect(lock.minZoom).toBeCloseTo(fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad).zoom - 1, 9);
     });
+});
+
+// ---- (T1362) the lake's Facts map: height and frame from the lake's shape --------------------------------------------------
+describe("factsMapFrame (T1362)", () => {
+  // a box `dlon` wide and `dlat` tall at about 49 N: Mercator stretches it by 1 / cos(lat), so a square-looking lake is dlat = dlon * cos(49 N)
+  const at = (dlon: number, dlat: number) => [-122, 49, -122 + dlon, 49 + dlat] as const;
+  const SQUARE = Math.cos((49 * Math.PI) / 180);
+  const o = { width: 360, edge: 16, maxZoom: 15 };
+
+  it("a tall lake gets a tall map: the greatest, 320", () => {
+    expect(factsMapFrame(at(0.02, 0.04), o).height).toBe(320);
+  });
+  it("a long lake gets a short map: the width left inside the edges times its shape, plus the chip's and the button's room", () => {
+    const h = factsMapFrame(at(0.1, 0.01), o).height;
+    expect(h).toBeGreaterThan(165);
+    expect(h).toBeLessThan(175);
+  });
+  it("a round lake on a narrow map is in between: its width plus the room", () => {
+    const h = factsMapFrame(at(0.02, 0.02 * SQUARE), { ...o, width: 200 }).height;
+    expect(h).toBe(200 - 32 + 120);
+  });
+  it("a round lake on a wide phone is held at 320, a thread of a lake at 160", () => {
+    expect(factsMapFrame(at(0.02, 0.02 * SQUARE), o).height).toBe(320);
+    expect(factsMapFrame(at(0.2, 0.0005), o).height).toBe(160);
+  });
+  it("a point or a line (no shape) is taken as round, never NaN", () => {
+    expect(factsMapFrame([-122, 49, -122, 49], o).height).toBe(320);
+  });
+  it("the lake lies inside the room the chip, the button and the edges leave, at both clamps and between", () => {
+    const merc = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
+    for (const b of [at(0.02, 0.04), at(0.1, 0.01), at(0.2, 0.0005), at(0.02, 0.02 * SQUARE)]) {
+      const f = factsMapFrame(b, o);
+      const px = 512 * 2 ** f.camera.zoom;
+      const x = (lon: number) => o.width / 2 + (((lon + 180) / 360) - ((f.camera.lon + 180) / 360)) * px;
+      const y = (lat: number) => f.height / 2 + (merc(lat) - merc(f.camera.lat)) * px;
+      expect(x(b[0])).toBeGreaterThanOrEqual(f.room.left - 0.5);
+      expect(x(b[2])).toBeLessThanOrEqual(o.width - f.room.right + 0.5);
+      expect(y(b[3])).toBeGreaterThanOrEqual(f.room.top - 0.5);
+      expect(y(b[1])).toBeLessThanOrEqual(f.height - f.room.bottom + 0.5);
+      expect(f.camera.zoom).toBeLessThanOrEqual(o.maxZoom);
+    }
+  });
+  it("a pond is not blown up past maxZoom", () => {
+    expect(factsMapFrame(at(0.0003, 0.0002), o).camera.zoom).toBe(15);
+  });
+  it("the button's name is plain words", () => {
+    expect(FACTS_MAP_WORDS.open).toBe("Open the big map");
+  });
 });

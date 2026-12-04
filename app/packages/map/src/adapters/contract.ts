@@ -16,7 +16,7 @@ import {
   MAP_STYLE, NO_VALUES, STYLE_META, followerMode, followersOf, isRuntimeLayer, profileChannel,
   IMAGERY_WATER_LAYERS, onImageryTokens, resolveTheme, type ChannelValues, type Tokens,
 } from "../style";
-import { BANK_CUE_LAYERS, BANK_LAYERS, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, focusTheOthers, hideTheOthers, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, NOACCESS_LAYER, noaccessPaint, NOBASELINE_LAYER, nobaselineOpacity, RUNS_PASS_LAYER, runsPassPaint,
+import { BANK_CUE_LAYERS, BANK_LAYERS, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, focusTheOthers, hideTheOthers, veilTheOthers, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, NOACCESS_LAYER, noaccessPaint, NOBASELINE_LAYER, nobaselineOpacity, RUNS_PASS_LAYER, runsPassPaint,
          paintFor, ringPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, type SelectionCue,
          markShownIn, markWidth, splitStream, STREAM_HEAVY, streamWidths, takesAccessFromStatus } from "../paint";
 import { landOutline, openedPaint, waterOnImagery } from "../on-imagery";
@@ -134,6 +134,12 @@ export interface MapAdapter {
    */
   setFocus(h: MapHandle, on: boolean, themeName: string, overrides?: Tokens): void;
   /**
+   * (T1362) A LAKE'S FACTS MAP, VEILED: every water but the selected one (feature-state `selected`, `part`, `water`) drawn at
+   * its opacity times `1 - opacity.veil` (`veilTheOthers`); the ground's half of the veil is the wash (`look.ts`). Remembered
+   * like `setFocus`; a change repaints every layer this adapter painted.
+   */
+  setVeil(h: MapHandle, on: boolean, themeName: string, overrides?: Tokens): void;
+  /**
    * A CHANNEL'S VALUES (the colouring engine, `colouring.ts`). `status`: the day's label sets (@app/core `dayProfiles`),
    * which the `profile` modes paint — repaints exactly the layers now in a profile mode, and is remembered, so a later
    * theme or mode change paints the same day; null paints them plain. `standing`: the basins' standings, set on each
@@ -208,6 +214,8 @@ export function baseAdapter(platform: "native" | "web"): MapAdapter {
   const runBasinsHeld = new Set<string>();
   /** (T459) a water's Map view: every other water grey (`setFocus`) */
   let focused = false;
+  /** (T1362) a lake's Facts map: every other water faded (`setVeil`) */
+  let veiled = false;
   /**
    * (T594) THE GROUND these layers are painted for: over satellite the stream lines open into two edges and the lake
    * fills go light (`on-imagery.ts`); the drawn map is painted exactly as before. `opened`: the stream layers have been
@@ -226,7 +234,7 @@ export function baseAdapter(platform: "native" | "web"): MapAdapter {
     // (T940) over imagery a water layer's status colours are the satellite set, the same in every theme (land closures keep the theme's)
     const tokens = ground === "satellite" && IMAGERY_WATER_LAYERS.has(layerId) ? onImageryTokens(drawnTokens) : drawnTokens;
     const own = paintFor(layerId, mode, tokens, values);
-    const out = focused ? focusTheOthers(layerId, own, tokens) : own;
+    const out = focused ? focusTheOthers(layerId, own, tokens) : veiled ? veilTheOthers(layerId, own, tokens) : own;
     const drawn = landOutline(layerId, ground === "satellite" ? waterOnImagery(layerId, out, tokens) : out, tokens, ground === "satellite");
     if (layerId !== "stream") for (const [prop, value] of Object.entries(drawn)) h.setPaint(layerId, prop, value);
     // the stream's dash reads the stream's own mode (a runtime layer: absent from a style that has none, harmless)
@@ -455,6 +463,13 @@ export function baseAdapter(platform: "native" | "web"): MapAdapter {
     setFocus(h, on, themeName, overrides = {}) {
       if (on === focused) return;
       focused = on;
+      const tokens = resolveTheme(themeName, overrides);
+      for (const [id, mode] of Object.entries(modeOf)) paint(h, id, mode, tokens);
+    },
+
+    setVeil(h, on, themeName, overrides = {}) {
+      if (on === veiled) return;
+      veiled = on;
       const tokens = resolveTheme(themeName, overrides);
       for (const [id, mode] of Object.entries(modeOf)) paint(h, id, mode, tokens);
     },

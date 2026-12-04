@@ -187,3 +187,26 @@ export function fitCamera(b: readonly [number, number, number, number], maxZoom:
   const cy = (mercY(b[3]) + mercY(b[1])) / 2;
   return { lon: cx * 360 - 180, lat: mercLat(cy), zoom: Math.min(maxZoom, fitZoomOf(b, width, height, padding)) };
 }
+
+/** (T1362) A box's height over its width as the map draws it (Mercator, so the same at every zoom); a point or a line: 1. */
+export function boxAspect(b: readonly [number, number, number, number]): number {
+  const dx = (b[2] - b[0]) / 360, dy = mercY(b[1]) - mercY(b[3]);
+  return dx > 1e-12 && dy > 1e-12 ? dy / dx : 1;
+}
+
+/**
+ * (T1362) THE CAMERA THAT FRAMES `b` inside a `width` x `height` map with a room kept clear on each side (the Facts map's
+ * name chip above and expand button below, which are not the same size): the zoom that fits the box in what is left (capped
+ * at `maxZoom`), and the centre moved so the box sits in the middle of that free area, not of the map.
+ */
+export function fitCameraIn(b: readonly [number, number, number, number], maxZoom: number, width: number, height: number,
+                            room: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }):
+    { lon: number; lat: number; zoom: number } {
+  const freeW = Math.max(1, width - room.left - room.right), freeH = Math.max(1, height - room.top - room.bottom);
+  const zoom = Math.min(maxZoom, fitZoomOf(b, freeW, freeH, 0));
+  const perPx = 1 / (512 * 2 ** zoom);
+  // the free area's centre is (left - right) / 2 right of and (top - bottom) / 2 below the map's: the camera sits that far the other way
+  const cx = ((b[0] + 180) / 360 + (b[2] + 180) / 360) / 2 - ((room.left - room.right) / 2) * perPx;
+  const cy = (mercY(b[3]) + mercY(b[1])) / 2 - ((room.top - room.bottom) / 2) * perPx;
+  return { lon: cx * 360 - 180, lat: mercLat(cy), zoom };
+}
