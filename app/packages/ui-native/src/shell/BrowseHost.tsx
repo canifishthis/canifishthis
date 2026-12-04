@@ -269,9 +269,10 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      show={tab === "conditions"
                        ? shownLayers("conditions").filter((l) => layers.effective.layers[l] !== false) : []}
                      corner={corner}
-                     // LAYERS ON BOTH MAPS (owner 2026-10-22): on Conditions the sheet is that map's own —
-                     // Show (Flow · Level · Temperature), the ground, gauges and arrows — never the Map tab's
-                     onLayers={tab === "runs" ? undefined : onLayers}
+                     // LAYERS ON EVERY MAP TAB (owner 2026-10-22; T1372 item 10): on Conditions the sheet is that map's own —
+                     // Show (Flow · Level · Temperature), the ground, gauges and arrows — never the Map tab's; on Info (Runs, Depth)
+                     // it holds the ground (the basemap) alone, never an empty sheet
+                     onLayers={onLayers}
                      // press and hold: a provisional pin, and the sheet that asks before anything is made
                      onLongPress={onSaveSpot ? rail.pressLong : undefined}
                      // either map's tap opens the ONE water screen (see onPressFeature): only the view in front differs

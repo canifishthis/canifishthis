@@ -118,11 +118,13 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
       )}
 
       {/* ALWAYS SHOWN: the safety layers and the boundaries, Indigenous land included — listed, never offered */}
-      <Text testID="layers-always"
-            style={{ ...TYPE.small, fontSize: 12, lineHeight: 17, color: palette.sub, paddingTop: 14, paddingBottom: 6 }}>
-        <Text style={{ fontWeight: "700", color: palette.ink }}>{LAYER_WORDS.always.lead}</Text>
-        {vm.always.slice(LAYER_WORDS.always.lead.length)}
-      </Text>
+      {vm.always !== "" && (
+        <Text testID="layers-always"
+              style={{ ...TYPE.small, fontSize: 12, lineHeight: 17, color: palette.sub, paddingTop: 14, paddingBottom: 6 }}>
+          <Text style={{ fontWeight: "700", color: palette.ink }}>{LAYER_WORDS.always.lead}</Text>
+          {vm.always.slice(LAYER_WORDS.always.lead.length)}
+        </Text>
+      )}
     </Sheet>
   );
 }

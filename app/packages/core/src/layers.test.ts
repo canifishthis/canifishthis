@@ -157,6 +157,12 @@ describe("layersVM: the sheet, whole", () => {
     expect(tiles(vm.overlays.rows)[3]).toBe("overlay.pools (off) [Coming soon]");
   });
 
+  it("(T1372 item 10) on the Info map the sheet holds the basemap choice alone: never empty, no water colouring, no 'always shown' line", () => {
+    const vm = layersVM("info", LAYER_DEFAULTS, NONE);
+    expect({ show: vm.show.tiles, ground: vm.ground.tiles.map((t) => t.id + (t.chosen ? " *" : "")), water: vm.water.tiles, overlays: vm.overlays.rows, always: vm.always })
+      .toEqual({ show: [], ground: ["ground.map *", "ground.satellite"], water: [], overlays: [], always: "" });
+  });
+
   it("on Conditions, whole: Show (Flow · Level · Temperature), the ground, the gauges and arrows; no water colouring", () => {
     const vm = layersVM("conditions", LAYER_DEFAULTS, NONE);
     expect({ title: vm.title, show: { ...vm.show, tiles: tiles(vm.show.tiles) }, ground: tiles(vm.ground.tiles),
