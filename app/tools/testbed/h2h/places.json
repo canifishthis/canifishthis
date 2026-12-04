@@ -1,0 +1,72 @@
+[
+ {
+  "name": "Stikine River",
+  "lon": -130.79787,
+  "lat": 58.03776,
+  "km_up": 246.2,
+  "main_km": 615
+ },
+ {
+  "name": "Iskut River",
+  "lon": -130.53751,
+  "lat": 56.83116,
+  "km_up": 96.8,
+  "main_km": 242
+ },
+ {
+  "name": "Kechika River",
+  "lon": -127.39405,
+  "lat": 59.03137,
+  "km_up": 137.0,
+  "main_km": 343
+ },
+ {
+  "name": "Turnagain River",
+  "lon": -128.0,
+  "lat": 58.71905,
+  "km_up": 83.5,
+  "main_km": 209
+ },
+ {
+  "name": "Toodoggone River",
+  "lon": -126.91231,
+  "lat": 57.41185,
+  "km_up": 34.8,
+  "main_km": 87
+ },
+ {
+  "name": "Muskwa River",
+  "lon": -123.65181,
+  "lat": 58.43149,
+  "km_up": 148.9,
+  "main_km": 372
+ },
+ {
+  "name": "Nass River",
+  "lon": -128.94831,
+  "lat": 55.82805,
+  "km_up": 161.9,
+  "main_km": 405
+ },
+ {
+  "name": "Klinaklini River",
+  "lon": -125.49437,
+  "lat": 51.78483,
+  "km_up": 100.8,
+  "main_km": 252
+ },
+ {
+  "name": "Chilko River",
+  "lon": -124.03947,
+  "lat": 51.78972,
+  "km_up": 62.3,
+  "main_km": 156
+ },
+ {
+  "name": "Taku River",
+  "lon": -133.60654,
+  "lat": 58.58879,
+  "km_up": 34.1,
+  "main_km": 85
+ }
+]

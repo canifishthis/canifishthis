@@ -56,6 +56,12 @@ export const mapboxDialect: StyleDialect = {
   areaLayer,
   finish(s, o) {
     phoneFinish(s, o);
+    // (T1155 Work 3, exp branch only) the head-to-head build draws MAPBOX SATELLITE as the imagery (the token stays
+    // native: a `mapbox://` url the SDK resolves itself), so it can be compared on the phone and kept offline as packs
+    if (process.env.EXPO_PUBLIC_H2H_IMAGERY === "mapbox" && s.sources.imagery) {
+      s.sources.imagery = { type: "raster", url: "mapbox://mapbox.satellite", tileSize: 256,
+                            attribution: "\u00a9 Mapbox \u00a9 Maxar" } as never;
+    }
     for (const l of s.layers) {
       const table = l.layout?.["text-variable-anchor-offset"];
       if (table === undefined) continue;
