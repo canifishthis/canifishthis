@@ -19,23 +19,21 @@ brief says "load the ui-change skill first"), Sonnet for UI work.
 T1399's table and `## Owner` lines: picks with pictures first, then one PR on T1395's parts; proof per the skill;
 `before_pr.sh --title`, a second-agent review, auto-merge; close every covered ticket.
 
-## State (2026-12-04, ~03:00)
-- Owner picks so far are in T1399 `## Owner` (batches 1-3). Still to ask (batch 4): the Facts map header (T1362: his ideas,
-  name over the map, expand icon, shaped maps, 2 columns on web, fade the surroundings), square marks + "may be private"
-  (T1372 item 4, T1364 p2), T1394 tidal labels (before/after), T1348 per-view colours, the "release" colour conflict
-  (game fish `restricted` vs salmon `salmon.release`, found by the core lane).
-- Merged into `feat/ui-sweep`: lanes gate, parts, core (no visible change), cond (5 flat colours, arrows, 4-segment picker,
-  T1304 fix), keys (one Key card on every map tab, plain credits, Layers on Facts, no +/- on phone).
-- Lane `adopt` (worktree `wt-ui-sweep-adopt`) was running: Icon 2 px, chevrons, badges, borders, Facts rename, chips,
-  scrubber. Merge it next; then build: the tile redesign (picked A, InfoTiles.tsx + T1368 words), depth units in More
-  (T1397), Layers rows (T1302 A), then the batch 4 picks.
-- Pictures: Playwright saves under the old checkout's `.playwright-mcp/sweep/`; sheets via a small PIL script.
+## State (2026-12-04, ~11:00)
+- Owner picks: all asked and answered (T1399 `## Owner`, batches 1-4c plus T1348 A). Nothing waits on the owner.
+- Merged into `feat/ui-sweep`: lanes gate, parts, core, cond, keys, adopt, tiles (G), units (H), chrome (I), suite (J),
+  factsmap (K, veil checked in pictures), search (M), marks (L: Font Awesome solid icons, brown "may be private").
+- Lane N (one label per lake/park/sea) was merged and REVERTED: its 190 px padding hid the names entirely. T1394 and
+  T1396 stay open with the cause; the fix needs label points in the tiles.
+- Running: lane O (`wt-ui-sweep-marks`, branch `feat/ui-sweep-colours`): T1348 A colours and the "Map:" label. Lane P
+  (`wt-ui-sweep-labels`, branch `feat/ui-sweep-fixes`): the fix list below.
+- Next: merge O and P, pictures (T1348 on the map), the full proof matrix, emulator last, `before_pr.sh`, a second
+  review, the PR; close or update the covered tickets.
 
-## Fix list (found in pictures, not yet built)
-- Conditions at 390: the Key chip drops to a second line under the 4 segments; make the line fit or accept the wrap.
-- Conditions key: drop the "Tap a day" row (a black square swatch with no meaning); keep the hint under the tiles once.
-- Facts tile "5,641 ha" wraps (fixed by the tile redesign); Rules month letters and day names under 12 px (check all).
+## Fix list (lane P)
+- Conditions foot: the Key chip wraps under the picker at 390. The Change map: "1.4× today" overlaps the scale bar.
+- Text under 12 px (Rules month letters, day names). The depth key ignores the feet setting. No key row for private
+  land. The inline `›` in core link strings. The Layers sheet reads the lake file.
 
-## Known before the PR
-- check-tickets: markdown outside tickets is over its budget (T1398's files); cut lines, never raise the budget.
-
+## Open for the owner (say in the PR, not blocking)
+- Temperature "warm" stays coral (#E86C48), which is near the "rules" reds. T1348 A named Flow/Level, Change, Runs.
