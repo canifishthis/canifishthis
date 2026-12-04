@@ -4,7 +4,7 @@ import { Text } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
-import { SEARCH_BAR, SEARCH_FIND, areaPhrase, nearRowSub, spokenName, waterRowSub, type StatusIndex } from "@app/core";
+import { capFirst, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, areaPhrase, nearRowSub, spokenName, waterRowSub, type StatusIndex } from "@app/core";
 import type { ItemId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { isSelected, rowStatus, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
@@ -125,7 +125,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
     const t: SearchTarget = { kind: "place", place: r.place };
     return (
       <Hit palette={palette} tone={palette.place} bar band name={r.place.name}
-           sub={SEARCH_BAR.placeSub(cap(r.place.kind), r.place.apart)}
+           sub={SEARCH_BAR.placeSub(capFirst(r.place.kind), r.place.apart)}
            label={SEARCH_BAR.showPlace(r.place.name, r.place.apart)}
            onPress={() => act({ t: "select", target: t })}
            stop={r.key} highlight={active === r.key ? "row" : null} />
@@ -153,7 +153,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
     return (
       <Hit palette={palette} tone={palette.accent} name={c.words}
            status={rowStatus(c.item, statusIndex, today)}
-           alias={c.matchedAs !== null ? `also ${c.matchedAs}` : null}
+           alias={c.matchedAs !== null ? searchAlsoLine(c.matchedAs) : null}
            sub={SEARCH_FIND.cutLine(c.water)}
            selected={isSelected(pick, t)}
            label={SEARCH_FIND.cutShow(c.words, c.water)}
@@ -170,7 +170,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
   return (
     <Hit palette={palette} tone={palette.accent} name={h.name}
          status={rowStatus(h.item, statusIndex, today)}
-         alias={nameLine(h)}
+         alias={searchNameLine(h)}
          sub={waterRowSub(h.kind, h.near, r.dup, area)}
          strongSub={r.dup}
          selected={isSelected(pick, t)}
@@ -182,17 +182,6 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, stat
   );
 }
 
-/**
- * (T224) The line under a water's name: the alias the query matched and where that alias came from ("also Kilgard
- * Creek · City of Abbotsford stream layer"); else, for a name that is not the official one, where IT came from
- * ("name: OpenStreetMap"). Null: nothing to say.
- */
-export function nameLine(h: { matchedAs: string | null; matchedSource?: string | null; nameSource?: string | null }):
-    string | null {
-  if (h.matchedAs !== null) return `also ${h.matchedAs}${h.matchedSource ? ` · ${h.matchedSource}` : ""}`;
-  return h.nameSource ? `name: ${h.nameSource}` : null;
-}
-
 /** (T858) which of a result's two controls the keyboard highlights: the row, its open action, or neither. */
 const highlightOf = (key: string, active: string | null): "row" | "go" | null =>
   active === key ? "row" : active === goStop(key) ? "go" : null;
@@ -201,4 +190,3 @@ const highlightOf = (key: string, active: string | null): "row" | "go" | null =>
 const ring = (colour: string, offset: number) =>
   ({ outlineWidth: 2, outlineStyle: "solid" as const, outlineColor: colour, outlineOffset: offset });
 
-const cap = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);

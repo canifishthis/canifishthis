@@ -21,7 +21,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
-import { FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
+import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
 import { TYPE } from "../type";
 import { RADIUS, SPACE, type Palette } from "../theme";
 import { WaterInset } from "../WaterFrame";
@@ -267,14 +267,14 @@ function IssueBanners({ issues, palette }: { issues: readonly SalmonIssueVM[]; p
 export function SalmonCard({ card, palette, actions, images }: {
   card: SalmonCardVM & { readonly checked?: string | null }; palette: Palette; actions?: KeepActions; images?: FishImages }) {
   // every outside picture is credited where shown (T43): the looks drawn here, once each
-  const shown = [...new Set(salmonTable(card).species.flatMap((r) => { const l = spawningOf(r.code).look; return l ? [`${l.credit} (${l.source})`] : []; }))];
+  const shown = [...new Set(salmonTable(card).species.flatMap((r) => { const l = spawningOf(r.code).look; return l ? [salmonCreditLine(l)] : []; }))];
   return (
     <WaterInset style={{ paddingTop: SPACE.s4 }}>
       <View testID="salmon-card" accessibilityLabel={`${card.title}, ${card.badge}: ${card.headline}`}>
         <View style={{ paddingVertical: 8, borderTopWidth: 1.5, borderTopColor: palette.ink, backgroundColor: palette.card }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Text accessibilityRole="header" style={[TYPE.lead, { color: palette.ink, flex: 1 }]}>
-              {card.title}<Text style={[TYPE.kicker, { color: palette.sub }]}>{`  ${card.badge}`}</Text>
+              {card.title}<Text style={[TYPE.kicker, { color: palette.sub }]}>{salmonTitleBadge(card.badge)}</Text>
             </Text>
             <Chip status={card.headlineStatus} label={card.headline} palette={palette} />
           </View>

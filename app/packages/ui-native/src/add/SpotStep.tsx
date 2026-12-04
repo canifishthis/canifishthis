@@ -1,7 +1,7 @@
 /** (T1315) Step 2, The spot: the pin on a small map (move it), its water, name, about, where you park, and the folder. */
 import { useState } from "react";
 import { TextInput, View } from "react-native";
-import { ADD_SPOT_WORDS as W, latLon } from "@app/core";
+import { ADD_SPOT_WORDS as W, addWhereLine } from "@app/core";
 import { parkingHere, type AddSpotApi } from "@app/ui";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -65,7 +65,7 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
                    marker={p} {...(add.water ? { highlight: add.water.lit.map(String) as never } : {})} />
           <View testID="add-where" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6 }}>
             <Text style={{ ...TYPE.small, color: palette.sub }}>
-              {[add.water?.name ?? W.unnamedWater, latLon(p)].join(" · ")}
+              {addWhereLine(add.water?.name, p)}
             </Text>
             <Button palette={palette} kind="link" size="meta" label={W.moveThePin} testID="add-move-pin"
                     onPress={() => add.setView({ kind: "pick", only: "point" })} />

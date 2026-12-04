@@ -7,7 +7,7 @@
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { NET_WORDS, SYNOPSIS_PDF } from "@app/core";
+import { NET_WORDS, SYNOPSIS_PDF, SYNOPSIS_WORDS as W } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import { LoadingState } from "../LoadingState";
 import { BottomInset } from "../WindowInset";
@@ -15,7 +15,7 @@ import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 import { MIN_HIT } from "./hit";
 import { openBook } from "./openBook";
-import { cancelSynopsisLoad, declineSynopsisOffer, dismissSynopsisError, percentOf, SYNOPSIS_WORDS as W, useSynopsisLoad } from "./synopsisLoad";
+import { cancelSynopsisLoad, declineSynopsisOffer, dismissSynopsisError, percentOf, useSynopsisLoad } from "./synopsisLoad";
 import { openLink } from "../openLink";
 
 /** The link's own words while its page is loading (null: it is not loading). */

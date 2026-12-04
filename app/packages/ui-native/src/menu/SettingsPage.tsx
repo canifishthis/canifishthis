@@ -15,7 +15,7 @@ import { Platform, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting } from "@app/ui";
-import { CRASH_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
+import { labelled, CRASH_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { DottedSwatch } from "../Chrome";
@@ -97,7 +97,7 @@ function MeteredSetting({ palette, metered, first }: { palette: Palette; metered
           const on = metered.value === k;
           return (
             <Pressable {...hitProps({ w: 64, h: 40 })} key={k} testID={`data-mobile-${k}`} onPress={() => metered.set(k)}
-                       accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${C.label}: ${C.choices[k]}`}
+                       accessibilityRole="radio" aria-checked={on} accessibilityLabel={labelled(C.label, C.choices[k])}
                        accessibilityHint={C.hint}
                        style={({ pressed }) => ({ minHeight: 40, minWidth: 64, paddingHorizontal: SPACE.s3,
                                                   justifyContent: "center", alignItems: "center", borderWidth: 1.5,
@@ -130,7 +130,7 @@ function LowDataRow({ palette, first }: { palette: Palette; first: boolean }) {
           const on = setting === k;
           return (
             <Pressable {...hitProps({ w: 64, h: 40 })} key={k} testID={`data-low-${k}`} onPress={() => setSetting(k)} accessibilityRole="radio"
-                       aria-checked={on} accessibilityLabel={`${W.label}: ${W.choices[k]}`}
+                       aria-checked={on} accessibilityLabel={labelled(W.label, W.choices[k])}
                        style={({ pressed }) => ({ minHeight: 40, minWidth: 64, paddingHorizontal: SPACE.s3, justifyContent: "center",
                                                   alignItems: "center", borderWidth: 1.5,
                                                   borderColor: on ? palette.accent : palette.line,

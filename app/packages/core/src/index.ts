@@ -100,6 +100,8 @@ export * from "./gaugeFeed";
 export * from "./likeVisit";
 export * from "./weatherFigure";
 export * from "./grouped";
+export * from "./format";
+export * from "./a11y";
 export * from "./spotVisits";
 export * from "./gestures";
 export * from "./waterViews";

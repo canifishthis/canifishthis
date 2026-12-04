@@ -22,7 +22,7 @@
  * but the shape marks ↩ / ✕. Each row reads as ONE label, its texts joined in payload order (contract 2.8).
  */
 import { Image, PixelRatio, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
-import { WORDS, type TroutBand, type TroutBox, type TroutRow } from "@app/core";
+import { keepRowLabel, WORDS, type TroutBand, type TroutBox, type TroutRow } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
@@ -78,8 +78,7 @@ function useFolded(): boolean {
 /** a row's one label, its texts in payload order (contract 2.8): name, label, tag, sub, lines, quiet, band text, date — each
  *  text a pause of its own (". " between, a text's own closing stop kept) */
 const rowLabel = (r: KeepRowVM, band: readonly string[]) =>
-  [r.name, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, ...band, r.date].filter((x): x is string => !!x)
-    .reduce((out, x) => (out ? `${out}${/[.!?]$/.test(out) ? " " : ". "}${x}` : x), "");
+  keepRowLabel([r.name, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, ...band, r.date]);
 
 /** The filled label ("Hatchery only"), or (`outline`) the same badge drawn as an outline. Both carry a 1 px border in
  *  the ink, so the two are one size; the word is the payload's, drawn as is (the kicker face sets it in capitals: the

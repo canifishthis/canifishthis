@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type GaugeAlertRule } from "@app/core";
+import { named, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type GaugeAlertRule } from "@app/core";
 import type { StationId, WaterSource } from "@app/data";
 import { useAlertGauges, useGaugeParameters, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
@@ -118,7 +118,7 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
             )}
             {hits.state === "ready" && hits.value.map((h) => (
               <Pressable key={h.station} testID={`notify-add-hit-${h.station}`} onPress={() => setPicked(h)}
-                         accessibilityRole="button" accessibilityLabel={`${h.name} (${h.station})`} {...hitProps({ w: 300, h: 44 })}
+                         accessibilityRole="button" accessibilityLabel={named(h.name, h.station)} {...hitProps({ w: 300, h: 44 })}
                          style={{ minHeight: 44, justifyContent: "center", borderTopWidth: 1, borderTopColor: palette.line }}>
                 <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{h.name}</Text>
                 <Text style={{ ...TYPE.small, color: palette.sub }}>{h.station}</Text>

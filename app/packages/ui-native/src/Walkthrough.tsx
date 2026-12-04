@@ -27,7 +27,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Animated, Platform, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { now, WALKTHROUGH_VERSION, WALKTHROUGH_WORDS, guideResumeAt, guideSteps, walkthroughSeen, withGuideAt,
+import { guideAnnounce, guideProgress, now, WALKTHROUGH_VERSION, WALKTHROUGH_WORDS, guideResumeAt, guideSteps, walkthroughSeen, withGuideAt,
          withSeen } from "@app/core";
 import { Button } from "./Button";
 import { insideWindow, measure, unionRect, type CoachRegistry, type CoachScroller, type Measurable,
@@ -328,7 +328,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0 }: {
 
   // (a phone) each step said aloud as it comes up; on the web the live region says it
   useEffect(() => {
-    if (showing) announce(`${title}. ${body}`);
+    if (showing) announce(guideAnnounce(title, body));
   }, [showing, guide.at]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per step
 
   // (T874) Next: the step's move (a DO step), then on; the last step's finishes the walk
@@ -399,7 +399,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0 }: {
         )}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s2 }}>
           <Text testID="guide-count" style={{ ...TYPE.section, color: palette.sub, flexShrink: 1 }} numberOfLines={1}>
-            {`${W.phases[step.phase]} · ${W.step(guide.at + 1, n)}`}
+            {guideProgress(step.phase, guide.at + 1, n)}
           </Text>
           {!last && (
             <Pressable testID="guide-skip" onPress={guide.finish} accessibilityRole="button" accessibilityLabel={W.skipLabel}

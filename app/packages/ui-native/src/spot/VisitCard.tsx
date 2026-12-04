@@ -6,7 +6,7 @@
 import { Image, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { SPOT_PAGE_WORDS } from "@app/core";
+import { SPOT_PAGE_WORDS, labelled, visitPillLine } from "@app/core";
 import type { VisitCardVM } from "@app/ui";
 import { usePhotoUris } from "@app/ui";
 import type { PhotoStore } from "@app/data/spots";
@@ -27,7 +27,7 @@ export function VisitCard({ card, palette, photoStore, onOpen }: {
   const uris = usePhotoUris(photoStore, shown);
   const more = card.photos.length - shown.length;
   return (
-    <Pressable {...hitProps({ w: 300, h: 88 })} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${SPOT_PAGE_WORDS.card.open}: ${card.label}`}
+    <Pressable {...hitProps({ w: 300, h: 88 })} onPress={onOpen} accessibilityRole="button" accessibilityLabel={labelled(SPOT_PAGE_WORDS.card.open, card.label)}
                testID={`visit-card-${card.id}`}
                style={{ gap: 8, padding: 14, borderRadius: palette.r.box, borderWidth: 1, borderColor: palette.line2, backgroundColor: palette.card }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -40,7 +40,7 @@ export function VisitCard({ card, palette, photoStore, onOpen }: {
         {card.pill && (card.pill.word || card.pill.trend) && (
           <View testID={`visit-card-pill-${card.id}`}
                 style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: round(12), backgroundColor: palette.tint }}>
-            <Text style={{ ...TYPE.caption, color: palette.ink }}>{[card.pill.word, card.pill.trend].filter(Boolean).join(" · ")}</Text>
+            <Text style={{ ...TYPE.caption, color: palette.ink }}>{visitPillLine(card.pill)}</Text>
           </View>
         )}
       </View>

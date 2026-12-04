@@ -12,7 +12,7 @@ import { Text } from "../Text";
 import { TaggedTitle } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
-import { WORDS, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
+import { keepHeadWord, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
@@ -140,7 +140,7 @@ export function YearStrip({ strip, dateLabel, palette, title = null, hours = nul
     <View ref={coach} collapsable={false} style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="keep-strip">
       {dated && <DateRow todayAt={strip.todayAt} dateLabel={dateLabel} palette={palette} show={w > 0} />}
       <BarHead title={title} tag={tag} one={one} titleID="keep-strip-title" palette={palette} tone={tone} wordID={`st:${strip.status}`}
-               word={(strip.status === "open" ? WORDS.CHECK.trim() : WORDS.CLOSED_MARK) + (status?.text ?? "")}
+               word={keepHeadWord(strip.status, status?.text ?? "")}
                meta={when ? <Text style={[TYPE.meta, { color: palette.sub }]}>{when.text}</Text> : null}
                soon={soon ? <Text testID={soon.kind === "soonOpen" ? "st:open" : "st:closed"} style={[TYPE.metaBold, { marginLeft: "auto", paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1.5,
                  color: soon.kind === "soonOpen" ? palette.salmon.open : palette.closed, borderColor: soon.kind === "soonOpen" ? palette.salmon.open : palette.closed }]}>{soon.text}</Text> : null} />
@@ -210,7 +210,7 @@ export function SalmonYearStrip({ strip, todayAt, dateLabel, palette, head = nul
       {/* (T820, owner 2026-11-16 21:37: "empty with no color on the calendar bar") a bar is its days: no runs, no track —
           an empty track is never drawn (core gives every card its year, a closed one the full closed bar) */}
       {strip.runs.length > 0 && <View testID="salmon-strip-bar" style={{ marginTop: 12, height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-            accessible accessibilityRole="image" accessibilityLabel={`${strip.title}: ${strip.word}${strip.when ? ` ${strip.when}` : ""}`}>
+            accessible accessibilityRole="image" accessibilityLabel={salmonStripAria(strip.title, strip.word, strip.when)}>
         {w > 0 && (
           <Svg {...bar.svg}>
             {rects.map((r) => <SalmonRect key={r.i} x={r.at} w={r.rw} drawn={r.drawn} gear={r.gear} palette={palette} />)}

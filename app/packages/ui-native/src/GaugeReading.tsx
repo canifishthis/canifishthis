@@ -10,7 +10,7 @@
  */
 import { useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import { FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
+import { flowBarDescribe, FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
 import type { StationId } from "@app/data";
 import { gaugeReadingVM, noRecordLine, readingQuantityOf, useSeries, useStationChart, useStationReading, type ChartSource } from "@app/ui";
 import type { WaterSource } from "@app/data";
@@ -69,7 +69,7 @@ export function GaugeReading({ source, station, palette, theme, feed, notes, tid
                     low={FLOW_LEGEND.low} mid={FLOW_LEGEND.mid} high={FLOW_LEGEND.high} counted={false}
                     // (review 2026-11-27) the mark is THIS GAUGE (not "1 reach"), and the bar says it in words, never by colour alone
                     tickLabel={(_n, at) => GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(at))}
-                    describe={`${FLOW_LEGEND.scale(FLOW_LEGEND.title[r.quantity === "level" ? "level" : "discharge"], FLOW_LEGEND.low, FLOW_LEGEND.high, FLOW_LEGEND.mid)}. ${GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(r.percentile!))}`} />
+                    describe={flowBarDescribe(r.quantity === "level" ? "level" : "discharge", FLOW_LEGEND.mid, r.percentile!)} />
       )}
       {r?.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{r.age}</Text>}
       <StationChart vm={vm} palette={palette} colour={palette.live} />

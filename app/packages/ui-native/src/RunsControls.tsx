@@ -5,7 +5,7 @@
  * through the year, and wears the season at a glance behind its track (the share of watershed groups with these runs
  * in the water, `RunTimingFacts.season`). Every word is core's (`RUN_WORDS`); every colour a palette or map token.
  */
-import { DAY_LABELS, FISH, MONTH_PENTADS, RUN_SPECIES_CODE, RUN_WORDS, pentadLabel, seasonPeak, sliderKey, type RunSpecies } from "@app/core";
+import { labelled, DAY_LABELS, FISH, MONTH_PENTADS, RUN_SPECIES_CODE, RUN_WORDS, pentadLabel, seasonPeak, sliderKey, type RunSpecies } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useLayoutClass } from "@app/ui";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -222,7 +222,7 @@ export function RunDayCaption({ pentad, today, title, onToday, palette }: {
       </View>
       {pentad !== today && (
         <Pressable testID="run-today" onPress={onToday} accessibilityRole="button"
-                   accessibilityLabel={`${RUN_WORDS.slider.today}: ${pentadLabel(today)}`} {...hitProps({ w: 64, h: 36 })}
+                   accessibilityLabel={labelled(RUN_WORDS.slider.today, pentadLabel(today))} {...hitProps({ w: 64, h: 36 })}
                    style={{ height: 36, paddingHorizontal: 14, borderRadius: palette.r.pill, borderWidth: 1,
                             borderColor: palette.line2, justifyContent: "center" }}>
           <Text style={{ ...TYPE.micro, fontSize: 14, fontWeight: "600", color: palette.ink }}>{RUN_WORDS.slider.today}</Text>

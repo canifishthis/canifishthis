@@ -626,3 +626,22 @@ export function wordsIn(l: Line): string[] {
   }
   return out;
 }
+
+/** (T215) THE STATE OF "the synopsis is loading", said: the load card, its failure and the in-app viewer's head. */
+export const SYNOPSIS_WORDS = Object.freeze({
+  loading: "Loading the synopsis…",
+  percent: (n: number) => `Loading the synopsis… ${n}%`,
+  cancel: "Cancel",
+  failed: "Couldn’t load the synopsis.",
+  retry: "Retry",
+  close: "Close",
+  fallback: "Open on gov.bc.ca ›",
+  /** (T354) the in-app viewer's head */
+  title: RULE_BOOK,
+  pageOf: (page: number, of: number) => `Page ${page} of ${of}`,
+  cantShow: `Couldn’t show the ${RULE_BOOK} here.`,
+});
+
+/** The year strip's word beside the title: "✓ Open Jun 1 to Jul 15" when open, else the closed mark and the words. */
+export const keepHeadWord = (status: string, text: string): string =>
+  (status === "open" ? WORDS.CHECK.trim() : WORDS.CLOSED_MARK) + text;

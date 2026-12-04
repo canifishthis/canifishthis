@@ -7,21 +7,7 @@
  * (and the press guard) is there from the first instant.
  */
 import { useSyncExternalStore } from "react";
-import { RULE_BOOK, type SourceBox } from "@app/core";
-
-export const SYNOPSIS_WORDS = Object.freeze({
-  loading: "Loading the synopsis…",
-  percent: (n: number) => `Loading the synopsis… ${n}%`,
-  cancel: "Cancel",
-  failed: "Couldn’t load the synopsis.",
-  retry: "Retry",
-  close: "Close",
-  fallback: "Open on gov.bc.ca ›",
-  /** (T354) the in-app viewer's head */
-  title: RULE_BOOK,
-  pageOf: (page: number, of: number) => `Page ${page} of ${of}`,
-  cantShow: `Couldn’t show the ${RULE_BOOK} here.`,
-});
+import type { SourceBox } from "@app/core";
 
 /** How long a load runs before anything is drawn (a cached copy opens inside this). */
 export const SHOW_AFTER_MS = 150;

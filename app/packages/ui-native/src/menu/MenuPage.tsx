@@ -20,7 +20,7 @@ import { Modal, Platform, ScrollView, View, useWindowDimensions } from "react-na
 import { Selectable, Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { WindowInsets } from "../WindowInset";
-import { MENU_WORDS, SHEET_WORDS } from "@app/core";
+import { MENU_WORDS, SHEET_WORDS, menuBackTo } from "@app/core";
 import { useBackLayer, useLayoutClass } from "@app/ui";
 import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
@@ -114,7 +114,7 @@ function MenuPageHead({ title, onBack, onClose, palette, backLabel, from, column
 }) {
   const back = onClose === null || backLabel !== undefined;
   const label = backLabel ?? from ?? MENU_WORDS.back;
-  const said = backLabel === undefined && from !== undefined ? `${MENU_WORDS.back} to ${from}` : label;
+  const said = backLabel === undefined && from !== undefined ? menuBackTo(from) : label;
   return (
     <View style={{ borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
       <View style={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s3, flexDirection: "row",

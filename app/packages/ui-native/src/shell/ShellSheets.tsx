@@ -7,7 +7,7 @@
 import { Platform } from "react-native";
 import { offlineImagery, type ReleaseLoader } from "@app/data/release";
 import type { WaterSource } from "@app/data";
-import { IMAGERY, type ReportMap } from "@app/core";
+import { IMAGERY, reportLayerLine, type ReportMap } from "@app/core";
 import type { Camera } from "@app/map";
 import { useOfflineMaps, type MapRail, type MenuControls, type SyncState } from "@app/ui";
 import { SpotDropSheet } from "../SpotDropSheet";
@@ -28,8 +28,7 @@ const MenuHost = part(() => import("../later").then((m) => m.MenuHost), (p) => p
  */
 function reportMapOf(col: Pick<MapColouring, "flowParam" | "horizon" | "layers" | "mm">, mapTab: ShellNav["mapTab"],
                             camera: Camera | null): ReportMap {
-  const what = mapTab === "conditions" ? `conditions ${col.flowParam}` : mapTab === "runs" ? "runs" : col.layers.effective.water;
-  return { layer: `${what} · ${col.mm.basemap}`, horizon: col.horizon,
+  return { layer: reportLayerLine(mapTab, col.flowParam, col.layers.effective.water, col.mm.basemap), horizon: col.horizon,
            zoom: camera?.zoom ?? null, lat: camera?.lat ?? null, lon: camera?.lon ?? null };
 }
 

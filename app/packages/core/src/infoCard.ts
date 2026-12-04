@@ -15,6 +15,8 @@
  */
 import { areaWords, depthWords } from "./lakeFacts";
 import { INFO_CARD_WORDS } from "./infoWords";
+import { grouped } from "./grouped";
+import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
 import { reachTile, reachWords } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
@@ -57,13 +59,9 @@ export function infoNoun(kind: string | null, stream: StreamRow | null): string 
   return w ? w.split(" ").pop()! : "stream";
 }
 
-/** A km as the card says it: "16.1", "1,375", "0.4" (the data's 0.1 km steps). */
-export const kmText = (km: number): string =>
-  (Math.round(km * 10) / 10).toLocaleString("en-CA", { maximumFractionDigits: 1 });
-
 /** A depth in metres as the tiles say it: whole from 10 m, one decimal under (`depthWords`' rule). */
 const metresText = (m: number): string => (m >= 10 ? String(Math.round(m)) : String(Math.round(m * 10) / 10));
-const feetText = (m: number): string => `${Math.round(m * FT_PER_M).toLocaleString("en-CA")} ft`;
+const feetText = (m: number): string => `${grouped(Math.round(m * FT_PER_M))} ft`;
 const join = (xs: readonly (string | null | undefined | false)[]): string | null => {
   const s = xs.filter((x): x is string => typeof x === "string" && x.length > 0).join(" · ");
   return s || null;
@@ -150,7 +148,7 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null): InfoTile[] {
 function streamTiles(s: StreamRow | null): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
-  const len = s?.length ? T.lengthKm(s.length < 10 ? kmText(s.length) : Math.round(s.length).toLocaleString("en-CA")) : null;
+  const len = s?.length ? T.lengthKm(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length))) : null;
   if (s?.size_word) out.push(tile("big", T.big, s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1), len));
   else if (len) out.push(tile("big", T.big, len, null));
   if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
@@ -267,7 +265,7 @@ export const surveyReportUrl = (id: number): string =>
 
 const row = (key: string, label: string, value: string | null, sub: string | null = null, url: string | null = null,
              osm = false): MoreRow => ({ key, label, value, sub, url, osm });
-const metresFeet = (m: number): string => `${Math.round(m).toLocaleString("en-CA")} m · ${feetText(m)}`;
+const metresFeet = (m: number): string => `${grouped(Math.round(m))} m · ${feetText(m)}`;
 
 /**
  * THE "MORE ABOUT THIS …" FOLD (rank 4, shut): a lake's average depth, elevation, shoreline, shoal share and survey report
@@ -292,7 +290,7 @@ export function moreAbout(w: InfoWater): MoreFold | null {
     }
     if (l?.elevation !== null && l?.elevation !== undefined) {
       rows.push(row("elevation", M.elevation, metresFeet(l.elevation)));
-      sum.push(S.elevation(l.elevation.toLocaleString("en-CA")));
+      sum.push(S.elevation(grouped(l.elevation)));
     }
     if (l?.shoreline) {
       rows.push(row("shoreline", M.shoreline, `${kmText(l.shoreline)} km`));
@@ -314,13 +312,13 @@ export function moreAbout(w: InfoWater): MoreFold | null {
   } else if (w.kind === "stream") {
     const s = f.stream;
     if (s?.drainage) {
-      const area = s.drainage.toLocaleString("en-CA", { maximumSignificantDigits: 2 });
+      const area = grouped(Number(s.drainage.toPrecision(2)));
       rows.push(row("drainage", M.drainage, `${area} km²`));
       sum.push(S.drains(area));
     }
     if (s?.mouth_elev !== null && s?.mouth_elev !== undefined) {
-      const mouth = s.mouth_elev.toLocaleString("en-CA");
-      const source = s.source_rise !== null ? (s.mouth_elev + s.source_rise).toLocaleString("en-CA") : null;
+      const mouth = grouped(s.mouth_elev);
+      const source = s.source_rise !== null ? grouped(s.mouth_elev + s.source_rise) : null;
       rows.push(row("elevation", M.elevation, M.atMouth(mouth), source !== null ? M.atSource(source) : null));
       if (source !== null) sum.push(S.rise(mouth, source));
     }

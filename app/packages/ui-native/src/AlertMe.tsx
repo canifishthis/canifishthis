@@ -15,7 +15,7 @@
  */
 import { useContext, useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
-import {
+import { labelled,
   ALERT_DIRECTIONS, alertContextLine, alertSummary, CONDITIONS_WORDS, figureIn, NOTIFY_WORDS, now, parseAlertValue, percentileByDay,
   percentileOk, PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertThreshold, type GaugeAlertRule,
 } from "@app/core";
@@ -82,7 +82,7 @@ export function AlertMe({ palette, target, source }: { palette: Palette; target:
     <View testID="alert-me" ref={block as never} style={{ gap: SPACE.s2 }}>
       {!open && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, flexWrap: "wrap" }}>
-          <Button palette={palette} kind="small" icon="bell" label={W.button} a11yLabel={`${W.button}: ${target.stationName}`}
+          <Button palette={palette} kind="small" icon="bell" label={W.button} a11yLabel={labelled(W.button, target.stationName)}
                   testID="alert-me-open" onPress={() => { setSaved(false); setOpen(true); }} />
           {mine.length > 0 && (
             <Text testID="alert-me-count" style={{ ...TYPE.small, color: palette.sub }}>{W.on(mine.length)}</Text>

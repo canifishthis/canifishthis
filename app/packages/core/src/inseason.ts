@@ -28,6 +28,7 @@ import { SOURCE_AUTHORITIES } from "./sourceNames";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { inSeasonOn, inSeasonSpan, type InSeasonPhase } from "./inseasonWindow";
 import { endWords, type EndsTable } from "./ends";
+import { pad2 } from "./day";
 
 // (T556) generated from the Python writers' one table (pipeline/common/feed_formats.py): never a literal here
 export const INSEASON_FEED_FORMAT = FEED_FORMATS.inseasonFeed;
@@ -173,7 +174,7 @@ export function parseInSeasonLinks(x: unknown): InSeasonLinks | null {
 
 /** "2026-07-30" for a local date. */
 export function isoDayOf(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
 export interface InSeasonChange {

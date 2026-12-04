@@ -15,6 +15,7 @@
  */
 export { ACCESS_TAGS_MAGIC, ACCESS_TAGS_VERSION } from "./accessTags.generated";
 import { ACCESS_TAGS_FORMAT, ACCESS_TAGS_MAGIC, ACCESS_TAGS_TIERS, ACCESS_TAGS_VERSION } from "./accessTags.generated";
+import { hex2 } from "./format";
 
 export interface AccessTag {
   readonly tier: (typeof ACCESS_TAGS_TIERS)[number];
@@ -42,7 +43,7 @@ export interface AccessTagsFile {
   section(sid: number): AccessFrame;
 }
 
-const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const hex = (b: Uint8Array): string => Array.from(b, (x) => hex2(x)).join("");
 
 /** UTF-8 to a string, by hand: Hermes has no `TextDecoder`. */
 function utf8(b: Uint8Array): string {

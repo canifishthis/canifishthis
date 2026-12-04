@@ -301,3 +301,21 @@ export function placeholderFor(seed: number): string {
 export function waterCaption(name: string, placed: boolean): string {
   return placed ? name : `${name} — the map cannot place it yet`;
 }
+
+/** A result's alias line: "also Kilgard Creek". */
+export const searchAlsoLine = (matchedAs: string): string => `also ${matchedAs}`;
+
+/**
+ * (T224) The line under a water's name: the alias the query matched and where that alias came from ("also Kilgard
+ * Creek · City of Abbotsford stream layer"); else, for a name that is not the official one, where IT came from
+ * ("name: OpenStreetMap"). Null: nothing to say.
+ */
+export function searchNameLine(h: { matchedAs: string | null; matchedSource?: string | null; nameSource?: string | null }):
+    string | null {
+  if (h.matchedAs !== null) return `${searchAlsoLine(h.matchedAs)}${h.matchedSource ? ` · ${h.matchedSource}` : ""}`;
+  return h.nameSource ? `name: ${h.nameSource}` : null;
+}
+
+/** A result row aloud: "Lake X. Closed" (its name, then its status word); the name alone with no status. */
+export const hitAria = (label: string, statusLabel: string | null | undefined): string =>
+  statusLabel ? `${label}. ${statusLabel}` : label;

@@ -15,7 +15,7 @@ import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, View, type LayoutChangeEvent } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
+import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan } from "@app/core";
 import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
@@ -484,7 +484,7 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
           </View>
           {(c.mark || c.series.length > 1) && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, marginLeft: CHANGE_AXIS, marginTop: 4 }}>
-              {c.mark && <Text style={{ ...TYPE.meta, color: palette.ink }}>{`● ${c.mark.label}`}</Text>}
+              {c.mark && <Text style={{ ...TYPE.meta, color: palette.ink }}>{chartMarkLine(c.mark.label)}</Text>}
               {c.series.map((s) => (
                 <View key={s.model} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                   <View style={{ width: 16, height: 0, borderTopWidth: s.bold ? 2.4 : 1.2, borderTopColor: s.bold ? colour : palette.sub }} />

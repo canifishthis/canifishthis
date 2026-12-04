@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
-import { SALMON_WORDS, type SalmonRuleVM } from "@app/core";
+import { salmonRuleToggle, salmonRegionHead, type SalmonRuleVM } from "@app/core";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { RegsPress } from "./RegsPress";
@@ -37,7 +37,7 @@ function RuleRow({ r, palette }: { r: SalmonRuleVM; palette: Palette }) {
         {r.full && (
           <RegsPress testID="salmon-rule-fold" accessibilityRole="button" aria-expanded={open} box={{ w: 44, h: 44 }}
                      onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: "center" }}>
-            <Text style={{ ...TYPE.metaSemi, color: palette.accent }}>{open ? SALMON_WORDS.ruleHideWording : SALMON_WORDS.ruleFullWording} ›</Text>
+            <Text style={{ ...TYPE.metaSemi, color: palette.accent }}>{salmonRuleToggle(open)}</Text>
           </RegsPress>
         )}
       </View>
@@ -48,7 +48,7 @@ function RuleRow({ r, palette }: { r: SalmonRuleVM; palette: Palette }) {
 export function RegionRules({ group, palette }: { group: { label: string; rules: readonly SalmonRuleVM[] }; palette: Palette }) {
   return (
     <View testID="salmon-region-rules" style={{ marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: palette.line }}>
-      <Text style={{ ...TYPE.kicker, color: palette.sub, marginBottom: 4 }}>{`${SALMON_WORDS.regionRules} · ${group.label}`}</Text>
+      <Text style={{ ...TYPE.kicker, color: palette.sub, marginBottom: 4 }}>{salmonRegionHead(group.label)}</Text>
       {group.rules.map((r) => <RuleRow key={r.id} r={r} palette={palette} />)}
     </View>
   );

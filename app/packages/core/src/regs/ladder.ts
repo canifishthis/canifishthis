@@ -10,6 +10,7 @@
  * Python cross-reference: `encode.LadderCodec.decode_verdict` (the same states, rule ids instead of rix).
  */
 import type { LadderFrameWire, VerdictWire } from "./inputs";
+import { dotted } from "../format";
 
 export type VerdictState = "speaks" | "beside" | "shown" | "not_yet_mapped" | "lifted" | "displaced" | "moot";
 export interface Verdict {
@@ -59,3 +60,6 @@ export function ladderAt(frame: LadderFrameWire | null, reasons: readonly string
   }
   return out;
 }
+
+/** A ladder line's press label aloud: its plain words, then its tag ("Hatchery only"), with " · " between. */
+export const ladderAria = (text: string, tag: string | null | undefined): string => dotted([text, tag]);

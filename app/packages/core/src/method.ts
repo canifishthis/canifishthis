@@ -23,6 +23,7 @@
  */
 import { readingDayOf } from "./statusIndex";
 import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
+import { hex2 } from "./format";
 const YM = YIELD_EVERY - 1;
 
 
@@ -57,7 +58,7 @@ export function* methodSteps(b: Uint8Array, handles: string): Steps<MethodFacts>
   if (b.length < 13 || b[0] !== 0x42 || b[1] !== 0x43 || b[2] !== 0x4d || b[3] !== 0x54 || b[4] !== 1)
     throw new MethodError("method: not a method/1 file");
   let digest = "";
-  for (let i = 5; i < 13; i++) digest += b[i]!.toString(16).padStart(2, "0");
+  for (let i = 5; i < 13; i++) digest += hex2(b[i]!);
   if (digest !== handles) throw new MethodError(`method: built for handles ${digest}, not ${handles}`);
   let i = 13;
   const varint = (): number => {

@@ -58,7 +58,7 @@ export function GaugeTrace({ trace, palette, title = TRACE_WORDS.title,
         <Text style={{ ...TYPE.kicker, color: palette.faint }}>{title.toUpperCase()}</Text>
         {reachCount(trace) > 0 && (
           <Text style={{ ...TYPE.kicker, color: palette.faint, marginLeft: "auto" }}>
-            {reachCount(trace)} {reachCount(trace) === 1 ? "REACH" : "REACHES"}
+            {TRACE_WORDS.reaches(reachCount(trace)).toUpperCase()}
           </Text>
         )}
       </View>
