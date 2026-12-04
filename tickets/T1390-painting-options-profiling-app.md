@@ -1,10 +1,10 @@
 # T1390 — Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour
 
-Status: OPEN — rounds 1 and 2 written below (2026-12-03); the owner picks the way for the website and for phones
+Status: PAUSED — rounds 1 and 2 written below (2026-12-03); waits on the Mapbox-or-not decision for mobile (T1155)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1390 | Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour | OPEN — rounds 1 and 2 written below (2026-12-03); the owner picks the way for the website and for phones | — | the owner picks the website way and the phone way (each its own ticket); not yet tested: a real phone, iOS, Mapbox, CPU |
+| T1390 | Profile the painting options in a throwaway test app, and check that no water flashes the wrong colour | PAUSED — rounds 1 and 2 written below (2026-12-03); waits on the Mapbox-or-not decision for mobile (T1155) | — | paused until the mobile map decision (T1155); then the phone way is picked; left: a real phone, iOS, Mapbox, CPU; the app's JS route delay is T1391 |
 
 Source: owner 2026-12-03, answering T1389's question (which way gets measured), verbatim: "Can't bake them in because it
 can change daily etc and we don't want to regen the tiles...  We need to make  sure the colors won't flash their base
@@ -152,7 +152,8 @@ the same with a grey fallback.
 - **The label map in global state, set once per data download** (owner 2026-12-03, verbatim: "what if the colors only change when updates happen very few weeks then when we download the updates could we set global state and color map?"): the
   id-to-label map goes into global state when an update downloads (every few weeks), and the paint reads each line's
   label from it (`["get", ["to-string", ["id"]], ["global-state", "labels"]]`), so no feature-state and no per-tile
-  race. The day's lists still change by date, through global state or paint. Results below.
+  race. The day's lists still change by date, through global state or paint. Results in "The label map in global
+  state" below.
 
 ### Phone (emulator)
 | Labels | Day change by | First frame | Fully drawn | Pan frame gap p50 / p95 / max | Zoom gap max | Flash (wrong colour) |
@@ -187,6 +188,23 @@ All 1.28M at once: 5.9 s on the main thread, plus 0.6–0.7 s to read the id lis
 Global state works on the website in this lab (maplibre-gl 6.19): nothing stopped it. If the real website has a reason
 it cannot use global state, it was not found here.
 
+### The label map in global state (the owner's idea)
+The id-to-label map went into the style's global state before the map drew (as an app would after a download). The
+day's lists then changed by global state or paint. No feature-state at all.
+
+| Platform | Map size | Map ready at start | Day change (new colour) | Pan frame gap max | Flash |
+|---|---|---|---|---|---|
+| web | 36,233 ids (the test area) | 0.5 s (labels per tile: 0.05 s) | 119–183 ms | 49 ms | none |
+| web | 1,275,684 ids (all) | 2.1 s | 0.45–0.72 s (paint: 0.59–1.1 s) | 1.0 s | none |
+| phone | 36,233 ids | style loaded in 90 ms | first frame 10–270 ms; the map never reported a fully drawn frame after a change | 133 ms (p95 68 ms) | none |
+| phone | 1,275,684 ids | style loaded in 1 s | the app crashed within 20 s, before the first day change (paint and global state alike) | — | — |
+
+It never shows a wrong colour, but every change to global state makes MapLibre work out the whole layer again, and
+each line looks itself up in the big map. So it is 10 to 50 times slower than labels per tile on the web, and on
+the phone the full map crashed the app. The crash was in native code and its cause was not captured (memory is
+likely, not proven). A map cut down to what is near the screen would be smaller, but then it needs updating as the
+map moves, which brings back the timing problem that labels per tile already solve.
+
 ### What round 2 says
 - **Website, fastest flash-free:** today's way already is: labels per tile from `sourcedata`, and the day's colours by
   paint or by global state (the same speed, within noise, and as fast as the yardstick). Nothing to change for speed.
@@ -199,8 +217,15 @@ it cannot use global state, it was not found here.
   start and makes each day change take 0.7 s to redraw (half old, half new on screen) and pans stall 0.5 s.
 - **Grey fallback** never shows a wrong colour, but grey lines still show briefly when labels are late. It is a cheap
   safety net under any way, not a fix.
-- **Paint against global state:** the same speed on both platforms. Global state lets the day's lists change without
+- **The label map in global state** (set once per download): no flash, but slow on every change, and the full map
+  crashed the phone app. Not a good fit at this size.
+- **Paint against global state** (for the day's lists): the same speed on both platforms. Global state lets the day's lists change without
   touching the paint, which fits "set global state once when data updates".
+
+**Paused (owner 2026-12-03):** the owner asked whether to pin the results until the mobile decision on Mapbox or
+not (T1155). They are pinned: the phone way depends on that decision (the winning way uses MapLibre's tile hook and
+its fast feature-state; Mapbox SDK v11 has no batch feature-state). The website way does not wait on it: today's way
+stays. The check of the app's JS route delay is its own ticket, T1391.
 
 **Not tested in round 2:** a real phone (emulator only), iOS, Mapbox (T1155), CPU, the #4919 gain, and two ideas from
 the list: colour from a lookup image the GPU reads, and a second source of small day-changing tiles drawn over the
