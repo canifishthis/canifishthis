@@ -49,7 +49,9 @@
     // Metro / react-native-web pick `x.native.ts` / `x.web.ts` for an import of `./x` by platform; knip resolves only
     // the plain name, so every platform variant is an entry of the packages that have them.
     "packages/data": { "entry": ["src/**/*.{native,web}.{ts,tsx}"], "project": ["src/**/*.{ts,tsx}"] },
-    "packages/map": { "entry": ["src/**/*.{native,web}.{ts,tsx}"], "project": ["src/**/*.{ts,tsx}"] },
+    // (T1155) native/mapbox/index.ts is the Mapbox engine's entry: no file imports it, Metro's resolver sends
+    // native/engine.ts's "./maplibre" there in a Mapbox build (apps/mobile/map-engine.js).
+    "packages/map": { "entry": ["src/**/*.{native,web}.{ts,tsx}", "src/native/mapbox/index.ts"], "project": ["src/**/*.{ts,tsx}"] },
     "packages/ui-native": { "entry": ["src/**/*.{native,web}.{ts,tsx}"], "project": ["src/**/*.{ts,tsx}"] },
     "conformance": { "project": ["src/**/*.ts"] },
     "apps/mobile": {

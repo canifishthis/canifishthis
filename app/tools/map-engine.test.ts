@@ -6,6 +6,10 @@
  * evaluates the config in a fresh Node process that sees only the variables the case sets (app.config.js reads them when
  * it loads), so nothing of the caller's environment decides the answer. No prebuild runs: the config's mods are not applied here (`r8-config.test.ts` runs
  * the one Android mod that matters to MapLibre, `with-pinned-maplibre`).
+ *
+ * (T1155) THE MAPBOX TRIAL'S BUILD: its plugins (the rest of the config today's), its refusals (production, no token, a
+ * token that is not one public token), the token's two sources (never in a process's output; each case has a home of its
+ * own, never the Mac's), Metro's engine folder, and autolinking's one SDK.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,6 +19,8 @@ import { afterAll, describe, expect, it } from "vitest";
 
 // @ts-expect-error -- plain CommonJS, read by Expo's and Metro's configs (no types)
 import engines from "../apps/mobile/map-engine.js";
+// @ts-expect-error -- plain CommonJS config plugin (no types)
+import trial from "../apps/mobile/plugins/with-mapbox-trial.js";
 
 const APP = resolve(__dirname, "..");
 const MOBILE = resolve(APP, "apps/mobile");
@@ -129,5 +135,171 @@ describe("EXPO_PUBLIC_MAP_ENGINE: one engine per build, an unknown one fails by 
     const r = inNode("require('./metro.config.js')", { EXPO_PUBLIC_MAP_ENGINE: "nope" });
     expect([r.status, r.stdout]).toEqual([1, ""]);
     expect(r.stderr).toContain(`\n${refusal("nope")}\n`);
+  });
+});
+
+// ---- (T1155) the Mapbox trial's build: its plugins, its refusals, its token, its folder ----------------------------
+/** A home of its own for each case, never the Mac's (which may hold the real token): `token` written as the file holds it. */
+function homeWith(token: string | null) {
+  const home = mkdtempSync(join(tmpdir(), "t1155-home-"));
+  scratch.push(home);
+  if (token !== null) {
+    mkdirSync(join(home, ".canifishthis"), { recursive: true });
+    writeFileSync(join(home, ".canifishthis", "mapbox-token"), token);
+  }
+  return home;
+}
+/** A made-up public token: what the build must carry and never print. */
+const TOKEN = "pk.T1155-test-token-never-printed";
+const MAPBOX = { EXPO_PUBLIC_MAP_ENGINE: "mapbox" };
+
+/** TODAY'S PLUGINS with the MapLibre binding's entry, in its place, as the Mapbox binding's, and MapLibre's own plugins gone. */
+function mapboxPlugins() {
+  const plugins = today({ production: false, local: null }).plugins
+    .map((p) => (Array.isArray(p) && p[0] === "@maplibre/maplibre-react-native" ? ["@rnmapbox/maps", { RNMapboxMapsVersion: "11.33.0" }] : p))
+    .filter((p) => !(Array.isArray(p) && p[0] === "./plugins/with-pinned-maplibre"));
+  return [...plugins, "./plugins/with-mapbox-trial"];
+}
+
+describe("(T1155) a Mapbox build's config", () => {
+  it("is an engine of this app", () => {
+    expect(engines.MAP_ENGINES).toEqual(["maplibre", "mapbox"]);
+  });
+  it("swaps MapLibre's binding plugin for Mapbox's (Maps SDK 11.33.0) and drops MapLibre's own; the rest is today's", () => {
+    const home = homeWith(`${TOKEN}\n`);
+    expect(resolvedConfig({ ...MAPBOX, HOME: home })).toEqual({ ...today({ production: false, local: null }), plugins: mapboxPlugins() });
+    // a local MapLibre repo in the environment (build-apk.sh sets one) is not MapLibre's to use here: no MapLibre is linked
+    expect(resolvedConfig({ ...MAPBOX, HOME: home, MLN_LOCAL_MAVEN: repoOf(PINNED) }).plugins).toEqual(mapboxPlugins());
+  });
+  it.each([
+    ["the app's production environment", { EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" }],
+    ["the EAS production profile", { EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_CONTACT: "support@canifishthis.ca" }],
+  ])("is refused for production (%s): the trial is test builds only", (_name, env) => {
+    const r = inNode(CONFIG, { ...MAPBOX, ...env, HOME: homeWith(TOKEN) });
+    expect([r.status, r.stdout]).toEqual([1, ""]);
+    expect(r.stderr).toContain("EXPO_PUBLIC_MAP_ENGINE=mapbox is the T1155 trial, test builds only; a production build is MapLibre");
+  });
+});
+
+describe("(T1155) the Mapbox token: the environment, else ~/.canifishthis/mapbox-token, never printed", () => {
+  /**
+   * The CLI's one process (T1155 review): `expo start` / `run:android` evaluates app.config.js (which reads the token)
+   * and runs Metro, whose Expo serializer copies EVERY `EXPO_PUBLIC_*` variable into a development bundle. After the
+   * config and Metro's config are loaded in one process, no `EXPO_PUBLIC_*` variable may hold the token.
+   */
+  const METRO = "require('./app.config.js')({ config: require('./app.json').expo }); require('./metro.config.js');"
+    + `const leak = Object.keys(process.env).filter((k) => k.startsWith('EXPO_PUBLIC_') && (process.env[k] || '').includes(${JSON.stringify(TOKEN.slice(3))}));`
+    + "process.stdout.write(leak.length ? 'leak ' + leak.join(',') : 'unread')";
+  const neverPrinted = (r: { stdout: string; stderr: string }) => {
+    expect(r.stdout).not.toContain(TOKEN.slice(3));
+    expect(r.stderr).not.toContain(TOKEN.slice(3));
+  };
+  it("from the file (the token alone, one line): the config is made; Metro never reads it (no token in the bundle)", () => {
+    const home = homeWith(`${TOKEN}\n`);
+    const c = inNode(CONFIG, { ...MAPBOX, HOME: home });
+    expect(c.status).toBe(0);
+    neverPrinted(c);
+    expect(engines.mapboxToken({}, home)).toBe(TOKEN);
+    const m = inNode(METRO, { ...MAPBOX, HOME: home });
+    expect([m.status, m.stdout, m.stderr]).toEqual([0, "unread", ""]);
+  });
+  it("from the environment, which wins over the file; its name is not EXPO_PUBLIC_ (Expo would bundle it), never written back", () => {
+    const home = homeWith("pk.the-file-token-not-taken");
+    const env: Record<string, string> = { [engines.TOKEN_VAR]: ` ${TOKEN} ` };
+    expect(engines.mapboxToken(env, home)).toBe(TOKEN);
+    expect(env).toEqual({ [engines.TOKEN_VAR]: ` ${TOKEN} ` });
+    expect(engines.mapboxToken({}, homeWith(`${TOKEN}\n`))).toBe(TOKEN);
+    expect(engines.TOKEN_VAR).toBe("MAPBOX_PUBLIC_TOKEN");
+  });
+  it("neither: the config STOPS, naming both places (W46)", () => {
+    const home = homeWith(null);
+    const why = `a Mapbox build (EXPO_PUBLIC_MAP_ENGINE=mapbox) needs the trial's public token: set ${engines.TOKEN_VAR} or write it `
+      + `to ${join(home, ".canifishthis", "mapbox-token")} (the token alone, one line; T1155's token plan)`;
+    const r = inNode(CONFIG, { ...MAPBOX, HOME: home });
+    expect([r.status, r.stdout]).toEqual([1, ""]);
+    expect(r.stderr).toContain(`\nError: ${why}\n`);
+  });
+  it.each([
+    ["empty", "\n", "is empty"],
+    ["two lines", `${TOKEN}\n${TOKEN}\n`, "is not one line"],
+    ["a secret token", "sk.T1155-secret-never-printed", 'is not a public token ("pk.")'],
+  ])("refuses a token file that is %s, without printing it", (_name, file, says) => {
+    const r = inNode(CONFIG, { ...MAPBOX, HOME: homeWith(file) });
+    expect([r.status, r.stdout]).toEqual([1, ""]);
+    expect(r.stderr).toContain(says);
+    neverPrinted(r);
+    expect(r.stderr).not.toContain("secret-never-printed");
+  });
+  it("a MapLibre build reads no token and needs none", () => {
+    const r = inNode(METRO, { HOME: homeWith(null) });
+    expect([r.status, r.stdout, r.stderr]).toEqual([0, "unread", ""]);
+  });
+});
+
+describe("(T1155) one engine per build: Metro's folder and autolinking's SDK", () => {
+  const GATEWAY = resolve(APP, "packages/map/src/native/engine.ts");
+  /** The resolver's answer for one request: what it asked the context's own resolver for. */
+  const ask = (engine: string, origin: string, name: string) => {
+    const asked: string[] = [];
+    const ctx = { originModulePath: origin, resolveRequest: (_c: unknown, n: string) => { asked.push(n); return { type: "sourceFile", filePath: n }; } };
+    engines.engineResolver(engine, APP)(ctx, name, "android");
+    return asked;
+  };
+  it("a Mapbox build's Metro sends native/engine.ts's ./maplibre to ./mapbox, and only that request from only that file", () => {
+    expect(ask("mapbox", GATEWAY, "./maplibre")).toEqual(["./mapbox"]);
+    expect(ask("mapbox", GATEWAY, "../tile-hold")).toEqual(["../tile-hold"]);
+    expect(ask("mapbox", resolve(APP, "packages/map/src/Map.native.tsx"), "./maplibre")).toEqual(["./maplibre"]);
+    expect(ask("mapbox", resolve(APP, "packages/map/src/native/maplibre/index.ts"), "./maplibre")).toEqual(["./maplibre"]);
+  });
+  it("a MapLibre build redirects nothing, and its Metro config sets no resolver of its own (today's)", () => {
+    expect(ask("maplibre", GATEWAY, "./maplibre")).toEqual(["./maplibre"]);
+    const probe = "process.stdout.write(typeof require('./metro.config.js').resolver.resolveRequest)";
+    expect(inNode(probe, { HOME: homeWith(null) }).stdout).toBe("object");     // null: Metro's own
+    expect(inNode(probe, { ...MAPBOX, HOME: homeWith(TOKEN) }).stdout).toBe("function");
+  });
+  it("autolinking links the build's engine's SDK only (react-native.config.js), both platforms", () => {
+    const deps = (env: Record<string, string>) => {
+      const r = inNode("process.stdout.write(JSON.stringify(require('./react-native.config.js')))", env);
+      expect([r.status, r.stderr]).toEqual([0, ""]);
+      return JSON.parse(r.stdout);
+    };
+    const off = { platforms: { android: null, ios: null } };
+    expect(deps({})).toEqual({ dependencies: { "@rnmapbox/maps": off } });
+    expect(deps({ EXPO_PUBLIC_MAP_ENGINE: "maplibre" })).toEqual({ dependencies: { "@rnmapbox/maps": off } });
+    expect(deps(MAPBOX)).toEqual({ dependencies: { "@maplibre/maplibre-react-native": off } });
+    const bad = inNode("require('./react-native.config.js')", { EXPO_PUBLIC_MAP_ENGINE: "nope" });
+    expect(bad.status).toBe(1);
+  });
+});
+
+describe("(T1155) plugins/with-mapbox-trial: cleartext to the loopback only, ATS as today, the telemetry key", () => {
+  it("a release build: https everywhere, cleartext only to 127.0.0.1 (no subdomains), system trust anchors", () => {
+    const xml: string = trial.releaseSecurityConfig();
+    expect(xml).toContain('<base-config cleartextTrafficPermitted="false">');
+    expect(xml).toContain('<certificates src="system" />');
+    expect([...xml.matchAll(/cleartextTrafficPermitted="true"/g)].length).toBe(1);
+    expect(xml).toContain('<domain-config cleartextTrafficPermitted="true">\n    <domain includeSubdomains="false">127.0.0.1</domain>');
+    expect(xml).not.toContain("localhost");
+  });
+  it("the manifest names it; one that already names another config is refused", () => {
+    const manifest = (nsc?: string) => ({ manifest: { application: [{ $: { "android:name": ".MainApplication",
+      ...(nsc ? { "android:networkSecurityConfig": nsc } : {}) } }] } });
+    expect(trial.setManifest(manifest()).manifest.application[0].$["android:networkSecurityConfig"]).toBe("@xml/network_security_config");
+    expect(() => trial.setManifest(manifest("@xml/other"))).toThrow("one owner of the network security config (T1155)");
+  });
+  it("iOS: arbitrary loads off, local networking on, the in-app opt-out key, the token; the rest of the plist kept", () => {
+    expect(trial.setInfoPlist({ CFBundleName: "x", NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } }, TOKEN)).toEqual({
+      CFBundleName: "x", MGLMapboxMetricsEnabledSettingShownInApp: true, MBXAccessToken: TOKEN,
+      NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true } });
+  });
+  it("Android: the token as Mapbox's own string resource, mapbox_access_token, XML-escaped", () => {
+    expect(trial.tokenResource(TOKEN)).toContain(
+      `<string name="mapbox_access_token" translatable="false" tools:ignore="UnusedResources">${TOKEN}</string>`);
+    expect(trial.tokenResource("pk.a&b<c")).toContain(">pk.a&amp;b&lt;c</string>");
+  });
+  it("the plugin writes the token into the native project at prebuild, read by mapboxToken (never the Expo config)", () => {
+    const src = readFileSync(resolve(APP, "apps/mobile/plugins/with-mapbox-trial.js"), "utf8");
+    expect(src).toMatch(/"app\/src\/main\/res\/values"[\s\S]*"mapbox_access_token\.xml"\), tokenResource\(mapboxToken\(\)\)\)/);
+    expect(src).toMatch(/setInfoPlist\(c\.modResults, mapboxToken\(\)\)/);
   });
 });

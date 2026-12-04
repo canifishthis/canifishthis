@@ -9,7 +9,8 @@ const workspaceRoot = path.resolve(projectRoot, "../.."); // app/
 
 // (T1154) the phone map's engine, one per build (map-engine.js: EXPO_PUBLIC_MAP_ENGINE, unset = maplibre): an engine this
 // app does not have stops every bundle here (web, Android, iOS), named, never a fallback to maplibre
-require("./map-engine").mapEngine();
+const engines = require("./map-engine");
+const engine = engines.mapEngine();
 
 // (T251) the app's version, build number, commit and build day, inlined into the bundle as EXPO_PUBLIC_* (version-stamp.js)
 require("./version-stamp").stampVersion(projectRoot);
@@ -31,5 +32,9 @@ config.resolver.nodeModulesPaths = [
 //    a stray node_modules from the repo root, which is how two Reacts end up in one
 //    bundle ("Invalid hook call") — the failure this whole workspace exists to avoid.
 config.resolver.disableHierarchicalLookup = true;
+
+// 4. (T1155) another engine's folder: native/engine.ts's `./maplibre` goes to `./<engine>`, and nothing else moves
+//    (map-engine.js `engineResolver`). The default engine's build resolves as it always has.
+if (engine !== engines.DEFAULT_MAP_ENGINE) config.resolver.resolveRequest = engines.engineResolver(engine, workspaceRoot);
 
 module.exports = config;

@@ -144,7 +144,8 @@ for (const { layer, rules, dir } of layerRoots) {
  * layer; this keeps the rest of the engine there too, which an import rule cannot see: outside an engine folder no
  * source file of packages/map/src may name a map SDK (in any string: an import, a require, a lazy load), a binding's
  * native name (`"MLRN…`), or React Native's device event bus (the binding's events), and none but `native/engine.ts`
- * may import from an engine folder. Comments are stripped first. Test files are the engine table's own harness (they
+ * may import from an engine folder. An engine folder never imports from ANOTHER engine's (T1155): what two engines share
+ * lives beside them in `native/` (`engineStyle.ts`), where this rule reads it. Comments are stripped first. Test files are the engine table's own harness (they
  * mock each SDK at its boundary and fire its events) and are not read. The web map (maplibre-gl) is out of scope.
  *
  * The engine folders are NAMED (`ENGINES`), never guessed from what `native/` holds: a helper folder beside them is
@@ -155,8 +156,8 @@ const MAP_SRC = join(root, "packages/map/src");
 const ENGINE_HOME = join(MAP_SRC, "native");
 const GATEWAY = join(ENGINE_HOME, "engine.ts");
 const ENGINE_SDKS = ["@maplibre/maplibre-react-native", "@rnmapbox/maps"];
-/** The phone map's engines, each a folder of `native/` (T1155 would add "mapbox"). */
-const ENGINES = ["maplibre"];
+/** The phone map's engines, each a folder of `native/` (T1155: Mapbox, a trial linked only in a Mapbox build). */
+const ENGINES = ["maplibre", "mapbox"];
 const ENGINE_WORDS = [
   ...ENGINE_SDKS.map((sdk) => ({ re: new RegExp(`["'\`]${sdk.replace(/[/.]/g, "\\$&")}`), what: `names the map SDK "${sdk}"` })),
   { re: /["'`]MLRN/, what: 'names a binding\'s native name ("MLRN…")' },
@@ -177,8 +178,23 @@ if (!existsSync(MAP_SRC)) {
   console.error(`✗ ${relative(root, MAP_SRC)}\n    the map's source is missing: the engine rule has nothing to read (T1154)\n`);
   failed++;
 }
+const engineOf = (p) => engines.find((e) => p === e || p.startsWith(e + "/"));
 for (const file of engineFiles) {
-  if (inEngine(file) || /\.(test|spec)\.[tj]sx?$/.test(file)) continue;
+  if (/\.(test|spec)\.[tj]sx?$/.test(file)) continue;
+  const home = engineOf(file);
+  if (home) {
+    for (const m of stripComments(readFileSync(file, "utf8")).matchAll(IMPORT_RE)) {
+      const dep = m.slice(1).find((g) => g !== undefined);
+      const there = dep?.startsWith(".") ? engineOf(join(dirname(file), dep)) : undefined;
+      if (!there || there === home) continue;
+      console.error(
+        `✗ ${relative(root, file)}\n    imports "${dep}" from another engine's folder\n` +
+        `    what two engines share lives beside them in packages/map/src/native/, never in one of them (T1155)\n`
+      );
+      failed++;
+    }
+    continue;
+  }
   const src = stripComments(readFileSync(file, "utf8"));
   const bad = ENGINE_WORDS.filter((w) => w.re.test(src)).map((w) => w.what);
   for (const m of src.matchAll(IMPORT_RE)) {

@@ -176,6 +176,9 @@ for (const sc of SCENARIOS.filter((s) => want.includes(s.id))) {
     }
   }
   ctx.rec.ms = Date.now() - t0;
+  // (T1155 review) the session's fresh Mapbox install stands in for a clean app in the FIRST scenario only: after one
+  // scenario the app has been opened (by `launch`, a deep link or a flow), so a later clean app is a new Mapbox user
+  process.env.TESTBED_MAPBOX_FRESH = '';
   writeReport(dir, run);
   if (ctx.rec.result === 'fail' && !KEEP_GOING && want.length > 1) console.log('  (continuing with the next scenario; each starts from a clean app)');
 }

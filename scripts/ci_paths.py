@@ -184,17 +184,23 @@ def areas_of(paths) -> set[str]:
     return {a for a, pats in AREAS.items() for p in paths if matches(p, pats)}
 
 
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+
+
 def is_prose(path: str) -> bool:
-    """(T1281) a file kind the docs-only gate takes on trust: markdown, and a ticket-number claim (tickets/ids/Tnnn).
-    Everything else under docs/ or tickets/ (a .py, .json, .js, .sh, .yml, .csv, an image) can be read or run by a test
-    (two pipeline tests rglob every *.py in the repo), so it takes the full gate."""
-    return path.endswith(".md") or re.fullmatch(r"tickets/ids/T\d+", path) is not None
+    """(T1281) a file kind the docs-only gate takes on trust: markdown, a ticket-number claim (tickets/ids/Tnnn), and
+    (owner 2026-12-03, T1390: "png should count as docs") a picture. An image a test reads (the store graphics) sits in
+    another area too, so `docs_only` still sends it to the full gate. Everything else under docs/ or tickets/ (a .py,
+    .json, .js, .sh, .yml, .csv) can be read or run by a test (two pipeline tests rglob every *.py in the repo), so it
+    takes the full gate."""
+    return (path.endswith(".md") or path.lower().endswith(IMAGE_SUFFIXES)
+            or re.fullmatch(r"tickets/ids/T\d+", path) is not None)
 
 
 def docs_only(paths) -> tuple[bool, str]:
     """(T1281) (is this change docs-only, why). Docs-only is: at least one path, and every path is prose (`is_prose`)
     in the docs area and in no other (CI's areas, plus the prose rule). STILL STRICTER than CI (T1291): a docs/ or tickets/ file that is neither
-    *.md nor tickets/ids/* and is not a .py (a .json, .csv, .js, .sh, .yml, an image, tickets/closed.tsv, a tarball) is
+    *.md, an image nor tickets/ids/* and is not a .py (a .json, .csv, .js, .sh, .yml, tickets/closed.tsv, a tarball) is
     in the docs area alone, so CI runs only docs-ci for it, while the prose rule sends it to the full local gate. A path no area
     names (a new top-level file) is in none, and any other file kind is not prose: each takes the full gate, the reason
     naming the path."""
@@ -207,7 +213,7 @@ def docs_only(paths) -> tuple[bool, str]:
             what = "in no area" if not areas else "in " + ", ".join(sorted(areas))
             return False, f"{p} is {what}, not docs alone: the full gate runs"
         if not is_prose(p):
-            return False, f"{p} is in docs but is not prose (*.md or tickets/ids/): the full gate runs"
+            return False, f"{p} is in docs but is not prose (*.md, an image or tickets/ids/): the full gate runs"
     return True, f"all {len(paths)} changed path(s) are prose in the docs area alone"
 
 
