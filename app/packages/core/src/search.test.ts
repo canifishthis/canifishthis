@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  describeBy, duplicateNames, matchTier, PLACEHOLDER_MAX, SEARCH_BAR, placeholderFor, waterCaption,
+  describeBy, duplicateNames, matchTier, PLACEHOLDER_MAX, SEARCH_BAR, nextPlaceholder, placeholderFor, waterCaption,
   searchKey, rankWaters, wherePhrase,
   NEAR_KM, kmWords, nearCount, nearRowSub, spokenName, waterRowSub, watersNear, rankPointers, seeLine,
 } from "./search";
@@ -139,22 +139,20 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         placeSub: "Town · every named water around it",
         show: "Show Hope on the map",
         showPlace: "Show Hope, 5 km N of Hope, on the map",
-        placeholders: 10,
+        placeholders: 8,
       });
   });
 
   it("the placeholder lines: every line a fishing pun, short enough to fit beside the bell (owner 2026-10-29); none promises fish", () => {
     expect(SEARCH_BAR.placeholders).toEqual([
-      "Cast a search…",
-      "Drop a line: any water",
-      "Hook a water by name",
-      "Reel in a river…",
-      "Any creek worth a cast?",
-      "Lure up a lake…",
-      "Troll for a town…",
-      "Wade into a search…",
-      "Tackle a town or lake",
-      "Fly to any river…",
+      "Cast for a lake or river",
+      "Reel in a river or town",
+      "Hook a lake by its name",
+      "Net a lake near a town",
+      "Find a creek to fish",
+      "Where to fish today?",
+      "Find your next fish spot",
+      "Name a lake to fish",
     ]);
     expect(SEARCH_BAR.placeholders.filter((l) => /biting|catch|fish are/i.test(l))).toEqual([]);
   });
@@ -166,8 +164,22 @@ describe("(T48) the top bar's search field and its results sheet", () => {
   it("ONE line per opening: a seed picks it, the same seed always the same line, every line reachable", () => {
     const n = SEARCH_BAR.placeholders.length;
     expect([placeholderFor(0), placeholderFor(0.999), placeholderFor(n), placeholderFor(-1), placeholderFor(Number.NaN)])
-      .toEqual(["Cast a search…", "Cast a search…", "Cast a search…", "Drop a line: any water", "Cast a search…"]);
+      .toEqual(["Cast for a lake or river", "Cast for a lake or river", "Cast for a lake or river", "Reel in a river or town", "Cast for a lake or river"]);
     expect(new Set(Array.from({ length: n }, (_, i) => placeholderFor(i))).size).toBe(n);
+  });
+});
+
+describe("(T1399) a new line each time the angler comes back to the Map tab", () => {
+  it("never the same line twice in a row, every other line reachable, any seed", () => {
+    const lines = SEARCH_BAR.placeholders;
+    for (const last of lines) {
+      const got = Array.from({ length: 40 }, (_, i) => nextPlaceholder(last, i * 0.7 - 3));
+      expect(got.includes(last)).toBe(false);
+      expect(new Set(Array.from({ length: lines.length - 1 }, (_, i) => nextPlaceholder(last, i))).size).toBe(lines.length - 1);
+    }
+    expect([nextPlaceholder("Cast for a lake or river", 0), nextPlaceholder("Reel in a river or town", 0),
+            nextPlaceholder("Cast for a lake or river", Number.NaN), nextPlaceholder("", 0)])
+      .toEqual(["Reel in a river or town", "Cast for a lake or river", "Reel in a river or town", "Cast for a lake or river"]);
   });
 });
 

@@ -234,9 +234,9 @@ export function watersNear(n: number, town: string): string {
  * (T48) THE TOP BAR'S SEARCH — the always-open field over the browse maps and the results sheet it raises over the SAME
  * map (no preview map of its own any more: the main map frames what the reader looks at). One copy of the words.
  *
- * THE PLACEHOLDER is one line per opening of the app, picked by `placeholderFor` and never cycled while it is on screen.
- * Each still says what the field finds; none promises fish. The first six are the owner-approved lines (2026-10-22), the
- * last three name towns (owner: "placeholders could also mention towns").
+ * THE PLACEHOLDER is one line, picked by `placeholderFor` at the opening of the app and again by `nextPlaceholder` each
+ * time the angler comes back to the Map tab (owner 2026-12-04); never cycled while it is on screen. Each says what the
+ * field finds; none promises fish. The eight lines are the owner's pick (T1399, "A: 8 clearer lines").
  */
 export const SEARCH_BAR = {
   /** What the field is called aloud, whatever its placeholder says. */
@@ -270,16 +270,14 @@ export const SEARCH_BAR = {
   /** (T972) a place row's action aloud: the visible line's `apart` is said too, as the label replaces the row's text */
   showPlace: (name: string, apart?: string) => `Show ${name}${apart ? `, ${apart},` : ""} on the map`,
   placeholders: [
-    "Cast a search…",
-    "Drop a line: any water",
-    "Hook a water by name",
-    "Reel in a river…",
-    "Any creek worth a cast?",
-    "Lure up a lake…",
-    "Troll for a town…",
-    "Wade into a search…",
-    "Tackle a town or lake",
-    "Fly to any river…",
+    "Cast for a lake or river",
+    "Reel in a river or town",
+    "Hook a lake by its name",
+    "Net a lake near a town",
+    "Find a creek to fish",
+    "Where to fish today?",
+    "Find your next fish spot",
+    "Name a lake to fish",
   ],
 } as const;
 
@@ -295,6 +293,17 @@ export function placeholderFor(seed: number): string {
   const lines = SEARCH_BAR.placeholders;
   const i = Number.isFinite(seed) ? Math.abs(Math.floor(seed)) % lines.length : 0;
   return lines[i]!;
+}
+
+/**
+ * (T1399) The line to show after coming back to the Map tab: never `last`, whatever `seed` is. `seed` picks among the
+ * other lines (a random number from the app, a fixed one in a test). A `last` that is not a line counts as none.
+ */
+export function nextPlaceholder(last: string, seed: number): string {
+  const lines = SEARCH_BAR.placeholders;
+  const others = lines.filter((l) => l !== last);
+  const i = Number.isFinite(seed) ? Math.abs(Math.floor(seed)) % others.length : 0;
+  return others[i]!;
 }
 
 /** The caption under the preview for a water: its name, or — only where the source holds no geometry — that it cannot. */
