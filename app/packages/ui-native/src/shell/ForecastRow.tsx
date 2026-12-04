@@ -17,11 +17,11 @@
  *   - EIGHT CELLS, ROOM TO SPARE (T1284 review, T1401): each cell is as wide as its day name needs (`flexBasis: auto`, never cut)
  *     and the room left is shared equally, so eight fit a 320 px phone at normal text with no sideways scroll. At a large
  *     system text size the words need more than the row has, and then, and only then, the row scrolls (the sweep's 2.0x).
- *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and the "Pale days" slot are reserved.
+ *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and one key line (two at a large text size, T1408) are reserved.
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
 import type { ForecastRowState } from "@app/ui";
-import { ScrollView, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
@@ -42,8 +42,15 @@ const TILE_H = 34;
  */
 const SENTENCE_LINE = 19;
 const SENTENCE_LINES = 2;
-/** the key line's reserved room: TWO caption lines (the pale line and the gauge note side by side, or wrapped) */
-const KEY_SLOT_H = 40;
+/**
+ * (T1408, owner 2026-12-04 "so much white space here") the key line's reserved room: ONE caption line. The tap hint and the pale line stand side by
+ * side on one line (measured: 258 px of the 292 a 320 px phone gives, at normal text), so a second reserved line was 20 px of white
+ * above the tab bar on every phone with nothing in it. Above `KEY_SLOT_BIG` times the normal text (the two no longer fit side by side) the
+ * slot reserves two lines again, so the row still never changes size while the map moves (T1283).
+ */
+const KEY_LINE_H = 20;
+const KEY_SLOT_BIG = 1.1;
+export const keySlotHeight = (fontScale: number): number => KEY_LINE_H * (fontScale > KEY_SLOT_BIG ? 2 : 1);
 /** a cell's share is never less than this (a 360 px phone gives 39.5 px; the press reaches 44 through `hitSlop`) */
 const CELL_MIN = 32;
 const ARROW = 16;
@@ -111,11 +118,12 @@ function DayTile({ tile, palette, onPick, testID, width }: {
 
 /** (T1401) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
 function Foot({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={{ gap: 4 }}>
       {/* the key line's slot (T1283, T1284): the pale line and the gauge note live in it side by side, or wrapped inside it; the slot is
           there whether or not either shows: the row keeps one height while the map moves */}
-      <View testID="forecast-pale-slot" style={{ minHeight: KEY_SLOT_H, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
+      <View testID="forecast-pale-slot" style={{ minHeight: keySlotHeight(fontScale), flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
                                                  alignItems: "center", columnGap: 12, rowGap: 0 }}>
         {tapHint && (
           <Text testID="forecast-tap-hint" style={{ ...TYPE.caption, color: palette.sub }}>{BASIN_DAYS_WORDS.tapDay}</Text>

@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
 import { LayoutWidthContext, type ForecastRowState, type Horizon } from "@app/ui";
 import { ConditionsFoot } from "./ConditionsFoot";
-import { ForecastRow, TemperatureRow } from "./ForecastRow";
+import { ForecastRow, keySlotHeight, TemperatureRow } from "./ForecastRow";
 import { hitArea } from "../regs/hit";
 import { SAY_AFTER_MS } from "../regs/NetWaiting";
 import { DARK, LIGHT } from "../theme";
@@ -213,14 +213,18 @@ describe("the row keeps one size while the map moves (T1283)", () => {
   const room = () => [getComputedStyle(screen.getByTestId("forecast-row-sentence")).minHeight,
                       getComputedStyle(screen.getByTestId("forecast-pale-slot")).minHeight];
 
-  it("the sentence reserves two lines (2 x 19 px) and the key line keeps its 40 px slot (two caption lines), with a pale day and without", () => {
+  it("the sentence reserves two lines (2 x 19 px) and the key line keeps its one-line 20 px slot (T1408: the white space under Tap a day), with a pale day and without", () => {
     show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])));
-    expect(room()).toEqual(["38px", "40px"]);
+    expect(room()).toEqual(["38px", "20px"]);
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
     cleanup();
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
-    expect(room()).toEqual(["38px", "40px"]);
+    expect(room()).toEqual(["38px", "20px"]);
     expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
+  });
+
+  it("the key line's slot is one line at normal text and two lines above 1.1x (the pale line no longer fits beside the hint), never 40 px for nothing", () => {
+    expect([1, 1.1, 1.15, 1.3, 2].map(keySlotHeight)).toEqual([20, 20, 40, 40, 40]);
   });
 
   it("a one-line sentence and a long one are drawn in the same reserved room", () => {
