@@ -110,6 +110,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "lake__label_wide": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -186,6 +187,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "lake__label_wide": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -250,6 +252,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "lake__label_wide": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -314,6 +317,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "lake__label_wide": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -436,6 +440,7 @@
     "park__label": "protected",
     "park_closed__label": "protected",
     "tidal_water__label": "water",
+    "lake__label_wide": "water",
     "lake__label": "water",
     "contour__label": "depth",
     "contour_index__label": "depth",
@@ -2419,6 +2424,15 @@
         }
       }
     },
+    "lake__label_wide": {
+      "plain": {
+        "label": "lake label",
+        "scale": "static",
+        "color": {
+          "token": "color.label.water"
+        }
+      }
+    },
     "lake__label": {
       "plain": {
         "label": "lake label",
@@ -3494,6 +3508,10 @@
       "width": 1.4
     },
     "tidal_water__label": {
+      "color": "color.outside",
+      "width": 1.4
+    },
+    "lake__label_wide": {
       "color": "color.outside",
       "width": 1.4
     },
