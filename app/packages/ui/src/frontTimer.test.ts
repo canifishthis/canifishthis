@@ -1,10 +1,8 @@
 /**
  * T1402 — the shared UI's repeating work runs only at the front. Android ended the app (production kind
- * `2dc5e89461ea7cdd`, "EXCESSIVE CPU USAGE … limit=2") for the CPU its polls used in the background.
+ * `2dc5e89461ea7cdd`, "EXCESSIVE CPU USAGE … limit=2") for the CPU its polls used in the background. The scan that
+ * keeps a bare `setInterval` out of packages/ui is `tools/front-timers.test.ts` (this package may not read files).
  */
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { frontInterval } from "./frontTimer";
 import { appAtFront, appBecameActive, appBecameInactive } from "./today";
@@ -80,19 +78,5 @@ describe("frontInterval", () => {
     expect(() => vi.advanceTimersByTime(MS)).toThrow("beat");
     expect(() => vi.advanceTimersByTime(MS)).toThrow("beat");
     expect(n).toBe(2);
-  });
-});
-
-describe("shared UI code repeats work only through frontInterval", () => {
-  // feedVersion.ts's gauge beat stops on `onAppInactive` itself (T1205) and re-judges at every return, due or not
-  const OWN_GATE = new Set(["feedVersion.ts"]);
-  const here = dirname(fileURLToPath(import.meta.url));
-  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? files(join(dir, e.name)).map((f) => join(e.name, f))
-      : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [e.name] : []);
-
-  it("no bare setInterval in packages/ui/src", () => {
-    const bare = files(here).filter((f) => !OWN_GATE.has(f) && /\bsetInterval\s*\(/.test(readFileSync(join(here, f), "utf8")));
-    expect(bare).toEqual([]);
   });
 });
