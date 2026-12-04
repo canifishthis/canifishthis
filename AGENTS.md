@@ -42,8 +42,7 @@ Also binding everywhere: `main` is protected and every change reaches it through
 ## Working style
 
 42. **Measure before asserting.** Every number in the docs is reproducible; a measurement beats an "obvious" design.
-44. **Report honestly what you did not verify.** An unverified claim is worse than a known gap. Say "scaffolded, not
-    run" when that is what happened.
+44. **Report honestly what you did not verify.** An unverified claim is worse than a known gap ("scaffolded, not run").
 W45. **Spend the owner's credits on the work, not on a long context.** Every turn re-reads the conversation. Start a
     new chat at a natural break (a release shipped, a lane merged, an unrelated next item), after updating your
     chat's restart page; compact instead when live context is worth keeping (a build or agent still running).
@@ -96,7 +95,8 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
 ## Tickets and docs
 
 W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` must pass** (in `pnpm check`,
-    fast-fail and docs-ci; it is the ledger guard and the docs guard).
+    fast-fail and docs-ci; it is the ledger guard and the docs guard). Run it after `git add`: it reads tracked files.
+    - Limits: an open ticket and any page ≤150 lines; a ticket's pages go in `Tnnn-files/`; Status is a STATUSES word.
     - A ticket's file and ledger row exist before any commit or PR names its id (claim the number with
       `node app/tools/ledger.mjs --claim`); the ledger views are built, never typed. A DONE row names its commit
       hashes (commit the code first; remap them after a cherry-pick); an open row names what is left and whose step.
