@@ -56,7 +56,7 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
 - The public token (`pk.`) lives where the app's other keys live (owner 2026-12-03: "good place to store it github
   can use too", "the same secret location for app and android tokens"): on the Mac `~/.canifishthis/mapbox-token`
   (beside the Play and App Store keys), and the GitHub Actions secret `MAPBOX_PUBLIC_TOKEN`; both listed in
-  `docs/runbooks/secrets.md`. A Mapbox build reads `EXPO_PUBLIC_MAPBOX_TOKEN` from the environment (CI sets it from
+  `docs/runbooks/secrets.md`. A Mapbox build reads `MAPBOX_PUBLIC_TOKEN` (never an `EXPO_PUBLIC_` name: Expo bundles those) from the environment (CI sets it from
   the secret) or else from that file, and stops, named, when both are missing. Never in git or a CI log; contributors
   use their own.
 - It CANNOT be locked to our app ids: Mapbox's token limits are by web address only and "Requests from mobile
@@ -111,6 +111,12 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
   for app and android tokens etc too" -> `~/.canifishthis/mapbox-token` beside the other build keys, and the GitHub
   secret `MAPBOX_PUBLIC_TOKEN` (token plan above). Moving every secret to one cloud store: "make that a future ticket"
   -> T1387.
+- [x] 2026-12-03 — Checking our style against Mapbox's rules: he asked for a Mapbox style validator test; Mapbox's
+  validator (`@mapbox/mapbox-gl-style-spec`) is licensed only to Mapbox account holders, so not for a public repo's
+  CI. → "Mac-only script (Recommended)": `app/tools/mapbox-style-check.mjs`, run by hand, installs it outside the repo
+  and checks every phone look the Mapbox engine composes. Its first run found MapLibre's `text-variable-anchor-offset`
+  (the route map's labels) unknown to Mapbox; the Mapbox dialect now writes Mapbox's spelling, pinned in
+  `tools/style-golden.test.ts`; 28 looks, no errors.
 - [x] 2026-12-03 — One token or two: Claude advised a trial token now and a fresh release token after a go (a token
   in released apps cannot be deleted without blanking their maps; usage stays apart). He chose one: "i made a token
   called canifishthis and ran command to add it. it will be the single token" -> `canifishthis` is the trial's and,
@@ -128,3 +134,17 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
   draft letter to Mapbox come with that PR. Device tests start once he has the tokens.
   Claude's plan, not an owner answer: two tokens, a public one in the app (locked to our app id) and a secret one used
   only to download the SDK at build time. Check at build time whether the SDK still needs the secret one.
+- [x] 2026-12-03 — Owner: "make sure the secrets are not visible to users of the app". No secret token ships (an `sk.`
+  stops the build). The public `pk.` token ships in Mapbox's native resource, as in every Mapbox app, never in the JS
+  bundle. session.sh refuses an APK that breaks either rule. Owner also: no "magic waits" (the token is native, not timed).
+- [x] 2026-12-03 — Owner: "make sure all the tests dont use up MAU for mapbox dev should only be a single user
+  ideally". Mapbox counts a user per install: a reinstall or a wiped app is a new one (its id lives in the app's data,
+  `MapboxSharedPreferences.xml`). Until then each Mapbox test run made 2-3 (a fresh emulator disk, the session's
+  uninstall, the install scenario's clean app): 8 Mapbox runs by 20:30, so 8-16 users (Mapbox's statistics page has the
+  real count). Now a Mapbox run uses its own emulator whose disk is
+  kept (`n1_pixel_mapbox`, cold boot, no snapshots), updates the app with `install -r` (same user), and refuses any
+  uninstall or wipe without a stated reason; each new Mapbox user is logged in `~/.canifishthis/mapbox-users.tsv`
+  and the month's count is printed on every run.
+- [x] 2026-12-03 — Head-to-head in a new chat ("i meant a new chat since this one is long"): `wt-T1155-h2h`. A Mapbox
+  build to Play internal ("only my phone is on play internal track"): build 51, `exp/T1155-play-internal`, +1 user; no
+  libmaplibre.so check for Mapbox ("seem like overkil test"); fast-fail skipped once ("since it is play internal only").

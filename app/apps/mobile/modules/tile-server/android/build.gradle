@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ca.canifishthis.tileserver'
+version = '0.1.0'
+
+android {
+  namespace "ca.canifishthis.tileserver"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}

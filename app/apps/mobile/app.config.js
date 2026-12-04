@@ -29,7 +29,24 @@ if (production && process.env.EXPO_PUBLIC_MAP_LAB) {
 
 // (T1154) the phone map's engine, one per build (map-engine.js: EXPO_PUBLIC_MAP_ENGINE, unset = maplibre): an engine this
 // app does not have stops the config here, named, never a fallback to maplibre
-require("./map-engine").mapEngine();
+const engines = require("./map-engine");
+const mapbox = engines.mapEngine() === "mapbox";
+
+// (T1155) THE MAPBOX TRIAL is for test builds only (owner 2026-12-03: "Test-build trial only"): a production Mapbox config
+// is not made. Its public token is read here as Metro reads it (the environment, else ~/.canifishthis/mapbox-token) so a
+// build without one stops at the config, named; it is never put in this config (Expo embeds the config in the app).
+if (mapbox && production) {
+  throw new Error("app.config.js: EXPO_PUBLIC_MAP_ENGINE=mapbox is the T1155 trial, test builds only; a production build is MapLibre");
+}
+if (mapbox) engines.mapboxToken();
+/** (T1155) the Maps SDK the trial's binding (@rnmapbox/maps 10.3.19) is built with: its own minimum, 11.33.0 */
+const MAPBOX_SDK = "11.33.0";
+/** app.json's MapLibre plugin entry, in its place, as the Mapbox binding's: refused when app.json has none to replace */
+const withMapboxInstead = (plugins) => {
+  const at = plugins.findIndex((p) => (Array.isArray(p) ? p[0] : p) === "@maplibre/maplibre-react-native");
+  if (at < 0) throw new Error("app.config.js: app.json lists no @maplibre/maplibre-react-native plugin for the Mapbox build to replace (T1155)");
+  return plugins.map((p, i) => (i === at ? ["@rnmapbox/maps", { RNMapboxMapsVersion: MAPBOX_SDK }] : p));
+};
 
 // (T420, T893, T978) every Android build carries a locally built MapLibre, production too: the pinned upstream commit with
 // no patch (app/tools/maplibre-android/pin.env, owner 2026-11-22); build-apk.sh refuses any other AAR and checks the
@@ -42,7 +59,8 @@ if (production && require("./plugins/with-r8").r8OffReason() !== null) {
 }
 
 // (T420) with MLN_LOCAL_MAVEN set, MapLibre's own plugin is told the local SDK version (with-local-maplibre.js adds the repo)
-const localMaplibre = process.env.MLN_LOCAL_MAVEN ? require("./plugins/with-local-maplibre").localVersion(process.env.MLN_LOCAL_MAVEN) : null;
+// (a Mapbox build links no MapLibre: its repo is not read)
+const localMaplibre = !mapbox && process.env.MLN_LOCAL_MAVEN ? require("./plugins/with-local-maplibre").localVersion(process.env.MLN_LOCAL_MAVEN) : null;
 // (T1326) every iPhone build carries the pinned MapLibre iOS release (app/tools/maplibre-ios/pin.env), whatever the
 // platform being configured: the binding's ios.nativeVersion becomes the Podfile's $MLRN_NATIVE_VERSION (its own 6.31.0 otherwise)
 const iosPin = Object.fromEntries(readFileSync(join(__dirname, "../../tools/maplibre-ios/pin.env"), "utf8").split("\n")
@@ -61,7 +79,7 @@ module.exports = ({ config }) => ({
   // the adaptive icon's solid background: the icon's own ground (the splash below keeps the boot screen's `color.ui.card`)
   android: { ...config.android, adaptiveIcon: { ...config.android?.adaptiveIcon, backgroundColor: iconGround } },
   plugins: [
-    ...withLocalMaplibreVersion(config.plugins ?? []),
+    ...(mapbox ? withMapboxInstead(config.plugins ?? []) : withLocalMaplibreVersion(config.plugins ?? [])),
     ["expo-splash-screen", {
       backgroundColor: ground("light"),
       image: "./assets/splash/splash-light.png",
@@ -71,9 +89,13 @@ module.exports = ({ config }) => ({
     }],
     // (T420, T978) set by build-apk.sh / session.sh for every Android build (the pinned upstream repo); unset (a bare
     // `expo prebuild`, `pnpm android`, an EAS build), the binding's stock MapLibre from Maven Central …
-    ...(process.env.MLN_LOCAL_MAVEN ? ["./plugins/with-local-maplibre"] : []),
-    // … which an Android PRODUCTION config now refuses, naming the fix, and any other Android config warns about
-    // (T978 review: "every Android build uses the pinned build"); an Android mod, so the iPhone build never meets it
-    ["./plugins/with-pinned-maplibre", { production }],
+    // (T1155) a Mapbox build has none of MapLibre's plugins: instead, cleartext to the app's own tile server on the
+    // loopback only, and the telemetry opt-out key (plugins/with-mapbox-trial.js)
+    ...(mapbox ? ["./plugins/with-mapbox-trial"] : [
+      ...(process.env.MLN_LOCAL_MAVEN ? ["./plugins/with-local-maplibre"] : []),
+      // … which an Android PRODUCTION config now refuses, naming the fix, and any other Android config warns about
+      // (T978 review: "every Android build uses the pinned build"); an Android mod, so the iPhone build never meets it
+      ["./plugins/with-pinned-maplibre", { production }],
+    ]),
   ],
 });

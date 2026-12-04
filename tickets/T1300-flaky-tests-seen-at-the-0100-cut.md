@@ -25,6 +25,13 @@ Each one stopped the release run once; A and C passed untouched on a rerun, B ne
 ## D. `chart.render.test.tsx` waits a fixed time (from T1070, dropped 2026-11-30)
 - `app/packages/ui/src/chart.render.test.tsx` waits with a fixed `setTimeout`; replace it with a condition wait. Under
   load vitest also printed "Timeout calling onTaskUpdate": find why (worker count under `heavy.sh`?).
+## E. Seen 2026-12-03 under load (T1155; owner: "we also want to make flaky tests better later that should be a future ticket")
+- `scripts/tests/heavy.test.sh` (C above, reproduced): case 29 ("a paused job whose wrapper was SIGKILLed": "its slot
+  still says paused") failed in build-apk's fast-fail; run again alone, case 29 passed and case 31 ("a paused job
+  resumes when no other job runs": "b resumed with free 15 %") failed. Load average 43-68. It stopped a Play build,
+  so fast-fail was skipped once with the owner's yes.
+- `packages/ui-native/src/regs/palette.render.test.tsx`, "light palette ... vedder_515 ... rule 1": timed out at
+  5108 ms against vitest's 5000 ms in before_pr's app suite; 184 of 184 passed run again alone.
 ## Acceptance
 A and B pass 20 runs in a row beside a CPU hog, with no timeout raised and no retry added. A lane never just raises
 a timeout or adds a retry to get green.

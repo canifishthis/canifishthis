@@ -2,6 +2,7 @@
 // out/SERIAL). Network states, the app's lifecycle, screenshots and the screen's text. Nothing here kills a process it
 // did not start; the emulator's lifetime is session.sh's.
 import { execFileSync } from 'node:child_process';
+import { isMapbox, newUser } from './mapbox-users.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -103,9 +104,11 @@ export function probe() {
 }
 
 // ---------- the app ----------
-export const launch = () => sh(`am start -W -n ${APP_ID}/.MainActivity`);
+/** (T1155 review) the app opened: the session's fresh Mapbox install is fresh no more (`cleanApp`). */
+export function launch() { if (process.env.TESTBED_MAPBOX_FRESH) process.env.TESTBED_MAPBOX_FRESH = ''; return sh(`am start -W -n ${APP_ID}/.MainActivity`); }
 export const stop = () => sh(`am force-stop ${APP_ID}`);
-export const clearData = () => sh(`pm clear ${APP_ID}`);
+/** `pm clear`: on a Mapbox run, a new Mapbox user (`mapbox-users.mjs`): refused without a reason. */
+export function clearData() { newUser('pm clear'); return sh(`pm clear ${APP_ID}`); }
 export const background = () => sh('input keyevent KEYCODE_HOME');
 export const installed = () => /package:/.test(sh(`pm path ${APP_ID}`));
 export function install(apk) { adb(['install', '-r', apk], { timeout: 300_000 }); }
@@ -119,6 +122,11 @@ export function install(apk) { adb(['install', '-r', apk], { timeout: 300_000 })
 export function cleanApp() {
   const apk = process.env.TESTBED_APK_FILE;
   if (!apk || !fs.existsSync(apk)) throw new Error(`cleanApp: no APK to install again (TESTBED_APK_FILE=${apk ?? 'unset'}): run through session.sh`);
+  // (T1155) a Mapbox run: the session's own first install on its emulator IS a clean app, never opened (it marks it
+  // `TESTBED_MAPBOX_FRESH=1`): the first clean app of the run is that one; any other is a new Mapbox user (refused
+  // without a reason, `mapbox-users.mjs`)
+  if (isMapbox() && process.env.TESTBED_MAPBOX_FRESH === '1') { process.env.TESTBED_MAPBOX_FRESH = ''; if (installed()) return; }
+  newUser('clean app (uninstall + install)');
   try { adb(['uninstall', APP_ID], { timeout: 60_000 }); } catch (e) { if (installed()) throw e; /* was not installed: nothing to drop */ }
   install(apk);
   if (!installed()) throw new Error(`cleanApp: ${APP_ID} is not installed after installing ${apk}`);

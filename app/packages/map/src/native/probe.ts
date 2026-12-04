@@ -49,3 +49,14 @@ export function colourProbe(o: {
     },
   };
 }
+
+/**
+ * (T1155) ONE FEATURE-STATE BURST, TIMED — the same development channel (`globalThis.__colourProbe`, set from
+ * `EXPO_PUBLIC_COLOUR_PROBE=1`): an engine with no batch call (Mapbox: one `setFeatureState` per section) logs each
+ * burst's size and how long its calls took to come back, so a whole-province pass can be timed on a phone:
+ * `T1155BURST {"engine":"mapbox","layer":"stream","count":n,"ms":t}` (`adb logcat -s ReactNativeJS`). Off: nothing.
+ */
+export function burstProbe(engine: string, layer: string, count: number, ms: number): void {
+  if (!(globalThis as { __colourProbe?: boolean }).__colourProbe || !count) return;
+  console.log(`T1155BURST ${JSON.stringify({ engine, layer, count, ms: Math.round(ms * 10) / 10 })}`);
+}

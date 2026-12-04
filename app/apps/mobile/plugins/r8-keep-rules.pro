@@ -125,3 +125,17 @@
 -keep class io.legere.pdfiumandroid.util.PdfiumNativeSourceBridge { byte[] buffer; int read(long, long); }
 -keep interface io.legere.pdfiumandroid.PdfWriteCallback { int WriteBlock(byte[]); }
 -keepclassmembers class * implements io.legere.pdfiumandroid.PdfWriteCallback { int WriteBlock(byte[]); }
+
+# 11. (T1155, rule 34b review; NO RULE) @rnmapbox/maps 10.3.19 and the Mapbox Maps SDK 11.33.0, linked only in a Mapbox
+#     trial build (EXPO_PUBLIC_MAP_ENGINE=mapbox). Read 2026-12-03: the binding ships no consumer rules and reaches nothing
+#     by name: no Class.forName, getMethod or getDeclaredField (resources by getIdentifier, and resource shrinking is
+#     off); its one JNI class (RNMBXMarkerViewContentTranslations, `external fun`) keeps its names under AGP's default
+#     `-keepclasseswithmembernames class * { native <methods>; }`, and the app draws no MarkerView. The SDK's AARs carry
+#     their own rules (maps android-ndk27: com.google.gson.**, com.mapbox.geojson.**, com.mapbox.bindgen.**,
+#     com.mapbox.maps.** but its extension and plugin packages, com.mapbox.common.**, com.mapbox.mapboxsdk.log/text.**;
+#     common-ndk27: bindgen, common, gson and a few gms classes), which cover its JNI bridge (bindgen). Those are
+#     whole-package keeps (34b): not skipped (T1027's ignoreFrom) for a trial, so a Mapbox AAB's r8-report floors
+#     drop; a go decides whether to restate them. MemoryTrim (rule 2) finds only MapLibre's MapView by name: a Mapbox
+#     map gets no low-memory trim (a trial gap). An R8 release walk of a Mapbox build must cover: the map drawn from the
+#     tile server, setAccessToken, telemetry off, the tile events (colours), a cluster's zoom, a style swap, and
+#     `tools/r8-report.mjs` on the AAB.
