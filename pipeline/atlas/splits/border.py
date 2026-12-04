@@ -485,13 +485,20 @@ def _near_the_line(tree, poly) -> dict[int, list]:
 
 def _edge_member(g, poly, chunks, holds) -> bool:
     """`ALONG_A_LINE_IS_IN_BOTH_SIDES` for a line `g` not lying in `poly` (prepared), whose edge near it is `chunks`:
-    on the edge (`clean_cut.on_edge`), or `holds(length inside beyond the edge zone)`. A part of `g` beyond the zone
+    on the edge (`clean_cut.on_edge`), lying wholly in the edge zone and longer than twice it, or `holds(length
+    inside beyond the edge zone)`. A part of `g` beyond the zone
     lies wholly on one side (it is more than the zone from the edge), so one point of it says which."""
     from shapely.geometry import MultiLineString
 
     from pipeline.atlas.splits.clean_cut import edge_zone, on_edge
+    from pipeline.common.tolerances import AREA_ON_EDGE_M
     zone = edge_zone(MultiLineString(chunks))
     if on_edge(g, zone):
+        return True
+    # A SHORT PIECE ON THE LINE (T1399 review): a piece under the mark lying WHOLLY within the zone flipped side with
+    # 1 mm. Longer than twice the zone, it cannot be a crossing (a line across stays in the zone no longer than that):
+    # it lies on the line, in both sides, whatever its length. A 1.8 m piece across the line is not.
+    if g.length > 2.0 * AREA_ON_EDGE_M and zone.covers(g):
         return True
     rest = g.difference(zone)
     beyond = sum(p.length for p in (rest.geoms if hasattr(rest, "geoms") else [rest])
@@ -660,7 +667,8 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
     T1392 mark), or more than `_AREA_MIN_OVERLAP_M` of it inside beyond the 1 m edge zone; a piece ending on an MU line
     is in its own MU only. A polygon (a minted waterbody) keeps `intersects`. Every piece that reached an MU still ends
     with one: one the rule leaves with none (a piece under 5 m lying on an MU line) keeps the MU holding most of its
-    length, counted in `stats["kept_the_mu_holding_most"]`.
+    length, counted in `stats["kept_the_mu_holding_most"]` and recorded in `stats["mu_fallback"]`
+    (`write_mu_fallback` writes it as `MU_FALLBACK_FILE`).
     """
     from shapely.strtree import STRtree
 
@@ -718,14 +726,37 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
     for i in sorted(reached):
         if graph.nodes[nids[i]].mus:
             continue
-        best = min(reached[i], key=lambda mu: (-mu_polys[mu].intersection(gs[i]).length, mu))
+        held = sorted(((mu_polys[mu].intersection(gs[i]).length, mu) for mu in reached[i]), key=lambda t: (-t[0], t[1]))
+        best = held[0][1]
         n += _stamp(i, best)
         if stats is not None:
             stats["kept_the_mu_holding_most"] = stats.get("kept_the_mu_holding_most", 0) + 1
+            stats.setdefault("mu_fallback", []).append({
+                "node": nids[i], "kept": best, "length_m": round(gs[i].length, 3),
+                "in_each_mu_m": {mu: round(m, 3) for m, mu in sorted(held, key=lambda t: t[1])},
+                "tie_by_id": len(held) > 1 and held[1][0] == held[0][0]})
     # T1240: NOT the single management units (a PROPOSED default, `A_CHANNEL_TAKES_ITS_RIVERS_UNITS`): they are never
     # cut, so a long main-line piece crossing an MU line holds both and its loops would take an MU they do not lie in
     # (2,894 loop pieces, 2,624 km on the live atlas). A loop's MUs stay by touch.
     return n
+
+
+#: The record of every piece `mark_mus` kept in one MU because the edge rule left it in none (T1399): the builder says
+#: what it decided (AGENTS rule 12). Written into the atlas's out dir by the build.
+MU_FALLBACK_FILE = "mu_fallback.json"
+
+
+def write_mu_fallback(out_dir, rows: list[dict]) -> Path:
+    """Write `mark_mus`'s `stats["mu_fallback"]` rows as `MU_FALLBACK_FILE` in `out_dir` (sorted by node, no clock)."""
+    import json
+    p = Path(out_dir) / MU_FALLBACK_FILE
+    rows = sorted(rows, key=lambda r: r["node"])
+    p.write_text(json.dumps({"_about": "T1399: each piece the one edge rule (`border.ALONG_A_LINE_IS_IN_BOTH_SIDES`) "
+                             "left in no management unit it reaches (a piece under the mark lying on an MU line): it "
+                             "keeps the MU holding most of its length; `tie_by_id` true = equal lengths, the first "
+                             "MU id kept. Written by the atlas build (`border.write_mu_fallback`); read by people.",
+                             "pieces": len(rows), "rows": rows}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return p
 
 
 def load_mu_polys(source, bbox=None) -> dict:

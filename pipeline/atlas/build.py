@@ -1721,6 +1721,11 @@ def mark_membership(b: _Build) -> None:
         print(f"  management units: {_mu_flags} flag(s) across {len(_mu_polys)} MU(s); "
               f"{_with_mu}/{len(graph.nodes)} sections stamped; "
               f"{_mu_stats.get('kept_the_mu_holding_most', 0)} on an MU line kept the MU holding most of them (T1399)")
+        from pipeline.atlas.splits.border import write_mu_fallback
+        Path(args.out).mkdir(parents=True, exist_ok=True)
+        _mu_file = write_mu_fallback(Path(args.out), _mu_stats.get("mu_fallback", []))
+        print(f"  management units: {len(_mu_stats.get('mu_fallback', []))} kept by most length -> {_mu_file}  "
+              "(report only)")
         _tick("management units")
 
     # The REACH-qualified variants only: these name a measure range and must land on a section

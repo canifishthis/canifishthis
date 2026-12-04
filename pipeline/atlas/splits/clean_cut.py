@@ -251,6 +251,16 @@ def on_edge(g, zone, min_m: float = DIP_M) -> list[tuple[float, float]]:
     reaching one end of `g` is its approach, marked only when it runs along the edge for `min_m` past its first `min_m`
     (`AN_APPROACH_IS_NOT_ON_EDGE`, T1399)."""
     import shapely
+    if g.geom_type == "MultiLineString":
+        # each part is its own line (T1399 review): measured on the piece's own measure (the parts end to end, as
+        # `project` does), never joined across parts: two 4 m stretches 200 m apart are no 8 m mark
+        got, at = [], 0.0
+        for p in g.geoms:
+            got += [(at + a, at + b) for a, b in on_edge(p, zone, min_m)]
+            at += p.length
+        return got
+    if g.geom_type != "LineString":
+        raise ValueError(f"clean_cut.on_edge: a {g.geom_type} has no measure along it; give a line")
     part = g.intersection(zone)
     if part.is_empty:
         return []

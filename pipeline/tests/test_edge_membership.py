@@ -119,13 +119,52 @@ def test_a_river_along_an_mu_line_is_in_both_mus_whichever_side():
         assert _mus(g, "R") == {"1-1", "1-2"}, x
 
 
-def test_a_piece_the_rule_leaves_in_no_mu_keeps_the_one_holding_most_of_it():
-    """Coverage stays 100%: a 4 m piece lying on the MU line (under the mark, nothing past the zone) reaches both MUs
-    and is in neither by the rule; it keeps the MU holding most of its length, and the pass counts it."""
-    g, geoms = _graph(("T", [(999.5, 500), (1000.2, 502), (999.6, 504)]))   # two thirds in 1-1
+def test_a_piece_the_rule_leaves_in_no_mu_keeps_the_one_holding_most_of_it_and_is_written(tmp_path):
+    """Coverage stays 100%: a 1.8 m piece ACROSS the MU line (wholly in the 1 m zone, but no longer than a crossing
+    stays in it, nothing past the zone) is in neither MU by the rule; it keeps the MU holding most of its length (1 m
+    of 1.8 in 1-1), and every such piece is recorded and written (`mu_fallback.json`): no silent pick."""
+    import json
+    g, geoms = _graph(("T", [(999.0, 500), (1000.8, 500)]), ("Q", [(999.1, 700), (1000.9, 700)]))
     stats: dict = {}
     BD.mark_mus(g, geoms, dict(MUS), stats=stats)
-    assert _mus(g, "T") == {"1-1"} and stats == {"kept_the_mu_holding_most": 1}
+    assert _mus(g, "T") == {"1-1"} and _mus(g, "Q") == {"1-1"} and stats["kept_the_mu_holding_most"] == 2
+    p = BD.write_mu_fallback(tmp_path, stats["mu_fallback"])
+    got = json.loads(p.read_text())
+    assert p.name == "mu_fallback.json" and got["pieces"] == 2 and "_about" in got
+    assert [r["node"] for r in got["rows"]] == sorted(r["node"] for r in got["rows"])
+    (q,) = [r for r in got["rows"] if r["node"].startswith("Q:")]
+    assert q["kept"] == "1-1" and q["tie_by_id"] is True and q["in_each_mu_m"] == {"1-1": 0.9, "1-2": 0.9}
+    (t,) = [r for r in got["rows"] if r["node"].startswith("T:")]
+    assert t["tie_by_id"] is False and t["in_each_mu_m"] == {"1-1": 1.0, "1-2": 0.8}
+
+
+def test_a_short_piece_lying_on_a_line_is_in_both_sides_under_a_millimetre_of_rounding():
+    """T1399 review: a 4 m piece on the A / B line (under the 5 m mark) was in both when exact and in one when the line
+    moved 1 mm. Wholly within the 1 m zone and longer than twice it (a crossing never stays in the zone that long), it
+    lies on the line: in both, under +-1 mm. A 1.8 m piece across the line is not on it (in neither park side)."""
+    for off in (-0.001, 0.0, 0.001):
+        g, geoms = _graph(("S", [(1000 + off, 100), (1000 + off, 104)]))
+        BD.mark_inside_areas(g, geoms, {"area:park:a": WEST, "area:park:b": EAST})
+        assert _areas(g, "S") == {"area:park:a", "area:park:b"}, off
+    g, geoms = _graph(("X", [(999.0, 500), (1000.8, 500)]))
+    BD.mark_inside_areas(g, geoms, {"area:park:a": WEST, "area:park:b": EAST})
+    assert _areas(g, "X") == set()
+
+
+def test_on_edge_measures_each_part_of_a_multilinestring_alone():
+    """T1399 review: the parts of a MultiLineString were measured end to end and merged, so two 4 m stretches 200 m
+    apart made one 8 m mark. Each part is its own line; a part 6 m along the edge is marked at its own measure."""
+    from shapely.geometry import MultiLineString
+    zone = CC.edge_zone(WEST.boundary)
+    two = MultiLineString([[(1000.2, 100), (1000.2, 104)], [(1000.2, 300), (1000.2, 304)]])
+    assert CC.on_edge(two, zone) == []
+    one = MultiLineString([[(1500, 100), (1500, 110)], [(1000.2, 300), (1000.2, 306)]])
+    assert [(round(a, 6), round(b, 6)) for a, b in CC.on_edge(one, zone)] == [(10.0, 16.0)]
+    g, geoms = _graph(("M", [(500, 500), (600, 500)]))
+    nid = next(iter(g.nodes))
+    geoms[nid] = MultiLineString(list(two.geoms) + [LineString([(900, 500), (910, 500)])])   # + 10 m deep in WEST
+    BD.mark_inside_areas(g, geoms, {"area:park:b": EAST})
+    assert _areas(g, "M") == set(), "two 4 m touches 200 m apart are no water along the line"
 
 
 # ============================================================================ the closure cutter and G5
