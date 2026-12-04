@@ -10,8 +10,8 @@ import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { Badge } from "../Badge";
 
-/** `oneLine` (T1207): the tag is one line, whole, at a larger system text size (the T1201 rule); only the merged block asks, every other tag is as it was. */
-export function SourceTag({ text, palette, testID, oneLine = false }: { text: string; palette: Palette; testID?: string; oneLine?: boolean }) {
+/** (T1399) a `Badge`: one line, whole, at every text size (it was `oneLine` for the merged block alone, T1207). */
+export function SourceTag({ text, palette, testID }: { text: string; palette: Palette; testID?: string }) {
   return (
     <Badge palette={palette} label={text} testID={testID ?? "source-tag"} />
   );
@@ -27,7 +27,7 @@ export function TaggedTitle({ text, tag, palette, testID, wrap = false, label }:
   return (
     <View style={{ flexDirection: "row", ...(wrap ? { flexWrap: "wrap", rowGap: 2 } : {}), alignItems: "center", columnGap: 8, marginBottom: 2 }}>
       <Text testID={testID} accessibilityRole="header" accessibilityLabel={label} style={[TYPE.kicker, { color: palette.ink }, wrap ? { flexShrink: 1 } : null]}>{text}</Text>
-      <SourceTag text={tag} palette={palette} testID={`${testID}:tag`} oneLine={wrap} />
+      <SourceTag text={tag} palette={palette} testID={`${testID}:tag`} />
     </View>
   );
 }

@@ -21,7 +21,7 @@ import { useCappedScale } from "../textScale";
 import { WaterTitle } from "../WaterFrame";
 import { GUTTER, type Palette } from "../theme";
 import { RegsPress } from "./RegsPress";
-import { Chip } from "../Chip";
+import { Chip, ChipBar } from "../Chip";
 import { Icon } from "../icons";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { headerDotTone } from "@app/core";
@@ -298,12 +298,10 @@ function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; pal
     // (T40) the row wraps: at 2× text the four tabs are wider than a phone (one row at 1×, as before)
     // (T1372 D, UI-SPEC 6.10) the lower of the two stacked bars: toggle chips on `wash`, no underline (the view strip above keeps the
     // one accent underline)
-    <View ref={coach} collapsable={false} accessibilityRole="tablist" accessibilityLabel={WORDS.TABS_LABEL}
-          style={{ paddingHorizontal: GUTTER, paddingVertical: 4, columnGap: 8, rowGap: 4, flexDirection: "row", flexWrap: "wrap",
-                   backgroundColor: palette.wash }}>
+    <ChipBar palette={palette} viewRef={coach} role="tablist" label={WORDS.TABS_LABEL}>
       {h.tabs.map((t) => (
         <Chip key={t.tab} palette={palette} look="toggle" role="tab" label={t.label} on={t.tab === selected} onPress={() => onTab(t.tab)} />
       ))}
-    </View>
+    </ChipBar>
   );
 }
