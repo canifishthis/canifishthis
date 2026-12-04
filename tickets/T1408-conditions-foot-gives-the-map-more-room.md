@@ -37,3 +37,7 @@ A icon-only chip + cells 44, B "Key" word with no chevron + cells 40, C narrow c
   hamburger icon with different colors maybe? Remember brutalist is simple consistent on a grid wtc etc use those
   design principles and the ui skill". Claude reads it as: the one Key chip, on every tab, shows a three-bar
   ("hamburger") icon whose bars are the key's colours; it fits the line at 320 px; built to the ui-change skill.
+- [x] 2026-12-04 — after the three-bar chip was built (`2c0ebd556`): "key icon should be the same on all cards/maps
+  for consistency and in a consistent location too". Asked: colours "A: same 3 colours on every map"; place "maybe
+  instead fixed on left side" (the chip is the first cell at the left end of the foot line on every map, the
+  picker after it).
