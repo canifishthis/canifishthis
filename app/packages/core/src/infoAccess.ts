@@ -13,7 +13,7 @@
  * POSSIBLY PRIVATE (T1354, owner 2026-11-30 / 2026-12-01): an OSM launch, dock or marina next to private land is a row
  * flagged `possibly_private`. It is never counted as public: the card says it in one plain line (`possiblyPrivateLine`),
  * and the map marks it with its OWN BROWN MARK (its `private` property: the icon in `color.ui.maybe-private` and a "?" disc,
- * T1399) and a line in the key. A cluster's kind sums count public marks only; its `private` sum and per-kind `*_private` sums say
+ * T1401) and a line in the key. A cluster's kind sums count public marks only; its `private` sum and per-kind `*_private` sums say
  * the rest, and a cluster of possibly private marks only is brown and wears their icons.
  *
  * The cluster's counts are MapLibre's: `ACCESS_CLUSTER_PROPERTIES` (plain JSON expressions, no map import) sums each
@@ -32,7 +32,7 @@ export type AccessKind = AccessPoint["kind"];
 export const ACCESS_KINDS: readonly AccessKind[] = ["launch", "dock", "marina", "camp"];
 
 /**
- * (T1399, owner 2026-12-04) THE ICONS: a launch is a sailboat, a dock and a marina an anchor, a campground a tent; solid, dark,
+ * (T1401, owner 2026-12-04) THE ICONS: a launch is a sailboat, a dock and a marina an anchor, a campground a tent; solid, dark,
  * no box. `AccessIcon` names the drawings (the map package draws them: `access-icons.ts`); a cluster wears the icons of its kinds
  * side by side. A mark that may be private wears the same icon in `color.ui.maybe-private` with a "?" disc.
  */

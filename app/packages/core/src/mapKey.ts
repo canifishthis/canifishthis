@@ -41,7 +41,7 @@ export const MAP_KEY = {
   /** (T1269) the Depth colouring's states in few words: lines drawn, a chart with no lines, neither (never "Not surveyed":
    *  a plain lake may have a paper chart nobody has placed) */
   depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" },
-  /** (T1399) the key row for private land, while the Layers sheet's "Private land" switch has it drawn */
+  /** (T1401) the key row for private land, while the Layers sheet's "Private land" switch has it drawn */
   privateLand: "Private land",
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
@@ -119,7 +119,7 @@ export const DEPTH_UNCHARTED = "Not charted";
  *  Atlas shore. One line; the chart itself is drawn as it is. */
 export const DEPTH_PAST_SHORE = "Chart reaches past the Atlas shore";
 
-/** (T1269, T1397, T1399) the depth lines' key rows while they are drawn, in the reader's one unit: the thin line with its number, and the heavier line every 10 m (33 ft). */
+/** (T1269, T1397, T1401) the depth lines' key rows while they are drawn, in the reader's one unit: the thin line with its number, and the heavier line every 10 m (33 ft). */
 export function depthLineWords(unit: DepthUnit = DEFAULT_DEPTH_UNIT): { readonly line: string; readonly index: string } {
   return unit === "feet" ? { line: "Depth line, in feet", index: `Every ${feetOf(10)} ft` } : { line: "Depth line, in metres", index: "Every 10 m" };
 }

@@ -33,7 +33,7 @@ const show = (state: ForecastRowState, onPick: (d: Horizon) => void = () => {}, 
   render(<ForecastRow state={state} palette={palette} onPick={onPick} />);
 /** one tile's drawn box: the bordered block under the day's name */
 const box = (d: number) => screen.getByTestId(`forecast-row-day-${d}`).children[1] as HTMLElement;
-/** (T1299, T1399) a tile's one mark: its move's arrows (`move-…`: one arrow a little, two a lot, a flat line the same), else none; the band is its colour and its label */
+/** (T1299, T1401) a tile's one mark: its move's arrows (`move-…`: one arrow a little, two a lot, a flat line the same), else none; the band is its colour and its label */
 const mark = (d: number) => within(box(d)).queryByTestId(/^move-/)?.getAttribute("data-testid") ?? null;
 
 describe("a sure week", () => {
@@ -49,26 +49,26 @@ describe("a sure week", () => {
     expect(screen.getByTestId("forecast-row-day-1").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("(T1299, T1399) every tile wears its BAND's flat colour; its arrows are its FLOW's move, never its band", () => {
+  it("(T1299, T1401) every tile wears its BAND's flat colour; its arrows are its FLOW's move, never its band", () => {
     // day 1 falls by half into High, day 3 rises a little into Very high, day 7 holds: the arrows follow the flow, not the bands
     show(ready(week([VH, HI, HI, VH, HI, VH, HI, NO], [], { 1: { move: 0.5 }, 3: { move: 1.2 }, 4: { move: 0.85 }, 7: { move: 1.02 } })));
     expect([0, 1, 3, 7].map((d) => [mark(d), getComputedStyle(box(d)).backgroundColor]))
       .toEqual([[null, rgb(LIGHT.band["much-above"])], ["move-downLot", rgb(LIGHT.band.above)],
                 ["move-up", rgb(LIGHT.band["much-above"])], ["move-same", rgb(LIGHT.band.normal)]]);
     expect([2, 4, 5].map(mark)).toEqual([null, "move-down", null]);     // no move known: no arrow
-    // "a lot" is two arrows, "a little" one, "the same" a flat line (T1399: arrows, never chevrons)
+    // "a lot" is two arrows, "a little" one, "the same" a flat line (T1401: arrows, never chevrons)
     expect([1, 3, 7].map((d) => within(box(d)).queryAllByTestId(/^icon-/).map((e) => e.getAttribute("data-testid"))))
       .toEqual([["icon-moveDown", "icon-moveDown"], ["icon-moveUp"], ["icon-moveSame"]]);
     expect(screen.getByTestId("forecast-row-day-4").getAttribute("aria-label")).toBe("Wed: high, flow down a little from the day before");
     expect(screen.getByTestId("forecast-row-day-5").getAttribute("aria-label")).toBe("Thu: very high");
   });
 
-  it("(T1399) the arrows' key and the band key are not under the tiles: they live in the one Key card", () => {
+  it("(T1401) the arrows' key and the band key are not under the tiles: they live in the one Key card", () => {
     show(ready(week([HI, HI, VH], [], { 1: { move: 1.6 } })));
     expect([screen.queryByTestId("forecast-move-key"), screen.queryByTestId("forecast-move-slot"), screen.queryByTestId("forecast-key")]).toEqual([null, null, null]);
   });
 
-  it("(T1399, \"A: 5 flat colours\") percentiles 10, 25, 75 and 90 cut the bands: a tile is its band's colour, never a mix of two", () => {
+  it("(T1401, \"A: 5 flat colours\") percentiles 10, 25, 75 and 90 cut the bands: a tile is its band's colour, never a mix of two", () => {
     for (const [p, band] of [[0.09, "much-below"], [0.1, "below"], [0.24, "below"], [0.25, "normal"], [0.3, "normal"], [0.74, "normal"],
                              [0.75, "above"], [0.89, "above"], [0.9, "much-above"]] as const) {
       show(ready(week([p, p, p, p, p, p, p, p])));
@@ -84,7 +84,7 @@ describe("a sure week", () => {
     expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: very high now, high from Wed");
   });
 
-  it("no band key under the tiles (T1399: it is the Key card's); no pale line when no day is pale", () => {
+  it("no band key under the tiles (T1401: it is the Key card's); no pale line when no day is pale", () => {
     show(ready(WEEK));
     expect(screen.queryByTestId("forecast-key")).toBeNull();
     expect(screen.queryByTestId("forecast-pale-key")).toBeNull();
@@ -203,7 +203,7 @@ describe("a tap on a tile is the one day pick", () => {
     expect([group.children[0]!.children.length, getComputedStyle(group).overflowX]).toEqual([8, "auto"]);
     // the sentence is read once: the header says it, the group carries no second label
     expect(group.getAttribute("aria-label")).toBeNull();
-    // (T1399) the day names are 12 px: nothing under 12 px for words (owner 2026-11-30)
+    // (T1401) the day names are 12 px: nothing under 12 px for words (owner 2026-11-30)
     expect(getComputedStyle(screen.getByTestId("forecast-row-day-1").children[0] as HTMLElement).fontSize).toBe("12px");
   });
 });
@@ -233,7 +233,7 @@ describe("the row keeps one size while the map moves (T1283)", () => {
   });
 });
 
-describe("Change is the picker's fourth segment, not the row's last cell (T1399, T1284)", () => {
+describe("Change is the picker's fourth segment, not the row's last cell (T1401, T1284)", () => {
   const WEEK = week([HI, HI, HI, HI, HI, HI, HI, HI]);
   it("the row has no Change cell: eight day tiles, and a Change horizon lights none of them", () => {
     show(ready(WEEK, "discharge", "change" as never));

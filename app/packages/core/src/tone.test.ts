@@ -1,4 +1,4 @@
-/** (T1399) A tone is a name; this table pins every status to the tone each screen used before the move. */
+/** (T1401) A tone is a name; this table pins every status to the tone each screen used before the move. */
 import { describe, expect, it } from "vitest";
 import { errorTone, headerDotTone, keepTone, notKeptTone, releaseKeyTone, salmonSoonTone, salmonTone, soonTone, stripTone, warnTone } from "./tone";
 

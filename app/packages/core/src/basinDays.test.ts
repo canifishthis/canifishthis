@@ -91,7 +91,7 @@ describe("basinDaysVM", () => {
   });
 });
 
-describe("(T1399) the Conditions key card's flow-change line, whole strings", () => {
+describe("(T1401) the Conditions key card's flow-change line, whole strings", () => {
   it("says the lead and each move in the owner's words, arrow first", () => {
     expect([MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word)]).toEqual([
       "Compared with yesterday:", "↑ more water", "↑↑ much more", "↓ less water", "↓↓ much less", "– same",

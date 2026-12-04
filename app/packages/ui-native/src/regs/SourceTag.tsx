@@ -10,7 +10,7 @@ import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { Badge } from "../Badge";
 
-/** (T1399) a `Badge`: one line, whole, at every text size (it was `oneLine` for the merged block alone, T1207). */
+/** (T1401) a `Badge`: one line, whole, at every text size (it was `oneLine` for the merged block alone, T1207). */
 export function SourceTag({ text, palette, testID }: { text: string; palette: Palette; testID?: string }) {
   return (
     <Badge palette={palette} label={text} testID={testID ?? "source-tag"} />

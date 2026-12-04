@@ -133,7 +133,7 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
   return (
     <View testID="water-views-room" onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
     <View accessibilityRole="tablist" accessibilityLabel={WATER_VIEWS_LABEL}
-          // (T1399) "Facts" is a letter longer than "Info": the shortened strip closes its gaps to 18 so the four words still fit the narrowest row
+          // (T1401) "Facts" is a letter longer than "Info": the shortened strip closes its gaps to 18 so the four words still fit the narrowest row
           style={{ flexDirection: "row", gap: short ? 18 : 22, borderBottomWidth: 1, borderBottomColor: palette.line }}>
       {shown.map((v) => {
         const sel = v === on;

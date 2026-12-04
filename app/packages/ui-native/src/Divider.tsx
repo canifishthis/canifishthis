@@ -1,5 +1,5 @@
 /**
- * (T1399, UI-SPEC 6.6) THE DIVIDER: 1 px `line` (a real 1, not hairlineWidth). `full` bleeds through the page gutter
+ * (T1401, UI-SPEC 6.6) THE DIVIDER: 1 px `line` (a real 1, not hairlineWidth). `full` bleeds through the page gutter
  * (inside `WaterInset`); `inset` keeps it (list rows).
  */
 import { View } from "react-native";

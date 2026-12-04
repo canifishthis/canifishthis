@@ -23,7 +23,7 @@ const cond = (flowParam: string, set: (q: string) => void = () => {}) => ({
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true } } },
 }) as never;
 
-describe("the Conditions foot's line: Flow | Level | Temp | Change (T1399)", () => {
+describe("the Conditions foot's line: Flow | Level | Temp | Change (T1401)", () => {
   it("four cells in the one order, the shown quantity chosen, a press sets the map's quantity and nothing else", () => {
     const set: string[] = [];
     render(at(390, <ConditionsFoot col={cond("level", (q) => set.push(q))} palette={LIGHT} theme="light" />));
@@ -35,7 +35,7 @@ describe("the Conditions foot's line: Flow | Level | Temp | Change (T1399)", () 
     expect(set).toEqual(["temperature", "discharge"]);
   });
 
-  it("(T1304, T1399) Change is the fourth segment: it lights alone on the Change horizon, and a tap on Flow is the way back to Now", () => {
+  it("(T1304, T1401) Change is the fourth segment: it lights alone on the Change horizon, and a tap on Flow is the way back to Now", () => {
     const set: string[] = [], days: unknown[] = [];
     const col = { ...cond("discharge", (q) => set.push(q)) as object, pickedHorizon: "change", pickDay: (d: unknown) => days.push(d) } as never;
     render(at(390, <ConditionsFoot col={col} palette={LIGHT} theme="light" />));

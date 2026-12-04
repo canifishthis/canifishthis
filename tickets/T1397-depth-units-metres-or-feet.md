@@ -26,4 +26,4 @@ Depends: T1395 (the key rows). Size: M. Owner: yes (how the unit is chosen). Def
 
 ## Owner
 - [x] 2026-12-03 — How the depth unit is chosen: a More setting, a tap on the unit, or both (default: a More setting).
-  Answered 2026-12-04 (T1399, picture): "A: a More setting (Recommended)".
+  Answered 2026-12-04 (T1401, picture): "A: a More setting (Recommended)".

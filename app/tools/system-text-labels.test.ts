@@ -92,7 +92,7 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Reco
       // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {}, samples: [LIGHT.waterStatus.closed, LIGHT.waterStatus.own, LIGHT.waterStatus.base] })))
       : which === "conditions"
-      // (T1399) the Conditions picker in the floating line: Flow | Level | Temp | Change
+      // (T1401) the Conditions picker in the floating line: Flow | Level | Temp | Change
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { phone: true },
           h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL,
                            segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
@@ -155,7 +155,7 @@ describe("T1201 fixed-size labels at a larger system text size, laid out in Chro
   }, 120_000);
 });
 
-describe("T1399 the Conditions picker's four labels (Flow | Level | Temp | Change)", () => {
+describe("T1401 the Conditions picker's four labels (Flow | Level | Temp | Change)", () => {
   it("are one line and whole at 320, 360 and 412 wide, text 1, 1.15 and 1.3 (labelMinWidth: the strip grows before a word is cut)", () => {
     const m = laidOut("conditions");
     expect(faults(m, CONDITIONS_PICKER.options.map((o) => o.chip))).toEqual([]);
@@ -379,7 +379,7 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
 });
 
 /**
- * (T1399) THE SHARED PARTS AT A LARGER TEXT SIZE: the Badge (one line, never wrapped, never cut, a row of them drops one to the
+ * (T1401) THE SHARED PARTS AT A LARGER TEXT SIZE: the Badge (one line, never wrapped, never cut, a row of them drops one to the
  * next line whole) and a LegendRow (its words never cut, the swatch cell kept) at 320, 360 and 390 wide, text 1, 1.15 and 1.3.
  */
 const BADGE_WORDS = ["Estimate", "Spawning", "DFO", "B.C."] as const;
@@ -405,7 +405,7 @@ function partsLaidOut(): Record<string, Label[]> {
   return Object.fromEntries(keys.map((k, i) => [k, res[i]!.labels]));
 }
 
-describe("T1399 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wide", () => {
+describe("T1401 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wide", () => {
   it("every badge is one line and whole; every key row's words are whole (they may wrap, never cut)", () => {
     const m = partsLaidOut();
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
@@ -422,7 +422,7 @@ describe("T1399 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wi
 });
 
 /**
- * (T1399, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Conditions card (the five bands, the
+ * (T1401, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Conditions card (the five bands, the
  * flow-change line, the ring) with Change's three colours and Temperature's bands, and the Runs card. Every row's words are
  * whole (a row may wrap, a word is never cut or wider than its cell) and the card stops short of the rail.
  */
@@ -461,7 +461,7 @@ function cardsLaidOut(which: keyof typeof CARDS): Record<string, { labels: Label
   return Object.fromEntries(keys.map((k, i) => [k, res[i]!]));
 }
 
-describe("T1399 the key card's rows at 1, 1.15 and 1.3, 320 to 390 wide", () => {
+describe("T1401 the key card's rows at 1, 1.15 and 1.3, 320 to 390 wide", () => {
   for (const which of Object.keys(CARDS) as (keyof typeof CARDS)[]) {
     it(`${which}: every row's words whole, none cut or wider than its cell, the card clear of the rail`, () => {
       const m = cardsLaidOut(which);

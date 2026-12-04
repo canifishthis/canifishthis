@@ -1,5 +1,5 @@
 /**
- * THE LAYERS SHEET (T1302, T1399; owner 2026-12-04 "A: only what every tab shares"): the SAME rows on every map tab, Facts too: Map /
+ * THE LAYERS SHEET (T1302, T1401; owner 2026-12-04 "A: only what every tab shares"): the SAME rows on every map tab, Facts too: Map /
  * Satellite / Corridors, then the switches Spots, Private land, Fish obstacles. The Conditions map adds one group, "This tab": the
  * gauges and the flow arrows. Colour choices and key rows are not here: the one Key card holds the key. It draws `@app/core`
  * `layersVM` and decides nothing: which rows exist, which are greyed and why, what is chosen and what the map is handed all come from
@@ -84,7 +84,7 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
             : <SwitchRow key={r.id} palette={palette} row={r} onPress={() => onChoose(r.id)} />)}
         </Section>
       )}
-      {/* (T1302, T1399) THIS TAB'S OWN switches (Conditions: the gauges, the flow arrows), apart from the rows every tab shares */}
+      {/* (T1302, T1401) THIS TAB'S OWN switches (Conditions: the gauges, the flow arrows), apart from the rows every tab shares */}
       {vm.tab.rows.length > 0 && (
         <Section palette={palette} title={vm.tab.title}>
           {vm.tab.rows.map((r) => <SwitchRow key={r.id} palette={palette} row={r} onPress={() => onChoose(r.id)} />)}

@@ -37,12 +37,12 @@ export type IconName =
   | "folder" | "plus"
   // (T1349) the water map's whole-water button, a zoom-button look: Lucide's maximize-2
   | "whole"
-  // (T1299, T1399 "A: arrows") the forecast row's flow move from the day before: an arrow up (more water), an arrow down (less),
+  // (T1299, T1401 "A: arrows") the forecast row's flow move from the day before: an arrow up (more water), an arrow down (less),
   // a flat line (same); "a lot" is two arrows (`MoveMark`, never a chevron: a chevron means a screen, UI-SPEC 6.2)
   | "moveUp" | "moveSame" | "moveDown"
-  // (T1399) the external / jump-to-the-map mark: Lucide's arrow-up-right (UI-SPEC 6.2)
+  // (T1401) the external / jump-to-the-map mark: Lucide's arrow-up-right (UI-SPEC 6.2)
   | "external"
-  // (T1399) a direction (the water map's Upstream / Downstream steps): Lucide's arrow-up / arrow-down, never a chevron
+  // (T1401) a direction (the water map's Upstream / Downstream steps): Lucide's arrow-up / arrow-down, never a chevron
   | "arrowUp" | "arrowDown";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
@@ -83,7 +83,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   arrowUp: "arrow-up", arrowDown: "arrow-down",
 };
 
-/** (T1399, owner 2026-12-04) THE DRAWN LINE: 2 px at every icon size. The SVG's own stroke is in 24-grid units, so it is scaled. */
+/** (T1401, owner 2026-12-04) THE DRAWN LINE: 2 px at every icon size. The SVG's own stroke is in 24-grid units, so it is scaled. */
 export const DRAWN_STROKE = 2;
 /* The only icon sizes (UI-SPEC 6.1; gate U1): 16 inline and in badges, 20 in rails and rows, 24 in the tab bar and large rows. */
 /** The stroke in 24-grid units that draws `DRAWN_STROKE` px at `size` px. */
@@ -231,13 +231,13 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   folder: [{ path: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }],
   plus: [{ path: "M5 12h14" }, { path: "M12 5v14" }],
   whole: [{ path: "M15 3h6v6" }, { path: "m21 3-7 7" }, { path: "m3 21 7-7" }, { path: "M9 21H3v-6" }],
-  // (T1299, T1399) Lucide's arrow-up, minus, arrow-down: the forecast row's flow move
+  // (T1299, T1401) Lucide's arrow-up, minus, arrow-down: the forecast row's flow move
   moveUp: [{ path: "m5 12 7-7 7 7" }, { path: "M12 19V5" }],
   moveSame: [{ path: "M5 12h14" }],
   moveDown: [{ path: "M12 5v14" }, { path: "m19 12-7 7-7-7" }],
-  // (T1399) Lucide's arrow-up-right
+  // (T1401) Lucide's arrow-up-right
   external: [{ path: "M7 7h10v10" }, { path: "M7 17 17 7" }],
-  // (T1399) Lucide's arrow-up and arrow-down
+  // (T1401) Lucide's arrow-up and arrow-down
   arrowUp: [{ path: "m5 12 7-7 7 7" }, { path: "M12 19V5" }],
   arrowDown: [{ path: "M12 5v14" }, { path: "m19 12-7 7-7-7" }],
 };

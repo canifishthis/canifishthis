@@ -1,5 +1,5 @@
 /**
- * (T1399, T1372 items 1, 2, 5, 7, 9) THE CONDITIONS KEY CARD: every row whole (`LegendRow`, never cut), the five bands, the flow-change
+ * (T1401, T1372 items 1, 2, 5, 7, 9) THE CONDITIONS KEY CARD: every row whole (`LegendRow`, never cut), the five bands, the flow-change
  * line in the owner's words, "Tap a day" and the ring as their own sentences with a symbol swatch, Change's three colours while Change is on;
  * one Key chip in the floating line and no key of its own in the foot.
  */

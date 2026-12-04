@@ -1,5 +1,5 @@
 /**
- * (T1399, UI-SPEC 6.2) NAVROW and DISCLOSURE: the two rows a chevron sits in. Both are at least 44 high and the whole row
+ * (T1401, UI-SPEC 6.2) NAVROW and DISCLOSURE: the two rows a chevron sits in. Both are at least 44 high and the whole row
  * presses. `NavRow` goes somewhere (its chevron is `next`, or `external` for a jump out); `Disclosure` opens in place (a top
  * `Divider`, a `fold` chevron, `aria-expanded`). The words come in as props (rule 25); open state is the caller's.
  */

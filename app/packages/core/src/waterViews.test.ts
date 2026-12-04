@@ -6,7 +6,7 @@ import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, WATER_VIEWS_LABEL, WATER_VIEW_
          type WaterView } from "./waterViews";
 
 describe("the views and their words", () => {
-  it("Rules · Conditions · Facts · Map, left to right (owner 2026-10-21; T1189, owner 2026-11-28: the Info view, and Rules for Regulations; T1399, owner 2026-12-04: Info is called Facts)", () => {
+  it("Rules · Conditions · Facts · Map, left to right (owner 2026-10-21; T1189, owner 2026-11-28: the Info view, and Rules for Regulations; T1401, owner 2026-12-04: Info is called Facts)", () => {
     expect(WATER_VIEWS.map((v) => [v, WATER_VIEW_LABEL[v]]))
       .toEqual([["regs", "Rules"], ["conditions", "Conditions"], ["info", "Facts"], ["map", "Map"]]);
     expect({ WATER_VIEWS_LABEL, TO_REGULATIONS }).toEqual({

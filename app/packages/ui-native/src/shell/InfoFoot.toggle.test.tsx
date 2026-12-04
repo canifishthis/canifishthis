@@ -55,7 +55,7 @@ describe("the Info foot's body", () => {
   }) as never;
   const at = (el: React.ReactElement) => <LayoutWidthContext.Provider value={390}>{el}</LayoutWidthContext.Provider>;
 
-  it("(T1399) the foot draws no key of its own: one Key chip in the floating line, and its card is the key (Runs and Depth alike)", () => {
+  it("(T1401) the foot draws no key of its own: one Key chip in the floating line, and its card is the key (Runs and Depth alike)", () => {
     for (const p of ["runs", "depth"] as const) {
       render(at(<InfoFoot col={info(p)} palette={LIGHT} theme="light" />));
       expect(screen.getAllByTestId("map-key-chip")).toHaveLength(1);
@@ -83,7 +83,7 @@ describe("the Info foot's body", () => {
     expect(getComputedStyle(none.firstElementChild!.firstElementChild as Element).backgroundColor).toBe(rgb(grey));
   });
 
-  it("(T1399) under Depth the kept room is clear and takes no press, so the map shows through to the tab bar; under Runs it is the foot's card", async () => {
+  it("(T1401) under Depth the kept room is clear and takes no press, so the map shows through to the tab bar; under Runs it is the foot's card", async () => {
     const view = (p: "runs" | "depth") => <LayoutWidthContext.Provider value={390}><InfoFoot col={info(p)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>;
     const body = () => screen.getByTestId("info-foot-body") as HTMLElement;
     const { rerender } = render(view("runs"));

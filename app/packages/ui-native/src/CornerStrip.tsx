@@ -19,7 +19,7 @@ import type { Palette } from "./theme";
 /** (T1212, owner 2026-11-26 option A "Tidy") the map's top-row cell: 42 inside the 1 px edge, a 44 px control like the rail's */
 export const MAP_CELL = 42;
 const SEGMENT_HIT = hitProps({ w: 46, h: 33 });
-/** a segment's side padding: 10, or `TIGHT_PAD` in a `tight` strip (T1399: the Conditions picker beside the Key chip on a 360 px phone) */
+/** a segment's side padding: 10, or `TIGHT_PAD` in a `tight` strip (T1401: the Conditions picker beside the Key chip on a 360 px phone) */
 export const SEGMENT_PAD = 10;
 export const TIGHT_PAD = 6;
 /** the least width of a segment */
@@ -53,7 +53,7 @@ export interface CornerSegment {
 
 export function CornerStrip({ palette, segments, testID, label, radio = false, coach, cellHeight, tight = false }: {
   palette: Palette; segments: readonly CornerSegment[]; testID: string; label?: string;
-  /** (T1399) narrower side padding (`TIGHT_PAD`), for a strip that shares the foot line with the Key chip */
+  /** (T1401) narrower side padding (`TIGHT_PAD`), for a strip that shares the foot line with the Key chip */
   tight?: boolean;
   /**
    * (T1212) a segment's least height inside the strip's 1 px edge: `MAP_CELL` makes the strip 44 px, the rail's buttons'

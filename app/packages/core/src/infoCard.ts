@@ -66,7 +66,7 @@ const join = (xs: readonly (string | null | undefined | false)[]): string | null
   return s || null;
 };
 
-/** (T1399, owner's data: 2,464 lakes) the Secchi depth as a plain band: under 2 m cloudy, 2 to 5 m fairly clear, over 5 m clear */
+/** (T1401, owner's data: 2,464 lakes) the Secchi depth as a plain band: under 2 m cloudy, 2 to 5 m fairly clear, over 5 m clear */
 const clarityBand = (m: number): string => (m < 2 ? W.tiles.clarity.cloudy : m <= 5 ? W.tiles.clarity.fairly : W.tiles.clarity.clear);
 
 function tile(key: InfoTile["key"], question: string, answer: string, sub: string | null, modelled = false, osm = false): InfoTile {

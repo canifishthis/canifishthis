@@ -41,7 +41,7 @@ export const RAIL_CLEAR = 76;
 export const KEY_TARGET = 44;
 /** (T1189, PROPOSAL) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
 export const CHIP_SAMPLE = 8;
-/** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1399 Q1), the search field's, the rail's and the ©'s */
+/** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1401 Q1), the search field's, the rail's and the ©'s */
 const KEY_EDGE = MAP_EDGE;
 
 /** (T1211) a tap on the map: the open key closes (the map's tap still does what it does) */
@@ -82,7 +82,7 @@ export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
   palette: Palette;
   /** the opened key's rows (`LegendRows`): the colours a reader decides by first, then the rest, as the bar had them */
   rows?: readonly (readonly ReactNode[])[];
-  /** (T1399) `LegendRow` groups for the quantity or colouring shown (Conditions, Info: `ConditionsKeyGroups`, `RunsKeyGroups`, `DepthKeyGroups`) */
+  /** (T1401) `LegendRow` groups for the quantity or colouring shown (Conditions, Info: `ConditionsKeyGroups`, `RunsKeyGroups`, `DepthKeyGroups`) */
   groups?: ReactNode;
   /** under the rows: the map's other marks (the region boundary, the fish obstacles while on), not regulations classes */
   lines?: ReactNode;
@@ -111,7 +111,7 @@ export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, 
   isolated?: KeyIsolated;
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
-  /** (T1399) no colour samples: the chip is "Key" and its chevron, so the picker and the chip fit one line on a phone (the card has the colours) */
+  /** (T1401) no colour samples: the chip is "Key" and its chevron, so the picker and the chip fit one line on a phone (the card has the colours) */
   compact?: boolean;
 }) {
   const word = isolated ? MAP_KEY.chip.showing(isolated.label) : MAP_KEY.chip.word;

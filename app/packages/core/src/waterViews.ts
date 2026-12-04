@@ -3,7 +3,7 @@
  * header's view strip draws left to right and the sideways swipe walks — so a finger moving left always brings in the
  * view written to the right of the one on screen.
  *
- *   Rules · Conditions · Facts · Map   (T1399 owner 2026-12-04: Info is now called Facts; T1189, owner 2026-11-28: was Regulations · Conditions · Map; `info` holds a water's runs)
+ *   Rules · Conditions · Facts · Map   (T1401 owner 2026-12-04: Info is now called Facts; T1189, owner 2026-11-28: was Regulations · Conditions · Map; `info` holds a water's runs)
  *
  * The order is the owner's ("a sideways swipe moves between a water's views: Regs <-> Conditions <-> Map",
  * G1-gestures.md 2026-10-21). APP-PREP §0 drew the header's two actions as "[Map] [Conditions here]"; with the views

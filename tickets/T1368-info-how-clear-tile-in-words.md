@@ -17,7 +17,7 @@ jargon word; an angler does not know what "Secchi" means or whether 6 m is clear
 3. Words are a proposal (owner rule): show the tile before and after as a picture, one question as whole options.
 ## Owner
 - [x] 2026-12-02 — Pick the band words and the cut points for "How clear?" once the pictures are shown (proposal in Work 1).
-  Answered 2026-12-04 (T1399, tiles picture, from 2,464 lakes, median 4.3 m): "A: plain names, tight boxes (Recommended)":
+  Answered 2026-12-04 (T1401, tiles picture, from 2,464 lakes, median 4.3 m): "A: plain names, tight boxes (Recommended)":
   label "See down to", line "fairly clear · 1987"; under 2 m cloudy, 2-5 m fairly clear, over 5 m clear.
 ## Acceptance
 The "How clear?" tile says in one short plain line what the depth means, with the year; large text and the screen reader read the same line.

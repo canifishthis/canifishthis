@@ -1,4 +1,4 @@
-/** (T1399) NAVROW and DISCLOSURE: 44 high, the whole row presses, `aria-expanded` follows the state. */
+/** (T1401) NAVROW and DISCLOSURE: 44 high, the whole row presses, `aria-expanded` follows the state. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Disclosure, NavRow } from "./Disclosure";
@@ -6,7 +6,7 @@ import { hitArea } from "./regs/hit";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
-describe("(T1399) NavRow and Disclosure", () => {
+describe("(T1401) NavRow and Disclosure", () => {
   it("NavRow is a button reaching 44 x 44 that presses as a whole, with its chevron", () => {
     const go = vi.fn();
     render(<NavRow palette={LIGHT} label="Kokanee" onPress={go} testID="n" />);

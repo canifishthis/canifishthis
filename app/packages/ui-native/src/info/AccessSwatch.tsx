@@ -1,5 +1,5 @@
 /**
- * (T1399, T1364 part 2; owner 2026-12-04) AN ACCESS MARK IN THE KEY: the SAME generated image the map draws for it (`@app/map`
+ * (T1401, T1364 part 2; owner 2026-12-04) AN ACCESS MARK IN THE KEY: the SAME generated image the map draws for it (`@app/map`
  * `access-icons.ts`: a solid icon, 26 px high, no box, a paper edge; brown with a "?" disc when it may be private), so key and
  * map cannot disagree. The words beside it carry the meaning for a screen reader: the image is decoration.
  */

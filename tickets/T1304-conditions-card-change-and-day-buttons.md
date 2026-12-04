@@ -12,5 +12,5 @@ Acceptance: from a card opened in Change one obvious tap returns to a day; every
 Depends: T1284, T1283. Size: M. Owner: picks the flow. Default: n/a.
 
 ## Owner
-- [x] 2026-12-04 — The flow (T1399 Q5, picture): "A: 4th segment + Key chip (Recommended)": Flow | Level | Temp | Change in
-  one picker, shown in the card too, so tapping Flow is the way back; the key moves into the one Key chip. Built in T1399.
+- [x] 2026-12-04 — The flow (T1401 Q5, picture): "A: 4th segment + Key chip (Recommended)": Flow | Level | Temp | Change in
+  one picker, shown in the card too, so tapping Flow is the way back; the key moves into the one Key chip. Built in T1401.

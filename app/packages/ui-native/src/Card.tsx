@@ -1,5 +1,5 @@
 /**
- * (T1399, UI-SPEC 2, 6.4) THE CARD: `card` ground, a 1 px `line` frame, padding 12. Not tappable: no `ink`, no accent.
+ * (T1401, UI-SPEC 2, 6.4) THE CARD: `card` ground, a 1 px `line` frame, padding 12. Not tappable: no `ink`, no accent.
  */
 import type { ReactNode } from "react";
 import { View } from "react-native";

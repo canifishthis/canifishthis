@@ -6,7 +6,7 @@ import { CONDITIONS_PICKER, INFO_PICKER, conditionsOptionOn, conditionsOptionPre
 import { SALMON_WORDS } from "./salmon";
 
 describe("the foot pickers", () => {
-  it("Conditions: Flow | Level | Temp | Change (T1399); Info's words; the Rules picker: Game fish | Salmon (owner 2026-11-28)", () => {
+  it("Conditions: Flow | Level | Temp | Change (T1401); Info's words; the Rules picker: Game fish | Salmon (owner 2026-11-28)", () => {
     expect(CONDITIONS_PICKER.options.map((o) => [o.key, o.chip])).toEqual([["discharge", "Flow"], ["level", "Level"], ["temperature", "Temp"], ["change", "Change"]]);
     expect(Object.entries(INFO_PICKER.segments).map(([k, v]) => [k, v.chip])).toEqual([["runs", "Runs"], ["stocked", "Stocked"], ["depth", "Depth"]]);
     expect([SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon]).toEqual(["Game fish", "Salmon"]);
@@ -24,7 +24,7 @@ describe("the foot pickers", () => {
     expect([info(false), info(true)]).toEqual([["runs"], ["runs", "depth"]]);
   });
 
-  it("(T1304, T1399) one segment is lit; Change is Flow on the Change horizon, and a tap on Flow is the way back to Now", () => {
+  it("(T1304, T1401) one segment is lit; Change is Flow on the Change horizon, and a tap on Flow is the way back to Now", () => {
     const keys = CONDITIONS_PICKER.options.map((o) => o.key) as ConditionsOption[];
     const lit = (at: ConditionsPicked) => keys.filter((k) => conditionsOptionOn(k, at));
     expect([lit({ quantity: "discharge", horizon: 0 }), lit({ quantity: "discharge", horizon: 3 }), lit({ quantity: "discharge", horizon: "change" }),

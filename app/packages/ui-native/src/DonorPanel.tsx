@@ -122,7 +122,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   horizon?: Horizon;
   /** Change the horizon from here, when the caller owns it. Absent, no chips. */
   onHorizon?: (d: Horizon) => void;
-  /** (T1304, T1399) switch the card's quantity from its picker (Flow | Level | Change); absent: the strip is not drawn */
+  /** (T1304, T1401) switch the card's quantity from its picker (Flow | Level | Change); absent: the strip is not drawn */
   onQuantity?: (q: Quantity) => void;
   /** Drawn under the headline: the lead gauge's reading, or the no-gauge sentence. */
   detail?: ReactNode;

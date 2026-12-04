@@ -37,7 +37,7 @@ const DRAWINGS: Record<string, string> = {
   "packages/ui-native/src/SyncRing.tsx": "(T231) how much of an update has downloaded, round the sync glyph",
 };
 
-/** Path data that is rasterised, never drawn as an svg: the map's access marks' icons (T1399, Font Awesome Free, `app/LICENSES/fontawesome.txt`). */
+/** Path data that is rasterised, never drawn as an svg: the map's access marks' icons (T1401, Font Awesome Free, `app/LICENSES/fontawesome.txt`). */
 const PATH_DATA: Record<string, string> = {
   "packages/map/src/access-icons.ts": "a sailboat, a tent and an anchor, rasterised into the map's generated images",
 };

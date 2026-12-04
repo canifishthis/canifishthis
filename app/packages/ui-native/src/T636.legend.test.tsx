@@ -1,5 +1,5 @@
 /**
- * (T636, owner 2026-11-11; T1283, owner 2026-11-28; T1399) THE RING, NAMED ONCE, in the Conditions key card (the one Key chip opens it): a
+ * (T636, owner 2026-11-11; T1283, owner 2026-11-28; T1401) THE RING, NAMED ONCE, in the Conditions key card (the one Key chip opens it): a
  * ring in the gauge colour with "Ring: gauge reports level", only while the gauge dots are drawn, never under Temperature.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -25,10 +25,10 @@ const col = (flowParam: string, gauges: boolean) => ({
 const foot = (flowParam: string, gauges: boolean) => render(
   <LayoutWidthContext.Provider value={390}><ConditionsFoot col={col(flowParam, gauges)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
 
-/** (T1399) the key is the card the one Key chip opens (the Rules tab's pattern): open it */
+/** (T1401) the key is the card the one Key chip opens (the Rules tab's pattern): open it */
 const openKey = () => fireEvent.click(screen.getByTestId("map-key-chip"));
 
-describe("the Conditions key card names the ring once (T636), in its own row (T1283, T1399)", () => {
+describe("the Conditions key card names the ring once (T636), in its own row (T1283, T1401)", () => {
   it("under Flow: 'Ring: gauge reports level', a row of the key card, the swatch the ring's colour; the foot's key slot has none", () => {
     foot("discharge", true);
     expect(screen.queryByTestId("conditions-key-ring")).toBeNull();   // closed: the card is the chip's
@@ -46,7 +46,7 @@ describe("the Conditions key card names the ring once (T636), in its own row (T1
     openKey();
     expect(screen.getByTestId("conditions-key-ring").textContent).toBe(LEVEL_RING_KEY);
   });
-  it("(T1311, T1399) 'Tap a day' is said once, under the tiles; the open card does not repeat it", () => {
+  it("(T1311, T1401) 'Tap a day' is said once, under the tiles; the open card does not repeat it", () => {
     foot("discharge", true);
     openKey();
     expect(screen.getAllByText("Tap a day").map((e) => e.closest('[data-testid]')?.getAttribute("data-testid"))).toEqual(["forecast-tap-hint"]);

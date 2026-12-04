@@ -134,7 +134,7 @@ export interface Palette {
   survey: readonly [string, string];
   /** (T1269) the depth line's own colour (`color.contour.line`), for the map key's "Depth line" entry */
   contour: string;
-  /** (T1399) private land's fill and edge (`color.parcel.private`), for the map key's "Private land" entry */
+  /** (T1401) private land's fill and edge (`color.parcel.private`), for the map key's "Private land" entry */
   parcelPrivate: string;
   /** (T1289) the depth bands' 13 steps, shallow to deep (`color.depth.0`..`12`), for the depth key */
   depthBands: readonly string[];
@@ -212,7 +212,7 @@ export const round = (side: number): number => side / 2;
 export const SPACE = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
 /** The regs page's side gutter (.row.ledger / .wstrip / .sec / #pins .pl padding). */
 export const GUTTER = 16;
-/** (T1395) A map overlay's edge (rail, key chip, attribution, search): the page gutter, one number. Applied to the rail, the foot line, the key card and the ©/scale (T1399). */
+/** (T1395) A map overlay's edge (rail, key chip, attribution, search): the page gutter, one number. Applied to the rail, the foot line, the key card and the ©/scale (T1401). */
 export const MAP_EDGE = GUTTER;
 
 /**

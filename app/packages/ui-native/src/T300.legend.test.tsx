@@ -47,7 +47,7 @@ describe("the map key (T300)", () => {
   });
 });
 
-describe("the Runs map's key (T300, T1399)", () => {
+describe("the Runs map's key (T300, T1401)", () => {
   it("is the four states in the key card, each a line swatch and its plain label, named aloud", () => {
     render(<RunsKeyGroups theme="light" palette={LIGHT} />);
     const key = screen.getByTestId("runs-key-card");

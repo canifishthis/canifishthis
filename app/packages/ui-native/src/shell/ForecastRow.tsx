@@ -4,17 +4,17 @@
  * its flow's move from the day before as arrows (T1299), pale tiles for the days few of the water's gauges forecast, and a key in words. It decides nothing:
  * `forecastRowVM` (@app/core) words it, `useForecastRow` (@app/ui) reads it, a tap on a tile is the one day pick (`col.pickDay`).
  *
- *   - THE ARROWS ARE THE FLOW'S MOVE (T1299; T1399, owner 2026-12-04 "A: arrows"): an arrow up for a little more water, two for much
+ *   - THE ARROWS ARE THE FLOW'S MOVE (T1299; T1401, owner 2026-12-04 "A: arrows"): an arrow up for a little more water, two for much
  *     more, an arrow down for less, two for much less, a flat line for the same (core's `dayMove`); never the band, which the colour
  *     and the word say. Now, Level and a day with no move known draw no arrow. Their key is the Key card's (`MapKey`), not a line here.
- *   - THE ROW'S LAST CELL, CHANGE, IS GONE (T1399): Change is the picker's fourth segment (Flow | Level | Temp | Change).
+ *   - THE ROW'S LAST CELL, CHANGE, IS GONE (T1401): Change is the picker's fourth segment (Flow | Level | Temp | Change).
  *   - A PALE tile (few gauges forecast the day: `FORECAST_PALE_WORD`) wears its band's colour washed toward the card with a
  *     dashed edge; a day no gauge forecasts is an empty dashed tile with its dash. The three reasons a day is missing are
  *     core's three tile labels (the tile's spoken name).
  *   - Level has no forecast and Temperature none and no group: the row says so in words (`note`), in place of the tiles.
- *   - A TILE WEARS ITS BAND'S COLOUR (T1399, owner 2026-12-04 "A: 5 flat colours"): `palette.band`, the five colours the map, the gauge
+ *   - A TILE WEARS ITS BAND'S COLOUR (T1401, owner 2026-12-04 "A: 5 flat colours"): `palette.band`, the five colours the map, the gauge
  *     dots and the key use, cut at the percentiles 10, 25, 75 and 90. No blend between bands.
- *   - EIGHT CELLS, ROOM TO SPARE (T1284 review, T1399): each cell is as wide as its day name needs (`flexBasis: auto`, never cut)
+ *   - EIGHT CELLS, ROOM TO SPARE (T1284 review, T1401): each cell is as wide as its day name needs (`flexBasis: auto`, never cut)
  *     and the room left is shared equally, so eight fit a 320 px phone at normal text with no sideways scroll. At a large
  *     system text size the words need more than the row has, and then, and only then, the row scrolls (the sweep's 2.0x).
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and the "Pale days" slot are reserved.
@@ -47,11 +47,11 @@ const KEY_SLOT_H = 40;
 /** a cell's share is never less than this (a 360 px phone gives 39.5 px; the press reaches 44 through `hitSlop`) */
 const CELL_MIN = 32;
 const ARROW = 16;
-/** (T1399, owner 2026-12-04 "A: arrows") THE DAY NAMES' size: words are never under 12 px (owner 2026-11-30) */
+/** (T1401, owner 2026-12-04 "A: arrows") THE DAY NAMES' size: words are never under 12 px (owner 2026-11-30) */
 const DAY_NAME = { ...TYPE.pill, fontSize: 12, lineHeight: 14, letterSpacing: 0, textTransform: "none" } as const;
 
 /**
- * (T1399, "A: arrows") A MOVE, AS ARROWS: an arrow up for a little more water, two for much more, an arrow down for less, two for much
+ * (T1401, "A: arrows") A MOVE, AS ARROWS: an arrow up for a little more water, two for much more, an arrow down for less, two for much
  * less, a flat line for the same (Lucide's arrow-up, arrow-down, minus). Never a chevron: a chevron means a screen (UI-SPEC 6.2). The
  * tile's spoken name says it in words (core's `move`), so the arrows are hidden from a screen reader.
  */
@@ -86,7 +86,7 @@ function DayTile({ tile, palette, onPick, testID, width }: {
   const band = tile.standing === null || tile.standing === "no-record" ? null : tile.standing;
   const pale = tile.state === "unsure";
   const empty = band === null || tile.percentile === null;
-  // (T1399, "A: 5 flat colours") the band's own colour, the map's and the key's: no blend between bands
+  // (T1401, "A: 5 flat colours") the band's own colour, the map's and the key's: no blend between bands
   const ramp = empty ? null : palette.band[band as StandingBand];
   const fill = ramp === null ? "transparent" : pale ? laid(ramp, palette.card, FORECAST_PALE_ALPHA) : ramp;
   const edge = ramp === null ? palette.line2 : ramp;
@@ -109,7 +109,7 @@ function DayTile({ tile, palette, onPick, testID, width }: {
   );
 }
 
-/** (T1399) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
+/** (T1401) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
 function Foot({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean }) {
   return (
     <View style={{ gap: 4 }}>

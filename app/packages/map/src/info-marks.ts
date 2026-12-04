@@ -3,7 +3,7 @@
  * and steelhead both get, light and dashed where only the farther fish goes on), its "Along the river" numbers standing
  * where they are, and a lake's access marks (boat launch, dock, marina, campground) CLUSTERED by MapLibre so they never
  * overlap (owner: "make the icons like on brewster lake not overlap all weird"): each mark is a SOLID ICON, 26 px, no box, in
- * the dock ink with a paper edge (T1399, owner 2026-12-04: a sailboat, an anchor, a tent: `access-icons.ts`, generated images,
+ * the dock ink with a paper edge (T1401, owner 2026-12-04: a sailboat, an anchor, a tent: `access-icons.ts`, generated images,
  * symbol layers); a cluster is the icons of its kinds side by side in one group and no words (owner 2026-11-30, "C: no words
  * on clusters": they ran off the map); a TAP on a cluster, of access marks or
  * of numbers, zooms the map in to where it splits (`clusterTap`, then the source's own expansion zoom, on both maps).
@@ -135,7 +135,7 @@ export interface InfoLook {
 export function infoLayers(theme: string, images = ""): InfoLook {
   const both = colour(theme, "color.reach.both"), farther = colour(theme, "color.reach.farther");
   const casing = colour(theme, "color.reach.casing"), ink = colour(theme, "color.info.mark"), paper = colour(theme, "color.info.mark.text");
-  // (T1399) the access marks are icons: their colours (the ink, a possibly private one's brown, the paper edge) are in the images
+  // (T1401) the access marks are icons: their colours (the ink, a possibly private one's brown, the paper edge) are in the images
   const dash = resolveTheme(theme)["dash.reach.farther"] as number[];
   const round = { "line-cap": "round" as const, "line-join": "round" as const };
   const isCluster = ["has", "point_count"];
@@ -173,7 +173,7 @@ export function infoLayers(theme: string, images = ""): InfoLook {
 
 // ---- a tap on a cluster -------------------------------------------------------------------------------------------------
 
-/** A tap on a cluster is asked of a box this wide (px) around the finger: the least a touch target may be (T1399: the icons are drawn smaller than that). */
+/** A tap on a cluster is asked of a box this wide (px) around the finger: the least a touch target may be (T1401: the icons are drawn smaller than that). */
 export const CLUSTER_TAP = 44;
 
 /** The cluster badges' layers, each with its source: a tap on one zooms in to where it splits (owner 2026-11-30, C). */

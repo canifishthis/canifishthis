@@ -2,8 +2,8 @@
  * (T1189) THE CONDITIONS MAP'S FOOT: its floating line (the picker, Flow | Level | Temp | Change, and the one Key chip) over the
  * bar below it: for Flow and Level "C: forecast row" (`ForecastRow`: a sentence, a tile per day; owner 2026-11-28), for Temp
  * its title and note. THE ONE PLACE the Conditions foot is built. A tap on a day's tile is the day pick, `col.pickDay`; Change
- * (T1284: the delta colouring of the streams) is the picker's fourth segment (T1399, owner 2026-12-04 "A: 4th segment + Key chip").
- * (T1399; T1372 item 9) THE KEY LEFT THE FOOT: the bands, the flow-change line, the ring's line and, while Change is
+ * (T1284: the delta colouring of the streams) is the picker's fourth segment (T1401, owner 2026-12-04 "A: 4th segment + Key chip").
+ * (T1401; T1372 item 9) THE KEY LEFT THE FOOT: the bands, the flow-change line, the ring's line and, while Change is
  * on, its three colours are `LegendRow` groups in the one `MapKeyCard` that the one `MapKeyChip` in the line opens
  * (`ConditionsKey.tsx`), as on the Rules tab. The floating `ChangeKey` is gone with it.
  */
@@ -86,7 +86,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
         <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
                      segments={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
                                                        onPress: () => {
-                                                         // (T1304, T1399) one tap sets quantity and day together; Flow from Change is Flow on Now
+                                                         // (T1304, T1401) one tap sets quantity and day together; Flow from Change is Flow on Now
                                                          const next = conditionsOptionPress(o.key, at);
                                                          if (next.quantity !== at.quantity) col.setFlowParam(next.quantity);
                                                          if (next.horizon !== at.horizon) col.pickDay(next.horizon);

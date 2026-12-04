@@ -39,7 +39,7 @@ describe("(T1332) the pinned lake map's access marks", () => {
     expect(map.height).toBe(168);
     expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("boat launchcampground");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
-    // (T1399) an icon beside each name, the map's own image: one per kind shown, none for a kind not on the map
+    // (T1401) an icon beside each name, the map's own image: one per kind shown, none for a kind not on the map
     expect(screen.getByTestId("info-depth-map-access-key-launch")).toBeTruthy();
     expect(screen.getByTestId("info-depth-map-access-key-camp")).toBeTruthy();
     expect(screen.queryByTestId("info-depth-map-access-key-marina")).toBeNull();

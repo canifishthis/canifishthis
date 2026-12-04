@@ -5184,7 +5184,7 @@
     "color.ui.maybe-private": {
       "type": "color",
       "themeable": true,
-      "$comment": "(T1364 part 2 / T1399, owner 2026-12-04) AN ACCESS MARK THAT MAY BE PRIVATE (an OpenStreetMap launch, dock or marina next to private land): the mark's own icon in this brown instead of the dock ink (`color.info.mark`), with a small disc and a \"?\" at its top right, so shape carries it as well as colour. A brown, not a status hue: >= 3:1 on the basemap, clear of the ink in lightness, in each theme."
+      "$comment": "(T1364 part 2 / T1401, owner 2026-12-04) AN ACCESS MARK THAT MAY BE PRIVATE (an OpenStreetMap launch, dock or marina next to private land): the mark's own icon in this brown instead of the dock ink (`color.info.mark`), with a small disc and a \"?\" at its top right, so shape carries it as well as colour. A brown, not a status hue: >= 3:1 on the basemap, clear of the ink in lightness, in each theme."
     },
     "color.ui.rule": {
       "type": "color",

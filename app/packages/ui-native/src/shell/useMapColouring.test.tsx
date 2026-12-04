@@ -121,7 +121,7 @@ describe("(T1296) the Depth key's shallow line is the map's answer, and only on 
   });
 });
 
-describe("(T1399) the run-timing bar over the map shows only while Runs is the picked segment", () => {
+describe("(T1401) the run-timing bar over the map shows only while Runs is the picked segment", () => {
   it("Runs on the Info tab: the fault is said; Depth on the Info tab, or any other tab: nothing", () => {
     expect(runsBannerProblem("runs", false, "stale")).toBe("stale");
     expect(runsBannerProblem("runs", true, "stale")).toBeNull();

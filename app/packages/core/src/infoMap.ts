@@ -58,13 +58,13 @@ export function accessKey(points: readonly AccessPoint[] | null): { readonly kin
   return ACCESS_KINDS.filter((k) => pub.some((p) => p.kind === k)).map((k) => ({ kind: k, icon: ACCESS_ICON[k], words: AW.kind[k] }));
 }
 
-/** (T1399) The icons the key's "may be private" line draws: those of the possibly private marks on the map, in the key's order. */
+/** (T1401) The icons the key's "may be private" line draws: those of the possibly private marks on the map, in the key's order. */
 export function accessPrivateIcons(points: readonly AccessPoint[] | null): AccessIcon[] {
   const flagged = (points ?? []).filter((p) => p.possibly_private);
   return ACCESS_ICONS.filter((i) => flagged.some((p) => ACCESS_ICON[p.kind] === i));
 }
 
-/** (T1354, owner 2026-12-01, T1399 2026-12-04) The key's line for the brown mark, when the map holds one: "may be private". */
+/** (T1354, owner 2026-12-01, T1401 2026-12-04) The key's line for the brown mark, when the map holds one: "may be private". */
 export function accessPrivateKey(points: readonly AccessPoint[] | null): string | null {
   return points?.some((p) => p.possibly_private) ? AW.possiblyPrivate.privateKey : null;
 }

@@ -236,7 +236,7 @@ export function watersNear(n: number, town: string): string {
  *
  * THE PLACEHOLDER is one line, picked by `placeholderFor` at the opening of the app and again by `nextPlaceholder` each
  * time the angler comes back to the Map tab (owner 2026-12-04); never cycled while it is on screen. Each says what the
- * field finds; none promises fish. The eight lines are the owner's pick (T1399, "A: 8 clearer lines").
+ * field finds; none promises fish. The eight lines are the owner's pick (T1401, "A: 8 clearer lines").
  */
 export const SEARCH_BAR = {
   /** What the field is called aloud, whatever its placeholder says. */
@@ -296,7 +296,7 @@ export function placeholderFor(seed: number): string {
 }
 
 /**
- * (T1399) The line to show after coming back to the Map tab: never `last`, whatever `seed` is. `seed` picks among the
+ * (T1401) The line to show after coming back to the Map tab: never `last`, whatever `seed` is. `seed` picks among the
  * other lines (a random number from the app, a fixed one in a test). A `last` that is not a line counts as none.
  */
 export function nextPlaceholder(last: string, seed: number): string {

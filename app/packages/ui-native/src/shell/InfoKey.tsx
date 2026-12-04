@@ -1,5 +1,5 @@
 /**
- * (T1399, T1372 item 9; UI-SPEC 6.7) THE INFO MAP'S KEYS, in the one key card (`MapKeyCard`) opened by the one `MapKeyChip` in the floating
+ * (T1401, T1372 item 9; UI-SPEC 6.7) THE INFO MAP'S KEYS, in the one key card (`MapKeyCard`) opened by the one `MapKeyChip` in the floating
  * line, as the Rules tab's. They left the map and the foot: Runs' key was a floating card over Stave Lake and Golden Ears Park (`RunsKey`), the
  * Depth key a strip in the foot (`DepthKey`). Every row is a `LegendRow` (`[swatch cell][words, wrapped]`, `LEGEND_TEXT`, never cut). The words
  * are core's (`MAP_KEY.runs`, `depthLegend`, `depthKeyWords`, `depthLineWords`, `DEPTH_PAST_SHORE`); the colours the map's own

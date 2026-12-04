@@ -1,5 +1,5 @@
 /**
- * (T1399) A TONE NAME TO A COLOUR: the one place. Core decides which tone a status or a problem gets (`@app/core`
+ * (T1401) A TONE NAME TO A COLOUR: the one place. Core decides which tone a status or a problem gets (`@app/core`
  * `tone.ts`); this turns the name into the palette's colour. Several tones share a colour today (`error` and `closed`
  * are both the closed red); they stay separate names so a screen's meaning survives a later change of colour.
  */

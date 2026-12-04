@@ -40,7 +40,7 @@ describe("(T1269) the depth lines in the Map key", () => {
     open(false);
     expect(screen.queryByTestId("legend-depth-lines")).toBeNull();
   });
-  it("(T1399) Depth units set to Feet: the rows say feet, whole", () => {
+  it("(T1401) Depth units set to Feet: the rows say feet, whole", () => {
     open(true, "feet");
     expect(screen.getByTestId("legend-depth-line").textContent).toBe("Depth line, in feet");
     expect(screen.getByTestId("legend-depth-index").textContent).toBe("Every 33 ft");

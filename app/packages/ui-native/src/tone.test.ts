@@ -1,4 +1,4 @@
-/** (T1399) Every tone name is one palette colour, in every theme. */
+/** (T1401) Every tone name is one palette colour, in every theme. */
 import { describe, expect, it } from "vitest";
 import { paletteFor } from "./theme";
 import { toneColour } from "./tone";

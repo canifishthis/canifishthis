@@ -66,7 +66,7 @@ export interface LayerEntry {
   /** The default choice of its set (ground, water), or a switch's default state. */
   readonly default: boolean;
   /**
-   * (T1302, T1399) One map tab's OWN switch (Conditions' gauges and flow arrows): the sheet lists it under "This tab", apart from
+   * (T1302, T1401) One map tab's OWN switch (Conditions' gauges and flow arrows): the sheet lists it under "This tab", apart from
    * the rows every tab shares. An entry with no views is not listed anywhere (a choice the sheet no longer offers).
    */
   readonly tab?: true;
@@ -136,7 +136,7 @@ export type Availability = { readonly state: "ok" } | { readonly state: LayerRea
  * build — owner 2026-10-21 late.
  */
 export const LAYERS: readonly LayerEntry[] = [
-  // ── Show (the Conditions map's one quantity: never two on one ramp). T1399: the foot's picker (Flow | Level | Temp) holds it, so no
+  // ── Show (the Conditions map's one quantity: never two on one ramp). T1401: the foot's picker (Flow | Level | Temp) holds it, so no
   // sheet lists it (`views: []`); the choice is still the one state the picker, the roster and the chart share. ──
   { id: "show.flow", kind: "show", views: [], default: true,
     sets: { show: "discharge" }, label: "Flow", note: "How much water, against its record for the date" },
@@ -151,7 +151,7 @@ export const LAYERS: readonly LayerEntry[] = [
     sets: { basemap: "satellite" }, needs: { network: true }, label: "Satellite", note: IMAGERY.words.note },
   { id: "ground.corridors", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
     needs: { built: false }, label: "Corridors", note: "Close-up photos along rivers, download for offline" },
-  // ── Colour the water by (streams, lakes and wetlands together). T1302 / T1399: no sheet offers a colouring any more (colour choices
+  // ── Colour the water by (streams, lakes and wetlands together). T1302 / T1401: no sheet offers a colouring any more (colour choices
   // and key rows left the sheet; the key is the one Key card). Stocked is a Facts-map choice, not drawn until a release carries it, and an
   // old saved Stocked choice is read as the default (`RETIRED_LAYER_IDS`). ──
   { id: "water.regulations", kind: "water", views: [], default: true,
@@ -210,7 +210,7 @@ export function availability(e: LayerEntry, f: LayerFacts): Availability {
 }
 
 /**
- * (T1269, T1399) WHEN THE LAKE FILE IS READ — only when someone could look at it: the Info map is open (`infoOpen`: its Depth segment), or the
+ * (T1269, T1401) WHEN THE LAKE FILE IS READ — only when someone could look at it: the Info map is open (`infoOpen`: its Depth segment), or the
  * reader's own choice (kept from last time) is a colouring that needs it. The Layers sheet no longer lists a lake colouring, so opening it asks for nothing.
  */
 export function wantsLakeFacts(choice: LayerChoice, infoOpen: boolean): boolean {
@@ -270,7 +270,7 @@ export interface LayerTileVM {
 export interface LayersVM {
   readonly title: string;
   readonly ground: { readonly title: string; readonly tiles: readonly LayerTileVM[]; readonly note: string | null };
-  /** (T1302, T1399) No colouring is on the sheet: what the map draws, and the key to it, for the one Key card (`RulesFoot`). */
+  /** (T1302, T1401) No colouring is on the sheet: what the map draws, and the key to it, for the one Key card (`RulesFoot`). */
   readonly water: {
     /** The colouring the map draws (a kept choice no sheet lists falls back to Regulations). */
     readonly drawn: WaterColour;
@@ -279,7 +279,7 @@ export interface LayersVM {
   };
   /** The switches every map tab shares (spots, private land, fish obstacles). */
   readonly overlays: { readonly title: string; readonly rows: readonly LayerTileVM[] };
-  /** (T1302, T1399) "This tab": the switches only this map has (Conditions: gauges, flow arrows); empty elsewhere. */
+  /** (T1302, T1401) "This tab": the switches only this map has (Conditions: gauges, flow arrows); empty elsewhere. */
   readonly tab: { readonly title: string; readonly rows: readonly LayerTileVM[] };
   readonly effective: LayerEffective;
 }
@@ -309,7 +309,7 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   const groundA = avail(groundChosen);
   // the water: one colouring for every feature
   const waterChosen = byId(choice.water)?.kind === "water" ? byId(choice.water)! : byId(LAYER_DEFAULTS.water)!;
-  // (T1302, T1399) no sheet lists a colouring any more: a kept choice that no view lists draws as the default
+  // (T1302, T1401) no sheet lists a colouring any more: a kept choice that no view lists draws as the default
   const waterOk = waterChosen.views.length > 0 && avail(waterChosen).state === "ok";
   const drawn: WaterColour = waterOk ? waterChosen.sets?.water ?? DEFAULT_WATER : DEFAULT_WATER;
   // the Conditions map's quantity: no sheet lists it (the foot's picker holds it); every quantity is answered, or refused, by the panel

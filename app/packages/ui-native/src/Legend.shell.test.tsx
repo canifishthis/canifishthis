@@ -1,4 +1,4 @@
-/** (T1399) THE KEY'S PARTS: a fixed 24 swatch cell, wrapping words at LEGEND_TEXT, the map's swatch sizes. */
+/** (T1401) THE KEY'S PARTS: a fixed 24 swatch cell, wrapping words at LEGEND_TEXT, the map's swatch sizes. */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { LegendRow, MarkSwatch, Swatch, SWATCH_CELL } from "./Legend";
@@ -8,7 +8,7 @@ import { LIGHT } from "./theme";
 afterEach(cleanup);
 const size = (id: string) => { const c = getComputedStyle(screen.getByTestId(id)); return [c.width, c.height]; };
 
-describe("(T1399) Legend parts", () => {
+describe("(T1401) Legend parts", () => {
   it("a line swatch is 24 x 4, an area 16 x 16, a mark 14 (diamond 12 turned)", () => {
     render(<><Swatch kind="line" colour={LIGHT.ink} testID="l" /><Swatch kind="area" colour={LIGHT.ink} testID="a" />
       <MarkSwatch shape="square" colour={LIGHT.ink} testID="sq" /><MarkSwatch shape="ring" colour={LIGHT.ink} testID="rg" /><MarkSwatch shape="diamond" colour={LIGHT.ink} testID="d" /></>);

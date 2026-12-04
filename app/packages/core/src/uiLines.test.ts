@@ -1,5 +1,5 @@
 /**
- * (T1399) THE LINES THE SCREENS USED TO GLUE TOGETHER IN A COMPONENT, now composed in core. Each test pins the finished
+ * (T1401) THE LINES THE SCREENS USED TO GLUE TOGETHER IN A COMPONENT, now composed in core. Each test pins the finished
  * string or screen-reader label (AGENTS 33), for the one, many and empty cases, so a screen cannot ship a broken sentence.
  */
 import { describe, expect, it } from "vitest";

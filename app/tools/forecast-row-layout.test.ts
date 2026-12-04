@@ -7,7 +7,7 @@
  *   - every tile is at least 44 px wide (the press floor), at every width;
  *   - at 390 and at 360 px all eight tiles are on screen without scrolling ("Sat", the last, fully visible: 8 x 44 = 352 fits the
  *     foot's 14 px edges only because the row bleeds into them, `ROW_BLEED`);
- *   - (T1399) the band key and the Change cell left the row (the Key card holds the key; Change is the picker's fourth segment), so
+ *   - (T1401) the band key and the Change cell left the row (the Key card holds the key; Change is the picker's fourth segment), so
  *     only the eight day tiles are measured;
  *   - at 320 px they cannot fit: the row scrolls sideways, and its tiles are sized so that a next one is cut about in half by the
  *     window's edge: the visible cue that there is more (a hidden "Sat" would be silent).

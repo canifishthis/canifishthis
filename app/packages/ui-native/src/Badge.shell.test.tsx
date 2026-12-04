@@ -1,4 +1,4 @@
-/** (T1399) THE BADGE and its row: one line, square, framed, no fill, not pressable; the two looks; the row wraps. */
+/** (T1401) THE BADGE and its row: one line, square, framed, no fill, not pressable; the two looks; the row wraps. */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Badge, BadgeRow } from "./Badge";
@@ -7,7 +7,7 @@ import { LIGHT } from "./theme";
 afterEach(cleanup);
 const style = (id: string) => getComputedStyle(screen.getByTestId(id));
 
-describe("(T1399) Badge", () => {
+describe("(T1401) Badge", () => {
   it("quiet is `sub` text and border, strong is `ink`; both unfilled, 1 px, padding 2 / 6, never shrinking", () => {
     render(<BadgeRow><Badge palette={LIGHT} label="Estimate" testID="q" /><Badge palette={LIGHT} look="strong" label="Spawning" testID="s" /></BadgeRow>);
     for (const id of ["q", "s"]) {

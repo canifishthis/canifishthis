@@ -1,5 +1,5 @@
 /**
- * (T1332, owner: "needs to be good for bad eyes too"; T1399, owner 2026-12-04 "A: plain names, tight boxes") THE INFO
+ * (T1332, owner: "needs to be good for bad eyes too"; T1401, owner 2026-12-04 "A: plain names, tight boxes") THE INFO
  * CARD'S TEXT-SIZE LAYOUT: how many answer tiles stand in a row at the phone's text size. Two a row, and one a row at the
  * largest text size, so a tile's words wrap inside it and are never cut. A short last row keeps its half width. Nothing
  * else on the card is laid out by the text size: its words wrap, and its month cells carry no text.

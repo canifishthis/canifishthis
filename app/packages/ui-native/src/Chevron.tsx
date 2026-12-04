@@ -1,5 +1,5 @@
 /**
- * (T1399, UI-SPEC 6.2) THE CHEVRON: one glyph per meaning, and a chevron means nothing else.
+ * (T1401, UI-SPEC 6.2) THE CHEVRON: one glyph per meaning, and a chevron means nothing else.
  *
  *   next      goes to another screen (right)
  *   fold      opens in place: down while closed, up while `open`

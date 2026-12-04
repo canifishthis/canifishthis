@@ -18,7 +18,7 @@ const counted = plural;
 const listWords = (xs: readonly string[]): string =>
   xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
-/** the tag word for a figure a model gives (T1399, owner: "Estimate"), in the tag and in the screen reader's line */
+/** the tag word for a figure a model gives (T1401, owner: "Estimate"), in the tag and in the screen reader's line */
 const MODELLED_WORD = "Estimate";
 
 export const INFO_CARD_WORDS = {
@@ -31,7 +31,7 @@ export const INFO_CARD_WORDS = {
   factsFailed: "This water's facts could not be read. That is a fault, not missing data.",
 
   tiles: {
-    /** (T1399, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
+    /** (T1401, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
     deep: "Deepest",
     big: "Size",
     clear: "See down to",
@@ -42,7 +42,7 @@ export const INFO_CARD_WORDS = {
     seaRun: "Salmon go up",
     /** NEW: the deepest figure is the chart's deepest line (no survey holds one) */
     chartLine: "deepest charted line",
-    /** (T1399) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
+    /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
     lengthKm: (km: string) => `${km} km long`,
     atMouth: "at the mouth",
@@ -56,14 +56,14 @@ export const INFO_CARD_WORDS = {
     road4wd: "4WD",
     /** NEW: Rec Sites' "trail or boat access only" */
     roadTrail: "Trail or boat",
-    /** (T1399) what each road class means, plain and short, under the answer */
+    /** (T1401) what each road class means, plain and short, under the answer */
     roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "no road for cars" },
     sites: (n: number) => counted(n, "site", "sites"),
     recSite: "rec site",
     /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
      *  no campground point: the park, not a campground, is near) */
     parkCampground: "In a BC Park with camping",
-    /** (T1354, T1399) a BC Park with camping too, beside Rec Sites camp sites */
+    /** (T1354, T1401) a BC Park with camping too, beside Rec Sites camp sites */
     recSiteAndPark: "rec site and BC Park",
     /** the caption under an access tile: what was asked, and whose */
     accessSubjects: { launch: "launch", road: "road", camping: "camping" },

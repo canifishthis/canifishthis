@@ -1,5 +1,5 @@
 /**
- * (T1399, UI-SPEC 6.7) THE KEY'S PARTS, drawn once: `LegendRow` is `[swatch cell 24 fixed][words flex 1, wrap]`, the words at
+ * (T1401, UI-SPEC 6.7) THE KEY'S PARTS, drawn once: `LegendRow` is `[swatch cell 24 fixed][words flex 1, wrap]`, the words at
  * `LEGEND_TEXT` with no `numberOfLines` (a legend sentence is never cut: it wraps). `Swatch` copies the map's line (24 x 4) and
  * area (16 x 16 square); `MarkSwatch` the square, diamond or ring the map's marks are. Colours are tokens passed in; the
  * words are props (rule 25). `Chrome.tsx`'s `LegendCount` still draws today's keys; the screens move here in the sweep.

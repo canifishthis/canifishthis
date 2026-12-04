@@ -126,12 +126,12 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   /** (T1362) the expand button's press: this water's Map tab. Absent: no button. Only with a `name` chip (the phone's Facts map). */
   onOpen?: () => void;
 }) {
-  // (T1399, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
+  // (T1401, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
   const zoomControls = zoomButtonsShown(useLayoutClass());
   const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
                        [access, sections]);
   const key = accessKey(access);
-  // (T1354, T1399 owner 2026-12-04) a possibly private mark is the same icon in brown with a "?" on the map; the key names it
+  // (T1354, T1401 owner 2026-12-04) a possibly private mark is the same icon in brown with a "?" on the map; the key names it
   const privateKey = accessPrivateKey(access);
   const privateIcons = accessPrivateIcons(access);
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)

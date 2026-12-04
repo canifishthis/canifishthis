@@ -164,16 +164,16 @@ export function scan() {
 }
 
 const DEFAULT_REASONS = {
-  U1: "before T1399: an Icon size off 16/20/24; moves in the UI sweep",
-  U2: "before T1399: a typed stroke width (charts and swatches keep named constants); moves in the UI sweep",
-  U3: "before T1399: off-grid spacing; moves in the UI sweep",
-  U4: "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep",
-  U5: "before T1399: a key or legend with numberOfLines or a size other than LEGEND_TEXT; moves in the UI sweep",
-  U6: "before T1399: a dashed border that is not data; moves in the UI sweep",
-  U7: "before T1399: a typed chevron glyph or a rounded swatch; moves in the UI sweep",
-  U8: "before T1399: a second key surface; folds into MapKey in the UI sweep",
-  U9: "before T1399: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep",
-  U10: "before T1399: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep",
+  U1: "before T1401: an Icon size off 16/20/24; moves in the UI sweep",
+  U2: "before T1401: a typed stroke width (charts and swatches keep named constants); moves in the UI sweep",
+  U3: "before T1401: off-grid spacing; moves in the UI sweep",
+  U4: "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep",
+  U5: "before T1401: a key or legend with numberOfLines or a size other than LEGEND_TEXT; moves in the UI sweep",
+  U6: "before T1401: a dashed border that is not data; moves in the UI sweep",
+  U7: "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep",
+  U8: "before T1401: a second key surface; folds into MapKey in the UI sweep",
+  U9: "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep",
+  U10: "before T1401: a typed map edge (8, 10, 14); becomes MAP_EDGE in the UI sweep",
 };
 
 const readAllow = () => existsSync(join(root, ALLOW_FILE)) ? JSON.parse(readFileSync(join(root, ALLOW_FILE), "utf8"))

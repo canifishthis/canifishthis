@@ -90,7 +90,7 @@ describe("T1207 the wrap and the one-line tag are the merged block's alone: ever
   it("wrap: the row wraps; default: it does not (the Game fish / Salmon / row tags everywhere else)", () => {
     const on = row(true), off = row(false);
     expect([on.rowStyle.includes("flex-wrap: wrap"), off.rowStyle.includes("flex-wrap")]).toEqual([true, false]);
-    // (T1399, UI-SPEC 6.3: a badge is one line, never wraps) every tag is the Badge now, clamped to one line either way: the
+    // (T1401, UI-SPEC 6.3: a badge is one line, never wraps) every tag is the Badge now, clamped to one line either way: the
     // `oneLine` switch is gone, so the tag is the same in both rows
     expect(on.tagClass).toBe(off.tagClass);
   });

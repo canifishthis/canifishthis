@@ -177,7 +177,7 @@ describe("(T243) every text tone reads on every ground, in every theme", () => {
 describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)(
   "%s theme: the forecast row's tile colours (T1189)", (name, p: Palette) => {
   const stops = flowRampStops(name);
-  it("(T1399, \"A: 5 flat colours\") the map's flow ramp is five FLAT colours cut at percentiles 10, 25, 75 and 90: every percentile is its band's colour, no blend", () => {
+  it("(T1401, \"A: 5 flat colours\") the map's flow ramp is five FLAT colours cut at percentiles 10, 25, 75 and 90: every percentile is its band's colour, no blend", () => {
     const bandAt = (pct: number) => (pct < 10 ? "much-below" : pct < 25 ? "below" : pct < 75 ? "normal" : pct < 90 ? "above" : "much-above") as keyof typeof p.band;
     for (let i = 0; i <= 1000; i++) {
       const pct = i / 10;

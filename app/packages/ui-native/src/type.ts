@@ -58,7 +58,7 @@ const TYPE_RAW = {
   body:     { fontFamily: FACE.text, fontSize: 14.5, lineHeight: 21 },
   bodyStrong: { fontFamily: FACE.textSemi, fontSize: 14.5, lineHeight: 21 },
   small:    { fontFamily: FACE.text, fontSize: 12.5, lineHeight: 18 },
-  /** (T260) the line under a row or a control: `small` at 12 (T1399; was 11.5; what eighteen screens typed out as `...TYPE.small, fontSize: 11.5`). */
+  /** (T260) the line under a row or a control: `small` at 12 (T1401; was 11.5; what eighteen screens typed out as `...TYPE.small, fontSize: 11.5`). */
   caption:  { fontFamily: FACE.text, fontSize: 12, lineHeight: 18 },
   micro:    { fontFamily: FACE.textMedium, fontSize: 12, lineHeight: 15, letterSpacing: 0.3 },
   /** The word in a status pill. Never smaller than this — it is the answer. */

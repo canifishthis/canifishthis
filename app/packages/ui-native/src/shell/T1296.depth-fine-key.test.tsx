@@ -19,7 +19,7 @@ const info = (fine: boolean) => ({
   runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
           toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
 }) as never;
-// (T1399) the key is the card the one Key chip opens
+// (T1401) the key is the card the one Key chip opens
 const show = (fine: boolean, saved: string | null = null) => {
   const r = render(<LayoutWidthContext.Provider value={390}>
     <DepthUnitRoot setting={createDepthUnitSetting({ read: () => saved, write: () => {} })}><InfoFoot col={info(fine)} palette={LIGHT} theme="light" /></DepthUnitRoot>

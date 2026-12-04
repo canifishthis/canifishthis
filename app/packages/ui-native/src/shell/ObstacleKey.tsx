@@ -1,5 +1,5 @@
 /**
- * (T1302, T1399) THE FISH OBSTACLES' KEY, in the one key card: one icon and one word per type, as the Rules key draws it. The Layers
+ * (T1302, T1401) THE FISH OBSTACLES' KEY, in the one key card: one icon and one word per type, as the Rules key draws it. The Layers
  * sheet no longer carries a key under its switch, so the Conditions and Info keys add this group while the switch is on. The words are
  * core's (`MAP_KEY.obstacle`); the icons are the map's own drawings.
  */

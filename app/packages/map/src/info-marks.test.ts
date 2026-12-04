@@ -112,7 +112,7 @@ describe("the layers, coloured by token in every theme", () => {
       const { ink, paper } = infoMarkColours(theme);
       expect(ink).toBe(colour(theme, "color.gauge.dot"));
       expect(paper).toBe(colour(theme, "color.outside"));
-      // (T1399) the access marks are icons, no circles and no letters: symbol layers whose image names the map's generated images
+      // (T1401) the access marks are icons, no circles and no letters: symbol layers whose image names the map's generated images
       expect(L.access.map((l) => [l.id, l.type])).toEqual([["t1332-info-access-dot", "symbol"], ["t1332-info-access-cluster", "symbol"]]);
       for (const l of L.access) expect(l.layout!["icon-image"]).toBeTruthy();
       for (const l of L.numbers) if (l.type === "symbol") expect(l.layout!["text-size"] as number).toBeGreaterThanOrEqual(12);

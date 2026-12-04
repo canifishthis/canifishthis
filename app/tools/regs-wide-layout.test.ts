@@ -82,7 +82,7 @@ const MEASURE = `(() => {
   let left = Infinity;
   const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = all.nextNode());) {
-    // (T1399) a tab is a toggle chip: its FRAME is on the gutter, its words sit one chip padding in (and a check before them), so a tab
+    // (T1401) a tab is a toggle chip: its FRAME is on the gutter, its words sit one chip padding in (and a check before them), so a tab
     // is measured by its frame (below), not by its words
     if (!n.textContent.trim() || hidden(n) || n.parentElement.closest('[role=tab]')) continue;
     range.selectNodeContents(n);

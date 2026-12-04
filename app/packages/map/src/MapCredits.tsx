@@ -1,5 +1,5 @@
 /**
- * (T424) THE MAP'S CREDITS, ONE COMPONENT FOR BOTH MAPS: a plain "©" (T1399: text, no frame or ground, 44 px press) at the map's bottom-right that opens a card
+ * (T424) THE MAP'S CREDITS, ONE COMPONENT FOR BOTH MAPS: a plain "©" (T1401: text, no frame or ground, 44 px press) at the map's bottom-right that opens a card
  * naming every source drawn (`creditLines(look)`, credits.ts — the only list). Neither renderer's own attribution control
  * is on any more (the web's HTML one and the binding's "i" differed in what they listed and how), so the wording, order
  * and look are the same on the web and the phone, and the licences' wording is ours to keep right: ODbL's
@@ -115,7 +115,7 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
         <Pressable testID="map-credits-chip" accessibilityRole="button" accessibilityLabel="Map credits"
                    aria-expanded={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress}
                    style={{ width: G.target, height: G.target, alignItems: "center", justifyContent: "center" }}>
-          {/* (T1399, T1372 item 6) PLAIN TEXT, not a button: no frame, no ground. The press stays 44 x 44 (the Pressable above); a `card`
+          {/* (T1401, T1372 item 6) PLAIN TEXT, not a button: no frame, no ground. The press stays 44 x 44 (the Pressable above); a `card`
               halo keeps the glyph readable over any map colour; `sub` for a quiet credit, `ink` while its card is open */}
           <View testID="map-credits-face" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
             {/* the glyph grows with the system text to 1.3 (a phone tab bar's cap, ui-native type.ts LABEL_SCALE) */}

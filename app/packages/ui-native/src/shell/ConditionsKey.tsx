@@ -1,10 +1,10 @@
 /**
- * (T1399, T1372 items 1, 2, 7, 9; UI-SPEC 6.7) THE CONDITIONS MAP'S KEY, in the one key card (`MapKeyCard`) and its chip
+ * (T1401, T1372 items 1, 2, 7, 9; UI-SPEC 6.7) THE CONDITIONS MAP'S KEY, in the one key card (`MapKeyCard`) and its chip
  * (`MapKeyChip`), the same pattern as the Rules tab. It left the foot: the forecast row's key lines, the floating `ChangeKey` and the ring
  * note are `LegendRow` groups here, for the quantity shown. Every row is `[swatch cell][words, wrapped]` at `LEGEND_TEXT`: a word is never
  * cut at any text size. The words are core's (`BAND_SHORT_ORDER`, `TEMP_LEGEND`, `CHANGE_LEGEND`, `MOVE_KEY_WORDS`, `LEVEL_RING_KEY`);
  * the colours the palette's and the map's own ramps (`palette.band`, `palette.temp`, `changeRampStops`). The day tiles stay in the foot: they
- * are a control, and the lines about them ("Tap a day", the pale days) stay under them, once (T1399: the card no longer repeats them).
+ * are a control, and the lines about them ("Tap a day", the pale days) stay under them, once (T1401: the card no longer repeats them).
  */
 import { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, MOVE_KEY_WORDS, TEMP_LEGEND } from "@app/core";
 import { View } from "react-native";

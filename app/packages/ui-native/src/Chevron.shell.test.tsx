@@ -1,11 +1,11 @@
-/** (T1399) THE CHEVRON: one glyph per meaning (UI-SPEC 6.2). */
+/** (T1401) THE CHEVRON: one glyph per meaning (UI-SPEC 6.2). */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Chevron, chevronIcon } from "./Chevron";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
-describe("(T1399) Chevron", () => {
+describe("(T1401) Chevron", () => {
   it("each kind draws its own icon, and a fold / key chevron turns with `open`", () => {
     expect(chevronIcon("next")).toBe("next");
     expect(chevronIcon("back")).toBe("back");

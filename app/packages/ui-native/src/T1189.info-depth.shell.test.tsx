@@ -124,7 +124,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     expect([cell("Runs: when fish are in the water").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
             screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
-    // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1399)
+    // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1401)
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
     expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
@@ -136,7 +136,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(modes()).toBe("runs runs"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
-    act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });   // (T1399) the key is the card the Key chip opens
+    act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });   // (T1401) the key is the card the Key chip opens
     const foot = screen.getByTestId("map-key-card").textContent!;
     expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish are in the water").getAttribute("aria-checked")]).toEqual(["true", "false"]);
     // the key's few words (B: no "Chart only" row, there being no chart-only lake) and the lines' entries, whole

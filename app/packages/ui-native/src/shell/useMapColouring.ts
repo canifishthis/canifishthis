@@ -128,7 +128,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
-  // (T1269, T1399) READ ONLY WHEN ASKED: a kept Stocked choice, or the Info map below. The Layers sheet lists no lake colouring now (Stocked moved off it), so opening the sheet asks for nothing.
+  // (T1269, T1401) READ ONLY WHEN ASKED: a kept Stocked choice, or the Info map below. The Layers sheet lists no lake colouring now (Stocked moved off it), so opening the sheet asks for nothing.
   // (T1189 lane ii, T1288) AND THE INFO MAP OPEN: its picker has to know whether a Depth segment exists, and the release says so only by
   // carrying the file, so opening Info (the map, or a card's Info view: its depth block reads the same file) is the ask (the picker says "Checking" until the answer; nothing is read at start-up).
   // Depth is no kept choice any more, so a kept colouring never asks for the file on Depth's account.
@@ -309,7 +309,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            isolated, isolate,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
            runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
-           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1399) only while Runs is the picked
+           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1401) only while Runs is the picked
            // segment: the Depth segment draws no run timing, so its map is not "not drawn" for that reason
            runsProblem: runsBannerProblem(mapTab, infoDepth, runs.problem),
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView,
@@ -317,7 +317,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            forecastRow: mm.horizonsShown && paired ? forecastRow : null };
 }
 
-/** (T1399) the run-timing fault the bar over the map says: on the Info tab while Runs is the picked segment, never under Depth (no run timing is drawn there) */
+/** (T1401) the run-timing fault the bar over the map says: on the Info tab while Runs is the picked segment, never under Depth (no run timing is drawn there) */
 export function runsBannerProblem<P>(mapTab: string, infoDepth: boolean, problem: P): P | null {
   return mapTab === "runs" && !infoDepth ? problem : null;
 }

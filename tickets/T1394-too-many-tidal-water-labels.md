@@ -1,5 +1,5 @@
 # T1394 — Far too many "tidal water" labels on the phone map
-Status: OPEN — cause found in T1399; left (Claude): label points in the tiles (needs a tile rebuild)
+Status: OPEN — cause found in T1401; left (Claude): label points in the tiles (needs a tile rebuild)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ Status: OPEN — cause found in T1399; left (Claude): label points in the tiles 
 Source: owner, 2026-12-03, on Mapbox trial build 51 (Play internal): "another ticket to add to the ui changes for next
 version is SOOO many tidal water labels...". 0.12.0 UI scope (T1373).
 
-## Found (T1399, 2026-12-04)
+## Found (T1401, 2026-12-04)
 - Cause: a point label on a polygon is placed once per polygon piece per 512 px tile, and MapLibre drops only labels
   that overlap. A sea area, park or lake cut by tile edges is named once per piece. Every copy is ours (`lake__label`,
   `park__label`, `tidal_water__label`); the base map draws none of these names.
@@ -17,7 +17,7 @@ version is SOOO many tidal water labels...". 0.12.0 UI scope (T1373).
   because the padding makes a name yield to any label within 190 px, not only to its own copies. Branch
   `feat/ui-sweep-labels` (commit 4b0d3aece) holds it, with a useful spread test.
 - The fix: one label point per feature in the tiles (the pipeline's `lake_name` point layer, T1210, carried past z7,
-  and the same for tidal water and parks). It needs a tile rebuild, so it is not in T1399.
+  and the same for tidal water and parks). It needs a tile rebuild, so it is not in T1401.
 
 ## Work
 1. Reproduce on both engines at the same places (coast, an estuary, a river mouth), MapLibre build 50 and Mapbox

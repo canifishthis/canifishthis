@@ -56,7 +56,7 @@ describe("the pinned lake map (M2)", () => {
       ["==", ["coalesce", ["get", "private"], 0], ["get", "point_count"]]]);
   });
 
-  it("(T1399) the key's brown line draws the icons of the possibly private marks, in the key's order", () => {
+  it("(T1401) the key's brown line draws the icons of the possibly private marks, in the key's order", () => {
     const PRIVATE: AccessPoint = { ...OSM_DOCK, kind: "launch", possibly_private: true };
     expect(accessPrivateIcons([LAUNCH, PRIVATE, { ...PRIVATE, kind: "marina" }, { ...PRIVATE, kind: "dock" }])).toEqual(["sail", "anchor"]);
     expect(accessPrivateIcons([LAUNCH])).toEqual([]);

@@ -259,7 +259,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   // (T316) and the spot faces and their name strip, named by the spot colours
   const spotColours = spots?.colours;
   const spotColourKey = spotColours ? `${spotColours.mark}|${spotColours.ground}` : "";
-  // (T1399) the access marks' icons go to the binding only on a map that has marks of that kind (`access-icons.ts`)
+  // (T1401) the access marks' icons go to the binding only on a map that has marks of that kind (`access-icons.ts`)
   const hasAccess = !!info?.access?.length;
   const images = useMemo(() => {
     const g = markBoxImage(furniture.card, furniture.ink);

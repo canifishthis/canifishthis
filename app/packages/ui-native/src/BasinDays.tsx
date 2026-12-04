@@ -1,7 +1,7 @@
 /**
  * (T377 item 1, owner idea T367 round 3 A2) THE FORECAST DAYS OF ONE WATERSHED GROUP, in a water's Conditions view — a compact
  * card: the group's name ("Chilliwack River watershed"), what the colours rank, then one row per day (Now, then each forecast day
- * the horizon chips offer), each in its band's colour for that day's standing (`palette.band`, T1399: five flat colours) with its
+ * the horizon chips offer), each in its band's colour for that day's standing (`palette.band`, T1401: five flat colours) with its
  * words; a day no gauge in the group reads wears the ungauged colour and a dash, said in the key. A tap on a day is the horizon
  * pick (`onPick`): the map and the view show that day. FOLDED by default (T872, owner 2026-11-18: "These section should be
  * collapsed in conditions I think unless someone expands"): the name and core's one line (`vm.summary`, the change points), a
@@ -46,7 +46,7 @@ export function BasinDays({ state, palette, theme, onPick, testID = "basin-days"
   const { vm } = state;
   const open = openFor === state.basin.id;
   const none = ungaugedColour(theme);
-  // (T1399, owner 2026-12-04 "A: 5 flat colours") a day wears its band's one colour (`palette.band`), the map's and the key's
+  // (T1401, owner 2026-12-04 "A: 5 flat colours") a day wears its band's one colour (`palette.band`), the map's and the key's
   const fill = (s: BasinDayVM["standing"]) => (s === null || s === "no-record" ? none : palette.band[s as StandingBand]);
   const pick = (d: DayHorizon) => onPick?.(d);
   const buttons = vm.days.map((d) => (

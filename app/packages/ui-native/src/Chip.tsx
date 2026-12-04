@@ -4,7 +4,7 @@
  *
  *   choice  a radio in a group on a sheet or page (Sheet `Choice`, "Who is fishing?"): wash ground, ink frame; accent when on.
  *   day     a quick pick beside a field (SpotCapture's Today / Yesterday …): clear ground, hairline frame; accent when on.
- *   toggle  (T1399, UI-SPEC 6.5) an on / off box that is not a choice among others (the forecast models, a chart's switch): off = card
+ *   toggle  (T1401, UI-SPEC 6.5) an on / off box that is not a choice among others (the forecast models, a chart's switch): off = card
  *           ground, `line2` frame, `ink` words; on = `tint` ground, `accent` frame, bold `ink` words and a check at 16, so it reads
  *           without colour. `leading` (a model's coloured dash swatch) sits before the words. 44 high to press.
  *
@@ -60,7 +60,7 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
 }
 
 /**
- * (T1399, UI-SPEC 6.10) THE CHIP BAR: the `wash` strip a row of toggle chips sits on (the Rules page's Gear / Methods / Licence
+ * (T1401, UI-SPEC 6.10) THE CHIP BAR: the `wash` strip a row of toggle chips sits on (the Rules page's Gear / Methods / Licence
  * tabs). The row wraps, so a larger text size drops a chip to the next line whole. The caller says what it is (`role`, `label`).
  */
 export function ChipBar({ palette, children, role, label, viewRef }: {

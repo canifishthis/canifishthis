@@ -1,7 +1,7 @@
 /**
  * (T1332 stage C, owner's pick "B+A") THE ANSWER TILES of a water's Info card: the old key strip's cell, two a row and
  * wrapping onto more rows (one a row at the largest text size: `tileColumns`), each a plain label, a big answer, a sub line,
- * and the ESTIMATE tag INSIDE the tile when the figure is a model's. (T1399, owner "A: plain names, tight boxes") The boxes
+ * and the ESTIMATE tag INSIDE the tile when the figure is a model's. (T1401, owner "A: plain names, tight boxes") The boxes
  * are tight (a small pad, no empty space), the tiles of a row share the row's height, and a short last row keeps half width. A tile with no answer is not in the list (core drops it).
  * An OpenStreetMap value carries its † in its words; the caption under the grid says the credit. The words are core's.
  */

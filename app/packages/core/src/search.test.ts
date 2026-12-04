@@ -169,7 +169,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
   });
 });
 
-describe("(T1399) a new line each time the angler comes back to the Map tab", () => {
+describe("(T1401) a new line each time the angler comes back to the Map tab", () => {
   it("never the same line twice in a row, every other line reachable, any seed", () => {
     const lines = SEARCH_BAR.placeholders;
     for (const last of lines) {

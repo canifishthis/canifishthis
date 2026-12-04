@@ -166,9 +166,9 @@ describe("the colour-blind theme", () => {
               ["indigenous", cvdMap["color.indigenous.fill"]!]], 15, 15);
   });
 
-  it("keeps the five flow band colours readable, band to band and all five at once (T1399: five flat colours, no blend)", () => {
+  it("keeps the five flow band colours readable, band to band and all five at once (T1401: five flat colours, no blend)", () => {
     /*
-     * T1399 (owner 2026-12-04, "A: 5 flat colours"): the map, the gauge dots, the tiles and the key paint a percentile with ONE of five
+     * T1401 (owner 2026-12-04, "A: 5 flat colours"): the map, the gauge dots, the tiles and the key paint a percentile with ONE of five
      * colours (f1 f2 f4 f5 f7), so the pin was "step to step in a blended ramp" (f1..f7, each neighbour >= 10 under red/green). It is now
      * "any two of the five a reader may see side by side": every PAIR, not only neighbours, holds the same floor under red/green.
      * f3 and f6 left the palette (nothing draws them). The floor is unchanged (10); the pairs it covers grew from 6 to 10.
@@ -213,7 +213,7 @@ describe("the colour-blind theme", () => {
   });
 });
 
-describe("the access marks' brown (T1399, owner 2026-12-04: solid icons, a \"?\" disc for a mark that may be private)", () => {
+describe("the access marks' brown (T1401, owner 2026-12-04: solid icons, a \"?\" disc for a mark that may be private)", () => {
   /*
    * The marks are SOLID ICONS now (a sailboat, an anchor, a tent: `access-icons.ts`), no circle and no letter, so the cvd theme's
    * old assumption (a grey disc against an ink disc, told apart by the shade of the disc alone) is gone. A mark that may be

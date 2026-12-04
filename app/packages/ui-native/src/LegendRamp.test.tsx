@@ -18,7 +18,7 @@ const ramp = (palette: Palette, theme: "light" | "dark", marks?: number[]) => re
               low="Low" mid="Normal" high="High" marks={marks} />);
 
 describe("the Conditions legend", () => {
-  it("draws the map's ramp: five flat colours, each band from its cut to the next (T1399: percentiles 10, 25, 75, 90), as the map paints it", () => {
+  it("draws the map's ramp: five flat colours, each band from its cut to the next (T1401: percentiles 10, 25, 75, 90), as the map paints it", () => {
     ramp(LIGHT, "light");
     const stops = [...screen.getByTestId("legend-bar").querySelectorAll("stop")]
       .map((s) => `${s.getAttribute("offset")} ${s.getAttribute("stop-color")}`);

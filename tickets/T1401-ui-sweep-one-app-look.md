@@ -1,12 +1,13 @@
-# T1399 — UI sweep: one look across the app, and the open UI tickets cleared in one PR
+# T1401 — UI sweep: one look across the app, and the open UI tickets cleared in one PR
 
-Status: IN PROGRESS — tickets mapped; left (Claude): the shared-parts audit, pictures and owner picks, the build, the PR
+Status: IN PROGRESS — on `feat/ui-sweep`, all lanes merged but lane T (emulator finds: T1061, a tab/content mismatch, the Depth foot on the phone); left (Claude): merge T, before_pr, a second review, the PR
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1399 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | IN PROGRESS — on `feat/ui-sweep` | — | owner picks (Q1-Q14 below), then the build on T1395's parts, proof, PR |
+| T1401 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | IN PROGRESS — on `feat/ui-sweep` | — | merge lane T, before_pr, second review, the PR |
 
-Release: NEXT update (a new release off `main`, the normal path).
+Number: was T1399 until 2026-12-04; main took T1399 first (water along an area line), so commit subjects
+before the renumber say T1399. Release: NEXT update (a new release off `main`, the normal path).
 
 Source: owner 2026-12-04 (chat): "UI sweep: one PR that makes the app look like one app and clears the open UI
 tickets." Then: "these will probablly be a new release so we can work off main etc etc normal release pathway", and

@@ -1,5 +1,5 @@
 /**
- * (T1399) THE COLOUR A STATUS WEARS IN A COMPONENT, as a NAME. A screen decides which tone a status or a problem
+ * (T1401) THE COLOUR A STATUS WEARS IN A COMPONENT, as a NAME. A screen decides which tone a status or a problem
  * gets here, once; `ui-native/src/tone.ts` `toneColour(palette, tone)` is the only place a tone becomes a colour.
  *
  * These are a faithful copy of what each screen did before the move, not a ruling. Two screens still say a different

@@ -1,5 +1,5 @@
 /**
- * (T1399, T1364 part 2) THE ACCESS MARKS' ICONS as pixels: solid, 26 px high, no box, the dock ink with a paper edge about
+ * (T1401, T1364 part 2) THE ACCESS MARKS' ICONS as pixels: solid, 26 px high, no box, the dock ink with a paper edge about
  * 2.5 px, brown with a "?" disc when they may be private, a cluster's icons side by side in one group.
  */
 import { describe, expect, it } from "vitest";

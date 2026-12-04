@@ -1,5 +1,5 @@
 /**
- * (T1399, owner 2026-12-04 "A: plain names, tight boxes") The Facts tiles' plain words: the Secchi depth as a band
+ * (T1401, owner 2026-12-04 "A: plain names, tight boxes") The Facts tiles' plain words: the Secchi depth as a band
  * ("cloudy" under 2 m, "fairly clear" 2 to 5 m, "clear" over 5 m), what each road class means, the camping line, and the
  * ESTIMATE tag word. Each finished string is pinned whole (AGENTS 33).
  */

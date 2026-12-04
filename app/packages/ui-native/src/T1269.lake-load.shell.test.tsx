@@ -2,7 +2,7 @@
  * (T1269) THE LAKE FILE IS READ ONLY WHEN ASKED, AND EVERY STATE OF IT IS SAID, THROUGH THE REAL SHELL (web and phone run
  * this one Shell, so this is both). On a proven pair:
  *   - a fresh start, the Layers sheet closed, asks the release for no `lake-facts` at all;
- *   - (T1399) opening the Layers sheet asks for nothing either: it lists no lake colouring (Stocked left it, T1302; Depth is the
+ *   - (T1401) opening the Layers sheet asks for nothing either: it lists no lake colouring (Stocked left it, T1302; Depth is the
  *     Info map's, T1288), so there is nothing in it the file could change;
  *   - the sheet says nothing of the lake file in any state of it (loading, none shipped, unreadable);
  *   - a kept lake colouring (Stocked) reads it at start (someone could be looking at the colouring); an old saved Depth is Regulations
@@ -75,7 +75,7 @@ const openLayers = () => act(() => { fireEvent.click(screen.getByLabelText("Choo
 const lakeWords = () => /Stocked|Checking|No data yet|could not be read/.test(screen.getByRole("dialog").textContent ?? "");
 
 describe("the lake file is read only when asked (T1269)", () => {
-  it("a fresh start with the sheet closed asks for nothing, and opening the sheet still asks for nothing (T1399)", async () => {
+  it("a fresh start with the sheet closed asks for nothing, and opening the sheet still asks for nothing (T1401)", async () => {
     const asked = mount(async () => FILE);
     await waitFor(() => expect(screen.getByLabelText("Choose layers")).toBeTruthy());
     await settle();

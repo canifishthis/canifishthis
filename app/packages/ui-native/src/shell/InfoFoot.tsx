@@ -3,7 +3,7 @@
  * drawn only from its data being present, `infoSegments`) over today's Runs foot. THE ONE PLACE the Info foot is built: the Runs key
  * and the runs bar are TODAY'S CODE MOVED HERE UNCHANGED out of `MapLegend.tsx` (T1189 lane (i)); lane (ii) (Stocked, Depth and their
  * one-line keys) edits this file and not the Shell, `BrowseHost` or `MapLegend`.
- * (T1399, T1372 item 9) THE KEYS LEFT: the floating Runs key and the Depth strip are `LegendRow` groups in the one `MapKeyCard` that the one
+ * (T1401, T1372 item 9) THE KEYS LEFT: the floating Runs key and the Depth strip are `LegendRow` groups in the one `MapKeyCard` that the one
  * `MapKeyChip` in the floating line opens (`InfoKey.tsx`), as on the Rules tab. What stays here is the controls: the picker, the species
  * chips and the date slider (Runs), and the fault line.
  */
@@ -152,7 +152,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
         </View>
       )}
       {/* (T1301 A) the foot under the picker keeps the room the Runs foot (species, slider) took once it was seen, so the picker does not
-          move on a switch to Depth, whose foot is the line alone now that its key is in the card (T1399). (T1399) That room is the
+          move on a switch to Depth, whose foot is the line alone now that its key is in the card (T1401). (T1401) That room is the
           Runs foot's own card: under Depth it holds nothing, so it is clear (the map shows through, down to the tab bar) and takes no press. */}
       <View testID="info-foot-body" pointerEvents={picked === "runs" ? "auto" : "none"}
             style={{ minHeight: infoFootRoom(seen), backgroundColor: phone && picked === "runs" ? palette.card : undefined }}>

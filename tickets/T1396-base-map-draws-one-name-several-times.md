@@ -1,6 +1,6 @@
 # T1396 — Base map: one place name is drawn two or three times ("Stave Lake", "Say Nuth Khaw Yum Park")
 
-Status: OPEN — cause found in T1399; left (Claude): label points in the tiles (needs a tile rebuild)
+Status: OPEN — cause found in T1401; left (Claude): label points in the tiles (needs a tile rebuild)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Source: T1372 item 11 (owner's list and tester feedback, 2026-12-02): "Duplicate
 Park" twice, "Stave Lake" three times): find the cause, dedupe." The GSD UI-SPEC review (T1395, 2026-12-03) marked it a
 bug, not a design item, so it has its own ticket. Related: T1394 (too many tidal-water labels).
 
-## Found (T1399, 2026-12-04)
+## Found (T1401, 2026-12-04)
 - Cause: a point label on a polygon is placed once per polygon piece per 512 px tile, and MapLibre drops only labels
   that overlap. A sea area, park or lake cut by tile edges is named once per piece. Every copy is ours (`lake__label`,
   `park__label`, `tidal_water__label`); the base map draws none of these names.
@@ -21,7 +21,7 @@ bug, not a design item, so it has its own ticket. Related: T1394 (too many tidal
   because the padding makes a name yield to any label within 190 px, not only to its own copies. Branch
   `feat/ui-sweep-labels` (commit 4b0d3aece) holds it, with a useful spread test.
 - The fix: one label point per feature in the tiles (the pipeline's `lake_name` point layer, T1210, carried past z7,
-  and the same for tidal water and parks). It needs a tile rebuild, so it is not in T1399.
+  and the same for tidal water and parks). It needs a tile rebuild, so it is not in T1401.
 
 ## Work
 1. Reproduce: the Rules and Conditions maps around Stave Lake and Golden Ears Park, web and phone, at the zooms in the

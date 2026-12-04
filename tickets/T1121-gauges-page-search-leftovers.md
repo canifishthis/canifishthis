@@ -1,10 +1,10 @@
 # T1121 — Web gauges page search: four leftovers from the T1107 review
 
-Status: IN PROGRESS — built on feat/ui-sweep-bugs; left (Claude): the T1399 PR. Item 1: `gauge search file out of date (HTTP 404)` listed in `EXPECTED` (test in crashes.test.ts). Item 2: the /gauges list is marked from the live feed (gaugeFind.ts `markList`, test); a gauge page already says in its reading whether the gauge reports (the shared `GaugeReading`), so no change there. Item 3: the answer lists two places and says "More places match. Type more of the name to find the one you want." when there are more (test). Item 4: "1 gauge" (test).
+Status: IN PROGRESS — built on feat/ui-sweep-bugs; left (Claude): the T1401 PR. Item 1: `gauge search file out of date (HTTP 404)` listed in `EXPECTED` (test in crashes.test.ts). Item 2: the /gauges list is marked from the live feed (gaugeFind.ts `markList`, test); a gauge page already says in its reading whether the gauge reports (the shared `GaugeReading`), so no change there. Item 3: the answer lists two places and says "More places match. Type more of the name to find the one you want." when there are more (test). Item 4: "1 gauge" (test).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1121 | Web gauges page search: four leftovers from the T1107 review (report class, current-data mark on the list, place cap, plural) | IN PROGRESS — built on feat/ui-sweep-bugs | — | the T1399 PR |
+| T1121 | Web gauges page search: four leftovers from the T1107 review (report class, current-data mark on the list, place cap, plural) | IN PROGRESS — built on feat/ui-sweep-bugs | — | the T1401 PR |
 
 Source: the 0.9.1 chat's review of T1107 (PR #187), sent to the planning chat 2026-11-25. Not checked by the
 planning chat. Related: T1107, T1060 (failures that hide), T333.

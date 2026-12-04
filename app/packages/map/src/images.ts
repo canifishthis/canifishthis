@@ -50,7 +50,7 @@ export function generatedImages(theme: string, access = true): GeneratedImage[] 
   // AND THE FISH OBSTACLES' ICONS (T173): one per type, neutral ink in a paper halo (`obstacle-icons.ts`)
   for (const k of OBSTACLE_ICON_KINDS)
     out.push({ id: obstacleImageId(k), ...obstacleIconImage(k, colour(theme, "color.obstacle.mark"), colour(theme, "color.obstacle.ring")) });
-  // AND THE ACCESS MARKS' ICONS (T1399): a launch, a dock or marina, a campground, alone and side by side, plain and brown (`access-icons.ts`)
+  // AND THE ACCESS MARKS' ICONS (T1401): a launch, a dock or marina, a campground, alone and side by side, plain and brown (`access-icons.ts`)
   if (access) out.push(...accessImages(theme));
   return out;
 }

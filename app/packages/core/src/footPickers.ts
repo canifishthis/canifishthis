@@ -17,7 +17,7 @@ export const CONDITIONS_PICKER = {
     { key: "discharge", chip: "Flow", said: "Flow: how much water, against its record for the date" },
     { key: "level", chip: "Level", said: "Level: how high the water stands, from level gauges only" },
     { key: "temperature", chip: "Temp", said: "Temperature: at the gauges that measure it" },
-    /** (T1399, T1372 item 7, T1304; owner 2026-12-04 "A: 4th segment + Key chip") Change is a MODE of Flow: the picker's fourth segment, on the map and in the card */
+    /** (T1401, T1372 item 7, T1304; owner 2026-12-04 "A: 4th segment + Key chip") Change is a MODE of Flow: the picker's fourth segment, on the map and in the card */
     { key: "change", chip: "Change", said: "Change: how the flow moves from the day before" },
   ],
 } as const;
@@ -27,7 +27,7 @@ export type ConditionsOption = (typeof CONDITIONS_PICKER.options)[number]["key"]
 export interface ConditionsPicked { readonly quantity: "discharge" | "level" | "temperature"; readonly horizon: Horizon }
 
 /**
- * (T1304, T1399) WHICH SEGMENT IS LIT: Change when Flow is shown on the Change horizon; Flow only when it is on a day, so exactly one
+ * (T1304, T1401) WHICH SEGMENT IS LIT: Change when Flow is shown on the Change horizon; Flow only when it is on a day, so exactly one
  * segment is lit and a held Change never lights Flow too.
  */
 export function conditionsOptionOn(key: ConditionsOption, at: ConditionsPicked): boolean {
@@ -37,7 +37,7 @@ export function conditionsOptionOn(key: ConditionsOption, at: ConditionsPicked):
 }
 
 /**
- * (T1304, T1399) WHAT A TAP SETS, the way back from Change included: Change is Flow on the Change horizon; Flow is Flow on Now when
+ * (T1304, T1401) WHAT A TAP SETS, the way back from Change included: Change is Flow on the Change horizon; Flow is Flow on Now when
  * Change is held (a day is what Flow answers); Level and Temp set the quantity and leave the held horizon alone.
  */
 export function conditionsOptionPress(key: ConditionsOption, at: ConditionsPicked): ConditionsPicked {

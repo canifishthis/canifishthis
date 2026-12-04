@@ -1,5 +1,5 @@
 /**
- * (T1302, T1399) The fish obstacles' key left the Layers sheet: it is one group in the Key card, one icon and one whole word per type.
+ * (T1302, T1401) The fish obstacles' key left the Layers sheet: it is one group in the Key card, one icon and one whole word per type.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";

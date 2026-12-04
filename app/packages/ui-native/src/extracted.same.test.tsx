@@ -57,7 +57,7 @@ describe.each([["light", LIGHT], ["dark", DARK]] as const)("extracted unchanged 
 });
 
 describe("the caption token", () => {
-  it("is `small` at 12 (T1399: nothing under 12 px; it was 11.5)", () => {
+  it("is `small` at 12 (T1401: nothing under 12 px; it was 11.5)", () => {
     expect(TYPE.caption).toEqual({ ...TYPE.small, fontSize: 12 });
   });
 });

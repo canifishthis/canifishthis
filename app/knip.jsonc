@@ -79,7 +79,7 @@
     // (T1395) MAP_EDGE = GUTTER is a second NAME on purpose: "the page margin" and "a map overlay's edge" are two roles that
     // share a number today (UI-SPEC 1); theme.test.ts pins both.
     "packages/ui-native/src/theme.ts": ["duplicates"],
-    // T1399: shared part, adopted in the sweep (UI-SPEC 6; T1395). Built ahead of the screens that will use them.
+    // T1401: shared part, adopted in the sweep (UI-SPEC 6; T1395). Built ahead of the screens that will use them.
     "packages/ui-native/src/{Disclosure,Legend,Card}.tsx": ["files", "exports", "types"]
   }
 }

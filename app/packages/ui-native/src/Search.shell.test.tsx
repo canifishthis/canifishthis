@@ -116,7 +116,7 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
       .toEqual([[true, true], true, "Search waters and towns"]);
   });
 
-  it("(T1399) a new placeholder line each time the Map tab comes back, never the same twice; the label stays", async () => {
+  it("(T1401) a new placeholder line each time the Map tab comes back, never the same twice; the label stays", async () => {
     mount();
     await settle();
     const seen = [field().placeholder];

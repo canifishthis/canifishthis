@@ -21,6 +21,6 @@ Info. No saved choice breaks a restore.
 Depends: T1297; goes with T1298 (stocking records on Info). Size: M. Owner: confirms the row list. Default: n/a.
 
 ## Owner
-- [x] 2026-12-04 — The row list (T1399, picture): "A: only what every tab shares (Recommended)": every tab, Facts too: Map /
+- [x] 2026-12-04 — The row list (T1401, picture): "A: only what every tab shares (Recommended)": every tab, Facts too: Map /
   Satellite / Corridors, Spots, Private land, Fish obstacles; colour choices and key rows leave the sheet; Conditions keeps
   "This tab": Gauges, Flow arrows; Stocked moves to Facts.

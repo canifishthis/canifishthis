@@ -212,7 +212,7 @@ export function Shell(p: ShellProps) {
   // (T1010) a page started on a box (`?fit=`, a region page's link): the map opens framed on it
   useEffect(() => { if (p.arriveAt) search.landOn(p.arriveAt); else if (p.fitAt) search.landOnBox(p.fitAt); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
-  /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1399, below). */
+  /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
   const [placeholder, setPlaceholder] = useState(() => placeholderFor(Math.random() * 1e6));
   /*
    * THE MAP RAIL (owner 2026-10-21): the Spots menu, the provisional pin a long press drops, and where "Show" sent the
@@ -377,7 +377,7 @@ export function Shell(p: ShellProps) {
   const coach = useCoachRegistry();
   const onMapTab = route.mode === "browse" && tab === "map";
   /**
-   * (T1399, owner 2026-12-04) a new placeholder line each time the Map tab comes back in front from any other tab, menu
+   * (T1401, owner 2026-12-04) a new placeholder line each time the Map tab comes back in front from any other tab, menu
    * or page. Only the hint changes: never while search is open or the field holds text (the angler is using it).
    */
   const wasOnMapTab = useRef(onMapTab);

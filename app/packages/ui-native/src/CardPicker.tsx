@@ -1,5 +1,5 @@
 /**
- * (T1304, T1399; owner 2026-12-04 "A: 4th segment + Key chip") THE WATER CARD'S PICKER: the same Flow | Level | Change strip the
+ * (T1304, T1401; owner 2026-12-04 "A: 4th segment + Key chip") THE WATER CARD'S PICKER: the same Flow | Level | Change strip the
  * Conditions map has (`CONDITIONS_PICKER`; the card has no Temp), over the day control (`HorizonPicker`: Now · Forecast ▾). A card
  * opened from the map on Change has its way back in the same place: a tap on Flow is Flow on Now (`conditionsOptionPress`, core's
  * one rule).

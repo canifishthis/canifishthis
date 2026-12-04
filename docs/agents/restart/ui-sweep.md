@@ -1,6 +1,6 @@
-# Restart: the UI sweep chat (T1399)
+# Restart: the UI sweep chat (T1401)
 
-Ticket: `tickets/T1399-ui-sweep-one-app-look.md` (the ticket table, owner answers in `## Owner`).
+Ticket: `tickets/T1401-ui-sweep-one-app-look.md` (the ticket table, owner answers in `## Owner`).
 Load the `ui-change` skill first (`.claude/skills/ui-change/SKILL.md`); every UI sub-agent runs as type `ui` (or its
 brief says "load the ui-change skill first"), Sonnet for UI work.
 
@@ -16,11 +16,11 @@ brief says "load the ui-change skill first"), Sonnet for UI work.
   (Stave Lake `wbk:329291805`).
 
 ## The job
-T1399's table and `## Owner` lines: picks with pictures first, then one PR on T1395's parts; proof per the skill;
+T1401's table and `## Owner` lines: picks with pictures first, then one PR on T1395's parts; proof per the skill;
 `before_pr.sh --title`, a second-agent review, auto-merge; close every covered ticket.
 
 ## State (2026-12-04, ~12:30)
-- Owner picks: all asked and answered (T1399 `## Owner`, batches 1-4c plus T1348 A). Nothing waits on the owner.
+- Owner picks: all asked and answered (T1401 `## Owner`, batches 1-4c plus T1348 A). Nothing waits on the owner.
 - Merged into `feat/ui-sweep`: lanes gate, parts, core, cond, keys, adopt, tiles (G), units (H), chrome (I), suite (J),
   factsmap (K), search (M), marks (L), bugs (Q: T1369, T1121), colours (O: T1348 A, no "Map:" line today), fixes (P:
   foot line fits at 360+, 12 px floor, depth key units, "Private land" key row, no typed `›`, Layers sheet no lake file).
@@ -30,7 +30,7 @@ T1399's table and `## Owner` lines: picks with pictures first, then one PR on T1
   The Runs map draws nothing in dev: the local run-timing data is out of date (banner), not a code fault.
 - Merged since: lane R (T1400 live theme switch; scale bar card, owner "A: small white card").
 - Gates on the merged branch: typecheck, `pnpm ui` (804, none new), knip, style, every `check:fast` step; vitest 1000
-  files pass. check-tickets fails only while the `data/release` link is in place (move it aside: 54/54).
+  files pass. check-tickets fails only while the release-folder link is in place (move it aside: 54/54).
 - a11y-walk: clean wherever it reached; Offline/Help/Sources not reached (an auto-opened Notifications sheet covered the
   More tab in its headless run). Proof pictures: `.playwright-mcp/sweep/proof/` (sheets `sheet-*.png`).
 - Running: lane S (`wt-ui-sweep-proof`, branch `feat/ui-sweep-proof`): Depth's blank band, the runs banner on Depth,

@@ -1,5 +1,5 @@
 /**
- * (T1399, UI-SPEC 6.3) THE BADGE: one geometry for every badge. One line, never wraps, never shrinks, square, 1 px border,
+ * (T1401, UI-SPEC 6.3) THE BADGE: one geometry for every badge. One line, never wraps, never shrinks, square, 1 px border,
  * padding 2 / 6, `TYPE.pill`, `flexShrink: 0`, `alignSelf: flex-start`, a min width from `labelMinWidth`. No fill, ever
  * (fill is for tappable things); a badge is not pressable. Two looks: `quiet` (`sub`: MODELLED, DFO, B.C.) and `strong`
  * (`ink`: SPAWNING, a fact the angler acts on). The words come in as a prop (rule 25). Put badges in a `BadgeRow`, so one

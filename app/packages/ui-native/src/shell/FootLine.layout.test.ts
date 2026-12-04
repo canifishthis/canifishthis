@@ -1,5 +1,5 @@
 /**
- * (T1399) THE PICKER AND THE KEY CHIP ARE ONE LINE on a 360 and a 390 px phone. jsdom has no layout, so this is the line's arithmetic from
+ * (T1401) THE PICKER AND THE KEY CHIP ARE ONE LINE on a 360 and a 390 px phone. jsdom has no layout, so this is the line's arithmetic from
  * the constants the parts are built from, with a generous width for a word (0.62 em a letter: wider than the face): the room the cells have
  * (the window, less the line's left edge and the © room kept at the right), against the picker, the 6 px gap and the Key chip.
  * Why it wrapped at 390: the © room (60 px) leaves 314; the picker (4 x 10 px side padding) was about 230 and the chip (three colour bars) about

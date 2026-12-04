@@ -1,5 +1,5 @@
 /**
- * THE LAYER REGISTRY (owner 2026-10-21 late, layers menu direction B; T1302 / T1399, owner 2026-12-04 "A: only what every tab
+ * THE LAYER REGISTRY (owner 2026-10-21 late, layers menu direction B; T1302 / T1401, owner 2026-12-04 "A: only what every tab
  * shares"): availability is derived, the sheet lists the SAME rows on every map tab (the ground, Spots, Private land, Fish obstacles)
  * and Conditions adds "This tab" (Gauges, Flow arrows); no colour choice and no key row is on it; and what the map is handed falls back
  * while the choice is kept. Whole-object asserts; the derivation is mutation-pinned (a fact that is
@@ -309,7 +309,7 @@ describe("(T1269) the lake file's own states are said, never 'No data yet' for a
             chooseLayer(LAYER_DEFAULTS, "water.stocked", { ...NONE, lakeFile: "failed" }).water]).toEqual(["water.regulations", "water.regulations"]);
   });
 
-  it("WHEN IT IS READ: the Info map open (the Layers sheet asks nothing, T1399), or the kept choice is a lake colouring (Stocked; Depth is no kept choice, T1288); a fresh start with neither asks nothing", () => {
+  it("WHEN IT IS READ: the Info map open (the Layers sheet asks nothing, T1401), or the kept choice is a lake colouring (Stocked; Depth is no kept choice, T1288); a fresh start with neither asks nothing", () => {
     expect([wantsLakeFacts(LAYER_DEFAULTS, false), wantsLakeFacts(LAYER_DEFAULTS, true),
             wantsLakeFacts({ ...LAYER_DEFAULTS, water: "water.depth" }, false), wantsLakeFacts({ ...LAYER_DEFAULTS, water: "water.stocked" }, false),
             wantsLakeFacts({ ...LAYER_DEFAULTS, ground: "ground.satellite" }, false)]).toEqual([false, true, false, true, false]);

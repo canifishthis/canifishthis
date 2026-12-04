@@ -44,7 +44,7 @@ describe("web and phone draw the same credits, and the corners never meet (T424)
   });
 });
 
-describe("(T1399) the scale's words are 12 px, the floor, on both maps", () => {
+describe("(T1401) the scale's words are 12 px, the floor, on both maps", () => {
   it("the web ruler's font is 12 px and the phone's Text is 12", () => {
     expect(css).toMatch(/\.maplibregl-ctrl-scale \{[^}]*font: 12px\/1 Archivo/);
     expect(native).toMatch(/fontSize: 12, lineHeight: 15, letterSpacing: 0\.2, paddingLeft: 4/);
