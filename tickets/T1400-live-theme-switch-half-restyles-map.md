@@ -1,10 +1,10 @@
 # T1400 — Light/dark switch while the app is open leaves the map half restyled
 
-Status: OPEN — found in T1399 (web, 2026-12-04); left (Claude): find the cause, fix on both engines, prove
+Status: built on feat/ui-sweep-theme; left (Claude): the T1399 PR, and the phone (emulator) switch check. Cause: the web map is built once in the theme it was handed (`runtimeStyle`: basemap flavour, ground, gauge label ink, sprite) and a switch repainted only the layers `applyLook` paints; the phone swaps its whole style so was already right. Fix: `web/restyle.ts` writes every paint value and the sprite that differs between the old and new theme's `runtimeStyle` before the look pass (one style path); salmon circles re-add on `styledOnce`.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1400 | Light/dark switch while the app is open leaves the map half restyled | OPEN | — | cause, fix, proof on web and phone |
+| T1400 | Light/dark switch while the app is open leaves the map half restyled | built on feat/ui-sweep-theme | see git log | the T1399 PR; phone (emulator) check |
 
 Release: NEXT update, with T1399. Source: Claude, T1399 pictures (2026-12-04). Size: S-M.
 
