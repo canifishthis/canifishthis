@@ -77,8 +77,8 @@ describe("one standing, every form", () => {
     expect(daysRange(60, 80)).toBe("Higher than 6 to 8 days in 10");
     expect(daysRange(1, 99)).toBe("Lower than 9 days in 10 to higher than 9 days in 10");
     expect([levelName(50), levelName(75), levelName(10)]).toEqual([
-      "the median", "the level higher than 8 days in 10", "the level lower than 9 days in 10"]);
-    expect([levelChip(50), levelChip(25), levelChip(90)]).toEqual(["Median", "8 in 10 days higher", "9 in 10 days lower"]);
+      "the middle level", "the level higher than 8 days in 10", "the level lower than 9 days in 10"]);
+    expect([levelChip(50), levelChip(25), levelChip(90)]).toEqual(["Middle", "8 in 10 days higher", "9 in 10 days lower"]);
   });
   it("rounds a figure to three figures, once", () => {
     expect([1234.5, 123.4, 12.34, 1.548, 0.3349].map(figure)).toEqual(["1235", "123", "12.3", "1.55", "0.33"]);

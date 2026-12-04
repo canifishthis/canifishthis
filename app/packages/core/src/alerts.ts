@@ -414,7 +414,7 @@ export const NOTIFY_WORDS = {
     percentile: "Level for the day",
     presets: (p: number) => levelChip(p),
     custom: "Custom",
-    customLabel: `Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the median, the middle of past years)`,
+    customLabel: `Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the middle level for the day in past years)`,
     save: "Save alert",
     cancel: "Cancel",
     bad: "Type a number.",
@@ -485,7 +485,7 @@ function thresholdWords(r: Pick<GaugeAlertRule, "quantity" | "threshold">): stri
     : `${levelName(r.threshold.pct)} for the day`;
 }
 
-/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the median for the day". */
+/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for the day". */
 export function alertLine(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">): string {
   return `${CONDITIONS_WORDS.quantity[r.quantity]} crosses ${r.direction} ${thresholdWords(r)}`;
 }

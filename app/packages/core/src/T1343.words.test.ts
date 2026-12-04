@@ -57,7 +57,7 @@ describe("(T1343) More, alerts and updates words, whole", () => {
       + "again after the reading crosses back.");
     expect(NOTIFY_WORDS.add.noQuantity)
       .toBe("You cannot set an alert on this gauge. The app has no past flow or level data for this gauge.");
-    expect(NOTIFY_WORDS.editor.customLabel).toBe("Custom level, 10 to 90 (50 is the median, the middle of past years)");
+    expect(NOTIFY_WORDS.editor.customLabel).toBe("Custom level, 10 to 90 (50 is the middle level for the day in past years)");
     expect(NOTIFY_WORDS.refused.note).toBe("We could not keep these old alerts. This version only sends an alert when a "
       + "gauge crosses a line. Set them again if you still want them.");
   });

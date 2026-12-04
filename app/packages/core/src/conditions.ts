@@ -316,7 +316,7 @@ export const CONDITIONS_WORDS = {
   spanShort: { "72h": "72 h", year: "Year" },
   /** (T60) The chart's key: the four things that share its frame (Hydrograph `Key` rows); (T920) the middle half is the
    *  "normal range" (FLOW_LEGEND's normal is the middle half of past years) */
-  key: { reading: "reading", middleHalf: "normal range", band: "10th–90th", median: "median",
+  key: { reading: "reading", middleHalf: "normal range", band: "10th–90th", median: "middle level",
          /** (T367) the legend's one note where the record is too short for a normal range */
          noEnvelope: "no normal range (too few years of data)",
          /** (T367) a model's legend entry: tap to draw it */
@@ -989,7 +989,7 @@ export interface ReadoutFacts {
 }
 
 /**
- * THE VALUE UNDER THE FINGER: "2026-10-20 at 14:00 PDT · 4.12 m³/s · median 10.6", or for a forecast step
+ * THE VALUE UNDER THE FINGER: "2026-10-20 at 14:00 PDT · 4.12 m³/s · middle level 10.6" (T1343: the median, said plainly), or for a forecast step
  * "… · 4.12 m³/s forecast". Local and labelled (P16); a daily mean says its day and no clock.
  */
 export function chartReadoutLine(f: ReadoutFacts, zone?: string): string {
@@ -997,7 +997,7 @@ export function chartReadoutLine(f: ReadoutFacts, zone?: string): string {
   // into the evening before by a time zone.
   const when = f.daily ? new Date(f.t).toISOString().slice(0, 10) : localStamp(f.t, zone);
   const what = `${figureIn(f.value, f.quantity)} ${f.unit}${f.kind === "forecast" ? " forecast" : ""}`;
-  const norm = f.median != null && Number.isFinite(f.median) ? ` · median ${figureIn(f.median, f.quantity)}` : "";
+  const norm = f.median != null && Number.isFinite(f.median) ? ` · middle level ${figureIn(f.median, f.quantity)}` : "";
   return `${when} · ${what}${norm}`;
 }
 

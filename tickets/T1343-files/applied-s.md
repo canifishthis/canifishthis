@@ -14,7 +14,9 @@ Files: core alerts, likeVisit, menu/words, menu/freshness, updates, spotWords, s
 | alerts.ts | New regulations data Tell me when a newer regulations release is ready to download. | New regulations data Tell me when new regulations data is ready to download. |
 | alerts.ts | Each alert tells you once when the gauge crosses its line, and is ready again once the reading is back across. | Each alert tells you one time when the gauge crosses its line. The alert is ready again after the reading crosses back. |
 | alerts.ts | A value A level for the day, against other years | A value A level for the day, compared with past years |
-| alerts.ts | Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the median) | Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the median, the middle of past years) |
+| alerts.ts | Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the median) | Custom level, ${levelSpan(PERCENTILE_MIN, PERCENTILE_MAX)} (50 is the middle level for the day in past years) |
+| standing.ts (alert lines) | Flow crosses below the median for the day | Flow crosses below the middle level for the day |
+| standing.ts (alert preset chip) | Median | Middle |
 | alerts.ts | This gauge has no historical record of its ${quantityWord(q)}, so it has no usual levels to alert on. | You cannot set a level-for-the-day alert here. This gauge has no past data on its ${quantityWord(q)}. |
 | alerts.ts | This version alerts when a gauge crosses a line. These saved alerts could not become one; set them again if you still want them. a change within a day is no longer an alert kind it could not be read | We could not keep these old alerts. This version only sends an alert when a gauge crosses a line. Set them again if you still want them. alerts for a change within a day are no longer available we could not read it |
 | alerts.ts | the alerts file could not be read; a copy was kept aside on this phone | we could not read them. We kept a copy on this phone |
@@ -97,7 +99,7 @@ Files: core alerts, likeVisit, menu/words, menu/freshness, updates, spotWords, s
 
 1. Legal lines (`menu/legal.ts`, not touched): none proposed; the "not affiliated" line in `menu/words.ts:11` is also untouched.
 2. `menu/words.ts` data credits: I changed our own description words ("Historical hydrometric data" to "Past river flow and level data", "Real-time" to "Live"). The licence name and the source names are unchanged. Strike the two rows if the owner wants ECCC's own term kept.
-3. `alerts.ts` and `help.ts` still say "median" in alert summaries ("crosses below the median for the day"). Not changed: the fact is a statistic. Proposal: "the middle level for the day".
+3. "median": owner 2026-12-04 "A: the middle level". Alert lines say "the middle level for the day", the preset chip "Middle". (`help.ts` had no "median".)
 4. Spots button "Skip: spot only" is now "Save spot only" (a control label, one line). The aloud label "Skip this visit and save the spot only" is unchanged.
 5. Heading "Like your visit?" is now "Days like your visit"; comments and ticket text that quote the old name are left.
 6. Shell.tsx and NetBanner.tsx comments still quote the old banner words (other lane's files, comments only).

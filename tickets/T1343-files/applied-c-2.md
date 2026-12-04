@@ -22,6 +22,8 @@
 | routeMap.ts | ${where}, ${n} reaches ${way} on this water's line; ${scaled}. | ${where}, ${way} on this water's line (the gauge is ${aboutKm(km)} away). ${scaled} (no count; the straight line where known, else no distance) |
 | routeMap.ts | ${where}, on this reach; ${scaled}. | ${where}. The gauge is on this water, ${aboutKm(along)} ${way}. ${scaled} (else ", ${aboutKm(km)} away", else no distance) |
 | routeMap.ts |  |  |
+| conditions.ts (chart key) | median | middle level |
+| conditions.ts (chart readout) | 2026-10-20 at 14:00 PDT · 4.12 m³/s · median 10.6 | 2026-10-20 at 14:00 PDT · 4.12 m³/s · middle level 10.6 |
 | layers.ts | How much water, against its record for the date | How much water, compared with past years on this date |
 | layers.ts | How high the water stands, from level gauges only | How high the water is. Level gauges only. |
 | layers.ts | At the gauges that measure it; the rivers stay plain | Shown at the gauges that measure it. Rivers have no colour. |
@@ -61,7 +63,7 @@ Review pass (T1343 review, 2026-12-04): rows the lanes' lists did not hold. "tod
 
 ## Questions
 - standing.ts "N days in 10", "N in 10 days higher", "almost every day on record", "9+ in 10": left as is. These phrases are pinned in about 30 files of other lanes (alerts, spots, ui-native). Proposed: "lower than N of every 10 past days". Changing it needs one owner yes and one sweep.
-- "median" (chart key and readout) and "10th-90th" band: left. "normal" is easier but less exact.
+- "median" (chart key and readout): owner 2026-12-04 "A: the middle level"; done. "10th-90th" band: left.
 - "Not reporting: Liard River (last 14 Oct)" in silentLine: left. A "Kind: text" label, but short and clear.
 - "120 km² of land drains to this gauge" (donor facts and estimate range; the review shortened "the land that drains to it covers"): is "watershed" a better plain word? The disagree note now says "watershed".
 - "reach" became "stretch", then "river segment"; owner 2026-12-04: "could it use distance instead?" Now the distance in km or m where known, "on this water" where the gauge is on the spot's own reach, and no counts.

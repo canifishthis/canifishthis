@@ -101,8 +101,8 @@ export function daysShort(p: number): string {
 /** "about 8 in 10 days higher" — a histogram tick's place on the scale, aloud (0–1). */
 export const daysNear = (p: number): string => `about ${daysShort(p)}`;
 
-/** The alert line's level: "the median", else "the level lower than 8 days in 10" — from a whole-number rank 10-90. */
-export const levelName = (pct: number): string => (pct === 50 ? "the median" : `the level ${daysInTen(pct / 100)}`);
+/** The alert line's level: "the middle level" (T1343: the median, said plainly), else "the level lower than 8 days in 10" — from a whole-number rank 10-90. */
+export const levelName = (pct: number): string => (pct === 50 ? "the middle level" : `the level ${daysInTen(pct / 100)}`);
 
 /** "10 to 90" — the whole-number scale a custom alert level is typed on, in a sentence. */
 export const levelSpan = (lo: number, hi: number): string => `${lo} to ${hi}`;
@@ -121,8 +121,8 @@ export const daysRange = (lo: number, hi: number): string => {
   return x === y ? `${word} than ${x} days in 10` : `${word} than ${x} to ${y} days in 10`;
 };
 
-/** An alert preset's chip: "Median", else the short form for that level ("8 in 10 days higher"). */
-export const levelChip = (pct: number): string => (pct === 50 ? "Median" : daysShort(pct / 100));
+/** An alert preset's chip: "Middle" (the middle level), else the short form for that level ("8 in 10 days higher"). */
+export const levelChip = (pct: number): string => (pct === 50 ? "Middle" : daysShort(pct / 100));
 
 /** "Below normal · lower than 8 days in 10" — a row, a chart label. Null when there is no percentile. */
 export function standingShort(percentile: number | null, band: Standing | null = null): string | null {
