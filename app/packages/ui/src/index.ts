@@ -12,6 +12,7 @@
  */
 export * from "./async";
 export * from "./today";
+export * from "./frontTimer";
 export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";

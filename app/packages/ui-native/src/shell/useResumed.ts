@@ -12,6 +12,10 @@ export function useResumed(): number {
   const [resumed, setResumed] = useState(0);
   useEffect(() => {
     let was = AppState.currentState;
+    // (T1402) mounted while already in the background (Android starting or restoring the app there, a page opened in a
+    // hidden tab): no change event comes until the front, so the shared UI is told now, or its polls run in the
+    // background. Only "background": "unknown" on some starts counts as the front (App.tsx's retry reads it the same way)
+    if (was === "background") appBecameInactive();
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active" && was !== "active") { appBecameActive(); setResumed((n) => n + 1); }
       if (st !== "active" && was === "active") appBecameInactive();
