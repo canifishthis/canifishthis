@@ -1106,9 +1106,29 @@ export function veilTheOthers(layerId: string, out: Record<string, unknown>, tok
   const owner = STYLE_META.follows?.[layerId] ?? layerId;
   const k = 1 - Number(tokens["opacity.veil"]);
   if ((type !== "line" && type !== "fill") || !STYLE_META.highlightable.some((h) => h.id === owner)) return out;
+  // a lake's own fills are veiled by `VEIL_LAYER` (one sheet over the lake polygons, depth bands and all), never twice
+  if (type === "fill" && sourceLayerOf(layerId) === "lake") return out;
   if (!Number.isFinite(k)) throw new Error("veil: opacity.veil missing from the theme");
   const oprop = `${type}-opacity`;
   return { ...out, [oprop]: withinZoomCurve(out[oprop] ?? 1, (v) => ["case", LIT, v, ["*", v, k]]) };
+}
+
+const sourceLayerOf = (layerId: string) =>
+  (MAP_STYLE.layers.find((l) => l.id === layerId) as { "source-layer"?: string } | undefined)?.["source-layer"];
+
+/**
+ * (T1362 follow-up, owner: "other lakes' depth bands are not faded") THE LAKE VEIL: one fill over every lake polygon of the
+ * atlas, drawn ABOVE the depth layers (bands, fine bands, contours and their numbers) and the water names, in `color.veil` at
+ * `opacity.veil`, and 0 on the lit lake (feature-state `selected`, the polygon's own id, as every other layer reads it). The depth
+ * bands carry no lake id (and the contours' `item` is not a feature state key a phone can set), but every band lies in its
+ * lake's polygon, and the polygon has the id: so a lake's depth, however the tiles cut it, is veiled exactly where its own lake is,
+ * and this lake's is not. No union of clipped pieces, no geometry on the client; no pipeline change. Off (opacity 0) until `setVeil`.
+ */
+export const VEIL_LAYER = "lake-veil";
+export function veilPaint(on: boolean, tokens: Tokens): Record<string, unknown> {
+  const k = Number(tokens["opacity.veil"]);
+  if (typeof tokens["color.veil"] !== "string" || !Number.isFinite(k)) throw new Error("veil: color.veil / opacity.veil missing from the theme");
+  return { "fill-color": tokens["color.veil"], "fill-opacity": on ? ["case", LIT, 0, k] : 0 };
 }
 
 /** (T459) A stream mark layer's paint with its opacity 0 on every water but this one and the one it flows into. */
