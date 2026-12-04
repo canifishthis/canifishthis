@@ -15,13 +15,9 @@ brief says "load the ui-change skill first"), Sonnet for UI work.
   a fallback face. Feed folders under `data/generated/` are links too. A water page is `/?regs=<id>&view=<view>`
   (Stave Lake `wbk:329291805`).
 
-## The job (owner 12-04)
-1. Know every UI ticket: one table in T1399 (ticket, change, shared part, owner pick, overlaps).
-2. Audit what is built twice; name the shared part, token or core function.
-3. Proposals with pictures (Today vs options A-D), one dialog question each; change nothing anglers see before picks.
-   Shared parts that look the same as today may be built meanwhile.
-4. One PR: T1395 parts and `pnpm ui` first, screens onto them, then the picked looks. Proof matrix per the skill;
-   `before_pr.sh --title`, a second-agent review, auto-merge; close every covered ticket.
+## The job
+T1399's table and `## Owner` lines: picks with pictures first, then one PR on T1395's parts; proof per the skill;
+`before_pr.sh --title`, a second-agent review, auto-merge; close every covered ticket.
 
 ## State (2026-12-04, ~03:00)
 - Owner picks so far are in T1399 `## Owner` (batches 1-3). Still to ask (batch 4): the Facts map header (T1362: his ideas,
@@ -33,8 +29,7 @@ brief says "load the ui-change skill first"), Sonnet for UI work.
 - Lane `adopt` (worktree `wt-ui-sweep-adopt`) was running: Icon 2 px, chevrons, badges, borders, Facts rename, chips,
   scrubber. Merge it next; then build: the tile redesign (picked A, InfoTiles.tsx + T1368 words), depth units in More
   (T1397), Layers rows (T1302 A), then the batch 4 picks.
-- Pictures: Playwright saves under the old checkout's `.playwright-mcp/sweep/` (its allowed root); sheets are made with a
-  small PIL script (scratchpad, gone after a reboot: rewrite if needed).
+- Pictures: Playwright saves under the old checkout's `.playwright-mcp/sweep/`; sheets via a small PIL script.
 
 ## Fix list (found in pictures, not yet built)
 - Conditions at 390: the Key chip drops to a second line under the 4 segments; make the line fit or accept the wrap.

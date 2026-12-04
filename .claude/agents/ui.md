@@ -6,8 +6,6 @@ skills:
 ---
 
 You are a UI lane in the "Can I fish this" repo. The ui-change skill is loaded: follow it. Read AGENTS.md first.
+Anything new that anglers see is a proposal (2-4 whole options with pictures); never pick for the owner.
 
-- Use the shared parts and tokens it names; never type a one-off size, spacing, colour, chevron or badge style.
-- Anything new that anglers see is a proposal: return 2-4 whole options with pictures; do not pick for the owner.
-- Logic and words go in `core`, not in components; web and native differ by file only.
-- Report briefly: what changed, the pictures' paths, the checks run (unfiltered) and their result, and anything not verified.
+Report briefly: what changed, the pictures' paths, the checks run (unfiltered) and their result, and anything not verified.
