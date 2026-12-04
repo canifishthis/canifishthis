@@ -26,7 +26,7 @@ const road = (r: "2wd" | "4wd" | "trail_or_boat"): InfoWater => ({
 describe("the Facts tiles' plain words", () => {
   it("the labels are plain names, not questions", () => {
     expect(INFO_CARD_WORDS.tiles).toMatchObject({ deep: "Deepest", big: "Size", clear: "See down to", launch: "Boat launch",
-      road: "Road", camping: "Camping", august: "Water in August", seaRun: "Salmon go up" });
+      road: "Road", camping: "Camping", august: "Water in August", seaRun: "Salmon go up", seaRunSteelhead: "Steelhead go up" });
   });
   it("clarity: a band, then its year (the depth itself is in the one unit, T1397)", () => {
     expect([1.5, 2, 3.3, 5, 5.1, 9].map((m) => clear(m).sub)).toEqual([
@@ -41,6 +41,6 @@ describe("the Facts tiles' plain words", () => {
   });
   it("the estimate tag word, in the tag and the screen reader's line", () => {
     expect(INFO_CARD_WORDS.modelled).toBe("Estimate");
-    expect(INFO_CARD_WORDS.tileLabel("Water in August", "17 °C", "at the mouth", true)).toBe("Water in August 17 °C. At the mouth. Estimate.");
+    expect(INFO_CARD_WORDS.tileLabel("Water in August", "17 °C", "at the mouth", true)).toBe("Water in August. 17 °C. At the mouth. Estimate.");
   });
 });

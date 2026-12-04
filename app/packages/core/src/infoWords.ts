@@ -40,6 +40,9 @@ export const INFO_CARD_WORDS = {
     camping: "Camping",
     august: "Water in August",
     seaRun: "Salmon go up",
+    /** (T1401 review) the same tile when steelhead go farther, or only steelhead are modelled: the label names the fish
+     *  whose reach the big answer is, so the tile never says salmon reach water only steelhead reach. NEW: a proposal */
+    seaRunSteelhead: "Steelhead go up",
     /** NEW: the deepest figure is the chart's deepest line (no survey holds one) */
     chartLine: "deepest charted line",
     /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
@@ -76,9 +79,10 @@ export const INFO_CARD_WORDS = {
     bcParksSource: "BC Parks",
   },
 
-  /** the screen reader's one line for a tile: its question, answer and sub line, and ESTIMATE when it is */
+  /** the screen reader's one line for a tile: its label, answer and sub line, and ESTIMATE when it is; a label is a plain
+   *  name now, not a question, so a stop ends it ("Size. 5,641 ha."), or the reader runs the two together */
   tileLabel: (question: string, answer: string, sub: string | null, modelled: boolean) =>
-    `${question} ${answer}.${sub ? ` ${sub.charAt(0).toUpperCase()}${sub.slice(1)}.` : ""}${modelled ? ` ${MODELLED_WORD}.` : ""}`,
+    `${question}${/[?.:]$/.test(question) ? "" : "."} ${answer}.${sub ? ` ${sub.charAt(0).toUpperCase()}${sub.slice(1)}.` : ""}${modelled ? ` ${MODELLED_WORD}.` : ""}`,
 
   fish: {
     title: "Fish seen here",

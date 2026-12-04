@@ -96,7 +96,7 @@ describe("a stream", () => {
     mount("stream", null, RIVER_FACTS);
     const tiles = await screen.findByTestId("info-tiles");
     expect(["big", "august", "seaRun"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
-      "SizeSmall river40 km long", "Water in August17 °Cat the mouthEstimate", "Salmon go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
+      "SizeSmall river40 km long", "Water in August17 °Cat the mouthEstimate", "Steelhead go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
     expect(within(tiles).getByTestId("info-tiles-caption").textContent).toBe("This is a model from known barriers. It is not a count of fish.");
     expect(screen.getByTestId("info-more-toggle").textContent).toBe("More about this riverDrains 320 km² · 1 m to 1,634 m · 1 named rapids");
     expect(screen.queryByText(/can reach|Along the/)).toBeNull();

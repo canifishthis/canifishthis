@@ -48,7 +48,7 @@ describe("the answer tiles", () => {
   });
   it("a modelled tile carries its ESTIMATE tag inside it, a measured one does not; the caption is under the grid", () => {
     draw(RIVER);
-    expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["Water in August17 °Cat the mouthEstimate", "Salmon go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
+    expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["Water in August17 °Cat the mouthEstimate", "Steelhead go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
     expect(screen.queryByTestId("info-tile-big-modelled")).toBeNull();
     expect(screen.getByTestId("tiles-caption").textContent).toBe("This is a model from known barriers. It is not a count of fish.");
   });

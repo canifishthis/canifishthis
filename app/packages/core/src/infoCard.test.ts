@@ -55,7 +55,7 @@ describe("info tiles (B+A)", () => {
       ["Camping", "40 sites", "rec site", false],
     ]);
     expect(t.caption).toBe("Launch, road and camping: public sites only, BC Recreation Sites and Trails.");
-    expect(t.tiles[0]!.label).toBe("Deepest 56 m. 1960.");
+    expect(t.tiles[0]!.label).toBe("Deepest. 56 m. 1960.");
   });
 
   it("Rec Sites and OpenStreetMap launches add up, the best surface wins, and the OSM credit is said", () => {
@@ -97,10 +97,10 @@ describe("info tiles (B+A)", () => {
     expect(words(ENGLISHMAN)).toEqual([
       ["Size", "Small river", "40 km long", false],
       ["Water in August", "17 °C", "at the mouth", true],
-      ["Salmon go up", "Up to 33.6 km", "salmon up to 16.1 km", true],
+      ["Steelhead go up", "Up to 33.6 km", "salmon up to 16.1 km", true],
     ]);
     expect(t.caption).toBe("This is a model from known barriers. It is not a count of fish.");
-    expect(t.tiles[1]!.label).toBe("Water in August 17 °C. At the mouth. Estimate.");
+    expect(t.tiles[1]!.label).toBe("Water in August. 17 °C. At the mouth. Estimate.");
   });
 
   it("a short creek keeps its decimal; a warmer reach upstream is said; a dam below the limit is said", () => {
@@ -155,7 +155,7 @@ describe("(T1397) depth in the reader's one unit, never both", () => {
   it("feet: the Deepest and See down to tiles and the average depth say feet alone; the year and band follow", () => {
     expect(infoTiles(BREWSTER, "feet")!.tiles.slice(0, 3).map((t) => [t.question, t.answer, t.sub])).toEqual([
       ["Deepest", "185 ft", "1960"], ["Size", "500 ha", "1,236 acres"], ["See down to", "30 ft", "clear · 1978"]]);
-    expect(infoTiles(BREWSTER, "feet")!.tiles[0]!.label).toBe("Deepest 185 ft. 1960.");
+    expect(infoTiles(BREWSTER, "feet")!.tiles[0]!.label).toBe("Deepest. 185 ft. 1960.");
     const m = moreAbout(BREWSTER, "feet")!;
     expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 187 m · shoreline 16.8 km · survey report");
     expect(m.rows[0]!.value).toBe("80 ft");

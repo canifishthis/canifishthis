@@ -35,7 +35,7 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
 }) {
   const box = hit ?? (look === "toggle" ? { w: 60, h: 44 } : { w: 60, h: 36 });
   const state = role === "tab" ? { "aria-selected": on } : look === "choice" ? { "aria-checked": on } : look === "toggle" ? { "aria-checked": on }
-    : role === "radio" ? { "aria-checked": on } : {};
+    : role === "radio" || role === "checkbox" ? { "aria-checked": on } : {};
   const frame = look === "toggle"
     ? { minHeight: 44, flexDirection: "row", alignItems: "center", columnGap: 6, paddingVertical: 4, paddingHorizontal: 12,
         borderRadius: palette.r.pill, borderWidth: 1, borderColor: on ? palette.accent : palette.line2,

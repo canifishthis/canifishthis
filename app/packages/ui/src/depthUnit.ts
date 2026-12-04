@@ -3,7 +3,7 @@
  * kept on the device in a small text store ("metres" | "feet"; nothing stored, or anything else, reads as metres, `parseDepthUnit`).
  * Read at start, so it works offline and survives a restart. Every depth the reader sees follows it (`useDepthUnit`).
  */
-import { DEFAULT_DEPTH_UNIT, parseDepthUnit, type DepthUnit } from "@app/core";
+import { DEFAULT_DEPTH_UNIT, parseDepthUnit, reportFailure, type DepthUnit } from "@app/core";
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 
 interface TextStore { read(): string | null; write(text: string): void }
@@ -16,14 +16,14 @@ export interface DepthUnitSetting {
 
 export function createDepthUnitSetting(store: TextStore): DepthUnitSetting {
   let unit: DepthUnit = DEFAULT_DEPTH_UNIT;
-  try { unit = parseDepthUnit(store.read()); } catch { /* unreadable: metres, the default */ }
+  try { unit = parseDepthUnit(store.read()); } catch (e) { reportFailure(e); }   // unreadable: metres, the default, and reported (W46)
   const subs = new Set<() => void>();
   return {
     get: () => unit,
     set(v) {
       if (v === unit) return;
       unit = v;
-      try { store.write(v); } catch { /* a refused write costs only the next start */ }
+      try { store.write(v); } catch (e) { reportFailure(e); }   // a refused write costs the next start the choice: reported (W46)
       for (const s of [...subs]) s();
     },
     subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },

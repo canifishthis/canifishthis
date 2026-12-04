@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { DEPTH_UNIT_WORDS, type DataInput } from "@app/core";
+import { DEPTH_UNIT_WORDS, setFailureSink, type DataInput } from "@app/core";
 import { createDepthUnitSetting, DepthUnitRoot, LayoutWidthContext, useDepthUnit } from "@app/ui";
 import { LIGHT } from "./theme";
 import { MoreScreen } from "./menu/MoreScreen";
@@ -25,7 +25,18 @@ describe("(T1397) the Depth units setting", () => {
     createDepthUnitSetting(store).set("feet");
     expect(createDepthUnitSetting(store).get()).toBe("feet");
     expect(createDepthUnitSetting(mem("garbage").store).get()).toBe("metres");
-    expect(createDepthUnitSetting({ read: () => { throw new Error("unreadable"); }, write: () => {} }).get()).toBe("metres");
+  });
+
+  it("an unreadable store reads as metres and a refused write keeps the choice: both are reported, never silent (W46)", () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      expect(createDepthUnitSetting({ read: () => { throw new Error("unreadable"); }, write: () => {} }).get()).toBe("metres");
+      const s = createDepthUnitSetting({ read: () => null, write: () => { throw new Error("refused"); } });
+      s.set("feet");
+      expect(s.get()).toBe("feet");
+    } finally { undo(); }
+    expect(got.map((e) => (e as Error).message)).toEqual(["unreadable", "refused"]);
   });
 
   it("More > Settings > Display holds the row, Metres chosen to begin with; Feet is one press, kept by the store", () => {
