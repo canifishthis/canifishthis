@@ -145,3 +145,8 @@ Done 2026-12-03 (steps 1 and 2): the token `canifishthis` is in `~/.canifishthis
   kept (`n1_pixel_mapbox`, cold boot, no snapshots), updates the app with `install -r` (same user), and refuses any
   uninstall or wipe without a stated reason; each new Mapbox user is logged in `~/.canifishthis/mapbox-users.tsv`
   and the month's count is printed on every run.
+- [x] 2026-12-03 — Work 3 (head-to-head) lost the Mapbox emulator's app install: a build session's `install -r` was
+  followed in the same second by the emulator's kill, so the new APK never reached the disk ("missing scanned package");
+  the app's data folder (Mapbox's settings in it) stayed. Asked how to reinstall -> "Keep the data (Recommended)":
+  copy the data folder off first (root), install outside the guard, put the copy back if Android wiped it; logged in
+  `~/.canifishthis/mapbox-users.tsv` with that reason either way.
