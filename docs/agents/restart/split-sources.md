@@ -38,14 +38,10 @@ Heavy jobs only through `scripts/heavy.sh`; a read-only review agent before each
   FIDQ still down (12-03 17:19). Long jobs: Mac on power, lid open (the side atlases slept 2 h).
 
 ## Next, in `~/dev/personal/canifishthis`
-1. T1392 merged (#572). T1399 (owner A) coded on `fix/T1399-edge-membership` (worktree `~/dev/personal/wt-T1399`,
-   84026a68b + 06069a05f, two read-only reviews done); its side atlas `wt-T1399/data/generated/atlas/t1399` started
-   12-04 02:12 (heavy label atlas-t1399b, log in the old chat's scratchpad). wt-T1399 has the new downloads linked
-   in and 27 `*.source.json` copied (`git checkout -- data/source` before before_pr).
-2. T1399 next: diff t1399 against X1 (areas, regions, MUs; scripts and pictures in
-   /private/tmp/claude-502/s/012377515377/scratchpad/areas, gone after a reboot), the list and pictures to the owner,
-   fast-fail, before_pr, PR, merge.
-3. The FULL build in the new clone after T1399 merges (basemap B is released): `python -m pipeline build --atlas
+1-2. T1392 (#572) and T1399 (#573, owner 12-04: "A. Go, as built"; RULINGS Z17) merged. T1399's side atlas `t1399` vs
+   live: nothing unexplained; a run along a line at a piece's end counts (Z4). Scratch, ask before deleting:
+   `wt-T1399` (on `docs/T1399-done`) and its side atlas `t1399`.
+3. The FULL build in the new clone (basemap B is released): `python -m pipeline build --atlas
    --promote --hold-latest`, `env PYTHONPATH=.`, through `scripts/heavy.sh`.
 4. Compare with the live release (`data/release/LATEST`): `pipeline/tools/audit/build_parity.py`; the binding diff and
    `--accept-diff` list from `python -m pipeline release --staging --dry-run` (baseline is on disk) go to the owner.

@@ -1,10 +1,11 @@
 # T1399 — Water along an area or MU line is in both sides; a piece touching a line only at its end is in its own side
 
-Status: OPEN — PR next, before T1333 step 6's full build (Claude's step)
+Status: DONE — 84026a68b, 06069a05f, 191d76fde, 1b3fce380 (#573). The PR's mutation report (report only) left about 30
+survivors, mostly boundary details of `clean_cut.on_edge` and the area-cut gate; T1333's full build proves the rule on data.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1399 | Water along an area or MU line is in both sides; a piece touching a line only at its end is in its own side | OPEN | | owner read the list and said go (2026-12-04): before_pr, PR, merge (Claude) |
+| T1399 | Water along an area or MU line is in both sides; a piece touching a line only at its end is in its own side | DONE | 84026a68b, 06069a05f, 191d76fde, 1b3fce380 (#573) | — |
 
 Source: T1333 step 6 (2026-12-04): side atlas B (T1392) on the new downloads moved non-closure areas by km. The areas'
 outlines are the same to 4 mm.
