@@ -3,8 +3,8 @@
  * when nothing is stacked), placed over that pentad's bar, named in core's words; no run, no marker.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { RUN_WORDS } from "@app/core";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { RUN_WORDS, pentadLabel } from "@app/core";
 import { RunDaySlider } from "./RunsControls";
 import { LIGHT } from "./theme";
 
@@ -41,5 +41,18 @@ describe("(T377) the Runs histogram's peaks", () => {
   it("a species with no run is no marker", () => {
     slider({ bySpecies: [{ name: "Pink (odd)", colour: LIGHT.accent, season: Array.from({ length: 73 }, () => z) }] });
     expect(screen.queryByTestId("run-peak-Pink (odd)")).toBeNull();
+  });
+});
+
+describe("(T1372 14) the scrubber's line and its date", () => {
+  it("a 2 px ink line sits at the chosen day; its date (core's pentadLabel, whole) shows while the track has focus", () => {
+    slider({ pentad: 40 });
+    expect(screen.getByTestId("run-scrub-line")).toBeTruthy();
+    expect(screen.queryByTestId("run-scrub-date")).toBeNull();
+    fireEvent.focus(screen.getByTestId("run-slider-track"));
+    expect(screen.getByTestId("run-scrub-date").textContent).toBe(pentadLabel(40));
+    expect(pentadLabel(40)).toMatch(/^[A-Z][a-z]{2} \d{1,2}/);
+    fireEvent.blur(screen.getByTestId("run-slider-track"));
+    expect(screen.queryByTestId("run-scrub-date")).toBeNull();
   });
 });

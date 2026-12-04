@@ -39,4 +39,9 @@ describe("(T902) the species chips by layout", () => {
     expect(order()).toEqual(["run-species-all", ...NAMES.map((n) => `run-species-${n}`)]);
     expect(screen.getByTestId("run-species").style.flexWrap).not.toBe("wrap");
   });
+  it("(T1372 13) 390: no chip is squeezed inside its box: each keeps its whole width (never shrinks), the row scrolls between chips", () => {
+    draw(390);
+    for (const n of ["all", ...NAMES]) expect(getComputedStyle(screen.getByTestId(`run-species-${n}`)).flexShrink, n).toBe("0");
+    expect(getComputedStyle(screen.getByTestId("run-species")).flexShrink).toBe("0");
+  });
 });
