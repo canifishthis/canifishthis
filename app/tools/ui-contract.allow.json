@@ -897,7 +897,7 @@
     },
     "packages/ui-native/src/regs/RegsHeader.tsx": {
       "U3": {
-        "count": 16,
+        "count": 15,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       }
     },

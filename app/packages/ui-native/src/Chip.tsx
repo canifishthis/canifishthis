@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { Text } from "./Text";
 import { Icon } from "./icons";
 import { Pressable } from "./Pressable";
-import { TYPE } from "./type";
+import { LABEL_SCALE, TYPE } from "./type";
 import { hitProps } from "./regs/hit";
 import type { Palette } from "./theme";
 
@@ -23,7 +23,7 @@ export type ChipLook = "choice" | "day" | "toggle";
 export function Chip({ palette, look, label, on, onPress, role = "radio", testID, a11yLabel, hit, disabled = false, leading }: {
   palette: Palette; look: ChipLook; label: string; on: boolean; onPress: () => void;
   /** "radio" in a group (aria-checked / aria-selected as the look had it), "button" for a quick pick */
-  role?: "radio" | "button" | "checkbox";
+  role?: "radio" | "button" | "checkbox" | "tab";
   testID?: string; a11yLabel?: string;
   /** the press's known box (hitProps); the default is the look's own */
   hit?: { w: number; h: number };
@@ -33,7 +33,7 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
   leading?: ReactNode;
 }) {
   const box = hit ?? (look === "toggle" ? { w: 60, h: 44 } : { w: 60, h: 36 });
-  const state = look === "choice" ? { "aria-checked": on } : look === "toggle" ? { "aria-checked": on }
+  const state = role === "tab" ? { "aria-selected": on } : look === "choice" ? { "aria-checked": on } : look === "toggle" ? { "aria-checked": on }
     : role === "radio" ? { "aria-checked": on } : {};
   const frame = look === "toggle"
     ? { minHeight: 44, flexDirection: "row", alignItems: "center", columnGap: 6, paddingVertical: 4, paddingHorizontal: 12,
@@ -53,7 +53,7 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
                {...state} {...(disabled ? { "aria-disabled": true } : {})} style={disabled ? [frame, { opacity: 0.45 }] : frame}>
       {look === "toggle" && on && <Icon name="check" colour={palette.ink} size={16} />}
       {leading}
-      <Text style={words}>{label}</Text>
+      <Text maxFontSizeMultiplier={LABEL_SCALE} style={words}>{label}</Text>
     </Pressable>
   );
 }
