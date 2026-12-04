@@ -1,23 +1,21 @@
 /**
- * THE LAYERS SHEET — direction B (owner 2026-10-21 late): Map · Colour the water by · On the map, then the layers that
- * are always shown. On the Conditions map (owner 2026-10-22) it opens with Show — Flow · Level · Temperature, ONE
- * quantity at a time — then the ground and that map's own switches (the gauges, the flow arrows). It draws `@app/core` `layersVM` and decides nothing: which tiles exist, which are greyed and why,
- * what is chosen and what the map is handed all come from the layer registry (`core/layers.ts`), so a new layer is one
- * registry entry and no change here.
+ * THE LAYERS SHEET (T1302, T1399; owner 2026-12-04 "A: only what every tab shares"): the SAME rows on every map tab, Facts too: Map /
+ * Satellite / Corridors, then the switches Spots, Private land, Fish obstacles. The Conditions map adds one group, "This tab": the
+ * gauges and the flow arrows. Colour choices and key rows are not here: the one Key card holds the key. It draws `@app/core`
+ * `layersVM` and decides nothing: which rows exist, which are greyed and why, what is chosen and what the map is handed all come from
+ * the layer registry (`core/layers.ts`), so a new layer is one registry entry and no change here.
  *
- *  - ONE water colouring for every feature (no lake-only choice): the legend under it says which waters it does not
- *    cover, drawn neutral.
- *  - Greyed tiles say why in their own tag: COMING SOON (Stocked, Depth: prepared, not fed; T924), NEEDS A CONNECTION
- *    (Satellite offline, with SHOWING on the drawn map), COMING SOON (declared, not built).
- *  - NOT HERE any more: the data sources, live data and credits (the menu's Data sources & dates page, and the map's own
- *    attribution) and the app's colours (the menu's Display page).
+ *  - Greyed tiles say why in their own tag: NEEDS A CONNECTION (Satellite offline, with SHOWING on the drawn map), COMING SOON
+ *    (declared, not built: Corridors).
+ *  - NOT HERE: the data sources, live data and credits (the menu's Data sources & dates page, and the map's own attribution) and
+ *    the app's colours (the menu's Display page).
  */
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { LAYER_WORDS, OBSTACLE_ICON_KINDS, OBSTACLE_WORDS, STOCK_RECENCY, type LayerTileVM, type LayersVM, type LegendSwatch }
+import { STOCK_RECENCY, type LayerTileVM, type LayersVM, type LegendSwatch }
   from "@app/core";
-import { Icon, ObstacleIcon, type IconName } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { Sheet } from "./Sheet";
 import { OptionRow, type Option } from "./OptionRow";
 import { TYPE } from "./type";
@@ -43,11 +41,6 @@ function swatch(p: Palette, id: string): Option["swatch"] {
     case "ground.map": return [p.tint, p.water[0], p.water[1]];
     // the same in every theme, on purpose (`color.ui.imagery.*`): aerial photography is dark water, forest and scrub
     case "ground.satellite": case "ground.corridors": return p.imagery;
-    case "water.regulations": return [p.waterStatus.closed, p.waterStatus.own, p.waterStatus.base];
-    case "water.stocked": return [p.stock[0], p.stock[2], p.stock[4]];
-    // the flow ramp for both percentiles (one scale, one quantity at a time); the temperature bands' own colours
-    case "show.flow": case "show.level": return p.flow;
-    case "show.temperature": return [p.open, p.restricted, p.closed];
     default: return [p.quiet, p.quiet, p.quiet];
   }
 }
@@ -71,13 +64,6 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
   const chosen = (ts: readonly LayerTileVM[]) => ts.find((t) => t.chosen)?.id ?? "";
   return (
     <Sheet open={open} onClose={onClose} title={vm.title} palette={palette} scroll overlay={overlay}>
-      {/* THE CONDITIONS MAP'S ONE QUANTITY, first: what the water is coloured by there (never two on one ramp) */}
-      {vm.show.tiles.length > 0 && (
-        <Section palette={palette} title={vm.show.title}>
-          <OptionRow palette={palette} shape="line" label={vm.show.title} value={chosen(vm.show.tiles)}
-                     options={vm.show.tiles.map((t) => option(palette, t))} onChange={onChoose} />
-        </Section>
-      )}
       {vm.ground.tiles.length > 0 && (
         <Section palette={palette} title={vm.ground.title}>
           <CoachSpot k="layers:ground">
@@ -90,26 +76,6 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
         </Section>
       )}
 
-      {vm.water.tiles.length > 0 && (
-        <Section palette={palette} title={vm.water.title}>
-          <OptionRow palette={palette} shape="line" label={vm.water.title} value={chosen(vm.water.tiles)}
-                     options={vm.water.tiles.map((t) => option(palette, t))} onChange={onChoose} />
-          {/* THE KEY, inside the chosen colouring (it wraps at sheet width): what each colour means, and which waters
-              the measure does not reach */}
-          <View testID="water-legend" style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 6,
-                                               paddingTop: 10 }}>
-            {vm.water.legend.map((r) => (
-              <View key={r.label} style={{ flexDirection: "row", alignItems: "center", gap: 6,
-                                           maxWidth: r.swatch.kind === "neutral" ? "100%" : undefined }}>
-                <View style={{ width: 9, height: 9, backgroundColor: legendColour(palette, r.swatch) }} />
-                <Text style={{ ...TYPE.caption, color: palette.sub, flexShrink: 1 }}>{r.label}</Text>
-              </View>
-            ))}
-          </View>
-          {vm.water.note && <Fine palette={palette} testID="lake-modes-note">{vm.water.note}</Fine>}
-        </Section>
-      )}
-
       {vm.overlays.rows.length > 0 && (
         <Section palette={palette} title={vm.overlays.title}>
           {vm.overlays.rows.map((r) => r.id === "overlay.obstacles"
@@ -118,15 +84,13 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay }: {
             : <SwitchRow key={r.id} palette={palette} row={r} onPress={() => onChoose(r.id)} />)}
         </Section>
       )}
-
-      {/* ALWAYS SHOWN: the safety layers and the boundaries, Indigenous land included — listed, never offered */}
-      {vm.always !== "" && (
-        <Text testID="layers-always"
-              style={{ ...TYPE.small, fontSize: 12, lineHeight: 17, color: palette.sub, paddingTop: 14, paddingBottom: 6 }}>
-          <Text style={{ fontWeight: "700", color: palette.ink }}>{LAYER_WORDS.always.lead}</Text>
-          {vm.always.slice(LAYER_WORDS.always.lead.length)}
-        </Text>
+      {/* (T1302, T1399) THIS TAB'S OWN switches (Conditions: the gauges, the flow arrows), apart from the rows every tab shares */}
+      {vm.tab.rows.length > 0 && (
+        <Section palette={palette} title={vm.tab.title}>
+          {vm.tab.rows.map((r) => <SwitchRow key={r.id} palette={palette} row={r} onPress={() => onChoose(r.id)} />)}
+        </Section>
       )}
+
     </Sheet>
   );
 }
@@ -152,19 +116,6 @@ function SwitchRow({ palette, row, onPress }: { palette: Palette; row: LayerTile
       <View style={{ flex: 1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{row.label}</Text>
         {row.note && <Text style={{ ...TYPE.caption, color: palette.sub }}>{row.note}</Text>}
-        {/* (T173) THE KEY to the fish obstacles' icons, inside their row: one mark and its word per type */}
-        {row.id === "overlay.obstacles" && (
-          <View testID="obstacle-key" style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 5, paddingTop: 7 }}>
-            {OBSTACLE_ICON_KINDS.map((k) => (
-              <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                <ObstacleIcon type={k} ink={palette.ink} size={16} />
-                <Text style={{ ...TYPE.small, fontSize: 11, color: palette.sub }}>
-                  {k === "other" ? OBSTACLE_WORDS.otherKey : OBSTACLE_WORDS.types[k]}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
       </View>
       {row.tag
         ? <BadgeRow><Badge palette={palette} label={row.tag} /></BadgeRow>

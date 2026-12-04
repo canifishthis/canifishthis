@@ -66,6 +66,11 @@ export interface LayerEntry {
   /** The default choice of its set (ground, water), or a switch's default state. */
   readonly default: boolean;
   /**
+   * (T1302, T1399) One map tab's OWN switch (Conditions' gauges and flow arrows): the sheet lists it under "This tab", apart from
+   * the rows every tab shares. An entry with no views is not listed anywhere (a choice the sheet no longer offers).
+   */
+  readonly tab?: true;
+  /**
    * What it sets — ONLY `mapModes` inputs. A style group must be a toggleable one; a layer must be one a view alone
    * draws (`views[].show`) or a runtime layer (`$runtimeLayers`) — tests hold both.
    */
@@ -89,7 +94,7 @@ export interface LayerEntry {
 
 export const LAYER_WORDS = {
   title: "Layers",
-  sections: { show: "Show", ground: "Map", water: "Colour the water by", overlay: "On the map" },
+  sections: { ground: "Map", overlay: "On the map", tab: "This tab" },
   tags: {
     showing: "Showing",
     "no-data": "Coming soon",
@@ -107,16 +112,6 @@ export const LAYER_WORDS = {
     loading: "Checking what this release carries for the lakes…",
     "load-failed": "The lake data in this release could not be read, so this is off. That is a fault, not missing data.",
   },
-  always: { lead: "Always shown:", tail: "They are never switched off." },
-  /** The line under the water tiles naming the colourings that wait for data (one sentence, whole). */
-  waiting: (names: readonly string[]) => names.length > 1
-    ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} have no data yet. They turn on by themselves `
-      + "when a release carries their values."
-    : `${names[0]} has no data yet. It turns on by itself when a release carries its values.`,
-  /** (T1269, PROPOSAL) the line under the water tiles while the lake file is being read, and when it could not be read. */
-  loadingLine: "Checking which lakes have data for these colourings…",
-  failedLine: (names: readonly string[]) => `${names.join(" and ")} ${names.length > 1 ? "are" : "is"} off: the lake data `
-    + "in this release could not be read. That is a fault, not missing data.",
   /** The legend under the chosen water colouring: what a feature it does not cover looks like, said once. */
   legend: {
     regulations: "Coloured by the day's regulations.",
@@ -141,43 +136,42 @@ export type Availability = { readonly state: "ok" } | { readonly state: LayerRea
  * build — owner 2026-10-21 late.
  */
 export const LAYERS: readonly LayerEntry[] = [
-  // ── Show (the Conditions map's one quantity: never two on one ramp) ──
-  { id: "show.flow", kind: "show", views: ["conditions"], default: true,
+  // ── Show (the Conditions map's one quantity: never two on one ramp). T1399: the foot's picker (Flow | Level | Temp) holds it, so no
+  // sheet lists it (`views: []`); the choice is still the one state the picker, the roster and the chart share. ──
+  { id: "show.flow", kind: "show", views: [], default: true,
     sets: { show: "discharge" }, label: "Flow", note: "How much water, against its record for the date" },
-  { id: "show.level", kind: "show", views: ["conditions"], default: false,
+  { id: "show.level", kind: "show", views: [], default: false,
     sets: { show: "level" }, label: "Level", note: "How high the water stands, from level gauges only" },
-  { id: "show.temperature", kind: "show", views: ["conditions"], default: false,
+  { id: "show.temperature", kind: "show", views: [], default: false,
     sets: { show: "temperature" }, label: "Temperature", note: "At the gauges that measure it; the rivers stay plain" },
   // ── Map (the ground) ──
   { id: "ground.map", kind: "ground", views: ["map", "water", "conditions", "info"], default: true,
     sets: { basemap: "map" }, label: "Map", note: "Works offline" },
   { id: "ground.satellite", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
     sets: { basemap: "satellite" }, needs: { network: true }, label: "Satellite", note: IMAGERY.words.note },
-  { id: "ground.corridors", kind: "ground", views: ["map", "water"], default: false,
+  { id: "ground.corridors", kind: "ground", views: ["map", "water", "conditions", "info"], default: false,
     needs: { built: false }, label: "Corridors", note: "Close-up photos along rivers, download for offline" },
-  // ── Colour the water by (streams, lakes and wetlands together) ──
-  { id: "water.regulations", kind: "water", views: ["map", "water"], default: true,
+  // ── Colour the water by (streams, lakes and wetlands together). T1302 / T1399: no sheet offers a colouring any more (colour choices
+  // and key rows left the sheet; the key is the one Key card). Stocked is a Facts-map choice, not drawn until a release carries it, and an
+  // old saved Stocked choice is read as the default (`RETIRED_LAYER_IDS`). ──
+  { id: "water.regulations", kind: "water", views: [], default: true,
     sets: { water: "regulations" }, label: "Regulations", note: "Open, closed or its own rules, on the day" },
-  { id: "water.stocked", kind: "water", views: ["map", "water"], default: false,
+  { id: "water.stocked", kind: "water", views: [], default: false,
     sets: { water: "stocked" }, needs: { release: "stocked" }, label: "Stocked", note: "When a lake was last stocked" },
   // (T1288) Depth is not a Layers-sheet choice any more: it lives on the Info map only (`RETIRED_LAYER_IDS` reads an old saved one)
   // ── On the map (switches) ──
   // YOUR SPOTS, on every map (owner 2026-10-22: "toggle our spots on and off in the layer menu"): on by default
-  { id: "overlay.spots", kind: "overlay", views: ["map", "water", "conditions"], default: true,
+  { id: "overlay.spots", kind: "overlay", views: ["map", "water", "conditions", "info"], default: true,
     sets: { pins: ["spots"] }, label: "Spots", note: "Your saved spots" },
-  { id: "overlay.private", kind: "overlay", views: ["map", "water"], default: false,
+  { id: "overlay.private", kind: "overlay", views: ["map", "water", "conditions", "info"], default: false,
     sets: { groups: ["ownership"] }, label: "Private land", note: "Title, not access. Off by default" },
   // (T173) FISH OBSTACLES: falls, cascades, canyons, velocity barriers, culverts and dams (FISS + WRIS), off by default;
   // a tap on a mark names it (`obstacleSheet`)
-  { id: "overlay.obstacles", kind: "overlay", views: ["map", "water"], default: false,
+  { id: "overlay.obstacles", kind: "overlay", views: ["map", "water", "conditions", "info"], default: false,
     sets: { groups: ["obstacles"] }, label: "Fish obstacles", note: "Falls, cascades, culverts and dams. From zoom 10" },
-  { id: "overlay.pools", kind: "overlay", views: ["map", "water"], default: false,
-    needs: { built: false }, label: "Pools and runs", note: "Slow and fast water, read from lidar" },
-  { id: "overlay.relief", kind: "overlay", views: ["map", "water"], default: false,
-    needs: { built: false }, label: "Relief", note: "Lidar hillshade" },
-  { id: "overlay.gauges", kind: "overlay", views: ["conditions"], default: true,
+  { id: "overlay.gauges", kind: "overlay", views: ["conditions"], tab: true, default: true,
     sets: { layers: ["gauges"] }, label: "Gauges", note: "The stations, coloured by what they read" },
-  { id: "overlay.arrows", kind: "overlay", views: ["conditions"], default: true,
+  { id: "overlay.arrows", kind: "overlay", views: ["conditions"], tab: true, default: true,
     sets: { layers: ["stream__arrows"] }, label: "Flow arrows", note: "Which way the water runs" },
   // ── Always shown (never switched off): the safety layers, and the lines that say whose regulations apply ──
   { id: "always.protected", kind: "always", views: ["map", "water", "conditions"], default: true,
@@ -275,17 +269,18 @@ export interface LayerTileVM {
 
 export interface LayersVM {
   readonly title: string;
-  /** The Conditions map's quantity (empty on the Map tab). */
-  readonly show: { readonly title: string; readonly tiles: readonly LayerTileVM[] };
   readonly ground: { readonly title: string; readonly tiles: readonly LayerTileVM[]; readonly note: string | null };
-  readonly water: { readonly title: string; readonly tiles: readonly LayerTileVM[]; readonly note: string | null;
-                    /** The colouring the map draws (an unavailable choice falls back to Regulations). */
-                    readonly drawn: WaterColour;
-                    /** The key under the chosen colouring (`waterLegend`), and the strip's fewer words for the same rows. */
-                    readonly legend: readonly LegendRowVM[]; readonly keyWords: readonly string[] };
+  /** (T1302, T1399) No colouring is on the sheet: what the map draws, and the key to it, for the one Key card (`RulesFoot`). */
+  readonly water: {
+    /** The colouring the map draws (a kept choice no sheet lists falls back to Regulations). */
+    readonly drawn: WaterColour;
+    /** The key under the colouring (`waterLegend`), and the strip's fewer words for the same rows. */
+    readonly legend: readonly LegendRowVM[]; readonly keyWords: readonly string[];
+  };
+  /** The switches every map tab shares (spots, private land, fish obstacles). */
   readonly overlays: { readonly title: string; readonly rows: readonly LayerTileVM[] };
-  /** "Always shown: …. They are never switched off." */
-  readonly always: string;
+  /** (T1302, T1399) "This tab": the switches only this map has (Conditions: gauges, flow arrows); empty elsewhere. */
+  readonly tab: { readonly title: string; readonly rows: readonly LayerTileVM[] };
   readonly effective: LayerEffective;
 }
 
@@ -314,19 +309,11 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   const groundA = avail(groundChosen);
   // the water: one colouring for every feature
   const waterChosen = byId(choice.water)?.kind === "water" ? byId(choice.water)! : byId(LAYER_DEFAULTS.water)!;
-  const waterOk = avail(waterChosen).state === "ok";
+  // (T1302, T1399) no sheet lists a colouring any more: a kept choice that no view lists draws as the default
+  const waterOk = waterChosen.views.length > 0 && avail(waterChosen).state === "ok";
   const drawn: WaterColour = waterOk ? waterChosen.sets?.water ?? DEFAULT_WATER : DEFAULT_WATER;
-  const waterTiles = here("water").map((e) => {
-    const a = avail(e);
-    return tile(e, waterOk ? e.id === waterChosen.id : e.id === LAYER_DEFAULTS.water,
-                a.state === "ok" ? null : LAYER_WORDS.tags[a.state]);
-  });
-  // the Conditions map's quantity: always available (every quantity is answered, or refused, by the panel)
+  // the Conditions map's quantity: no sheet lists it (the foot's picker holds it); every quantity is answered, or refused, by the panel
   const showChosen = byId(choice.show)?.kind === "show" ? byId(choice.show)! : byId(LAYER_DEFAULTS.show)!;
-  const showTiles = here("show").map((e) => tile(e, e.id === showChosen.id));
-  const waiting = here("water").filter((e) => avail(e).state === "no-data");
-  const failed = here("water").filter((e) => avail(e).state === "load-failed");
-  const checking = here("water").some((e) => avail(e).state === "loading");
   const overlayRows = here("overlay").map((e) => {
     const a = avail(e);
     return tile(e, a.state === "ok" && (choice.on[e.id] ?? e.default), a.state === "ok" ? null : LAYER_WORDS.tags[a.state]);
@@ -345,36 +332,23 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
     for (const p of byId(r.id)!.sets?.pins ?? []) pins[p] = true;
   }
   if (waterOk && waterChosen.views.includes(view)) for (const g of waterChosen.sets?.groups ?? []) groups[g] = true;
-  const always = here("always").map((e) => e.label);
   return {
     title: LAYER_WORDS.title,
-    show: { title: LAYER_WORDS.sections.show, tiles: showTiles },
     ground: { title: LAYER_WORDS.sections.ground, tiles: groundTiles,
               note: groundA.state === "ok" ? null : groundA.reason },
-    water: { title: LAYER_WORDS.sections.water, tiles: waterTiles, drawn,
-             legend: waterLegend(drawn), keyWords: waterKeyWords(drawn),
-             note: failed.length ? LAYER_WORDS.failedLine(failed.map((e) => e.label))
-               : checking ? LAYER_WORDS.loadingLine
-               : waiting.length ? LAYER_WORDS.waiting(waiting.map((e) => e.label))
-               : null },
-    overlays: { title: LAYER_WORDS.sections.overlay, rows: overlayRows },
-    // a view with none (the Info map) lists no "always shown" line: it would name layers that view does not draw
-    always: always.length === 0 ? "" : `${LAYER_WORDS.always.lead} ${listWords(always)}. ${LAYER_WORDS.always.tail}`,
+    water: { drawn, legend: waterLegend(drawn), keyWords: waterKeyWords(drawn) },
+    overlays: { title: LAYER_WORDS.sections.overlay, rows: overlayRows.filter((r) => !byId(r.id)!.tab) },
+    tab: { title: LAYER_WORDS.sections.tab, rows: overlayRows.filter((r) => byId(r.id)!.tab) },
     effective: { basemap: groundChosen.sets?.basemap ?? "map", water: drawn,
                  show: showChosen.sets?.show ?? DEFAULT_SHOW, groups, layers, pins },
   };
 }
 
-/** "a and b"; "a, b, and c" (the series comma: the labels hold "and" themselves). */
-function listWords(xs: readonly string[]): string {
-  if (xs.length <= 2) return xs.join(" and ");
-  return `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`;
-}
-
 /** A tap on a tile or a switch: the new choice (an unavailable entry is never chosen). */
 export function chooseLayer(choice: LayerChoice, id: string, f: LayerFacts): LayerChoice {
   const e = byId(id);
-  if (!e || availability(e, f).state !== "ok") return choice;
+  // an entry no sheet lists (a retired or foot-held choice) is never set from the sheet
+  if (!e || e.views.length === 0 || availability(e, f).state !== "ok") return choice;
   if (e.kind === "show") return { ...choice, show: id };
   if (e.kind === "ground") return { ...choice, ground: id };
   if (e.kind === "water") return { ...choice, water: id };
@@ -393,11 +367,11 @@ export function saveLayers(c: LayerChoice): string {
 }
 
 /**
- * (T1288, owner 2026-11-28: "Depth will only be on the info map") THE CHOICES THE SHEET NO LONGER OFFERS: the Depth
- * colouring and the Depth contours switch. A choice saved by 0.9.x / 0.10.0-rc (`water: "water.depth"`, `on["overlay.contours"]`)
+ * (T1288, owner 2026-11-28: "Depth will only be on the info map"; T1302, owner 2026-12-04: Stocked moves to Facts) THE CHOICES THE
+ * SHEET NO LONGER OFFERS: the Depth colouring, the Depth contours switch and the Stocked colouring. A choice saved by 0.9.x / 0.10.0-rc (`water: "water.depth"`, `on["overlay.contours"]`)
  * is read as the default — Regulations, no depth lines — BY NAME below, never by the catch-all that drops an unknown id.
  */
-export const RETIRED_LAYER_IDS: readonly string[] = ["water.depth", "overlay.contours"];
+export const RETIRED_LAYER_IDS: readonly string[] = ["water.depth", "overlay.contours", "water.stocked"];
 
 export function restoreLayers(text: string | null): LayerChoice {
   let v: unknown = null;

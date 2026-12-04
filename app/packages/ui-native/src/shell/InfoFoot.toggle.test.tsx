@@ -49,7 +49,7 @@ describe("the room the Info foot keeps", () => {
 describe("the Info foot's body", () => {
   const info = (picked: "runs" | "depth") => ({
     runsOffered: true, infoDepth: picked === "depth", chooseInfo: () => {}, mm: { onConditions: false },
-    depthSegment: { has: true, file: "ready", sheets: 0 }, layers: { effective: { water: "regulations" } }, onChooseLayer: () => {},
+    depthSegment: { has: true, file: "ready", sheets: 0 }, layers: { effective: { water: "regulations", groups: {} } }, onChooseLayer: () => {},
     runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
             toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
   }) as never;

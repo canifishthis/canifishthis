@@ -118,14 +118,14 @@ describe("(T888) the popup on opening", () => {
     await settle();
     act(() => { fireEvent.click(screen.getAllByLabelText(/^Choose layers/)[0]!); });
     await settle();
-    expect(screen.getByTestId("water-legend")).toBeTruthy();
+    expect(screen.getByTestId("layer-overlay.spots")).toBeTruthy();
     await act(async () => { answer({ available: true, version: "0.8.2", notes: NOTES }); });
     await settle();
     expect(popup()).toBeNull();
     // the sheet closed: the popup comes up
     act(() => { fireEvent.click(screen.getByLabelText("Done")); });
     await settle();
-    expect(screen.queryByTestId("water-legend")).toBeNull();
+    expect(screen.queryByTestId("layer-overlay.spots")).toBeNull();
     expect(popup()).toBeTruthy();
   });
 });

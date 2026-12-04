@@ -18,6 +18,7 @@ import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, conditionsKeySamples, type ConditionsKeyFor } from "./ConditionsKey";
+import { ObstacleKeyGroup } from "./ObstacleKey";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 
 /** the key shows Change's three colours while Change is the answered horizon (only Flow answers it: Level and Temperature answer as Now) */
@@ -71,7 +72,11 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
       ? { label: LEVEL_RING_KEY, fill: ringColours.fill, ring: ringColours.ring } : null,
   };
   const card = key.open && keyed
-    ? <MapKeyCard palette={palette} groups={<ConditionsKeyGroups palette={palette} theme={theme} f={f} />} lift={sat && phone ? BADGE_LIFT : 0} />
+    ? <MapKeyCard palette={palette} groups={<>
+                  <ConditionsKeyGroups palette={palette} theme={theme} f={f} />
+                  {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
+                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
+                </>} lift={sat && phone ? BADGE_LIFT : 0} />
     : undefined;
   return (
     <>
