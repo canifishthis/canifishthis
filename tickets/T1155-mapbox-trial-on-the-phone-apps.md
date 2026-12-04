@@ -126,3 +126,6 @@ per-tile feature ids for colouring, and that the server's tiles do not evict the
   draft letter to Mapbox come with that PR. Device tests start once he has the tokens.
   Claude's plan, not an owner answer: two tokens, a public one in the app (locked to our app id) and a secret one used
   only to download the SDK at build time. Check at build time whether the SDK still needs the secret one.
+- [x] 2026-12-03 — Owner: "make sure the secrets are not visible to users of the app". No secret token ships (an `sk.`
+  stops the build). The public `pk.` token ships in Mapbox's native resource, as in every Mapbox app, never in the JS
+  bundle. session.sh refuses an APK that breaks either rule. Owner also: no "magic waits" (the token is native, not timed).
