@@ -212,7 +212,7 @@ export const INFO_CARD_WORDS = {
     /**
      * (T1354, owner 2026-12-01 "Shorter") OpenStreetMap launches, docks and marinas next to private land: one line under
      * the access tiles, never counted as public. One point: its kind; more: each kind's count ("2 boat launches and 1
-     * marina"). On the map they wear their own grey mark, and `privateKey` is its line in the key under the map (NEW).
+     * marina"). On the map they wear their own brown mark, and `privateKey` is its line in the key under the map (NEW).
      */
     possiblyPrivate: {
       one: (kind: string) => `${kind.charAt(0).toUpperCase()}${kind.slice(1)} next to private land: may be private.`,

@@ -177,8 +177,8 @@ Round dots become squares; shape carries the meaning, one table, drawn from one 
 | Gauge | square, 2 px paper edge | 14 | the band or temp colour |
 | Gauge reports level only | same square, hollow centre | 14 | ring in the colour (key: "Hollow = water level only") |
 | Info number stop | square, number inside | 22 (cluster 28) | `ink` |
-| Launch / dock | square | 22 | dock fill |
-| May be private | diamond (rotated square) | 22 | OPEN 9.2 |
+| Launch / dock / marina / campground (T1399, owner 2026-12-04) | solid Font Awesome icon (sailboat / anchor / tent), no box, 2.5 px paper edge; a cluster is its kinds' icons side by side | 26 high | dock ink |
+| May be private (T1399) | the same icon in `color.ui.maybe-private` (brown) plus a brown disc with a white "?" at its top right | 26 high | brown |
 | You are here | pin (kept) | 22 x 30 | `accent` |
 
 Hit areas stay 44 (`gauge-hit.ts`). Key swatches use the same sprites (`MarkSwatch`), so key and map cannot disagree. The "squares" change gauge-dot semantics ("every gauge is a round dot", here-mark.ts comment): update that comment and `cvd.test.ts` shape assumptions with it.

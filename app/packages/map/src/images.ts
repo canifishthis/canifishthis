@@ -3,6 +3,7 @@
  * one theme's colours. ONE list for both renderers (T74): the web adds them with `map.addImage` (`web/images.ts`), the
  * phone hands them to the binding's `Images` as PNG `data:` URIs (`nativeImages`), so the two draw the same marks.
  */
+import { accessImages } from "./access-icons";
 import { colour } from "./chrome";
 import { hatchImage } from "./hatch";
 import { hereImage } from "./here-mark";
@@ -11,7 +12,7 @@ import { pngDataUri } from "./png";
 import { STYLE_META } from "./style";
 import { OBSTACLE_IMAGE_PREFIX, obstacleIconImage, obstacleImageId } from "./obstacle-icons";
 import { HERE_IMAGE } from "./trace-overlay";
-import { OBSTACLE_ICON_KINDS } from "@app/core";
+import { ACCESS_IMAGE_PREFIX, OBSTACLE_ICON_KINDS } from "@app/core";
 
 export const PILL_IMAGE = "gauge-pill";
 
@@ -29,9 +30,9 @@ export interface GeneratedImage {
 
 /** Is `id` one of the images `generatedImages` makes (what `styleimagemissing` re-adds)? */
 export const isGeneratedImage = (id: string): boolean =>
-  id === PILL_IMAGE || id === HERE_IMAGE || id.endsWith("-hatch") || id.startsWith(OBSTACLE_IMAGE_PREFIX);
+  id === PILL_IMAGE || id === HERE_IMAGE || id.endsWith("-hatch") || id.startsWith(OBSTACLE_IMAGE_PREFIX) || id.startsWith(ACCESS_IMAGE_PREFIX);
 
-export function generatedImages(theme: string): GeneratedImage[] {
+export function generatedImages(theme: string, access = true): GeneratedImage[] {
   // The pill's border read `color.line`, which was never a token, so every theme drew
   // the light theme's hairline from a literal fallback. It is the app's hairline now.
   const out: GeneratedImage[] = [{ id: PILL_IMAGE, ...pillImage(colour(theme, "color.outside"), colour(theme, "color.ui.line")) }];
@@ -49,6 +50,8 @@ export function generatedImages(theme: string): GeneratedImage[] {
   // AND THE FISH OBSTACLES' ICONS (T173): one per type, neutral ink in a paper halo (`obstacle-icons.ts`)
   for (const k of OBSTACLE_ICON_KINDS)
     out.push({ id: obstacleImageId(k), ...obstacleIconImage(k, colour(theme, "color.obstacle.mark"), colour(theme, "color.obstacle.ring")) });
+  // AND THE ACCESS MARKS' ICONS (T1399): a launch, a dock or marina, a campground, alone and side by side, plain and brown (`access-icons.ts`)
+  if (access) out.push(...accessImages(theme));
   return out;
 }
 
@@ -66,10 +69,10 @@ export interface NativeImage {
   content?: [number, number, number, number];
 }
 
-/** The generated images as the phone's `Images` takes them, under their per-theme names. */
-export function nativeImages(theme: string): Record<string, NativeImage> {
+/** The generated images as the phone's `Images` takes them, under their per-theme names (`access`: with the access marks' icons). */
+export function nativeImages(theme: string, access = true): Record<string, NativeImage> {
   const out: Record<string, NativeImage> = {};
-  for (const g of generatedImages(theme)) {
+  for (const g of generatedImages(theme, access)) {
     const img: NativeImage = { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio } };
     if (g.stretchX) img.stretchX = g.stretchX;
     if (g.stretchY) img.stretchY = g.stretchY;

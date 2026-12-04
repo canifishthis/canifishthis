@@ -79,7 +79,7 @@ describe("possibly private points (T1354)", () => {
     expect(possiblyPrivateLine(null)).toBeNull();
   });
 
-  it("the map marks a lake's points, a possibly private one with `private` (grey); a stream, or no positions: none", () => {
+  it("the map marks a lake's points, a possibly private one with `private` (brown); a stream, or no positions: none", () => {
     const pts = [...BREWSTER, flagged("launch", -125.4)];
     expect(infoMapAccess("lake", pts)).toEqual(pts);
     expect(accessFeatures([flagged("launch", -125.4)]).features[0]!.properties)

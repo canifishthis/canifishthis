@@ -151,6 +151,7 @@ _P = (
     Publisher("open_meteo", "Open-Meteo.com"),
     Publisher("esri", "Esri"),
     Publisher("lucide", "Lucide Contributors"),
+    Publisher("fontawesome", "Fonticons, Inc. (Font Awesome)"),
     Publisher("mapzen", "Mapzen (Terrain Tiles, AWS Open Data)"),
 )
 PUBLISHERS = {p.id: p for p in _P}
@@ -323,6 +324,8 @@ _C = (
            "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
            "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9"),
     Credit("icons", "Lucide icons", (("lucide", None),), "ISC", None, "https://lucide.dev"),
+    Credit("access_icons", "Map mark icons (Font Awesome Free)", (("fontawesome", None),), "CC-BY-4.0",
+           "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0)", "https://fontawesome.com"),
 )
 CREDITS = {c.k: c for c in _C}
 
@@ -425,6 +428,12 @@ What: 18 icon paths copied into app/packages/ui-native/src/icons.tsx.
 Where: app/LICENSES/lucide.txt (lucide-static v0.460.0).
 Licence: ISC, {LICENCES["ISC"].url}
 Attribution: credited in the app (More > Sources and licences).""", ("ISC",)),
+    NoticeSection("fontawesome", "Font Awesome Free icons -- CC BY 4.0", f"""\
+What: 3 icon paths (sailboat, campground, anchor: the map's boat launch, campground, dock and marina marks) copied into
+      app/packages/map/src/access-icons.ts and drawn as the map's generated images.
+Where: app/LICENSES/fontawesome.txt (Font Awesome Free v7, solid).
+Licence: CC BY 4.0 ({LICENCES["CC-BY-4.0"].url}), attribution to Fonticons, Inc. (https://fontawesome.com).
+Attribution: credited in the app (More > Sources and licences).""", ("CC-BY-4.0",)),
     NoticeSection("esri", "Esri World Imagery (satellite basemap)", f"""\
 What: tiles loaded at run time while satellite is on; nothing is committed.
 Terms: Esri master agreement, {LICENCES["Esri-Terms"].url} ; credit shown on
@@ -736,6 +745,8 @@ _D = (
             "Esri-Terms", "esri", ("imagery",), "esri", shows=("the Satellite view, online only",)),
     Dataset("lucide_icons", BUILD, "https://lucide.dev (lucide-static v0.460.0, app/LICENSES/lucide.txt)", "ISC",
             "lucide", ("icons",), "lucide", shows=("the app's icons",)),
+    Dataset("fontawesome_icons", BUILD, "https://fontawesome.com (Font Awesome Free v7, app/LICENSES/fontawesome.txt)", "CC-BY-4.0",
+            "fontawesome", ("access_icons",), "fontawesome", shows=("the map's boat launch, dock, marina and campground marks",)),
 )
 DATASETS = {d.key: d for d in _D}
 

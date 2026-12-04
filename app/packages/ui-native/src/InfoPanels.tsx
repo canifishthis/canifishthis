@@ -10,7 +10,7 @@ import { Pressable } from "./Pressable";
 import { Chevron } from "./Chevron";
 import { Divider } from "./Divider";
 import { hitProps, MIN_HIT } from "./regs/hit";
-import { MAP_EDGE, round, SPACE, type Palette } from "./theme";
+import { MAP_EDGE, SPACE, type Palette } from "./theme";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { Icon } from "./icons";
@@ -18,10 +18,9 @@ import { MiniMap } from "./MiniMap";
 import { mapError, mapModes, useLayoutClass } from "@app/ui";
 import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
-import { LABEL_SCALE } from "./type";
 import { MAP_GEOMETRY, type Camera, type MapProps, type TileEndpoints } from "@app/map";
-import { accessKey, accessKeyLabel, accessPrivateKey, FACTS_MAP_PIECE, FACTS_MAP_WORDS, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
-import { infoMarkColours } from "@app/map/colours";
+import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, FACTS_MAP_PIECE, FACTS_MAP_WORDS, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
+import { AccessSwatch } from "./info/AccessSwatch";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -110,7 +109,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
    * (T1332, M2) the lake's public access points (`access_points`: launch, dock, marina, campground), drawn over the chart and
    * CLUSTERED by the map so they never overlap (a cluster says what is in it); a key under the map names the letters. Null
    * or none: nothing drawn, no key (an uncharted lake gets this map only with some: core `lakeGetsPinnedMap`). (T1354) A
-   * possibly private point is drawn with its own grey mark, and the key names it.
+   * possibly private point is drawn with its own brown mark, and the key names it.
    */
   access?: readonly AccessPoint[] | null;
   /** (T1332, owner 2026-11-30) hold the map to the lake (core `infoMapLock` of its box); null: not held */
@@ -132,9 +131,9 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
                        [access, sections]);
   const key = accessKey(access);
-  // (T1354, owner 2026-12-01 "Own grey mark") a possibly private mark is grey on the map; the key names it
+  // (T1354, T1399 owner 2026-12-04) a possibly private mark is the same icon in brown with a "?" on the map; the key names it
   const privateKey = accessPrivateKey(access);
-  const { ink, paper, grey } = infoMarkColours(theme);
+  const privateIcons = accessPrivateIcons(access);
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
   const framed = name !== null && !fill;
   // (T1362) the © stands above the expand button, as it stands in the Map tab's corner: the button's room, then the chip's gap
@@ -172,23 +171,20 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         )}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
-      {/* (T1354 review) the grey line alone is a key too: a lake whose only marks may be private */}
+      {/* (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
       {(key.length > 0 || privateKey) && (
         <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)}
               style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1,
                        paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, backgroundColor: palette.card }}>
           {key.map((k) => (
             <View key={k.kind} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
-              <View style={{ width: 22, height: 22, borderRadius: round(22), backgroundColor: ink, borderWidth: 2, borderColor: paper,
-                             alignItems: "center", justifyContent: "center" }}>
-                <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, fontSize: 12, lineHeight: 15, color: paper }}>{k.letter}</Text>
-              </View>
+              <AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />
               <Text style={{ ...TYPE.small, color: palette.ink }}>{k.words}</Text>
             </View>
           ))}
           {privateKey && (
             <View testID={`${testID}-access-key-private`} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
-              <View style={{ width: 22, height: 22, borderRadius: round(22), backgroundColor: grey, borderWidth: 2, borderColor: paper }} />
+              <AccessSwatch theme={theme} icons={privateIcons} maybe />
               <Text style={{ ...TYPE.small, color: palette.ink }}>{privateKey}</Text>
             </View>
           )}
