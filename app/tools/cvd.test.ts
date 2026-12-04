@@ -166,14 +166,20 @@ describe("the colour-blind theme", () => {
               ["indigenous", cvdMap["color.indigenous.fill"]!]], 15, 15);
   });
 
-  it("keeps the flow ramp readable step to step", () => {
-    const flow = [1, 2, 3, 4, 5, 6, 7].map((i) =>
+  it("keeps the five flow band colours readable, band to band and all five at once (T1399: five flat colours, no blend)", () => {
+    /*
+     * T1399 (owner 2026-12-04, "A: 5 flat colours"): the map, the gauge dots, the tiles and the key paint a percentile with ONE of five
+     * colours (f1 f2 f4 f5 f7), so the pin was "step to step in a blended ramp" (f1..f7, each neighbour >= 10 under red/green). It is now
+     * "any two of the five a reader may see side by side": every PAIR, not only neighbours, holds the same floor under red/green.
+     * f3 and f6 left the palette (nothing draws them). The floor is unchanged (10); the pairs it covers grew from 6 to 10.
+     */
+    const flow = [1, 2, 4, 5, 7].map((i) =>
       [`f${i}`, cvdMap[`color.flow.f${i}`]!] as [string, string]);
-    for (let i = 0; i < flow.length - 1; i++) {
-      const s = separation(flow[i]![1], flow[i + 1]![1]);
-      expect(s.rg, `${flow[i]![0]}/${flow[i + 1]![0]} under red/green`)
-        .toBeGreaterThanOrEqual(10);
-    }
+    for (let i = 0; i < flow.length; i++)
+      for (let j = i + 1; j < flow.length; j++) {
+        const s = separation(flow[i]![1], flow[j]![1]);
+        expect(s.rg, `${flow[i]![0]}/${flow[j]![0]} under red/green`).toBeGreaterThanOrEqual(10);
+      }
     /* There is no no-baseline colour to hold apart any more. `color.flow.nobaseline` was a
        purple no layer drew — the sentinel became a DASH (`stream-nobaseline`) — and in the
        dark theme it was the accent's exact hex. It was deleted rather than defended. */

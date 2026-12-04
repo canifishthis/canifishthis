@@ -574,7 +574,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -582,11 +594,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -598,9 +610,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -710,7 +728,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -718,11 +748,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -734,9 +764,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -894,7 +930,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -902,11 +950,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -918,9 +966,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1134,7 +1188,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -1142,11 +1208,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -1158,9 +1224,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1528,7 +1600,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -1536,11 +1620,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -1552,9 +1636,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1805,7 +1895,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -1813,11 +1915,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -1829,9 +1931,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -1934,7 +2042,21 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1",
+              "shade": "shade.lake.edge"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2",
+              "shade": "shade.lake.edge"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2",
               "shade": "shade.lake.edge"
@@ -1943,12 +2065,12 @@
           [
             25,
             {
-              "token": "color.flow.f3",
+              "token": "color.flow.f4",
               "shade": "shade.lake.edge"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4",
               "shade": "shade.lake.edge"
@@ -1962,9 +2084,16 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5",
+              "shade": "shade.lake.edge"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6",
+              "token": "color.flow.f7",
               "shade": "shade.lake.edge"
             }
           ],
@@ -2361,7 +2490,19 @@
             }
           ],
           [
+            9.99,
+            {
+              "token": "color.flow.f1"
+            }
+          ],
+          [
             10,
+            {
+              "token": "color.flow.f2"
+            }
+          ],
+          [
+            24.99,
             {
               "token": "color.flow.f2"
             }
@@ -2369,11 +2510,11 @@
           [
             25,
             {
-              "token": "color.flow.f3"
+              "token": "color.flow.f4"
             }
           ],
           [
-            50,
+            74.99,
             {
               "token": "color.flow.f4"
             }
@@ -2385,9 +2526,15 @@
             }
           ],
           [
+            89.99,
+            {
+              "token": "color.flow.f5"
+            }
+          ],
+          [
             90,
             {
-              "token": "color.flow.f6"
+              "token": "color.flow.f7"
             }
           ],
           [
@@ -3551,10 +3698,8 @@
       "opacity.outside.mid": 0.5,
       "color.flow.f1": "#5E2A00",
       "color.flow.f2": "#9A5A12",
-      "color.flow.f3": "#E0A83C",
       "color.flow.f4": "#AE9A74",
       "color.flow.f5": "#5E8FC7",
-      "color.flow.f6": "#2A3F8F",
       "color.flow.f7": "#101E4D",
       "color.change.fall2": "#1B7223",
       "color.change.fall1": "#65A561",
@@ -3832,10 +3977,8 @@
       "opacity.outside.mid": 0.49,
       "color.flow.f1": "#E0466E",
       "color.flow.f2": "#F79A5E",
-      "color.flow.f3": "#FBD24A",
       "color.flow.f4": "#3FCBAE",
       "color.flow.f5": "#63ACF2",
-      "color.flow.f6": "#5A83F7",
       "color.flow.f7": "#A8B8FF",
       "color.change.fall2": "#BCBA6E",
       "color.change.fall1": "#85844E",
@@ -4113,10 +4256,8 @@
       "opacity.outside.mid": 0.5,
       "color.flow.f1": "#7A1608",
       "color.flow.f2": "#E0552A",
-      "color.flow.f3": "#E08A2B",
       "color.flow.f4": "#12857C",
       "color.flow.f5": "#1E86B8",
-      "color.flow.f6": "#1D4ED8",
       "color.flow.f7": "#122A8F",
       "color.change.fall2": "#1B7223",
       "color.change.fall1": "#3C983F",
@@ -4326,19 +4467,11 @@
       "type": "color",
       "themeable": true
     },
-    "color.flow.f3": {
-      "type": "color",
-      "themeable": true
-    },
     "color.flow.f4": {
       "type": "color",
       "themeable": true
     },
     "color.flow.f5": {
-      "type": "color",
-      "themeable": true
-    },
-    "color.flow.f6": {
       "type": "color",
       "themeable": true
     },

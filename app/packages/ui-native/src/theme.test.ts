@@ -135,7 +135,7 @@ describe("(T131) a saved spot's pin is no water's colour and not the you-are-her
     for (const [name, p] of [["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const) {
       const others: [string, string][] = [
         ...[p.closed, p.restricted, p.open, ...Object.values(p.waterStatus)].map((c) => ["status", c] as [string, string]),
-        ...["f1", "f2", "f3", "f4", "f5", "f6", "f7"].map((f) => [f, colour(name, `color.flow.${f}`)] as [string, string]),
+        ...["f1", "f2", "f4", "f5", "f7"].map((f) => [f, colour(name, `color.flow.${f}`)] as [string, string]),
         ...Object.entries(p.temp), ["highlight", colour(name, "color.highlight")], ["accent", p.accent],
         ["ground", p.spot.ground]];
       for (const [what, c] of others)
@@ -177,12 +177,14 @@ describe("(T243) every text tone reads on every ground, in every theme", () => {
 describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)(
   "%s theme: the forecast row's tile colours (T1189)", (name, p: Palette) => {
   const stops = flowRampStops(name);
-  it("a tile is coloured by the map's own ramp at its percentile: the stops' colours AT their percentiles, linear between", () => {
-    for (const s of stops) expect(rampColour(stops, s.at).toLowerCase()).toBe(s.colour.toLowerCase());
-    const [a, b] = [stops[2]!, stops[3]!];                   // p25 -> p50: p30 is a fifth of the way from a to b
-    const mid = rampColour(stops, a.at + (b.at - a.at) * 0.2);
-    const ch = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    expect(ch(mid)).toEqual(ch(a.colour).map((c, i) => Math.round(c + (ch(b.colour)[i]! - c) * 0.2)));
+  it("(T1399, \"A: 5 flat colours\") the map's flow ramp is five FLAT colours cut at percentiles 10, 25, 75 and 90: every percentile is its band's colour, no blend", () => {
+    const bandAt = (pct: number) => (pct < 10 ? "much-below" : pct < 25 ? "below" : pct < 75 ? "normal" : pct < 90 ? "above" : "much-above") as keyof typeof p.band;
+    for (let i = 0; i <= 1000; i++) {
+      const pct = i / 10;
+      // the map's stops pair each cut 0.01 apart; stay off that sliver (it is the cut itself, not a blend a reader can see)
+      if ([10, 25, 75, 90].some((cut) => pct > cut - 0.011 && pct < cut)) continue;
+      expect(rampColour(stops, pct / 100).toLowerCase(), `p${pct}`).toBe(p.band[bandAt(pct)].toLowerCase());
+    }
     expect(rampColour(stops, 0)).toBe(rampColour(stops, -0.2));   // off the ends: the end colour, never undefined
     expect(rampColour(stops, 1)).toBe(rampColour(stops, 1.4));
   });
@@ -198,7 +200,7 @@ describe.each([["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const)(
       expect(contrast(p.ink, wash), `p${i / 2} ${wash}`).toBeGreaterThanOrEqual(3);
     }
   });
-  it("the key's five swatches are the band's typical colour, five different ones", () => {
+  it("the key's five swatches are the band's one colour, five different ones", () => {
     expect(new Set(Object.values(p.band)).size).toBe(5);
   });
 });

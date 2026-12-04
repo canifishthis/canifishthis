@@ -60,7 +60,7 @@ describe("a gauge reporting only the other quantity: a ringed grey dot, no words
 
   it("fails a ring in a ramp colour (mutation pin)", () => {
     const t = resolveTheme("light") as Record<string, unknown>;
-    expect(ringFailures("light", { ...t, "color.gauge.only": t["color.flow.f6"] })[0]).toBe(`light: ring ${t["color.flow.f6"]} vs the ramp 0.0 < 18.5`);
+    expect(ringFailures("light", { ...t, "color.gauge.only": t["color.flow.f5"] })[0]).toBe(`light: ring ${t["color.flow.f5"]} vs the ramp 0.0 < 18.5`);
   });
 
   it("over satellite: recorded, not held — the ink ring is lost on dark imagery, seen on pale", () => {
