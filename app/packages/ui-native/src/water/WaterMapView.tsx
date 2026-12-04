@@ -143,7 +143,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const dv = d.vm, dt = d.tidal;
   const dayLine = DAY_LABELS.map(day, bcNow());
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
-  const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null);
+  const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : "no-steps") : "tidal");
 
   // (T1212) THE ⤢ BUTTON STANDS OVER THE MAP'S FOOT, bottom-right, where the © is: the © (a licence credit) must stay seen and
   // pressable, so it, its opening line and its card stand above the button, by the button's measured height (it grows with
