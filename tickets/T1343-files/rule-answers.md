@@ -1,0 +1,14 @@
+# T1343: the owner's answers on rule lines (asked one at a time, 2026-12-04)
+
+Questions from `applied-r.md` `## Questions` (lane R) as whole options. "Built" says the commit that applies it.
+
+| # | line | owner's pick | built |
+|---|---|---|---|
+| 1 | regs/words.ts CALM_LATER | A: "These rules do not apply today. The map cannot show these places yet. Check where you are." | |
+| 2 | regs/words.ts GEAR / BAIT / LIC "in force today" | A: "applies today" | |
+| 3 | regs/words.ts WHERE_SIGNS | A: "In some spots. Buoys and signs mark these spots. Look for the signs." (no "only") | |
+| 4 | regs/words.ts TIMED_DAYLIGHT | A: "Open in daylight only. Closed from {after} after sunset ({from}) to {before} before sunrise ({to})." | |
+| 5 | regs/words.ts NEVER_KEEP, NO_KEEP_TAIL | A: "You cannot keep these fish at any time of year." | |
+| 6 | regs/words.ts SHORT_HOLD | A: "you may have up to 2 days’ limits at one time" (no claim about home) | |
+| 7 | regs/words.ts MULTI_PER_ANGLER | A: "Each person has one limit each day. Fish you keep from every water that day count toward that limit." | |
+| 8 | regs/words.ts MULTI_TOTAL | A: "You may keep no more than {total} {group} a day in all of {scope}. Fish from every water in {scope} count together." | |
