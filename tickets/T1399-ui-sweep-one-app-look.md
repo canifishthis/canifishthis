@@ -1,12 +1,65 @@
 # T1399 — UI sweep: one look across the app, and the open UI tickets cleared in one PR
 
-Status: IN PROGRESS — step 1 (know every UI ticket) on `feat/ui-sweep`
+Status: IN PROGRESS — tickets mapped; left (Claude): the shared-parts audit, pictures and owner picks, the build, the PR
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1399 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | IN PROGRESS — on `feat/ui-sweep` | — | the ticket table, the shared-parts audit, owner picks, the build, the PR |
+| T1399 | UI sweep: one look across the app, and the open UI tickets cleared in one PR | IN PROGRESS — on `feat/ui-sweep` | — | owner picks (Q1-Q14 below), then the build on T1395's parts, proof, PR |
+
+Release: NEXT update (a new release off `main`, the normal path).
 
 Source: owner 2026-12-04 (chat): "UI sweep: one PR that makes the app look like one app and clears the open UI
-tickets." Then: "these will probablly be a new release so we can work off main etc etc normal release pathway".
+tickets." Then: "these will probablly be a new release so we can work off main etc etc normal release pathway", and
+"ideally use the webapp to do all the changes and only the emulater at the end".
 
 Depends: T1398 (the ui-change skill; its commits ride this branch until its own PR lands). Size: L. Owner: picks.
+
+## The tickets
+IN = built in this PR. WAIT = stays open, with the reason. Shared parts are UI-SPEC section 6 (`T1395-files/UI-SPEC.md`).
+
+| ticket | what changes for the angler | shared part or token | owner pick |
+|---|---|---|---|
+| T1395 | nothing visible: shared parts, tokens, `pnpm ui` gate | all of section 4, `SPACE` s5-s7, `MAP_EDGE` | Q1 margin, Q2 icon line |
+| T1372 1, 2 | key words whole at every text size; the "Tap a ring" line unbroken | `LegendRow`, `LEGEND_TEXT` | no |
+| T1372 3 | Conditions map and its key agree | `LegendRamp` in the key card | Q3 |
+| T1372 4 + T1364 p2 | square map marks; "may be private" launches stand out | `MarkSwatch`, sprites, `color.ui.maybe-private` | Q4 |
+| T1372 5 + T1371 | flow change said plainly, not with chevrons | words in core, `Chevron` freed | Q6 |
+| T1372 6 | the credits mark is plain text, not a button | `MAP_EDGE` | no |
+| T1372 7 | one Key chip; Change joins the Flow/Level/Temp picker | `MapKeyCard`, `CornerStrip` | Q5 |
+| T1372 8 | model boxes read as on/off; chart controls 44 px | `Chip` look `toggle` | no |
+| T1372 9 | one key pattern on every map tab | `MapKeyChip` + `MapKeyCard` | no (owner's pick) |
+| T1372 10 | same rail buttons, same place, on every map tab | `MapRail` | no |
+| T1372 12 | wide web: the key as a side panel on `WaterSplit` | `WaterSplit`, `SPLIT_TEXT_WIDTH` | no |
+| T1372 13, 14 | Runs chips whole; scrubber line with a date | chip row, `Scrubber` | no |
+| T1372 16 | the "Info" tab name | `WATER_VIEW_LABEL` | Q7 |
+| T1372 17, 18 | MODELLED and SPAWNING badges never wrap or clip | `Badge` | no (word in Q7's batch) |
+| T1372 19 | the mid-page "Open on the info map" row goes | `NavRow` external | no |
+| T1372 D | badges, borders, chevrons, dividers, figures one way | `Badge`, `Divider`, `Chevron`, `tnum` | Q1, Q2 |
+| T1396 | each base-map name drawn once | `layers.source.json` | no |
+| T1394 | one tidal-water label in view, not many | `layers.source.json` | Q11 (before/after) |
+| T1397 | depth in metres or feet, not both | core units, `LegendRow` | Q8 |
+| T1368 | "How clear?" says what the figure means | core `*_WORDS` | Q9 |
+| T1362 | the Info map grows and shrinks | `WaterSplit` phone path | Q10 |
+| T1302 | Layers sheet holds only shared rows; Stocked moves to Info | `LayersSheet` | Q12 (row list) |
+| T1304 | a way back from Change; day buttons that work | `CornerStrip`, `ForecastRow` | Q13 (with Q5) |
+| T1348 | each map view keeps its own colours | tokens | Q14 |
+| T1366 | (built, #534) wide Info split: look check at 900/1280 | `WaterSplit` | no |
+| T1061 | no blank band on a Map opened from "Flows into" | `WaterMapView` | no |
+| T1369 | no flash of Info when going back to Conditions | `useShellNav` | no |
+| T1121 | web gauge list: "has data now" and "1 river gauge" | core words | no |
+
+WAIT: T1075 (Gear words come from Python; regenerates fixtures), T1105 and T1126 (need a data release), T504 (a
+prototype first, size L), T1140 landing A (size L, own PR), T1109 and T1110 (new first-run prompts, not a look
+change), T1111 and T1123 (More-tab behaviour), T1292 (no list yet), T1306 (owner row list; More tab), T1312 (a
+distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
+
+## Overlaps (one component, two tickets)
+- The key card: T1372 1-3, 9, T1397, T1371, T1312, T1348. The card is built once (batch 1); T1312 waits.
+- Conditions foot: T1372 5, 7, T1371, T1304. Q5, Q6 and Q13 are one screen: asked together, built together.
+- The Info view: T1372 4, 16-19, T1364 p2, T1366, T1362, T1368, T1302. T1366's split stays the one layout; T1362's
+  resize is the phone half of it.
+- The base map style: T1396 and T1394, one style change and one picture set.
+- Rail and Layers: T1372 10 and T1302; the rail first, then the sheet's rows.
+
+## Owner
+- [ ] 2026-12-04 — Q1-Q14: asked as whole options with pictures, in batches.
