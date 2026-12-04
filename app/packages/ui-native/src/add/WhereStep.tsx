@@ -11,6 +11,7 @@ import { ErrorState } from "../ErrorState";
 import { Icon, type IconName } from "../icons";
 import { OpenSettings } from "../OpenSettings";
 import { TYPE } from "../type";
+import { SectionHead } from "../SectionHead";
 import { hitProps } from "../regs/hit";
 import type { Palette } from "../theme";
 
@@ -23,12 +24,12 @@ function WayRow({ palette, icon, title, detail, onPress, busy, testID }: {
                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, minHeight: 60,
                                           borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
                                           backgroundColor: pressed ? palette.wash : palette.card })}>
-      <Icon name={icon} colour={palette.accent} size={22} />
+      <Icon name={icon} colour={palette.accent} size={24} />
       <View style={{ flex: 1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{title}</Text>
         <Text style={{ ...TYPE.caption, color: palette.sub }}>{detail}</Text>
       </View>
-      <Icon name="next" colour={palette.faint} size={18} />
+      <Icon name="next" colour={palette.faint} size={20} />
     </Pressable>
   );
 }
@@ -73,8 +74,7 @@ export function WhereStep({ palette, add, photoStore }: { palette: Palette; add:
               onPress={() => add.setView({ kind: "coords" })} />
       {add.rows.length > 0 && (
         <View style={{ gap: 4, paddingTop: 8 }}>
-          <Text accessibilityRole="header" style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.5, color: palette.faint }}>
-            {W.another.toUpperCase()}</Text>
+          <SectionHead palette={palette}>{W.another}</SectionHead>
           {add.rows.map((r) => (
             <SavedRow key={r.id} palette={palette} row={r} photoStore={photoStore} onVisit={() => add.visitTo(r.id)} />
           ))}

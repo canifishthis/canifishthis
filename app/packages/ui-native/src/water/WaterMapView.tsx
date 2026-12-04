@@ -27,6 +27,7 @@ import { MAP_GEOMETRY } from "@app/map";
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
 import { Icon } from "../icons";
+import { Chevron } from "../Chevron";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -187,7 +188,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      style={{ position: "absolute", right: 10, bottom: WHOLE_FOOT, width: 44, height: 44, alignItems: "center",
                               justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
                               borderRadius: palette.r.box, ...palette.lift }}>
-            <Icon name="whole" colour={palette.ink} size={22} />
+            <Icon name="whole" colour={palette.ink} size={24} />
           </Pressable>
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
@@ -265,8 +266,9 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                 {dv.exit && !dv.exit.tidal && (
                   <Pressable onPress={() => onOpenWater(dv.exit!.item as ItemId, dv.exit!.part)} accessibilityRole="link"
                              accessibilityLabel={dv.exit.label} testID="water-map-exit"
-                             style={{ minHeight: EXIT_SLOT, justifyContent: "center" }}>
-                    <Text numberOfLines={1} maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, color: palette.accent }}>{dv.exit.label}</Text>
+                             style={{ minHeight: EXIT_SLOT, flexDirection: "row", alignItems: "center", columnGap: SPACE.s1 }}>
+                    <Text numberOfLines={1} maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.bodyStrong, color: palette.accent, flexShrink: 1 }}>{dv.exit.label}</Text>
+                    <Chevron kind="next" colour={palette.sub} />
                   </Pressable>
                 )}
               </View>
@@ -337,7 +339,7 @@ function Parts({ vm, palette, act, split }: { vm: WaterMapVM; palette: Palette; 
 function PartsOne({ label, palette, place }: { label: string; palette: Palette; place: { marginTop: number; marginBottom?: number } }) {
   return (
     <View style={{ ...place, minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2 }} testID="water-map-parts-one">
-      <Icon name="parts" colour={palette.faint} size={18} />
+      <Icon name="parts" colour={palette.faint} size={20} />
       <Text style={{ ...TYPE.body, flex: 1, color: palette.sub }}>{label}</Text>
     </View>
   );
@@ -364,9 +366,9 @@ function PartsList({ list, palette, act, tall, place }: {
       <Pressable ref={toggle} onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
                  aria-expanded={list.open} testID="water-map-parts-toggle"
                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-        <Icon name="parts" colour={palette.accent} size={18} />
+        <Icon name="parts" colour={palette.accent} size={20} />
         <Text style={{ ...TYPE.body, flex: 1, color: palette.accent }}>{list.toggle}</Text>
-        <Icon name={list.open ? "collapse" : "expand"} colour={palette.accent} size={18} />
+        <Icon name={list.open ? "collapse" : "expand"} colour={palette.accent} size={20} />
       </Pressable>
       {list.open && (
         <ScrollView style={{ maxHeight: tall ? 380 : 232, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
@@ -391,15 +393,15 @@ function PartsList({ list, palette, act, tall, place }: {
   );
 }
 
-/** ▼ / ▲: a `stepHeight` (53 px at 1×) button; at an end it is disabled, dashed, and says so ("Lowest part" / "Highest part"). Into another
+/** ▼ / ▲: a `stepHeight` (53 px at 1×) button; at an end it is disabled (a solid `line` frame, faded 0.45: never dashed) and says so ("Lowest part" / "Highest part"). Into another
  *  water its words say where (owner 2026-10-21 late: "▲ Upstream into Chilliwack River"): half the bar at 390 px, so
  *  the words wrap, centred, to two lines at most and a longer name is cut with an ellipsis (the full words stay the
  *  button's accessible name). */
 function Step({ dir, palette, label, aria, disabled, onPress }: {
   dir: "up" | "down"; palette: Palette; label: string; aria: string; disabled: boolean; onPress: () => void;
 }) {
-  // (T186, Q162) the way's chevron is the icon set's — up `collapse`, down `expand` — beside the words, never a typed
-  // ▲ / ▼; an end ("Lowest part") goes nowhere and draws none
+  // (T186, Q162; T1395) the way's arrow is the icon set's — `arrowUp` / `arrowDown`, a chevron means "opens" and is not used
+  // as a direction — beside the words, never a typed ▲ / ▼; an end ("Lowest part") goes nowhere and draws none
   const ring = useCoachTarget(dir === "up" ? "map:up" : undefined);   // (T466) the walkthrough's "Walk upstream"
   const scale = useCappedScale();   // (T875 review) the reader's text size: two lines of it, whatever it is
   return (
@@ -408,8 +410,8 @@ function Step({ dir, palette, label, aria, disabled, onPress }: {
                style={{ flex: 1, minWidth: 0, minHeight: stepHeight(scale), alignItems: "center", justifyContent: "center",
                         flexDirection: "row", gap: 4,
                         paddingHorizontal: SPACE.s2, paddingVertical: 4, borderWidth: 1.5,
-                        borderColor: palette.ink, borderStyle: disabled ? "dashed" : "solid" }}>
-      {!disabled && <Icon name={dir === "up" ? "collapse" : "expand"} colour={palette.ink} size={18} />}
+                        borderColor: disabled ? palette.line : palette.ink, opacity: disabled ? 0.45 : 1 }}>
+      {!disabled && <Icon name={dir === "up" ? "arrowUp" : "arrowDown"} colour={palette.ink} size={20} />}
       <Text numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={CAPPED_SCALE} testID={`water-map-step-${dir}`}
             style={{ ...TYPE.bodyStrong, fontFamily: disabled ? TYPE.bodyStrong.fontFamily : TYPE.metaBold.fontFamily,
                      flexShrink: 1, textAlign: "center", color: disabled ? palette.sub : palette.ink }}>{label}</Text>

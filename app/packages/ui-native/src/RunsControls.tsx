@@ -17,7 +17,7 @@ import { Icon } from "./icons";
 import { hitProps } from "./regs/hit";
 import type { FishImages } from "./regs/types";
 import { LEGEND_TEXT, TYPE } from "./type";
-import { round, type Palette } from "./theme";
+import { GUTTER, round, type Palette } from "./theme";
 
 const CHIP_HIT = hitProps({ w: 72, h: 40 });
 
@@ -33,12 +33,17 @@ export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fish
   fishImages?: FishImages; palette: Palette;
 }) {
   const everyOn = chosen.length === species.length;
+  // (T1372 13, UI-SPEC 6.11) a chip is never squeezed inside its box: it keeps its whole width and the row scrolls between chips,
+  // stopping at each chip's start (the offsets are the chips' measured x)
+  const starts = useRef<Record<string, number>>({});
+  const [offsets, setOffsets] = useState<number[]>([]);
   const chip = (key: string, on: boolean, body: ReactNode, said: string, press: () => void, long?: () => void,
                 role: "checkbox" | "button" = "checkbox", enabled = true) => (
     <Pressable key={key} testID={`run-species-${key}`} onPress={press} onLongPress={long} disabled={!enabled}
                accessibilityRole={role} {...(role === "checkbox" ? { "aria-checked": on } : {})} aria-disabled={!enabled}
-               accessibilityLabel={said} {...CHIP_HIT}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 10,
+               accessibilityLabel={said} {...CHIP_HIT} style={{ flexShrink: 0 }}
+               onLayout={(e) => { starts.current[key] = e.nativeEvent.layout.x; setOffsets(Object.values(starts.current).sort((a, b) => a - b)); }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 10, flexShrink: 0,
                      borderRadius: palette.r.chip, borderWidth: 1, borderColor: on ? palette.ink : palette.line2,
                      backgroundColor: on ? palette.wash : palette.card, opacity: enabled ? 1 : 0.45 }}>
         {body}
@@ -51,7 +56,7 @@ export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fish
   const wide = useLayoutClass() !== "phone";
   const row = (
     <View testID="run-species" accessibilityRole="toolbar" accessibilityLabel={RUN_WORDS.speciesLabel}
-          style={wide ? { flexDirection: "row", flexWrap: "wrap", gap: 6, width: "100%" } : { flexDirection: "row", gap: 6 }}>
+          style={wide ? { flexDirection: "row", flexWrap: "wrap", gap: 6, width: "100%" } : { flexDirection: "row", gap: 6, flexShrink: 0 }}>
         {onAll && chip("all", false,
           <Text style={{ ...TYPE.micro, fontSize: 13, lineHeight: 17, fontWeight: "600", color: palette.ink }}>{RUN_WORDS.allSpecies}</Text>,
           RUN_WORDS.allSpeciesSaid, onAll, undefined, "button", !everyOn)}
@@ -77,7 +82,8 @@ export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fish
   if (wide) return row;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ width: "100%", flexGrow: 0 }}
-                contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
+                snapToOffsets={offsets.length > 1 ? offsets : undefined} decelerationRate="fast"
+                contentContainerStyle={{ gap: 6, paddingRight: GUTTER }}>
       {row}
     </ScrollView>
   );
@@ -89,6 +95,8 @@ const PLAY_HIT = hitProps({ w: 48, h: 48 });
 const TRACK_H = 48, THUMB = 28, LINE = 5;
 /** (T377) a peak marker's dot, over the histogram's top edge */
 const PEAK = 8;
+/** the scrubber date label's width: the longest pentad label fits whole at 1x */
+const SCRUB_W = 112;
 
 /**
  * THE DATE SLIDER: 73 pentads on one track. A press or a drag anywhere on it moves the day; the arrow keys and a
@@ -107,6 +115,8 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
   const target = useCoachTarget("runs:slider");
   const width = useRef(0);
   const start = useRef(0);
+  // (T1372 14) while the day is being moved (a finger down, or the keyboard on the track) its date is named over the line
+  const [scrub, setScrub] = useState(false);
   const set = useRef(onPentad);
   set.current = onPentad;
   const toP = (x: number) => Math.round(Math.max(0, Math.min(1, width.current ? x / width.current : 0)) * 72);
@@ -114,8 +124,10 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { start.current = e.nativeEvent.locationX; set.current(toP(start.current)); },
+    onPanResponderGrant: (e) => { start.current = e.nativeEvent.locationX; setScrub(true); set.current(toP(start.current)); },
     onPanResponderMove: (_e, g) => set.current(toP(start.current + g.dx)),
+    onPanResponderRelease: () => setScrub(false),
+    onPanResponderTerminate: () => setScrub(false),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reads refs only
   }), []);
   const [w, setW] = useState(0);
@@ -143,7 +155,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
                  {...PLAY_HIT}
                  style={{ width: 48, height: 48, borderRadius: round(48), alignItems: "center", justifyContent: "center",
                           backgroundColor: palette.accent }}>
-        <Icon name={playing ? "pause" : "play"} colour={palette.onAccent} size={22} />
+        <Icon name={playing ? "pause" : "play"} colour={palette.onAccent} size={24} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <View testID="run-slider-track" {...pan.panHandlers} {...keys} focusable
@@ -151,6 +163,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
               accessibilityValue={{ min: 0, max: 72, now: pentad, text: RUN_WORDS.slider.value(pentad, pentad === today) }}
               aria-valuemin={0} aria-valuemax={72} aria-valuenow={pentad}
               aria-valuetext={RUN_WORDS.slider.value(pentad, pentad === today)}
+              onFocus={() => setScrub(true)} onBlur={() => setScrub(false)}
               accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
               onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}
               onLayout={(e) => { width.current = e.nativeEvent.layout.width; setW(e.nativeEvent.layout.width); }}
@@ -180,6 +193,16 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
                          width: PEAK, height: PEAK, borderRadius: round(PEAK), backgroundColor: m.colour,
                          borderWidth: 1.5, borderColor: palette.card }} />
           ))}
+            {/* the scrubber's line: 2 px of ink through the whole track at the chosen day, and (while moved) its date, from core */}
+            <View pointerEvents="none" testID="run-scrub-line"
+                  style={{ position: "absolute", left: x(pentad) - 1, top: 0, width: 2, height: TRACK_H, backgroundColor: palette.ink }} />
+            {scrub && (
+              <View pointerEvents="none" testID="run-scrub-date"
+                    style={{ position: "absolute", top: -30, left: Math.max(0, Math.min(w - SCRUB_W, x(pentad) - SCRUB_W / 2)), width: SCRUB_W,
+                             paddingVertical: 4, alignItems: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line }}>
+                <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{pentadLabel(pentad)}</Text>
+              </View>
+            )}
           {w > 0 && (
             <>
               {/* today: a short ink tick through the track */}

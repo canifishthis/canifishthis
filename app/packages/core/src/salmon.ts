@@ -2040,8 +2040,8 @@ export function salmonTableTexts(t: SalmonTableVM, gear: readonly string[] = [])
 export const salmonStripAria = (title: string, word: string, when: string | null | undefined): string =>
   `${title}: ${word}${when ? ` ${when}` : ""}`;
 
-/** The rules block's toggle: "Full wording ›" shut, "Hide wording ›" open. */
-export const salmonRuleToggle = (open: boolean): string => `${open ? SALMON_WORDS.ruleHideWording : SALMON_WORDS.ruleFullWording} ›`;
+/** The rules block's toggle: "Full wording" shut, "Hide wording" open (the screen draws the fold chevron, T1395). */
+export const salmonRuleToggle = (open: boolean): string => open ? SALMON_WORDS.ruleHideWording : SALMON_WORDS.ruleFullWording;
 
 /** A region's rules heading: "Region rules (DFO) · Region 6 Skeena". */
 export const salmonRegionHead = (label: string): string => `${SALMON_WORDS.regionRules} · ${label}`;

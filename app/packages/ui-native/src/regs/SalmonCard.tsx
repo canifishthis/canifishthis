@@ -19,6 +19,7 @@
  * No logic and no words of its own: everything is core `salmonCard`'s.
  */
 import { useState } from "react";
+import { Divider } from "../Divider";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
@@ -177,7 +178,8 @@ function SourceFold({ card, shown, palette, actions }: {
   const says = card.allClosed ? [] : salmonTable(card).says;
   const [open, setOpen] = useState(false);
   return (
-    <View testID="salmon-source-fold" style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: palette.line }}>
+    <View testID="salmon-source-fold" style={{ marginTop: 12 }}>
+      <Divider palette={palette} />
       <CoachSpot k="regs:both">
         <RegsPress testID="salmon-source-summary" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={{ w: 44, h: 44 }}
                    style={{ minHeight: 44, flexDirection: "row", alignItems: "center", columnGap: 8, paddingVertical: 6 }}>

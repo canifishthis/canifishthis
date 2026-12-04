@@ -96,7 +96,7 @@ function Strip({ notice, palette }: { notice: AccessNotice; palette: Palette }) 
         <Text testID="access-title" numberOfLines={open ? undefined : 1} style={[TYPE.meta, { color: palette.ink, flex: 1 }]}>
           <Text style={TYPE.metaBold}>{notice.title}</Text>{` · ${notice.brief}`}
         </Text>
-        <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={14} />
+        <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
       </View>
       {open && (
         <Text testID="access-text" accessibilityRole={banner ? "alert" : undefined}

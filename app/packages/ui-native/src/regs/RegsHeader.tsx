@@ -21,6 +21,7 @@ import { useCappedScale } from "../textScale";
 import { WaterTitle } from "../WaterFrame";
 import { GUTTER, type Palette } from "../theme";
 import { RegsPress } from "./RegsPress";
+import { Chip } from "../Chip";
 import { Icon } from "../icons";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { headerDotTone } from "@app/core";
@@ -140,11 +141,11 @@ export function SunLine({ sun, palette, align, dateInset = 14 }: { sun: SunDay; 
   const body = (
     <>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-        <Icon name="sunrise" colour={palette.sub} size={12} />
+        <Icon name="sunrise" colour={palette.sub} size={16} />
         <Text maxFontSizeMultiplier={CAPPED_SCALE} numberOfLines={1} style={words}>{sun.rise}</Text>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginLeft: 6 }}>
-        <Icon name="sunset" colour={palette.sub} size={12} />
+        <Icon name="sunset" colour={palette.sub} size={16} />
         <Text maxFontSizeMultiplier={CAPPED_SCALE} numberOfLines={1} style={words}>{sun.set}</Text>
       </View>
     </>
@@ -184,7 +185,7 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
       <View onLayout={onDateInset ? (e) => setCol(e.nativeEvent.layout.width) : undefined}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{h.dayWord}</Text>
-          <Icon name="expand" colour={palette.accent} size={12} />
+          <Icon name="expand" colour={palette.accent} size={16} />
         </View>
         <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaSemi, { lineHeight: 14.98, color: palette.sub, alignSelf: "flex-start" }]}
               onLayout={onDateInset ? (e) => setDate({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }) : undefined}>{h.date}</Text>
@@ -249,7 +250,7 @@ export function PartsOthers({ words, palette, onParts }: { words: string; palett
     <>
       <Icon name="parts" colour={onParts ? palette.accent : palette.sub} size={16} />
       <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaSemi, { flexShrink: 1, color: onParts ? palette.accent : palette.sub }]}>{words}</Text>
-      {onParts && <Icon name="next" colour={palette.accent} size={14} />}
+      {onParts && <Icon name="next" colour={palette.accent} size={16} />}
     </>
   );
   const box = { paddingLeft: GUTTER, paddingRight: 12, minHeight: PARTS_LINE_H, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, marginTop: -3 };
@@ -275,11 +276,9 @@ export function SectionList({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: Ta
       {h.tabs.map((t) => {
         const on = t.tab === selected;
         return (
-          <RegsPress key={t.tab} onPress={() => onTab(t.tab)} accessibilityRole="tab" aria-selected={on} box={TAB_BOX_SIDE}
-                     style={{ minHeight: 36, alignSelf: "flex-start", justifyContent: "center", borderBottomWidth: 3,
-                              borderBottomColor: on ? palette.ink : "transparent" }}>
-            <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.regsTab, { color: on ? palette.ink : palette.sub }]}>{t.label}</Text>
-          </RegsPress>
+          <View key={t.tab} style={{ alignSelf: "flex-start" }}>
+            <Chip palette={palette} look="toggle" role="tab" label={t.label} on={on} onPress={() => onTab(t.tab)} />
+          </View>
         );
       })}
     </View>
@@ -290,24 +289,21 @@ export function SectionList({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: Ta
  * (T40) A tab's known box: its row (34 px; the side list's 36) by the shortest label's run ("Gear", 12.48 px bold, about
  * 30 px; 28 is the floor). The slop (5 above and below, 8 each side) stays inside the row's 16 px gap.
  */
-export const TAB_BOX = { w: 28, h: 34 } as const, TAB_BOX_SIDE = { w: 28, h: 36 } as const;
+export const TAB_BOX = { w: 28, h: 34 } as const;
 
 function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void }) {
   const selected = useSyncExternalStore(tabs.subscribe, tabs.getTab, tabs.getTab);
   const coach = useCoachTarget("regs:tabs");   // (T293) the walkthrough: Gear, Methods, Licence
   return (
     // (T40) the row wraps: at 2× text the four tabs are wider than a phone (one row at 1×, as before)
+    // (T1372 D, UI-SPEC 6.10) the lower of the two stacked bars: toggle chips on `wash`, no underline (the view strip above keeps the
+    // one accent underline)
     <View ref={coach} collapsable={false} accessibilityRole="tablist" accessibilityLabel={WORDS.TABS_LABEL}
-          style={{ paddingHorizontal: GUTTER, columnGap: 16, flexDirection: "row", flexWrap: "wrap" }}>
-      {h.tabs.map((t) => {
-        const on = t.tab === selected;
-        return (
-          <RegsPress key={t.tab} onPress={() => onTab(t.tab)} accessibilityRole="tab" aria-selected={on} box={TAB_BOX}
-                     style={{ minHeight: 34, paddingTop: 2, justifyContent: "center", borderBottomWidth: 3, borderBottomColor: on ? palette.ink : "transparent" }}>
-            <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.regsTab, { color: on ? palette.ink : palette.sub }]}>{t.label}</Text>
-          </RegsPress>
-        );
-      })}
+          style={{ paddingHorizontal: GUTTER, paddingVertical: 4, columnGap: 8, rowGap: 4, flexDirection: "row", flexWrap: "wrap",
+                   backgroundColor: palette.wash }}>
+      {h.tabs.map((t) => (
+        <Chip key={t.tab} palette={palette} look="toggle" role="tab" label={t.label} on={t.tab === selected} onPress={() => onTab(t.tab)} />
+      ))}
     </View>
   );
 }

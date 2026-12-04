@@ -6,6 +6,7 @@
  * scrolling sheet at every width (a centred dialog on a wide screen).
  */
 import { useState } from "react";
+import { Divider } from "./Divider";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { DFO_NOTICE_WORDS, INBOX_WORDS, INSEASON_WORDS, syncErrorVM, type DfoNoticeVM, UPDATE_WORDS, type AppUpdateVM, type ReleaseNoticeVM,
@@ -101,7 +102,7 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             )}
           </View>
         )}
-        {upd && (rel || others) && <View style={{ height: 1, backgroundColor: palette.line }} />}
+        {upd && (rel || others) && <Divider palette={palette} />}
         {rel && release && (
           <View testID="notice-release" style={{ gap: 8 }}>
             {others && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{rel.title}</Text>}
@@ -122,7 +123,7 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             )}
           </View>
         )}
-        {rel && others && <View style={{ height: 1, backgroundColor: palette.line }} />}
+        {rel && others && <Divider palette={palette} />}
         {failed && (
           <View testID="notice-sync" style={{ gap: 8 }}>
             {(inboxOn || !!rel) && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{failed.title}</Text>}

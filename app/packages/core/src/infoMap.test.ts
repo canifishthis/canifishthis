@@ -137,8 +137,6 @@ describe("the stream's map card (M2 + R3)", () => {
 
 describe("the map cards' words", () => {
   it("whole strings", () => {
-    expect(INFO_MAP_WORDS.open).toBe("Open on the Info map");
-    expect(INFO_MAP_WORDS.openHint("river")).toBe("The whole river on the big map, with its fish runs");
     expect(INFO_MAP_WORDS.streamMap("creek")).toBe("Map of this creek: how far sea-run fish swim up, and what is along it");
   });
 });

@@ -27,7 +27,7 @@ export const TOP_BAR = { top: 10, side: 14, field: 44, slab: 3, wide: 720, panel
 export function BellGlyph({ palette, count }: { palette: Palette; count: number }) {
   return (
     <View importantForAccessibility="no-hide-descendants" aria-hidden>
-      <Icon name="bell" colour={palette.sub} size={18} />
+      <Icon name="bell" colour={palette.sub} size={20} />
       {count > 0 && <View testID="inseason-count"
             style={{ position: "absolute", top: -7, right: -9, minWidth: 16, height: 16, paddingHorizontal: 3,
                      borderRadius: round(16), backgroundColor: palette.attention, borderWidth: 1.5, borderColor: palette.card,
@@ -91,7 +91,7 @@ export function SyncGlyph({ palette, sync }: { palette: Palette; sync: SyncVM })
         </View>
       )}
       {sync.kind === "done" ? (
-        <View testID="sync-done"><Icon name="check" colour={palette.accent} size={18} /></View>
+        <View testID="sync-done"><Icon name="check" colour={palette.accent} size={20} /></View>
       ) : (
         <Icon name="sync" colour={sync.kind === "checking" ? palette.accent : palette.sub}
               size={sync.kind === "downloading" || sync.kind === "checking" ? 14 : 18} />

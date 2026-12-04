@@ -61,7 +61,7 @@ export function FolderPage({ palette, page, said, onBack, onOpen, onShow, onMove
                    )}
                  </>}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Icon name="folder" colour={palette.accent} size={26} />
+          <Icon name="folder" colour={palette.accent} size={24} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text accessibilityRole="header" testID="folder-title" style={{ ...TYPE.screen, color: palette.ink }}>{page.title}</Text>
             <Text testID="folder-count" style={{ ...TYPE.small, color: palette.sub, marginTop: 2 }}>{page.countLine}</Text>

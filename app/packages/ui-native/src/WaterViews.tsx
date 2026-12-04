@@ -183,7 +183,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
 const PIN_FIT = { maxZoom: 15, width: 340, height: DEPTH_MAP_HEIGHT, pad: 24 } as const;
 
 export function WaterInfo({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages, lakes,
-                            tiles, basemap, lakeFeed, onView, onShowOnMap, onShowStream }: {
+                            tiles, basemap, lakeFeed, onView, onShowOnMap }: {
   source: WaterSource; item: ItemId | null; tapSid: SectionId | null; part?: number | null;
   from?: { lat: number; lon: number } | null;
   palette: Palette; theme?: string; loader?: ReleaseLoader | null;
@@ -201,7 +201,6 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   /** (T1297) "Show on map": the main Info map on this water with Depth chosen; given the water's box */
   onShowOnMap?: (box: readonly [number, number, number, number]) => void;
   /** (T1332 U-map) a stream map card's "Open on the Info map": the main Info map on this water with its runs; given its box */
-  onShowStream?: (box: readonly [number, number, number, number]) => void;
 }) {
   // (T1366) from the tablet breakpoint up a pinned map makes the Info view the Map tab's split (`WaterSplit`: facts left, map right)
   const split = useWaterMapSplit();
@@ -314,8 +313,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {/* (T1332 U-map) a stream's 220 px map card: the reach line, "Along the river", the key; nothing until it is read, and
               a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
           {section !== null && streamMap.state === "ready" && streamMap.value && (
-            <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap}
-                           onOpen={onShowStream && streamMap.value.box ? () => onShowStream(streamMap.value!.box!) : undefined} />
+            <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} />
           )}
           {section !== null && streamMap.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
@@ -332,7 +330,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
               {chart.units && <InfoRow testID="info-depth-units" label={W.units} value={chart.units} palette={palette} />}
               <Text style={{ ...TYPE.small, color: palette.sub }}>{W.note}</Text>
               {onShowOnMap && box && (
-                <InfoLink testID="info-show-on-map" icon="map" label={W.showOnMap} hint={W.showOnMapHint} palette={palette}
+                <InfoLink testID="info-show-on-map" kind="external" label={W.showOnMap} hint={W.showOnMapHint} palette={palette}
                           onPress={() => onShowOnMap(box)} />
               )}
             </InfoSection>

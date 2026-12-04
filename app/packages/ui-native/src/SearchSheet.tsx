@@ -225,7 +225,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                        style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center",
                                                   borderRadius: palette.r.box,
                                                   backgroundColor: pressed ? palette.wash : "transparent" })}>
-              <Icon name="close" colour={palette.ink} size={22} />
+              <Icon name="close" colour={palette.ink} size={24} />
             </Pressable>
           </View>
         ) : !pick.town && total !== undefined && (

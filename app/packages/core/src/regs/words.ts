@@ -635,7 +635,7 @@ export const SYNOPSIS_WORDS = Object.freeze({
   failed: "Couldn’t load the synopsis.",
   retry: "Retry",
   close: "Close",
-  fallback: "Open on gov.bc.ca ›",
+  fallback: "Open on gov.bc.ca",
   /** (T354) the in-app viewer's head */
   title: RULE_BOOK,
   pageOf: (page: number, of: number) => `Page ${page} of ${of}`,

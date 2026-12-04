@@ -100,7 +100,7 @@ describe("the Layers sheet, mounted", () => {
   it("draws B: Map, Colour the water by, On the map, then the always-shown line — whole", () => {
     render(<Wired facts={NONE} out={{}} />);
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(
-      ["Layers", "MAP", "COLOUR THE WATER BY", "ON THE MAP"]);
+      ["Layers", "Map", "Colour the water by", "On the map"]);
     expect(radios()).toEqual(["Map *", "Satellite", "Corridors (off)", "Regulations *", "Stocked (off)"]);
     expect(switches()).toEqual(["Spots on", "Private land", "Fish obstacles", "Pools and runs (off)", "Relief (off)"]);
     expect(text("layers-always")).toBe("Always shown: parks and ecological reserves, Indigenous land (reserves), "
@@ -118,10 +118,10 @@ describe("the Layers sheet, mounted", () => {
     const tile = (name: string) => screen.getByRole("radio", { name }).textContent;
     const row = (name: string) => screen.getByRole("switch", { name }).textContent;
     expect([tile("Corridors"), tile("Stocked"), row("Pools and runs"), row("Relief")]).toEqual([
-      "CorridorsClose-up photos along rivers, download for offlineCOMING SOON",
-      "StockedWhen a lake was last stockedCOMING SOON",
-      "Pools and runsSlow and fast water, read from lidarCOMING SOON",
-      "ReliefLidar hillshadeCOMING SOON",
+      "CorridorsClose-up photos along rivers, download for offlineComing soon",
+      "StockedWhen a lake was last stockedComing soon",
+      "Pools and runsSlow and fast water, read from lidarComing soon",
+      "ReliefLidar hillshadeComing soon",
     ]);
     expect(text("lake-modes-note")).toBe(
       "Stocked has no data yet. It turns on by itself when a release carries its values.");
@@ -178,7 +178,7 @@ describe("the Layers sheet, mounted", () => {
     render(<Wired facts={{ ...NONE, online: false }} start={{ ...LAYER_DEFAULTS, ground: "ground.satellite" }} out={{}} />);
     expect([radios().slice(0, 2), screen.getByRole("radio", { name: "Map" }).textContent,
             screen.getByRole("radio", { name: "Satellite" }).textContent, text("basemap-note")]).toEqual([
-      ["Map", "Satellite * (off)"], "MapWorks offlineSHOWING", "SatellitePhoto map · needs internetNEEDS A CONNECTION",
+      ["Map", "Satellite * (off)"], "MapWorks offlineShowing", "SatellitePhoto map · needs internetNeeds a connection",
       "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself."]);
   });
 
@@ -189,7 +189,7 @@ describe("the Layers sheet, mounted", () => {
                     text("water-legend"), text("layers-always")];
     fireEvent.click(screen.getByRole("radio", { name: "Level" }));
     expect([before, radios().slice(0, 3), out.c!.show]).toEqual([
-      [["Layers", "SHOW", "MAP", "ON THE MAP"],
+      [["Layers", "Show", "Map", "On the map"],
        ["Flow *", "Level", "Temperature", "Map *", "Satellite"],
        ["Spots on", "Gauges on", "Flow arrows on"],
        null,
@@ -202,7 +202,7 @@ describe("the Layers sheet, mounted", () => {
     render(<Wired facts={NONE} out={{}} />);
     const all = document.body.textContent ?? "";
     for (const gone of ["Live data", "Stream gauges", "Palette", "Colour-blind", "OpenStreetMap", "Esri, Vantor",
-                        "Data sources", "REACHES"])
+                        "Data sources", "Reaches"])
       expect([gone, all.includes(gone)]).toEqual([gone, false]);
   });
 });

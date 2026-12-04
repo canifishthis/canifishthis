@@ -558,8 +558,8 @@ export const WATER_MAP_WORDS = {
   partsOthers: "Other parts of this water have different rules",
   /** (T150) A row's mark: the part the map (and the Regulations view) is on. */
   partsHere: "✓",
-  /** The mouth's link into the water it flows into: "Flows into Vedder River ›". */
-  exit: (name: string) => `Flows into ${name} ›`,
+  /** The mouth's link into the water it flows into: "Flows into Vedder River" (the screen draws the chevron, T1395). */
+  exit: (name: string) => `Flows into ${name}`,
   /** (T345) The mouth meets TIDAL water: said, not linked (owner 2026-10-31: "we aren't doing tidal"). */
   exitTidal: (name: string) => `Flows into the tidal ${name}`,
   /** (T985, owner 2026-11-21) The words on the map at the mouth: "Flows into Vedder River" (a label, not a link). */

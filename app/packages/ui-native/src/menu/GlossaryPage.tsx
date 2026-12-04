@@ -93,7 +93,7 @@ function SearchBox({ q, setQ, palette }: { q: string; setQ: (s: string) => void;
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, borderWidth: focused ? 2 : 1.5,
                      borderColor: focused ? palette.accent : palette.ink, borderRadius: palette.r.box,
                      paddingHorizontal: focused ? 11.5 : 12, backgroundColor: palette.card }}>
-        <Icon name="search" colour={palette.sub} size={18} />
+        <Icon name="search" colour={palette.sub} size={20} />
         <TextInput value={q} onChangeText={setQ} placeholder={MENU_WORDS.glossary.search}
                    accessibilityLabel={MENU_WORDS.glossary.search} placeholderTextColor={palette.faint}
                    autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
@@ -104,7 +104,7 @@ function SearchBox({ q, setQ, palette }: { q: string; setQ: (s: string) => void;
           <Pressable {...hitProps({ w: 32, h: 40 })} onPress={() => setQ("")} accessibilityRole="button"
                      accessibilityLabel={MENU_WORDS.glossary.clear}
                      style={{ width: 32, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
-            <Icon name="close" colour={palette.sub} size={18} />
+            <Icon name="close" colour={palette.sub} size={20} />
           </Pressable>
         ) : null}
       </View>

@@ -34,7 +34,7 @@ export { FORECAST_DASH, forecastDash, OTHER_MODEL_DASH };
 
 /**
  * How tall the chart is for a width. (T920, owner 2026-11-19: "the chart should be taller too", layout D) about square on a
- * phone — 398 at a 332 px chart (a 390 px window), a 340 px plot under the 34 px band that holds the unit and the zoom buttons — and capped
+ * phone — 398 at a 332 px chart (a 390 px window), a 340 px plot under the 44 px band that holds the unit and the zoom buttons — and capped
  * at 420 on a wide column, so a desktop chart is not a wall (T367's "so much white space" was a 340 px BANNER at full width).
  */
 export function chartHeight(width: number): number {

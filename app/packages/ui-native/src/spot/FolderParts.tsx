@@ -24,12 +24,12 @@ export function FolderRowView({ row, palette, onOpen }: { row: FolderRow; palett
                style={({ pressed }) => ({ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10,
                                           paddingHorizontal: GUTTER, borderTopWidth: 1, borderTopColor: palette.line,
                                           backgroundColor: pressed ? palette.wash : palette.card })}>
-      <Icon name="folder" colour={palette.accent} size={22} />
+      <Icon name="folder" colour={palette.accent} size={24} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }} >{row.name}</Text>
         <Text style={{ ...TYPE.small, color: palette.sub, marginTop: 2 }}>{row.countLine}</Text>
       </View>
-      <Icon name="next" colour={palette.faint} size={18} />
+      <Icon name="next" colour={palette.faint} size={20} />
     </Pressable>
   );
 }

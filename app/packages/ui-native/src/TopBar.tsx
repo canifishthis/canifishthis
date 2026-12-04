@@ -103,7 +103,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
           {open && panel === null ? (
             <Pressable {...hitProps({ w: TOP_BAR.slot, h: TOP_BAR.field })} onPress={onClose} accessibilityRole="button" accessibilityLabel={SEARCH_BAR.close}
                        style={{ width: TOP_BAR.slot, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="back" colour={palette.ink} size={22} />
+              <Icon name="back" colour={palette.ink} size={24} />
             </Pressable>
           ) : (
             <View importantForAccessibility="no-hide-descendants" aria-hidden
@@ -148,7 +148,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
           {query.length > 0 ? (
             <Pressable {...hitProps({ w: TOP_BAR.slot, h: TOP_BAR.field })} onPress={() => onQuery("")} accessibilityRole="button" accessibilityLabel={SEARCH_BAR.clear}
                        style={{ width: TOP_BAR.slot, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="close" colour={palette.sub} size={18} />
+              <Icon name="close" colour={palette.sub} size={20} />
             </Pressable>
           ) : null}
           {/* (T909) the bell and the refresh button: the phone's (`BarControls.native.tsx`); the web's bar has neither, but a store-shots build's (T319) */}

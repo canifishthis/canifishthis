@@ -231,7 +231,7 @@ describe("(T810 O) the look: two text sizes, the filled label, the origin word, 
     const box = screen.getByTestId("trout-box:0");
     expect(within(within(box).getByTestId("box-strip")).getByTestId("keep-label").textContent).toBe("Hatchery only");
     expect(within(box).getAllByTestId("keep-label")).toHaveLength(1);
-    expect(getComputedStyle(within(box).getByTestId("keep-label")).backgroundColor).toBe(rgb(LIGHT.ink));
+    expect(getComputedStyle(within(box).getByTestId("keep-label")).borderTopColor).toBe(rgb(LIGHT.ink));   // a strong Badge: no fill
     cleanup();
     mount(byName("windsor-jul15"));
     const dv = screen.getAllByTestId("keep-row").find((r) => within(r).queryByText("Dolly Varden/bull trout"))!;
@@ -255,11 +255,11 @@ describe("(T810 O) the look: two text sizes, the filled label, the origin word, 
       for (const b of badges) {
         const s = getComputedStyle(b), word = getComputedStyle(b.firstElementChild!);
         const filled = b.textContent === "hatchery";
-        // filled: the label's own look (ink ground, card word); outlined: no ground, an ink border and an ink word
+        // (T1395) no badge has a fill: hatchery is the strong Badge (ink frame and word), wild the quiet one (sub frame and word)
         const clear = /, 0\)$/.test(s.backgroundColor);   // no ground: a fully transparent fill
-        expect([clear ? "none" : s.backgroundColor, s.borderTopColor, s.borderTopWidth, word.color, word.textTransform], `${name} ${b.textContent}`).toEqual(filled
-          ? [ls.backgroundColor, rgb(p.ink), "1px", getComputedStyle(label.firstElementChild!).color, "uppercase"]
-          : ["none", rgb(p.ink), "1px", rgb(p.ink), "uppercase"]);
+        const c = filled ? rgb(p.ink) : rgb(p.sub);
+        expect([clear ? "none" : s.backgroundColor, s.borderTopColor, s.borderTopWidth, word.color, word.textTransform], `${name} ${b.textContent}`)
+          .toEqual(["none", c, "1px", c, "uppercase"]);
         // one size: the same padding and border as the label
         expect([s.paddingLeft, s.paddingTop, s.borderTopWidth], name).toEqual([ls.paddingLeft, ls.paddingTop, ls.borderTopWidth]);
       }

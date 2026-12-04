@@ -276,7 +276,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const foot = reading?.age ?? vm.quiet?.lastReport ?? null;
   const graph = station ? (
     <View testID="gauge-card" onLayout={measure}
-          style={{ gap: SPACE.s3, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line2,
+          style={{ gap: SPACE.s3, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line,
                    borderRadius: palette.r.box, backgroundColor: palette.card }}>
       {/* (T920) the title row: the gauge picker and Share; the chart's switches moved to the row over the chart */}
       <GaugeTitle palette={palette} title={title} gauges={vm.gauges} groups={vm.gaugeGroups} share={gaugeShare}
@@ -417,7 +417,7 @@ function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
                             backgroundColor: palette.tint }}>
           <View style={{ flex: 1, minWidth: 0 }}>{head}</View>
           <Text testID="gauge-pick-count" style={{ ...TYPE.metaBold, color: palette.accent }}>{W.card.count(gauges.length)}</Text>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={18} />
+          <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
         </Pressable>
       )}
       {open && (

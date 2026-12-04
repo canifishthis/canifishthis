@@ -69,7 +69,7 @@ const look = () => ({
   chosen: screen.getAllByRole("radio").filter((r) => ["Map", "Satellite"].includes(r.getAttribute("aria-label") ?? ""))
     .find((r) => r.getAttribute("aria-checked") === "true")?.getAttribute("aria-label") ?? null,
   note: screen.queryByTestId("basemap-note")?.textContent ?? null,
-  showing: (screen.getByRole("radio", { name: "Map" }).textContent ?? "").endsWith("SHOWING"),
+  showing: (screen.getByRole("radio", { name: "Map" }).textContent ?? "").endsWith("Showing"),
 });
 
 describe("satellite, online-only, through the Shell", () => {

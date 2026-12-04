@@ -36,7 +36,7 @@ function FolderPick({ palette, add }: { palette: Palette; add: AddSpotApi }) {
                  accessibilityLabel={`${W.folderLabel}: ${chosen}`} testID="add-folder"
                  style={{ ...fieldStyle(palette), flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ ...TYPE.body, color: palette.ink }}>{chosen}</Text>
-        <Icon name={open ? "collapse" : "expand"} colour={palette.faint} size={18} />
+        <Icon name={open ? "collapse" : "expand"} colour={palette.faint} size={20} />
       </Pressable>
       {open && options.map((o) => (
         <Pressable key={o.id ?? "none"} {...hitProps({ w: 300, h: 44 })} onPress={() => { add.setFolder(o.id); setOpen(false); }}

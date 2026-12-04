@@ -6,16 +6,14 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { LABEL_PROPS, TYPE } from "../type";
+import { TYPE } from "../type";
 import type { Palette } from "../theme";
+import { Badge } from "../Badge";
 
 /** `oneLine` (T1207): the tag is one line, whole, at a larger system text size (the T1201 rule); only the merged block asks, every other tag is as it was. */
 export function SourceTag({ text, palette, testID, oneLine = false }: { text: string; palette: Palette; testID?: string; oneLine?: boolean }) {
   return (
-    <View testID={testID ?? "source-tag"} style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.chip,
-                                                 paddingHorizontal: 5, paddingVertical: 1, alignSelf: "center" }}>
-      <Text {...(oneLine ? LABEL_PROPS : {})} style={[TYPE.kicker, { fontSize: 10.5, lineHeight: 14, color: palette.sub }]}>{text}</Text>
-    </View>
+    <Badge palette={palette} label={text} testID={testID ?? "source-tag"} />
   );
 }
 

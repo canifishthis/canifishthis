@@ -20,16 +20,16 @@ import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
-import { InfoLink } from "../InfoPanels";
 import { round, SPACE, type Palette } from "../theme";
 import { LABEL_SCALE, TYPE } from "../type";
+import { Badge, BadgeRow } from "../Badge";
 
 export const STREAM_MAP_HEIGHT = 220;
 /** The width the camera is framed for (the card's narrowest phone, as the pinned lake map's), and its padding. */
 const FRAME_W = 340, FRAME_PAD = 28, FRAME_MAX_ZOOM = 15;
 
 /** A number in a dark disc, as the map draws it (`info-marks.ts`: 11 px radius, a 2 px paper ring, 13 px text). */
-function Badge({ n, ink, paper }: { n: number; ink: string; paper: string }) {
+function NumberPin({ n, ink, paper }: { n: number; ink: string; paper: string }) {
   return (
     <View style={{ width: 26, height: 26, borderRadius: round(26), backgroundColor: ink, borderWidth: 2, borderColor: paper,
                    alignItems: "center", justifyContent: "center" }}>
@@ -53,7 +53,7 @@ function AlongRowView({ row, ink, paper, palette }: { row: AlongRow; ink: string
     <View testID={`stream-along-${row.n}`} accessible accessibilityLabel={row.label}
           style={{ flexDirection: "row", alignItems: "flex-start", gap: SPACE.s2, paddingVertical: SPACE.s1,
                    borderTopWidth: 1, borderTopColor: palette.line }}>
-      <Badge n={row.n} ink={ink} paper={paper} />
+      <NumberPin n={row.n} ink={ink} paper={paper} />
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{row.words}</Text>
         {row.sub && <Text style={{ ...TYPE.small, color: palette.sub }}>{row.sub}</Text>}
@@ -64,15 +64,13 @@ function AlongRowView({ row, ink, paper, palette }: { row: AlongRow; ink: string
   );
 }
 
-export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, testID = "stream-map-card" }: {
+export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = "stream-map-card" }: {
   model: StreamMapModel;
   /** the main map's tiles (absent: no map is drawn, the words and the list still are) */
   tiles?: TileEndpoints;
   theme: string;
   palette: Palette;
   basemap?: MapProps["basemap"];
-  /** "Open on the Info map": the Info map on this water (absent: no link) */
-  onOpen?: () => void;
   testID?: string;
 }) {
   const { view, stem, box, key } = model;
@@ -89,11 +87,11 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
   return (
-    <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, backgroundColor: palette.card,
+    <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, backgroundColor: palette.card,
                                    overflow: "hidden" }}>
       {showMap && (
         <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
-              style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+              style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line }}>
           <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls
                    view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
         </View>
@@ -113,9 +111,9 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
         {/* (owner 2026-11-30 "B: a small table", plain English) how far each fish swims up: a row each, MODELLED on its heading */}
         {view.words && (
           <View testID={`${testID}-words`} style={{ gap: 2 }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s2 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, rowGap: SPACE.s1 }}>
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{view.words.title}</Text>
-              <Text style={{ ...TYPE.small, color: palette.sub, textTransform: "uppercase" }}>{view.modelled}</Text>
+              <BadgeRow><Badge palette={palette} label={view.modelled} /></BadgeRow>
             </View>
             {view.words.rows.map((r) => (
               <View key={r.fish} testID={`${testID}-reach-${r.fish}`} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between",
@@ -136,10 +134,6 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, onOpen, t
             {view.along.rows.map((r) => <AlongRowView key={r.key} row={r} ink={ink} paper={paper} palette={palette} />)}
             <Text testID={`${testID}-caption`} style={{ ...TYPE.small, color: palette.sub, paddingTop: SPACE.s1 }}>{view.along.caption}</Text>
           </View>
-        )}
-        {onOpen && (
-          <InfoLink testID={`${testID}-open`} icon="map" label={INFO_MAP_WORDS.open} hint={INFO_MAP_WORDS.openHint(view.noun)}
-                    palette={palette} onPress={onOpen} />
         )}
       </View>
     </View>

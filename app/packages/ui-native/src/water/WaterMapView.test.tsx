@@ -163,7 +163,7 @@ describe("<WaterMapView>", () => {
     mount("gnis:8634", 0);
     await ready();
     expect(bar()).toBe(`${await lead("gnis:8634", 0)}`
-      + " | Downstream into Vedder River | Upstream | Flows into Vedder River ›");
+      + " | Downstream into Vedder River | Upstream | Flows into Vedder River");
     expect(lit()).toEqual({
       highlight: await sections.streams(CHW0_LIT), water: await sections.streams(CHW0_WATER) });
     expect(seen.props?.fit).toEqual({ key: "gnis:8634:0", bbox: withLabelRoom([-121.96469, 49.096026, -121.962945, 49.097385], true), refine: false,
@@ -221,7 +221,7 @@ describe("<WaterMapView>", () => {
   it("the mouth's exit opens the receiving water at the part it meets; Show regulations names this part", async () => {
     const calls = mount("gnis:8634", 0);
     await ready();
-    fireEvent.click(screen.getByRole("link", { name: "Flows into Vedder River ›" }));
+    fireEvent.click(screen.getByRole("link", { name: "Flows into Vedder River" }));
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
     expect(screen.queryByTestId("water-map-exit")).toBeNull();           // only at the lowest part
     fireEvent.click(screen.getByRole("button", { name: "Show regulations for this part" }));
@@ -385,7 +385,7 @@ describe("<WaterMapView>", () => {
     // flows into the Sumas River (the fixture's core names every water a kept water flows into), ▲ a step
     mount("gnis:3062", 0);
     await ready();
-    expect(bar()).toBe(`${await lead("gnis:3062", 0)} | Lowest part (off) | Upstream | Flows into Sumas River ›`);
+    expect(bar()).toBe(`${await lead("gnis:3062", 0)} | Lowest part (off) | Upstream | Flows into Sumas River`);
     cleanup();
     const calls = mount("gnis:3062", await partOf("vedderUpper"));
     await ready();
@@ -397,7 +397,7 @@ describe("<WaterMapView>", () => {
     const more = mount("gnis:8634", 0);
     await ready();
     expect(bar()).toBe(`${await lead("gnis:8634", 0)}`
-      + " | Downstream into Vedder River | Upstream | Flows into Vedder River ›");
+      + " | Downstream into Vedder River | Upstream | Flows into Vedder River");
     fireEvent.click(screen.getByRole("button", { name: "Downstream into Vedder River" }));
     // the map did not move inside the water: each is the caller's to open (through openWater, Map in front)
     expect([screen.getByTestId("water-map-where").textContent, [...calls, ...more]]).toEqual([

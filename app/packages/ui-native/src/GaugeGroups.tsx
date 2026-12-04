@@ -59,7 +59,7 @@ function Group<T>({ palette, group, render, keyOf, wrap, headings, testID }: {
                             minHeight: headings ? 44 : 36, paddingRight: SPACE.s2 }}>
           <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{group.fold.label}</Text>
           {/* the set's chevron (N1): down while closed, up while open */}
-          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={14} />
+          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
         </Pressable>
       )}
       {open && group.folded.length > 0 && items(group.folded)}

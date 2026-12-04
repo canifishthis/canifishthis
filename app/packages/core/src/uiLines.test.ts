@@ -119,8 +119,8 @@ describe("the regulations screens' lines", () => {
     expect(salmonStripAria("Region 6 Skeena", "Closed", "")).toBe("Region 6 Skeena: Closed");
   });
   it("the salmon region rules: toggle, heading, credit, badge", () => {
-    expect(salmonRuleToggle(false)).toBe("Full wording ›");
-    expect(salmonRuleToggle(true)).toBe("Hide wording ›");
+    expect(salmonRuleToggle(false)).toBe("Full wording");
+    expect(salmonRuleToggle(true)).toBe("Hide wording");
     expect(salmonRegionHead("Region 6 Skeena")).toBe("Region rules (DFO) · Region 6 Skeena");
     expect(salmonCreditLine({ credit: "Illustration X", source: "Source Y" })).toBe("Illustration X (Source Y)");
     expect(salmonTitleBadge("DFO")).toBe("  DFO");
@@ -187,7 +187,7 @@ describe("the synopsis words", () => {
   it("percent, page, fallback", () => {
     expect(SYNOPSIS_WORDS.percent(40)).toBe("Loading the synopsis… 40%");
     expect(SYNOPSIS_WORDS.pageOf(3, 80)).toBe("Page 3 of 80");
-    expect(SYNOPSIS_WORDS.fallback).toBe("Open on gov.bc.ca ›");
+    expect(SYNOPSIS_WORDS.fallback).toBe("Open on gov.bc.ca");
     expect(SYNOPSIS_WORDS.loading).toBe("Loading the synopsis…");
     expect(SYNOPSIS_WORDS.failed).toBe("Couldn’t load the synopsis.");
   });

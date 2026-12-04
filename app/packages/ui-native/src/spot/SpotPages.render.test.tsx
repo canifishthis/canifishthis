@@ -61,7 +61,7 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     render(spotPage(spot(vs), palette, { onAddVisit: () => {} }));
     const cards = screen.getAllByTestId(/^visit-card-v\d+$/).map((c) => c.dataset.testid);
     expect(cards).toEqual(vs.map((v) => `visit-card-${v.id}`).reverse());
-    expect(screen.getByText(`VISITS · ${n}`)).toBeTruthy();
+    expect(screen.getByText(`Visits · ${n}`)).toBeTruthy();
     expect(screen.getByTestId("spot-subtitle").textContent).toBe(W.subtitle("Vedder River", "Steelhead", n));
     expect(screen.getByTestId("spot-title").textContent).toBe("Crossing tailout");
     expect(screen.getByText(W.addVisit)).toBeTruthy();
@@ -71,7 +71,7 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     const bare = spot([]);
     const like = likeVisitView(bare, NOTHING_FETCHED, false, NOW);
     render(spotPage(bare, palette, { onAddVisit: () => {}, like, onDelete: () => {} }));
-    expect(screen.getByText("VISITS · 0")).toBeTruthy();
+    expect(screen.getByText("Visits · 0")).toBeTruthy();
     expect(screen.getByTestId("spot-subtitle").textContent).toBe("Vedder River · Steelhead · 0 visits");
     expect(screen.getByTestId("spot-visits-none").textContent).toBe("No visit is saved for this spot yet.");
     expect(screen.getByTestId("visit-add")).toBeTruthy();

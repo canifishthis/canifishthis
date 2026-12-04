@@ -80,7 +80,7 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
                          aria-disabled={share.busy} disabled={share.busy}
                          testID="water-share" {...hitProps({ w: 32, h: 32 })}
                          style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
-                <Icon name="share" colour={palette.accent} size={18} />
+                <Icon name="share" colour={palette.accent} size={20} />
               </Pressable>
             )}
             {close && (
@@ -144,7 +144,7 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
                      // (T40) the strip's row is 38 tall and "Map" (14 px bold) about 30 wide: grown to 44 × 44 inside the 22 px gap
                      {...hitProps({ w: 28, h: 38 })}
                      style={{ minHeight: 38, justifyContent: "flex-end", paddingTop: 2, marginBottom: -1,
-                              borderBottomWidth: 3, borderBottomColor: sel ? palette.ink : "transparent" }}>
+                              borderBottomWidth: 2, borderBottomColor: sel ? palette.accent : "transparent" }}>
             <Text {...LABEL_PROPS} style={{ ...TYPE.regsTab, fontSize: 14, lineHeight: 18, paddingBottom: 6,
                            // (T1342, owner 2026-12-01 "A: Thin") no gauge: the readable grey AND the regular weight, thinner than its neighbours
                            ...(tab.grey ? { fontFamily: FACE.text } : {}),

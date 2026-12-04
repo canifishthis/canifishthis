@@ -41,7 +41,9 @@ export type IconName =
   // a flat line (same); "a lot" is two arrows (`MoveMark`, never a chevron: a chevron means a screen, UI-SPEC 6.2)
   | "moveUp" | "moveSame" | "moveDown"
   // (T1399) the external / jump-to-the-map mark: Lucide's arrow-up-right (UI-SPEC 6.2)
-  | "external";
+  | "external"
+  // (T1399) a direction (the water map's Upstream / Downstream steps): Lucide's arrow-up / arrow-down, never a chevron
+  | "arrowUp" | "arrowDown";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -78,10 +80,14 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   whole: "maximize-2",
   moveUp: "arrow-up", moveSame: "minus", moveDown: "arrow-down",
   external: "arrow-up-right",
+  arrowUp: "arrow-up", arrowDown: "arrow-down",
 };
 
-/** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
-export const ICON_STROKE = 1.75;
+/** (T1399, owner 2026-12-04) THE DRAWN LINE: 2 px at every icon size. The SVG's own stroke is in 24-grid units, so it is scaled. */
+export const DRAWN_STROKE = 2;
+/* The only icon sizes (UI-SPEC 6.1; gate U1): 16 inline and in badges, 20 in rails and rows, 24 in the tab bar and large rows. */
+/** The stroke in 24-grid units that draws `DRAWN_STROKE` px at `size` px. */
+export const gridStroke = (size: number) => (DRAWN_STROKE * 24) / size;
 
 type Shape =
   | { readonly path: string }
@@ -231,13 +237,16 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   moveDown: [{ path: "M12 5v14" }, { path: "m19 12-7 7-7-7" }],
   // (T1399) Lucide's arrow-up-right
   external: [{ path: "M7 7h10v10" }, { path: "M7 17 17 7" }],
+  // (T1399) Lucide's arrow-up and arrow-down
+  arrowUp: [{ path: "m5 12 7-7 7 7" }, { path: "M12 19V5" }],
+  arrowDown: [{ path: "M12 5v14" }, { path: "m19 12-7 7-7-7" }],
 };
 
 /** One icon from the table, `size` px square, stroked in `colour` (a palette token). Decorative: its button speaks. */
 export function Icon({ name, colour, size = 24, fill }: { name: IconName; colour: string; size?: number;
   /** (T1317) a lit drop: the shapes are filled in this colour (default: unfilled, as every icon is) */
   fill?: string }) {
-  const line = { stroke: colour, strokeWidth: ICON_STROKE, strokeLinecap: "round", strokeLinejoin: "round", fill: fill ?? "none" } as const;
+  const line = { stroke: colour, strokeWidth: gridStroke(size), strokeLinecap: "round", strokeLinejoin: "round", fill: fill ?? "none" } as const;
   return (
     <View testID={`icon-${name}`} aria-hidden importantForAccessibility="no-hide-descendants"
           style={{ width: size, height: size }}>

@@ -20,9 +20,6 @@ const AW = INFO_CARD_WORDS.access;
 
 /** The map cards' own words (NEW, for the owner's review; the looks named the link "Open on the Info map"). */
 export const INFO_MAP_WORDS = {
-  open: "Open on the Info map",
-  /** the link's second line, the water's noun ("river", "creek") */
-  openHint: (noun: string) => `The whole ${noun} on the big map, with its fish runs`,
   /** the stream map's screen-reader label */
   streamMap: (noun: string) => `Map of this ${noun}: how far sea-run fish swim up, and what is along it`,
   /** the lake map's access key heading, read before its kinds */

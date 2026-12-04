@@ -53,7 +53,7 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {line.warn && <Text testID="inseason-warn" aria-hidden style={[TYPE.regsBodyBold, { color: palette.ink }]}>{line.warn}</Text>}
           <Text testID="inseason-summary" style={[TYPE.regsBodyBold, { color: palette.ink, flex: 1 }]}>{summary}</Text>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={14} />
+          <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
         </View>
       </Pressable>
       {open && banners.map((b) => (

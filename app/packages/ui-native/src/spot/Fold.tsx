@@ -17,7 +17,7 @@ export function Fold({ palette, title, testID, children }: { palette: Palette; t
                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: palette.r.box,
                           borderWidth: 1, borderColor: palette.line2 }}>
         <Text style={{ ...TYPE.bodyStrong, flex: 1, color: palette.ink }}>{title}</Text>
-        <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={18} />
+        <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
       </Pressable>
       {open ? children : null}
     </View>

@@ -18,6 +18,7 @@ import { forecastDash, MARK_FONT, type ChartView, type Hydrograph as Shape } fro
 import { View, type ViewInstance } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
+import { Chip } from "./Chip";
 import { GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { chartPointer, useChartHover, useChartWheel } from "./chartInput";
@@ -234,25 +235,16 @@ export function Hydrograph({ shape, palette, colour, label, unit,
               // (T895) on: the model's own colour, on its border and its swatch, as its trace; off: grey, in its own dash
               const look = modelLook(palette, m.key, colour);
               return (
-                <Pressable key={m.key} testID={`chart-model-${m.key}`} onPress={m.onPress} accessibilityRole="checkbox"
-                           aria-checked={m.on} accessibilityLabel={CONDITIONS_WORDS.key.model(m.label, m.on)}
-                           {...hitProps({ w: 60, h: 26 })}
-                           style={{ paddingVertical: 3, paddingHorizontal: 6, borderRadius: palette.r.pill, borderWidth: 1,
-                                    borderColor: m.on ? look.colour : palette.line2, opacity: m.on ? 1 : 0.6 }}>
-                  <Key palette={palette} label={m.label} swatch="dash" dash={look.dash} colour={m.on ? look.colour : palette.sub} />
-                </Pressable>
+                <Chip key={m.key} palette={palette} look="toggle" role="checkbox" label={m.label} on={m.on} onPress={m.onPress}
+                      testID={`chart-model-${m.key}`} a11yLabel={CONDITIONS_WORDS.key.model(m.label, m.on)}
+                      leading={<KeyMark swatch="dash" dash={look.dash} colour={m.on ? look.colour : palette.sub} />} />
               );
             })}
             {/* (T398) the forecast fully off: the measured line alone */}
             {realtime && (
-              <Pressable testID="chart-model-off" onPress={realtime.onPress} accessibilityRole="radio"
-                         aria-checked={realtime.on} accessibilityLabel={CONDITIONS_WORDS.key.realtimeLabel(realtime.on)}
-                         {...hitProps({ w: 60, h: 26 })}
-                         style={{ paddingVertical: 3, paddingHorizontal: 6, borderRadius: palette.r.pill, borderWidth: 1,
-                                  borderColor: realtime.on ? colour : palette.line2, opacity: realtime.on ? 1 : 0.6 }}>
-                <Key palette={palette} label={CONDITIONS_WORDS.key.realtime} swatch="line"
-                     colour={realtime.on ? colour : palette.sub} />
-              </Pressable>
+              <Chip palette={palette} look="toggle" role="radio" label={CONDITIONS_WORDS.key.realtime} on={realtime.on} onPress={realtime.onPress}
+                    testID="chart-model-off" a11yLabel={CONDITIONS_WORDS.key.realtimeLabel(realtime.on)}
+                    leading={<KeyMark swatch="line" colour={realtime.on ? colour : palette.sub} />} />
             )}
           </>
         ) : fcLook && (
@@ -267,8 +259,8 @@ export function Hydrograph({ shape, palette, colour, label, unit,
   );
 }
 
-/** (T920) the zoom buttons' size: small and quiet in the plot's corner (each still a 44 × 44 press, `hitProps`) */
-const ZOOM = 28;
+/** (T920; T1395) the zoom buttons' size: 44 x 44 drawn, the touch rule, in the plot's top band */
+const ZOOM = 44;
 
 /**
  * (T920) THE BAND OVER THE PLOT, inside the chart's top margin: the unit at the left; the value under the finger
@@ -317,7 +309,7 @@ function ZoomButton({ palette, label, glyph, onPress }: {
                aria-disabled={off}
                style={{ width: ZOOM, height: ZOOM, alignItems: "center",
                         justifyContent: "center", borderRadius: palette.r.pill, borderWidth: 1,
-                        borderColor: palette.line, backgroundColor: palette.card, opacity: off ? 0.35 : 0.85 }}>
+                        borderColor: palette.line, backgroundColor: palette.card, opacity: off ? 0.45 : 1 }}>
       <Text style={{ ...TYPE.meta, color: palette.sub }}>{glyph}</Text>
     </Pressable>
   );
@@ -412,6 +404,15 @@ function Key({ palette, label, swatch, colour, dash }: {
 }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+      <KeyMark swatch={swatch} colour={colour} dash={dash} />
+      <Text style={{ ...TYPE.micro, fontSize: 12, color: palette.sub }}>{label}</Text>
+    </View>
+  );
+}
+
+/** A key entry's mark alone: a line, a dash (as the trace is drawn), or a fill. A toggle chip carries it before its words. */
+function KeyMark({ swatch, colour, dash }: { swatch: "line" | "dash" | "fill" | "faintfill"; colour: string; dash?: string }) {
+  return (
       <View style={{ width: dash ? 24 : 16, height: 9, justifyContent: "center" }}>
         {swatch === "dash" && dash ? (
           // (T895) as the trace is drawn: round caps (a 0.1 dash is a dot), wide enough to show the whole pattern once
@@ -426,7 +427,5 @@ function Key({ palette, label, swatch, colour, dash }: {
                          borderStyle: swatch === "dash" ? "dashed" : "solid" }} />
         )}
       </View>
-      <Text style={{ ...TYPE.micro, fontSize: 12, color: palette.sub }}>{label}</Text>
-    </View>
   );
 }

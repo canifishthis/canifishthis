@@ -16,8 +16,10 @@ export type BadgeLook = "quiet" | "strong";
 /** padding 6 + 6, border 1 + 1 (the min width counts the frame) */
 const BADGE_FRAME = 14;
 
-export function Badge({ palette, look = "quiet", label, testID, a11yLabel }: {
+export function Badge({ palette, look = "quiet", label, testID, textTestID, a11yLabel }: {
   palette: Palette; look?: BadgeLook; label: string; testID?: string;
+  /** a test anchor on the printed word itself (callers that had one on their Text keep it) */
+  textTestID?: string;
   /** what a screen reader says when it is not the printed word (the caller's whole string, rule 33) */
   a11yLabel?: string;
 }) {
@@ -28,7 +30,7 @@ export function Badge({ palette, look = "quiet", label, testID, a11yLabel }: {
     <View testID={testID} accessibilityLabel={a11yLabel}
           style={{ flexShrink: 0, alignSelf: "flex-start", borderWidth: 1, borderColor: colour, borderRadius: palette.r.chip,
                    paddingVertical: 2, paddingHorizontal: 6, minWidth: labelMinWidth(label, TYPE.pill, scale, BADGE_FRAME) }}>
-      <Text {...LABEL_PROPS} style={{ ...TYPE.pill, color: colour }}>{label}</Text>
+      <Text testID={textTestID} {...LABEL_PROPS} style={{ ...TYPE.pill, color: colour }}>{label}</Text>
     </View>
   );
 }

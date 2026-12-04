@@ -9,6 +9,8 @@ import { Text } from "../Text";
 import Svg, { Circle, Path } from "react-native-svg";
 import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, SOURCE_WORDS, WORDS, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
 import { Icon } from "../icons";
+import { Chevron } from "../Chevron";
+import { Badge, BadgeRow } from "../Badge";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
 import { LineText, TermText, type KeepActions } from "./LineText";
@@ -58,7 +60,7 @@ export function ClosedBanner({ banner, palette, actions }: { banner: BannerVM; p
             <View key={i} style={{ paddingVertical: 4, paddingLeft: 16 }}>
               <Text style={[TYPE.regsBody, { color: palette.ink }]}>{x.text}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 }}>
-                {x.level && <Text testID="chip:level" style={[TYPE.metaBold, { color: palette.sub, backgroundColor: palette.tint, paddingVertical: 3, paddingHorizontal: 8 }]}>{x.level}</Text>}
+                {x.level && <BadgeRow><Badge palette={palette} label={x.level} textTestID="chip:level" /></BadgeRow>}
                 <LineText line={x.book} style={TYPE.metaBold} color={palette.accent} palette={palette} actions={actions} />
               </View>
             </View>
@@ -236,7 +238,7 @@ export function PossessionRow({ possession, palette, actions }: { possession: Po
           <Text key={i} testID="keep-possession-also" style={[TYPE.meta, { color: palette.ink, marginTop: 3 }]}>{t}</Text>
         ))}
       </View>
-      <Text style={[TYPE.regsBody, { color: palette.sub, marginLeft: 8 }]}>›</Text>
+      <View style={{ marginLeft: 8 }}><Chevron kind="next" colour={palette.sub} /></View>
     </RegsPress>
   );
 }
@@ -340,7 +342,7 @@ function FoldRow({ f, palette, images, coach }: { f: GlanceFold; palette: Palett
                                                  borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
             {/* (owner 2026-10-28) the app's outline button: ink words, an ink 1 px outline, no accent (Button's ghost) */}
             <Text style={[TYPE.metaBold, { color: palette.ink }]}>{open ? GLANCE_WORDS.hide : GLANCE_WORDS.show}</Text>
-            <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={14} />
+            <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
           </View>
         </RegsPress>
       </View>
@@ -446,7 +448,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
           <Text testID={`st:${o.tone}`} style={[TYPE.regsBodyBold, { color: tone(o.tone) }]}>
             {o.value}{o.sizeHint ? <Text style={[TYPE.metaSemi, { color: palette.sub }]}>{` ${o.sizeHint}`}</Text> : null}
           </Text>
-          <End><Text style={[TYPE.regsBody, { color: palette.sub }]}>›</Text></End>
+          <End><Chevron kind="next" colour={palette.sub} size={16} /></End>
           </>
         );
         const thumb = <Thumb code={o.thumb} images={images} palette={palette} />;
