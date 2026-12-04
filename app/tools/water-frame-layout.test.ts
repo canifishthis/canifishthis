@@ -57,7 +57,7 @@ const SIZES = [[390, 844], [768, 1024], [1440, 900]] as const;
 // (T1189, owner 2026-11-28) the strip is Rules · Conditions · Info · Map: Info joins the guard (this file keeps "Regulations" as its own
 // name for the first view and maps the views to the strip's words)
 const VIEWS = ["Regulations", "Conditions", "Info", "Map"] as const;
-const TAB: Record<(typeof VIEWS)[number], string> = { Regulations: "Rules", Conditions: "Conditions", Info: "Info", Map: "Map" };
+const TAB: Record<(typeof VIEWS)[number], string> = { Regulations: "Rules", Conditions: "Conditions", Info: "Facts", Map: "Map" };
 const NAME = "Chilliwack River";
 
 /** The page as react-native-web drew it: its CSS rules (inserted through the CSSOM, so not in any textContent) + DOM. */
