@@ -67,7 +67,7 @@ function colouring(d, since) {
 /** Satellite on (or off): the Layers sheet's ground options by id, the sheet closed. */
 function ground(ctx, which) {
   ctx.flow('tap-text', { TEXT: 'Choose layers.*' });
-  ctx.flow('tap-id', { ID: `option-ground\\.${which}` });
+  ctx.flow('tap-id', { ID: which === 'map' ? 'option-ground\\.map' : 'option-ground\\.satellite' });
   ctx.flow('tap-text', { TEXT: 'Done' });
 }
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
