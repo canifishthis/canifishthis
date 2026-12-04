@@ -69,7 +69,7 @@ describe("<RegsScreen>", () => {
                     text: "No fishing July 30 to September 15.", dated: true, source: "https://www2.gov.bc.ca/x", waters: null };
     const strip = () => screen.getByTestId("keep-strip");
     mount({ inSeason: [inSeasonBanner({ ...dated, phase: "in force" }, { where: null })] });
-    expect(screen.getByTestId("inseason-summary").textContent).toBe("In-season change (Jul 30–Sep 15) · see ›");
+    expect(screen.getByTestId("inseason-summary").textContent).toBe("In-season change (Jul 30–Sep 15) · see");
     expect(within(strip()).getByTestId("st:inseason").textContent).toBe("See the in-season notice above");
     // (T1167, owner 2026-11-26) with the banner's caution mark, hidden from a screen reader
     expect([within(strip()).getByTestId("st:inseason-warn").textContent, within(strip()).getByTestId("st:inseason-warn").getAttribute("aria-hidden")])
@@ -79,7 +79,7 @@ describe("<RegsScreen>", () => {
     expect(within(strip()).getByTestId("st:open").textContent).toBe("✓Open");
     cleanup();
     mount({ inSeason: [inSeasonBanner({ ...dated, phase: "upcoming" }, { where: null })] });
-    expect(screen.getByTestId("inseason-summary").textContent).toBe("Upcoming in-season change (Jul 30–Sep 15) · see ›");
+    expect(screen.getByTestId("inseason-summary").textContent).toBe("Upcoming in-season change (Jul 30–Sep 15) · see");
     expect(within(strip()).queryByTestId("st:inseason")).toBeNull();
     expect(screen.getByTestId("inseason-year-legend").textContent).toBe("In-season notice, Jul 30–Sep 15");
     cleanup();

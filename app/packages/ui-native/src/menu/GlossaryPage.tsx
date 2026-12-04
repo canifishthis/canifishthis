@@ -202,7 +202,7 @@ function Rail({ rail, palette, onLetter, onEnd }: {
                    aria-disabled={!r.has} disabled={!r.has}
                    onPress={() => { onLetter(r.letter); onEnd(); }}
                    style={{ height: h, minHeight: 14, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ ...TYPE.micro, fontSize: 11.5, color: r.has ? palette.accent : palette.faint,
+          <Text style={{ ...TYPE.micro, fontSize: 12, color: r.has ? palette.accent : palette.faint,
                          opacity: r.has ? 1 : 0.55 }}>{r.letter}</Text>
         </Pressable>
       ))}

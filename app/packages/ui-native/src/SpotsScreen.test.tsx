@@ -91,7 +91,7 @@ describe("<SpotsScreen>", () => {
     const calls = mount([spot()]);
     // (T819 item 11) the water and the day, then one condition word; no coordinates
     expect(screen.getByTestId("spot-row-s1").textContent).toBe("Sun 30 Aug\nNo gauge");
-    expect(screen.getByText("NO PHOTO")).toBeTruthy();
+    expect(screen.getByText("No photo")).toBeTruthy();
     // (T819 item 11) Add is a square in the header, before the list
     expect(buttons()).toEqual(["Add a spot", "Tamihi run", "Show Tamihi run on the map"]);
     fireEvent.click(screen.getByRole("button", { name: "Tamihi run" }));
@@ -122,7 +122,7 @@ describe("<SpotsScreen>", () => {
     await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
     expect([...document.querySelectorAll("img")].map((i) => i.getAttribute("src")))
       .toEqual(["file:///doc/spots/photos/s1-1.jpg"]);
-    expect(screen.queryByText("NO PHOTO")).toBeNull();
+    expect(screen.queryByText("No photo")).toBeNull();
   });
 
   it("counts the spots with something still to fill in, and refreshes them", () => {

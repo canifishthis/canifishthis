@@ -243,7 +243,7 @@ describe("(T1016, owner 2026-11-24 \"Always auto refresh\"; T1330) a replaced se
     await settle(); await settle();
     expect([refreshes.length, names()]).toEqual([1, [REPLACED_NAMES.data, REFRESH_NOT_MADE, REPLACED_NAMES.data]]);
     // the notice's words (core, whole): the failure said, its action the same reload by hand
-    expect(REPLACED_WORDS.data).toEqual({ line: "This page’s data was replaced by a newer release.", action: "Load the new data ›", a11y: "Load the new data" });
+    expect(REPLACED_WORDS.data).toEqual({ line: "This page’s data was replaced by a newer release.", action: "Load the new data", a11y: "Load the new data" });
   });
 });
 
@@ -415,7 +415,7 @@ describe("a chunk that is gone after a site deploy (AsyncRequireError)", () => {
     expect(order.slice(3)).toEqual([`report:${REPLACED_NAMES.code}`, `report:${REFRESH_NOT_MADE}`]);   // no second reload
     expect((reported[reported.length - 1] as Error).message).toBe(
       `the automatic refresh of the replaced site code was not made: this page reloaded once already from this code (${ENTRY}) and the chunk is still missing`);
-    expect(state.get()).toEqual({ kind: "code", release: null });   // the notice: "Reload ›" by hand
+    expect(state.get()).toEqual({ kind: "code", release: null });   // the notice: "Reload" by hand
   });
 
   it("(review of PR 125) no bounce: A reloads onto B, B (a stale edge still naming A) reloads onto A, A stops; a cap per session", () => {

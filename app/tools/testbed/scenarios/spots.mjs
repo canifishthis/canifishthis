@@ -182,10 +182,10 @@ export const spots = {
       await coldStart(ctx, { ms: 60_000 });
       await ctx.sync.expectStored(spot);
       if (bareSaved) await ctx.sync.expectStored(bare);
-      // the row's words: title, then its lines; a row without a photo says NO PHOTO before its title
+      // the row's words: title, then its lines; a row without a photo says No photo before its title
       const w = d.screenText();
       const at = w.findIndex((x) => x === spot.title);
-      if (at > 0 && /NO PHOTO/.test(w[at - 1] ?? '')) throw new Error('the row says NO PHOTO: the photo was not kept');
+      if (at > 0 && /No photo/.test(w[at - 1] ?? '')) throw new Error('the row says No photo: the photo was not kept');
       return `listed with its photo · ${w[at + 1] ?? ''}`;
     });
     let editing = false;

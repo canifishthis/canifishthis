@@ -255,7 +255,7 @@ export function Shell(p: ShellProps) {
                                 epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader), dfoFeed: p.salmonFeed ?? null,
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0, layersOpen,
+                                initialHorizon: p.initialHorizon ?? 0,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info" });
   // (T1189) ON A PHONE THE © IS THE FLOATING LINE'S LAST CELL: the map's own © stands level with it (`footCreditsInset`); with no line

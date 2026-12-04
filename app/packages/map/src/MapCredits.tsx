@@ -109,7 +109,7 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
           <View testID="esri-badge" pointerEvents="none"
                 style={{ height: G.chip, justifyContent: "center", paddingHorizontal: 6, backgroundColor: chrome.card, marginRight: out,
                          borderWidth: 1, borderColor: chrome.ink }}>
-            <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 11, lineHeight: 14 }}>{IMAGERY.badge}</Text>
+            <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{IMAGERY.badge}</Text>
           </View>
         )}
         <Pressable testID="map-credits-chip" accessibilityRole="button" accessibilityLabel="Map credits"
@@ -135,7 +135,7 @@ export function MapCredits({ look, chrome, insetBottom = 0, footBottom = 0, onOp
                             bottom: Math.max(bottom + G.chip + G.gap + (badge ? G.chip + out : 0), footBottom + G.bottom),
                             maxWidth: startupMaxWidth(width), paddingHorizontal: 6,
                             paddingVertical: 3, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-          <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 11, lineHeight: 14 }}>{STARTUP_CREDIT}</Text>
+          <Text style={{ color: chrome.ink, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{STARTUP_CREDIT}</Text>
         </Pressable>
       )}
       {on && (

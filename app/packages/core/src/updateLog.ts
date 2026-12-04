@@ -77,7 +77,7 @@ export const UPDATE_LOG_WORDS = {
   title: "Updates log",
   aboutLink: "Updates log",
   /** About's link, its arrow included */
-  aboutLinkShown: "Updates log ›",
+  aboutLinkShown: "Updates log",
   intro: "Every check for new data on this device, newest first. Development and staging builds only.",
   sources: { gauges: "Gauges", dfo: MENU_WORDS.sources.names.dfo, inseason: "In-season", release: "Release",
              app: "App", prefetch: "Prefetch" } satisfies Record<UpdateLogSource, string>,

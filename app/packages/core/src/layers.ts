@@ -210,11 +210,11 @@ export function availability(e: LayerEntry, f: LayerFacts): Availability {
 }
 
 /**
- * (T1269) WHEN THE LAKE FILE IS READ — only when someone could look at it: the Layers sheet is open, or the reader's own
- * choice (kept from last time) is a colouring that needs it. A fresh start with the sheet closed asks for nothing.
+ * (T1269, T1399) WHEN THE LAKE FILE IS READ — only when someone could look at it: the Info map is open (`infoOpen`: its Depth segment), or the
+ * reader's own choice (kept from last time) is a colouring that needs it. The Layers sheet no longer lists a lake colouring, so opening it asks for nothing.
  */
-export function wantsLakeFacts(choice: LayerChoice, menuOpen: boolean): boolean {
-  if (menuOpen) return true;
+export function wantsLakeFacts(choice: LayerChoice, infoOpen: boolean): boolean {
+  if (infoOpen) return true;
   const e = byId(choice.water);
   return e?.kind === "water" && e.needs?.release !== undefined;
 }

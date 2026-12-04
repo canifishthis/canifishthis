@@ -453,7 +453,7 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
             {/* the ×today axis: each gridline's ratio at its height */}
             <View style={{ width: CHANGE_AXIS, height: H }}>
               {c.grid.map((g) => (
-                <Text key={g.label} style={{ ...TYPE.micro, fontSize: 11, color: palette.sub, position: "absolute",
+                <Text key={g.label} style={{ ...TYPE.micro, fontSize: 12, color: palette.sub, position: "absolute",
                                              right: 6, top: g.y - 7 }}>{g.label}</Text>
               ))}
             </View>

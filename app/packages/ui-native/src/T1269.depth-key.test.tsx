@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MAP_KEY } from "@app/core";
+import { depthLineWords } from "@app/core";
 import { createDepthUnitSetting, DepthUnitRoot } from "@app/ui";
 import { resolveTheme } from "@app/map";
 import { MapLegend } from "./shell/MapLegend";
@@ -28,7 +28,8 @@ const open = (depth: boolean, saved: string | null = null) => {
 
 describe("(T1269) the depth lines in the Map key", () => {
   it("the words are whole strings", () => {
-    expect(MAP_KEY.depthLine).toEqual({ line: "Depth line, in metres", index: "Every 10 m" });
+    expect([depthLineWords("metres"), depthLineWords("feet")]).toEqual([
+      { line: "Depth line, in metres", index: "Every 10 m" }, { line: "Depth line, in feet", index: "Every 33 ft" }]);
   });
   it("switch on: both entries are in the key, in the line's own colour; off: neither", () => {
     open(true);
@@ -38,6 +39,11 @@ describe("(T1269) the depth lines in the Map key", () => {
     cleanup();
     open(false);
     expect(screen.queryByTestId("legend-depth-lines")).toBeNull();
+  });
+  it("(T1399) Depth units set to Feet: the rows say feet, whole", () => {
+    open(true, "feet");
+    expect(screen.getByTestId("legend-depth-line").textContent).toBe("Depth line, in feet");
+    expect(screen.getByTestId("legend-depth-index").textContent).toBe("Every 33 ft");
   });
 });
 

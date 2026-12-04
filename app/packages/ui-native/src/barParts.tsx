@@ -32,7 +32,7 @@ export function BellGlyph({ palette, count }: { palette: Palette; count: number 
             style={{ position: "absolute", top: -7, right: -9, minWidth: 16, height: 16, paddingHorizontal: 3,
                      borderRadius: round(16), backgroundColor: palette.attention, borderWidth: 1.5, borderColor: palette.card,
                      alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ ...TYPE.metaBold, fontSize: 10, lineHeight: 12, color: palette.card }}>{bellCount(count)}</Text>
+        <Text style={{ ...TYPE.metaBold, fontSize: 12, lineHeight: 15, color: palette.card }}>{bellCount(count)}</Text>
       </View>}
     </View>
   );
@@ -108,7 +108,7 @@ export function SyncGlyph({ palette, sync }: { palette: Palette; sync: SyncVM })
               style={{ position: "absolute", top: -4, right: -6, width: B, height: B, borderRadius: round(B),
                        backgroundColor: palette.closed, borderWidth: 1.5, borderColor: palette.card,
                        alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ ...TYPE.metaBold, fontSize: 10, lineHeight: 12, color: palette.onAccent }}>!</Text>
+          <Text style={{ ...TYPE.metaBold, fontSize: 12, lineHeight: 15, color: palette.onAccent }}>!</Text>
         </View>
       )}
     </View>

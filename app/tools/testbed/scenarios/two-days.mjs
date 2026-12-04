@@ -20,7 +20,7 @@ const PAST = 11;
 /**
  * The map's day set to `want` days from today (it starts wherever it was left). (T1212) The map's day is ONE chip now
  * (`map-day-pick`, said "Map coloured for <day>. Choose a day"), with ✕ "Back to today" (`map-day-today`) beside it on any
- * other day; the ‹ › arrows went. So: ✕ back to today, then the chip opens the day sheet (its "Showing …" line), its "Day after ›"
+ * other day; the ‹ › arrows went. So: ✕ back to today, then the chip opens the day sheet (its "Showing …" line), its "Day after"
  * (said "One day later") pressed `want` times, each waited for on the sheet's "Showing …" line, and the sheet closed by Done.
  */
 async function setDay(ctx, want) {
@@ -44,7 +44,7 @@ async function setDay(ctx, want) {
   for (let i = 0; i < want; i++) {
     const before = await showing();
     const later = (await look(d)).find((n) => n.desc === 'One day later');
-    if (!later) throw new Error(`no "Day after ›" (One day later) on the day sheet (it says "${before}")`);
+    if (!later) throw new Error(`no "Day after" (One day later) on the day sheet (it says "${before}")`);
     tap(d, later);
     await ctx.until(async () => (await showing()) !== before, { ms: 5000, what: `the day sheet moving on from "${before}"` });
   }

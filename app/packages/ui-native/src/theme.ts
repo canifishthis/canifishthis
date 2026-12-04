@@ -134,6 +134,8 @@ export interface Palette {
   survey: readonly [string, string];
   /** (T1269) the depth line's own colour (`color.contour.line`), for the map key's "Depth line" entry */
   contour: string;
+  /** (T1399) private land's fill and edge (`color.parcel.private`), for the map key's "Private land" entry */
+  parcelPrivate: string;
   /** (T1289) the depth bands' 13 steps, shallow to deep (`color.depth.0`..`12`), for the depth key */
   depthBands: readonly string[];
   /** (T1289) a charted lake's dotted FWA shore and its uncharted hatch (`color.chartshore`), for the depth key */
@@ -389,6 +391,7 @@ export function paletteFor(theme: string): Palette {
             c("color.ui.donor.4")],
     survey: [c("color.survey.digitised"), c("color.survey.sheet")],
     contour: c("color.contour.line"),
+    parcelPrivate: c("color.parcel.private"),
     depthBands: Array.from({ length: 13 }, (_v, i) => c(`color.depth.${i}`)),
     chartShore: c("color.chartshore"),
     runSpecies: Object.fromEntries(RUN_SPECIES.map((n) => [n, c(`color.ui.run-species.${n.toLowerCase()}`)])),

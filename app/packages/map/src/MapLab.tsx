@@ -39,13 +39,13 @@ export function MapLab({ chrome }: { chrome: MapChrome }) {
         <View key={r.key} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <View style={{ flexShrink: 1 }}>
             <Text style={{ color: chrome.ink, fontFamily: SEMI, fontSize: 12, lineHeight: 15 }}>{r.label}</Text>
-            <Text style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 11, lineHeight: 14 }}>{r.hint}</Text>
+            <Text style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>{r.hint}</Text>
           </View>
           <Switch testID={`map-lab-${r.key}`} accessibilityLabel={r.label} value={lab[r.key] === r.on}
                   onValueChange={(v) => setLab({ [r.key]: v ? r.on : r.off } as Partial<Lab>)} />
         </View>
       ))}
-      <Text testID="map-lab-state" style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 11, lineHeight: 14 }}>
+      <Text testID="map-lab-state" style={{ color: chrome.sub, fontFamily: TEXT, fontSize: 12, lineHeight: 14 }}>
         {changed.length ? `Differs from today: ${changed.join(", ")}. Resets when the app restarts.` : "Today's map."}
       </Text>
     </View>

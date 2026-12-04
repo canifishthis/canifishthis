@@ -9,7 +9,7 @@ import { SPOTS_LIST_WORDS, SPOTS_MENU, SPOT_FOLDER_WORDS } from "@app/core";
 import type { PhotoStore } from "@app/data/spots";
 import { usePhotoUris, type SpotsMenuRow } from "@app/ui";
 import { Icon } from "./icons";
-import { TYPE } from "./type";
+import { LABEL_SCALE, TYPE } from "./type";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 
@@ -36,7 +36,8 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
             <Image source={{ uri: thumb }} style={{ width: "100%", height: "100%" }}
                    resizeMode="cover" accessibilityLabel="" />
           ) : (
-            <Text style={{ ...TYPE.micro, fontSize: 9, fontWeight: "700", letterSpacing: 0.6,
+            <Text maxFontSizeMultiplier={LABEL_SCALE}
+                  style={{ ...TYPE.micro, fontSize: 12, fontWeight: "700", letterSpacing: 0, width: "100%", textAlign: "center",
                            color: palette.faint }}>{SPOTS_LIST_WORDS.noPhoto}</Text>
           )}
         </View>
@@ -56,7 +57,7 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
                    backgroundColor: pressed ? palette.wash : palette.card,
                  })}>
         <Icon name="map" colour={palette.accent} size={20} />
-        <Text style={{ ...TYPE.micro, fontSize: 11, fontWeight: "600", color: palette.accent }}>
+        <Text style={{ ...TYPE.micro, fontSize: 12, fontWeight: "600", color: palette.accent }}>
           {SPOTS_MENU.show}
         </Text>
       </Pressable>

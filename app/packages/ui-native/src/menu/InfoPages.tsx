@@ -3,6 +3,7 @@
  * only says where it goes. (Owner 2026-10-22) Display and Contact are drawn on the More tab itself (`MoreScreen`).
  */
 import { Platform, View } from "react-native";
+import { Chevron } from "../Chevron";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, licencesVM, MENU_WORDS, PRIVACY_URL, WORDS, type AboutEnvVM, type AboutVM, type SourcesVM } from "@app/core";
@@ -44,7 +45,10 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog }: { v
       </Pressable>
       {onSources && (
         <Pressable {...hitProps({ w: 120, h: 44 })} testID="about-sources" onPress={onSources} accessibilityRole="link" accessibilityLabel={LICENCE_WORDS.fromAbout} style={LINK_ROW}>
-          <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{LICENCE_WORDS.fromAboutLink}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{LICENCE_WORDS.fromAboutLink}</Text>
+            <Chevron kind="next" colour={palette.accent} size={16} />
+          </View>
         </Pressable>
       )}
       <Pressable {...hitProps({ w: 120, h: 44 })} testID="about-privacy" onPress={() => open(PRIVACY_URL)} accessibilityRole="link"

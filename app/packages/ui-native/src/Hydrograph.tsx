@@ -276,9 +276,9 @@ function PlotBand({ palette, view, unit, height }: { palette: Palette; view?: Ch
     <View pointerEvents="box-none"
           style={{ position: "absolute", top: 0, left: 0, right: 0, height, flexDirection: "row", alignItems: "center",
                    gap: SPACE.s2, paddingLeft: 4 }}>
-      {unit ? <Text testID="chart-unit" style={{ ...TYPE.micro, fontSize: 11, color: palette.sub }}>{unit}</Text> : null}
+      {unit ? <Text testID="chart-unit" style={{ ...TYPE.micro, fontSize: 12, color: palette.sub }}>{unit}</Text> : null}
       {view && !r && (
-        <Text testID="chart-hint" numberOfLines={1} style={{ ...TYPE.micro, fontSize: 11, flex: 1, color: palette.faint }}>{hint}</Text>
+        <Text testID="chart-hint" numberOfLines={1} style={{ ...TYPE.micro, fontSize: 12, flex: 1, color: palette.faint }}>{hint}</Text>
       )}
       {view && (
         <Text numberOfLines={1} accessibilityLiveRegion="polite" testID="chart-readout"
@@ -379,7 +379,7 @@ function Gestures({ view, plotX, box, palette, children }: {
         <GestureDetector gesture={axis} {...OWN_TOUCH}>
           <View testID="chart-axis" accessibilityLabel={W.axis} style={{ height: 30, alignItems: "center", justifyContent: "center",
                                                                        borderTopWidth: 1, borderTopColor: palette.line }}>
-            <Text style={{ ...TYPE.micro, fontSize: 11, color: palette.faint }}>{W.axisHint}</Text>
+            <Text style={{ ...TYPE.micro, fontSize: 12, color: palette.faint }}>{W.axisHint}</Text>
           </View>
         </GestureDetector>
       )}

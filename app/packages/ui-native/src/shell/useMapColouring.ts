@@ -33,9 +33,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false, dfoFeed = null,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, layersOpen = false }: {
-  /** (T1269) The Layers sheet is open: the lake file is read only once someone could look at it (`wantsLakeFacts`). */
-  layersOpen?: boolean;
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -130,11 +128,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
-  // (T1269) READ ONLY WHEN ASKED: the sheet open (Stocked's tag), or a kept Stocked choice: a fresh start asks nothing.
+  // (T1269, T1399) READ ONLY WHEN ASKED: a kept Stocked choice, or the Info map below. The Layers sheet lists no lake colouring now (Stocked moved off it), so opening the sheet asks for nothing.
   // (T1189 lane ii, T1288) AND THE INFO MAP OPEN: its picker has to know whether a Depth segment exists, and the release says so only by
   // carrying the file, so opening Info (the map, or a card's Info view: its depth block reads the same file) is the ask (the picker says "Checking" until the answer; nothing is read at start-up).
   // Depth is no kept choice any more, so a kept colouring never asks for the file on Depth's account.
-  const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, layersOpen || mapTab === "runs" || infoAsked) });
+  const lakeColour = useLakeColour({ source, paired, today, wanted: wantsLakeFacts(layerChoice, mapTab === "runs" || infoAsked) });
   const lakeFeed = lakeColour.feed;
   // PREPARED, NOT FED (owner 2026-10-21): a lake mode with no values in the release is greyed in Layers and drawn plain
   const lakeReady = useMemo(() => lakeModesReady(lakeFeed), [lakeFeed]);

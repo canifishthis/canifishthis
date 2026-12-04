@@ -1196,7 +1196,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
               style={{ position: "absolute", left: GEOMETRY.scaleLeft, bottom: GEOMETRY.scaleBottom + insetBottom,
                        width: Math.round(scale.width) }}>
           <Text numberOfLines={1}
-                style={{ color: furniture.ink, fontSize: 11, lineHeight: 13, letterSpacing: 0.2, paddingLeft: 4,
+                style={{ color: furniture.ink, fontSize: 12, lineHeight: 15, letterSpacing: 0.2, paddingLeft: 4,
                          marginBottom: 2, fontFamily: "Archivo_600SemiBold", fontVariant: ["tabular-nums"],
                          textShadowColor: furniture.card, textShadowRadius: 2, textShadowOffset: { width: 0, height: 0 } }}>
             {scale.label}

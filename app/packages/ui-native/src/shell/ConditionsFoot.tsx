@@ -19,6 +19,7 @@ import { FootLine } from "./FootLine";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, conditionsKeySamples, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
+import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 
 /** the key shows Change's three colours while Change is the answered horizon (only Flow answers it: Level and Temperature answer as Now) */
@@ -76,12 +77,13 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   <ConditionsKeyGroups palette={palette} theme={theme} f={f} />
                   {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
                   {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
+                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
                 </>} lift={sat && phone ? BADGE_LIFT : 0} />
     : undefined;
   return (
     <>
       <FootLine phone={phone} onHeight={onLine} card={card}>
-        <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL}
+        <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
                      segments={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
                                                        onPress: () => {
                                                          // (T1304, T1399) one tap sets quantity and day together; Flow from Change is Flow on Now
@@ -89,7 +91,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                                                          if (next.quantity !== at.quantity) col.setFlowParam(next.quantity);
                                                          if (next.horizon !== at.horizon) col.pickDay(next.horizon);
                                                        } }))} />
-        {keyed && <MapKeyChip palette={palette} samples={conditionsKeySamples(palette, theme, f)} open={key.open} onToggle={key.toggle} />}
+        {keyed && <MapKeyChip palette={palette} samples={conditionsKeySamples(palette, theme, f)} open={key.open} onToggle={key.toggle} compact={phone} />}
       </FootLine>
       <ConditionsBar col={col} palette={drawnPalette} theme={theme} />
     </>
