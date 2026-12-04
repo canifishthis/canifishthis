@@ -113,7 +113,7 @@ describe("the stream's map card (M2 + R3)", () => {
       "2. 16.1 km from the mouth: Falls, 9 m high.",
     ]);
     expect(v.along!.caption).toBe("Some fishways may be missing from this list.");
-    expect(v.modelled).toBe("Modelled");
+    expect(v.modelled).toBe("Estimate");
   });
 
   it("no stem measured: words and list said, nothing placed, so no map", () => {

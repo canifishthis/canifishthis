@@ -1,6 +1,6 @@
 /**
  * (T1332, owner's pick "B+A") THE ANSWER TILES as drawn, from core's `infoTiles` on literal facts: a lake with all its facts,
- * the MODELLED tag inside a modelled tile, the OpenStreetMap credit under the grid; and the TEXT-SIZE LAYOUT (owner: "good
+ * the ESTIMATE tag inside a modelled tile, the OpenStreetMap credit under the grid; and the TEXT-SIZE LAYOUT (owner: "good
  * for bad eyes too"): three a row at the default size, two at a larger text size, one at the largest, the words wrapping
  * inside the tile and never cut (no tile text is set to one line or clipped).
  */
@@ -43,12 +43,12 @@ describe("the answer tiles", () => {
   it("a lake with its facts: each tile reads question, answer and sub line, in the owner's order", () => {
     draw(LAKE);
     expect(["deep", "big", "clear", "launch", "road", "camping"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
-      "How deep?56 m185 ft · 1960", "How big?500 ha1,236 acres", "How clear?9 m30 ft · Secchi · 1978",
-      "Launch?3 publicgravel", "Road in?2WD", "Camping?40 sitesrec site"]);
+      "Deepest56 m185 ft · 1960", "Size500 ha1,236 acres", "See down to9 m30 ft · clear · 1978",
+      "Boat launch3 publicgravel", "Road2WDa normal car is fine", "Camping40 sitesrec site"]);
   });
-  it("a modelled tile carries its MODELLED tag inside it, a measured one does not; the caption is under the grid", () => {
+  it("a modelled tile carries its ESTIMATE tag inside it, a measured one does not; the caption is under the grid", () => {
     draw(RIVER);
-    expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["August water?17 °Cat the mouthModelled", "How far up?Up to 33.6 kmsalmon up to 16.1 kmModelled"]);
+    expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["Water in August17 °Cat the mouthEstimate", "Salmon go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
     expect(screen.queryByTestId("info-tile-big-modelled")).toBeNull();
     expect(screen.getByTestId("tiles-caption").textContent).toBe("This is a model from known barriers. It is not a count of fish.");
   });
@@ -59,15 +59,25 @@ describe("the answer tiles", () => {
 });
 
 describe("the text size", () => {
-  it("columns by the phone's font scale: 3 at 1x, 2 from 1.15x, 1 from 1.5x", () => {
-    expect([1, 1.14, 1.15, 1.3, 1.49, 1.5, 2].map(tileColumns)).toEqual([3, 3, 2, 2, 2, 1, 1]);
+  it("columns by the phone's font scale: 2 up to 1.49x, 1 from 1.5x", () => {
+    expect([1, 1.15, 1.3, 1.49, 1.5, 2].map(tileColumns)).toEqual([2, 2, 2, 2, 1, 1]);
   });
-  it("the tiles' width follows it: a third of the row, then a half, then the whole row; no tile text is cut to a line", () => {
+  it("the tiles' width follows it: a half of the row, then the whole row; a lone last tile keeps its half; no tile text is cut to a line", () => {
     const widths = [1, 1.3, 2].map((s) => { const r = draw(LAKE, s); const w = screen.getByTestId("info-tile-deep").style.width; r.unmount(); return w; });
-    expect(widths).toEqual(["31%", "48%", "100%"]);
+    expect(widths).toEqual(["48%", "48%", "100%"]);
+    draw(LAKE, 1.3);
+    expect(["deep", "camping"].map((k) => screen.getByTestId(`info-tile-${k}`).style.width)).toEqual(["48%", "48%"]);
+    expect(screen.getByTestId("tiles").firstElementChild!.getAttribute("style")).toContain("align-items: stretch");
+    cleanup();
     draw(LAKE, 2);
     const tile = screen.getByTestId("info-tile-deep");
     expect(tile.querySelectorAll("[style*='-webkit-line-clamp'], [style*='text-overflow: ellipsis']").length).toBe(0);
     expect(tile.style.overflow).not.toBe("hidden");
+  });
+  it("nothing in a tile is under 12 px, at any text size", () => {
+    draw(LAKE, 1.3);
+    const sizes = [...screen.getByTestId("tiles").querySelectorAll<HTMLElement>("*")].map((e) => parseFloat(e.style.fontSize)).filter((n) => !Number.isNaN(n));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
   });
 });

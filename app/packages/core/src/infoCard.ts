@@ -39,7 +39,7 @@ export interface InfoTile {
   readonly label: string;
 }
 
-/** The tiles in order (3 a row, wrapping) and the caption under them (null: none). */
+/** The tiles in order (2 a row, wrapping) and the caption under them (null: none). */
 export interface InfoTiles {
   readonly tiles: readonly InfoTile[];
   readonly caption: string | null;
@@ -66,6 +66,9 @@ const join = (xs: readonly (string | null | undefined | false)[]): string | null
   const s = xs.filter((x): x is string => typeof x === "string" && x.length > 0).join(" · ");
   return s || null;
 };
+
+/** (T1399, owner's data: 2,464 lakes) the Secchi depth as a plain band: under 2 m cloudy, 2 to 5 m fairly clear, over 5 m clear */
+const clarityBand = (m: number): string => (m < 2 ? W.tiles.clarity.cloudy : m <= 5 ? W.tiles.clarity.fairly : W.tiles.clarity.clear);
 
 function tile(key: InfoTile["key"], question: string, answer: string, sub: string | null, modelled = false, osm = false): InfoTile {
   return { key, question, answer, sub, modelled, osm, label: W.tileLabel(question, answer, sub, modelled) };
@@ -98,13 +101,13 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     osm ||= usesOsm;
   }
   if (a?.road) {
-    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, null));
+    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
     subjects.push(T.accessSubjects.road);
     rec = true;
   }
   const sites = a?.camp_sites ?? 0;
   if (sites > 0) {
-    tiles.push(tile("camping", T.camping, T.sites(sites), join([T.recSite, a?.park_camping && T.bcParksToo])));
+    tiles.push(tile("camping", T.camping, T.sites(sites), a?.park_camping ? T.recSiteAndPark : T.recSite));
     subjects.push(T.accessSubjects.camping);
     rec = true;
     parks ||= a?.park_camping === true;
@@ -140,7 +143,7 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null): InfoTile[] {
   }
   if (l?.secchi) {
     out.push(tile("clear", T.clear, `${metresText(l.secchi)} m`,
-      join([feetText(l.secchi), T.secchi, l.secchi_year !== null && String(l.secchi_year)])));
+      join([feetText(l.secchi), clarityBand(l.secchi), l.secchi_year !== null && String(l.secchi_year)])));
   }
   return out;
 }
@@ -160,9 +163,9 @@ function streamTiles(s: StreamRow | null): InfoTile[] {
 }
 
 /**
- * THE ANSWER TILES of one water, in the owner's order. Lake: How deep? / How big? / How clear? / Launch? / Road in? /
- * Camping?. Stream: How big? / August water? (MODELLED) / How far up? (MODELLED, R3), then any Launch? /
- * Road in? / Camping? the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
+ * THE ANSWER TILES of one water, in the owner's order. Lake: Deepest / Size / See down to / Boat launch / Road /
+ * Camping. Stream: Size / Water in August (ESTIMATE) / Salmon go up (ESTIMATE, R3), then any Boat launch /
+ * Road / Camping the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
  * tile and no caption at all (no facts, or a kind the card does not word). (T1354) No tile but a caption: the water's one
  * access fact is a possibly private point, said in the caption alone.
  */

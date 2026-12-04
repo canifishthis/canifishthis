@@ -106,7 +106,7 @@ describe("(T1297) no map without a chart: a lake with no depth lines, and a stre
     expect([screen.queryByTestId("mini-map"), screen.queryByTestId("info-show-on-map")]).toEqual([null, null]);
     expect(screen.getByTestId("info-depth-fact").textContent).toBe("A depth chart exists for this lake, but no lines are drawn");
     // (T1332) the size is an answer tile now, never a second row in About
-    expect(screen.getByTestId("info-tile-big").textContent).toBe("How big?1,234 ha3,049 acres");
+    expect(screen.getByTestId("info-tile-big").textContent).toBe("Size1,234 ha3,049 acres");
     expect(screen.queryByTestId("info-area")).toBeNull();
   });
   it("a stream: no map, no Depth section at all, no area row; kind and the links", async () => {
