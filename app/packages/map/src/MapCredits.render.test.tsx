@@ -6,9 +6,10 @@
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Dimensions } from "react-native";
 import { GEOMETRY, mapChrome } from "./chrome";
 import { creditLines, lineText, partsHtml, MAP_CREDITS_DRAWN, ATLAS_CREDIT, BASEMAP_CREDIT } from "./credits";
-import { MapCredits } from "./MapCredits";
+import { MapCredits, STARTUP_CREDIT, STARTUP_MS, resetStartupCredit, startupMaxWidth } from "./MapCredits";
 
 afterEach(cleanup);
 const PLAIN = { view: "plain", modes: {}, groups: {}, basemap: "map" } as const;
@@ -174,18 +175,47 @@ describe("the open card's back is the app's one back (T729)", () => {
   });
 });
 
-describe("(T1399, owner 2026-12-04) the credits start closed on every map", () => {
+describe("the credit is shown first, then folds (OSMF attribution guideline)", () => {
   const chrome = mapChrome("light");
-  it("a fresh load draws the plain © alone: no opening credit line, no card; a tap still opens the card", () => {
-    for (let map = 0; map < 2; map++) {   // the first map of a session and a later one start alike
-      const { unmount } = render(<MapCredits look={PLAIN} chrome={chrome} />);
-      expect(screen.queryByTestId("map-credits-startup")).toBeNull();
-      expect(screen.queryByTestId("map-credits-card")).toBeNull();
-      expect(screen.queryByText("© OpenStreetMap contributors")).toBeNull();
-      expect(screen.getByTestId("map-credits-chip").textContent).toBe("©");
-      fireEvent.click(screen.getByTestId("map-credits-chip"));
-      expect(screen.getByTestId("map-credits-card")).toBeTruthy();
-      unmount();
+  afterEach(() => { vi.useRealTimers(); resetStartupCredit(); });
+
+  it("the first map of a session shows '© OpenStreetMap contributors' and folds it to the chip after five seconds", () => {
+    vi.useFakeTimers();
+    resetStartupCredit();
+    render(<MapCredits look={PLAIN} chrome={chrome} />);
+    expect(screen.getByTestId("map-credits-startup").textContent).toBe(STARTUP_CREDIT);
+    act(() => { vi.advanceTimersByTime(STARTUP_MS - 1); });
+    expect(screen.queryByTestId("map-credits-startup")).not.toBeNull();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.queryByTestId("map-credits-startup")).toBeNull();
+    expect(screen.getByTestId("map-credits-chip")).toBeTruthy();          // the licence is still one tap away
+  });
+
+  it("a tap folds it at once; a later map in the same session starts folded", () => {
+    resetStartupCredit();
+    const first = render(<MapCredits look={PLAIN} chrome={chrome} />);
+    fireEvent.click(screen.getByTestId("map-credits-startup"));
+    expect(screen.queryByTestId("map-credits-startup")).toBeNull();
+    first.unmount();
+    render(<MapCredits look={PLAIN} chrome={chrome} />);
+    expect(screen.queryByTestId("map-credits-startup")).toBeNull();
+  });
+});
+
+describe("T1212 the opening credit line never meets the key row or the scale (review, 320 wide)", () => {
+  it("beside a floating key (plain, or with its isolate row) it stands over the foot block, its width stopping short of the scale", () => {
+    const G = GEOMETRY;
+    // the widest the line may be, pinned: 320 - 16 - (16 + 92 + 6) = 190, 360 -> 230, 412 -> 282 (it wraps, never reaches the scale)
+    expect([320, 360, 412].map(startupMaxWidth)).toEqual([190, 230, 282]);
+    expect([G.right, G.scaleLeft, G.scaleMax, G.gap]).toEqual([16, 16, 92, 6]);
+    const look = { view: "plain", modes: {}, groups: {}, basemap: "drawn" } as never;
+    for (const foot of [54, 106]) {   // the key chip's row; with the isolate row ("Showing: … / Show all") over it
+      resetStartupCredit();
+      render(<MapCredits look={look} chrome={mapChrome("light")} insetBottom={0} footBottom={foot} />);
+      const s = getComputedStyle(screen.getByTestId("map-credits-startup"));
+      expect([foot, parseFloat(s.bottom) >= foot + G.bottom, parseFloat(s.maxWidth)])
+        .toEqual([foot, true, startupMaxWidth(Dimensions.get("window").width)]);
+      cleanup();
     }
   });
 });
