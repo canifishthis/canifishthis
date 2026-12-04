@@ -308,6 +308,8 @@ describe("(T595) a class on each kind: defect / network / expected", () => {
     // (T1010) a region page whose names file was replaced by a newer release
     expect(c("Error", "names file out of date (HTTP 404)")).toBe("expected");
     expect(c("Error", "names file 500")).toBe("defect");
+    expect(c("Error", "gauge search file out of date (HTTP 404)")).toBe("expected");    // (T1121) the /gauges page older than its release
+    expect(c("Error", "gauge search file format 2")).toBe("defect");
     expect(c("Error", "Failed to initialize WebGL")).toBe("expected");
     expect(c("UnknownError", "Database deleted by request of the user")).toBe("expected");    // (T1092) the browser cleared the site's data
     expect(c("UnknownError", "Database deleted by a bug in the app")).toBe("defect");          // (T1092) an unrelated message is still a defect
