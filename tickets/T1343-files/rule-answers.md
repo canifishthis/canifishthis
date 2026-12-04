@@ -11,8 +11,12 @@ Questions from `applied-r.md` `## Questions` (lane R) as whole options. "Built" 
 | 5 | regs/words.ts NEVER_KEEP, NO_KEEP_TAIL | A: "You cannot keep these fish at any time of year." | |
 | 6 | regs/words.ts SHORT_HOLD | A: "you may have up to 2 days’ limits at one time" (no claim about home) | |
 | 7 | regs/words.ts MULTI_PER_ANGLER | A: "Each person has one limit each day. Fish you keep from every water that day count toward that limit." | |
-| 8 | regs/words.ts MULTI_TOTAL | A: "You may keep no more than {total} {group} a day in all of {scope}. Fish from every water in {scope} count together." — RE-CHECK: owner on line 10 says a water can have a bigger total than the region (Region 4 bass) | |
-| 9 | regs/words.ts MULTI_SHARE | "dislike all" (A, B and today's): ask again with plainer options, with 10 | |
-| 10 | regs/words.ts MULTI_OWN | "but sometimes a water has a bigger total then the region think region 4 bass": today's line may be false; checking the data, then asking again | |
+| 8 | regs/words.ts MULTI_TOTAL | asked again after the data check (a water's own limit can be lower or higher than the region's: Duck Lake bass 3 vs Region 4's 0, Kootenay Lake rainbow 10 vs 5): B: "This water uses {scope}’s limit: {total} {group} a day, counted across your whole day in {scope}." | |
+| 9 | regs/words.ts MULTI_SHARE | first "dislike all"; asked again: A: "No more than {share} of the {total} may come {from}." (no row shows it in r-cb33c6f1a341) | |
+| 10 | regs/words.ts MULTI_OWN | "but sometimes a water has a bigger total then the region think region 4 bass" (today's line is false as law); asked again: B: "At any water, do not have more fish with you than that water’s daily limit." (the book's p.9 guideline) | |
 | 11 | regs/words.ts SHEET_SRC_SUB | A: "The rule closest to this water comes first. The order is: this water, rules from downstream waters, a named area, the region, the province." | |
 | 12 | regs/words.ts ROLE / SAYS / LOSES | B: "Not needed because of", "Not used today (because of)", "Replaced by", "Sets the limit" / "Lowers the limit", "Extra limit", "Possession limit" | |
+| 13 | regs/words.ts BAIT.EXCEPTED | A: "allowed · not part of the {elem} ban" | |
+| 14 | regs/words.ts METHODS | A: "not allowed for sport fishing"; "Fly fishing only. Only a fly on the line. No float, sinker or attractor."; ". Not for trout or other game fish." | |
+| 15 | regs/words.ts OUTSIDE_BC | A: "This part of the water is outside B.C. B.C. rules do not apply here." | |
+| 16 | regs/words.ts LIC.NYM_NOTE | "this needs a closer look in future all classified waters should be properly marked. but A is good": A: "The map does not show that part yet. The rule above is only for that part." (follow-up ticket filed) | |
