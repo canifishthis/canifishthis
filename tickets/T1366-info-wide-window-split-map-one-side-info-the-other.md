@@ -1,12 +1,12 @@
 # T1366 — Info on a wide window: a split with the map on one side and the facts on the other
 
-Status: IN REVIEW — built in 49961a81c (#534); the web look is proven in T1401 at 900 and 1280 px, light, dark and cvd (`.playwright-mcp/sweep/proof/{900,1280}-*-stave.png`; 1920 not taken); owner: see ## Owner
+Status: DONE — 49961a81c (#534); the look proven in T1401 (900/1280 px, light, dark, cvd) and approved by the owner 2026-12-04.
 
 Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1366 | Info, desktop/tablet width: split column, map one side, facts the other | IN REVIEW | 49961a81c (#534) | the owner's look (T1401 proof pictures) |
+| T1366 | Info, desktop/tablet width: split column, map one side, facts the other | DONE | 49961a81c (#534) | — |
 
 Source: owner 2026-12-02: "make the map in desktop mode for info a split column with map on one side and info on other like here" and the link above
 (Wahleach Lake, view=info on the staging site).
@@ -27,5 +27,6 @@ At 900 px and wider the Info view is two columns, facts and map, each with its o
 `WaterSplit`.
 
 ## Owner
-- [ ] 2026-12-04 — Look at the wide-window split (Info, map one side, facts the other) in T1401's pictures
+- [x] 2026-12-04 — Look at the wide-window split (Info, map one side, facts the other) in T1401's pictures
   `.playwright-mcp/sweep/proof/900-*-stave.png` and `1280-*-stave.png`, light, dark and cvd: keep it, or say what to change.
+  Owner 2026-12-04: "these look good i think".
