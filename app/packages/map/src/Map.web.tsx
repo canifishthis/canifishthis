@@ -107,7 +107,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     zoom: (dir) => { const m = refs.map.current; if (m) m.easeTo({ zoom: asked.current.next(m.getZoom(), dir, now()) }, { duration: ZOOM_EASE_MS }); },
   }), [bare, refs, layer]);
   useLabelsInBC(refs.map, outsideData);
-  useLook(refs, { view, theme, modes, groups, hide, show, basemap, focus, veil }, { lookKey, onLookDrawn });
+  useLook(refs, { at, view, theme, modes, groups, hide, show, basemap, focus, veil }, { lookKey, onLookDrawn });
   usePushedData(refs, data);
   useMoved(refs, onMoved);
   useLongPress(refs, onLongPress, at);

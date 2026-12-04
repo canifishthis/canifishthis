@@ -43,7 +43,7 @@ class FakeGl {
   addSource() {}
   addLayer(l: { id: string }) { this.json.layers.push(l); }
   removeLayer(id: string) { this.json.layers = this.json.layers.filter((l) => l.id !== id); }
-  setPaintProperty() {} setLayoutProperty() {} setLayerZoomRange() {} setFilter() {}
+  setPaintProperty() {} setLayoutProperty() {} setLayerZoomRange() {} setFilter() {} setSprite() {}
   addControl() {} remove() {}
   hasImage(id: string) { return added.has(id); }
   addImage(id: string, img: Img) { added.set(id, img); }

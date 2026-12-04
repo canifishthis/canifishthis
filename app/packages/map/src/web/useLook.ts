@@ -10,11 +10,12 @@ import type { MapProps } from "../map-props";
 import { tracePaint } from "../trace-overlay";
 import { layerHandle } from "./handles";
 import { afterLoad } from "./ready";
+import { restyleForTheme } from "./restyle";
 import type { WebMapRefs } from "./refs";
 
-type Look = Pick<MapProps, "view" | "theme" | "modes" | "groups" | "hide" | "show" | "basemap" | "focus" | "veil">;
+type Look = Pick<MapProps, "at" | "view" | "theme" | "modes" | "groups" | "hide" | "show" | "basemap" | "focus" | "veil">;
 
-export function useLook(refs: WebMapRefs, { view, theme, modes, groups, hide, show, basemap, focus, veil }: Look,
+export function useLook(refs: WebMapRefs, { at, view, theme, modes, groups, hide, show, basemap, focus, veil }: Look,
                         drawn: Pick<MapProps, "lookKey" | "onLookDrawn"> = {}) {
   /*
    * (T566) THE CALLER'S LOOK, SAID WHEN DRAWN (`MapProps.lookKey`, `look-drawn.ts`): armed after the look's paint is set,
@@ -32,13 +33,15 @@ export function useLook(refs: WebMapRefs, { view, theme, modes, groups, hide, sh
    */
   const lookKey = JSON.stringify([view, theme, modes ?? null, groups ?? null, hide ?? null, show ?? null,
                                   basemap ?? "map", !!focus, !!veil]);
-  const lookNow = useRef({ view, theme, modes, groups, hide, show, basemap, focus, veil });
-  lookNow.current = { view, theme, modes, groups, hide, show, basemap, focus, veil };
+  const lookNow = useRef({ at, view, theme, modes, groups, hide, show, basemap, focus, veil });
+  lookNow.current = { at, view, theme, modes, groups, hide, show, basemap, focus, veil };
   useEffect(() => {
     const m = map.current, r = renderer.current;
     if (!m || !r) return;
     const apply = () => {
-      const { view, theme, modes, groups, hide, show, basemap, focus, veil } = lookNow.current;
+      const { at, view, theme, modes, groups, hide, show, basemap, focus, veil } = lookNow.current;
+      // (T1400) the rest of the style (ground, basemap, label ink, sprite) first, as a fresh load in this theme would draw it
+      restyleForTheme(m, at, theme, modes);
       const handle = layerHandle(m, r);
       // The pill is painted in the theme's paper, so a light one under dark text on a dark
       // map is the exact failure it replaced a halo to avoid. Repainted with everything else.
