@@ -62,7 +62,7 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
 - Rail and Layers: T1372 10 and T1302; the rail first, then the sheet's rows.
 
 ## Owner
-- [ ] 2026-12-04 — Q1-Q14: asked as whole options with pictures, in batches.
+- [x] 2026-12-04 — Q1-Q14: asked as whole options with pictures, in batches (answers below).
 - [x] 2026-12-04 — batch 1: Q3 "A: 5 flat colours (Recommended)"; Q5 "A: 4th segment + Key chip (Recommended)"; Q6 "A:
   arrows (Recommended)"; Q7 "facts or data? which is better" (Claude: Facts, plainer than Data, which reads as
   files or mobile data; asked again in batch 2).
@@ -86,3 +86,5 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
   only; Conditions Flow/Level brown (dry) → teal → blue (wet), Change the same browns and blues; Runs purples; Facts
   depth navy; the "Map: today's rules" line goes, a "Rules for <day>" line stays when a later day is picked. "Release"
   needs no pick: `salmon.release` is defined as `status.restricted`, one colour.
+- [x] 2026-12-04 — scale bar (a gauge word sat on the ruler; his 2026-10-22 pick was a plain ruler): "A: small white
+  card (Recommended)": the ruler gets a small white card with a thin edge, web and phone.
