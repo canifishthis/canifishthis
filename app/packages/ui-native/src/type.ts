@@ -38,12 +38,14 @@ export const FACES_REQUIRED = Object.values(FACE);
 export interface TextStyle {
   fontFamily: string; fontSize: number; lineHeight?: number;
   letterSpacing?: number; textTransform?: "uppercase";
+  /** (T1395) set on every Archivo (sans) entry by `tabular`: figures keep one width, so a column lines up */
+  fontVariant?: readonly ["tabular-nums"];
 }
 
 /** (T283) the map legend's words, one size in every map mode (it was 11.5, hard to read on a phone): the legend text floor. */
 export const LEGEND_TEXT = 15;
 
-export const TYPE = {
+const TYPE_RAW = {
   /** A water's name at the top of its sheet. */
   title:    { fontFamily: FACE.displayHeavy, fontSize: 30, lineHeight: 34, letterSpacing: -0.7 },
   /** A water's name in a list. */
@@ -116,6 +118,13 @@ export const TYPE = {
   /** The strip's month initials (.smonths: JetBrains Mono .625rem/1). */
   month:       { fontFamily: FACE.figure, fontSize: 10, lineHeight: 10 },
 } as const satisfies Record<string, TextStyle>;
+
+/** (T1395, UI-SPEC 3) every sans (Archivo) entry draws tabular figures, once here and not at each call site; Archivo carries `tnum`
+ *  (`tools/type-tnum.test.ts` reads the files). The display face and the figure face (mono: already tabular) are left as they are. */
+const tabular = <T extends Record<string, TextStyle>>(t: T): T =>
+  Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.fontFamily.startsWith("Archivo_") ? { ...v, fontVariant: ["tabular-nums"] } : v])) as T;
+
+export const TYPE = tabular(TYPE_RAW);
 
 /**
  * (T816) Each face's vertical metrics per em, from its font file (hhea ascent / descent, OS/2 cap height; `type.lineBox.test.ts`
