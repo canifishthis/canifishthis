@@ -417,7 +417,7 @@ function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
                             backgroundColor: palette.tint }}>
           <View style={{ flex: 1, minWidth: 0 }}>{head}</View>
           <Text testID="gauge-pick-count" style={{ ...TYPE.metaBold, color: palette.accent }}>{W.card.count(gauges.length)}</Text>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={18} />
+          <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
         </Pressable>
       )}
       {open && (

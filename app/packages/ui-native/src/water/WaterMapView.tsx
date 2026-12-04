@@ -187,7 +187,7 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                      style={{ position: "absolute", right: 10, bottom: WHOLE_FOOT, width: 44, height: 44, alignItems: "center",
                               justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
                               borderRadius: palette.r.box, ...palette.lift }}>
-            <Icon name="whole" colour={palette.ink} size={22} />
+            <Icon name="whole" colour={palette.ink} size={24} />
           </Pressable>
         )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
@@ -337,7 +337,7 @@ function Parts({ vm, palette, act, split }: { vm: WaterMapVM; palette: Palette; 
 function PartsOne({ label, palette, place }: { label: string; palette: Palette; place: { marginTop: number; marginBottom?: number } }) {
   return (
     <View style={{ ...place, minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2 }} testID="water-map-parts-one">
-      <Icon name="parts" colour={palette.faint} size={18} />
+      <Icon name="parts" colour={palette.faint} size={20} />
       <Text style={{ ...TYPE.body, flex: 1, color: palette.sub }}>{label}</Text>
     </View>
   );
@@ -364,9 +364,9 @@ function PartsList({ list, palette, act, tall, place }: {
       <Pressable ref={toggle} onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
                  aria-expanded={list.open} testID="water-map-parts-toggle"
                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-        <Icon name="parts" colour={palette.accent} size={18} />
+        <Icon name="parts" colour={palette.accent} size={20} />
         <Text style={{ ...TYPE.body, flex: 1, color: palette.accent }}>{list.toggle}</Text>
-        <Icon name={list.open ? "collapse" : "expand"} colour={palette.accent} size={18} />
+        <Icon name={list.open ? "collapse" : "expand"} colour={palette.accent} size={20} />
       </Pressable>
       {list.open && (
         <ScrollView style={{ maxHeight: tall ? 380 : 232, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
@@ -409,7 +409,7 @@ function Step({ dir, palette, label, aria, disabled, onPress }: {
                         flexDirection: "row", gap: 4,
                         paddingHorizontal: SPACE.s2, paddingVertical: 4, borderWidth: 1.5,
                         borderColor: palette.ink, borderStyle: disabled ? "dashed" : "solid" }}>
-      {!disabled && <Icon name={dir === "up" ? "collapse" : "expand"} colour={palette.ink} size={18} />}
+      {!disabled && <Icon name={dir === "up" ? "collapse" : "expand"} colour={palette.ink} size={20} />}
       <Text numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={CAPPED_SCALE} testID={`water-map-step-${dir}`}
             style={{ ...TYPE.bodyStrong, fontFamily: disabled ? TYPE.bodyStrong.fontFamily : TYPE.metaBold.fontFamily,
                      flexShrink: 1, textAlign: "center", color: disabled ? palette.sub : palette.ink }}>{label}</Text>

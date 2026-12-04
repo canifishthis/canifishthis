@@ -116,11 +116,11 @@ export function VisitPage(p: VisitPageProps) {
           <Text style={{ ...TYPE.section, fontSize: 10.5, letterSpacing: 1.6, color: palette.faint, flex: 1 }}>{W.visit.editDay.toUpperCase()}</Text>
           <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => p.onDay!(-1)} accessibilityRole="button" accessibilityLabel={W.visit.earlierDay}
                      testID="visit-day-earlier" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="back" colour={palette.accent} size={22} />
+            <Icon name="back" colour={palette.accent} size={24} />
           </Pressable>
           <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => p.onDay!(1)} accessibilityRole="button" accessibilityLabel={W.visit.laterDay}
                      testID="visit-day-later" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="next" colour={palette.accent} size={22} />
+            <Icon name="next" colour={palette.accent} size={24} />
           </Pressable>
         </View>
       )}

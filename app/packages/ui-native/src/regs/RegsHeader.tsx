@@ -140,11 +140,11 @@ export function SunLine({ sun, palette, align, dateInset = 14 }: { sun: SunDay; 
   const body = (
     <>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-        <Icon name="sunrise" colour={palette.sub} size={12} />
+        <Icon name="sunrise" colour={palette.sub} size={16} />
         <Text maxFontSizeMultiplier={CAPPED_SCALE} numberOfLines={1} style={words}>{sun.rise}</Text>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginLeft: 6 }}>
-        <Icon name="sunset" colour={palette.sub} size={12} />
+        <Icon name="sunset" colour={palette.sub} size={16} />
         <Text maxFontSizeMultiplier={CAPPED_SCALE} numberOfLines={1} style={words}>{sun.set}</Text>
       </View>
     </>
@@ -184,7 +184,7 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
       <View onLayout={onDateInset ? (e) => setCol(e.nativeEvent.layout.width) : undefined}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{h.dayWord}</Text>
-          <Icon name="expand" colour={palette.accent} size={12} />
+          <Icon name="expand" colour={palette.accent} size={16} />
         </View>
         <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaSemi, { lineHeight: 14.98, color: palette.sub, alignSelf: "flex-start" }]}
               onLayout={onDateInset ? (e) => setDate({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }) : undefined}>{h.date}</Text>
@@ -249,7 +249,7 @@ export function PartsOthers({ words, palette, onParts }: { words: string; palett
     <>
       <Icon name="parts" colour={onParts ? palette.accent : palette.sub} size={16} />
       <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaSemi, { flexShrink: 1, color: onParts ? palette.accent : palette.sub }]}>{words}</Text>
-      {onParts && <Icon name="next" colour={palette.accent} size={14} />}
+      {onParts && <Icon name="next" colour={palette.accent} size={16} />}
     </>
   );
   const box = { paddingLeft: GUTTER, paddingRight: 12, minHeight: PARTS_LINE_H, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, marginTop: -3 };

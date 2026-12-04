@@ -132,7 +132,7 @@ function MenuPageHead({ title, onBack, onClose, palette, backLabel, from, column
           ? <Pressable {...hitProps({ w: 40, h: 40 })} testID="menu-card-close" onPress={onClose} accessibilityRole="button"
                        accessibilityLabel={SHEET_WORDS.close}
                        style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center", marginRight: -SPACE.s2 }}>
-              <Icon name="close" colour={palette.ink} size={22} />
+              <Icon name="close" colour={palette.ink} size={24} />
             </Pressable>
           : null}
       </View>

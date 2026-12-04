@@ -62,7 +62,7 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
             {!editing && onMore && (
               <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onMore} accessibilityRole="button" accessibilityLabel={moreLabel}
                          testID="page-more" style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}>
-                <Icon name="more" colour={palette.accent} size={22} />
+                <Icon name="more" colour={palette.accent} size={24} />
               </Pressable>
             )}
           </View>

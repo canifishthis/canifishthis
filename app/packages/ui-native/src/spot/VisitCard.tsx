@@ -32,7 +32,7 @@ export function VisitCard({ card, palette, photoStore, onOpen }: {
                style={{ gap: 8, padding: 14, borderRadius: palette.r.box, borderWidth: 1, borderColor: palette.line2, backgroundColor: palette.card }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flex: 1 }}>{card.day}</Text>
-        <Icon name="next" colour={palette.faint} size={18} />
+        <Icon name="next" colour={palette.faint} size={20} />
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 14, rowGap: 6 }}>
         <Stars vm={card.stars} palette={palette} testID={`visit-card-stars-${card.id}`} />

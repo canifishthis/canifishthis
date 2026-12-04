@@ -121,7 +121,7 @@ function SpotsBody({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, 
                        accessibilityLabel={vm.folders.newFolder.a11yLabel} testID="folder-new"
                        style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: GUTTER,
                                 borderTopWidth: 1, borderTopColor: palette.line }}>
-              <Icon name="plus" colour={palette.accent} size={18} />
+              <Icon name="plus" colour={palette.accent} size={20} />
               <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{vm.folders.newFolder.label}</Text>
             </Pressable>
             {vm.folders.looseHeading && (

@@ -89,7 +89,7 @@ function WeatherTable({ days, palette }: { days: NonNullable<LeadUpView["weather
             <Text style={{ ...TYPE.small, fontSize: 10, color: palette.faint }}>{d.date}</Text>
           </View>
           <View style={{ ...cell(ROW), ...rowLine }}>
-            {d.icon ? <Icon name={d.icon} colour={palette.ink} size={18} /> : <Text style={{ ...TYPE.small, color: palette.faint }}>{d.sky}</Text>}
+            {d.icon ? <Icon name={d.icon} colour={palette.ink} size={20} /> : <Text style={{ ...TYPE.small, color: palette.faint }}>{d.sky}</Text>}
           </View>
           <View style={{ ...cell(TEMP), ...rowLine }}>
             <Text style={num}>{d.high}</Text>

@@ -126,7 +126,7 @@ export function SpotPage(p: SpotPageProps) {
                        style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: palette.r.box,
                                 borderWidth: 1, borderColor: palette.line2 }}>
               <Text style={{ ...TYPE.body, flex: 1, color: palette.ink }}>{p.folderName ?? FOLDER_WORDS.none}</Text>
-              <Icon name="next" colour={palette.accent} size={18} />
+              <Icon name="next" colour={palette.accent} size={20} />
             </Pressable>
           )}
         </View>

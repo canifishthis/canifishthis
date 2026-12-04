@@ -143,7 +143,7 @@ function Group({ palette, children, testID }: { palette: Palette; children: Reac
 
 function Chevron({ palette }: { palette: Palette }) {
   return (
-    <Icon name="next" colour={palette.faint} size={18} />
+    <Icon name="next" colour={palette.faint} size={20} />
   );
 }
 

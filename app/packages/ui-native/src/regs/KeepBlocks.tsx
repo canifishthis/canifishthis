@@ -340,7 +340,7 @@ function FoldRow({ f, palette, images, coach }: { f: GlanceFold; palette: Palett
                                                  borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
             {/* (owner 2026-10-28) the app's outline button: ink words, an ink 1 px outline, no accent (Button's ghost) */}
             <Text style={[TYPE.metaBold, { color: palette.ink }]}>{open ? GLANCE_WORDS.hide : GLANCE_WORDS.show}</Text>
-            <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={14} />
+            <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
           </View>
         </RegsPress>
       </View>

@@ -55,7 +55,7 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
                    borderLeftWidth: 1, borderLeftColor: palette.line,
                    backgroundColor: pressed ? palette.wash : palette.card,
                  })}>
-        <Icon name="map" colour={palette.accent} size={18} />
+        <Icon name="map" colour={palette.accent} size={20} />
         <Text style={{ ...TYPE.micro, fontSize: 11, fontWeight: "600", color: palette.accent }}>
           {SPOTS_MENU.show}
         </Text>

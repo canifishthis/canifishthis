@@ -23,12 +23,12 @@ function WayRow({ palette, icon, title, detail, onPress, busy, testID }: {
                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, minHeight: 60,
                                           borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
                                           backgroundColor: pressed ? palette.wash : palette.card })}>
-      <Icon name={icon} colour={palette.accent} size={22} />
+      <Icon name={icon} colour={palette.accent} size={24} />
       <View style={{ flex: 1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{title}</Text>
         <Text style={{ ...TYPE.caption, color: palette.sub }}>{detail}</Text>
       </View>
-      <Icon name="next" colour={palette.faint} size={18} />
+      <Icon name="next" colour={palette.faint} size={20} />
     </Pressable>
   );
 }

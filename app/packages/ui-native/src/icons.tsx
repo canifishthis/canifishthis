@@ -79,8 +79,12 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   external: "arrow-up-right",
 };
 
-/** The owner's stroke (Lucide ships 2): round caps and joins on the 24 grid. */
-export const ICON_STROKE = 1.75;
+/** (T1399, owner 2026-12-04) THE DRAWN LINE: 2 px at every icon size. The SVG's own stroke is in 24-grid units, so it is scaled. */
+export const DRAWN_STROKE = 2;
+/** The only icon sizes (UI-SPEC 6.1): 16 inline and in badges, 20 in rails and rows, 24 in the tab bar and large rows. */
+export const ICON_SIZES = [16, 20, 24] as const;
+/** The stroke in 24-grid units that draws `DRAWN_STROKE` px at `size` px. */
+export const gridStroke = (size: number) => (DRAWN_STROKE * 24) / size;
 
 type Shape =
   | { readonly path: string }
@@ -238,7 +242,7 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
 export function Icon({ name, colour, size = 24, fill }: { name: IconName; colour: string; size?: number;
   /** (T1317) a lit drop: the shapes are filled in this colour (default: unfilled, as every icon is) */
   fill?: string }) {
-  const line = { stroke: colour, strokeWidth: ICON_STROKE, strokeLinecap: "round", strokeLinejoin: "round", fill: fill ?? "none" } as const;
+  const line = { stroke: colour, strokeWidth: gridStroke(size), strokeLinecap: "round", strokeLinejoin: "round", fill: fill ?? "none" } as const;
   return (
     <View testID={`icon-${name}`} aria-hidden importantForAccessibility="no-hide-descendants"
           style={{ width: size, height: size }}>

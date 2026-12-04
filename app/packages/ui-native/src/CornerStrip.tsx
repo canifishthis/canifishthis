@@ -87,7 +87,7 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
                   </Text>
                 )}
               </View>
-              {h.trail && <Icon name={h.trail} colour={ink} size={13} />}
+              {h.trail && <Icon name={h.trail} colour={ink} size={16} />}
             </View>
           </Pressable>
         );

@@ -143,7 +143,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
                  {...PLAY_HIT}
                  style={{ width: 48, height: 48, borderRadius: round(48), alignItems: "center", justifyContent: "center",
                           backgroundColor: palette.accent }}>
-        <Icon name={playing ? "pause" : "play"} colour={palette.onAccent} size={22} />
+        <Icon name={playing ? "pause" : "play"} colour={palette.onAccent} size={24} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <View testID="run-slider-track" {...pan.panHandlers} {...keys} focusable

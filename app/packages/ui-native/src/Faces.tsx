@@ -80,7 +80,7 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
                          aria-disabled={share.busy} disabled={share.busy}
                          testID="water-share" {...hitProps({ w: 32, h: 32 })}
                          style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
-                <Icon name="share" colour={palette.accent} size={18} />
+                <Icon name="share" colour={palette.accent} size={20} />
               </Pressable>
             )}
             {close && (

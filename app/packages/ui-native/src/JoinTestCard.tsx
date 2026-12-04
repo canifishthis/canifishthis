@@ -57,7 +57,7 @@ export function JoinTestCard({ store, ask, palette, onClose, copy = copyToClipbo
             <Pressable {...hitProps({ w: 40, h: 40 })} testID="join-test-close" onPress={requestClose} accessibilityRole="button"
                        accessibilityLabel={P.close}
                        style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center", marginRight: -SPACE.s2 }}>
-              <Icon name="close" colour={palette.ink} size={22} />
+              <Icon name="close" colour={palette.ink} size={24} />
             </Pressable>
           </View>
           <View style={{ padding: GUTTER, gap: SPACE.s3 }}>
