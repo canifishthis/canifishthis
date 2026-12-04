@@ -40,12 +40,12 @@ describe("(T180) words moved from components to core, composed whole", () => {
   it("the legend ramp's lines aloud", () => {
     expect(FLOW_LEGEND.near(0.2)).toBe("about 8 in 10 days higher");
     expect(FLOW_LEGEND.scale(FLOW_LEGEND.title.discharge, FLOW_LEGEND.low, FLOW_LEGEND.high, FLOW_LEGEND.mid))
-      .toBe("Flow vs. past years, this date: colours from low to high; normal is the middle half of past years");
+      .toBe("Flow compared with past years on this date: colours from low to high; normal is the middle half of past years");
   });
 
   it("the chart legend's model entry and the trace panel's values", () => {
     expect([CONDITIONS_WORDS.key.model("GEM", true), CONDITIONS_WORDS.key.model("ELF", false)])
-      .toEqual(["GEM forecast, drawn. Tap to hide it", "ELF forecast. Tap to draw it"]);
+      .toEqual(["GEM forecast, shown. Tap to hide it", "ELF forecast. Tap to show it"]);
     expect(TRACE_WORDS.magnitude(4)).toBe("magnitude 4");
   });
 

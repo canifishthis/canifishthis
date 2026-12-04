@@ -41,7 +41,7 @@ describe("freezeTrace", () => {
   });
 
   it("sentence for a frozen trace on the gauge's own reach is whole", () => {
-    expect(traceSentence(freezeTrace(live([5])))).toBe("The gauge sits on this reach.");
+    expect(traceSentence(freezeTrace(live([5])))).toBe("The gauge is on this stretch.");
   });
 });
 
@@ -54,14 +54,13 @@ const trace = (over: Partial<GaugeTrace> = {}): GaugeTrace => ({
 describe("traceSentence, all four branches", () => {
   it("no station may speak", () => {
     expect(traceSentence(trace({ station: null })))
-      .toBe("No station drains enough of this water to speak for it. One that did not would "
-            + "still give you a number, and the number would be wrong.");
+      .toBe("No gauge covers enough of this water to be used. A gauge that does not would still give a number, but the number would be wrong.");
   });
-  it("the gauge is on this reach", () => {
-    expect(traceSentence(trace({ path: ["a" as never] }))).toBe("The gauge sits on this reach.");
+  it("the gauge is on this stretch", () => {
+    expect(traceSentence(trace({ path: ["a" as never] }))).toBe("The gauge is on this stretch.");
   });
   it("downstream, distance unknown", () => {
-    expect(traceSentence(trace({ metres: null }))).toBe("This reach drains through 08MH001.");
+    expect(traceSentence(trace({ metres: null }))).toBe("Water from this stretch flows past 08MH001.");
   });
   it("downstream, distance known", () => {
     expect(traceSentence(trace())).toBe("Water here flows 12.3 km down to 08MH001.");
@@ -108,17 +107,17 @@ describe("the relationship's words", () => {
   it("a station UPSTREAM (the Vedder below 08MH001): never 'drains through' or 'flows down to'", () => {
     expect(whereWord(trace({ rel: "up", metres: 5_063 }))).toBe("about 5.1 km upstream");
     expect(traceSentence(trace({ rel: "up", metres: 5_063 })))
-      .toBe("08MH001 is about 5.1 km upstream, on this water: water here has already passed it.");
+      .toBe("08MH001 is about 5.1 km upstream, on this water. Water at this spot has already flowed past it.");
     // the reach that starts at the station: no "0 m"
-    expect(whereWord(trace({ rel: "up", metres: 0 }))).toBe("at the top of this reach");
+    expect(whereWord(trace({ rel: "up", metres: 0 }))).toBe("at the upper end of this stretch");
     expect(traceSentence(trace({ rel: "up", metres: 0 })))
-      .toBe("08MH001 is just upstream, on this water: water here has already passed it.");
-    // a one-reach walk is not "on the reach" when the release says the station is upstream
+      .toBe("08MH001 is just upstream, on this water. Water at this spot has already flowed past it.");
+    // a one-reach walk is not "on this stretch" when the release says the station is upstream
     expect(onTheReach(trace({ rel: "up", metres: 0, path: ["a" as never] }))).toBe(false);
   });
-  it("on the reach is the release's word when it has one", () => {
+  it("on this stretch is the release's word when it has one", () => {
     expect(onTheReach(trace({ rel: "on", metres: 0 }))).toBe(true);
-    expect(whereWord(trace({ rel: "on", metres: 0 }))).toBe("on the reach");
+    expect(whereWord(trace({ rel: "on", metres: 0 }))).toBe("on this stretch");
   });
   it("a release cut before T93 (no rel): the bare distance, or nothing", () => {
     expect(whereWord(trace())).toBe("12.3 km");

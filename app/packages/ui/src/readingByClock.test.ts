@@ -91,7 +91,7 @@ describe("the picked day does not change freshness", () => {
   });
   it("a day picked ahead does not make a fresh reading old", () => {
     const now = FED + H;
-    expect(donorReads(unranked, { ref: now + 3 * 24 * H, now })).toBe("Reporting, but its reading cannot be ranked today.");
+    expect(donorReads(unranked, { ref: now + 3 * 24 * H, now })).toBe("It reports, but we cannot compare today's reading with past years.");
   });
 });
 

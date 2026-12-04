@@ -8,7 +8,7 @@
  */
 import { STEADY_RATIO } from "./change";
 import { SITE_ORIGIN } from "./share";
-import { FLOW_LEGEND } from "./conditions";
+import { BACKWATER_NOTE, DIVERSION_NOTE, FLOW_LEGEND, TIDAL_NOTE } from "./conditions";
 
 /** "Chilliwack/Vedder River" -> "chilliwack-vedder-river"; "Écho Lake" -> "echo-lake". (T192: waters and gauges alike) */
 export function slugOf(name: string): string {
@@ -84,18 +84,18 @@ export const GAUGE_PAGE_WORDS = {
   /** the header's ‹ on the page itself, and its name for a screen reader */
   back: "Back to Conditions",
   stationLine: (station: string): string => `Station ${station}`,
-  servesHeading: "Waters this gauge serves",
+  servesHeading: "Waters this gauge measures",
   /** the waiting lines: the screen's release facts, and the live reading */
   loading: "Loading this gauge",
   reading: "Reading the gauge",
   /** the app's foot: this gauge's page on the website (the website's own foot says "Open … in the web app") */
   openOnSite: "Open on the website",
   /** a gauge serving no water: the page opens and says so (owner 2026-11-26: "yes as long as they have up to date data") */
-  notMatched: "This gauge is not matched to a water we cover.",
+  notMatched: "We do not link this gauge to any water in the app.",
   /** a station the release does not hold (a stale link): shown, never the map and never a neighbour */
   unknown: (station: string): string => `This version of the data has no gauge ${station}.`,
   /** the release could not be read for this gauge */
-  releaseFailed: "This gauge's details could not be read.",
+  releaseFailed: "This gauge's details could not be loaded.",
   /** the live reading could not be loaded: said where the reading goes; no figure, standing or colour is guessed */
   feedFailed: "The live reading could not be loaded.",
   /** no current reading: when it last reported, said plainly (a deep link to a quiet gauge) */
@@ -110,9 +110,9 @@ export const GAUGE_PAGE_WORDS = {
   /** the waters list folds past `GAUGE_SERVES_SHOWN` */
   more: (n: number): string => `Show ${n} more`,
   fewer: "Show fewer",
-  tidal: "This gauge is tidal: its level rises and falls with the tide and with water backed up from downstream, not only with what this river carries.",
-  backwater: "This gauge sits where a lake backs up into the river: its level rises and falls with the lake as well as with what this river carries.",
-  diversion: "This gauge measures a diversion: it stands on a canal that takes water out of the river at an intake, so it reads what the canal takes, not everything the river carries.",
+  tidal: TIDAL_NOTE,
+  backwater: BACKWATER_NOTE,
+  diversion: DIVERSION_NOTE,
 } as const;
 
 /** How many served waters show before the list folds (the best trust first). */

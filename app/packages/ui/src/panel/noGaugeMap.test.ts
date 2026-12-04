@@ -32,7 +32,7 @@ describe("the route map is drawn only when it draws a gauge (T881)", () => {
   it("no gauge near enough (Babine Lake — Main Body): no map, only the refusal", () => {
     const vm = donorView({ answer: { ok: false, why: "no-station" }, rows: [], areaKm2: null, routesReady: true }, opts);
     expect([vm.ok, vm.ok ? null : vm.reason, vm.map])
-      .toEqual([false, "No gauge on this water is close enough in size to speak for it.", null]);
+      .toEqual([false, "We cannot show the flow here. No nearby gauge is on a river this size.", null]);
   });
 
   it("a refusal whose every member is not reporting: none is framed or pinned, so no map", () => {

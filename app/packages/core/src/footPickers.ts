@@ -14,8 +14,8 @@ import type { Horizon } from "./conditions";
 export const CONDITIONS_PICKER = {
   label: "Show on the map",
   options: [
-    { key: "discharge", chip: "Flow", said: "Flow: how much water, against its record for the date" },
-    { key: "level", chip: "Level", said: "Level: how high the water stands, from level gauges only" },
+    { key: "discharge", chip: "Flow", said: "Flow: how much water, compared with past years on this date" },
+    { key: "level", chip: "Level", said: "Level: how high the water is. Level gauges only." },
     { key: "temperature", chip: "Temp", said: "Temperature: at the gauges that measure it" },
     /** (T1401, T1372 item 7, T1304; owner 2026-12-04 "A: 4th segment + Key chip") Change is a MODE of Flow: the picker's fourth segment, on the map and in the card */
     { key: "change", chip: "Change", said: "Change: how the flow moves from the day before" },

@@ -228,7 +228,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(screen.getByTestId("info-depth-fault")).toBeTruthy());
     expect([screen.getByTestId("info-depth-fault").textContent, cell(/^Depth/).textContent?.includes("Could not load"), cell(/^Depth/).getAttribute("aria-disabled")]).toEqual(
-      ["The lake data in this release could not be read, so this is off. That is a fault, not missing data.", true, "true"]);
+      ["We could not load the lake data, so this is off. This is an error in the app. The data is not missing.", true, "true"]);
   });
 
   it("a release with no lake file: no Depth segment at all, the picker is the plain Runs label (the one legitimate no-data)", async () => {

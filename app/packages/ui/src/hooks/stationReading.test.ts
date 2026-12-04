@@ -29,32 +29,32 @@ describe("stationReading → the card's two lines", () => {
     const c = await stationReading(source({ fetchedAt, value: reading({}) }), ST);
     expect("rankedAt" in c || "kept" in c).toBe(false);
     expect(await lines({ fetchedAt, value: reading({}) })).toEqual({
-      standing: "Normal · lower than 5 days in 10 for the date",
+      standing: "Normal · lower than 5 days in 10 for this date",
       age: "This gauge's own reading · observed 2026-09-01 at 04:30 PDT · checked 10 min ago" });
   });
 
   it("F8: a station file a run ahead of the index — no rank of its own, both times said", async () => {
     expect(await lines({ fetchedAt, value: reading({ percentile: null, rankedAt: "2026-09-01T10:30:00Z" }) })).toEqual({
-      standing: "Ranked at 2026-09-01 at 03:30 PDT; this reading 2026-09-01 at 04:30 PDT.",
+      standing: "Compared at 2026-09-01 at 03:30 PDT. This reading 2026-09-01 at 04:30 PDT.",
       age: "This gauge's own reading · observed 2026-09-01 at 04:30 PDT · checked 10 min ago" });
   });
 
   it("F14: offline, the kept ranked reading keeps its standing and says it is the phone's copy", async () => {
     expect(await lines({ fetchedAt: Date.parse("2026-09-01T06:00:00Z"), kept: true, value: reading({}) })).toEqual({
-      standing: "Normal · lower than 5 days in 10 for the date",
+      standing: "Normal · lower than 5 days in 10 for this date",
       age: "Offline — reading saved on this phone · observed 2026-09-01 at 04:30 PDT · last checked 6h ago, may be out of date" });
   });
 
   it("F14: offline, a newer kept row than the ranked one — both times, on the phone's copy, never 'no record'", async () => {
     const got = await lines({ fetchedAt: Date.parse("2026-09-01T06:00:00Z"), kept: true,
                               value: reading({ percentile: null, rankedAt: "2026-09-01T10:30:00Z" }) });
-    expect(got.standing).toBe("Ranked at 2026-09-01 at 03:30 PDT; this reading 2026-09-01 at 04:30 PDT.");
+    expect(got.standing).toBe("Compared at 2026-09-01 at 03:30 PDT. This reading 2026-09-01 at 04:30 PDT.");
     expect(got.age).toBe("Offline — reading saved on this phone · observed 2026-09-01 at 04:30 PDT · last checked 6h ago, may be out of date");
   });
 
   it("a station with no record at all still says so", async () => {
     expect((await lines({ fetchedAt, value: reading({ percentile: null }) })).standing)
-      .toBe("There is a reading here, but no record to compare it against.");
+      .toBe("There is a reading, but no past years to compare it with.");
   });
 });
 

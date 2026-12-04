@@ -8,7 +8,7 @@
  * replaced: a gauged lake whose own station has a level record only (Harrison Lake's shape), and a panel with both.
  *
  * MUTATION: make `WaterConditions` read `own ?? opening` again (no `conditionsOpening`) -> the level-only case opens on
- * Flow, the card says "Reports water level only today, not flow. Show Level to see it." and offers Flow / Level.
+ * Flow, the card says "Reports water level only today, not flow. Choose Level to see it." and offers Flow / Level.
  *
  * (T817, owner 2026-11-16 on the Chehalis: "when you click level on chehalis then you can never go back to flow because
  * it moves to harrison level gauge") FLOW -> LEVEL -> FLOW keeps the gauge and the switch: a quantity is a view of the one
@@ -84,7 +84,7 @@ describe("a water's Conditions view opens on what is measured there (T817)", () 
     expect(await firstView(speaking("lake", ["level"], LEVEL_NOW))).toEqual({
       note: LEVEL_ONLY_WATER, figure: "10.30", switch: "none", leadNote: null });
     expect(screen.getByText("m")).toBeTruthy();
-    expect(LEVEL_ONLY_WATER).toBe("Level only: no flow is measured here.");
+    expect(LEVEL_ONLY_WATER).toBe("Water level only. No flow is measured here.");
   });
 
   it("a panel whose gauges have a level record only: the same", async () => {
@@ -155,9 +155,9 @@ describe("Flow -> Level -> Flow keeps the gauge and the switch (T817)", () => {
     await pickQuantity("Flow");
     await waitFor(() => expect(screen.queryByTestId("reading-other-quantity")).not.toBeNull());
     expect([flow, level, card()]).toEqual([
-      ["Harrison River at Town", "Flow* Level", "Reports water level only today, not flow. Show Level to see it."],
+      ["Harrison River at Town", "Flow* Level", "Reports water level only today, not flow. Choose Level to see it."],
       ["Harrison River at Town", "Flow Level*", "7.03"],
-      ["Harrison River at Town", "Flow* Level", "Reports water level only today, not flow. Show Level to see it."],
+      ["Harrison River at Town", "Flow* Level", "Reports water level only today, not flow. Choose Level to see it."],
     ]);
     expect(screen.queryByTestId("conditions-note")).toBeNull();      // flow is measured here: not a level-only water
   });
@@ -233,7 +233,7 @@ describe("a live level with no band is offered on the water's view (T1043)", () 
 
   // (review of #77) GUN CREEK (08ME030), production 2026-11-23: a level band only, a live flow (7.8 m³/s) and level
   // (4.271 m) reported. Its water is NOT "level only": the note and the switch agree, opening on Flow (unranked).
-  // MUTATION: `useSpeakerMeasures` without the readings' `reports` -> "Level only: no flow is measured here." over "Flow Level*";
+  // MUTATION: `useSpeakerMeasures` without the readings' `reports` -> "Water level only. No flow is measured here." over "Flow Level*";
 // the lead note without its `reports` check -> "No gauge here reports flow today, …" under a flow of 7.8 m³/s.
   it("Gun Creek's shape (a level band, a live flow): no level-only note, Flow and Level, the flow unranked", async () => {
     const now = { discharge: 7.8, level: 4.271, percentile: 0.75, standing: "above", at: "2026-09-04T06:00:00Z",
