@@ -35,7 +35,7 @@ export const NET_WORDS = Object.freeze({
     slow: "Slow connection — showing what I have",
     offline: "Offline — showing what’s saved on this device",
     a11ySettings: "Data settings",
-    settingsLink: "Data settings ›",
+    settingsLink: "Data settings",
   },
   /** a page waiting on the line */
   waiting: {

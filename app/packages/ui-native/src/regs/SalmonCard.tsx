@@ -45,7 +45,7 @@ function Chip({ status, label, palette }: { status: SalmonRowVM["status"]; label
   return (
     <View style={{ backgroundColor: chipColour(palette, status), paddingHorizontal: 6, paddingVertical: 2,
                    borderRadius: palette.r.chip }}>
-      <Text style={{ ...TYPE.pill, fontSize: 11, color: palette.onAccent }}>{label}</Text>
+      <Text style={{ ...TYPE.pill, fontSize: 12, color: palette.onAccent }}>{label}</Text>
     </View>
   );
 }

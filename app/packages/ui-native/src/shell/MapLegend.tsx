@@ -77,7 +77,7 @@ export function PairBanner({ col, palette }: { col: MapColouring; palette: Palet
           <Text style={{ color: palette.onAccent, fontSize: 12, fontWeight: "600" }}>
             {MAP_MISMATCH_WORDS.body}
           </Text>
-          <Text style={{ color: palette.onAccent, fontSize: 11, opacity: 0.85, marginTop: 2 }}>
+          <Text style={{ color: palette.onAccent, fontSize: 12, opacity: 0.85, marginTop: 2 }}>
             {MAP_MISMATCH_WORDS.vintage(vintage.tiles, vintage.data)}
           </Text>
         </View>

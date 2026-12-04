@@ -163,7 +163,7 @@ export const SPOT_RECORD_WORDS = {
 } as const;
 
 /** The Spots list: a row whose spot has no photo. */
-export const SPOTS_LIST_WORDS = { noPhoto: "NO PHOTO" } as const;
+export const SPOTS_LIST_WORDS = { noPhoto: "No photo" } as const;
 
 /**
  * (T302, owner 2026-10-30: "spots in the webapp instead just say something about how they work locally on the phone app

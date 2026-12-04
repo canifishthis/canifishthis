@@ -40,7 +40,7 @@ export const RAIL_CLEAR = 76;
 /** the chip's least height and width: a thumb's target */
 export const KEY_TARGET = 44;
 /** (T1189, PROPOSAL) a lead colour's sample in the chip: 8 px (it was 14) so the picker, the key chip and the © fit one line at 390 px (prototype round 3 measured the same) */
-const CHIP_SAMPLE = 8;
+export const CHIP_SAMPLE = 8;
 /** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1399 Q1), the search field's, the rail's and the ©'s */
 const KEY_EDGE = MAP_EDGE;
 
@@ -102,7 +102,7 @@ export function MapKeyCard({ palette, rows = [], groups, lines, lift = 0 }: {
 }
 
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, onShowAll }: {
+export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, onShowAll, compact = false }: {
   palette: Palette;
   /** the chip's samples: the lead colours, drawn as short lines */
   samples: readonly string[];
@@ -111,9 +111,11 @@ export function MapKeyChip({ palette, samples, open, onToggle, isolated = null, 
   isolated?: KeyIsolated;
   /** every class again (the isolate cleared) */
   onShowAll?: () => void;
+  /** (T1399) no colour samples: the chip is "Key" and its chevron, so the picker and the chip fit one line on a phone (the card has the colours) */
+  compact?: boolean;
 }) {
   const word = isolated ? MAP_KEY.chip.showing(isolated.label) : MAP_KEY.chip.word;
-  const chipSamples = isolated ? [isolated.colour] : samples;
+  const chipSamples = isolated ? [isolated.colour] : compact ? [] : samples;
   return (
     <>
       <Pressable testID="map-key-chip" accessibilityRole="button"

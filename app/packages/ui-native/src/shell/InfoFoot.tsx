@@ -25,6 +25,7 @@ import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
+import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { DepthKeyGroups, depthKeySamples, RunsKeyGroups, runsKeySamples } from "./InfoKey";
 
 /**
@@ -122,6 +123,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                                      : <RunsKeyGroups theme={theme} palette={palette} />}
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
+                                                 {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
                                                </>} /> : undefined}>
           {segments.length === 1 && !wait
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
@@ -140,7 +142,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                              ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),
                                            note: LAYER_WORDS.tags[wait], on: false, enabled: false, busy: wait === "loading", onPress: () => {} }] : []),
                            ]} />}
-          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
+          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} compact={phone}
                       samples={picked === "depth" ? depthKeySamples(col, palette, theme) : runsKeySamples(theme)} />
         </FootLine>
       )}

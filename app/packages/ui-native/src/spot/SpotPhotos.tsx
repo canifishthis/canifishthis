@@ -42,7 +42,7 @@ export function SpotPhotos({ photos, uris, pe, palette }: {
                   <Image source={{ uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
                 </Pressable>
               ) : uri === null ? (
-                <Text style={{ ...TYPE.small, fontSize: 11, color: palette.faint, padding: 8,
+                <Text style={{ ...TYPE.small, fontSize: 12, color: palette.faint, padding: 8,
                                textAlign: "center" }}>{PHOTO_WORDS.missing}</Text>
               ) : null}
               {pe && (

@@ -2,10 +2,11 @@
  * (T1399, T1372 item 9; UI-SPEC 6.7) THE INFO MAP'S KEYS, in the one key card (`MapKeyCard`) opened by the one `MapKeyChip` in the floating
  * line, as the Rules tab's. They left the map and the foot: Runs' key was a floating card over Stave Lake and Golden Ears Park (`RunsKey`), the
  * Depth key a strip in the foot (`DepthKey`). Every row is a `LegendRow` (`[swatch cell][words, wrapped]`, `LEGEND_TEXT`, never cut). The words
- * are core's (`MAP_KEY.runs`, `depthLegend`, `depthKeyWords`, `MAP_KEY.depthLine`, `DEPTH_PAST_SHORE`); the colours the map's own
+ * are core's (`MAP_KEY.runs`, `depthLegend`, `depthKeyWords`, `depthLineWords`, `DEPTH_PAST_SHORE`); the colours the map's own
  * (`runStateColour`, the palette's depth tokens).
  */
-import { DEPTH_PAST_SHORE, depthKeyWords, depthLegend, MAP_KEY } from "@app/core";
+import { DEPTH_PAST_SHORE, depthKeyWords, depthLegend, depthLineWords, MAP_KEY } from "@app/core";
+import { useDepthUnit } from "@app/ui";
 import { runStateColour } from "@app/map/colours";
 import { View } from "react-native";
 import { DottedSwatch } from "../Chrome";
@@ -41,6 +42,7 @@ export function depthKeySamples(col: MapColouring, palette: Palette, theme: stri
 export function DepthKeyGroups({ col, palette, theme }: { col: MapColouring; palette: Palette; theme: string }) {
   const legend = depthLegend(col.depthSegment.sheets);
   const keyWords = depthKeyWords(col.depthSegment.sheets);
+  const lines = depthLineWords(useDepthUnit());   // (T1397) the rows follow the Depth units setting
   return (
     <View testID="info-depth-key" style={{ rowGap: SPACE.s2 }}>
       <View style={{ rowGap: SPACE.s1 }}>
@@ -52,8 +54,8 @@ export function DepthKeyGroups({ col, palette, theme }: { col: MapColouring; pal
         ))}
       </View>
       <View testID="legend-depth-lines" style={{ rowGap: SPACE.s1 }}>
-        <LegendRow testID="legend-depth-line" palette={palette} swatch={<Swatch kind="line" colour={palette.contour} />}>{MAP_KEY.depthLine.line}</LegendRow>
-        <LegendRow testID="legend-depth-index" palette={palette} swatch={<Swatch kind="line" colour={palette.contour} />}>{MAP_KEY.depthLine.index}</LegendRow>
+        <LegendRow testID="legend-depth-line" palette={palette} swatch={<Swatch kind="line" colour={palette.contour} />}>{lines.line}</LegendRow>
+        <LegendRow testID="legend-depth-index" palette={palette} swatch={<Swatch kind="line" colour={palette.contour} />}>{lines.index}</LegendRow>
         {/* (T1289) the colour bands under the lines: their 13 steps, metres and feet, and the "Not charted" hatch */}
         <DepthBandKey palette={palette} />
         {/* (T1296, owner 2026-11-30: "B: whole ramp") a very shallow lake on screen: its own 0.5 m steps, and the words that say on that

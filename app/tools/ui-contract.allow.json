@@ -167,7 +167,7 @@
     },
     "packages/ui-native/src/CornerStrip.tsx": {
       "U3": {
-        "count": 2,
+        "count": 1,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
       },
       "U4": {

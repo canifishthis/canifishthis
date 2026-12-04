@@ -23,7 +23,7 @@ const change = { id: "is-a", region: "8", water: "Okanagan River", from: "2026-1
 describe("in-season", () => {
   it("(T899) <InSeasonBanners>: OPEN on every open of the page — the line with the dates and 'see', each notice under it", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: null })]} palette={LIGHT} />);
-    expect(screen.getByTestId("inseason-summary").textContent).toBe("In-season change (Oct 15–Nov 30) · see ›");
+    expect(screen.getByTestId("inseason-summary").textContent).toBe("In-season change (Oct 15–Nov 30) · see");
     expect(screen.getByTestId("inseason-line").getAttribute("aria-expanded")).toBe("true");
     expect(screen.getAllByTestId("inseason-banner").map((e) => e.textContent)).toEqual([
       "⚠ In-season change (Oct 15–Nov 30): No fishing July 30 to September 15."
@@ -45,19 +45,19 @@ describe("in-season", () => {
       expect([look("inseason-line"), look("inseason-banner")]).toEqual([[rgb(palette.noAccessBand), rgb(palette.warning)], [rgb(palette.noAccessBand), rgb(palette.warning)]]);
       expect([screen.getByTestId("inseason-line").textContent, screen.getByTestId("inseason-warn").getAttribute("aria-hidden"),
               screen.getByTestId("inseason-banner-warn").getAttribute("aria-hidden")])
-        .toEqual(["⚠In-season change (Oct 15–Nov 30) · see ›", "true", "true"]);
+        .toEqual(["⚠In-season change (Oct 15–Nov 30) · see", "true", "true"]);
       cleanup();
       render(<InSeasonBanners banners={[inSeasonBanner({ ...change, dated: true, phase: "upcoming" }, { where: null })]} palette={palette} />);
       expect([look("inseason-line"), look("inseason-banner")]).toEqual([[rgb(palette.tint), rgb(palette.sub)], [rgb(palette.tint), rgb(palette.sub)]]);
       expect([screen.getByTestId("inseason-line").textContent, screen.queryByTestId("inseason-warn"), screen.queryByTestId("inseason-banner-warn")])
-        .toEqual(["Upcoming in-season change (Oct 15–Nov 30) · see ›", null, null]);
+        .toEqual(["Upcoming in-season change (Oct 15–Nov 30) · see", null, null]);
       cleanup();
     }
   });
   it("<InSeasonBanners>: several changes say the count, every notice open; a press folds them, a second opens them", () => {
     const b = (id: string) => inSeasonBanner({ ...change, id }, { where: null });
     render(<InSeasonBanners banners={[b("a"), b("b"), b("c")]} palette={LIGHT} />);
-    expect(screen.getByTestId("inseason-summary").textContent).toBe("3 in-season changes · see ›");
+    expect(screen.getByTestId("inseason-summary").textContent).toBe("3 in-season changes · see");
     expect(screen.getAllByTestId("inseason-banner")).toHaveLength(3);
     fireEvent.click(screen.getByTestId("inseason-line"));
     expect(screen.getByTestId("inseason-line").getAttribute("aria-expanded")).toBe("false");
@@ -82,7 +82,7 @@ describe("in-season", () => {
   });
   it("(T694) <InSeasonBanners>: an unread notice's mark on the line and on its card", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: null }, "updated")]} palette={LIGHT} />);
-    expect(screen.getByTestId("inseason-summary").textContent).toBe("Updated · In-season change (Oct 15–Nov 30) · see ›");
+    expect(screen.getByTestId("inseason-summary").textContent).toBe("Updated · In-season change (Oct 15–Nov 30) · see");
     expect(screen.getByTestId("inseason-mark").textContent).toBe("Updated");
   });
   it("(T700) <InSeasonBanners>: opened from an inbox row at this notice, the notices are open", () => {

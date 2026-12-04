@@ -25,12 +25,12 @@ export type ReplacedKind = "data" | "code";
 export const REPLACED_WORDS = {
   data: {
     line: "This page’s data was replaced by a newer release.",
-    action: "Load the new data ›",
+    action: "Load the new data",
     a11y: "Load the new data",
   },
   code: {
     line: "The app was updated since this page opened.",
-    action: "Reload ›",
+    action: "Reload",
     a11y: "Reload the page",
   },
 } as const satisfies Record<ReplacedKind, { line: string; action: string; a11y: string }>;

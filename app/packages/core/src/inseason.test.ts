@@ -125,11 +125,11 @@ describe("(T1167) louder: the banner's words in each state, the status line's po
   const inForce = inSeasonBanner({ ...dated, phase: "in force" }, { where: null });
   it("before the window: 'Upcoming', with its dates; inside: the in-force head", () => {
     expect([upcoming.head, inSeasonSummary([upcoming])]).toEqual(
-      ["Upcoming in-season change (Jul 30–Sep 15)", "Upcoming in-season change (Jul 30–Sep 15) · see ›"]);
+      ["Upcoming in-season change (Jul 30–Sep 15)", "Upcoming in-season change (Jul 30–Sep 15) · see"]);
     expect(upcoming.line).toBe("Upcoming in-season change (Jul 30–Sep 15): No fishing July 30 to September 15. — B.C. in-season changes ↗");
     expect([inForce.head, inSeasonSummary([inForce])]).toEqual(
-      ["In-season change (Jul 30–Sep 15)", "In-season change (Jul 30–Sep 15) · see ›"]);
-    expect(inSeasonSummary([inForce, upcoming, { ...upcoming, id: "is-b", mark: "New" }])).toBe("3 in-season changes (1 new, 2 upcoming) · see ›");
+      ["In-season change (Jul 30–Sep 15)", "In-season change (Jul 30–Sep 15) · see"]);
+    expect(inSeasonSummary([inForce, upcoming, { ...upcoming, id: "is-b", mark: "New" }])).toBe("3 in-season changes (1 new, 2 upcoming) · see");
   });
   it("(T1167, owner 2026-11-26) in force wears the warning tone and the caution mark; upcoming stays quiet (grey)", () => {
     expect([[inForce.tone, inForce.warn], [upcoming.tone, upcoming.warn]]).toEqual([["warn", "⚠"], ["quiet", null]]);
@@ -294,14 +294,14 @@ describe("inSeasonSummary (T472)", () => {
   const b = (from: string | null) => inSeasonBanner({ id: "x", region: "2", water: "Fraser River", from, to: null, text: "t", dated: false, phase: "in force" as const, source: "u", waters: null }, { where: null });
   it("none: null; one: its head and see; several: the count", () => {
     expect(inSeasonSummary([])).toBeNull();
-    expect(inSeasonSummary([b("2025-05-16")])).toBe("In-season change (since May 16, 2025) · see ›");
-    expect(inSeasonSummary([b(null), b(null)])).toBe("2 in-season changes · see ›");
+    expect(inSeasonSummary([b("2025-05-16")])).toBe("In-season change (since May 16, 2025) · see");
+    expect(inSeasonSummary([b(null), b(null)])).toBe("2 in-season changes · see");
   });
   it("(T694) unread marks: one says its mark first; several count them", () => {
     const m = (mark: "new" | "updated" | null) => inSeasonBanner({ id: "x", region: "2", water: "Fraser River", from: "2025-05-16", to: null, text: "t", dated: false, phase: "in force" as const, source: "u", waters: null }, { where: null }, mark);
-    expect(inSeasonSummary([m("new")])).toBe("New · In-season change (since May 16, 2025) · see ›");
-    expect(inSeasonSummary([m("new"), m("updated"), m(null)])).toBe("3 in-season changes (1 new, 1 updated) · see ›");
-    expect(inSeasonSummary([m("updated"), m("updated")])).toBe("2 in-season changes (2 updated) · see ›");
+    expect(inSeasonSummary([m("new")])).toBe("New · In-season change (since May 16, 2025) · see");
+    expect(inSeasonSummary([m("new"), m("updated"), m(null)])).toBe("3 in-season changes (1 new, 1 updated) · see");
+    expect(inSeasonSummary([m("updated"), m("updated")])).toBe("2 in-season changes (2 updated) · see");
   });
 });
 

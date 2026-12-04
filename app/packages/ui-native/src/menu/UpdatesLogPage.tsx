@@ -163,11 +163,11 @@ export function UpdatesLogPage({ c, palette }: { c: UpdatesLogControls; palette:
                 {row.result}
               </Text>
             </View>
-            <Text selectable style={{ ...TYPE.figure, fontSize: 11.5, color: palette.sub }}>
+            <Text selectable style={{ ...TYPE.figure, fontSize: 12, color: palette.sub }}>
               {[row.detail, row.change].filter(Boolean).join("   ")}
             </Text>
             {row.problem && (
-              <Text selectable style={{ ...TYPE.figure, fontSize: 11.5, color: palette.closed }}>{row.problem}</Text>
+              <Text selectable style={{ ...TYPE.figure, fontSize: 12, color: palette.closed }}>{row.problem}</Text>
             )}
           </View>
         ))}

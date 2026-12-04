@@ -47,8 +47,8 @@ describe("replacedError", () => {
   });
   it("the words: one line and one action per kind", () => {
     expect(REPLACED_WORDS).toEqual({
-      data: { line: "This page’s data was replaced by a newer release.", action: "Load the new data ›", a11y: "Load the new data" },
-      code: { line: "The app was updated since this page opened.", action: "Reload ›", a11y: "Reload the page" },
+      data: { line: "This page’s data was replaced by a newer release.", action: "Load the new data", a11y: "Load the new data" },
+      code: { line: "The app was updated since this page opened.", action: "Reload", a11y: "Reload the page" },
     });
   });
 });
