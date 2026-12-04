@@ -5,9 +5,8 @@
  *    colour mode the style lacked once threw from a render effect and blanked the app). Every group an entry sets is a
  *    toggleable style group, every toggleable group has a switch (private land had none), every always-shown entry
  *    names real, NON-toggleable layers — Indigenous land among them — and each water colouring exists as a lake mode.
- * 2. THE SHEET, MOUNTED: it draws the registry's VM whole — three sections, greyed tiles with their tags, the legend
- *    under the chosen colouring, the switches, the always-shown line — and nothing it used to carry (sources, live
- *    data, credits, the palette).
+ * 2. THE SHEET, MOUNTED (T1302): it draws the registry's VM whole: the ground with its greyed tags, the shared switches, and on
+ *    Conditions "This tab"; no colour choice, no key row, and nothing it used to carry (sources, live data, credits, the palette).
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -74,11 +73,10 @@ describe("the layer registry against the style", () => {
 });
 
 const NONE: LayerFacts = { carries: { stocked: false }, online: true };
-const FED: LayerFacts = { carries: { stocked: true }, online: true };
 
 /** The Shell's wiring of the sheet, and nothing else: the choice, the VM over the facts, a press through chooseLayer. */
 function Wired({ facts, start = LAYER_DEFAULTS, out, view = "map" }: {
-  facts: LayerFacts; start?: LayerChoice; out: { c?: LayerChoice }; view?: "map" | "conditions";
+  facts: LayerFacts; start?: LayerChoice; out: { c?: LayerChoice }; view?: "map" | "conditions" | "info" | "water";
 }) {
   const [c, setC] = useState(start);
   out.c = c;
@@ -97,59 +95,36 @@ const text = (id: string) => screen.queryByTestId(id)?.textContent ?? null;
 describe("the Layers sheet, mounted", () => {
   afterEach(cleanup);
 
-  it("draws B: Map, Colour the water by, On the map, then the always-shown line — whole", () => {
+  it("draws the shared sheet (T1302): Map, then On the map; no colour choice, no key rows — whole", () => {
     render(<Wired facts={NONE} out={{}} />);
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(
-      ["Layers", "Map", "Colour the water by", "On the map"]);
-    expect(radios()).toEqual(["Map *", "Satellite", "Corridors (off)", "Regulations *", "Stocked (off)"]);
-    expect(switches()).toEqual(["Spots on", "Private land", "Fish obstacles", "Pools and runs (off)", "Relief (off)"]);
-    expect(text("layers-always")).toBe("Always shown: parks and ecological reserves, Indigenous land (reserves), "
-      + "no-access and permit-only land, and region and management-unit lines. They are never switched off.");
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Layers", "Map", "On the map"]);
+    expect(radios()).toEqual(["Map *", "Satellite", "Corridors (off)"]);
+    expect(switches()).toEqual(["Spots on", "Private land", "Fish obstacles"]);
+    expect([text("layers-always"), text("water-legend"), text("obstacle-key"), text("lake-modes-note")]).toEqual([null, null, null, null]);
   });
 
-  it("(T173) the Fish obstacles row carries its key: an icon and a word per type, the dot last", () => {
+  it("each greyed tile says why in its own tag", () => {
     render(<Wired facts={NONE} out={{}} />);
-    expect(text("obstacle-key")).toBe("FallsCascadeCanyonVelocity barrierCulvertDamOther");
-    expect(screen.getAllByTestId(/^obstacle-icon-/).length).toBe(7);
+    expect(screen.getByRole("radio", { name: "Corridors" }).textContent)
+      .toBe("CorridorsClose-up photos along rivers, download for offlineComing soon");
   });
 
-  it("each greyed tile and switch says why in its own tag", () => {
-    render(<Wired facts={NONE} out={{}} />);
-    const tile = (name: string) => screen.getByRole("radio", { name }).textContent;
-    const row = (name: string) => screen.getByRole("switch", { name }).textContent;
-    expect([tile("Corridors"), tile("Stocked"), row("Pools and runs"), row("Relief")]).toEqual([
-      "CorridorsClose-up photos along rivers, download for offlineComing soon",
-      "StockedWhen a lake was last stockedComing soon",
-      "Pools and runsSlow and fast water, read from lidarComing soon",
-      "ReliefLidar hillshadeComing soon",
-    ]);
-    expect(text("lake-modes-note")).toBe(
-      "Stocked has no data yet. It turns on by itself when a release carries its values.");
-  });
-
-  it("the legend sits under the chosen colouring: the day's three statuses and (T54) no public access", () => {
-    render(<Wired facts={NONE} out={{}} />);
-    expect(text("water-legend")).toBe("ClosedIts own rulesRegion rules onlyNo public access");
-  });
-
-  it("no lake values: pressing a greyed tile or a coming-soon switch changes nothing", () => {
+  it("no values: pressing a greyed tile changes nothing", () => {
     const out: { c?: LayerChoice } = {};
     render(<Wired facts={NONE} out={out} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Stocked" }));
     fireEvent.click(screen.getByRole("radio", { name: "Corridors" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Pools and runs" }));
     expect(out.c).toEqual(LAYER_DEFAULTS);
   });
 
-  it("a release carrying values: Stocked chooses, and its key says streams and wetlands draw plain", () => {
-    const out: { c?: LayerChoice } = {};
-    render(<Wired facts={FED} out={out} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Stocked" }));
-    expect([out.c!.water, radios().slice(3), text("lake-modes-note")]).toEqual(
-      ["water.stocked", ["Regulations", "Stocked *"], null]);
-    expect(text("water-legend")).toBe("Stocked this seasonStocked this yearStocked 1–3 years agoStocked 3–10 years ago"
-      + "Stocked over 10 years agoNot stocked, or no record. Streams and wetlands draw plain: stocking is recorded for "
-      + "lakes only.");
+  it("THE SAME ROWS ON EVERY TAB (T1302): Map, Facts (Info) and a water's own map list the same ground and switches", () => {
+    const rows = (view: "map" | "info" | "water") => {
+      render(<Wired facts={NONE} out={{}} view={view} />);
+      const r = [screen.getAllByRole("heading").map((h) => h.textContent), radios(), switches()];
+      cleanup();
+      return r;
+    };
+    const one = [["Layers", "Map", "On the map"], ["Map *", "Satellite", "Corridors (off)"], ["Spots on", "Private land", "Fish obstacles"]];
+    expect([rows("map"), rows("info"), rows("water")]).toEqual([one, one, one]);
   });
 
   it("the switches flip: private land on, then off", () => {
@@ -182,20 +157,12 @@ describe("the Layers sheet, mounted", () => {
       "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself."]);
   });
 
-  it("ON CONDITIONS: Show (Flow · Level · Temperature) first, the ground, the gauges and arrows — nothing of the Map tab's", () => {
-    const out: { c?: LayerChoice } = {};
-    render(<Wired facts={NONE} out={out} view="conditions" />);
-    const before = [screen.getAllByRole("heading").map((h) => h.textContent), radios(), switches(),
-                    text("water-legend"), text("layers-always")];
-    fireEvent.click(screen.getByRole("radio", { name: "Level" }));
-    expect([before, radios().slice(0, 3), out.c!.show]).toEqual([
-      [["Layers", "Show", "Map", "On the map"],
-       ["Flow *", "Level", "Temperature", "Map *", "Satellite"],
-       ["Spots on", "Gauges on", "Flow arrows on"],
-       null,
-       "Always shown: parks and ecological reserves, Indigenous land (reserves), and no-access and permit-only land. "
-       + "They are never switched off."],
-      ["Flow", "Level *", "Temperature"], "show.level"]);
+  it("ON CONDITIONS (T1302): the same rows, then \"This tab\": Gauges and Flow arrows; no Show choice on the sheet", () => {
+    render(<Wired facts={NONE} out={{}} view="conditions" />);
+    expect([screen.getAllByRole("heading").map((h) => h.textContent), radios(), switches()]).toEqual([
+      ["Layers", "Map", "On the map", "This tab"],
+      ["Map *", "Satellite", "Corridors (off)"],
+      ["Spots on", "Private land", "Fish obstacles", "Gauges on", "Flow arrows on"]]);
   });
 
   it("carries no data sources, live data, credits or palette any more (they moved to the menu and the map)", () => {

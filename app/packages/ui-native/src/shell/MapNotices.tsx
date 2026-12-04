@@ -9,7 +9,7 @@ import { NetBanner } from "../NetBanner";
 import { PairBanner } from "./MapLegend";
 import type { MapColouring } from "./useMapColouring";
 
-/** the map's right-hand controls (rail 14 + 44 px wide, with a gap) stay uncovered */
+/** the map's right-hand controls (rail 16 + 44 px wide, with a gap) stay uncovered */
 export const CONTROLS_CLEAR = 66;
 
 export function MapNotices({ col, palette, top, left, onNet }: {

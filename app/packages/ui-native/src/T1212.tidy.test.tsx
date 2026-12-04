@@ -1,7 +1,7 @@
 /**
  * T1212 (owner 2026-11-26: "do tiday with the attribution moved to botton corner now") — OPTION A, "TIDY": the map's
- * controls on one 14 px / 44 px grid. On a phone-wide window the web map draws no + / − and the rail starts level with the
- * day (8 px under the bar, 14 px in); a wide window keeps the zoom stack and the rail under it. The Conditions horizons are
+ * controls on one 16 px / 44 px grid. On a phone-wide window the web map draws no + / − and the rail starts level with the
+ * day (8 px under the bar, 16 px in); a wide window keeps the zoom stack and the rail under it. The Conditions horizons are
  * 44 px like the day chip and the rail. The © goes where `shell/FootLine.tsx` says (T1189: it is the floating line's last cell on a
  * phone: the map's © stands level with it, `footCreditsInset`; the old `mapCorner.ts` is gone).
  */
@@ -29,10 +29,10 @@ const at = (width: number, el: React.ReactElement) => <LayoutWidthContext.Provid
 const rail = () => { const s = (screen.getByTestId("map-rail-column") as HTMLElement).style; return [s.top, s.right]; };
 
 describe("T1212 the rail on the grid, and + / − for wide windows only", () => {
-  it("phone-wide (320, 412, 899): no + / −; the rail 8 px under the bar (level with the day), 14 px in", () => {
+  it("phone-wide (320, 412, 899): no + / −; the rail 8 px under the bar (level with the day), 16 px in", () => {
     for (const w of [320, 412, 899]) {
       render(at(w, <MapScreen {...BASE} />));
-      expect([w, mapProps.last?.zoomButtons, ...rail()]).toEqual([w, false, "68px", "14px"]);
+      expect([w, mapProps.last?.zoomButtons, ...rail()]).toEqual([w, false, "68px", "16px"]);
       cleanup();
     }
   });
@@ -65,7 +65,7 @@ describe("T1189 the map's bottom inset stands its scale bar above the floating l
   });
 });
 
-describe("T1212 the © rule and the key agree; the key chip is on the 14 px edge", () => {
+describe("T1212 the © rule and the key agree; the key chip is on the 16 px edge", () => {
   const col = (over: Record<string, unknown>) => ({
     flowParam: "discharge", horizon: 0, mm: { onConditions: false }, cond: { marks: [] }, gearMarked: true, regsLayer: "standard",
     salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: () => {}, isolated: null, isolate: () => {},
@@ -78,8 +78,8 @@ describe("T1212 the © rule and the key agree; the key chip is on the 14 px edge
       expect([statusOk, drawn, screen.queryByTestId("map-key-chip") !== null]).toEqual([statusOk, drawn, line]);
       if (line) {
         const el = screen.getByTestId("foot-line") as HTMLElement;
-        // 14 px in at the left; at the right the room the map's © takes (its 14 px edge and 44 px press)
-        expect([el.style.paddingLeft, el.style.paddingRight]).toEqual(["14px", "58px"]);
+        // 16 px in at the left; at the right the room the map's © takes (its 16 px edge and 44 px press)
+        expect([el.style.paddingLeft, el.style.paddingRight]).toEqual(["16px", "60px"]);
       }
       cleanup();
     }

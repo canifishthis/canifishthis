@@ -210,7 +210,7 @@ export const round = (side: number): number => side / 2;
 export const SPACE = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
 /** The regs page's side gutter (.row.ledger / .wstrip / .sec / #pins .pl padding). */
 export const GUTTER = 16;
-/** (T1395) A map overlay's edge (rail, key chip, attribution, search): the page gutter, one number. Not applied yet; the UI sweep moves the typed 14 / 10 / 8 onto it. */
+/** (T1395) A map overlay's edge (rail, key chip, attribution, search): the page gutter, one number. Applied to the rail, the foot line, the key card and the ©/scale (T1399). */
 export const MAP_EDGE = GUTTER;
 
 /**

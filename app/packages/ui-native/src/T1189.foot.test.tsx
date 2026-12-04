@@ -62,7 +62,7 @@ describe("the Info foot's line: a segment from its data", () => {
   const info = (runsOffered: boolean) => ({
     runsOffered, mm: { onConditions: false },
     // (T1189 lane ii) the Info foot reads the Depth segment's data and the chosen water colouring: a release with no lake file, Regulations
-    depthSegment: { has: false, file: "none" }, layers: { effective: { water: "regulations" } }, onChooseLayer: () => {},
+    depthSegment: { has: false, file: "none" }, layers: { effective: { water: "regulations", groups: {} } }, onChooseLayer: () => {},
     runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
             toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
   }) as never;
@@ -81,10 +81,10 @@ describe("the Info foot's line: a segment from its data", () => {
 });
 
 describe("FootLine", () => {
-  it("a phone keeps the © cell (its 14 px edge and 44 px press) at the right; a desktop keeps the corner for the © and the edge", () => {
-    for (const [phone, right] of [[true, "58px"], [false, "14px"]] as const) {
+  it("a phone keeps the © cell (its 16 px edge and 44 px press) at the right; a desktop keeps the corner for the © and the edge", () => {
+    for (const [phone, right] of [[true, "60px"], [false, "16px"]] as const) {
       render(<FootLine phone={phone}><span>cell</span></FootLine>);
-      expect([screen.getByTestId("foot-line").style.paddingLeft, screen.getByTestId("foot-line").style.paddingRight]).toEqual(["14px", right]);
+      expect([screen.getByTestId("foot-line").style.paddingLeft, screen.getByTestId("foot-line").style.paddingRight]).toEqual(["16px", right]);
       cleanup();
     }
   });

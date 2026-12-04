@@ -15,7 +15,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { Icon } from "./icons";
 import { TYPE } from "./type";
-import type { Palette } from "./theme";
+import { MAP_EDGE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { useCoachRefs } from "./CoachMarks";
 import { useLayoutClass, useZoomButtonsSetting, type LayoutClass } from "@app/ui";
@@ -40,8 +40,8 @@ export function zoomButtonsShown(layout: LayoutClass): boolean {
  */
 export const RAIL_BELOW = 8;
 export const RAIL_BELOW_ZOOM = 84;
-/** Its right edge: 14 px, the search field's edge; under the zoom stack, that stack's (MapLibre's 10 px control margin). */
-export const RAIL_RIGHT = 14;
+/** Its right edge: `MAP_EDGE` (16 px), the search field's edge; under the zoom stack, that stack's (MapLibre's 10 px control margin). */
+export const RAIL_RIGHT = MAP_EDGE;
 export const RAIL_RIGHT_ZOOM = 10;
 /** is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown` */
 const ZOOM_STACK_HERE = Platform.select({ web: true, default: false });

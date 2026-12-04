@@ -21,7 +21,7 @@ import { GUTTER, type Palette } from "./theme";
 
 export type ChipLook = "choice" | "day" | "toggle";
 
-export function Chip({ palette, look, label, on, onPress, role = "radio", testID, a11yLabel, hit, disabled = false, leading }: {
+export function Chip({ palette, look, label, on, onPress, role = "radio", testID, a11yLabel, hit, disabled = false, leading, note, busy }: {
   palette: Palette; look: ChipLook; label: string; on: boolean; onPress: () => void;
   /** "radio" in a group (aria-checked / aria-selected as the look had it), "button" for a quick pick */
   role?: "radio" | "button" | "checkbox" | "tab";
@@ -32,6 +32,10 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
   disabled?: boolean;
   /** (toggle) a mark before the words: a forecast model's dash swatch */
   leading?: ReactNode;
+  /** (toggle) a second small word under the label: why a choice is greyed ("Checking", "Could not load") */
+  note?: string;
+  /** the choice is loading: `aria-busy` */
+  busy?: boolean;
 }) {
   const box = hit ?? (look === "toggle" ? { w: 60, h: 44 } : { w: 60, h: 36 });
   const state = role === "tab" ? { "aria-selected": on } : look === "choice" ? { "aria-checked": on } : look === "toggle" ? { "aria-checked": on }
@@ -51,10 +55,15 @@ export function Chip({ palette, look, label, on, onPress, role = "radio", testID
   return (
     <Pressable {...hitProps(box)} testID={testID} onPress={disabled ? undefined : onPress} disabled={disabled}
                accessibilityRole={role} accessibilityLabel={a11yLabel ?? label}
-               {...state} {...(disabled ? { "aria-disabled": true } : {})} style={disabled ? [frame, { opacity: 0.45 }] : frame}>
+               {...state} {...(disabled ? { "aria-disabled": true } : {})} {...(busy ? { "aria-busy": true } : {})} style={disabled ? [frame, { opacity: 0.45 }] : frame}>
       {look === "toggle" && on && <Icon name="check" colour={palette.ink} size={16} />}
       {leading}
-      <Text maxFontSizeMultiplier={LABEL_SCALE} style={words}>{label}</Text>
+      {note ? (
+        <View>
+          <Text maxFontSizeMultiplier={LABEL_SCALE} style={words}>{label}</Text>
+          <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.meta, color: palette.sub }}>{note}</Text>
+        </View>
+      ) : <Text maxFontSizeMultiplier={LABEL_SCALE} style={words}>{label}</Text>}
     </Pressable>
   );
 }

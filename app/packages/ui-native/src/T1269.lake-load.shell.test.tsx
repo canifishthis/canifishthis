@@ -73,9 +73,8 @@ function mount(answer: () => Promise<LakeFacts | null>, kept?: string) {
 }
 const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
 const openLayers = () => act(() => { fireEvent.click(screen.getByLabelText("Choose layers")); });
-const stockedTile = () => screen.getByRole("radio", { name: "Stocked" });
-const note = () => screen.queryByTestId("lake-modes-note")?.textContent ?? null;
-const NO_DATA = "Stocked has no data yet. It turns on by itself when a release carries its values.";
+/** (T1302) the sheet lists no colouring, so it carries no lake wording in any state of the file */
+const lakeWords = () => /Stocked|Checking|No data yet|could not be read/.test(screen.getByRole("dialog").textContent ?? "");
 
 describe("the lake file is read only when asked (T1269)", () => {
   it("a fresh start with the sheet closed asks for nothing; opening the sheet asks once", async () => {
@@ -86,43 +85,37 @@ describe("the lake file is read only when asked (T1269)", () => {
     openLayers();
     await waitFor(() => expect(asked.n).toBe(1));
     await waitFor(() => expect(screen.getByTestId("map-lakes").textContent).toBe("lakes 2 surveyed"));
-    expect([stockedTile().getAttribute("aria-disabled"), screen.queryByRole("radio", { name: "Depth" })]).toEqual(["true", null]);
+    expect([screen.queryByRole("radio", { name: "Stocked" }), screen.queryByRole("radio", { name: "Depth" })]).toEqual([null, null]);
   });
 
-  it("while it loads the sheet says so: 'Checking', never 'No data yet'", async () => {
+  it("(T1302) the sheet says nothing about the lake file while it loads, when there is none, or when it cannot be read", async () => {
     let done: (f: LakeFacts) => void = () => {};
-    const asked = mount(() => new Promise<LakeFacts>((r) => { done = r; }));
+    const loading = mount(() => new Promise<LakeFacts>((r) => { done = r; }));
     await settle();
     openLayers();
-    await waitFor(() => expect(asked.n).toBe(1));
-    expect([stockedTile().textContent?.toLowerCase().endsWith("checking"), note()]).toEqual(
-      [true, "Checking which lakes have data for these colourings…"]);
-    expect(document.body.textContent).not.toContain("No data yet");
+    await waitFor(() => expect(loading.n).toBe(1));
+    expect(lakeWords()).toBe(false);
     await act(async () => { done(FILE); await Promise.resolve(); });
-    await waitFor(() => expect(note()).toBe("Stocked has no data yet. It turns on by itself when a release carries its values."));
-  });
-
-  it("a release with no lake file: 'Coming soon' and the waiting line (the one legitimate no-data)", async () => {
-    const asked = mount(async () => null);
+    expect(lakeWords()).toBe(false);
+    cleanup();
+    const none = mount(async () => null);
     await settle();
     openLayers();
-    await waitFor(() => expect(note()).toBe(NO_DATA));
-    expect([asked.n, stockedTile().textContent?.toLowerCase().endsWith("coming soon")]).toEqual([1, true]);
-  });
-
-  it("a file that is there and cannot be read: 'Could not load' and a fault line, not the no-data line", async () => {
-    const asked = mount(async () => { throw new LakeFactsError(`lake facts: built for handles 0000000000000000, not ${H}`); });
+    await waitFor(() => expect(none.n).toBe(1));
+    expect(lakeWords()).toBe(false);
+    cleanup();
+    const bad = mount(async () => { throw new LakeFactsError(`lake facts: built for handles 0000000000000000, not ${H}`); });
     await settle();
     openLayers();
-    await waitFor(() => expect(note()).toBe(
-      "Stocked is off: the lake data in this release could not be read. That is a fault, not missing data."));
-    expect([asked.n, stockedTile().textContent?.toLowerCase().endsWith("could not load"), note() === NO_DATA]).toEqual([1, true, false]);
+    await waitFor(() => expect(bad.n).toBe(1));
+    expect(lakeWords()).toBe(false);
   });
 
-  it("a kept Stocked choice reads the file at start, with the sheet closed", async () => {
+  it("(T1302) an old saved Stocked choice is the default: a fresh start with the sheet closed asks for nothing", async () => {
     const asked = mount(async () => FILE, saveLayers({ ...LAYER_DEFAULTS, water: "water.stocked" }));
-    await waitFor(() => expect(asked.n).toBe(1));
-    await waitFor(() => expect(screen.getByTestId("map-lakes").textContent).toBe("lakes 2 surveyed"));
+    await waitFor(() => expect(screen.getByLabelText("Choose layers")).toBeTruthy());
+    await settle();
+    expect([asked.n, screen.getByTestId("map-lakes").textContent]).toEqual([0, "no lakes"]);
   });
 
   it("(T1288) an old saved Depth choice is Regulations: a fresh start with the sheet closed asks for nothing", async () => {

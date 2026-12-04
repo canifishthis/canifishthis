@@ -14,16 +14,18 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
-import { CornerStrip, MAP_CELL } from "../CornerStrip";
+import { Chip } from "../Chip";
+import { MAP_CELL } from "../CornerStrip";
 import { RunDayCaption, RunDaySlider, RunSpeciesChips } from "../RunsControls";
 import type { FishImages } from "../regs/types";
 import { legendCard } from "../Chrome";
 import { useCoachTarget } from "../CoachMarks";
 import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
-import type { Palette } from "../theme";
+import { MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine } from "./FootLine";
 import { BADGE_LIFT, MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { ObstacleKeyGroup } from "./ObstacleKey";
 import { DepthKeyGroups, depthKeySamples, RunsKeyGroups, runsKeySamples } from "./InfoKey";
 
 /**
@@ -116,8 +118,12 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
       {segments.length > 0 && (
         <FootLine phone={phone} onHeight={onLine}
                   card={key.open ? <MapKeyCard palette={palette} lift={sat && phone ? BADGE_LIFT : 0}
-                                               groups={picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
-                                                                          : <RunsKeyGroups theme={theme} palette={palette} />} /> : undefined}>
+                                               groups={<>
+                                                 {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
+                                                                     : <RunsKeyGroups theme={theme} palette={palette} />}
+                                                 {/* (T1302) the Layers sheet's switch has no key of its own now */}
+                                                 {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
+                                               </>} /> : undefined}>
           {segments.length === 1 && !wait
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
             // the picker (a radiogroup) is drawn once a second segment exists
@@ -128,19 +134,25 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                   {INFO_PICKER.segments[segments[0]!].chip}
                 </Text>
               </View>
-            : <CornerStrip palette={palette} testID="info-show" label={INFO_PICKER.label} radio cellHeight={MAP_CELL}
-                           segments={[
-                             ...segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
-                                                       on: k === picked, onPress: () => choose(k) })),
-                             ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),
-                                           note: LAYER_WORDS.tags[wait], on: false, enabled: false, busy: wait === "loading", onPress: () => {} }] : []),
-                           ]} />}
+            // (T1399, T1372 item 9) the same look as the Rules tabs' lower bar: toggle chips on `wash`, no joined strip
+            : <View testID="info-show" accessibilityRole="radiogroup" accessibilityLabel={INFO_PICKER.label}
+                    style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 4, padding: 4, backgroundColor: palette.wash }}>
+                {segments.map((k) => (
+                  <Chip key={k} palette={palette} look="toggle" role="radio" testID={`info-show-${k}`} label={INFO_PICKER.segments[k].chip}
+                        a11yLabel={INFO_PICKER.segments[k].said} on={k === picked} onPress={() => choose(k)} />
+                ))}
+                {wait && (
+                  <Chip palette={palette} look="toggle" role="radio" testID="info-show-depth" label={INFO_PICKER.segments.depth.chip}
+                        a11yLabel={depthWaitAria(wait)} note={LAYER_WORDS.tags[wait]} on={false} disabled busy={wait === "loading"}
+                        onPress={() => {}} />
+                )}
+              </View>}
           <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
                       samples={picked === "depth" ? depthKeySamples(col, palette, theme) : runsKeySamples(theme)} />
         </FootLine>
       )}
       {wait === "load-failed" && (
-        <View style={{ backgroundColor: palette.card, paddingHorizontal: 14, paddingVertical: 4 }}>
+        <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
           <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
         </View>
       )}

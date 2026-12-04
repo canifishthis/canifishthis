@@ -45,7 +45,8 @@ describe("the survey tint (T1269, T1288: Depth is the Info map's, not a Layers c
   });
 
   it("the Layers sheet carries no Depth, whatever the release holds", () => {
+    // (T1302) and no colouring at all: the sheet lists none, the Regulations key (4 rows) is the Key card's
     const vm = layersVM("map", LAYER_DEFAULTS, { carries: { stocked: false }, online: true });
-    expect([vm.water.tiles.map((t) => t.id), vm.water.legend.length]).toEqual([["water.regulations", "water.stocked"], 4]);
+    expect([vm.overlays.rows.map((r) => r.id), vm.water.legend.length]).toEqual([["overlay.spots", "overlay.private", "overlay.obstacles"], 4]);
   });
 });

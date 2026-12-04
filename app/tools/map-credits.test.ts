@@ -51,9 +51,9 @@ describe("(T1212) the © and the scale on one grid; + / − for wide windows onl
     expect(native).toMatch(/left: GEOMETRY\.scaleLeft, bottom: GEOMETRY\.scaleBottom \+ insetBottom/);
   });
 
-  it("the web's scale is 14 px in (GEOMETRY.scaleLeft), past MapLibre's 10 px corner margin", () => {
-    expect(GEOMETRY.scaleLeft).toBe(14);
-    expect(css).toMatch(/\.maplibregl-ctrl-bottom-left \.maplibregl-ctrl\.maplibregl-ctrl-scale \{ margin-left: 14px; \}/);
+  it("the web's scale is 16 px in (GEOMETRY.scaleLeft), past MapLibre's 10 px corner margin", () => {
+    expect(GEOMETRY.scaleLeft).toBe(16);
+    expect(css).toMatch(/\.maplibregl-ctrl-bottom-left \.maplibregl-ctrl\.maplibregl-ctrl-scale \{ margin-left: 16px; \}/);
   });
 
   it("a phone-wide web map hides MapLibre's + / − (zoomButtons false); wide windows and bare maps keep theirs", () => {

@@ -87,14 +87,14 @@ describe("the credits chip and card (T424)", () => {
     expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri");
   });
 
-  it("sits bottom-right, over the foot block: the 28 px chip 14 px in and 10 px up, in a 44 x 44 press (T1212)", () => {
+  it("sits bottom-right, over the foot block: the 28 px chip 16 px in and 10 px up, in a 44 x 44 press (T1212)", () => {
     render(<MapCredits look={PLAIN} chrome={chrome} insetBottom={120} />);
     const s = getComputedStyle(screen.getByTestId("map-credits"));
     const press = getComputedStyle(screen.getByTestId("map-credits-chip")), face = getComputedStyle(screen.getByTestId("map-credits-face"));
     // the press reaches (44 - 28) / 2 = 8 px past the chip each way, so the chip itself stands on the grid
     expect([s.right, s.bottom, press.width, press.height, face.width, face.height])
-      .toEqual(["6px", "122px", "44px", "44px", "28px", "28px"]);
-    expect([GEOMETRY.right, GEOMETRY.bottom, GEOMETRY.target]).toEqual([14, 10, 44]);
+      .toEqual(["8px", "122px", "44px", "44px", "28px", "28px"]);
+    expect([GEOMETRY.right, GEOMETRY.bottom, GEOMETRY.target]).toEqual([16, 10, 44]);
   });
 
   it("(T1212) in the map's own corner when nothing crosses the foot: 10 px up from the map's bottom, level with the key chip", () => {
@@ -205,9 +205,9 @@ describe("the credit is shown first, then folds (OSMF attribution guideline)", (
 describe("T1212 the opening credit line never meets the key row or the scale (review, 320 wide)", () => {
   it("beside a floating key (plain, or with its isolate row) it stands over the foot block, its width stopping short of the scale", () => {
     const G = GEOMETRY;
-    // the widest the line may be, pinned: 320 - 14 - (14 + 92 + 6) = 194, 360 -> 234, 412 -> 286 (it wraps, never reaches the scale)
-    expect([320, 360, 412].map(startupMaxWidth)).toEqual([194, 234, 286]);
-    expect([G.right, G.scaleLeft, G.scaleMax, G.gap]).toEqual([14, 14, 92, 6]);
+    // the widest the line may be, pinned: 320 - 16 - (16 + 92 + 6) = 190, 360 -> 230, 412 -> 282 (it wraps, never reaches the scale)
+    expect([320, 360, 412].map(startupMaxWidth)).toEqual([190, 230, 282]);
+    expect([G.right, G.scaleLeft, G.scaleMax, G.gap]).toEqual([16, 16, 92, 6]);
     const look = { view: "plain", modes: {}, groups: {}, basemap: "drawn" } as never;
     for (const foot of [54, 106]) {   // the key chip's row; with the isolate row ("Showing: … / Show all") over it
       resetStartupCredit();
