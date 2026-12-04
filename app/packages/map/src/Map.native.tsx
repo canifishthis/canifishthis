@@ -61,9 +61,9 @@ import { onMapZoomRequest } from "./zoom-request";
 import { nativeStyle } from "./native-style";
 import { NativeLookTracker } from "./look-drawn";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
-import { DEPTH_FINE_LAYERS, isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
+import { DEPTH_FINE_LAYERS, isTapTarget, litKey, spreadSections, TAP_GROUPS, tapBox, tapRing, unsetValue, VISIBLE_LAYERS, visibleSections } from "./sections";
 import { withoutEngineKeys } from "./colouring";
-import { nativeImages } from "./images";
+import { nativeImageName, nativeImages } from "./images";
 import { useNativeColouring, type AtlasSource } from "./native/useColouring";
 import { EngineView, engineDialect, engineLog, engineTiles, useEngineRefs, type EngineAtlas, type EnginePress,
          type EngineRegion, type ClusterSource } from "./native/engine";
@@ -91,7 +91,7 @@ import { watchStyleAssets } from "./native/styleAssets";
 import { MAX_PIXEL_RATIO } from "./pixel-ratio";
 import { EMPTY_TRACE, pinCollection } from "./trace-overlay";
 import { collectionBbox, traceOverlay, type TraceCollection } from "./trace-geometry";
-import { ACCESS_CLUSTER, EMPTY_INFO, INFO_CLUSTER_LAYERS, NUMBER_CLUSTER, accessData, clusterTap, infoLayers, infoOverlay,
+import { ACCESS_CLUSTER, CLUSTER_TAP, EMPTY_INFO, INFO_CLUSTER_LAYERS, NUMBER_CLUSTER, accessData, clusterTap, infoLayers, infoOverlay,
          type InfoCollection } from "./info-marks";
 
 /** (T831) The route map's pins before a style has loaded (`trace-pins`): none pushed, the style holds them. */
@@ -259,6 +259,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   // (T316) and the spot faces and their name strip, named by the spot colours
   const spotColours = spots?.colours;
   const spotColourKey = spotColours ? `${spotColours.mark}|${spotColours.ground}` : "";
+  // (T1399) the access marks' icons go to the binding only on a map that has marks of that kind (`access-icons.ts`)
+  const hasAccess = !!info?.access?.length;
   const images = useMemo(() => {
     const g = markBoxImage(furniture.card, furniture.ink);
     const spotImgs: Record<string, unknown> = {};
@@ -268,10 +270,10 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
       const b = spotBoxImage(spotColours);
       spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: b.pixelRatio } };
     }
-    return { ...nativeImages(theme), ...spotImgs,
+    return { ...nativeImages(theme, hasAccess), ...spotImgs,
              [markBoxName]: { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio },
                               stretchX: g.stretchX, stretchY: g.stretchY, content: g.content } };
-  }, [theme, markBoxName, spotColourKey]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [theme, markBoxName, spotColourKey, hasAccess]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const e of look.errors) report(e); }, [look, report]);
   // (T420) a lab build's switches (`lab.ts`): today's style, the same object, unless one is flipped
   const lab = useLab();
@@ -374,7 +376,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }, [info?.key, at.atlas, traceRead, report]);
   const infoAccessKey = JSON.stringify(info?.access ?? null);
   const infoAccess = useMemo(() => accessData(info?.access), [infoAccessKey]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const infoLook = useMemo(() => infoLayers(theme), [theme]);
+  // the phone's images carry a per-theme name (`nativeImageName`): the access icons' layers ask for it by that name
+  const infoLook = useMemo(() => infoLayers(theme, nativeImageName("", theme)), [theme]);
   // (owner 2026-11-30, C) the clustered sources' handles, and whether either holds a mark: a tap on a cluster zooms in
   const numberSource = useRef<ClusterSource | null>(null), accessSource = useRef<ClusterSource | null>(null);
   const infoMarked = useRef(false);
@@ -863,7 +866,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     // is nothing else's. The phone's query names no layer, so each cluster layer is asked with its own source
     if (infoMarked.current && rendered.current) {
       for (const [layer, source] of Object.entries(INFO_CLUSTER_LAYERS)) {
-        const hit = clusterTap(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [layer] })
+        const hit = clusterTap(await mapRef.current?.queryRenderedFeatures(tapRing(x, y, CLUSTER_TAP / 2), { layers: [layer] })
           .catch((e: unknown) => { report(e); return []; }) ?? [], source);
         if (!hit) continue;
         const src = (hit.source === INFO_CLUSTER_LAYERS["t1332-info-access-cluster"] ? accessSource : numberSource).current;

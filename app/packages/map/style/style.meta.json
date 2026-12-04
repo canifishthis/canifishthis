@@ -3769,6 +3769,7 @@
       "color.ui.line2": "#D3D5CF",
       "color.ui.ink": "#15181C",
       "color.ui.sub": "#555C62",
+      "color.ui.maybe-private": "#8A5200",
       "color.ui.rule": "#46627F",
       "color.ui.faint": "#646B71",
       "color.ui.tab-none": "#70777D",
@@ -3835,7 +3836,6 @@
       "color.reach.casing": "#F8F8F2",
       "color.info.mark": "#0A1116",
       "color.info.mark.text": "#F8F8F2",
-      "color.info.mark.private": "#555C62",
       "color.run.spawn": "#7B3294",
       "color.run.pass": "#B35806",
       "color.run.off": "#9C8FB0",
@@ -4050,6 +4050,7 @@
       "color.ui.line2": "#343B42",
       "color.ui.ink": "#F0F2F0",
       "color.ui.sub": "#B0B8BF",
+      "color.ui.maybe-private": "#E3A15A",
       "color.ui.rule": "#93A8BE",
       "color.ui.faint": "#848D94",
       "color.ui.tab-none": "#798289",
@@ -4116,7 +4117,6 @@
       "color.reach.casing": "#0A0B0D",
       "color.info.mark": "#F4F8F5",
       "color.info.mark.text": "#0A0B0D",
-      "color.info.mark.private": "#B0B8BF",
       "color.run.spawn": "#FF8A4C",
       "color.run.pass": "#FFD27A",
       "color.run.off": "#7A6E8F",
@@ -4331,6 +4331,7 @@
       "color.ui.line2": "#D3D5CF",
       "color.ui.ink": "#15181C",
       "color.ui.sub": "#555C62",
+      "color.ui.maybe-private": "#8A4B00",
       "color.ui.rule": "#46627F",
       "color.ui.faint": "#646B71",
       "color.ui.tab-none": "#70777D",
@@ -4397,7 +4398,6 @@
       "color.reach.casing": "#F8F8F2",
       "color.info.mark": "#0A1116",
       "color.info.mark.text": "#F8F8F2",
-      "color.info.mark.private": "#555C62",
       "color.run.spawn": "#C2410C",
       "color.run.pass": "#D99A00",
       "color.run.off": "#9C8FB0",
@@ -5181,6 +5181,11 @@
       "themeable": true,
       "$comment": "secondary text, 4.5:1 on the card"
     },
+    "color.ui.maybe-private": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T1364 part 2 / T1399, owner 2026-12-04) AN ACCESS MARK THAT MAY BE PRIVATE (an OpenStreetMap launch, dock or marina next to private land): the mark's own icon in this brown instead of the dock ink (`color.info.mark`), with a small disc and a \"?\" at its top right, so shape carries it as well as colour. A brown, not a status hue: >= 3:1 on the basemap, clear of the ink in lightness, in each theme."
+    },
     "color.ui.rule": {
       "type": "color",
       "themeable": true,
@@ -5473,11 +5478,6 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T1332 M2) The number or letter inside an Info mark, its ring, and the halo round a cluster's words: the paper (an alias of `color.outside`)."
-    },
-    "color.info.mark.private": {
-      "type": "color",
-      "themeable": true,
-      "$comment": "(T1354, owner 2026-12-01 \"Own grey mark\") An access mark that MAY BE PRIVATE (an OpenStreetMap launch, dock or marina next to private land): the app's secondary-text grey (an alias of `color.ui.sub`: a round mark, not a line) in place of `color.info.mark`, its letter and ring still `color.info.mark.text` (6.4:1 light, 9.8:1 dark), so it reads apart from a public mark; the key under the map names it. No hue: it is no status."
     },
     "color.run.spawn": {
       "type": "color",

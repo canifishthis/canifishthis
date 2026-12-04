@@ -8,7 +8,7 @@
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
-import { ACCESS_CLUSTER, EMPTY_INFO, NUMBER_CLUSTER, INFO_ACCESS_SOURCE, INFO_CLUSTER_LAYERS, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData,
+import { ACCESS_CLUSTER, CLUSTER_TAP, EMPTY_INFO, NUMBER_CLUSTER, INFO_ACCESS_SOURCE, INFO_CLUSTER_LAYERS, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData,
          clusterTap, infoLayers, infoOverlay, type InfoCollection } from "../info-marks";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
@@ -79,7 +79,7 @@ export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<
       if (!i || (!i.marks.length && !i.access?.length)) return;
       const layers = Object.keys(INFO_CLUSTER_LAYERS).filter((id) => m.getLayer(id));
       if (!layers.length) return;
-      const hit = clusterTap(m.queryRenderedFeatures(e.point, { layers }) as never);
+      const hit = clusterTap(m.queryRenderedFeatures([[e.point.x - CLUSTER_TAP / 2, e.point.y - CLUSTER_TAP / 2], [e.point.x + CLUSTER_TAP / 2, e.point.y + CLUSTER_TAP / 2]], { layers }) as never);
       if (!hit) return;
       const src = m.getSource(hit.source) as maplibregl.GeoJSONSource | undefined;
       // (W46) a cluster drawn from a source the map no longer has: said, never a tap that quietly does nothing

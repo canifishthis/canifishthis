@@ -1,6 +1,6 @@
 /**
  * (T1332 M2) THE PINNED LAKE MAP'S ACCESS MARKS: Brewster Lake's Rec Sites launches and campgrounds (the looks' points)
- * handed to the map to cluster, a key naming the letters under it; none, or null (an older release): the map as before
+ * handed to the map to cluster, a key under it drawing each kind's icon beside its name; none, or null (an older release): the map as before
  * (its Depth colouring and the lake's own line unchanged), no marks and no key.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,29 +30,33 @@ const mount = (access?: readonly AccessPoint[] | null) =>
                    sections={[13043 as never]} lakes={null} label="Depth chart map of this lake" access={access} />);
 
 describe("(T1332) the pinned lake map's access marks", () => {
-  it("handed to the map to cluster; the key names each kind shown with its letter", () => {
+  it("handed to the map to cluster; the key names each kind shown, an icon beside each", () => {
     mount(BREWSTER);
     const map = JSON.parse(screen.getByTestId("mini-map").textContent!);
     expect(map.access).toEqual(BREWSTER);
     expect(map.modes).toEqual(DEPTH_CARD_MODES);
     expect(map.water).toEqual([13043]);
     expect(map.height).toBe(168);
-    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("Bboat launchCcampground");
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("boat launchcampground");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");
+    // (T1399) an icon beside each name, the map's own image: one per kind shown, none for a kind not on the map
+    expect(screen.getByTestId("info-depth-map-access-key-launch")).toBeTruthy();
+    expect(screen.getByTestId("info-depth-map-access-key-camp")).toBeTruthy();
+    expect(screen.queryByTestId("info-depth-map-access-key-marina")).toBeNull();
   });
 
-  it("(T1354) a possibly private mark: handed to the map like the rest, and a grey line in the key", () => {
+  it("(T1354) a possibly private mark: handed to the map like the rest, and a brown line in the key", () => {
     const PRIVATE: AccessPoint = { kind: "marina", lon: -125.58, lat: 50.09, name: "Bay Marina", source: "osm", camp_sites: null,
                                    possibly_private: true };
     mount([...BREWSTER, PRIVATE]);
     expect(JSON.parse(screen.getByTestId("mini-map").textContent!).access).toEqual([...BREWSTER, PRIVATE]);
-    // its kind has no public mark: no ink "M marina", only the grey line (T1354 review)
-    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("Bboat launchCcampgroundmay be private");
+    // its kind has no public mark: no ink "M marina", only the brown line (T1354 review)
+    expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("boat launchcampgroundmay be private");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label"))
       .toBe("On the map: boat launch, campground, may be private");
     expect(screen.getByTestId("info-depth-map-access-key-private").textContent).toBe("may be private");
     cleanup();
-    // its only mark grey: the key is the grey line alone
+    // its only mark brown: the key is the brown line alone
     mount([PRIVATE]);
     expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("may be private");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: may be private");

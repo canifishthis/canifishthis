@@ -303,14 +303,6 @@
       "U3": {
         "count": 2,
         "reason": "before T1399: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1399: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      },
-      "U7": {
-        "count": 2,
-        "reason": "before T1399: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/JoinTestCard.tsx": {

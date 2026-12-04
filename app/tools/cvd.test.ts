@@ -32,7 +32,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveTheme } from "@app/map";
 import { CVD, DARK, LIGHT, type Palette } from "../packages/ui-native/src/theme";
-import { contrast, deltaE, parseHex, simulate } from "./cvd";
+import { contrast, deltaE, parseHex, simulate, worstSeparation } from "./cvd";
 
 /** A status colour drawn as TEXT over a 13% tint of itself — so that is the ground. */
 function tintOf(colour: string, card: string): string {
@@ -210,5 +210,35 @@ describe("the colour-blind theme", () => {
     expect([["light", LIGHT], ["dark", DARK], ["cvd", CVD]].map(([n, p]) => [n, ratio((p as Palette).sub, (p as Palette).card) >= 6.5]))
       .toEqual([["light", true], ["dark", true], ["cvd", true]]);
     expect([ratio(LIGHT.faint, LIGHT.card) >= 6.5, ratio(DARK.faint, DARK.card) >= 6.5]).toEqual([false, false]);
+  });
+});
+
+describe("the access marks' brown (T1399, owner 2026-12-04: solid icons, a \"?\" disc for a mark that may be private)", () => {
+  /*
+   * The marks are SOLID ICONS now (a sailboat, an anchor, a tent: `access-icons.ts`), no circle and no letter, so the cvd theme's
+   * old assumption (a grey disc against an ink disc, told apart by the shade of the disc alone) is gone. A mark that may be
+   * private is the SAME icon in `color.ui.maybe-private` with a "?" disc at its top right: the disc is shape, so colour is only
+   * the second channel; but the brown still has to be seen on the map and told from the dock ink by every reader (lightness
+   * does it: no deficiency touches luminance much).
+   */
+  const themes = ["light", "dark", "cvd"] as const;
+  const t = (theme: string, token: string) => resolveTheme(theme)[token] as string;
+
+  it("is seen on the basemap: 3:1 on the ground, the water and the paper edge's own colour", () => {
+    for (const theme of themes)
+      for (const under of ["color.ui.basemap.ground", "color.ui.basemap.water", "color.outside"])
+        expect(contrast(t(theme, "color.ui.maybe-private"), t(theme, under)), `${theme} brown on ${under}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("is told from the dock ink by every reader: ΔE 12 or more under normal vision and all three deficiencies", () => {
+    for (const theme of themes) {
+      const w = worstSeparation(t(theme, "color.ui.maybe-private"), t(theme, "color.info.mark"));
+      expect(w.dE, `${theme}: brown vs dock ink, worst under ${w.under}`).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it("carries a white \"?\" you can read: the paper on the brown disc is 4.5:1 or better", () => {
+    for (const theme of themes)
+      expect(contrast(t(theme, "color.outside"), t(theme, "color.ui.maybe-private")), `${theme} paper on brown`).toBeGreaterThanOrEqual(4.5);
   });
 });

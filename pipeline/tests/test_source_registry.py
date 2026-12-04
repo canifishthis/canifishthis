@@ -149,7 +149,7 @@ def test_every_notice_section_names_and_prints_its_licences():
 ROW_ORDER = ("synopsis", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
              "portmoody", "squamish", "terrain", "access", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
              "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "hydat", "forecast",
-             "runs", "weather", "imagery", "icons")
+             "runs", "weather", "imagery", "icons", "access_icons")
 
 
 def test_the_credit_rows_keep_the_pages_order():
