@@ -23,7 +23,7 @@ import { cameraTo } from './perf.mjs';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const H2H = path.join(HERE, '..', 'h2h');
 const ENGINE = process.env.TESTBED_ENGINE === 'mapbox' ? 'mapbox' : 'maplibre';
-const HARNESS = /-h2h/.test(process.env.TESTBED_APK_FILE ?? '');
+const HARNESS = /-h2h\.apk$/.test(path.basename(process.env.TESTBED_APK_FILE ?? ''));  // the file name only: the worktree's own name holds "-h2h"
 const PARTS = (process.env.H2H_PARTS ?? (HARNESS ? 'places,evict,corridor' : 'colour,theme,places')).split(',').filter(Boolean);
 const ROUNDS = Number(process.env.H2H_ROUNDS ?? 3);
 const ZOOMS = (process.env.H2H_ZOOMS ?? '12,13,14,15').split(',').map(Number);
