@@ -13,7 +13,8 @@ stops the build on any of:
   G4  the naming design's rule, that a cut area's part is wholly in or out: a piece that is NOT a member with an inside
       run of at least `DEEP_M` making a `SHARE` of its length, or a MEMBER piece with no line within `EDGE_M` of the
       polygon (a member the geometry does not confirm). A piece straddling its cutter's inside is the sliver gate's.
-  G5  a RUN of member pieces (consecutive on one blue line) holding no run inside the polygon at least `DEEP_M` long,
+  G5  a RUN of member pieces (consecutive on one blue line) holding no run inside the polygon at least `DEEP_M` long
+      and no stretch ON THE EDGE (`clean_cut.on_edge`, T1392: the edge drawn on the river, inside whatever side),
       unless the run lies wholly inside (its inside run is its whole length within `RUN_WHOLLY_INSIDE_M`: FWA's own
       1.5-3.8 m lines between lakes in a park): a line that never truly crosses, made inside by the band (review of
       T1199: a 2 m graze once closed 2 km of a creek hugging the edge 20 m out);
@@ -89,10 +90,19 @@ def _line(run, geoms):
     return shapely.line_merge(shapely.union_all([geoms[n.node_id] for n in run]))
 
 
-def _uncalled(chain, geoms, poly, band, at_m: float) -> tuple[float, float] | None:
+def _on_edge_m(line, zone) -> float:
+    """The longest stretch of `line` ON THE EDGE (`clean_cut.on_edge`, T1392): water the cutter makes inside, as
+    inside water as a run within the polygon."""
+    if zone is None or line.geom_type != "LineString":
+        return 0.0
+    return max((b - a for a, b in _cc.on_edge(line, zone)), default=0.0)
+
+
+def _uncalled(chain, geoms, poly, band, at_m: float, zone=None) -> tuple[float, float] | None:
     """The stretch G6 would name around route measure `at_m` were no call closing it: on `chain` (consecutive pieces
     of one blue line meeting the band, members or not), the part within the band between real inside runs (`DEEP_M`
-    or longer) holding `at_m`, as absolute (lo, hi); None when `at_m` lies on inside water or beyond the band."""
+    or longer, or ON THE EDGE: `clean_cut.on_edge`, T1392) holding `at_m`, as absolute (lo, hi); None when `at_m`
+    lies on inside water or beyond the band."""
     import shapely
     line = _line(chain, geoms)
     if line.geom_type != "LineString":
@@ -104,6 +114,8 @@ def _uncalled(chain, geoms, poly, band, at_m: float) -> tuple[float, float] | No
             if p.geom_type == "LineString" and p.length >= keep:
                 a, b = sorted(line.project(shapely.Point(xy)) for xy in (p.coords[0], p.coords[-1]))
                 stops.append((m0 + a, m0 + b))
+    if zone is not None and _cc.ON_EDGE_IS_EDGE_WATER:
+        stops += [(m0 + a, m0 + b) for a, b in _cc.on_edge(line, zone)]
     if any(a <= at_m <= b for a, b in stops):
         return None
     return (max([b for _a, b in stops if b < at_m], default=m0),
@@ -143,6 +155,7 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
             continue
         shapely.prepare(poly)
         band = _cc.edge_band(poly, edge_m)
+        zone = _cc.edge_zone(poly.boundary) if _cc.ON_EDGE_IS_EDGE_WATER else None
         deep = poly.buffer(-DEEP_M)
         shapely.prepare(deep)
         c = per.setdefault(aid, {"members": 0, "member_m": 0.0, "member_beyond_band_m": 0.0, "near_outside": 0})
@@ -179,6 +192,8 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
                 part = line.intersection(poly)
                 part = shapely.line_merge(part) if part.geom_type == "MultiLineString" else part
                 longest = max((p.length for p in _parts(part) if not p.is_empty), default=0.0)
+                # water on the edge is inside water (T1392): the cutter made it a member whichever side it falls
+                longest = max(longest, _on_edge_m(line, zone))
                 wholly_inside = longest >= line.length - RUN_WHOLLY_INSIDE_M
                 # an accepted `closed` call is APPLIED when this member run holds its whole range (it may have joined
                 # the inside beside it), and a run it reaches is the owner's edge water, not a line made inside by error
@@ -191,7 +206,7 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
                     # (he may close part of it; what it leaves open G6 judges again). A call shifted onto inside
                     # water, past the band, or past the stretch (the line redrawn or re-measured under it) is stale.
                     chain = next((ch for ch in _runs(near_by_blk.get(blk, [])) if run[0] in ch), None)
-                    st = _uncalled(chain, geoms, poly, band, (call.from_m + call.to_m) / 2.0) if chain else None
+                    st = _uncalled(chain, geoms, poly, band, (call.from_m + call.to_m) / 2.0, zone) if chain else None
                     if st and st[0] - _ec.MATCH_M <= call.from_m and call.to_m <= st[1] + _ec.MATCH_M:
                         used.add(call)
                     else:

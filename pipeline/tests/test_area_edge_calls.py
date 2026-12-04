@@ -21,8 +21,9 @@ AID, NAME = "area:national_parks:p", "P"
 
 
 def _wiggle():
-    """+-0.5 m across the edge x = 1000, a crossing every 4 m, 2,062 m long (every run in or out under the dip)."""
-    return LineString([(1000 + (0.5 if k % 2 else -0.5), 100 + 4.0 * k) for k in range(501)])
+    """+-1.2 m across the edge x = 1000, a crossing every 4 m, about 2.3 km long (every run in or out under the dip). Past
+    the 1 m on-edge mark (T1392): a line within it is edge water the cutter closes itself, and needs no call."""
+    return LineString([(1000 + (1.2 if k % 2 else -1.2), 100 + 4.0 * k) for k in range(501)])
 
 
 def _built(line, inside):
@@ -40,7 +41,11 @@ def _built(line, inside):
     return g, geoms
 
 
-def _call(call, lo=0.0, hi=2062.0, area=AID):
+#: the wiggle's length: a call over the whole line (`_call`)
+LEN = round(_wiggle().length, 1)
+
+
+def _call(call, lo=0.0, hi=LEN, area=AID):
     return E.EdgeCall(area=area, blk="W", water="W River", from_m=lo, to_m=hi, call=call, note="test")
 
 
@@ -80,7 +85,7 @@ def test_the_cutter_takes_closed_calls_by_area_and_measure_through_resolve():
     assert CC.resolve_clean_cuts({NAME: AREA}, [ch]).inside[NAME] == {}
     res = CC.resolve_clean_cuts({NAME: AREA}, [ch], forced={NAME: {"W": [(0.0, line.length)]}})
     assert res.inside[NAME]["W"] == [(float("-inf"), float("inf"))]
-    assert E.closed_by_area([_call("closed"), _call("open")]) == {AID: {"W": [(0.0, 2062.0)]}}
+    assert E.closed_by_area([_call("closed"), _call("open")]) == {AID: {"W": [(0.0, LEN)]}}
 
 
 def test_open_passes_g6_and_leaves_it_open():
@@ -112,14 +117,15 @@ def test_the_file_is_checked():
     assert E.MATCH_M == 5.0
 
 
-def test_the_curated_file_is_well_formed_and_holds_the_owners_two_closed_calls():
-    """Owner 2026-11-27 (T1199): "Merge with the list; close both edge stretches"; then, for the Klanawa creek, shown
-    the picture: "Stop at 370 m"."""
+def test_the_curated_file_is_well_formed_and_the_two_t1199_calls_are_gone():
+    """The owner's two closed calls of T1199 (2026-11-27) lie on water the on-edge mark closes itself (T1392), where
+    the gate reads them stale. Shown the side atlas's pictures with both out (Klanawa unchanged; the Beaverfoot's
+    12,049-12,099 m outside Yoho opens), owner 2026-12-03: "they both seem fine to me if not better now"."""
     from pipeline.tests import under_test
     p = under_test.curated().waters.area_edge_calls
     assert E.problems(json.loads(p.read_text())) == []
     got = {(c.blk, c.from_m, c.to_m, c.call) for c in E.load(p)}
-    assert got >= {("356566041", 11976.2, 12099.2, "closed"), ("354154906", 318.3, 370.0, "closed")}
+    assert not got & {("356566041", 11976.2, 12099.2, "closed"), ("354154906", 318.3, 370.0, "closed")}
 
 
 def _hug_two_grazes():
