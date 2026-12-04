@@ -38,9 +38,9 @@ describe("a quiet gauge says when it last reported", () => {
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads, r.lastReport])).toEqual([
       ["LEAD", "Reads lower than normal · lower than 8 days in 10.", null],
-      ["RANKLESS", "Reporting, but its reading cannot be ranked today.", "Last reported 2026-10-20 at 21:35 PDT."],
+      ["RANKLESS", "This gauge reports today. The app cannot compare the gauge's reading with past years.", "Last reported 2026-10-20 at 21:35 PDT."],
     ]);
-    expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report not known)");
+    expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report date unknown)");
   });
 
   it("a gauge the index dropped takes its last report from its own file — and only a quiet one without one", () => {
@@ -74,16 +74,16 @@ describe("a gauge ECCC does not list as real-time (index.json `listed`)", () => 
     expect(answerFrom(PANEL, INDEX).rows.map((r) => r.realtime ?? null)).toEqual([null, null, null, null]);
   });
 
-  it("says 'not a real-time gauge' for the unlisted member and 'not reporting' for a listed silent one", () => {
+  it("says 'no live readings' for the unlisted member and 'not reporting' for a listed silent one", () => {
     const vm = at(LISTED);
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads, r.label])).toEqual([
       ["LEAD", "Reads lower than normal · lower than 8 days in 10.",
-       "LEAD, upstream, same size, 100 per cent of the answer"],
-      ["RANKLESS", "Reporting, but its reading cannot be ranked today.",
-       "RANKLESS, downstream, same size, reporting but not ranked today, so it counts for nothing"],
+       "LEAD, upstream, same size, 100% of the estimate"],
+      ["RANKLESS", "This gauge reports today. The app cannot compare the gauge's reading with past years.",
+       "RANKLESS, downstream, same size, reporting, but no past years to compare today, so it counts for nothing"],
     ]);
-    expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (not a real-time gauge)");
+    expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (no live readings)");
   });
 
   it("an older index without `listed` keeps today's wording", () => {
@@ -91,23 +91,23 @@ describe("a gauge ECCC does not list as real-time (index.json `listed`)", () => 
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads])).toEqual([
       ["LEAD", "Reads lower than normal · lower than 8 days in 10."],
-      ["RANKLESS", "Reporting, but its reading cannot be ranked today."],
+      ["RANKLESS", "This gauge reports today. The app cannot compare the gauge's reading with past years."],
     ]);
-    expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report not known)");
+    expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report date unknown)");
   });
 });
 
 describe("the chart's gauge switcher", () => {
   it("lists every donor in weight order, the charted one on, with the share or the state its row and dot say", () => {
-    // T157: a member that does not count says its state as its dot does ("reporting, not ranked", "not reporting"),
+    // T157: a member that does not count says its state as its dot does ("reporting, no past years to compare", "not reporting"),
     // where it used to say "quiet" / "not counted today" for every one
     const rows = answerFrom(PANEL, INDEX).rows;
     expect(gaugeChoices(rows, "STALE" as StationId, { ref: DAY.getTime(), horizon: 0 })
       .map((g) => [g.station, g.share, g.on, g.quiet, g.row, g.label]))
       .toEqual([
-        ["LEAD", "100%", false, false, 0, "Chart LEAD, counts for 100% of the estimate"],
+        ["LEAD", "100%", false, false, 0, "Chart LEAD, 100% of the estimate"],
         ["STALE", "not reporting", true, true, 1, "Showing STALE, not reporting"],
-        ["RANKLESS", "reporting, not ranked", false, true, 2, "Chart RANKLESS, reporting, not ranked"],
+        ["RANKLESS", "reporting, no past years to compare", false, true, 2, "Chart RANKLESS, reporting, no past years to compare"],
         ["GONE", "not reporting", false, true, 3, "Chart GONE, not reporting"],
       ]);
   });
@@ -118,7 +118,7 @@ describe("the chart's gauge switcher", () => {
    * `gaugeChoices` back to `donorShare` -> this and the test above fail ("quiet"). Pinned on the owner's feed too:
    * conformance liveFeedHorizons "each member says 'flow forecast only' under Level at +3".
    */
-  it("says what the sheet says on a flow-only day under Level, and on a day with no record to compare with", () => {
+  it("says what the sheet says on a flow-only day under Level, and on a day with no past years to compare with", () => {
     const ahead = { stations: {
       LEAD: { percentile: 0.2, parameter: "discharge" as const, forecast: true, ahead: { 3: { discharge: 0.3, model: "CLEVER" } } },
       STALE: { percentile: null, parameter: "discharge" as const, forecast: true, ahead: { 3: { discharge: 0.4, model: "CLEVER" } } },
@@ -132,14 +132,14 @@ describe("the chart's gauge switcher", () => {
       .toEqual([
         ["LEAD", "flow forecast only", "Showing LEAD, flow forecast only"],
         ["STALE", "flow forecast only", "Chart STALE, flow forecast only"],
-        ["RANKLESS", "no record to compare with", "Chart RANKLESS, no record to compare with"],
+        ["RANKLESS", "no past years to compare with", "Chart RANKLESS, no past years to compare with"],
         ["GONE", "no forecast", "Chart GONE, no forecast"],
       ]);
     // under Flow the same day reads at LEAD and STALE; RANKLESS has a forecast and no record
     const f = answerFrom(PANEL, ahead, "discharge", 3);
     expect(f.answer.ok).toBe(true);
     expect(gaugeChoices(f.rows, "LEAD" as StationId, { ref: DAY.getTime(), horizon: 3 }).map((g) => [g.station, g.share]))
-      .toEqual([["LEAD", "50%"], ["STALE", "50%"], ["RANKLESS", "no record to compare with"], ["GONE", "no forecast"]]);
+      .toEqual([["LEAD", "50%"], ["STALE", "50%"], ["RANKLESS", "no past years to compare with"], ["GONE", "no forecast"]]);
   });
 
   it("offers nothing when there is nothing to switch between", () => {

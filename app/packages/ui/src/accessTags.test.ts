@@ -142,7 +142,7 @@ describe("a missing row, an unreadable file, and a release with no file (T1358)"
                 access: async () => null } as never;
     const d = await regsAccessDraw(l, store, part(0), [0]);
     expect(d.kind === "banner" && d.notices.map((n) => n.text)).toEqual([
-      "All of this part of the water is in Coquitlam Watershed, closed to the public. The regulations below don't give you access."]);
+      "All of this part of the water is in Coquitlam Watershed. That land is closed to the public. The fishing rules below do not give you the right to enter that land."]);
   });
 });
 

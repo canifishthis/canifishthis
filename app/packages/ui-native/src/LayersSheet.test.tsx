@@ -106,7 +106,7 @@ describe("the Layers sheet, mounted", () => {
   it("each greyed tile says why in its own tag", () => {
     render(<Wired facts={NONE} out={{}} />);
     expect(screen.getByRole("radio", { name: "Corridors" }).textContent)
-      .toBe("CorridorsClose-up photos along rivers, download for offlineComing soon");
+      .toBe("CorridorsClose-up photos of rivers. Download them to use offline.Coming soon");
   });
 
   it("no values: pressing a greyed tile changes nothing", () => {

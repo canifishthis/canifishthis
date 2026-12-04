@@ -30,7 +30,7 @@ describe("breakdown", () => {
     expect(drawn([{ r: l, role: "governs" }, { r: d, role: "limit" }, { r: b, role: "floor" }, { r: a, role: "" }, { r: b, role: "season" }]))
       .toEqual([SOURCE_AUTHORITIES.synopsis.name, "Title b · Size limit · p.21[hl]", "Title a · p.21",
         SOURCE_AUTHORITIES.dfo.name, "Title d · A limit inside the total · p.21",
-        ALL_SOURCES.LOCAL, "Title l · Sets the number · StanleyParkVan.com"]);
+        ALL_SOURCES.LOCAL, "Title l · Sets the limit · StanleyParkVan.com"]);
   });
   it("a governing gate says whether it closes the fish or releases it", () => {
     expect(drawn([{ r: rule("c", { gate: "closed" }), role: "governs" }])[1]).toBe(`Title c · ${WORDS.SHEET_CLOSES_IT} · p.21`);

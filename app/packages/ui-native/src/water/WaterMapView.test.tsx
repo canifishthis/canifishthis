@@ -436,7 +436,7 @@ describe("<WaterMapView>", () => {
 
   it("no release: the map is drawn unlit and the bar says the parts are not available", async () => {
     mount("gnis:8634", null, null, false);
-    await waitFor(() => expect(screen.getByTestId("water-map-status").textContent).toBe("The parts of this water are not available"));
+    await waitFor(() => expect(screen.getByTestId("water-map-status").textContent).toBe("The app cannot show the parts of this water"));
     expect([lit(), seen.props?.fit, seen.props?.marks]).toEqual([{ highlight: [], water: [] }, null, []]);
   });
 

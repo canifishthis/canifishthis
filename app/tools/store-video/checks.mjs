@@ -74,7 +74,7 @@ export function conditionsProblems(ns, { water, screenH }) {
     ...need(byId(ns, 'gauge-card'), 'no gauge card'),
     ...need(byId(ns, 'gauge-title') && byId(ns, 'gauge-title').box.y1 - byId(ns, 'gauge-title').box.y0 > 20, "the gauge's name is not whole on screen (scrolled under the header)"),
     ...need(/m³\/s/.test(t), 'no flow reading (m³/s)'),
-    ...need(/normal range/.test(t) && /median/.test(t), 'no other-years bands (normal range / median) on the chart'),
+    ...need(/normal range/.test(t) && /middle level/.test(t), 'no other-years bands (normal range / middle level) on the chart'),
     ...need(legend && legend.box.y1 <= screenH * 0.9, `the chart's legend is not whole on screen (${legend ? `y ${legend.box.y0}-${legend.box.y1}` : 'absent'})`),
     // (T920, owner 2026-11-19: "we dont need the data release code just the last date") the card names no release
     ...need(!/Data release /.test(t), 'the card still names a data release'),

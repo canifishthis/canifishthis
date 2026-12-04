@@ -48,6 +48,6 @@ describe("(T870) the Mamquam's salmon card", () => {
       within(g).getByTestId("salmon-sources-from").textContent, within(g).getAllByTestId("salmon-sources-line").map((l) => l.textContent)]))
       .toEqual([["Region 2 · Mamquam River", ["All | Apr 1 to Mar 31 | Bait ban", "Coho | Sep 15 to Jan 31 | 1 per day, hatchery marked only"]],
                 ["Region 2 Lower Mainland · page header", [DAYLIGHT]]]);
-    expect(within(body).getByTestId("salmon-sources").textContent!.startsWith("DFO's rows behind these answers")).toBe(true);
+    expect(within(body).getByTestId("salmon-sources").textContent!.startsWith("The DFO rows these answers come from")).toBe(true);
   });
 });

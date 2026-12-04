@@ -652,11 +652,11 @@ export const SALMON_WORDS = {
   badge: "DFO",
   status: { open: "Open", release: "Release only", closed: "Closed", check: "Check DFO", varies: "Varies" } as const,
   headline: { open: "Open today", release: "Release only today", closed: "Closed today", check: "Check DFO today",
-              varies: "Varies along this water" } as const,
+              varies: "Changes along this water" } as const,
   all: "Salmon",
   allClosed: "Salmon — closed",
   gear: "Gear",
-  varies: "Differs along this water. Tap a stretch on the map for its own answer.",
+  varies: "The salmon rules change along this water. Tap a stretch on the map to see the rules there.",
   /** (T671 D5, owner 2026-11-12) the page reads closed while a DFO place on this water not drawn yet is open today: the
    *  page's answer stays, the headline and the in-part caveat say the part is open and point to DFO for where */
   closedOpenInPart: "Closed today · open in part",
@@ -710,7 +710,7 @@ export const SALMON_WORDS = {
   sourceFoldBook: `Sources (${RULE_BOOK} and DFO)`,
   /** (T796) the source fold's note there, in place of `noteTwoAuthorities` (rule book p.77) */
   noteBook: `Where the ${RULE_BOOK} closes a water to all fishing, salmon are closed there too (${RULE_BOOK} p.77). `
-    + "Elsewhere salmon are set by DFO, not the provincial regulations above. Both apply.",
+    + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both.",
   /** (T796) the salmon bar's name where some of its days are the rule book's closure, or all of them */
   barSalmonBoth: `Salmon (DFO and ${RULE_BOOK})`,
   barSalmonBook: `Salmon (${RULE_BOOK})`,
@@ -729,17 +729,17 @@ export const SALMON_WORDS = {
     + `${today ? `: ${today}` : ""}. Check DFO's page.`,
   /** (T549) feed places of a region this release neither shows nor states */
   feedOnly: (n: number, region: string) =>
-    `DFO lists ${n} place${n === 1 ? "" : "s"} in Region ${region.toUpperCase()} that this app's data does not hold yet. Check DFO's page.`,
+    `DFO lists ${n} place${n === 1 ? "" : "s"} in Region ${region.toUpperCase()} that are not in this app yet. Check DFO's page.`,
   /** (T549 item 5) a place whose DFO row the feed could not read: its last answer stands */
-  heldRow: "DFO changed a row here that the app could not read, so its earlier answer is shown. Check DFO's page.",
-  noteTwoAuthorities: "Salmon are set by DFO, not the provincial regulations above. Both apply.",
+  heldRow: "DFO changed a row here. The app could not read the change. The app shows DFO's earlier answer. Check DFO's page.",
+  noteTwoAuthorities: "DFO sets the salmon rules. The B.C. rules above also apply. Follow both.",
   /** (T482, owner 2026-11-07: "the source of the regs should be collapsible") the source block's fold, closed by default */
   sourceFold: "Source (DFO)",
   /** (T870, owner 2026-11-18: "It should have all the rows that apply in source") the fold's list of DFO's rows and header
    *  notes behind the card's answers: its head, then one group per DFO place (`placeFrom`) with its rows as printed, and one
    *  per region page header with the notes the card's lines (hours, the day total, the annual limit, the sizes, a water
    *  system's limit) were read from */
-  sourcesHead: "DFO's rows behind these answers",
+  sourcesHead: "The DFO rows these answers come from",
   sourceHeader: (region: string, name: string) => `Region ${region.toUpperCase()} ${name}`.trim() + " · page header",
   /** (T870 item 2, owner 2026-11-18: "the bait ban here is confusing idk where it is from") each gear line says whose it
    *  is: DFO's row "— DFO"; where DFO's plain bait ban and the B.C. rules' bait ban both hold that day, the ban is said
@@ -773,7 +773,7 @@ export const SALMON_WORDS = {
   legend: { open: "Salmon may be kept", release: "Salmon: release only", closed: "Closed to salmon",
             /** (T882, proposal) the map's check colour is DFO's "To be determined" (the only one in the data, 2026-11-18)
              *  or a DFO row the app could not read; a place not drawn yet never paints it (T679 D2) */
-            check: "To be determined by DFO, or a DFO row the app could not read" } satisfies Record<SalmonMapStatus, string>,
+            check: "DFO has not decided yet, or the app could not read the DFO row" } satisfies Record<SalmonMapStatus, string>,
   /** PARTIAL COVERAGE (owner 2026-10-28): the water has DFO places not drawn yet */
   /** (owner 2026-10-28) the region page's header, compact */
   regionRules: "Region rules (DFO)",
@@ -791,7 +791,7 @@ export const SALMON_WORDS = {
   /** (T320) a species whose DFO row is not one reading: no number, DFO's words under the table */
   quotaUnread: "Limit: see DFO's words below",
   /** (T321, owner 2026-10-31) a water whose DFO rows include one the app cannot read (new wording) */
-  wordingChanged: "DFO changed the wording here — read their text",
+  wordingChanged: "DFO changed the words here. Read DFO's text.",
   /** (T321) rows whose DFO words matter as printed */
   wordingNotes: "DFO's words for this water",
   wordingAllYear: "All year",
@@ -819,7 +819,7 @@ export const SALMON_WORDS = {
   barLegend: { open: "✓ Open", release: "Release only", unknown: "See Salmon below", closed: "✕ Closed" },
   /** (T227) the Gear tab's heads for DFO's gear conditions */
   gearDfoLead: "For salmon (DFO)",
-  gearSalmonOnly: "Gear for salmon fishing: the B.C. gear rules below, and DFO's conditions",
+  gearSalmonOnly: "Gear for salmon fishing. Follow the B.C. gear rules below and DFO's conditions.",
   barDay: { open: "open", release: "release only", check: "check DFO", closed: "closed", varies: "differs along this part" } satisfies Record<SalmonBarStatus, string>,
 } as const;
 

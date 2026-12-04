@@ -152,7 +152,7 @@ describe("(T387) a page's access notices: its PART's, whatever was tapped", () =
     partLengths: async (ord: number, partIx: number) => { reads.push(`${ord}:${partIx}`); return new Map(LENS[partIx]); },
   });
   const part = (partIx: number, parts = 3): PageSubject => ({ kind: "part", item: "gnis:1", ord: 1, partIx, parts });
-  const TAIL = ", closed to the public. The regulations below don't give you access.";
+  const TAIL = ". That land is closed to the public. The fishing rules below do not give you the right to enter that land.";
 
   it("the part's areas, each section weighed by its length (the store's `partLengths`), banner then note", async () => {
     reads.length = 0;

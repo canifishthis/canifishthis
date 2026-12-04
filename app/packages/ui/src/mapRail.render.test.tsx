@@ -57,8 +57,9 @@ describe("spotsMenu", () => {
             spotsMenu([spot()], { error: "The saved spots could not be read.", canAdd: true, canRefresh: true }),
             spotsMenu([spot()], { canAdd: false, canRefresh: false }).add]).toEqual([
       { title: "No spots yet",
-        body: "Save the places you fish: the water, the day, how the river and the weather were, and your notes and photos."
-          + "\nAdd one below, or press and hold the map.\nSaved on this phone and in its backup. Not on the website yet." },
+        body: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your photos."
+          + "\nAdd one below, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
+          + "They are not on the website yet." },
       { title: "Spots", error: "The saved spots could not be read.", empty: null, rows: [], count: 0, stale: null,
         add: { label: "Add", a11yLabel: "Add a spot" }, folders: null },
       null,

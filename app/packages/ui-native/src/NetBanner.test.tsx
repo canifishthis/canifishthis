@@ -75,7 +75,7 @@ describe("waiting, and a missing part", () => {
     render(<NetContext.Provider value={state(net, SLOW)}><RegsWaiting palette={LIGHT} /></NetContext.Provider>);
     expect(screen.getByTestId("regs-slow").textContent).toBe("Loading the regulations… 1.2 MB of 3.4 MB");
     act(() => net.activity.retry("water", 2));
-    expect(screen.getByTestId("regs-slow").textContent).toBe("Connection dropped — trying again (1)");
+    expect(screen.getByTestId("regs-slow").textContent).toBe("Connection lost. Trying again (1)");
   });
   it("offline: it will load when the line is back", () => {
     render(<NetContext.Provider value={state(createNet(), OFFLINE)}><RegsWaiting palette={LIGHT} /></NetContext.Provider>);
@@ -92,10 +92,10 @@ describe("waiting, and a missing part", () => {
     const part = (st: "loading" | "failed", m: NetState["mode"]) => render(
       <NetContext.Provider value={state(null, m)}><PartPending palette={LIGHT} what="Salmon rules" state={st} onRetry={retry} testID="salmon-pending" /></NetContext.Provider>);
     part("loading", SLOW);
-    expect(screen.getByTestId("salmon-pending").textContent).toBe("Salmon rules: still loading (slow connection)");
+    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app is still loading Salmon rules (slow connection)");
     cleanup();
     part("failed", OFFLINE);
-    expect(screen.getByTestId("salmon-pending").textContent).toBe("Salmon rules: not available offline");
+    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app cannot show Salmon rules offline");
     expect(screen.queryByText(NET_WORDS.part.retry)).toBeNull();
     cleanup();
     part("failed", GOOD);

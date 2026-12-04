@@ -17,7 +17,7 @@ import { liveRelease, openReleaseDir } from "../fixtureRelease";
 
 const LIVE = liveRelease();
 const DAY = { month: 7, day: 15 }, YEAR = 2026, WHO = { age: "adult", residency: "resident" } as const;
-const OUTSIDE = "This part of the water is outside B.C.: no B.C. rules apply.";
+const OUTSIDE = "This part of the water is outside B.C. B.C. rules do not apply here.";
 
 describe.skipIf(!LIVE)(`T672 tidal pieces read as tidal water (${LIVE ?? "no live release"})`, () => {
   const open = async () => {

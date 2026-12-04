@@ -19,6 +19,6 @@ describe("(T1189) the Info body when there is no sheet to draw", () => {
                       runs={runs} offered />);
     expect(await screen.findByText(RUN_WORDS.sheetTitle)).toBeTruthy();
     expect(screen.getByTestId("info-no-species").textContent).toBe(RUN_WORDS.noSpeciesChosen);
-    expect(RUN_WORDS.noSpeciesChosen).toBe("No species is chosen, so no runs are listed here. Choose a species on the Facts map.");
+    expect(RUN_WORDS.noSpeciesChosen).toBe("No runs are listed here. No species is chosen. Choose a species on the Facts map.");
   });
 });

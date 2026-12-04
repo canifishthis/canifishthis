@@ -57,23 +57,23 @@ describe("(T898) a daylight-only closure's times in its rule line: the date line
   it("Mission, Nov 19: 1 h after sunset to 1 h before sunrise, each time after its part, beside the date line", () => {
     expect(sunLine(MISSION.lat, MISSION.lon, NOV19)!.text).toBe("8:25–17:24");
     expect(timedLineText(rule(60, 60), daylightClosed(MISSION.lat, MISSION.lon, NOV19, 60, 60)))
-      .toBe("Daylight only: closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25)");
+      .toBe("Open in daylight only. Closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25).");
     expect(timedLineText(rule(60, 60), daylightAt(MISSION.lat, MISSION.lon, NOV19).closed(60, 60)))
-      .toBe("Daylight only: closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25)");
+      .toBe("Open in daylight only. Closed from 1 h after sunset (18:24) to 1 h before sunrise (7:25).");
     // (T473) the open hours under the verdict, on the same clock as the date line (owner 2026-11-19)
     expect(daylightAt(MISSION.lat, MISSION.lon, NOV19).open(60, 60)).toBe("7:25–18:24");
   });
   it("each end takes its own offset (30 min after sunset, 45 before sunrise); a summer evening keeps its two-digit hour", () => {
     expect(timedLineText(rule(30, 45), daylightClosed(MISSION.lat, MISSION.lon, NOV19, 30, 45)))
-      .toBe("Daylight only: closed from 30 min after sunset (17:54) to 45 min before sunrise (7:40)");
+      .toBe("Open in daylight only. Closed from 30 min after sunset (17:54) to 45 min before sunrise (7:40).");
     expect(sunLine(MISSION.lat, MISSION.lon, JUN21)!.text).toBe("5:04–21:17");
     expect(timedLineText(rule(60, 60), daylightClosed(MISSION.lat, MISSION.lon, JUN21, 60, 60)))
-      .toBe("Daylight only: closed from 1 h after sunset (22:17) to 1 h before sunrise (4:04)");
+      .toBe("Open in daylight only. Closed from 1 h after sunset (22:17) to 1 h before sunrise (4:04).");
     expect(daylightAt(MISSION.lat, MISSION.lon, JUN21).open(60, 60)).toBe("4:04–22:17");
   });
   it("no times known: the rule's words alone", () => {
-    expect(timedLineText(rule(60, 60), null)).toBe("Daylight only: closed from 1 h after sunset to 1 h before sunrise");
-    expect(timedLineText(rule(60, 60))).toBe("Daylight only: closed from 1 h after sunset to 1 h before sunrise");
+    expect(timedLineText(rule(60, 60), null)).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
+    expect(timedLineText(rule(60, 60))).toBe("Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.");
   });
 });
 

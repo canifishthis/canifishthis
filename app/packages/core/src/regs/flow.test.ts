@@ -109,7 +109,7 @@ describe("flowOf", () => {
   });
   it("review 6: a restatement is its own quiet step, tagged with the rule it restates, never a deciding dot", () => {
     const s = restateStep(UPPER, LOWER, [text("No more than 5 from both arms.")], "Kootenay Lake — Lower West Arm");
-    expect([s.tone, s.tag]).toEqual(["note", "Restates Kootenay Lake — Lower West Arm’s rule"]);
+    expect([s.tone, s.tag]).toEqual(["note", "Says the same as Kootenay Lake — Lower West Arm’s rule"]);
     const w = withWeek(flowOf([item(LOWER, "governs")], says, "Kootenay Lake — Lower West Arm", null),
       [partStep(LOWER, [text("Sat–Sun: Keep up to 5")], "Kootenay Lake — Lower West Arm", null), s], null);
     expect(w.steps.map((x) => x.tone)).toEqual(["note", "won"]);   // the deciding part last, above the answer
@@ -130,7 +130,7 @@ describe("troutFlow (T883: a trout row's rail from its whole list and the fish's
     const f = troutFlow(row([1, 3, 4, 2]), a, rules, "Mamquam River")!;
     expect(f.result).toBe("So: Keep · counts toward the 2");
     expect(f.steps.map((s) => [plain(s.says), s.tag])).toEqual([["Keep up to 4 trout and char a day", "Hatchery ones"],
-      ["Release wild trout and char from streams", "Wild ones"], ["At most 2 hatchery trout and char a day from streams", "Hatchery ones: Lowers the number"]]);
+      ["Release wild trout and char from streams", "Wild ones"], ["At most 2 hatchery trout and char a day from streams", "Hatchery ones: Lowers the limit"]]);
     expect(f.other.map((s) => [s.rule, s.tag])).toEqual([["r2pos", null]]);   // the same role for both: said once, no origin
   });
   it("re-review a: a rule the two origins give different roles is never drawn with one origin's role for both", () => {
@@ -142,7 +142,7 @@ describe("troutFlow (T883: a trout row's rail from its whole list and the fish's
     const capSteps = [...f.steps, ...f.quiet].filter((s) => s.rule === "cap");
     expect(capSteps.length).toBeGreaterThan(0);
     expect(capSteps.every((s) => /^(Hatchery|Wild) ones/.test(s.tag ?? ""))).toBe(true);
-    expect(capSteps.map((s) => s.tag)).toContain("Wild ones: A cap inside the total");
+    expect(capSteps.map((s) => s.tag)).toContain("Wild ones: A limit inside the total");
   });
   it("re-review b: a head naming a number no step carries keeps the plain list", () => {
     const head = (h: string) => ({ src: [1, 2, 4], origin: null, sheet: { head: h } }) as unknown as TroutRowVM;

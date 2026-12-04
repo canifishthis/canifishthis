@@ -43,7 +43,7 @@ describe("(T377) the tappable key", () => {
     show(col("standard", "closed"));
     const closed = entry("Closed");
     expect(closed.getAttribute("aria-pressed")).toBe("true");
-    expect(closed.getAttribute("aria-label")).toBe("Closed, shown alone on the map. Tap to show every class.");
+    expect(closed.getAttribute("aria-label")).toBe("Closed, shown alone on the map. Tap to show all the colours.");
     expect(getComputedStyle(closed).opacity).toBe("1");
     expect(getComputedStyle(entry(MAP_KEY.status.own)).opacity).toBe("0.4");
     expect(entry(MAP_KEY.status.own).getAttribute("aria-pressed")).toBe("false");

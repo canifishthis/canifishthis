@@ -14,7 +14,7 @@ export type LowWhy = "setting" | "save-data" | "measured" | "browser" | "cellula
 export const NET_WORDS = Object.freeze({
   setting: {
     label: "Low-bandwidth mode",
-    hint: "On a slow connection: the regulations you ask for first, nothing downloaded ahead, large files only when you say",
+    hint: "For a slow connection. The regulations you open load first. The app downloads nothing ahead of time. Large files come only when you ask.",
     choices: { auto: "Automatic", on: "On", off: "Off" } as Record<DataSetting, string>,
   },
   /** the setting's state now, under it */
@@ -32,22 +32,22 @@ export const NET_WORDS = Object.freeze({
     unknown: "connection not measured yet",
   },
   banner: {
-    slow: "Slow connection — showing what I have",
-    offline: "Offline — showing what’s saved on this device",
+    slow: "Slow connection. Showing saved data.",
+    offline: "Offline. Showing data saved on this device.",
     a11ySettings: "Data settings",
     settingsLink: "Data settings",
   },
   /** a page waiting on the line */
   waiting: {
     regs: "Loading the regulations",
-    offline: "Offline — this will load when you’re back online",
-    retrying: (n: number) => `Connection dropped — trying again (${n})`,
+    offline: "Offline. The page loads when you are back online.",
+    retrying: (n: number) => `Connection lost. Trying again (${n})`,
   },
   /** a part of a page that is not there yet, or cannot come */
   part: {
-    loading: (what: string) => `${what}: still loading (slow connection)`,
-    offline: (what: string) => `${what}: not available offline`,
-    failed: (what: string) => `${what}: couldn’t load`,
+    loading: (what: string) => `The app is still loading ${what} (slow connection)`,
+    offline: (what: string) => `The app cannot show ${what} offline`,
+    failed: (what: string) => `The app could not load ${what}`,
     retry: "Try again",
     salmon: "Salmon rules",
     /** (T368) a lazy part whose code could not be fetched */

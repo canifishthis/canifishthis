@@ -72,8 +72,8 @@ describe("the Info foot's body", () => {
   it("(T1294, T1307) the Depth key says the chart can pass the Atlas shore, and its no-chart swatch is the map's grey", () => {
     render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />));
     fireEvent.click(screen.getByTestId("map-key-chip"));
-    expect(screen.getByTestId("legend-depth-past-shore").textContent).toBe("Chart reaches past the Atlas shore");
-    expect(DEPTH_PAST_SHORE).toBe("Chart reaches past the Atlas shore");
+    expect(screen.getByTestId("legend-depth-past-shore").textContent).toBe("Depth chart goes past the dotted shore line");
+    expect(DEPTH_PAST_SHORE).toBe("Depth chart goes past the dotted shore line");
     // its swatch is the dotted Atlas outline the map draws inside the chart (`lake_uncharted__edge`), in the chart shore's ink, never a solid line
     const swatch = screen.getByTestId("legend-depth-past-shore").querySelector("[data-testid=swatch-dotted]");
     expect(swatch, "a dotted line swatch").not.toBeNull();

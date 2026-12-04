@@ -67,7 +67,7 @@
       "terms": [
        "classified_waters"
       ],
-      "when": "Needed while it’s classified: class II whenever this water is open"
+      "when": "Needed while this is a Classified Water: class II whenever this water is open"
      }
     ],
     "label": "You need",
@@ -182,7 +182,7 @@
       "terms": [
        "classified_waters"
       ],
-      "when": "Needed while it’s classified: class II whenever this water is open"
+      "when": "Needed while this is a Classified Water: class II whenever this water is open"
      }
     ],
     "label": "You need",
@@ -299,7 +299,7 @@
       "terms": [
        "classified_waters"
       ],
-      "when": "Needed while it’s classified: class II whenever this water is open"
+      "when": "Needed while this is a Classified Water: class II whenever this water is open"
      }
     ],
     "label": "You need",

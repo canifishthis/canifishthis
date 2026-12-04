@@ -50,7 +50,7 @@ describe("useForecastRow", () => {
     const h = renderHook(() => ask(CHWK, undefined));
     await waitFor(() => expect(h.result.current.state).toBe("ready"));
     const vm = ready(h.result.current)!;
-    expect([vm.offline, vm.sentence]).toEqual([true, "Chilliwack River: no gauge feed to read"]);
+    expect([vm.offline, vm.sentence]).toEqual([true, "Chilliwack River: no live gauge data"]);
   });
 
   it("a failed read is a failed state (shown), a place in no group is said, nothing is asked while off", async () => {

@@ -108,7 +108,7 @@ describe("pale days: few of the water's gauges forecast them", () => {
     expect(pale.backgroundColor).not.toBe(sure.backgroundColor);
     expect(pale.backgroundColor).not.toBe(rgb(LIGHT.band.below));          // washed, not the band's own colour
     expect(screen.getByTestId("forecast-row-day-2").getAttribute("aria-label")).toBe("Mon: low, forecast from few gauges");
-    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days are forecast from few gauges");
   });
 
   it("a water whose every forecast day is pale reads 'forecast from few gauges' in the sentence (Harrison's shape)", () => {
@@ -121,7 +121,7 @@ describe("a day no gauge forecasts is an empty dashed tile, and its reason is th
   it("the three reasons are three distinct labels (none, only other gauges, only short-record gauges)", () => {
     show(ready(week([HI, HI, null, null, null, HI, HI, HI], [], { 2: { elsewhere: false }, 3: { elsewhere: true }, 4: { unweighed: true } })));
     expect([2, 3, 4].map((d) => screen.getByTestId(`forecast-row-day-${d}`).getAttribute("aria-label"))).toEqual([
-      "Mon: no gauge forecasts this day", "Tue: only other gauges forecast this day", "Wed: only gauges with too short a record forecast this day"]);
+      "Mon: no gauge forecasts this day", "Tue: only other gauges forecast this day", "Wed: only gauges with too few years of data forecast this day"]);
     expect([2, 3, 4].map((d) => [mark(d), getComputedStyle(box(d)).borderStyle, box(d).textContent])).toEqual([[null, "dashed", "–"], [null, "dashed", "–"], [null, "dashed", "–"]]);
   });
 
@@ -152,7 +152,7 @@ describe("Level and Temperature", () => {
 describe("every state is a shown state", () => {
   it("the gauge feed is not here (offline): said apart from 'no reading now', no tiles", () => {
     show(ready(null));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: no gauge feed to read");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: no live gauge data");
     expect(screen.queryByTestId("forecast-row-day-0")).toBeNull();
   });
 
@@ -220,7 +220,7 @@ describe("the row keeps one size while the map moves (T1283)", () => {
     cleanup();
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
     expect(room()).toEqual(["38px", "40px"]);
-    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days: forecast from few gauges");
+    expect(screen.getByTestId("forecast-pale-key").textContent).toBe("Pale days are forecast from few gauges");
   });
 
   it("a one-line sentence and a long one are drawn in the same reserved room", () => {

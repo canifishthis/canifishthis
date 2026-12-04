@@ -20,7 +20,7 @@ import type { FishImages } from "./types";
 import { notKeptTone } from "@app/core";
 import { toneColour } from "../tone";
 
-/** (T216) the angler's explanation: the layers (base → this water → exceptions), each rule with what it did today, why,
+/** (T216) the angler's explanation: the layers (this water → base → exceptions), each rule with what it did today, why,
  *  the rule that beat or opened it, and its printed page; then today's answer. No logic: story.ts words it all. */
 function Story({ story, palette, actions }: { story: DecidedStoryVM; palette: Palette; actions: KeepActions }) {
   return (

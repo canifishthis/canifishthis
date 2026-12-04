@@ -37,7 +37,7 @@ export const SPOT_WORDS = {
   thatDay: "That day", added: "What you added", nextDays: "The next few days",
   /** (T819 item 5) the draft's record, folded to one card: its open and close, and what the card says it holds */
   showRecord: "Show the record", hideRecord: "Hide the record",
-  recordDetail: "The flow, the weather and the week before, as recorded for this moment.",
+  recordDetail: "The flow and weather at this time, and for the week before.",
   /** where a spot has nothing added yet */
   nothingAdded: "No notes or photos yet.",
   /** (T310) where to park: a fact of the spot (every visit's), shown on the page and as a P on the map */
@@ -92,8 +92,8 @@ export const SPOT_FOLDER_WORDS = {
   confirm: {
     label: "Delete this folder?",
     title: (name: string): string => `Delete the folder ${name}?`,
-    detail: (n: number): string => (n === 0 ? "The folder has no spots. Only the folder goes."
-      : `Only the folder goes. Its ${spotCount(n)} ${n === 1 ? "stays and moves" : "stay and move"} to ${FOLDER_WORDS.none}. No spot is deleted.`),
+    detail: (n: number): string => (n === 0 ? "The folder has no spots. Only the folder is deleted."
+      : `Only the folder is deleted. Its ${spotCount(n)} ${n === 1 ? "stays and moves" : "stay and move"} to ${FOLDER_WORDS.none}. No spot is deleted.`),
     keep: "Keep folder", go: "Delete folder",
   },
   /** the name form (new folder, rename) */
@@ -125,7 +125,7 @@ export const SPOT_CAPTURE_WORDS = {
   when: "When were you there?",
   /** (T819 item 2) under the question: what is recorded for the moment picked. A spot keeps no rules, so it says none. */
   whenDetail: (water: string | null) =>
-    `The weather and the flow are recorded for this moment${water ? ` on ${water}` : ""}, so it is worth getting right.`,
+    `The app saves the weather and flow for this time${water ? ` on ${water}` : ""}. Pick the right time.`,
   day: "Day", hour: "Hour",
   earlierDay: "Earlier day", laterDay: "Later day", earlierHour: "Earlier hour", laterHour: "Later hour",
   back: "Back", cancel: "Cancel", next: "Next",
@@ -137,7 +137,7 @@ export const SPOT_CONFIRM_WORDS = {
     label: "Confirm delete",
     title: "Delete this spot?",
     /** (T819 item 2) a spot keeps no rules: only its reading and its weather are lost with it */
-    detail: "The gauge reading and the weather recorded with it are kept nowhere else. This cannot be undone.",
+    detail: "The gauge reading and weather for this spot are saved only here. You cannot undo this.",
     keep: "Keep it",
     go: "Delete",
   },
@@ -176,7 +176,7 @@ export const WEB_SPOTS_WORDS = {
   body: [
     "Spots are saved on your phone in the Can I Fish This? app. There you can mark a place, add notes and photos, and "
       + "see which coming days look like the day you fished.",
-    "Spots don't show up on the website yet. Accounts are coming, so your spots will be on your phone and here.",
+    "Spots are not on the website yet. Accounts are coming. Then your spots will be on your phone and on the website.",
   ],
   getApp: "Get the app",
   /** (T901) one button per store; the addresses are core's storeLinks.ts */
@@ -205,7 +205,7 @@ export const WEB_SPOTS_WORDS = {
       android: "Email me the address of your Google account and I'll add you to the Android test.",
       iphone: "Email me the address of your Apple ID and I'll add you to the iPhone test.",
       email: "Email me", copy: "Copy email", copied: "Copied",
-      refused: "I couldn't copy it from here. Select the address and copy it yourself:",
+      refused: "The app could not copy the address. Select it and copy it yourself:",
       close: "Close",
     },
   },

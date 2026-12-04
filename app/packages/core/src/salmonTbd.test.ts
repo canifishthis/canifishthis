@@ -107,7 +107,7 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
     expect([c.headline, rowsOf(c), salmonGlance(c).value]).toEqual(["Check DFO today", ["Chinook · coho · sockeye · pink · chum: Check DFO"], "check DFO"]);
     const bar = c.year.bars[0]!;
     expect([bar.todayWord, bar.todayTbd, bar.keyTbd]).toEqual(["check DFO", undefined, undefined]);
-    expect(c.waterRules).toContain("DFO changed a row here that the app could not read, so its earlier answer is shown. Check DFO's page.");
+    expect(c.waterRules).toContain("DFO changed a row here. The app could not read the change. The app shows DFO's earlier answer. Check DFO's page.");
   });
 
   it("a held place on the chain that does not answer leaves the answering place's 'To be determined' as it is", () => {
@@ -135,7 +135,7 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
 
   it("the map key, its short form and the Help sentence (one entry covers 'To be determined' and an unread row)", () => {
     expect(salmonLegend().map((l) => l.label)).toEqual(["Salmon may be kept", "Salmon: release only", "Closed to salmon",
-      "To be determined by DFO, or a DFO row the app could not read"]);
+      "DFO has not decided yet, or the app could not read the DFO row"]);
     expect(MAP_KEY.salmon.check).toBe("Check DFO");
     expect(HELP_WORDS.salmon.check).toBeNull();   // (T873 short Help) the key's own name says both cases
     expect(SALMON_WORDS.status.check).toBe("Check DFO");

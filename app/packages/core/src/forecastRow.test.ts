@@ -148,7 +148,7 @@ describe("the tiles", () => {
     const none = forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false, move: null },
       { day: 1, percentile: null, cover: 0, steadyPercentile: null, elsewhere: true, unweighed: false, move: null }], 0, "discharge", TODAY);
     expect(none.tiles[1]!.label).toBe("Sun: only gauges with no reading today forecast this day");
-    expect(vm([HI, null], { unweighed: [1] }).tiles[1]!.label).toBe("Sun: only gauges with too short a record forecast this day");
+    expect(vm([HI, null], { unweighed: [1] }).tiles[1]!.label).toBe("Sun: only gauges with too few years of data forecast this day");
     const g1 = forecastGroup([g(100, [HI, HI], 1)], 1)[1]!;
     expect(g1).toMatchObject({ percentile: null, unweighed: true });
   });
@@ -156,7 +156,7 @@ describe("the tiles", () => {
     const row = vm([HI, LO], { cover: 0.3, moves: [null, 0.8] });
     expect(row.tiles[1]!.label).toBe("Sun: low, flow down a little from the day before, forecast from few gauges");
     expect(vm([HI, LO], { cover: 0.3 }).tiles[1]!.label).toBe("Sun: low, forecast from few gauges");
-    expect(row.paleKey).toBe("Pale days: forecast from few gauges");
+    expect(row.paleKey).toBe("Pale days are forecast from few gauges");
   });
   it("the picked day is the one showing", () => {
     const row = forecastRowVM("X", days([HI, HI], { moves: [null, 1.02] }), 1, "discharge", TODAY);
@@ -184,7 +184,7 @@ describe("the sentence", () => {
   });
   it("offline is its own state, not 'no reading now'", () => {
     const v = forecastRowVM("Cowichan", null, 0, "discharge", TODAY);
-    expect(v).toMatchObject({ offline: true, sentence: "Cowichan: no gauge feed to read", tiles: [], note: null });
+    expect(v).toMatchObject({ offline: true, sentence: "Cowichan: no live gauge data", tiles: [], note: null });
     expect(vm([HI]).offline).toBe(false);
   });
   it("HOLDS: all week only when the run reaches the row's last day, else through the last sure day", () => {

@@ -1,7 +1,9 @@
 /**
- * (T216) "How this was decided", for an angler: the rules that applied to this row today, in layers — the province's
- * and the region's base rules, an area's, then this water's own row (or the row of the river it flows into), then the
- * exceptions (federal law, a rule on part of the water) — each with what it did today, why, and its printed page.
+ * (T216) "How this was decided", for an angler: the rules that applied to this row today, in layers — the rule closest
+ * to this water first (T1343 review, owner 2026-12-04 "B: flip the list, keep your words"): this water's own row, a
+ * listed water's row that includes it, the row of the river it flows into, an area's, the region's base rules, the
+ * province's last; then the exceptions (federal law, a rule on part of the water) — each with what it did today, why,
+ * and its printed page.
  *
  * Owner rule 2026-10-21: every role is the PIPELINE's (`rows_decided.roles` [rix, role, by] and the stored lifts,
  * gathered by decided.ts rowSources). This file decides nothing: it groups the stored items by the level their rule
@@ -89,9 +91,10 @@ function stepOf(it: LadderItem, says: Line, water: string): DecidedStepVM {
 }
 
 /**
- * The story of one row: its stored items grouped into layers (province, each region, an area, the river it flows into,
- * this water's own row, then federal law and rules on part of the water), each layer's steps in reading order; the
- * notes (two regions, tidal water) and the row's answer (`answer`, the ladder's result line) around them.
+ * The story of one row: its stored items grouped into layers, closest first (this water's own row, a listed water's,
+ * the river it flows into, an area, each region, the province, then federal law and rules on part of the water), each
+ * layer's steps in reading order; the notes (two regions, tidal water) and the row's answer (`answer`, the ladder's
+ * result line) around them. A layer's number (`n`) is its place in this order.
  */
 export function storyOf(items: readonly LadderItem[], says: (it: LadderItem) => Line, inp: RegsInputs,
   answer: string | null): DecidedStoryVM {
@@ -104,13 +107,13 @@ export function storyOf(items: readonly LadderItem[], says: (it: LadderItem) => 
     let key: string, sort: number, head: string;
     if (r.part) { key = "parts"; sort = 9; head = D.L_PARTS; }
     else if (r.rank === -1) { key = "fed"; sort = 8; head = D.L_FEDERAL; }
-    else if (r.rank === 4) { key = "4"; sort = 0; head = D.L_PROVINCE; }
-    else if (r.rank === 3) { const n = regionName(r); key = `3|${r.export.prov.region ?? n}`; sort = 1; head = D.L_REGION(n); }
-    else if (r.rank === 2) { key = `2|${ent}`; sort = 2; head = D.L_AREA(ent); }
-    else if (r.rank === 1) { key = `1|${ent}`; sort = 3; head = D.L_DOWN(ent); }
+    else if (r.rank === 4) { key = "4"; sort = 5; head = D.L_PROVINCE; }
+    else if (r.rank === 3) { const n = regionName(r); key = `3|${r.export.prov.region ?? n}`; sort = 4; head = D.L_REGION(n); }
+    else if (r.rank === 2) { key = `2|${ent}`; sort = 3; head = D.L_AREA(ent); }
+    else if (r.rank === 1) { key = `1|${ent}`; sort = 2; head = D.L_DOWN(ent); }
     else {
       const reg = r.export.prov.region ?? "";
-      key = `0|${ent}|${reg}`; sort = ent === water ? 5 : 4;
+      key = `0|${ent}|${reg}`; sort = ent === water ? 0 : 1;
       head = ent !== water ? D.L_LISTED(ent) : ownRegions.size > 1 && reg ? D.L_WATER_IN(ent, regionName(r)) : D.L_WATER(ent || water);
     }
     const g = layers.get(key);

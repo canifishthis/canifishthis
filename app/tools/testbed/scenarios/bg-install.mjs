@@ -68,7 +68,7 @@ export const bgInstall = {
     });
     await ctx.step('"Wait for Wi-Fi": waiting, the choice saved and said, the sayings take turns', async () => {
       ctx.flow('tap-text', { TEXT: 'Wait for Wi-Fi' });
-      await ctx.waitText(/^Waiting for Wi-Fi —/, 20_000);
+      await ctx.waitText(/^Waiting for Wi-Fi\. /, 20_000);
       await ctx.waitText(/^Saved\. Change this any time in More → Settings\.$/, 5_000);
       const a = words().find((x) => SAYING.test(x));
       shot('2-waiting-wifi');

@@ -57,7 +57,7 @@ describe("a silent panel member", () => {
     expect(vm.rows.map((r) => [r.station, r.row, r.quiet, r.reads])).toEqual([
       ["LEAD", 0, false, "Reads lower than normal · lower than 8 days in 10."],
       ["SECOND", 1, false, "Reads normal · lower than 7 days in 10."],
-      ["RANKLESS", 4, true, "Reporting, but its reading cannot be ranked today."],
+      ["RANKLESS", 4, true, "This gauge reports today. The app cannot compare the gauge's reading with past years."],
     ]);
   });
 
@@ -65,8 +65,8 @@ describe("a silent panel member", () => {
     const vm = donorView(answer(), opts());
     if (!vm.ok || !vm.map) throw new Error("expected a map");
     expect(vm.map.pins.map((p) => [p.row, p.lat, p.label])).toEqual([
-      [0, 49.2, "54%"], [1, 49.0, "46%"], [4, 49.1, "reporting, not ranked"]]);
-    expect(vm.map.keys.map((k) => k.label)).toEqual(["LEAD · 54%", "SECOND · 46%", "RANKLESS · reporting, not ranked"]);
+      [0, 49.2, "54%"], [1, 49.0, "46%"], [4, 49.1, "reporting, no past years to compare"]]);
+    expect(vm.map.keys.map((k) => k.label)).toEqual(["LEAD · 54%", "SECOND · 46%", "RANKLESS · reporting, no past years to compare"]);
     expect(vm.map.routes.map((r) => [r.row, r.path])).toEqual([
       [0, ["LEAD:1"]], [1, ["SECOND:1"]], [4, ["RANKLESS:1"]]]);
     expect(vm.map.keys.map((k) => k.row)).toEqual([0, 1, 4]);
@@ -82,7 +82,7 @@ describe("a silent panel member", () => {
     const vm = donorView(answer(), opts());
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.silent).toBe("Not reporting: Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
-      + "Coal River (not a real-time gauge) · Gone Creek (last report not known)");
+      + "Coal River (no live readings) · Gone Creek (last report date unknown)");
   });
 
   it("takes its last data from its own file, and a file with nothing says the station never reported", () => {
@@ -91,7 +91,7 @@ describe("a silent panel member", () => {
                          opts());
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.silent).toBe("Not reporting: Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
-      + "Coal River (not a real-time gauge; last 3 Mar 2024) · Gone Creek (has never reported)");
+      + "Coal River (no live readings; last 3 Mar 2024) · Gone Creek (has never reported)");
   });
 
   it("a file that could not be read (404, offline) is not known — never \"has never reported\"", () => {
@@ -101,7 +101,7 @@ describe("a silent panel member", () => {
     const vm = donorView({ ...a, rows }, opts());
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.silent).toBe("Not reporting: Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
-      + "Coal River (not a real-time gauge) · Gone Creek (last report not known)");
+      + "Coal River (no live readings) · Gone Creek (last report date unknown)");
   });
 
   it("on a day ahead, a member with no forecast is silent however fresh its last report", () => {
@@ -112,9 +112,9 @@ describe("a silent panel member", () => {
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.row])).toEqual([["LEAD", 0]]);
     // Weight order: LEAD, then every weight-0 member in panel order.
-    expect(vm.silent).toBe("No forecast this far ahead: Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
-      + "Second Creek (last 20 Oct, 21:00 PDT) · Coal River (not a real-time gauge) · "
-      + "Rankless Creek (last 20 Oct, 21:35 PDT) · Gone Creek (last report not known)");
+    expect(vm.silent).toBe("No forecast for this day: Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
+      + "Second Creek (last 20 Oct, 21:00 PDT) · Coal River (no live readings) · "
+      + "Rankless Creek (last 20 Oct, 21:35 PDT) · Gone Creek (last report date unknown)");
   });
 
   it("when every member is silent: today's no-record refusal, and the line naming all of them", () => {
@@ -122,11 +122,11 @@ describe("a silent panel member", () => {
     const vm = donorView(routed(answerFrom(PANEL, quiet, "discharge", 0)), opts());
     expect(vm).toEqual({
       ok: false, heading: "NO ESTIMATE",
-      reason: "None of the gauges that speak for this spot has a reading today that can be ranked against its record.",
+      reason: "The app cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
       horizons: null,
-      silent: "Not reporting: Lead Creek (last report not known) · Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
-        + "Second Creek (last report not known) · Coal River (not a real-time gauge) · "
-        + "Rankless Creek (last report not known) · Gone Creek (last report not known)",
+      silent: "Not reporting: Lead Creek (last report date unknown) · Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
+        + "Second Creek (last report date unknown) · Coal River (no live readings) · "
+        + "Rankless Creek (last report date unknown) · Gone Creek (last report date unknown)",
       map: null,
     });
   });
@@ -136,7 +136,7 @@ describe("a silent panel member", () => {
     // line names it under "No forecast this far ahead" — the head over its chart must not say "Not reporting today".
     const second = answer(3).rows.find((r) => r.station === "SECOND")!;
     expect(quietHead("Second Creek", second, DAY.getTime(), 3, VAN)).toEqual({
-      heading: "AT SECOND CREEK", title: "Second Creek", reads: "No forecast for this gauge that far ahead.",
+      heading: "AT SECOND CREEK", title: "Second Creek", reads: "There is no forecast for this gauge for this day.",
       lastReport: "Last reported 2026-10-20 at 21:00 PDT." });
     const stale = answer().rows.find((r) => r.station === "STALE")!;
     expect(quietHead("Liard River at Upper Crossing", stale, DAY.getTime(), 0, VAN)).toEqual({
@@ -146,7 +146,7 @@ describe("a silent panel member", () => {
 
   it("a refusal with no members says no line at all", () => {
     expect(donorView(answerFrom(undefined, INDEX), opts())).toEqual({
-      ok: false, heading: "NO ESTIMATE", reason: "No gauge on this water is close enough in size to speak for it.",
+      ok: false, heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
       horizons: null, silent: null, map: null });
   });
 
@@ -182,7 +182,7 @@ describe("(T830) a live sheet asked at the clock", () => {
     for (const v of [at(MIDNIGHT.getTime()), at(CLOCK)]) {
       if (!v.ok) throw new Error("expected an estimate");
       expect(v.silent).not.toMatch(/Rankless Creek/);
-      expect(v.rows.find((r) => r.station === "RANKLESS")?.reads).toBe("Reporting, but its reading cannot be ranked today.");
+      expect(v.rows.find((r) => r.station === "RANKLESS")?.reads).toBe("This gauge reports today. The app cannot compare the gauge's reading with past years.");
     }
   });
 });

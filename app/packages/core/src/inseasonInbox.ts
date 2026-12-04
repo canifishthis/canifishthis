@@ -344,18 +344,18 @@ export const INBOX_WORDS = {
   back: "‹ All notifications",
   backLabel: "Back to all notifications",
   badge: (n: number) => `${n} unread in-season ${n === 1 ? "notice" : "notices"}`,
-  notOnMapNote: "I have not placed this change on the map yet. Check it before you fish.",
+  notOnMapNote: "I have not put this change on the map yet. Read the notice before you fish.",
   endedNote: (day: string) => `This change ended ${day}.`,
   manyWaters: (n: number) => `Shown on the Regulations page of each of the ${n} waters it applies to.`,
   /** the inbox's line when the feed could not be read (the failure itself is reported by the source) */
-  failure: "The latest in-season notices could not be read by this version of the app. Shown: the last ones it read.",
+  failure: "This version of the app could not read the newest in-season notices. The app shows the last notices it could read.",
   /** (T548 L5) the feed was refused because more than half its notices could not be read: how many, of how many */
   failureRows: (n: number, of: number) =>
-    `The latest in-season notices could not be read by this version of the app (${n} of ${of} could not be read). Shown: the last ones it read.`,
+    `This version of the app could not read the newest in-season notices. The app could not read ${n} of ${of}. The app shows the last notices it could read.`,
   /** (T548 item 4) some rows of the feed could not be read: they were left out, the others are shown (also reported) */
   unreadRows: (n: number) => n === 1
-    ? "1 in-season notice could not be read by this version of the app. It is not shown; the others are."
-    : `${n} in-season notices could not be read by this version of the app. They are not shown; the others are.`,
+    ? "This version of the app could not read 1 in-season notice. The app does not show that notice. The app shows the others."
+    : `This version of the app could not read ${n} in-season notices. The app does not show those notices. The app shows the others.`,
 } as const;
 
 function dayWords(day: string, today: string): string {

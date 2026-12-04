@@ -364,7 +364,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   } : null;
 
   if (!answer.ok)
-    return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon),
+    return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity),
              horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon, o.rankedIn ?? o.quantity) : null,
              // T143: under a flow-only forecast the members are not without one — "No forecast this far ahead: …" under
              // the reason that says the forecast is there, in flow, would contradict it

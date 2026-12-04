@@ -169,14 +169,14 @@ describe("(T549) places the release does not show, feed places it does not hold,
   it("a feed place the release neither shows nor states is counted on its region's pages", () => {
     const f = { ...feed(), locs: { ...feed().locs, "7:new": feed().locs["7:default"]! } };
     expect(salmonCard(withSalmonFeed(release(), f), { sids: [70], item: null }, JUL).waterRules).toEqual([
-      "DFO lists 1 place in Region 7 that this app's data does not hold yet. Check DFO's page."]);
+      "DFO lists 1 place in Region 7 that are not in this app yet. Check DFO's page."]);
     expect(salmonCard(withSalmonFeed(release(), f), { sids: [60], item: null }, JUL).waterRules).toEqual([]);
   });
 
   it("a held row (its last answers carried) is said on the pages of its place", () => {
     const f = parseSalmonFeed({ ...G.feed, regions: { ...G.feed.regions, "6": { ...G.feed.regions["6"], holds: [
       { location_id: "6:e", fingerprint: "x", why: "ValueError", kept: "carried" }] } } })!;
-    const held = "DFO changed a row here that the app could not read, so its earlier answer is shown. Check DFO's page.";
+    const held = "DFO changed a row here. The app could not read the change. The app shows DFO's earlier answer. Check DFO's page.";
     expect(salmonCard(withSalmonFeed(release(), f), { sids: [60], item: null }, JUL).waterRules).toEqual([held]);
     expect(salmonCard(withSalmonFeed(release(), f), { sids: [70], item: null }, JUL).waterRules).toEqual([]);
     expect(parseSalmonFeed({ ...G.feed, regions: { "6": { ...G.feed.regions["6"], holds: [{ location_id: "6:e" }] } } })).toBeNull();

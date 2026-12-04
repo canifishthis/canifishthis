@@ -15,7 +15,7 @@ describe("one standing, every form", () => {
     expect(bandWord(standing(p))).toBe("Lower than normal");
     expect(standingHeadline(standing(p))).toBe("Lower than normal for the time of year");
     expect(standingShort(p)).toBe("Lower than normal · lower than 8 days in 10");
-    expect(standingLong(p)).toBe("Lower than normal · lower than 8 days in 10 for the date");
+    expect(standingLong(p)).toBe("Lower than normal · lower than 8 days in 10 for this date");
     expect(standingReads(p)).toBe("Reads lower than normal · lower than 8 days in 10.");
     expect(daysInTen(p)).toBe("lower than 8 days in 10");
     expect(daysShort(p)).toBe("8 in 10 days higher");
@@ -27,7 +27,7 @@ describe("one standing, every form", () => {
       "Higher than normal · higher than 8 days in 10", "Far higher than normal · higher than 9 days in 10"]);
     expect(standingHeadline("no-record")).toBe("No record to compare against");
     expect(standingShort(null)).toBeNull();
-    expect(standingLong(null)).toBe("There is a reading here, but no record to compare it against.");
+    expect(standingLong(null)).toBe("There is a reading, but no past years to compare it with.");
   });
   it("rounds to the nearest tenth, half up, and the short form is the long one turned round", () => {
     const rows: [number, string, string][] = [
@@ -77,8 +77,8 @@ describe("one standing, every form", () => {
     expect(daysRange(60, 80)).toBe("Higher than 6 to 8 days in 10");
     expect(daysRange(1, 99)).toBe("Lower than 9 days in 10 to higher than 9 days in 10");
     expect([levelName(50), levelName(75), levelName(10)]).toEqual([
-      "the median", "the level higher than 8 days in 10", "the level lower than 9 days in 10"]);
-    expect([levelChip(50), levelChip(25), levelChip(90)]).toEqual(["Median", "8 in 10 days higher", "9 in 10 days lower"]);
+      "the middle level", "the level higher than 8 days in 10", "the level lower than 9 days in 10"]);
+    expect([levelChip(50), levelChip(25), levelChip(90)]).toEqual(["Middle", "8 in 10 days higher", "9 in 10 days lower"]);
   });
   it("rounds a figure to three figures, once", () => {
     expect([1234.5, 123.4, 12.34, 1.548, 0.3349].map(figure)).toEqual(["1235", "123", "12.3", "1.55", "0.33"]);

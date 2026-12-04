@@ -98,7 +98,7 @@ describe("T1212 the walkthrough's day step points at the chip and says it is tap
     const days = set.mock.calls.filter((c) => c[0] === "days" && c[1] !== null);
     expect([days.length > 0, (days[0]?.[1] as Element | undefined)?.getAttribute?.("data-testid")]).toEqual([true, "map-day"]);
     const step = guideSteps("app").find((s) => s.key === "days");
-    expect(step?.body).toBe("Tap the day to choose another; the map's colours and every page follow it.");
+    expect(step?.body).toBe("Tap the day to pick another day for the map and every page.");
   });
 });
 

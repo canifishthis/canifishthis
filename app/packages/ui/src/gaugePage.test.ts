@@ -29,9 +29,9 @@ describe("(T1194) the reading as the page says it", () => {
     expect(r.noReading).toBe("No current reading. Last reported 2026-10-25 at 11:00 PT.");
   });
   it("no reading at all says the feed has no report; a null observation time says it is not known", () => {
-    expect(gaugeReadingVM(null, null, FED).noReading).toBe("No current reading. The live feed has no report from this gauge.");
+    expect(gaugeReadingVM(null, null, FED).noReading).toBe("No current reading. There is no live reading from this gauge.");
     expect(gaugeReadingVM(reading({ discharge: null, level: null, parameter: null, observedAt: null }), null, FED).noReading)
-      .toBe("No current reading. When it last reported is not known.");
+      .toBe("No current reading. The app does not know when this gauge last reported.");
   });
 });
 
@@ -105,9 +105,9 @@ describe("(T1194) the page's words", () => {
     expect(gaugeNotes({ tidal: false, backwater: false, diversion: false }, "level")).toEqual([]);
   });
   it("the finished strings of the page", () => {
-    expect(GAUGE_PAGE_WORDS.notMatched).toBe("This gauge is not matched to a water we cover.");
+    expect(GAUGE_PAGE_WORDS.notMatched).toBe("This gauge is not linked to any water.");
     expect(GAUGE_PAGE_WORDS.unknown("ZZZ")).toBe("This version of the data has no gauge ZZZ.");
-    expect(GAUGE_PAGE_WORDS.servesHeading).toBe("Waters this gauge serves");
+    expect(GAUGE_PAGE_WORDS.servesHeading).toBe("Waters that use this gauge");
   });
 });
 

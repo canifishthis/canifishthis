@@ -41,8 +41,8 @@ describe("the card's quantity: lead kind x asked quantity (x day: the card does 
           } else {
             expect(c.silent).toBe(true);
             expect(c.figure).toBeNull();                              // never the other quantity's figure
-            expect(c.words).toBe(q === "discharge" ? "Reports water level only today, not flow. Show Level to see it."
-                                                   : "Reports flow only today, not water level. Show Flow to see it.");
+            expect(c.words).toBe(q === "discharge" ? "Reports water level only today, not flow. Choose Level to see the reading."
+                                                   : "Reports flow only today, not water level. Choose Flow to see the reading.");
             expect(c.options).toEqual(["discharge", "level"]);        // the other quantity is one tap away: the one Show choice
           }
         });

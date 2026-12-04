@@ -111,7 +111,7 @@ describe("where a water is described from", () => {
 describe("the search map's words", () => {
   it("a placed water is captioned by its name; an unplaced one says so", () => {
     expect([waterCaption("Kooryet Lake", true), waterCaption("Kooryet Lake", false)])
-      .toEqual(["Kooryet Lake", "Kooryet Lake — the map cannot place it yet"]);
+      .toEqual(["Kooryet Lake", "Kooryet Lake: the map cannot show this water yet"]);
   });
 });
 
@@ -126,9 +126,9 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         clear: "Clear search text",
         open: "Open Chilliwack River",
         seeHead: "In the regulations",
-        start: "Type two letters — a river, a lake or a town. Aliases count: “Vedder” finds the Chilliwack.",
-        none: "Nothing by that name in this bundle.",
-        failed: "Search could not read the bundle.",
+        start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
+        none: "Nothing found with that name.",
+        failed: "Search could not load its data.",
         // (T180) moved from the sheet's components, unchanged
         namedWaters: "named waters",
         searching: "Searching",

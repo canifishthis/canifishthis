@@ -45,7 +45,7 @@ describe("section access: the fact (T54)", () => {
 });
 
 const row = (area: AccessArea, share: number): AccessRow => ({ area, share });
-const TAIL = ", closed to the public. The regulations below don't give you access.";
+const TAIL = ". That land is closed to the public. The fishing rules below do not give you the right to enter that land.";
 
 describe("(T387) the part's areas: one answer for every tap on the part", () => {
   it("each area's share of the WHOLE part, every section weighed by its length — the sections touching nothing included", () => {

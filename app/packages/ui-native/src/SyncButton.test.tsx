@@ -58,7 +58,7 @@ describe("the bell's sync section (owner 2026-10-28)", () => {
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}}
                            sync={{ failed, checking: false, onRetry: () => { retried++; } }} />);
     expect(screen.getByTestId("sync-error-release").textContent)
-      .toBe("Regulations, map and salmon dataThe server did not answerNot reached from this device yet");
+      .toBe("Regulations, map and salmon dataThe server did not answerThis device has not reached this source yet");
     fireEvent.click(screen.getByLabelText("Retry"));
     expect(retried).toBe(1);
   });

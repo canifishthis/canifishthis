@@ -153,7 +153,7 @@ describe("useChartView", () => {
     const { result } = renderHook(() => useChartView(lv, "08GA031" as StationId, "72h", "level", undefined, 590));
     const v = await ready(result);
     act(() => v().probeAt(40 + 7.5 * 10));
-    expect(v().readout?.line).toMatch(/ · 1\.00 m · median 6\.00$/);
+    expect(v().readout?.line).toMatch(/ · 1\.00 m · middle level 6\.00$/);
   });
 });
 

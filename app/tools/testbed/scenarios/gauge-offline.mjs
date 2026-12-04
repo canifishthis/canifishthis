@@ -1,6 +1,6 @@
 // (T315) A GAUGE VIEWED ONLINE STILL DRAWS ITS MEASURED LINE OFFLINE: a gauged water's Conditions opened on Wi-Fi (the
 // station file is kept on the phone, `gaugeHistory`), then airplane mode and a COLD START (no session copy left): the
-// same Conditions draws its chart from the phone's kept week, saying "Offline — measured line as of …".
+// same Conditions draws its chart from the phone's kept week, saying "Offline. The line shows readings saved on this phone on …".
 //
 // (T603) THE WAY IN IS `openWater` (common.mjs), as the other Conditions scenarios': the result row by its line, then the
 // view's own tab by id. The old way searched "Vedder River" (which now lists as "see Chilliwack / Vedder Rivers", so no
@@ -10,7 +10,7 @@ import { coldStart, openWater } from './common.mjs';
 
 const WATER = process.env.GAUGE_WATER ?? 'Coquitlam River';
 const ROW = process.env.GAUGE_ROW ?? '.* · Region 2 · MU 2-8.*';
-const AS_OF = /^Offline — measured line (as of .*|saved on this phone.*)/;
+const AS_OF = /^No signal\. This line was saved on this phone.*/;
 
 async function conditions(ctx) {
   await openWater(ctx, { q: WATER, row: ROW, view: 'conditions' });
@@ -36,7 +36,7 @@ export const gaugeOffline = {
       await coldStart(ctx, { ms: 60_000 });
       await conditions(ctx);
       // the note sits under the chart, below the fold
-      try { ctx.flow('scroll-to', { TEXT: 'Offline — measured line.*' }); } catch { /* said below */ }
+      try { ctx.flow('scroll-to', { TEXT: 'Offline. The line shows readings saved on this phone.*' }); } catch { /* said below */ }
       const w = ctx.device.screenText();
       if (w.some((x) => /^NO ESTIMATE$|The live readings did not arrive/.test(x))) ctx.finding('offline: the estimate said "The live readings did not arrive" (the kept index was not used)');
       const note = w.find((x) => AS_OF.test(x));

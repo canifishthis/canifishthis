@@ -59,11 +59,11 @@ describe("(T1189 lane ii) a lake's depth block: only what the file says, the who
     expect([block({}), block({ sections: [3] }), block({ sections: [3, 300] }), block({ file: "loading", facts: null }), block({ file: "idle", facts: null }),
             block({ file: "failed", facts: null })]).toEqual([
       { state: "fact", title: "Depth", line: "Depth lines drawn" },
-      { state: "fact", title: "Depth", line: "A depth chart exists for this lake, but no lines are drawn" },
+      { state: "fact", title: "Depth", line: "This lake has a depth chart. The map does not show the chart's lines." },
       { state: "fact", title: "Depth", line: "Depth lines drawn" },
       { state: "loading", title: "Depth", line: "Checking this lake's depth data…" },
       { state: "loading", title: "Depth", line: "Checking this lake's depth data…" },
-      { state: "failed", title: "Depth", line: "This release's lake depth data could not be read. That is a fault, not missing data." },
+      { state: "failed", title: "Depth", line: "The app cannot show lake depths. The app could not read the depth file. This is an error in the app. The depths are not missing." },
     ]);
     expect(LAKE_DEPTH_WORDS.digitised).toBe("Depth lines drawn");
   });
