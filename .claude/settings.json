@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*run_parse.sh*)",
+      "Bash(*pipeline.regs.parsing.dispatch*)"
+    ]
+  }
+}

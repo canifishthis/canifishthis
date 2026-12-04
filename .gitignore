@@ -48,16 +48,16 @@ venv/
 .DS_Store
 **/.DS_Store
 
-# Local Claude Code tooling — not part of the project
+# Local Claude Code tooling — not part of the project, except the shared files named below
 .claude/*
-# (T1398) the UI skill and the UI agent type are shared, so every checkout, worktree and agent gets them
+# (T1398) shared Claude files: every checkout, worktree and agent gets them; settings.local.json stays personal
+!.claude/settings.json
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/ui-change/
 !.claude/agents/
 .claude/agents/*
 !.claude/agents/ui.md
-CLAUDE.md
 .rtk/
 graphify-out/
 # app workspace
