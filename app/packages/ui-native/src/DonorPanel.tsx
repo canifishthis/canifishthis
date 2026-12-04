@@ -38,6 +38,7 @@
  * absorbs "you are here", the day the range is for — is made in `donorView` in @app/ui.
  */
 import type { SectionKey } from "@app/core";
+import { Divider } from "./Divider";
 import { CONDITIONS_WORDS, now } from "@app/core";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
@@ -515,7 +516,8 @@ export function Fold({ palette, children, label = CONDITIONS_WORDS.fold, testID,
 }) {
   const [open, setOpen] = useState(false);
   if (head) return (
-    <View testID={testID} style={{ borderTopWidth: 1, borderTopColor: palette.line }}>
+    <View testID={testID}>
+      <Divider palette={palette} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
         <View style={{ flex: 1 }}>{head}</View>
         <Pressable {...hitProps({ w: 44, h: 44 })} onPress={() => setOpen(!open)} accessibilityRole="button" testID="fold-toggle"
@@ -528,7 +530,8 @@ export function Fold({ palette, children, label = CONDITIONS_WORDS.fold, testID,
     </View>
   );
   return (
-    <View testID={testID} style={{ borderTopWidth: 1, borderTopColor: palette.line }}>
+    <View testID={testID} >
+      <Divider palette={palette} />
       <Pressable {...hitProps({ w: 300, h: 40 })} onPress={() => setOpen(!open)} accessibilityRole="button"
                  aria-expanded={open} accessibilityLabel={label}
                  style={{ flexDirection: "row", alignItems: "center",

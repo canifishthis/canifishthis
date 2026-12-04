@@ -6,6 +6,7 @@
  * regulation line ›". No logic.
  */
 import { useState } from "react";
+import { Divider } from "../Divider";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { WORDS, type DecidedStoryVM, type LadderVM, type PlainRowVM } from "@app/core";
@@ -54,7 +55,8 @@ function Story({ story, palette, actions }: { story: DecidedStoryVM; palette: Pa
 function Ladder({ ladder, more, palette, actions }: { ladder: LadderVM; more: PlainRowVM["more"]; palette: Palette; actions: KeepActions }) {
   const [open, setOpen] = useState(false);
   return (
-    <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: palette.line }}>
+    <View style={{ marginTop: 8 }}>
+      <Divider palette={palette} />
       <RegsPress accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={{ w: 44, h: 44 }} style={{ minHeight: 44, justifyContent: "center" }}>
         {/* (T60) the fold's mark is the set's expand / collapse, as every other fold's — not a typed ▶ / ▼ */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

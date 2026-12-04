@@ -11,6 +11,7 @@
  * The words and the view model are core's (`runsTable`, `INFO_CARD_WORDS.runs`); the open state is this component's only state.
  */
 import { useState } from "react";
+import { Divider } from "../Divider";
 import { Image, View } from "react-native";
 import { runsRiverLine, runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
 import { Text } from "../Text";
@@ -78,7 +79,8 @@ function FishRow({ fish, table, open, onPress, art, palette }: {
   fish: RunFish; table: RunsTable; open: boolean; onPress: () => void; art: FishImages[string][number]["thumb"] | undefined; palette: Palette;
 }) {
   return (
-    <View testID="runs-fish" style={{ borderTopWidth: 1, borderTopColor: palette.line }}>
+    <View testID="runs-fish" >
+      <Divider palette={palette} />
       <Pressable testID={`runs-fish-${fish.code ?? fish.name}`} accessibilityRole="button" accessibilityLabel={fish.label} aria-expanded={open}
                  onPress={onPress} style={{ minHeight: MIN_HIT, paddingVertical: SPACE.s2, gap: SPACE.s1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
