@@ -89,3 +89,6 @@ distance rule, Conditions colours), T1345 (calendar mark, not reproduced).
   needs no pick: `salmon.release` is defined as `status.restricted`, one colour.
 - [x] 2026-12-04 — scale bar (a gauge word sat on the ruler; his 2026-10-22 pick was a plain ruler): "A: small white
   card (Recommended)": the ruler gets a small white card with a thin edge, web and phone.
+- [x] 2026-12-04 — (11:35) review follow-ups (picture for the chips): Runs chips "B: keep today" (the six fish colours,
+  Coho gold and Sockeye orange, stay: fish names, not rules); sea-run tile "A: name the fish (Recommended)"
+  ("Steelhead go up" when steelhead go farther or are the only fish modelled; built in fffb79383).
