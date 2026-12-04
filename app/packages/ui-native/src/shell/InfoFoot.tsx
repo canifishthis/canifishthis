@@ -14,8 +14,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
-import { Chip } from "../Chip";
-import { MAP_CELL } from "../CornerStrip";
+import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { RunDayCaption, RunDaySlider, RunSpeciesChips } from "../RunsControls";
 import type { FishImages } from "../regs/types";
 import { legendCard } from "../Chrome";
@@ -134,19 +133,13 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                   {INFO_PICKER.segments[segments[0]!].chip}
                 </Text>
               </View>
-            // (T1399, T1372 item 9) the same look as the Rules tabs' lower bar: toggle chips on `wash`, no joined strip
-            : <View testID="info-show" accessibilityRole="radiogroup" accessibilityLabel={INFO_PICKER.label}
-                    style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 4, padding: 4, backgroundColor: palette.wash }}>
-                {segments.map((k) => (
-                  <Chip key={k} palette={palette} look="toggle" role="radio" testID={`info-show-${k}`} label={INFO_PICKER.segments[k].chip}
-                        a11yLabel={INFO_PICKER.segments[k].said} on={k === picked} onPress={() => choose(k)} />
-                ))}
-                {wait && (
-                  <Chip palette={palette} look="toggle" role="radio" testID="info-show-depth" label={INFO_PICKER.segments.depth.chip}
-                        a11yLabel={depthWaitAria(wait)} note={LAYER_WORDS.tags[wait]} on={false} disabled busy={wait === "loading"}
-                        onPress={() => {}} />
-                )}
-              </View>}
+            : <CornerStrip palette={palette} testID="info-show" label={INFO_PICKER.label} radio cellHeight={MAP_CELL}
+                           segments={[
+                             ...segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
+                                                       on: k === picked, onPress: () => choose(k) })),
+                             ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),
+                                           note: LAYER_WORDS.tags[wait], on: false, enabled: false, busy: wait === "loading", onPress: () => {} }] : []),
+                           ]} />}
           <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
                       samples={picked === "depth" ? depthKeySamples(col, palette, theme) : runsKeySamples(theme)} />
         </FootLine>
