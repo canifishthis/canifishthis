@@ -1,12 +1,12 @@
 # T1364 — Info tab has no "Report a problem", and the "may be private" colour is too close to ordinary docks
 
-Status: PARTIAL — part 1 (Report a problem on Info) in PR fix/T1361-android-add-crash-and-info-batch (commit 3fe0512ce); part 2 (the "may be private" colour) waits for the owner's pick; owner: see ## Owner
+Status: PARTIAL — part 1 (Report a problem on Info) in PR fix/T1361-android-add-crash-and-info-batch (commit 3fe0512ce); part 2 (the "may be private" mark: owner picked 2026-12-04, brown icon with a "?") is built in T1399, PR to come
 
 Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1364 | Info tab: add Report a problem; make "may be private" look different from docks | PARTIAL — part 1 in review | 3fe0512ce | part 2: show 2-3 options as pictures (light, dark, satellite) and ask the owner ONE question as whole options; the colour is NOT changed |
+| T1364 | Info tab: add Report a problem; make "may be private" look different from docks | PARTIAL — part 1 in review | 3fe0512ce | part 2: owner picked 2026-12-04 (brown icon with a "?"); built in T1399 |
 
 Source: staging report a00948e832cbba36 (2026-12-02 08:34 UTC, Powell Lake `wbk:329566910`, zoom 8.4, Android 37), a feature report with two asks:
 "No report a problem on info tab. Also may be private is way to similar in color to normal docks etc ...".
