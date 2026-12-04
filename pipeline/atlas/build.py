@@ -1710,15 +1710,24 @@ def mark_membership(b: _Build) -> None:
     # where someone wrote a rule; `mus` is administrative geography that is true everywhere.
     # Zone regulations ("in MU 4-5, no bait") resolve through `mus` and nothing else — before
     # this pass, MU came only from the synopsis entry, so unnamed streams had no MU and no zone
-    # rule could reach them. Measured: 100% coverage, 99.14% of sections in exactly one MU.
+    # rule could reach them. Measured: every piece in B.C. has one (T1399: a piece outside B.C. ending on its line
+    # has none), 99.14% of sections in exactly one MU.
     from pipeline.atlas.splits.border import load_mu_polys, mark_mus
     _mu_polys = load_mu_polys(b.fwa.tree, bbox)
     if _mu_polys:
+        _mu_stats: dict = {}
         _mu_flags = mark_mus(graph, geoms, _mu_polys,
-                             extra={f"lake:{w}": pl for w, pl in wbk_polys.items()})
+                             extra={f"lake:{w}": pl for w, pl in wbk_polys.items()}, stats=_mu_stats)
         _with_mu = sum(1 for n in graph.nodes.values() if n.mus)
         print(f"  management units: {_mu_flags} flag(s) across {len(_mu_polys)} MU(s); "
-              f"{_with_mu}/{len(graph.nodes)} sections stamped")
+              f"{_with_mu}/{len(graph.nodes)} sections stamped; "
+              f"{_mu_stats.get('kept_the_mu_holding_most', 0)} left in no MU by the edge rule kept the MU holding most of "
+              f"them, {_mu_stats.get('outside_every_mu', 0)} lying outside B.C. kept none (T1399)")
+        from pipeline.atlas.splits.border import write_mu_fallback
+        Path(args.out).mkdir(parents=True, exist_ok=True)
+        _mu_file = write_mu_fallback(Path(args.out), _mu_stats.get("mu_fallback", []))
+        print(f"  management units: {len(_mu_stats.get('mu_fallback', []))} left in no MU by the edge rule -> {_mu_file}  "
+              "(report only)")
         _tick("management units")
 
     # The REACH-qualified variants only: these name a measure range and must land on a section

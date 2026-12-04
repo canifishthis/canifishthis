@@ -98,14 +98,15 @@ def _piece(nid, blk, lo, hi):
 def test_membership_of_a_clean_area_is_the_cutters_inside_not_an_overlap_test():
     """The Ospika widening (2026-10-05): a piece reaching 1.9 m into a reserve was flagged by the
     overlap test and the reserve's closure covered all 329 m of it. For a clean-cut area the overlap
-    test is not run on stream pieces; the cutter's intervals are."""
+    test is not run on stream pieces; the cutter's intervals are. (Here 3 m in: since T1399 the overlap test counts
+    only the length beyond the 1 m edge zone, so 1.9 m in is 0.9 m and no longer widens it.)"""
     from pipeline.atlas.splits.border import mark_inside_areas
     g = StreamGraph()
     for n in (_piece("X:0", "X", 0, 100), _piece("X:100", "X", 100, 429), _piece("X:429", "X", 429, 900)):
         g.nodes[n.node_id] = n
     geoms = {"X:0": LineString([(0, 0), (100, 0)]), "X:100": LineString([(100, 0), (429, 0)]),
              "X:429": LineString([(429, 0), (900, 0)])}
-    reserve = box(-50, -5, 101.9, 5)               # X:100 reaches 1.9 m in
+    reserve = box(-50, -5, 103.0, 5)               # X:100 reaches 3 m in
     strad: list = []
     mark_inside_areas(g, geoms, {"reserve": reserve}, cutter={"reserve": {"X": [(0.0, 100.0)]}},
                       straddlers=strad)

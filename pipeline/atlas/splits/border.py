@@ -450,6 +450,62 @@ def _river_units(graph: StreamGraph, field: str, keep) -> int:
     return n
 
 
+#: POLICY (T1399, owner 2026-12-04, answer A: "so if i understand right A is correct so items like west road straddling
+#: get bioth but one end touching like kluskoil or mu touch only get one ?"): ONE EDGE RULE FOR EVERY MEMBERSHIP TEST
+#: THAT IS NOT THE CLOSURE CUTTER (regions, MU groups, membership-only areas: `mark_inside_areas`; single MUs:
+#: `mark_mus`). A line piece is in an area when it lies in it (`covers`), when it runs ALONG the area's line (the T1392
+#: mark, `clean_cut.on_edge`: 5 m or more within `tolerances.AREA_ON_EDGE_M` of it, whichever side rounding puts it),
+#: or when more than the area's threshold of it lies inside BEYOND that 1 m zone. A piece touching the line only at its
+#: end, or reaching under the threshold past the zone, is not in the other side. So membership no longer moves when an
+#: outline is re-rounded by millimetres (T1333 step 6: the West Road on the 7A / 5 line lost 18 km of Region 7A; a
+#: 23 km piece was in Kluskoil Lake Park by 4 m; 11,560 MU changes were a piece ending on an MU line). Waterbody
+#: outlines keep their area test. False = the mutation pin: the millimetre-exact overlap (and a bare `intersects` for
+#: MUs) as before.
+ALONG_A_LINE_IS_IN_BOTH_SIDES = True
+
+
+def _lineal(g) -> bool:
+    return g.geom_type in ("LineString", "MultiLineString")
+
+
+def _near_the_line(tree, poly) -> dict[int, list]:
+    """{index in `tree`: the chunks of `poly`'s edge within `AREA_ON_EDGE_M` of that geometry}: every geometry that
+    reaches the polygon without lying in it, and every one lying just outside it. The edge is read in `outline_chunks`
+    (a region's edge is huge), so the zone of one piece is built from the edge near it only."""
+    from pipeline.common.tolerances import AREA_ON_EDGE_M
+    chunks = outline_chunks(poly)
+    if not chunks:
+        return {}
+    q = tree.query(chunks, predicate="dwithin", distance=AREA_ON_EDGE_M)
+    out: dict[int, list] = {}
+    for c, i in sorted(zip(q[0].tolist(), q[1].tolist()), key=lambda t: (t[1], t[0])):
+        out.setdefault(i, []).append(chunks[c])
+    return out
+
+
+def _edge_member(g, poly, chunks, holds) -> bool:
+    """`ALONG_A_LINE_IS_IN_BOTH_SIDES` for a line `g` not lying in `poly` (prepared), whose edge near it is `chunks`:
+    on the edge (`clean_cut.on_edge`), lying wholly in the edge zone and longer than twice it, or `holds(length
+    inside beyond the edge zone)`. A part of `g` beyond the zone
+    lies wholly on one side (it is more than the zone from the edge), so one point of it says which."""
+    from shapely.geometry import MultiLineString
+
+    from pipeline.atlas.splits.clean_cut import edge_zone, on_edge
+    from pipeline.common.tolerances import AREA_ON_EDGE_M
+    zone = edge_zone(MultiLineString(chunks))
+    if on_edge(g, zone):
+        return True
+    # A SHORT PIECE ON THE LINE (T1399 review): a piece under the mark lying WHOLLY within the zone flipped side with
+    # 1 mm. Longer than twice the zone, it cannot be a crossing (a line across stays in the zone no longer than that):
+    # it lies on the line, in both sides, whatever its length. A 1.8 m piece across the line is not.
+    if g.length > 2.0 * AREA_ON_EDGE_M and zone.covers(g):
+        return True
+    rest = g.difference(zone)
+    beyond = sum(p.length for p in (rest.geoms if hasattr(rest, "geoms") else [rest])
+                 if not p.is_empty and p.length > 0 and poly.contains(p.interpolate(0.5, normalized=True)))
+    return holds(beyond)
+
+
 def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
                       extra: dict | None = None, cutter: dict | None = None,
                       straddlers: list | None = None) -> int:
@@ -475,6 +531,8 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
     point has zero length and zero area and is excluded; anything with real extent inside is kept —
     for a REGION, more than `SLIVER_M` of a line (`registry.regions.holds`, T183: a straddler carries
     both regions' rules, so a piece a metre or two over the line is positional error, not membership).
+    A LINE PIECE goes by the one edge rule (`ALONG_A_LINE_IS_IN_BOTH_SIDES`, T1399): in it, along its line (the
+    T1392 mark), or the threshold of it inside beyond the 1 m edge zone; a piece just outside the line is examined too.
 
     Covers lake and wetland nodes as well as stream pieces. The old midpoint pass tested
     ``kind == stream`` only, so 1,750 lakes lying wholly inside a park — plus 44 straddling one — were
@@ -491,6 +549,7 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
     is not flagged, it is appended to `straddlers` (area, node id) for the build's gate to refuse.
     Lakes and wetlands are never cut and keep the outline test.
     """
+    import shapely
     from shapely.strtree import STRtree
 
     from pipeline.atlas.registry import regions as _regions
@@ -552,9 +611,21 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
         inside = set(tree.query(poly, predicate="covers"))
         for i in inside:
             n += _flag(nids[i], name)
+        edge: dict = {}
+        if ALONG_A_LINE_IS_IN_BOTH_SIDES:
+            # a stream piece by the one edge rule (T1399): along the line = both sides, a touch at its end = its own
+            shapely.prepare(poly)
+            edge = {i: ch for i, ch in _near_the_line(tree, poly).items()
+                    if i not in inside and i not in outline and _lineal(gs[i])}
+            for i in sorted(edge):
+                if _edge_member(gs[i], poly, edge[i], lambda m: _regions.holds(name, m, _AREA_MIN_OVERLAP_M)):
+                    n += _flag(nids[i], name)
         for i in tree.query(poly, predicate="intersects"):
-            if i in inside:
+            if i in inside or i in edge:
                 continue
+            if ALONG_A_LINE_IS_IN_BOTH_SIDES and i not in outline and _lineal(gs[i]):
+                raise RuntimeError(f"border.mark_inside_areas: {nids[i]} reaches {name} but no edge chunk lies near it "
+                                   "(outline_chunks missed part of the polygon's edge)")
             part = poly.intersection(gs[i])
             if part.is_empty:
                 continue
@@ -568,7 +639,7 @@ def mark_inside_areas(graph: StreamGraph, geoms: dict, polys_by_name: dict,
 
 
 def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
-             extra: dict | None = None) -> int:
+             extra: dict | None = None, stats: dict | None = None) -> int:
     """Stamp ``mus`` on every water piece from the wildlife-management-unit polygons.
 
     The mirror of ``mark_inside_areas``, and deliberately a separate function because the two
@@ -589,8 +660,17 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
     ``intersects``, not ``covers``: a section is not cut at MU boundaries (they are drawn by a
     ministry and get redrawn; baking one into the geometry would re-cut the atlas on every
     revision), so a section that straddles legitimately belongs to both. Measured province-wide:
-    99.14% touch exactly one MU, 16,505 touch two, 196 touch three or more, coverage is 100%.
+    99.14% touch exactly one MU, 16,505 touch two, 196 touch three or more; every piece in B.C. has one (T1399:
+    a piece outside B.C. ending on its line has none).
     Where they disagree the app shows the most restrictive and says so.
+
+    A LINE PIECE goes by the one edge rule (`ALONG_A_LINE_IS_IN_BOTH_SIDES`, T1399): in the MU, along its line (the
+    T1392 mark), or more than `_AREA_MIN_OVERLAP_M` of it inside beyond the 1 m edge zone; a piece ending on an MU line
+    is in its own MU only. A polygon (a minted waterbody) keeps `intersects`. A piece the rule leaves in no MU it
+    reaches keeps the MU holding most of its length when it lies in B.C. (`stats["kept_the_mu_holding_most"]`), and
+    none when it lies outside B.C. (`node.out_of_bc`, set by the border pass; `A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`,
+    `stats["outside_every_mu"]`). Each is recorded in `stats["mu_fallback"]` (`write_mu_fallback` writes it as
+    `MU_FALLBACK_FILE`): no silent pick, no silent drop.
     """
     from shapely.strtree import STRtree
 
@@ -606,22 +686,93 @@ def mark_mus(graph: StreamGraph, geoms: dict, mu_polys: dict,
             gs.append(g)
     if not gs or not mu_polys:
         return 0
+    import shapely
+
     tree = STRtree(gs)
     n = 0
+
+    def _stamp(i: int, mu: str) -> int:
+        node = graph.nodes[nids[i]]
+        if mu in node.mus:
+            return 0
+        graph.nodes[nids[i]] = replace(node, mus=node.mus + (mu,))
+        return 1
+    reached: dict[int, list[str]] = {}         # a line piece the edge rule left out of an MU it reaches
     for mu, poly in mu_polys.items():
         if poly is None or poly.is_empty:
             continue
-        for i in tree.query(poly, predicate="intersects"):
-            nid = nids[i]
-            node = graph.nodes[nid]
-            if mu in node.mus:
+        if not ALONG_A_LINE_IS_IN_BOTH_SIDES:
+            for i in tree.query(poly, predicate="intersects"):
+                n += _stamp(i, mu)
+            continue
+        shapely.prepare(poly)
+        inside = set(tree.query(poly, predicate="covers").tolist())
+        edge = {i: ch for i, ch in _near_the_line(tree, poly).items() if i not in inside and _lineal(gs[i])}
+        for i in sorted(inside):
+            n += _stamp(i, mu)
+        for i in sorted(edge):
+            if _edge_member(gs[i], poly, edge[i], lambda m: m > _AREA_MIN_OVERLAP_M):
+                n += _stamp(i, mu)
+            elif poly.intersects(gs[i]):
+                reached.setdefault(i, []).append(mu)
+        for i in tree.query(poly, predicate="intersects").tolist():
+            if i in inside or i in edge:
                 continue
-            graph.nodes[nid] = replace(node, mus=node.mus + (mu,))
-            n += 1
+            if _lineal(gs[i]):
+                raise RuntimeError(f"border.mark_mus: {nids[i]} reaches MU {mu} but no edge chunk lies near it "
+                                   "(outline_chunks missed part of the polygon's edge)")
+            n += _stamp(i, mu)                  # a polygon keeps `intersects`
+    # A PIECE THE RULE LEAVES IN NO MU keeps the MU holding most of its length (the first by id on a tie) when it lies
+    # in B.C., however much of it lies past every MU (a mouth past the coast line): no zone rule drops in B.C. A piece
+    # the border pass put outside B.C. keeps none (`A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`). Every one is recorded.
+    for i in sorted(reached):
+        if graph.nodes[nids[i]].mus:
+            continue
+        held = sorted(((mu_polys[mu].intersection(gs[i]).length, mu) for mu in reached[i]), key=lambda t: (-t[0], t[1]))
+        outside = max(0.0, gs[i].length - sum(m for m, _ in held))     # MUs tile B.C. without overlap
+        best = None if A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE and graph.nodes[nids[i]].out_of_bc else held[0][1]
+        if best is not None:
+            n += _stamp(i, best)
+        if stats is not None:
+            key = "kept_the_mu_holding_most" if best is not None else "outside_every_mu"
+            stats[key] = stats.get(key, 0) + 1
+            stats.setdefault("mu_fallback", []).append({
+                "node": nids[i], "kept": best, "length_m": round(gs[i].length, 3),
+                "in_each_mu_m": {mu: round(m, 3) for m, mu in sorted(held, key=lambda t: t[1])},
+                "outside_every_mu_m": round(outside, 3),
+                "tie_by_id": best is not None and len(held) > 1 and held[1][0] == held[0][0]})
     # T1240: NOT the single management units (a PROPOSED default, `A_CHANNEL_TAKES_ITS_RIVERS_UNITS`): they are never
     # cut, so a long main-line piece crossing an MU line holds both and its loops would take an MU they do not lie in
     # (2,894 loop pieces, 2,624 km on the live atlas). A loop's MUs stay by touch.
     return n
+
+
+#: POLICY (T1399, owner answer A 2026-12-04: "one end touching like kluskoil or mu touch only get one", its own side):
+#: a piece the one edge rule leaves in no MU it reaches keeps NONE when the border pass put it outside B.C.
+#: (`out_of_bc`, where B.C. rules do not apply): it only ends on the province's line, and its own side has no MU. One
+#: in B.C. always keeps the MU holding most of it, so no zone rule drops there (review: geometry alone cannot tell). Measured on the side atlas t1399 (2026-12-04): all 434
+#: such pieces were `out_of_bc` and in no region (the Kootenay's 263 km U.S. loop, the Tatshenshini in Alaska); live
+#: gave 238 of them the MU they touch and 196 none, by millimetre rounding. False = the mutation pin: every such
+#: piece keeps the MU holding most of it.
+A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE = True
+
+#: The record of every piece the one edge rule left in no MU it reaches, and what `mark_mus` gave it (T1399): the
+#: builder says what it decided (AGENTS rule 12). Written into the atlas's out dir by the build.
+MU_FALLBACK_FILE = "mu_fallback.json"
+
+
+def write_mu_fallback(out_dir, rows: list[dict]) -> Path:
+    """Write `mark_mus`'s `stats["mu_fallback"]` rows as `MU_FALLBACK_FILE` in `out_dir` (sorted by node, no clock)."""
+    import json
+    p = Path(out_dir) / MU_FALLBACK_FILE
+    rows = sorted(rows, key=lambda r: r["node"])
+    p.write_text(json.dumps({"_about": "T1399: each piece the one edge rule (`border.ALONG_A_LINE_IS_IN_BOTH_SIDES`) "
+                             "left in no management unit it reaches: it keeps the MU holding most of its length, "
+                             "or none when it lies outside B.C. (`kept` null, `out_of_bc`; "
+                             "`border.A_PIECE_OUTSIDE_EVERY_MU_KEEPS_NONE`); `tie_by_id` true = equal lengths, the "
+                             "first MU id kept. Written by the atlas build (`border.write_mu_fallback`); read by people.",
+                             "pieces": len(rows), "rows": rows}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return p
 
 
 def load_mu_polys(source, bbox=None) -> dict:

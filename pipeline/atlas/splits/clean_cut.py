@@ -207,6 +207,18 @@ A_CUT_NEAR_A_BOUNDARY_MOVES_ONTO_IT = True
 ON_EDGE_M = _tol.AREA_ON_EDGE_M
 #: Water on the edge is edge water, inside, whatever side of the edge rounding puts it (owner 2026-12-03, T1392).
 ON_EDGE_IS_EDGE_WATER = True
+#: AN END ALONE IS NOT ON THE EDGE (T1399, the T1392 review's first gap; owner 2026-12-03 "Ends alone: not in"): a line
+#: meeting the edge at under about 11 degrees lies within `ON_EDGE_M` of it for `DIP_M` just before its end, so its end
+#: alone was marked and the floor pulled up to 100 m in. A stretch reaching ONE end of the line is that line's approach
+#: and is marked only when it runs along the edge for `DIP_M` past its first `DIP_M` (the approach): a line meeting the
+#: edge at under about 5.7 degrees is drawn along it. A stretch reaching both ends (the whole line on the edge) is as
+#: before.
+AN_APPROACH_IS_NOT_ON_EDGE = True
+#: A SHORT MARK SEEDS NO BAND (T1399, the T1392 review's second gap): the band joins outside water to inside water, but
+#: not to a marked stretch shorter than the floor (`MIN_PIECE_M`) standing alone: a creek 20 m beside the edge that
+#: comes within 1 m of it for 6 m once is still a line that never crosses ("Never inside"); its mark is inside and the
+#: floor grows it, nothing more. A mark of the floor or longer (a river drawn on the edge) seeds the band as before.
+A_SHORT_MARK_SEEDS_NO_BAND = True
 #: A run inside shorter than `DIP_M` is positional error, dropped BEFORE the band joins anything: a line beside the
 #: edge that grazes it by 2 m is still a line that never crosses (owner 2026-11-26 "Never inside"; review of T1199:
 #: joined first, one graze closed 2 km of a creek hugging the edge 20 m out).
@@ -235,8 +247,20 @@ def on_edge(g, zone, min_m: float = DIP_M) -> list[tuple[float, float]]:
     for at least `min_m` (their ends that far apart), relative to its mouth, ascending. Rounding of the outline by
     millimetres moves no such stretch by more than that. A line across the edge lies in the zone for about twice
     `ON_EDGE_M`, so a cut end is never one ("Ends alone: not in"); a dip in and back out (Trout Creek's 2.8 m V) ends
-    where it began, an isolated dip as before (`GRAZES_ARE_NOT_CROSSINGS`), never water along the edge."""
+    where it began, an isolated dip as before (`GRAZES_ARE_NOT_CROSSINGS`), never water along the edge. A stretch
+    reaching one end of `g` is its approach, marked only when it runs along the edge for `min_m` past its first `min_m`
+    (`AN_APPROACH_IS_NOT_ON_EDGE`, T1399)."""
     import shapely
+    if g.geom_type == "MultiLineString":
+        # each part is its own line (T1399 review): measured on the piece's own measure (the parts end to end, as
+        # `project` does), never joined across parts: two 4 m stretches 200 m apart are no 8 m mark
+        got, at = [], 0.0
+        for p in g.geoms:
+            got += [(at + a, at + b) for a, b in on_edge(p, zone, min_m)]
+            at += p.length
+        return got
+    if g.geom_type != "LineString":
+        raise ValueError(f"clean_cut.on_edge: a {g.geom_type} has no measure along it; give a line")
     part = g.intersection(zone)
     if part.is_empty:
         return []
@@ -246,8 +270,21 @@ def on_edge(g, zone, min_m: float = DIP_M) -> list[tuple[float, float]]:
             continue
         a, b = sorted(g.project(shapely.Point(xy)) for xy in (p.coords[0], p.coords[-1]))
         out.append((a, b))
-    return [(a, b) for a, b in _merge(out)
-            if b - a >= min_m and g.interpolate(a).distance(g.interpolate(b)) >= min_m]
+    L = g.length
+
+    def along(a: float, b: float) -> bool:
+        return b - a >= min_m and g.interpolate(a).distance(g.interpolate(b)) >= min_m
+    keep = []
+    for a, b in _merge(out):
+        if not along(a, b):
+            continue
+        at_mouth, at_source = a <= SAME_PLACE_M, b >= L - SAME_PLACE_M
+        if AN_APPROACH_IS_NOT_ON_EDGE and at_mouth != at_source:
+            # one end of the line: its first `min_m` is the approach, and the rest must run along the edge on its own
+            if not (along(a + min_m, b) if at_mouth else along(a, b - min_m)):
+                continue
+        keep.append((a, b))
+    return keep
 
 
 def _within(m: float, iv) -> bool:
@@ -379,7 +416,9 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
         at least `dip_m` (`on_edge`) is inside, and the crossings on it are ignored: where the edge is drawn on the
         river, which side of it the line falls is millimetres of rounding (the Beaverfoot along Yoho: 301 crossings
         in one download, 73 in the next). A cut end touches the edge for less than `dip_m`, so an end alone is never
-        marked ("Ends alone: not in"). `on_zone` is `edge_zone(boundary)` (made here when not given).
+        marked ("Ends alone: not in"), nor a line's end meeting the edge at a shallow angle
+        (`AN_APPROACH_IS_NOT_ON_EDGE`, T1399); a mark shorter than `min_piece_m` is inside but the band joins nothing
+        to it (`A_SHORT_MARK_SEEDS_NO_BAND`, T1399). `on_zone` is `edge_zone(boundary)` (made here when not given).
       * `forced_in` (relative intervals): stretches the OWNER called edge water of this area
         (`area_edge_calls.json` `closed`), inside whatever the crossings say; the floor and the move apply to them."""
     L = g.length
@@ -399,7 +438,7 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
         # on-edge stretches with no real crossing left still bound runs of either side: a line enters or leaves the
         # area ALONG the edge (the Beaverfoot into Yoho), so each run off the edge is asked its own side, never one
         # point for them all (T1392's side atlas: one point put 1.6 km inside Yoho out and 15 km outside it in)
-        inside, dips = _by_crossings(g, poly, boundary, band, edge_m, dip_m, stats, ms, on)
+        inside, dips = _by_crossings(g, poly, boundary, band, edge_m, dip_m, stats, ms, on, min_piece_m)
     if forced:
         inside = _merge(inside + forced)
         _count(stats, "stretches_called_edge_water")
@@ -413,46 +452,53 @@ def decide_area(g, poly, boundary, band=None, others=(), edge_m: float = EDGE_M,
 
 
 def _by_crossings(g, poly, boundary, band, edge_m: float, dip_m: float, stats: dict | None, ms: list[float],
-                  on=()) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+                  on=(), min_piece_m: float = MIN_PIECE_M
+                  ) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
     """`decide_area`'s inside from the real crossings `ms` (the band joins, the dips dropped), before the owner's
     called stretches, the floor and the move: (inside, dips), relative. `on`: the on-edge stretches (`on_edge`),
-    inside whatever side of the edge they fall (T1392); their ends bound the runs the side is asked of."""
+    inside whatever side of the edge they fall (T1392); their ends bound the runs the side is asked of. A mark shorter
+    than `min_piece_m` is inside but seeds no band join (`A_SHORT_MARK_SEEDS_NO_BAND`, T1399)."""
     L = g.length
     band = edge_band(poly, edge_m) if band is None else band
     ms = sorted(set(ms) | {e for a, b in on for e in (a, b) if 0.0 < e < L})
     sides = _sides(g, poly, boundary, ms)
     edges = [0.0] + ms + [L]
+    seeds = [True] * len(sides)            # an inside run the band may join outside water to
     for i, (lo, hi) in enumerate(zip(edges, edges[1:])):
-        if any(a - SAME_PLACE_M <= lo and hi <= b + SAME_PLACE_M for a, b in on):
+        mark = next(((a, b) for a, b in on if a - SAME_PLACE_M <= lo and hi <= b + SAME_PLACE_M), None)
+        if mark is not None:
             sides[i] = "in"
             _count(stats, "stretches_on_the_edge")
+            if A_SHORT_MARK_SEEDS_NO_BAND and mark[1] - mark[0] < min_piece_m:
+                seeds[i] = False
 
     def hugs(lo: float, hi: float) -> bool:
         """The outside run lo..hi never strays farther than the edge band."""
         return EDGE_WATER_IS_INSIDE and band.covers(substring(g, lo, hi))
-    ins: list[list[float]] = []
+    ins: list[list] = []                    # [lo, hi, seeds the band]
     dips: list[tuple[float, float]] = []
-    for (lo, hi), sd in zip(zip(edges, edges[1:]), sides):
+    for (lo, hi), sd, seed in zip(zip(edges, edges[1:]), sides, seeds):
         if sd == "out":
             continue
         if GRAZES_ARE_NOT_CROSSINGS and hi - lo < dip_m:
             dips.append((lo, hi))      # positional error: no entry, and nothing for the band to join to
             continue
-        if ins and hugs(ins[-1][1], lo):
+        if ins and (ins[-1][2] or seed) and hugs(ins[-1][1], lo):
             ins[-1][1] = hi
+            ins[-1][2] = ins[-1][2] or seed
             _count(stats, "outside_runs_joined_by_the_band")
         else:
             if ins:
                 _count(stats, "excursions_cut")
-            ins.append([lo, hi])
-    if ins and 0.0 < ins[0][0] and (ins[0][0] < dip_m or hugs(0.0, ins[0][0])):
+            ins.append([lo, hi, seed])
+    if ins and 0.0 < ins[0][0] and (ins[0][0] < dip_m or (ins[0][2] and hugs(0.0, ins[0][0]))):
         ins[0][0] = 0.0
         _count(stats, "tails_joined_by_the_band")
-    if ins and ins[-1][1] < L and (L - ins[-1][1] < dip_m or hugs(ins[-1][1], L)):
+    if ins and ins[-1][1] < L and (L - ins[-1][1] < dip_m or (ins[-1][2] and hugs(ins[-1][1], L))):
         ins[-1][1] = L
         _count(stats, "tails_joined_by_the_band")
-    dips += [(lo, hi) for lo, hi in ins if hi - lo < dip_m]
-    return [(lo, hi) for lo, hi in ins if hi - lo >= dip_m], dips
+    dips += [(lo, hi) for lo, hi, _s in ins if hi - lo < dip_m]
+    return [(lo, hi) for lo, hi, _s in ins if hi - lo >= dip_m], dips
 
 
 def stretches(chain, gaps=()) -> list[tuple[float, float, float | None, float | None]]:
