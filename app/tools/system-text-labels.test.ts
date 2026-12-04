@@ -58,7 +58,7 @@ const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
 const { MapKeyCard, RAIL_CLEAR } = await import("../packages/ui-native/src/shell/MapKey");
 const { ConditionsKeyGroups } = await import("../packages/ui-native/src/shell/ConditionsKey");
 const { RunsKeyGroups } = await import("../packages/ui-native/src/shell/InfoKey");
-const { BASIN_DAYS_WORDS, BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, LEVEL_RING_KEY, MOVE_KEY_WORDS, TEMP_LEGEND } = await import("@app/core");
+const { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, LEVEL_RING_KEY, MOVE_KEY_WORDS, TEMP_LEGEND } = await import("@app/core");
 
 /** every text-holding leaf: its words, how many lines it drew, whether it is cut (ellipsis or hidden overflow), its width and its cell's */
 const MEASURE = `(() => {
@@ -423,12 +423,12 @@ describe("T1399 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wi
 
 /**
  * (T1399, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Conditions card (the five bands, the
- * flow-change line, "Tap a day", the ring) with Change's three colours and Temperature's bands, and the Runs card. Every row's words are
+ * flow-change line, the ring) with Change's three colours and Temperature's bands, and the Runs card. Every row's words are
  * whole (a row may wrap, a word is never cut or wider than its cell) and the card stops short of the rail.
  */
 writeFileSync(join(dir, "measure-card.js"), `(() => { const m = JSON.parse(${MEASURE}); const c = document.querySelector('[data-testid="map-key-card"]')?.getBoundingClientRect();
   m.card = c ? { r: c.right, w: c.width } : null; return JSON.stringify(m); })()`);
-const CARD_FOR = { temperature: false, tiles: true, moves: true, change: false, paleKey: "Pale days: few gauges forecast",
+const CARD_FOR = { temperature: false, moves: true, change: false,
                    ring: { label: LEVEL_RING_KEY, fill: LIGHT.sub, ring: LIGHT.ink } } as const;
 const CARDS = {
   conditions: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: CARD_FOR }),
@@ -437,8 +437,7 @@ const CARDS = {
   runs: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light" }),
 } as const;
 const CARD_WORDS: Record<keyof typeof CARDS, readonly string[]> = {
-  conditions: [...BAND_SHORT_ORDER.map((b) => bandShort(b)!), MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word), BASIN_DAYS_WORDS.tapDay, LEVEL_RING_KEY,
-               CARD_FOR.paleKey],
+  conditions: [...BAND_SHORT_ORDER.map((b) => bandShort(b)!), MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word), LEVEL_RING_KEY],
   change: [CHANGE_LEGEND.high, CHANGE_LEGEND.mid, CHANGE_LEGEND.low],
   temperature: TEMP_LEGEND.map((b) => b.label),
   runs: MAP_KEY.runs.rows.map((r) => r.label),

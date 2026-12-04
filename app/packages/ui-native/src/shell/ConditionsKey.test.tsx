@@ -15,26 +15,23 @@ import { LIGHT } from "../theme";
 
 afterEach(cleanup);
 
-const F: ConditionsKeyFor = { temperature: false, tiles: true, moves: true, change: false, paleKey: null, ring: { label: "Ring: gauge reports level", fill: LIGHT.sub, ring: LIGHT.ink } };
+const F: ConditionsKeyFor = { temperature: false, moves: true, change: false, ring: { label: "Ring: gauge reports level", fill: LIGHT.sub, ring: LIGHT.ink } };
 const show = (f: Partial<ConditionsKeyFor> = {}) => render(<ConditionsKeyGroups palette={LIGHT} theme="light" f={{ ...F, ...f }} />);
 
 describe("the Conditions key card's rows (whole strings)", () => {
-  it("Flow or Level: the five bands high to low, the flow-change line, 'Tap a day' and the ring, each whole", () => {
+  it("Flow or Level: the five bands high to low, the flow-change line and the ring, each whole; the tiles' own lines stay under them", () => {
     show();
     expect(screen.getByTestId("conditions-key-bands").textContent).toBe("Very highHighNormalLowVery low");
     expect(screen.getByTestId("conditions-key-moves").textContent)
       .toBe("Compared with yesterday:↑ more water↑↑ much more↓ less water↓↓ much less– same");
-    expect(screen.getByTestId("conditions-key-tap").textContent).toBe("Tap a day");
+    expect(screen.getByTestId("conditions-key").textContent).not.toMatch(/Tap a day|Pale days/);
     expect(screen.getByTestId("conditions-key-ring").textContent).toBe("Ring: gauge reports level");
   });
 
-  it("Temperature: its three bands, no tile lines; a pale day adds its line", () => {
-    show({ temperature: true, tiles: false, moves: false, ring: null });
+  it("Temperature: its three bands, no flow-change line, no ring", () => {
+    show({ temperature: true, moves: false, ring: null });
     expect(screen.getByTestId("conditions-key-bands").textContent).toBe("under 18 \u00b0C18\u201320 \u00b0C20 \u00b0C and over");
-    expect([screen.queryByTestId("conditions-key-moves"), screen.queryByTestId("conditions-key-tap"), screen.queryByTestId("conditions-key-ring")]).toEqual([null, null, null]);
-    cleanup();
-    show({ paleKey: "Pale days: few gauges forecast" });
-    expect(screen.getByTestId("conditions-key-pale").textContent).toBe("Pale days: few gauges forecast");
+    expect([screen.queryByTestId("conditions-key-moves"), screen.queryByTestId("conditions-key-ring")]).toEqual([null, null]);
   });
 
   it("Change on: its three colours in the Runs-key order, Rising, Steady, Falling, named aloud; no band rows", () => {

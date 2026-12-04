@@ -46,11 +46,10 @@ describe("the Conditions key card names the ring once (T636), in its own row (T1
     openKey();
     expect(screen.getByTestId("conditions-key-ring").textContent).toBe(LEVEL_RING_KEY);
   });
-  it("(T1311, T1399) the card says 'Tap a day' once, its own sentence with its symbol as the row's swatch", () => {
+  it("(T1311, T1399) 'Tap a day' is said once, under the tiles; the open card does not repeat it", () => {
     foot("discharge", true);
     openKey();
-    expect(screen.getByTestId("conditions-key-tap").textContent).toBe("Tap a day");
-    expect(screen.getByTestId("conditions-key-tap").querySelector('[data-testid="swatch-square"]')).not.toBeNull();
+    expect(screen.getAllByText("Tap a day").map((e) => e.closest('[data-testid]')?.getAttribute("data-testid"))).toEqual(["forecast-tap-hint"]);
   });
   it("not while the gauge dots are off, and not under Temperature", () => {
     foot("discharge", false);

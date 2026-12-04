@@ -3,7 +3,7 @@
  * bar below it: for Flow and Level "C: forecast row" (`ForecastRow`: a sentence, a tile per day; owner 2026-11-28), for Temp
  * its title and note. THE ONE PLACE the Conditions foot is built. A tap on a day's tile is the day pick, `col.pickDay`; Change
  * (T1284: the delta colouring of the streams) is the picker's fourth segment (T1399, owner 2026-12-04 "A: 4th segment + Key chip").
- * (T1399; T1372 item 9) THE KEY LEFT THE FOOT: the bands, the flow-change line, "Tap a day", the ring's line and, while Change is
+ * (T1399; T1372 item 9) THE KEY LEFT THE FOOT: the bands, the flow-change line, the ring's line and, while Change is
  * on, its three colours are `LegendRow` groups in the one `MapKeyCard` that the one `MapKeyChip` in the line opens
  * (`ConditionsKey.tsx`), as on the Rules tab. The floating `ChangeKey` is gone with it.
  */
@@ -65,10 +65,8 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   const ready = row !== null && row.state === "ready" ? row.vm : null;
   const f: ConditionsKeyFor = {
     temperature,
-    tiles: ready !== null && !ready.offline && ready.tiles.length > 0,
     moves: ready !== null && ready.moveLine && ready.moves,
     change: changeKeyOn(col.horizon, col.flowParam),
-    paleKey: ready?.paleKey ?? null,
     ring: !temperature && col.layers.effective.layers.gauges === true
       ? { label: LEVEL_RING_KEY, fill: ringColours.fill, ring: ringColours.ring } : null,
   };

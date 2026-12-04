@@ -2,15 +2,15 @@
  * (T1399, T1372 items 1, 2, 7, 9; UI-SPEC 6.7) THE CONDITIONS MAP'S KEY, in the one key card (`MapKeyCard`) and its chip
  * (`MapKeyChip`), the same pattern as the Rules tab. It left the foot: the forecast row's key lines, the floating `ChangeKey` and the ring
  * note are `LegendRow` groups here, for the quantity shown. Every row is `[swatch cell][words, wrapped]` at `LEGEND_TEXT`: a word is never
- * cut at any text size, and an instruction ("Tap a day") is its own sentence with its symbol as the row's swatch. The words are core's
- * (`BAND_SHORT_ORDER`, `TEMP_LEGEND`, `CHANGE_LEGEND`, `MOVE_KEY_WORDS`, `BASIN_DAYS_WORDS.tapDay`, `LEVEL_RING_KEY`); the colours the
- * palette's and the map's own ramps (`palette.band`, `palette.temp`, `changeRampStops`). The day tiles stay in the foot: they are a control.
+ * cut at any text size. The words are core's (`BAND_SHORT_ORDER`, `TEMP_LEGEND`, `CHANGE_LEGEND`, `MOVE_KEY_WORDS`, `LEVEL_RING_KEY`);
+ * the colours the palette's and the map's own ramps (`palette.band`, `palette.temp`, `changeRampStops`). The day tiles stay in the foot: they
+ * are a control, and the lines about them ("Tap a day", the pale days) stay under them, once (T1399: the card no longer repeats them).
  */
-import { BASIN_DAYS_WORDS, BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, MOVE_KEY_WORDS, TEMP_LEGEND } from "@app/core";
+import { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, MOVE_KEY_WORDS, TEMP_LEGEND } from "@app/core";
 import { View } from "react-native";
 import { LegendRow, MarkSwatch, Swatch } from "../Legend";
 import { Text } from "../Text";
-import { changeRampStops, FORECAST_PALE_ALPHA, laid, rampColour, SPACE, type Palette, type StandingBand } from "../theme";
+import { changeRampStops, rampColour, SPACE, type Palette, type StandingBand } from "../theme";
 import { LEGEND_TEXT, typeAt } from "../type";
 import type { GaugeNote } from "./ForecastRow";
 
@@ -18,14 +18,10 @@ import type { GaugeNote } from "./ForecastRow";
 export interface ConditionsKeyFor {
   /** "temperature": its three bands; else the five standing bands */
   temperature: boolean;
-  /** the day tiles are drawn: "Tap a day" and the flow-change line say how to read them (Flow only draws the change line) */
-  tiles: boolean;
   /** Flow shows each day's move from the day before */
   moves: boolean;
   /** Change (the delta colouring of the streams) is the horizon shown: its three colours */
   change: boolean;
-  /** some day is pale: its line (core's words, null when none) */
-  paleKey: string | null;
   /** the gauge dots are drawn and report level: the ring's line */
   ring: GaugeNote | null;
 }
@@ -57,13 +53,6 @@ export function ConditionsKeyGroups({ palette, theme, f }: { palette: Palette; t
             : BANDS_HIGH_TO_LOW.map((b) => (
                 <LegendRow key={b} palette={palette} swatch={<Swatch kind="area" colour={palette.band[b]} />}>{bandShort(b) ?? b}</LegendRow>
               ))}
-          {f.paleKey !== null && (
-            <LegendRow testID="conditions-key-pale" palette={palette}
-                       swatch={<View style={{ width: 16, height: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: palette.band.normal,
-                                              backgroundColor: laid(palette.band.normal, palette.card, FORECAST_PALE_ALPHA) }} />}>
-              {f.paleKey}
-            </LegendRow>
-          )}
         </View>
       )}
       {f.moves && !f.change && (
@@ -73,11 +62,6 @@ export function ConditionsKeyGroups({ palette, theme, f }: { palette: Palette; t
             {MOVE_KEY_WORDS.moves.map((m) => <Text key={m.move} style={{ ...sentence, flexShrink: 0 }}>{m.word}</Text>)}
           </View>
         </View>
-      )}
-      {f.tiles && (
-        <LegendRow testID="conditions-key-tap" palette={palette} swatch={<MarkSwatch shape="square" colour={palette.ink} />}>
-          {BASIN_DAYS_WORDS.tapDay}
-        </LegendRow>
       )}
       {f.ring !== null && (
         <LegendRow testID="conditions-key-ring" palette={palette} swatch={<MarkSwatch shape="ring" colour={f.ring.ring} />}>
